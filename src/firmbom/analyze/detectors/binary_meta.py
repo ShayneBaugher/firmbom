@@ -1,0 +1,206 @@
+"""Components declared by metadata embedded in executables.
+
+- Linux kernel modules (.modinfo: license, version, author)
+- Go build info (main module + every dependency module, Go toolchain)
+- Rust cargo-auditable dependency lists
+- ELF .note.package (systemd/FDO packaging metadata)
+- PE version resources (CompanyName, ProductName, FileVersion)
+- Mach-O dylib identity and version
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any
+
+from ...model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, Evidence
+
+GPL_COMPAT = {"gpl", "gpl v2", "gpl and additional rights", "dual bsd/gpl", "dual mit/gpl", "dual mpl/gpl",
+              "gplv2", "gpl-2.0", "gpl-2.0-only", "gpl-2.0+"}
+
+_OSS_WORDS = re.compile(r"\b(GPL|LGPL|BSD|MIT|Apache|MPL|ISC|zlib|Public Domain|OpenSSL)\b", re.I)
+_PROPRIETARY_WORDS = re.compile(r"proprietary|commercial|closed|all rights reserved|confidential", re.I)
+
+# PE companies whose binaries are open source projects' Windows builds are rare in firmware;
+# a PE with a CompanyName is treated as that company's (proprietary unless an OSS licence string says otherwise).
+
+
+def _origin_from_license(lic: str | None) -> str:
+    if not lic:
+        return ORIGIN_UNKNOWN
+    if _PROPRIETARY_WORDS.search(lic):
+        return ORIGIN_PROPRIETARY
+    if _OSS_WORDS.search(lic):
+        return ORIGIN_OSS
+    return ORIGIN_UNKNOWN
+
+
+def _first(d: dict[str, Any], key: str) -> str | None:
+    v = d.get(key)
+    if isinstance(v, list):
+        return v[0] if v else None
+    return v
+
+
+def detect_kernel_modules(view, facts) -> list[Candidate]:
+    out: list[Candidate] = []
+    for sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt != "elf":
+            continue
+        ef = facts.elf(node)
+        if not ef or not ef.get("is_kernel_module"):
+            continue
+        mi = ef.get("modinfo") or {}
+        lic = _first(mi, "license")
+        name = _first(mi, "name") or node.path.rsplit("/", 1)[-1].removesuffix(".ko")
+        version = _first(mi, "version")
+        vermagic = _first(mi, "vermagic") or ""
+        kver = vermagic.split(" ")[0] if vermagic else None
+        intree = (_first(mi, "intree") or "").upper() == "Y"
+        files = [n.path for n in nodes]
+        ev = Evidence("elf:modinfo", f"kernel module {name}: license={lic!r} intree={intree}",
+                      location=node.path, quote="; ".join(f"{k}={_first(mi, k)}" for k in ("license", "version", "author", "vermagic") if _first(mi, k))[:300],
+                      confidence=0.9)
+        lic_l = (lic or "").strip().lower()
+        if intree or (lic_l in GPL_COMPAT and not version and not _first(mi, "author")):
+            # Part of the kernel tree: attribute to the Linux kernel.
+            out.append(Candidate(name="linux_kernel", version=kver, type="operating-system", supplier="kernel.org",
+                                 origin=ORIGIN_OSS, licenses=["GPL-2.0-only"], purl_type="generic", cpe="linux:linux_kernel",
+                                 files=files, evidence=[ev], group_key="sig:linux_kernel", owns_files=False,
+                                 properties={"firmbom:kernel_module": name}))
+            continue
+        origin = ORIGIN_OSS if lic_l in GPL_COMPAT else _origin_from_license(lic)
+        if lic_l == "proprietary":
+            origin = ORIGIN_PROPRIETARY
+        author = _first(mi, "author")
+        out.append(Candidate(name=f"kmod-{name}" if not name.startswith("kmod") else name, version=version, type="library",
+                             supplier=_clean_author(author), origin=origin, licenses=[lic] if lic else [],
+                             purl_type="generic", files=files, evidence=[ev], group_key=f"kmod:{name}", owns_files=True,
+                             description=_first(mi, "description"),
+                             properties={"firmbom:kernel_module": name, **({"firmbom:vermagic": vermagic} if vermagic else {})}))
+    return out
+
+
+def _clean_author(a: str | None) -> str | None:
+    if not a:
+        return None
+    a = re.sub(r"<[^>]*>", "", a).strip().strip(",")
+    return a[:120] or None
+
+
+def detect_go_rust(view, facts) -> list[Candidate]:
+    out: list[Candidate] = []
+    for sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt != "elf":
+            continue
+        ef = facts.elf(node)
+        if not ef:
+            continue
+        files = [n.path for n in nodes]
+        gb = ef.get("go_buildinfo")
+        if isinstance(gb, dict) and gb:
+            gv = gb.get("go_version")
+            if gv:
+                out.append(Candidate(name="golang-stdlib", version=str(gv).removeprefix("go"), type="library",
+                                     supplier="The Go Authors", origin=ORIGIN_OSS, licenses=["BSD-3-Clause"],
+                                     purl_type="golang", cpe="golang:go",
+                                     files=files, group_key="go:stdlib", owns_files=False,
+                                     evidence=[Evidence("elf:go-buildinfo", "Go toolchain version", node.path, f"go {gv}", 0.95)],
+                                     properties={"firmbom:embedded": "true",
+                                                 "firmbom:purl": f"pkg:golang/stdlib@{str(gv).removeprefix('go')}"}))
+            main = gb.get("main") or {}
+            if main.get("path") and main.get("path") != "command-line-arguments":
+                out.append(_go_mod(main, files, node.path, owns=True, typ="application"))
+            for dep in gb.get("deps") or []:
+                if isinstance(dep, dict) and dep.get("path"):
+                    out.append(_go_mod(dep, files, node.path, owns=False, typ="library"))
+        for dep in ef.get("rust_deps") or []:
+            if not isinstance(dep, dict) or not dep.get("name"):
+                continue
+            out.append(Candidate(name=dep["name"], version=dep.get("version"), type="library",
+                                 origin=ORIGIN_OSS if (dep.get("source") or "").startswith(("crates.io", "registry")) else ORIGIN_UNKNOWN,
+                                 purl_type="cargo", files=files, group_key=f"cargo:{dep['name']}", owns_files=False,
+                                 evidence=[Evidence("elf:cargo-auditable", "Rust dependency list (.dep-v0)", node.path,
+                                                    f"{dep['name']} {dep.get('version')}", 0.95)],
+                                 properties={"firmbom:embedded": "true"}))
+    return out
+
+
+def _go_mod(m: dict[str, Any], files: list[str], loc: str, owns: bool, typ: str) -> Candidate:
+    path = m["path"]
+    ns, _, name = path.rpartition("/")
+    return Candidate(name=name or path, version=(m.get("version") or None), type=typ,
+                     origin=ORIGIN_OSS if not owns else ORIGIN_UNKNOWN, purl_type="golang", namespace=ns or None,
+                     files=files, group_key=f"go:{path}", owns_files=owns,
+                     evidence=[Evidence("elf:go-buildinfo", "Go module in build info", loc,
+                                        f"{'mod' if owns else 'dep'}\t{path}\t{m.get('version') or ''}", 0.95)],
+                     properties={"firmbom:go_module": path, **({"firmbom:embedded": "true"} if not owns else {})})
+
+
+def detect_package_notes(view, facts) -> list[Candidate]:
+    out: list[Candidate] = []
+    for sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt != "elf":
+            continue
+        ef = facts.elf(node)
+        note = (ef or {}).get("package_note")
+        if not isinstance(note, dict) or not note.get("name"):
+            continue
+        typ = str(note.get("type") or "generic").lower()
+        out.append(Candidate(name=str(note["name"]), version=note.get("version"), type="library",
+                             purl_type={"rpm": "rpm", "deb": "deb", "alpm": "alpm"}.get(typ, "generic"),
+                             namespace=(note.get("os") or None), files=[n.path for n in nodes],
+                             group_key=f"pkg:{typ}:{note['name']}", owns_files=True,
+                             evidence=[Evidence("elf:note.package", "ELF packaging metadata note", node.path,
+                                                str(note)[:300], 0.95)],
+                             properties={k2: str(v) for k2, v in (("firmbom:os_cpe", note.get("osCpe")),) if v}))
+    return out
+
+
+def detect_pe_versioninfo(view, facts) -> list[Candidate]:
+    out: list[Candidate] = []
+    for sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt not in ("pe", "mz"):
+            continue
+        pf = facts.pe(node) or {}
+        vi = pf.get("version_info") or {}
+        product = (vi.get("ProductName") or "").strip()
+        company = (vi.get("CompanyName") or "").strip()
+        if not product and not company:
+            continue
+        name = product or (vi.get("OriginalFilename") or node.path.rsplit("/", 1)[-1])
+        version = (vi.get("ProductVersion") or vi.get("FileVersion") or "").strip() or None
+        legal = vi.get("LegalCopyright") or ""
+        origin = _origin_from_license(legal) if legal else ORIGIN_UNKNOWN
+        out.append(Candidate(name=name, version=version, type="application" if not pf.get("is_dll") else "library",
+                             supplier=company or None, origin=origin, files=[n.path for n in nodes],
+                             group_key=f"pe:{company.lower()}:{name.lower()}", owns_files=True,
+                             evidence=[Evidence("pe:versioninfo", "PE version resource", node.path,
+                                                "; ".join(f"{k}={v}" for k, v in vi.items() if v)[:300], 0.85)],
+                             properties={"firmbom:legal_copyright": legal[:200]} if legal else {}))
+    return out
+
+
+def detect_macho(view, facts) -> list[Candidate]:
+    out: list[Candidate] = []
+    for sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt not in ("macho", "macho-fat"):
+            continue
+        mf = facts.macho(node) or {}
+        dy = mf.get("id_dylib") or mf.get("dylib_id")
+        if not isinstance(dy, dict) or not dy.get("name"):
+            continue
+        base = dy["name"].rsplit("/", 1)[-1]
+        stem = re.sub(r"(\.\d+)*\.dylib$", "", base).removeprefix("lib")
+        out.append(Candidate(name=stem, version=str(dy.get("current_version") or "") or None, type="library",
+                             files=[n.path for n in nodes], group_key=f"macho:{stem}", owns_files=False,
+                             evidence=[Evidence("macho:id_dylib", "Mach-O LC_ID_DYLIB", node.path, dy["name"], 0.5)]))
+    return out
+
+
+DETECTORS = [detect_kernel_modules, detect_go_rust, detect_package_notes, detect_pe_versioninfo, detect_macho]

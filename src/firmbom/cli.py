@@ -1,0 +1,97 @@
+"""Command line interface."""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import shutil
+import sys
+import tempfile
+from pathlib import Path
+
+from . import __version__
+
+FORMATS = ["cyclonedx", "spdx", "json", "html", "tree"]
+
+
+def _cmd_scan(a: argparse.Namespace) -> int:
+    from .extract.base import Limits
+    from .scan import scan, write_outputs
+
+    src = Path(a.image)
+    if not src.exists():
+        print(f"firmbom: {src}: no such file or directory", file=sys.stderr)
+        return 2
+    out = Path(a.output)
+    formats = FORMATS if a.format == ["all"] else a.format
+    limits = Limits()
+    if a.timeout:
+        limits.container_timeout_s = a.timeout
+    if a.max_depth:
+        limits.max_depth = a.max_depth
+    if a.max_bytes:
+        limits.max_total_bytes = int(a.max_bytes * (1 << 30))
+    tmp = None
+    if a.workdir:
+        work = Path(a.workdir)
+    else:
+        tmp = tempfile.mkdtemp(prefix="firmbom-", dir=str(out.parent if out.parent.exists() else Path.cwd()))
+        work = Path(tmp)
+    try:
+        res = scan(src, work, limits=limits, isolate=not a.no_isolate)
+        written = write_outputs(res, out, formats)
+    finally:
+        if tmp and not a.keep_work:
+            shutil.rmtree(tmp, ignore_errors=True)
+    oss = sum(1 for c in res.components if c.origin == "open-source")
+    prop = sum(1 for c in res.components if c.origin == "proprietary")
+    unk = len(res.components) - oss - prop
+    cov = res.coverage
+    print(f"{src.name}: {len(res.components)} components ({oss} open source, {prop} proprietary, {unk} unknown origin); "
+          f"platform {res.info['platforms']}; executables identified {cov['executables_identified']}/{cov['executables']}; "
+          f"{cov['unextracted_containers']} containers not extracted; {res.info['seconds_total']} s")
+    for k, p in written.items():
+        print(f"  {k}: {p}")
+    if res.errors and a.verbose:
+        for e in res.errors[:50]:
+            print(f"  error: {e}", file=sys.stderr)
+    return 0
+
+
+def _cmd_formats(a: argparse.Namespace) -> int:
+    from .extract.registry import IMPORT_ERRORS, handlers
+
+    for h in handlers():
+        flags = ",".join(f for f, on in (("fs", h.is_filesystem), ("isolated", h.isolate), ("carvable", h.carvable)) if on)
+        print(f"{h.name:22} {flags}")
+    for k, v in IMPORT_ERRORS.items():
+        print(f"! {k}: {v}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="firmbom", description="Firmware binary composition analysis: SBOM of open-source and proprietary components.")
+    p.add_argument("--version", action="version", version=f"firmbom {__version__}")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    s = sub.add_parser("scan", help="scan a firmware image (file) or an extracted root filesystem (directory)")
+    s.add_argument("image")
+    s.add_argument("-o", "--output", default="firmbom-out", help="output directory")
+    s.add_argument("-f", "--format", nargs="+", default=["cyclonedx", "spdx", "json", "html"], choices=FORMATS + ["all"])
+    s.add_argument("-w", "--workdir", help="extraction work directory (default: temporary, deleted afterwards)")
+    s.add_argument("--keep-work", action="store_true", help="keep the extraction work directory")
+    s.add_argument("--timeout", type=float, help="per-container extraction timeout in seconds (default 1800)")
+    s.add_argument("--max-depth", type=int, help="maximum nesting depth (default 16)")
+    s.add_argument("--max-bytes", type=float, help="maximum total extracted size in GiB (default 64)")
+    s.add_argument("--no-isolate", action="store_true", help="run all parsers in-process (faster, less robust)")
+    s.add_argument("-v", "--verbose", action="store_true")
+    s.set_defaults(fn=_cmd_scan)
+    f = sub.add_parser("formats", help="list supported container formats")
+    f.set_defaults(fn=_cmd_formats)
+    a = p.parse_args(argv)
+    logging.basicConfig(level=logging.INFO if getattr(a, "verbose", False) else logging.WARNING,
+                        format="%(levelname)s %(name)s: %(message)s")
+    return a.fn(a)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -1,0 +1,502 @@
+"""Turn detector sightings into an SBOM component list.
+
+1. Package-database entries (and other file-owning sightings) become components that own their files.
+2. Signature/metadata sightings merge into the owning package when the names agree, otherwise they become
+   their own component, recorded as embedded in the file's owner (statically linked or vendored copies).
+3. Every executable no one claims becomes a proprietary (or unidentified open-source) component, grouped
+   by vendor directory and copyright holder, so proprietary software is listed too, not silently dropped.
+4. ELF DT_NEEDED edges become component dependencies.
+"""
+
+from __future__ import annotations
+
+import json
+import posixpath
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any, Iterable
+
+from ..analyze.facts import FactCache
+from ..analyze.view import ScanView
+from ..extract.identify import EXECUTABLE_FORMATS
+from ..model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, Component, Evidence, Node
+
+DATA = Path(__file__).resolve().parent.parent / "data"
+
+
+def _load_aliases() -> dict[str, set[str]]:
+    try:
+        raw = json.loads((DATA / "aliases.json").read_text(encoding="utf-8"))
+    except Exception:  # noqa: BLE001
+        return {}
+    return {k: {_base(a) for a in v} for k, v in raw.items() if not k.startswith("_") and isinstance(v, list)}
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"[^a-z0-9+]", "", (s or "").lower())
+
+
+def _base(s: str) -> str:
+    s = _norm(s)
+    s = re.sub(r"^lib(?=[a-z0-9]{2})", "", s)
+    s = re.sub(r"(\d+(\.\d+)*)$", "", s) or s
+    return s
+
+
+ALIASES = _load_aliases()
+
+VENDOR_DIR = re.compile(r"^/(opt|usr/local|app|apps|usr/share/[^/]+/bin|home/[^/]+)/([^/]+)/")
+LIB_EXT = re.compile(r"(\.so(\.\d+)*|\.a|\.dll|\.dylib|\.ko|\.exe)$", re.I)
+
+
+@dataclass
+class _Comp:
+    key: tuple[str, str]
+    name: str
+    version: str | None
+    type: str
+    origin: str
+    supplier: str | None = None
+    licenses: list[str] = field(default_factory=list)
+    purl_type: str | None = None
+    namespace: str | None = None
+    cpe: str | None = None
+    files: set[str] = field(default_factory=set)
+    evidence: list[Evidence] = field(default_factory=list)
+    properties: dict[str, str] = field(default_factory=dict)
+    owner: bool = False
+    group_key: str = ""
+    description: str | None = None
+    conflicts: set[str] = field(default_factory=set)
+    embedded_in: set[tuple[str, str]] = field(default_factory=set)
+    other_names: set[str] = field(default_factory=set)
+
+    def absorb(self, c: Candidate) -> None:
+        self.files.update(c.files)
+        self.evidence.extend(c.evidence)
+        for lic in c.licenses:
+            if lic and lic not in self.licenses:
+                self.licenses.append(lic)
+        self.supplier = self.supplier or c.supplier
+        self.cpe = self.cpe or c.cpe
+        self.description = self.description or c.description
+        for k, v in c.properties.items():
+            self.properties.setdefault(k, v)
+        if self.origin == ORIGIN_UNKNOWN and c.origin != ORIGIN_UNKNOWN:
+            self.origin = c.origin
+        if c.version and self.version and not versions_agree(self.version, c.version):
+            self.conflicts.add(c.version)
+        elif c.version and not self.version:
+            self.version = c.version
+        if c.name != self.name:
+            self.other_names.add(c.name)
+
+
+def _strip_epoch_rev(v: str) -> str:
+    v = v.split(":", 1)[1] if re.match(r"^\d+:", v) else v
+    return v
+
+
+def versions_agree(a: str, b: str) -> bool:
+    a, b = _strip_epoch_rev(a).lower().lstrip("v"), _strip_epoch_rev(b).lower().lstrip("v")
+    if a == b:
+        return True
+    short, long_ = sorted((a, b), key=len)
+    return long_.startswith(short) and (len(long_) == len(short) or not long_[len(short)].isdigit())
+
+
+def names_match(sig_name: str, pkg: _Comp) -> bool:
+    s = _base(sig_name)
+    if not s:
+        return False
+    names = {pkg.name, *pkg.other_names}
+    src = pkg.properties.get("firmbom:source_package")
+    if src:
+        names.add(src)
+    for n in names:
+        b = _base(n)
+        if not b:
+            continue
+        if b == s or (len(s) >= 4 and (b.startswith(s) or s.startswith(b) and len(b) >= 4)):
+            return True
+        al = ALIASES.get(sig_name) or ALIASES.get(s)
+        if al and (b in al or _norm(n) in al):
+            return True
+    return False
+
+
+def file_relates(sig: Candidate, path: str) -> bool:
+    """Does the file's name say it *is* this component (rather than embedding it)?"""
+    base = path.rsplit("/", 1)[-1].lower()
+    stem = _base(LIB_EXT.sub("", base))
+    s = _base(sig.name)
+    if not stem or not s:
+        return False
+    if stem == s or (len(s) >= 4 and stem.startswith(s)):
+        return True
+    al = ALIASES.get(sig.name) or set()
+    if stem in al:
+        return True
+    hints = sig.properties.get("firmbom:file_hints", "")
+    return any(h and h.lower() in base for h in hints.split(","))
+
+
+def _combine_conf(evs: Iterable[Evidence]) -> float:
+    p = 1.0
+    for e in evs:
+        p *= 1.0 - max(0.0, min(0.99, e.confidence))
+    return round(1.0 - p, 3)
+
+
+class Composer:
+    def __init__(self, view: ScanView, facts: FactCache, options: dict[str, Any] | None = None):
+        self.view = view
+        self.facts = facts
+        self.opts = options or {}
+        self.comps: dict[tuple[str, str], _Comp] = {}
+        self.file_owner: dict[str, tuple[str, str]] = {}
+        self.nodes_by_path: dict[str, Node] = {n.path: n for n in view.tree.nodes}
+
+    # --------------------------------------------------------------- helpers
+    def _key(self, c: Candidate) -> tuple[str, str]:
+        return (c.group_key or f"name:{_norm(c.name)}", (c.version or "").strip())
+
+    def _new(self, c: Candidate, owner: bool) -> _Comp:
+        k = self._key(c)
+        comp = _Comp(key=k, name=c.name, version=c.version, type=c.type, origin=c.origin, supplier=c.supplier,
+                     licenses=list(dict.fromkeys(x for x in c.licenses if x)), purl_type=c.purl_type,
+                     namespace=c.namespace, cpe=c.cpe, files=set(c.files), evidence=list(c.evidence),
+                     properties=dict(c.properties), owner=owner, group_key=k[0], description=c.description)
+        self.comps[k] = comp
+        return comp
+
+    # ----------------------------------------------------------------- phases
+    def run(self, cands: list[Candidate]) -> list[_Comp]:
+        owners = [c for c in cands if c.owns_files]
+        others = [c for c in cands if not c.owns_files]
+        # 1. owners
+        for c in sorted(owners, key=lambda c: -max((e.confidence for e in c.evidence), default=0)):
+            k = self._key(c)
+            comp = self.comps.get(k)
+            if comp is None:
+                comp = self._new(c, owner=True)
+            else:
+                comp.absorb(c)
+            for f in c.files:
+                self.file_owner.setdefault(f, k)
+        # 2. versionless sightings merge into a single versioned sibling
+        by_group: dict[str, list[Candidate]] = {}
+        for c in others:
+            by_group.setdefault(c.group_key or f"name:{_norm(c.name)}", []).append(c)
+        for g, lst in by_group.items():
+            versions = {c.version for c in lst if c.version}
+            if len(versions) == 1:
+                v = next(iter(versions))
+                for c in lst:
+                    if not c.version:
+                        c.version = v
+        # 3. non-owning sightings
+        for c in others:
+            self._place(c)
+        # 4. unattributed executables
+        self._proprietary()
+        # 5. finalize
+        for comp in self.comps.values():
+            if comp.owner:
+                for f in comp.files:
+                    self.file_owner.setdefault(f, comp.key)
+        return list(self.comps.values())
+
+    def _place(self, c: Candidate) -> None:
+        owned: dict[tuple[str, str], list[str]] = {}
+        unowned: list[str] = []
+        for f in c.files:
+            k = self.file_owner.get(f)
+            if k is None:
+                unowned.append(f)
+            else:
+                owned.setdefault(k, []).append(f)
+        merged_somewhere = False
+        separate_files: list[str] = []
+        embedded_in: set[tuple[str, str]] = set()
+        for k, files in owned.items():
+            pkg = self.comps[k]
+            if names_match(c.name, pkg):
+                pkg.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, supplier=None,
+                                     origin=c.origin, cpe=c.cpe, files=[], evidence=c.evidence,
+                                     properties={}))
+                if c.cpe and not pkg.cpe:
+                    pkg.cpe = c.cpe
+                merged_somewhere = True
+            else:
+                separate_files.extend(files)
+                embedded_in.add(k)
+        own_now: list[str] = []
+        for f in unowned:
+            if file_relates(c, f):
+                own_now.append(f)
+            else:
+                separate_files.append(f)
+                embedded_in.add(("file", f))
+        if not own_now and not separate_files:
+            return
+        k = self._key(c)
+        comp = self.comps.get(k)
+        if comp is None:
+            comp = self._new(Candidate(**{**c.__dict__, "files": []}), owner=bool(own_now))
+        else:
+            comp.absorb(Candidate(**{**c.__dict__, "files": []}))
+        comp.files.update(own_now)
+        comp.files.update(separate_files)
+        comp.embedded_in.update(embedded_in)
+        if own_now:
+            comp.owner = True
+            for f in own_now:
+                self.file_owner.setdefault(f, comp.key)
+        if merged_somewhere and not own_now and not separate_files:
+            self.comps.pop(k, None)
+
+    # -------------------------------------------------------------- proprietary
+    def _proprietary(self) -> None:
+        try:
+            from ..analyze.licenses import copyright_holders, detect_licenses
+        except Exception:  # noqa: BLE001
+            copyright_holders = None  # type: ignore[assignment]
+            detect_licenses = None  # type: ignore[assignment]
+        groups: dict[tuple[str, str], list[Node]] = {}
+        seen_sha: set[str] = set()
+        for n in self.view.leaf_files():
+            if n.fmt not in EXECUTABLE_FORMATS and not self._is_firmware_blob(n):
+                continue
+            if n.path in self.file_owner:
+                continue
+            if n.fmt == "elf" and self._is_kernel(n):
+                continue
+            gkey = self._group_for(n)
+            groups.setdefault(gkey, []).append(n)
+        for (kind, label), nodes in groups.items():
+            holders: dict[str, int] = {}
+            lic_found: list[str] = []
+            version = None
+            for n in nodes[:50]:
+                if n.sha256 in seen_sha:
+                    continue
+                seen_sha.add(n.sha256 or "")
+                strs = [s for _, s in self.facts.strings(n)][:200000] if (n.size or 0) < (256 << 20) else []
+                if copyright_holders is not None:
+                    for h in copyright_holders(strs):
+                        holders[h] = holders.get(h, 0) + 1
+                if detect_licenses is not None:
+                    sample = "\n".join(s for s in strs if len(s) > 12 and ("icens" in s or "SPDX" in s))[:200000]
+                    for lic in detect_licenses(sample):
+                        if lic not in lic_found:
+                            lic_found.append(lic)
+                if version is None:
+                    version = self._guess_version(label, strs)
+                if version is None and n.fmt in ("pe", "mz"):
+                    vi = (self.facts.pe(n) or {}).get("version_info") or {}
+                    version = vi.get("ProductVersion") or vi.get("FileVersion")
+            supplier = max(holders, key=holders.get) if holders else None
+            oss_lic = [lic for lic in lic_found if not lic.lower().startswith("licenseref")]
+            if oss_lic:
+                origin = ORIGIN_OSS
+            elif supplier or kind in ("vendor-directory", "image"):
+                origin = ORIGIN_PROPRIETARY
+            else:
+                origin = ORIGIN_UNKNOWN
+            name = label
+            typ = "firmware" if all(self._is_firmware_blob(n) for n in nodes) else (
+                "library" if all(LIB_EXT.search(n.path.rsplit("/", 1)[-1]) for n in nodes) else "application")
+            ev = [Evidence("unattributed", f"{len(nodes)} executable file(s) not owned by any package or known "
+                           f"component; grouped by {kind}", location=nodes[0].path, confidence=0.4)]
+            if supplier:
+                ev.append(Evidence("copyright", "copyright holder in strings", location=nodes[0].path,
+                                   quote=supplier, confidence=0.6))
+            comp = self._new(Candidate(name=name, version=version, type=typ, supplier=supplier, origin=origin,
+                                       licenses=oss_lic, purl_type="generic", files=[n.path for n in nodes],
+                                       evidence=ev, group_key=f"unattributed:{kind}:{label}",
+                                       properties={"firmbom:origin_basis": "unattributed-binaries",
+                                                   "firmbom:grouping": kind}), owner=True)
+            for n in nodes:
+                self.file_owner.setdefault(n.path, comp.key)
+            # embedded sightings inside these files now point at this component
+            for other in self.comps.values():
+                fixed = {("file", n.path) for n in nodes} & other.embedded_in
+                if fixed:
+                    other.embedded_in -= fixed
+                    other.embedded_in.add(comp.key)
+
+    def _is_firmware_blob(self, n: Node) -> bool:
+        return n.fmt in (None, "data") and (n.size or 0) >= 4096 and n.id == 0
+
+    def _is_kernel(self, n: Node) -> bool:
+        ef = self.facts.elf(n) or {}
+        return bool(ef.get("kernel_banner")) or bool(ef.get("is_kernel_module"))
+
+    def _group_for(self, n: Node) -> tuple[str, str]:
+        rel = n.rel or ""
+        m = VENDOR_DIR.match(rel)
+        if m:
+            return ("vendor-directory", m.group(2))
+        if n.id == 0:
+            return ("image", _stem(n.path.rsplit("/", 1)[-1]))
+        base = n.path.rsplit("/", 1)[-1]
+        if n.fmt == "elf":
+            ef = self.facts.elf(n) or {}
+            so = ef.get("soname")
+            if so:
+                return ("soname", _stem(so))
+        return ("file", _stem(base))
+
+    @staticmethod
+    def _guess_version(label: str, strs: list[str]) -> str | None:
+        if not label or len(label) < 3:
+            return None
+        pat = re.compile(rf"(?i)\b{re.escape(label)}[\s_/-]*(?:version\s*|v)?(\d+\.\d+(?:\.\d+){{0,3}}(?:[-_.]?[a-z0-9]+)?)\b")
+        for s in strs[:200000]:
+            if label.lower() in s.lower():
+                m = pat.search(s)
+                if m:
+                    return m.group(1)
+        return None
+
+
+def _stem(base: str) -> str:
+    s = LIB_EXT.sub("", base)
+    s = re.sub(r"[-_.]?\d+(\.\d+)+$", "", s)
+    return s or base
+
+
+# ------------------------------------------------------------------ public api
+
+
+def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
+                     options: dict[str, Any] | None = None) -> tuple[list[Component], dict[str, Any]]:
+    comp = Composer(view, facts, options)
+    raw = comp.run(cands)
+    refs: dict[tuple[str, str], str] = {}
+    out: list[Component] = []
+    used: set[str] = set()
+    for c in sorted(raw, key=lambda c: (c.name.lower(), c.version or "")):
+        purl = c.properties.pop("firmbom:purl", None) or make_purl(c)
+        ref = purl or f"{c.name}@{c.version or 'unknown'}"
+        base_ref, i = ref, 2
+        while ref in used:
+            ref = f"{base_ref}#{i}"
+            i += 1
+        used.add(ref)
+        refs[c.key] = ref
+        props = dict(c.properties)
+        if c.other_names:
+            props["firmbom:also_seen_as"] = ", ".join(sorted(c.other_names))
+        hashes = {}
+        if len(c.files) == 1:
+            n = comp.nodes_by_path.get(next(iter(c.files)))
+            if n is not None and n.sha256:
+                hashes["SHA-256"] = n.sha256
+        out.append(Component(bom_ref=ref, name=c.name, version=c.version or None, type=c.type, origin=c.origin,
+                             supplier=c.supplier, licenses=c.licenses, purl=purl, cpe=make_cpe(c), files=sorted(c.files),
+                             hashes=hashes, evidence=_dedupe_evidence(c.evidence), confidence=_combine_conf(c.evidence),
+                             properties=props, description=c.description, version_conflicts=sorted(c.conflicts)))
+    by_ref = {o.bom_ref: o for o in out}
+    # embedded-in relationships
+    contains: dict[str, set[str]] = {}
+    for c in raw:
+        for k in c.embedded_in:
+            if k[0] == "file":
+                continue
+            parent = refs.get(k)
+            if parent and parent != refs[c.key]:
+                contains.setdefault(parent, set()).add(refs[c.key])
+    for parent, kids in contains.items():
+        by_ref[parent].contains = sorted(kids)
+    for c in raw:
+        if c.embedded_in:
+            names = sorted({by_ref[refs[k]].name for k in c.embedded_in if k in refs and k[0] != "file"} |
+                           {k[1] for k in c.embedded_in if k[0] == "file"})
+            if names:
+                by_ref[refs[c.key]].properties["firmbom:embedded_in"] = ", ".join(names[:20])
+    deps = _dependencies(view, facts, comp, refs)
+    file_owner = {f: refs[k] for f, k in comp.file_owner.items() if k in refs}
+    return out, {"dependencies": deps, "file_owner": file_owner}
+
+
+def _dedupe_evidence(evs: list[Evidence]) -> list[Evidence]:
+    seen = set()
+    out = []
+    for e in sorted(evs, key=lambda e: -e.confidence):
+        k = (e.method, e.location, e.quote)
+        if k in seen:
+            continue
+        seen.add(k)
+        out.append(e)
+        if len(out) >= 50:
+            break
+    return out
+
+
+def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[tuple[str, str], str]) -> dict[str, list[str]]:
+    deps: dict[str, set[str]] = {}
+    for root in view.fs_roots:
+        by_base: dict[str, list[str]] = {}
+        for p, n in root.files():
+            by_base.setdefault(posixpath.basename(p), []).append(n.path)
+        for p, n in root.nodes():
+            if n.kind == "symlink":
+                tgt = root.get(p)
+                if tgt is not None and tgt.kind == "file":
+                    by_base.setdefault(posixpath.basename(p), []).append(tgt.path)
+        for p, n in root.files():
+            if n.fmt != "elf":
+                continue
+            src_k = comp.file_owner.get(n.path)
+            if src_k is None or src_k not in refs:
+                continue
+            ef = facts.elf(n) or {}
+            for lib in ef.get("needed") or []:
+                for target in by_base.get(lib, [])[:3]:
+                    dst_k = comp.file_owner.get(target)
+                    if dst_k and dst_k in refs and dst_k != src_k:
+                        deps.setdefault(refs[src_k], set()).add(refs[dst_k])
+                        break
+    return {k: sorted(v) for k, v in deps.items()}
+
+
+_PURL_SAFE = re.compile(r"[^A-Za-z0-9.\-_~]")
+
+
+def _pq(s: str) -> str:
+    return _PURL_SAFE.sub(lambda m: "%" + "%".join(f"{b:02X}" for b in m.group(0).encode()), s)
+
+
+def make_purl(c: _Comp) -> str | None:
+    t = (c.purl_type or "generic").lower()
+    name = c.name
+    if t in ("golang",) and c.namespace:
+        ns = "/".join(_pq(p) for p in c.namespace.split("/"))
+    elif t == "maven" and c.namespace:
+        ns = _pq(c.namespace)
+    else:
+        ns = _pq(c.namespace) if c.namespace else ""
+    if t == "pypi":
+        name = re.sub(r"[-_.]+", "-", name).lower()
+    s = f"pkg:{t}/" + (ns + "/" if ns else "") + _pq(name)
+    if c.version:
+        s += "@" + _pq(c.version)
+    arch = c.properties.get("firmbom:arch")
+    if arch and t in ("deb", "rpm", "opkg", "apk", "alpm"):
+        s += "?arch=" + _pq(arch)
+    return s
+
+
+def make_cpe(c: _Comp) -> str | None:
+    if not c.cpe:
+        return None
+    parts = c.cpe.split(":")
+    if len(parts) != 2:
+        return None
+    vendor, product = (re.sub(r"[^a-z0-9_.\-]", "_", p.lower()) for p in parts)
+    part = "o" if c.type == "operating-system" else ("h" if c.type == "device" else "a")
+    ver = re.sub(r"[^A-Za-z0-9._\-]", "_", _strip_epoch_rev(c.version)) if c.version else "*"
+    return f"cpe:2.3:{part}:{vendor}:{product}:{ver}:*:*:*:*:*:*:*"

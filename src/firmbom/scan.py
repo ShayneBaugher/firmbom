@@ -1,0 +1,202 @@
+"""End-to-end scan: extract → analyze → compose → write outputs."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import re
+import shutil
+import time
+from collections import Counter
+from dataclasses import asdict, dataclass, field
+from pathlib import Path
+from typing import Any
+
+from . import __version__
+from .analyze.detectors import run_all
+from .analyze.facts import FactCache
+from .analyze.view import ScanView
+from .compose.compose import build_components
+from .extract.base import Limits
+from .extract.engine import Extractor, Tree
+from .extract.identify import EXECUTABLE_FORMATS
+from .model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Component, Evidence
+
+log = logging.getLogger("firmbom")
+
+
+@dataclass
+class ScanResult:
+    root: Component
+    components: list[Component]
+    dependencies: dict[str, list[str]]
+    file_owner: dict[str, str]
+    tree: Tree
+    info: dict[str, Any] = field(default_factory=dict)
+    coverage: dict[str, Any] = field(default_factory=dict)
+    errors: list[dict[str, Any]] = field(default_factory=list)
+
+
+def _sha256(path: Path) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+_VER_IN_NAME = re.compile(r"(?i)(?:^|[-_.])v?(\d+(?:\.\d+){1,3}(?:[-_.]?(?:rc|beta|alpha|b|r)\d+)?)(?=$|[-_.])")
+
+
+def _root_component(input_path: Path, tree: Tree, components: list[Component]) -> Component:
+    name = input_path.name
+    for ext in (".gz", ".xz", ".bz2", ".zst", ".zip", ".img", ".bin", ".wic", ".tar", ".ifs", ".hex", ".srec", ".s19",
+                ".fw", ".trx", ".chk", ".ota", ".raw"):
+        if name.lower().endswith(ext):
+            name = name[: -len(ext)]
+    m = None
+    for m in _VER_IN_NAME.finditer(name):
+        pass
+    version = m.group(1) if m else None
+    sha = tree.nodes[0].sha256 if tree.nodes and tree.nodes[0].sha256 else (_sha256(input_path) if input_path.is_file() else None)
+    os_comps = [c for c in components if c.type == "operating-system"]
+    supplier = next((c.supplier for c in components if c.type == "device" and c.supplier), None)
+    props = {"firmbom:input_file": input_path.name}
+    if os_comps:
+        props["firmbom:operating_systems"] = ", ".join(sorted({f"{c.name} {c.version or ''}".strip() for c in os_comps}))
+    return Component(bom_ref="firmware-image", name=name or input_path.name, version=version, type="firmware",
+                     origin=ORIGIN_PROPRIETARY, supplier=supplier, hashes={"SHA-256": sha} if sha else {},
+                     properties=props, confidence=1.0,
+                     evidence=[Evidence("input", "the scanned image", input_path.name, confidence=1.0)])
+
+
+def platform_summary(tree: Tree, facts: FactCache, components: list[Component]) -> dict[str, Any]:
+    arch = Counter()
+    for n in tree.nodes:
+        if n.kind == "file" and n.fmt == "elf" and not n.extracted:
+            ef = facts.elf(n) or {}
+            if ef.get("arch"):
+                arch[ef["arch"]] += 1
+    kinds = []
+    names = {c.name.lower() for c in components}
+    cats = {c.properties.get("firmbom:category", "") for c in components}
+    if any(c.type == "operating-system" and "android" in c.name.lower() for c in components):
+        kinds.append("android")
+    if "linux_kernel" in names or any("linux" in c.name.lower() and c.type == "operating-system" for c in components):
+        kinds.append("linux")
+    if any("qnx" in n for n in names):
+        kinds.append("qnx")
+    if "rtos" in cats or any(x in names for x in ("freertos", "zephyr", "threadx", "vxworks", "nuttx", "rt-thread", "ucos-ii", "ucos-iii", "embos")):
+        kinds.append("rtos")
+    if "autosar" in cats or any("autosar" in n or "microsar" in n for n in names):
+        kinds.append("autosar")
+    has_fs = bool([n for n in tree.nodes if n.meta.get("is_root")])
+    if not has_fs and not kinds:
+        kinds.append("bare-metal")
+    return {"platforms": kinds or ["unknown"], "elf_architectures": dict(arch.most_common(8))}
+
+
+def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]) -> dict[str, Any]:
+    leafs = [n for n in tree.nodes if n.kind == "file" and not n.extracted]
+    execs = [n for n in leafs if n.fmt in EXECUTABLE_FORMATS]
+    by_ref = {c.bom_ref: c for c in components}
+
+    def identified(path: str) -> bool:
+        ref = file_owner.get(path)
+        c = by_ref.get(ref) if ref else None
+        return c is not None and c.properties.get("firmbom:origin_basis") != "unattributed-binaries"
+
+    gap_bytes = sum(n.meta.get("gap_bytes", 0) for n in tree.nodes)
+    return {
+        "leaf_files": len(leafs),
+        "leaf_files_attributed": sum(1 for n in leafs if n.path in file_owner),
+        "executables": len(execs),
+        "executables_identified": sum(1 for n in execs if identified(n.path)),
+        "executables_unattributed_grouped": sum(1 for n in execs if n.path in file_owner and not identified(n.path)),
+        "unexplained_bytes": gap_bytes,
+        "unextracted_containers": len(tree.stats.unextracted_containers),
+    }
+
+
+def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
+         isolate: bool = True) -> ScanResult:
+    t0 = time.monotonic()
+    input_path = Path(input_path)
+    ex = Extractor(workdir, limits=limits, isolate=isolate)
+    tree = ex.scan_dir(input_path) if input_path.is_dir() else ex.scan(input_path)
+    t_extract = time.monotonic() - t0
+    view = ScanView(tree)
+    facts = FactCache(view)
+    errors: list[dict[str, Any]] = list(tree.stats.errors)
+    timings: dict[str, float] = {}
+    cands = run_all(view, facts, errors, timings)
+    comps, extra = build_components(view, facts, cands)
+    root = _root_component(input_path, tree, comps)
+    errors.extend(facts.errors)
+    plat = platform_summary(tree, facts, comps)
+    root.properties["firmbom:platforms"] = ", ".join(plat["platforms"])
+    cov = coverage(tree, comps, extra["file_owner"])
+    info = {
+        "firmbom_version": __version__,
+        "seconds_extract": round(t_extract, 1),
+        "seconds_total": round(time.monotonic() - t0, 1),
+        "nodes": tree.stats.nodes,
+        "files": tree.stats.files,
+        "containers_extracted": tree.stats.extracted_containers,
+        "platforms": ", ".join(plat["platforms"]),
+        "elf_architectures": ", ".join(f"{k}:{v}" for k, v in plat["elf_architectures"].items()),
+    }
+    res = ScanResult(root=root, components=comps, dependencies=extra["dependencies"], file_owner=extra["file_owner"],
+                     tree=tree, info=info, coverage=cov, errors=errors)
+    res.info["detector_seconds"] = timings
+    if not keep_work:
+        shutil.rmtree(workdir / "blobs", ignore_errors=True)
+    return res
+
+
+def write_outputs(res: ScanResult, outdir: Path, formats: list[str]) -> dict[str, Path]:
+    from .output.cyclonedx import to_cyclonedx
+    from .output.report import to_html
+    from .output.spdx import to_spdx
+
+    outdir.mkdir(parents=True, exist_ok=True)
+    written: dict[str, Path] = {}
+    scan_info = {**{k: v for k, v in res.info.items() if not isinstance(v, dict)}, **{f"coverage.{k}": v for k, v in res.coverage.items()}}
+    if "cyclonedx" in formats:
+        p = outdir / "sbom.cdx.json"
+        p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info), indent=1), encoding="utf-8")
+        written["cyclonedx"] = p
+    if "spdx" in formats:
+        p = outdir / "sbom.spdx.json"
+        p.write_text(json.dumps(to_spdx(res.components, res.root, res.dependencies, res.root.name), indent=1), encoding="utf-8")
+        written["spdx"] = p
+    if "json" in formats:
+        p = outdir / "scan.json"
+        p.write_text(json.dumps({
+            "root": _comp_dict(res.root), "components": [_comp_dict(c) for c in res.components],
+            "dependencies": res.dependencies, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
+            "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
+        }, indent=1, default=str), encoding="utf-8")
+        written["json"] = p
+    if "tree" in formats:
+        p = outdir / "tree.jsonl"
+        with open(p, "w", encoding="utf-8") as f:
+            for d in res.tree.to_jsonable():
+                d["component"] = res.file_owner.get(d["path"])
+                f.write(json.dumps(d, default=str) + "\n")
+        written["tree"] = p
+    if "html" in formats:
+        p = outdir / "report.html"
+        p.write_text(to_html(res), encoding="utf-8")
+        written["html"] = p
+    return written
+
+
+def _comp_dict(c: Component) -> dict[str, Any]:
+    d = asdict(c)
+    d["evidence"] = [e.to_dict() for e in c.evidence]
+    if len(d["files"]) > 500:
+        d["file_count"] = len(d["files"])
+        d["files"] = d["files"][:500]
+    return d
