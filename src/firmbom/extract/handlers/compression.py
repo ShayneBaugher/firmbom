@@ -1,0 +1,386 @@
+"""Single-stream compression formats: gzip, zlib, bzip2, xz, lzma-alone, zstd, lz4, lzop."""
+
+from __future__ import annotations
+
+import bz2
+import io
+import lzma
+import struct
+import zlib
+from pathlib import Path
+from typing import Any, BinaryIO, Callable
+
+from ..base import ExtractContext, Handler, Match, NotThisFormat, Window, read_at
+
+PROBE_IN = 1 << 16
+
+
+class _Stream(io.RawIOBase):
+    """Turns (raw reader, decompressor) into a readable stream; tracks consumed input."""
+
+    def __init__(self, raw: BinaryIO, make: Callable[[], Any], multi: bool = False, unused_attr: str = "unused_data"):
+        self.raw = raw
+        self.make = make
+        self.d = make()
+        self.multi = multi
+        self.buf = b""
+        self.eof = False
+        self.consumed = 0
+        self.unused_attr = unused_attr
+        self.members = 1
+
+    def readable(self) -> bool:
+        return True
+
+    def _eof_of(self, d: Any) -> bool:
+        return bool(getattr(d, "eof", False))
+
+    def readinto(self, b) -> int:  # type: ignore[override]
+        while not self.buf and not self.eof:
+            chunk = self.raw.read(1 << 18)
+            if not chunk:
+                self.eof = True
+                try:
+                    tail = self.d.flush() if hasattr(self.d, "flush") else b""
+                except Exception:  # noqa: BLE001
+                    tail = b""
+                self.buf += tail
+                break
+            self.consumed += len(chunk)
+            try:
+                out = self.d.decompress(chunk)
+            except EOFError:
+                out = b""
+            self.buf += out
+            if self._eof_of(self.d):
+                unused = getattr(self.d, self.unused_attr, b"") or b""
+                self.consumed -= len(unused)
+                if self.multi and unused.lstrip(b"\x00")[:2] == b"\x1f\x8b":
+                    # concatenated gzip members
+                    self.d = self.make()
+                    self.members += 1
+                    self.consumed += len(unused)
+                    try:
+                        self.buf += self.d.decompress(unused)
+                    except Exception:  # noqa: BLE001
+                        self.eof = True
+                    if self._eof_of(self.d):
+                        self.eof = True
+                else:
+                    self.eof = True
+        n = min(len(b), len(self.buf))
+        b[:n] = self.buf[:n]
+        self.buf = self.buf[n:]
+        return n
+
+
+def _out_name(m: Match, exts: tuple[str, ...], default_suffix: str = "") -> str:
+    name = m.info.get("inner_name") or m.info.get("src_name") or "data"
+    name = name.split("/")[-1]
+    low = name.lower()
+    for e in exts:
+        if low.endswith(e):
+            base = name[: -len(e)]
+            if e in (".tgz", ".taz"):
+                return base + ".tar"
+            return base or "decompressed"
+    if name.startswith("@0x"):
+        return "decompressed" + default_suffix
+    return name + ".out"
+
+
+def _probe_decompress(f: BinaryIO, offset: int, make: Callable[[], Any], need: int = 64) -> bytes | None:
+    data = read_at(f, offset, PROBE_IN)
+    d = make()
+    try:
+        out = d.decompress(data)
+    except Exception:  # noqa: BLE001
+        return None
+    if len(out) >= need or getattr(d, "eof", False):
+        return out
+    return None
+
+
+def _stream_extract(src: Path, offset: int, length: int | None, ctx: ExtractContext, m: Match,
+                    make: Callable[[], Any], exts: tuple[str, ...], multi: bool = False) -> None:
+    with open(src, "rb") as f:
+        w = Window(f, offset, length)
+        s = _Stream(io.BufferedReader(w, 1 << 18), make, multi=multi)
+        ctx.add_file(_out_name(m, exts), io.BufferedReader(s, 1 << 20))
+        ctx.consumed = s.consumed if s.eof else None
+        if s.eof and s.consumed == 0:
+            raise NotThisFormat("empty stream")
+
+
+class Gzip(Handler):
+    name = "gzip"
+    magics = [(0, b"\x1f\x8b\x08")]
+    priority = 60
+
+    def probe(self, f, offset, size):
+        hdr = read_at(f, offset, 10)
+        if len(hdr) < 10 or hdr[3] & 0xE0:
+            return None
+        if _probe_decompress(f, offset, lambda: zlib.decompressobj(31), need=16) is None:
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        with open(src, "rb") as f:
+            hdr = read_at(f, offset, 1024)
+        if hdr[3] & 0x08:  # FNAME
+            p = 10 + (2 + struct.unpack_from("<H", hdr, 10)[0] if hdr[3] & 0x04 else 0)
+            end = hdr.find(b"\x00", p)
+            if end > p:
+                nm = hdr[p:end].decode("latin-1").split("/")[-1]
+                if nm and "\\" not in nm:
+                    m.info["inner_name"] = nm + ".gz"
+        _stream_extract(src, offset, length, ctx, m, lambda: zlib.decompressobj(31),
+                        (".tgz", ".gz", ".gzip", ".z", ".cpgz"), multi=True)
+
+
+class Zlib(Handler):
+    name = "zlib"
+    magics = [(0, b"\x78\x9c"), (0, b"\x78\xda"), (0, b"\x78\x5e"), (0, b"\x78\x01")]
+    priority = 10
+
+    def probe(self, f, offset, size):
+        out = _probe_decompress(f, offset, zlib.decompressobj, need=1024)
+        if out is None:
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        _stream_extract(src, offset, length, ctx, m, zlib.decompressobj, (".zlib", ".z"))
+
+
+class Bzip2(Handler):
+    name = "bzip2"
+    magics = [(0, b"BZh")]
+    priority = 60
+
+    def probe(self, f, offset, size):
+        hdr = read_at(f, offset, 10)
+        if len(hdr) < 10 or not (0x31 <= hdr[3] <= 0x39) or hdr[4:10] not in (b"1AY&SY", b"\x17rE8P\x90"):
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        _stream_extract(src, offset, length, ctx, m, bz2.BZ2Decompressor, (".tbz2", ".bz2", ".bzip2"))
+
+
+class Xz(Handler):
+    name = "xz"
+    magics = [(0, b"\xfd7zXZ\x00")]
+    priority = 60
+
+    def probe(self, f, offset, size):
+        if _probe_decompress(f, offset, lambda: lzma.LZMADecompressor(lzma.FORMAT_XZ), need=1) is None:
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        _stream_extract(src, offset, length, ctx, m, lambda: lzma.LZMADecompressor(lzma.FORMAT_XZ), (".txz", ".xz"),)
+
+
+class LzmaAlone(Handler):
+    """Legacy .lzma (LZMA-alone) streams, common in kernels and router firmware."""
+
+    name = "lzma"
+    magics = [(0, b"\x5d\x00\x00"), (0, b"\x6d\x00\x00"), (0, b"\x6c\x00\x00"), (0, b"\x5e\x00\x00")]
+    priority = 20
+
+    def probe(self, f, offset, size):
+        hdr = read_at(f, offset, 13)
+        if len(hdr) < 13 or hdr[0] >= 225:
+            return None
+        dict_size = struct.unpack_from("<I", hdr, 1)[0]
+        if dict_size < 4096 or dict_size > (1 << 30):
+            return None
+        usize = struct.unpack_from("<Q", hdr, 5)[0]
+        if usize != 0xFFFFFFFFFFFFFFFF and (usize == 0 or usize > (16 << 30)):
+            return None
+        out = _probe_decompress(f, offset, lambda: lzma.LZMADecompressor(lzma.FORMAT_ALONE), need=4096)
+        if out is None:
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        _stream_extract(src, offset, length, ctx, m, lambda: lzma.LZMADecompressor(lzma.FORMAT_ALONE), (".lzma", ".tlz"))
+
+
+class Zstd(Handler):
+    name = "zstd"
+    magics = [(0, b"\x28\xb5\x2f\xfd")]
+    priority = 60
+
+    def probe(self, f, offset, size):
+        try:
+            import zstandard
+        except ImportError:
+            return None
+        if _probe_decompress(f, offset, lambda: zstandard.ZstdDecompressor().decompressobj(), need=1) is None:
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        import zstandard
+
+        with open(src, "rb") as f:
+            w = io.BufferedReader(Window(f, offset, length), 1 << 18)
+            reader = zstandard.ZstdDecompressor(max_window_size=1 << 31).stream_reader(w, read_across_frames=True)
+            ctx.add_file(_out_name(m, (".tzst", ".zst", ".zstd")), reader)
+
+
+class Lz4Frame(Handler):
+    name = "lz4"
+    magics = [(0, b"\x04\x22\x4d\x18")]
+    priority = 60
+
+    def probe(self, f, offset, size):
+        try:
+            import lz4.frame  # noqa: F401
+        except ImportError:
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        import lz4.frame
+
+        with open(src, "rb") as f:
+            w = io.BufferedReader(Window(f, offset, length), 1 << 18)
+            ctx.add_file(_out_name(m, (".lz4",)), lz4.frame.LZ4FrameFile(w, "rb"))
+
+
+class Lz4Legacy(Handler):
+    """LZ4 legacy frame (Linux kernel / initramfs lz4 -l)."""
+
+    name = "lz4-legacy"
+    magics = [(0, b"\x02\x21\x4c\x18")]
+    priority = 55
+
+    def probe(self, f, offset, size):
+        try:
+            import lz4.block  # noqa: F401
+        except ImportError:
+            return None
+        hdr = read_at(f, offset, 8)
+        if len(hdr) < 8:
+            return None
+        blk = struct.unpack_from("<I", hdr, 4)[0]
+        if blk == 0 or blk > (8 << 20) + 0x10000:
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        import lz4.block
+
+        def gen():
+            with open(src, "rb") as f:
+                f.seek(offset + 4)
+                end = offset + length if length else None
+                while True:
+                    pos = f.tell()
+                    if end is not None and pos + 4 > end:
+                        return
+                    hdr = f.read(4)
+                    if len(hdr) < 4:
+                        return
+                    n = struct.unpack("<I", hdr)[0]
+                    if n == 0x184C2102:
+                        continue
+                    if n == 0 or n > (8 << 20) + 0x10000:
+                        ctx.consumed = pos - offset
+                        return
+                    blk = f.read(n)
+                    try:
+                        yield lz4.block.decompress(blk, uncompressed_size=8 << 20)
+                    except Exception:  # noqa: BLE001
+                        ctx.consumed = pos - offset
+                        return
+
+        ctx.add_file(_out_name(m, (".lz4",)), _GenReader(gen()))
+
+
+class Lzop(Handler):
+    name = "lzop"
+    magics = [(0, b"\x89LZO\x00\r\n\x1a\n")]
+    priority = 60
+
+    def probe(self, f, offset, size):
+        try:
+            import lzallright  # noqa: F401
+        except ImportError:
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        from lzallright import LZOCompressor
+
+        lzo = LZOCompressor()
+
+        def gen():
+            with open(src, "rb") as f:
+                f.seek(offset + 9)
+                hdr = f.read(16)
+                if len(hdr) < 16:
+                    raise NotThisFormat("short lzop header")
+                version = struct.unpack(">H", hdr[0:2])[0]
+                flags_off = 2 + 2 + (2 if version >= 0x0940 else 0) + 1 + (1 if version >= 0x0940 else 0)
+                f.seek(offset + 9 + flags_off)
+                flags = struct.unpack(">I", f.read(4))[0]
+                f.read(4)  # mode
+                f.read(4)  # mtime low
+                if version >= 0x0940:
+                    f.read(4)  # mtime high
+                nlen = f.read(1)[0]
+                f.read(nlen)
+                f.read(4)  # header checksum
+                if flags & 0x800:  # F_H_EXTRA_FIELD
+                    xl = struct.unpack(">I", f.read(4))[0]
+                    f.read(xl + 4)
+                while True:
+                    hd = f.read(4)
+                    if len(hd) < 4:
+                        return
+                    ulen = struct.unpack(">I", hd)[0]
+                    if ulen == 0:
+                        ctx.consumed = f.tell() - offset
+                        return
+                    clen = struct.unpack(">I", f.read(4))[0]
+                    if flags & 0x1:  # F_ADLER32_D
+                        f.read(4)
+                    if flags & 0x100:  # F_CRC32_D
+                        f.read(4)
+                    if clen < ulen:
+                        if flags & 0x2:
+                            f.read(4)
+                        if flags & 0x200:
+                            f.read(4)
+                    blk = f.read(clen)
+                    yield blk if clen == ulen else lzo.decompress(blk, output_size_hint=ulen)
+
+        ctx.add_file(_out_name(m, (".lzo", ".tzo")), _GenReader(gen()))
+
+
+class _GenReader(io.RawIOBase):
+    def __init__(self, gen):
+        self.gen = gen
+        self.buf = b""
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, b) -> int:  # type: ignore[override]
+        while not self.buf:
+            try:
+                self.buf = next(self.gen)
+            except StopIteration:
+                return 0
+        n = min(len(b), len(self.buf))
+        b[:n] = self.buf[:n]
+        self.buf = self.buf[n:]
+        return n
+
+
+HANDLERS = [Gzip, Zlib, Bzip2, Xz, LzmaAlone, Zstd, Lz4Frame, Lz4Legacy, Lzop]
