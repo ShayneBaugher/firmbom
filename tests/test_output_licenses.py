@@ -26,7 +26,7 @@ def test_normalize_and_combine():
     assert normalize("Apache 2.0") == ("Apache-2.0", None)
     assert normalize("MIT License") == ("MIT", None)
     assert normalize("Proprietary") == ("LicenseRef-proprietary", "Proprietary")
-    assert normalize("GPLv2") == ("LicenseRef-GPLv2", "GPLv2")  # ambiguous: only or later
+    assert normalize("GPLv2") == ("GPL-2.0-only", None)  # Yocto SPDXLICENSEMAP / Fedora legacy mapping
     assert normalize("LicenseRef-OpenDDS") == ("LicenseRef-OpenDDS", None)
     expr, refs = combine(["GPL-2.0-only", "MIT OR Apache-2.0", "Custom EULA v3", "GPL-2.0-only"])
     assert expr == "GPL-2.0-only AND (MIT OR Apache-2.0) AND LicenseRef-Custom-EULA-v3"
@@ -87,3 +87,18 @@ def test_spdx_declares_license_refs():
     assert by["c"]["licenseDeclared"] == "LicenseRef-Vendor-EULA"
     declared = {x["licenseId"]: x["extractedText"] for x in doc["hasExtractedLicensingInfos"]}
     assert declared == {"LicenseRef-Vendor-EULA": "Vendor EULA", "LicenseRef-proprietary": "proprietary"}
+
+
+def test_distro_short_names_and_compound_fields():
+    cases = {
+        "GPL2": "GPL-2.0-only", "GPLv2+": "GPL-2.0-or-later", "LGPLv2.1+": "LGPL-2.1-or-later", "GPL-2": "GPL-2.0-only",
+        "AGPLv3": "AGPL-3.0-only", "PerlArtistic": "Artistic-1.0-Perl", "FDL1.3": "GFDL-1.3-only", "mit": "MIT",
+        "GPLv2 & LGPLv2.1 | MIT": "GPL-2.0-only AND LGPL-2.1-only OR MIT",
+        "GPL-2.0-only & (LGPL-2.1-or-later | MIT)": "GPL-2.0-only AND (LGPL-2.1-or-later OR MIT)",
+        "Apache License, Version 2.0 and MIT": "Apache-2.0 AND MIT", "GPL+ or Artistic": "GPL-1.0-or-later OR Artistic-1.0",
+        "GPL-2.0-with-GCC-exception": "GPL-2.0-or-later WITH GCC-exception-2.0",
+    }
+    for text, want in cases.items():
+        assert normalize(text) == (want, None), text
+    assert normalize("GPLv2 with exceptions") == ("LicenseRef-GPLv2-with-exceptions", "GPLv2 with exceptions")
+    assert normalize("GPL") == ("LicenseRef-GPL", "GPL")

@@ -71,6 +71,13 @@ DEPRECATED = {
     "AGPL-3.0": "AGPL-3.0-only", "eCos-2.0": "GPL-2.0-or-later WITH eCos-exception-2.0",
     "wxWindows": "GPL-2.0-or-later WITH WxWindows-exception-3.1", "StandardML-NJ": "SMLNJ",
     "BSD-2-Clause-FreeBSD": "BSD-2-Clause", "BSD-2-Clause-NetBSD": "BSD-2-Clause",
+    "GPL-2.0-with-GCC-exception": "GPL-2.0-or-later WITH GCC-exception-2.0",
+    "GPL-3.0-with-GCC-exception": "GPL-3.0-or-later WITH GCC-exception-3.1",
+    "GPL-2.0-with-classpath-exception": "GPL-2.0-only WITH Classpath-exception-2.0",
+    "GPL-2.0-with-autoconf-exception": "GPL-2.0-only WITH Autoconf-exception-2.0",
+    "GPL-3.0-with-autoconf-exception": "GPL-3.0-only WITH Autoconf-exception-3.0",
+    "GPL-2.0-with-bison-exception": "GPL-2.0-or-later WITH Bison-exception-2.2",
+    "GPL-2.0-with-font-exception": "GPL-2.0-only WITH Font-exception-2.0",
 }
 _REF = re.compile(r"^LicenseRef-[A-Za-z0-9.-]+$")
 _TOKEN = re.compile(r"\(|\)|[^\s()]+")
@@ -125,6 +132,86 @@ def ref_for(text: str) -> str:
     return "LicenseRef-" + s
 
 
+_SPDX_LOWER = {i.lower(): i for i in SPDX_IDS}
+_EXC_LOWER = {i.lower(): i for i in EXCEPTIONS}
+# distro short names: Yocto (GPLv2, LGPLv2.1+), Fedora/RPM (GPLv2+, ASL 2.0), Arch (GPL2, LGPL2.1), Gentoo (GPL-2)
+_GNU = re.compile(r"(?i)^(a|l)?gpl[- ]?v?(\d)(?:\.(\d))?(\+|-or-later|-only)?$")
+_FDL = re.compile(r"(?i)^(?:g?fdl)[- ]?v?(1\.[123])(\+|-or-later|-only)?$")
+_SHORT = {
+    "gpl+": "GPL-1.0-or-later", "perlartistic": "Artistic-1.0-Perl", "artistic-1.0-perl": "Artistic-1.0-Perl",
+    "artistic": "Artistic-1.0", "artistic2.0": "Artistic-2.0", "artistic-2": "Artistic-2.0", "asl-2.0": "Apache-2.0",
+    "apache-2": "Apache-2.0", "apachev2": "Apache-2.0", "apache2.0": "Apache-2.0", "mplv2.0": "MPL-2.0", "mpl-2": "MPL-2.0",
+    "mplv1.1": "MPL-1.1", "mpl2": "MPL-2.0", "bsd-3": "BSD-3-Clause", "bsd3": "BSD-3-Clause", "bsd-2": "BSD-2-Clause",
+    "bsd2": "BSD-2-Clause", "bsd-4": "BSD-4-Clause", "bsd4": "BSD-4-Clause", "psfv2": "PSF-2.0", "psf-2": "PSF-2.0",
+    "openldap": "OLDAP-2.8", "zlib": "Zlib", "libpng": "Libpng", "pd": "LicenseRef-public-domain",
+    "publicdomain": "LicenseRef-public-domain", "cc0": "CC0-1.0", "unicode": "Unicode-DFS-2016", "vim": "Vim",
+    "isc": "ISC", "mit-x": "X11", "x11": "X11", "ofl": "OFL-1.1", "ofl-1.1": "OFL-1.1", "epl": "EPL-1.0", "cddl": "CDDL-1.0",
+    "ruby": "Ruby", "python-2.0": "Python-2.0", "tcl": "TCL", "bzip2": "bzip2-1.0.6", "sleepycat": "Sleepycat",
+    "w3c": "W3C", "wxwindows": "wxWindows", "ijg": "IJG", "ntp": "NTP", "hpnd": "HPND", "ssleay": "LicenseRef-SSLeay",
+}
+_GNU_VERSIONS = {("", "1"): "1.0", ("", "2"): "2.0", ("", "3"): "3.0", ("l", "2"): "2.0", ("l", "3"): "3.0",
+                 ("a", "1"): "1.0", ("a", "3"): "3.0"}
+_OPS = re.compile(r"(\(|\)|\s+&\s+|&|\s+\|\s+|\|\s*|\s+(?:AND|and|And)\s+|\s+(?:OR|or|Or)\s+|\s+(?:WITH|with)\s+)")
+
+
+def _operand(s: str) -> str | None:
+    """SPDX id for one licence name as packages write it; None when it is not recognised."""
+    s = s.strip().rstrip(".,;")
+    if not s:
+        return None
+    if s in SPDX_IDS or s in DEPRECATED or _REF.match(s):
+        return DEPRECATED.get(s, s)
+    low = s.lower()
+    hit = _SPDX_LOWER.get(low) or ALIASES.get(low) or _SHORT.get(low) or _SHORT.get(low.replace(" ", ""))
+    if hit:
+        return DEPRECATED.get(hit, hit)
+    m = _GNU.match(s.replace(" ", ""))
+    if m:
+        kind, major, minor, suffix = (m.group(1) or "").lower(), m.group(2), m.group(3), m.group(4) or ""
+        ver = f"{major}.{minor}" if minor else _GNU_VERSIONS.get((kind, major))
+        lid = f"{kind.upper()}GPL-{ver}" if ver else None
+        if lid and f"{lid}-only" in SPDX_IDS:
+            return f"{lid}-or-later" if suffix in ("+", "-or-later") else f"{lid}-only"
+        return None
+    m = _FDL.match(s.replace(" ", ""))
+    if m:
+        return f"GFDL-{m.group(1)}-{'or-later' if m.group(2) in ('+', '-or-later') else 'only'}"
+    return None
+
+
+def _compound(t: str) -> str | None:
+    """A licence field with operators (Yocto ``&``/``|``, RPM ``and``/``or``, SPDX) whose every operand is
+    recognised, as an SPDX expression; None otherwise."""
+    parts = [p for p in _OPS.split(t) if p and p.strip()]
+    out: list[str] = []
+    after_with = False
+    for p in parts:
+        op = p.strip().upper()
+        if op in ("(", ")"):
+            out.append(op)
+        elif op in ("&", "AND"):
+            out.append("AND")
+        elif op in ("|", "OR"):
+            out.append("OR")
+        elif op == "WITH":
+            out.append("WITH")
+            after_with = True
+        else:
+            if after_with:
+                exc = _EXC_LOWER.get(p.strip().lower())
+                if exc is None:
+                    return None
+                out.append(exc)
+                after_with = False
+                continue
+            lid = _operand(p)
+            if lid is None:
+                return None
+            out.append(f"({lid})" if " " in lid else lid)
+    expr = " ".join(out).replace("( ", "(").replace(" )", ")")
+    return expr if is_expression(expr) else None
+
+
 def normalize(text: str) -> tuple[str, str | None]:
     """(expression, free text or None): an SPDX expression for one declared licence string; the second item
     is the original text when it had to become a LicenseRef (so a writer can declare it)."""
@@ -138,6 +225,9 @@ def normalize(text: str) -> tuple[str, str | None]:
     al = ALIASES.get(t.lower().rstrip("."))
     if al:
         return al, (t if al.startswith("LicenseRef-") else None)
+    expr = _operand(t) or _compound(t)
+    if expr:
+        return expr, (t if expr.startswith("LicenseRef-") else None)
     if t.startswith("LicenseRef-"):
         ref = ref_for(t[len("LicenseRef-"):])
         return ref, None if ref == t else t
