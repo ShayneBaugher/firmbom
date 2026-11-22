@@ -46,6 +46,7 @@ TECHNIQUE = {
     "uboot-env": "binary-analysis",
     "autosar": "binary-analysis",
     "linker-map": "manifest-analysis",
+    "vxworks": "binary-analysis",
     "format": "binary-analysis",
     "web-asset": "source-code-analysis",
     "firmware-layout": "filename",

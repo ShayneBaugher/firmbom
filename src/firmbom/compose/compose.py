@@ -215,7 +215,7 @@ LANG_PURLS = frozenset({"maven", "npm", "pypi", "gem", "nuget", "cargo", "golang
 # they stay with whatever component the sighting merges into. Identity properties (signature id,
 # file hints) do not.
 FACT_PROPS = ("firmbom:kernel_", "firmbom:busybox_", "firmbom:avb_", "firmbom:secure_boot", "firmbom:fit_",
-              "firmbom:uboot_", "firmbom:version_floor")
+              "firmbom:uboot_", "firmbom:version_floor", "firmbom:vxworks_")
 
 
 def _facts(c: Candidate) -> dict[str, str]:
