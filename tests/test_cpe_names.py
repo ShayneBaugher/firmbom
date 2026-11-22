@@ -22,6 +22,8 @@ def test_curated_products():
     assert _cpe("libbpf") == "libbpf_project:libbpf"
     assert _cpe("libspeex") == "xiph:speex"
     assert _cpe("acme-widget") is None
+    assert _cpe("libubox") == "openwrt:libubox"
+    assert _cpe("logd", **{"firmbom:source_package": "ubox"}) is None and _cpe("ubox") is None
 
 
 def test_curated_list_is_well_formed():
@@ -29,4 +31,4 @@ def test_curated_list_is_well_formed():
     for k, v in data.items():
         if k.startswith("_"):
             continue
-        assert k == k.lower() and v.count(":") == 1 and v == v.lower(), (k, v)
+        assert k == k.lower() and (v is None or (v.count(":") == 1 and v == v.lower())), (k, v)

@@ -1605,6 +1605,7 @@ _PURL_KEYED = frozenset({"npm", "pypi", "gem", "cargo", "golang", "nuget", "mave
 _SPLIT_SUFFIX = re.compile(r"-(?:dev|dbg|doc|staticdev|src|ptest|lic|locale(?:-[\w.@-]+)?|common|bin|data|client|server|"
                            r"daemon|libs?)$")
 _CPE_INDEX: tuple[dict[str, str], dict[str, str], list[tuple[str, str]]] | None = None
+_NO_CPE: set[str] = set()  # names cpe_products.json maps to null
 _OS_CPES: set[str] = set()  # products NVD lists as operating systems (cpe part "o": the Linux kernel, QNX)
 
 
@@ -1634,7 +1635,11 @@ def _cpe_index() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]
                 prefixes.setdefault(p, set()).add(cpe)
 
         for k, cpe in json.loads((DATA / "cpe_products.json").read_text(encoding="utf-8")).items():
-            if not k.startswith("_") and _norm(k):
+            if k.startswith("_") or not _norm(k):
+                continue
+            if cpe is None:  # a distinct project whose name a lookup would otherwise map to another one
+                _NO_CPE.add(_norm(k))
+            else:
                 exact.setdefault(_norm(k), set()).add(cpe.lower())
 
         def unique(d: dict[str, set[str]]) -> dict[str, str]:
@@ -1654,6 +1659,8 @@ def _cpe_by_name(c: _Comp) -> str | None:
     names.append(c.name)
     for n in names:
         n = n.lower()
+        if _norm(n) in _NO_CPE:
+            return None
         for _ in range(3):
             hit = exact.get(_norm(n)) or exact.get(_norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", n))) or base.get(_base(n))
             if hit:
