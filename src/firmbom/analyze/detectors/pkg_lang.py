@@ -434,6 +434,12 @@ def _dir_license(view, directory: str, index: dict[str, Node], named: str | None
 
 def _npm(view, node: Node, index: dict[str, Node] | None = None) -> Candidate | None:
     in_modules = "/node_modules/" in node.path
+    if in_modules:
+        # only node_modules/<name>/package.json (or @scope/<name>) describes a package; deeper ones are
+        # entry-point stubs of the package they sit in ("rxjs/operators/package.json")
+        m = _NPM_PKG_DIR.match(node.path)
+        if m is None or posixpath.dirname(node.path) != m.group("dir"):
+            return None
     try:
         data = json.loads(_text(view, node, 2 << 20))
     except (ValueError, UnicodeError):

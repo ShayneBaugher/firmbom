@@ -565,6 +565,10 @@ class Composer:
                        and names_match(c.name, m)
                        and (not c.version or not m.version
                             or versions_agree(upstream_version(c.version), upstream_version(m.version)))]
+            if c.version and any(m.version for m in matches):
+                # the record is the versioned package; unversioned sightings of the same name are other
+                # copies (static zlib inside the bootloader), not what the manifest lists
+                matches = [m for m in matches if m.version]
             if matches:
                 for m in sorted(matches, key=lambda m: m.key):
                     m.evidence.extend(c.evidence)

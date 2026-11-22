@@ -153,8 +153,12 @@ def test_npm_packages_own_their_directory(tmp_path: Path):
         nm + "/socketcan/node_modules/nan/nan.h": b"// nan\n",
         nm + "/@serialport/bindings/package.json": b'{"name": "@serialport/bindings", "version": "9.2.0"}',
         nm + "/@serialport/bindings/prebuilds/linux-arm/node.napi.node": b"\x7fELF" + b"\0" * 60,
+        # entry-point stubs inside a package are not packages
+        nm + "/socketcan/operators/package.json": b'{"name": "socketcan/operators", "main": "../index.js"}',
+        nm + "/@serialport/bindings/lib/package.json": b'{"name": "bindings-lib", "version": "9.2.0"}',
     })
     by = {c.name: c for c in scan(img, tmp_path / "w", isolate=False).components}
+    assert "socketcan/operators" not in by and "bindings-lib" not in by
     sc = by["socketcan"]
     assert any(f.endswith("/socketcan/build/Release/can_signals.node") for f in sc.files)
     assert not any("/nan/" in f for f in sc.files)  # the nested package keeps its own files
