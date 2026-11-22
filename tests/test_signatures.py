@@ -822,3 +822,23 @@ def test_bzip2_package_string_in_its_own_program():
     db = get_database()
     assert [(h.sig, h.version) for h in db.scan_hinted([(0, "bzip2-1.0.5")], "bzip2")] == [("bzip2", "1.0.5")]
     assert db.scan_hinted([(0, "bzip2-1.0.5")], "libappstream.so.4") == []
+
+def test_bare_hinted_release_must_be_the_only_one():
+    from firmbom.analyze.signatures import Database
+    db = Database([{"id": "acmed", "name": "acmed", "license": "MIT", "origin": "open-source",
+                    "patterns": ["acmed v(?P<version>\\d+\\.\\d+)"], "anchors": ["acmed"],
+                    "file_hints": ["acmed"], "hint_patterns": ["^(?P<version>\\d\\.\\d{1,2})$"]}])
+    assert [(h.sig, h.version) for h in db.scan_hinted([(0, "2.11"), (9, "x")], "acmed")] == [("acmed", "2.11")]
+    assert db.scan_hinted([(0, "2.11"), (9, "1.0")], "acmed") == []  # two releases: neither
+
+
+def test_packed_release_number_and_shipped_hint_patterns():
+    from firmbom.analyze.signatures import get_database
+    db = get_database()
+    v = lambda strings, name: [(h.sig, h.version) for h in db.scan_hinted(strings, name)]  # noqa: E731
+    assert v([(0, "21503")], "libxml2.so.16.1.3") == [("libxml2", "2.15.3")]
+    assert v([(0, "10.47 2025-10-21")], "libpcre2-8.so.0.15.0") == [("pcre2", "10.47")]
+    assert v([(0, "0.18")], "libjson-c.so.5.4.0") == [("json_c", "0.18")]
+    assert v([(0, "2.11")], "hostapd") == [("hostapd", "2.11")]
+    assert v([(0, "1.1.4")], "nft") == [("nftables", "1.1.4")]
+    assert v([(0, "1.1.4")], "libnftnl.so.11") == []

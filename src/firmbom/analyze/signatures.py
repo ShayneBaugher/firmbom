@@ -196,6 +196,10 @@ _UNDERSCORED = re.compile(r"\d+(?:_\d+)+")
 
 
 def _version(m: re.Match) -> str | None:
+    if "major" in m.re.groupindex and "minor" in m.re.groupindex:
+        # a packed release number ("21503": LIBXML_VERSION 2.15.3): the groups give the parts
+        parts = [m.group(k) for k in ("major", "minor", "patch") if k in m.re.groupindex and m.group(k)]
+        return ".".join(str(int(x)) for x in parts) if parts else None
     if "version" in m.re.groupindex:
         v = m.group("version") or None
         if v and _UNDERSCORED.fullmatch(v):  # "bios_6_35_03_47", "boost_1_74" -> dotted
@@ -347,7 +351,12 @@ class Database:
                     m = rx.search(text)
                     if m:
                         hits.append(Hit(s.id, _version(m), off, text[:200]))
-        return hits
+        # a program states its own release once: a file where a signature's hint patterns find two different
+        # releases (a bare "2.11" and a protocol "1.0") gives none of them
+        versions: dict[str, set] = {}
+        for h in hits:
+            versions.setdefault(h.sig, set()).add(h.version)
+        return [h for h in hits if len(versions[h.sig]) == 1]
 
     def scan(self, strings: Iterable[tuple[int, str]]) -> list[Hit]:
         hits: list[Hit] = []

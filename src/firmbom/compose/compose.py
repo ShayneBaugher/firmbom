@@ -14,6 +14,7 @@ import json
 import posixpath
 import re
 from dataclasses import dataclass, field
+from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -1149,7 +1150,11 @@ class Composer:
             if version is None and typ == "library":
                 # libtool-style real names (libfoo.so.3.2.1) carry the library's release
                 sov = {m.group(1) for n in nodes for m in [_SO_RELEASE.search(n.path.rsplit("/", 1)[-1])] if m}
-                if len(sov) == 1:  # (a copy named by the soname alone, libfoo.so.3, does not contradict it)
+                if len(sov) == 1 and _known_project(label):
+                    # an open-source library's real name carries its ABI (libtool) version, not the release:
+                    # libxml2.so.16.1.3 is libxml2 2.15.3
+                    props["firmbom:abi_version"] = sov.pop()
+                elif len(sov) == 1:  # (a copy named by the soname alone, libfoo.so.3, does not contradict it)
                     version = sov.pop()
                     props["firmbom:version_basis"] = "library file name"
                     ev.append(Evidence("filename-version", "release in the shared library file name",
@@ -1671,6 +1676,25 @@ def _cpe_index() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]
         _CPE_INDEX = (unique(exact), unique(base),
                       sorted((p, next(iter(v))) for p, v in prefixes.items() if len(v) == 1))
     return _CPE_INDEX
+
+
+@lru_cache(maxsize=1)
+def _so_release_stems() -> frozenset[str]:
+    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))["release"])
+
+
+def _known_project(name: str) -> bool:
+    """A library name that the signature data, aliases or curated CPE list know as an open-source project
+    ("libxml2", "libpcre2-8", "libnl-3") whose real file name carries an ABI version, not its release
+    (data/so_release.json lists the projects where it is the release: libreadline.so.8.3, libz.so.1.3.1)."""
+    exact, base, _ = _cpe_index()
+    n = name.lower()
+    if re.sub(r"-(?:\d+|posix)$", "", re.sub(r"^lib(?=[a-z0-9])", "", n)) in _so_release_stems():
+        return False
+    for k in (n, re.sub(r"-(?:\d+|posix)$", "", n)):  # libpcre2-8, libpcre2-posix, libnl-3
+        if exact.get(_norm(k)) or exact.get(_norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", k))) or base.get(_base(k)):
+            return True
+    return False
 
 
 def _cpe_by_name(c: _Comp) -> str | None:

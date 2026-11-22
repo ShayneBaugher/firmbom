@@ -36,3 +36,20 @@ def test_library_takes_release_from_real_name(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     c = next(c for c in r.components if any(f.endswith("/libacmenav.so.3.2.1") for f in c.files))
     assert c.version == "3.2.1" and c.properties["firmbom:version_basis"] == "library file name"
+
+def test_open_source_library_real_name_is_its_abi_version(tmp_path: Path):
+    """libtool real names of known projects carry the ABI version (libxml2.so.16.1.3 is libxml2 2.15.x)."""
+    lib = b"\x7fELF\x01\x01\x01" + bytes(9) + b"\x03\x00\x28\x00" + bytes(32) + b"plain code\x00" + bytes(700)
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libxml2.so.16.1.3": lib})
+    r = scan(img, tmp_path / "w", isolate=False)
+    c = next(c for c in r.components if any(f.endswith("/libxml2.so.16.1.3") for f in c.files))
+    assert c.version is None and c.properties["firmbom:abi_version"] == "16.1.3"
+
+def test_release_numbered_libraries_keep_their_real_name_version(tmp_path: Path):
+    lib = b"\x7fELF\x01\x01\x01" + bytes(9) + b"\x03\x00\x28\x00" + bytes(32) + b"line editing\x00" + bytes(700)
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libreadline.so.8.3": lib})
+    r = scan(img, tmp_path / "w", isolate=False)
+    c = next(c for c in r.components if any(f.endswith("/libreadline.so.8.3") for f in c.files))
+    assert c.version == "8.3"
