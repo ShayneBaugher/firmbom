@@ -141,6 +141,17 @@ class _Comp:
                 self.type = "operating-system"
 
 
+# Facts a sighting carries about the software itself (build configuration, applets, boot security):
+# they stay with whatever component the sighting merges into. Identity properties (signature id,
+# file hints) do not.
+FACT_PROPS = ("firmbom:kernel_", "firmbom:busybox_", "firmbom:avb_", "firmbom:secure_boot", "firmbom:fit_",
+              "firmbom:uboot_")
+
+
+def _facts(c: Candidate) -> dict[str, str]:
+    return {k: v for k, v in c.properties.items() if k.startswith(FACT_PROPS)}
+
+
 def _add_prop(comp: "_Comp", key: str, value: str) -> None:
     vals = [v for v in comp.properties.get(key, "").split(", ") if v]
     if value not in vals:
@@ -434,7 +445,7 @@ class Composer:
             if names_match(c.name, pkg):
                 pkg.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, supplier=None,
                                      origin=c.origin, cpe=c.cpe, files=[], evidence=c.evidence,
-                                     properties={}, type=c.type))
+                                     properties=_facts(c), type=c.type))
                 if c.cpe and not pkg.cpe:
                     pkg.cpe = c.cpe
                 if c.version:
@@ -467,7 +478,8 @@ class Composer:
             twin = self._matching_owner(c)
             if twin is not None:
                 twin.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, origin=c.origin,
-                                      cpe=c.cpe, files=[], evidence=c.evidence, type=c.type))
+                                      cpe=c.cpe, files=[], evidence=c.evidence, type=c.type,
+                                      properties=_facts(c)))
                 if c.version:
                     twin.properties.setdefault("firmbom:upstream_version", c.version)
                 for f in separate_files:
@@ -482,7 +494,8 @@ class Composer:
             twin = self._matching_owner(c)
             if twin is not None:
                 twin.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, origin=c.origin,
-                                      cpe=c.cpe, files=own_now, evidence=c.evidence, type=c.type))
+                                      cpe=c.cpe, files=own_now, evidence=c.evidence, type=c.type,
+                                      properties=_facts(c)))
                 if c.version:
                     twin.properties.setdefault("firmbom:upstream_version", c.version)
                 for f in own_now:

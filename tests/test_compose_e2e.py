@@ -310,3 +310,42 @@ def test_firmware_directory_blobs_are_listed(tmp_path):
     assert len(fw["venus"].files) == 2
     q = [c for c in res.components if c.name == "qualcomm-firmware-image"]  # identified: owns the modem image
     assert q and q[0].version == "MPSS.HI.2.0.c3-00123-X-1" and q[0].files[0].endswith("modem.b01")
+
+
+@pytest.mark.parametrize("packaged", [False, True])
+def test_busybox_applets(tmp_path, packaged):
+    bb = b"\x7fELF" + bytes(200) + b"BusyBox v1.36.1 (2024-01-01 00:00:00 UTC) multi-call binary.\0" + bytes(200)
+    img = tmp_path / "fw.tar"
+    with tarfile.open(img, "w") as tf:
+        entries = {"bin/busybox": bb}
+        if packaged:
+            entries["usr/lib/opkg/status"] = (b"Package: busybox\nVersion: 1.36.1-1\nStatus: install ok installed\n"
+                                              b"Architecture: mips\n\n")
+            entries["usr/lib/opkg/info/busybox.list"] = b"/bin/busybox\n"
+        for name, data in entries.items():
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+        for link, target in (("bin/ls", "busybox"), ("sbin/udhcpc", "../bin/busybox"), ("bin/sh", "/bin/busybox"),
+                             ("usr/bin/other", "../../bin/ls.real")):
+            ti = tarfile.TarInfo(link)
+            ti.type = tarfile.SYMTYPE
+            ti.linkname = target
+            tf.addfile(ti)
+    res = scan(img, tmp_path / "w", isolate=False)
+    bbs = [c for c in res.components if c.name == "busybox"]
+    assert len(bbs) == 1
+    assert bbs[0].properties["firmbom:busybox_applets"] == "ls sh udhcpc"
+    assert bbs[0].properties["firmbom:busybox_applet_count"] == "3"
+
+
+def test_kernel_config_facts_survive_merge_into_package(tmp_path):
+    cfg = "# Linux/arm64 5.10.110 Kernel Configuration\n" + "".join(f"CONFIG_OPT{i}=y\n" for i in range(30)) + \
+          "CONFIG_MODULES=y\n# CONFIG_DEVMEM is not set\n"
+    status = b"Package: kernel\nVersion: 5.10.110-1\nStatus: install ok installed\nArchitecture: arm\n\n"
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/usr/lib/opkg/status": status, "/boot/config-5.10.110": cfg.encode()})
+    res = scan(img, tmp_path / "w", isolate=False)
+    kern = [c for c in res.components if "firmbom:kernel_config" in c.properties]
+    assert len(kern) == 1 and kern[0].name == "kernel"
+    assert "CONFIG_DEVMEM=n" in kern[0].properties["firmbom:kernel_security_options"]
