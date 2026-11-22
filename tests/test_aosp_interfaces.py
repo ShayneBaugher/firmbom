@@ -1,0 +1,32 @@
+"""Libraries generated from AOSP interface definitions are part of the Android platform."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from firmbom.analyze.detectors.android_meta import AOSP_INTERFACE, AOSP_PLATFORM_AIDL
+from firmbom.scan import scan
+
+from test_build_paths import _tar
+
+
+def test_names():
+    for n in ("aaudio-aidl-cpp.so", "apex_aidl_interface-cpp.so", "netd_aidl_interface-V13-cpp.so",
+              "liblpdump_interface-cpp.so", "libupdate_engine_stable-V1-cpp.so", "android.security.apc-ndk.so",
+              "android.media.audio.common.types-V2-ndk.so", "android.debug_aidl-cpp.so"):
+        assert AOSP_PLATFORM_AIDL.match(n), n
+    for n in ("vendor.acme.light-V1-ndk.so", "com.acme.foo-V2-cpp.so", "libcpp.so", "libacme.so", "libc++.so"):
+        assert not AOSP_PLATFORM_AIDL.match(n), n
+    assert AOSP_INTERFACE.match("android.hardware.light-V2-ndk.so")
+    assert not AOSP_INTERFACE.match("android.hardware.light-service.so")
+
+
+def test_only_system_partition(tmp_path: Path):
+    elf = b"\x7fELF\x02\x01\x01" + bytes(57)
+    img = tmp_path / "a.tar"
+    _tar(img, {"/system/build.prop": b"ro.build.version.release=14\n",
+               "/system/lib64/audioflinger-aidl-cpp.so": elf, "/odm/lib64/acme-aidl-cpp.so": elf})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert owner.get("audioflinger-aidl-cpp.so") == "android"
+    assert owner.get("acme-aidl-cpp.so") != "android"

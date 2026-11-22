@@ -82,6 +82,13 @@ AOSP_INTERFACE = re.compile(
     r"^android\.(?:hardware|frameworks|hidl|system)\.[a-z0-9_.]+?"
     r"(?:@\d+\.\d+(?:-(?:adapter-helper|helper|utils?|types|enums))?|-V\d+-(?:ndk|cpp|rust)|-(?:common-)?utils?)"
     r"(?:_platform)?\.so$")
+# Platform AIDL stubs built by AOSP (frameworks/av, system/netd, ...): "<name>-aidl-cpp", "<name>_interface-V7-cpp",
+# "<name>-V1-ndk", "android.security.<x>-ndk". Only counted on the system partitions: OEM AIDL libraries live in
+# vendor/odm and are named "vendor.<oem>...".
+AOSP_PLATFORM_AIDL = re.compile(
+    r"^(?!vendor\.|com\.)(?:android\.[a-z0-9_.]+-(?:ndk|cpp|rust)"
+    r"|[a-z0-9_.-]+?(?:[-_]aidl(?:_interface)?(?:-V\d+)?|_interface(?:-V\d+)?|-V\d+)-(?:cpp|ndk|rust))\.so$")
+_SYSTEM_PART = re.compile(r"/(?:system|system_ext)/(?:lib|lib64|apex)/")
 _PROP_FILES = ("/system/build.prop", "/build.prop")
 
 
@@ -97,7 +104,9 @@ def _aosp_interfaces(view) -> list[Candidate]:
                     release = release or m.group(1)
     if release is None:
         return []  # not an Android platform image: the names alone are not enough
-    files = sorted(n.path for n in view.leaf_files() if n.fmt == "elf" and AOSP_INTERFACE.match(posixpath.basename(n.path)))
+    files = sorted(n.path for n in view.leaf_files() if n.fmt == "elf" and (
+        AOSP_INTERFACE.match(posixpath.basename(n.path))
+        or (_SYSTEM_PART.search(n.path) and AOSP_PLATFORM_AIDL.match(posixpath.basename(n.path)))))
     if not files:
         return []
     return [Candidate(
