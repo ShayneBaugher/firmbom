@@ -33,6 +33,12 @@ RPSL-1.0 RSCPL Ruby SGI-B-2.0 SISSL SMLNJ SPL-1.0 SSPL-1.0 Sleepycat Spencer-86 
 UCL-1.0 UPL-1.0 Unicode-3.0 Unicode-DFS-2015 Unicode-DFS-2016 Unicode-TOU Unlicense VSL-1.0 Vim W3C W3C-19980720
 W3C-20150513 WTFPL X11 XFree86-1.1 Xnet YPL-1.1 ZPL-2.0 ZPL-2.1 Zed Zend-2.0 Zlib blessing bzip2-1.0.6 curl
 libpng-2.0 libtiff zlib-acknowledgement GPL-2.0 GPL-2.0+ GPL-3.0 GPL-3.0+ LGPL-2.0 LGPL-2.0+ LGPL-2.1 LGPL-2.1+
+GFDL-1.1-invariants-only GFDL-1.1-invariants-or-later GFDL-1.1-no-invariants-only GFDL-1.1-no-invariants-or-later
+GFDL-1.2-invariants-only GFDL-1.2-invariants-or-later GFDL-1.2-no-invariants-only GFDL-1.2-no-invariants-or-later
+GFDL-1.3-invariants-only GFDL-1.3-invariants-or-later GFDL-1.3-no-invariants-only GFDL-1.3-no-invariants-or-later
+GD Linux-OpenIB Sendmail BSD-3-Clause-Modification MIT-Wu Xfig HPND-Markus-Kuhn ISC-Veillard Bitstream-Vera
+CMU-Mach Caldera BSD-Advertising-Acknowledgement Unicode-3.0 SSH-OpenSSH SSH-short OpenSSL-standalone SSLeay-standalone
+Linux-man-pages-copyleft MIT-open-group BSD-3-Clause-HP Pixar ImageMagick FreeImage GL2PS Latex2e Mup NAIST-2003
 LGPL-3.0 LGPL-3.0+ GPL-1.0 GPL-1.0+ AGPL-3.0 eCos-2.0 wxWindows StandardML-NJ BSD-2-Clause-FreeBSD
 BSD-2-Clause-NetBSD
 """.split())
@@ -61,6 +67,8 @@ ALIASES = {
     "lgplv2.1+": "LGPL-2.1-or-later", "lgpl-2.1+": "LGPL-2.1-or-later", "gplv2+": "GPL-2.0-or-later",
     "gpl-2.0+": "GPL-2.0-or-later", "gplv3+": "GPL-3.0-or-later", "gpl-3.0+": "GPL-3.0-or-later",
     "lgplv3+": "LGPL-3.0-or-later", "lgpl-3.0+": "LGPL-3.0-or-later",
+    "apache 2": "Apache-2.0", "apache license 2": "Apache-2.0", "mit/x11": "MIT", "x11/mit": "MIT",
+    "apache license, version 2": "Apache-2.0", "bsd 3-clause license": "BSD-3-Clause", "bsd 2-clause license": "BSD-2-Clause",
 }
 # deprecated SPDX ids and their current equivalents (SPDX license list)
 DEPRECATED = {
@@ -135,7 +143,7 @@ def ref_for(text: str) -> str:
 _SPDX_LOWER = {i.lower(): i for i in SPDX_IDS}
 _EXC_LOWER = {i.lower(): i for i in EXCEPTIONS}
 # distro short names: Yocto (GPLv2, LGPLv2.1+), Fedora/RPM (GPLv2+, ASL 2.0), Arch (GPL2, LGPL2.1), Gentoo (GPL-2)
-_GNU = re.compile(r"(?i)^(a|l)?gpl[- ]?v?(\d)(?:\.(\d))?(\+|-or-later|-only)?$")
+_GNU = re.compile(r"(?i)^(a|l)?gpl[- ]?(?:v|version)?[- ]?(\d)(?:\.(\d))?(\+|-or-later|-only)?$")
 _FDL = re.compile(r"(?i)^(?:g?fdl)[- ]?v?(1\.[123])(\+|-or-later|-only)?$")
 _SHORT = {
     "gpl+": "GPL-1.0-or-later", "perlartistic": "Artistic-1.0-Perl", "artistic-1.0-perl": "Artistic-1.0-Perl",
@@ -151,6 +159,8 @@ _SHORT = {
 }
 _GNU_VERSIONS = {("", "1"): "1.0", ("", "2"): "2.0", ("", "3"): "3.0", ("l", "2"): "2.0", ("l", "3"): "3.0",
                  ("a", "1"): "1.0", ("a", "3"): "3.0"}
+_REFABLE = re.compile(r"(?=[^ ]*[A-Z0-9-])[A-Za-z][A-Za-z0-9.+_-]{0,59}")  # an identifier, not a plain word
+_OR_LATER = re.compile(r"(?i)\s+or\s+(?:any\s+)?(?:later|newer)(?:\s+versions?)?\b")
 _OPS = re.compile(r"(\(|\)|\s+&\s+|&|\s+\|\s+|\|\s*|\s+(?:AND|and|And)\s+|\s+(?:OR|or|Or)\s+|\s+(?:WITH|with)\s+)")
 
 
@@ -182,6 +192,7 @@ def _operand(s: str) -> str | None:
 def _compound(t: str) -> str | None:
     """A licence field with operators (Yocto ``&``/``|``, RPM ``and``/``or``, SPDX) whose every operand is
     recognised, as an SPDX expression; None otherwise."""
+    t = _OR_LATER.sub("+", t)
     parts = [p for p in _OPS.split(t) if p and p.strip()]
     out: list[str] = []
     after_with = False
@@ -205,6 +216,8 @@ def _compound(t: str) -> str | None:
                 after_with = False
                 continue
             lid = _operand(p)
+            if lid is None and _REFABLE.fullmatch(p.strip()):
+                lid = ref_for(p.strip())  # a custom licence name (Yocto LICENSE: Firmware-xyz, CLOSED, PD)
             if lid is None:
                 return None
             out.append(f"({lid})" if " " in lid else lid)
@@ -227,7 +240,7 @@ def normalize(text: str) -> tuple[str, str | None]:
         return al, (t if al.startswith("LicenseRef-") else None)
     expr = _operand(t) or _compound(t)
     if expr:
-        return expr, (t if expr.startswith("LicenseRef-") else None)
+        return expr, (t if expr.startswith("LicenseRef-") and " " not in expr else None)
     if t.startswith("LicenseRef-"):
         ref = ref_for(t[len("LicenseRef-"):])
         return ref, None if ref == t else t
@@ -235,15 +248,17 @@ def normalize(text: str) -> tuple[str, str | None]:
 
 
 def combine(lics: list[str]) -> tuple[str, dict[str, str]]:
-    """One SPDX expression for all declared licences (AND), and {LicenseRef: original text} to declare."""
+    """One SPDX expression for all declared licences (AND), and {LicenseRef: original text} to declare: every
+    LicenseRef the expression uses, with the declared wording when it stood alone, else its own name."""
     parts: list[str] = []
     refs: dict[str, str] = {}
     for lic in lics:
         expr, text = normalize(lic)
         if not expr:
             continue
-        if text is not None:
-            refs.setdefault(expr, text)
+        for tok in _TOKEN.findall(expr):
+            if tok.startswith("LicenseRef-"):
+                refs.setdefault(tok, text if text is not None and tok == expr else tok[len("LicenseRef-"):])
         if expr not in parts:
             parts.append(expr)
     if not parts:

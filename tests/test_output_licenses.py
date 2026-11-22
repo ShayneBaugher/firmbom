@@ -102,3 +102,15 @@ def test_distro_short_names_and_compound_fields():
         assert normalize(text) == (want, None), text
     assert normalize("GPLv2 with exceptions") == ("LicenseRef-GPLv2-with-exceptions", "GPLv2 with exceptions")
     assert normalize("GPL") == ("LicenseRef-GPL", "GPL")
+
+
+def test_custom_licence_names_inside_expressions_are_declared():
+    assert normalize("GPL version 2 or any later version") == ("GPL-2.0-or-later", None)
+    assert normalize("GPLv2 or later") == ("GPL-2.0-or-later", None)
+    assert normalize("EPL-2.0 | EDL-1.0") == ("EPL-2.0 OR LicenseRef-EDL-1.0", None)
+    assert normalize("GPLv2 or later and some words") [0].startswith("LicenseRef-")  # plain words are not licence ids
+    expr, refs = combine(["PD & BSD-3-Clause", "Firmware-cypress-rpidistro"])
+    assert expr == "(LicenseRef-public-domain AND BSD-3-Clause) AND LicenseRef-Firmware-cypress-rpidistro"
+    assert refs == {"LicenseRef-public-domain": "public-domain",
+                    "LicenseRef-Firmware-cypress-rpidistro": "Firmware-cypress-rpidistro"}
+    assert is_expression(expr)
