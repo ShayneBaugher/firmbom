@@ -71,7 +71,7 @@ POSITIVE = [
     ("protobuf 3.12.4", "protobuf", "3.12.4"),
     ("grpc/1.30.0", "grpc", "1.30.0"),
     ("flatbuffers 1.12.0", "flatbuffers", "1.12.0"),
-    ("boost_1_72_0", "boost", "1_72_0"),
+    ("boost_1_72_0", "boost", "1.72.0"),
     ("POCO C++ Libraries 1.9.4", "poco", "1.9.4"),
     ("GLib 2.56.3", "glib", "2.56.3"),
     ("Qt 5.15.2", "qt", "5.15.2"),
@@ -205,7 +205,7 @@ POSITIVE = [
     ("S32 SDK 3.0.0", "s32_sdk", "3.0.0"),
     ("iLLD 1.2.3", "illd", "1.2.3"),
     ("AURIX TC3xx v1.2.3", "aurix", "1.2.3"),
-    ("simplelink_cc13x2_sdk_4_20_00_07", "simplelink", "4_20_00_07"),
+    ("simplelink_cc13x2_sdk_4_20_00_07", "simplelink", "4.20.00.07"),
     ("TI-RTOS 2.20.00.06", "ti_rtos", "2.20.00.06"),
     ("MPLAB Harmony 3.0", "microchip_harmony", "3.0"),
     ("nRF5_SDK_15.3.0_59ac345", "nrf5_sdk", "15.3.0"),
@@ -591,6 +591,26 @@ def test_bsd_clause_selection():
     three = base + (" Neither the name of the copyright holder nor the names of its contributors"
                     " may be used to endorse or promote products derived from this software")
     assert detect_licenses(three) == ["BSD-3-Clause"]
+    four = three + (". All advertising materials mentioning features or use of this software\n must display"
+                    " the following acknowledgement")
+    assert detect_licenses(four) == ["BSD-4-Clause"]
+
+
+def test_more_license_texts():
+    gpl2_full = ("GNU GENERAL PUBLIC LICENSE\n Version 2, June 1991\n ... END OF TERMS AND CONDITIONS\n"
+                 " How to Apply These Terms to Your New Programs ... (at your option) any later version.")
+    assert detect_licenses(gpl2_full) == ["GPL-2.0-only"]  # the appendix template is not a licensor choice
+    gcc = "GNU GENERAL PUBLIC LICENSE Version 3 ... or (at your option) any later version. GCC RUNTIME LIBRARY EXCEPTION"
+    assert detect_licenses(gcc) == ["GPL-3.0-or-later WITH GCC-exception-3.1"]
+    assert detect_licenses("GNU LIBRARY GENERAL PUBLIC LICENSE\n  Version 2, June 1991") == ["LGPL-2.0-only"]
+    assert detect_licenses("Permission to use, copy, modify, and/or distribute this software for any\n"
+                           "purpose with or without fee is hereby granted.\n\nTHE SOFTWARE") == ["0BSD"]
+    assert detect_licenses("Permission to use, copy, modify, and/or distribute this software for any "
+                           "purpose with or without fee is hereby granted, provided that") == ["ISC"]
+    assert detect_licenses("The FreeType Project LICENSE\n----") == ["FTL"]
+    assert detect_licenses("  The OpenLDAP Public License\n  Version 2.8, 17 August 2003") == ["OLDAP-2.8"]
+    assert detect_licenses("UNICODE, INC. LICENSE AGREEMENT - DATA FILES AND SOFTWARE") == ["Unicode-DFS-2016"]
+    assert detect_licenses('This program, "bzip2", the associated library "libbzip2", and all') == ["bzip2-1.0.6"]
 
 
 def test_copyright_holders():

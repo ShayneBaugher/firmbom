@@ -18,25 +18,93 @@ _SPDX_TAG = re.compile(r"SPDX-License-Identifier:\s*([^\r\n*\"'<>]+)", re.IGNORE
 _LATER = re.compile(r"any later version|or later|or-later", re.IGNORECASE)
 
 
+# The GNU licence texts end with "How to Apply These Terms", whose sample notice says "any later
+# version": that template is not the licensor's choice, so the or-later test ignores it.
+_TEMPLATE = re.compile(r"END OF TERMS AND CONDITIONS|How to Apply These Terms to Your New", re.I)
+
+
 def _gpl(text: str, family: str, version: str) -> str:
     base = f"{family}-{version}"
-    return base + ("-or-later" if _LATER.search(text) else "-only")
+    m = _TEMPLATE.search(text)
+    body = text[:m.start()] if m else text  # the appendix after the marker is the template
+    return base + ("-or-later" if _LATER.search(body) else "-only")
+
+
+_WS = r"\s+"
+
+
+def _p(phrase: str) -> re.Pattern:
+    """Phrase regex tolerant of line wrapping (any whitespace run between words)."""
+    return re.compile(_WS.join(re.escape(w) for w in phrase.split()), re.I)
+
+
+# (SPDX id, phrase) checked in order; each fixed phrase is specific to its licence text.
+_PHRASES: tuple[tuple[str, re.Pattern], ...] = tuple((spdx, _p(ph)) for spdx, ph in (
+    ("AGPL-3.0", "GNU AFFERO GENERAL PUBLIC LICENSE Version 3"),
+    ("Artistic-2.0", "The Artistic License 2.0"),
+    ("PHP-3.01", "The PHP License, version 3.01"),
+    ("Python-2.0", "PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2"),
+    ("OLDAP-2.8", "The OpenLDAP Public License Version 2.8"),
+    ("libpng-2.0", "PNG Reference Library License version 2"),
+    ("Libpng", "COPYRIGHT NOTICE, DISCLAIMER, and LICENSE: If you modify libpng"),
+    ("IJG", "this software is based in part on the work of the Independent JPEG Group"),
+    ("FTL", "The FreeType Project LICENSE"),
+    ("X11", "X CONSORTIUM BE LIABLE FOR ANY CLAIM"),
+    ("WTFPL", "DO WHAT THE FUCK YOU WANT TO PUBLIC LICENSE"),
+    ("Unicode-DFS-2016", "UNICODE, INC. LICENSE AGREEMENT - DATA FILES AND SOFTWARE"),
+    ("Unicode-3.0", "UNICODE LICENSE V3"),
+    ("ICU", "ICU License - ICU 1.8.1 and later"),
+    ("Sleepycat", "The Sleepycat License"),
+    ("NCSA", "University of Illinois/NCSA Open Source License"),
+    ("Vim", "VIM LICENSE"),
+    ("OFL-1.1", "SIL OPEN FONT LICENSE Version 1.1"),
+    ("MPL-1.1", "Mozilla Public License Version 1.1"),
+    ("CDDL-1.0", "COMMON DEVELOPMENT AND DISTRIBUTION LICENSE (CDDL) Version 1.0"),
+    ("EUPL-1.2", "European Union Public Licence v. 1.2"),
+    ("Apache-1.1", "The Apache Software License, Version 1.1"),
+    ("bzip2-1.0.6", 'This program, "bzip2", the associated library "libbzip2"'),
+    ("curl", "Permission to use, copy, modify, and distribute this software for any purpose with or without "
+             "fee is hereby granted, provided that the above copyright notice and this permission notice "
+             "appear in all copies"),
+    ("PostgreSQL", "Permission to use, copy, modify, and distribute this software and its documentation for "
+                   "any purpose, without fee, and without a written agreement is hereby granted"),
+    ("MIT-0", "Permission is hereby granted, free of charge, to any person obtaining a copy of this software "
+              "and associated documentation files (the \"Software\"), to deal in the Software without "
+              "restriction, including without limitation the rights to use, copy, modify, merge, publish, "
+              "distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the "
+              "Software is furnished to do so. THE SOFTWARE IS PROVIDED"),
+))
+_GCC_EXC = _p("GCC RUNTIME LIBRARY EXCEPTION")
+_CLASSPATH_EXC = _p("As a special exception, the copyright holders of this library give you permission to "
+                    "link this library with independent modules")
+_BSD4 = _p("All advertising materials mentioning features or use of this software must display")
+_ISC = re.compile(_WS.join(map(re.escape, "Permission to use, copy, modify, and/or distribute this software for "
+                                         "any purpose with or without fee is hereby granted".split()))
+                  + r"(?P<tail>\s*[.,])?", re.I)
 
 
 def _rules(text: str) -> list[str]:
     out: list[str] = []
     if re.search(r"GNU GENERAL PUBLIC LICENSE\s+Version 3", text, re.I):
-        out.append(_gpl(text, "GPL", "3.0"))
+        g = _gpl(text, "GPL", "3.0")
+        out.append(f"{g} WITH GCC-exception-3.1" if _GCC_EXC.search(text) else g)
     if re.search(r"GNU GENERAL PUBLIC LICENSE\s+Version 2", text, re.I):
-        out.append(_gpl(text, "GPL", "2.0"))
+        g = _gpl(text, "GPL", "2.0")
+        out.append(f"{g} WITH Classpath-exception-2.0" if _CLASSPATH_EXC.search(text) else g)
+    if re.search(r"GNU GENERAL PUBLIC LICENSE\s+Version 1,", text, re.I):
+        out.append(_gpl(text, "GPL", "1.0"))
     if re.search(r"GNU LESSER GENERAL PUBLIC LICENSE\s+Version 3", text, re.I):
         out.append(_gpl(text, "LGPL", "3.0"))
     if re.search(r"GNU LESSER GENERAL PUBLIC LICENSE\s+Version 2\.1", text, re.I):
         out.append(_gpl(text, "LGPL", "2.1"))
-    if re.search(r"Permission is hereby granted, free of charge", text, re.I):
+    if re.search(r"GNU LIBRARY GENERAL PUBLIC LICENSE\s+Version 2", text, re.I):
+        out.append(_gpl(text, "LGPL", "2.0"))
+    phrased = [spdx for spdx, rx in _PHRASES if rx.search(text)]
+    if not {"MIT-0", "X11"} & set(phrased) and re.search(r"Permission is hereby granted, free of charge", text, re.I):
         out.append("MIT")
-    bsd3 = re.search(r"Neither the name of .{0,200}?may be used to endorse", text, re.I | re.S)
-    if bsd3:
+    if _BSD4.search(text):
+        out.append("BSD-4-Clause")
+    elif re.search(r"Neither the name of .{0,200}?may be used to endorse", text, re.I | re.S):
         out.append("BSD-3-Clause")
     elif re.search(r"Redistribution and use in source and binary forms", text, re.I):
         out.append("BSD-2-Clause")
@@ -44,9 +112,10 @@ def _rules(text: str) -> list[str]:
         out.append("Apache-2.0")
     if re.search(r"Mozilla Public License,?\s+(?:v\.?\s*|Version )?2\.0", text, re.I):
         out.append("MPL-2.0")
-    if re.search(r"Permission to use, copy, modify, and/or distribute this software for any purpose "
-                 r"with or without fee is hereby granted", text, re.I):
-        out.append("ISC")
+    isc = _ISC.search(text)
+    if isc:
+        out.append("0BSD" if (isc.group("tail") or "").strip() == "." else "ISC")
+    out.extend(phrased)
     if re.search(r"zlib License|Altered source versions must be plainly marked", text, re.I):
         out.append("Zlib")
     if re.search(r"This product includes software developed by the OpenSSL Project|OpenSSL License", text, re.I):

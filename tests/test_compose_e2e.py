@@ -261,3 +261,19 @@ def test_binary_hardening_property(tmp_path):
     comps = _scan(tmp_path, img).components
     owner = [c for c in comps if any(f.endswith("/usr/bin/tinyexe") for f in c.files)]
     assert owner and owner[0].properties["firmbom:binary_hardening"].startswith("NX 1/1, PIE 1/1, RELRO full 1/1")
+
+
+def test_license_files_shipped_in_image(tmp_path):
+    status = (b"Package: foo\nVersion: 1.0-1\nStatus: install ok installed\nArchitecture: mips\n\n"
+              b"Package: libbar\nVersion: 2.0-1\nLicense: MIT\nStatus: install ok installed\nArchitecture: mips\n\n")
+    gpl = (b"GNU GENERAL PUBLIC LICENSE\n Version 2, June 1991\n...\nEND OF TERMS AND CONDITIONS\n"
+           b"How to Apply These Terms to Your New Programs\n (at your option) any later version.\n")
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/usr/lib/opkg/status": status, "/usr/share/licenses/foo/COPYING": gpl,
+               "/usr/share/licenses/bar/LICENSE.txt": gpl})
+    res = scan(img, tmp_path / "w", isolate=False)
+    by = {c.name: c for c in res.components}
+    assert by["foo"].licenses == ["GPL-2.0-only"]
+    assert by["foo"].properties["firmbom:license_file"].endswith("/usr/share/licenses/foo/COPYING")
+    assert by["libbar"].licenses == ["MIT"]
+    assert by["libbar"].properties["firmbom:license_file_licenses"] == "GPL-2.0-only"

@@ -57,6 +57,11 @@ VENDOR_DIR = re.compile(r"^/(opt|usr/local|app|apps|usr/share/[^/]+/bin|home/[^/
 LIB_EXT = re.compile(r"(\.so(\.\d+)*|\.a|\.dll|\.dylib|\.ko|\.exe)$", re.I)
 PKG_STATE_DIR = re.compile(r"^/(usr/lib/opkg|var/lib/opkg|var/lib/dpkg|var/lib/rpm|usr/lib/sysimage/rpm|lib/apk|"
                            r"var/lib/apk|etc/apk|var/lib/pacman|var/db/pkg|var/cache)/")
+# licence texts per package: Yocto/Fedora/Arch /usr/share/licenses/<pkg>/, Debian /usr/share/doc/<pkg>/copyright
+_LICENSE_FILE = re.compile(r"^/usr/share/(?:licenses|doc|licences)/(?P<pkg>[^/]+)/(?:[^/]+/)?"
+                           r"(?:COPYING|LICEN[CS]E|NOTICE|COPYRIGHT|copyright|license|licence|generic_[^/]*)"
+                           r"(?:[._-][^/]*)?$")
+MAX_LICENSE_TEXT = 1 << 20
 CODE_EXT = re.compile(r"\.(lua|luac|htm|html|js|mjs|py|pyc|sh|php|pl|pm|rb|cgi|tcl|jsp|asp|ucode|uc)$")
 # Directory names that say where code lives, not whose it is.
 _GENERIC_DIRS = frozenset("""
@@ -312,7 +317,50 @@ class Composer:
             if comp.owner:
                 for f in comp.files:
                     self.file_owner.setdefault(f, comp.key)
+        # 6. licence texts shipped in the image (/usr/share/licenses/<pkg>/COPYING ...)
+        self._license_files()
         return list(self.comps.values())
+
+    def _license_files(self) -> None:
+        try:
+            from ..analyze.licenses import detect_licenses
+        except Exception:  # noqa: BLE001
+            return
+        index: dict[str, list[Node]] = {}
+        for n in self.view.leaf_files():
+            m = _LICENSE_FILE.search(n.rel or "")
+            if m and 0 < (n.size or 0) <= MAX_LICENSE_TEXT:
+                index.setdefault(_base(m.group("pkg")), []).append(n)
+        if not index:
+            return
+        cache: dict[str, list[str]] = {}
+        for comp in self.comps.values():
+            if comp.type in ("cryptographic-asset", "firmware"):
+                continue
+            declared = list(comp.licenses)
+            keys = [_base(comp.name), _base(comp.properties.get("firmbom:source_package", "") or "")]
+            nodes = next((index[k] for k in keys if k and k in index), None)
+            if not nodes:
+                continue
+            for n in sorted(nodes, key=lambda n: n.path):
+                if n.path not in cache:
+                    try:
+                        text = self.view.blob_path(n).read_bytes()[:MAX_LICENSE_TEXT].decode("utf-8", "replace")
+                    except OSError:
+                        text = ""
+                    cache[n.path] = detect_licenses(text)
+                lics = cache[n.path]
+                if not lics:
+                    continue
+                _add_prop(comp, "firmbom:license_file", n.path)
+                for lic in lics:
+                    if declared:  # a declared licence stays; the shipped text is reported beside it
+                        if lic not in declared:
+                            _add_prop(comp, "firmbom:license_file_licenses", lic)
+                    elif lic not in comp.licenses:
+                        comp.licenses.append(lic)
+                comp.evidence.append(Evidence("license:file", "licence text shipped in the image", n.path,
+                                              ", ".join(lics)[:200], 0.6))
 
     def _inherit_ownership(self) -> None:
         nodes = self.view.tree.nodes

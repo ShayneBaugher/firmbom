@@ -146,9 +146,15 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
     )
 
 
+_UNDERSCORED = re.compile(r"\d+(?:_\d+)+")
+
+
 def _version(m: re.Match) -> str | None:
     if "version" in m.re.groupindex:
-        return m.group("version") or None
+        v = m.group("version") or None
+        if v and _UNDERSCORED.fullmatch(v):  # "bios_6_35_03_47", "boost_1_74" -> dotted
+            v = v.replace("_", ".")
+        return v
     return None
 
 
