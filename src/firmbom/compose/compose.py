@@ -1392,7 +1392,19 @@ class Composer:
                 m = pat.search(s)
                 if m:
                     return m.group(1)
+        # an SCCS what-string ("@(#)acmed build 4.2.1 (2026-10-01)") that names the program: the first
+        # release after the name
+        name_rx = re.compile(rf"(?i)(?<![\w.-]){re.escape(label)}(?![\w.-])")
+        for s in strs[:200000]:
+            if s.startswith("@(#)"):
+                m = name_rx.search(s)
+                v = _WHAT_VERSION.search(s, m.end()) if m else None
+                if v:
+                    return v.group(1)
         return None
+
+
+_WHAT_VERSION = re.compile(r"(?<![\w.])v?(\d+\.\d+(?:\.\d+){0,3}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+)?)(?![\w.])")
 
 
 def _stem(base: str) -> str:

@@ -40,3 +40,12 @@ def test_project_libraries_group_by_file_name_when_unidentified(tmp_path: Path):
     assert nl[0].version is None and nl[0].properties.get("firmbom:abi_version") == "200.26.0"
     assert nl[0].origin == "open-source" and nl[0].licenses
     assert any(c.name == "xmlcatalog" for c in r.components)
+
+
+def test_what_string_names_the_program_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/sbin/acmed": _elf(b"@(#)acmed build 4.2.1 (2026-10-01) rel-7"),
+               "/usr/sbin/acmectl": _elf(b"@(#)libacme-util 9.9.9 linked in")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("acmed") == "4.2.1" and v.get("acmectl") is None, v
