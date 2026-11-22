@@ -1,5 +1,6 @@
 """Language ecosystems found in leaf files: Python, npm, Maven (pom.properties and jar manifests),
-Ruby gems, PHP Composer, NuGet (deps.json), npm lockfiles, pkg-config and LuaRocks.
+Ruby gems, PHP Composer, NuGet (deps.json), npm lockfiles, pkg-config, LuaRocks, conda environments and
+ISO/IEC 19770-2 SWID tags.
 
 Walks ``view.leaf_files()`` by path pattern. Jar and apk members appear as
 ``<archive>.jar/META-INF/...`` because the engine unpacks zips, so a jar's own file node is the
@@ -147,6 +148,10 @@ def detect_lang(view, facts) -> list[Candidate]:
                 c = _rock_manifest(view, node)
             elif path.endswith(".rockspec"):
                 c = _rockspec(view, node)
+            elif "/conda-meta/" in path and path.endswith(".json"):
+                c = _conda(view, node, paths())
+            elif path.endswith(".swidtag"):
+                c = _swidtag(view, node)
             elif path.endswith(".version") and "/META-INF/" in path:
                 c = _gradle_version_file(view, node)
             elif path.endswith(".properties") and _GMS_PROPS.search(path):
@@ -506,6 +511,74 @@ def _str_list(value) -> list[str]:
     if isinstance(value, list):
         return [x for x in value if isinstance(x, str)]
     return []
+
+
+# --- conda ------------------------------------------------------------------------------
+# <prefix>/conda-meta/<name>-<version>-<build>.json: name, version, build, channel, license, files (relative to
+# the environment prefix). The package owns its files.
+
+_CONDA_META = re.compile(r"^(?P<prefix>.*)/conda-meta/[^/]+-[^/]+-[^/]+\.json$")
+
+
+def _conda(view, node: Node, index: dict[str, Node]) -> Candidate | None:
+    m = _CONDA_META.match(node.path)
+    data = _json_doc(view, node) if m else None
+    if not isinstance(data, dict) or not isinstance(data.get("name"), str) or not isinstance(data.get("version"), str):
+        return None
+    prefix = m.group("prefix")  # type: ignore[union-attr]
+    files = sorted({f"{prefix}/{f}" for f in _str_list(data.get("files"))[:MAX_RECORD_ROWS]} & index.keys())
+    channel = data.get("channel") if isinstance(data.get("channel"), str) else ""
+    c = _candidate(name=data["name"], version=data["version"], purl_type="conda", namespace=None, supplier=None,
+                   licenses=_str_list(data.get("license")), method="package-metadata:conda",
+                   location=node.path, quote=f'"name": "{data["name"]}", "version": "{data["version"]}"',
+                   files=files, owns=bool(files))
+    for key, val in (("firmbom:conda_build", data.get("build")), ("firmbom:conda_channel", channel.rstrip("/")),
+                     ("firmbom:conda_subdir", data.get("subdir"))):
+        if isinstance(val, str) and val:
+            c.properties[key] = val
+    return c
+
+
+# --- ISO/IEC 19770-2 software identification (SWID) tags ----------------------------------
+# <SoftwareIdentity name= version= tagId= [corpus|patch|supplemental]=><Entity name= regid= role="... softwareCreator
+# ..."/>. Linux distributions install them under /usr/lib/swidtag/<regid>/, Windows under ProgramData/regid.*.
+# Corpus tags describe installers and supplemental tags extend another tag: neither is an installed product.
+
+_SWID_ROOT = re.compile(r"<(?:\w+:)?SoftwareIdentity\b(?P<attrs>[^>]*)>", re.S)
+_SWID_ENTITY = re.compile(r"<(?:\w+:)?Entity\b(?P<attrs>[^>]*?)/?>", re.S)
+_XML_ATTR = re.compile(r"""([\w:.-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')""")
+
+
+def _xml_attrs(s: str) -> dict[str, str]:
+    import html
+    return {k.split(":")[-1]: html.unescape(a if a or not b else b) for k, a, b in _XML_ATTR.findall(s)}
+
+
+def _swidtag(view, node: Node) -> Candidate | None:
+    text = _text(view, node, 1 << 20)
+    m = _SWID_ROOT.search(text)
+    if not m:
+        return None
+    a = _xml_attrs(m.group("attrs"))
+    if not a.get("name") or a.get("corpus") == "true" or a.get("supplemental") == "true":
+        return None
+    supplier = regid = None
+    for e in _SWID_ENTITY.finditer(text):
+        ea = _xml_attrs(e.group("attrs"))
+        roles = ea.get("role", "").split()
+        if "softwareCreator" in roles or (supplier is None and "tagCreator" in roles):
+            supplier = ea.get("name") or ea.get("regid") or supplier
+            regid = ea.get("regid") or regid
+            if "softwareCreator" in roles:
+                break
+    version = a.get("version") if a.get("version") not in (None, "", "0.0") else None
+    c = _candidate(name=a["name"], version=version, purl_type="swid", namespace=regid, supplier=supplier,
+                   licenses=[], method="package-metadata:swid", location=node.path,
+                   quote=m.group(0)[:200], confidence=0.85, ctype="application")
+    for key in ("tagId", "versionScheme", "patch"):
+        if a.get(key):
+            c.properties[f"firmbom:swid_{key.lower()}"] = a[key]
+    return c
 
 
 # --- Ruby gems -------------------------------------------------------------------------
