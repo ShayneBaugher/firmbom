@@ -1019,7 +1019,7 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         refs[c.key] = ref
         props = dict(c.properties)
         props.pop("firmbom:file_hints", None)
-        hard = _hardening_summary(comp, c.files)
+        hard = _hardening_summary(comp, c.files) if c.type != "cryptographic-asset" else None
         if hard:
             props["firmbom:binary_hardening"] = hard
         if c.other_names:
