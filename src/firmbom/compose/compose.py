@@ -1094,7 +1094,7 @@ def make_purl(c: _Comp) -> str | None:
 
 # Ecosystems whose vulnerability databases key on the purl, not a CPE.
 _PURL_KEYED = frozenset({"npm", "pypi", "gem", "cargo", "golang", "nuget", "maven", "composer", "luarocks", "hex",
-                         "pub", "cocoapods", "swift", "conan"})
+                         "pub", "cocoapods", "swift", "conan", "cpan"})
 # Packaging splits of one upstream project (Yocto/Debian/OpenWrt): "curl-dev", "hostapd-common", "openssh-client"
 _SPLIT_SUFFIX = re.compile(r"-(?:dev|dbg|doc|staticdev|src|ptest|lic|locale(?:-[\w.@-]+)?|common|bin|data|client|server|"
                            r"daemon|libs?)$")
