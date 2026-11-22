@@ -121,6 +121,19 @@ def test_opkg_status_control_list_origin_and_rom(tmp_path):
     assert files_ending(c["romonly"], "img/rom/usr/bin/romonly")
 
 
+def test_opkg_list_with_modes(tmp_path):
+    # opkg >= 0.4 (Yocto) writes "path<TAB>mode" lines
+    tree = scan_dir(tmp_path, {
+        "usr/lib/opkg/status": "Package: e2fsprogs-badblocks\nVersion: 1.47.0-r0\nStatus: install user installed\n",
+        "usr/lib/opkg/info/e2fsprogs-badblocks.list": "/sbin\t040755\n/sbin/badblocks\t0100755\n"
+                                                      "/usr/share/a file\t0100644\n",
+        "sbin/badblocks": b"\x7fELF-bb",
+        "usr/share/a file": b"x",
+    })
+    c = by_name(run(pkg_opkg, tree))["e2fsprogs-badblocks"]
+    assert files_ending(c, "img/sbin/badblocks") and files_ending(c, "img/usr/share/a file")
+
+
 def test_opkg_wrapped_tar_root(tmp_path):
     src = tmp_path / "rootfs.tar"
     _make_tar(src, {

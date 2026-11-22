@@ -103,7 +103,8 @@ def _installed_files(root, pre: str, info_dir: str, name: str, para: dict[str, s
         if lst is not None:
             break
     if lst:
-        listed += [ln.strip() for ln in lst.splitlines() if ln.strip()]
+        # opkg >= 0.4 writes "path<TAB>mode" (e.g. "/sbin/badblocks\t0100755"); paths may contain spaces
+        listed += [ln.split("\t", 1)[0].strip() for ln in lst.splitlines() if ln.strip()]
     rel: list[str] = []
     for p in listed:
         p = "/" + p.lstrip("/")
