@@ -36,7 +36,7 @@ def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
         "primaryPackagePurpose": {
             "application": "APPLICATION", "library": "LIBRARY", "framework": "FRAMEWORK",
             "operating-system": "OPERATING-SYSTEM", "firmware": "FIRMWARE", "device": "DEVICE", "file": "FILE",
-            "cryptographic-asset": "OTHER",
+            "container": "CONTAINER", "device-driver": "LIBRARY", "data": "OTHER", "cryptographic-asset": "OTHER",
         }.get(c.type, "LIBRARY"),
     }
     if c.version:

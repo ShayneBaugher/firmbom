@@ -66,3 +66,13 @@ def test_docker_save(tmp_path: Path):
     cs = [c for c in r.components if c.type == "container"]
     assert len(cs) == 1 and (cs[0].name, cs[0].version) == ("planner", "2.4.1")
     assert cs[0].purl.startswith(f"pkg:oci/planner@sha256%3A{cfg_name}?arch=arm64%2Fv8")
+
+
+def test_container_spdx_purpose(tmp_path: Path):
+    from firmbom.model import Component
+    from firmbom.output.spdx import to_spdx
+    root = Component(bom_ref="firmware-image", name="fw", version=None, type="firmware", origin="unknown")
+    c = Component(bom_ref="pkg:oci/planner@sha256%3Aab", name="planner", version="2.4.1", type="container",
+                  origin="unknown")
+    doc = to_spdx([c], root, {}, "fw")
+    assert doc["packages"][1]["primaryPackagePurpose"] == "CONTAINER"
