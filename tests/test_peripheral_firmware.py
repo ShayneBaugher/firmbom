@@ -83,3 +83,17 @@ def test_blob_owned_by_a_package_is_nested(tmp_path: Path):
     blob = next(c for c in r.components if c.name == "ath10k-qca988x-hw2.0-firmware")
     assert blob.version == "10.2.4-1.0-00047"
     assert blob.properties["firmbom:firmware_family"] == "ath10k" and "firmbom:nested_if_owned" not in blob.properties
+
+def css(sw=(70, 1, 1), date=0x20230512) -> bytes:
+    h = struct.pack("<6I", 6, 0xA1, 0x10000, 0, 0x8086, date) + struct.pack("<5I", 0x1000, 64, 64, 1, 0x123456)
+    h += b"gfxbuild" + b"ci-1234\x00\x00\x00\x00\x00" + struct.pack("<I", (sw[0] << 16) | (sw[1] << 8) | sw[2])
+    return h + bytes(512)
+
+
+def test_intel_css():
+    i = identify(css(), "lib/firmware/i915/tgl_guc_70.1.1.bin")
+    assert (i["family"], i["version"], i["build_date"], i["target"]) == ("intel-guc", "70.1.1", "2023-05-12", "tgl_guc")
+    assert identify(css(), "lib/firmware/i915/adlp_huc.bin")["family"] == "intel-huc"
+    bad = bytearray(css())
+    bad[16:20] = struct.pack("<I", 0x1022)  # not Intel
+    assert identify(bytes(bad), "lib/firmware/i915/tgl_guc_70.bin") is None

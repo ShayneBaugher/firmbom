@@ -10,6 +10,8 @@ is not a free-text string but a field of the loader format, read here the way th
   ``FW_VERSION`` TLV (major.minor.local, as iwlwifi prints it) or else the packed header version.
 - Realtek Bluetooth ``rtl_bt/*_fw.bin``: ``Realtech`` (epatch v1, 32-bit firmware version) and ``RTBTCore``
   (epatch v2) headers.
+- Intel i915/Xe GuC and HuC: the CSS header (module type 6, vendor 0x8086) with the packed software version
+  and BCD build date (``tgl_guc_70.bin``, ``adlp_huc.bin``).
 - MediaTek mt76 connac RAM/patch files: the trailer's ``fw_ver`` and ``build_date`` fields
   (``WIFI_RAM_CODE_MT7961_1.bin``), and the patch header's build date (``*_patch_mcu_*.bin``).
 
@@ -98,6 +100,27 @@ def parse_iwlwifi(data: bytes) -> dict | None:
     return out
 
 
+def parse_intel_css(data: bytes, base: str) -> dict | None:
+    """Intel GPU microcontroller firmware (i915/Xe GuC and HuC) behind the CSS header: module type 6, vendor
+    0x8086, header version 1.0; the software version is packed major.minor.patch, the date is BCD."""
+    if len(data) < 72:
+        return None
+    mtype, hlen, hver, _mid, vendor, date = struct.unpack_from("<6I", data)
+    if mtype != 6 or vendor != 0x8086 or hver != 0x10000 or not 0x40 <= hlen <= 0x400:
+        return None
+    sw = struct.unpack_from("<I", data, 64)[0]
+    low = base.lower()
+    family = "intel-guc" if "guc" in low else "intel-huc" if "huc" in low else "intel-css"
+    out = {"family": family, "version": f"{(sw >> 16) & 0xFF}.{(sw >> 8) & 0xFF}.{sw & 0xFF}"}
+    d = f"{date:08x}"
+    if d.isdigit() and d[:2] in ("19", "20"):
+        out["build_date"] = f"{d[:4]}-{d[4:6]}-{d[6:]}"
+    build = _ascii(data[52:64])
+    if build:
+        out["build"] = build
+    return out
+
+
 def parse_realtek_bt(data: bytes) -> dict | None:
     if data.startswith(b"Realtech") and len(data) >= 14:
         fw_ver, patches = struct.unpack_from("<IH", data, 8)
@@ -130,7 +153,8 @@ def parse_mediatek(data: bytes, base: str) -> dict | None:
     return None
 
 
-_SUPPLIER = {"ath10k": "Qualcomm", "ath11k": "Qualcomm", "ath12k": "Qualcomm", "iwlwifi": "Intel Corporation",
+_SUPPLIER = {"intel-guc": "Intel Corporation", "intel-huc": "Intel Corporation", "intel-css": "Intel Corporation",
+             "ath10k": "Qualcomm", "ath11k": "Qualcomm", "ath12k": "Qualcomm", "iwlwifi": "Intel Corporation",
              "realtek-bt": "Realtek Semiconductor Corp.", "mediatek": "MediaTek Inc."}
 
 
@@ -142,6 +166,8 @@ def _target(path: str, family: str, base: str) -> str:
             i = segs.index(family)
             return "-".join(s.lower() for s in segs[i + 1:-1]) or "unknown"
         return posixpath.splitext(base)[0].lower()
+    if family.startswith("intel-"):
+        return re.sub(r"[_-]v?\d+(?:\.\d+)*$", "", posixpath.splitext(base)[0].lower())  # tgl_guc_70.1.1 -> tgl_guc
     if family == "iwlwifi":
         m = _IWL_NAME.match(base)
         return m.group("stem")[len("iwlwifi-"):] if m else posixpath.splitext(base)[0]
@@ -150,7 +176,7 @@ def _target(path: str, family: str, base: str) -> str:
 
 def identify(data: bytes, path: str) -> dict | None:
     base = posixpath.basename(path)
-    info = parse_ath(data) or parse_iwlwifi(data) or parse_realtek_bt(data)
+    info = parse_ath(data) or parse_iwlwifi(data) or parse_realtek_bt(data) or parse_intel_css(data, base)
     if info is None and _FW_DIR.search(path):
         info = parse_mediatek(data, base)
     if info:
@@ -171,7 +197,7 @@ def detect_peripheral_firmware(view, facts) -> list[Candidate]:
             continue
         mtk = any(_FW_DIR.search(n.path) and re.search(r"(?i)mt[67]\d", posixpath.basename(n.path)) for n in nodes)
         if not (head[:12] in _ATH or head.startswith((b"QCA-ATH10K\x00", b"Realtech", b"RTBTCore"))
-                or head[:8] == b"\x00\x00\x00\x00IWL\n" or mtk):
+                or head[:8] == b"\x00\x00\x00\x00IWL\n" or head[:4] == b"\x06\x00\x00\x00" or mtk):
             continue
         try:
             data = view.read(node, MAX_BLOB)
