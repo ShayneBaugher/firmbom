@@ -20,6 +20,23 @@ from firmbom.analyze.licenses import detect_licenses
     ("Mulan Permissive Software License，Version 2", "MulanPSL-2.0"),
     ("Licensed under Mulan PSL v2.", "MulanPSL-2.0"),
     ("GNU Free Documentation License\n  Version 1.3, 3 November 2008", "GFDL-1.3-only"),
+    ("Original SSLeay License\n * This package is an SSL implementation written\n * by Eric Young", "SSLeay"),
+    ("permission is granted to deal in this work without restriction", "MirOS"),
+    ("Blue Oak Model License\n\nVersion 1.0.0", "BlueOak-1.0.0"),
+    ('"THE BEER-WARE LICENSE" (Revision 42):', "Beerware"),
+    ("Ruby is copyrighted free software by Yukihiro Matsumoto", "Ruby"),
+    ("European Union Public Licence V. 1.1", "EUPL-1.1"),
+    ("MOZILLA PUBLIC LICENSE\n Version 1.0", "MPL-1.0"),
+    ("SIL OPEN FONT LICENSE Version 1.0", "OFL-1.0"),
+    ("The LaTeX Project Public License\n LPPL Version 1.3c  2008-05-04", "LPPL-1.3c"),
+    ("CeCILL FREE SOFTWARE LICENSE AGREEMENT\nVersion 2.1", "CECILL-2.1"),
+    ("CeCILL-B FREE SOFTWARE LICENSE AGREEMENT\nVersion 1.0", "CECILL-B"),
+    ("Permission to use, copy, modify, and distribute this software and its documentation for any purpose "
+     "and without fee is hereby granted, provided that the above copyright notice appear in all copies and "
+     "that both that copyright notice and this permission notice appear in supporting documentation", "HPND"),
+    ("This software is provided 'as-is', without any express or implied warranty.\n"
+     "Permission is granted to anyone to use this software for any purpose, including commercial\n"
+     "applications, and to alter it and redistribute it freely", "Zlib"),
 ])
 def test_licence_titles(text, spdx):
     assert spdx in detect_licenses(text)
@@ -35,3 +52,15 @@ def test_gfdl_or_later():
             "Permission is granted to copy under the terms of the GNU Free Documentation License, Version 1.2 "
             "or any later version published by the Free Software Foundation")
     assert "GFDL-1.2-or-later" in detect_licenses(text)
+
+
+def test_boost_is_not_mit():
+    text = ("Boost Software License - Version 1.0 - August 17th, 2003\n\nPermission is hereby granted, free of "
+            "charge, to any person or organization obtaining a copy of the software")
+    assert detect_licenses(text) == ["BSL-1.0"]
+
+
+def test_mit_wrapped_in_a_c_comment():
+    text = (" * Permission is hereby granted, free of charge,\n * to any person obtaining a copy of this software\n"
+            " * and associated documentation files")
+    assert detect_licenses(text) == ["MIT"]

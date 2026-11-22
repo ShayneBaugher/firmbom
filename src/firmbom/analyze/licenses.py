@@ -30,7 +30,7 @@ def _gpl(text: str, family: str, version: str) -> str:
     return base + ("-or-later" if _LATER.search(body) else "-only")
 
 
-_WS = r"\s+"
+_WS = r"\s+(?:(?:[*#;]+|//|--|!)\s+)*"  # whitespace, and comment leaders on wrapped lines
 
 
 def _p(phrase: str) -> re.Pattern:
@@ -61,6 +61,25 @@ _PHRASES: tuple[tuple[str, re.Pattern], ...] = tuple((spdx, _p(ph)) for spdx, ph
     ("MPL-1.1", "Mozilla Public License Version 1.1"),
     ("CDDL-1.0", "COMMON DEVELOPMENT AND DISTRIBUTION LICENSE (CDDL) Version 1.0"),
     ("EUPL-1.2", "European Union Public Licence v. 1.2"),
+    ("EUPL-1.1", "European Union Public Licence V. 1.1"),
+    ("EUPL-1.0", "European Union Public Licence V.1.0"),
+    ("MPL-1.0", "MOZILLA PUBLIC LICENSE Version 1.0"),
+    ("OFL-1.0", "SIL OPEN FONT LICENSE Version 1.0"),
+    ("SSLeay", "This package is an SSL implementation written by Eric Young"),
+    ("MirOS", "permission is granted to deal in this work without restriction"),
+    ("BlueOak-1.0.0", "Blue Oak Model License Version 1.0.0"),
+    ("Beerware", "\"THE BEER-WARE LICENSE\""),
+    ("Ruby", "Ruby is copyrighted free software by Yukihiro Matsumoto"),
+    ("HPND", "Permission to use, copy, modify, and distribute this software and its documentation for any "
+             "purpose and without fee is hereby granted, provided that the above copyright notice appear in all "
+             "copies and that both that copyright notice and this permission notice appear in supporting "
+             "documentation"),
+    ("NTP", "Permission to use, copy, modify, and distribute this software and its documentation for any "
+            "purpose with or without fee is hereby granted, provided that the above copyright notice appears in "
+            "all copies and that both the copyright notice and this permission notice appear in supporting "
+            "documentation"),
+    ("Zlib", "Permission is granted to anyone to use this software for any purpose, including commercial "
+             "applications, and to alter it and redistribute it freely"),
     ("Apache-1.1", "The Apache Software License, Version 1.1"),
     ("MS-PL", "Microsoft Public License (Ms-PL)"),
     ("MS-RL", "Microsoft Reciprocal License (Ms-RL)"),
@@ -116,7 +135,7 @@ def _rules(text: str) -> list[str]:
     if re.search(r"Mulan\s+PSL\s+v2|Mulan Permissive Software License\s*[,\uFF0C]\s*Version 2", text, re.I):
         out.append("MulanPSL-2.0")
     phrased = [spdx for spdx, rx in _PHRASES if rx.search(text)]
-    if not {"MIT-0", "X11"} & set(phrased) and re.search(r"Permission is hereby granted, free of charge", text, re.I):
+    if not {"MIT-0", "X11"} & set(phrased) and _p("Permission is hereby granted, free of charge, to any person obtaining").search(text):
         out.append("MIT")
     if _BSD4.search(text):
         out.append("BSD-4-Clause")
@@ -145,6 +164,12 @@ def _rules(text: str) -> list[str]:
         out.append("Unlicense")
     if re.search(r"CC0 1\.0 Universal|Creative Commons Legal Code\s+CC0", text, re.I):
         out.append("CC0-1.0")
+    lppl = re.search(r"LaTeX Project Public License\b.{0,60}?\b(1\.3c|1\.3a|1\.2|1\.1|1\.0)\b", text, re.I | re.S)
+    if lppl:
+        out.append("LPPL-" + lppl.group(1))
+    cecill = re.search(r"CeCILL(-[BC])? FREE SOFTWARE LICENSE AGREEMENT\s+Version (\d\.\d)", text, re.I)
+    if cecill:
+        out.append("CECILL-" + (cecill.group(1)[1:] if cecill.group(1) else cecill.group(2)))
     return out
 
 
