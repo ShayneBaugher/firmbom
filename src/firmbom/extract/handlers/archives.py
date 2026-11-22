@@ -293,4 +293,67 @@ class Ar(Handler):
             ctx.consumed = pos - offset
 
 
-HANDLERS = [Zip, Tar, Cpio, Ar]
+class Asar(Handler):
+    """Electron app archive (app.asar): Chromium Pickle {u32 4, u32 header pickle size} then the header
+    pickle {u32 payload size, u32 JSON length, JSON}; file data follows at 8 + header pickle size. The JSON
+    tree nests {"files": {...}} for directories, {"size", "offset" (string)} for files, {"link"} for links;
+    "unpacked" files live in app.asar.unpacked next to the archive."""
+    name = "asar"
+    magics = [(0, b"\x04\x00\x00\x00")]
+    is_filesystem = True
+    carvable = False
+    priority = 50
+    MAX_HEADER = 64 << 20
+
+    def probe(self, f, offset, size):
+        hdr = read_at(f, offset, 24)
+        if len(hdr) < 24:
+            return None
+        one, hsize, payload, jlen = struct.unpack_from("<4I", hdr)
+        if one != 4 or not (jlen + 8 <= hsize <= self.MAX_HEADER) or payload + 4 != hsize or hdr[16:24] != b'{"files"':
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        import json
+
+        with open(src, "rb") as f:
+            one, hsize, _payload, jlen = struct.unpack("<4I", read_at(f, offset, 16))
+            try:
+                tree = json.loads(read_at(f, offset + 16, jlen).decode("utf-8"))
+            except (ValueError, UnicodeDecodeError) as e:
+                raise NotThisFormat(f"asar header: {e}")
+            base = offset + 8 + hsize
+            end = offset + length if length is not None else None
+            stack = [("", tree)]
+            while stack:
+                ctx.check()
+                prefix, node = stack.pop()
+                files = node.get("files") if isinstance(node, dict) else None
+                if not isinstance(files, dict):
+                    continue
+                for name in sorted(files, reverse=True):
+                    e = files[name]
+                    path = f"{prefix}/{name}" if prefix else name
+                    if not isinstance(e, dict) or "/" in name or name in ("", ".", ".."):
+                        continue
+                    if "files" in e:
+                        ctx.add_dir(path)
+                        stack.append((path, e))
+                    elif "link" in e:
+                        ctx.add_symlink(path, str(e["link"]))
+                    elif e.get("unpacked"):
+                        ctx.add_other(path, "asar-unpacked")
+                    else:
+                        try:
+                            sz, off = int(e.get("size", 0)), int(e.get("offset", 0))
+                        except (TypeError, ValueError):
+                            continue
+                        if sz < 0 or off < 0 or (end is not None and base + off + sz > end):
+                            ctx.warn(f"{path}: outside the archive")
+                            continue
+                        f.seek(base + off)
+                        ctx.add_file(path, f, length=sz)
+
+
+HANDLERS = [Zip, Tar, Cpio, Ar, Asar]
