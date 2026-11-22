@@ -114,6 +114,7 @@ FIRMWARE_VENDORS = [(re.compile(p), s, d) for p, s, d in (
 _FW_VERSION = re.compile(r"\bVersion: (\d+\.\d+\.\d+(?:\.\d+)?) \((?:[^)]*)\) CRC: ")
 # A release in a firmware file name: "RadioA_v4.2.7.bin", "dsp-fw-2.3.bin" (dotted, so model
 # numbers and build counters never qualify).
+_SO_RELEASE = re.compile(r"\.so\.(\d+\.\d+(?:\.\d+){0,2})$")
 _FILENAME_VERSION = re.compile(r"(?:^|[_\- ])[vV]?(\d+(?:\.\d+){1,3})(?=[_\- ]|$)")
 
 
@@ -1058,6 +1059,14 @@ class Composer:
                     props["firmbom:version_basis"] = "file name"
                     ev.append(Evidence("filename-version", "release in the firmware file names",
                                        location=nodes[0].path, quote=version, confidence=0.5))
+            if version is None and typ == "library":
+                # libtool-style real names (libfoo.so.3.2.1) carry the library's release
+                sov = {m.group(1) for n in nodes for m in [_SO_RELEASE.search(n.path.rsplit("/", 1)[-1])] if m}
+                if len(sov) == 1:  # (a copy named by the soname alone, libfoo.so.3, does not contradict it)
+                    version = sov.pop()
+                    props["firmbom:version_basis"] = "library file name"
+                    ev.append(Evidence("filename-version", "release in the shared library file name",
+                                       location=nodes[0].path, quote=nodes[0].path.rsplit("/", 1)[-1], confidence=0.5))
             if holders:
                 props["firmbom:copyright_holders"] = ", ".join(sorted(holders, key=lambda h: -holders[h])[:10])
             comp = self._new(Candidate(name=name, version=version, type=typ, supplier=supplier, origin=origin,

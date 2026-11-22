@@ -27,3 +27,12 @@ def test_firmware_group_takes_shared_filename_version(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     c = next(c for c in r.components if c.name == "acmeradio")
     assert c.version == "4.2.7" and c.properties["firmbom:version_basis"] == "file name"
+
+
+def test_library_takes_release_from_real_name(tmp_path: Path):
+    lib = b"\x7fELF\x01\x01\x01" + bytes(9) + b"\x03\x00\x28\x00" + bytes(32) + b"acme navigation\x00" + bytes(700)
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libacmenav.so.3.2.1": lib, "/usr/lib/libacmenav.so.3": lib + b"\x01"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    c = next(c for c in r.components if any(f.endswith("/libacmenav.so.3.2.1") for f in c.files))
+    assert c.version == "3.2.1" and c.properties["firmbom:version_basis"] == "library file name"
