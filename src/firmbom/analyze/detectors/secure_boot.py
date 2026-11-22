@@ -200,6 +200,9 @@ def detect_secure_boot(view, facts) -> list[Candidate]:
         if weak:
             props["firmbom:secure_boot_weakness"] = ", ".join(weak)
         part = n.path.rsplit("/", 1)[-1]
+        if part == "apex_payload.img":  # every APEX has one: name it after its APEX
+            apex = [s for s in n.path.split("/") if s.endswith((".apex", ".capex"))]
+            part = f"{apex[-1]}/{part}" if apex else part
         out.append(Candidate(
             name=f"avb-vbmeta:{part}", version=info["release"] or None, type="firmware", origin="unknown",
             files=[n.path], group_key=f"avb:{n.sha256}", owns_files=False, properties=props,

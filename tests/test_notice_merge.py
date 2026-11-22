@@ -62,3 +62,29 @@ def test_vendor_copy_of_identified_module_joins_it(tmp_path: Path):
     c = [c for c in r.components if c.name == "libacme_pool2"]
     assert len(c) == 1, [(x.name, x.files) for x in c]
     assert {f.split("/")[1] for f in c[0].files} == {"system", "vendor"}
+
+
+def test_same_maven_package_in_two_places_is_one_component(tmp_path: Path):
+    import io
+    import zipfile
+
+    def jar(manifest: str | None, pom: str | None) -> bytes:
+        b = io.BytesIO()
+        with zipfile.ZipFile(b, "w") as z:
+            if manifest:
+                z.writestr("META-INF/MANIFEST.MF", manifest)
+            if pom:
+                z.writestr("META-INF/maven/com.acme.net/acmehttp/pom.properties", pom)
+            z.writestr("com/acme/net/Client.class", b"\xca\xfe\xba\xbe\x00\x00\x00\x34")
+        return b.getvalue()
+
+    img = tmp_path / "apps.tar"
+    _tar(img, {
+        "/opt/app1/lib/acmehttp-3.1.0.jar": jar("Manifest-Version: 1.0\nImplementation-Title: acmehttp\n"
+                                                "Implementation-Version: 3.1.0\n", None),
+        "/opt/app2/lib/acmehttp.jar": jar(None, "groupId=com.acme.net\nartifactId=acmehttp\nversion=3.1.0\n"),
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    c = [x for x in r.components if x.name == "acmehttp"]
+    assert len(c) == 1, [(x.purl, x.version, x.files) for x in c]
+    assert c[0].purl == "pkg:maven/com.acme.net/acmehttp@3.1.0" and len(c[0].files) == 2

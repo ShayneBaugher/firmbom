@@ -196,6 +196,8 @@ class _Comp:
             self.version = c.version
         if c.name != self.name:
             self.other_names.add(c.name)
+        if c.namespace and not self.namespace and c.purl_type == self.purl_type and _base(c.name) == _base(self.name):
+            self.namespace = c.namespace  # a jar manifest names no Maven group; its classes do
         if c.type == "operating-system":
             # the CPE part follows the sighting (kernel CVEs are filed against cpe:2.3:o:linux:linux_kernel);
             # the component type only when the package *is* the OS (the "kernel" package, not kmod-*)
@@ -204,6 +206,10 @@ class _Comp:
                     _base(self.name) == _base(c.name) or _base(self.name) in ALIASES.get(c.name, set())):
                 self.type = "operating-system"
 
+
+# Package ecosystems whose identity is (namespace, name, version) wherever the package sits in the image.
+LANG_PURLS = frozenset({"maven", "npm", "pypi", "gem", "nuget", "cargo", "golang", "composer", "hex", "cocoapods",
+                        "pub", "swift", "conan", "luarocks"})
 
 # Facts a sighting carries about the software itself (build configuration, applets, boot security):
 # they stay with whatever component the sighting merges into. Identity properties (signature id,
@@ -431,6 +437,7 @@ class Composer:
         for c in others:
             self._place(c)
         self._merge_module_twins()
+        self._merge_same_package()
         # 4. unattributed executables
         self._proprietary()
         for f, labels in self.file_compilers.items():
@@ -468,21 +475,56 @@ class Composer:
             for twin in sigs.get((_norm(comp.name), comp.version or ""), []):
                 if twin.key not in self.comps or twin.key == comp.key:
                     continue
-                comp.files |= twin.files
-                comp.evidence.extend(twin.evidence)
-                comp.embedded_in |= twin.embedded_in
-                for lic in twin.licenses:
-                    if lic not in comp.licenses:
-                        comp.licenses.append(lic)
-                for k, v in twin.properties.items():
-                    comp.properties.setdefault(k, v)
-                comp.cpe = comp.cpe or twin.cpe
-                comp.supplier = comp.supplier or twin.supplier
-                comp.conflicts |= twin.conflicts
-                if comp.origin == ORIGIN_UNKNOWN:
-                    comp.origin = twin.origin
-                del self.comps[twin.key]
+                self._fold(comp, twin)
                 moved[twin.key] = comp.key
+        self._redirect(moved)
+
+    def _fold(self, comp: "_Comp", twin: "_Comp") -> None:
+        """``twin`` is another listing of ``comp``: its occurrences and facts join ``comp``."""
+        comp.files |= twin.files
+        comp.evidence.extend(twin.evidence)
+        comp.embedded_in |= twin.embedded_in
+        for lic in twin.licenses:
+            if lic not in comp.licenses:
+                comp.licenses.append(lic)
+        for k, v in twin.properties.items():
+            comp.properties.setdefault(k, v)
+        comp.cpe = comp.cpe or twin.cpe
+        comp.supplier = comp.supplier or twin.supplier
+        comp.namespace = comp.namespace or twin.namespace
+        comp.conflicts |= twin.conflicts
+        if comp.origin == ORIGIN_UNKNOWN:
+            comp.origin = twin.origin
+        comp.owner = comp.owner or twin.owner
+        del self.comps[twin.key]
+
+    def _merge_same_package(self) -> None:
+        """One language-ecosystem package (same type, name and version) found in several places (a jar in one
+        app, the same classes dexed into another) is one component with several occurrences. A listing
+        without a namespace (a jar manifest has no Maven group) joins the namespaced one when there is
+        exactly one; different namespaces stay apart."""
+        groups: dict[tuple[str, str, str], list[_Comp]] = {}
+        for comp in self.comps.values():
+            if comp.purl_type in LANG_PURLS and not comp.properties.get("firmbom:origin_basis"):
+                groups.setdefault((comp.purl_type, comp.name.lower(), comp.version or ""), []).append(comp)
+        moved: dict = {}
+        for _, comps in sorted(groups.items()):
+            if len(comps) < 2:
+                continue
+            spaces = sorted({(c.namespace or "").lower() for c in comps} - {""})
+            for space in spaces or [""]:
+                members = [c for c in comps if (c.namespace or "").lower() == space or
+                           (not c.namespace and len(spaces) <= 1)]
+                if len(members) < 2:
+                    continue
+                members.sort(key=lambda c: (not c.namespace, not c.owner, -len(c.files), str(c.key)))
+                for twin in members[1:]:
+                    if twin.key in self.comps:
+                        self._fold(members[0], twin)
+                        moved[twin.key] = members[0].key
+        self._redirect(moved)
+
+    def _redirect(self, moved: dict) -> None:
         if not moved:
             return
         for f, k in list(self.file_owner.items()):
@@ -694,7 +736,8 @@ class Composer:
             if names_match(c.name, pkg) and pkg.properties.get("firmbom:identity_basis") != "image-header":
                 pkg.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, supplier=None,
                                      origin=c.origin, cpe=c.cpe, files=[], evidence=c.evidence,
-                                     properties=_facts(c), type=c.type))
+                                     properties=_facts(c), type=c.type, namespace=c.namespace,
+                                     purl_type=c.purl_type))
                 if c.cpe and not pkg.cpe:
                     pkg.cpe = c.cpe
                 if c.version:
