@@ -100,6 +100,8 @@ def platform_summary(tree: Tree, facts: FactCache, components: list[Component]) 
         kinds.append("linux")
     if any("qnx" in n for n in names):
         kinds.append("qnx")
+    if "windows-embedded-compact" in names or "windows_ce" in names:
+        kinds.append("windows-ce")
     if "rtos" in cats or any(x in names for x in ("freertos", "zephyr", "threadx", "vxworks", "nuttx", "rt-thread", "ucos-ii", "ucos-iii", "embos")):
         kinds.append("rtos")
     if "autosar" in cats or any("autosar" in n or "microsar" in n for n in names):
