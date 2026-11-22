@@ -195,6 +195,15 @@ def _os_root(root) -> list[Candidate]:
     return list(found.values())
 
 
+def evidence_for(props: dict[str, str], src: dict[str, str], root, keys: list[str], detail: str) -> list[Evidence]:
+    by_path: dict[str, list[str]] = {}
+    for k in keys:
+        if props.get(k):
+            by_path.setdefault(src[k], []).append(f"{k}={props[k]}")
+    return [Evidence(method="fs:build.prop", detail=detail, location=location(root, p),
+                     quote="\n".join(lines), confidence=0.9) for p, lines in by_path.items()]
+
+
 def _android(root) -> list[Candidate]:
     props: dict[str, str] = {}
     src: dict[str, str] = {}
@@ -209,8 +218,20 @@ def _android(root) -> list[Candidate]:
     release = props.get("ro.build.version.release", "")
     fingerprint = props.get("ro.build.fingerprint", "")
     model = props.get("ro.product.model") or props.get("ro.product.name", "")
+    # Treble: the vendor partition has its own patch level (vendor CVEs are judged against it)
+    vendor_props = {"firmbom:vendor_security_patch": props.get("ro.vendor.build.security_patch", ""),
+                    "firmbom:vendor_fingerprint": props.get("ro.vendor.build.fingerprint", "")}
+    vendor_props = {k: v for k, v in vendor_props.items() if v}
     if not (release or fingerprint or model):
-        return []
+        if not vendor_props:
+            return []
+        # a separate vendor partition: a versionless sighting that merges into the Android OS component
+        return [Candidate(name="android", version=None, type="operating-system", origin=ORIGIN_OSS,
+                          purl_type="generic", cpe=OS_CPE["android"], group_key="os:android", owns_files=False,
+                          properties=vendor_props,
+                          evidence=evidence_for(props, src, root, ["ro.vendor.build.security_patch",
+                                                                    "ro.vendor.build.fingerprint"],
+                                                "vendor partition patch level"))]
     manufacturer = props.get("ro.product.manufacturer", "") or None
 
     def evidence(keys: list[str], detail: str) -> list[Evidence]:
@@ -227,7 +248,7 @@ def _android(root) -> list[Candidate]:
                    "ro.build.version.sdk"]
         os_props = {"firmbom:fingerprint": fingerprint,
                     "firmbom:security_patch": props.get("ro.build.version.security_patch", ""),
-                    "firmbom:sdk": props.get("ro.build.version.sdk", "")}
+                    "firmbom:sdk": props.get("ro.build.version.sdk", ""), **vendor_props}
         out.append(Candidate(
             name="android",
             version=release or None,

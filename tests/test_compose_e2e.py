@@ -349,3 +349,16 @@ def test_kernel_config_facts_survive_merge_into_package(tmp_path):
     kern = [c for c in res.components if "firmbom:kernel_config" in c.properties]
     assert len(kern) == 1 and kern[0].name == "kernel"
     assert "CONFIG_DEVMEM=n" in kern[0].properties["firmbom:kernel_security_options"]
+
+
+def test_android_vendor_patch_level(tmp_path):
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/system/build.prop": b"ro.build.version.release=13\nro.build.version.security_patch=2023-05-01\n"
+                                     b"ro.build.fingerprint=acme/dev/dev:13/TQ2A/1:user/release-keys\n",
+               "/vendor/build.prop": b"ro.vendor.build.security_patch=2022-11-05\n"
+                                     b"ro.vendor.build.fingerprint=acme/dev/dev:13/TQ2A/1:user/release-keys\n"})
+    res = scan(img, tmp_path / "w", isolate=False)
+    android = [c for c in res.components if c.name == "android"]
+    assert len(android) == 1 and android[0].version == "13"
+    assert android[0].properties["firmbom:security_patch"] == "2023-05-01"
+    assert android[0].properties["firmbom:vendor_security_patch"] == "2022-11-05"
