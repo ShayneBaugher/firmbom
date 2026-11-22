@@ -3,6 +3,7 @@
   "linux_kernel": ["kernel", "linux", "linux-image", "kernel-image", "linux-yocto", "linux-raspberrypi", "linux-libc-headers", "kmod-*", "kernel-module-*", "linux-image-*", "linux-modules-*", "kernel-image-*"],
   "openssl": ["libopenssl", "libssl", "libcrypto", "openssl-bin", "libssl1.1", "libssl3", "libopenssl1.1", "libopenssl3"],
   "zlib": ["libz", "zlib1g"],
+  "harfbuzz": ["harfbuzz_ng", "libharfbuzz0b", "libharfbuzz"],
   "libc++": ["libcxx", "libc++_shared", "libcxxabi", "libc++abi", "libc++1", "llvm-libcxx"],
   "llvm_libcxx": ["libcxx", "libc++_shared", "libcxxabi", "libc++abi", "libc++1", "llvm-libcxx"],
   "qnx": ["qnx-neutrino", "qnx_neutrino_rtos"],

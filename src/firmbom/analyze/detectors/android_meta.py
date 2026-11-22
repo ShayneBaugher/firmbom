@@ -441,12 +441,44 @@ _TAG_PREFIX = re.compile(r"^(?:[A-Za-z][\w+.]*?[-_]|[vV])(?=\d)")
 _UNDERSCORE_VERSION = re.compile(r"\d+(?:_\d+)+[a-z]?")
 
 
+_GLUED_VERSION = re.compile(r"^(?P<name>[\w.+/-]+?)_v(?P<version>\d+(?:\.\d+)+[a-z]?)$")
+# Top-level directories of the AOSP source tree: a module named by its project path ("frameworks/av",
+# "system/core") or a licence-metadata module named after it ("frameworks_av_license") is the platform itself.
+# external/ holds third-party projects and is not in the list.
+AOSP_TREE = frozenset({
+    "apps", "art", "bionic", "bootable", "build", "cts", "dalvik", "development", "device", "frameworks",
+    "hardware", "inputmethods", "kernel", "libcore", "libnativehelper", "modules", "packages", "platform_testing",
+    "prebuilts", "sdk", "system", "test", "toolchain", "tools", "wallpapers"})
+
+
+def platform_module(lib: str) -> bool:
+    """True for AOSP's own source projects and their licence modules (not third-party code under external/)."""
+    if lib == "Android" or lib.startswith("Android "):
+        return True
+    if lib.endswith("_license"):
+        return not lib.startswith("external_")
+    return "/" in lib and lib.split("/", 1)[0] in AOSP_TREE
+
+
+def upstream_name(lib: str) -> tuple[str, str | None]:
+    """("bc", "gavinhoward/bc") for a GitHub-style owner/repo module; ("conscrypt", None) for
+    "external_conscrypt_license"; otherwise (lib, None)."""
+    if lib.startswith("external_") and lib.endswith("_license") and len(lib) > len("external__license"):
+        return lib[len("external_"):-len("_license")], None
+    if lib.count("/") == 1 and lib.split("/", 1)[0] not in AOSP_TREE and all(lib.split("/")):
+        return lib.split("/", 1)[1], lib
+    return lib, None
+
+
 def module_identity(lib: str) -> tuple[str, str | None, str | None]:
     """(name, version, upstream commit) of a NOTICE module. Android 14+ writes third-party modules as
     ``<package>_v_<version>`` from the project's METADATA: ``anyhow_v_1.0.69``, ``curl_v_curl-8_0_1`` (a git
     tag), ``expat_v_R_2_5_0``, ``freetype_v_<sha1>`` (a commit, not a version)."""
     name, sep, raw = lib.rpartition("_v_")
     if not sep or not name or not any(ch.isdigit() for ch in raw):
+        glued = _GLUED_VERSION.match(lib)  # "libpng_v1.6.39", "iptables_v1.8.7" (no second underscore)
+        if glued:
+            return glued.group("name"), glued.group("version"), None
         return lib, None, None
     if _HEX_COMMIT.fullmatch(raw):
         return name, None, raw
@@ -527,14 +559,17 @@ def _notices(view, root, notice_path: str, platform_data: list[str] | None = Non
             platform_data.extend(g["files"])
             continue
         module = g["name"]
-        if platform_data is not None and (module == "Android" or module.startswith("Android ")):
-            # AOSP's own package names ("Android", "Android Neural Networks API"): the platform itself
+        if platform_data is not None and platform_module(module):
+            # AOSP's own packages and projects ("Android", "frameworks/av", "art_license"): the platform itself
             platform_data.extend(g["files"])
             platform_licenses.extend(x for x in g["licenses"] if x not in platform_licenses)
             continue
         name, version, commit = module_identity(module)
+        name, repo = upstream_name(name)
         lic = g["licenses"]
         props = {"firmbom:android_module": module}
+        if repo:
+            props["firmbom:upstream_repository"] = repo
         if commit:
             props["firmbom:upstream_commit"] = commit
         out.append(Candidate(

@@ -1625,6 +1625,10 @@ def _cpe_index() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]
             for p in ALIAS_PREFIXES.get(sid, ()):
                 prefixes.setdefault(p, set()).add(cpe)
 
+        for k, cpe in json.loads((DATA / "cpe_products.json").read_text(encoding="utf-8")).items():
+            if not k.startswith("_") and _norm(k):
+                exact.setdefault(_norm(k), set()).add(cpe.lower())
+
         def unique(d: dict[str, set[str]]) -> dict[str, str]:
             return {k: next(iter(v)) for k, v in d.items() if len(v) == 1}
         _CPE_INDEX = (unique(exact), unique(base),
