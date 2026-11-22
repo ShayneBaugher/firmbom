@@ -43,8 +43,37 @@ def _esp_descs(data: bytes) -> list[tuple[int, dict[str, str]]]:
     return out
 
 
+_SIGNED_SUFFIX = re.compile(r"(?i)(?:[._-](?:signed|confirmed|encrypted|update|app|image))+$")
+
+
+def _mcuboot(node) -> Candidate | None:
+    """The image an MCUboot header wraps: the header's version is the application's own."""
+    meta = node.meta or {}
+    version = meta.get("mcuboot_version")
+    if not version:
+        return None
+    container = node.path.rsplit("/", 1)[0]
+    stem = container.rsplit("/", 1)[-1]
+    stem = re.sub(r"\.(?:bin|hex|img|elf)$", "", stem, flags=re.I)
+    name = _SIGNED_SUFFIX.sub("", stem) or stem or "mcuboot-image"
+    props = {"firmbom:" + k: str(v) for k, v in sorted(meta.items()) if k.startswith("mcuboot_") and v}
+    props["firmbom:identity_basis"] = "image-header"
+    if meta.get("mcuboot_signature"):
+        props["firmbom:secure_boot"] = "mcuboot"
+    return Candidate(name=name, version=version, type="firmware", origin=ORIGIN_UNKNOWN, purl_type="generic",
+                     files=[node.path], group_key=f"mcuboot:{container}", owns_files=True,
+                     evidence=[Evidence("firmware:mcuboot", "MCUboot image header version", container,
+                                        f"version {version}", 0.9)],
+                     properties=props)
+
+
 def detect_firmware_meta(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
+    for node in view.leaf_files():
+        if node.meta and node.meta.get("mcuboot_version"):
+            c = _mcuboot(node)
+            if c is not None:
+                out.append(c)
     for sha, nodes in view.unique_leaf_files().items():
         node = nodes[0]
         if node.fmt not in SCAN_FMTS or (node.size or 0) < 256:

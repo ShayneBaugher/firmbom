@@ -630,7 +630,9 @@ class Composer:
             pkg = self.comps[k]
             if variants and any(names_match(v, pkg) for v in variants):
                 continue  # OpenSSL's API names inside BoringSSL's libcrypto are BoringSSL
-            if names_match(c.name, pkg):
+            # an image identified by its container header (MCUboot) is the whole application: a library or
+            # RTOS sighted inside it stays a component of its own even when the image file shares its name
+            if names_match(c.name, pkg) and pkg.properties.get("firmbom:identity_basis") != "image-header":
                 pkg.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, supplier=None,
                                      origin=c.origin, cpe=c.cpe, files=[], evidence=c.evidence,
                                      properties=_facts(c), type=c.type))

@@ -127,6 +127,22 @@ class Tar(Handler):
             ctx.consumed = getattr(tf, "offset", None)
 
 
+_CPIO_TYPES = frozenset({stat.S_IFIFO, stat.S_IFCHR, stat.S_IFDIR, stat.S_IFBLK, stat.S_IFREG, stat.S_IFLNK,
+                         stat.S_IFSOCK})
+
+
+def _cpio_entry_ok(f, name_off: int, mode: int, namesize: int, filesize: int, avail: int) -> bool:
+    """A first odc/binary cpio header is real only with a file type, a size that fits and a printable
+    NUL-terminated name: a two-byte magic alone turns up all over compiled code. The trailer entry
+    ("TRAILER!!!", mode 0) is accepted too."""
+    if not 2 <= namesize <= 4096 or filesize > avail:
+        return False
+    name = read_at(f, name_off, namesize)
+    if len(name) != namesize or name[-1:] != b"\x00" or not all(32 <= c < 127 for c in name[:-1]):
+        return False
+    return stat.S_IFMT(mode) in _CPIO_TYPES or (mode == 0 and name[:-1] == b"TRAILER!!!")
+
+
 class Cpio(Handler):
     name = "cpio"
     magics = [(0, b"070701"), (0, b"070702"), (0, b"070707"), (0, b"\xc7\x71"), (0, b"\x71\xc7")]
@@ -153,12 +169,17 @@ class Cpio(Handler):
                 int(hdr[6:76], 8)
             except ValueError:
                 return None
+            mode, namesize, filesize = int(hdr[18:24], 8), int(hdr[59:65], 8), int(hdr[65:76], 8)
+            if not _cpio_entry_ok(f, offset + 76, mode, namesize, filesize, size - offset):
+                return None
         elif hdr[:2] in (b"\xc7\x71", b"\x71\xc7"):
             if len(hdr) < 26:
                 return None
             e = "<" if hdr[:2] == b"\xc7\x71" else ">"
+            mode = struct.unpack_from(e + "H", hdr, 6)[0]
             namesize = struct.unpack_from(e + "H", hdr, 20)[0]
-            if not 1 <= namesize <= 4096:
+            hi, lo = struct.unpack_from(e + "HH", hdr, 22)
+            if not _cpio_entry_ok(f, offset + 26, mode, namesize, (hi << 16) | lo, size - offset):
                 return None
         else:
             return None
