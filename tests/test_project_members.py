@@ -49,3 +49,13 @@ def test_what_string_names_the_program_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     v = {c.name: c.version for c in r.components}
     assert v.get("acmed") == "4.2.1" and v.get("acmectl") is None, v
+
+def test_directory_qualified_member_beats_a_bare_file_name(tmp_path: Path):
+    """lighttpd/mod_x.so (lighttpd's modules directory) is lighttpd's even though Apache names modules mod_*.so."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/sbin/lighttpd": _elf(b"lighttpd/1.4.82 (ssl)"),
+               "/usr/lib/lighttpd/mod_acmeauth.so": _elf(b"module code")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    lt = [c for c in r.components if c.name == "lighttpd"]
+    assert len(lt) == 1 and any(f.endswith("/mod_acmeauth.so") for f in lt[0].files), [
+        (c.name, c.version, sorted(c.files)) for c in r.components]

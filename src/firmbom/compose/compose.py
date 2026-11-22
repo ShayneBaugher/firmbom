@@ -1075,6 +1075,9 @@ class Composer:
                 if rx.fullmatch("/".join(parts[-k:])):
                     hits.append((sig, comps, rx))
                     break
+        if hits:  # a pattern naming the directory ("lighttpd/mod_x.so") beats a bare file name ("mod_x.so")
+            depth = max(h[2].pattern.count("/") for h in hits)
+            hits = [h for h in hits if h[2].pattern.count("/") == depth]
         if len(hits) != 1:
             return None
         sig, comps, rx = hits[0]
