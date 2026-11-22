@@ -1263,6 +1263,8 @@ class Composer:
             base = n.rel.rsplit("/", 1)[-1].lower()
             if not (n.fmt == "script" or CODE_EXT.search(base)):
                 continue
+            if self._join_project_member(n) is True:  # a script an identified project ships
+                continue
             label = _app_dir(n.rel)
             if label:
                 groups.setdefault(label, []).append(n)

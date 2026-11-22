@@ -59,3 +59,14 @@ def test_directory_qualified_member_beats_a_bare_file_name(tmp_path: Path):
     lt = [c for c in r.components if c.name == "lighttpd"]
     assert len(lt) == 1 and any(f.endswith("/mod_acmeauth.so") for f in lt[0].files), [
         (c.name, c.version, sorted(c.files)) for c in r.components]
+
+def test_script_member_joins_the_identified_project(tmp_path: Path):
+    files = {"/usr/bin/openssl": _elf(b"OpenSSL 3.0.13 30 Jan 2024"),
+             "/etc/ssl/misc/tsget.pl": b"#!/usr/bin/perl\nprint 1;\n"}
+    files.update({f"/usr/bin/acme{i}": _elf(b"acme tool %d" % i) for i in range(30)})  # a managed-looking tree
+    img = tmp_path / "img.tar"
+    _tar(img, files)
+    r = scan(img, tmp_path / "w", isolate=False)
+    ossl = [c for c in r.components if c.name == "openssl" and c.type != "cryptographic-asset"]
+    assert len(ossl) == 1 and any(f.endswith("/misc/tsget.pl") for f in ossl[0].files), [
+        (c.name, sorted(c.files)[:3]) for c in r.components]
