@@ -213,8 +213,12 @@ def detect_peripheral_firmware(view, facts) -> list[Candidate]:
             if info.get(k):
                 props[f"firmbom:firmware_{k}"] = str(info[k])
         quote = "; ".join(f"{k}={info[k]}" for k in ("version", "build", "build_time", "build_date") if info.get(k))
+        supplier = _SUPPLIER.get(family)
+        if family == "ath10k" and "-ct-" in (info.get("version") or ""):
+            supplier = "Candela Technologies"  # ath10k-ct: CT's modified build of the Qualcomm firmware
+            props["firmbom:firmware_based_on"] = "Qualcomm"
         out.append(Candidate(
-            name=name, version=info.get("version"), type="firmware", supplier=_SUPPLIER.get(family),
+            name=name, version=info.get("version"), type="firmware", supplier=supplier,
             origin=ORIGIN_PROPRIETARY, licenses=["LicenseRef-proprietary"], purl_type="generic",
             files=sorted(n.path for n in nodes), owns_files=True, group_key=f"periph-fw:{sha}", properties=props,
             evidence=[Evidence("firmware-header", f"{family} firmware header", node.path, quote[:200] or family,

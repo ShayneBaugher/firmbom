@@ -83,6 +83,15 @@ def test_blob_owned_by_a_package_is_nested(tmp_path: Path):
     blob = next(c for c in r.components if c.name == "ath10k-qca988x-hw2.0-firmware")
     assert blob.version == "10.2.4-1.0-00047"
     assert blob.properties["firmbom:firmware_family"] == "ath10k" and "firmbom:nested_if_owned" not in blob.properties
+    assert blob.supplier == "Qualcomm"
+
+
+def test_candela_ct_firmware(tmp_path: Path):
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/lib/firmware/ath10k/QCA988X/hw2.0/firmware-2.bin": ath10k(b"10.1-ct-8x-__fW-022-ecad3248")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    c = next(c for c in r.components if c.name.startswith("ath10k"))
+    assert c.supplier == "Candela Technologies" and c.properties["firmbom:firmware_based_on"] == "Qualcomm"
 
 def css(sw=(70, 1, 1), date=0x20230512) -> bytes:
     h = struct.pack("<6I", 6, 0xA1, 0x10000, 0, 0x8086, date) + struct.pack("<5I", 0x1000, 64, 64, 1, 0x123456)
