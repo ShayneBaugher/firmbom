@@ -87,8 +87,8 @@ ARCH = {
     189: "microblaze", 243: "riscv", 258: "loongarch",
     15: "parisc", 46: "h8300", 50: "ia64", 53: "68hc12", 70: "68hc11", 76: "cris", 88: "m32r", 92: "openrisc",
     106: "blackfin", 140: "ti-c6000", 141: "ti-c2000", 142: "ti-c5500", 195: "arcv2", 220: "z80", 247: "bpf",
-    252: "csky",
-    0x9026: "rh850",  # value from the design notes; unverified
+    252: "csky", 36: "v800", 47: "h8300h", 48: "h8s", 52: "coldfire", 144: "ti-pru", 173: "rx", 197: "rl78",
+    0x9026: "alpha",  # the unofficial EM_ALPHA; Renesas RH850 toolchains write EM_V850 (87)
 }
 
 GO_MAGIC = b"\xff Go buildinf:"

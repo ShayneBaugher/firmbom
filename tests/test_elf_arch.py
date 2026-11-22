@@ -39,3 +39,5 @@ def test_more_machines(tmp_path: Path):
     assert _arch(tmp_path, _elf32_be(141)) == "ti-c2000"
     assert _arch(tmp_path, _elf32_be(44)) == "tricore"
     assert _arch(tmp_path, _elf32_be(252)) == "csky"
+    assert _arch(tmp_path, _elf32_be(173)) == "rx" and _arch(tmp_path, _elf32_be(197)) == "rl78"
+    assert _arch(tmp_path, _elf32_be(87)) == "v850"  # V850 and RH850
