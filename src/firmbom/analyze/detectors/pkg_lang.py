@@ -22,6 +22,8 @@ log = logging.getLogger("firmbom.detect.lang")
 
 MAX_RECORD_ROWS = 100_000
 _PY_LIB_DIR = re.compile(r"/(?:site|dist)-packages/[^/]+\.egg-info$")
+# the innermost node_modules package directory of a path (greedy prefix: nested packages win)
+_NPM_PKG_DIR = re.compile(r"^(?P<dir>.*/node_modules/(?:@[^/]+/)?[^/@][^/]*)/")
 
 
 def detect_lang(view, facts) -> list[Candidate]:
@@ -36,6 +38,21 @@ def detect_lang(view, facts) -> list[Candidate]:
             index = {n.path: n for n in view.tree.nodes if n.kind in ("file", "symlink")}
         return index
 
+    pkg_dirs: dict[str, list[str]] | None = None
+
+    def npm_files() -> dict[str, list[str]]:
+        """node_modules/<name> (or @scope/<name>) directory -> its files, nested node_modules excluded."""
+        nonlocal pkg_dirs
+        if pkg_dirs is None:
+            pkg_dirs = {}
+            for n in view.leaf_files():
+                m = _NPM_PKG_DIR.match(n.path)
+                if m:
+                    pkg_dirs.setdefault(m.group("dir"), []).append(n.path)
+            for v in pkg_dirs.values():
+                v.sort()
+        return pkg_dirs
+
     for node in view.leaf_files():
         path = node.path
         try:
@@ -47,6 +64,10 @@ def detect_lang(view, facts) -> list[Candidate]:
                 c = _python(view, node, paths(), dist_info=False)  # setuptools/distutils: a single file
             elif path.endswith("/package.json"):
                 c = _npm(view, node)
+                if c is not None:
+                    own = npm_files().get(posixpath.dirname(path))
+                    if own:  # an installed package owns its directory (native addons, prebuilds, sources)
+                        c.files, c.owns_files = own, True
             elif path.endswith("/pom.properties") and "/META-INF/maven/" in path:
                 c = _maven_pom(view, node, paths())
                 if c is not None and _jar_of(path):

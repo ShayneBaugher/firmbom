@@ -133,6 +133,27 @@ def test_python_egg_info_forms(tmp_path: Path):
     assert any(f.endswith("/foo/core.py") for f in foo.files), foo.files
 
 
+def test_npm_packages_own_their_directory(tmp_path: Path):
+    nm = "/usr/lib/node_modules/app/node_modules"
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {
+        "/etc/hostname": b"x\n",
+        nm + "/socketcan/package.json": b'{"name": "socketcan", "version": "3.0.0", "license": "MIT"}',
+        nm + "/socketcan/build/Release/can_signals.node": b"\x7fELF\x01\x01\x01" + b"\0" * 9 + b"\x03\x00\x28\x00"
+                                                          + b"\0" * 200,
+        nm + "/socketcan/node_modules/nan/package.json": b'{"name": "nan", "version": "2.17.0", "license": "MIT"}',
+        nm + "/socketcan/node_modules/nan/nan.h": b"// nan\n",
+        nm + "/@serialport/bindings/package.json": b'{"name": "@serialport/bindings", "version": "9.2.0"}',
+        nm + "/@serialport/bindings/prebuilds/linux-arm/node.napi.node": b"\x7fELF" + b"\0" * 60,
+    })
+    by = {c.name: c for c in scan(img, tmp_path / "w", isolate=False).components}
+    sc = by["socketcan"]
+    assert any(f.endswith("/socketcan/build/Release/can_signals.node") for f in sc.files)
+    assert not any("/nan/" in f for f in sc.files)  # the nested package keeps its own files
+    assert any(f.endswith("/nan/nan.h") for f in by["nan"].files)
+    assert any(f.endswith("/prebuilds/linux-arm/node.napi.node") for f in by["@serialport/bindings"].files)
+
+
 def test_npm_lock_entry_with_package_json_reported_once(tmp_path: Path):
     res = scan(_image(tmp_path), tmp_path / "w", isolate=False)
     matches = [c for c in res.components if c.name == "shared" and c.version == "4.0.0"]
