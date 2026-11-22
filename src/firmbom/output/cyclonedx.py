@@ -10,19 +10,42 @@ from ..model import Component
 from .docid import document_time, document_uuid
 from .licenses import SPDX_IDS, combine, normalize  # noqa: F401 - SPDX_IDS re-exported
 
+# evidence method prefix -> CycloneDX 1.6 identity technique
 TECHNIQUE = {
     "package-db": "manifest-analysis",
+    "package-metadata": "manifest-analysis",
+    "package-lock": "manifest-analysis",
+    "license-manifest": "manifest-analysis",
+    "embedded-sbom": "manifest-analysis",
+    "android-notice": "manifest-analysis",
+    "os-release": "manifest-analysis",
+    "manifest": "manifest-analysis",
+    "android": "manifest-analysis",
+    "fs": "manifest-analysis",
+    "license": "manifest-analysis",
     "signature": "binary-analysis",
     "elf": "binary-analysis",
     "pe": "binary-analysis",
     "macho": "binary-analysis",
-    "os-release": "manifest-analysis",
-    "manifest": "manifest-analysis",
-    "android": "manifest-analysis",
-    "unattributed": "other",
+    "java-classes": "binary-analysis",
+    "frozen": "binary-analysis",
+    "rust": "binary-analysis",
+    "build-path": "binary-analysis",
+    "busybox": "binary-analysis",
+    "kernel": "binary-analysis",
+    "crypto": "binary-analysis",
+    "secure-boot": "binary-analysis",
+    "device-tree": "binary-analysis",
+    "microcode": "binary-analysis",
+    "intel-me": "binary-analysis",
+    "uefi": "binary-analysis",
+    "firmware": "binary-analysis",
     "copyright": "binary-analysis",
-    "filename": "filename",
     "format": "binary-analysis",
+    "web-asset": "source-code-analysis",
+    "firmware-layout": "filename",
+    "filename": "filename",
+    "unattributed": "other",
 }
 
 def technique(method: str) -> str:
