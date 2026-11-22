@@ -429,9 +429,11 @@ class _Elf:
             off = self.vaddr_off(strtab_va)
             if off is not None:
                 n = min(strsz or MAX_SMALL_READ, MAX_STRTAB_READ)
+                self.out["dynstr_range"] = [off, n]
                 return self.read(off, n)
         sh = self.by_name.get(".dynstr")
         if sh is not None:
+            self.out["dynstr_range"] = [sh["offset"], min(sh["size"], MAX_STRTAB_READ)]
             return self.sec_bytes(sh, MAX_STRTAB_READ)
         return b""
 

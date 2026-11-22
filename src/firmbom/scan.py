@@ -106,7 +106,7 @@ def platform_summary(tree: Tree, facts: FactCache, components: list[Component]) 
 
 
 def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]) -> dict[str, Any]:
-    leafs = [n for n in tree.nodes if n.kind == "file" and not n.extracted]
+    leafs = [n for n in tree.nodes if n.kind == "file" and not n.extracted and not n.meta.get("false_carve")]
     execs = [n for n in leafs if n.fmt in EXECUTABLE_FORMATS]
     by_ref = {c.bom_ref: c for c in components}
 

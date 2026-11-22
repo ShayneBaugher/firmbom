@@ -55,6 +55,27 @@ ALIASES, ALIAS_PREFIXES = _load_aliases()
 
 VENDOR_DIR = re.compile(r"^/(opt|usr/local|app|apps|usr/share/[^/]+/bin|home/[^/]+)/([^/]+)/")
 LIB_EXT = re.compile(r"(\.so(\.\d+)*|\.a|\.dll|\.dylib|\.ko|\.exe)$", re.I)
+PKG_STATE_DIR = re.compile(r"^/(usr/lib/opkg|var/lib/opkg|var/lib/dpkg|var/lib/rpm|usr/lib/sysimage/rpm|lib/apk|"
+                           r"var/lib/apk|etc/apk|var/lib/pacman|var/db/pkg|var/cache)/")
+CODE_EXT = re.compile(r"\.(lua|luac|htm|html|js|mjs|py|pyc|sh|php|pl|pm|rb|cgi|tcl|jsp|asp|ucode|uc)$")
+# Directory names that say where code lives, not whose it is.
+_GENERIC_DIRS = frozenset("""
+usr lib lib64 share local bin sbin etc opt var www htdocs html web webroot cgi-bin static assets resources res
+lua luci controller view model cbi admin_status admin_system admin_network tools scripts script js css img images
+init.d rc.d hotplug.d uci-defaults config default defaults modules module plugins plugin libexec include
+python python2 python3 site-packages dist-packages node_modules vendor src app apps data conf overlay rom
+template templates theme themes ucode rpcd acl.d menu.d applications public private common core util utils
+""".split())
+
+
+def _app_dir(rel: str) -> str | None:
+    parts = rel.strip("/").split("/")[:-1]
+    for p in reversed(parts):
+        q = p.lower()
+        if q in _GENERIC_DIRS or re.fullmatch(r"(python|lua|perl|php)?[\d.]+", q) or len(q) < 3 or q.startswith("."):
+            continue
+        return p
+    return None
 
 
 @dataclass
@@ -78,6 +99,7 @@ class _Comp:
     conflicts: set[str] = field(default_factory=set)
     embedded_in: set[tuple[str, str]] = field(default_factory=set)
     other_names: set[str] = field(default_factory=set)
+    cpe_part: str | None = None
 
     def absorb(self, c: Candidate) -> None:
         self.files.update(c.files)
@@ -98,6 +120,20 @@ class _Comp:
             self.version = c.version
         if c.name != self.name:
             self.other_names.add(c.name)
+        if c.type == "operating-system":
+            # the CPE part follows the sighting (kernel CVEs are filed against cpe:2.3:o:linux:linux_kernel);
+            # the component type only when the package *is* the OS (the "kernel" package, not kmod-*)
+            self.cpe_part = "o"
+            if self.type in ("library", "application") and (
+                    _base(self.name) == _base(c.name) or _base(self.name) in ALIASES.get(c.name, set())):
+                self.type = "operating-system"
+
+
+def _add_prop(comp: "_Comp", key: str, value: str) -> None:
+    vals = [v for v in comp.properties.get(key, "").split(", ") if v]
+    if value not in vals:
+        vals.append(value)
+    comp.properties[key] = ", ".join(vals[:10])
 
 
 def _strip_epoch_rev(v: str) -> str:
@@ -174,7 +210,20 @@ def file_relates(sig: Candidate, path: str) -> bool:
     if stem in al:
         return True
     hints = sig.properties.get("firmbom:file_hints", "")
-    return any(h and h.lower() in base for h in hints.split(","))
+    return any(hint_in_name(h, base) for h in hints.split(","))
+
+
+def hint_in_name(hint: str, base: str) -> bool:
+    """Long hints match as substrings; short ones ("tx", "ip", "ff") only as a whole name token
+    (optionally followed by digits), so "context.so" is not ThreadX."""
+    hint = hint.strip().lower().strip("_-.")
+    if not hint:
+        return False
+    base = base.lower()
+    if len(hint) >= 4:
+        return hint in base
+    return any(t == hint or (t.startswith(hint) and t[len(hint):].isdigit())
+               for t in re.split(r"[^a-z0-9]+", base))
 
 
 def _combine_conf(evs: Iterable[Evidence]) -> float:
@@ -192,6 +241,7 @@ class Composer:
         self.comps: dict[tuple[str, str], _Comp] = {}
         self.file_owner: dict[str, tuple[str, str]] = {}
         self.nodes_by_path: dict[str, Node] = {n.path: n for n in view.tree.nodes}
+        self.file_compilers: dict[str, set[str]] = {}
 
     # --------------------------------------------------------------- helpers
     def _key(self, c: Candidate) -> tuple[str, str]:
@@ -241,6 +291,11 @@ class Composer:
             self._place(c)
         # 4. unattributed executables
         self._proprietary()
+        for f, labels in self.file_compilers.items():
+            k = self.file_owner.get(f)
+            if k in self.comps:
+                for label in sorted(labels):
+                    _add_prop(self.comps[k], "firmbom:compiler", label)
         # 5. finalize
         for comp in self.comps.values():
             if comp.owner:
@@ -273,7 +328,7 @@ class Composer:
             if names_match(c.name, pkg):
                 pkg.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, supplier=None,
                                      origin=c.origin, cpe=c.cpe, files=[], evidence=c.evidence,
-                                     properties={}))
+                                     properties={}, type=c.type))
                 if c.cpe and not pkg.cpe:
                     pkg.cpe = c.cpe
                 if c.version:
@@ -291,13 +346,39 @@ class Composer:
                 embedded_in.add(("file", f))
         if not own_now and not separate_files:
             return
+        if c.properties.get("firmbom:category") == "toolchain" and not own_now:
+            # "GCC: (...) 12.3.0" says what built the file, not what ships in it.
+            label = f"{c.name} {c.version or ''}".strip()
+            for k in embedded_in:
+                if k[0] == "file":
+                    self.file_compilers.setdefault(k[1], set()).add(label)
+                elif k in self.comps:
+                    _add_prop(self.comps[k], "firmbom:compiler", label)
+            return
+        if not own_now and c.type == "operating-system":
+            # An OS kernel inside a firmware/boot image is the OS itself, not a vendored copy: when the
+            # rootfs package DB lists it ("kernel" package), report it there.
+            twin = self._matching_owner(c)
+            if twin is not None:
+                twin.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, origin=c.origin,
+                                      cpe=c.cpe, files=[], evidence=c.evidence, type=c.type))
+                if c.version:
+                    twin.properties.setdefault("firmbom:upstream_version", c.version)
+                for f in separate_files:
+                    n = self.nodes_by_path.get(f)
+                    if n is not None and n.id != 0:  # never let the kernel claim the whole input image
+                        twin.files.add(f)
+                        self.file_owner.setdefault(f, twin.key)
+                return
         if own_now:
             # The same software may already be listed by a package DB elsewhere in the image
             # (e.g. the boot-partition kernel image vs. the rootfs "kernel" package).
             twin = self._matching_owner(c)
             if twin is not None:
                 twin.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, origin=c.origin,
-                                      cpe=c.cpe, files=own_now, evidence=c.evidence))
+                                      cpe=c.cpe, files=own_now, evidence=c.evidence, type=c.type))
+                if c.version:
+                    twin.properties.setdefault("firmbom:upstream_version", c.version)
                 for f in own_now:
                     self.file_owner.setdefault(f, twin.key)
                 own_now = []
@@ -320,19 +401,26 @@ class Composer:
             self.comps.pop(k, None)
 
     def _matching_owner(self, c: Candidate) -> _Comp | None:
-        best = None
+        best: tuple[int, _Comp] | None = None
         for comp in self.comps.values():
             if not comp.owner or comp.properties.get("firmbom:origin_basis"):
                 continue
             if c.version and comp.version and not versions_agree(comp.version, c.version):
                 continue
-            # exact name or exact alias only (prefix aliases like kmod-* would pick a module package)
-            names = {_base(comp.name), _base(comp.properties.get("firmbom:source_package", "") or "")}
-            if names & ({_base(c.name)} | ALIASES.get(c.name, set())):
-                best = comp
-                if _base(comp.name) == _base(c.name):
-                    break
-        return best
+            # exact name or exact alias only (prefix aliases like kmod-* would pick a module package);
+            # a package's own name beats its source-package name (kmod-* all come from source "linux")
+            want = {_base(c.name)} | ALIASES.get(c.name, set())
+            if _base(comp.name) == _base(c.name):
+                score = 3
+            elif _base(comp.name) in want:
+                score = 2
+            elif _base(comp.properties.get("firmbom:source_package", "") or "") in want:
+                score = 1
+            else:
+                continue
+            if best is None or score > best[0]:
+                best = (score, comp)
+        return best[1] if best else None
 
     # -------------------------------------------------------------- proprietary
     def _proprietary(self) -> None:
@@ -397,12 +485,54 @@ class Composer:
                                                    "firmbom:grouping": kind}), owner=True)
             for n in nodes:
                 self.file_owner.setdefault(n.path, comp.key)
-            # embedded sightings inside these files now point at this component
-            for other in self.comps.values():
-                fixed = {("file", n.path) for n in nodes} & other.embedded_in
-                if fixed:
-                    other.embedded_in -= fixed
-                    other.embedded_in.add(comp.key)
+            self._repoint_embedded(nodes, comp)
+        self._unowned_code()
+
+    def _repoint_embedded(self, nodes: list[Node], comp: "_Comp") -> None:
+        """Embedded sightings recorded against these files now point at the component that owns them."""
+        paths = {("file", n.path) for n in nodes}
+        for other in self.comps.values():
+            fixed = paths & other.embedded_in
+            if fixed:
+                other.embedded_in -= fixed
+                other.embedded_in.add(comp.key)
+
+    def _unowned_code(self) -> None:
+        """Scripts and web code no package claims, grouped by the application directory they live in
+        (e.g. /usr/lib/lua/luci/controller/acme/*.lua -> "acme"). Files without a meaningful directory
+        stay unlisted rather than becoming one component per file."""
+        # Only on package-managed filesystems: there an unowned script is an addition worth listing;
+        # without a package DB every script is unowned and directory names say little.
+        total: dict[int | None, int] = {}
+        owned: dict[int | None, int] = {}
+        for n in self.view.leaf_files():
+            total[n.root] = total.get(n.root, 0) + 1
+            if n.path in self.file_owner:
+                owned[n.root] = owned.get(n.root, 0) + 1
+        managed = {r for r, t in total.items() if r is not None and owned.get(r, 0) >= max(20, 0.3 * t)}
+        groups: dict[str, list[Node]] = {}
+        for n in self.view.leaf_files():
+            if n.path in self.file_owner or n.rel is None or n.root not in managed:
+                continue
+            if PKG_STATE_DIR.search(n.rel):  # maintainer scripts of installed packages
+                continue
+            base = n.rel.rsplit("/", 1)[-1].lower()
+            if not (n.fmt == "script" or CODE_EXT.search(base)):
+                continue
+            label = _app_dir(n.rel)
+            if label:
+                groups.setdefault(label, []).append(n)
+        for label, nodes in groups.items():
+            comp = self._new(Candidate(
+                name=label, type="application", origin=ORIGIN_UNKNOWN, purl_type="generic",
+                files=[n.path for n in nodes], group_key=f"unattributed:code-directory:{label}",
+                evidence=[Evidence("unattributed", f"{len(nodes)} script/web file(s) not owned by any package; "
+                                   "grouped by application directory", location=nodes[0].path, confidence=0.4)],
+                properties={"firmbom:origin_basis": "unattributed-files", "firmbom:grouping": "code-directory"}),
+                owner=True)
+            for n in nodes:
+                self.file_owner.setdefault(n.path, comp.key)
+            self._repoint_embedded(nodes, comp)
 
     def _is_firmware_blob(self, n: Node) -> bool:
         return n.fmt in (None, "data") and (n.size or 0) >= 4096 and n.id == 0
@@ -465,6 +595,7 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         used.add(ref)
         refs[c.key] = ref
         props = dict(c.properties)
+        props.pop("firmbom:file_hints", None)
         if c.other_names:
             props["firmbom:also_seen_as"] = ", ".join(sorted(c.other_names))
         hashes = {}
@@ -574,7 +705,7 @@ def make_cpe(c: _Comp) -> str | None:
     if len(parts) != 2:
         return None
     vendor, product = (re.sub(r"[^a-z0-9_.\-]", "_", p.lower()) for p in parts)
-    part = "o" if c.type == "operating-system" else ("h" if c.type == "device" else "a")
+    part = c.cpe_part or ("o" if c.type == "operating-system" else ("h" if c.type == "device" else "a"))
     v = c.properties.get("firmbom:upstream_version") or (upstream_version(c.version) if c.version else None)
     ver = re.sub(r"[^A-Za-z0-9._\-]", "_", v) if v else "*"
     return f"cpe:2.3:{part}:{vendor}:{product}:{ver}:*:*:*:*:*:*:*"

@@ -101,6 +101,31 @@ def _probe_decompress(f: BinaryIO, offset: int, make: Callable[[], Any], need: i
     return None
 
 
+MEASURE_MAX_OUT = 256 << 20  # longer streams fall back to "ends at the next magic"
+
+
+def _measure(f: BinaryIO, offset: int, size: int, make: Callable[[], Any], multi: bool = False) -> int | None:
+    """Compressed length of the stream at ``offset`` (decoding and discarding the output), or None when
+    the stream does not end cleanly within the file. Lets the carver skip magics *inside* the stream
+    instead of cutting the stream at them."""
+    try:
+        s = _Stream(io.BufferedReader(Window(f, offset, size - offset), 1 << 18), make, multi=multi)
+        out = 0
+        buf = bytearray(1 << 20)
+        while out < MEASURE_MAX_OUT:
+            n = s.readinto(buf)
+            if not n:
+                break
+            out += n
+    except Exception:  # noqa: BLE001
+        return None
+    return s.consumed if s.eof and s.consumed > 0 and _ended(s) else None
+
+
+def _ended(s: "_Stream") -> bool:
+    return bool(getattr(s.d, "eof", False))
+
+
 def _stream_extract(src: Path, offset: int, length: int | None, ctx: ExtractContext, m: Match,
                     make: Callable[[], Any], exts: tuple[str, ...], multi: bool = False) -> None:
     with open(src, "rb") as f:
@@ -138,6 +163,9 @@ class Gzip(Handler):
         _stream_extract(src, offset, length, ctx, m, lambda: zlib.decompressobj(31),
                         (".tgz", ".gz", ".gzip", ".z", ".cpgz"), multi=True)
 
+    def measure(self, f, offset, size):
+        return _measure(f, offset, size, lambda: zlib.decompressobj(31), multi=True)
+
 
 class Zlib(Handler):
     name = "zlib"
@@ -152,6 +180,9 @@ class Zlib(Handler):
 
     def extract(self, src, offset, length, ctx, m):
         _stream_extract(src, offset, length, ctx, m, zlib.decompressobj, (".zlib", ".z"))
+
+    def measure(self, f, offset, size):
+        return _measure(f, offset, size, zlib.decompressobj)
 
 
 class Bzip2(Handler):
@@ -168,6 +199,9 @@ class Bzip2(Handler):
     def extract(self, src, offset, length, ctx, m):
         _stream_extract(src, offset, length, ctx, m, bz2.BZ2Decompressor, (".tbz2", ".bz2", ".bzip2"))
 
+    def measure(self, f, offset, size):
+        return _measure(f, offset, size, bz2.BZ2Decompressor)
+
 
 class Xz(Handler):
     name = "xz"
@@ -181,6 +215,9 @@ class Xz(Handler):
 
     def extract(self, src, offset, length, ctx, m):
         _stream_extract(src, offset, length, ctx, m, lambda: lzma.LZMADecompressor(lzma.FORMAT_XZ), (".txz", ".xz"),)
+
+    def measure(self, f, offset, size):
+        return _measure(f, offset, size, lambda: lzma.LZMADecompressor(lzma.FORMAT_XZ))
 
 
 class LzmaAlone(Handler):
@@ -207,6 +244,9 @@ class LzmaAlone(Handler):
 
     def extract(self, src, offset, length, ctx, m):
         _stream_extract(src, offset, length, ctx, m, lambda: lzma.LZMADecompressor(lzma.FORMAT_ALONE), (".lzma", ".tlz"))
+
+    def measure(self, f, offset, size):
+        return _measure(f, offset, size, lambda: lzma.LZMADecompressor(lzma.FORMAT_ALONE))
 
 
 class Zstd(Handler):

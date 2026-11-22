@@ -1,0 +1,126 @@
+"""End-to-end composition checks on small synthetic images (tar rootfs, carved streams)."""
+
+from __future__ import annotations
+
+import gzip
+import io
+import lzma
+import os
+import tarfile
+from pathlib import Path
+
+import pytest
+
+from firmbom.analyze.signatures import _bounded
+from firmbom.compose.compose import _app_dir, hint_in_name
+from firmbom.extract.engine import Extractor
+from firmbom.extract.handlers.compression import Gzip, LzmaAlone
+from firmbom.scan import scan
+
+
+def _tar(path: Path, files: dict[str, bytes]) -> None:
+    with tarfile.open(path, "w") as tf:
+        for name, data in files.items():
+            ti = tarfile.TarInfo(name.lstrip("/"))
+            ti.size = len(data)
+            ti.mode = 0o755
+            tf.addfile(ti, io.BytesIO(data))
+
+
+def _binary(text: bytes, size: int = 8192) -> bytes:
+    """Non-text bytes (not identified as a script) carrying ``text`` as a string."""
+    pad = bytes((i * 37 + 11) % 256 | 0x80 for i in range(size))
+    return pad[:1000] + b"\x00" + text + b"\x00" + pad[1000:]
+
+
+def _rootfs(tmp_path: Path, extra: dict[str, bytes]) -> Path:
+    owned = {f"/usr/share/foo/f{i}.dat": b"data %d\n" % i for i in range(30)}
+    owned["/usr/bin/foo"] = _binary(b"GCC: (OpenWrt GCC 12.3.0) 12.3.0")
+    files = {
+        "/etc/os-release": b'NAME="OpenWrt"\nVERSION_ID="23.05.5"\nID="openwrt"\n',
+        "/usr/lib/opkg/status": b"Package: foo\nVersion: 1.2.3-1\nStatus: install user installed\n"
+                                b"Architecture: mips\n\n",
+        "/usr/lib/opkg/info/foo.list": "".join(p + "\n" for p in owned).encode(),
+        "/usr/lib/opkg/info/foo.prerm": b"#!/bin/sh\nexit 0\n",
+        **owned,
+        **extra,
+    }
+    p = tmp_path / "rootfs.tar"
+    _tar(p, files)
+    return p
+
+
+def _scan(tmp_path: Path, image: Path):
+    return scan(image, tmp_path / "work", isolate=False)
+
+
+def test_unowned_app_code_grouped_by_directory(tmp_path):
+    img = _rootfs(tmp_path, {
+        "/usr/lib/lua/luci/controller/acme/acme.lua": b"module('luci.controller.acme')\n",
+        "/usr/lib/lua/luci/view/acme/door.htm": b"<%+header%>\n",
+        "/etc/uci-defaults/99-tweak": b"#!/bin/sh\nuci commit\n",
+    })
+    res = _scan(tmp_path, img)
+    names = {c.name: c for c in res.components}
+    assert "acme" in names
+    assert names["acme"].properties.get("firmbom:origin_basis") == "unattributed-files"
+    assert len(names["acme"].files) == 2
+    assert "info" not in names  # opkg maintainer scripts are package-manager state
+
+
+def test_compiler_banner_is_a_property_not_a_component(tmp_path):
+    res = _scan(tmp_path, _rootfs(tmp_path, {}))
+    names = {c.name: c for c in res.components}
+    assert "gcc" not in names
+    assert "gcc 12.3.0" in names["foo"].properties.get("firmbom:compiler", "")
+
+
+def test_app_dir():
+    assert _app_dir("/usr/lib/lua/luci/controller/acme/x.lua") == "acme"
+    assert _app_dir("/usr/lib/python3.11/site-packages/requests/api.py") == "requests"
+    assert _app_dir("/etc/init.d/foo") is None
+    assert _app_dir("/www/cgi-bin/x.cgi") is None
+
+
+@pytest.mark.parametrize("hint,base,want", [
+    ("tx", "context.so", False), ("tx", "tx_thread.o", True), ("tx", "tx2", True),
+    ("ip", "zip", False), ("ip", "ip", True), ("libssl", "libssl.so.3", True), ("ff", "ff.bin", True),
+])
+def test_short_hints_match_tokens(hint, base, want):
+    assert hint_in_name(hint, base) is want
+
+
+@pytest.mark.parametrize("text,word,want", [
+    ("nf_open", "f_open", False), ("f_open", "f_open", True), ("x f_open(", "f_open", True),
+    ("IRQ_RXIDLE", "IDLE", False), ("IDLE0", "IDLE", True), ("IDLEx", "IDLE", False),
+    ("esp_timer_create", "esp_timer", True), ("ble_freertos_pool", "_freertos_", True),
+])
+def test_marker_boundaries(text, word, want):
+    i = text.find(word)
+    assert _bounded(text, i, i + len(word), word) is want
+
+
+def test_measure_finds_stream_end(tmp_path):
+    payload = os.urandom(1 << 16)
+    gz = gzip.compress(payload)
+    p = tmp_path / "x.bin"
+    p.write_bytes(gz + b"TRAILER" * 100)
+    with open(p, "rb") as f:
+        assert Gzip().measure(f, 0, p.stat().st_size) == len(gz)
+    lz = lzma.compress(payload, format=lzma.FORMAT_ALONE)
+    p.write_bytes(lz + b"\x00" * 5000)
+    with open(p, "rb") as f:
+        assert LzmaAlone().measure(f, 0, p.stat().st_size) == len(lz)
+
+
+def test_carve_measures_unknown_length_streams(tmp_path):
+    # A stream followed by other magics gets its real length, so magics that happen to occur inside
+    # its compressed bytes (seen on real kernels: "070701" inside an LZMA kernel) cannot cut it short.
+    gz = gzip.compress(b"Linux version 9.9.9 (builder@host) #1 SMP\n" + os.urandom(200_000))
+    blob = b"\xff" * 4096 + gz + b"\xff" * 4096 + gzip.compress(b"second stream " * 1000)
+    p = tmp_path / "fw.bin"
+    p.write_bytes(blob)
+    ex = Extractor(tmp_path / "w", isolate=False)
+    ms = ex.carve(p, p.stat().st_size)
+    gzs = [m for m in ms if m.fmt == "gzip"]
+    assert gzs and gzs[0].offset == 4096 and gzs[0].length == len(gz)

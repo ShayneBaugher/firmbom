@@ -95,6 +95,12 @@ def _index_nodes(view) -> dict[str, list[Node]]:
 def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
     if regions is None:
         strings = facts.strings(node)
+        if node.fmt == "elf":
+            # Imported/exported symbol names (.dynstr) show linkage, not an embedded copy.
+            rng = (facts.elf(node) or {}).get("dynstr_range")
+            if rng:
+                lo, hi = rng[0], rng[0] + rng[1]
+                strings = [s for s in strings if not lo <= s[0] < hi]
     else:
         seen: set[int] = set()
         strings = []
@@ -107,7 +113,8 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
 
 
 def _basename_hinted(sig: Signature, basenames: Iterable[str]) -> bool:
-    return any(hint in base for hint in sig.file_hints for base in basenames)
+    from ...compose.compose import hint_in_name
+    return any(hint_in_name(hint, base) for hint in sig.file_hints for base in basenames)
 
 
 def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> list[Candidate]:
@@ -141,6 +148,8 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
                 for h in versions[version][:MAX_EVIDENCE]
             ]
             props = {"firmbom:signature": sid}
+            if sig.file_hints:
+                props["firmbom:file_hints"] = ",".join(sig.file_hints)
             if sig.category:
                 props["firmbom:category"] = sig.category
             if ambiguous:

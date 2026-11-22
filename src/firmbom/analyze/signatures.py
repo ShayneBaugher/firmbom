@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+from bisect import bisect_right
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -47,6 +48,8 @@ class Signature:
     anchors: list[str]
     file_hints: list[str]
     requires_version: bool
+    markers: list[str] = field(default_factory=list)
+    markers_min: int = 2
 
 
 def _str_list(value, key: str) -> list[str]:
@@ -92,6 +95,8 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         anchors=_str_list(entry.get("anchors"), "anchors"),
         file_hints=[h.lower() for h in _str_list(entry.get("file_hints"), "file_hints")],
         requires_version=bool(entry.get("requires_version", False)),
+        markers=_str_list(entry.get("markers"), "markers"),
+        markers_min=max(2, int(entry.get("markers_min", 2))),
     )
 
 
@@ -136,28 +141,77 @@ class Database:
         self._anchor_re: re.Pattern | None = None
         if owners:
             self._anchor_re = re.compile(_trie_regex(owners))
+            self._anchor_la = re.compile("(?=(" + _trie_regex(owners) + "))")
+        # Presence markers: distinctive identifiers (function names, error texts) of a component.
+        # Enough distinct markers in one blob report the component without a version.
+        self._marker_ids: dict[str, list[str]] = {}
+        for sig in self.signatures.values():
+            for mk in sig.markers:
+                self._marker_ids.setdefault(mk, []).append(sig.id)
+        self._marker_re: re.Pattern | None = None
+        if self._marker_ids:
+            self._marker_re = re.compile(_trie_regex(self._marker_ids))
+        self._aho = None
+        try:  # Aho-Corasick (C) when available: one pass for anchors and markers
+            import ahocorasick
+
+            aho = ahocorasick.Automaton()
+            for w in set(owners) | set(self._marker_ids):
+                aho.add_word(w, w)
+            if len(aho):
+                aho.make_automaton()
+                self._aho = aho
+        except ImportError:
+            pass
 
     def __len__(self) -> int:
         return len(self.signatures)
 
     def scan(self, strings: Iterable[tuple[int, str]]) -> list[Hit]:
         hits: list[Hit] = []
+        seen_markers: dict[str, dict[str, int]] = {}
+        marker_re = self._marker_re
+        marker_ids = self._marker_ids
         anchor_re = self._anchor_re
         anchor_ids = self._anchor_ids
         signatures = self.signatures
         unanchored = self._unanchored
-        for offset, text in strings:
-            if not text:
-                continue
-            cand: Iterable[str] | None = None
-            if anchor_re is not None:
-                # restart one character after each match so anchors that overlap are still seen
-                pos = 0
-                while (m := anchor_re.search(text, pos)) is not None:
-                    if cand is None:
-                        cand = set()
-                    cand.update(anchor_ids[m.group(0)])
-                    pos = m.start() + 1
+        items = [(o, t) for o, t in strings if t]
+        if not items:
+            return hits
+        # One regex pass over all strings joined by NUL (strings never contain NUL) is far
+        # cheaper than a regex call per string; matches are mapped back by position.
+        joined = "\x00".join(t for _, t in items)
+        starts: list[int] = []
+        pos = 0
+        for _, t in items:
+            starts.append(pos)
+            pos += len(t) + 1
+        cand_at: dict[int, set[str]] = {}
+        if self._aho is not None:
+            for end, word in self._aho.iter(joined):
+                i = bisect_right(starts, end - len(word) + 1) - 1
+                if word in anchor_ids:
+                    cand_at.setdefault(i, set()).update(anchor_ids[word])
+                if word in marker_ids and _bounded(joined, end - len(word) + 1, end + 1, word):
+                    for sid in marker_ids[word]:
+                        seen_markers.setdefault(sid, {}).setdefault(word, items[i][0])
+            anchor_re = marker_re = None
+        if anchor_re is not None:
+            for m in self._anchor_la.finditer(joined):  # lookahead: every start position, overlaps kept
+                i = bisect_right(starts, m.start()) - 1
+                cand_at.setdefault(i, set()).update(anchor_ids[m.group(1)])
+        if marker_re is not None:
+            for mm in marker_re.finditer(joined):
+                if not _bounded(joined, mm.start(), mm.end(), mm.group(0)):
+                    continue
+                i = bisect_right(starts, mm.start()) - 1
+                for sid in marker_ids.get(mm.group(0), ()):
+                    seen_markers.setdefault(sid, {}).setdefault(mm.group(0), items[i][0])
+        indices: Iterable[int] = range(len(items)) if unanchored else sorted(cand_at)
+        for i in indices:
+            offset, text = items[i]
+            cand: Iterable[str] | None = cand_at.get(i)
             if unanchored:
                 cand = unanchored if cand is None else {*cand, *unanchored}
             if not cand:
@@ -173,6 +227,13 @@ class Database:
                         continue
                     hits.append(Hit(sid, version, offset, m.group(0)[:MAX_TEXT]))
                     break
+        found = {h.sig for h in hits}
+        for sid, mk in seen_markers.items():
+            sig = signatures[sid]
+            if sid in found or len(mk) < sig.markers_min:
+                continue
+            first = min(mk.values())
+            hits.append(Hit(sid, None, first, ("markers: " + ", ".join(sorted(mk)))[:MAX_TEXT]))
         return hits
 
 
@@ -218,6 +279,16 @@ def load_database(path: str | None = None) -> Database:
 
 def get_database() -> Database:
     return load_database(None)
+
+
+def _bounded(text: str, start: int, end: int, word: str) -> bool:
+    """A marker counts only where an identifier starts: "f_open" inside "nf_open" is not FatFs. On the right
+    only a letter breaks it, so "esp_timer" still matches "esp_timer_create" and "IDLE" matches "IDLE0"."""
+    if word[:1].isalnum() and start > 0 and (text[start - 1].isalnum() or text[start - 1] == "_"):
+        return False
+    if word[-1:].isalpha() and end < len(text) and text[end].isalpha():
+        return False
+    return True
 
 
 def scan_strings(strings: list[tuple[int, str]]) -> list[Hit]:

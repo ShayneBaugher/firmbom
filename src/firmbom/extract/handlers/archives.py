@@ -141,7 +141,12 @@ class Cpio(Handler):
             except ValueError:
                 return None
             namesize = int(hdr[94:102], 16)
-            if not 1 <= namesize <= 4096:
+            filesize = int(hdr[54:62], 16)
+            if not 2 <= namesize <= 4096 or filesize > size - offset:
+                return None
+            name = read_at(f, offset + 110, namesize)
+            # the name must be NUL-terminated printable text (rejects "070701" inside other data)
+            if len(name) != namesize or name[-1:] != b"\x00" or not all(32 <= c < 127 for c in name[:-1]):
                 return None
         elif hdr[:6] == b"070707":
             try:

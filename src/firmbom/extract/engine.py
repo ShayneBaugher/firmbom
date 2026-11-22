@@ -185,20 +185,31 @@ class Extractor:
                     matches.append(best)
                 if probes > 50_000:
                     break
-        # Greedy non-overlapping selection, earliest first, known lengths respected.
-        chosen: list[Match] = []
-        cursor = 0
-        for m in sorted(matches, key=lambda m: (m.offset, -by_name(m.handler).priority)):
-            if m.offset < cursor:
-                continue
-            chosen.append(m)
-            if m.length is not None:
-                cursor = m.offset + m.length
-            else:
-                cursor = m.offset + 1
-            if len(chosen) >= self.limits.max_carves_per_file:
-                self.tree.stats.limits_hit.append(f"carve limit on {path.name}")
-                break
+            # Greedy non-overlapping selection, earliest first, known lengths respected.
+            chosen: list[Match] = []
+            cursor = 0
+            ordered = sorted(matches, key=lambda m: (m.offset, -by_name(m.handler).priority))
+            measures = 0
+            for idx, m in enumerate(ordered):
+                if m.offset < cursor:
+                    continue
+                if m.length is None and idx + 1 < len(ordered) and measures < 32:
+                    # A stream of unknown length followed by other magics: decode it once to find where
+                    # it really ends, so magics inside the compressed bytes cannot cut it short.
+                    meas = getattr(by_name(m.handler), "measure", None)
+                    if meas is not None:
+                        measures += 1
+                        n = meas(f, m.offset, size)
+                        if n:
+                            m.length = n
+                chosen.append(m)
+                if m.length is not None:
+                    cursor = m.offset + m.length
+                else:
+                    cursor = m.offset + 1
+                if len(chosen) >= self.limits.max_carves_per_file:
+                    self.tree.stats.limits_hit.append(f"carve limit on {path.name}")
+                    break
         # Unknown-length matches end where the next chosen match starts.
         for i, m in enumerate(chosen):
             if m.length is None:
@@ -362,6 +373,11 @@ class Extractor:
             return
         self._carve_children(node, path, depth, queue)
 
+    @staticmethod
+    def _head(path: Path) -> bytes:
+        with open(path, "rb") as f:
+            return f.read(HEAD)
+
     def _is_kernel_elf(self, path: Path) -> bool:
         try:
             if path.stat().st_size < (1 << 20):
@@ -424,7 +440,26 @@ class Extractor:
             try:
                 entries, meta, warnings, consumed = self._run_handler(h, path, m, budget)
             except ExtractionFailed as e:
-                self.tree.stats.errors.append({"where": node.path, "handler": h.name, "error": str(e)[:500]})
+                msg = str(e)
+                if node.meta.get("carved_from") and (msg.startswith("not ") or "NotThisFormat" in msg[:60]):
+                    # A magic found by carving that turned out not to be the format: plain data.
+                    # Fold it back: the bytes become an unexplained region of the parent again.
+                    node.fmt = leaf_format(self._head(path)) or "data"
+                    node.meta["false_carve"] = msg[:200]
+                    parent = self.tree.nodes[node.parent] if node.parent is not None else None
+                    if parent is not None and isinstance(node.meta.get("offset"), int):
+                        gaps = [tuple(g) for g in parent.meta.get("gaps", [])] + [(node.meta["offset"], node.size)]
+                        gaps.sort()
+                        merged: list[list[int]] = []
+                        for o, ln in gaps:
+                            if merged and o <= merged[-1][0] + merged[-1][1]:
+                                merged[-1][1] = max(merged[-1][1], o + ln - merged[-1][0])
+                            else:
+                                merged.append([o, ln])
+                        parent.meta["gaps"] = merged[:4096]
+                        parent.meta["gap_bytes"] = sum(ln for _, ln in merged)
+                    return False
+                self.tree.stats.errors.append({"where": node.path, "handler": h.name, "error": msg[:500]})
                 self._unextracted(node, m.fmt, str(e)[:300])
                 return False
             if not entries:

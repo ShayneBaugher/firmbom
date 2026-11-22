@@ -160,7 +160,7 @@ class ScanView:
     def leaf_files(self) -> Iterator[Node]:
         """Files that were not unpacked further (the things that actually ship)."""
         for n in self.files():
-            if not n.extracted:
+            if not n.extracted and not n.meta.get("false_carve"):
                 yield n
 
     def unique_leaf_files(self) -> dict[str, list[Node]]:

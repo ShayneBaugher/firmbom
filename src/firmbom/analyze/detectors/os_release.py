@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 import re
 
-from ...model import Candidate, Evidence, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN
+from ...model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, Evidence
 from ._util import SMALL_LIMIT, detection_roots, location, node_at, parse_kv, read_text
 
 log = logging.getLogger("firmbom.detect.os")
@@ -27,6 +27,9 @@ OS_CPE = {"openwrt": "openwrt:openwrt", "debian": "debian:debian_linux", "ubuntu
           "fedora": "fedoraproject:fedora", "rhel": "redhat:enterprise_linux", "centos": "centos:centos",
           "android": "google:android", "qnx-neutrino": "blackberry:qnx_neutrino_rtos"}
 ALIASES = {"poky": "yocto"}
+# Distributions that are themselves open-source projects.
+OSS_DISTROS = {"openwrt", "debian", "ubuntu", "buildroot", "yocto", "alpine", "fedora", "centos", "opensuse",
+               "arch", "archarm", "gentoo", "raspbian", "lede", "android", "linuxmint", "rocky", "almalinux"}
 QNX_VERSION_RE = re.compile(r"QNX\s+Neutrino\s+(\d+(?:\.\d+)+)", re.I)
 
 
@@ -82,7 +85,7 @@ def _os_root(root) -> list[Candidate]:
                 name=name or ident,
                 version=version or None,
                 type="operating-system",
-                origin=ORIGIN_UNKNOWN,
+                origin=ORIGIN_OSS if ident in OSS_DISTROS else ORIGIN_UNKNOWN,
                 purl_type=DISTRO_PURL.get(ident, "generic"),
                 namespace=ident if ident in DISTRO_PURL else None,
                 cpe=OS_CPE.get(ident),
@@ -230,7 +233,7 @@ def _android(root) -> list[Candidate]:
             version=release or None,
             type="operating-system",
             supplier=manufacturer,
-            origin=ORIGIN_UNKNOWN,
+            origin=ORIGIN_OSS,
             purl_type="generic",
             cpe=OS_CPE["android"],
             group_key="os:android",
