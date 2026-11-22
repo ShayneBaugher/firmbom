@@ -194,7 +194,9 @@ def _cert_candidate(c: dict, files: list[str]) -> Candidate:
 def _key_candidate(k: dict, files: list[str]) -> Candidate:
     ident = k.get("public_fingerprint") or hashlib.sha256((files[0] + k["label"]).encode()).hexdigest()
     crypto = {"assetType": "related-crypto-material", "relatedCryptoMaterialProperties": {
-        "type": "private-key", "format": "PEM", "secured": bool(k["encrypted"])}}
+        "type": "private-key", "format": "PEM"}}
+    if k["encrypted"]:  # CycloneDX 1.6 securedBy; an unencrypted key has none (firmbom:key_encrypted says so)
+        crypto["relatedCryptoMaterialProperties"]["securedBy"] = {"mechanism": "PEM password-based encryption"}
     if k.get("key_size"):
         crypto["relatedCryptoMaterialProperties"]["size"] = k["key_size"]
     props = {"firmbom:crypto_properties": json.dumps(crypto, sort_keys=True),
