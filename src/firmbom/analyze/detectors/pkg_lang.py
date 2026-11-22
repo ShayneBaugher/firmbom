@@ -17,7 +17,7 @@ import re
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence, Node
 from ..licenses import detect_licenses
-from ._util import SMALL_LIMIT, classify_origin, parse_kv, parse_paragraphs
+from ._util import SMALL_LIMIT, classify_origin, declared_relations, dep_name, parse_kv, parse_paragraphs
 
 log = logging.getLogger("firmbom.detect.lang")
 
@@ -324,7 +324,20 @@ def _python(view, node: Node, index: dict[str, Node], dist_info: bool) -> Candid
     )
     if c.origin == ORIGIN_UNKNOWN and _OSI_CLASSIFIER.search(raw):
         c.origin = ORIGIN_OSS  # "License :: OSI Approved :: BSD License": open source, licence not exact
+    # dependencies resolve within one site-packages directory, by PEP 503 normalised name
+    site = posixpath.dirname(posixpath.dirname(node.path)) if node.path.endswith(("/METADATA", "/PKG-INFO")) \
+        else posixpath.dirname(node.path)
+    reqs = [[pep503(n)] for n in (dep_name(m.group(1)) for m in _REQUIRES_DIST.finditer(raw)
+                                   if "extra ==" not in m.group(1) and "extra==" not in m.group(1)) if n]
+    declared_relations(c.properties, f"pypi:{site}", reqs, [pep503(name)])
     return c
+
+
+_REQUIRES_DIST = re.compile(r"(?m)^Requires-Dist:\s*(.+?)\s*$")
+
+
+def pep503(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name).lower()
 
 
 _OSI_CLASSIFIER = re.compile(r"(?m)^Classifier:\s*License :: OSI Approved\b")
@@ -441,12 +454,22 @@ def _npm(view, node: Node, index: dict[str, Node] | None = None) -> Candidate | 
             lic = [" AND ".join(found)]
     author = data.get("author")
     supplier = author.get("name") if isinstance(author, dict) else author if isinstance(author, str) else None
-    return _candidate(
+    c = _candidate(
         name=name.strip(), version=version if isinstance(version, str) else None, purl_type="npm", namespace=None,
         supplier=supplier if isinstance(supplier, str) else None, licenses=lic,
         method="package-metadata:npm", location=node.path,
         quote=f'"name": "{name}"' + (f', "version": "{version}"' if isinstance(version, str) else ""),
     )
+    # resolution walks up nested node_modules; the outermost tree is the scope (first install wins)
+    i = node.path.find("/node_modules/")
+    scope = node.path[:i] if i >= 0 else posixpath.dirname(node.path)
+    deps = []
+    for key in ("dependencies", "optionalDependencies"):
+        d = data.get(key)
+        if isinstance(d, dict):
+            deps += [[k] for k in sorted(d) if isinstance(k, str) and k]
+    declared_relations(c.properties, f"npm:{scope}", deps, [name.strip()])
+    return c
 
 
 def _npm_license(data: dict) -> list[str]:

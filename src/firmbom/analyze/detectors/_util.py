@@ -374,7 +374,7 @@ def build_package(root, db_path: str, *, name: str, version: str | None, purl_ty
 # names against packages of the same database and adds dependency edges. Internal properties, removed
 # before output.
 DEPENDS_PROP, PROVIDES_PROP, SCOPE_PROP = "firmbom:pkg_depends", "firmbom:pkg_provides", "firmbom:pkg_scope"
-_DEP_NAME = re.compile(r"^\s*([^\s(\[<>=!~,|]+)")
+_DEP_NAME = re.compile(r"^\s*([^\s(\[<>=!~,|;]+)")
 
 
 def declared_relations(props: dict[str, str], scope: str, depends: list[list[str]] | None,

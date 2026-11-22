@@ -51,3 +51,22 @@ def test_apk_so_provides(tmp_path: Path):
     _tar(img, {"/etc/os-release": b"ID=alpine\n", "/lib/apk/db/installed": db.encode()})
     r = scan(img, tmp_path / "w", isolate=False)
     assert set(r.dependencies[_ref(r, "curl")]) == {_ref(r, "libcurl"), _ref(r, "musl")}
+
+
+def test_npm_and_python_requirements(tmp_path: Path):
+    sp = "/usr/lib/python3.12/site-packages"
+    files = {
+        "/opt/app/package.json": b'{"name": "app", "version": "1.0.0", "dependencies": {"express": "^4", "left-pad": "1"}}',
+        "/opt/app/node_modules/express/package.json": b'{"name": "express", "version": "4.19.2", "license": "MIT"}',
+        f"{sp}/requests-2.32.3.dist-info/METADATA": (
+            b"Metadata-Version: 2.1\nName: requests\nVersion: 2.32.3\nRequires-Dist: charset_normalizer<4,>=2\n"
+            b"Requires-Dist: PySocks!=1.5.7,>=1.5.6; extra == \"socks\"\nRequires-Dist: urllib3<3,>=1.21.1\n"),
+        f"{sp}/charset_normalizer-3.3.2.dist-info/METADATA": b"Metadata-Version: 2.1\nName: charset-normalizer\nVersion: 3.3.2\n",
+        f"{sp}/urllib3-2.2.2.dist-info/METADATA": b"Metadata-Version: 2.1\nName: urllib3\nVersion: 2.2.2\n",
+        f"{sp}/PySocks-1.7.1.dist-info/METADATA": b"Metadata-Version: 2.1\nName: PySocks\nVersion: 1.7.1\n",
+    }
+    img = tmp_path / "lang.tar"
+    _tar(img, files)
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert r.dependencies[_ref(r, "app")] == [_ref(r, "express")]
+    assert set(r.dependencies[_ref(r, "requests")]) == {_ref(r, "charset-normalizer"), _ref(r, "urllib3")}
