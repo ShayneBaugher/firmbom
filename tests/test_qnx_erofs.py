@@ -418,13 +418,41 @@ def test_erofs_plain_fixture(tmp_path):
 
 
 @pytest.mark.parametrize("name", ["lz4.erofs", "lz4hc.erofs"])
-def test_erofs_compressed_fixture_is_flagged_not_crashed(tmp_path, name):
+def test_erofs_compressed_fixture(tmp_path, name):
     tree, out = scan(tmp_path, FIX / name)
-    assert out["hello.txt"] == ("file", b"hello erofs\n")
-    assert out["dir/nested.txt"] == ("file", b"nested file\n")
-    assert out["link"] == ("symlink", "hello.txt")
-    assert out["big.txt"] == ("other", "erofs-compressed-unsupported")
+    _erofs_tree_plain(out)
     assert tree.stats.errors == []
+
+
+Z_FIXTURES = ["z-lz4hc-big-ztail", "z-frag-dedupe", "z-allfrag", "z-lzma", "z-deflate", "z-legacy"]
+
+
+@pytest.mark.parametrize("name", Z_FIXTURES)
+def test_erofs_z_layouts_decode_exactly(tmp_path, name):
+    """z_erofs variants made by mkfs.erofs (README.md): big pclusters, ztailpacking, fragments in the
+    packed inode, dedupe, interlaced uncompressed pclusters, MicroLZMA, DEFLATE, legacy full indexes."""
+    import hashlib
+    want = dict(reversed(line.split(None, 1)) for line in (FIX / "z-manifest.txt").read_text().splitlines())
+    tree, out = scan(tmp_path, FIX / f"{name}.erofs")
+    got = {rel: hashlib.sha256(v[1]).hexdigest() for rel, v in out.items() if v[0] == "file"}
+    assert got == want
+    assert tree.stats.errors == []
+
+
+@pytest.mark.parametrize("name", Z_FIXTURES)
+def test_erofs_z_damage_never_raises(tmp_path, name):
+    import random
+    data = bytearray((FIX / f"{name}.erofs").read_bytes())
+    r = random.Random(name)
+    for i in range(6):
+        bad = bytearray(data)
+        for _ in range(40):
+            bad[r.randrange(4096, len(bad))] ^= 1 << r.randrange(8)
+        img = tmp_path / f"bad{i}.erofs"
+        img.write_bytes(bytes(bad[:r.randrange(len(bad) // 2, len(bad) + 1)]))
+        t0 = time.monotonic()
+        scan(tmp_path / f"w{i}", img)
+        assert time.monotonic() - t0 < 20
 
 
 @pytest.mark.parametrize("cut", [100, 1500, 4096 + 200, 8000, 12000])
