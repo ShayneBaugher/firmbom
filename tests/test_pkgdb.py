@@ -677,6 +677,11 @@ def test_android_notice_module_versions():
     p = android_meta.platform_module
     assert p("frameworks/av") and p("system/core") and p("art_license") and p("packages_modules_adb_license")
     assert p("Android") and p("Android Neural Networks API") and p("art")
+    f = android_meta._file_owner
+    assert f("/vendor/lib64/hw/acme.default.so", ["Android", "acme.default"]) == "Android"
+    assert f("/vendor/lib64/libacme_codec_avcdec.so", ["Android", "libavc_v1.1.1", "libacme_codec_avcdec"]) == "Android"
+    assert f("/system/bin/mkfs.acmefs", ["Android", "acmefs-utils_v1.5", "lz4_v1.9.4"]) == "acmefs-utils_v1.5"
+    assert f("/system/lib64/libacme.so", ["libcxx", "libacme"]) == "libacme"
     assert not p("external_acmecrypt_license") and not p("acmedev/calc") and not p("libpng") and not p("Androidx")
 
 

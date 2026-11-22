@@ -627,12 +627,18 @@ def _file_owner(path: str, modules: list[str]) -> str:
     is not a toolchain runtime (a platform JNI library listing the libxml2 it links stays the platform's)."""
     if len(modules) == 1:
         return modules[0]
-    third = [m for m in modules if not platform_module(m) and not _RUNTIME_MODULE.match(m)]
     base = posixpath.basename(path).lower()
+    stem = base.rsplit(".", 1)[0] if base.endswith((".so", ".apk", ".jar")) else base
+    third = [m for m in modules if not platform_module(m) and not _RUNTIME_MODULE.match(m)]
+    if any(platform_module(m) for m in modules):
+        # the build module named after the file itself ("power.default" for power.default.so) is how
+        # AOSP lists its own package's files: the platform package keeps them
+        third = [m for m in third if m.lower() != stem]
+    tokens = {w[3:] if w.startswith("lib") and len(w) > 5 else w for w in re.split(r"[-_.@]", base)}
     for m in third:
         name = upstream_name(module_identity(m)[0])[0].lower()
-        stem = re.split(r"[-_.]", name[3:] if name.startswith("lib") and len(name) > 5 else name)[0]
-        if len(stem) >= 3 and stem in base:
+        word = re.split(r"[-_.]", name[3:] if name.startswith("lib") and len(name) > 5 else name)[0]
+        if len(word) >= 3 and word in tokens:  # a whole word of the file name ("erofs" in mkfs.erofs)
             return m
     return next((m for m in modules if not _RUNTIME_MODULE.match(m)), modules[0])
 

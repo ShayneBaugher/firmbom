@@ -537,7 +537,9 @@ class Composer:
         another binary) are one component with several occurrences."""
         sigs: dict[tuple[str, str], list[_Comp]] = {}
         for comp in self.comps.values():
-            if comp.group_key.startswith("sig:"):  # same version, or neither side versioned
+            # signature sightings and bundled-class sightings (classes.dex): same version, or neither versioned
+            if comp.group_key.startswith("sig:") or (comp.evidence and all(
+                    e.method.startswith("java-classes") for e in comp.evidence)):
                 sigs.setdefault((_norm(comp.name), comp.version or ""), []).append(comp)
         if not sigs:
             return
