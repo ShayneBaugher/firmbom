@@ -45,6 +45,7 @@ TECHNIQUE = {
     "code-signature": "binary-analysis",
     "uboot-env": "binary-analysis",
     "autosar": "binary-analysis",
+    "linker-map": "manifest-analysis",
     "format": "binary-analysis",
     "web-asset": "source-code-analysis",
     "firmware-layout": "filename",
