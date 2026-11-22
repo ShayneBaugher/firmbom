@@ -12,6 +12,7 @@ The facts go on the vxworks component (``firmbom:vxworks_*``); IPnet becomes a c
 
 from __future__ import annotations
 
+import mmap
 import re
 
 from ...model import ORIGIN_PROPRIETARY, Candidate, Evidence
@@ -33,6 +34,15 @@ SERVICES = {"telnet server": ("tTelnetd", "telnetdStart", "ipcom_telnetd"),
             "SNMP agent": ("tSnmpd", "snmpdInit", "ipsnmp"),
             "HTTP server": ("tHttpd", "httpdInit", "wrhttp"),
             "TFTP server": ("tTftpdTask", "tftpdInit")}
+
+
+def _mentions_vxworks(view, node) -> bool:
+    """A byte search first: string extraction of every large blob costs more than the detector itself."""
+    try:
+        with open(view.blob_path(node), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+            return mm.find(b"VxWorks") >= 0 or mm.find(b"vxWorks") >= 0
+    except (OSError, ValueError):
+        return False
 
 
 def _has(text: str, words) -> list[str]:
@@ -76,9 +86,9 @@ def detect_vxworks(view, facts) -> list[Candidate]:
         node = nodes[0]
         if node.fmt not in FORMATS or (node.size or 0) < MIN_SIZE:
             continue
-        strings = [s for _, s in facts.strings(node)]
-        if not any("VxWorks" in s or "vxWorks" in s for s in strings):
+        if not _mentions_vxworks(view, node):
             continue
+        strings = [s for _, s in facts.strings(node)]
         props = vxworks_facts(strings)
         if props is None:
             continue
