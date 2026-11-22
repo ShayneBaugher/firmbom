@@ -35,7 +35,7 @@ def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
         "copyrightText": "\n".join(c.copyright) if c.copyright else "NOASSERTION",
         "primaryPackagePurpose": {
             "application": "APPLICATION", "library": "LIBRARY", "framework": "FRAMEWORK",
-            "operating-system": "OPERATING-SYSTEM", "firmware": "FIRMWARE", "device": "DEVICE", "file": "FILE",
+            "operating-system": "OPERATING_SYSTEM", "firmware": "FIRMWARE", "device": "DEVICE", "file": "FILE",
             "container": "CONTAINER", "device-driver": "LIBRARY", "data": "OTHER", "cryptographic-asset": "OTHER",
         }.get(c.type, "LIBRARY"),
     }
