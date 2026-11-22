@@ -13,6 +13,8 @@ component with ``firmbom:secure_boot`` facts:
 - Allwinner: "eGON.BT0" at 4 (an unsigned boot0/SPL) or "TOC0.GLH" at 0 (a secure-boot TOC0 package).
 - STMicroelectronics STM32MP1: "STM2" at 0, ECDSA signature at 4, version at 0x60, option flags at 0x64
   (bit 0 = signature not checked), ECDSA algorithm at 0x68 (1 = P-256, 2 = brainpool P-256).
+- Rockchip idbloader: "RKNS" v2 header, or the legacy RC4-scrambled header (magic 0x0FF0AA55).
+- TI K3 (AM6x/J7): an X.509 boot certificate carrying TI's boot-sequence extension OID.
 
 Headers are looked for at the offsets each boot ROM reads from: 0 in a boot file, and 0x400, 0x8000,
 0x8400 (i.MX SD/eMMC) or 0x2000 / 0x10000 (Allwinner, STM32) in a whole-disk image.
@@ -122,10 +124,65 @@ def stm32mp(buf: bytes, off: int) -> dict | None:
             "entry": f"{entry:#x}", "load": f"{load:#x}", "image_size": str(length)}
 
 
-PARSERS = (imx_ivt, imx_ahab, zynq_bootbin, allwinner, stm32mp)
+_RK_RC4_KEY = bytes([124, 78, 3, 4, 85, 5, 9, 7, 45, 44, 123, 56, 23, 13, 23, 17])
+
+
+def _rc4(key: bytes, data: bytes) -> bytes:
+    s = list(range(256))
+    j = 0
+    for i in range(256):
+        j = (j + s[i] + key[i % len(key)]) & 0xFF
+        s[i], s[j] = s[j], s[i]
+    i = j = 0
+    out = bytearray()
+    for b in data:
+        i = (i + 1) & 0xFF
+        j = (j + s[i]) & 0xFF
+        s[i], s[j] = s[j], s[i]
+        out.append(b ^ s[(s[i] + s[j]) & 0xFF])
+    return bytes(out)
+
+
+# Same key and magic every time, so the scrambled first word is a constant to match before decrypting.
+_RK_SCRAMBLED_MAGIC = _rc4(_RK_RC4_KEY, struct.pack("<I", 0x0FF0AA55))
+
+
+def rockchip(buf: bytes, off: int) -> dict | None:
+    """Rockchip idbloader: "RKNS" v2 header (RK3568 and later; boot_flag low nibble = hash type) or the
+    legacy 512-byte header, RC4-scrambled with the boot ROM's fixed key, whose magic is 0x0FF0AA55."""
+    h = buf[off:off + 512]
+    if len(h) < 512:
+        return None
+    if h[:4] == b"RKNS":
+        size_nimage, boot_flag = struct.unpack_from("<II", h, 4)
+        n = size_nimage >> 16
+        if not 1 <= n <= 4:
+            return None
+        return {"format": "rockchip-idb", "signed": "unknown", "scheme": "Rockchip RKNS header",
+                "hash": {1: "SHA-256", 2: "SHA-512"}.get(boot_flag & 0xF, "none"), "images": str(n)}
+    if h[:4] == _RK_SCRAMBLED_MAGIC:
+        d = _rc4(_RK_RC4_KEY, h)
+        if struct.unpack_from("<I", d, 0)[0] == 0x0FF0AA55:
+            return {"format": "rockchip-idb", "signed": "false", "scheme": "Rockchip idbloader (legacy header)"}
+    return None
+
+
+# DER OID 1.3.6.1.4.1.294.1.1 (TI boot sequence extension) in a K3 boot certificate.
+_TI_K3_OID = bytes.fromhex("06092b06010401822601 01".replace(" ", ""))
+
+
+def ti_k3(buf: bytes, off: int) -> dict | None:
+    h = buf[off:off + 0x1000]
+    if len(h) < 64 or h[0] != 0x30 or h[1] not in (0x82, 0x83) or _TI_K3_OID not in h:
+        return None
+    return {"format": "ti-k3-x509", "signed": "true", "scheme": "TI K3 X.509 boot certificate"}
+
+
+PARSERS = (imx_ivt, imx_ahab, zynq_bootbin, allwinner, stm32mp, rockchip, ti_k3)
 NAMES = {"nxp-imx-ivt": "imx-boot-image", "nxp-ahab-container": "imx-ahab-container",
          "xilinx-boot-image": "xilinx-boot-image", "allwinner-egon": "allwinner-boot0",
-         "allwinner-toc0": "allwinner-toc0", "stm32mp-image": "stm32mp-boot-image"}
+         "allwinner-toc0": "allwinner-toc0", "stm32mp-image": "stm32mp-boot-image",
+         "rockchip-idb": "rockchip-idbloader", "ti-k3-x509": "ti-k3-boot-image"}
 
 
 def find_boot_headers(buf: bytes) -> list[tuple[int, dict]]:

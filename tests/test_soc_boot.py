@@ -5,7 +5,7 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-from firmbom.analyze.detectors.soc_boot import find_boot_headers
+from firmbom.analyze.detectors.soc_boot import _RK_RC4_KEY, _rc4, find_boot_headers
 from firmbom.scan import scan
 
 
@@ -65,6 +65,14 @@ def test_header_parsers():
     egon = b"\x00\x00\x00\xea" + b"eGON.BT0" + struct.pack("<II", 0x12345678, 0x6000) + b"\0" * 0x6000
     assert find_boot_headers(egon)[0][1]["format"] == "allwinner-egon"
     assert find_boot_headers(b"\xd1\x00\x20\x41" + b"\0" * 64) == []  # zero pointers: not an IVT
+    legacy = _rc4(_RK_RC4_KEY, struct.pack("<I", 0x0FF0AA55) + b"\0" * 508)
+    r = find_boot_headers(b"\0" * 0x8000 + legacy)[0]  # sector 64 of an SD/eMMC image
+    assert r[0] == 0x8000 and r[1]["format"] == "rockchip-idb"
+    rkns = b"RKNS" + struct.pack("<II", (2 << 16) | 0x80, 1) + b"\0" * 500
+    assert find_boot_headers(rkns)[0][1]["hash"] == "SHA-256"
+    cert = b"\x30\x82\x03\x00" + b"\0" * 40 + bytes.fromhex("06092b0601040182260101") + b"\0" * 64
+    assert find_boot_headers(cert)[0][1]["format"] == "ti-k3-x509"
+    assert find_boot_headers(b"\x30\x82\x03\x00" + b"\0" * 200) == []  # any other DER certificate
 
 
 def test_signed_imx_boot_image_component(tmp_path: Path):
