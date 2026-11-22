@@ -300,6 +300,7 @@ class Composer:
         self.file_owner: dict[str, tuple[str, str]] = {}
         self.nodes_by_path: dict[str, Node] = {n.path: n for n in view.tree.nodes}
         self.file_compilers: dict[str, set[str]] = {}
+        self.declared: list[Candidate] = []  # packages listed by SBOMs shipped in the image
 
     # --------------------------------------------------------------- helpers
     def _key(self, c: Candidate) -> tuple[str, str]:
@@ -376,7 +377,41 @@ class Composer:
                     self.file_owner.setdefault(f, comp.key)
         # 6. licence texts shipped in the image (/usr/share/licenses/<pkg>/COPYING ...)
         self._license_files()
+        # 7. SBOMs shipped in the image: corroborate what was detected, report what was not
+        self._reconcile_declared()
         return list(self.comps.values())
+
+    def _reconcile_declared(self) -> None:
+        if not self.declared:
+            return
+        index: dict[str, list[_Comp]] = {}
+        for comp in self.comps.values():
+            names = {comp.name, *comp.other_names}
+            src = comp.properties.get("firmbom:source_package")
+            if src:
+                names.add(_recipe_of(src))
+            for n in names:
+                index.setdefault(_base(n), []).append(comp)
+        for c in self.declared:
+            c.properties.pop("firmbom:declared", None)
+            where = c.properties.get("firmbom:declared_in", "")
+            matches = [m for m in index.get(_base(c.name), []) if m.type != "cryptographic-asset"
+                       and names_match(c.name, m)
+                       and (not c.version or not m.version
+                            or versions_agree(upstream_version(c.version), upstream_version(m.version)))]
+            if matches:
+                for m in sorted(matches, key=lambda m: m.key):
+                    m.evidence.extend(c.evidence)
+                    _add_prop(m, "firmbom:declared_in", where)
+                    if c.cpe and not m.cpe:
+                        m.cpe = c.cpe
+                continue
+            k = self._key(c)
+            if k in self.comps:
+                self.comps[k].absorb(c)
+            else:
+                comp = self._new(c, owner=False)
+                comp.properties["firmbom:declared_only"] = "true"
 
     def _license_files(self) -> None:
         try:
@@ -473,6 +508,9 @@ class Composer:
                 self.file_owner[n.path] = k  # the component lists the container file, not every member
 
     def _place(self, c: Candidate) -> None:
+        if c.properties.get("firmbom:declared"):
+            self.declared.append(c)  # reconciled once everything detected is in place
+            return
         if c.properties.pop("firmbom:only_if_unowned", None) and c.files and all(
                 f in self.file_owner for f in c.files):
             return  # build metadata of a package that is already listed (pkg-config files of a -dev package)
