@@ -1,0 +1,52 @@
+"""Shared libraries a component needs that the image does not ship."""
+
+from __future__ import annotations
+
+import struct
+from pathlib import Path
+
+from firmbom.scan import scan
+
+from test_build_paths import _tar
+
+
+def elf_needing(*libs: str, soname: str | None = None) -> bytes:
+    """ELF64 shared object whose .dynamic lists DT_NEEDED ``libs`` (and DT_SONAME) against .dynstr."""
+    dynstr = b"\x00"
+    entries = []
+    for lib in libs:
+        entries.append((1, len(dynstr)))
+        dynstr += lib.encode() + b"\x00"
+    if soname:
+        entries.append((14, len(dynstr)))
+        dynstr += soname.encode() + b"\x00"
+    dynamic = b"".join(struct.pack("<QQ", t, v) for t, v in entries) + struct.pack("<QQ", 0, 0)
+    shstr = b"\x00.dynstr\x00.dynamic\x00.shstrtab\x00"
+    off_str = 64
+    off_dyn = off_str + len(dynstr)
+    off_dyn += (-off_dyn) % 8
+    off_shs = off_dyn + len(dynamic)
+    off_sh = off_shs + len(shstr)
+    off_sh += (-off_sh) % 8
+    ehdr = b"\x7fELF\x02\x01\x01" + bytes(9) + struct.pack("<HHIQQQIHHHHHH", 3, 183, 1, 0, 0, off_sh, 0, 64, 56, 0,
+                                                             64, 4, 3)
+    sh = bytes(64)
+    sh += struct.pack("<IIQQQQIIQQ", 1, 3, 2, 0, off_str, len(dynstr), 0, 0, 1, 0)
+    sh += struct.pack("<IIQQQQIIQQ", 9, 6, 3, 0, off_dyn, len(dynamic), 1, 0, 8, 16)
+    sh += struct.pack("<IIQQQQIIQQ", 18, 3, 0, 0, off_shs, len(shstr), 0, 0, 1, 0)
+    body = ehdr + dynstr
+    body += bytes(off_dyn - len(body)) + dynamic + shstr
+    body += bytes(off_sh - len(body))
+    return body + sh + bytes(512)
+
+
+def test_unresolved_needed(tmp_path: Path):
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/usr/bin/acme-app": elf_needing("libacmeplat.so.1", "libz.so.1"),
+               "/usr/lib/libz.so.1": elf_needing(soname="libz.so.1") + b"deflate 1.3.1 Copyright 1995-2024 "
+                                                                       b"Jean-loup Gailly and Mark Adler\x00"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    app = next(c for c in r.components if any(f.endswith("/acme-app") for f in c.files))
+    assert app.properties.get("firmbom:unresolved_needed") == "libacmeplat.so.1", app.properties
+    z = next(c for c in r.components if any(f.endswith("/libz.so.1") for f in c.files))
+    assert "firmbom:unresolved_needed" not in z.properties

@@ -1341,7 +1341,12 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
                            {k[1] for k in c.embedded_in if k[0] == "file"})
             if names:
                 by_ref[refs[c.key]].properties["firmbom:embedded_in"] = ", ".join(names[:20])
-    deps = _dependencies(view, facts, comp, refs)
+    deps, unresolved = _dependencies(view, facts, comp, refs)
+    for ref, libs in unresolved.items():
+        # shared libraries this component's binaries load that the image does not ship (another partition
+        # or the platform provides them): the scan covers only part of the system
+        by_ref[ref].properties["firmbom:unresolved_needed"] = ", ".join(sorted(libs)[:30]) + (
+            f" (+{len(libs) - 30} more)" if len(libs) > 30 else "")
     for src, dsts in _declared_dependencies(raw, refs).items():
         deps[src] = sorted(set(deps.get(src, [])) | dsts)
     file_owner = {f: refs[k] for f, k in comp.file_owner.items() if k in refs}
@@ -1362,8 +1367,13 @@ def _dedupe_evidence(evs: list[Evidence]) -> list[Evidence]:
     return out
 
 
-def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[tuple[str, str], str]) -> dict[str, list[str]]:
+def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[tuple[str, str], str]
+                  ) -> tuple[dict[str, list[str]], dict[str, set[str]]]:
+    """(component edges from DT_NEEDED / PE imports, ELF libraries each component needs that no file provides)."""
     deps: dict[str, set[str]] = {}
+    unresolved: dict[str, set[str]] = {}
+    # a library another partition of the same image ships (vendor -> system) is not missing
+    anywhere = {posixpath.basename(n.path) for n in view.tree.nodes if n.kind in ("file", "symlink")}
     for root in view.fs_roots:
         by_base: dict[str, list[str]] = {}
         for p, n in root.files():
@@ -1394,12 +1404,14 @@ def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[t
                 for r in (pf.get("dotnet") or {}).get("refs") or ():
                     libs += [f"{r['name'].lower()}.dll", f"{r['name'].lower()}.exe"]
             for lib in libs:
+                if n.fmt == "elf" and lib not in index and lib not in anywhere:
+                    unresolved.setdefault(refs[src_k], set()).add(lib)
                 for target in index.get(lib, [])[:3]:
                     dst_k = comp.file_owner.get(target)
                     if dst_k and dst_k in refs and dst_k != src_k:
                         deps.setdefault(refs[src_k], set()).add(refs[dst_k])
                         break
-    return {k: sorted(v) for k, v in deps.items()}
+    return {k: sorted(v) for k, v in deps.items()}, unresolved
 
 
 _DECLARED_PROPS = ("firmbom:pkg_depends", "firmbom:pkg_provides", "firmbom:pkg_scope")
