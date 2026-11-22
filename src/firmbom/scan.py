@@ -130,7 +130,8 @@ def raw_images(tree: Tree, facts: FactCache) -> list[tuple[str, dict[str, str]]]
             break
         try:
             info = identify_raw(facts.view.read(n, 2048))
-        except OSError:
+        except Exception:  # noqa: BLE001 - an analysis fact must never stop the scan
+            log.exception("raw architecture check failed for %s", n.path)
             continue
         if not info:
             continue

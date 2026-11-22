@@ -64,3 +64,10 @@ def test_scan_reports_root_architecture(tmp_path: Path):
     assert r.root.properties["firmbom:load_address"] == "0x08000000"
     assert r.root.properties["firmbom:irq_vectors"] == "82"
     assert "armv7-m" in r.info["raw_architectures"]
+
+
+def test_odd_lengths_never_raise():
+    t = cm_table(irqs=4)
+    for n in range(0, 300):
+        identify_raw(t[:n])
+    assert cortex_m(t[:67])["irq_vectors"] == "0"

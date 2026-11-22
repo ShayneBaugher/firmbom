@@ -58,7 +58,8 @@ def cortex_m(data: bytes) -> dict | None:
     if not all(near(h) for h in (w[2], w[3])):
         return None
     irqs = 0
-    for (h,) in struct.iter_unpack("<I", data[64:64 + 4 * 496]):
+    tail = data[64:64 + 4 * 496]
+    for (h,) in struct.iter_unpack("<I", tail[:len(tail) & ~3]):
         if h == 0 or (_thumb(h) and near(h)):
             irqs += 1
         else:
