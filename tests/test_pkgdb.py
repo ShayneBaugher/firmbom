@@ -409,6 +409,9 @@ def test_python_npm_maven(tmp_path):
             "META-INF/MANIFEST.MF": "Manifest-Version: 1.0\nBundle-SymbolicName: org.example.bundle;"
                                     "singleton:=true\nBundle-Version: 1.0.0\nImplementation-Vendor: Example\n",
         }),
+        "usr/share/java/commons-io-2.11.0.jar": make_jar({
+            "META-INF/MANIFEST.MF": "Manifest-Version: 1.0\nCreated-By: Maven\n",
+        }),
     })
     c = run(pkg_lang, tree)
     py = [x for x in c if x.purl_type == "pypi"]
@@ -431,6 +434,8 @@ def test_python_npm_maven(tmp_path):
     assert files_ending(guava[0], "img/usr/share/java/guava.jar")
     bundle = next(x for x in maven if x.name == "org.example.bundle")
     assert bundle.version == "1.0.0" and bundle.supplier == "Example"
+    cio = next(x for x in maven if x.name == "commons-io")  # version from the jar name
+    assert cio.version == "2.11.0"
 
 
 # --- OS identity -----------------------------------------------------------------------

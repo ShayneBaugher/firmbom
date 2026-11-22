@@ -472,9 +472,16 @@ def _manifest(view, node: Node, jar: str | None, index: dict[str, Node]) -> Cand
     bsn = head.get("Bundle-SymbolicName", "").split(";")[0].strip()
     title = head.get("Implementation-Title", "").strip()
     version = head.get("Implementation-Version", "").strip() or head.get("Bundle-Version", "").strip() or None
-    name = bsn or title or (posixpath.basename(jar)[:-4] if jar else "")
+    stem = posixpath.basename(jar)[:-4] if jar else ""
+    name = bsn or title or stem
     if not name:
         return None
+    if version is None and stem:  # "commons-io-2.11.0.jar" without version headers
+        fname, fver = _stem_name_version(stem)
+        if fver and fver[:1].isdigit() and "." in fver:
+            version = fver
+            if name == stem:
+                name = fname
     files = [jar] if jar and jar in index else []
     quote_keys = [k for k in ("Implementation-Title", "Implementation-Version", "Implementation-Vendor",
                               "Bundle-SymbolicName", "Bundle-Version") if head.get(k)]
