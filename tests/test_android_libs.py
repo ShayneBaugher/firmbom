@@ -30,3 +30,8 @@ def test_apk_bundled_library_versions(tmp_path: Path):
         ("pkg:maven/com.google.android.gms/play-services-basement", "18.3.0"),
         ("pkg:maven/com.google.firebase/firebase-common", "20.4.2"),
     }
+    by = {c.purl.split("@")[0]: c for c in comps if c.purl and c.purl.startswith("pkg:maven/")}
+    for p in ("pkg:maven/androidx.core/core", "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core",
+              "pkg:maven/com.google.android.material/material"):
+        assert by[p].origin == "open-source" and "Apache-2.0" in str(by[p].licenses), p
+    assert by["pkg:maven/com.google.android.gms/play-services-basement"].origin != "open-source"

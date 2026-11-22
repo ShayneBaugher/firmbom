@@ -187,6 +187,16 @@ def _archive_of(path: str) -> str:
     return path[:i] if i >= 0 else posixpath.dirname(path)
 
 
+# Maven groups whose every artifact is published under one licence (AOSP Jetpack, Kotlin): the version file
+# carries no licence, the group does. Groups with mixed licences (Play services) are left undeclared.
+_KNOWN_GROUPS = {
+    "androidx": ("The Android Open Source Project", "Apache-2.0"),
+    "org.jetbrains.kotlinx": ("JetBrains s.r.o.", "Apache-2.0"),
+    "org.jetbrains.kotlin": ("JetBrains s.r.o.", "Apache-2.0"),
+    "com.google.android.material": ("Google LLC", "Apache-2.0"),
+}
+
+
 def _gradle_version_file(view, node: Node) -> Candidate | None:
     m = _VERSION_FILE.search(node.path)
     if not m:
@@ -203,8 +213,10 @@ def _gradle_version_file(view, node: Node) -> Candidate | None:
         group, artifact = base.split("_", 1)
         if "." not in group:
             return None
-    c = _candidate(name=artifact, version=version, purl_type="maven", namespace=group, supplier=None, licenses=[],
-                   method="package-metadata:gradle-version-file", location=node.path,
+    supplier, lic = _KNOWN_GROUPS.get(group.split(".", 1)[0] if group.startswith("androidx.") else group,
+                                      (None, None))
+    c = _candidate(name=artifact, version=version, purl_type="maven", namespace=group, supplier=supplier,
+                   licenses=[lic] if lic else [], method="package-metadata:gradle-version-file", location=node.path,
                    quote=f"{posixpath.basename(node.path)}: {version}", files=[node.path])
     c.properties["firmbom:bundled_in"] = _archive_of(node.path)
     return c

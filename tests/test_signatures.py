@@ -335,9 +335,23 @@ def test_weak_hits_of_a_dynamically_linked_library_are_linkage():
     versioned = S.Hit("openssl", "3.0.13", 0, "OpenSSL 3.0.13 30 Jan 2024")
     assert _linked_not_embedded(ssl, markers, needed, "node")
     assert _linked_not_embedded(boring, name_only, needed, "node")
-    assert not _linked_not_embedded(ssl, versioned, needed, "node")  # a version string is a copy
+    # the header version macro of the library it was compiled against (libssh: "OpenSSL 3.0.13")
+    assert _linked_not_embedded(ssl, versioned, needed, "libssh.so.4")
+    assert not _linked_not_embedded(ssl, versioned, ["libc.so.6"], "node")  # not linked: a copy
     assert not _linked_not_embedded(ssl, markers, ["libc.so.6"], "node")  # not linked: embedded
     assert not _linked_not_embedded(ssl, markers, needed, "libssl.so.3")  # the library itself
+    assert not _linked_not_embedded(ssl, versioned, needed, "libssl.so.3")
+
+
+def test_name_inside_a_longer_identifier_is_another_project():
+    assert ("curl", "0.19.0") not in _hits("git/1.0 (git2-curl 0.19.0)")
+    assert ("curl", "8.5.0") in _hits("libcurl/8.5.0 OpenSSL/3.0.13")
+    assert ("curl", "8.5.0") in _hits("(curl 8.5.0)")
+
+
+def test_spdx_license_identifiers_are_data():
+    assert not _hits("bzip2-1.0.6")
+    assert S.is_license_id("Python-2.0") and not S.is_license_id("bzip2 1.0.8")
 
 
 def test_micropython_platform_string_and_littlefs_vfs():

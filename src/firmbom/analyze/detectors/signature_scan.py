@@ -25,7 +25,9 @@ MIN_SIZE_OTHER = 4 << 10
 MIN_STEM = 3
 BINARY_FMTS = frozenset({"elf", "pe", "mz", "macho", "macho-fat", "data", "dex", "oat", "java-class"})
 SKIP_PREFIXES = ("text", "image", "img", "media", "audio", "video", "font")
-SKIP_FMTS = frozenset({"png", "jpeg", "jpg", "gif", "bmp", "webp", "svg", "ttf", "otf", "woff", "woff2",
+# Scripts mention other software ("tmux 1.6" in a version check, "util-linux 2.25.2" in a message); what they
+# carry as code is found by the language/package detectors, and appended payloads are extracted separately.
+SKIP_FMTS = frozenset({"script", "png", "jpeg", "jpg", "gif", "bmp", "webp", "svg", "ttf", "otf", "woff", "woff2",
                        "ogg", "mp3", "mp4", "wav", "ico"})
 
 MEDIA_EXT = re.compile(
@@ -131,10 +133,11 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
 
 def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -> bool:
     """A program that loads the component's shared library (DT_NEEDED names it) mentions the component in its
-    own messages and calls ("SSL_CTX_new failed", "OpenSSL"): without a version, such a hit is the linkage,
-    not a copy inside the program. A file that is itself one of the component's libraries (libssl needs
-    libcrypto) keeps the hit."""
-    if h.version or not sig.file_hints or h.text.startswith("exports"):
+    own messages and calls ("SSL_CTX_new failed", "OpenSSL") and carries the version macro of the headers it
+    was compiled against ("OpenSSL 3.0.13" in libssh, "libidn2/2.3.7" in libpsl): such a hit is the linkage,
+    not a copy inside the program (a static copy next to a dynamic one would clash on every symbol). A file
+    that is itself one of the component's libraries (libssl needs libcrypto) keeps the hit."""
+    if not sig.file_hints or h.text.startswith("exports"):
         return False
     from ...compose.compose import hint_in_name
     if any(hint_in_name(hint, base) for hint in sig.file_hints):

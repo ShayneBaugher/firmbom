@@ -24,6 +24,37 @@ DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "signatures.json"
 ORIGINS = ("open-source", "proprietary", "unknown")
 MAX_TEXT = 200
 NEAR = 2
+_LETTERS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+# "-" joins real names too ("SSH-2.0-OpenSSH_8.2p1", "with-newlib4.6.0"): patterns that need it say so
+_WORDCH = _LETTERS | frozenset("0123456789_")
+
+
+def _first_bounded(pat: re.Pattern, text: str) -> re.Match | None:
+    """First match that does not start inside a longer identifier: "curl 0.19.0" in "git2-curl 0.19.0" names
+    another project. Only matches that start with a letter are checked (a leading version or punctuation is
+    not a name)."""
+    for m in pat.finditer(text):
+        s = m.start()
+        if s == 0 or m.end() == s or m.group(0)[0] not in _LETTERS or text[s - 1] not in _WORDCH:
+            return m
+    return None
+
+
+def _spdx_lower() -> frozenset[str]:
+    from ..output.licenses import SPDX_IDS
+    return frozenset(i.lower() for i in SPDX_IDS)
+
+
+_SPDX: frozenset[str] | None = None
+
+
+def is_license_id(text: str) -> bool:
+    """A whole string that is an SPDX licence identifier ("bzip2-1.0.6", "Python-2.0", "OpenSSL"): licence
+    tables (AppStream, SPDX tooling) carry them as data, not as the component's code."""
+    global _SPDX
+    if _SPDX is None:
+        _SPDX = _spdx_lower()
+    return text.strip().lower() in _SPDX
 
 
 @dataclass(frozen=True)
@@ -325,12 +356,12 @@ class Database:
             cand: Iterable[str] | None = cand_at.get(i)
             if unanchored:
                 cand = unanchored if cand is None else {*cand, *unanchored}
-            if not cand:
+            if not cand or is_license_id(text):
                 continue
             for sid in cand:
                 sig = signatures[sid]
                 for pat in sig.patterns:
-                    m = pat.search(text)
+                    m = _first_bounded(pat, text)
                     if m is None:
                         continue
                     version = _version(m)
@@ -345,7 +376,7 @@ class Database:
                         lo, hi = max(0, i - NEAR), min(len(items), i + NEAR + 1)
                         window = "\n".join(t for _, t in items[lo:hi])
                         for pat in sig.near_patterns:
-                            m = pat.search(window)
+                            m = _first_bounded(pat, window)
                             if m is None:
                                 continue
                             version = _version(m)
