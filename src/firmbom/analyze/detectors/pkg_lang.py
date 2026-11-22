@@ -57,7 +57,7 @@ def detect_lang(view, facts) -> list[Candidate]:
                 out.extend(_composer(view, node))
                 continue
             elif path.endswith(".deps.json"):
-                out.extend(_deps_json(view, node))
+                out.extend(_deps_json(view, node, paths()))
                 continue
             elif path.endswith("/package-lock.json"):
                 out.extend(_npm_lock(view, node, paths()))
@@ -301,11 +301,36 @@ def _composer(view, node: Node) -> list[Candidate]:
 
 # --- NuGet (deps.json) -----------------------------------------------------------------
 
-def _deps_json(view, node: Node) -> list[Candidate]:
+_DEPS_FLAT = ("runtime", "native")  # deployed beside the application under their base name
+_DEPS_KEEP = ("resources", "runtimeTargets")  # deployed under their relative path
+
+
+def _deps_files(data: dict, key: str, app_dir: str, index: dict[str, Node]) -> list[str]:
+    """The application-directory files a deps.json package contributed (its targets' runtime, native,
+    resource and runtime-specific assets that exist in the image)."""
+    found: set[str] = set()
+    targets = data.get("targets")
+    for tgt in (targets.values() if isinstance(targets, dict) else ()):
+        entry = tgt.get(key) if isinstance(tgt, dict) else None
+        if not isinstance(entry, dict):
+            continue
+        for kind in _DEPS_FLAT + _DEPS_KEEP:
+            assets = entry.get(kind)
+            for rel in (assets if isinstance(assets, dict) else ()):
+                if not isinstance(rel, str) or ".." in rel.split("/"):
+                    continue
+                path = f"{app_dir}/{rel.rsplit('/', 1)[-1] if kind in _DEPS_FLAT else rel}"
+                if path in index:
+                    found.add(path)
+    return sorted(found)
+
+
+def _deps_json(view, node: Node, index: dict[str, Node]) -> list[Candidate]:
     data = _json_doc(view, node)
     libs = data.get("libraries") if isinstance(data, dict) else None
     if not isinstance(libs, dict):
         return []
+    app_dir = node.path.rsplit("/", 1)[0]
     out: list[Candidate] = []
     for key in sorted(libs):
         info = libs[key]
@@ -315,10 +340,11 @@ def _deps_json(view, node: Node) -> list[Candidate]:
         name = name.strip()
         if not name or not sep:
             continue
+        owned = _deps_files(data, key, app_dir, index)
         out.append(_candidate(
             name=name, version=version.strip() or None, purl_type="nuget", namespace=None, supplier=None,
             licenses=[], method="package-metadata:nuget-deps", location=node.path, quote=f'"{key}"',
-            files=[node.path],
+            files=owned or [node.path], owns=bool(owned),
         ))
     return out
 

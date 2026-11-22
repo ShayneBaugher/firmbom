@@ -61,6 +61,7 @@ def _empty() -> dict[str, Any]:
         "exports_count": 0,
         "pdb_path": None,
         "is_dotnet": False,
+        "dotnet": None,  # analyze.dotnet.assembly_identity for managed images
         "signed": False,
         "version_info": {},
         "file_version": None,
@@ -93,6 +94,7 @@ def pe_facts(path) -> dict[str, Any]:
     if pefile is None:
         _err(out, "pefile not installed; header-only parse")
         _minimal(path, size, out)
+        _dotnet(path, size, out)
         return out
 
     pe = None
@@ -101,6 +103,7 @@ def pe_facts(path) -> dict[str, Any]:
     except Exception as e:  # noqa: BLE001
         _err(out, f"pefile: {type(e).__name__}: {e}")
         _minimal(path, size, out)
+        _dotnet(path, size, out)
         return out
 
     try:
@@ -113,7 +116,22 @@ def pe_facts(path) -> dict[str, Any]:
             pe.close()
         except Exception:  # noqa: BLE001
             pass
+    _dotnet(path, size, out)
     return out
+
+
+MAX_DOTNET_READ = 128 << 20
+
+
+def _dotnet(path, size: int, out: dict[str, Any]) -> None:
+    if not out["is_dotnet"] or size > MAX_DOTNET_READ:
+        return
+    from .dotnet import assembly_identity
+    try:
+        with open(path, "rb") as f:
+            out["dotnet"] = assembly_identity(f.read())
+    except OSError as e:
+        _err(out, f"read: {e}")
 
 
 def _with_pefile(pe: Any, size: int, out: dict[str, Any]) -> None:

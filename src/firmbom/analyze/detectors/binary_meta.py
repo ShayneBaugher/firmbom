@@ -171,6 +171,8 @@ def detect_pe_versioninfo(view, facts) -> list[Candidate]:
         if node.fmt not in ("pe", "mz"):
             continue
         pf = facts.pe(node) or {}
+        if (pf.get("dotnet") or {}).get("name"):
+            continue  # detect_dotnet names it by its assembly identity
         vi = pf.get("version_info") or {}
         product = (vi.get("ProductName") or "").strip()
         company = (vi.get("CompanyName") or "").strip()
@@ -186,6 +188,73 @@ def detect_pe_versioninfo(view, facts) -> list[Candidate]:
                              evidence=[Evidence("pe:versioninfo", "PE version resource", node.path,
                                                 "; ".join(f"{k}={v}" for k, v in vi.items() if v)[:300], 0.85)],
                              properties={"firmbom:legal_copyright": legal[:200]} if legal else {}))
+    return out
+
+
+# Strong-name public key tokens of the platform publishers (the token is SHA-1 of the signing key).
+DOTNET_TOKEN_SUPPLIER = {
+    "b77a5c561934e089": "Microsoft Corporation",
+    "b03f5f7f11d50a3a": "Microsoft Corporation",
+    "31bf3856ad364e35": "Microsoft Corporation",
+    "cc7b13ffcd2ddd51": "Microsoft Corporation",
+    "7cec85d7bea7798e": "Microsoft Corporation",
+    "adb9793829ddae60": "Microsoft Corporation",
+    "0738eb9f132ed756": "Mono Project",
+    "84e04ff9cfb79065": "Xamarin",
+}
+_LEADING_VERSION = re.compile(r"^v?(\d+(?:\.\d+)+(?:-[0-9A-Za-z.\-]+)?)")
+
+
+def _informational_version(vi: dict[str, str]) -> str | None:
+    """ProductVersion carries AssemblyInformationalVersion ("13.0.3+0a2e291c...", "4.8.4084.0 built by: ...");
+    the leading version is the release, the rest is build metadata."""
+    for key in ("ProductVersion", "FileVersion"):
+        m = _LEADING_VERSION.match((vi.get(key) or "").strip())
+        if m:
+            return m.group(1)
+    return None
+
+
+def detect_dotnet(view, facts) -> list[Candidate]:
+    """.NET assemblies by their CLR metadata identity. The assembly version is often pinned (13.0.0.0 for
+    every Newtonsoft.Json 13.x), so the version reported is the informational/file version when the
+    version resource has one. A fallback identity: a package list (deps.json, dpkg) that names the file wins."""
+    out: list[Candidate] = []
+    for sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt not in ("pe", "mz"):
+            continue
+        pf = facts.pe(node) or {}
+        dn = pf.get("dotnet") or {}
+        name = dn.get("name")
+        if not name:
+            continue
+        vi = pf.get("version_info") or {}
+        culture = dn.get("culture")
+        base = name[:-len(".resources")] if culture and name.endswith(".resources") else name
+        version = _informational_version(vi) or dn.get("version")
+        token = dn.get("public_key_token")
+        company = (vi.get("CompanyName") or "").strip()
+        legal = (vi.get("LegalCopyright") or "").strip()
+        display = f"{name}, Version={dn.get('version')}, Culture={culture or 'neutral'}, PublicKeyToken={token or 'null'}"
+        props = {"firmbom:dotnet_assembly": display, "firmbom:dotnet_runtime": str(dn.get("runtime") or ""),
+                 "firmbom:only_if_unowned": "true"}
+        if dn.get("version") and dn["version"] != version:
+            props["firmbom:assembly_version"] = dn["version"]
+        if culture:
+            props["firmbom:culture"] = culture
+        refs = sorted({r["name"] for r in dn.get("refs") or () if r.get("name")})
+        if refs:
+            props["firmbom:dotnet_references"] = ",".join(refs[:100])
+        if legal:
+            props["firmbom:legal_copyright"] = legal[:200]
+        out.append(Candidate(
+            name=base, version=version, type="library" if pf.get("is_dll") else "application",
+            supplier=company or DOTNET_TOKEN_SUPPLIER.get(token or ""), origin=_origin_from_license(legal),
+            purl_type="generic", files=[n.path for n in nodes], group_key=f"dotnet:{base.lower()}", owns_files=True,
+            evidence=[Evidence("pe:clr-metadata", ".NET assembly identity (ECMA-335 Assembly table)", node.path,
+                               display[:300], 0.8)],
+            properties={k: v for k, v in props.items() if v}))
     return out
 
 
@@ -257,5 +326,5 @@ def detect_qnx_info(view, facts) -> list[Candidate]:
     return out
 
 
-DETECTORS = [detect_kernel_modules, detect_go_rust, detect_package_notes, detect_pe_versioninfo, detect_macho,
-             detect_qnx_info]
+DETECTORS = [detect_kernel_modules, detect_go_rust, detect_package_notes, detect_pe_versioninfo, detect_dotnet,
+             detect_macho, detect_qnx_info]

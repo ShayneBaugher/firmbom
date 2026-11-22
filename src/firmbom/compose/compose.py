@@ -305,6 +305,9 @@ class Composer:
         others = [c for c in cands if not c.owns_files]
         # 1. owners
         for c in sorted(owners, key=lambda c: -max((e.confidence for e in c.evidence), default=0)):
+            if c.properties.pop("firmbom:only_if_unowned", None) and c.files and all(
+                    f in self.file_owner for f in c.files):
+                continue  # a fallback identity (a .NET assembly's own name) for files a package already lists
             k = self._key(c)
             comp = self.comps.get(k)
             if comp is None:
@@ -941,15 +944,28 @@ def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[t
                 tgt = root.get(p)
                 if tgt is not None and tgt.kind == "file":
                     by_base.setdefault(posixpath.basename(p), []).append(tgt.path)
+        by_lower: dict[str, list[str]] | None = None
         for p, n in root.files():
-            if n.fmt != "elf":
+            if n.fmt not in ("elf", "pe", "mz"):
                 continue
             src_k = comp.file_owner.get(n.path)
             if src_k is None or src_k not in refs:
                 continue
-            ef = facts.elf(n) or {}
-            for lib in ef.get("needed") or []:
-                for target in by_base.get(lib, [])[:3]:
+            if n.fmt == "elf":
+                index, libs = by_base, list((facts.elf(n) or {}).get("needed") or [])
+            else:
+                # PE imports and .NET assembly references resolve case-insensitively by file name
+                if by_lower is None:
+                    by_lower = {}
+                    for base, paths in by_base.items():
+                        by_lower.setdefault(base.lower(), []).extend(paths)
+                pf = facts.pe(n) or {}
+                index = by_lower
+                libs = [d.lower() for d in pf.get("imports") or []]
+                for r in (pf.get("dotnet") or {}).get("refs") or ():
+                    libs += [f"{r['name'].lower()}.dll", f"{r['name'].lower()}.exe"]
+            for lib in libs:
+                for target in index.get(lib, [])[:3]:
                     dst_k = comp.file_owner.get(target)
                     if dst_k and dst_k in refs and dst_k != src_k:
                         deps.setdefault(refs[src_k], set()).add(refs[dst_k])
