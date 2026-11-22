@@ -146,6 +146,10 @@ def detect_lang(view, facts) -> list[Candidate]:
                 c = _rock_manifest(view, node)
             elif path.endswith(".rockspec"):
                 c = _rockspec(view, node)
+            elif path.endswith(".version") and "/META-INF/" in path:
+                c = _gradle_version_file(view, node)
+            elif path.endswith(".properties") and _GMS_PROPS.search(path):
+                c = _gms_properties(view, node)
             else:
                 continue
         except Exception:  # noqa: BLE001 - one bad file must not stop the others
@@ -168,6 +172,56 @@ def detect_lang(view, facts) -> list[Candidate]:
 
 
 DETECTORS = [detect_lang]
+
+
+# --- Android libraries bundled into an APK/AAR ------------------------------------------
+# AndroidX/Jetpack/Material write META-INF/<group>_<artifact>.version (content: the version);
+# kotlinx libraries write META-INF/kotlinx_coroutines_core.version style names.
+_VERSION_FILE = re.compile(r"/META-INF/(?P<base>[A-Za-z0-9_.-]+)\.version$")
+_GRADLE_VERSION = re.compile(r"^\d+(?:\.\d+){1,3}(?:-[A-Za-z0-9.]+)?$")
+_GMS_PROPS = re.compile(r"\.(?:apk|aar|jar)/(?:play-services|firebase|google-|transport-|play-)[\w-]*\.properties$")
+
+
+def _archive_of(path: str) -> str:
+    i = path.find("/META-INF/")
+    return path[:i] if i >= 0 else posixpath.dirname(path)
+
+
+def _gradle_version_file(view, node: Node) -> Candidate | None:
+    m = _VERSION_FILE.search(node.path)
+    if not m:
+        return None
+    version = _text(view, node, 256).strip()
+    if not _GRADLE_VERSION.match(version):
+        return None
+    base = m.group("base")
+    if "_" not in base:
+        return None
+    if base.startswith("kotlinx_"):
+        group, artifact = "org.jetbrains.kotlinx", base.replace("_", "-")
+    else:
+        group, artifact = base.split("_", 1)
+        if "." not in group:
+            return None
+    c = _candidate(name=artifact, version=version, purl_type="maven", namespace=group, supplier=None, licenses=[],
+                   method="package-metadata:gradle-version-file", location=node.path,
+                   quote=f"{posixpath.basename(node.path)}: {version}", files=[node.path])
+    c.properties["firmbom:bundled_in"] = _archive_of(node.path)
+    return c
+
+
+def _gms_properties(view, node: Node) -> Candidate | None:
+    kv = parse_kv(_text(view, node, 4096))
+    client, version = kv.get("client", "").strip(), kv.get("version", "").strip()
+    if not client or not _GRADLE_VERSION.match(version):
+        return None
+    group = "com.google.firebase" if client.startswith("firebase-") else (
+        "com.google.android.datatransport" if client.startswith("transport-") else "com.google.android.gms")
+    c = _candidate(name=client, version=version, purl_type="maven", namespace=group, supplier="Google LLC",
+                   licenses=[], method="package-metadata:play-services-properties", location=node.path,
+                   quote=f"client={client}\nversion={version}", files=[node.path])
+    c.properties["firmbom:bundled_in"] = posixpath.dirname(node.path)
+    return c
 
 
 def _jar_of(path: str) -> str | None:
