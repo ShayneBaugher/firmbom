@@ -157,4 +157,50 @@ def detect_embedded_sbom(view, facts) -> list[Candidate]:
     return out
 
 
-DETECTORS = [detect_embedded_sbom]
+_LIC_MANIFEST = re.compile(r"(?:^|/)license\.manifest$")
+_MANIFEST_KEYS = {"PACKAGE NAME": "name", "PACKAGE VERSION": "version", "RECIPE NAME": "recipe", "LICENSE": "license"}
+
+
+def parse_license_manifest(text: str) -> list[dict[str, str]]:
+    """Yocto license.manifest: blank-line separated 'PACKAGE NAME: x / PACKAGE VERSION: v / RECIPE NAME: r /
+    LICENSE: expr' records (COPY_LIC_MANIFEST installs it in /usr/share/common-licenses)."""
+    out: list[dict[str, str]] = []
+    cur: dict[str, str] = {}
+    for line in text.splitlines() + [""]:
+        key, sep, val = line.partition(":")
+        k = _MANIFEST_KEYS.get(key.strip()) if sep else None
+        if k:
+            cur[k] = val.strip()
+        elif not line.strip():
+            if cur.get("name"):
+                out.append(cur)
+            cur = {}
+    return out
+
+
+def detect_license_manifest(view, facts) -> list[Candidate]:
+    """Images built without package management keep no package database; the Yocto license manifest still
+    declares every installed package with its version, recipe and licence."""
+    out: list[Candidate] = []
+    for node in view.leaf_files():
+        if not _LIC_MANIFEST.search(node.rel or node.path) or not 0 < (node.size or 0) <= MAX_SBOM:
+            continue
+        try:
+            recs = parse_license_manifest(view.read(node, MAX_SBOM).decode("utf-8", "replace"))
+        except OSError:
+            continue
+        for r in recs:
+            lic = [r["license"]] if r.get("license") else []
+            props = {"firmbom:declared": "true", "firmbom:declared_in": node.path}
+            if r.get("recipe") and r["recipe"] != r["name"]:
+                props["firmbom:source_package"] = r["recipe"]
+            out.append(Candidate(
+                name=r["name"], version=r.get("version") or None, type="library", supplier=None,
+                origin=classify_origin(lic), licenses=lic, purl_type="generic", files=[], owns_files=False,
+                evidence=[Evidence("license-manifest", "package listed in the Yocto license manifest", node.path,
+                                   f"PACKAGE NAME: {r['name']}\nPACKAGE VERSION: {r.get('version', '')}", 0.7)],
+                properties=props))
+    return out
+
+
+DETECTORS = [detect_embedded_sbom, detect_license_manifest]
