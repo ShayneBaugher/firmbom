@@ -62,6 +62,104 @@ def parse_toc(toc: bytes) -> list[tuple[int, int, int, bool, str, str]]:
     return out
 
 
+class _Unsupported(Exception):
+    pass
+
+
+def read_marshal(data: bytes, max_items: int = 200000):
+    """A subset of the marshal format: None/bools, ints, strings, tuples, lists, dicts and back-references
+    (FLAG_REF). Anything else (code objects, floats ...) raises, so untrusted data never reaches
+    marshal.loads."""
+    pos = 0
+    refs: list = []
+    budget = [max_items]
+
+    def take(n: int) -> bytes:
+        nonlocal pos
+        if pos + n > len(data):
+            raise _Unsupported("truncated")
+        b = data[pos:pos + n]
+        pos += n
+        return b
+
+    def obj():
+        budget[0] -= 1
+        if budget[0] < 0:
+            raise _Unsupported("too many items")
+        code = take(1)[0]
+        flag, t = code & 0x80, chr(code & 0x7F)
+        slot = None
+        if flag:
+            slot = len(refs)
+            refs.append(None)
+        if t == "N":
+            v = None
+        elif t in "TF":
+            v = t == "T"
+        elif t == "i":
+            v = struct.unpack("<i", take(4))[0]
+        elif t in "sutaA":
+            v = take(struct.unpack("<I", take(4))[0])
+            v = v if t == "s" else v.decode("utf-8", "replace")
+        elif t in "zZ":
+            v = take(take(1)[0]).decode("latin-1")
+        elif t in "([<":
+            n = struct.unpack("<I", take(4))[0]
+            v = [obj() for _ in range(n)]
+            v = tuple(v) if t == "(" else v
+        elif t == ")":
+            v = tuple(obj() for _ in range(take(1)[0]))
+        elif t == "{":
+            v = {}
+            while data[pos:pos + 1] != b"0":
+                k = obj()
+                v[k] = obj()
+            take(1)
+        elif t == "r":
+            i = struct.unpack("<I", take(4))[0]
+            if i >= len(refs):
+                raise _Unsupported("bad ref")
+            v = refs[i]
+        else:
+            raise _Unsupported(f"marshal type {t!r}")
+        if slot is not None:
+            refs[slot] = v
+        return v
+
+    return obj()
+
+
+def pyz_modules(data: bytes) -> list[tuple[str, bool, bytes]]:
+    """(module name, is package, marshalled code) of a PYZ archive: b'PYZ\\0', 4-byte pyc magic, big-endian
+    TOC offset, then zlib-compressed modules; the TOC is a marshalled list (or dict) of
+    name -> (typecode, offset, length)."""
+    if data[:4] != b"PYZ\0" or len(data) < 12:
+        return []
+    toc_off = struct.unpack("!i", data[8:12])[0]
+    if not 12 <= toc_off < len(data):
+        return []
+    try:
+        toc = read_marshal(data[toc_off:])
+    except (_Unsupported, struct.error, RecursionError, TypeError):
+        return []
+    items = list(toc.items()) if isinstance(toc, dict) else toc
+    out: list[tuple[str, bool, bytes]] = []
+    for item in items if isinstance(items, (list, tuple)) else []:
+        try:
+            name, (typ, pos, length) = item
+        except (TypeError, ValueError):
+            continue
+        name = name.decode("utf-8", "replace") if isinstance(name, bytes) else str(name)
+        if not isinstance(pos, int) or not isinstance(length, int) or pos < 0 or pos + length > len(data):
+            continue
+        try:
+            code = zlib.decompress(data[pos:pos + length])
+        except zlib.error:
+            continue
+        out.append((name, typ in (1, 3), code))  # 1 = package, 3 = namespace package (PyInstaller PYZ_ITEM_*)
+    return out
+
+
 class PyInstaller(Handler):
     name = "pyinstaller"
     magics = []  # found by the engine at the end of executables, not by a leading magic
@@ -90,6 +188,15 @@ class PyInstaller(Handler):
                     rel += ".pyc"
                 elif typ in ("z", "Z") and not rel.endswith(".pyz"):
                     rel += ".pyz"
+                if typ in ("z", "Z") and stored <= ctx.limits.max_file_bytes:
+                    data = read_at(f, c["start"] + dpos, stored)
+                    mods = pyz_modules(data)
+                    for mod, is_pkg, code in mods:
+                        ctx.check()
+                        ctx.add_file(f"{rel}_extracted/{mod.replace('.', '/')}{'/__init__' if is_pkg else ''}.pyc",
+                                     code, meta={"frozen_module": mod})
+                    if mods:
+                        continue
                 if compressed:
                     if size > ctx.limits.max_file_bytes:
                         ctx.warn(f"{rel}: too large")
