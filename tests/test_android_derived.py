@@ -68,3 +68,19 @@ def test_android_package_supplier():
     assert package_supplier("android") == "Google LLC"
     assert package_supplier("com.androidx.fake") is None and package_supplier("com.acme.app") is None
     assert package_supplier(None) is None
+
+def test_art_output_follows_a_jar_named_by_its_manifest(tmp_path: Path):
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("META-INF/MANIFEST.MF", "Manifest-Version: 1.0\r\nImplementation-Title: acmeframework\r\n"
+                                           "Implementation-Version: 2.4.1\r\nImplementation-Vendor: Acme\r\n\r\n")
+        z.writestr("classes.dex", b"dex\n035\x00" + bytes(100))
+    img = tmp_path / "system.tar"
+    _tar(img, {"/system/build.prop": b"ro.build.version.release=14\n",
+               "/system/framework/acmeframework.jar": buf.getvalue(),
+               "/system/framework/oat/arm64/acmeframework.odex": _elf(b"acme odex")})
+    res = scan(img, tmp_path / "w", isolate=False)
+    jar = next(c for c in res.components if any(f.endswith("/acmeframework.jar") for f in c.files))
+    assert any(f.endswith("/acmeframework.odex") for f in jar.files), [(c.name, c.files) for c in res.components]

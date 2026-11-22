@@ -510,7 +510,7 @@ class Composer:
             self._place(c)
         self._merge_module_twins()
         self._merge_same_package()
-        self._derived_ownership()  # again: sources placed in step 3 (a jar identified by its own manifest)
+        self._derived_ownership(listed=True)  # again: sources placed in step 3 (a jar named by its own manifest)
         # 4. unattributed executables
         self._proprietary()
         for f, labels in self.file_compilers.items():
@@ -700,26 +700,33 @@ class Composer:
                 comp.evidence.append(Evidence("license:file", "licence text shipped in the image", n.path,
                                               ", ".join(lics)[:200], 0.6))
 
-    def _derived_ownership(self) -> None:
+    def _derived_ownership(self, listed: bool = False) -> None:
         """Files compiled on the device image from another shipped file belong to that file's owner:
         Android ART output (``oat/<isa>/X.odex|vdex|art`` from ``X.jar``/``X.apk``, ``boot-X.oat`` from
         ``framework/X.jar``, ``apex@<module>@...`` from the APEX package)."""
         by_rel: dict[tuple[int | None, str], str] = {}
         javalib: dict[str, list[str]] = {}  # "javalib/X.jar" -> jars inside APEX payloads
         art: list[Node] = []
-        for n in self.view.leaf_files():
+        for n in self.view.files():  # sources are often containers (a jar is unpacked), outputs are leaves
             if n.rel:
                 by_rel[(n.root, n.rel)] = n.path
-                if n.path not in self.file_owner and _ART_OUT.search(n.rel):
+                if not n.extracted and n.path not in self.file_owner and _ART_OUT.search(n.rel):
                     art.append(n)
             j = _APEX_JAVALIB.search(n.path)
             if j:
                 javalib.setdefault(j.group(0).lstrip("/"), []).append(n.path)
+        lister: dict[str, tuple[str, str]] = {}
+        if listed:  # after placement: a component that lists the source file (a jar named by its own manifest)
+            for comp in self.comps.values():
+                # a sighting embedded in another component is a copy inside it, not the file's identity
+                if comp.type != "cryptographic-asset" and all(k[0] == "file" for k in comp.embedded_in):
+                    for f in comp.files:
+                        lister.setdefault(f, comp.key)
         for n in art:
             paths = [by_rel.get((n.root, src)) for src in _art_sources(n.rel or "")]
             paths += _art_apex_jars(n.rel or "", javalib)
             for p in paths:
-                k = self.file_owner.get(p) if p else None
+                k = (self.file_owner.get(p) or lister.get(p)) if p else None
                 if k is not None and k in self.comps:
                     self.file_owner[n.path] = k
                     self.comps[k].files.add(n.path)
