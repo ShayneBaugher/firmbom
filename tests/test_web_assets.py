@@ -1,0 +1,51 @@
+"""Front-end libraries named by licence banners in bundled web assets."""
+
+from __future__ import annotations
+
+import io
+import tarfile
+
+from firmbom.analyze.detectors.web_assets import banners
+from firmbom.scan import scan
+
+
+def _names(text: str):
+    return [(n, v, lic) for n, v, lic, _off, _q in banners(text)]
+
+
+def test_banner_forms():
+    assert _names("/*!\n * jQuery JavaScript Library v2.1.3\n * http://jquery.com/\n */") == [("jquery", "2.1.3", None)]
+    assert _names("/** @license React v0.20.2\n * scheduler.production.min.js\n */") == [("scheduler", "0.20.2", None)]
+    assert _names("/*!\n * Vue.js v2.6.14\n * Released under the MIT License.\n */") == [("vue", "2.6.14", "MIT")]
+    assert _names("/*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, Inc. -- license (MIT): "
+                  "https://github.com/facebook/regenerator */") == [("regenerator-runtime", None, "MIT")]
+    assert _names("/*! normalize.css v8.0.1 | MIT License | github.com/necolas/normalize.css */") == [
+        ("normalize.css", "8.0.1", "MIT")]
+    # not preserved comments, or no library name
+    assert _names("/* plain comment v1.2.3 */") == []
+    assert _names("/*! Version v1.2.3 */") == []
+    assert _names("/*! For license information please see main.js.LICENSE.txt */") == []
+
+
+def test_scan_reports_bundled_libraries(tmp_path):
+    files = {
+        "etc/hostname": b"box\n",
+        "var/www/js/jquery-2.1.3.min.js": b"/*! jQuery v2.1.3 | (c) 2005, 2014 jQuery Foundation */\n!function(){}();",
+        "var/www/app/main.js": b"/*! For license information please see main.js.LICENSE.txt */\n(()=>{})();",
+        "var/www/app/main.js.LICENSE.txt": b"/*! regenerator-runtime -- Copyright (c) 2014-present, Facebook, "
+                                           b"Inc. -- license (MIT): https://x */\n\n/** @license React v17.0.2\n"
+                                           b" * react-dom.production.min.js\n */\n",
+        "usr/lib/node_modules/x/dist/x.js": b"/*! jQuery v9.9.9 */",  # npm packages: package.json's job
+    }
+    img = tmp_path / "rootfs.tar"
+    with tarfile.open(img, "w") as tf:
+        for name, data in files.items():
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+    res = scan(img, tmp_path / "w", isolate=False)
+    found = {(c.name, c.version): c for c in res.components}
+    assert ("jquery", "2.1.3") in found and found[("jquery", "2.1.3")].purl == "pkg:npm/jquery@2.1.3"
+    assert ("react-dom", "17.0.2") in found
+    assert found[("regenerator-runtime", None)].licenses == ["MIT"]
+    assert ("jquery", "9.9.9") not in found
