@@ -59,10 +59,24 @@ def test_kernel_component_gets_module_signing_facts(tmp_path: Path):
                "/lib/modules/6.1.0/extra/acme_can.ko": _sign(_ko(b"acme_can"), hashes.SHA384()),
                "/lib/modules/6.1.0/extra/acme_dbg.ko": _ko(b"acme_dbg")})
     r = scan(img, tmp_path / "w", isolate=False)
-    k = [c for c in r.components if "firmbom:kmod_signed" in c.properties]
+    k = [c for c in r.components if "firmbom:kernel_module_signed" in c.properties]
     assert len(k) == 1 and k[0].name == "linux_kernel" and k[0].version == "6.1.0"
     p = k[0].properties
-    assert (p["firmbom:kmod_signed"], p["firmbom:kmod_unsigned"]) == ("2", "1")
-    assert p["firmbom:kmod_signers"] == "Acme kernel module signing key (2)"
-    assert p["firmbom:kmod_sig_digests"] == "SHA-384 (1), SHA-512 (1)"
-    assert p["firmbom:kmod_sig_findings"] == "1 unsigned module(s) alongside signed ones"
+    assert (p["firmbom:kernel_module_signed"], p["firmbom:kernel_module_unsigned"]) == ("2", "1")
+    assert p["firmbom:kernel_module_signers"] == "Acme kernel module signing key (2)"
+    assert p["firmbom:kernel_module_sig_digests"] == "SHA-384 (1), SHA-512 (1)"
+    assert p["firmbom:kernel_module_sig_findings"] == "1 unsigned module(s) alongside signed ones"
+
+
+def test_module_facts_land_on_kernel_package(tmp_path: Path):
+    """OpenWrt/Yocto list the kernel as a package: the module facts go there, not to a second component."""
+    status = (b"Package: kernel\nVersion: 6.1.0-1-abcdef\nStatus: install ok installed\nArchitecture: arm\n\n"
+              b"Package: kmod-acme\nVersion: 6.1.0-1\nStatus: install ok installed\nArchitecture: arm\n\n")
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/usr/lib/opkg/status": status,
+               "/usr/lib/opkg/info/kmod-acme.list": b"/lib/modules/6.1.0/acme.ko\n",
+               "/lib/modules/6.1.0/acme.ko": _ko(b"acme")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    k = [c for c in r.components if "firmbom:kernel_module_unsigned" in c.properties]
+    assert [c.name for c in k] == ["kernel"], [(c.name, c.version) for c in k]
+    assert not any(c.name == "linux_kernel" for c in r.components)

@@ -650,6 +650,12 @@ class Composer:
             k = self._key(c)
             if k in self.comps:
                 self.comps[k].absorb(c)
+                return
+            # Facts about software a package lists (module signing on a "kernel" package) go to it.
+            twin = self._matching_owner(c) if c.properties and len(_facts(c)) == len(c.properties) else None
+            if twin is not None:
+                twin.absorb(Candidate(name=c.name, version=c.version, files=[], evidence=c.evidence,
+                                      type=twin.type, properties=_facts(c)))
             else:
                 self._new(c, owner=False)
             return

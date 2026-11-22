@@ -139,25 +139,25 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
             digests[info["digest"]] = digests.get(info["digest"], 0) + 1
     if not signed and not unsigned:
         return []
-    props = {"firmbom:kmod_signed": str(len(signed)), "firmbom:kmod_unsigned": str(len(unsigned))}
+    props = {"firmbom:kernel_module_signed": str(len(signed)), "firmbom:kernel_module_unsigned": str(len(unsigned))}
     if signers:
-        props["firmbom:kmod_signers"] = ", ".join(f"{k} ({v})" for k, v in sorted(signers.items()))
+        props["firmbom:kernel_module_signers"] = ", ".join(f"{k} ({v})" for k, v in sorted(signers.items()))
     if digests:
-        props["firmbom:kmod_sig_digests"] = ", ".join(f"{k} ({v})" for k, v in sorted(digests.items()))
+        props["firmbom:kernel_module_sig_digests"] = ", ".join(f"{k} ({v})" for k, v in sorted(digests.items()))
     weak = []
     if signed and unsigned:
         weak.append(f"{len(unsigned)} unsigned module(s) alongside signed ones")
     if "SHA-1" in digests:
         weak.append("SHA-1 module signatures")
     if weak:
-        props["firmbom:kmod_sig_findings"] = "; ".join(weak)
+        props["firmbom:kernel_module_sig_findings"] = "; ".join(weak)
     where = (signed or unsigned)[0]
     return [Candidate(
         name="linux_kernel", version=None, type="operating-system", supplier="Linux kernel community",
         origin=ORIGIN_OSS, licenses=["GPL-2.0-only"], purl_type="generic", cpe="linux:linux_kernel",
         files=[], group_key="sig:linux_kernel", owns_files=False, properties=props,
         evidence=[Evidence("kernel:module-signatures", f"{len(signed)} signed / {len(unsigned)} unsigned modules",
-                           where, props.get("firmbom:kmod_signers", "")[:200], 0.8)])]
+                           where, props.get("firmbom:kernel_module_signers", "")[:200], 0.8)])]
 
 
 DETECTORS = [detect_kernel_modules]
