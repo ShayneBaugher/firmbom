@@ -423,3 +423,51 @@ def token_relations(tokens: Iterable[str]) -> list[list[str]]:
         if n:
             out.append([n])
     return out
+
+# --- package integrity ---------------------------------------------------------------
+# Package databases record a digest per installed file (dpkg *.md5sums, apk Z: sha1, rpm FILEDIGESTS).
+# A shipped file whose content differs was changed after the package was installed: patched,
+# reconfigured, or tampered with. Configuration (/etc) is expected to change and is counted apart.
+MAX_VERIFY_FILES = 20000
+MAX_VERIFY_BYTES = 256 << 20
+
+
+def verify_digests(root, cand: Candidate, digests: dict[str, tuple[str, str]]) -> None:
+    """Compare ``{root-relative path: (hashlib algorithm, lowercase hex)}`` with the files present and
+    record ``firmbom:modified_files`` / ``firmbom:modified_config_files`` (and how many were checked)."""
+    import hashlib
+
+    if not digests:
+        return
+    changed: list[str] = []
+    changed_cfg: list[str] = []
+    checked = 0
+    for rel, (algo, want) in sorted(digests.items())[:MAX_VERIFY_FILES]:
+        n = node_at(root, rel, follow=False)
+        if n is None or n.kind != "file" or not n.sha256 or not want:
+            continue
+        if (n.size or 0) > MAX_VERIFY_BYTES:
+            continue
+        if algo == "sha256":
+            got = n.sha256
+        else:
+            try:
+                h = hashlib.new(algo)
+                with open(root.tree.blob_path(n), "rb") as f:
+                    for chunk in iter(lambda: f.read(1 << 20), b""):
+                        h.update(chunk)
+                got = h.hexdigest()
+            except (OSError, ValueError):
+                continue
+        checked += 1
+        if got != want.lower():
+            (changed_cfg if rel.startswith("/etc/") else changed).append(rel)
+    if not checked:
+        return
+    cand.properties["firmbom:integrity_checked_files"] = str(checked)
+    if changed:
+        cand.properties["firmbom:modified_files"] = ", ".join(changed[:20]) + (
+            f" (+{len(changed) - 20} more)" if len(changed) > 20 else "")
+    if changed_cfg:
+        cand.properties["firmbom:modified_config_files"] = ", ".join(changed_cfg[:20]) + (
+            f" (+{len(changed_cfg) - 20} more)" if len(changed_cfg) > 20 else "")

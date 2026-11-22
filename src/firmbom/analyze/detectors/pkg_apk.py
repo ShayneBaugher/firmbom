@@ -7,10 +7,12 @@ names a file inside the most recent F directory.
 
 from __future__ import annotations
 
+import base64
+import binascii
 import logging
 
 from ...model import Candidate
-from ._util import build_package, detection_roots, node_at, read_text, token_relations
+from ._util import build_package, detection_roots, node_at, read_text, token_relations, verify_digests
 
 log = logging.getLogger("firmbom.detect.apk")
 
@@ -46,16 +48,19 @@ def parse_installed(text: str) -> list[tuple[dict[str, str], list[str]]]:
     records: list[tuple[dict[str, str], list[str]]] = []
     cur: dict[str, str] = {}
     files: list[str] = []
+    sums: dict[str, str] = {}
     dirpath = ""
 
     def flush() -> None:
         if cur.get("P"):
-            records.append((dict(cur), list(files)))
+            rec = dict(cur)
+            rec["\0sums"] = sums  # type: ignore[assignment]
+            records.append((rec, list(files)))
 
     for line in text.splitlines():
         if not line.strip():
             flush()
-            cur, files, dirpath = {}, [], ""
+            cur, files, sums, dirpath = {}, [], {}, ""
             continue
         if len(line) < 2 or line[1] != ":":
             continue
@@ -64,6 +69,8 @@ def parse_installed(text: str) -> list[tuple[dict[str, str], list[str]]]:
             dirpath = value
         elif key == "R":
             files.append("/" + "/".join(p for p in (dirpath.strip("/"), value.strip("/")) if p))
+        elif key == "Z" and files:
+            sums[files[-1]] = value.strip()  # checksum of the R: line before it
         elif key not in cur:
             cur[key] = value
     flush()
@@ -72,7 +79,7 @@ def parse_installed(text: str) -> list[tuple[dict[str, str], list[str]]]:
 
 def _package(root, rec: dict[str, str], files: list[str]) -> Candidate:
     name = rec["P"].strip()
-    return build_package(
+    c = build_package(
         root, DB,
         name=name,
         version=rec.get("V") or None,
@@ -87,3 +94,18 @@ def _package(root, rec: dict[str, str], files: list[str]) -> Candidate:
         depends=token_relations((rec.get("D") or "").split()),
         provides=[n for g in token_relations((rec.get("p") or "").split()) for n in g],
     )
+    verify_digests(root, c, {path: d for path, z in (rec.get("\0sums") or {}).items()  # type: ignore[union-attr]
+                             for d in [apk_digest(z)] if d})
+    return c
+
+
+def apk_digest(z: str) -> tuple[str, str] | None:
+    """apk ``Z:`` checksum: "Q1" + base64 SHA-1 (apk-tools 2), "Q2" + base64 SHA-256; bare hex is MD5."""
+    try:
+        if z.startswith("Q1"):
+            return "sha1", base64.b64decode(z[2:]).hex()
+        if z.startswith("Q2"):
+            return "sha256", base64.b64decode(z[2:]).hex()
+    except (ValueError, binascii.Error):
+        return None
+    return ("md5", z.lower()) if len(z) == 32 else None

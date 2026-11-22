@@ -13,7 +13,7 @@ import re
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate
 from ..licenses import detect_licenses
-from ._util import SMALL_LIMIT, build_package, deb_relations, detection_roots, is_file, node_at, os_id, parse_paragraphs, read_text
+from ._util import SMALL_LIMIT, build_package, deb_relations, verify_digests, detection_roots, is_file, node_at, os_id, parse_paragraphs, read_text
 
 log = logging.getLogger("firmbom.detect.dpkg")
 
@@ -118,7 +118,24 @@ def _package(root, db: str, para: dict[str, str], ns: str | None, method: str) -
         # Section prefix ("non-free/libs", "restricted/misc", "multiverse/video"). Licence not recorded here.
         cand.origin = ORIGIN_OSS
         cand.properties["firmbom:origin_basis"] = "distribution archive policy (DFSG)"
+    verify_digests(root, cand, _md5sums(root, name, arch))
     return cand
+
+
+def _md5sums(root, name: str, arch: str | None) -> dict[str, tuple[str, str]]:
+    """/var/lib/dpkg/info/<pkg>[:arch].md5sums: "<md5>  <path without leading slash>" (conffiles excluded)."""
+    for p in ([f"{INFO}/{name}:{arch}.md5sums"] if arch else []) + [f"{INFO}/{name}.md5sums"]:
+        t = read_text(root, p)
+        if t is None:
+            continue
+        out: dict[str, tuple[str, str]] = {}
+        for ln in t.splitlines():
+            digest, _, rel = ln.strip().partition(" ")
+            rel = rel.strip()
+            if len(digest) == 32 and rel:
+                out["/" + rel.lstrip("/")] = ("md5", digest)
+        return out
+    return {}
 
 
 def _listed_files(root, name: str, arch: str | None) -> list[str]:

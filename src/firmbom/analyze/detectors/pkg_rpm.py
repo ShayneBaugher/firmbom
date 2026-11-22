@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from ...model import Candidate
-from ._util import build_package, detection_roots, node_at, os_id, token_relations
+from ._util import build_package, detection_roots, node_at, os_id, token_relations, verify_digests
 
 log = logging.getLogger("firmbom.detect.rpm")
 
@@ -36,6 +36,7 @@ TAG_NAME, TAG_VERSION, TAG_RELEASE, TAG_EPOCH = 1000, 1001, 1002, 1003
 TAG_VENDOR, TAG_LICENSE, TAG_PACKAGER, TAG_ARCH = 1011, 1014, 1015, 1022
 TAG_SOURCERPM, TAG_DIRINDEXES, TAG_BASENAMES, TAG_DIRNAMES = 1044, 1116, 1117, 1118
 TAG_PROVIDENAME, TAG_REQUIRENAME = 1047, 1049
+TAG_FILEDIGESTS, TAG_FILEDIGESTALGO = 1035, 5011
 
 BDB_HASH_MAGIC = 0x00061561
 BDB_P_HASH_UNSORTED, BDB_P_OVERFLOW, BDB_P_HASH = 2, 7, 13
@@ -131,7 +132,7 @@ def _record(root, db_path: str, hdr: dict[int, Any], ns: str | None) -> Candidat
         ver = f"{ver}-{release}" if ver else release
     if epoch is not None and ver:
         ver = f"{epoch}:{ver}"
-    return build_package(
+    c = build_package(
         root, db_path,
         name=name,
         version=ver or None,
@@ -146,6 +147,30 @@ def _record(root, db_path: str, hdr: dict[int, Any], ns: str | None) -> Candidat
         depends=token_relations(_str_list(hdr.get(TAG_REQUIRENAME))),
         provides=[n for g in token_relations(_str_list(hdr.get(TAG_PROVIDENAME))) for n in g],
     )
+    verify_digests(root, c, _file_digests(hdr))
+    return c
+
+
+# PGPHASHALGO ids of RPMTAG_FILEDIGESTALGO (absent: MD5)
+_DIGEST_ALGOS = {1: "md5", 2: "sha1", 8: "sha256", 9: "sha384", 10: "sha512", 11: "sha224"}
+
+
+def _file_digests(hdr: dict[int, Any]) -> dict[str, tuple[str, str]]:
+    """Path -> (algorithm, hex) from RPMTAG_FILEDIGESTS, aligned with the basenames (directories and
+    ghost files carry an empty digest)."""
+    base, dirs, idx = hdr.get(TAG_BASENAMES), hdr.get(TAG_DIRNAMES), hdr.get(TAG_DIRINDEXES)
+    digests = hdr.get(TAG_FILEDIGESTS)
+    if not all(isinstance(x, list) for x in (base, dirs, idx, digests)):
+        return {}
+    algo_v = hdr.get(TAG_FILEDIGESTALGO)
+    algo = _DIGEST_ALGOS.get(algo_v[0] if isinstance(algo_v, list) and algo_v else 1)
+    if algo is None:
+        return {}
+    out: dict[str, tuple[str, str]] = {}
+    for i, b in enumerate(base[:200_000]):
+        if i < len(idx) and i < len(digests) and 0 <= idx[i] < len(dirs) and digests[i]:
+            out[dirs[idx[i]] + b] = (algo, digests[i])
+    return out
 
 
 def _str_list(v: Any) -> list[str]:
