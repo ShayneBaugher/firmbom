@@ -22,10 +22,12 @@ pip install -e .            # pip install -e .[dev] for the tests
    unknown blobs by magic + strong header validation). Third-party parsers run in an isolated worker process
    with a timeout. Every byte that could not be explained is recorded as a gap, and gaps are scanned too.
    - Archives and compression: zip/apk/jar, tar, cpio, ar, gzip, zlib, bzip2, xz, lzma, zstd, lz4, lzop.
-   - Filesystems: squashfs (incl. truncated images), ext2/3/4, EROFS, cramfs, romfs, JFFS2, UBI/UBIFS, FAT,
+   - Filesystems: squashfs (incl. truncated images), ext2/3/4, EROFS (incl. compressed: LZ4, MicroLZMA, DEFLATE,
+     Zstandard; big pclusters, tail packing, fragments), cramfs, romfs, JFFS2, UBI/UBIFS, FAT,
      ISO 9660, YAFFS2, QNX6, QNX IFS (plain, zlib, LZO, UCL).
    - Partitions and boot: MBR, GPT, Android sparse/boot/vendor_boot/super/OTA payload, U-Boot uImage, FIT,
-     TRX, Linux bzImage, Intel HEX, Motorola S-record.
+     TRX, Linux bzImage, Intel HEX, Motorola S-record, UEFI firmware volumes (FFS files and sections, LZMA,
+     EFI/Tiano compression, nested volumes).
    - A/B copies are deduplicated by content hash; limits on depth, size, entries, time and compression ratio
      keep hostile inputs bounded.
 2. **Collect facts and sightings** (`src/firmbom/analyze`):
@@ -47,7 +49,13 @@ pip install -e .            # pip install -e .[dev] for the tests
      state of security-relevant options, attached to the kernel component;
    - cryptographic material: X.509 certificates (subject, issuer, validity, key, signature hash, weak
      parameters) and private keys (type, size, encrypted or not; key material is never written), reported as
-     CycloneDX `cryptographic-asset` components. Large CA bundles are one asset.
+     CycloneDX `cryptographic-asset` components. Large CA bundles are one asset;
+   - secure boot: Android Verified Boot `vbmeta` (algorithm, rollback index, disabled verification, signing key
+     hash), FIT image signatures and U-Boot verification keys;
+   - per-binary hardening (NX, PIE, RELRO, stack canary, FORTIFY, TEXTREL) summarised per component;
+   - licence texts shipped in the image (`/usr/share/licenses/<pkg>/`, Debian `copyright`) matched to SPDX ids;
+   - UEFI modules: EDK II code recognised by its package paths, BIOS-vendor packages (AMI, Insyde, Phoenix), and
+     every other module listed with its FFS GUID, UI name and version.
 3. **Compose** (`src/firmbom/compose`): package-database entries own their files; signature sightings merge into
    the owning package or become *embedded* components (statically linked copies) with a `contains` relation;
    every executable that nothing claims is still listed — grouped by vendor directory, soname or file, with
@@ -65,8 +73,8 @@ lives in the data files, not in code.
 
 ## Limits
 
-- Compressed EROFS files and some proprietary container formats (encrypted or vendor-signed update packages)
-  are not decoded; they are listed as unextracted with the reason.
+- Some proprietary container formats (encrypted or vendor-signed update packages) and Brotli-compressed UEFI
+  sections are not decoded; they are listed as unextracted with the reason.
 - Bare-metal and RTOS images without symbols are identified by strings and markers only; a component whose code
   carries no identifying text is reported as an unidentified group, not guessed.
 - Versions come from what the binary says; a distribution's package revision is kept as the component version
