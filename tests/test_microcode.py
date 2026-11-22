@@ -31,6 +31,28 @@ def test_find_updates_checks_checksum_and_alignment():
     assert [(u["cpuid"], u["revision"], u["date"], u["offset"]) for u in ups] == [(0x906EA, 0xF4, "2023-02-15", 32)]
 
 
+def _amd_container(*patches: tuple[int, int, int, int]) -> bytes:
+    """patches: (installed cpuid, equiv id, patch level, data_code)."""
+    table = b"".join(struct.pack("<3I2H", cpu, 0, 0, eq, 0) for cpu, eq, _l, _d in patches) + b"\0" * 16
+    out = struct.pack("<3I", 0x00414D44, 0, len(table)) + table
+    for _cpu, eq, level, code in patches:
+        patch = struct.pack("<2I", code, level) + b"\0" * 16 + struct.pack("<H", eq) + b"\0" * 38 + b"\x5a" * 64
+        out += struct.pack("<2I", 1, len(patch)) + patch
+    return out
+
+
+def test_amd_container_patches(tmp_path: Path):
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/lib/firmware/amd-ucode/microcode_amd_fam17h.bin":
+               _amd_container((0x00830F10, 0x8310, 0x0830107C, 0x20230719), (0x00800F82, 0x8082, 0x0800820E, 0x20220304))})
+    comps = [c for c in scan(img, tmp_path / "w", isolate=False).components if c.name == "amd-microcode"]
+    assert len(comps) == 1
+    c = comps[0]
+    assert c.version == "20230719" and c.supplier == "Advanced Micro Devices, Inc."
+    assert c.properties["firmbom:microcode_list"] == (
+        "cpuid 0x00800f82 patch 0x0800820e 2022-03-04; cpuid 0x00830f10 patch 0x0830107c 2023-07-19")
+
+
 def test_microcode_bundles(tmp_path: Path):
     img = tmp_path / "fw.tar"
     _tar(img, {
