@@ -542,8 +542,6 @@ class Composer:
             if comp.group_key.startswith("sig:") or (comp.evidence and all(
                     e.method.startswith("java-classes") for e in comp.evidence)):
                 sigs.setdefault((_norm(comp.name), comp.version or ""), []).append(comp)
-        if not sigs:
-            return
         moved: dict[tuple[str, str], tuple[str, str]] = {}
         modules: dict[str, list[_Comp]] = {}
         for comp in list(self.comps.values()):
@@ -574,6 +572,24 @@ class Composer:
                         _add_prop(comp, "firmbom:version_basis", "build-module listing (unversioned copies)")
                     self._fold(comp, twin)
                     moved[twin.key] = comp.key
+        # An unversioned module listing and the one versioned identification of the same name elsewhere
+        # (a library's own version file, "firebase-messaging 21.0.1") are one component: the listing's files
+        # and licences join the versioned one.
+        by_name: dict[str, list[_Comp]] = {}
+        for comp in self.comps.values():
+            if comp.version and comp.type != "cryptographic-asset" and not comp.group_key.startswith("android-module:"):
+                by_name.setdefault(_norm(comp.name), []).append(comp)
+        for name, mods in modules.items():
+            if any(m.version for m in mods):
+                continue
+            versioned = [c for c in by_name.get(name, []) if c.key not in moved]
+            if len({c.version for c in versioned}) != 1 or len(versioned) != 1:
+                continue
+            target = versioned[0]
+            for m in mods:
+                if m.key in self.comps and m.key not in moved:
+                    self._fold(target, m)
+                    moved[m.key] = target.key
         self._redirect(moved)
 
     def _fold(self, comp: "_Comp", twin: "_Comp") -> None:

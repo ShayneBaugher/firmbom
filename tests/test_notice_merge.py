@@ -195,3 +195,17 @@ def test_static_links_and_all_licence_texts(tmp_path: Path):
     zippy = by["libzippy"]
     assert {f.rsplit("/", 1)[-1] for f in zippy.files} == {"libzippy.so", "mkfs.acmefs"}, zippy.files
     assert "libcxx" not in by  # the C++ runtime is in every binary
+
+def test_unversioned_notice_module_joins_the_versioned_identification(tmp_path: Path):
+    img = tmp_path / "sys.tar"
+    _tar(img, {
+        "/system/build.prop": b"ro.build.version.release=14\n",
+        "/system/etc/NOTICE.xml.gz": _notice(("acme-messaging", "/system/app/AcmeChat/AcmeChat.apk")),
+        "/system/app/AcmeChat/AcmeChat.apk": b"PK\x05\x06" + bytes(18),
+        "/usr/lib/node_modules/acme-messaging/package.json":
+            b'{"name": "acme-messaging", "version": "21.0.1", "license": "Apache-2.0"}',
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    found = [c for c in r.components if c.name == "acme-messaging"]
+    assert len(found) == 1 and found[0].version == "21.0.1", [(c.name, c.version, c.files) for c in found]
+    assert any(f.endswith("AcmeChat.apk") for f in found[0].files)
