@@ -55,7 +55,9 @@ POSITIVE = [
     ("FreeType 2.10.1", "freetype", "2.10.1"),
     ("HarfBuzz 2.6.4", "harfbuzz", "2.6.4"),
     ("fontconfig version 2.13.1", "fontconfig", "2.13.1"),
-    ("Lavc58.54.100", "ffmpeg", "58.54.100"),
+    ("Lavc58.54.100", "libavcodec", "58.54.100"),  # library version, not the FFmpeg release
+    ("ffmpeg version 4.4.2-0ubuntu0.22.04.1 Copyright (c) 2000-2021", "ffmpeg", "4.4.2"),
+    ("ffmpeg version n6.1.1 Copyright (c) 2000-2023", "ffmpeg", "6.1.1"),
     ("alsa-lib 1.2.2", "alsa_lib", "1.2.2"),
     ("PulseAudio 13.0", "pulseaudio", "13.0"),
     ("libusb-1.0.23", "libusb", "1.0.23"),

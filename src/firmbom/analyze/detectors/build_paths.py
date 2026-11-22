@@ -60,6 +60,46 @@ def build_paths(buf) -> set[tuple[str, str, str, str]]:
     return out
 
 
+_SRC_ENDS = (b".c\x00", b".cc\x00", b".cpp\x00", b".cxx\x00", b".rs\x00", b".go\x00", b".S\x00")
+_VENDORED_SEG = re.compile(r"^([A-Za-z][A-Za-z0-9+_.-]{0,40}?)([-_])v?(\d{1,4}(?:[._]\d{1,5}){1,3}[a-z]?)$")
+MAX_SRC_HITS = 20000
+
+
+def vendored_dirs(buf, names) -> set[tuple[str, str, str, str]]:
+    """Source trees unpacked as ``<project>-<version>/`` (or ``boost_1_66_0``) anywhere in a build path, for
+    projects in ``names``: {("vendored", project, version, path)}. Only paths of compiled sources count
+    (a header path says what was included, not what was compiled in)."""
+    out: set[tuple[str, str, str, str]] = set()
+    hits = 0
+    for end in _SRC_ENDS:
+        pos = buf.find(end)
+        while pos >= 0 and hits < MAX_SRC_HITS:
+            hits += 1
+            start = max(buf.rfind(b"\x00", max(0, pos - 512), pos) + 1, pos - 512, 0)
+            raw = bytes(buf[start:pos + len(end) - 1])
+            pos = buf.find(end, pos + len(end))
+            try:
+                text = raw.decode("ascii")
+            except UnicodeDecodeError:
+                continue
+            segs = re.split(r"[/\\]", text)
+            for seg in segs[:-1]:
+                m = _VENDORED_SEG.match(seg)
+                if m is None or m.group(1).lower() not in names:
+                    continue
+                version = m.group(3).replace("_", ".") if m.group(2) == "_" else m.group(3)
+                out.add(("vendored", m.group(1), version, text[:200]))
+    return out
+
+
+def _vendored_names(idx: dict) -> frozenset[str]:
+    """Signature projects a vendored source directory may name: not kernels (out-of-tree modules carry the
+    kernel tree's path) and not toolchains or C runtimes."""
+    return frozenset(k for k, sig in idx.items()
+                     if sig.type not in ("operating-system",) and getattr(sig, "category", "") != "toolchain"
+                     and k not in TOOLCHAIN_RUNTIME and len(k) >= 3)
+
+
 def _sig_index() -> dict[str, object]:
     idx: dict[str, object] = {}
     for sid, sig in sorted(get_database().signatures.items()):
@@ -70,6 +110,8 @@ def _sig_index() -> dict[str, object]:
 
 def detect_build_paths(view, facts) -> list[Candidate]:
     found: dict[tuple[str, str], dict] = {}
+    idx = _sig_index()
+    vnames = _vendored_names(idx)
     for sha, nodes in sorted(view.unique_leaf_files().items()):
         node = nodes[0]
         size = node.size or 0
@@ -79,20 +121,20 @@ def detect_build_paths(view, facts) -> list[Candidate]:
             continue
         try:
             with open(view.blob_path(node), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
-                hits = build_paths(mm)
+                hits = build_paths(mm) | vendored_dirs(mm, vnames)
         except (OSError, ValueError):
             continue
         hits = {h for h in hits if h[1].lower() not in TOOLCHAIN_RUNTIME}
-        # the binary's own recipe: the only one named in it that is not a runtime linked into everything
-        own = {h[1] for h in hits if h[1].lower() not in ALIASES}
+        # the binary's own recipe: the only one named in it that is not a runtime linked into everything (a
+        # vendored source tree is a copy inside some other project's build, never the binary's own package)
+        own = {h[1] for h in hits if h[1].lower() not in ALIASES and h[0] != "vendored"}
         for system, name, version, quote in sorted(hits):
             rec = found.setdefault((name, version), {"own": set(), "other": set(), "systems": set(),
                                                      "quote": quote, "loc": node.path})
-            rec["own" if own == {name} else "other"].update(n.path for n in nodes)
+            rec["own" if own == {name} and system != "vendored" else "other"].update(n.path for n in nodes)
             rec["systems"].add(system)
     if not found:
         return []
-    idx = _sig_index()
     out: list[Candidate] = []
     for (name, version), rec in sorted(found.items()):
         for files, owner in ((rec["own"], True), (rec["other"], False)):

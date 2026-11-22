@@ -93,6 +93,30 @@ def test_language_recipe_folds_into_the_pip_package(tmp_path: Path):
     assert ("python3-pydantic-core", "2.18.4") not in names, names
 
 
+def test_vendored_source_trees():
+    from firmbom.analyze.detectors.build_paths import _sig_index, _vendored_names, vendored_dirs
+    names = _vendored_names(_sig_index())
+    buf = b"\0".join([
+        b"z:/ci/w/1a2b3c/protobuf-2.5.0/src/google/protobuf/message.cc",
+        b"/builds/ws/third_party/boost_1_66_0/libs/system/src/error_code.cpp",
+        b"/builds/ws/expat-2.1.0/lib/xmlparse.c",
+        b"/builds/ws/openssl-1.0.2k/include/openssl/ssl.h",  # header: included, not compiled in
+        b"/home/u/linux-5.10.110/drivers/net/x.c",  # kernel tree of an out-of-tree module
+        b"/builds/ws/myproduct-3.2.1/src/main.c",  # not a known project
+    ]) + b"\0"
+    found = {(n, v) for _, n, v, _ in vendored_dirs(buf, names)}
+    assert found == {("protobuf", "2.5.0"), ("boost", "1.66.0"), ("expat", "2.1.0")}, found
+
+
+def test_vendored_tree_never_claims_the_binary(tmp_path: Path):
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/etc/hostname": b"dev\n",
+               "/usr/bin/hmi": _elf(b"/ci/w/protobuf-2.5.0/src/google/protobuf/message.cc")})
+    res = scan(img, tmp_path / "w", isolate=False)
+    pb = next(c for c in res.components if c.name == "protobuf" and c.version == "2.5.0")
+    assert pb.properties.get("firmbom:embedded") == "true"
+
+
 def test_two_recipes_in_one_file_claim_nothing(tmp_path: Path):
     img = tmp_path / "rootfs.tar"
     _tar(img, {"/etc/hostname": b"dev\n",
