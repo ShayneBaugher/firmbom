@@ -26,6 +26,8 @@ MAX_RECORD_ROWS = 100_000
 _PY_LIB_DIR = re.compile(r"/(?:site|dist)-packages/[^/]+\.egg-info$")
 # the innermost node_modules package directory of a path (greedy prefix: nested packages win)
 _NPM_PKG_DIR = re.compile(r"^(?P<dir>.*/node_modules/(?:@[^/]+/)?[^/@][^/]*)/")
+# an `npm pack` tarball shipped as is (its root directory is "package/")
+_NPM_TARBALL = re.compile(r"\.(?:tgz|tar)/package/package\.json$")
 # a file's top-level import name below site-/dist-packages: "<base>/<top>/..." or the module "<base>/<mod>.py|.so"
 _PY_TOP = re.compile(r"^(?P<base>.*/(?:site|dist)-packages)/(?:(?P<top>[A-Za-z_][\w]*)/.+|"
                      r"(?P<mod>[A-Za-z_][\w]*)(?:\.[\w.-]+)?\.(?:py|pyc|so|pyd))$")
@@ -443,7 +445,7 @@ def _npm(view, node: Node, index: dict[str, Node] | None = None) -> Candidate | 
         # only node_modules/<name>/package.json (or @scope/<name>) describes a package; deeper ones are
         # entry-point stubs of the package they sit in ("rxjs/operators/package.json")
         m = _NPM_PKG_DIR.match(node.path)
-        if m is None or posixpath.dirname(node.path) != m.group("dir"):
+        if (m is None or posixpath.dirname(node.path) != m.group("dir")) and not _NPM_TARBALL.search(node.path):
             return None
     try:
         data = json.loads(_text(view, node, 2 << 20))

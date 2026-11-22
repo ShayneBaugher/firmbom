@@ -166,6 +166,25 @@ def test_npm_packages_own_their_directory(tmp_path: Path):
     assert any(f.endswith("/prebuilds/linux-arm/node.napi.node") for f in by["@serialport/bindings"].files)
 
 
+def test_npm_pack_tarball_is_a_package(tmp_path: Path):
+    import gzip
+    import io
+    import tarfile
+    raw = io.BytesIO()
+    with tarfile.open(fileobj=raw, mode="w") as t:
+        for name, data in (("package/package.json", b'{"name": "@acme/nmea-plugin", "version": "1.2.2"}'),
+                           ("package/index.js", b"module.exports = 1;\n" * 40)):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            t.addfile(info, io.BytesIO(data))
+    nm = "/usr/lib/node_modules/app/node_modules/@acme/nmea-plugin"
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {nm + "/package.json": b'{"name": "@acme/nmea-plugin", "version": "2.0.0"}',
+               nm + "/acme-nmea-plugin-1.2.2.tgz": gzip.compress(raw.getvalue(), mtime=0)})
+    got = {(c.name, c.version) for c in scan(img, tmp_path / "w", isolate=False).components}
+    assert {("@acme/nmea-plugin", "2.0.0"), ("@acme/nmea-plugin", "1.2.2")} <= got, got
+
+
 def test_npm_lock_entry_with_package_json_reported_once(tmp_path: Path):
     res = scan(_image(tmp_path), tmp_path / "w", isolate=False)
     matches = [c for c in res.components if c.name == "shared" and c.version == "4.0.0"]
