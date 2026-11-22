@@ -595,6 +595,23 @@ def manifest_axml(package: str, version: str, code: int, label: str) -> bytes:
     ])
 
 
+def test_framework_res_joins_android_os(tmp_path):
+    from firmbom.scan import scan
+    from test_build_paths import _tar
+
+    apk = io.BytesIO()
+    with zipfile.ZipFile(apk, "w") as z:
+        z.writestr("AndroidManifest.xml", manifest_axml("android", "14", 34, "Android System"))
+        z.writestr("resources.arsc", b"res")
+    img = tmp_path / "sys.tar"
+    _tar(img, {"/system/build.prop": b"ro.build.version.release=14\nro.build.version.sdk=34\n",
+               "/system/framework/framework-res.apk": apk.getvalue()})
+    r = scan(img, tmp_path / "w", isolate=False)
+    a = [c for c in r.components if c.name == "android"]
+    assert len(a) == 1, [(c.name, c.version, c.purl) for c in a]
+    assert a[0].type == "operating-system" and any(f.endswith("framework-res.apk") for f in a[0].files)
+
+
 def test_apk_manifest_and_apex(tmp_path):
     apk = io.BytesIO()
     with zipfile.ZipFile(apk, "w") as z:

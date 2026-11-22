@@ -262,7 +262,9 @@ def _apk(view, node: Node, signing: dict[str, Node] | None = None) -> Candidate 
                            confidence=0.9)],
         properties={**({"firmbom:label": label} if isinstance(label, str) and label else {}),
                     **(_apk_signer(view, apk, signing) if signing else {})},
-        group_key=f"apk:{package}",
+        # package "android" is framework-res.apk, the platform itself: it joins the OS component (with the
+        # platform signing key facts) instead of listing a second "android 14"
+        group_key="os:android" if package == "android" else f"apk:{package}",
         owns_files=True,
     )
 
