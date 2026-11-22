@@ -39,11 +39,19 @@ TYPE_INT_BOOLEAN = 0x12
 
 def detect_android_meta(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
+    signing: dict[str, Node] = {}  # apk path -> apk node, "<apk>#v1" -> META-INF signature block
+    for n in view.tree.nodes:
+        if n.kind != "file" or not n.sha256:
+            continue
+        if n.path.endswith(".apk"):
+            signing[n.path] = n
+        elif "/META-INF/" in n.path and n.path.upper().endswith((".RSA", ".DSA", ".EC")) and ".apk/" in n.path:
+            signing.setdefault(n.path[:n.path.find(".apk/") + 4] + "#v1", n)
     for node in view.leaf_files():
         path = node.path
         try:
             if path.endswith("/AndroidManifest.xml") and ".apk/" in path:
-                c = _apk(view, node)
+                c = _apk(view, node, signing)
             elif path.endswith("/apex_manifest.json") or path.endswith("/apex_manifest.pb"):
                 c = _apex(view, node)
             else:
@@ -188,7 +196,33 @@ def _varlen16(data: bytes, p: int) -> tuple[int, int]:
     return v, p
 
 
-def _apk(view, node: Node) -> Candidate | None:
+def _apk_signer(view, apk: str, signing: dict[str, Node]) -> dict[str, str]:
+    from ..apk_signing import cert_facts, pkcs7_first_cert, signing_block_cert
+    scheme = der = None
+    n = signing.get(apk)
+    if n is not None and n.size:
+        try:
+            with view.open(n) as f:
+                found = signing_block_cert(f, n.size)
+            if found:
+                scheme, der = found
+        except (OSError, struct.error, ValueError):
+            pass
+    v1 = signing.get(apk + "#v1")
+    if der is None and v1 is not None and (v1.size or 0) < (1 << 20):
+        der = pkcs7_first_cert(view.read(v1))
+        scheme = "v1 (JAR)" if der else None
+    facts = cert_facts(der) if der else None
+    if not facts:
+        return {}
+    props = {"firmbom:apk_signing_scheme": scheme, "firmbom:apk_signer": facts["subject"][:300],
+             "firmbom:apk_signer_sha256": facts["sha256"]}
+    if facts.get("aosp_test_key"):
+        props["firmbom:apk_signer_finding"] = "signed with an AOSP sample key (private key is public)"
+    return props
+
+
+def _apk(view, node: Node, signing: dict[str, Node] | None = None) -> Candidate | None:
     elements = parse_axml(view.read(node, 8 << 20))
     manifest = next((a for n, a in elements if n == "manifest"), None)
     if not manifest:
@@ -215,7 +249,8 @@ def _apk(view, node: Node) -> Candidate | None:
                            quote=f"package={package}" + (f" versionName={vname}" if vname else "")
                            + (f" versionCode={vcode}" if vcode is not None else ""),
                            confidence=0.9)],
-        properties={"firmbom:label": label} if isinstance(label, str) and label else {},
+        properties={**({"firmbom:label": label} if isinstance(label, str) and label else {}),
+                    **(_apk_signer(view, apk, signing) if signing else {})},
         group_key=f"apk:{package}",
         owns_files=True,
     )
