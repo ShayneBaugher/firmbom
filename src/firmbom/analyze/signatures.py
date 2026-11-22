@@ -23,6 +23,7 @@ log = logging.getLogger("firmbom.signatures")
 DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "signatures.json"
 ORIGINS = ("open-source", "proprietary", "unknown")
 MAX_TEXT = 200
+NEAR = 2
 
 
 @dataclass(frozen=True)
@@ -55,9 +56,15 @@ class Signature:
     # Release-identifying keys that are not version numbers (a build's source/check-in id): a pattern
     # with a named group ``vkey`` maps it through this table when it has no ``version`` group value.
     version_keys: dict[str, str] = field(default_factory=dict)
-    # Regex over defined symbol names whose ``version`` group is the release (ICU renames every API
-    # symbol "ucol_open_58"); at least ``exports_min`` distinct matching symbols are needed.
-    export_version: re.Pattern | None = field(default=None, repr=False)
+    # Regex fully matching defined symbol names; at least ``exports_min`` distinct matches identify the
+    # component. An optional ``version`` group gives the release (ICU renames every API symbol
+    # "ucol_open_58"); C++ libraries are matched by their mangled namespace ("_ZN7log4cxx...").
+    export_pattern: re.Pattern | None = field(default=None, repr=False)
+    # Patterns over a window of neighbouring strings joined by "\n" (the string with the anchor and up to
+    # NEAR strings on each side): for programs that keep name and version as separate strings, e.g.
+    # GNU tools ("3.10" next to "GNU diffutils", assembled by version_etc at run time).
+    near_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
+    title: str | None = None  # human-readable product name ("Apache Portable Runtime")
 
 
 def _str_list(value, key: str) -> list[str]:
@@ -97,14 +104,22 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
     # An entry may identify its component only by markers or exported symbols (libraries without a
     # version banner); it then needs no patterns.
-    ev = entry.get("export_version")
-    export_version = None
+    near: list[re.Pattern] = []
+    for p in _str_list(entry.get("near_patterns"), "near_patterns"):
+        try:
+            near.append(re.compile(p, re.M))
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    if near and not entry.get("anchors"):
+        raise ValueError("near_patterns need anchors")
+    ev = entry.get("export_pattern") or entry.get("export_version")
+    export_pattern = None
     if ev:
         try:
-            export_version = re.compile(ev)
+            export_pattern = re.compile(ev)
         except re.error as exc:
             problems.append({"id": sid, "pattern": ev, "error": str(exc)})
-    if not compiled and not (entry.get("markers") or entry.get("exports") or export_version):
+    if not compiled and not (near or entry.get("markers") or entry.get("exports") or export_pattern):
         raise ValueError("no valid patterns, markers or exports")
     return Signature(
         id=sid,
@@ -125,7 +140,9 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         exports=_str_list(entry.get("exports"), "exports"),
         exports_min=max(2, int(entry.get("exports_min", 3))),
         version_keys=_str_map(entry.get("version_keys"), "version_keys"),
-        export_version=export_version,
+        export_pattern=export_pattern,
+        near_patterns=near,
+        title=entry.get("title") or None,
     )
 
 
@@ -185,7 +202,19 @@ class Database:
         for sig in self.signatures.values():
             for name in sig.exports:
                 self._export_ids.setdefault(name, []).append(sig.id)
-        self._export_versioned = [s for _, s in sorted(self.signatures.items()) if s.export_version is not None]
+        self._export_versioned = [s for _, s in sorted(self.signatures.items()) if s.export_pattern is not None]
+        # One alternation over all export patterns: a single C-level match per symbol picks the candidate
+        # entry; that entry's own pattern then extracts the version.
+        self._export_any: re.Pattern | None = None
+        if self._export_versioned:
+            alts = []
+            for i, sig in enumerate(self._export_versioned):
+                body = re.sub(r"\(\?P<\w+>", "(?:", sig.export_pattern.pattern)
+                alts.append(f"(?P<_x{i}>{body})")
+            try:
+                self._export_any = re.compile("|".join(alts))
+            except re.error as exc:  # pragma: no cover - patterns compiled individually above
+                self.problems.append({"id": None, "error": f"export patterns: {exc}"})
         self._aho = None
         try:  # Aho-Corasick (C) when available: one pass for anchors and markers
             import ahocorasick
@@ -207,17 +236,29 @@ class Database:
         defined = list(defined)
         hits = []
         versioned: set[str] = set()
-        for sig in self._export_versioned:
-            by_version: dict[str, set[str]] = {}
+        found: dict[int, list[str]] = {}
+        if self._export_any is not None:
+            any_rx = self._export_any
             for name in defined:
-                m = sig.export_version.fullmatch(name)
-                if m and m.group("version"):  # "4_8" (ICU < 49 suffix) -> "4.8"
-                    by_version.setdefault(m.group("version").replace("_", "."), set()).add(name)
-            for version in sorted(by_version):
+                m = any_rx.fullmatch(name)
+                if m is not None and m.lastgroup:
+                    found.setdefault(int(m.lastgroup[2:]), []).append(name)
+        for i in sorted(found):
+            sig = self._export_versioned[i]
+            rx = sig.export_pattern
+            has_version = "version" in rx.groupindex
+            by_version: dict[str, set[str]] = {}
+            for name in found[i]:
+                m = rx.fullmatch(name)
+                if m:  # "4_8" (ICU < 49 suffix) -> "4.8"
+                    v = (m.group("version") or "").replace("_", ".") if has_version else ""
+                    by_version.setdefault(v, set()).add(name)
+            for version in sorted(by_version, key=lambda v: (v == "", v)):
                 names = by_version[version]
-                if len(names) >= sig.exports_min:
+                if len(names) >= sig.exports_min and not (version == "" and sig.id in versioned):
                     versioned.add(sig.id)
-                    hits.append(Hit(sig.id, version, 0, ("exports: " + ", ".join(sorted(names)[:8]))[:MAX_TEXT]))
+                    hits.append(Hit(sig.id, version or None, 0,
+                                    ("exports: " + ", ".join(sorted(names)[:8]))[:MAX_TEXT]))
         if not self._export_ids:
             return hits
         seen: dict[str, set[str]] = {}
@@ -293,6 +334,19 @@ class Database:
                         continue
                     hits.append(Hit(sid, version, offset, m.group(0)[:MAX_TEXT]))
                     break
+                else:
+                    if sig.near_patterns:
+                        lo, hi = max(0, i - NEAR), min(len(items), i + NEAR + 1)
+                        window = "\n".join(t for _, t in items[lo:hi])
+                        for pat in sig.near_patterns:
+                            m = pat.search(window)
+                            if m is None:
+                                continue
+                            version = _version(m)
+                            if sig.requires_version and version is None:
+                                continue
+                            hits.append(Hit(sid, version, offset, m.group(0).replace("\n", " | ")[:MAX_TEXT]))
+                            break
         found = {h.sig for h in hits}
         for sid, mk in seen_markers.items():
             sig = signatures[sid]

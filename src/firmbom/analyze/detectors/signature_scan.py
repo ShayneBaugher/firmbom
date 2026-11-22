@@ -188,6 +188,7 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
                 evidence=evidence,
                 properties=props,
                 group_key=f"sig:{sid}",
+                description=sig.title,
                 owns_files=False,
             ))
     return out
@@ -261,6 +262,8 @@ def detect_signatures(view, facts) -> list[Candidate]:
         if sha in targets:
             continue
         for n in nodes:
+            if MEDIA_EXT.search(n.path):  # media containers (mp4 boxes): encoder tags, not software
+                continue
             regions = _gaps(n)
             if regions:
                 gap_node.setdefault(sha, n)

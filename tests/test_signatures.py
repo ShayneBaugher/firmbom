@@ -339,7 +339,8 @@ def test_data_pack_is_well_formed():
         if e["origin"] == "proprietary":
             assert e["license"].startswith("LicenseRef-"), e["id"]
         # patterns, or (for components without a banner) markers / exported symbols
-        assert e.get("patterns") or e.get("markers") or e.get("exports"), e["id"]
+        assert (e.get("patterns") or e.get("near_patterns") or e.get("markers") or e.get("exports")
+                or e.get("export_pattern")), e["id"]
         for pat in e.get("patterns") or []:
             re.compile(pat)  # must compile
         for anchor in e.get("anchors", []):
@@ -358,12 +359,16 @@ def test_data_pack_self_samples():
             continue
         one = S.Database([{k: v for k, v in e.items() if k != "samples"}])
         for text, want in samples.get("positive", []):
-            got = [h.version for h in one.scan([(0, text)]) if h.sig == e["id"]]
+            got = [h.version for h in one.scan(list(enumerate(text.split("\n")))) if h.sig == e["id"]]
             if not got or got[0] != want:
                 failures.append(f"{e['id']}: {text!r} -> {got} (want {want!r})")
         for text in samples.get("negative", []):
-            if any(h.version for h in one.scan([(0, text)]) if h.sig == e["id"]):
+            if any(h.version for h in one.scan(list(enumerate(text.split("\n")))) if h.sig == e["id"]):
                 failures.append(f"{e['id']}: negative {text!r} hit")
+        for names, want in samples.get("symbols", []):  # want: version, null (versionless hit) or "none"
+            got = [h.version for h in one.match_exports(names) if h.sig == e["id"]]
+            if (want == "none" and got) or (want != "none" and (not got or got[0] != want)):
+                failures.append(f"{e['id']}: symbols {names[:3]} -> {got} (want {want!r})")
     assert not failures, failures
 
 
@@ -668,3 +673,15 @@ def test_export_version_from_symbol_suffix():
     assert not [h for h in db.match_exports(["u_init_58", "ucol_open_58"]) if h.sig == "icu"]
     plain = db.match_exports(["u_init", "ucol_open", "ubrk_open", "ucnv_open"])
     assert ("icu", None) in {(h.sig, h.version) for h in plain}
+
+
+def test_export_pattern_cpp_namespace():
+    db = S.Database([{"id": "log4cxx", "name": "log4cxx", "license": "Apache-2.0", "origin": "open-source",
+                      "export_pattern": "_ZN(?:K)?7log4cxx\\w+", "exports_min": 3},
+                     {"id": "icu2", "name": "icu", "license": "MIT", "origin": "open-source",
+                      "export_pattern": "u_\\w+_(?P<version>\\d{2})", "exports_min": 2}])
+    syms = ["_ZN7log4cxx6Logger9getLoggerERKSs", "_ZNK7log4cxx6Logger7isDebugEv", "_ZN7log4cxx5LevelC1Ev",
+            "_ZN8log4cxxx1aEv", "u_init_58", "u_open_58"]
+    got = {(h.sig, h.version) for h in db.match_exports(syms)}
+    assert got == {("log4cxx", None), ("icu2", "58")}
+    assert not db.match_exports(syms[:2])

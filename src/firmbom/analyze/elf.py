@@ -511,7 +511,9 @@ class _Elf:
                         continue
                     if len(names) < 2000:
                         names.append(name)
-                    if (shndx not in (SHN_UNDEF, 0xFFF1) and (info >> 4) in (STB_GLOBAL, STB_WEAK)
+                    # strong definitions only: weak ones are mostly C++ inline/template (COMDAT) copies of
+                    # header code that every *user* of a library emits
+                    if (shndx not in (SHN_UNDEF, 0xFFF1) and (info >> 4) == STB_GLOBAL
                             and len(defined) < MAX_DEFINED):
                         defined.add(name)
                 self.out["symbols_sample"] = names
@@ -533,7 +535,7 @@ class _Elf:
                         if name:
                             if len(exp_names) < 200:
                                 exp_names.append(name)
-                            if len(defined) < MAX_DEFINED:
+                            if bind == STB_GLOBAL and len(defined) < MAX_DEFINED:
                                 defined.add(name)
                 elif shndx == SHN_UNDEF and name_off and len(imp_names) < 300:
                     name = _cstr(strtab, name_off)

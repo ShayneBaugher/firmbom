@@ -199,3 +199,35 @@ def test_media_encoder_tags_are_not_components(tmp_path):
                              "/usr/share/music/a.mp3": _binary(b"LAME3.100")})
     names = {c.name for c in _scan(tmp_path, img).components}
     assert "ffmpeg" not in names and "lame" not in names
+
+
+def _kconfig(version: str) -> bytes:
+    lines = ["#", "# Automatically generated file; DO NOT EDIT.", f"# Linux/arm {version} Kernel Configuration", "#"]
+    lines += [f"CONFIG_OPT{i}=y" for i in range(30)]
+    lines += ["CONFIG_MODULES=y", "CONFIG_STRICT_KERNEL_RWX=y", "# CONFIG_RANDOMIZE_BASE is not set",
+              "CONFIG_USB=m", 'CONFIG_LOCALVERSION=""']
+    return ("\n".join(lines) + "\n").encode()
+
+
+def test_kernel_config_embedded_and_text(tmp_path):
+    cfg = _kconfig("5.10.1")
+    kernel = _binary(b"Linux version 5.10.1 (builder@host) (gcc 10.2) #1 SMP PREEMPT", 300_000)
+    kernel = kernel[:5000] + b"IKCFG_ST" + gzip.compress(cfg) + b"IKCFG_ED" + kernel[5000:]
+    img = tmp_path / "k.tar"
+    _tar(img, {"/boot/vmlinux.bin": kernel})
+    names = {c.name: c for c in _scan(tmp_path, img).components}
+    k = names["linux_kernel"]
+    assert k.version == "5.10.1"
+    assert k.properties["firmbom:kernel_config_version"] == "5.10.1"
+    sec = k.properties["firmbom:kernel_security_options"]
+    assert "CONFIG_STRICT_KERNEL_RWX=y" in sec and "CONFIG_RANDOMIZE_BASE=n" in sec and "CONFIG_USB=m" in sec
+    assert k.properties["firmbom:kernel_config"].startswith("k.tar/boot/vmlinux.bin")
+
+
+def test_ikconfig_found_without_carving(tmp_path):
+    from firmbom.analyze.detectors.kernel_config import find_ikconfig, parse_config
+    cfg = _kconfig("4.19.0")
+    p = tmp_path / "Image"
+    p.write_bytes(b"\0" * 1000 + b"IKCFG_ST" + gzip.compress(cfg) + b"IKCFG_ED" + b"\0" * 1000)
+    (off, text), = find_ikconfig(p)
+    assert off == 1000 and parse_config(text.decode())["version"] == "4.19.0"
