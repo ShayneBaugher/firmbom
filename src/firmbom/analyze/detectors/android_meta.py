@@ -365,11 +365,15 @@ _LICENSE_CHECKS = (
 
 def license_ids(text: str) -> list[str]:
     unwrapped = text.replace("<![CDATA[", " ").replace("]]>", " ")  # keep the licence text, drop markup
-    low = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", unwrapped)).lower()
-    out: list[str] = []
-    for spdx, check in _LICENSE_CHECKS:  # BSD-2 and BSD-3 checks are mutually exclusive
-        if check(low):
-            out.append(spdx)
+    plain = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", unwrapped))
+    plain = plain.replace("&quot;", "\"").replace("&apos;", "'").replace("&lt;", "<").replace("&gt;", ">") \
+        .replace("&amp;", "&")
+    from ..licenses import detect_licenses  # the full licence-text rules (GPL or-later, OFL, ISC, MPL ...)
+
+    out = detect_licenses(plain)
+    if not out:
+        low = plain.lower()
+        out = [spdx for spdx, check in _LICENSE_CHECKS if check(low)]  # loose fallbacks (short notices)
     return out
 
 
@@ -453,9 +457,10 @@ def module_identity(lib: str) -> tuple[str, str | None, str | None]:
     return name, v or None, None
 
 
-# Build modules that install only data (ringtones, permission/feature XML, fonts, configuration) are platform
-# resources, not software components of their own: their files join the android OS component, as do modules
-# that install only AOSP interface libraries.
+# Build modules that install only AOSP-authored data (ringtones, permission/feature XML, key layouts,
+# configuration: no version, Apache-2.0 or no licence) are platform resources, not software components of
+# their own: their files join the android OS component, as do modules that install only AOSP interface
+# libraries. Third-party data (fonts, hyphenation patterns, tzdata) keeps its own component and licence.
 _CODE_PATH = re.compile(r"(?:/bin/|/xbin/|/lib(?:64)?/|\.(?:so|apk|apex|capex|jar|dex|odex|vdex|oat|art|ko)$)")
 
 
@@ -506,7 +511,9 @@ def _notices(view, root, notice_path: str, platform_data: list[str] | None = Non
         # (one Apache-2.0 text covers hundreds of unrelated modules), so it does not make a component.
         if not g["files"] or not key.startswith("lib:"):
             continue
-        if platform_data is not None and (not any(_CODE_PATH.search(f) for f in g["files"]) or all(
+        aosp_data = (not any(_CODE_PATH.search(f) for f in g["files"]) and set(g["licenses"]) <= {"Apache-2.0"}
+                     and module_identity(g["name"])[1] is None)
+        if platform_data is not None and (aosp_data or all(
                 AOSP_INTERFACE.match(posixpath.basename(f)) for f in g["files"])):
             # data only, or only libraries generated from AOSP interface definitions (vendor NOTICEs list
             # these under generated-source module names such as "android.hardware.foo-V1-ndk-source")

@@ -72,3 +72,16 @@ def test_interface_only_module_joins_the_platform(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
     assert owner["android.hardware.acme-V1-ndk.so"] == "android"
+
+def test_third_party_data_keeps_its_component(tmp_path: Path):
+    import gzip
+
+    xml = ('<licenses><file-name contentId="1" lib="acme-fonts">/system/fonts/AcmeSans.ttf</file-name>'
+           '<file-content contentId="1"><![CDATA[SIL OPEN FONT LICENSE Version 1.1]]></file-content></licenses>')
+    img = tmp_path / "a.tar"
+    _tar(img, {"/system/build.prop": b"ro.build.version.release=14\n",
+               "/system/etc/NOTICE.xml.gz": gzip.compress(xml.encode()),
+               "/system/fonts/AcmeSans.ttf": b"\x00\x01\x00\x00" + bytes(60)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert owner["AcmeSans.ttf"] == "acme-fonts"
