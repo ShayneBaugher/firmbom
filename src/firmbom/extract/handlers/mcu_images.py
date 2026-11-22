@@ -218,4 +218,72 @@ class McuBoot(Handler):
             ctx.add_file(name, f, length=img["image_size"], meta=meta)
 
 
-HANDLERS = [EspPartitionTable, McuBoot]
+# ---------------------------------------------------------------- DfuSe (STM32 USB DFU)
+
+DFUSE_MAX_TARGETS = 16
+DFUSE_MAX_ELEMENTS = 4096
+
+
+def dfuse_layout(f, offset: int, end: int):
+    """DfuSe file {"DfuSe", u8 version 1, u32 image size, u8 targets}, targets {"Target", u8 alt, u32 named,
+    char name[255], u32 size, u32 elements}, elements {u32 address, u32 size, data}; the DFU suffix follows."""
+    hdr = read_at(f, offset, 11)
+    if len(hdr) < 11 or hdr[:5] != b"DfuSe" or hdr[5] != 1:
+        return None
+    total, ntargets = struct.unpack_from("<IB", hdr, 6)
+    if not 1 <= ntargets <= DFUSE_MAX_TARGETS or total < 11 or offset + total > end:
+        return None
+    pos = offset + 11
+    targets = []
+    for _ in range(ntargets):
+        th = read_at(f, pos, 274)
+        if len(th) < 274 or th[:6] != b"Target":
+            return None
+        alt, named = th[6], struct.unpack_from("<I", th, 7)[0]
+        name = th[11:266].split(b"\0", 1)[0].decode("latin-1") if named else ""
+        tsize, nelem = struct.unpack_from("<II", th, 266)
+        if nelem > DFUSE_MAX_ELEMENTS or pos + 274 + tsize > offset + total:
+            return None
+        epos, elems = pos + 274, []
+        for _ in range(nelem):
+            eh = read_at(f, epos, 8)
+            if len(eh) < 8:
+                return None
+            addr, esize = struct.unpack("<II", eh)
+            if epos + 8 + esize > pos + 274 + tsize:
+                return None
+            elems.append((addr, epos + 8, esize))
+            epos += 8 + esize
+        targets.append((alt, name, elems))
+        pos += 274 + tsize
+    if pos != offset + total:
+        return None
+    length = total + 16 if read_at(f, offset + total + 8, 3) == b"UFD" else total
+    return targets, length
+
+
+class DfuSe(Handler):
+    name = "dfuse"
+    magics = [(0, b"DfuSe")]
+    priority = 60
+
+    def probe(self, f, offset, size):
+        lay = dfuse_layout(f, offset, size)
+        if lay is None:
+            return None
+        return self.match(offset, lay[1], targets=len(lay[0]))
+
+    def extract(self, src, offset, length, ctx, m):
+        with open(src, "rb") as f:
+            lay = dfuse_layout(f, offset, offset + length if length is not None else 1 << 62)
+            if lay is None:
+                raise NotThisFormat("DfuSe file")
+            for alt, name, elems in lay[0]:
+                safe = "".join(ch if ch.isalnum() or ch in "._-" else "_" for ch in name)[:40]
+                for addr, pos, esize in elems:
+                    f.seek(pos)
+                    ctx.add_file(f"target{alt}{'-' + safe if safe else ''}/{addr:08x}.bin", f, length=esize,
+                                 meta={"load_address": f"{addr:#x}", "dfuse_target": name or str(alt)})
+
+
+HANDLERS = [EspPartitionTable, McuBoot, DfuSe]

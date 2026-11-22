@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import re
 import struct
+import zlib
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence
 
@@ -84,6 +85,50 @@ def _vbf(container: str, nodes) -> Candidate:
                      properties=props)
 
 
+_USB_VENDORS: dict[str, str] | None = None
+DFU_MAX = 64 << 20
+DFU_FMTS = {None, "data", "dfuse"}
+
+
+def usb_vendor(vid: int) -> str | None:
+    global _USB_VENDORS
+    if _USB_VENDORS is None:
+        import json
+        from pathlib import Path
+        p = Path(__file__).resolve().parent.parent.parent / "data" / "usb_vendors.json"
+        _USB_VENDORS = {k: v for k, v in json.loads(p.read_text(encoding="utf-8")).items() if not k.startswith("_")}
+    return _USB_VENDORS.get(f"{vid:04x}")
+
+
+def dfu_suffix(tail: bytes, whole_crc: int | None) -> dict | None:
+    """USB DFU suffix (last 16 bytes): bcdDevice, idProduct, idVendor, bcdDFU, "UFD", bLength 16, dwCRC (CRC-32
+    of everything before it, without the final complement)."""
+    if len(tail) < 16 or tail[-8:-5] != b"UFD" or tail[-5] != 16:
+        return None
+    dev, pid, vid, bcd_dfu = struct.unpack_from("<HHHH", tail, len(tail) - 16)
+    if bcd_dfu not in (0x0100, 0x011A):
+        return None
+    crc = struct.unpack_from("<I", tail, len(tail) - 4)[0]
+    if whole_crc is not None and crc != whole_crc:
+        return None
+    return {"vid": vid, "pid": pid, "bcd_device": dev, "dfuse": bcd_dfu == 0x011A}
+
+
+def _dfu(nodes, info: dict) -> Candidate:
+    vid, pid, dev = info["vid"], info["pid"], info["bcd_device"]
+    supplier = usb_vendor(vid)
+    stem = re.sub(r"\.dfu$", "", nodes[0].path.rsplit("/", 1)[-1], flags=re.I)
+    version = None if dev in (0xFFFF, 0) else f"{dev >> 8:x}.{dev & 0xFF:02x}"
+    return Candidate(name=stem, version=version, type="firmware", supplier=supplier, origin=ORIGIN_UNKNOWN,
+                     purl_type="generic", files=[n.path for n in nodes], group_key=f"dfu:{nodes[0].path}",
+                     owns_files=True,
+                     properties={"firmbom:usb_id": f"{vid:04x}:{pid:04x}", "firmbom:dfu_bcd_device": f"{dev:#06x}",
+                                 "firmbom:dfu_format": "DfuSe" if info["dfuse"] else "DFU 1.0",
+                                 "firmbom:identity_basis": "image-header"},
+                     evidence=[Evidence("firmware:dfu", "USB DFU suffix (CRC verified)", nodes[0].path,
+                                        f"idVendor {vid:04x} idProduct {pid:04x}", 0.8)])
+
+
 def detect_firmware_meta(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     vbf: dict[str, list] = {}
@@ -95,6 +140,21 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
         if node.meta and "vbf_signed" in node.meta:
             vbf.setdefault(node.path.rsplit("/", 1)[0], []).append(node)
     out.extend(_vbf(k, v) for k, v in sorted(vbf.items()))
+    dfu: dict[str, list] = {}
+    for n in view.tree.nodes:
+        if n.kind == "file" and n.sha256 and 32 <= (n.size or 0) <= DFU_MAX and (
+                n.fmt in DFU_FMTS or n.path.lower().endswith(".dfu")):
+            dfu.setdefault(n.sha256, []).append(n)
+    for sha, nodes in sorted(dfu.items()):
+        try:
+            if view.read(nodes[0], 3, offset=nodes[0].size - 8) != b"UFD":
+                continue  # the suffix is checked before reading the whole file for its CRC
+            data = view.read(nodes[0], nodes[0].size)
+        except OSError:
+            continue
+        info = dfu_suffix(data[-16:], zlib.crc32(data[:-4]) ^ 0xFFFFFFFF)
+        if info:
+            out.append(_dfu(nodes, info))
     for sha, nodes in view.unique_leaf_files().items():
         node = nodes[0]
         if node.fmt not in SCAN_FMTS or (node.size or 0) < 256:
