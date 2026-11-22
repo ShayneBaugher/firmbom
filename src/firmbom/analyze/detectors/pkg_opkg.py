@@ -1,0 +1,114 @@
+"""OpenWrt / opkg package database.
+
+Reads ``status`` (RFC822 paragraphs), ``info/<pkg>.control`` (licence, maintainer, source when the
+status lacks them) and ``info/<pkg>.list`` (installed files, absolute paths). The same layout is
+checked under /rom and /overlay (squashfs lower layer, overlay upper layer).
+"""
+
+from __future__ import annotations
+
+import logging
+import posixpath
+
+from ...model import Candidate
+from ._util import build_package, detection_roots, node_at, os_namespace, parse_paragraphs, read_text
+
+log = logging.getLogger("firmbom.detect.opkg")
+
+STATUS_SUFFIXES = ("/usr/lib/opkg/status", "/var/lib/opkg/status")
+PREFIXES = ("", "/rom", "/overlay", "/overlay/upper")
+
+
+def detect_opkg(view, facts) -> list[Candidate]:
+    out: list[Candidate] = []
+    for root in detection_roots(view):
+        try:
+            out.extend(_scan_root(root))
+        except Exception:  # noqa: BLE001 - a broken database must not stop the scan
+            log.exception("opkg scan of %s failed", root.label)
+    return out
+
+
+DETECTORS = [detect_opkg]
+
+
+def _scan_root(root) -> list[Candidate]:
+    out: list[Candidate] = []
+    seen: set[int] = set()
+    for pre in PREFIXES:
+        for suffix in STATUS_SUFFIXES:
+            sp = pre + suffix
+            node = node_at(root, sp)  # follows symlinks: /var/lib/opkg -> /usr/lib/opkg counts once
+            if node is None or node.kind != "file" or node.id in seen:
+                continue
+            seen.add(node.id)
+            text = read_text(root, sp)
+            if not text:
+                continue
+            out.extend(_scan_status(root, sp, pre, text))
+    return out
+
+
+def _scan_status(root, sp: str, pre: str, text: str) -> list[Candidate]:
+    info_dir = posixpath.dirname(sp) + "/info"
+    ns = os_namespace(root, default="openwrt")
+    out: list[Candidate] = []
+    for para in parse_paragraphs(text):
+        name = para.get("Package", "").strip()
+        if not name or "not-installed" in para.get("Status", ""):
+            continue
+        try:
+            out.append(_package(root, sp, pre, info_dir, name, para, ns))
+        except Exception:  # noqa: BLE001
+            log.debug("skipping malformed opkg record %r in %s", name, sp, exc_info=True)
+    return out
+
+
+def _package(root, sp, pre, info_dir, name, para, ns) -> Candidate:
+    ctrl = _control(root, info_dir, name)
+    return build_package(
+        root, sp,
+        name=name,
+        version=para.get("Version") or ctrl.get("Version"),
+        purl_type="opkg",
+        namespace=ns,
+        method="package-db:opkg",
+        rel_paths=_installed_files(root, pre, info_dir, name, para),
+        supplier=para.get("Maintainer") or ctrl.get("Maintainer"),
+        licenses=[para.get("License") or ctrl.get("License")],
+        source=para.get("Source") or ctrl.get("Source"),
+        arch=para.get("Architecture") or ctrl.get("Architecture"),
+    )
+
+
+def _control(root, info_dir: str, name: str) -> dict[str, str]:
+    for d in dict.fromkeys([info_dir, "/usr/lib/opkg/info"]):
+        t = read_text(root, f"{d}/{name}.control")
+        if t:
+            paras = parse_paragraphs(t)
+            if paras:
+                return paras[0]
+    return {}
+
+
+def _installed_files(root, pre: str, info_dir: str, name: str, para: dict[str, str]) -> list[str]:
+    listed: list[str] = []
+    for line in para.get("Installed-Files", "").splitlines():
+        parts = line.split()
+        if parts:
+            listed.append(parts[0])
+    lst = None
+    for d in dict.fromkeys([info_dir, "/usr/lib/opkg/info"]):
+        lst = read_text(root, f"{d}/{name}.list")
+        if lst is not None:
+            break
+    if lst:
+        listed += [ln.strip() for ln in lst.splitlines() if ln.strip()]
+    rel: list[str] = []
+    for p in listed:
+        p = "/" + p.lstrip("/")
+        rel.append(p)
+        if pre:
+            # the DB under /rom or /overlay: the same listed path may also live under that prefix
+            rel.append(pre + p)
+    return rel

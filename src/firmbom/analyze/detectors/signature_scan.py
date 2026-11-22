@@ -1,0 +1,254 @@
+"""Signature-based component detection over blob strings.
+
+Two sources of sightings:
+
+* the data pack in ``data/signatures.json`` (see ``analyze/signatures.py``), run on
+  every unique leaf blob that can contain strings, and on the gap regions recorded
+  on extracted containers (``node.meta["gaps"]``);
+* a generic fallback for ELF shared libraries: a blob with a soname such as
+  ``libfoo.so.1`` that no signature matched is searched for ``foo <version>``.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from pathlib import PurePosixPath
+from typing import Iterable
+
+from ...model import ORIGIN_UNKNOWN, Candidate, Evidence, Node
+from ..signatures import Hit, Signature, get_database
+
+MAX_EVIDENCE = 5
+MAX_QUOTE = 200
+MIN_SIZE_OTHER = 4 << 10
+MIN_STEM = 3
+BINARY_FMTS = frozenset({"elf", "pe", "mz", "macho", "macho-fat", "data", "dex", "oat", "java-class"})
+SKIP_PREFIXES = ("text", "image", "img", "media", "audio", "video", "font")
+SKIP_FMTS = frozenset({"png", "jpeg", "jpg", "gif", "bmp", "webp", "svg", "ttf", "otf", "woff", "woff2",
+                       "ogg", "mp3", "mp4", "wav", "ico"})
+
+Region = tuple[int, int]
+
+
+def _skipped_fmt(fmt: str) -> bool:
+    f = fmt.lower()
+    return f in SKIP_FMTS or f.startswith(SKIP_PREFIXES)
+
+
+def _wanted(node: Node) -> bool:
+    """True for blobs whose whole content is worth scanning for strings."""
+    fmt = node.fmt
+    if fmt is None or fmt in BINARY_FMTS:
+        return True
+    if _skipped_fmt(fmt):
+        return False
+    return node.size > MIN_SIZE_OTHER
+
+
+def _gaps(node: Node) -> list[Region]:
+    raw = node.meta.get("gaps") if node.meta else None
+    if not isinstance(raw, (list, tuple)):
+        return []
+    out: list[Region] = []
+    for g in raw[:4096]:
+        off = length = None
+        if isinstance(g, dict):
+            off, length = g.get("offset"), g.get("length")
+        elif isinstance(g, (list, tuple)) and len(g) == 2:
+            off, length = g
+        if isinstance(off, int) and isinstance(length, int) and off >= 0 and length > 0:
+            out.append((off, length))
+    return out
+
+
+def soname_stem(soname: str) -> str | None:
+    """``libfoo.so.1`` -> ``foo``; None when the stem is too short to be meaningful."""
+    name = soname.strip().lower()
+    if name.startswith("lib"):
+        name = name[3:]
+    idx = name.find(".so")
+    if idx >= 0:
+        name = name[:idx]
+    name = name.strip("-_.")
+    if len(name) < MIN_STEM or not re.fullmatch(r"[a-z0-9][a-z0-9+_.-]*", name):
+        return None
+    return name
+
+
+def _stem_regex(stem: str) -> re.Pattern:
+    return re.compile(
+        r"(?<![A-Za-z0-9])" + re.escape(stem) + r"(?: version)?[ /-]v?"
+        r"(?P<version>\d+(?:\.\d+)+[A-Za-z]?)(?![A-Za-z0-9])",
+        re.IGNORECASE,
+    )
+
+
+def _index_nodes(view) -> dict[str, list[Node]]:
+    by_sha: dict[str, list[Node]] = defaultdict(list)
+    for n in view.files():
+        if n.sha256:
+            by_sha[n.sha256].append(n)
+    return by_sha
+
+
+def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
+    if regions is None:
+        strings = facts.strings(node)
+    else:
+        seen: set[int] = set()
+        strings = []
+        for off, length in regions:
+            for item in facts.strings(node, off, length):
+                if item[0] not in seen:
+                    seen.add(item[0])
+                    strings.append(item)
+    return db.scan(strings)
+
+
+def _basename_hinted(sig: Signature, basenames: Iterable[str]) -> bool:
+    return any(hint in base for hint in sig.file_hints for base in basenames)
+
+
+def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> list[Candidate]:
+    paths = sorted({n.path for n in nodes})
+    basenames = [PurePosixPath(p).name.lower() for p in paths]
+    rep = nodes[0].path
+    by_sig: dict[str, dict[str | None, list[Hit]]] = defaultdict(lambda: defaultdict(list))
+    for h in hits:
+        by_sig[h.sig][h.version].append(h)
+
+    out: list[Candidate] = []
+    for sid in sorted(by_sig):
+        sig = db.signatures[sid]
+        versions = by_sig[sid]
+        ambiguous = len({v for v in versions if v}) > 1
+        hinted = _basename_hinted(sig, basenames)
+        for version in sorted(versions, key=lambda v: (v is None, v or "")):
+            conf = (0.8 if version else 0.5) + (0.1 if hinted else 0.0)
+            conf = min(conf, 1.0)
+            detail = "version string" if version else "name string without version"
+            if hinted:
+                detail += "; file name matches a signature hint"
+            evidence = [
+                Evidence(
+                    method=f"signature:{sid}",
+                    detail=detail,
+                    location=f"{rep}#0x{h.offset:x}",
+                    quote=h.text[:MAX_QUOTE],
+                    confidence=conf,
+                )
+                for h in versions[version][:MAX_EVIDENCE]
+            ]
+            props = {"firmbom:signature": sid}
+            if sig.category:
+                props["firmbom:category"] = sig.category
+            if ambiguous:
+                props["firmbom:version_ambiguous"] = "true"
+            out.append(Candidate(
+                name=sig.name,
+                version=version,
+                type=sig.type,
+                supplier=sig.supplier,
+                origin=sig.origin,
+                licenses=[sig.license] if sig.license else [],
+                purl_type=sig.purl_type,
+                cpe=sig.cpe,
+                files=list(paths),
+                evidence=evidence,
+                properties=props,
+                group_key=f"sig:{sid}",
+                owns_files=False,
+            ))
+    return out
+
+
+def _soname_candidates(view, facts, leaves: dict[str, list[Node]], matched: set[str],
+                       by_sha: dict[str, list[Node]]) -> list[Candidate]:
+    out: list[Candidate] = []
+    for sha, nodes in leaves.items():
+        if not sha or sha in matched or not nodes:
+            continue
+        node = nodes[0]
+        if node.fmt != "elf":
+            continue
+        info = facts.elf(node)
+        soname = info.get("soname") if isinstance(info, dict) else None
+        if not isinstance(soname, str):
+            continue
+        stem = soname_stem(soname)
+        if stem is None:
+            continue
+        rx = _stem_regex(stem)
+        found: dict[str, list[tuple[int, str]]] = defaultdict(list)
+        for off, text in facts.strings(node):
+            for m in rx.finditer(text):
+                found[m.group("version")].append((off, m.group(0)[:MAX_QUOTE]))
+        paths = sorted({n.path for n in by_sha.get(sha, nodes)})
+        ambiguous = len(found) > 1
+        for version in sorted(found):
+            occurrences = found[version]
+            evidence = [
+                Evidence(
+                    method="elf:soname-version",
+                    detail=f"'{stem}' followed by a version, soname {soname}",
+                    location=f"{node.path}#0x{off:x}",
+                    quote=quote,
+                    confidence=0.4,
+                )
+                for off, quote in occurrences[:MAX_EVIDENCE]
+            ]
+            props = {"firmbom:soname": soname}
+            if ambiguous:
+                props["firmbom:version_ambiguous"] = "true"
+            out.append(Candidate(
+                name=stem,
+                version=version,
+                type="library",
+                origin=ORIGIN_UNKNOWN,
+                purl_type="generic",
+                files=list(paths),
+                evidence=evidence,
+                properties=props,
+                group_key=f"soname:{stem}",
+                owns_files=False,
+            ))
+    return out
+
+
+def detect_signatures(view, facts) -> list[Candidate]:
+    db = get_database()
+    by_sha = _index_nodes(view)
+    leaves = view.unique_leaf_files()
+
+    targets: dict[str, tuple[Node, list[Region] | None]] = {}
+    for sha, nodes in leaves.items():
+        if sha and nodes and _wanted(nodes[0]):
+            targets[sha] = (nodes[0], None)
+    gap_regions: dict[str, list[Region]] = defaultdict(list)
+    gap_node: dict[str, Node] = {}
+    for sha, nodes in by_sha.items():
+        if sha in targets:
+            continue
+        for n in nodes:
+            regions = _gaps(n)
+            if regions:
+                gap_node.setdefault(sha, n)
+                gap_regions[sha].extend(regions)
+    for sha, regions in gap_regions.items():
+        targets.setdefault(sha, (gap_node[sha], regions))
+
+    out: list[Candidate] = []
+    matched: set[str] = set()
+    for sha, (node, regions) in targets.items():
+        hits = _hits_for(facts, db, node, regions)
+        if not hits:
+            continue
+        matched.add(sha)
+        out.extend(_signature_candidates(db, sha, by_sha.get(sha) or [node], hits))
+
+    out.extend(_soname_candidates(view, facts, leaves, matched, by_sha))
+    return out
+
+
+DETECTORS = [detect_signatures]

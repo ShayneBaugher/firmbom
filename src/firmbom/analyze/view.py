@@ -104,6 +104,8 @@ class FsRoot:
         return None if b is None else b.decode("utf-8", "replace")
 
     def listdir(self, path: str) -> list[str]:
+        if _clean(path) == "/":
+            return sorted({p[1:].split("/")[0] for p in self._index if len(p) > 1})
         d = self.get(path)
         if d is None:
             return []

@@ -1,0 +1,599 @@
+"""Tests for signature detection, license and copyright extraction."""
+
+from __future__ import annotations
+
+import json
+import random
+import re
+import string
+import time
+from pathlib import Path
+
+import pytest
+
+from firmbom.analyze import signatures as S
+from firmbom.analyze.detectors import signature_scan as SS
+from firmbom.analyze.licenses import copyright_holders, detect_licenses
+from firmbom.model import Node
+
+# (text, expected signature id, expected version or None)
+POSITIVE = [
+    ("OpenSSL 1.1.1k  25 Mar 2021", "openssl", "1.1.1k"),
+    ("OpenSSL 1.0.2u", "openssl", "1.0.2u"),
+    ("OpenSSL/1.1.1f", "openssl", "1.1.1f"),
+    ("LibreSSL 3.1.5", "libressl", "3.1.5"),
+    ("BoringSSL", "boringssl", None),
+    ("wolfSSL 4.7.0", "wolfssl", "4.7.0"),
+    ("wolfSSL version 5.0.0-stable", "wolfssl", "5.0.0-stable"),
+    ("mbed TLS 2.16.6", "mbedtls", "2.16.6"),
+    ("Mbed TLS 2.7.12", "mbedtls", "2.7.12"),
+    ("mbedtls-2.16.6", "mbedtls", "2.16.6"),
+    ("Mbed OS 5.15.0", "mbedos", "5.15.0"),
+    ("GnuTLS 3.6.13", "gnutls", "3.6.13"),
+    ("Nettle 3.5.1", "nettle", "3.5.1"),
+    ("libgcrypt 1.8.5", "libgcrypt", "1.8.5"),
+    ("MatrixSSL 3.9.5", "matrixssl", "3.9.5"),
+    ("BearSSL 0.6", "bearssl", "0.6"),
+    ("CyaSSL 3.13.0", "cyassl", "3.13.0"),
+    ("libsodium 1.0.18", "libsodium", "1.0.18"),
+    ("Crypto++ 8.2.0", "cryptopp", "8.2.0"),
+    ("LibTomCrypt v1.18.2", "libtomcrypt", "1.18.2"),
+    ("deflate 1.2.11 Copyright 1995-2017 Jean-loup Gailly and Mark Adler ", "zlib", "1.2.11"),
+    ("inflate 1.2.8 Copyright 1995-2013 Mark Adler", "zlib", "1.2.8"),
+    ("bzip2, a block-sorting file compressor. Version 1.0.6, 6-Sept-2010.", "bzip2", "1.0.6"),
+    ("XZ Utils 5.2.4", "xz", "5.2.4"),
+    ("liblzma 5.2.5", "xz", "5.2.5"),
+    ("lz4 command line interface 64-bit v1.9.2", "lz4", "1.9.2"),
+    ("Zstandard v1.4.4", "zstd", "1.4.4"),
+    ("zstd v1.5.0", "zstd", "1.5.0"),
+    ("libarchive 3.4.2", "libarchive", "3.4.2"),
+    ("libpng version 1.6.37", "libpng", "1.6.37"),
+    ("libjpeg-turbo version 2.0.5", "libjpeg_turbo", "2.0.5"),
+    ("libjpeg v9b", "libjpeg", "9b"),
+    ("giflib-5.2.1", "giflib", "5.2.1"),
+    ("LIBTIFF, Version 4.0.9", "libtiff", "4.0.9"),
+    ("FreeType 2.10.1", "freetype", "2.10.1"),
+    ("HarfBuzz 2.6.4", "harfbuzz", "2.6.4"),
+    ("fontconfig version 2.13.1", "fontconfig", "2.13.1"),
+    ("Lavc58.54.100", "ffmpeg", "58.54.100"),
+    ("alsa-lib 1.2.2", "alsa_lib", "1.2.2"),
+    ("PulseAudio 13.0", "pulseaudio", "13.0"),
+    ("libusb-1.0.23", "libusb", "1.0.23"),
+    ("expat_2.2.9", "expat", "2.2.9"),
+    ("libxml2 2.9.10", "libxml2", "2.9.10"),
+    ("json-c version 0.13.1", "json_c", "0.13.1"),
+    ("cJSON Version 1.7.14", "cjson", "1.7.14"),
+    ("jansson 2.13.1", "jansson", "2.13.1"),
+    ("SQLite version 3.31.1", "sqlite", "3.31.1"),
+    ("2020-01-27 19:55:54 3bfa9cc97da10598521b342961df8f5f68c7388fa117345eeb516eaa837b4ea", "sqlite", None),
+    ("PCRE 8.39 2016-06-14", "pcre", "8.39"),
+    ("PCRE2 10.34 2019-11-21", "pcre2", "10.34"),
+    ("protobuf 3.12.4", "protobuf", "3.12.4"),
+    ("grpc/1.30.0", "grpc", "1.30.0"),
+    ("flatbuffers 1.12.0", "flatbuffers", "1.12.0"),
+    ("boost_1_72_0", "boost", "1_72_0"),
+    ("POCO C++ Libraries 1.9.4", "poco", "1.9.4"),
+    ("GLib 2.56.3", "glib", "2.56.3"),
+    ("Qt 5.15.2", "qt", "5.15.2"),
+    ("libffi-3.3", "libffi", "3.3"),
+    ("GNU MP Version 6.1.2", "gmp", "6.1.2"),
+    ("MPFR 4.0.2", "mpfr", "4.0.2"),
+    ("libcap-2.25", "libcap", "2.25"),
+    ("GStreamer 1.16.2", "gstreamer", "1.16.2"),
+    ("jq-1.6", "jq", "1.6"),
+    ("libevent-2.1.11-stable", "libevent", "2.1.11"),
+    ("libuv 1.40.0", "libuv", "1.40.0"),
+    ("mosquitto version 1.6.9", "mosquitto", "1.6.9"),
+    ("Paho MQTT C Client Library version 1.3.1", "paho_mqtt", "1.3.1"),
+    ("lighttpd/1.4.55", "lighttpd", "1.4.55"),
+    ("nginx/1.18.0", "nginx", "1.18.0"),
+    ("Server: Apache/2.4.41 (Ubuntu)", "apache_httpd", "2.4.41"),
+    ("Boa/0.94.14rc21", "boa", "0.94.14rc21"),
+    ("GoAhead WebServer/2.5.0", "goahead", "2.5.0"),
+    ("GoAhead WebServer", "goahead", None),
+    ("mini_httpd/1.19 19dec2003", "mini_httpd", "1.19"),
+    ("thttpd/2.25b 29dec2003", "thttpd", "2.25b"),
+    ("uhttpd", "uhttpd", None),
+    ("Mongoose v6.18", "mongoose", "6.18"),
+    ("hostapd v2.9", "hostapd", "2.9"),
+    ("wpa_supplicant v2.9", "wpa_supplicant", "2.9"),
+    ("iptables v1.8.4 (legacy)", "iptables", "1.8.4"),
+    ("nftables v0.9.0 (Ghost Cheetah)", "nftables", "0.9.0"),
+    ("iproute2-ss190306", "iproute2", "190306"),
+    ("conntrack v1.4.5", "conntrack", "1.4.5"),
+    ("ebtables v2.0.10", "ebtables", "2.0.10"),
+    ("BlueZ 5.50", "bluez", "5.50"),
+    ("iperf version 3.7 (cJSON 1.7.13)", "iperf", "3.7"),
+    ("Redis server v=5.0.7 sha=00000000:0", "redis", "5.0.7"),
+    ("memcached 1.6.9", "memcached", "1.6.9"),
+    ("libnl-3.5.0", "libnl", "3.5.0"),
+    ("nghttp2/1.41.0", "nghttp2", "1.41.0"),
+    ("libssh2/1.9.0", "libssh2", "1.9.0"),
+    ("Sudo version 1.8.31", "sudo", "1.8.31"),
+    ("CUPS v2.3.3", "cups", "2.3.3"),
+    ("ncurses 6.1.20190112", "ncurses", "6.1.20190112"),
+    ("GNU Readline library, version 8.0", "readline", "8.0"),
+    ("pppd 2.4.7", "pppd", "2.4.7"),
+    ("ethtool 5.4", "ethtool", "5.4"),
+    ("mdadm - v4.1 - 2018-10-01", "mdadm", "4.1"),
+    ("smartctl 7.1 2019-12-30", "smartmontools", "7.1"),
+    ("procps-ng 3.3.15", "procps", "3.3.15"),
+    ("mtd-utils 2.1.0", "mtd_utils", "2.1.0"),
+    ("tcpdump version 4.9.3", "tcpdump", "4.9.3"),
+    ("libpcap version 1.9.1", "libpcap", "1.9.1"),
+    ("Samba 4.11.6", "samba", "4.11.6"),
+    ("avahi-daemon 0.7", "avahi", "0.7"),
+    ("dbus-daemon 1.12.16", "dbus", "1.12.16"),
+    ("systemd 245 (245.4-4ubuntu3)", "systemd", "245"),
+    ("util-linux 2.34", "util_linux", "2.34"),
+    ("e2fsck 1.45.5 (07-Jan-2020)", "e2fsprogs", "1.45.5"),
+    ("dropbear_2019.78", "dropbear", "2019.78"),
+    ("SSH-2.0-dropbear_2019.78", "dropbear", "2019.78"),
+    ("SSH-2.0-OpenSSH_8.2p1", "openssh", "8.2p1"),
+    ("dnsmasq-2.80", "dnsmasq", "2.80"),
+    ("dnsmasq-2.73", "dnsmasq", "2.73"),
+    ("dnsmasq version 2.85", "dnsmasq", "2.85"),
+    ("libcurl/7.64.0", "curl", "7.64.0"),
+    ("curl 7.68.0 (x86_64-pc-linux-gnu)", "curl", "7.68.0"),
+    ("GNU Wget 1.20.3", "wget", "1.20.3"),
+    ("BusyBox v1.28.4 (2019-01-28 11:38:57 UTC)", "busybox", "1.28.4"),
+    ("BusyBox v1.33.1", "busybox", "1.33.1"),
+    ("toybox 0.8.4", "toybox", "0.8.4"),
+    ("Linux version 4.9.152 (builder@buildhost) (gcc version 7.3.0 (OpenWrt GCC 7.3.0 r7676-cddd7b4c77)) "
+     "#0 SMP Wed Jan 30 12:21:02 2019", "linux_kernel", "4.9.152"),
+    ("U-Boot 2018.03 (Jan 30 2019 - 12:21:02 +0000)", "u_boot", "2018.03"),
+    ("barebox-2019.12.0", "barebox", "2019.12.0"),
+    ("GRUB 2.04~rc1", "grub", "2.04~rc1"),
+    ("coreboot-4.11", "coreboot", "4.11"),
+    ("edk2-stable202002", "edk2", "202002"),
+    ("EDK II", "edk2", None),
+    ("BL31: v2.4", "arm_trusted_firmware", "2.4"),
+    ("OP-TEE version: 3.8.0", "optee", "3.8.0"),
+    ("glibc 2.31", "glibc", "2.31"),
+    ("GNU C Library (Ubuntu GLIBC 2.31-0ubuntu9.2) stable release version 2.31.", "glibc", "2.31"),
+    ("uClibc-ng 1.0.31", "uclibc", "1.0.31"),
+    ("musl libc 1.2.1", "musl", "1.2.1"),
+    ("musl", "musl", None),
+    ("newlib-3.3.0", "newlib", "3.3.0"),
+    ("GCC: (GNU) 9.3.0", "gcc", "9.3.0"),
+    ("GCC: (GNU Arm Embedded Toolchain 9-2019-q4-major) 9.2.1 20191025", "gcc_arm_embedded", "9.2.1"),
+    ("clang version 10.0.0", "llvm_clang", "10.0.0"),
+    ("Python 3.8.10", "python", "3.8.10"),
+    ("Lua 5.3.5", "lua", "5.3.5"),
+    ("This is perl 5, version 30, subversion 0 (v5.30.0) built for x86_64-linux", "perl", "5.30.0"),
+    ("PHP 7.4.3 (cli)", "php", "7.4.3"),
+    ("node/v12.18.3", "nodejs", "12.18.3"),
+    ("Duktape 2.5.0", "duktape", "2.5.0"),
+    ("QuickJS version 2020-11-08", "quickjs", "2020-11-08"),
+    ("MicroPython v1.12 on 2019-12-20", "micropython", "1.12"),
+    ('openjdk version "1.8.0_252"', "openjdk", "1.8.0_252"),
+    ("FreeRTOS Kernel V10.4.3", "freertos", "10.4.3"),
+    ("FreeRTOS V10.2.1", "freertos", "10.2.1"),
+    ("SafeRTOS V8.2.3", "safertos", "8.2.3"),
+    ("Zephyr OS build v2.7.0", "zephyr", "2.7.0"),
+    ("ThreadX Version G6.1", "threadx", "6.1"),
+    ("NetX Version G6.1", "netx", "6.1"),
+    ("VxWorks 6.9", "vxworks", "6.9"),
+    ("VxWorks7", "vxworks", "7"),
+    ("INTEGRITY 6.0.2", "integrity", "6.0.2"),
+    ("PikeOS 4.2", "pikeos", "4.2"),
+    ("NuttX-7.28", "nuttx", "7.28"),
+    ("RIOT 2020.04", "riot", "2020.04"),
+    ("Contiki-NG 4.5", "contiki", "4.5"),
+    ("ChibiOS/RT 20.3.4", "chibios", "20.3.4"),
+    ("RT-Thread v4.0.3", "rtthread", "4.0.3"),
+    ("TizenRT v1.1", "tizenrt", "1.1"),
+    ("Apache Mynewt v1.7.0", "mynewt", "1.7.0"),
+    ("LiteOS V1.0.0", "liteos", "1.0.0"),
+    ("QNX Neutrino 6.5.0", "qnx", "6.5.0"),
+    ("QNX 7.1", "qnx", "7.1"),
+    ("QNX Neutrino", "qnx", None),
+    ("MICROSAR Classic 4.2.1", "microsar", "4.2.1"),
+    ("MICROSAR", "microsar", None),
+    ("AUTOSAR 4.3.1", "autosar_std", "4.3.1"),
+    ("EB tresos AutoCore 4.1.2", "eb_tresos", "4.1.2"),
+    ("RTA-OS 5.2.1", "rta_os", "5.2.1"),
+    ("KPIT AUTOSAR 1.2.3", "kpit_autosar", "1.2.3"),
+    ("Volcano AUTOSAR 4.1", "volcano_autosar", "4.1"),
+    ("VSTAR 3.5", "vstar", "3.5"),
+    ("Vector FBL 2.3.1", "vector_fbl", "2.3.1"),
+    ("HIS flash loader 1.2", "his_loader", "1.2"),
+    ("uC/OS-II V2.92", "ucosii", "2.92"),
+    ("uC/OS-III V3.08.01", "ucosiii", "3.08.01"),
+    ("embOS V5.14.0", "embos", "5.14.0"),
+    ("STM32Cube_FW_F4_V1.25.0", "stm32cube", "1.25.0"),
+    ("MCUXpresso SDK 2.8.0", "mcuxpresso", "2.8.0"),
+    ("S32 SDK 3.0.0", "s32_sdk", "3.0.0"),
+    ("iLLD 1.2.3", "illd", "1.2.3"),
+    ("AURIX TC3xx v1.2.3", "aurix", "1.2.3"),
+    ("simplelink_cc13x2_sdk_4_20_00_07", "simplelink", "4_20_00_07"),
+    ("TI-RTOS 2.20.00.06", "ti_rtos", "2.20.00.06"),
+    ("MPLAB Harmony 3.0", "microchip_harmony", "3.0"),
+    ("nRF5_SDK_15.3.0_59ac345", "nrf5_sdk", "15.3.0"),
+    ("S132 6.1.0", "nordic_softdevice", "6.1.0"),
+    ("ESP-IDF v4.4.2", "esp_idf", "4.4.2"),
+    ("Gecko SDK v3.1.0", "gecko_sdk", "3.1.0"),
+    ("CMSIS Version 5.7.0", "cmsis", "5.7.0"),
+    ("RTX5 Version 5.5.4", "cmsis_rtx", "5.5.4"),
+    ("lwIP/2.1.2", "lwip", "2.1.2"),
+    ("uIP-1.0", "uip", "1.0"),
+    ("FNET 4.6.0", "fnet", "4.6.0"),
+    ("picoTCP-1.7.0", "picotcp", "1.7.0"),
+    ("CycloneTCP 2.0.0", "cyclonetcp", "2.0.0"),
+    ("FatFs R0.14b", "fatfs", "0.14b"),
+    ("FatFs - Generic FAT File System Module", "fatfs", None),
+    ("littlefs v2.1.4", "littlefs", "2.1.4"),
+    ("SPIFFS v0.4.1", "spiffs", "0.4.1"),
+    ("TinyUSB 0.10.1", "tinyusb", "0.10.1"),
+    ("emWin V6.32", "emwin", "6.32"),
+    ("emUSB V3.9.0", "emusb", "3.9.0"),
+    ("emNet V3.0.1", "emnet", "3.0.1"),
+    ("RL-TCPnet V7.2", "keil_rl", "7.2"),
+    ("IAR ANSI C/C++ Compiler V8.40.1.212", "iar", "8.40.1.212"),
+    ("Component: ARM Compiler 6.14 Tool", "armcc", "6.14"),
+    ("Green Hills Software C/C++ Compiler 2017.1", "greenhills", "2017.1"),
+    ("Wind River Compiler 5.9.4", "diab", "5.9.4"),
+    ("TASKING VX-toolset for TriCore v6.2r1", "tasking", "6.2r1"),
+    ("HighTec C/C++ Compiler 4.9.3", "hightec", "4.9.3"),
+]
+
+# strings that must not produce any hit
+NEGATIVE = [
+    "Version 1.2.3",
+    "1.2.3",
+    "v2.0",
+    "openssl.cnf",
+    "/etc/ssl/openssl.cnf",
+    "OpenSSL",
+    "busybox",
+    "BusyBox applet not found",
+    "dnsmasq.conf",
+    "dnsmasq",
+    "libcurl.so.4",
+    "curl: (6) Could not resolve host",
+    "http://www.example.com/1.2.3/index.html",
+    "2020-01-27 19:55:54",
+    "Copyright 2019 Acme Corp.",
+    "Python 3.8",
+    "Python",
+    "Lua 5.3",
+    "Lua",
+    "node.js",
+    "GNU C Library",
+    "SafeRTOS",
+    "FreeRTOS",
+    "Linux version",
+    "Linux kernel",
+    "uC/OS-II",
+    "lwIP",
+    "zlib",
+    "deflate 1.2.11",
+    "RTX",
+    "VxWorks",
+    "Samba",
+    "SQLite version",
+    "2.4.7",
+    "Build 1.0.0 release",
+    "pppd: not found",
+    "ncurses",
+    "Mbed OS",
+    "mbed",
+    "Version G6.1",
+    "CMSIS",
+    "ESP-IDF",
+    "TinyUSB",
+    "AUTOSAR",
+    "MPLAB",
+    "chronyd starting",
+    "lighttpd",
+    "nginx: [emerg] bind() failed",
+    "Apache",
+    "Boa",
+    "dropbear",
+    "Qt",
+    "GLib",
+    "fontconfig",
+    "libpng",
+    "libjpeg",
+    "PHP Warning:  Undefined variable",
+    "uClibc",
+    "GCC: (",
+    "GCC: (GNU)",
+    "Version 2.0 released",
+    "Copyright (c) 2019 Acme",
+    "SSH-2.0-OpenSSH",
+    "OpenSSH_",
+    "hostapd: started",
+    "iptables -A INPUT",
+    "ntpd: synchronized",
+    "freetype",
+    "toybox",
+    "Redis",
+    "memcached: out of memory",
+    "chrony",
+    "PCRE",
+    "e2fsck: no such file",
+    "lz4",
+    "Zstandard",
+]
+
+
+def _hits(text: str) -> set[tuple[str, str | None]]:
+    return {(h.sig, h.version) for h in S.scan_strings([(0, text)])}
+
+
+# --- (a) data pack -----------------------------------------------------------
+
+
+def test_data_pack_is_well_formed():
+    data = json.loads(S.DATA_FILE.read_text(encoding="utf-8"))
+    assert isinstance(data, list)
+    assert len(data) >= 180
+    ids = [e["id"] for e in data]
+    assert len(ids) == len(set(ids)), "ids must be unique"
+    for e in data:
+        for key in ("id", "name", "license", "origin", "patterns"):
+            assert e.get(key), f"{e.get('id')}: missing {key}"
+        assert e["origin"] in ("open-source", "proprietary"), e["id"]
+        if e["origin"] == "proprietary":
+            assert e["license"].startswith("LicenseRef-"), e["id"]
+        assert isinstance(e["patterns"], list) and e["patterns"], e["id"]
+        for pat in e["patterns"]:
+            re.compile(pat)  # must compile
+        for anchor in e.get("anchors", []):
+            assert anchor, e["id"]
+
+
+def test_database_loads_without_problems():
+    db = S.load_database(None)
+    assert len(db) >= 180
+    assert db.problems == []
+
+
+def test_invalid_regex_is_recorded_not_raised():
+    db = S.Database([
+        {"id": "bad", "name": "bad", "license": "MIT", "origin": "open-source",
+         "patterns": ["(", "ok (?P<version>\\d+)"]},
+        {"id": "dead", "name": "dead", "license": "MIT", "origin": "open-source", "patterns": ["("]},
+        {"id": "bad", "name": "dup", "license": "MIT", "origin": "open-source", "patterns": ["x"]},
+    ])
+    assert set(db.signatures) == {"bad"}
+    assert any(p.get("pattern") == "(" for p in db.problems)
+    assert any(p.get("id") == "dead" for p in db.problems)
+    assert any(p.get("error") == "duplicate id" for p in db.problems)
+
+
+# --- (b) positive samples ----------------------------------------------------
+
+
+@pytest.mark.parametrize("text,sig,version", POSITIVE, ids=[p[1] + ":" + p[0][:30] for p in POSITIVE])
+def test_positive_samples(text, sig, version):
+    assert len(POSITIVE) >= 80
+    assert (sig, version) in _hits(text), f"{text!r} should give {sig} {version}"
+
+
+# --- (c) negative samples ----------------------------------------------------
+
+
+@pytest.mark.parametrize("text", NEGATIVE)
+def test_negative_samples(text):
+    assert len(NEGATIVE) >= 40
+    assert _hits(text) == set(), f"{text!r} must not match anything"
+
+
+# --- (d) detector end to end -------------------------------------------------
+
+
+class FakeView:
+    """Just enough of ScanView for the signature detector."""
+
+    def __init__(self, nodes: list[Node], blobs: dict[str, Path]):
+        self._nodes = nodes
+        self._blobs = blobs
+
+    def files(self):
+        for n in self._nodes:
+            if n.kind == "file" and n.sha256:
+                yield n
+
+    def leaf_files(self):
+        for n in self.files():
+            if not n.extracted:
+                yield n
+
+    def unique_leaf_files(self):
+        out: dict[str, list[Node]] = {}
+        for n in self.leaf_files():
+            out.setdefault(n.sha256, []).append(n)
+        return out
+
+    def blob_path(self, node: Node) -> Path:
+        return self._blobs[node.sha256]
+
+
+class FakeFacts:
+    """ASCII string extraction over the blob file, honouring offset and length."""
+
+    def __init__(self, view: FakeView, elf: dict[str, dict] | None = None):
+        self.view = view
+        self._elf = elf or {}
+
+    def strings(self, node: Node, offset: int = 0, length: int | None = None, min_len: int = 4):
+        data = self.view.blob_path(node).read_bytes()
+        end = len(data) if length is None else min(len(data), offset + length)
+        region = data[offset:end]
+        return [(offset + m.start(), m.group().decode("ascii"))
+                for m in re.finditer(rb"[\x20-\x7e]{%d,}" % min_len, region)]
+
+    def elf(self, node: Node):
+        return self._elf.get(node.sha256)
+
+
+def _node(i, path, sha, fmt="elf", size=8192, extracted=False, meta=None):
+    return Node(id=i, path=path, kind="file", parent=None, size=size, sha256=sha, fmt=fmt,
+                extracted=extracted, meta=meta or {})
+
+
+def _write(tmp_path: Path, name: str, data: bytes) -> Path:
+    p = tmp_path / name
+    p.write_bytes(data)
+    return p
+
+
+def _cands(cands, name):
+    return [c for c in cands if c.name == name]
+
+
+def test_detector_signature_candidates(tmp_path):
+    blob = (b"\x7fELF" + b"\x00" * 64 + b"\x00OpenSSL 1.1.1k  25 Mar 2021\x00"
+            + b"lighttpd/1.4.55\x00" + b"\x00" * 64)
+    nodes = [
+        _node(1, "fw.bin/usr/lib/libssl.so.1.1", "sha-a"),
+        _node(2, "fw.bin/usr/lib/copy.bin", "sha-a"),
+    ]
+    view = FakeView(nodes, {"sha-a": _write(tmp_path, "a.bin", blob)})
+    cands = SS.detect_signatures(view, FakeFacts(view))
+
+    ossl = _cands(cands, "openssl")
+    assert len(ossl) == 1
+    c = ossl[0]
+    assert c.version == "1.1.1k"
+    assert c.group_key == "sig:openssl"
+    assert c.files == ["fw.bin/usr/lib/copy.bin", "fw.bin/usr/lib/libssl.so.1.1"]
+    assert c.licenses == ["Apache-2.0"]
+    assert c.cpe == "openssl:openssl"
+    assert c.owns_files is False
+    assert c.evidence[0].method == "signature:openssl"
+    assert c.evidence[0].quote == "OpenSSL 1.1.1k"
+    assert c.evidence[0].location.startswith("fw.bin/usr/lib/libssl.so.1.1#0x")
+    assert c.evidence[0].confidence == pytest.approx(0.9)  # version + libssl file hint
+
+    lighty = _cands(cands, "lighttpd")
+    assert len(lighty) == 1 and lighty[0].version == "1.4.55"
+    assert lighty[0].evidence[0].confidence == pytest.approx(0.8)
+    assert "firmbom:version_ambiguous" not in lighty[0].properties
+
+
+def test_detector_ambiguous_versions_flagged(tmp_path):
+    blob = b"\x00dnsmasq-2.73\x00dnsmasq-2.80\x00" + b"\x00" * 16
+    nodes = [_node(1, "fw.bin/usr/sbin/dnsmasq", "sha-d")]
+    view = FakeView(nodes, {"sha-d": _write(tmp_path, "d.bin", blob)})
+    dns = _cands(SS.detect_signatures(view, FakeFacts(view)), "dnsmasq")
+    assert sorted(c.version for c in dns) == ["2.73", "2.80"]
+    assert all(c.properties.get("firmbom:version_ambiguous") == "true" for c in dns)
+
+
+def test_detector_scans_gap_regions_of_containers(tmp_path):
+    gap = {"offset": 256, "length": 128}
+    blob = (b"\x00" * 256 + b"dnsmasq-2.80\x00" + b"\x00" * (128 - len(b"dnsmasq-2.80\x00"))
+            + b"busybox v1.28.4 (2019-01-28)\x00")
+    nodes = [_node(1, "fw.bin/squashfs@0x40", "sha-c", fmt="squashfs", extracted=True,
+                   meta={"gaps": [gap]})]
+    view = FakeView(nodes, {"sha-c": _write(tmp_path, "c.bin", blob)})
+    cands = SS.detect_signatures(view, FakeFacts(view))
+    dns = _cands(cands, "dnsmasq")
+    assert len(dns) == 1 and dns[0].version == "2.80"
+    assert dns[0].evidence[0].location == "fw.bin/squashfs@0x40#0x100"
+    assert _cands(cands, "busybox") == []  # outside the gap
+
+
+def test_detector_soname_fallback_and_matched_blob_skip(tmp_path):
+    blob_e = b"\x7fELF" + b"\x00" * 32 + b"\x00foo 2.3.4 release build\x00" + b"\x00" * 32
+    blob_f = b"\x7fELF" + b"\x00" * 32 + b"\x00bar-1.0.0\x00OpenSSL 1.0.2u\x00" + b"\x00" * 32
+    nodes = [
+        _node(1, "fw.bin/usr/lib/libfoo.so.1", "sha-e"),
+        _node(2, "fw.bin/usr/lib/libbar.so.2", "sha-f"),
+    ]
+    view = FakeView(nodes, {"sha-e": _write(tmp_path, "e.bin", blob_e),
+                            "sha-f": _write(tmp_path, "f.bin", blob_f)})
+    elf = {"sha-e": {"soname": "libfoo.so.1"}, "sha-f": {"soname": "libbar.so.2"}}
+    cands = SS.detect_signatures(view, FakeFacts(view, elf))
+
+    foo = _cands(cands, "foo")
+    assert len(foo) == 1
+    assert foo[0].version == "2.3.4"
+    assert foo[0].group_key == "soname:foo"
+    assert foo[0].origin == "unknown"
+    assert foo[0].evidence[0].confidence == pytest.approx(0.4)
+    assert foo[0].files == ["fw.bin/usr/lib/libfoo.so.1"]
+    # libbar matched a signature (openssl), so the soname fallback must not add a bar candidate
+    assert _cands(cands, "bar") == []
+    assert _cands(cands, "openssl")[0].version == "1.0.2u"
+
+
+def test_detector_survives_missing_facts(tmp_path):
+    blob = b"\x00nothing to see here\x00"
+    nodes = [_node(1, "fw.bin/etc/motd", "sha-z", fmt="elf")]
+    view = FakeView(nodes, {"sha-z": _write(tmp_path, "z.bin", blob)})
+
+    class NoElf(FakeFacts):
+        def elf(self, node):
+            return None
+
+    assert SS.detect_signatures(view, NoElf(view)) == []
+
+
+# --- (e) licenses and copyright ---------------------------------------------
+
+
+def test_spdx_tags_and_key_phrases():
+    assert detect_licenses("/* SPDX-License-Identifier: GPL-2.0-or-later */") == ["GPL-2.0-or-later"]
+    assert detect_licenses("SPDX-License-Identifier: MIT OR Apache-2.0") == ["MIT OR Apache-2.0"]
+    mit = "Permission is hereby granted, free of charge, to any person obtaining a copy"
+    assert detect_licenses(mit) == ["MIT"]
+    assert detect_licenses("Apache License, Version 2.0, January 2004") == ["Apache-2.0"]
+    gpl2 = "GNU GENERAL PUBLIC LICENSE Version 2, June 1991"
+    assert detect_licenses(gpl2) == ["GPL-2.0-only"]
+    gpl2_later = gpl2 + " ... either version 2 of the License, or (at your option) any later version."
+    assert detect_licenses(gpl2_later) == ["GPL-2.0-or-later"]
+    assert detect_licenses("GNU LESSER GENERAL PUBLIC LICENSE Version 2.1") == ["LGPL-2.1-only"]
+    assert detect_licenses("GNU GENERAL PUBLIC LICENSE Version 3") == ["GPL-3.0-only"]
+    assert detect_licenses("Mozilla Public License, v. 2.0") == ["MPL-2.0"]
+    assert detect_licenses("Permission to use, copy, modify, and/or distribute this software for any "
+                           "purpose with or without fee is hereby granted") == ["ISC"]
+    assert detect_licenses("This is free and unencumbered software released into the public domain.") == [
+        "Unlicense"]
+    assert detect_licenses("") == []
+
+
+def test_bsd_clause_selection():
+    base = ("Redistribution and use in source and binary forms, with or without modification, "
+            "are permitted provided that the following conditions are met.")
+    assert detect_licenses(base) == ["BSD-2-Clause"]
+    three = base + (" Neither the name of the copyright holder nor the names of its contributors"
+                    " may be used to endorse or promote products derived from this software")
+    assert detect_licenses(three) == ["BSD-3-Clause"]
+
+
+def test_copyright_holders():
+    lines = [
+        "Copyright (c) 2019 Acme Corp. All rights reserved.",
+        "(C) 2020 Foo Inc",
+        "© Bar GmbH",
+        "Copyright 2001-2005, 2010 Jane Doe",
+        "copyright notice is included in all copies",
+        "Copyright (c) 2019 Acme Corp.",
+        (0x100, "Copyright 2015 Wind River Systems, Inc."),
+    ]
+    assert copyright_holders(lines) == ["Acme Corp", "Foo Inc", "Bar GmbH", "Jane Doe",
+                                        "Wind River Systems, Inc"]
+
+
+def test_copyright_holders_cap():
+    lines = [f"Copyright {2000 + i} Acme Number{i} Ltd." for i in range(40)]
+    assert len(copyright_holders(lines)) == 20
+
+
+# --- speed ------------------------------------------------------------------
+
+
+def test_scan_one_million_strings_under_five_seconds():
+    rng = random.Random(1)
+    alphabet = string.ascii_letters + string.digits + " /-_.:()"
+    texts = ["".join(rng.choices(alphabet, k=rng.randint(4, 40))) for _ in range(1_000_000)]
+    strings = [(i * 32, t) for i, t in enumerate(texts)]
+    S.scan_strings(strings[:1000])  # warm the cached database
+    t0 = time.perf_counter()
+    S.scan_strings(strings)
+    elapsed = time.perf_counter() - t0
+    assert elapsed < 5.0, f"scan took {elapsed:.2f}s"

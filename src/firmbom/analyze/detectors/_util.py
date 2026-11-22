@@ -1,0 +1,251 @@
+"""Shared helpers for the package-database and metadata detectors.
+
+Leading underscore: ``detectors()`` does not load this module as a detector.
+Everything here is defensive: lookups return None instead of raising.
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from typing import Iterable
+
+from ...model import Candidate, Evidence, Node, ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN
+
+log = logging.getLogger("firmbom.detect.meta")
+
+TEXT_LIMIT = 32 << 20
+SMALL_LIMIT = 1 << 20
+EXEC_DIRS = ("/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/")
+
+_PROPRIETARY_RE = re.compile(r"proprietary|\bclosed\b|commercial|all rights reserved", re.I)
+_OSS_RE = re.compile(
+    r"(?<![a-z])(?:l?gpl|agpl|mit|bsd|apache|mpl|isc|zlib|openssl|artistic|epl|cddl|unlicense|bsl|curl|x11|psf|ofl|cc0|gfdl)"
+    r"(?=[^a-z]|v?\d|$)"
+    r"|(?<![a-z])pd(?![a-z])|public[ -]domain",
+    re.I,
+)
+
+
+# --- licence / origin -------------------------------------------------------------
+
+def classify_origin(licenses: Iterable[str]) -> str:
+    """origin from the licence strings as written: proprietary > open-source > unknown."""
+    text = " ".join(x for x in licenses if x)
+    if not text.strip():
+        return ORIGIN_UNKNOWN
+    if _PROPRIETARY_RE.search(text):
+        return ORIGIN_PROPRIETARY
+    if _OSS_RE.search(text):
+        return ORIGIN_OSS
+    return ORIGIN_UNKNOWN
+
+
+# --- filesystem roots ---------------------------------------------------------------
+
+def detection_roots(view) -> list:
+    """``view.fs_roots`` plus wrapped roots that ScanView does not find.
+
+    ScanView._effective_prefix() calls FsRoot.listdir("/"), which returns nothing when the
+    root directory has no index entry (tar and directory scans never create one), so a
+    rootfs wrapped as ``rootfs/etc/...`` is reported with an empty prefix. Here the top-level
+    directories of such a root are probed directly and a prefixed FsRoot is added.
+    """
+    cached = getattr(view, "_pkgdb_roots", None)
+    if cached is not None:
+        return cached
+    from ..view import ROOT_MARKERS, FsRoot
+
+    out: list = []
+    for root in view.fs_roots:
+        out.append(root)
+        if root.prefix:
+            continue
+        try:
+            kids_of: dict[str, set[str]] = {}
+            for p in root.paths():
+                parts = p.split("/")
+                if len(parts) > 1 and parts[1]:
+                    kids = kids_of.setdefault(parts[1], set())
+                    if len(parts) > 2:
+                        kids.add(parts[2])
+            if len(set(kids_of) & ROOT_MARKERS) >= 2:
+                continue  # the root is the filesystem itself
+            for name in sorted(kids_of):
+                if len(kids_of[name] & ROOT_MARKERS) >= 2:
+                    out.append(FsRoot(view.tree, root.container, "/" + name))
+                    break
+        except Exception:  # noqa: BLE001
+            log.debug("wrapped-root probe failed for %s", root.label, exc_info=True)
+    try:
+        view._pkgdb_roots = out  # type: ignore[attr-defined]
+    except AttributeError:
+        pass
+    return out
+
+
+# --- tree access (never raise) ----------------------------------------------------
+
+def node_at(root, path: str, follow: bool = True) -> Node | None:
+    try:
+        return root.get(path, follow=follow)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def is_file(root, path: str) -> bool:
+    n = node_at(root, path)
+    return n is not None and n.kind == "file"
+
+
+def read_text(root, path: str, limit: int = TEXT_LIMIT) -> str | None:
+    try:
+        return root.text(path, limit)
+    except Exception as e:  # noqa: BLE001
+        log.debug("read %s failed: %s", path, e)
+        return None
+
+
+def location(root, path: str) -> str:
+    n = node_at(root, path)
+    return n.path if n is not None else path
+
+
+def owned_paths(root, rel_paths: Iterable[str]) -> list[str]:
+    """Virtual paths of the listed files that exist (files or symlinks); missing and dirs are skipped."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for rel in rel_paths:
+        if not rel or "\x00" in rel:
+            continue
+        n = node_at(root, rel, follow=False)
+        if n is None or n.kind not in ("file", "symlink") or n.path in seen:
+            continue
+        seen.add(n.path)
+        out.append(n.path)
+    return out
+
+
+def guess_type(rel_paths: Iterable[str]) -> str:
+    """'application' when the package installs anything into an executable directory, else 'library'."""
+    for r in rel_paths:
+        p = "/" + r.lstrip("/")
+        if any(d in p for d in EXEC_DIRS):
+            return "application"
+    return "library"
+
+
+# --- text parsers ------------------------------------------------------------------
+
+def parse_kv(text: str) -> dict[str, str]:
+    """KEY=VALUE lines (os-release, build.prop, openwrt_release). First occurrence wins."""
+    out: dict[str, str] = {}
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s.startswith("#") or "=" not in s:
+            continue
+        k, _, v = s.partition("=")
+        k, v = k.strip(), v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+            v = v[1:-1]
+        if k and k not in out:
+            out[k] = v
+    return out
+
+
+def parse_paragraphs(text: str) -> list[dict[str, str]]:
+    """RFC822-style paragraphs (opkg/dpkg status, control files, Java manifests).
+
+    Continuation lines (starting with whitespace) are appended to the field with a newline.
+    Duplicate fields keep their first value.
+    """
+    out: list[dict[str, str]] = []
+    cur: dict[str, str] = {}
+    last: str | None = None
+    for raw in text.replace("\r\n", "\n").split("\n"):
+        if not raw.strip():
+            if cur:
+                out.append(cur)
+            cur, last = {}, None
+            continue
+        if raw[0] in " \t":
+            if last is not None:
+                cur[last] = cur[last] + "\n" + raw.strip()
+            continue
+        if ":" not in raw:
+            last = None
+            continue
+        k, _, v = raw.partition(":")
+        k = k.strip()
+        if not k or k in cur:
+            last = None
+            continue
+        cur[k] = v.strip()
+        last = k
+    if cur:
+        out.append(cur)
+    return out
+
+
+# --- OS identity -------------------------------------------------------------------
+
+def os_release(root) -> dict[str, str]:
+    for p in ("/etc/os-release", "/usr/lib/os-release"):
+        t = read_text(root, p, SMALL_LIMIT)
+        if t is not None:
+            return parse_kv(t)
+    return {}
+
+
+def os_id(root) -> str | None:
+    v = os_release(root).get("ID", "").strip().lower()
+    return v or None
+
+
+def os_namespace(root, default: str | None = None) -> str | None:
+    """purl namespace for the root's distribution: 'openwrt' when openwrt_release exists, else os-release ID."""
+    if is_file(root, "/etc/openwrt_release"):
+        return "openwrt"
+    return os_id(root) or default
+
+
+# --- package candidates -----------------------------------------------------------
+
+def build_package(root, db_path: str, *, name: str, version: str | None, purl_type: str,
+                  namespace: str | None, method: str, rel_paths: Iterable[str],
+                  supplier: str | None = None, licenses: Iterable[str | None] = (),
+                  source: str | None = None, arch: str | None = None,
+                  confidence: float = 0.95) -> Candidate:
+    """A package-database sighting: owns the files it lists (those that exist in this root)."""
+    rel_paths = list(rel_paths)
+    files = owned_paths(root, rel_paths)
+    lic = [x.strip() for x in licenses if x and x.strip()]
+    props: dict[str, str] = {}
+    if source:
+        props["firmbom:source_package"] = source
+    if arch:
+        props["firmbom:arch"] = arch
+    where = location(root, db_path)
+    quote = f"Package: {name}\nVersion: {version}" if version else f"Package: {name}"
+    ev = Evidence(
+        method=method,
+        detail=f"{name} {version or ''} recorded in {where} ({len(files)} files present)".replace("  ", " "),
+        location=where,
+        quote=quote,
+        confidence=confidence,
+    )
+    return Candidate(
+        name=name,
+        version=version or None,
+        type=guess_type(rel_paths),
+        supplier=supplier or None,
+        origin=classify_origin(lic),
+        licenses=lic,
+        purl_type=purl_type,
+        namespace=namespace,
+        files=files,
+        evidence=[ev],
+        properties=props,
+        group_key=f"pkg:{purl_type}:{name}",
+        owns_files=True,
+    )

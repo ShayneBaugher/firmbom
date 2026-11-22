@@ -1,0 +1,757 @@
+"""Pure-Python ELF facts: headers, dynamic linking, notes, symbols and toolchain metadata.
+
+Covers 32/64-bit, little and big endian. Every read is bounded by the real file size
+and by explicit caps, so hostile headers (absurd offsets, counts, sizes, cyclic string
+or version lists) produce partial results plus an ``errors`` list instead of exceptions.
+"""
+
+from __future__ import annotations
+
+import json
+import mmap
+import os
+import re
+import struct
+import zlib
+from typing import Any, BinaryIO
+
+MAX_SECTION_READ = 64 << 20
+MAX_NOTE_READ = 1 << 20
+MAX_SMALL_READ = 1 << 20
+MAX_MODINFO_READ = 4 << 20
+MAX_SYM_READ = 32 << 20
+MAX_STRTAB_READ = 16 << 20
+MAX_TABLE_READ = 16 << 20
+MAX_PH = 4096
+MAX_SH = 65535
+MAX_SCAN = 64 << 20
+MAX_ERRORS = 50
+MAX_NAME = 4096
+
+STB_GLOBAL = 1
+STB_WEAK = 2
+STT_OBJECT = 1
+STT_FUNC = 2
+SHN_UNDEF = 0
+
+SHT_SYMTAB = 2
+SHT_DYNAMIC = 6
+SHT_NOTE = 7
+SHT_NOBITS = 8
+SHT_DYNSYM = 11
+SHT_GNU_VERDEF = 0x6FFFFFFD
+SHT_GNU_VERNEED = 0x6FFFFFFE
+
+PT_LOAD = 1
+PT_DYNAMIC = 2
+PT_INTERP = 3
+PT_NOTE = 4
+
+DT_NULL = 0
+DT_NEEDED = 1
+DT_STRTAB = 5
+DT_STRSZ = 10
+DT_SONAME = 14
+DT_RPATH = 15
+DT_RUNPATH = 29
+
+NT_GNU_ABI_TAG = 1
+NT_GNU_BUILD_ID = 3
+NT_FDO_PACKAGING = 0xCAFE1A7E
+
+ET_TYPES = {1: "rel", 2: "exec", 3: "dyn", 4: "core"}
+ABI_OS = {0: "Linux", 1: "Hurd", 2: "Solaris", 3: "FreeBSD", 4: "NetBSD", 5: "Syllable", 6: "NaCl"}
+
+# e_machine -> arch name. 8 (EM_MIPS) is special-cased by ELF class.
+# Not mapped on purpose: C166 (its e_machine value is not verified here).
+ARCH = {
+    2: "sparc", 3: "x86", 4: "m68k", 18: "sparc", 20: "ppc", 21: "ppc64", 22: "s390", 40: "arm",
+    42: "sh", 43: "sparc", 44: "tricore", 45: "arc", 62: "x86_64", 83: "avr", 87: "v850",
+    93: "arc", 94: "xtensa", 105: "msp430", 113: "nios2", 164: "hexagon", 183: "aarch64",
+    189: "microblaze", 243: "riscv", 258: "loongarch",
+    0x9026: "rh850",  # value from the design notes; unverified
+}
+
+GO_MAGIC = b"\xff Go buildinf:"
+KERNEL_BANNER = re.compile(rb"Linux version [0-9][\x20-\x7e]*")
+
+
+def _empty() -> dict[str, Any]:
+    return {
+        "class": None,
+        "endian": None,
+        "machine": None,
+        "arch": None,
+        "type": None,
+        "osabi": None,
+        "entry": None,
+        "flags": None,
+        "interp": None,
+        "soname": None,
+        "needed": [],
+        "rpath": None,
+        "runpath": None,
+        "sections": [],
+        "has_symtab": False,
+        "stripped": True,
+        "comment": [],
+        "build_id": None,
+        "abi_tag": None,
+        "package_note": None,
+        "version_needs": [],
+        "version_defs": [],
+        "exported": 0,
+        "exported_sample": [],
+        "imported_sample": [],
+        "symbols_sample": [],
+        "modinfo": None,
+        "go_buildinfo": None,
+        "rust_deps": [],
+        "kernel_banner": None,
+        "segments": 0,
+        "is_kernel_module": False,
+        "errors": [],
+    }
+
+
+def elf_facts(path) -> dict[str, Any]:
+    """Facts for the ELF file at ``path``. Never raises."""
+    out = _empty()
+    try:
+        size = os.path.getsize(path)
+        with open(path, "rb") as f:
+            _Elf(f, size, out).run()
+    except Exception as e:  # noqa: BLE001
+        _add_err(out, f"{type(e).__name__}: {e}")
+    return out
+
+
+def _add_err(out: dict, msg: str) -> None:
+    if len(out["errors"]) < MAX_ERRORS:
+        out["errors"].append(str(msg)[:300])
+
+
+def _cstr(buf: bytes, off: int) -> str:
+    if off < 0 or off >= len(buf):
+        return ""
+    end = buf.find(b"\0", off, min(len(buf), off + MAX_NAME))
+    if end < 0:
+        end = min(len(buf), off + MAX_NAME)
+    return buf[off:end].decode("utf-8", "replace")
+
+
+def _align4(n: int) -> int:
+    return (n + 3) & ~3
+
+
+def _iter_notes(data: bytes, e: str) -> Any:
+    pos = 0
+    count = 0
+    while pos + 12 <= len(data) and count < 4096:
+        namesz, descsz, ntype = struct.unpack_from(e + "III", data, pos)
+        name_end = pos + 12 + namesz
+        desc_start = _align4(name_end)
+        desc_end = desc_start + descsz
+        if name_end > len(data) or desc_end > len(data):
+            break
+        name = data[pos + 12:name_end].rstrip(b"\0").decode("utf-8", "replace")
+        yield ntype, name, data[desc_start:desc_end]
+        pos = _align4(desc_end)
+        count += 1
+
+
+def _uvarint(buf: bytes) -> tuple[int, int] | None:
+    value = 0
+    shift = 0
+    for i in range(min(len(buf), 10)):
+        b = buf[i]
+        value |= (b & 0x7F) << shift
+        if b < 0x80:
+            return value, i + 1
+        shift += 7
+    return None
+
+
+def _modrec(parts: list[str]) -> dict[str, str]:
+    return {
+        "path": parts[0] if len(parts) > 0 else "",
+        "version": parts[1] if len(parts) > 1 else "",
+        "sum": parts[2] if len(parts) > 2 else "",
+    }
+
+
+class _Elf:
+    def __init__(self, f: BinaryIO, size: int, out: dict[str, Any]):
+        self.f = f
+        self.size = size
+        self.out = out
+        self.bits = 64
+        self.e = "<"
+        self.phdrs: list[dict[str, int]] = []
+        self.shdrs: list[dict[str, Any]] = []
+        self.by_name: dict[str, dict[str, Any]] = {}
+        self.mm: mmap.mmap | None = None
+
+    # ----- primitives -------------------------------------------------------------------
+
+    def err(self, msg: str) -> None:
+        _add_err(self.out, msg)
+
+    def read(self, off: int, n: int) -> bytes:
+        if n <= 0 or off < 0 or off >= self.size:
+            return b""
+        n = min(n, self.size - off)
+        self.f.seek(off)
+        return self.f.read(n)
+
+    def sec_bytes(self, sh: dict[str, Any], cap: int) -> bytes:
+        if sh["type"] == SHT_NOBITS:
+            return b""
+        return self.read(sh["offset"], min(sh["size"], cap))
+
+    def strtab_of(self, sh: dict[str, Any]) -> bytes:
+        link = sh["link"]
+        if 0 < link < len(self.shdrs):
+            return self.sec_bytes(self.shdrs[link], MAX_STRTAB_READ)
+        return b""
+
+    def vaddr_off(self, addr: int) -> int | None:
+        for p in self.phdrs:
+            if p["type"] == PT_LOAD and p["filesz"] and p["vaddr"] <= addr < p["vaddr"] + p["filesz"]:
+                return p["offset"] + (addr - p["vaddr"])
+        return None
+
+    def step(self, label: str, fn, *args) -> None:
+        try:
+            fn(*args)
+        except Exception as e:  # noqa: BLE001
+            self.err(f"{label}: {type(e).__name__}: {e}")
+
+    # ----- driver -----------------------------------------------------------------------
+
+    def run(self) -> None:
+        ident = self.read(0, 16)
+        if len(ident) < 16 or ident[:4] != b"\x7fELF":
+            self.err("not an ELF file (bad magic or truncated identification)")
+            return
+        if ident[4] not in (1, 2):
+            self.err(f"bad EI_CLASS {ident[4]}")
+            return
+        if ident[5] not in (1, 2):
+            self.err(f"bad EI_DATA {ident[5]}")
+            return
+        self.bits = 32 if ident[4] == 1 else 64
+        self.e = "<" if ident[5] == 1 else ">"
+        self.out["class"] = self.bits
+        self.out["endian"] = "le" if ident[5] == 1 else "be"
+        self.out["osabi"] = ident[7]
+
+        if not self.step_header():
+            return
+        mm = None
+        try:
+            if self.size > 0:
+                mm = mmap.mmap(self.f.fileno(), 0, access=mmap.ACCESS_READ)
+        except Exception as e:  # noqa: BLE001
+            self.err(f"mmap: {type(e).__name__}: {e}")
+        self.mm = mm
+        try:
+            self.step("sections", self.load_section_names)
+            self.step("interp", self.load_interp)
+            self.step("dynamic", self.load_dynamic)
+            self.step("notes", self.load_notes)
+            self.step("symbols", self.load_symbols)
+            self.step("versions", self.load_versions)
+            self.step("comment", self.load_comment)
+            self.step("modinfo", self.load_modinfo)
+            self.step("go", self.load_go)
+            self.step("rust", self.load_rust)
+            self.step("banner", self.load_banner)
+            self.out["is_kernel_module"] = bool(
+                self.by_name.get(".modinfo") and self.by_name.get(".gnu.linkonce.this_module"))
+        finally:
+            if mm is not None:
+                mm.close()
+
+    # ----- headers ----------------------------------------------------------------------
+
+    def step_header(self) -> bool:
+        try:
+            return self.load_header()
+        except Exception as e:  # noqa: BLE001
+            self.err(f"header: {type(e).__name__}: {e}")
+            return False
+
+    def load_header(self) -> bool:
+        e = self.e
+        hsz = 64 if self.bits == 64 else 52
+        hdr = self.read(0, hsz)
+        if len(hdr) < hsz:
+            self.err("truncated ELF header")
+            return False
+        if self.bits == 64:
+            (etype, mach, _ver, entry, phoff, shoff, flags, _ehs, phent, phnum, shent, shnum,
+             shstrndx) = struct.unpack_from(e + "HHIQQQIHHHHHH", hdr, 16)
+        else:
+            (etype, mach, _ver, entry, phoff, shoff, flags, _ehs, phent, phnum, shent, shnum,
+             shstrndx) = struct.unpack_from(e + "HHIIIIIHHHHHH", hdr, 16)
+
+        out = self.out
+        out["machine"] = mach
+        out["type"] = ET_TYPES.get(etype, f"unknown-{etype}")
+        out["entry"] = entry
+        out["flags"] = flags
+        out["arch"] = self.arch_name(mach)
+
+        # program headers
+        std = 56 if self.bits == 64 else 32
+        ent = max(phent, std)
+        n = min(phnum, MAX_PH)
+        if phnum > MAX_PH:
+            self.err(f"e_phnum {phnum} capped at {MAX_PH}")
+        if phoff and n:
+            data = self.read(phoff, min(n * ent, MAX_TABLE_READ))
+            cnt = min(n, len(data) // ent)
+            if cnt < phnum:
+                self.err(f"program header table truncated ({cnt} of {phnum})")
+            fmt = e + ("IIQQQQQQ" if self.bits == 64 else "IIIIIIII")
+            for i in range(cnt):
+                if self.bits == 64:
+                    pt, pf, po, pv, _pp, pfs, pms, _pa = struct.unpack_from(fmt, data, i * ent)
+                else:
+                    pt, po, pv, _pp, pfs, pms, pf, _pa = struct.unpack_from(fmt, data, i * ent)
+                self.phdrs.append({"type": pt, "flags": pf, "offset": po, "vaddr": pv,
+                                   "filesz": pfs, "memsz": pms})
+        out["segments"] = len(self.phdrs)
+
+        # section headers
+        std = 64 if self.bits == 64 else 40
+        ent = max(shent, std)
+        n = min(shnum, MAX_SH)
+        if shoff and n:
+            data = self.read(shoff, min(n * ent, MAX_TABLE_READ))
+            cnt = min(n, len(data) // ent)
+            if cnt < shnum:
+                self.err(f"section header table truncated ({cnt} of {shnum})")
+            if self.bits == 64:
+                fmt = e + "IIQQQQIIQQ"
+            else:
+                fmt = e + "IIIIIIIIII"
+            for i in range(cnt):
+                vals = struct.unpack_from(fmt, data, i * ent)
+                self.shdrs.append({
+                    "name_off": vals[0], "type": vals[1], "flags": vals[2], "addr": vals[3],
+                    "offset": vals[4], "size": vals[5], "link": vals[6], "info": vals[7],
+                    "entsize": vals[9], "name": "",
+                })
+        self.shstrndx = shstrndx
+        return True
+
+    def arch_name(self, mach: int) -> str:
+        if mach == 8:
+            return "mips64" if self.bits == 64 else "mips"
+        return ARCH.get(mach, f"unknown-{mach}")
+
+    def load_section_names(self) -> None:
+        shstr = b""
+        if 0 < self.shstrndx < len(self.shdrs):
+            shstr = self.sec_bytes(self.shdrs[self.shstrndx], MAX_STRTAB_READ)
+        names: list[str] = []
+        for i, sh in enumerate(self.shdrs):
+            sh["name"] = _cstr(shstr, sh["name_off"])
+            if sh["name"]:
+                self.by_name.setdefault(sh["name"], sh)
+            if i > 0 and len(names) < 500:
+                names.append(sh["name"])
+        self.out["sections"] = names
+        has_symtab = any(sh["type"] == SHT_SYMTAB for sh in self.shdrs)
+        self.out["has_symtab"] = has_symtab
+        self.out["stripped"] = not has_symtab
+
+    # ----- interp / dynamic -------------------------------------------------------------
+
+    def load_interp(self) -> None:
+        for p in self.phdrs:
+            if p["type"] == PT_INTERP:
+                data = self.read(p["offset"], min(p["filesz"], 4096))
+                self.out["interp"] = _cstr(data, 0) or None
+                return
+
+    def load_dynamic(self) -> None:
+        loc = None
+        for p in self.phdrs:
+            if p["type"] == PT_DYNAMIC:
+                loc = (p["offset"], min(p["filesz"], MAX_SMALL_READ))
+                break
+        if loc is None:
+            for sh in self.shdrs:
+                if sh["type"] == SHT_DYNAMIC:
+                    loc = (sh["offset"], min(sh["size"], MAX_SMALL_READ))
+                    break
+        if loc is None:
+            return
+        data = self.read(*loc)
+        fmt = self.e + ("QQ" if self.bits == 64 else "II")
+        step = 16 if self.bits == 64 else 8
+        needed: list[int] = []
+        rpaths: list[int] = []
+        runpaths: list[int] = []
+        soname_off = None
+        strtab_va = None
+        strsz = None
+        for i in range(len(data) // step):
+            tag, val = struct.unpack_from(fmt, data, i * step)
+            if tag == DT_NULL:
+                break
+            if tag == DT_NEEDED and len(needed) < 500:
+                needed.append(val)
+            elif tag == DT_SONAME:
+                soname_off = val
+            elif tag == DT_RPATH:
+                rpaths.append(val)
+            elif tag == DT_RUNPATH:
+                runpaths.append(val)
+            elif tag == DT_STRTAB:
+                strtab_va = val
+            elif tag == DT_STRSZ:
+                strsz = val
+        strtab = self._dynstr(strtab_va, strsz)
+        self.out["needed"] = [_cstr(strtab, o) for o in needed]
+        if soname_off is not None:
+            self.out["soname"] = _cstr(strtab, soname_off) or None
+        if rpaths:
+            self.out["rpath"] = ":".join(_cstr(strtab, o) for o in rpaths)
+        if runpaths:
+            self.out["runpath"] = ":".join(_cstr(strtab, o) for o in runpaths)
+
+    def _dynstr(self, strtab_va: int | None, strsz: int | None) -> bytes:
+        if strtab_va is not None:
+            off = self.vaddr_off(strtab_va)
+            if off is not None:
+                n = min(strsz or MAX_SMALL_READ, MAX_STRTAB_READ)
+                return self.read(off, n)
+        sh = self.by_name.get(".dynstr")
+        if sh is not None:
+            return self.sec_bytes(sh, MAX_STRTAB_READ)
+        return b""
+
+    # ----- notes ------------------------------------------------------------------------
+
+    def load_notes(self) -> None:
+        blobs: list[bytes] = []
+        for sh in self.shdrs:
+            # .note.* sections added with objcopy are PROGBITS, so match on name as well
+            is_note = sh["type"] == SHT_NOTE or sh["name"].startswith(".note")
+            if is_note and sh["type"] != SHT_NOBITS and sh["size"] and len(blobs) < 64:
+                blobs.append(self.read(sh["offset"], min(sh["size"], MAX_NOTE_READ)))
+        if not blobs:
+            for p in self.phdrs:
+                if p["type"] == PT_NOTE and p["filesz"] and len(blobs) < 64:
+                    blobs.append(self.read(p["offset"], min(p["filesz"], MAX_NOTE_READ)))
+        notes = [n for blob in blobs for n in _iter_notes(blob, self.e)]
+
+        for ntype, name, desc in notes:
+            if name == "GNU" and ntype == NT_GNU_BUILD_ID and self.out["build_id"] is None:
+                self.out["build_id"] = desc.hex()
+            elif name == "GNU" and ntype == NT_GNU_ABI_TAG and len(desc) >= 16 and self.out["abi_tag"] is None:
+                osv, major, minor, sub = struct.unpack_from(self.e + "IIII", desc, 0)
+                self.out["abi_tag"] = {
+                    "os": ABI_OS.get(osv, f"unknown-{osv}"),
+                    "kernel": f"{major}.{minor}.{sub}",
+                }
+            elif name == "FDO" and ntype == NT_FDO_PACKAGING and self.out["package_note"] is None:
+                try:
+                    text = desc.rstrip(b"\0")
+                    if len(text) > MAX_NOTE_READ:
+                        raise ValueError("package note too large")
+                    obj = json.loads(text.decode("utf-8"))
+                    self.out["package_note"] = obj if isinstance(obj, dict) else {"value": obj}
+                except Exception as ex:  # noqa: BLE001
+                    self.err(f"package note: {type(ex).__name__}: {ex}")
+
+    # ----- symbols ----------------------------------------------------------------------
+
+    def _sym_records(self, sh: dict[str, Any]) -> Any:
+        """Generator of (name_off, info, shndx) for every entry of a symbol table section."""
+        ent = 24 if self.bits == 64 else 16
+        data = self.sec_bytes(sh, MAX_SYM_READ)
+        data = data[: (len(data) // ent) * ent]
+        if self.bits == 64:
+            return ((r[0], r[1], r[3]) for r in struct.iter_unpack(self.e + "IBBHQQ", data))
+        return ((r[0], r[3], r[5]) for r in struct.iter_unpack(self.e + "IIIBBH", data))
+
+    def load_symbols(self) -> None:
+        symtab = None
+        dynsym = None
+        for sh in self.shdrs:
+            if sh["type"] == SHT_SYMTAB and symtab is None:
+                symtab = sh
+            elif sh["type"] == SHT_DYNSYM and dynsym is None:
+                dynsym = sh
+
+        if symtab is not None:
+            try:
+                strtab = self.strtab_of(symtab)
+                names: list[str] = []
+                for name_off, info, _shndx in self._sym_records(symtab):
+                    if len(names) >= 2000:
+                        break
+                    if name_off and (info & 0xF) in (STT_OBJECT, STT_FUNC):
+                        name = _cstr(strtab, name_off)
+                        if name:
+                            names.append(name)
+                self.out["symbols_sample"] = names
+            except Exception as ex:  # noqa: BLE001
+                self.err(f"symtab: {type(ex).__name__}: {ex}")
+
+        if dynsym is not None:
+            strtab = self.strtab_of(dynsym)
+            exported = 0
+            exp_names: list[str] = []
+            imp_names: list[str] = []
+            for name_off, info, shndx in self._sym_records(dynsym):
+                bind = info >> 4
+                # SHN_ABS (0xfff1) entries are version-definition markers, not code/data exports
+                if shndx not in (SHN_UNDEF, 0xFFF1) and bind in (STB_GLOBAL, STB_WEAK):
+                    exported += 1
+                    if len(exp_names) < 200 and name_off:
+                        name = _cstr(strtab, name_off)
+                        if name:
+                            exp_names.append(name)
+                elif shndx == SHN_UNDEF and name_off and len(imp_names) < 300:
+                    name = _cstr(strtab, name_off)
+                    if name:
+                        imp_names.append(name)
+            self.out["exported"] = exported
+            self.out["exported_sample"] = exp_names
+            self.out["imported_sample"] = imp_names
+
+    # ----- versions ---------------------------------------------------------------------
+
+    def load_versions(self) -> None:
+        for sh in self.shdrs:
+            if sh["type"] == SHT_GNU_VERNEED:
+                self.out["version_needs"] = self._verneed(sh)
+            elif sh["type"] == SHT_GNU_VERDEF:
+                self.out["version_defs"] = self._verdef(sh)
+
+    def _verneed(self, sh: dict[str, Any]) -> list[dict[str, Any]]:
+        e = self.e
+        data = self.sec_bytes(sh, MAX_SMALL_READ)
+        strtab = self.strtab_of(sh)
+        res: list[dict[str, Any]] = []
+        off = 0
+        seen: set[int] = set()
+        while off + 16 <= len(data) and len(res) < 1000 and off not in seen:
+            seen.add(off)
+            _vver, vcnt, vfile, vaux, vnext = struct.unpack_from(e + "HHIII", data, off)
+            versions: list[str] = []
+            aoff = off + vaux
+            seen_aux: set[int] = set()
+            for _ in range(min(vcnt, 1024)):
+                if aoff + 16 > len(data) or aoff in seen_aux:
+                    break
+                seen_aux.add(aoff)
+                _h, _fl, _o, vname, anext = struct.unpack_from(e + "IHHII", data, aoff)
+                versions.append(_cstr(strtab, vname))
+                if anext == 0:
+                    break
+                aoff += anext
+            res.append({"file": _cstr(strtab, vfile), "versions": versions})
+            if vnext == 0:
+                break
+            off += vnext
+        return res
+
+    def _verdef(self, sh: dict[str, Any]) -> list[str]:
+        e = self.e
+        data = self.sec_bytes(sh, MAX_SMALL_READ)
+        strtab = self.strtab_of(sh)
+        names: list[str] = []
+        off = 0
+        seen: set[int] = set()
+        while off + 20 <= len(data) and len(names) < 1000 and off not in seen:
+            seen.add(off)
+            _ver, _fl, _ndx, _cnt, _hash, aux, vnext = struct.unpack_from(e + "HHHHIII", data, off)
+            aoff = off + aux
+            if aoff + 8 <= len(data):
+                vname, _anext = struct.unpack_from(e + "II", data, aoff)
+                name = _cstr(strtab, vname)
+                if name:
+                    names.append(name)
+            if vnext == 0:
+                break
+            off += vnext
+        return names
+
+    # ----- misc sections ----------------------------------------------------------------
+
+    def load_comment(self) -> None:
+        sh = self.by_name.get(".comment")
+        if sh is None:
+            return
+        data = self.sec_bytes(sh, 64 << 10)
+        items = []
+        for part in data.split(b"\0"):
+            if part and len(items) < 200:
+                items.append(part.decode("utf-8", "replace"))
+        self.out["comment"] = items
+
+    def load_modinfo(self) -> None:
+        sh = self.by_name.get(".modinfo")
+        if sh is None:
+            return
+        data = self.sec_bytes(sh, MAX_SMALL_READ)
+        info: dict[str, list[str]] = {}
+        for item in data.split(b"\0"):
+            if not item:
+                continue
+            key, sep, value = item.decode("utf-8", "replace").partition("=")
+            if not sep or not key:
+                continue
+            info.setdefault(key, []).append(value)
+        self.out["modinfo"] = info
+
+    def load_banner(self) -> None:
+        if self.mm is None:
+            return
+        limit = min(self.size, MAX_SCAN)
+        pos = 0
+        for _ in range(64):
+            i = self.mm.find(b"Linux version ", pos, limit)
+            if i < 0:
+                return
+            m = KERNEL_BANNER.match(self.mm[i:i + 1024])
+            if m:
+                self.out["kernel_banner"] = m.group().decode("ascii", "replace")
+                return
+            pos = i + 1
+
+    # ----- Go buildinfo -----------------------------------------------------------------
+
+    def load_go(self) -> None:
+        if self.mm is None:
+            return
+        limit = min(self.size, MAX_SCAN)
+        pos = 0
+        for _ in range(32):
+            idx = self.mm.find(GO_MAGIC, pos, limit)
+            if idx < 0:
+                return
+            try:
+                res = self._go_at(idx)
+            except Exception as ex:  # noqa: BLE001
+                self.err(f"go buildinfo: {type(ex).__name__}: {ex}")
+                res = None
+            if res is not None:
+                self.out["go_buildinfo"] = res
+                return
+            pos = idx + 1
+
+    def _uvstr(self, pos: int) -> tuple[bytes | None, int]:
+        buf = self.read(pos, 10)
+        dec = _uvarint(buf)
+        if dec is None:
+            return None, pos
+        length, used = dec
+        if length > MAX_MODINFO_READ:
+            return None, pos
+        start = pos + used
+        data = self.read(start, length)
+        if len(data) != length:
+            return None, start
+        return data, start + length
+
+    def _gostr_at(self, addr: int, ptr: int, e: str) -> bytes | None:
+        off = self.vaddr_off(addr)
+        if off is None:
+            return None
+        hdr = self.read(off, 2 * ptr)
+        if len(hdr) < 2 * ptr:
+            return None
+        dptr, dlen = struct.unpack_from(e + ("II" if ptr == 4 else "QQ"), hdr, 0)
+        if dlen > MAX_MODINFO_READ:
+            return None
+        doff = self.vaddr_off(dptr)
+        if doff is None:
+            return None
+        data = self.read(doff, dlen)
+        return data if len(data) == dlen else None
+
+    def _go_at(self, idx: int) -> dict[str, Any] | None:
+        hdr = self.read(idx, 32)
+        if len(hdr) < 32:
+            return None
+        ptr = hdr[14]
+        flags = hdr[15]
+        if ptr not in (4, 8):
+            return None
+        e = ">" if flags & 1 else "<"
+        if flags & 2:
+            ver, pos = self._uvstr(idx + 32)
+            mod, _ = self._uvstr(pos) if ver is not None else (None, pos)
+        else:
+            pfmt = e + ("I" if ptr == 4 else "Q")
+            vraw = self.read(idx + 16, ptr)
+            mraw = self.read(idx + 16 + ptr, ptr)
+            if len(vraw) < ptr or len(mraw) < ptr:
+                return None
+            ver = self._gostr_at(struct.unpack_from(pfmt, vraw, 0)[0], ptr, e)
+            mod = self._gostr_at(struct.unpack_from(pfmt, mraw, 0)[0], ptr, e)
+        if ver is None or b"go" not in ver[:32]:
+            return None
+
+        text = mod.decode("utf-8", "replace") if mod else ""
+        if len(text) >= 33 and text[-17] == "\n":
+            text = text[16:-16]
+        else:
+            text = ""
+
+        path = None
+        main: dict[str, str] = {}
+        deps: list[dict[str, Any]] = []
+        settings: dict[str, str] = {}
+        for line in text.split("\n"):
+            parts = line.split("\t")
+            tag = parts[0]
+            if tag == "path" and len(parts) > 1:
+                path = parts[1]
+            elif tag == "mod" and len(parts) > 1:
+                main = _modrec(parts[1:])
+            elif tag == "dep" and len(parts) > 1 and len(deps) < 100000:
+                deps.append(_modrec(parts[1:]))
+            elif tag == "=>" and deps and len(parts) > 1:
+                deps[-1]["replace"] = _modrec(parts[1:])
+            elif tag == "build" and len(parts) > 1:
+                key, _, value = parts[1].partition("=")
+                if key:
+                    settings[key] = value
+        if path is None:
+            path = main.get("path")
+        return {
+            "go_version": ver.decode("utf-8", "replace").split(" ")[0] if ver else None,
+            "path": path,
+            "main": main,
+            "deps": deps,
+            "settings": settings,
+        }
+
+    # ----- Rust cargo-auditable ---------------------------------------------------------
+
+    def load_rust(self) -> None:
+        sh = self.by_name.get(".dep-v0")
+        if sh is None:
+            return
+        raw = self.sec_bytes(sh, MAX_TABLE_READ)
+        js = zlib.decompressobj().decompress(raw, 32 << 20)
+        data = json.loads(js.decode("utf-8", "replace"))
+        pkgs = data.get("packages", []) if isinstance(data, dict) else []
+        out: list[dict[str, str]] = []
+        for p in pkgs[:200000]:
+            if isinstance(p, dict):
+                out.append({
+                    "name": str(p.get("name", "")),
+                    "version": str(p.get("version", "")),
+                    "source": str(p.get("source", "")),
+                })
+        self.out["rust_deps"] = out

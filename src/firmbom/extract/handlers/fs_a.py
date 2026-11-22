@@ -1,0 +1,820 @@
+"""Filesystem images: squashfs, ext2/3/4, cramfs and romfs.
+
+squashfs: little-endian v4 images are read with PySquashfsImage (pure Python). Big-endian v4 images, and
+images the library cannot read (unsupported or vendor-modified compressors), fall back to an external
+``unsquashfs`` or ``sasquatch`` when one is on PATH; otherwise the handler declines. squashfs v3 is not
+recognised: the library is v4-only and the v3 superblock layout differs.
+
+ext2/3/4: inodes that use extents or inline data are read through the ``ext4`` library. Inodes that use
+the classic indirect block map are read here: the library maps only extents and would silently return
+zero-filled content for them. Symlinks are read from the inode and never followed; directory loops are
+cut by inode number.
+
+cramfs and romfs: pure Python readers. cramfs supports both byte orders; romfs is big-endian only.
+"""
+
+from __future__ import annotations
+
+import io
+import os
+import shutil
+import stat
+import struct
+import subprocess
+import zlib
+from pathlib import Path
+from typing import Any, BinaryIO, Iterator, NamedTuple
+
+from ..base import ExtractContext, Handler, LimitExceeded, Match, NotThisFormat, Window, read_at
+
+MAX_DIR_DEPTH = 256
+PAGE = 4096
+CHUNK = 1 << 20
+EXTERNAL_TIMEOUT_S = 600
+
+
+class _Bad(Exception):
+    """Internal: a structure inside the image is inconsistent. Never escapes extract()."""
+
+
+class _Fallback(Exception):
+    """Internal: the squashfs library cannot read this image; try the external tool."""
+
+
+def _join(prefix: str, name: str) -> str:
+    return f"{prefix}/{name}" if prefix else name
+
+
+def _decode(b: bytes) -> str:
+    return b.decode("utf-8", "surrogateescape")
+
+
+class _GenReader(io.RawIOBase):
+    """Adapts a bytes iterator to a readable stream for ``ctx.add_file``."""
+
+    def __init__(self, chunks: Iterator[bytes]):
+        self.chunks = chunks
+        self.buf = b""
+        self.done = False
+
+    def readable(self) -> bool:
+        return True
+
+    def readinto(self, b) -> int:  # type: ignore[override]
+        while not self.buf and not self.done:
+            try:
+                self.buf = next(self.chunks)
+            except StopIteration:
+                self.done = True
+        n = min(len(b), len(self.buf))
+        b[:n] = self.buf[:n]
+        self.buf = self.buf[n:]
+        return n
+
+
+class _Region:
+    """Bounds-checked reads relative to the start of one filesystem image."""
+
+    def __init__(self, f: BinaryIO, offset: int, size: int):
+        self.f = f
+        self.base = offset
+        self.size = size
+
+    def read(self, rel: int, n: int) -> bytes:
+        if rel < 0 or n < 0 or rel + n > self.size:
+            raise _Bad(f"read of {n} bytes at {rel:#x} is outside the image ({self.size:#x} bytes)")
+        self.f.seek(self.base + rel)
+        data = self.f.read(n)
+        if len(data) != n:
+            raise _Bad(f"short read at {rel:#x}")
+        return data
+
+    def avail(self, rel: int, n: int) -> bytes:
+        if rel < 0 or rel >= self.size:
+            return b""
+        n = max(0, min(n, self.size - rel))
+        self.f.seek(self.base + rel)
+        return self.f.read(n)
+
+
+def _run_guarded(ctx: ExtractContext, fmt: str, fn, *args) -> None:
+    """Run a pure-Python walker; malformed data becomes NotThisFormat (no entries) or a warning."""
+    try:
+        fn(*args)
+    except (_Bad, OSError, ValueError, IndexError, struct.error, zlib.error) as ex:
+        if not ctx.entries:
+            raise NotThisFormat(f"{fmt}: {ex}") from ex
+        ctx.warn(f"{fmt} tree truncated: {ex}")
+
+
+# --------------------------------------------------------------------------- squashfs
+
+SQ_COMPRESSION = {1: "gzip", 2: "lzma", 3: "lzo", 4: "xz", 5: "lz4", 6: "zstd"}
+
+
+class Squashfs(Handler):
+    name = "squashfs"
+    fmt = "squashfs"
+    magics = [(0, b"hsqs"), (0, b"sqsh")]
+    is_filesystem = True
+    isolate = True
+    priority = 60
+
+    def probe(self, f, offset, size):
+        sb = read_at(f, offset, 96)
+        if len(sb) < 96:
+            return None
+        if sb[:4] == b"hsqs":
+            e = "<"
+        elif sb[:4] == b"sqsh":
+            e = ">"
+        else:
+            return None
+        (_magic, inodes, _mkfs, block_size, _frags, compression, block_log, _flags, _no_ids, major, minor,
+         _root, bytes_used, id_table, _xattr, inode_table, dir_table, _frag_table, _lookup) = struct.unpack_from(
+            e + "IIIIIHHHHHHQQQQQQQQ", sb, 0)
+        if major != 4 or minor != 0:
+            return None
+        if not 1 <= compression <= 6 or inodes == 0:
+            return None
+        if (block_size < PAGE or block_size > (1 << 20) or block_size & (block_size - 1)
+                or block_log != block_size.bit_length() - 1):
+            return None
+        remaining = size - offset
+        if remaining < 96 or bytes_used == 0 or bytes_used > remaining:
+            return None
+        if max(id_table, inode_table, dir_table) >= bytes_used:
+            return None
+        length = min(remaining, (bytes_used + PAGE - 1) & ~(PAGE - 1))
+        return self.match(offset, length, endian=e, version=4, block_size=block_size, compression=compression,
+                          compression_name=SQ_COMPRESSION.get(compression, "?"), inodes=inodes,
+                          bytes_used=bytes_used)
+
+    def extract(self, src, offset, length, ctx, m):
+        info = m.info
+        ctx.consumed = info.get("bytes_used")
+        ctx.meta["squashfs"] = {k: info[k] for k in ("version", "block_size", "compression", "inodes",
+                                                     "bytes_used") if k in info}
+        try:
+            if info.get("endian") != "<":
+                _squashfs_external(Path(src), offset, length, ctx, "big-endian squashfs")
+                return
+            try:
+                _squashfs_library(Path(src), offset, ctx)
+            except _Fallback as ex:
+                _squashfs_external(Path(src), offset, length, ctx, f"library could not read it ({ex})")
+        except (LimitExceeded, NotThisFormat):
+            raise
+        except Exception as ex:  # noqa: BLE001 - never let a library crash escape as anything else
+            raise NotThisFormat(f"squashfs: {type(ex).__name__}: {ex}") from ex
+
+
+def _squashfs_library(src: Path, offset: int, ctx: ExtractContext) -> None:
+    try:
+        from PySquashfsImage import SquashFsImage
+    except ImportError as ex:
+        raise _Fallback(f"PySquashfsImage not importable: {ex}") from ex
+    with open(src, "rb") as fh:
+        try:
+            img = SquashFsImage(fh, offset=offset, closefd=False)
+            root = img.root
+        except Exception as ex:  # noqa: BLE001 - any failure to open means "use the external tool"
+            raise _Fallback(f"{type(ex).__name__}: {ex}") from ex
+        seen: set[tuple[int, int]] = set()
+        stack: list[tuple[Any, str, int]] = [(root, "", 0)]
+        while stack:
+            d, prefix, depth = stack.pop()
+            try:
+                children = list(d.children.values())
+            except Exception as ex:  # noqa: BLE001
+                ctx.warn(f"squashfs directory {prefix or '/'} unreadable: {type(ex).__name__}: {ex}")
+                continue
+            for child in children:
+                ctx.check()
+                try:
+                    rel = _join(prefix, child.name)
+                    mode = int(child.mode) & 0xFFFF
+                    if child.is_dir:
+                        key = (int(child.inode.start), int(child.inode.offset))
+                        if key in seen:
+                            ctx.warn(f"squashfs directory loop at {rel}")
+                            continue
+                        seen.add(key)
+                        ctx.add_dir(rel, mode=mode)
+                        if depth + 1 < MAX_DIR_DEPTH:
+                            stack.append((child, rel, depth + 1))
+                        else:
+                            ctx.warn(f"squashfs directory depth limit at {rel}")
+                    elif child.is_symlink:
+                        ctx.add_symlink(rel, child.readlink(), mode=mode)
+                    elif child.is_file:
+                        ctx.add_file(rel, _GenReader(img.iter_file(child.inode)), mode=mode)
+                    elif child.is_block_device or child.is_char_device:
+                        ctx.add_other(rel, "device", mode=mode)
+                    elif child.is_fifo:
+                        ctx.add_other(rel, "fifo", mode=mode)
+                    elif child.is_socket:
+                        ctx.add_other(rel, "socket", mode=mode)
+                    else:
+                        ctx.add_other(rel, "unknown", mode=mode)
+                except LimitExceeded:
+                    raise
+                except Exception as ex:  # noqa: BLE001 - one bad entry must not stop the image
+                    ctx.warn(f"squashfs entry {prefix or '/'}: {type(ex).__name__}: {ex}")
+
+
+def _copy_region(src: Path, offset: int, length: int | None, dst: Path, limit: int) -> None:
+    with open(src, "rb") as f:
+        f.seek(0, os.SEEK_END)
+        avail = max(0, f.tell() - offset)
+        n = avail if length is None else min(length, avail)
+        if n > limit:
+            raise LimitExceeded(f"squashfs image of {n} bytes is too large for the external tool")
+        f.seek(offset)
+        left = n
+        with open(dst, "wb") as out:
+            while left > 0:
+                chunk = f.read(min(CHUNK, left))
+                if not chunk:
+                    break
+                out.write(chunk)
+                left -= len(chunk)
+
+
+def _squashfs_external(src: Path, offset: int, length: int | None, ctx: ExtractContext, why: str) -> None:
+    tool = shutil.which("unsquashfs") or shutil.which("sasquatch")
+    if tool is None:
+        raise NotThisFormat(f"{why}; no unsquashfs or sasquatch on PATH")
+    tool_name = Path(tool).name
+    work = ctx.tempdir()
+    image = work / "image.sqsh"
+    _copy_region(src, offset, length, image, ctx.limits.max_file_bytes)
+    out = work / "tree"
+    try:
+        proc = subprocess.run([tool, "-no-progress", "-no-xattrs", "-f", "-d", str(out), str(image)],
+                              capture_output=True, timeout=EXTERNAL_TIMEOUT_S, cwd=str(work))
+    except (OSError, subprocess.SubprocessError) as ex:
+        raise NotThisFormat(f"{why}; {tool_name} failed: {ex}") from ex
+    if not out.is_dir():
+        tail = (proc.stderr or b"")[-300:].decode("utf-8", "replace").strip()
+        raise NotThisFormat(f"{why}; {tool_name} extracted nothing: {tail}")
+    if proc.returncode:
+        ctx.warn(f"{tool_name} exited {proc.returncode}; partial tree kept")
+    ctx.ingest_tree(out)
+
+
+# --------------------------------------------------------------------------- ext2/3/4
+
+EXT_COMPAT_HAS_JOURNAL = 0x0004
+EXT_INCOMPAT_64BIT = 0x0080
+EXT_INCOMPAT_EXTENTS_OR_FLEX = 0x0040 | 0x0200
+EXT4_EXTENTS_FL = 0x00080000
+EXT4_INLINE_DATA_FL = 0x10000000
+
+
+class Ext(Handler):
+    name = "ext"
+    fmt = "ext2"  # the match carries the real ext2/ext3/ext4 label
+    magics = [(0x438, b"\x53\xef")]
+    is_filesystem = True
+    isolate = True
+    priority = 50
+
+    def probe(self, f, offset, size):
+        sb = read_at(f, offset + 1024, 1024)
+        if len(sb) < 1024 or sb[0x38:0x3A] != b"\x53\xef":
+            return None
+
+        def u32(o: int) -> int:
+            return struct.unpack_from("<I", sb, o)[0]
+
+        inodes_count = u32(0x00)
+        blocks_lo = u32(0x04)
+        first_data = u32(0x14)
+        log_bs = u32(0x18)
+        blocks_per_group = u32(0x20)
+        inodes_per_group = u32(0x28)
+        rev = u32(0x4C)
+        inode_size = struct.unpack_from("<H", sb, 0x58)[0] if rev else 128
+        first_ino = u32(0x54)
+        feat_compat = u32(0x5C)
+        feat_incompat = u32(0x60)
+        is64 = bool(feat_incompat & EXT_INCOMPAT_64BIT)
+        blocks_hi = u32(0x150) if is64 else 0
+        desc_size = struct.unpack_from("<H", sb, 0xFE)[0] if is64 else 32
+        if log_bs > 6 or rev not in (0, 1):
+            return None
+        bs = 1024 << log_bs
+        if inodes_count == 0 or blocks_per_group == 0 or inodes_per_group == 0:
+            return None
+        if blocks_per_group > 8 * bs or inodes_per_group > 8 * bs:
+            return None
+        if first_data != (1 if bs == 1024 else 0):
+            return None
+        if is64 and desc_size not in (32, 64):
+            return None
+        if rev >= 1 and (inode_size < 128 or inode_size > bs or inode_size & (inode_size - 1) or first_ino < 11):
+            return None
+        blocks = blocks_lo | (blocks_hi << 32)
+        if blocks == 0:
+            return None
+        groups = (blocks - first_data + blocks_per_group - 1) // blocks_per_group
+        if groups == 0 or groups > (1 << 16):
+            return None
+        if inodes_count != inodes_per_group * groups:
+            return None
+        remaining = size - offset
+        if remaining < 2048:
+            return None
+        gd = read_at(f, offset + (first_data + 1) * bs, 32)
+        if len(gd) < 16:
+            return None
+        inode_table = struct.unpack_from("<I", gd, 8)[0]
+        if inode_table == 0 or inode_table >= blocks:
+            return None
+        if feat_incompat & EXT_INCOMPAT_EXTENTS_OR_FLEX or is64:
+            fmt = "ext4"
+        elif feat_compat & EXT_COMPAT_HAS_JOURNAL:
+            fmt = "ext3"
+        else:
+            fmt = "ext2"
+        length = min(blocks * bs, remaining)
+        return Match(self.name, offset, length, fmt, {
+            "block_size": bs, "blocks": blocks, "inodes": inodes_count, "revision": rev,
+            "journal": bool(feat_compat & EXT_COMPAT_HAS_JOURNAL),
+        })
+
+    def extract(self, src, offset, length, ctx, m):
+        bs = m.info.get("block_size", 1024)
+        blocks = m.info.get("blocks", 0)
+        ctx.consumed = blocks * bs or None
+        ctx.meta["ext"] = {k: m.info[k] for k in ("block_size", "blocks", "inodes", "revision", "journal")
+                           if k in m.info}
+        try:
+            from ext4 import Volume
+        except Exception as ex:  # noqa: BLE001
+            raise NotThisFormat(f"ext4 library unavailable: {type(ex).__name__}: {ex}") from ex
+        try:
+            with open(src, "rb") as f:
+                stream = io.BufferedReader(Window(f, offset, length), 1 << 16)
+                try:
+                    vol = Volume(stream, ignore_checksum=True)
+                except Exception as ex:  # noqa: BLE001
+                    raise NotThisFormat(f"ext superblock rejected: {type(ex).__name__}: {ex}") from ex
+                _ExtWalker(vol, bs, blocks, ctx).walk()
+        except (LimitExceeded, NotThisFormat):
+            raise
+        except Exception as ex:  # noqa: BLE001
+            raise NotThisFormat(f"ext: {type(ex).__name__}: {ex}") from ex
+
+
+class _ExtWalker:
+    """Walks one ext2/3/4 volume; see the module docstring for the split between library and own code."""
+
+    def __init__(self, vol: Any, bs: int, blocks: int, ctx: ExtractContext):
+        self.vol = vol
+        self.bs = bs
+        self.blocks = blocks
+        self.ctx = ctx
+        self.ppb = bs // 4
+
+    # -- raw inode access -------------------------------------------------------
+    def raw_inode(self, ino: int) -> bytes:
+        self.vol.seek(self.vol.inodes.offset(ino))
+        raw = self.vol.read(128)
+        if len(raw) < 128:
+            raise _Bad(f"inode {ino} is outside the image")
+        return raw
+
+    @staticmethod
+    def _u32(raw: bytes, off: int) -> int:
+        return struct.unpack_from("<I", raw, off)[0]
+
+    @staticmethod
+    def _mode(raw: bytes) -> int:
+        return struct.unpack_from("<H", raw, 0)[0]
+
+    def _size(self, raw: bytes) -> int:
+        lo = self._u32(raw, 4)
+        if stat.S_ISREG(self._mode(raw)):
+            return lo | (self._u32(raw, 108) << 32)
+        return lo
+
+    def library_inode(self, raw: bytes) -> bool:
+        return bool(self._u32(raw, 32) & (EXT4_EXTENTS_FL | EXT4_INLINE_DATA_FL))
+
+    # -- indirect block map (classic ext2/ext3 inodes) --------------------------
+    def read_block(self, b: int) -> bytes:
+        if b >= self.blocks:
+            raise _Bad(f"block {b} is beyond the filesystem")
+        self.vol.seek(b * self.bs)
+        data = self.vol.read(self.bs)
+        if len(data) != self.bs:
+            raise _Bad(f"block {b} is truncated")
+        return data
+
+    def _indirect(self, block: int, level: int) -> Iterator[int]:
+        if block == 0:  # a hole covers its whole subtree
+            for _ in range(self.ppb ** level):
+                yield 0
+            return
+        ptrs = struct.unpack(f"<{self.ppb}I", self.read_block(block))
+        for p in ptrs:
+            if level == 1:
+                yield p
+            else:
+                yield from self._indirect(p, level - 1)
+
+    def _block_numbers(self, raw: bytes) -> Iterator[int]:
+        i_block = struct.unpack_from("<15I", raw, 40)
+        yield from i_block[:12]
+        yield from self._indirect(i_block[12], 1)
+        yield from self._indirect(i_block[13], 2)
+        yield from self._indirect(i_block[14], 3)
+
+    def indirect_chunks(self, raw: bytes, size: int) -> Iterator[bytes]:
+        nblocks = (size + self.bs - 1) // self.bs
+        zero = bytes(self.bs)
+        left = size
+        for i, b in enumerate(self._block_numbers(raw)):
+            if i >= nblocks:
+                return
+            self.ctx.check()
+            data = zero if b == 0 else self.read_block(b)
+            take = data[: min(self.bs, left)]
+            left -= len(take)
+            yield take
+
+    # -- directories and tree walk ----------------------------------------------
+    def dir_entries(self, ino: int) -> list[tuple[bytes, int]]:
+        raw = self.raw_inode(ino)
+        if self.library_inode(raw):
+            return [(d.name_bytes, int(d.inode)) for d, _ft in self.vol.inodes[ino].opendir()]
+        data = b"".join(self.indirect_chunks(raw, self._size(raw)))
+        out: list[tuple[bytes, int]] = []
+        pos = 0
+        while pos + 8 <= len(data):
+            child, rec_len, name_len = struct.unpack_from("<IHB", data, pos)
+            if rec_len < 8 or name_len > rec_len - 8:
+                break
+            if child and name_len:
+                out.append((data[pos + 8: pos + 8 + name_len], child))
+            pos += rec_len
+        return out
+
+    def add(self, ino: int, rel: str, depth: int, stack: list, seen: set[int]) -> None:
+        ctx = self.ctx
+        raw = self.raw_inode(ino)
+        mode = self._mode(raw)
+        lib = self.library_inode(raw)
+        if stat.S_ISDIR(mode):
+            if ino in seen:
+                ctx.warn(f"ext directory loop at {rel}")
+                return
+            seen.add(ino)
+            ctx.add_dir(rel, mode=mode)
+            if depth + 1 < MAX_DIR_DEPTH:
+                stack.append((ino, rel, depth + 1))
+            else:
+                ctx.warn(f"ext directory depth limit at {rel}")
+        elif stat.S_ISLNK(mode):
+            size = self._size(raw)
+            if lib:
+                target = self.vol.inodes[ino].readlink()
+            elif self._u32(raw, 28) == 0 and size <= 60:  # fast symlink: target stored in i_block
+                target = raw[40: 40 + size]
+            else:
+                target = b"".join(self.indirect_chunks(raw, size))
+            ctx.add_symlink(rel, target, mode=mode)
+        elif stat.S_ISREG(mode):
+            size = self._size(raw)
+            if lib:
+                stream: Any = self.vol.inodes[ino].open("rb")
+            else:
+                stream = _GenReader(self.indirect_chunks(raw, size))
+            ctx.add_file(rel, stream, mode=mode, length=size)
+        elif stat.S_ISCHR(mode) or stat.S_ISBLK(mode):
+            ctx.add_other(rel, "device", mode=mode)
+        elif stat.S_ISFIFO(mode):
+            ctx.add_other(rel, "fifo", mode=mode)
+        elif stat.S_ISSOCK(mode):
+            ctx.add_other(rel, "socket", mode=mode)
+        else:
+            ctx.add_other(rel, "unknown", mode=mode)
+
+    def walk(self) -> None:
+        seen: set[int] = {2}
+        stack: list[tuple[int, str, int]] = [(2, "", 0)]
+        while stack:
+            ino, prefix, depth = stack.pop()
+            try:
+                entries = self.dir_entries(ino)
+            except LimitExceeded:
+                raise
+            except Exception as ex:  # noqa: BLE001
+                self.ctx.warn(f"ext directory {prefix or '/'} unreadable: {type(ex).__name__}: {ex}")
+                continue
+            for name_b, child in entries:
+                self.ctx.check()
+                if not name_b or name_b in (b".", b".."):
+                    continue
+                rel = _join(prefix, _decode(name_b))
+                try:
+                    self.add(child, rel, depth, stack, seen)
+                except LimitExceeded:
+                    raise
+                except Exception as ex:  # noqa: BLE001
+                    self.ctx.warn(f"ext entry {rel}: {type(ex).__name__}: {ex}")
+
+
+# --------------------------------------------------------------------------- cramfs
+
+CRAMFS_LE = b"\x45\x3d\xcd\x28"
+CRAMFS_BE = b"\x28\xcd\x3d\x45"
+CRAMFS_SIG = b"Compressed ROMFS"
+
+
+class _CInode(NamedTuple):
+    mode: int
+    size: int
+    namelen: int  # bytes of name field (already multiplied by 4)
+    offset: int  # byte offset of data/children inside the image
+
+
+def _cram_inode(buf: bytes, pos: int, e: str) -> _CInode:
+    if pos < 0 or pos + 12 > len(buf):
+        raise _Bad("cramfs inode header truncated")
+    w1, w2, w3 = struct.unpack_from(e + "III", buf, pos)
+    if e == "<":
+        return _CInode(w1 & 0xFFFF, w2 & 0xFFFFFF, (w3 & 0x3F) * 4, (w3 >> 6) * 4)
+    return _CInode(w1 >> 16, w2 >> 8, (w3 >> 26) * 4, (w3 & 0x3FFFFFF) * 4)
+
+
+class Cramfs(Handler):
+    name = "cramfs"
+    fmt = "cramfs"
+    magics = [(0, CRAMFS_LE), (0, CRAMFS_BE)]
+    is_filesystem = True
+    priority = 55
+
+    def probe(self, f, offset, size):
+        hdr = read_at(f, offset, 76)
+        if len(hdr) < 76 or hdr[16:32] != CRAMFS_SIG:
+            return None
+        e = "<" if hdr[:4] == CRAMFS_LE else ">"
+        img_size = struct.unpack_from(e + "I", hdr, 4)[0]
+        remaining = size - offset
+        if img_size < 76 or remaining < 76:
+            return None
+        root = _cram_inode(hdr, 64, e)
+        if not stat.S_ISDIR(root.mode):
+            return None
+        length = min(img_size, remaining)
+        if root.offset + root.size > length:
+            return None
+        return self.match(offset, length, endian=e, size=img_size)
+
+    def extract(self, src, offset, length, ctx, m):
+        e = m.info.get("endian", "<")
+        img_len = length if length is not None else max(0, os.path.getsize(src) - offset)
+        with open(src, "rb") as f:
+            region = _Region(f, offset, img_len)
+            _run_guarded(ctx, "cramfs", _cramfs_walk, region, e, ctx)
+
+
+def _cramfs_walk(R: _Region, e: str, ctx: ExtractContext) -> None:
+    hdr = R.read(0, 76)
+    img_size = struct.unpack_from(e + "I", hdr, 4)[0]
+    ctx.meta["cramfs"] = {"endian": e, "size": img_size, "files": struct.unpack_from(e + "I", hdr, 44)[0]}
+    ctx.consumed = min(img_size, R.size)
+    root = _cram_inode(hdr, 64, e)
+    seen: set[int] = set()
+    stack: list[tuple[int, int, str, int]] = [(root.offset, root.size, "", 0)]
+    while stack:
+        doff, dsize, prefix, depth = stack.pop()
+        if doff in seen:
+            ctx.warn(f"cramfs directory loop at {prefix or '/'}")
+            continue
+        seen.add(doff)
+        pos, end = doff, doff + dsize
+        while pos + 12 <= end:
+            ctx.check()
+            try:
+                ino = _cram_inode(R.read(pos, 12), 0, e)
+                nxt = pos + 12 + ino.namelen
+                raw_name = R.read(pos + 12, ino.namelen) if ino.namelen else b""
+            except _Bad as ex:
+                ctx.warn(f"cramfs entry at {pos:#x}: {ex}")
+                break
+            name = raw_name.split(b"\x00", 1)[0]
+            if not name:
+                ctx.warn(f"unnamed cramfs entry at {pos:#x}")
+            else:
+                rel = _join(prefix, _decode(name))
+                try:
+                    _cramfs_entry(R, e, ctx, ino, rel, depth, stack)
+                except LimitExceeded:
+                    raise
+                except (_Bad, OSError, ValueError, IndexError, struct.error, zlib.error) as ex:
+                    ctx.warn(f"cramfs {rel}: {ex}")
+            pos = nxt
+
+
+def _cramfs_entry(R: _Region, e: str, ctx: ExtractContext, ino: _CInode, rel: str, depth: int,
+                  stack: list) -> None:
+    mode = ino.mode & 0xFFFF
+    if stat.S_ISDIR(ino.mode):
+        ctx.add_dir(rel, mode=mode)
+        if ino.size:
+            if depth + 1 < MAX_DIR_DEPTH:
+                stack.append((ino.offset, ino.size, rel, depth + 1))
+            else:
+                ctx.warn(f"cramfs directory depth limit at {rel}")
+    elif stat.S_ISREG(ino.mode):
+        ctx.add_file(rel, _GenReader(_cramfs_blocks(R, e, ctx, ino)), mode=mode)
+    elif stat.S_ISLNK(ino.mode):
+        target = b"".join(_cramfs_blocks(R, e, ctx, ino))[:4096]
+        ctx.add_symlink(rel, target, mode=mode)
+    elif stat.S_ISCHR(ino.mode) or stat.S_ISBLK(ino.mode):
+        ctx.add_other(rel, "device", mode=mode)
+    elif stat.S_ISFIFO(ino.mode):
+        ctx.add_other(rel, "fifo", mode=mode)
+    elif stat.S_ISSOCK(ino.mode):
+        ctx.add_other(rel, "socket", mode=mode)
+    else:
+        ctx.add_other(rel, "unknown", mode=mode)
+
+
+def _cramfs_blocks(R: _Region, e: str, ctx: ExtractContext, ino: _CInode) -> Iterator[bytes]:
+    nblocks = (ino.size + PAGE - 1) // PAGE
+    if nblocks == 0:
+        return
+    ptrs = struct.unpack(e + f"{nblocks}I", R.read(ino.offset, 4 * nblocks))
+    start = ino.offset + 4 * nblocks
+    left = ino.size
+    for i, p in enumerate(ptrs):
+        ctx.check()
+        if p & 0x40000000:
+            raise _Bad("direct-pointer cramfs blocks are not supported")
+        end = p & 0x7FFFFFFF
+        if end < start or end > R.size:
+            raise _Bad(f"block {i} range {start:#x}..{end:#x} is outside the image")
+        raw = R.read(start, end - start)
+        start = end
+        if p & 0x80000000:
+            data = raw
+        else:
+            try:
+                data = zlib.decompressobj().decompress(raw, PAGE)
+            except zlib.error as ex:
+                raise _Bad(f"block {i} does not inflate: {ex}") from ex
+        take = data[:left]
+        left -= len(take)
+        yield take
+        if left <= 0:
+            return
+
+
+# --------------------------------------------------------------------------- romfs
+
+ROMFS_MAGIC = b"-rom1fs-"
+RF_HARD, RF_DIR, RF_REG, RF_LNK, RF_BLK, RF_CHR, RF_SCK, RF_FIFO = range(8)
+
+
+class _RHdr(NamedTuple):
+    nxt: int  # offset of the next sibling header (0 = none)
+    kind: int  # RF_* type from the low bits of the link word
+    executable: bool
+    spec: int  # first child (dirs), target header (hard links), device number (devices)
+    size: int
+    name: bytes
+    data: int  # where a regular file or symlink's bytes start: directly after the padded name
+
+
+def _romfs_hdr(R: _Region, pos: int) -> _RHdr:
+    if pos & 15 or pos < 0 or pos + 16 > R.size:
+        raise _Bad(f"bad romfs header offset {pos:#x}")
+    raw_next, spec, size = struct.unpack(">III", R.read(pos, 12))
+    raw_name = R.avail(pos + 16, 240)
+    if b"\x00" not in raw_name:
+        raise _Bad(f"romfs name at {pos:#x} is not terminated")
+    name = raw_name.split(b"\x00", 1)[0]
+    data = pos + 16 + ((len(name) + 1 + 15) & ~15)
+    return _RHdr(raw_next & ~15, raw_next & 7, bool(raw_next & 8), spec, size, name, data)
+
+
+class Romfs(Handler):
+    name = "romfs"
+    fmt = "romfs"
+    magics = [(0, ROMFS_MAGIC)]
+    is_filesystem = True
+    priority = 55
+
+    def probe(self, f, offset, size):
+        remaining = size - offset
+        if remaining < 32:
+            return None
+        hdr = read_at(f, offset, min(512, remaining))
+        if len(hdr) < 32 or hdr[:8] != ROMFS_MAGIC:
+            return None
+        full = struct.unpack_from(">I", hdr, 8)[0]
+        if full < 32:
+            return None
+        n = min(512, full, len(hdr)) & ~3
+        if n < 16 or (sum(struct.unpack_from(f">{n // 4}I", hdr, 0)) & 0xFFFFFFFF) != 0:
+            return None
+        name_end = hdr.find(b"\x00", 16, min(len(hdr), 16 + 240))
+        if name_end < 0:
+            return None
+        first = (name_end + 16) & ~15
+        if first + 16 > min(full, remaining):
+            return None
+        return self.match(offset, min(full, remaining), size=full)
+
+    def extract(self, src, offset, length, ctx, m):
+        img_len = length if length is not None else max(0, os.path.getsize(src) - offset)
+        with open(src, "rb") as f:
+            region = _Region(f, offset, img_len)
+            _run_guarded(ctx, "romfs", _romfs_walk, region, ctx)
+
+
+def _romfs_walk(R: _Region, ctx: ExtractContext) -> None:
+    head = R.read(0, 16)
+    full = struct.unpack_from(">I", head, 8)[0]
+    if full >= 32:
+        R.size = min(R.size, full)
+    name_bytes = R.avail(16, 240).split(b"\x00", 1)[0]
+    root_pos = (16 + len(name_bytes) + 1 + 15) & ~15
+    root = _romfs_hdr(R, root_pos)
+    ctx.meta["romfs"] = {"size": full, "volume": _decode(name_bytes)}
+    ctx.consumed = R.size
+    seen: set[int] = set()
+    # A directory's child chain starts at its own "." entry, which points back at the directory header.
+    stack: list[tuple[int, str, int]] = [(root.spec, "", 0)]
+    while stack:
+        first, prefix, depth = stack.pop()
+        pos = first
+        while pos:
+            ctx.check()
+            if pos in seen:
+                ctx.warn(f"romfs header loop at {pos:#x}")
+                break
+            seen.add(pos)
+            h = _romfs_hdr(R, pos)
+            if h.name in (b".", b".."):
+                pass  # directory self/parent links carry no content of their own
+            elif h.name:
+                rel = _join(prefix, _decode(h.name))
+                try:
+                    _romfs_entry(R, ctx, h, rel, depth, stack)
+                except LimitExceeded:
+                    raise
+                except (_Bad, OSError, ValueError, IndexError, struct.error) as ex:
+                    ctx.warn(f"romfs {rel}: {ex}")
+            else:
+                ctx.warn(f"unnamed romfs entry at {pos:#x}")
+            if h.nxt and h.nxt <= pos:
+                ctx.warn(f"romfs sibling chain goes backwards at {pos:#x}")
+                break
+            pos = h.nxt
+
+
+def _romfs_entry(R: _Region, ctx: ExtractContext, h: _RHdr, rel: str, depth: int, stack: list) -> None:
+    kind, spec, size, data, executable = h.kind, h.spec, h.size, h.data, h.executable
+    if kind == RF_HARD:
+        target = _romfs_hdr(R, spec)
+        if target.kind in (RF_HARD, RF_DIR):
+            ctx.warn(f"romfs {rel}: unsupported hard link target")
+            return
+        kind, spec, size, data = target.kind, target.spec, target.size, target.data
+    mode = 0o755 if executable else 0o644
+    if kind == RF_DIR:
+        ctx.add_dir(rel)
+        if spec:
+            if depth + 1 < MAX_DIR_DEPTH:
+                stack.append((spec, rel, depth + 1))
+            else:
+                ctx.warn(f"romfs directory depth limit at {rel}")
+    elif kind == RF_REG:
+        ctx.add_file(rel, _GenReader(_romfs_chunks(R, data, size)), mode=mode)
+    elif kind == RF_LNK:
+        ctx.add_symlink(rel, R.read(data, min(size, 4096)))
+    elif kind in (RF_BLK, RF_CHR):
+        ctx.add_other(rel, "device")
+    elif kind == RF_SCK:
+        ctx.add_other(rel, "socket")
+    elif kind == RF_FIFO:
+        ctx.add_other(rel, "fifo")
+    else:
+        ctx.add_other(rel, "unknown")
+
+
+def _romfs_chunks(R: _Region, start: int, size: int) -> Iterator[bytes]:
+    pos = 0
+    while pos < size:
+        n = min(CHUNK, size - pos)
+        yield R.read(start + pos, n)
+        pos += n
+
+
+HANDLERS = [Squashfs, Ext, Cramfs, Romfs]
