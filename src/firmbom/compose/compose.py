@@ -123,6 +123,50 @@ def filename_version(basename: str) -> str | None:
     return found.pop() if len(found) == 1 else None
 
 
+# Absolute source paths compiled into a binary (__FILE__ in asserts and logs, debug info) name the build tree it
+# came from: binaries that no package owns but that were built in the same tree are one project.
+_SRC_PATH = re.compile(r"^(?:[A-Za-z]:[\\/]|/)[^\x00-\x1f\"<>|*?]{1,300}\.(?:c|cc|cpp|cxx|c\+\+|h|hh|hpp|hxx|s|asm|rs|go)$",
+                       re.I)
+# the directory that holds a project's sources
+_ROOT_MARKERS = frozenset("src source sources lib libs include inc app apps components component modules module "
+                          "platform code sw firmware framework middleware services service".split())
+# directories that never name a project
+_ROOT_GENERIC = frozenset("build builds home work workspace workspaces jenkins tmp temp users user ws opt usr var "
+                          "data out obj root project projects repo repos git sources source b s c d e f mnt srv "
+                          "agent agents runner runners checkout ci build-agent buildbot bamboo".split())
+# trees of other projects compiled into this one, and toolchain/system trees
+_FOREIGN = re.compile(r"(?i)[\\/](?:usr[\\/]include|usr[\\/]src[\\/]debug|output[\\/]build|build_dir|tmp[\\/]work|"
+                      r"work-shared|sysroots?|toolchains?|prebuilts?|external|third[_-]?party|3rd[_-]?party|"
+                      r"thirdparty|contrib|vendor[\\/]bundle|node_modules|lib[\\/]gcc|gcc-[\d.]+|newlib|glibc|"
+                      r"bionic|llvm|qnx\d+[\\/]target|ndk)[\\/]")
+_NAME_VERSION = re.compile(r"^[A-Za-z][\w+.]*?[-_]v?\d+(?:[._]\d+)+$")
+
+
+def build_root(strings, skip_names: frozenset[str] = frozenset()) -> str | None:
+    """The project build tree the absolute source paths in ``strings`` point into: the path up to the first
+    sources directory (``/home/ci/acme-hmi`` of ``/home/ci/acme-hmi/src/ui/main.cpp``), the most frequent one
+    when there are several. None when the paths are other projects' (third-party, toolchain, distribution build
+    trees) or the tree has no distinctive name."""
+    counts: dict[str, int] = {}
+    for s in strings:
+        if len(s) > 400 or not _SRC_PATH.match(s) or _FOREIGN.search(s):
+            continue
+        segs = [p for p in re.split(r"[\\/]", s) if p]
+        if segs and re.fullmatch(r"[A-Za-z]:", segs[0]):
+            segs = segs[1:]
+        cut = next((i for i, p in enumerate(segs[:-1]) if p.lower() in _ROOT_MARKERS), None)
+        if cut is None or cut < 2:
+            continue
+        last = segs[cut - 1]
+        if last.lower() in _ROOT_GENERIC or _NAME_VERSION.match(last) or len(last) < 3 or last.lower() in skip_names:
+            continue  # ``skip_names``: known open-source projects (their own trees, not the vendor's)
+        root = "/" + "/".join(segs[:cut])
+        counts[root] = counts.get(root, 0) + 1
+    if not counts:
+        return None
+    return max(sorted(counts), key=counts.get)
+
+
 def firmware_vendor(label: str) -> tuple[str, str] | None:
     for rx, supplier, desc in FIRMWARE_VENDORS:
         if rx.search(label):
@@ -935,6 +979,7 @@ class Composer:
             gkey = fw or self._group_for(n)
             groups.setdefault(gkey, []).append(n)
         groups = self._group_plugin_dirs(groups)
+        groups, roots = self._group_build_roots(groups)
         groups = self._join_identified_copies(groups)
         for (kind, label), nodes in groups.items():
             holders: dict[str, int] = {}
@@ -993,6 +1038,8 @@ class Composer:
                 ev.append(Evidence("copyright", "copyright holder in strings", location=nodes[0].path,
                                    quote=supplier, confidence=0.6))
             props = {"firmbom:origin_basis": "unattributed-binaries", "firmbom:grouping": kind}
+            if roots.get((kind, label)):
+                props["firmbom:build_root"] = roots[(kind, label)]
             if signers:
                 props["firmbom:code_signers"] = ", ".join(sorted(signers))
                 ev.append(Evidence("code-signature", "Authenticode signer organization", location=nodes[0].path,
@@ -1110,6 +1157,44 @@ class Composer:
             label = "/".join(d.strip("/").split("/")[-2:])
             out[("directory", label)] = sorted(members, key=lambda n: n.path)
         return out
+
+    def _group_build_roots(self, groups: dict[tuple[str, str], list[Node]]
+                           ) -> tuple[dict[tuple[str, str], list[Node]], dict[tuple[str, str], str]]:
+        """Single-binary groups built in the same project tree (their source paths share a build root) are one
+        project; every group whose binaries name a build root records it (``firmbom:build_root``)."""
+        try:
+            from ..analyze.signatures import get_database
+            known = frozenset(n.lower() for s in get_database().signatures.values() for n in (s.name, s.id))
+        except Exception:  # noqa: BLE001
+            known = frozenset()
+        roots: dict[tuple[str, str], str] = {}
+        for key, nodes in sorted(groups.items()):
+            if key[0] not in ("file", "soname", "directory", "static-library"):
+                continue
+            found = {}
+            for n in nodes[:20]:
+                if (n.size or 0) >= (256 << 20):
+                    continue
+                r = build_root((s for _, s in self.facts.strings(n)), known)
+                if r:
+                    found[r] = found.get(r, 0) + 1
+            if found:
+                roots[key] = max(sorted(found), key=found.get)
+        by_root: dict[str, list[tuple[str, str]]] = {}
+        for key, r in roots.items():
+            if key[0] in ("file", "soname"):
+                by_root.setdefault(r, []).append(key)
+        out = dict(groups)
+        for r, keys in sorted(by_root.items()):
+            if len(keys) < 2:
+                continue
+            label = r.rsplit("/", 1)[-1]
+            new = ("build-root", label)
+            if new in out:  # another tree of the same name: tell them apart by the parent directory
+                new = ("build-root", "/".join(r.strip("/").split("/")[-2:]))
+            out[new] = sorted((n for k in keys for n in out.pop(k)), key=lambda n: n.path)
+            roots[new] = r
+        return out, roots
 
     def _group_for(self, n: Node) -> tuple[str, str]:
         rel = n.rel or ""
