@@ -13,12 +13,12 @@ from __future__ import annotations
 import re
 import struct
 
+from ...analyze.textscan import strip_c_comments
 from ..base import Handler, NotThisFormat, read_at
 
 MAGIC = b"vbf_version"
 MAX_HEADER = 1 << 20
 MAX_BLOCKS = 4096
-_KV = re.compile(rb'(\w+)\s*=\s*((?:\{[^;]*\})|(?:"[^"]*")|[^;{}]*?)\s*;', re.S)
 SIGNATURE_KEYS = (b"sw_signature", b"sw_signature_dev", b"verification_block_root_hash", b"public_key_hash")
 
 
@@ -66,25 +66,48 @@ def header_end(text: bytes) -> int | None:
     return None
 
 
-def _strip_comments(text: bytes) -> bytes:
-    return re.sub(rb'("[^"]*")|//[^\n]*|/\*.*?\*/', lambda m: m.group(1) or b" ", text, flags=re.S)
+def statements(body: str) -> list[str]:
+    """``key = value;`` statements of a comment-free header body, split at semicolons outside strings and
+    braces in one pass."""
+    out: list[str] = []
+    depth, start, i, n = 0, 0, 0, len(body)
+    while i < n:
+        c = body[i]
+        if c == '"':
+            j = body.find('"', i + 1)
+            i = n if j < 0 else j + 1
+            continue
+        if c == "{":
+            depth += 1
+        elif c == "}":
+            depth = max(0, depth - 1)
+        elif c == ";" and depth == 0:
+            out.append(body[start:i])
+            start = i + 1
+        i += 1
+    return out
+
+
+_KEY = re.compile(r"\s*(\w{1,64})\s*=\s*")
+_ITEM = re.compile(r'"([^"]{0,4096})"|(0x[0-9A-Fa-f]{1,64}|\w{1,256})')
 
 
 def header_fields(text: bytes) -> dict[str, str]:
-    body = _strip_comments(text)
+    body = strip_c_comments(text.decode("latin-1"))
     out: dict[str, str] = {}
-    v = re.search(rb"vbf_version\s*=\s*([\d.]+)", body)
+    v = re.search(r"vbf_version\s*=\s*([\d.]{1,16})", body)
     if v:
-        out["vbf_version"] = v.group(1).decode()
-    for k, val in _KV.findall(body[body.find(b"{") + 1:]):
-        key = k.decode("ascii", "replace").lower()
-        sval = re.sub(rb"\s+", b" ", val).strip().decode("latin-1")
+        out["vbf_version"] = v.group(1)
+    for st in statements(body[body.find("{") + 1:]):
+        m = _KEY.match(st)
+        if not m:
+            continue
+        key = m.group(1).lower()
+        sval = re.sub(r"\s+", " ", st[m.end():]).strip()
         if sval.startswith("{"):
-            items = re.findall(r'"([^"]*)"|(0x[0-9A-Fa-f]+|\w+)', sval)
-            sval = ",".join(a or b for a, b in items)
+            sval = ",".join(a or b for a, b in _ITEM.findall(sval))
         out.setdefault(key, sval.strip('"'))
     return out
-
 
 def blocks(f, start: int, end: int) -> tuple[list[tuple[int, int, int, bool]], int]:
     """[(address, data position, length, crc ok)], end of the last whole block."""

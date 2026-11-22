@@ -28,3 +28,40 @@ def blocks(text: str, open_rx: re.Pattern, close_rx: re.Pattern | str, pos: int 
             return
         yield m, text[m.end():close.start()], close.end()
         pos = close.end()
+
+
+def strip_c_comments(text: str) -> str:
+    """Remove /* */ and // comments outside strings, in one linear pass (a regex is quadratic on a file full of
+    unterminated comments)."""
+    out: list[str] = []
+    i, n = 0, len(text)
+    nxt = {'"': -1, "/*": -1, "//": -1}  # next occurrence of each token, searched again only once passed
+
+    def ahead(tok: str) -> int:
+        if nxt[tok] < i:
+            k = text.find(tok, i)
+            nxt[tok] = n if k < 0 else k
+        return nxt[tok]
+    while i < n:
+        j = min(ahead('"'), ahead("/*"), ahead("//"))
+        out.append(text[i:j])
+        if j >= n:
+            break
+        if text.startswith('"', j):
+            k = j + 1
+            while True:
+                k = text.find('"', k)
+                if k < 0 or text[k - 1] != "\\":
+                    break
+                k += 1
+            k = n if k < 0 else k + 1
+            out.append(text[j:k])
+            i = k
+        elif text.startswith("/*", j):
+            k = text.find("*/", j + 2)
+            out.append(" ")
+            i = n if k < 0 else k + 2
+        else:
+            k = text.find("\n", j)
+            i = n if k < 0 else k
+    return "".join(out)

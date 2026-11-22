@@ -13,6 +13,7 @@ import mmap
 import re
 
 from ..textscan import blocks
+from ..textscan import strip_c_comments as strip_comments
 from ...model import ORIGIN_PROPRIETARY, Candidate, Evidence
 
 A2L_NAME = re.compile(r"(?i)\.a2l$")
@@ -23,43 +24,6 @@ _MOD_PAR = re.compile(r'/begin\s+MOD_PAR\s+"([^"]{0,4096})"')
 _MOD_PAR_END = re.compile(r"/end\s+MOD_PAR")
 _FIELD = re.compile(r'\b(VERSION|SUPPLIER|CUSTOMER|CUSTOMER_NO|USER|ECU|CPU_TYPE|EPK)\s+"([^"]{0,4096})"')
 _ASAP2 = re.compile(r"\bASAP2_VERSION\s+(\d+)\s+(\d+)")
-
-
-def strip_comments(text: str) -> str:
-    """Remove /* */ and // comments outside strings, in one linear pass (a regex is quadratic on a file full of
-    unterminated comments)."""
-    out: list[str] = []
-    i, n = 0, len(text)
-    nxt = {'"': -1, "/*": -1, "//": -1}  # next occurrence of each token, searched again only once passed
-
-    def ahead(tok: str) -> int:
-        if nxt[tok] < i:
-            k = text.find(tok, i)
-            nxt[tok] = n if k < 0 else k
-        return nxt[tok]
-    while i < n:
-        j = min(ahead('"'), ahead("/*"), ahead("//"))
-        out.append(text[i:j])
-        if j >= n:
-            break
-        if text.startswith('"', j):
-            k = j + 1
-            while True:
-                k = text.find('"', k)
-                if k < 0 or text[k - 1] != "\\":
-                    break
-                k += 1
-            k = n if k < 0 else k + 1
-            out.append(text[j:k])
-            i = k
-        elif text.startswith("/*", j):
-            k = text.find("*/", j + 2)
-            out.append(" ")
-            i = n if k < 0 else k + 2
-        else:
-            k = text.find("\n", j)
-            i = n if k < 0 else k
-    return "".join(out)
 
 
 def parse_a2l(text: str) -> dict[str, str] | None:

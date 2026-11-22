@@ -46,3 +46,12 @@ def test_vbf_component(tmp_path: Path):
     assert c.type == "firmware" and c.properties["firmbom:vbf_sw_part_type"] == "EXE"
     assert c.properties["firmbom:vbf_block_crc"] == "verified" and len(c.files) == 2
     assert any(x.name == "zlib" and x.version == "1.2.13" for x in r.components)
+
+
+def test_hostile_header_is_linear():
+    import time
+    t0 = time.perf_counter()
+    header_fields(b"vbf_version = 2.6; header {" + b"a={a=\"" * 150_000)
+    header_fields(b"vbf_version = 2.6; header {" + b"/* " * 300_000)
+    header_fields(b"vbf_version = 2.6; header {" + b"a=a" * 300_000)
+    assert time.perf_counter() - t0 < 3.0
