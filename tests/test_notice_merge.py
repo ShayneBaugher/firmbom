@@ -160,3 +160,38 @@ def test_bare_manifest_outside_android_names_nothing(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     found = {(c.name, c.version) for c in r.components if c.purl and c.purl.startswith("pkg:maven/")}
     assert ("acme-core", "2.3.1") in found and not any(n == "acme-tool" for n, _ in found), found
+
+def _multi_notice(*entries: tuple[str, str, str, str]) -> bytes:
+    """(lib, path, contentId, licence text) entries."""
+    names = "".join(f'<file-name contentId="{cid}" lib="{lib}">{path}</file-name>' for lib, path, cid, _ in entries)
+    texts = {cid: body for _, _, cid, body in entries}
+    contents = "".join(f'<file-content contentId="{cid}"><![CDATA[{body}]]></file-content>' for cid, body in texts.items())
+    return gzip.compress(f"<licenses>{names}{contents}</licenses>".encode())
+
+
+def test_static_links_and_all_licence_texts(tmp_path: Path):
+    apache = "Apache License, Version 2.0"
+    bsd2 = "Redistribution and use in source and binary forms, with or without modification, are permitted"
+    img = tmp_path / "sys.tar"
+    _tar(img, {
+        "/system/build.prop": b"ro.build.version.release=14\n",
+        "/system/etc/NOTICE.xml.gz": _multi_notice(
+            ("Android", "/system/bin/mkfs.acmefs", "a", apache),
+            ("libcxx", "/system/bin/mkfs.acmefs", "c", "Permission is hereby granted, free of charge, to any "
+                                                       "person obtaining a copy"),
+            ("acmefs-utils_v1.5", "/system/bin/mkfs.acmefs", "u", "# Notice\nAcme contributors"),
+            ("acmefs-utils_v1.5", "/system/bin/mkfs.acmefs", "v", apache),
+            ("libzippy_v2.0.1", "/system/bin/mkfs.acmefs", "z", bsd2),
+            ("libzippy_v2.0.1", "/system/lib64/libzippy.so", "z", bsd2),
+        ),
+        "/system/bin/mkfs.acmefs": b"\x7fELF" + bytes(60) + b"mkfs\x00" + bytes(64),
+        "/system/lib64/libzippy.so": b"\x7fELF" + bytes(60) + b"zippy\x00" + bytes(64),
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    by = {c.name: c for c in r.components}
+    assert "acmefs-utils" in by and by["acmefs-utils"].version == "1.5", sorted(by)
+    assert any(f.endswith("/mkfs.acmefs") for f in by["acmefs-utils"].files)
+    assert "Apache-2.0" in by["acmefs-utils"].licenses  # from the module's second text
+    zippy = by["libzippy"]
+    assert {f.rsplit("/", 1)[-1] for f in zippy.files} == {"libzippy.so", "mkfs.acmefs"}, zippy.files
+    assert "libcxx" not in by  # the C++ runtime is in every binary

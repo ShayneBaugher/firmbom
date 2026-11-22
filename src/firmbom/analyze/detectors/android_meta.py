@@ -458,7 +458,7 @@ def platform_module(lib: str) -> bool:
         return True
     if lib.endswith("_license"):
         return not lib.startswith("external_")
-    return "/" in lib and lib.split("/", 1)[0] in AOSP_TREE
+    return lib in AOSP_TREE or ("/" in lib and lib.split("/", 1)[0] in AOSP_TREE)
 
 
 def upstream_name(lib: str) -> tuple[str, str | None]:
@@ -527,46 +527,63 @@ def _notices(view, root, notice_path: str, platform_data: list[str] | None = Non
     text = raw.decode("utf-8", "replace")
     # One component per build module (``lib``); older notices without it: per licence text, named after
     # the first file. Notices describe what the platform build installed, so the module owns its files.
+    # A file listed under several modules is a static link: its own module owns it, the others are
+    # recorded as embedded in it. Each module's licences are those of all its texts.
     groups: dict[str, dict] = {}
     lic_cache: dict[str, list[str]] = {}
-    seen: set[str] = set()
+    by_path: dict[str, list[str]] = {}
     for path, body, lib, cid in notice_records(text)[:MAX_NOTICE_ENTRIES * 4]:
         path = "/" + path.lstrip("/")
-        if not path.strip("/") or path in seen:
+        if not path.strip("/"):
             continue
-        seen.add(path)
         ck = cid or hashlib.sha1(body.encode("utf-8", "replace")).hexdigest()
         key = f"lib:{lib}" if lib else f"cid:{ck}"
-        g = groups.setdefault(key, {"name": lib or _stem(path), "files": [], "paths": [], "licenses": []})
+        if not lib and path in by_path:
+            continue  # without module names the first text speaks for the file
+        g = groups.setdefault(key, {"name": lib or _stem(path), "files": [], "paths": [], "licenses": [],
+                                    "static_files": [], "static_paths": []})
         if ck not in lic_cache:
             lic_cache[ck] = license_ids(body)
         for lc in lic_cache[ck]:
             if lc not in g["licenses"]:
                 g["licenses"].append(lc)
-        g["paths"].append(path)
+        keys = by_path.setdefault(path, [])
+        if key not in keys:
+            keys.append(key)
+    for path, keys in by_path.items():
         listed = _listed_file(view, root, path)
-        if listed is not None:
-            g["files"].append(listed.path)
+        owner = _file_owner(path, [groups[k]["name"] for k in keys])
+        if len(keys) > MAX_STATIC_MODULES:  # a generated aggregate (linker.config.pb lists every module)
+            keys = [k for k in keys if groups[k]["name"] == owner]
+        for k in keys:
+            g = groups[k]
+            mine = g["name"] == owner
+            g["paths" if mine else "static_paths"].append(path)
+            if listed is not None:
+                g["files" if mine else "static_files"].append(listed.path)
     out: list[Candidate] = []
     for key, g in list(groups.items())[:MAX_NOTICE_ENTRIES]:
         # Without a module name a licence text says nothing about which component a file belongs to
         # (one Apache-2.0 text covers hundreds of unrelated modules), so it does not make a component.
-        if not g["files"] or not key.startswith("lib:"):
-            continue
-        aosp_data = (not any(_CODE_PATH.search(f) for f in g["files"]) and set(g["licenses"]) <= {"Apache-2.0"}
-                     and module_identity(g["name"])[1] is None)
-        if platform_data is not None and (aosp_data or all(
-                AOSP_INTERFACE.match(posixpath.basename(f)) for f in g["files"])):
-            # data only, or only libraries generated from AOSP interface definitions (vendor NOTICEs list
-            # these under generated-source module names such as "android.hardware.foo-V1-ndk-source")
-            platform_data.extend(g["files"])
+        if not key.startswith("lib:") or not (g["files"] or g["static_files"]):
             continue
         module = g["name"]
-        if platform_data is not None and platform_module(module):
-            # AOSP's own packages and projects ("Android", "frameworks/av", "art_license"): the platform itself
-            platform_data.extend(g["files"])
-            platform_licenses.extend(x for x in g["licenses"] if x not in platform_licenses)
-            continue
+        if g["files"]:
+            aosp_data = (not any(_CODE_PATH.search(f) for f in g["files"])
+                         and set(g["licenses"]) <= {"Apache-2.0"} and module_identity(module)[1] is None)
+            if platform_data is not None and (aosp_data or all(
+                    AOSP_INTERFACE.match(posixpath.basename(f)) for f in g["files"])):
+                # data only, or only libraries generated from AOSP interface definitions (vendor NOTICEs list
+                # these under generated-source module names such as "android.hardware.foo-V1-ndk-source")
+                platform_data.extend(g["files"])
+                g["files"] = []
+            elif platform_data is not None and platform_module(module):
+                # AOSP's own packages and projects ("Android", "frameworks/av", "art_license"): the platform
+                platform_data.extend(g["files"])
+                platform_licenses.extend(x for x in g["licenses"] if x not in platform_licenses)
+                g["files"] = []
+        if platform_module(module) or _RUNTIME_MODULE.match(module) or _NOT_LINKED_CODE.search(module):
+            g["static_files"] = []  # the platform's own code, the C/C++ runtime, interface definitions
         name, version, commit = module_identity(module)
         name, repo = upstream_name(name)
         lic = g["licenses"]
@@ -575,18 +592,49 @@ def _notices(view, root, notice_path: str, platform_data: list[str] | None = Non
             props["firmbom:upstream_repository"] = repo
         if commit:
             props["firmbom:upstream_commit"] = commit
-        out.append(Candidate(
-            name=name, version=version, supplier=package_supplier(name),  # AIDL/HIDL interface modules
-            type="library" if name.startswith("lib") or ".so" in name else "application",
-            origin=ORIGIN_OSS if lic else ORIGIN_UNKNOWN, licenses=lic, purl_type="generic",
-            files=g["files"], owns_files=True, group_key=f"android-module:{name}",
-            evidence=[Evidence(method="android-notice", detail=f"build module {module} listed in {notice_path}",
-                               location=node.path, quote=", ".join(g["paths"][:5])[:300],
-                               confidence=0.8 if lic else 0.6)],
-            properties=props,
-        ))
+        for files, paths, owns in ((g["files"], g["paths"], True), (g["static_files"], g["static_paths"], False)):
+            if not files:
+                continue
+            detail = (f"build module {module} listed in {notice_path}" if owns else
+                      f"build module {module} listed in {notice_path} for files another module built "
+                      "(statically linked)")
+            out.append(Candidate(
+                name=name, version=version, supplier=package_supplier(name),  # AIDL/HIDL interface modules
+                type="library" if name.startswith("lib") or ".so" in name else "application",
+                origin=ORIGIN_OSS if lic else ORIGIN_UNKNOWN, licenses=lic, purl_type="generic",
+                files=files, owns_files=owns, group_key=f"android-module:{name}",
+                evidence=[Evidence(method="android-notice", detail=detail,
+                                   location=node.path, quote=", ".join(paths[:5])[:300],
+                                   confidence=(0.8 if lic else 0.6) if owns else 0.7)],
+                properties=dict(props),
+            ))
     return out
 
+
+MAX_STATIC_MODULES = 24
+# Toolchain runtimes and bionic: linked into nearly every binary, never a file's own module.
+_RUNTIME_MODULE = re.compile(r"^(?:android_[\w.-]+|libc\+\+\w*|libcxx(?:abi)?|libunwind\w*|compiler-rt\w*"
+                             r"|libclang_rt\w*|prebuilts/[\w/.-]+|bionic\w*|libc|libm|libdl|libgcc\w*)$")
+# Build modules that are not separately linked software: AOSP interface definitions and their generated
+# sources, header and source-list modules, and the init/VINTF files installed with a service.
+_NOT_LINKED_CODE = re.compile(r"^android\.|(?:-api|_interface|-ndk-source|-source|_srcs|_sources\w*|headers|"
+                              r"_enums|\.rc|\.xml|\.map)$")
+
+
+def _file_owner(path: str, modules: list[str]) -> str:
+    """The module that built ``path`` among those a NOTICE lists for it: the only one; else a third-party
+    module whose name appears in the file name ("erofs-utils" for mkfs.erofs); else the first listed that
+    is not a toolchain runtime (a platform JNI library listing the libxml2 it links stays the platform's)."""
+    if len(modules) == 1:
+        return modules[0]
+    third = [m for m in modules if not platform_module(m) and not _RUNTIME_MODULE.match(m)]
+    base = posixpath.basename(path).lower()
+    for m in third:
+        name = upstream_name(module_identity(m)[0])[0].lower()
+        stem = re.split(r"[-_.]", name[3:] if name.startswith("lib") and len(name) > 5 else name)[0]
+        if len(stem) >= 3 and stem in base:
+            return m
+    return next((m for m in modules if not _RUNTIME_MODULE.match(m)), modules[0])
 
 _PARTITIONS = ("system", "system_ext", "product", "vendor", "odm", "vendor_dlkm", "odm_dlkm", "system_dlkm", "apex")
 

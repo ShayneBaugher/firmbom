@@ -676,7 +676,7 @@ def test_android_notice_module_versions():
     assert android_meta.upstream_name("external_acmecrypt_license") == ("acmecrypt", None)
     p = android_meta.platform_module
     assert p("frameworks/av") and p("system/core") and p("art_license") and p("packages_modules_adb_license")
-    assert p("Android") and p("Android Neural Networks API")
+    assert p("Android") and p("Android Neural Networks API") and p("art")
     assert not p("external_acmecrypt_license") and not p("acmedev/calc") and not p("libpng") and not p("Androidx")
 
 
