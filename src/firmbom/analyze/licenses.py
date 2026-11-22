@@ -113,6 +113,22 @@ _ISC = re.compile(_WS.join(map(re.escape, "Permission to use, copy, modify, and/
                   + r"(?P<tail>\s*[.,])?", re.I)
 
 
+# SPDX identifiers written in a licence statement ("GPL-2.0+ OR Apache-2.0", "licensed under LGPL-2.1+")
+_PROSE_ID = re.compile(r"(?<![\w.-])((?:A|L)?GPL-[123]\.[01](?:\+|-or-later|-only)?|Apache-[12]\.[01]|"
+                       r"BSD-[234]-Clause|MPL-[12]\.[01]|EPL-[12]\.0)(?![\w.]|-(?!or-later|only))")
+_PUBLIC_DOMAIN = re.compile(r"\b(?:is|are|been|placed|released|dedicated)\b(?:\s+\w+){0,3}?\s+(?:in|into|to)\s+the\s+"
+                            r"public\s+domain\b"
+                            r"|\bpublic\s+domain\s+software\b", re.I)
+
+
+def _prose_id(tok: str) -> str:
+    if tok.endswith("+"):
+        return tok[:-1] + "-or-later"
+    if "GPL-" in tok and not tok.endswith(("-only", "-or-later")):
+        return tok + "-only"
+    return tok
+
+
 def _rules(text: str) -> list[str]:
     out: list[str] = []
     if re.search(r"GNU GENERAL PUBLIC LICENSE\s+Version 3", text, re.I):
@@ -164,6 +180,11 @@ def _rules(text: str) -> list[str]:
         out.append("Unlicense")
     if re.search(r"CC0 1\.0 Universal|Creative Commons Legal Code\s+CC0", text, re.I):
         out.append("CC0-1.0")
+    for m in _PROSE_ID.finditer(_SPDX_TAG.sub(" ", text)):  # tags are read whole by detect_licenses
+        out.append(_prose_id(m.group(1)))
+    if _PUBLIC_DOMAIN.search(text) and not re.search(r"not (?:in|into) the public domain", text, re.I) \
+            and not {"Unlicense", "CC0-1.0"} & set(out):
+        out.append("LicenseRef-public-domain")
     lppl = re.search(r"LaTeX Project Public License\b.{0,60}?\b(1\.3c|1\.3a|1\.2|1\.1|1\.0)\b", text, re.I | re.S)
     if lppl:
         out.append("LPPL-" + lppl.group(1))

@@ -64,3 +64,18 @@ def test_mit_wrapped_in_a_c_comment():
     text = (" * Permission is hereby granted, free of charge,\n * to any person obtaining a copy of this software\n"
             " * and associated documentation files")
     assert detect_licenses(text) == ["MIT"]
+
+
+def test_spdx_ids_in_prose():
+    found = detect_licenses("most library files use GPL-2.0+ OR Apache-2.0 dual license; other files GPL-2.0+")
+    assert found == ["GPL-2.0-or-later", "Apache-2.0"]
+    assert detect_licenses("licensed under LGPL-2.1 terms") == ["LGPL-2.1-only"]
+    assert detect_licenses("see LGPL-2.1.txt for details") == []
+
+
+def test_public_domain():
+    assert detect_licenses("This library is public domain software, i.e. not copyrighted.") == \
+        ["LicenseRef-public-domain"]
+    assert detect_licenses("The author has placed this work in the public domain.") == ["LicenseRef-public-domain"]
+    assert detect_licenses("This work is not in the public domain.") == []
+    assert detect_licenses("This is free and unencumbered software released into the public domain.") == ["Unlicense"]
