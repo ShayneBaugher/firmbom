@@ -209,3 +209,18 @@ def test_unversioned_notice_module_joins_the_versioned_identification(tmp_path: 
     found = [c for c in r.components if c.name == "acme-messaging"]
     assert len(found) == 1 and found[0].version == "21.0.1", [(c.name, c.version, c.files) for c in found]
     assert any(f.endswith("AcmeChat.apk") for f in found[0].files)
+
+def test_rust_crate_module_is_a_cargo_package(tmp_path: Path):
+    """AOSP builds external/rust/crates/<crate> as lib<crate>.dylib.so; OSV keys crates on the cargo purl."""
+    img = tmp_path / "sys.tar"
+    _tar(img, {
+        "/system/build.prop": b"ro.build.version.release=14\n",
+        "/system/etc/NOTICE.xml.gz": _notice(("acme-bytes_v_1.4.2", "/system/lib64/libacme_bytes.dylib.so"),
+                                             ("libstd", "/system/lib64/libstd.dylib.so")),
+        "/system/lib64/libacme_bytes.dylib.so": b"\x7fELF" + bytes(60) + b"crate code\x00" + bytes(64),
+        "/system/lib64/libstd.dylib.so": b"\x7fELF" + bytes(60) + b"std code\x00" + bytes(64),
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    c = [x for x in r.components if x.name == "acme-bytes"]
+    assert len(c) == 1 and c[0].purl == "pkg:cargo/acme-bytes@1.4.2", [(x.name, x.purl) for x in c]
+    assert all(not (x.purl or "").startswith("pkg:cargo/libstd") for x in r.components)

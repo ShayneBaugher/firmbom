@@ -588,6 +588,8 @@ def _notices(view, root, notice_path: str, platform_data: list[str] | None = Non
         name, repo = upstream_name(name)
         lic = g["licenses"]
         props = {"firmbom:android_module": module}
+        # a Rust crate (external/rust/crates/<crate>) installs as lib<crate>.dylib.so or .rlib
+        crate = name not in _RUST_STD and any(_RUST_LIB.match(posixpath.basename(p)) for p in g["paths"])
         if repo:
             props["firmbom:upstream_repository"] = repo
         if commit:
@@ -601,7 +603,8 @@ def _notices(view, root, notice_path: str, platform_data: list[str] | None = Non
             out.append(Candidate(
                 name=name, version=version, supplier=package_supplier(name),  # AIDL/HIDL interface modules
                 type="library" if name.startswith("lib") or ".so" in name else "application",
-                origin=ORIGIN_OSS if lic else ORIGIN_UNKNOWN, licenses=lic, purl_type="generic",
+                origin=ORIGIN_OSS if lic else ORIGIN_UNKNOWN, licenses=lic,
+                purl_type="cargo" if crate else "generic",
                 files=files, owns_files=owns, group_key=f"android-module:{name}",
                 evidence=[Evidence(method="android-notice", detail=detail,
                                    location=node.path, quote=", ".join(paths[:5])[:300],
@@ -612,6 +615,9 @@ def _notices(view, root, notice_path: str, platform_data: list[str] | None = Non
 
 
 MAX_STATIC_MODULES = 24
+_RUST_LIB = re.compile(r"^lib[\w-]+\.(?:dylib\.so|rlib)$")
+_RUST_STD = frozenset({"libstd", "libcore", "liballoc", "libtest", "libproc_macro", "std", "core", "alloc", "test",
+                       "proc_macro"})  # the Rust toolchain's own libraries, not crates.io crates
 # Toolchain runtimes and bionic: linked into nearly every binary, never a file's own module.
 _RUNTIME_MODULE = re.compile(r"^(?:android_[\w.-]+|libc\+\+\w*|libcxx(?:abi)?|libunwind\w*|compiler-rt\w*"
                              r"|libclang_rt\w*|prebuilts/[\w/.-]+|bionic\w*|libc|libm|libdl|libgcc\w*)$")

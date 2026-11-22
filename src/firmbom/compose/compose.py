@@ -608,6 +608,9 @@ class Composer:
             comp.properties.setdefault(k, v)
         comp.cpe = comp.cpe or twin.cpe
         comp.supplier = comp.supplier or twin.supplier
+        if (comp.purl_type or "generic") == "generic" and (twin.purl_type or "generic") != "generic":
+            # the build-module listing names no ecosystem; the classes or crate found say which one it is
+            comp.purl_type, comp.namespace = twin.purl_type, twin.namespace
         comp.namespace = comp.namespace or twin.namespace
         comp.conflicts |= twin.conflicts
         if comp.origin == ORIGIN_UNKNOWN:
