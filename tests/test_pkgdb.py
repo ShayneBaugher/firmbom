@@ -667,6 +667,7 @@ def test_android_notice_module_versions():
     assert m("zlib_v_" + "a1" * 20) == ("zlib", None, "a1" * 20)
     assert m("libfoo") == ("libfoo", None, None) and m("x_v_abc") == ("x_v_abc", None, None)
     assert m("libpng_v1.6.39") == ("libpng", "1.6.39", None)
+    assert m("acme_depth_v_222429857") == ("acme_depth", None, None) and m("acmedate_v_20230102")[1] == "20230102"
     assert m("iptables_v1.8.7") == ("iptables", "1.8.7", None)
     assert m("Acme-soft/fast-routines_v23.01") == ("Acme-soft/fast-routines", "23.01", None)
     assert m("libfoo_vendor") == ("libfoo_vendor", None, None)

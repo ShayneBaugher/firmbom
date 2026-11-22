@@ -439,6 +439,7 @@ def package_supplier(package: str | None) -> str | None:
 _HEX_COMMIT = re.compile(r"[0-9a-f]{40}")
 _TAG_PREFIX = re.compile(r"^(?:[A-Za-z][\w+.]*?[-_]|[vV])(?=\d)")
 _UNDERSCORE_VERSION = re.compile(r"\d+(?:_\d+)+[a-z]?")
+_DATE_VERSION = re.compile(r"(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])")  # YYYYMMDD releases
 
 
 _GLUED_VERSION = re.compile(r"^(?P<name>[\w.+/-]+?)_v(?P<version>\d+(?:\.\d+)+[a-z]?)$")
@@ -491,6 +492,8 @@ def module_identity(lib: str) -> tuple[str, str | None, str | None]:
         v = _TAG_PREFIX.sub("", v, count=1)
     if _UNDERSCORE_VERSION.fullmatch(v):
         v = v.replace("_", ".")  # tag spellings: curl-8_0_1, R_2_5_0
+    if v.isdigit() and len(v) >= 7 and not _DATE_VERSION.fullmatch(v):
+        return name, None, None  # a bug/change number or build id ("dynamic_depth_v_222429857"), not a release
     return name, v or None, None
 
 
