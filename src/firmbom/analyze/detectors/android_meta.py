@@ -25,7 +25,9 @@ from ._util import TEXT_LIMIT, detection_roots, node_at
 log = logging.getLogger("firmbom.detect.android")
 
 NOTICE_PATHS = ("/system/etc/NOTICE.xml.gz", "/system/etc/NOTICE.html.gz",
-                "/product/etc/NOTICE.xml.gz", "/vendor/etc/NOTICE.xml.gz")
+                "/product/etc/NOTICE.xml.gz", "/vendor/etc/NOTICE.xml.gz",
+                "/system_ext/etc/NOTICE.xml.gz", "/odm/etc/NOTICE.xml.gz", "/system_dlkm/etc/NOTICE.xml.gz",
+                "/vendor_dlkm/etc/NOTICE.xml.gz", "/odm_dlkm/etc/NOTICE.xml.gz")
 MAX_NOTICE_ENTRIES = 5000
 MAX_GUNZIP = 64 << 20
 
@@ -512,7 +514,7 @@ def _notices(view, root, notice_path: str) -> list[Candidate]:
 _PARTITIONS = ("system", "system_ext", "product", "vendor", "odm", "vendor_dlkm", "odm_dlkm", "system_dlkm", "apex")
 
 
-_PARTITION_IMAGE = re.compile(r"(system_ext|product|vendor|odm|system)(?:_[ab])?(?:\.img|\.raw|\.ext4|\.erofs)*")
+_PARTITION_IMAGE = re.compile(r"(system_ext|system_dlkm|vendor_dlkm|odm_dlkm|product|vendor|odm|system)(?:_[ab])?(?:\.img|\.raw|\.ext4|\.erofs)*")
 
 
 def _root_partition(root) -> str | None:
