@@ -1745,6 +1745,10 @@ def _enrich_cpes(comps: Iterable[_Comp]) -> None:
                 c.cpe = sig.cpe.lower()
                 c.properties["firmbom:cpe_basis"] = "owned-file"
                 c.properties.setdefault("firmbom:upstream_name", sig.name)
+                if sig.license and sig.license not in c.licenses:
+                    # the package declares its own build's licence (OpenWrt "toolchain": libgcc's); the C
+                    # library it ships is under its project's licence
+                    c.properties.setdefault("firmbom:upstream_license", sig.license)
 
 
 def _owner_file_signature(files: Iterable[str]):

@@ -53,11 +53,13 @@ def test_owned_loader_names_the_c_library():
         c = _Comp.__new__(_Comp)
         c.name, c.files, c.owner, c.cpe, c.cpe_part = name, set(files), True, None, None
         c.type, c.origin, c.purl_type, c.properties = "library", "open-source", "opkg", dict(props)
+        c.licenses = ["GPL-3.0-or-later WITH GCC-exception-3.1"]
         return c
     libc = comp("libc", ["/lib/ld-musl-armhf.so.1", "/lib/libc.so"], **{"firmbom:source_package": "toolchain"})
     acme = comp("acme-runtime", ["/opt/acme/lib/ld-linux-aarch64.so.1", "/opt/acme/lib/ld-musl-aarch64.so.1"])
     other = comp("acme-tools", ["/usr/bin/acme", "/usr/lib/libc.so"])
     _enrich_cpes([libc, acme, other])
     assert libc.cpe == "musl-libc:musl" and libc.properties["firmbom:cpe_basis"] == "owned-file"
+    assert libc.properties["firmbom:upstream_license"] == "MIT"
     assert acme.cpe is None  # two different C libraries: no single identity
     assert other.cpe is None  # libc.so alone is every C library's name
