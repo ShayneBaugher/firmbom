@@ -77,6 +77,8 @@ def detect_vxworks(view, facts) -> list[Candidate]:
         if node.fmt not in FORMATS or (node.size or 0) < MIN_SIZE:
             continue
         strings = [s for _, s in facts.strings(node)]
+        if not any("VxWorks" in s or "vxWorks" in s for s in strings):
+            continue
         props = vxworks_facts(strings)
         if props is None:
             continue
