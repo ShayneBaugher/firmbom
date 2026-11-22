@@ -73,3 +73,45 @@ def test_damaged_cab_never_raises(tmp_path: Path):
         src.write_bytes(bytes(d))
         tree = Extractor(tmp_path / f"w{i}").scan(src)
         assert not [e for e in tree.stats.errors if not str(e.get("error", "")).startswith(("NotThisFormat", "not "))]
+
+FIX = Path(__file__).parent / "fixtures" / "cab"
+
+
+def _e8_source() -> bytes:
+    import random
+
+    rng = random.Random(5)
+    out = bytearray()
+    while len(out) < 70000:
+        r = rng.random()
+        if r < 0.15:
+            out += b"\xe8" + rng.randrange(0, 200000).to_bytes(4, "little")
+        elif r < 0.5:
+            out += b"acme call stub %d;" % rng.randrange(1000)
+        else:
+            out += bytes(rng.randrange(256) for _ in range(rng.randrange(1, 12)))
+    return bytes(out)
+
+
+def test_lzx_folders_from_makecab(tmp_path: Path):
+    """Fixtures made with Windows makecab (LZX:15 over generated text, LZX:17 over generated data full of
+    E8 call opcodes, exercising the Intel E8 translation)."""
+    text = b"".join(b"line %d of acme data\n" % i for i in range(1, 20001))
+    got = _files(tmp_path / "a", (FIX / "lzx15_text.cab").read_bytes())
+    assert got["big.txt"] == text
+    got = _files(tmp_path / "b", (FIX / "lzx17_e8.cab").read_bytes())
+    assert got["e8.bin"] == _e8_source()
+
+def test_damaged_lzx_never_raises(tmp_path: Path):
+    import random
+
+    base = (FIX / "lzx15_text.cab").read_bytes()
+    rng = random.Random(11)
+    for i in range(40):
+        d = bytearray(base)
+        for _ in range(rng.randint(1, 6)):
+            d[rng.randrange(60, len(d))] = rng.randrange(256)
+        src = tmp_path / f"c{i}.cab"
+        src.write_bytes(bytes(d))
+        tree = Extractor(tmp_path / f"w{i}").scan(src)
+        assert not [e for e in tree.stats.errors if not str(e.get("error", "")).startswith(("NotThisFormat", "not "))]

@@ -57,7 +57,8 @@ def parse_header(f, offset: int, size: int) -> dict:
         start, nblocks, comp = struct.unpack("<IHH", rec)
         if start >= cb_cab:
             raise NotThisFormat("CFFOLDER data offset out of range")
-        folders.append({"start": offset + start, "blocks": nblocks, "kind": _KIND.get(comp & 0xF, "unknown")})
+        folders.append({"start": offset + start, "blocks": nblocks, "kind": _KIND.get(comp & 0xF, "unknown"),
+                        "window_bits": (comp >> 8) & 0x1F})
         pos += 8 + res_folder
     files = []
     pos = offset + coff_files
@@ -128,6 +129,9 @@ class Cab(Handler):
                 members = sorted(by_folder.get(idx, []), key=lambda x: x["offset"])
                 if not members:
                     continue
+                if folder["kind"] == "lzx":
+                    self._lzx_folder(f, idx, folder, members, h["res_data"], end, ctx)
+                    continue
                 if folder["kind"] not in ("none", "mszip"):
                     ctx.warn(f"folder {idx}: {folder['kind']} compression not supported")
                     for fi in members:
@@ -152,6 +156,36 @@ class Cab(Handler):
         for fi in h["files"]:
             if fi["folder"] >= 0xFFFD:  # continued from/to another cabinet of a set
                 ctx.warn("file spans cabinets of a set: " + fi["name"][:80])
+
+
+    @staticmethod
+    def _lzx_folder(f, idx: int, folder: dict, members: list[dict], res_data: int, end: int, ctx) -> None:
+        from ..lzx import LzxError, decompress
+
+        need = max(fi["offset"] + fi["size"] for fi in members)
+        if need > ctx.budget_bytes - ctx.bytes_written:
+            ctx.warn(f"folder {idx}: {need} bytes exceed the output budget")
+            return
+        pos, payload = folder["start"], bytearray()
+        try:
+            for _ in range(folder["blocks"]):
+                hdr = read_at(f, pos, 8)
+                if len(hdr) < 8:
+                    raise LzxError("truncated CFDATA")
+                _csum, cb, _cbu = struct.unpack("<IHH", hdr)
+                pos += 8 + res_data
+                if pos + cb > end:
+                    raise LzxError("CFDATA block out of range")
+                payload += read_at(f, pos, cb)
+                pos += cb
+            buf = decompress(bytes(payload), folder["window_bits"], need)
+        except (LzxError, IndexError, struct.error) as e:
+            ctx.warn(f"folder {idx}: LZX: {e}")
+            for fi in members:
+                ctx.add_other(fi["name"].replace("\\", "/"), "cab-lzx-damaged")
+            return
+        for fi in members:
+            ctx.add_file(fi["name"].replace("\\", "/"), buf[fi["offset"]:fi["offset"] + fi["size"]])
 
 
 HANDLERS = [Cab]
