@@ -46,3 +46,17 @@ def test_android_platform_files(tmp_path: Path):
     assert owner.get("lib64/android.hardware.audio@7.1-impl.acme.so") != ("android", "14")
     androids = [c for c in res.components if c.name == "android" and c.type == "operating-system"]
     assert len(androids) == 1 and androids[0].cpe  # one platform component: build.prop and the libraries merged
+
+
+def test_art_apex_jars():
+    from firmbom.compose.compose import _art_apex_jars
+    jl = {"javalib/service-adservices.jar": [
+              "/sys/apex/com.android.adservices.capex/original_apex/apex_payload.img/@0x0.ext4/javalib/service-adservices.jar",
+              "/sys/apex/com.android.other.apex/javalib/service-adservices.jar"],
+          "javalib/core-libart.jar": ["/sys/apex/com.android.art.capex/p/javalib/core-libart.jar"],
+          "javalib/twice.jar": ["/a.apex/javalib/twice.jar", "/b.apex/javalib/twice.jar"]}
+    assert _art_apex_jars("/system/framework/oat/arm64/apex@com.android.adservices@javalib@service-adservices.jar"
+                          "@classes.odex", jl) == [jl["javalib/service-adservices.jar"][0]]
+    assert _art_apex_jars("/system/framework/arm64/boot-core-libart.oat", jl) == jl["javalib/core-libart.jar"]
+    assert _art_apex_jars("/system/framework/arm64/boot-twice.oat", jl) == []  # ambiguous
+    assert _art_apex_jars("/system/lib64/libc.so", jl) == []

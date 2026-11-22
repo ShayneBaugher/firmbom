@@ -68,6 +68,25 @@ _ART_BOOT = re.compile(r"^(?P<d>.*/framework)/(?:[^/]+/)?boot-(?P<x>[^/@]+)\.(?:
 _ART_APEX = re.compile(r"/apex@(?P<m>[^@/]+)@[^/]*$")
 
 
+_APEX_JAVALIB = re.compile(r"/javalib/[^/]+\.jar$")
+_ART_APEX_JAR = re.compile(r"/apex@(?P<m>[^@/]+)@(?P<inner>(?:[^@/]+@)*[^@/]+\.jar)@classes\.(?:odex|vdex|art)$")
+
+
+def _art_apex_jars(rel: str, javalib: dict[str, list[str]]) -> list[str]:
+    """Jars inside APEX payloads an ART output was compiled from: ``apex@<module>@javalib@X.jar@classes.odex``
+    (the jar of that module) and ``boot-X.oat`` (the boot-classpath jar X, when one APEX ships it)."""
+    m = _ART_APEX_JAR.search(rel)
+    if m:
+        mod = m.group("m")
+        return [p for p in javalib.get(m.group("inner").replace("@", "/"), [])
+                if f"/{mod}.apex/" in p or f"/{mod}.capex/" in p or f"/{mod}/" in p]
+    m = _ART_BOOT.match(rel)
+    if m:
+        hits = javalib.get(f"javalib/{m.group('x')}.jar", [])
+        return hits if len(hits) == 1 else []
+    return []
+
+
 def _art_sources(rel: str) -> list[str]:
     """Shipped files an ART output file was compiled from, most specific first."""
     m = _ART_APEX.search(rel)
@@ -491,6 +510,7 @@ class Composer:
             self._place(c)
         self._merge_module_twins()
         self._merge_same_package()
+        self._derived_ownership()  # again: sources placed in step 3 (a jar identified by its own manifest)
         # 4. unattributed executables
         self._proprietary()
         for f, labels in self.file_compilers.items():
@@ -685,15 +705,20 @@ class Composer:
         Android ART output (``oat/<isa>/X.odex|vdex|art`` from ``X.jar``/``X.apk``, ``boot-X.oat`` from
         ``framework/X.jar``, ``apex@<module>@...`` from the APEX package)."""
         by_rel: dict[tuple[int | None, str], str] = {}
+        javalib: dict[str, list[str]] = {}  # "javalib/X.jar" -> jars inside APEX payloads
         art: list[Node] = []
         for n in self.view.leaf_files():
             if n.rel:
                 by_rel[(n.root, n.rel)] = n.path
                 if n.path not in self.file_owner and _ART_OUT.search(n.rel):
                     art.append(n)
+            j = _APEX_JAVALIB.search(n.path)
+            if j:
+                javalib.setdefault(j.group(0).lstrip("/"), []).append(n.path)
         for n in art:
-            for src in _art_sources(n.rel or ""):
-                p = by_rel.get((n.root, src))
+            paths = [by_rel.get((n.root, src)) for src in _art_sources(n.rel or "")]
+            paths += _art_apex_jars(n.rel or "", javalib)
+            for p in paths:
                 k = self.file_owner.get(p) if p else None
                 if k is not None and k in self.comps:
                     self.file_owner[n.path] = k
