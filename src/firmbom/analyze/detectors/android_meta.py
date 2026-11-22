@@ -483,7 +483,7 @@ def _notices(view, root, notice_path: str) -> list[Candidate]:
         if commit:
             props["firmbom:upstream_commit"] = commit
         out.append(Candidate(
-            name=name, version=version,
+            name=name, version=version, supplier=package_supplier(name),  # AIDL/HIDL interface modules
             type="library" if name.startswith("lib") or ".so" in name else "application",
             origin=ORIGIN_OSS if lic else ORIGIN_UNKNOWN, licenses=lic, purl_type="generic",
             files=g["files"], owns_files=True, group_key=f"android-module:{name}",
