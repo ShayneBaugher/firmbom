@@ -842,3 +842,4 @@ def test_packed_release_number_and_shipped_hint_patterns():
     assert v([(0, "2.11")], "hostapd") == [("hostapd", "2.11")]
     assert v([(0, "1.1.4")], "nft") == [("nftables", "1.1.4")]
     assert v([(0, "1.1.4")], "libnftnl.so.11") == []
+    assert v([(0, "%s version 4.99.5")], "tcpdump") == [("tcpdump", "4.99.5")]
