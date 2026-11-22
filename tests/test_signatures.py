@@ -349,6 +349,25 @@ def test_name_inside_a_longer_identifier_is_another_project():
     assert ("curl", "8.5.0") in _hits("(curl 8.5.0)")
 
 
+def test_no_two_signatures_name_one_product():
+    norm = lambda s: re.sub(r"[^a-z0-9]", "", s.lower())  # noqa: E731
+    seen: dict[str, str] = {}
+    for sig in S.get_database().signatures.values():
+        for key in {norm(sig.id), norm(sig.name)}:
+            assert seen.setdefault(key, sig.id) == sig.id, (key, seen[key], sig.id)
+
+
+def test_fork_hits_suppress_the_parent_project(tmp_path):
+    db = S.get_database()
+    assert "boringssl" in db.variants["openssl"] and not db.problems
+    blob = (b"\x7fELF" + b"\x00" * 64 + b"\x00OpenSSL 1.1.1 (compatible; BoringSSL)\x00BoringSSL\x00"
+            + b"OPENSSL_init_ssl\x00SSL_CTX_new\x00" + b"\x00" * 64)
+    nodes = [_node(1, "fw/system/lib64/libssl.so", "sha-b")]
+    view = FakeView(nodes, {"sha-b": _write(tmp_path, "b.bin", blob)})
+    names = {c.name for c in SS.detect_signatures(view, FakeFacts(view))}
+    assert "boringssl" in names and "openssl" not in names
+
+
 def test_spdx_license_identifiers_are_data():
     assert not _hits("bzip2-1.0.6")
     assert S.is_license_id("Python-2.0") and not S.is_license_id("bzip2 1.0.8")

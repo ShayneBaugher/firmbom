@@ -239,6 +239,18 @@ def versions_agree(a: str, b: str) -> bool:
     return long_.startswith(short) and (len(long_) == len(short) or not long_[len(short)].isdigit())
 
 
+def _variant_names(sid: str | None) -> tuple[str, ...]:
+    """Names of the API-compatible forks of signature ``sid`` (data: ``variant_of``)."""
+    if not sid:
+        return ()
+    from ..analyze.signatures import get_database
+    db = get_database()
+    out: set[str] = set()
+    for v in db.variants.get(sid, ()):
+        out.update((v, db.signatures[v].name))
+    return tuple(sorted(out))
+
+
 def names_match(sig_name: str, pkg: _Comp) -> bool:
     s = _base(sig_name)
     if not s:
@@ -589,8 +601,11 @@ class Composer:
         merged_somewhere = False
         separate_files: list[str] = []
         embedded_in: set[tuple[str, str]] = set()
+        variants = _variant_names(c.properties.get("firmbom:signature"))
         for k, files in owned.items():
             pkg = self.comps[k]
+            if variants and any(names_match(v, pkg) for v in variants):
+                continue  # OpenSSL's API names inside BoringSSL's libcrypto are BoringSSL
             if names_match(c.name, pkg):
                 pkg.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, supplier=None,
                                      origin=c.origin, cpe=c.cpe, files=[], evidence=c.evidence,

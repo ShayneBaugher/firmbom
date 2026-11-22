@@ -133,7 +133,9 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         defined = ef.get("defined_symbols") or ()
         found = {h.sig for h in hits}
         hits.extend(h for h in db.match_exports(defined) if h.sig not in found)
-    return hits
+    # a fork that keeps its parent's API and banners (BoringSSL: OPENSSL_*, "OpenSSL 1.1.1") is that fork
+    found = {h.sig for h in hits}
+    return [h for h in hits if not found.intersection(db.variants.get(h.sig, ()))]
 
 
 def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -> bool:

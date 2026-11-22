@@ -96,6 +96,9 @@ class Signature:
     # GNU tools ("3.10" next to "GNU diffutils", assembled by version_etc at run time).
     near_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
     title: str | None = None  # human-readable product name ("Apache Portable Runtime")
+    # Projects this one forked and stays API-compatible with (BoringSSL and LibreSSL keep OpenSSL's
+    # OPENSSL_ names and version macro): in a file identified as this project, their hits are this one.
+    variant_of: list[str] = field(default_factory=list)
 
 
 def _str_list(value, key: str) -> list[str]:
@@ -174,6 +177,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         export_pattern=export_pattern,
         near_patterns=near,
         title=entry.get("title") or None,
+        variant_of=_str_list(entry.get("variant_of"), "variant_of"),
     )
 
 
@@ -207,6 +211,14 @@ class Database:
                 self.problems.append({"id": sig.id, "error": "duplicate id"})
                 continue
             self.signatures[sig.id] = sig
+        # base signature id -> ids of its API-compatible variants
+        self.variants: dict[str, tuple[str, ...]] = {}
+        for sig in self.signatures.values():
+            for base in sig.variant_of:
+                if base in self.signatures:
+                    self.variants[base] = tuple(sorted({*self.variants.get(base, ()), sig.id}))
+                else:
+                    self.problems.append({"id": sig.id, "error": f"variant_of unknown signature {base}"})
         owners: dict[str, list[str]] = {}
         unanchored: list[str] = []
         for sig in self.signatures.values():
