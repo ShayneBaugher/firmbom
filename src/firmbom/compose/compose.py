@@ -1347,6 +1347,7 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
     comp = Composer(view, facts, options)
     raw = comp.run(cands)
     _enrich_cpes(raw)
+    _kernel_versions(raw)
     refs: dict[tuple[str, str], str] = {}
     out: list[Component] = []
     used: set[str] = set()
@@ -1627,6 +1628,29 @@ def _enrich_cpes(comps: Iterable[_Comp]) -> None:
             if cpe in _OS_CPES:
                 c.cpe_part = "o"
             c.properties["firmbom:cpe_basis"] = "package-name"
+
+
+_KVER = re.compile(r"^(?P<up>\d+\.\d+(?:\.\d+)?(?:-rc\d+)?)(?P<local>[-+_~][\w.+~-]*)$")
+_GKI = re.compile(r"-android(?P<rel>\d+)-(?P<kmi>\d+)(?:-|$)")
+
+
+def _kernel_versions(comps: Iterable[_Comp]) -> None:
+    """A kernel release string is "<upstream><localversion>": "6.1.23-android14-4-00257-g7e35917775b8".
+    The upstream part keys vulnerability lookups (CPE); the localversion is kept, and an Android GKI kernel
+    also gets its branch ("android14-6.1") and KMI generation."""
+    for c in comps:
+        if c.cpe != "linux:linux_kernel" or not c.version:
+            continue
+        m = _KVER.match(c.version)
+        if not m:
+            continue
+        c.properties.setdefault("firmbom:upstream_version", m.group("up"))
+        c.properties.setdefault("firmbom:kernel_localversion", m.group("local"))
+        g = _GKI.search(m.group("local"))
+        if g:
+            major_minor = ".".join(m.group("up").split("-")[0].split(".")[:2])
+            c.properties.setdefault("firmbom:android_kernel_branch", "android" + g.group("rel") + "-" + major_minor)
+            c.properties.setdefault("firmbom:android_kmi_generation", g.group("kmi"))
 
 
 def make_cpe(c: _Comp) -> str | None:
