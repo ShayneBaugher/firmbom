@@ -1,6 +1,9 @@
 {
   "_comment": "Product names with no signature of their own -> NVD CPE vendor:product. Exact (normalised) name match only; add a product only with its NVD CPE confirmed, a wrong CPE produces false vulnerability matches. null: a distinct project that a name lookup would map to another one (OpenWrt ubox is not libubox).",
   "ubox": null,
+  "luci": "openwrt:luci",
+  "luci-base": "openwrt:luci",
+  "ppp": "point-to-point_protocol_project:point-to-point_protocol",
   "iputils": "iputils_project:iputils",
   "libbpf": "libbpf_project:libbpf",
   "f2fs-tools": "f2fs-tools_project:f2fs-tools",

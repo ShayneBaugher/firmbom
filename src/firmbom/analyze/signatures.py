@@ -91,6 +91,9 @@ class Signature:
     # Patterns tried only in files whose name matches ``file_hints``: a package-name string ("bzip2-1.0.5")
     # that any program may quote identifies the release inside the component's own program or library.
     hint_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
+    # File names (full match on the basename) that only this project ships, such as its dynamic loader: a
+    # package that owns one and whose own name gives no product (OpenWrt "libc" from "toolchain") is it.
+    owner_files: list[re.Pattern] = field(default_factory=list, repr=False)
 
 
 def _str_list(value, key: str) -> list[str]:
@@ -142,6 +145,12 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             hinted.append(re.compile(p))
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    owner_files: list[re.Pattern] = []
+    for p in _str_list(entry.get("owner_files"), "owner_files"):
+        try:
+            owner_files.append(re.compile(p))
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": p, "error": str(exc)})
     if hinted and not entry.get("file_hints"):
         raise ValueError("hint_patterns need file_hints")
     if near and not entry.get("anchors"):
@@ -179,6 +188,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         title=entry.get("title") or None,
         variant_of=_str_list(entry.get("variant_of"), "variant_of"),
         hint_patterns=hinted,
+        owner_files=owner_files,
     )
 
 

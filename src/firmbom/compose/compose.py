@@ -1732,6 +1732,23 @@ def _enrich_cpes(comps: Iterable[_Comp]) -> None:
             if cpe in _OS_CPES:
                 c.cpe_part = "o"
             c.properties["firmbom:cpe_basis"] = "package-name"
+        elif c.owner and c.files and not _norm(c.name) in _NO_CPE:
+            sig = _owner_file_signature(c.files)
+            if sig is not None:
+                c.cpe = sig.cpe.lower()
+                c.properties["firmbom:cpe_basis"] = "owned-file"
+                c.properties.setdefault("firmbom:upstream_name", sig.name)
+
+
+def _owner_file_signature(files: Iterable[str]):
+    """The one signature with ``owner_files`` and a CPE whose file names the package ships, if exactly one."""
+    from ..analyze.signatures import get_database
+    sigs = [s for s in get_database().signatures.values() if s.owner_files and s.cpe and s.cpe.count(":") == 1]
+    if not sigs:
+        return None
+    names = {f.rsplit("/", 1)[-1] for f in files}
+    hit = {s.id: s for s in sigs for n in names if any(rx.fullmatch(n) for rx in s.owner_files)}
+    return next(iter(hit.values())) if len(hit) == 1 else None
 
 
 _KVER = re.compile(r"^(?P<up>\d+\.\d+(?:\.\d+)?(?:-rc\d+)?)(?P<local>[-+_~][\w.+~-]*)$")
