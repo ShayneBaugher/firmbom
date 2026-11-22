@@ -9,6 +9,7 @@ import tarfile
 import zipfile
 
 from ..base import ExtractContext, Handler, Match, NotThisFormat, Window, read_at
+from ..blockimg import synthesize as synthesize_block_images
 
 
 class Zip(Handler):
@@ -40,7 +41,8 @@ class Zip(Handler):
                 kind = "apex" if "apex_payload.img" in names else "apk"
             elif "META-INF/MANIFEST.MF" in names:
                 kind = "jar"
-            elif "payload.bin" in names and "META-INF/com/android/metadata" in names:
+            elif ("payload.bin" in names and "META-INF/com/android/metadata" in names) or any(
+                    n.endswith(".transfer.list") for n in names):
                 kind = "android-ota"
             ctx.meta["archive_kind"] = kind
             enc = 0
@@ -73,6 +75,7 @@ class Zip(Handler):
                     ctx.warn(f"{zi.filename}: {e}")
             if enc:
                 ctx.warn(f"{enc} encrypted members not extracted")
+            synthesize_block_images(ctx)
 
 
 class Tar(Handler):
@@ -125,6 +128,7 @@ class Tar(Handler):
             except tarfile.TarError as e:
                 ctx.warn(f"tar stream ended early: {e}")
             ctx.consumed = getattr(tf, "offset", None)
+            synthesize_block_images(ctx)
 
 
 _CPIO_TYPES = frozenset({stat.S_IFIFO, stat.S_IFCHR, stat.S_IFDIR, stat.S_IFBLK, stat.S_IFREG, stat.S_IFLNK,
