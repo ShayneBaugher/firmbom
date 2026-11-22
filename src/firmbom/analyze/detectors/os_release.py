@@ -12,7 +12,15 @@ import logging
 import re
 
 from ...model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, Evidence
-from ._util import SMALL_LIMIT, detection_roots, location, node_at, parse_kv, read_text
+from ._util import SMALL_LIMIT, detection_roots, is_file, location, node_at, parse_kv, read_text
+
+_LAYER_LINE = re.compile(r"^\s*(meta[\w.-]*|[\w.-]+-layer|poky|openembedded-core)\s*=\s*(\S+:\S+)(?:\s+--\s*(modified))?",
+                         re.M)
+
+
+def yocto_layers(text: str) -> list[tuple[str, str]]:
+    """Layer Revisions of a Yocto buildinfo: 'meta-poky = kirkstone:4f2b... -- modified'."""
+    return [(m.group(1), m.group(2) + (" (modified)" if m.group(3) else "")) for m in _LAYER_LINE.finditer(text)]
 
 log = logging.getLogger("firmbom.detect.os")
 
@@ -164,8 +172,9 @@ def _os_root(root) -> list[Candidate]:
             ev=_ev(root, "fs:redhat-release", "/etc/redhat-release", text.strip().splitlines()[0],
                    text.strip().splitlines()[0], 0.8))
 
-    # 4. Yocto build info
-    text = read_text(root, "/etc/build", SMALL_LIMIT)
+    # 4. Yocto build info (image-buildinfo class: /etc/buildinfo since 3.x, /etc/build before)
+    build_path = "/etc/buildinfo" if is_file(root, "/etc/buildinfo") else "/etc/build"
+    text = read_text(root, build_path, SMALL_LIMIT)
     if text is not None:
         kv = parse_kv(text)
         distro = kv.get("DISTRO", "")
@@ -174,8 +183,13 @@ def _os_root(root) -> list[Candidate]:
             for k, v in kv.items():
                 if re.search(r"LAYER|_REV|REVISION", k):
                     props[f"firmbom:layer:{k}"] = v
+            for layer, rev in yocto_layers(text):
+                props[f"firmbom:layer:{layer}"] = rev
+            for k in ("TARGET_SYS", "TUNE_FEATURES", "BB_VERSION"):
+                if kv.get(k):
+                    props[f"firmbom:yocto_{k.lower()}"] = kv[k]
             add(distro, name=distro, version=kv.get("DISTRO_VERSION") or None,
-                ev=_ev(root, "fs:yocto-build", "/etc/build", f"DISTRO={distro}",
+                ev=_ev(root, "fs:yocto-build", build_path, f"DISTRO={distro}",
                        _lines(text, ("DISTRO", "DISTRO_VERSION", "MACHINE")), 0.9),
                 props=props)
             stamp = read_text(root, "/etc/version", 256)
