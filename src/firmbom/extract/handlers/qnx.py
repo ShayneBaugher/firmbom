@@ -1,7 +1,7 @@
 """QNX formats: IFS (mkifs image filesystem, optional startup header) and QNX6 (Power-Safe) filesystem.
 
 IFS: an optional startup header (signature 0x00ff7eeb) followed by the startup code and an ``imagefs`` image.
-zlib and LZO compressed image blocks are decoded; UCL is reported and not decoded.
+zlib, LZO and UCL (NRV2B, see ``extract/ucl.py``) compressed image blocks are decoded.
 Directory entries carry type-specific bodies: file (offset, size, path), dir (path), symlink
 (sym_offset, sym_size, path, target) and device (dev, rdev, path).
 
@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any
 
 from ..base import ExtractContext, Handler, LimitExceeded, Match, NotThisFormat, Window, read_at
+from ..ucl import nrv2b_decompress
 
 try:  # optional: some IFS images use LZO-compressed blocks
     from lzallright import LZOCompressor
@@ -167,7 +168,12 @@ def _decompress_image(ctx: ExtractContext, rg: _Region, start: int, comp: int) -
             chunk = rg.read(pos, blen)
             pos += blen
             try:
-                data = zlib.decompress(chunk) if comp == COMP_ZLIB else _lzo_block(chunk)
+                if comp == COMP_ZLIB:
+                    data = zlib.decompress(chunk)
+                elif comp == COMP_UCL:
+                    data = nrv2b_decompress(chunk, max_out=1 << 20)
+                else:
+                    data = _lzo_block(chunk)
             except Exception as ex:  # noqa: BLE001 - keep what decoded before the bad block
                 ctx.warn(f"compressed imagefs block at {pos:#x} did not decode: {ex}")
                 break
@@ -314,7 +320,11 @@ class QnxIfs(Handler):
             if st["compress"] == COMP_NONE:
                 if read_at(f, offset + st["startup_size"], 7) != IMAGEFS_SIG:
                     return None
-            return self.match(offset, None, startup=True)
+            # stored_size covers startup + (compressed) image; with it, magics that happen to occur
+            # inside compressed blocks cannot cut the image short when carving.
+            stored = st["stored_size"]
+            length = stored if st["startup_size"] < stored <= size - offset else None
+            return self.match(offset, length, startup=True)
         if head[:7] == IMAGEFS_SIG and len(head) >= IMAGE_HDR_MIN:
             e = ">" if head[7] & IMAGE_FLAG_BIGENDIAN else "<"
             image_size, _hdr_dir, dir_offset = struct.unpack_from(e + "III", head, 8)
@@ -353,12 +363,7 @@ class QnxIfs(Handler):
                 "compression": COMP_NAMES.get(comp, "unknown"),
             }
             ctx.add_file("startup.bin", rg.read(0, ssz))
-            if comp == COMP_UCL:
-                ctx.meta.update(base_meta)
-                ctx.meta["compression"] = "ucl-unsupported"
-                ctx.warn("UCL-compressed imagefs is not supported; startup code only")
-                return
-            if comp not in (COMP_NONE, COMP_ZLIB, COMP_LZO):
+            if comp not in (COMP_NONE, COMP_ZLIB, COMP_LZO, COMP_UCL):
                 ctx.meta.update(base_meta)
                 ctx.warn(f"unknown imagefs compression flags {comp:#x}; startup code only")
                 return

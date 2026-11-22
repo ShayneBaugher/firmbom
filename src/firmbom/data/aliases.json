@@ -3,6 +3,7 @@
   "linux_kernel": ["kernel", "linux", "linux-image", "kernel-image", "linux-yocto", "linux-raspberrypi", "linux-libc-headers", "kmod-*", "kernel-module-*", "linux-image-*", "linux-modules-*", "kernel-image-*"],
   "openssl": ["libopenssl", "libssl", "libcrypto", "openssl-bin", "libssl1.1", "libssl3", "libopenssl1.1", "libopenssl3"],
   "zlib": ["libz", "zlib1g"],
+  "qnx": ["qnx-neutrino", "qnx_neutrino_rtos"],
   "expat": ["libexpat", "libexpat1"],
   "curl": ["libcurl", "libcurl4", "curl-bin"],
   "sqlite": ["libsqlite3", "sqlite3", "libsqlite3-0", "sqlite3-cli"],

@@ -18,6 +18,8 @@ import pytest
 
 from firmbom.extract.engine import Extractor
 from firmbom.extract.handlers import erofs as erofs_mod
+from firmbom.extract.ucl import nrv2b_decompress
+from nrv2b_encoder import nrv2b_compress
 
 FIX = Path(__file__).parent / "fixtures" / "erofs"
 BIG_TEXT = "".join(f"line {i:05d} lorem ipsum dolor sit amet\n" for i in range(1, 601)).encode()
@@ -111,7 +113,7 @@ def ifs_image(items, *, big=False, startup=True, compress=None, script_ino=IFS_S
     if not startup:
         assert compress is None
         return bytes(image)
-    flags1 = (0x02 if big else 0) | (0x04 if compress == "zlib" else 0)
+    flags1 = (0x02 if big else 0) | {"zlib": 0x04, "ucl": 0x0C}.get(compress or "", 0)
     code = b"\x90" * 448
     h = bytearray(64)
     h[0:4] = b"\xeb\x7e\xff\x00"
@@ -121,10 +123,10 @@ def ifs_image(items, *, big=False, startup=True, compress=None, script_ino=IFS_S
     struct.pack_into(e + "II", h, 32, 64 + len(code), 0)
     startup_region = bytes(h) + code
     body = bytes(image)
-    if compress == "zlib":
+    if compress in ("zlib", "ucl"):
         blocks = bytearray()
         for i in range(0, len(body), 1000):
-            c = zlib.compress(body[i:i + 1000])
+            c = zlib.compress(body[i:i + 1000]) if compress == "zlib" else nrv2b_compress(body[i:i + 1000])
             blocks += struct.pack(">H", len(c)) + c
         blocks += b"\0\0"
         body = bytes(blocks)
@@ -172,14 +174,43 @@ def test_ifs_zlib_compressed(tmp_path, big):
     assert root_info(tree)["compression"] == "zlib"
 
 
-def test_ifs_ucl_reported_startup_only(tmp_path):
+@pytest.mark.parametrize("big", [False, True], ids=["le", "be"])
+def test_ifs_ucl_compressed(tmp_path, big):
+    img = tmp_path / "ucl.img"
+    img.write_bytes(ifs_image(IFS_ITEMS, big=big, startup=True, compress="ucl"))
+    tree, out = scan(tmp_path, img)
+    _ifs_tree_ok(out)
+    assert root_info(tree)["compression"] == "ucl"
+
+
+def test_ifs_ucl_garbage_keeps_startup(tmp_path):
     raw = bytearray(ifs_image(IFS_ITEMS, startup=True))
-    raw[6] = 0x0C  # ucl compression flag
+    raw[6] = 0x0C  # claims UCL, but the image is stored plain: blocks do not decode
     img = tmp_path / "ucl.img"
     img.write_bytes(bytes(raw))
     tree, out = scan(tmp_path, img)
     assert "startup.bin" in out and "etc/motd" not in out
-    assert root_info(tree)["compression"] == "ucl-unsupported"
+
+
+@pytest.mark.parametrize("seed", range(6))
+def test_nrv2b_roundtrip(seed):
+    rnd = random.Random(seed)
+    parts = [BIG_TEXT[: rnd.randint(0, 3000)], bytes(rnd.randint(0, 255) for _ in range(rnd.randint(0, 500))),
+             b"A" * rnd.randint(0, 5000), BIG_TEXT[1000:9000], bytes(rnd.getrandbits(8) for _ in range(4000)),
+             BIG_TEXT[:2000]]  # repeats at offsets > 0xd00 (long-offset length rule)
+    data = b"".join(parts)
+    assert nrv2b_decompress(nrv2b_compress(data), max_out=1 << 22) == data
+
+
+def test_nrv2b_rejects_garbage():
+    from firmbom.extract.ucl import UclError
+    rnd = random.Random(1)
+    for _ in range(200):
+        junk = bytes(rnd.getrandbits(8) for _ in range(rnd.randint(0, 300)))
+        try:
+            nrv2b_decompress(junk, max_out=1 << 16)
+        except UclError:
+            pass
 
 
 def test_ifs_truncated_and_bad_entries_do_not_raise(tmp_path):

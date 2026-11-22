@@ -87,7 +87,20 @@ _COPYRIGHT = re.compile(
     r"(?P<holder>[^\r\n]+)",
     re.IGNORECASE,
 )
-_CUT = re.compile(r"(?i)all rights reserved|\s*<|\s*\(|;|\.\s|\.$|,?\s+e-?mail|\s+https?://")
+# "." ends the holder, except after an initial ("P.J. Plauger") or a company suffix ("Foo Inc. and ...")
+_CUT = re.compile(r"(?i)all rights reserved|\s*<|\s*\(|;|(?<!\b[A-Z])(?<!\bInc)(?<!\bLtd)(?<!\bCo)(?<!\bCorp)\.\s|"
+                  r"\.$|,?\s+e-?mail|\s+https?://")
+_ORG = re.compile(r"(?i)\b(inc|ltd|llc|gmbh|corp|corporation|company|co|ag|s\.?a|b\.?v|n\.?v|plc|limited|kg|oy|ab|"
+                  r"systems?|software|technolog(?:y|ies)|foundation|project|group|universit(?:y|ät)|institute|"
+                  r"association|consortium|labs?|laboratories|electronics|automotive|semiconductors?|"
+                  r"microsystems|networks|solutions|international|industries|holdings|team|developers|"
+                  r"contributors|community)\b\.?")
+
+
+def is_organization(holder: str) -> bool:
+    """Organization-like copyright holder ("QNX Software Systems", "Acme GmbH") rather than a person.
+    A person's name in a vendor binary is usually the author of an embedded open-source library."""
+    return bool(_ORG.search(holder))
 _BAD_FIRST = {"notice", "notices", "holder", "holders", "owner", "owners", "author", "authors",
               "this", "and", "or", "in", "of", "to", "license", "licence", "terms", "the program"}
 

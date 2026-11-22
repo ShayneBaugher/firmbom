@@ -6,6 +6,7 @@ import gzip
 import io
 import lzma
 import os
+import struct
 import tarfile
 from pathlib import Path
 
@@ -73,6 +74,45 @@ def test_compiler_banner_is_a_property_not_a_component(tmp_path):
     names = {c.name: c for c in res.components}
     assert "gcc" not in names
     assert "gcc 12.3.0" in names["foo"].properties.get("firmbom:compiler", "")
+
+
+def _qnx_elf(info: dict[str, str]) -> bytes:
+    """Minimal 32-bit LE ARM ELF with a QNX_info section (as written by QNX's usemsg)."""
+    body = b"".join(f"{k}={v}".encode() + b"\n" for k, v in info.items()) + b"\0"
+    shstr = b"\0QNX_info\0.shstrtab\0"
+    data_off = 52
+    shstr_off = data_off + len(body)
+    sh_off = (shstr_off + len(shstr) + 3) & ~3
+    ehdr = b"\x7fELF\x01\x01\x01" + b"\0" * 9 + struct.pack("<HHIIIIIHHHHHH", 2, 40, 1, 0, 0, sh_off, 0, 52, 0, 0,
+                                                             40, 3, 2)
+    sec = [struct.pack("<10I", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+           struct.pack("<10I", 1, 1, 0, 0, data_off, len(body), 0, 0, 1, 0),
+           struct.pack("<10I", 10, 3, 0, 0, shstr_off, len(shstr), 0, 0, 1, 0)]
+    blob = ehdr + body + shstr
+    return blob + b"\0" * (sh_off - len(blob)) + b"".join(sec)
+
+
+def test_qnx_info_platform_and_vendor_binaries(tmp_path):
+    stock = {"NAME": "libc.so", "DESCRIPTION": "C library", "VERSION": "6.5.0", "STATE": "stable",
+             "HOST": "mainbuild", "USER": "builder", "TAGID": "89"}
+    files = {
+        "/proc/boot/libc.so.3": _qnx_elf(stock),
+        "/proc/boot/io-pkt": _qnx_elf({**stock, "NAME": "io-pkt", "VERSION": "650SP1-3960"}),
+        "/bin/ksh": _qnx_elf({**stock, "NAME": "ksh"}),
+        "/sbin/acme-ctl": _qnx_elf({"NAME": "acme-ctl", "DESCRIPTION": "Acme board control",
+                                    "DATE": "2022/04/20", "STATE": "Experimental", "HOST": "acmebuild7"}),
+    }
+    img = tmp_path / "qnx.tar"
+    _tar(img, files)
+    res = _scan(tmp_path, img)
+    names = {c.name: c for c in res.components}
+    os_c = names["qnx-neutrino"]
+    assert os_c.version == "6.5.0" and os_c.type == "operating-system" and len(os_c.files) == 3
+    assert os_c.cpe.startswith("cpe:2.3:o:blackberry:qnx_neutrino_rtos:6.5.0")
+    assert "650SP1-3960" in os_c.properties["firmbom:qnx_component_versions"]
+    acme = names["acme-ctl"]
+    assert acme.description == "Acme board control" and acme.properties["firmbom:qnx_host"] == "acmebuild7"
+    assert res.coverage["executables_identified"] == 4
 
 
 def test_app_dir():

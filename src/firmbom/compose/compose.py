@@ -275,12 +275,16 @@ class Composer:
                 comp.absorb(c)
             for f in c.files:
                 self.file_owner.setdefault(f, k)
-        # 2. versionless sightings merge into a single versioned sibling
+        # 2. versionless sightings merge into a single versioned sibling (an owner's version counts too)
         by_group: dict[str, list[Candidate]] = {}
         for c in others:
             by_group.setdefault(c.group_key or f"name:{_norm(c.name)}", []).append(c)
+        owner_versions: dict[str, set[str]] = {}
+        for c in owners:
+            if c.version:
+                owner_versions.setdefault(c.group_key or f"name:{_norm(c.name)}", set()).add(c.version)
         for g, lst in by_group.items():
-            versions = {c.version for c in lst if c.version}
+            versions = {c.version for c in lst if c.version} | owner_versions.get(g, set())
             if len(versions) == 1:
                 v = next(iter(versions))
                 for c in lst:
@@ -425,10 +429,11 @@ class Composer:
     # -------------------------------------------------------------- proprietary
     def _proprietary(self) -> None:
         try:
-            from ..analyze.licenses import copyright_holders, detect_licenses
+            from ..analyze.licenses import copyright_holders, detect_licenses, is_organization
         except Exception:  # noqa: BLE001
             copyright_holders = None  # type: ignore[assignment]
             detect_licenses = None  # type: ignore[assignment]
+            is_organization = None  # type: ignore[assignment]
         groups: dict[tuple[str, str], list[Node]] = {}
         seen_sha: set[str] = set()
         for n in self.view.leaf_files():
@@ -462,7 +467,8 @@ class Composer:
                 if version is None and n.fmt in ("pe", "mz"):
                     vi = (self.facts.pe(n) or {}).get("version_info") or {}
                     version = vi.get("ProductVersion") or vi.get("FileVersion")
-            supplier = max(holders, key=holders.get) if holders else None
+            orgs = {h: k for h, k in holders.items() if is_organization is not None and is_organization(h)}
+            supplier = max(orgs, key=orgs.get) if orgs else None
             oss_lic = [lic for lic in lic_found if not lic.lower().startswith("licenseref")]
             if oss_lic:
                 origin = ORIGIN_OSS
@@ -478,11 +484,13 @@ class Composer:
             if supplier:
                 ev.append(Evidence("copyright", "copyright holder in strings", location=nodes[0].path,
                                    quote=supplier, confidence=0.6))
+            props = {"firmbom:origin_basis": "unattributed-binaries", "firmbom:grouping": kind}
+            if holders:
+                props["firmbom:copyright_holders"] = ", ".join(sorted(holders, key=lambda h: -holders[h])[:10])
             comp = self._new(Candidate(name=name, version=version, type=typ, supplier=supplier, origin=origin,
                                        licenses=oss_lic, purl_type="generic", files=[n.path for n in nodes],
                                        evidence=ev, group_key=f"unattributed:{kind}:{label}",
-                                       properties={"firmbom:origin_basis": "unattributed-binaries",
-                                                   "firmbom:grouping": kind}), owner=True)
+                                       properties=props), owner=True)
             for n in nodes:
                 self.file_owner.setdefault(n.path, comp.key)
             self._repoint_embedded(nodes, comp)

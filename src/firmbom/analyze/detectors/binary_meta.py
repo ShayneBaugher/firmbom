@@ -203,4 +203,51 @@ def detect_macho(view, facts) -> list[Candidate]:
     return out
 
 
-DETECTORS = [detect_kernel_modules, detect_go_rust, detect_package_notes, detect_pe_versioninfo, detect_macho]
+QNX_CPE = "blackberry:qnx_neutrino_rtos"
+
+
+def detect_qnx_info(view, facts) -> list[Candidate]:
+    """QNX ``QNX_info`` sections. Binaries built by QNX's own build system carry a TAGID; together they
+    are the QNX Neutrino platform (one OS component, version = most common VERSION). Binaries without
+    one were built elsewhere (the integrator, a supplier) and are listed under their own NAME."""
+    platform_files: list[str] = []
+    versions: dict[str, int] = {}
+    platform_ev: list[Evidence] = []
+    out: list[Candidate] = []
+    for sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt != "elf":
+            continue
+        qi = (facts.elf(node) or {}).get("qnx_info")
+        if not isinstance(qi, dict) or not qi.get("NAME"):
+            continue
+        quote = "; ".join(f"{k}={v}" for k, v in qi.items())[:300]
+        if qi.get("TAGID"):
+            platform_files.extend(n.path for n in nodes)
+            if qi.get("VERSION"):
+                versions[qi["VERSION"]] = versions.get(qi["VERSION"], 0) + 1
+            if len(platform_ev) < 20:
+                platform_ev.append(Evidence("elf:QNX_info", "QNX build-system metadata (TAGID)", node.path, quote, 0.9))
+            continue
+        name = re.sub(r"\.so(\.\d+)*$", "", qi["NAME"].strip()) or node.path.rsplit("/", 1)[-1]
+        props = {f"firmbom:qnx_{k.lower()}": v for k, v in qi.items() if k in ("DATE", "HOST", "USER", "STATE") and v}
+        out.append(Candidate(name=name, version=qi.get("VERSION") or None,
+                             type="library" if ".so" in qi["NAME"] else "application",
+                             description=qi.get("DESCRIPTION") or None, files=[n.path for n in nodes],
+                             group_key=f"qnxinfo:{name}", owns_files=True, properties=props,
+                             evidence=[Evidence("elf:QNX_info", "QNX usage/info metadata (not a QNX build: no TAGID)",
+                                                node.path, quote, 0.7)]))
+    if platform_files:
+        ranked = sorted(versions.items(), key=lambda kv: (-kv[1], kv[0]))
+        props = {"firmbom:category": "rtos"}
+        if len(ranked) > 1:
+            props["firmbom:qnx_component_versions"] = ", ".join(f"{v} ({n})" for v, n in ranked[:20])
+        out.append(Candidate(name="qnx-neutrino", version=ranked[0][0] if ranked else None, type="operating-system",
+                             supplier="BlackBerry QNX", origin=ORIGIN_PROPRIETARY, cpe=QNX_CPE,
+                             licenses=["LicenseRef-QNX-commercial"], files=platform_files,
+                             group_key="os:qnx-neutrino", owns_files=True, evidence=platform_ev, properties=props))
+    return out
+
+
+DETECTORS = [detect_kernel_modules, detect_go_rust, detect_package_notes, detect_pe_versioninfo, detect_macho,
+             detect_qnx_info]

@@ -105,6 +105,7 @@ def _empty() -> dict[str, Any]:
         "imported_sample": [],
         "symbols_sample": [],
         "modinfo": None,
+        "qnx_info": None,
         "go_buildinfo": None,
         "rust_deps": [],
         "kernel_banner": None,
@@ -264,6 +265,7 @@ class _Elf:
             self.step("versions", self.load_versions)
             self.step("comment", self.load_comment)
             self.step("modinfo", self.load_modinfo)
+            self.step("qnx_info", self.load_qnx_info)
             self.step("go", self.load_go)
             self.step("rust", self.load_rust)
             self.step("banner", self.load_banner)
@@ -613,6 +615,21 @@ class _Elf:
                 continue
             info.setdefault(key, []).append(value)
         self.out["modinfo"] = info
+
+    def load_qnx_info(self) -> None:
+        """QNX ``QNX_info`` section (written by the QNX build tools / ``usemsg -i``): NAME=, DESCRIPTION=,
+        VERSION=, DATE=, STATE=, HOST=, USER=, TAGID= records separated by NUL or newlines."""
+        sh = self.by_name.get("QNX_info")
+        if sh is None:
+            return
+        data = self.sec_bytes(sh, 64 << 10)
+        info: dict[str, str] = {}
+        for item in data.replace(b"\n", b"\0").split(b"\0"):
+            key, sep, value = item.decode("utf-8", "replace").strip().partition("=")
+            if sep and key.isupper() and len(key) <= 32 and key not in info:
+                info[key] = value.strip()[:500]
+        if info:
+            self.out["qnx_info"] = info
 
     def load_banner(self) -> None:
         if self.mm is None:
