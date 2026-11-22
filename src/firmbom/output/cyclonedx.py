@@ -43,6 +43,7 @@ TECHNIQUE = {
     "firmware": "binary-analysis",
     "copyright": "binary-analysis",
     "code-signature": "binary-analysis",
+    "uboot-env": "binary-analysis",
     "format": "binary-analysis",
     "web-asset": "source-code-analysis",
     "firmware-layout": "filename",
