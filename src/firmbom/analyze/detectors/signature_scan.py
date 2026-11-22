@@ -28,6 +28,10 @@ SKIP_PREFIXES = ("text", "image", "img", "media", "audio", "video", "font")
 SKIP_FMTS = frozenset({"png", "jpeg", "jpg", "gif", "bmp", "webp", "svg", "ttf", "otf", "woff", "woff2",
                        "ogg", "mp3", "mp4", "wav", "ico"})
 
+MEDIA_EXT = re.compile(
+    r"\.(?:mp4|m4v|m4a|mov|mkv|webm|avi|wmv|asf|flv|mpg|mpeg|3gp|mp3|aac|ogg|oga|opus|flac|wav|wma|amr|"
+    r"jpe?g|png|gif|bmp|tiff?|webp|ico|svg|psd|pdf|ttf|otf|ttc|woff2?|pcm|yuv)$", re.I)
+
 Region = tuple[int, int]
 
 
@@ -38,6 +42,9 @@ def _skipped_fmt(fmt: str) -> bool:
 
 def _wanted(node: Node) -> bool:
     """True for blobs whose whole content is worth scanning for strings."""
+    if node.fmt not in ("elf", "pe", "mz", "macho", "macho-fat") and MEDIA_EXT.search(node.path):
+        # Encoder tags in media ("Lavf57.73.100", "LAME3.100") say what produced the file, not what ships.
+        return False
     fmt = node.fmt
     if fmt is None or fmt in BINARY_FMTS:
         return True
@@ -109,7 +116,12 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                 if item[0] not in seen:
                     seen.add(item[0])
                     strings.append(item)
-    return db.scan(strings)
+    hits = db.scan(strings)
+    if regions is None and node.fmt == "elf":
+        defined = (facts.elf(node) or {}).get("defined_symbols") or ()
+        found = {h.sig for h in hits}
+        hits.extend(h for h in db.match_exports(defined) if h.sig not in found)
+    return hits
 
 
 def _basename_hinted(sig: Signature, basenames: Iterable[str]) -> bool:
@@ -132,9 +144,18 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
         ambiguous = len({v for v in versions if v}) > 1
         hinted = _basename_hinted(sig, basenames)
         for version in sorted(versions, key=lambda v: (v is None, v or "")):
-            conf = (0.8 if version else 0.5) + (0.1 if hinted else 0.0)
-            conf = min(conf, 1.0)
-            detail = "version string" if version else "name string without version"
+            kind = versions[version][0].text.split(":", 1)[0]
+            if version and kind == "exports":
+                conf, detail = 0.8, "version in the names of the component's exported symbols"
+            elif version:
+                conf, detail = 0.8, "version string"
+            elif kind == "exports":
+                conf, detail = 0.7, "defines the component's exported API symbols"
+            elif kind == "markers":
+                conf, detail = 0.5, "distinctive identifiers of the component"
+            else:
+                conf, detail = 0.5, "name string without version"
+            conf = min(conf + (0.1 if hinted else 0.0), 1.0)
             if hinted:
                 detail += "; file name matches a signature hint"
             evidence = [

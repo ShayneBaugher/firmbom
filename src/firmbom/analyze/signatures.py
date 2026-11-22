@@ -50,6 +50,14 @@ class Signature:
     requires_version: bool
     markers: list[str] = field(default_factory=list)
     markers_min: int = 2
+    exports: list[str] = field(default_factory=list)
+    exports_min: int = 3
+    # Release-identifying keys that are not version numbers (a build's source/check-in id): a pattern
+    # with a named group ``vkey`` maps it through this table when it has no ``version`` group value.
+    version_keys: dict[str, str] = field(default_factory=dict)
+    # Regex over defined symbol names whose ``version`` group is the release (ICU renames every API
+    # symbol "ucol_open_58"); at least ``exports_min`` distinct matching symbols are needed.
+    export_version: re.Pattern | None = field(default=None, repr=False)
 
 
 def _str_list(value, key: str) -> list[str]:
@@ -60,10 +68,18 @@ def _str_list(value, key: str) -> list[str]:
     return [x for x in value if x]
 
 
+def _str_map(value, key: str) -> dict[str, str]:
+    if value is None:
+        return {}
+    if not isinstance(value, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in value.items()):
+        raise ValueError(f"{key} must be an object of strings")
+    return dict(value)
+
+
 def _build(entry: dict, problems: list[dict]) -> Signature:
     if not isinstance(entry, dict):
         raise ValueError("entry is not an object")
-    for key in ("id", "name", "license", "origin", "patterns"):
+    for key in ("id", "name", "license", "origin"):
         if key not in entry:
             raise ValueError(f"missing {key}")
     sid = entry["id"]
@@ -72,15 +88,24 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
     origin = entry["origin"]
     if origin not in ORIGINS:
         raise ValueError(f"origin {origin!r} not one of {ORIGINS}")
-    raw_patterns = _str_list(entry["patterns"], "patterns")
+    raw_patterns = _str_list(entry.get("patterns"), "patterns")
     compiled: list[re.Pattern] = []
     for p in raw_patterns:
         try:
             compiled.append(re.compile(p))
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
-    if not compiled:
-        raise ValueError("no valid patterns")
+    # An entry may identify its component only by markers or exported symbols (libraries without a
+    # version banner); it then needs no patterns.
+    ev = entry.get("export_version")
+    export_version = None
+    if ev:
+        try:
+            export_version = re.compile(ev)
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": ev, "error": str(exc)})
+    if not compiled and not (entry.get("markers") or entry.get("exports") or export_version):
+        raise ValueError("no valid patterns, markers or exports")
     return Signature(
         id=sid,
         name=str(entry["name"]),
@@ -97,6 +122,10 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         requires_version=bool(entry.get("requires_version", False)),
         markers=_str_list(entry.get("markers"), "markers"),
         markers_min=max(2, int(entry.get("markers_min", 2))),
+        exports=_str_list(entry.get("exports"), "exports"),
+        exports_min=max(2, int(entry.get("exports_min", 3))),
+        version_keys=_str_map(entry.get("version_keys"), "version_keys"),
+        export_version=export_version,
     )
 
 
@@ -127,7 +156,7 @@ class Database:
         owners: dict[str, list[str]] = {}
         unanchored: list[str] = []
         for sig in self.signatures.values():
-            if not sig.anchors:
+            if not sig.anchors and sig.patterns:  # marker/export-only entries are never tried per string
                 unanchored.append(sig.id)
             for anchor in sig.anchors:
                 owners.setdefault(anchor, []).append(sig.id)
@@ -151,6 +180,12 @@ class Database:
         self._marker_re: re.Pattern | None = None
         if self._marker_ids:
             self._marker_re = re.compile(_trie_regex(self._marker_ids))
+        # Exported-symbol fingerprints: API names a library defines (ELF symbol tables).
+        self._export_ids: dict[str, list[str]] = {}
+        for sig in self.signatures.values():
+            for name in sig.exports:
+                self._export_ids.setdefault(name, []).append(sig.id)
+        self._export_versioned = [s for _, s in sorted(self.signatures.items()) if s.export_version is not None]
         self._aho = None
         try:  # Aho-Corasick (C) when available: one pass for anchors and markers
             import ahocorasick
@@ -166,6 +201,35 @@ class Database:
 
     def __len__(self) -> int:
         return len(self.signatures)
+
+    def match_exports(self, defined: Iterable[str]) -> list[Hit]:
+        """Signatures whose ``exports`` occur (at least ``exports_min`` distinct) among ``defined`` symbols."""
+        defined = list(defined)
+        hits = []
+        versioned: set[str] = set()
+        for sig in self._export_versioned:
+            by_version: dict[str, set[str]] = {}
+            for name in defined:
+                m = sig.export_version.fullmatch(name)
+                if m and m.group("version"):  # "4_8" (ICU < 49 suffix) -> "4.8"
+                    by_version.setdefault(m.group("version").replace("_", "."), set()).add(name)
+            for version in sorted(by_version):
+                names = by_version[version]
+                if len(names) >= sig.exports_min:
+                    versioned.add(sig.id)
+                    hits.append(Hit(sig.id, version, 0, ("exports: " + ", ".join(sorted(names)[:8]))[:MAX_TEXT]))
+        if not self._export_ids:
+            return hits
+        seen: dict[str, set[str]] = {}
+        for name in defined:
+            for sid in self._export_ids.get(name, ()):
+                if sid not in versioned:
+                    seen.setdefault(sid, set()).add(name)
+        for sid in sorted(seen):
+            names = seen[sid]
+            if len(names) >= self.signatures[sid].exports_min:
+                hits.append(Hit(sid, None, 0, ("exports: " + ", ".join(sorted(names)))[:MAX_TEXT]))
+        return hits
 
     def scan(self, strings: Iterable[tuple[int, str]]) -> list[Hit]:
         hits: list[Hit] = []
@@ -223,6 +287,8 @@ class Database:
                     if m is None:
                         continue
                     version = _version(m)
+                    if version is None and sig.version_keys and "vkey" in m.re.groupindex:
+                        version = sig.version_keys.get(m.group("vkey") or "")
                     if sig.requires_version and version is None:
                         continue
                     hits.append(Hit(sid, version, offset, m.group(0)[:MAX_TEXT]))

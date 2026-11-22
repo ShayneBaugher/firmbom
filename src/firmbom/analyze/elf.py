@@ -27,6 +27,7 @@ MAX_SH = 65535
 MAX_SCAN = 64 << 20
 MAX_ERRORS = 50
 MAX_NAME = 4096
+MAX_DEFINED = 50000
 
 STB_GLOBAL = 1
 STB_WEAK = 2
@@ -104,6 +105,7 @@ def _empty() -> dict[str, Any]:
         "exported_sample": [],
         "imported_sample": [],
         "symbols_sample": [],
+        "defined_symbols": [],
         "modinfo": None,
         "qnx_info": None,
         "go_buildinfo": None,
@@ -493,17 +495,25 @@ class _Elf:
             elif sh["type"] == SHT_DYNSYM and dynsym is None:
                 dynsym = sh
 
+        # Global function/object names this file defines (dynamic exports, plus the static symbol
+        # table of unstripped files and relocatable objects): the fingerprint of the code it carries,
+        # including statically linked libraries.
+        defined: set[str] = set()
         if symtab is not None:
             try:
                 strtab = self.strtab_of(symtab)
                 names: list[str] = []
-                for name_off, info, _shndx in self._sym_records(symtab):
-                    if len(names) >= 2000:
-                        break
-                    if name_off and (info & 0xF) in (STT_OBJECT, STT_FUNC):
-                        name = _cstr(strtab, name_off)
-                        if name:
-                            names.append(name)
+                for name_off, info, shndx in self._sym_records(symtab):
+                    if not name_off or (info & 0xF) not in (STT_OBJECT, STT_FUNC):
+                        continue
+                    name = _cstr(strtab, name_off)
+                    if not name:
+                        continue
+                    if len(names) < 2000:
+                        names.append(name)
+                    if (shndx not in (SHN_UNDEF, 0xFFF1) and (info >> 4) in (STB_GLOBAL, STB_WEAK)
+                            and len(defined) < MAX_DEFINED):
+                        defined.add(name)
                 self.out["symbols_sample"] = names
             except Exception as ex:  # noqa: BLE001
                 self.err(f"symtab: {type(ex).__name__}: {ex}")
@@ -518,10 +528,13 @@ class _Elf:
                 # SHN_ABS (0xfff1) entries are version-definition markers, not code/data exports
                 if shndx not in (SHN_UNDEF, 0xFFF1) and bind in (STB_GLOBAL, STB_WEAK):
                     exported += 1
-                    if len(exp_names) < 200 and name_off:
+                    if name_off and (len(exp_names) < 200 or len(defined) < MAX_DEFINED):
                         name = _cstr(strtab, name_off)
                         if name:
-                            exp_names.append(name)
+                            if len(exp_names) < 200:
+                                exp_names.append(name)
+                            if len(defined) < MAX_DEFINED:
+                                defined.add(name)
                 elif shndx == SHN_UNDEF and name_off and len(imp_names) < 300:
                     name = _cstr(strtab, name_off)
                     if name:
@@ -529,6 +542,8 @@ class _Elf:
             self.out["exported"] = exported
             self.out["exported_sample"] = exp_names
             self.out["imported_sample"] = imp_names
+        if defined:
+            self.out["defined_symbols"] = sorted(defined)
 
     # ----- versions ---------------------------------------------------------------------
 

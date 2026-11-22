@@ -204,6 +204,7 @@ def detect_macho(view, facts) -> list[Candidate]:
 
 
 QNX_CPE = "blackberry:qnx_neutrino_rtos"
+_QNX_RELEASE = re.compile(r"^\d+\.\d+(?:\.\d+)?(?:\s*SP\d+)?$", re.I)
 
 
 def detect_qnx_info(view, facts) -> list[Candidate]:
@@ -231,7 +232,7 @@ def detect_qnx_info(view, facts) -> list[Candidate]:
             continue
         name = re.sub(r"\.so(\.\d+)*$", "", qi["NAME"].strip()) or node.path.rsplit("/", 1)[-1]
         props = {f"firmbom:qnx_{k.lower()}": v for k, v in qi.items() if k in ("DATE", "HOST", "USER", "STATE") and v}
-        out.append(Candidate(name=name, version=qi.get("VERSION") or None,
+        out.append(Candidate(name=name, version=(qi.get("VERSION") or "").strip().rstrip(".-_") or None,
                              type="library" if ".so" in qi["NAME"] else "application",
                              description=qi.get("DESCRIPTION") or None, files=[n.path for n in nodes],
                              group_key=f"qnxinfo:{name}", owns_files=True, properties=props,
@@ -239,10 +240,13 @@ def detect_qnx_info(view, facts) -> list[Candidate]:
                                                 node.path, quote, 0.7)]))
     if platform_files:
         ranked = sorted(versions.items(), key=lambda kv: (-kv[1], kv[0]))
+        # The platform release is the most common plain release number ("6.5.0", "6.5.0SP1", "7.1");
+        # sub-product versions ("Media 1.0.72", "650SP1-3960") stay in the property.
+        releases = [v for v, _ in ranked if _QNX_RELEASE.match(v)]
         props = {"firmbom:category": "rtos"}
         if len(ranked) > 1:
             props["firmbom:qnx_component_versions"] = ", ".join(f"{v} ({n})" for v, n in ranked[:20])
-        out.append(Candidate(name="qnx-neutrino", version=ranked[0][0] if ranked else None, type="operating-system",
+        out.append(Candidate(name="qnx-neutrino", version=releases[0] if releases else None, type="operating-system",
                              supplier="BlackBerry QNX", origin=ORIGIN_PROPRIETARY, cpe=QNX_CPE,
                              licenses=["LicenseRef-QNX-commercial"], files=platform_files,
                              group_key="os:qnx-neutrino", owns_files=True, evidence=platform_ev, properties=props))

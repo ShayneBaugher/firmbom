@@ -180,3 +180,22 @@ def test_carve_measures_unknown_length_streams(tmp_path):
     ms = ex.carve(p, p.stat().st_size)
     gzs = [m for m in ms if m.fmt == "gzip"]
     assert gzs and gzs[0].offset == 4096 and gzs[0].length == len(gz)
+
+
+def test_qnx_release_ignores_subproduct_versions(tmp_path):
+    stock = {"NAME": "x", "DESCRIPTION": "d", "STATE": "stable", "TAGID": "1"}
+    files = {f"/bin/m{i}": _qnx_elf({**stock, "NAME": f"m{i}", "VERSION": "Media 1.0.72"}) for i in range(3)}
+    files["/bin/ksh"] = _qnx_elf({**stock, "NAME": "ksh", "VERSION": "6.5.0SP1"})
+    files["/usr/lib/nav.so"] = _qnx_elf({"NAME": "nav.so", "VERSION": "9.32.7.", "DESCRIPTION": "nav"})
+    img = tmp_path / "q.tar"
+    _tar(img, files)
+    names = {c.name: c for c in _scan(tmp_path, img).components}
+    assert names["qnx-neutrino"].version == "6.5.0SP1"
+    assert names["nav"].version == "9.32.7"
+
+
+def test_media_encoder_tags_are_not_components(tmp_path):
+    img = _rootfs(tmp_path, {"/usr/share/video/intro.mp4": _binary(b"Lavf57.73.100"),
+                             "/usr/share/music/a.mp3": _binary(b"LAME3.100")})
+    names = {c.name for c in _scan(tmp_path, img).components}
+    assert "ffmpeg" not in names and "lame" not in names

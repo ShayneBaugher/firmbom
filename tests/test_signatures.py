@@ -65,7 +65,7 @@ POSITIVE = [
     ("cJSON Version 1.7.14", "cjson", "1.7.14"),
     ("jansson 2.13.1", "jansson", "2.13.1"),
     ("SQLite version 3.31.1", "sqlite", "3.31.1"),
-    ("2020-01-27 19:55:54 3bfa9cc97da10598521b342961df8f5f68c7388fa117345eeb516eaa837b4ea", "sqlite", None),
+    ("2020-01-27 19:55:54 3bfa9cc97da10598521b342961df8f5f68c7388fa117345eeb516eaa837b4ea", "sqlite", "3.31.1"),
     ("PCRE 8.39 2016-06-14", "pcre", "8.39"),
     ("PCRE2 10.34 2019-11-21", "pcre2", "10.34"),
     ("protobuf 3.12.4", "protobuf", "3.12.4"),
@@ -333,16 +333,38 @@ def test_data_pack_is_well_formed():
     ids = [e["id"] for e in data]
     assert len(ids) == len(set(ids)), "ids must be unique"
     for e in data:
-        for key in ("id", "name", "license", "origin", "patterns"):
+        for key in ("id", "name", "license", "origin"):
             assert e.get(key), f"{e.get('id')}: missing {key}"
         assert e["origin"] in ("open-source", "proprietary"), e["id"]
         if e["origin"] == "proprietary":
             assert e["license"].startswith("LicenseRef-"), e["id"]
-        assert isinstance(e["patterns"], list) and e["patterns"], e["id"]
-        for pat in e["patterns"]:
+        # patterns, or (for components without a banner) markers / exported symbols
+        assert e.get("patterns") or e.get("markers") or e.get("exports"), e["id"]
+        for pat in e.get("patterns") or []:
             re.compile(pat)  # must compile
         for anchor in e.get("anchors", []):
             assert anchor, e["id"]
+        if e.get("exports"):
+            assert 2 <= e.get("exports_min", 3) <= len(set(e["exports"])), e["id"]
+
+
+def test_data_pack_self_samples():
+    """Every entry's own samples: positives hit with the expected version, negatives give no version."""
+    data = json.loads(S.DATA_FILE.read_text(encoding="utf-8"))
+    failures = []
+    for e in data:
+        samples = e.get("samples")
+        if not samples:
+            continue
+        one = S.Database([{k: v for k, v in e.items() if k != "samples"}])
+        for text, want in samples.get("positive", []):
+            got = [h.version for h in one.scan([(0, text)]) if h.sig == e["id"]]
+            if not got or got[0] != want:
+                failures.append(f"{e['id']}: {text!r} -> {got} (want {want!r})")
+        for text in samples.get("negative", []):
+            if any(h.version for h in one.scan([(0, text)]) if h.sig == e["id"]):
+                failures.append(f"{e['id']}: negative {text!r} hit")
+    assert not failures, failures
 
 
 def test_database_loads_without_problems():
@@ -598,3 +620,51 @@ def test_scan_one_million_strings_under_five_seconds():
     S.scan_strings(strings)
     elapsed = time.perf_counter() - t0
     assert elapsed < 5.0, f"scan took {elapsed:.2f}s"
+
+
+# --- exported-symbol fingerprints ---------------------------------------------
+
+
+def _export_db():
+    from firmbom.analyze.signatures import Database
+    return Database([{"id": "tinylib", "name": "tinylib", "license": "MIT", "origin": "open-source",
+                      "patterns": ["tinylib (?P<version>\\d+\\.\\d+)"], "anchors": ["tinylib"],
+                      "requires_version": True, "exports": ["tiny_add", "tiny_mul", "tiny_banner", "tiny_div"],
+                      "exports_min": 3}])
+
+
+def test_elf_defined_symbols_from_fixture():
+    from firmbom.analyze.elf import elf_facts
+    d = elf_facts(Path(__file__).parent / "fixtures" / "binfmt" / "libtiny.so.1")
+    assert d["defined_symbols"] == ["tiny_add", "tiny_banner", "tiny_counter", "tiny_mul"]
+
+
+def test_match_exports_threshold():
+    db = _export_db()
+    assert [h.sig for h in db.match_exports(["tiny_add", "tiny_mul", "tiny_banner"])] == ["tinylib"]
+    assert db.match_exports(["tiny_add", "tiny_mul", "other"]) == []
+
+
+def test_detector_exports_hit(tmp_path, monkeypatch):
+    monkeypatch.setattr(SS, "get_database", _export_db)
+    nodes = [_node(1, "fw.bin/usr/lib/libtiny.so.1", "sha-t")]
+    view = FakeView(nodes, {"sha-t": _write(tmp_path, "t.bin", b"\x7fELF" + b"\x00" * 200)})
+    facts = FakeFacts(view, {"sha-t": {"defined_symbols": ["tiny_add", "tiny_banner", "tiny_mul"]}})
+    c = _cands(SS.detect_signatures(view, facts), "tinylib")
+    assert len(c) == 1 and c[0].version is None
+    assert c[0].evidence[0].quote.startswith("exports: ")
+    assert c[0].evidence[0].confidence == pytest.approx(0.7)
+    # importers do not count: the same names as undefined imports give no hit
+    facts = FakeFacts(view, {"sha-t": {"imported_sample": ["tiny_add", "tiny_banner", "tiny_mul"]}})
+    assert not _cands(SS.detect_signatures(view, facts), "tinylib")
+
+
+def test_export_version_from_symbol_suffix():
+    db = S.load_database(None)
+    hits = db.match_exports(["u_init_58", "ucol_open_58", "ubrk_open_58", "uloc_getDefault_58", "other"])
+    assert ("icu", "58") in {(h.sig, h.version) for h in hits}
+    old = db.match_exports(["u_init_4_8", "ucol_open_4_8", "ubrk_open_4_8", "ucnv_open_4_8"])
+    assert ("icu", "4.8") in {(h.sig, h.version) for h in old}
+    assert not [h for h in db.match_exports(["u_init_58", "ucol_open_58"]) if h.sig == "icu"]
+    plain = db.match_exports(["u_init", "ucol_open", "ubrk_open", "ucnv_open"])
+    assert ("icu", None) in {(h.sig, h.version) for h in plain}
