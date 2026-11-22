@@ -31,9 +31,19 @@ pip install -e .            # pip install -e .[dev] for the tests
    - A/B copies are deduplicated by content hash; limits on depth, size, entries, time and compression ratio
      keep hostile inputs bounded.
 2. **Collect facts and sightings** (`src/firmbom/analyze`):
-   - package databases: opkg, dpkg, apk, rpm, language ecosystems; OS release files, Android build props;
+   - package databases: opkg, dpkg, apk, rpm; OS release files, Android build props;
+   - language ecosystems: Python dist-info/egg-info, npm `package.json` and `package-lock.json`, Maven
+     `pom.properties` and jar manifests (version from the jar name as a last resort), Ruby gemspecs, PHP Composer,
+     .NET `deps.json`, LuaRocks, and pkg-config modules on images without a package database;
    - binary metadata: ELF (`DT_NEEDED`, soname, build-id, `.note.package`, kernel `.modinfo`, QNX `QNX_info`),
      Go build info, Rust `cargo auditable`, PE version resources, Mach-O, ESP-IDF app descriptors;
+   - source paths compiled into binaries (`__FILE__`, panic locations, debug info): Yocto
+     `/usr/src/debug/<recipe>/<version>/` and `tmp/work/...`, Buildroot `output/build/<pkg>-<version>/`, OpenWrt
+     `build_dir/target-*/<pkg>-<version>/`, and Cargo `registry/src/<registry>/<crate>-<version>/`. A binary whose
+     only recipe is R is given to the installed packages built from R (package-database `Source`), which makes
+     package databases without file lists attribute their binaries; other recipes in a file are statically
+     linked components. Compiler runtime and C start-file paths are ignored;
+   - Intel ME/CSME/TXE/SPS firmware versions from `$MN2` manifests in SPI flash images, with partition names;
    - a signature data pack (`data/signatures.json`, ~450 entries) for open-source and commercial libraries,
      daemons, userland tools, runtimes, RTOSes, vendor SDKs, AUTOSAR and automotive middleware, toolchains and
      boot firmware. An entry can identify its component by
@@ -54,8 +64,10 @@ pip install -e .            # pip install -e .[dev] for the tests
      hash), FIT image signatures and U-Boot verification keys;
    - per-binary hardening (NX, PIE, RELRO, stack canary, FORTIFY, TEXTREL) summarised per component;
    - licence texts shipped in the image (`/usr/share/licenses/<pkg>/`, Debian `copyright`) matched to SPDX ids;
-   - UEFI modules: EDK II code recognised by its package paths, BIOS-vendor packages (AMI, Insyde, Phoenix), and
-     every other module listed with its FFS GUID, UI name and version.
+   - UEFI modules: EDK II code recognised by its package paths (PE and TE images), BIOS-vendor packages (AMI,
+     Insyde, Phoenix), and every other module listed with its FFS GUID, UI name and version;
+   - BusyBox applet inventory (the links to the busybox binary), so applet-specific CVEs can be triaged;
+   - device firmware blobs under the firmware load paths, grouped per device directory or image.
 3. **Compose** (`src/firmbom/compose`): package-database entries own their files; signature sightings merge into
    the owning package or become *embedded* components (statically linked copies) with a `contains` relation;
    every executable that nothing claims is still listed — grouped by vendor directory, soname or file, with

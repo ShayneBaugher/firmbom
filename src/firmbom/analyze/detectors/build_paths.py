@@ -1,0 +1,130 @@
+"""Source packages named by build-system paths compiled into binaries.
+
+``__FILE__`` in assertions and log calls, and debug info, keep the directory the build system unpacked a
+package into, which names the package and its exact version:
+
+* Yocto/OpenEmbedded: ``/usr/src/debug/<recipe>/<PV>-r<PR>/...`` (the debug prefix map),
+  ``tmp/work/<arch>/<recipe>/<PV>-r<PR>/...`` and ``tmp/work-shared/<recipe>-<PV>-r<PR>/...``;
+* Buildroot: ``output/build/<package>-<version>/...``;
+* OpenWrt: ``build_dir/target-<arch>_<libc>/<package>-<version>/...``.
+
+A package that matches a signature entry merges into that component (same group); others are reported
+under their build name with unknown origin. Native/host tool directories are ignored.
+"""
+
+from __future__ import annotations
+
+import mmap
+import re
+
+from ...model import ORIGIN_UNKNOWN, Candidate, Evidence
+from ..signatures import get_database
+
+MAX_FILE = 512 << 20
+MIN_FILE = 512
+EXEC_FORMATS = ("elf", "pe", "mz", "macho", "macho-fat")
+_NAME = rb"([A-Za-z0-9][A-Za-z0-9_.+-]{0,63}?)"
+_PV = rb"(\d[A-Za-z0-9_.+~]{0,80}?)"
+_PVD = rb"(\d[A-Za-z0-9_.+~-]{0,80}?)"  # Buildroot/OpenWrt versions may hold dashes ("2023-02-25-498f6e26")
+_PR = rb"-r\d{1,3}(?:\.\d{1,3})?/"
+PATTERNS = (
+    # PR was dropped from the debug prefix in Yocto 4.3+ ("/usr/src/debug/openssl/3.5.9/")
+    ("yocto", b"/usr/src/debug/", re.compile(rb"/usr/src/debug/" + _NAME + rb"/" + _PV + rb"(?:-r\d{1,3}(?:\.\d{1,3})?)?/")),
+    ("yocto", b"/work/", re.compile(rb"/tmp(?:-[\w-]{1,40})?/work/[\w.+-]{1,80}/" + _NAME + rb"/" + _PV + _PR)),
+    ("yocto", b"/work-shared/", re.compile(rb"/work-shared/" + _NAME + rb"-" + _PV + _PR)),
+    ("buildroot", b"/output/build/", re.compile(rb"/output/build/" + _NAME + rb"-" + _PVD + rb"/")),
+    ("openwrt", b"/build_dir/target-", re.compile(rb"/build_dir/target-[\w.-]{1,80}/(?:[\w.+-]{1,80}/)?" + _NAME + rb"-" + _PVD + rb"/")),
+)
+_TOOL = re.compile(r"(?:-native|-cross(?:-[\w-]+)?|-crosssdk(?:-[\w-]+)?)$|^(?:nativesdk-|host-)")
+_TRIM = re.compile(r"[.+~_-]+$")
+# C runtime start files and compiler support code are linked into every program: they say how a binary was
+# built, not what ships in it (the runtime libraries themselves are packages of their own)
+TOOLCHAIN_RUNTIME = frozenset({"libgcc", "libgcc-initial", "gcc", "gcc-runtime", "gcc-sanitizers", "glibc",
+                               "glibc-initial", "musl", "uclibc-ng", "uclibc", "newlib", "libssp", "compiler-rt",
+                               "binutils", "toolchain", "gcc-final", "gcc-initial"})
+# build names whose component is reported under another identity
+ALIASES = {"libstd-rs": ("rust-std", "rust:std", "The Rust Project", "MIT OR Apache-2.0")}
+
+
+def build_paths(buf) -> set[tuple[str, str, str, str]]:
+    """{(system, package, version, matched path)} in ``buf``."""
+    out: set[tuple[str, str, str, str]] = set()
+    for system, lit, rx in PATTERNS:
+        if buf.find(lit) < 0:
+            continue
+        for m in rx.finditer(buf):
+            name, version = m.group(1).decode(), _TRIM.sub("", m.group(2).decode())
+            if _TOOL.search(name) or not version:
+                continue
+            out.add((system, name, version, m.group(0).decode("ascii", "replace")))
+    return out
+
+
+def _sig_index() -> dict[str, object]:
+    idx: dict[str, object] = {}
+    for sid, sig in sorted(get_database().signatures.items()):
+        for key in (sig.name, sid, sid.replace("_", "-")):
+            idx.setdefault(key.lower(), sig)
+    return idx
+
+
+def detect_build_paths(view, facts) -> list[Candidate]:
+    found: dict[tuple[str, str], dict] = {}
+    for sha, nodes in sorted(view.unique_leaf_files().items()):
+        node = nodes[0]
+        size = node.size or 0
+        if not MIN_FILE <= size <= MAX_FILE:
+            continue
+        if node.fmt not in EXEC_FORMATS and not (node.fmt in (None, "data") and node.root is None):
+            continue
+        try:
+            with open(view.blob_path(node), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+                hits = build_paths(mm)
+        except (OSError, ValueError):
+            continue
+        hits = {h for h in hits if h[1].lower() not in TOOLCHAIN_RUNTIME}
+        # the binary's own recipe: the only one named in it that is not a runtime linked into everything
+        own = {h[1] for h in hits if h[1].lower() not in ALIASES}
+        for system, name, version, quote in sorted(hits):
+            rec = found.setdefault((name, version), {"own": set(), "other": set(), "systems": set(),
+                                                     "quote": quote, "loc": node.path})
+            rec["own" if own == {name} else "other"].update(n.path for n in nodes)
+            rec["systems"].add(system)
+    if not found:
+        return []
+    idx = _sig_index()
+    out: list[Candidate] = []
+    for (name, version), rec in sorted(found.items()):
+        for files, owner in ((rec["own"], True), (rec["other"], False)):
+            if files:
+                out.append(_build_candidate(idx, name, version, rec, sorted(files), owner))
+    return out
+
+
+def _build_candidate(idx, name: str, version: str, rec: dict, files: list[str], own: bool) -> Candidate:
+    """``own``: the files were built by this recipe (``firmbom:build_recipe`` lets the composer give them to
+    the installed packages of that recipe); otherwise the recipe is linked into other packages' files."""
+    props = {"firmbom:build_system": ", ".join(sorted(rec["systems"]))}
+    if own:
+        props["firmbom:build_recipe"] = name
+    else:
+        props["firmbom:embedded"] = "true"
+    ev = [Evidence("build-path", "build-system source directory compiled into the binary", rec["loc"],
+                   rec["quote"][:200], 0.85)]
+    alias = ALIASES.get(name.lower())
+    if alias is not None:
+        return Candidate(name=alias[0], version=version, type="library", supplier=alias[2], origin="open-source",
+                         licenses=[alias[3]], purl_type="generic", files=files, group_key=alias[1],
+                         owns_files=False, properties=props, evidence=ev)
+    sig = idx.get(name.lower())
+    if sig is not None:
+        return Candidate(name=sig.name, version=version, type=sig.type, supplier=sig.supplier, origin=sig.origin,
+                         licenses=[sig.license] if sig.license else [], purl_type=sig.purl_type, cpe=sig.cpe,
+                         files=files, group_key=f"sig:{sig.id}", owns_files=False, properties=props,
+                         description=sig.title, evidence=ev)
+    return Candidate(name=name, version=version, type="library", origin=ORIGIN_UNKNOWN, purl_type="generic",
+                     files=files, group_key=f"build:{name.lower()}", owns_files=False, properties=props,
+                     evidence=ev)
+
+
+DETECTORS = [detect_build_paths]

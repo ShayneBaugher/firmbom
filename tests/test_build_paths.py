@@ -1,0 +1,115 @@
+"""Source packages named by build-system paths compiled into binaries."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from firmbom.analyze.detectors.build_paths import build_paths
+from firmbom.scan import scan
+
+STRINGS = [
+    b"/usr/src/debug/openssl/3.0.8-r0/crypto/err/err.c",
+    b"/home/b/poky/build/tmp/work/cortexa7t2hf-neon-poky-linux-gnueabi/acme-daemon/1.4.2+gitAUTOINC+0123abcd-r3/git/src/main.c",
+    b"/home/b/poky/build/tmp/work-shared/gcc-12.2.0-r0/gcc-12.2.0/libgcc/unwind-dw2.c",
+    b"/home/b/br/output/build/linux-headers-5.10.7/include/linux/x.h",
+    b"/home/b/br/output/build/host-gcc-final-12.3.0/libgcc/x.c",  # host tool: ignored
+    b"/home/b/owrt/build_dir/target-mips_24kc_musl/busybox-default/busybox-1.36.1/libbb/xfuncs.c",
+    b"/home/b/owrt/build_dir/target-mips_24kc_musl/ustream-ssl-2023-02-25-498f6e26/ustream-io-fd.c",
+    b"/usr/src/debug/zlib-native/1.3-r0/adler32.c",  # native: ignored
+]
+
+
+def test_build_paths():
+    found = {(s, n, v) for s, n, v, _ in build_paths(b"\0".join(STRINGS))}
+    assert found == {
+        ("yocto", "openssl", "3.0.8"),
+        ("yocto", "acme-daemon", "1.4.2+gitAUTOINC+0123abcd"),
+        ("yocto", "gcc", "12.2.0"),
+        ("buildroot", "linux-headers", "5.10.7"),
+        ("openwrt", "busybox", "1.36.1"),
+        ("openwrt", "ustream-ssl", "2023-02-25-498f6e26"),
+    }, found
+
+
+def _tar(path: Path, files: dict[str, bytes]) -> None:
+    import io
+    import tarfile
+    with tarfile.open(path, "w") as tf:
+        for name, data in files.items():
+            ti = tarfile.TarInfo(name.lstrip("/"))
+            ti.size = len(data)
+            ti.mode = 0o755
+            tf.addfile(ti, io.BytesIO(data))
+
+
+def _elf(*paths: bytes) -> bytes:
+    return b"\x7fELF\x01\x01\x01" + b"\0" * 9 + b"\x02\x00\x28\x00" + b"\0" * 600 + b"\0".join(paths) + b"\0" * 64
+
+
+def test_binaries_go_to_the_package_of_their_recipe(tmp_path: Path):
+    status = (b"Package: tool-utils\nVersion: 0.12-r0\nSource: tool-utils_0.12.bb\nStatus: install ok installed\n"
+              b"Architecture: cortexa7hf\n\n"
+              b"Package: tool-utils-extra\nVersion: 0.12-r0\nSource: tool-utils_0.12.bb\n"
+              b"Status: install ok installed\nArchitecture: cortexa7hf\n\n"
+              b"Package: pyext\nVersion: 1.0-r0\nSource: pyext_1.0.bb\nStatus: install ok installed\n"
+              b"Architecture: cortexa7hf\n\n")
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {
+        "/etc/hostname": b"dev\n",
+        "/usr/lib/opkg/status": status,
+        "/usr/bin/canlog": _elf(b"/usr/src/debug/tool-utils/0.12/src/canlog.c"),
+        "/usr/bin/tool-utils-extra": _elf(b"/usr/src/debug/tool-utils/0.12/src/extra.c"),
+        # its own recipe plus the statically linked Rust std (a runtime: never the owner)
+        "/usr/lib/pyext/_ext.so": _elf(b"/usr/src/debug/pyext/1.0/src/lib.rs",
+                                       b"/usr/src/debug/libstd-rs/1.92.0/rustc-1.92.0-src/library/core/src/x.rs"),
+    })
+    res = scan(img, tmp_path / "w", isolate=False)
+    by = {(c.name, c.version): c for c in res.components}
+    main = by[("tool-utils", "0.12-r0")]
+    extra = by[("tool-utils-extra", "0.12-r0")]
+    assert any(f.endswith("/usr/bin/canlog") for f in main.files), main.files
+    assert any(f.endswith("/usr/bin/tool-utils-extra") for f in extra.files), extra.files
+    assert main.properties.get("firmbom:upstream_version") == "0.12"
+    assert ("tool-utils", "0.12") not in by  # folded into the package, not listed twice
+    std = next(c for c in res.components if c.name == "rust-std")
+    assert std.version == "1.92.0" and any(f.endswith("_ext.so") for f in std.files)
+    assert any(f.endswith("_ext.so") for f in by[("pyext", "1.0-r0")].files)
+    assert ("pyext", "1.0") not in by
+
+
+def test_language_recipe_folds_into_the_pip_package(tmp_path: Path):
+    site = "/usr/lib/python3.12/site-packages"
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {
+        "/etc/hostname": b"dev\n",
+        f"{site}/pydantic_core-2.18.4.dist-info/METADATA": b"Metadata-Version: 2.1\nName: pydantic_core\n"
+                                                           b"Version: 2.18.4\nLicense: MIT\n",
+        f"{site}/pydantic_core-2.18.4.dist-info/RECORD": b"pydantic_core/_core.so,,\n",
+        f"{site}/pydantic_core/_core.so": _elf(b"/usr/src/debug/python3-pydantic-core/2.18.4/src/lib.rs"),
+    })
+    res = scan(img, tmp_path / "w", isolate=False)
+    names = sorted((c.name, c.version) for c in res.components)
+    assert ("pydantic_core", "2.18.4") in names, names
+    assert ("python3-pydantic-core", "2.18.4") not in names, names
+
+
+def test_two_recipes_in_one_file_claim_nothing(tmp_path: Path):
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/etc/hostname": b"dev\n",
+               "/usr/bin/mixed": _elf(b"/usr/src/debug/alpha-tool/2.0/a.c", b"/usr/src/debug/beta-lib/3.1/b.c")})
+    res = scan(img, tmp_path / "w", isolate=False)
+    by = {(c.name, c.version): c for c in res.components}
+    assert ("alpha-tool", "2.0") in by and ("beta-lib", "3.1") in by
+    assert by[("beta-lib", "3.1")].properties.get("firmbom:embedded") == "true"
+
+
+def test_build_path_components(tmp_path: Path):
+    img = tmp_path / "fw.bin"
+    img.write_bytes(b"\x00\x20\x00\x20" + b"\xff" * 1024 + b"\0".join(STRINGS) + b"\xff" * 1024)
+    res = scan(img, tmp_path / "w", isolate=False)
+    by = {(c.name, c.version): c for c in res.components}
+    ssl = by[("openssl", "3.0.8")]
+    assert ssl.origin == "open-source" and ssl.properties["firmbom:build_system"] == "yocto"
+    daemon = by[("acme-daemon", "1.4.2+gitAUTOINC+0123abcd")]
+    assert daemon.origin == "unknown"
+    assert ("busybox", "1.36.1") in by

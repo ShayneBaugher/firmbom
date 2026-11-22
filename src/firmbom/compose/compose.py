@@ -220,6 +220,21 @@ def meaningful_name(path: str) -> str:
     return parts[-1]
 
 
+_RECIPE_PREFIX = re.compile(r"^(?:python3?|perl|ruby|nodejs|node|lua|php|rust|go)-(.+)$")
+
+
+def _recipe_of(source: str) -> str:
+    """Source recipe/package name of a package-DB source field: Yocto "sudo_1.9.17p2.bb" -> "sudo",
+    Debian/OpenWrt "openssl" -> "openssl"."""
+    s = source.strip().rsplit("/", 1)[-1]
+    if s.endswith(".bb"):
+        s = s[:-3]
+        name, sep, ver = s.rpartition("_")
+        if sep and (ver[:1].isdigit() or ver in ("git", "svn")):
+            s = name
+    return s.lower()
+
+
 def file_relates(sig: Candidate, path: str) -> bool:
     """Does the file's name say it *is* this component (rather than embedding it)?"""
     base = meaningful_name(path).lower()
@@ -410,6 +425,13 @@ class Composer:
         if c.properties.pop("firmbom:only_if_unowned", None) and c.files and all(
                 f in self.file_owner for f in c.files):
             return  # build metadata of a package that is already listed (pkg-config files of a -dev package)
+        recipe = c.properties.pop("firmbom:build_recipe", None)
+        built_by = bool(recipe)  # the files were built from this component's sources
+        if recipe and c.files:
+            rest = self._place_by_recipe(c, recipe)
+            if not rest:
+                return
+            c = Candidate(**{**c.__dict__, "files": rest})
         if not c.files:
             # Image-level facts (OS release, build identity): keep as their own component.
             k = self._key(c)
@@ -459,7 +481,7 @@ class Composer:
                 embedded_in.add(k)
         own_now: list[str] = []
         for f in unowned:
-            if file_relates(c, f):
+            if built_by or file_relates(c, f):
                 own_now.append(f)
             else:
                 separate_files.append(f)
@@ -521,6 +543,58 @@ class Composer:
                 self.file_owner.setdefault(f, comp.key)
         if merged_somewhere and not own_now and not separate_files:
             self.comps.pop(k, None)
+
+    def _place_by_recipe(self, c: Candidate, recipe: str) -> list[str]:
+        """A binary whose build path names source recipe R was built by R: installed packages built from R
+        (package-DB source field) take the binary when no package owns it yet, and the sighting folds into
+        them. Returns the files that belong to other packages (R statically linked into their code)."""
+        want = recipe.lower()
+        pkgs = [p for p in self.comps.values()
+                if p.owner and _recipe_of(p.properties.get("firmbom:source_package") or "") == want
+                and (not c.version or not p.version or versions_agree(p.version, c.version))]
+        if not pkgs:
+            if all(self._same_project(self.comps.get(self.file_owner.get(f)), want, c.version) for f in c.files):
+                for k in sorted({self.file_owner[f] for f in c.files}):
+                    self.comps[k].absorb(Candidate(name=c.name, version=c.version, files=[], evidence=c.evidence,
+                                                   type=self.comps[k].type, properties=_facts(c)))
+                return []
+            return list(c.files)
+        pkgs.sort(key=lambda p: (p.name.lower() != want, len(p.name), p.name, p.version or ""))
+        rest: list[str] = []
+        used: list[_Comp] = []
+        for f in c.files:
+            k = self.file_owner.get(f)
+            if k is not None:
+                if self.comps.get(k) in pkgs or self._same_project(self.comps.get(k), want, c.version):
+                    used.append(self.comps[k])
+                else:
+                    rest.append(f)
+                continue
+            named = [p for p in pkgs if file_relates(Candidate(name=p.name), f)]
+            p = max(named, key=lambda p: (len(p.name), p.name)) if named else pkgs[0]
+            p.files.add(f)
+            self.file_owner[f] = p.key
+            used.append(p)
+        for p in {id(p): p for p in used}.values():
+            p.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, origin=c.origin, cpe=c.cpe,
+                               files=[], evidence=c.evidence, type=p.type, properties=_facts(c)))
+            if c.cpe and not p.cpe:
+                p.cpe = c.cpe
+            if c.version:
+                p.properties.setdefault("firmbom:upstream_version", c.version)
+        return rest
+
+    @staticmethod
+    def _same_project(owner: "_Comp | None", recipe: str, version: str | None) -> bool:
+        """Is ``owner`` (a language-ecosystem package such as pip ``cryptography``) the project that build
+        recipe ``recipe`` (Yocto ``python3-cryptography``) packages? Same name after the ecosystem prefix, and
+        the same version."""
+        if owner is None or not owner.owner:
+            return False
+        m = _RECIPE_PREFIX.match(recipe)
+        if not m or _norm(m.group(1)) != _norm(owner.name):
+            return False
+        return bool(version and owner.version and versions_agree(owner.version, version))
 
     def _matching_owner(self, c: Candidate) -> _Comp | None:
         best: tuple[int, _Comp] | None = None
