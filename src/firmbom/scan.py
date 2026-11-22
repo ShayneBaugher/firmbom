@@ -16,6 +16,7 @@ from typing import Any
 from . import __version__
 from .analyze.detectors import run_all
 from .analyze.facts import FactCache
+from .analyze.raw_arch import identify_raw
 from .analyze.view import ScanView
 from .compose.compose import build_components
 from .extract.base import Limits
@@ -109,7 +110,35 @@ def platform_summary(tree: Tree, facts: FactCache, components: list[Component]) 
     has_fs = bool([n for n in tree.nodes if n.meta.get("is_root")])
     if not has_fs and not kinds:
         kinds.append("bare-metal")
-    return {"platforms": kinds or ["unknown"], "elf_architectures": dict(arch.most_common(8))}
+    return {"platforms": kinds or ["unknown"], "elf_architectures": dict(arch.most_common(8)),
+            "raw_images": raw_images(tree, facts)}
+
+
+_SEGMENT_ADDR = re.compile(r"(?:^|/)seg_([0-9a-fA-F]{8})\.bin$")
+MAX_RAW_CHECKS = 256
+
+
+def raw_images(tree: Tree, facts: FactCache) -> list[tuple[str, dict[str, str]]]:
+    """(path, architecture facts) of loose headerless images whose reset structure identifies the CPU."""
+    out = []
+    checked = 0
+    for n in tree.nodes:
+        if n.kind != "file" or n.extracted or n.rel is not None or n.fmt not in (None, "data") or n.size < 64:
+            continue
+        checked += 1
+        if checked > MAX_RAW_CHECKS:
+            break
+        try:
+            info = identify_raw(facts.view.read(n, 2048))
+        except OSError:
+            continue
+        if not info:
+            continue
+        m = _SEGMENT_ADDR.search(n.path)  # an Intel HEX / S-record segment is named by its load address
+        if m and "load_address" not in info and "entry_point" not in info:
+            info["load_address"] = f"0x{int(m.group(1), 16):08x}"
+        out.append((n.path, info))
+    return out
 
 
 def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]) -> dict[str, Any]:
@@ -151,6 +180,13 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     errors.extend(facts.errors)
     plat = platform_summary(tree, facts, comps)
     root.properties["firmbom:platforms"] = ", ".join(plat["platforms"])
+    if plat["raw_images"]:
+        first = plat["raw_images"][0][1]
+        root.properties["firmbom:cpu_architecture"] = ", ".join(sorted({i["architecture"] for _p, i in plat["raw_images"]}))
+        for k in ("isa", "endianness", "load_address", "entry_point", "reset_handler", "initial_sp", "irq_vectors",
+                  "boot_structure", "boot_checksum"):
+            if first.get(k):
+                root.properties[f"firmbom:{k}"] = first[k]
     cov = coverage(tree, comps, extra["file_owner"])
     info = {
         "firmbom_version": __version__,
@@ -160,6 +196,9 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         "platforms": ", ".join(plat["platforms"]),
         "elf_architectures": ", ".join(f"{k}:{v}" for k, v in plat["elf_architectures"].items()),
     }
+    if plat["raw_images"]:
+        info["raw_architectures"] = "; ".join(f"{p.rsplit('/', 1)[-1]}: {i['architecture']}"
+                                              for p, i in plat["raw_images"][:16])
     res = ScanResult(root=root, components=comps, dependencies=extra["dependencies"], file_owner=extra["file_owner"],
                      tree=tree, info=info, coverage=cov, errors=errors)
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
