@@ -64,14 +64,15 @@ def detect_android_meta(view, facts) -> list[Candidate]:
             c = None
         if c is not None:
             out.append(c)
+    platform_data: list[str] = []
     for root in detection_roots(view):
         for p in NOTICE_PATHS:
             try:
-                out.extend(_notices(view, root, p))
+                out.extend(_notices(view, root, p, platform_data))
             except Exception:  # noqa: BLE001
                 log.debug("notice %s in %s failed", p, root.label, exc_info=True)
     try:
-        out.extend(_aosp_interfaces(view))
+        out.extend(_aosp_interfaces(view, platform_data))
     except Exception:  # noqa: BLE001
         log.debug("AOSP interface libraries failed", exc_info=True)
     return out
@@ -98,7 +99,7 @@ _PLATFORM_FILE = re.compile(r"(?:/system/framework/(?:arm|arm64|x86|x86_64|riscv
 _PROP_FILES = ("/system/build.prop", "/build.prop")
 
 
-def _aosp_interfaces(view) -> list[Candidate]:
+def _aosp_interfaces(view, platform_data: list[str] = ()) -> list[Candidate]:
     release = None
     for root in view.fs_roots:
         for p in _PROP_FILES:
@@ -113,12 +114,15 @@ def _aosp_interfaces(view) -> list[Candidate]:
     files = sorted(n.path for n in view.leaf_files() if n.fmt == "elf" and (
         AOSP_INTERFACE.match(posixpath.basename(n.path)) or _PLATFORM_FILE.search(n.path)
         or (_SYSTEM_PART.search(n.path) and AOSP_PLATFORM_AIDL.match(posixpath.basename(n.path)))))
+    files = sorted(set(files) | set(platform_data))
     if not files:
         return []
     return [Candidate(
         name="android", version=release, type="operating-system", origin=ORIGIN_OSS, purl_type="generic",
         files=files, owns_files=True, group_key="os:android", licenses=["Apache-2.0"],
-        evidence=[Evidence(method="android:aosp-interface", detail="library generated from an AOSP interface definition",
+        evidence=[Evidence(method="android:aosp-interface",
+                           detail="AOSP platform file (interface library, boot image, first-stage init or data-only "
+                                  "build module)",
                            location=files[0], quote=posixpath.basename(files[0]), confidence=0.55)],
         properties={"firmbom:only_if_unowned": "true"})]
 
@@ -449,7 +453,12 @@ def module_identity(lib: str) -> tuple[str, str | None, str | None]:
     return name, v or None, None
 
 
-def _notices(view, root, notice_path: str) -> list[Candidate]:
+# Build modules that install only data (ringtones, permission/feature XML, fonts, configuration) are platform
+# resources, not software components of their own: their files join the android OS component.
+_CODE_PATH = re.compile(r"(?:/bin/|/xbin/|/lib(?:64)?/|\.(?:so|apk|apex|capex|jar|dex|odex|vdex|oat|art|ko)$)")
+
+
+def _notices(view, root, notice_path: str, platform_data: list[str] | None = None) -> list[Candidate]:
     node = node_at(root, notice_path)
     if node is None and root.prefix and notice_path.startswith(root.prefix + "/"):
         node = node_at(root, notice_path[len(root.prefix):])  # root already is that partition
@@ -495,6 +504,9 @@ def _notices(view, root, notice_path: str) -> list[Candidate]:
         # Without a module name a licence text says nothing about which component a file belongs to
         # (one Apache-2.0 text covers hundreds of unrelated modules), so it does not make a component.
         if not g["files"] or not key.startswith("lib:"):
+            continue
+        if platform_data is not None and not any(_CODE_PATH.search(f) for f in g["files"]):
+            platform_data.extend(g["files"])
             continue
         module = g["name"]
         name, version, commit = module_identity(module)

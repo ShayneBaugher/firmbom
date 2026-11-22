@@ -41,3 +41,21 @@ def test_boot_image_and_first_stage_init(tmp_path: Path):
     owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
     assert owner.get("boot.oat") == owner.get("boot-framework.oat") == owner.get("init") == "android"
     assert owner.get("acme_init") != "android"
+
+def test_data_only_build_modules_join_the_platform(tmp_path: Path):
+    from test_notice_merge import _notice
+
+    elf = b"\x7fELF\x02\x01\x01" + bytes(57)
+    img = tmp_path / "a.tar"
+    _tar(img, {"/system/build.prop": b"ro.build.version.release=14\n",
+               "/system/etc/NOTICE.xml.gz": _notice(("Acme_Chime.ogg", "/system/media/audio/ringtones/Acme_Chime.ogg"),
+                                                    ("acme.feature.xml", "/system/etc/permissions/acme.feature.xml"),
+                                                    ("libacmecodec", "/system/lib64/libacmecodec.so")),
+               "/system/media/audio/ringtones/Acme_Chime.ogg": b"OggS" + bytes(60),
+               "/system/etc/permissions/acme.feature.xml": b"<permissions/>",
+               "/system/lib64/libacmecodec.so": elf})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert owner["Acme_Chime.ogg"] == owner["acme.feature.xml"] == "android"
+    assert owner["libacmecodec.so"] == "libacmecodec"
+    assert not [c for c in r.components if c.name in ("Acme_Chime.ogg", "acme.feature.xml")]
