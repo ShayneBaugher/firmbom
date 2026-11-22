@@ -23,7 +23,7 @@ MAX_EVIDENCE = 5
 MAX_QUOTE = 200
 MIN_SIZE_OTHER = 4 << 10
 MIN_STEM = 3
-BINARY_FMTS = frozenset({"elf", "pe", "mz", "macho", "macho-fat", "data", "dex", "oat", "java-class"})
+BINARY_FMTS = frozenset({"elf", "pe", "mz", "macho", "macho-fat", "coff", "data", "dex", "oat", "java-class"})
 SKIP_PREFIXES = ("text", "image", "img", "media", "audio", "video", "font")
 # Scripts mention other software ("tmux 1.6" in a version check, "util-linux 2.25.2" in a message); what they
 # carry as code is found by the language/package detectors, and appended payloads are extracted separately.

@@ -47,9 +47,51 @@ def leaf_format(head: bytes) -> str | None:
         return "font"
     if head.startswith(b"SQLite format 3\x00"):
         return "sqlite"
+    if is_coff(head):
+        return "coff"
     if is_text(head):
         return "text"
     return None
+
+
+# TI COFF v1/v2 target ids (TMS470, C5400, C6000, C5500, C2800, MSP430, C5500+, ARP32/PRU)
+TI_COFF_TARGETS = {0x0097, 0x0098, 0x0099, 0x009C, 0x009D, 0x00A0, 0x00A1, 0x00A2, 0x009A}
+# Microsoft COFF object machines (i386, x64, ARM, ARMNT, ARM64, Thumb, IA64)
+MS_COFF_MACHINES = {0x014C, 0x8664, 0x01C0, 0x01C4, 0xAA64, 0x01C2, 0x0200}
+_SEC_NAME = set(range(0x20, 0x7F)) | {0}
+
+
+def _sections_ok(head: bytes, at: int, count: int, size: int) -> bool:
+    """Every section name in the table (when it is within the head) is printable and NUL-padded."""
+    for i in range(count):
+        name = head[at + i * size:at + i * size + 8]
+        if len(name) < 8:
+            return True  # the rest of the table is past the head; what was seen is consistent
+        if not all(c in _SEC_NAME for c in name) or name[0] == 0 and name[4:8] == b"\0\0\0\0":
+            return False
+        if 0 in name and any(name[name.index(0):]):
+            return False
+    return True
+
+
+def is_coff(head: bytes) -> bool:
+    """TI COFF (header version 0xC1/0xC2 + target id) or a Microsoft COFF object file."""
+    if len(head) < 22:
+        return False
+    first = int.from_bytes(head[:2], "little")
+    nsec = int.from_bytes(head[2:4], "little")
+    if first in (0x00C1, 0x00C2):
+        opt = int.from_bytes(head[16:18], "little")
+        target = int.from_bytes(head[20:22], "little")
+        return target in TI_COFF_TARGETS and 0 < nsec <= 200 and opt in (0, 28) and _sections_ok(
+            head, 22 + opt, nsec, 48 if first == 0x00C2 else 40)
+    if first in MS_COFF_MACHINES:
+        opt = int.from_bytes(head[16:18], "little")
+        nsyms = int.from_bytes(head[12:16], "little")
+        symptr = int.from_bytes(head[8:12], "little")
+        return (opt == 0 and 0 < nsec <= 1000 and 0 < nsyms < 1 << 24 and symptr >= 20 + 40 * nsec
+                and _sections_ok(head, 20, nsec, 40) and head[20:21] in (b".", b"/"))
+    return False
 
 
 _TEXT_BYTES = bytes(range(0x20, 0x7F)) + b"\t\n\r\f\b\x1b"
@@ -71,4 +113,4 @@ def is_text(head: bytes) -> bool:
     return printable / len(sample) > 0.95
 
 
-EXECUTABLE_FORMATS = {"elf", "pe", "mz", "macho", "macho-fat", "dex", "oat", "java-class", "wasm"}
+EXECUTABLE_FORMATS = {"elf", "pe", "mz", "macho", "macho-fat", "dex", "oat", "java-class", "wasm", "coff"}

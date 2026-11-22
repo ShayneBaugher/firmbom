@@ -22,7 +22,7 @@ from ..signatures import get_database
 
 MAX_FILE = 512 << 20
 MIN_FILE = 512
-EXEC_FORMATS = ("elf", "pe", "mz", "macho", "macho-fat")
+EXEC_FORMATS = ("elf", "pe", "mz", "macho", "macho-fat", "coff")
 _NAME = rb"([A-Za-z0-9][A-Za-z0-9_.+-]{0,63}?)"
 _PV = rb"(\d[A-Za-z0-9_.+~]{0,80}?)"
 _PVD = rb"(\d[A-Za-z0-9_.+~-]{0,80}?)"  # Buildroot/OpenWrt versions may hold dashes ("2023-02-25-498f6e26")

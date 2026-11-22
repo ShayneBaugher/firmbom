@@ -22,7 +22,7 @@ from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence
 
 MAX_FILE = 512 << 20
 MIN_FILE = 1024
-EXEC_FORMATS = ("elf", "pe", "mz", "macho", "macho-fat")
+EXEC_FORMATS = ("elf", "pe", "mz", "macho", "macho-fat", "coff")
 _SEP = rb"[/\\]"
 _REGISTRY = re.compile(
     rb"registry" + _SEP + rb"src" + _SEP + rb"([A-Za-z0-9_.-]{1,80})" + _SEP
