@@ -126,15 +126,17 @@ def filename_version(basename: str) -> str | None:
 
 # Absolute source paths compiled into a binary (__FILE__ in asserts and logs, debug info) name the build tree it
 # came from: binaries that no package owns but that were built in the same tree are one project.
-_SRC_PATH = re.compile(r"^(?:[A-Za-z]:[\\/]|/)[^\x00-\x1f\"<>|*?]{1,300}\.(?:c|cc|cpp|cxx|c\+\+|h|hh|hpp|hxx|s|asm|rs|go)$",
-                       re.I)
+# Only compiled sources count: a header path says what was included (Boost headers in every application),
+# not what was built.
+_SRC_PATH = re.compile(r"^(?:[A-Za-z]:[\\/]|/)[^\x00-\x1f\"<>|*?]{1,300}\.(?:c|cc|cpp|cxx|c\+\+|s|asm|rs|go)$", re.I)
 # the directory that holds a project's sources
 _ROOT_MARKERS = frozenset("src source sources lib libs include inc app apps components component modules module "
                           "platform code sw firmware framework middleware services service".split())
 # directories that never name a project
 _ROOT_GENERIC = frozenset("build builds home work workspace workspaces jenkins tmp temp users user ws opt usr var "
                           "data out obj root project projects repo repos git sources source b s c d e f mnt srv "
-                          "agent agents runner runners checkout ci build-agent buildbot bamboo".split())
+                          "agent agents runner runners checkout ci build-agent buildbot bamboo development dev "
+                          "software trunk branches branch main master release releases".split())
 # trees of other projects compiled into this one, and toolchain/system trees
 _FOREIGN = re.compile(r"(?i)[\\/](?:usr[\\/]include|usr[\\/]src[\\/]debug|output[\\/]build|build_dir|tmp[\\/]work|"
                       r"work-shared|sysroots?|toolchains?|prebuilts?|external|third[_-]?party|3rd[_-]?party|"

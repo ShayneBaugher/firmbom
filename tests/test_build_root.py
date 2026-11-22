@@ -18,10 +18,13 @@ def test_build_root_rules():
     assert build_root(["/home/ci/acme/third_party/zlib/src/inflate.c"]) is None
     assert build_root(["/build/tmp/work/cortexa7-poky-linux/acme/1.0-r0/git/src/a.c"]) is None
     assert build_root(["/home/ci/workspace/src/a.c"]) is None
+    assert build_root(["/home/someone/Development/src/a.c"]) is None
     assert build_root(["/home/ci/zlib-1.2.13/src/inflate.c"]) is None
     assert build_root(["/home/ci/acme-hmi/main.cpp"]) is None
     assert build_root(["/home/ci/curl/lib/url.c"], frozenset({"curl"})) is None
     assert build_root(["/src/a.c", "/x/src/a.c"]) is None
+    # headers of a library the program includes do not outvote the program's own sources
+    assert build_root(["/ws/AcmeBoost/include/boost/asio.hpp"] * 5 + ["/ws/AcmeNav/src/nav.cpp"]) == "/ws/AcmeNav"
 
 
 def _elf(*paths: bytes) -> bytes:
