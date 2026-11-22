@@ -25,12 +25,19 @@ from ..model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, C
 DATA = Path(__file__).resolve().parent.parent / "data"
 
 
-def _load_aliases() -> dict[str, set[str]]:
+def _load_aliases() -> tuple[dict[str, set[str]], dict[str, tuple[str, ...]]]:
     try:
         raw = json.loads((DATA / "aliases.json").read_text(encoding="utf-8"))
     except Exception:  # noqa: BLE001
-        return {}
-    return {k: {_base(a) for a in v} for k, v in raw.items() if not k.startswith("_") and isinstance(v, list)}
+        return {}, {}
+    exact: dict[str, set[str]] = {}
+    prefix: dict[str, tuple[str, ...]] = {}
+    for k, v in raw.items():
+        if k.startswith("_") or not isinstance(v, list):
+            continue
+        exact[k] = {_base(a) for a in v if not a.endswith("*")}
+        prefix[k] = tuple(a[:-1].lower() for a in v if a.endswith("*"))
+    return exact, prefix
 
 
 def _norm(s: str) -> str:
@@ -44,7 +51,7 @@ def _base(s: str) -> str:
     return s
 
 
-ALIASES = _load_aliases()
+ALIASES, ALIAS_PREFIXES = _load_aliases()
 
 VENDOR_DIR = re.compile(r"^/(opt|usr/local|app|apps|usr/share/[^/]+/bin|home/[^/]+)/([^/]+)/")
 LIB_EXT = re.compile(r"(\.so(\.\d+)*|\.a|\.dll|\.dylib|\.ko|\.exe)$", re.I)
@@ -98,6 +105,18 @@ def _strip_epoch_rev(v: str) -> str:
     return v
 
 
+_PKG_REV = re.compile(r"^(?P<up>\d[\w.~]*?)(?:[-+](?:r?\d+[\w.~+-]*|[a-z0-9.]*(?:ubuntu|deb|el|fc|yocto|openwrt|git)[\w.+~-]*))$", re.I)
+
+
+def upstream_version(v: str) -> str:
+    """Strip epoch and distribution revision: '1:1.28.4-2' -> '1.28.4', '4.9.152-1-7887' -> '4.9.152'."""
+    v = _strip_epoch_rev(v)
+    if re.match(r"^\d{4}-\d{2}-\d{2}", v):  # date-based snapshot versions stay as they are
+        return v
+    m = _PKG_REV.match(v)
+    return m.group("up") if m else v
+
+
 def versions_agree(a: str, b: str) -> bool:
     a, b = _strip_epoch_rev(a).lower().lstrip("v"), _strip_epoch_rev(b).lower().lstrip("v")
     if a == b:
@@ -123,13 +142,29 @@ def names_match(sig_name: str, pkg: _Comp) -> bool:
         al = ALIASES.get(sig_name) or ALIASES.get(s)
         if al and (b in al or _norm(n) in al):
             return True
+        pre = ALIAS_PREFIXES.get(sig_name) or ()
+        if pre and n.lower().startswith(pre):
+            return True
     return False
+
+
+_GENERIC_NAMES = re.compile(r"^(@0x[0-9a-f]+\..*|decompressed.*|.*\.out|payload|data|seg_[0-9a-f]+\.bin|p\d+-[0-9a-f]+\.img)$", re.I)
+_PLAIN_EXT = re.compile(r"\.(img|bin|elf|gz|xz|lzma|bz2|zst|lz4|lzo|ub|uimage|raw|fw|hex|srec|s19|axf|out)$", re.I)
+
+
+def meaningful_name(path: str) -> str:
+    """The file name that identifies a file, skipping carved/decompressed wrapper names."""
+    parts = path.split("/")
+    for p in reversed(parts):
+        if p and not _GENERIC_NAMES.match(p):
+            return p
+    return parts[-1]
 
 
 def file_relates(sig: Candidate, path: str) -> bool:
     """Does the file's name say it *is* this component (rather than embedding it)?"""
-    base = path.rsplit("/", 1)[-1].lower()
-    stem = _base(LIB_EXT.sub("", base))
+    base = meaningful_name(path).lower()
+    stem = _base(_PLAIN_EXT.sub("", LIB_EXT.sub("", base)))
     s = _base(sig.name)
     if not stem or not s:
         return False
@@ -173,6 +208,11 @@ class Composer:
 
     # ----------------------------------------------------------------- phases
     def run(self, cands: list[Candidate]) -> list[_Comp]:
+        for c in cands:
+            src = c.properties.get("firmbom:source_package")
+            if src and "/" in src:  # OpenWrt "package/libs/ustream-ssl" -> "ustream-ssl"
+                c.properties["firmbom:source_path"] = src
+                c.properties["firmbom:source_package"] = src.rstrip("/").rsplit("/", 1)[-1]
         owners = [c for c in cands if c.owns_files]
         others = [c for c in cands if not c.owns_files]
         # 1. owners
@@ -209,6 +249,14 @@ class Composer:
         return list(self.comps.values())
 
     def _place(self, c: Candidate) -> None:
+        if not c.files:
+            # Image-level facts (OS release, build identity): keep as their own component.
+            k = self._key(c)
+            if k in self.comps:
+                self.comps[k].absorb(c)
+            else:
+                self._new(c, owner=False)
+            return
         owned: dict[tuple[str, str], list[str]] = {}
         unowned: list[str] = []
         for f in c.files:
@@ -228,6 +276,8 @@ class Composer:
                                      properties={}))
                 if c.cpe and not pkg.cpe:
                     pkg.cpe = c.cpe
+                if c.version:
+                    pkg.properties.setdefault("firmbom:upstream_version", c.version)
                 merged_somewhere = True
             else:
                 separate_files.extend(files)
@@ -241,6 +291,18 @@ class Composer:
                 embedded_in.add(("file", f))
         if not own_now and not separate_files:
             return
+        if own_now:
+            # The same software may already be listed by a package DB elsewhere in the image
+            # (e.g. the boot-partition kernel image vs. the rootfs "kernel" package).
+            twin = self._matching_owner(c)
+            if twin is not None:
+                twin.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, origin=c.origin,
+                                      cpe=c.cpe, files=own_now, evidence=c.evidence))
+                for f in own_now:
+                    self.file_owner.setdefault(f, twin.key)
+                own_now = []
+                if not separate_files:
+                    return
         k = self._key(c)
         comp = self.comps.get(k)
         if comp is None:
@@ -256,6 +318,21 @@ class Composer:
                 self.file_owner.setdefault(f, comp.key)
         if merged_somewhere and not own_now and not separate_files:
             self.comps.pop(k, None)
+
+    def _matching_owner(self, c: Candidate) -> _Comp | None:
+        best = None
+        for comp in self.comps.values():
+            if not comp.owner or comp.properties.get("firmbom:origin_basis"):
+                continue
+            if c.version and comp.version and not versions_agree(comp.version, c.version):
+                continue
+            # exact name or exact alias only (prefix aliases like kmod-* would pick a module package)
+            names = {_base(comp.name), _base(comp.properties.get("firmbom:source_package", "") or "")}
+            if names & ({_base(c.name)} | ALIASES.get(c.name, set())):
+                best = comp
+                if _base(comp.name) == _base(c.name):
+                    break
+        return best
 
     # -------------------------------------------------------------- proprietary
     def _proprietary(self) -> None:
@@ -498,5 +575,6 @@ def make_cpe(c: _Comp) -> str | None:
         return None
     vendor, product = (re.sub(r"[^a-z0-9_.\-]", "_", p.lower()) for p in parts)
     part = "o" if c.type == "operating-system" else ("h" if c.type == "device" else "a")
-    ver = re.sub(r"[^A-Za-z0-9._\-]", "_", _strip_epoch_rev(c.version)) if c.version else "*"
+    v = c.properties.get("firmbom:upstream_version") or (upstream_version(c.version) if c.version else None)
+    ver = re.sub(r"[^A-Za-z0-9._\-]", "_", v) if v else "*"
     return f"cpe:2.3:{part}:{vendor}:{product}:{ver}:*:*:*:*:*:*:*"

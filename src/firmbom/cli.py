@@ -69,6 +69,25 @@ def _cmd_formats(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_compare(a: argparse.Namespace) -> int:
+    import json
+
+    from .compare import compare
+
+    r = compare(Path(a.reference), Path(a.sbom))
+    if a.json:
+        print(json.dumps(r, indent=1))
+        return 0
+    print(f"reference {r['truth_components']} components, ours {r['our_components']}")
+    print(f"recall {r['recall']}, version accuracy (of found, versioned) {r['version_accuracy_of_found']}")
+    for k in ("missed", "version_mismatch"):
+        print(f"{k} ({len(r[k])}):")
+        for x in r[k][: a.limit]:
+            print(f"  {x}")
+    print(f"extras: {len(r['extras'])}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="firmbom", description="Firmware binary composition analysis: SBOM of open-source and proprietary components.")
     p.add_argument("--version", action="version", version=f"firmbom {__version__}")
@@ -85,6 +104,12 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--no-isolate", action="store_true", help="run all parsers in-process (faster, less robust)")
     s.add_argument("-v", "--verbose", action="store_true")
     s.set_defaults(fn=_cmd_scan)
+    c = sub.add_parser("compare", help="compare an SBOM with a reference SBOM (CycloneDX or SPDX JSON)")
+    c.add_argument("reference")
+    c.add_argument("sbom")
+    c.add_argument("--json", action="store_true")
+    c.add_argument("--limit", type=int, default=60)
+    c.set_defaults(fn=_cmd_compare)
     f = sub.add_parser("formats", help="list supported container formats")
     f.set_defaults(fn=_cmd_formats)
     a = p.parse_args(argv)

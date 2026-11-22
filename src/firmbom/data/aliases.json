@@ -1,6 +1,6 @@
 {
   "_comment": "Package-name aliases: a component found by signature merges into a package-database entry whose name (or source package) matches one of these. Keys are signature/canonical ids.",
-  "linux_kernel": ["kernel", "linux", "linux-image", "kernel-image", "linux-yocto", "linux-raspberrypi", "linux-libc-headers"],
+  "linux_kernel": ["kernel", "linux", "linux-image", "kernel-image", "linux-yocto", "linux-raspberrypi", "linux-libc-headers", "kmod-*", "kernel-module-*", "linux-image-*", "linux-modules-*", "kernel-image-*"],
   "openssl": ["libopenssl", "libssl", "libcrypto", "openssl-bin", "libssl1.1", "libssl3", "libopenssl1.1", "libopenssl3"],
   "zlib": ["libz", "zlib1g"],
   "expat": ["libexpat", "libexpat1"],

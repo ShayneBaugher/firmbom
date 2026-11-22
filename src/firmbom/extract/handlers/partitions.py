@@ -74,9 +74,14 @@ def copy_region(ctx: ExtractContext, f: BinaryIO, start: int, n: int, name: str,
     """Emit ``n`` bytes at ``start`` as a file, if they lie inside ``end`` and within budget."""
     if n <= 0:
         return False
-    if start < 0 or start + n > end:
+    if start < 0 or start >= end:
         ctx.warn(f"{name}: region {start:#x}+{n:#x} lies outside the image; not extracted")
         return False
+    if start + n > end:
+        # Truncated images (OpenWrt, partial dumps) are normal: keep what is there.
+        ctx.warn(f"{name}: region {start:#x}+{n:#x} runs past the end of the image; truncated")
+        n = end - start
+        meta = {**(meta or {}), "truncated": True}
     if n > budget(ctx):
         ctx.warn(f"{name}: {n} bytes exceed the output budget; not extracted")
         return False
@@ -172,8 +177,12 @@ def _walk_ebr(f: BinaryIO, offset: int, end: int, base_lba: int, ctx: ExtractCon
             start = ebr + lba
             if offset + (start + cnt) * SECTOR <= end and len(found) < MAX_MBR_PARTS:
                 found.append({"lba": start, "sectors": cnt, "type": ptype, "status": status, "logical": True})
+            elif offset + start * SECTOR < end and len(found) < MAX_MBR_PARTS:
+                clipped = (end - offset) // SECTOR - start
+                ctx.warn(f"logical partition at LBA {start} extends past the image; truncated")
+                found.append({"lba": start, "sectors": clipped, "type": ptype, "status": status, "logical": True, "truncated": True})
             else:
-                ctx.warn(f"logical partition at LBA {start} extends past the image")
+                ctx.warn(f"logical partition at LBA {start} starts past the end of the image")
         status2, ptype2, lba2, _cnt2 = ents[1]
         if ptype2 in EXT_TYPES and lba2:
             ebr = base_lba + lba2
@@ -193,7 +202,7 @@ class Mbr(Handler):
             return None
         end = file_end(f, offset, None)
         for status, ptype, lba, cnt in _mbr_entries(sec):
-            if status in (0x00, 0x80) and ptype and lba and cnt and offset + (lba + cnt) * SECTOR <= end:
+            if status in (0x00, 0x80) and ptype and lba and cnt and offset + lba * SECTOR < end:
                 return self.match(offset, None)
         return None
 
@@ -214,8 +223,12 @@ class Mbr(Handler):
                     ext_bases.append(lba)
                 elif offset + (lba + cnt) * SECTOR <= end:
                     found.append({"lba": lba, "sectors": cnt, "type": ptype, "status": status, "logical": False})
+                elif offset + lba * SECTOR < end:
+                    clipped = (end - offset) // SECTOR - lba
+                    ctx.warn(f"primary partition at LBA {lba} extends past the image; truncated to {clipped} sectors")
+                    found.append({"lba": lba, "sectors": clipped, "type": ptype, "status": status, "logical": False, "truncated": True})
                 else:
-                    ctx.warn(f"primary partition at LBA {lba} extends past the image")
+                    ctx.warn(f"primary partition at LBA {lba} starts past the end of the image")
             for base in ext_bases:
                 _walk_ebr(f, offset, end, base, ctx, found)
             if not found:

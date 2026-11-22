@@ -141,14 +141,20 @@ class Squashfs(Handler):
                 or block_log != block_size.bit_length() - 1):
             return None
         remaining = size - offset
-        if remaining < 96 or bytes_used == 0 or bytes_used > remaining:
+        if remaining < 96 or bytes_used == 0:
             return None
         if max(id_table, inode_table, dir_table) >= bytes_used:
             return None
+        truncated = bytes_used > remaining
+        if truncated:
+            # Truncated dumps are common (images cut at the last written sector). Accept when the
+            # metadata needed to list files is present and only a small tail is missing.
+            if max(inode_table, dir_table) >= remaining or bytes_used - remaining > max(1 << 20, bytes_used // 10):
+                return None
         length = min(remaining, (bytes_used + PAGE - 1) & ~(PAGE - 1))
         return self.match(offset, length, endian=e, version=4, block_size=block_size, compression=compression,
                           compression_name=SQ_COMPRESSION.get(compression, "?"), inodes=inodes,
-                          bytes_used=bytes_used)
+                          bytes_used=bytes_used, truncated=truncated)
 
     def extract(self, src, offset, length, ctx, m):
         info = m.info
@@ -156,6 +162,14 @@ class Squashfs(Handler):
         ctx.meta["squashfs"] = {k: info[k] for k in ("version", "block_size", "compression", "inodes",
                                                      "bytes_used") if k in info}
         try:
+            if info.get("truncated"):
+                missing = info["bytes_used"] - length
+                ctx.warn(f"squashfs truncated: last {missing} bytes missing; padded with zeros")
+                ctx.meta["truncated_bytes"] = missing
+                padded = ctx.tempdir() / "padded.sqsh"
+                _copy_region(Path(src), offset, length, padded, ctx.limits.max_file_bytes)
+                _repair_truncated_squashfs(padded, length, info, ctx)
+                src, offset, length = padded, 0, None
             if info.get("endian") != "<":
                 _squashfs_external(Path(src), offset, length, ctx, "big-endian squashfs")
                 return
@@ -167,6 +181,49 @@ class Squashfs(Handler):
             raise
         except Exception as ex:  # noqa: BLE001 - never let a library crash escape as anything else
             raise NotThisFormat(f"squashfs: {type(ex).__name__}: {ex}") from ex
+
+
+def _repair_truncated_squashfs(path: Path, avail: int, info: dict, ctx: ExtractContext) -> None:
+    """Make a truncated (little-endian) squashfs mountable by the library.
+
+    Tables that lie in the missing tail are replaced: the uid/gid table gets a synthetic all-zero
+    table appended (ownership is irrelevant for an SBOM), the export and xattr tables are disabled.
+    The fragment table is kept if present; files whose fragments are lost fail individually.
+    """
+    with open(path, "r+b") as f:
+        sb = bytearray(f.read(96))
+        e = "<" if sb[:4] == b"hsqs" else ">"
+        no_ids = struct.unpack_from(e + "H", sb, 26)[0]
+        id_table = struct.unpack_from(e + "Q", sb, 48)[0]
+        f.seek(0, os.SEEK_END)
+        end = f.tell()
+        # pad to a sector boundary so trailing partial reads stay in-file
+        f.write(b"\x00" * ((-end) % 8))
+        end = f.tell()
+        n_ids = max(1, no_ids)
+        n_blocks = (n_ids * 4 + 8191) // 8192
+        if id_table + 8 * n_blocks > avail:
+            blocks_at = []
+            left = n_ids * 4
+            for _ in range(n_blocks):
+                chunk = min(8192, left)
+                blocks_at.append(f.tell())
+                f.write(struct.pack(e + "H", 0x8000 | chunk) + b"\x00" * chunk)  # uncompressed metadata block
+                left -= chunk
+            index_at = f.tell()
+            for b in blocks_at:
+                f.write(struct.pack(e + "Q", b))
+            struct.pack_into(e + "Q", sb, 48, index_at)
+            ctx.warn("squashfs id table lost to truncation; replaced with zeros")
+        for off_field in (56, 88):  # xattr_id_table_start, lookup_table_start
+            v = struct.unpack_from(e + "Q", sb, off_field)[0]
+            if v != 0xFFFFFFFFFFFFFFFF and v + 8 > avail:
+                struct.pack_into(e + "Q", sb, off_field, 0xFFFFFFFFFFFFFFFF)
+        new_end = f.tell()
+        struct.pack_into(e + "Q", sb, 40, new_end)
+        f.write(b"\x00" * PAGE)
+        f.seek(0)
+        f.write(sb)
 
 
 def _squashfs_library(src: Path, offset: int, ctx: ExtractContext) -> None:

@@ -80,6 +80,14 @@ def platform_summary(tree: Tree, facts: FactCache, components: list[Component]) 
                 arch[ef["arch"]] += 1
     kinds = []
     names = {c.name.lower() for c in components}
+    for c in components:
+        if c.cpe:
+            parts = c.cpe.split(":")
+            if len(parts) > 4:
+                names.add(parts[4])
+        for alt in c.properties.get("firmbom:also_seen_as", "").split(", "):
+            if alt:
+                names.add(alt.lower())
     cats = {c.properties.get("firmbom:category", "") for c in components}
     if any(c.type == "operating-system" and "android" in c.name.lower() for c in components):
         kinds.append("android")
