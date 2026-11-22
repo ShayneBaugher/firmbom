@@ -135,6 +135,12 @@ def detect_go_rust(view, facts) -> list[Candidate]:
                                      evidence=[Evidence("elf:go-buildinfo", "Go built with GOEXPERIMENT=boringcrypto",
                                                         node.path, f"GOEXPERIMENT={settings['GOEXPERIMENT']}", 0.9)],
                                      properties={"firmbom:embedded": "true", "firmbom:fips_module": "BoringCrypto"}))
+        has_deps = isinstance(gb, dict) and bool(gb.get("deps"))
+        secs = set(ef.get("sections") or ())
+        if not has_deps and (secs & {".gopclntab", ".note.go.buildid", ".go.buildinfo"} or gb):
+            # no module list (pre-1.13, GOPATH or stripped build info): module-cache source paths in the
+            # pclntab file table still name module@version
+            out.extend(_go_paths(facts, node, files))
         for dep in ef.get("rust_deps") or []:
             if not isinstance(dep, dict) or not dep.get("name"):
                 continue
@@ -151,6 +157,37 @@ _GO_VCS = {"vcs.revision": "firmbom:vcs_revision", "vcs.time": "firmbom:vcs_time
            "vcs.modified": "firmbom:vcs_modified", "vcs": "firmbom:vcs"}
 _GO_BUILD_KEYS = ("GOOS", "GOARCH", "GOARM", "GOAMD64", "CGO_ENABLED", "-buildmode", "-tags", "-trimpath",
                   "GOEXPERIMENT")
+
+
+# ".../pkg/mod/github.com/!azure/go-amqp@v1.0.2/conn.go": module cache paths ('!x' encodes an upper-case X)
+# (with -trimpath the prefix is dropped: "github.com/gorilla/mux@v1.8.0/mux.go")
+_GO_MODCACHE = re.compile(r"(?:/pkg/mod/|^)((?:[a-z0-9!-]+\.)+[a-z0-9!-]+(?:/[A-Za-z0-9!._~-]+)+?)@"
+                          r"(v\d+\.\d+\.\d+[0-9A-Za-z.+-]*)/")
+
+
+def _go_unescape(p: str) -> str:
+    return re.sub(r"!([a-z])", lambda m: m.group(1).upper(), p)
+
+
+def _go_paths(facts, node, files: list[str]) -> list[Candidate]:
+    mods: dict[str, str] = {}
+    for _off, s in facts.strings(node):
+        if "@v" not in s:
+            continue
+        for m in _GO_MODCACHE.finditer(s):
+            path = _go_unescape(m.group(1))
+            if path.startswith("golang.org/toolchain"):
+                continue
+            mods.setdefault(path, m.group(2))
+            if len(mods) >= 2000:
+                break
+    out = []
+    for path in sorted(mods):
+        c = _go_mod({"path": path, "version": mods[path]}, files, node.path, owns=False, typ="library")
+        c.evidence = [Evidence("elf:go-modcache-path", "module cache path in the Go file table", node.path,
+                               f"pkg/mod/{path}@{mods[path]}", 0.85)]
+        out.append(c)
+    return out
 
 
 def _go_mod(m: dict[str, Any], files: list[str], loc: str, owns: bool, typ: str) -> Candidate:
