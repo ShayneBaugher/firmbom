@@ -21,6 +21,7 @@ from ._util import SMALL_LIMIT, classify_origin, parse_kv, parse_paragraphs
 log = logging.getLogger("firmbom.detect.lang")
 
 MAX_RECORD_ROWS = 100_000
+_PY_LIB_DIR = re.compile(r"/(?:site|dist)-packages/[^/]+\.egg-info$")
 
 
 def detect_lang(view, facts) -> list[Candidate]:
@@ -42,6 +43,8 @@ def detect_lang(view, facts) -> list[Candidate]:
                 c = _python(view, node, paths(), dist_info=True)
             elif path.endswith("/PKG-INFO") and ".egg-info/" in path:
                 c = _python(view, node, paths(), dist_info=False)
+            elif path.endswith(".egg-info") and _PY_LIB_DIR.search(path):
+                c = _python(view, node, paths(), dist_info=False)  # setuptools/distutils: a single file
             elif path.endswith("/package.json"):
                 c = _npm(view, node)
             elif path.endswith("/pom.properties") and "/META-INF/maven/" in path:
@@ -137,6 +140,8 @@ def _python(view, node: Node, index: dict[str, Node], dist_info: bool) -> Candid
     lic = head.get("License-Expression", "") or head.get("License", "")
     if lic.strip().upper() in ("UNKNOWN", ""):
         lic = ""
+    if not lic:
+        lic = _classifier_license(_text(view, node)) or ""
     supplier = head.get("Author", "") or None
     files: list[str] = []
     owns = False
@@ -149,12 +154,58 @@ def _python(view, node: Node, index: dict[str, Node], dist_info: bool) -> Candid
             files = _record_files(view, rec, base, index)
             if node.path not in files:
                 files.insert(0, node.path)
+    elif node.path.endswith("/PKG-INFO"):
+        # pip-installed egg-info directory: installed-files.txt lists the files relative to it
+        egg_dir = posixpath.dirname(node.path)
+        lst = index.get(egg_dir + "/installed-files.txt")
+        if lst is not None:
+            for line in _text(view, lst).splitlines()[:MAX_RECORD_ROWS]:
+                p = posixpath.normpath(posixpath.join(egg_dir, line.strip())) if line.strip() else ""
+                n = index.get(p) if p else None
+                if n is not None and n.kind == "file" and n.path not in files:
+                    files.append(n.path)
+            owns = bool(files)
+            if owns and node.path not in files:
+                files.insert(0, node.path)
     quote = f"Name: {name}\nVersion: {version or ''}"
     return _candidate(
         name=name, version=version, purl_type="pypi", namespace=None, supplier=supplier,
         licenses=[lic] if lic else [], method="package-metadata:pypi", location=node.path, quote=quote,
         files=files, owns=owns,
     )
+
+
+# Trove classifiers ("Classifier: License :: OSI Approved :: MIT License"): the licence of packages whose
+# License field is empty. Only classifiers that name one SPDX licence are mapped.
+_TROVE_LICENSE = {
+    "MIT License": "MIT", "MIT No Attribution License (MIT-0)": "MIT-0",
+    "Apache Software License": "Apache-2.0", "ISC License (ISCL)": "ISC",
+    "GNU General Public License v2 (GPLv2)": "GPL-2.0-only",
+    "GNU General Public License v2 or later (GPLv2+)": "GPL-2.0-or-later",
+    "GNU General Public License v3 (GPLv3)": "GPL-3.0-only",
+    "GNU General Public License v3 or later (GPLv3+)": "GPL-3.0-or-later",
+    "GNU Lesser General Public License v2 (LGPLv2)": "LGPL-2.0-only",
+    "GNU Lesser General Public License v2 or later (LGPLv2+)": "LGPL-2.0-or-later",
+    "GNU Lesser General Public License v3 (LGPLv3)": "LGPL-3.0-only",
+    "GNU Lesser General Public License v3 or later (LGPLv3+)": "LGPL-3.0-or-later",
+    "GNU Affero General Public License v3": "AGPL-3.0-only",
+    "GNU Affero General Public License v3 or later (AGPLv3+)": "AGPL-3.0-or-later",
+    "Mozilla Public License 2.0 (MPL 2.0)": "MPL-2.0", "Mozilla Public License 1.1 (MPL 1.1)": "MPL-1.1",
+    "Python Software Foundation License": "PSF-2.0", "The Unlicense (Unlicense)": "Unlicense",
+    "Eclipse Public License 2.0 (EPL-2.0)": "EPL-2.0", "Eclipse Public License 1.0 (EPL-1.0)": "EPL-1.0",
+    "Boost Software License 1.0 (BSL-1.0)": "BSL-1.0", "zlib/libpng License": "Zlib",
+    "Universal Permissive License (UPL)": "UPL-1.0", "European Union Public Licence 1.2 (EUPL 1.2)": "EUPL-1.2",
+}
+_CLASSIFIER = re.compile(r"^Classifier:\s*License\s*::\s*(?:OSI Approved\s*::\s*)?(?P<lic>[^\r\n]+?)\s*$", re.M)
+
+
+def _classifier_license(text: str) -> str | None:
+    found = []
+    for m in _CLASSIFIER.finditer(text):
+        lic = _TROVE_LICENSE.get(m.group("lic"))
+        if lic and lic not in found:
+            found.append(lic)
+    return " OR ".join(found) if found else None  # several licence classifiers: the package offers each
 
 
 def _record_files(view, rec: Node, base: str, index: dict[str, Node]) -> list[str]:

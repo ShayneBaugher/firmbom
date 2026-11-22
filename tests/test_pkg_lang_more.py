@@ -109,6 +109,30 @@ def test_each_ecosystem_is_reported(tmp_path: Path):
     assert any("pkg:composer/" in p and "monolog" in p for p in purls)
 
 
+def test_python_egg_info_forms(tmp_path: Path):
+    sp = "/usr/lib/python3.11/site-packages"
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {
+        "/etc/hostname": b"x\n",
+        # distutils/setuptools: a single PKG-INFO file; licence only in a trove classifier
+        "/usr/lib/python3/dist-packages/six-1.16.0.egg-info":
+            b"Metadata-Version: 1.2\nName: six\nVersion: 1.16.0\nLicense: UNKNOWN\n"
+            b"Classifier: Programming Language :: Python :: 3\nClassifier: License :: OSI Approved :: MIT License\n",
+        # pip egg-info directory with installed-files.txt
+        sp + "/foo-2.0-py3.11.egg-info/PKG-INFO": b"Metadata-Version: 2.1\nName: foo\nVersion: 2.0\n"
+                                                   b"Classifier: License :: OSI Approved :: Apache Software License\n",
+        sp + "/foo-2.0-py3.11.egg-info/installed-files.txt": b"../foo/__init__.py\n../foo/core.py\nPKG-INFO\n",
+        sp + "/foo/__init__.py": b"",
+        sp + "/foo/core.py": b"x = 1\n",
+    })
+    by = {c.name: c for c in scan(img, tmp_path / "w", isolate=False).components}
+    assert by["six"].version == "1.16.0" and by["six"].licenses == ["MIT"]
+    assert by["six"].purl == "pkg:pypi/six@1.16.0"
+    foo = by["foo"]
+    assert foo.licenses == ["Apache-2.0"]
+    assert any(f.endswith("/foo/core.py") for f in foo.files), foo.files
+
+
 def test_npm_lock_entry_with_package_json_reported_once(tmp_path: Path):
     res = scan(_image(tmp_path), tmp_path / "w", isolate=False)
     matches = [c for c in res.components if c.name == "shared" and c.version == "4.0.0"]
