@@ -17,6 +17,7 @@ import hashlib
 import json
 import mmap
 import re
+import warnings
 
 from ...model import Candidate, Evidence
 
@@ -66,6 +67,14 @@ def _pub_fingerprint(pub) -> str:
 
 
 def _cert(der: bytes) -> dict | None:
+    # Firmware is full of certificates that break RFC 5280 (zero or negative serial numbers); cryptography
+    # warns on every access to them. They are reported as they are, without the noise.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        return _cert_fields(der)
+
+
+def _cert_fields(der: bytes) -> dict | None:
     try:
         c = x509.load_der_x509_certificate(der)
     except Exception:  # noqa: BLE001
