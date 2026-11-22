@@ -75,6 +75,7 @@ NT_GNU_BUILD_ID = 3
 NT_FDO_PACKAGING = 0xCAFE1A7E
 
 ET_TYPES = {1: "rel", 2: "exec", 3: "dyn", 4: "core"}
+PPC_VLE = 0x10000000  # PF_PPC_VLE / SHF_PPC_VLE: segment / section holds VLE code
 ABI_OS = {0: "Linux", 1: "Hurd", 2: "Solaris", 3: "FreeBSD", 4: "NetBSD", 5: "Syllable", 6: "NaCl"}
 
 # e_machine -> arch name. 8 (EM_MIPS) is special-cased by ELF class.
@@ -84,6 +85,9 @@ ARCH = {
     42: "sh", 43: "sparc", 44: "tricore", 45: "arc", 62: "x86_64", 83: "avr", 87: "v850",
     93: "arc", 94: "xtensa", 105: "msp430", 113: "nios2", 164: "hexagon", 183: "aarch64",
     189: "microblaze", 243: "riscv", 258: "loongarch",
+    15: "parisc", 46: "h8300", 50: "ia64", 53: "68hc12", 70: "68hc11", 76: "cris", 88: "m32r", 92: "openrisc",
+    106: "blackfin", 140: "ti-c6000", 141: "ti-c2000", 142: "ti-c5500", 195: "arcv2", 220: "z80", 247: "bpf",
+    252: "csky",
     0x9026: "rh850",  # value from the design notes; unverified
 }
 
@@ -386,6 +390,8 @@ class _Elf:
                     "entsize": vals[9], "name": "",
                 })
         self.shstrndx = shstrndx
+        if mach == 20 and (any(p["flags"] & PPC_VLE for p in self.phdrs) or any(sh["flags"] & PPC_VLE for sh in self.shdrs)):
+            out["arch"] = "ppc-vle"  # Power Architecture VLE code (automotive MPC5xxx / SPC5 controllers)
         return True
 
     def arch_name(self, mach: int) -> str:
