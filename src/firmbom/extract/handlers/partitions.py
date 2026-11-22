@@ -40,6 +40,8 @@ ANDROID_MAGIC = b"ANDROID!"
 VENDOR_MAGIC = b"VNDRBOOT"
 LP_GEOMETRY_MAGIC = 0x616C4467
 LP_METADATA_MAGIC = 0x414C5030
+LP_RESERVED = 4096  # LP_PARTITION_RESERVED_BYTES
+LP_GEOMETRY_SIZE = 4096  # LP_METADATA_GEOMETRY_SIZE
 LP_MAJOR_VERSION = 10
 OTA_MAGIC = b"CrAU"
 OP_REPLACE, OP_REPLACE_BZ, OP_ZERO, OP_DISCARD, OP_REPLACE_XZ = 0, 1, 6, 7, 8
@@ -631,8 +633,11 @@ def _lp_table(tables: bytes, desc: tuple[int, int, int], struct_size: int, cap: 
 
 
 def _lp_metadata(f: BinaryIO, offset: int, geo: dict[str, int]) -> dict[str, Any] | None:
-    """Slot 0 primary metadata. Returns the parsed tables, or None when the header/tables are invalid."""
-    base = offset + 8192
+    """Slot 0 primary metadata. Returns the parsed tables, or None when the header/tables are invalid.
+
+    Layout (AOSP liblp): 4096 reserved bytes, the geometry, its backup copy (4096 bytes each), then the
+    primary metadata slots: slot 0 starts at 12288."""
+    base = offset + LP_RESERVED + 2 * LP_GEOMETRY_SIZE
     hdr = read_at(f, base, 128)
     if len(hdr) < 128 or struct.unpack_from("<I", hdr, 0)[0] != LP_METADATA_MAGIC:
         return None

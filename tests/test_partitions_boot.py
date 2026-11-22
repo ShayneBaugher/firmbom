@@ -336,8 +336,9 @@ def make_super():
     struct.pack_into("<III", geo, 40, 4096, 2, 512)
     geo[8:40] = hashlib.sha256(bytes(geo)).digest()
     data[4096:4096 + 52] = geo
-    data[8192:8192 + 128] = hdr
-    data[8192 + 128:8192 + 128 + len(tables)] = tables
+    data[8192:8192 + 52] = geo  # backup geometry (AOSP liblp layout); metadata slot 0 follows at 12288
+    data[12288:12288 + 128] = hdr
+    data[12288 + 128:12288 + 128 + len(tables)] = tables
     return bytes(data)
 
 
