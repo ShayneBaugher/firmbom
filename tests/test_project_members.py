@@ -1,0 +1,42 @@
+"""Files a project ships besides the one its signature identifies (signature ``members``)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from firmbom.scan import scan
+
+from test_build_paths import _tar
+
+ELF = b"\x7fELF\x02\x01\x01" + bytes(9) + b"\x03\x00\xb7\x00" + bytes(44)
+
+
+def _elf(text: bytes) -> bytes:
+    return ELF + b"\x00" + text + b"\x00" + bytes(600)
+
+
+def test_unattributed_program_joins_the_identified_project(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libxml2.so.16.1.3": _elf(b"21503"),
+               "/usr/bin/xmllint": _elf(b"acme lint front end"),
+               "/usr/bin/acme-tool": _elf(b"acme tool")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    lx = [c for c in r.components if c.name == "libxml2"]
+    assert len(lx) == 1 and lx[0].version == "2.15.3", [(c.name, c.version) for c in r.components]
+    assert any(f.endswith("/usr/bin/xmllint") for f in lx[0].files)
+    assert any(e.method == "project-member" for e in lx[0].evidence)
+    assert not any(c.name == "xmllint" for c in r.components)
+    assert any(c.name == "acme-tool" for c in r.components)
+
+
+def test_project_libraries_group_by_file_name_when_unidentified(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libnl-3.so.200.26.0": _elf(b"plain code one"),
+               "/usr/lib/libnl-genl-3.so.200.26.0": _elf(b"plain code two"),
+               "/usr/bin/xmlcatalog": _elf(b"catalog tool")})  # a program name alone joins nothing
+    r = scan(img, tmp_path / "w", isolate=False)
+    nl = [c for c in r.components if c.name == "libnl"]
+    assert len(nl) == 1 and len(nl[0].files) == 2, [(c.name, c.version, c.files) for c in r.components]
+    assert nl[0].version is None and nl[0].properties.get("firmbom:abi_version") == "200.26.0"
+    assert nl[0].origin == "open-source" and nl[0].licenses
+    assert any(c.name == "xmlcatalog" for c in r.components)

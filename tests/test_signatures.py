@@ -107,6 +107,7 @@ POSITIVE = [
     ("ebtables v2.0.10", "ebtables", "2.0.10"),
     ("BlueZ 5.50", "bluez", "5.50"),
     ("iperf version 3.7 (cJSON 1.7.13)", "iperf", "3.7"),
+    ("iperf version 2.1.9 (14 March 2023) pthreads", "iperf2", "2.1.9"),
     ("Redis server v=5.0.7 sha=00000000:0", "redis", "5.0.7"),
     ("memcached 1.6.9", "memcached", "1.6.9"),
     ("libnl-3.5.0", "libnl", "3.5.0"),

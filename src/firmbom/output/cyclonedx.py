@@ -57,6 +57,7 @@ TECHNIQUE = {
     "firmware-layout": "filename",
     "filename": "filename",
     "filename-version": "filename",
+    "project-member": "filename",
     "unattributed": "other",
 }
 

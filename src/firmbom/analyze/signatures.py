@@ -94,6 +94,10 @@ class Signature:
     # File names (full match on the basename) that only this project ships, such as its dynamic loader: a
     # package that owns one and whose own name gives no product (OpenWrt "libc" from "toolchain") is it.
     owner_files: list[re.Pattern] = field(default_factory=list, repr=False)
+    # Files the project ships besides the one the signature identifies (its other programs, libraries and
+    # plugin modules: e2fsprogs' badblocks, libxml2's xmllint): full match on the file name, or on the path's
+    # tail when the pattern has a "/". An otherwise unattributed file joins the project when it was found.
+    members: list[re.Pattern] = field(default_factory=list, repr=False)
 
 
 def _str_list(value, key: str) -> list[str]:
@@ -151,6 +155,12 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             owner_files.append(re.compile(p))
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    members: list[re.Pattern] = []
+    for p in _str_list(entry.get("members"), "members"):
+        try:
+            members.append(re.compile(p))
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": p, "error": str(exc)})
     if hinted and not entry.get("file_hints"):
         raise ValueError("hint_patterns need file_hints")
     if near and not entry.get("anchors"):
@@ -189,6 +199,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         variant_of=_str_list(entry.get("variant_of"), "variant_of"),
         hint_patterns=hinted,
         owner_files=owner_files,
+        members=members,
     )
 
 

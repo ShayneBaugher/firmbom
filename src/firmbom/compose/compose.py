@@ -1047,6 +1047,52 @@ class Composer:
                                           confidence=0.6))
         return out
 
+    def _member_index(self) -> list[tuple[Any, list["_Comp"]]]:
+        """(signature, its components in this image) for the signatures that list member files."""
+        idx = getattr(self, "_members", None)
+        if idx is None:
+            from ..analyze.signatures import get_database
+            idx = []
+            for sid, sig in sorted(get_database().signatures.items()):
+                if not sig.members:
+                    continue
+                comps = [c for c in self.comps.values() if c.type != "cryptographic-asset" and (
+                    c.properties.get("firmbom:signature") == sid or _norm(c.name) == _norm(sig.name))]
+                idx.append((sig, comps))
+            self._members = idx
+        return idx
+
+    def _join_project_member(self, n: Node) -> "bool | tuple[str, str] | None":
+        """An unowned file that one project ships (its member file list names it): True when it joined that
+        project's component (the image holds exactly one); a ("project", name) group key when the project
+        was not identified but the file is one of its shared libraries (sonames are distinctive, program
+        names such as "locale" are not); None otherwise."""
+        parts = n.path.split("/")
+        hits = []
+        for sig, comps in self._member_index():
+            for rx in sig.members:
+                k = rx.pattern.count("/") + 1
+                if rx.fullmatch("/".join(parts[-k:])):
+                    hits.append((sig, comps, rx))
+                    break
+        if len(hits) != 1:
+            return None
+        sig, comps, rx = hits[0]
+        if not comps:
+            if r"\.so" in rx.pattern and parts[-1].startswith("lib"):
+                self._project_sigs = getattr(self, "_project_sigs", {})
+                self._project_sigs[sig.name] = sig
+                return ("project", sig.name)
+            return None
+        if len(comps) != 1:
+            return None
+        comp = comps[0]
+        comp.files.add(n.path)
+        self.file_owner.setdefault(n.path, comp.key)
+        comp.evidence.append(Evidence("project-member", f"a file {sig.name} ships, in an image where {sig.name} "
+                                      "was identified", location=n.path, quote=parts[-1], confidence=0.6))
+        return True
+
     # -------------------------------------------------------------- proprietary
     def _proprietary(self) -> None:
         try:
@@ -1065,7 +1111,10 @@ class Composer:
                 continue
             if n.fmt == "elf" and self._is_kernel(n):
                 continue
-            gkey = fw or self._group_for(n)
+            member = self._join_project_member(n) if fw is None else None
+            if member is True:
+                continue
+            gkey = fw or member or self._group_for(n)
             groups.setdefault(gkey, []).append(n)
         groups = self._group_plugin_dirs(groups)
         groups, roots = self._group_build_roots(groups)
@@ -1127,6 +1176,16 @@ class Composer:
                 ev.append(Evidence("copyright", "copyright holder in strings", location=nodes[0].path,
                                    quote=supplier, confidence=0.6))
             props = {"firmbom:origin_basis": "unattributed-binaries", "firmbom:grouping": kind}
+            psig = getattr(self, "_project_sigs", {}).get(label) if kind == "project" else None
+            if psig is not None:
+                # the libraries of a known project, by their file names: its licence and supplier
+                ev = [Evidence("project-member", f"shared libraries {psig.name} ships, by file name",
+                               location=nodes[0].path, quote=nodes[0].path.rsplit("/", 1)[-1], confidence=0.5)]
+                origin = psig.origin
+                supplier = supplier or psig.supplier
+                oss_lic = oss_lic or ([psig.license] if psig.license else [])
+                if psig.cpe and psig.cpe.count(":") == 1:
+                    props["firmbom:signature"] = psig.id
             if roots.get((kind, label)):
                 props["firmbom:build_root"] = roots[(kind, label)]
             if signers:
