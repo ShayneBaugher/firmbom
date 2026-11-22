@@ -23,6 +23,7 @@ def test_curated_products():
     assert _cpe("libspeex") == "xiph:speex"
     assert _cpe("acme-widget") is None
     assert _cpe("libubox") == "openwrt:libubox"
+    assert _cpe("libuci20130104", **{"firmbom:source_package": "uci"}) == "openwrt:libuci"
     assert _cpe("ppp-mod-pppoe", **{"firmbom:source_package": "ppp"}) == "point-to-point_protocol_project:point-to-point_protocol"
     assert _cpe("luci-app-acme", **{"firmbom:source_package": "luci-app-acme"}) is None
     assert _cpe("logd", **{"firmbom:source_package": "ubox"}) is None and _cpe("ubox") is None
