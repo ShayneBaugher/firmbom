@@ -1112,6 +1112,53 @@ def _stem(base: str) -> str:
 # ------------------------------------------------------------------ public api
 
 
+_GCC = re.compile(r"^GCC: \((?P<dist>[^)]*)\) (?P<ver>\d+\.\d+(?:\.\d+)?)")
+_CLANG = re.compile(r"^(?P<vendor>Android|Apple|Ubuntu|Debian|AMD|Intel|ARM|Arm)?.*?\bclang version (?P<ver>\d+\.\d+(?:\.\d+)?)")
+_OTHER_CC = re.compile(r"(?i)\b(?P<name>Linker: LLD|rustc|ARM Compiler|Arm Compiler|IAR ANSI C/C\+\+ Compiler|TASKING"
+                       r"|Green Hills|Diab|Wind River|QCC|Renesas|HighTec)\D{0,24}?[Vv]?(?P<ver>\d+\.\d+(?:\.\d+)?)")
+
+
+# Arm Compiler 5 / RVCT banners: "ARM C/C++ Compiler, 5.06 [Build 750]", "ARM/Thumb C/C++ Compiler, RVCT4.0
+# [Build 821]", "ARM Linker, 5.06 [Build 750]"
+_ARMCC = re.compile(r"^ARM(?:/Thumb)? (?P<tool>C/C\+\+ Compiler|Linker|Assembler|Macro Assembler),\s*"
+                    r"(?P<rvct>RVCT)?(?P<ver>\d+\.\d+)(?: \[Build (?P<build>\d+)\])?")
+_ARM_TOOL = {"C/C++ Compiler": "armcc", "Linker": "armlink", "Assembler": "armasm", "Macro Assembler": "armasm"}
+
+
+def compiler_ident(comment: str) -> str | None:
+    """Toolchain named by one ELF .comment entry: "GCC 12.2.0 (Buildroot 2023.02)", "Android clang 14.0.6"."""
+    m = _ARMCC.match(comment)
+    if m:
+        return (f"{_ARM_TOOL[m.group('tool')]} {'RVCT ' if m.group('rvct') else ''}{m.group('ver')}"
+                + (f" (build {m.group('build')})" if m.group("build") else ""))
+    m = _GCC.match(comment)
+    if m:
+        dist = m.group("dist").strip()
+        return f"GCC {m.group('ver')}" + (f" ({dist})" if dist and dist != "GNU" else "")
+    m = _CLANG.match(comment)
+    if m:
+        return f"{m.group('vendor') + ' ' if m.group('vendor') else ''}clang {m.group('ver')}"
+    m = _OTHER_CC.search(comment)
+    if m:
+        return f"{m.group('name').replace('Linker: ', '')} {m.group('ver')}"
+    return None
+
+
+def _toolchain_summary(comp: Composer, files: Iterable[str]) -> str | None:
+    """Compilers and linkers recorded in the .comment sections of the component's own ELF files."""
+    seen: dict[str, int] = {}
+    for f in sorted(files)[:2000]:
+        n = comp.nodes_by_path.get(f)
+        if n is None or n.fmt != "elf":
+            continue
+        idents = {compiler_ident(s) for s in (comp.facts.elf(n) or {}).get("comment") or []}
+        for i in idents - {None}:
+            seen[i] = seen.get(i, 0) + 1
+    if not seen:
+        return None
+    return ", ".join(k for k, _ in sorted(seen.items(), key=lambda kv: (-kv[1], kv[0]))[:6])
+
+
 def _hardening_summary(comp: Composer, files: Iterable[str]) -> str | None:
     """checksec-style counts over the component's own ELF executables and shared libraries."""
     rows = []
@@ -1170,6 +1217,9 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         hard = _hardening_summary(comp, c.files) if c.type != "cryptographic-asset" else None
         if hard:
             props["firmbom:binary_hardening"] = hard
+        tools = _toolchain_summary(comp, c.files) if c.type != "cryptographic-asset" else None
+        if tools:
+            props["firmbom:compilers"] = tools
         if c.other_names:
             props["firmbom:also_seen_as"] = ", ".join(sorted(c.other_names))
         hashes = {}
