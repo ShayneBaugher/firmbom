@@ -277,3 +277,18 @@ def test_license_files_shipped_in_image(tmp_path):
     assert by["foo"].properties["firmbom:license_file"].endswith("/usr/share/licenses/foo/COPYING")
     assert by["libbar"].licenses == ["MIT"]
     assert by["libbar"].properties["firmbom:license_file_licenses"] == "GPL-2.0-only"
+
+
+def test_dual_licence_expression_is_open_source():
+    from firmbom.analyze.detectors._util import classify_origin
+    assert classify_origin(["(The-Qt-Company-Commercial | GPL-3.0-only) & Apache-2.0"]) == "open-source"
+    assert classify_origin(["MIT & Proprietary"]) == "proprietary"
+    assert classify_origin(["GPL-2.0-or-later"]) == "open-source"
+    assert classify_origin(["CLOSED"]) == "proprietary"
+
+
+def test_unattributed_naming_details():
+    from firmbom.compose.compose import Composer
+    assert Composer._guess_version("libpython", ["libpython3.12.so.1.0"]) is None
+    assert Composer._guess_version("canhw", ["canhw version 2.4.1"]) == "2.4.1"
+    assert Composer._guess_version("tool", ["tool v1.2.3-rc1 ready"]) == "1.2.3-rc1"

@@ -29,14 +29,82 @@ _OSS_RE = re.compile(
 
 # --- licence / origin -------------------------------------------------------------
 
-def classify_origin(licenses: Iterable[str]) -> str:
-    """origin from the licence strings as written: proprietary > open-source > unknown."""
-    text = " ".join(x for x in licenses if x)
-    if not text.strip():
-        return ORIGIN_UNKNOWN
+def _leaf_origin(text: str) -> str:
     if _PROPRIETARY_RE.search(text):
         return ORIGIN_PROPRIETARY
     if _OSS_RE.search(text):
+        return ORIGIN_OSS
+    return ORIGIN_UNKNOWN
+
+
+_WORD_OP = r"(?<!\S)(?:OR|AND|or|and)(?!\S)"  # only free-standing words: "GPL-2.0-or-later" is one licence
+_TOKEN = re.compile(rf"\(|\)|\||&|,|{_WORD_OP}|(?:(?!{_WORD_OP})[^()|&,])+")
+
+
+def _expr_origin(text: str) -> str | None:
+    """Origin of a licence expression, with choice respected: an alternative ("|", OR) is open source
+    when any branch is ("The-Qt-Company-Commercial | GPL-3.0-only" ships under the GPL too); a
+    conjunction ("&", AND, ",") is proprietary when any part is. None when the text does not parse."""
+    toks = [t.strip() for t in _TOKEN.findall(text) if t.strip()]
+    pos = 0
+
+    def combine(vals: list[str], any_wins: str) -> str:
+        other = ORIGIN_PROPRIETARY if any_wins == ORIGIN_OSS else ORIGIN_OSS
+        if any_wins in vals:
+            return any_wins
+        return other if other in vals else ORIGIN_UNKNOWN
+
+    def parse_or() -> str:
+        vals = [parse_and()]
+        nonlocal pos
+        while pos < len(toks) and toks[pos] in ("|", "OR", "or"):
+            pos += 1
+            vals.append(parse_and())
+        return combine(vals, ORIGIN_OSS)
+
+    def parse_and() -> str:
+        vals = [parse_atom()]
+        nonlocal pos
+        while pos < len(toks) and toks[pos] in ("&", "AND", "and", ","):
+            pos += 1
+            vals.append(parse_atom())
+        return combine(vals, ORIGIN_PROPRIETARY)
+
+    def parse_atom() -> str:
+        nonlocal pos
+        if pos >= len(toks):
+            raise ValueError("unexpected end")
+        t = toks[pos]
+        pos += 1
+        if t == "(":
+            v = parse_or()
+            if pos < len(toks) and toks[pos] == ")":
+                pos += 1
+            return v
+        if t in (")", "|", "&", ",", "OR", "AND", "or", "and"):
+            raise ValueError("unexpected operator")
+        return _leaf_origin(t)
+
+    try:
+        v = parse_or()
+    except (ValueError, RecursionError):
+        return None
+    return v if pos == len(toks) else None
+
+
+def classify_origin(licenses: Iterable[str]) -> str:
+    """origin from the licence strings as written: proprietary > open-source > unknown, except that a
+    licence expression offering an open-source alternative is open source."""
+    texts = [x for x in licenses if x and x.strip()]
+    if not texts:
+        return ORIGIN_UNKNOWN
+    vals = []
+    for t in texts:
+        v = _expr_origin(t)
+        vals.append(v if v is not None else _leaf_origin(t))
+    if ORIGIN_PROPRIETARY in vals:
+        return ORIGIN_PROPRIETARY
+    if ORIGIN_OSS in vals:
         return ORIGIN_OSS
     return ORIGIN_UNKNOWN
 

@@ -401,6 +401,20 @@ class Composer:
             else:
                 self._new(c, owner=False)
             return
+        if c.type == "cryptographic-asset":
+            # certificates and keys are content of the files that hold them: they never own a file, so a
+            # bundle compiled into /usr/bin/node does not take the node.js identity (or vice versa)
+            k = self._key(c)
+            comp = self.comps.get(k)
+            if comp is None:
+                comp = self._new(Candidate(**{**c.__dict__, "files": []}), owner=False)
+            else:
+                comp.absorb(Candidate(**{**c.__dict__, "files": []}))
+            comp.files.update(c.files)
+            for f in c.files:
+                ok = self.file_owner.get(f)
+                comp.embedded_in.add(ok if ok is not None else ("file", f))
+            return
         owned: dict[tuple[str, str], list[str]] = {}
         unowned: list[str] = []
         for f in c.files:
@@ -659,7 +673,11 @@ class Composer:
         rel = n.rel or ""
         m = VENDOR_DIR.match(rel)
         if m:
-            return ("vendor-directory", m.group(2))
+            # /usr/local/lib/canhw/x.so -> "canhw": skip generic layout directories under the vendor root
+            parts = rel[m.start(2):].split("/")[:-1]
+            label = next((p for p in parts if p.lower() not in _GENERIC_DIRS and p.lower() not in _BIN_DIRS), None)
+            if label:
+                return ("vendor-directory", label)
         if n.id == 0:
             return ("image", _stem(n.path.rsplit("/", 1)[-1]))
         # members of a static library (libgcc.a/__main.o) are one component: the library
@@ -678,7 +696,10 @@ class Composer:
     def _guess_version(label: str, strs: list[str]) -> str | None:
         if not label or len(label) < 3:
             return None
-        pat = re.compile(rf"(?i)\b{re.escape(label)}[\s_/-]*(?:version\s*|v)?(\d+\.\d+(?:\.\d+){{0,3}}(?:[-_.]?[a-z0-9]+)?)\b")
+        # the version may carry a release suffix (1.2.3a, 1.2-rc1, 9.6p1) but not a file extension
+        # ("libpython3.12.so" names a file, not version "3.12.so")
+        pat = re.compile(rf"(?i)\b{re.escape(label)}[\s_/-]*(?:version\s*|v)?"
+                         rf"(\d+\.\d+(?:\.\d+){{0,3}}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+|[a-z])?)(?!\.?[a-z0-9])")
         for s in strs[:200000]:
             if label.lower() in s.lower():
                 m = pat.search(s)

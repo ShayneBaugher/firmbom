@@ -39,7 +39,9 @@ SKIP_EXT = re.compile(r"\.(?:mp4|mkv|mov|mp3|ogg|jpe?g|png|gif|ttf|otf|woff2?|pd
 
 def _name(n) -> str:
     try:
-        return n.rfc4514_string()
+        from cryptography.x509.oid import NameOID
+        return n.rfc4514_string({NameOID.EMAIL_ADDRESS: "emailAddress", NameOID.SERIAL_NUMBER: "serialNumber",
+                                 NameOID.ORGANIZATION_IDENTIFIER: "organizationIdentifier"})
     except Exception:  # noqa: BLE001
         return str(n)
 
@@ -150,8 +152,12 @@ def scan_blob(path, name: str) -> tuple[list[dict], list[dict]]:
 
 
 def _cert_candidate(c: dict, files: list[str]) -> Candidate:
-    cn = re.search(r"CN=([^,]+)", c["subject"])
-    name = (cn.group(1) if cn else c["subject"])[:120] or "certificate"
+    def attr(key: str) -> str | None:
+        m = re.search(rf"(?:^|(?<=[^\\],)){key}=((?:\\.|[^,])+)", c["subject"])
+        return m.group(1).replace("\\", "") if m else None
+    # the subject's CN; without one, the organizational unit / organization (RFC 4514 lists RDNs last-first)
+    name = attr("CN") or ", ".join(x for x in (attr("OU"), attr("O")) if x) or attr("emailAddress") or c["subject"]
+    name = name[:120] or "certificate"
     crypto = {"assetType": "certificate", "certificateProperties": {
         "subjectName": c["subject"], "issuerName": c["issuer"], "notValidBefore": c["not_before"],
         "notValidAfter": c["not_after"], "certificateFormat": "X.509"}}
@@ -216,7 +222,7 @@ def detect_crypto_material(view, facts) -> list[Candidate]:
             if weak:
                 props["firmbom:bundle_weak_signatures"] = str(weak)
             bundles.append(Candidate(
-                name=paths[0].rsplit("/", 1)[-1], type="cryptographic-asset", origin="unknown", files=paths,
+                name=f"certificate-bundle:{paths[0].rsplit('/', 1)[-1]}", type="cryptographic-asset", origin="unknown", files=paths,
                 group_key=f"certbundle:{sha}", owns_files=False, properties=props,
                 description=f"certificate bundle ({len(cs)} certificates)",
                 evidence=[Evidence("crypto:certificate-bundle", f"{len(cs)} PEM certificates", paths[0], None, 0.9)]))

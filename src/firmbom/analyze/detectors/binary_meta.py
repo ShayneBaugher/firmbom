@@ -28,6 +28,10 @@ _PROPRIETARY_WORDS = re.compile(r"proprietary|commercial|closed|all rights reser
 def _origin_from_license(lic: str | None) -> str:
     if not lic:
         return ORIGIN_UNKNOWN
+    from ._util import _expr_origin
+    v = _expr_origin(lic)
+    if v == ORIGIN_OSS and re.search(r"\||\bOR\b", lic, re.I):  # dual-licensed with an OSS choice
+        return v
     if _PROPRIETARY_WORDS.search(lic):
         return ORIGIN_PROPRIETARY
     if _OSS_WORDS.search(lic):
