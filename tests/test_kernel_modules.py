@@ -1,0 +1,68 @@
+"""Kernel module signatures: signer, digest, signed/unsigned counts on the kernel component."""
+
+from __future__ import annotations
+
+import datetime
+import struct
+from pathlib import Path
+
+from cryptography import x509
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec
+from cryptography.hazmat.primitives.serialization import Encoding, pkcs7
+from cryptography.x509.oid import NameOID
+
+from firmbom.analyze.detectors.kernel_modules import MARKER, module_signature, pkcs7_signer
+from firmbom.scan import scan
+
+from test_build_paths import _tar
+
+
+def _signing_cert(cn: str):
+    key = ec.generate_private_key(ec.SECP256R1())
+    name = x509.Name([x509.NameAttribute(NameOID.ORGANIZATION_NAME, "Acme Devices"),
+                      x509.NameAttribute(NameOID.COMMON_NAME, cn)])
+    t0 = datetime.datetime(2024, 1, 1, tzinfo=datetime.timezone.utc)
+    cert = (x509.CertificateBuilder().subject_name(name).issuer_name(name).public_key(key.public_key())
+            .serial_number(7).not_valid_before(t0).not_valid_after(t0 + datetime.timedelta(days=365))
+            .sign(key, hashes.SHA256()))
+    return cert, key
+
+
+def _sign(module: bytes, digest=hashes.SHA512()) -> bytes:
+    """What scripts/sign-file appends: detached CMS without certificates or attributes."""
+    cert, key = _signing_cert("Acme kernel module signing key")
+    sig = (pkcs7.PKCS7SignatureBuilder().set_data(module).add_signer(cert, key, digest)
+           .sign(Encoding.DER, [pkcs7.PKCS7Options.DetachedSignature, pkcs7.PKCS7Options.NoCerts,
+                                pkcs7.PKCS7Options.NoAttributes]))
+    return module + sig + struct.pack(">BBBBB3xI", 0, 0, 2, 0, 0, len(sig)) + MARKER
+
+
+def _ko(tag: bytes) -> bytes:
+    hdr = b"\x7fELF\x02\x01\x01" + bytes(9) + struct.pack("<HHI", 1, 183, 1) + bytes(40)
+    return hdr + b"\0vermagic=6.1.0 SMP mod_unload aarch64\0name=" + tag + b"\0" + bytes(512)
+
+
+def test_signature_parse():
+    signed = _sign(_ko(b"acme_net"))
+    info = module_signature(signed[-4096:])
+    assert info == {"id_type": 2, "signer": "Acme kernel module signing key", "digest": "SHA-512"}
+    assert module_signature(_ko(b"plain")) is None
+    assert pkcs7_signer(b"\x30\x03\x02\x01\x00") is None
+
+
+def test_kernel_component_gets_module_signing_facts(tmp_path: Path):
+    kernel = b"\0" * 100 + b"Linux version 6.1.0 (builder@host) (gcc 12.2) #1 SMP PREEMPT" + b"\0" * 4000
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/boot/Image": kernel,
+               "/lib/modules/6.1.0/extra/acme_net.ko": _sign(_ko(b"acme_net")),
+               "/lib/modules/6.1.0/extra/acme_can.ko": _sign(_ko(b"acme_can"), hashes.SHA384()),
+               "/lib/modules/6.1.0/extra/acme_dbg.ko": _ko(b"acme_dbg")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    k = [c for c in r.components if "firmbom:kmod_signed" in c.properties]
+    assert len(k) == 1 and k[0].name == "linux_kernel" and k[0].version == "6.1.0"
+    p = k[0].properties
+    assert (p["firmbom:kmod_signed"], p["firmbom:kmod_unsigned"]) == ("2", "1")
+    assert p["firmbom:kmod_signers"] == "Acme kernel module signing key (2)"
+    assert p["firmbom:kmod_sig_digests"] == "SHA-384 (1), SHA-512 (1)"
+    assert p["firmbom:kmod_sig_findings"] == "1 unsigned module(s) alongside signed ones"
