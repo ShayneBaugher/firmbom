@@ -16,6 +16,7 @@ aarch64/mips cross gcc, binutils). All files are under 20 KB. Rebuild with the c
 | `fixmod.ko` | Linux kernel module: `.modinfo` + `.gnu.linkonce.this_module` | `gcc -c -O1 -ffreestanding -fno-stack-protector -o kmod.o kmod.c`, then `objcopy --add-section .modinfo=modinfo.bin --add-section .gnu.linkonce.this_module=this_module.bin kmod.o fixmod.ko` (modinfo.bin is NUL-separated `key=value`) |
 | `goexe` | Go buildinfo, inline format (go1.18+ layout), 3 deps incl. a `=>` replace | synthetic: `x64min` + `objcopy --add-section .go.buildinfo=gobuild.bin`. gobuild.bin = 14-byte magic `\xff Go buildinf:`, ptrsize 8, flags 2, 16 pad bytes, uvarint+`go1.21.5`, uvarint+modinfo (16-byte prefix, tab-separated `path`/`mod`/`dep`/`=>`/`build` lines, 16-byte suffix). A real Go hello world is about 1.5 MB, too large for the repo. |
 | `rustexe` | cargo-auditable `.dep-v0` (zlib-compressed JSON) | synthetic: `x64min` + `objcopy --add-section .dep-v0=dep.bin`; dep.bin = `zlib.compress(json)` with a `packages` list |
+| `libzver.so.1` | shared library defining version nodes `ZLIB_1.2.0` and `ZLIB_1.2.12` (not zlib: two trivial functions) | `gcc -shared -fPIC -O2 -s -Wl,--version-script=z.map -Wl,-soname,libz.so.1 -Wl,--build-id=none -o libzver.so.1 z.c`; z.map = `ZLIB_1.2.0 { global: zfirst; local: *; }; ZLIB_1.2.12 { global: zlater; } ZLIB_1.2.0;` (script: `D:\firmbom-work\tmp\mkverlib.sh`) |
 
 Full script: `D:\firmbom-work\binfmt-src\build.sh` (run with
 `wsl -d binsbom -u root -- bash /mnt/d/firmbom-work/binfmt-src/build.sh`).

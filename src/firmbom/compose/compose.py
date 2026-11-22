@@ -200,7 +200,7 @@ class _Comp:
 # they stay with whatever component the sighting merges into. Identity properties (signature id,
 # file hints) do not.
 FACT_PROPS = ("firmbom:kernel_", "firmbom:busybox_", "firmbom:avb_", "firmbom:secure_boot", "firmbom:fit_",
-              "firmbom:uboot_")
+              "firmbom:uboot_", "firmbom:version_floor")
 
 
 def _facts(c: Candidate) -> dict[str, str]:
@@ -229,6 +229,17 @@ def upstream_version(v: str) -> str:
         return v
     m = _PKG_REV.match(v)
     return m.group("up") if m else v
+
+
+def _older(have: tuple, need: tuple) -> bool:
+    """have < need on their common prefix only ("1.2" is not older than "1.2.12": it may be abbreviated);
+    a letter against a number ends the comparison."""
+    for a, b in zip(have, need):
+        if type(a) is not type(b):
+            return False
+        if a != b:
+            return a < b
+    return False
 
 
 def versions_agree(a: str, b: str) -> bool:
@@ -426,7 +437,20 @@ class Composer:
         self._license_files()
         # 7. SBOMs shipped in the image: corroborate what was detected, report what was not
         self._reconcile_declared()
+        # 8. a version below the release its own symbol versions require cannot be right
+        self._check_version_floors()
         return list(self.comps.values())
+
+    def _check_version_floors(self) -> None:
+        from ..analyze.detectors.symbol_versions import vkey
+        for comp in self.comps.values():
+            floor = comp.properties.get("firmbom:version_floor")
+            if not floor or not comp.version:
+                continue
+            if _older(vkey(upstream_version(comp.version)), vkey(floor)):
+                comp.properties["firmbom:version_conflict"] = (
+                    f"{comp.version} is older than {floor}, the release its symbol versions require "
+                    f"({comp.properties.get('firmbom:version_floor_basis', 'ELF version node')})")
 
     def _reconcile_declared(self) -> None:
         if not self.declared:
