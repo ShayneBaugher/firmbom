@@ -27,3 +27,38 @@ def test_notice_module_absorbs_signature_twin(tmp_path: Path):
     assert len(curls) == 1, [(c.name, c.version, c.files) for c in curls]
     assert curls[0].version == "8.0.1"
     assert {f.rsplit("/", 1)[-1] for f in curls[0].files} == {"curl", "libvendorhttp.so"}
+
+
+def _notice(*entries: tuple[str, str]) -> bytes:
+    names = "".join(f'<file-name contentId="1" lib="{lib}">{path}</file-name>' for lib, path in entries)
+    return gzip.compress(f'<licenses>{names}<file-content contentId="1"><![CDATA[Apache License]]>'
+                         '</file-content></licenses>'.encode())
+
+
+def test_unversioned_notice_module_absorbs_unversioned_signature(tmp_path: Path):
+    img = tmp_path / "sys.tar"
+    _tar(img, {
+        "/system/build.prop": b"ro.build.version.release=14\n",
+        "/system/etc/NOTICE.xml.gz": _notice(("boringssl", "/system/bin/boringssl_self_test64")),
+        "/system/bin/boringssl_self_test64": b"\x7fELF" + bytes(60) + b"BoringSSL self test\x00" + bytes(64),
+        "/apex/lib64/libcrypto.so": b"\x7fELF" + bytes(60) + b"BoringSSL\x00" + bytes(64),
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    b = [c for c in r.components if c.name == "boringssl"]
+    assert len(b) == 1, [(c.name, c.version, c.files) for c in b]
+    assert {f.rsplit("/", 1)[-1] for f in b[0].files} >= {"boringssl_self_test64", "libcrypto.so"}
+
+
+def test_vendor_copy_of_identified_module_joins_it(tmp_path: Path):
+    lib = b"\x7fELF" + bytes(60) + b"plain module code\x00" + bytes(64)
+    img = tmp_path / "dev.tar"
+    _tar(img, {
+        "/system/build.prop": b"ro.build.version.release=14\n",
+        "/system/etc/NOTICE.xml.gz": _notice(("libacme_pool2", "/system/lib64/libacme_pool2.so")),
+        "/system/lib64/libacme_pool2.so": lib,
+        "/vendor/lib64/libacme_pool2.so": lib + b"vendor build\x00",
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    c = [c for c in r.components if c.name == "libacme_pool2"]
+    assert len(c) == 1, [(x.name, x.files) for x in c]
+    assert {f.split("/")[1] for f in c[0].files} == {"system", "vendor"}

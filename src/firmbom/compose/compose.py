@@ -457,15 +457,15 @@ class Composer:
         another binary) are one component with several occurrences."""
         sigs: dict[tuple[str, str], list[_Comp]] = {}
         for comp in self.comps.values():
-            if comp.group_key.startswith("sig:") and comp.version:
-                sigs.setdefault((_norm(comp.name), comp.version), []).append(comp)
+            if comp.group_key.startswith("sig:"):  # same version, or neither side versioned
+                sigs.setdefault((_norm(comp.name), comp.version or ""), []).append(comp)
         if not sigs:
             return
         moved: dict[tuple[str, str], tuple[str, str]] = {}
         for comp in list(self.comps.values()):
-            if not comp.group_key.startswith("android-module:") or not comp.version:
+            if not comp.group_key.startswith("android-module:"):
                 continue
-            for twin in sigs.get((_norm(comp.name), comp.version), []):
+            for twin in sigs.get((_norm(comp.name), comp.version or ""), []):
                 if twin.key not in self.comps or twin.key == comp.key:
                     continue
                 comp.files |= twin.files
@@ -836,6 +836,31 @@ class Composer:
                 best = (score, comp)
         return best[1] if best else None
 
+    def _join_identified_copies(self, groups: dict[tuple[str, str], list[Node]]) -> dict[tuple[str, str], list[Node]]:
+        """Another copy of an identified module (an Android vendor partition building the same library as
+        system): a group named like an identified component, every one of whose files has the file name of a
+        file that component already owns, joins that component as a further occurrence."""
+        by_base: dict[str, set[str]] = {}
+        for comp in self.comps.values():
+            if comp.type == "cryptographic-asset":
+                continue
+            for f in comp.files:
+                by_base.setdefault(f.rsplit("/", 1)[-1], set()).add(comp.key)
+        out: dict[tuple[str, str], list[Node]] = {}
+        for (kind, label), nodes in groups.items():
+            keys = {k for n in nodes for k in by_base.get(n.path.rsplit("/", 1)[-1], {""})}
+            comp = self.comps.get(next(iter(keys))) if len(keys) == 1 else None
+            if kind not in ("soname", "file") or comp is None or _norm(comp.name) != _norm(label):
+                out[(kind, label)] = nodes
+                continue
+            for n in nodes:
+                comp.files.add(n.path)
+                self.file_owner.setdefault(n.path, comp.key)
+            comp.evidence.append(Evidence("filename", "another copy of a file this component owns",
+                                          location=nodes[0].path, quote=nodes[0].path.rsplit("/", 1)[-1],
+                                          confidence=0.6))
+        return out
+
     # -------------------------------------------------------------- proprietary
     def _proprietary(self) -> None:
         try:
@@ -857,6 +882,7 @@ class Composer:
             gkey = fw or self._group_for(n)
             groups.setdefault(gkey, []).append(n)
         groups = self._group_plugin_dirs(groups)
+        groups = self._join_identified_copies(groups)
         for (kind, label), nodes in groups.items():
             holders: dict[str, int] = {}
             lic_found: list[str] = []
