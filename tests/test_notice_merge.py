@@ -64,6 +64,22 @@ def test_vendor_copy_of_identified_module_joins_it(tmp_path: Path):
     assert {f.split("/")[1] for f in c[0].files} == {"system", "vendor"}
 
 
+def test_separate_vendor_image_notice(tmp_path: Path):
+    """A vendor partition image is mounted at /vendor: its NOTICE sits at /etc/NOTICE.xml.gz and lists
+    /vendor/... paths."""
+    vend = tmp_path / "vendor.img"
+    _tar(vend, {
+        "/etc/NOTICE.xml.gz": _notice(("android.hardware.acme-service", "/vendor/bin/hw/android.hardware.acme-service")),
+        "/bin/hw/android.hardware.acme-service": b"\x7fELF" + bytes(60) + b"acme hal\x00" + bytes(64),
+    })
+    img = tmp_path / "dev.tar"
+    _tar(img, {"/system/build.prop": b"ro.build.version.release=14\n", "/vendor.img": vend.read_bytes()})
+    r = scan(img, tmp_path / "w", isolate=False)
+    c = [x for x in r.components if x.name == "android.hardware.acme-service"]
+    assert len(c) == 1 and any(e.method == "android-notice" for e in c[0].evidence), [
+        (x.name, [e.method for e in x.evidence]) for x in c]
+
+
 def test_same_maven_package_in_two_places_is_one_component(tmp_path: Path):
     import io
     import zipfile

@@ -436,6 +436,9 @@ def _notices(view, root, notice_path: str) -> list[Candidate]:
     node = node_at(root, notice_path)
     if node is None and root.prefix and notice_path.startswith(root.prefix + "/"):
         node = node_at(root, notice_path[len(root.prefix):])  # root already is that partition
+    part = notice_path.lstrip("/").partition("/")[0]
+    if node is None and part != "system" and _root_partition(root) == part:
+        node = node_at(root, notice_path[len(part) + 1:])  # a separate vendor/product image: mounted at /<part>
     if node is None or node.kind != "file":
         return []
     if node.extracted:
@@ -496,6 +499,19 @@ def _notices(view, root, notice_path: str) -> list[Candidate]:
 
 
 _PARTITIONS = ("system", "system_ext", "product", "vendor", "odm", "vendor_dlkm", "odm_dlkm", "system_dlkm", "apex")
+
+
+_PARTITION_IMAGE = re.compile(r"(system_ext|product|vendor|odm|system)(?:_[ab])?(?:\.img|\.raw|\.ext4|\.erofs)*")
+
+
+def _root_partition(root) -> str | None:
+    """The Android partition a filesystem root is, from the nearest image name on its path ("vendor.img",
+    "product_a.img" inside super)."""
+    for seg in reversed(root.label.lower().split("/")):
+        m = _PARTITION_IMAGE.fullmatch(seg)
+        if m:
+            return m.group(1)
+    return None
 
 
 def _listed_file(view, root, path: str):
