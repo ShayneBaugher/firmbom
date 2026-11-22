@@ -249,3 +249,15 @@ def test_unowned_static_library_members_form_one_component(tmp_path):
     acme = [c for c in comps if c.name == "libacme"]
     assert len(acme) == 1 and acme[0].properties["firmbom:grouping"] == "static-library"
     assert not [c for c in comps if c.name.startswith("m") and c.name[1:].isdigit()]
+
+
+def test_binary_hardening_property(tmp_path):
+    from firmbom.analyze.elf import elf_facts
+    fx = Path(__file__).parent / "fixtures" / "binfmt" / "tinyexe"
+    h = elf_facts(fx)["hardening"]
+    assert h == {"nx": True, "pie": True, "relro": "full", "canary": False, "fortify": True,
+                 "textrel": False, "static": False}
+    img = _rootfs(tmp_path, {"/usr/bin/tinyexe": fx.read_bytes()})
+    comps = _scan(tmp_path, img).components
+    owner = [c for c in comps if any(f.endswith("/usr/bin/tinyexe") for f in c.files)]
+    assert owner and owner[0].properties["firmbom:binary_hardening"].startswith("NX 1/1, PIE 1/1, RELRO full 1/1")

@@ -72,3 +72,22 @@ def test_certificates_and_keys(tmp_path, keys):
     assert body and not any(line.decode()[:40] in out for line in body)  # no key material is ever written
     bundles = [c for c in crypto if c.properties.get("firmbom:bundle_certificates")]
     assert len(bundles) == 1 and bundles[0].properties["firmbom:bundle_certificates"] == "12"
+
+
+def test_malformed_material_never_raises(tmp_path):
+    from firmbom.analyze.detectors.crypto_material import scan_blob
+    from firmbom.analyze.detectors.kernel_config import find_ikconfig
+    junk = (b"-----BEGIN CERTIFICATE-----\n" + b"QUJD" * 30 + b"\n-----END CERTIFICATE-----\n"
+            b"-----BEGIN RSA PRIVATE KEY-----\n" + b"%%%%" * 20 + b"\n-----END RSA PRIVATE KEY-----\n"
+            b"-----BEGIN OPENSSH PRIVATE KEY-----\n" + b"b3BlbnNzaC1rZXktdjE=" * 5 + b"\n-----END OPENSSH PRIVATE KEY-----\n"
+            b"-----BEGIN CERTIFICATE-----\nMIIB" + b"A" * 5000)  # unterminated
+    p = tmp_path / "junk.pem"
+    p.write_bytes(junk)
+    certs, keys = scan_blob(p, "junk.pem")
+    assert certs == [] and all(k.get("key_alg") in ("unparsable", "OpenSSH", None) or k["encrypted"] for k in keys)
+    der = tmp_path / "x.crt"
+    der.write_bytes(b"\x30\x82\xff\xff" + b"\x00" * 100)
+    assert scan_blob(der, "x.crt") == ([], [])
+    k = tmp_path / "Image"
+    k.write_bytes(b"IKCFG_ST\x1f\x8b" + b"\x00" * 64 + b"IKCFG_ED")
+    assert find_ikconfig(k) == []

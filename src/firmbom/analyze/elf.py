@@ -55,6 +55,16 @@ DT_STRSZ = 10
 DT_SONAME = 14
 DT_RPATH = 15
 DT_RUNPATH = 29
+DT_TEXTREL = 22
+DT_BIND_NOW = 24
+DT_FLAGS = 30
+DT_FLAGS_1 = 0x6FFFFFFB
+DF_BIND_NOW = 0x8
+DF_1_NOW = 0x1
+DF_1_PIE = 0x08000000
+PT_GNU_STACK = 0x6474E551
+PT_GNU_RELRO = 0x6474E552
+PF_X = 0x1
 
 NT_GNU_ABI_TAG = 1
 NT_GNU_BUILD_ID = 3
@@ -113,6 +123,7 @@ def _empty() -> dict[str, Any]:
         "kernel_banner": None,
         "segments": 0,
         "is_kernel_module": False,
+        "hardening": None,
         "errors": [],
     }
 
@@ -194,6 +205,12 @@ class _Elf:
         self.shdrs: list[dict[str, Any]] = []
         self.by_name: dict[str, dict[str, Any]] = {}
         self.mm: mmap.mmap | None = None
+        self.dyn_flags = 0
+        self.dyn_flags_1 = 0
+        self.dyn_textrel = False
+        self.has_dynamic = False
+        self.has_canary = False
+        self.has_fortify = False
 
     # ----- primitives -------------------------------------------------------------------
 
@@ -271,6 +288,7 @@ class _Elf:
             self.step("go", self.load_go)
             self.step("rust", self.load_rust)
             self.step("banner", self.load_banner)
+            self.step("hardening", self.load_hardening)
             self.out["is_kernel_module"] = bool(
                 self.by_name.get(".modinfo") and self.by_name.get(".gnu.linkonce.this_module"))
         finally:
@@ -403,6 +421,7 @@ class _Elf:
         soname_off = None
         strtab_va = None
         strsz = None
+        flags = flags_1 = 0
         for i in range(len(data) // step):
             tag, val = struct.unpack_from(fmt, data, i * step)
             if tag == DT_NULL:
@@ -419,6 +438,16 @@ class _Elf:
                 strtab_va = val
             elif tag == DT_STRSZ:
                 strsz = val
+            elif tag == DT_FLAGS:
+                flags |= val
+            elif tag == DT_FLAGS_1:
+                flags_1 |= val
+            elif tag == DT_BIND_NOW:
+                flags |= DF_BIND_NOW
+            elif tag == DT_TEXTREL:
+                self.dyn_textrel = True
+        self.dyn_flags, self.dyn_flags_1 = flags, flags_1
+        self.has_dynamic = True
         strtab = self._dynstr(strtab_va, strsz)
         self.out["needed"] = [_cstr(strtab, o) for o in needed]
         if soname_off is not None:
@@ -511,6 +540,7 @@ class _Elf:
                         continue
                     if len(names) < 2000:
                         names.append(name)
+                    self._note_hardening_symbol(name)
                     # strong definitions only: weak ones are mostly C++ inline/template (COMDAT) copies of
                     # header code that every *user* of a library emits
                     if (shndx not in (SHN_UNDEF, 0xFFF1) and (info >> 4) == STB_GLOBAL
@@ -533,19 +563,51 @@ class _Elf:
                     if name_off and (len(exp_names) < 200 or len(defined) < MAX_DEFINED):
                         name = _cstr(strtab, name_off)
                         if name:
+                            self._note_hardening_symbol(name)
                             if len(exp_names) < 200:
                                 exp_names.append(name)
                             if bind == STB_GLOBAL and len(defined) < MAX_DEFINED:
                                 defined.add(name)
-                elif shndx == SHN_UNDEF and name_off and len(imp_names) < 300:
+                elif shndx == SHN_UNDEF and name_off:
                     name = _cstr(strtab, name_off)
                     if name:
-                        imp_names.append(name)
+                        if len(imp_names) < 300:
+                            imp_names.append(name)
+                        self._note_hardening_symbol(name)
             self.out["exported"] = exported
             self.out["exported_sample"] = exp_names
             self.out["imported_sample"] = imp_names
         if defined:
             self.out["defined_symbols"] = sorted(defined)
+
+    def _note_hardening_symbol(self, name: str) -> None:
+        if name in ("__stack_chk_fail", "__stack_chk_guard", "__stack_chk_fail_local", "__stack_smash_handler"):
+            self.has_canary = True
+        elif name.startswith("__") and name.endswith("_chk") and name not in ("__stack_chk",):
+            self.has_fortify = True
+
+    def load_hardening(self) -> None:
+        """Exploit-mitigation flags as built (checksec semantics). None = not applicable / not determinable."""
+        if self.out.get("type") not in ("exec", "dyn") or self.out.get("is_kernel_module"):
+            return
+        stack = [p for p in self.phdrs if p["type"] == PT_GNU_STACK]
+        relro = any(p["type"] == PT_GNU_RELRO for p in self.phdrs)
+        now = bool(self.dyn_flags & DF_BIND_NOW or self.dyn_flags_1 & DF_1_NOW)
+        if self.out["type"] == "exec":
+            pie = False
+        elif self.out.get("interp") or self.dyn_flags_1 & DF_1_PIE:
+            pie = True
+        else:
+            pie = None  # a shared library: position independent by construction
+        self.out["hardening"] = {
+            "nx": (not stack[0]["flags"] & PF_X) if stack else None,
+            "pie": pie,
+            "relro": ("full" if now else "partial") if relro else "none",
+            "canary": self.has_canary,
+            "fortify": self.has_fortify,
+            "textrel": self.dyn_textrel,
+            "static": not self.has_dynamic,
+        }
 
     # ----- versions ---------------------------------------------------------------------
 

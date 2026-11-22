@@ -648,6 +648,36 @@ def _stem(base: str) -> str:
 # ------------------------------------------------------------------ public api
 
 
+def _hardening_summary(comp: Composer, files: Iterable[str]) -> str | None:
+    """checksec-style counts over the component's own ELF executables and shared libraries."""
+    rows = []
+    for f in sorted(files):
+        n = comp.nodes_by_path.get(f)
+        if n is None or n.fmt != "elf" or n.extracted:
+            continue
+        h = (comp.facts.elf(n) or {}).get("hardening")
+        if h:
+            rows.append(h)
+    if not rows:
+        return None
+    total = len(rows)
+
+    def count(pred) -> int:
+        return sum(1 for r in rows if pred(r))
+    parts = [f"NX {count(lambda r: r['nx'])}/{total}"]
+    pie_rows = [r for r in rows if r["pie"] is not None]
+    if pie_rows:
+        parts.append(f"PIE {sum(1 for r in pie_rows if r['pie'])}/{len(pie_rows)}")
+    parts.append(f"RELRO full {count(lambda r: r['relro'] == 'full')}/{total}, "
+                 f"partial {count(lambda r: r['relro'] == 'partial')}/{total}")
+    parts.append(f"canary {count(lambda r: r['canary'])}/{total}")
+    parts.append(f"FORTIFY {count(lambda r: r['fortify'])}/{total}")
+    tr = count(lambda r: r["textrel"])
+    if tr:
+        parts.append(f"TEXTREL {tr}/{total}")
+    return ", ".join(parts)
+
+
 def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
                      options: dict[str, Any] | None = None) -> tuple[list[Component], dict[str, Any]]:
     comp = Composer(view, facts, options)
@@ -670,6 +700,9 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         refs[c.key] = ref
         props = dict(c.properties)
         props.pop("firmbom:file_hints", None)
+        hard = _hardening_summary(comp, c.files)
+        if hard:
+            props["firmbom:binary_hardening"] = hard
         if c.other_names:
             props["firmbom:also_seen_as"] = ", ".join(sorted(c.other_names))
         hashes = {}
