@@ -275,3 +275,37 @@ def test_uefi_modules_attributed(tmp_path):
     board = by["BoardInit"]
     assert board.version == "4.1" and board.properties["firmbom:uefi_guid"] == "AAAAAAAA-0000-0000-0000-000000000003"
     assert board.properties["firmbom:uefi_package"] == "OemBoardPkg"
+
+
+def te_with_pdb(pdb: str, stripped: int = 0x1C0) -> bytes:
+    """Terse Executable whose debug directory (RVA shifted by StrippedSize - 40) holds an RSDS record."""
+    delta = stripped - 40
+    f = bytearray(0x200)
+    cv = b"RSDS" + bytes(16) + struct.pack("<I", 1) + pdb.encode() + b"\0"
+    dbg_off, cv_off = 0x60, 0x80
+    struct.pack_into("<2sHBBHIIQIIII", f, 0, b"VZ", 0x8664, 1, 11, stripped, 0, 0, 0, 0, 0,
+                     dbg_off + delta, 28)
+    struct.pack_into("<IIHHIIII", f, dbg_off, 0, 0, 0, 0, 2, len(cv), cv_off + delta, cv_off)
+    f[cv_off:cv_off + len(cv)] = cv
+    return bytes(f)
+
+
+def test_te_debug_path():
+    from firmbom.analyze.detectors.uefi_modules import te_debug_path
+    path = "/b/Build/OvmfX64/DEBUG_GCC5/X64/MdeModulePkg/Core/Pei/PeiMain/DEBUG/PeiCore.dll"
+    assert te_debug_path(te_with_pdb(path)) == path
+    assert te_debug_path(te_with_pdb(path, stripped=0x400)) == path
+    assert te_debug_path(b"VZ" + bytes(60)) == ""
+    assert te_debug_path(b"VZ" + b"\xff" * 200) == ""
+
+
+def test_te_peim_owned_by_edk2(tmp_path):
+    from firmbom.scan import scan
+    te = te_with_pdb("/b/Build/OvmfX64/DEBUG_GCC5/X64/MdeModulePkg/Core/Pei/PeiMain/DEBUG/PeiCore.dll")
+    fv = volume([ffs("52C05B14-0B98-496C-BC3B-04B50211D680", 0x04, ui("PeiCore") + section(0x12, te))])
+    img = tmp_path / "pei.bin"
+    img.write_bytes(fv)
+    res = scan(img, tmp_path / "w", isolate=False)
+    edk = next(c for c in res.components if c.name == "edk2")
+    assert "MdeModulePkg (1)" in edk.properties["firmbom:uefi_packages"]
+    assert "PeiCore" in edk.properties["firmbom:uefi_modules"]

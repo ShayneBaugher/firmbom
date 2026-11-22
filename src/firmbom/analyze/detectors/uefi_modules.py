@@ -12,6 +12,7 @@
 from __future__ import annotations
 
 import re
+import struct
 
 from ...model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, Evidence
 
@@ -29,6 +30,41 @@ VENDOR_PACKAGES = (
 )
 PKG_RE = re.compile(r"(?:^|[\\/])([A-Za-z0-9_]+Pkg)[\\/]")
 MODULE_RE = re.compile(r"[\\/]([^\\/]+?)(?:[\\/]DEBUG)?[\\/][^\\/]+\.(?:pdb|dll|debug|efi)$", re.I)
+MAX_TE = 8 << 20
+TE_HEADER = 40
+CODEVIEW = 2
+_CV_PATH = re.compile(rb"(?:RSDS[\s\S]{20}|NB10[\s\S]{12})([\x20-\x7e]{4,260}?\.(?:pdb|dll|debug|efi))\x00", re.I)
+
+
+def te_debug_path(data: bytes) -> str:
+    """CodeView path of a Terse Executable (``VZ``; PI spec vol. 1): the debug data directory is the second
+    of the header's two, its RVAs are shifted by ``StrippedSize - 40``. Falls back to the first CodeView
+    record anywhere in the image (PEI modules in compressed volumes are sometimes stored as plain PE)."""
+    if data[:2] == b"VZ" and len(data) >= TE_HEADER:
+        stripped = struct.unpack_from("<H", data, 6)[0]
+        dbg_rva, dbg_size = struct.unpack_from("<II", data, 32)
+        delta = stripped - TE_HEADER
+        off = dbg_rva - delta
+        for i in range(min(dbg_size // 28, 16)):
+            e = off + i * 28
+            if e < 0 or e + 28 > len(data):
+                break
+            typ, size, rva, _ptr = struct.unpack_from("<IIII", data, e + 12)
+            if typ != CODEVIEW:
+                continue
+            m = _CV_PATH.match(data, max(0, rva - delta), max(0, rva - delta) + size + 1)
+            if m:
+                return m.group(1).decode("ascii")
+    m = _CV_PATH.search(data)
+    return m.group(1).decode("ascii") if m else ""
+
+
+def _te_debug_path(view, node) -> str:
+    try:
+        with open(view.blob_path(node), "rb") as f:
+            return te_debug_path(f.read(MAX_TE))
+    except OSError:
+        return ""
 
 
 def detect_uefi_modules(view, facts) -> list[Candidate]:
@@ -48,6 +84,8 @@ def detect_uefi_modules(view, facts) -> list[Candidate]:
         pdb = ""
         if node.fmt in ("pe", "mz"):
             pdb = (facts.pe(node) or {}).get("pdb_path") or ""
+        if not pdb and (node.size or 0) <= MAX_TE:
+            pdb = _te_debug_path(view, node)
         pkgs = PKG_RE.findall(pdb)
         pkg = pkgs[-1] if pkgs else ""
         name = meta.get("uefi_name") or ""
