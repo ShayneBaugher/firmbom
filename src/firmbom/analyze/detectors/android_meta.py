@@ -454,7 +454,8 @@ def module_identity(lib: str) -> tuple[str, str | None, str | None]:
 
 
 # Build modules that install only data (ringtones, permission/feature XML, fonts, configuration) are platform
-# resources, not software components of their own: their files join the android OS component.
+# resources, not software components of their own: their files join the android OS component, as do modules
+# that install only AOSP interface libraries.
 _CODE_PATH = re.compile(r"(?:/bin/|/xbin/|/lib(?:64)?/|\.(?:so|apk|apex|capex|jar|dex|odex|vdex|oat|art|ko)$)")
 
 
@@ -505,7 +506,10 @@ def _notices(view, root, notice_path: str, platform_data: list[str] | None = Non
         # (one Apache-2.0 text covers hundreds of unrelated modules), so it does not make a component.
         if not g["files"] or not key.startswith("lib:"):
             continue
-        if platform_data is not None and not any(_CODE_PATH.search(f) for f in g["files"]):
+        if platform_data is not None and (not any(_CODE_PATH.search(f) for f in g["files"]) or all(
+                AOSP_INTERFACE.match(posixpath.basename(f)) for f in g["files"])):
+            # data only, or only libraries generated from AOSP interface definitions (vendor NOTICEs list
+            # these under generated-source module names such as "android.hardware.foo-V1-ndk-source")
             platform_data.extend(g["files"])
             continue
         module = g["name"]

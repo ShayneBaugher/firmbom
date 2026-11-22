@@ -59,3 +59,16 @@ def test_data_only_build_modules_join_the_platform(tmp_path: Path):
     assert owner["Acme_Chime.ogg"] == owner["acme.feature.xml"] == "android"
     assert owner["libacmecodec.so"] == "libacmecodec"
     assert not [c for c in r.components if c.name in ("Acme_Chime.ogg", "acme.feature.xml")]
+
+def test_interface_only_module_joins_the_platform(tmp_path: Path):
+    from test_notice_merge import _notice
+
+    elf = b"\x7fELF\x02\x01\x01" + bytes(57)
+    img = tmp_path / "a.tar"
+    _tar(img, {"/system/build.prop": b"ro.build.version.release=14\n",
+               "/system/etc/NOTICE.xml.gz": _notice(("android.hardware.acme-V1-ndk-source",
+                                                     "/system/lib64/android.hardware.acme-V1-ndk.so")),
+               "/system/lib64/android.hardware.acme-V1-ndk.so": elf})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert owner["android.hardware.acme-V1-ndk.so"] == "android"
