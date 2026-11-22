@@ -542,14 +542,35 @@ class Composer:
         if not sigs:
             return
         moved: dict[tuple[str, str], tuple[str, str]] = {}
+        modules: dict[str, list[_Comp]] = {}
         for comp in list(self.comps.values()):
             if not comp.group_key.startswith("android-module:"):
                 continue
+            modules.setdefault(_norm(comp.name), []).append(comp)
             for twin in sigs.get((_norm(comp.name), comp.version or ""), []):
                 if twin.key not in self.comps or twin.key == comp.key:
                     continue
                 self._fold(comp, twin)
                 moved[twin.key] = comp.key
+        # A platform build compiles every copy of a project from one source tree: when the build-module
+        # listing gives the project a single version, the unversioned signature sightings of it (static copies
+        # whose strings carry no version) and the versioned ones that agree with it are that module.
+        for name, mods in modules.items():
+            versions = {m.version for m in mods if m.version}
+            if len(versions) != 1:
+                continue
+            v = next(iter(versions))
+            comp = next(m for m in mods if m.version == v)
+            for (sname, sver), twins in sigs.items():
+                if sname != name or (sver and (sver == v or not versions_agree(sver.lstrip("rR"), v.lstrip("rR")))):
+                    continue
+                for twin in twins:
+                    if twin.key not in self.comps or twin.key == comp.key or twin.key in moved:
+                        continue
+                    if not sver:
+                        _add_prop(comp, "firmbom:version_basis", "build-module listing (unversioned copies)")
+                    self._fold(comp, twin)
+                    moved[twin.key] = comp.key
         self._redirect(moved)
 
     def _fold(self, comp: "_Comp", twin: "_Comp") -> None:

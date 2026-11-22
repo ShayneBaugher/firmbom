@@ -64,6 +64,24 @@ def test_vendor_copy_of_identified_module_joins_it(tmp_path: Path):
     assert {f.split("/")[1] for f in c[0].files} == {"system", "vendor"}
 
 
+def test_unversioned_static_copies_take_the_module_version(tmp_path: Path):
+    """The NOTICE names the module with its version; static copies elsewhere carry only marker strings."""
+    copy = b"\x7fELF" + bytes(60) + b"\x00tcpip_thread\x00pbuf_alloc\x00netif_add\x00tcp_input: short packet\x00" + bytes(64)
+    img = tmp_path / "sys.tar"
+    _tar(img, {
+        "/system/build.prop": b"ro.build.version.release=14\n",
+        "/system/etc/NOTICE.xml.gz": _notice(("lwip_v_lwip-2_1_3", "/system/lib64/liblwip.so")),
+        "/system/lib64/liblwip.so": b"\x7fELF" + bytes(60) + b"stack\x00" + bytes(64),
+        "/system/bin/acme_netd": copy,
+        "/system/bin/acme_tether": copy + b"tether\x00",
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    lw = [c for c in r.components if c.name == "lwip"]
+    assert len(lw) == 1, [(c.name, c.version, c.files) for c in lw]
+    assert lw[0].version == "2.1.3"
+    assert {f.rsplit("/", 1)[-1] for f in lw[0].files} == {"liblwip.so", "acme_netd", "acme_tether"}
+
+
 def test_separate_vendor_image_notice(tmp_path: Path):
     """A vendor partition image is mounted at /vendor: its NOTICE sits at /etc/NOTICE.xml.gz and lists
     /vendor/... paths."""
