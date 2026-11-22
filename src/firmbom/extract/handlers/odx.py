@@ -66,16 +66,16 @@ def parse_flash(text: str) -> dict | None:
         out["revision"] = _first(_REV, flash)
         for _m2, mem, _e2 in blocks(flash, _OPEN["ECU-MEM"], "</ECU-MEM>"):
             rec: dict = {"name": _first(_SN, mem), "sessions": [], "datablocks": {}, "flashdatas": {}}
-            for m3, fd, _e3 in blocks(mem, _OPEN["FLASHDATA"], "</FLASHDATA>"):
-                fid = _first(_ID, m3.group(0)) or _first(_SN, fd)
+            for k, (m3, fd, _e3) in enumerate(blocks(mem, _OPEN["FLASHDATA"], "</FLASHDATA>")):
+                fid = _first(_ID, m3.group(0)) or _first(_SN, fd) or f"#flashdata{k}"
                 kind = (_first(_TYPE_ATTR, m3.group(0)) or "").upper()
                 data = next((b for _m4, b, _e4 in blocks(fd, _OPEN["DATA"], "</DATA>")), None)
                 rec["flashdatas"][fid] = {
                     "short": _first(_SN, fd) or fid, "format": (_first(_FORMAT, fd) or "").upper() or None,
                     "encrypt_compress": _first(_ENC, fd), "datafile": _first(_DATAFILE, fd),
                     "intern": data is not None and "EXTERN" not in kind, "data": data}
-            for m3, db, _e3 in blocks(mem, _OPEN["DATABLOCK"], "</DATABLOCK>"):
-                did = _first(_ID, m3.group(0)) or _first(_SN, db)
+            for k, (m3, db, _e3) in enumerate(blocks(mem, _OPEN["DATABLOCK"], "</DATABLOCK>")):
+                did = _first(_ID, m3.group(0)) or _first(_SN, db) or f"#datablock{k}"
                 fd_ref = None
                 r = re.search(r"<FLASHDATA-REF\b[^<>]{0,300}>", db)
                 if r:
