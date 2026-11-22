@@ -30,7 +30,9 @@ LINKERS = [
     (re.compile(r"Green Hills Software[^\n]*?Linker|\bELXR\b|Load Map\b[^\n]*\n[^\n]*Image Summary"), "Green Hills linker"),
     (re.compile(r"Linker script and memory map|Archive member included to satisfy reference by file"), "GNU ld"),
 ]
-MEMBER = re.compile(r"(?P<lib>[^\s()\"'<>|*?]+\.(?:a|lib|l))(?:\((?P<obj>[^()\s]+)\)|\s+:\s+(?P<obj2>[^\s()]+\.(?:obj|o)))")
+# anchored on the archive extension (the token before it is found by walking back), so that a hostile file of
+# long tokens cannot make the match quadratic
+MEMBER = re.compile(r"\.(?:a|lib|l)(?:\((?P<obj>[^()\s]{1,256})\)|[ \t]+:[ \t]+(?P<obj2>[^\s()]{1,256}\.(?:obj|o)))")
 IAR_LIB = re.compile(r"(?m)^(?P<lib>\S+\.a): \[\d+\]")
 GCC_DIR = re.compile(r"/lib/gcc(?:-lib)?/(?P<target>[^/]+)/(?P<v>\d+\.\d+(?:\.\d+)?)/")
 NEWLIB = {"c", "g", "m", "c_nano", "g_nano", "m_nano", "nosys", "rdimon", "rdimon_nano", "rdpmon", "redboot"}
@@ -56,7 +58,15 @@ def map_libraries(text: str, linker: str | None) -> dict[str, set[str]]:
     """{archive path as written: {member objects}} of a linker map."""
     libs: dict[str, set[str]] = {}
     for m in MEMBER.finditer(text):
-        lib = m.group("lib")
+        lo = max(0, m.start() - 512)
+        seg = text[lo:m.start()]
+        cut = max((i for i in (seg.rfind(c) for c in " \t\r\n()\"'<>|*?") if i >= 0), default=-1)
+        if cut < 0 and lo > 0:
+            continue  # a token longer than any path
+        stem = seg[cut + 1:]
+        if not stem:
+            continue
+        lib = stem + text[m.start():m.end()].split("(", 1)[0].split()[0]
         if len(lib) > 512 or len(re.sub(r"\.(?:a|lib|l)$", "", _base(lib))) < 1:
             continue
         libs.setdefault(lib, set()).add(m.group("obj") or m.group("obj2"))

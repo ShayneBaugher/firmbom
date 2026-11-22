@@ -48,3 +48,16 @@ def test_scan_links_image_by_epk(tmp_path: Path):
     assert c.version == "4.12.0" and c.supplier == "Acme Automotive" and c.type == "firmware"
     assert c.properties["firmbom:a2l_epk"] == "ACME_ABC7_SW_4.12.0_B0042"
     assert sorted(f.rsplit("/", 1)[-1] for f in c.files) == ["abc_ecu.a2l", "abc_ecu_app.bin"]
+
+
+def test_comments_linear_and_strings_kept():
+    import time
+
+    from firmbom.analyze.detectors.a2l import strip_comments
+    assert strip_comments('a /* x */ "b // not" c // d\ne') == 'a   "b // not" c \ne'
+    hostile = "/* " * 1_000_000
+    t0 = time.perf_counter()
+    strip_comments(hostile + '"' + "x" * 1000)
+    strip_comments('"a" ' * 200_000)  # many strings, no comments
+    strip_comments("// x\n" * 200_000)
+    assert time.perf_counter() - t0 < 3.0

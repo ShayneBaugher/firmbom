@@ -101,3 +101,11 @@ def test_scan_reports_linked_libraries(tmp_path: Path):
     assert {("newlib-nano", None), ("libgcc", "10.3.1"), ("acme_hal", None)} <= got, got
     nano = next(c for c in r.components if c.name == "newlib-nano")
     assert nano.properties["firmbom:linked_objects"] == "2" and nano.properties["firmbom:linker"] == "GNU ld"
+
+
+def test_hostile_map_is_linear():
+    import time
+    text = "Linker script and memory map\n" + "x" * 2_000_000 + ".a(" + "y" * 300 + "\n" + ("z.lib : " * 50_000)
+    t0 = time.perf_counter()
+    map_libraries(text, map_linker(text))
+    assert time.perf_counter() - t0 < 3.0
