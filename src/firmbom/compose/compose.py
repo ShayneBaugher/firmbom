@@ -68,6 +68,10 @@ template templates theme themes ucode rpcd acl.d menu.d applications public priv
 """.split())
 
 
+_BIN_DIRS = frozenset("bin sbin lib lib32 lib64 libexec usr local opt boot firmware modules xbin system vendor "
+                      "proc app apps data tmp hw".split())  # Android hw/: HALs of different vendors
+
+
 def _app_dir(rel: str) -> str | None:
     parts = rel.strip("/").split("/")[:-1]
     for p in reversed(parts):
@@ -478,6 +482,7 @@ class Composer:
                 continue
             gkey = self._group_for(n)
             groups.setdefault(gkey, []).append(n)
+        groups = self._group_plugin_dirs(groups)
         for (kind, label), nodes in groups.items():
             holders: dict[str, int] = {}
             lic_found: list[str] = []
@@ -582,6 +587,26 @@ class Composer:
         ef = self.facts.elf(n) or {}
         return bool(ef.get("kernel_banner")) or bool(ef.get("is_kernel_module"))
 
+    @staticmethod
+    def _group_plugin_dirs(groups: dict[tuple[str, str], list[Node]]) -> dict[tuple[str, str], list[Node]]:
+        """Single-file groups that share a specific directory (python3.12/lib-dynload, qml/QtQuick,
+        a plugin folder) are one component: the files were shipped together. Generic directories
+        (bin, sbin, lib, ...) keep their files apart."""
+        by_dir: dict[str, list[tuple[str, str]]] = {}
+        for key, nodes in groups.items():
+            if key[0] in ("file", "soname") and len(nodes) == 1 and nodes[0].rel:
+                d = nodes[0].rel.rsplit("/", 1)[0]
+                by_dir.setdefault(d, []).append(key)
+        out = dict(groups)
+        for d, keys in sorted(by_dir.items()):
+            last = d.rsplit("/", 1)[-1].lower()
+            if len(keys) < 3 or last in _BIN_DIRS or not last:
+                continue
+            members = [n for k in keys for n in out.pop(k)]
+            label = "/".join(d.strip("/").split("/")[-2:])
+            out[("directory", label)] = sorted(members, key=lambda n: n.path)
+        return out
+
     def _group_for(self, n: Node) -> tuple[str, str]:
         rel = n.rel or ""
         m = VENDOR_DIR.match(rel)
@@ -589,6 +614,10 @@ class Composer:
             return ("vendor-directory", m.group(2))
         if n.id == 0:
             return ("image", _stem(n.path.rsplit("/", 1)[-1]))
+        # members of a static library (libgcc.a/__main.o) are one component: the library
+        parent = self.view.tree.nodes[n.parent] if n.parent is not None else None
+        if parent is not None and parent.fmt == "ar" and parent.kind == "file":
+            return ("static-library", _stem(parent.path.rsplit("/", 1)[-1]))
         base = n.path.rsplit("/", 1)[-1]
         if n.fmt == "elf":
             ef = self.facts.elf(n) or {}
@@ -626,9 +655,13 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
     refs: dict[tuple[str, str], str] = {}
     out: list[Component] = []
     used: set[str] = set()
-    for c in sorted(raw, key=lambda c: (c.name.lower(), c.version or "")):
-        purl = c.properties.pop("firmbom:purl", None) or make_purl(c)
-        ref = purl or f"{c.name}@{c.version or 'unknown'}"
+    for c in sorted(raw, key=lambda c: (c.name.lower(), c.version or "", c.key)):
+        if c.type == "cryptographic-asset":  # certificates and keys: no package identity
+            purl = None
+            ref = f"crypto:{c.group_key}"
+        else:
+            purl = c.properties.pop("firmbom:purl", None) or make_purl(c)
+            ref = purl or f"{c.name}@{c.version or 'unknown'}"
         base_ref, i = ref, 2
         while ref in used:
             ref = f"{base_ref}#{i}"

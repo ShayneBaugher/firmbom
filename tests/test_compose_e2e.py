@@ -231,3 +231,21 @@ def test_ikconfig_found_without_carving(tmp_path):
     p.write_bytes(b"\0" * 1000 + b"IKCFG_ST" + gzip.compress(cfg) + b"IKCFG_ED" + b"\0" * 1000)
     (off, text), = find_ikconfig(p)
     assert off == 1000 and parse_config(text.decode())["version"] == "4.19.0"
+
+
+def _ar(members: dict[str, bytes]) -> bytes:
+    out = b"!<arch>\n"
+    for name, data in members.items():
+        hdr = f"{name + '/':<16}{0:<12}{0:<6}{0:<6}{'100644':<8}{len(data):<10}`\n".encode()
+        out += hdr + data + (b"\n" if len(data) % 2 else b"")
+    return out
+
+
+def test_unowned_static_library_members_form_one_component(tmp_path):
+    objs = {f"m{i}.o": _qnx_elf({"X": str(i)}) + bytes([i]) for i in range(5)}
+    img = tmp_path / "a.tar"
+    _tar(img, {"/usr/lib/libacme.a": _ar(objs)})
+    comps = _scan(tmp_path, img).components
+    acme = [c for c in comps if c.name == "libacme"]
+    assert len(acme) == 1 and acme[0].properties["firmbom:grouping"] == "static-library"
+    assert not [c for c in comps if c.name.startswith("m") and c.name[1:].isdigit()]

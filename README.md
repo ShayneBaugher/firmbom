@@ -32,8 +32,22 @@ pip install -e .            # pip install -e .[dev] for the tests
    - package databases: opkg, dpkg, apk, rpm, language ecosystems; OS release files, Android build props;
    - binary metadata: ELF (`DT_NEEDED`, soname, build-id, `.note.package`, kernel `.modinfo`, QNX `QNX_info`),
      Go build info, Rust `cargo auditable`, PE version resources, Mach-O, ESP-IDF app descriptors;
-   - a signature data pack (`data/signatures.json`) of version strings and presence markers for open-source
-     libraries, RTOSes, vendor SDKs, AUTOSAR stacks, toolchains and boot firmware.
+   - a signature data pack (`data/signatures.json`, ~450 entries) for open-source and commercial libraries,
+     daemons, userland tools, runtimes, RTOSes, vendor SDKs, AUTOSAR and automotive middleware, toolchains and
+     boot firmware. An entry can identify its component by
+     - version strings (`patterns`), or a version split over adjacent strings (`near_patterns`, e.g. GNU tools,
+       which assemble their `--version` banner at run time);
+     - release keys mapped through a table (`version_keys`: SQLite's source-id check-in hash -> 3.24.0);
+     - presence markers (distinctive identifiers and messages; imported symbol names never count);
+     - the API a library *defines* (`exports`), or a regex over defined symbol names (`export_pattern`: ICU's
+       versioned names `ucol_open_58`, C++ namespaces `_ZN7log4cxx...`); this finds statically linked
+       copies in unstripped binaries and stripped shared libraries that print no version.
+     Every entry carries positive/negative self-test samples that the test suite runs.
+   - the Linux kernel's build configuration (IKCONFIG or a config file): option counts, config hash and the
+     state of security-relevant options, attached to the kernel component;
+   - cryptographic material: X.509 certificates (subject, issuer, validity, key, signature hash, weak
+     parameters) and private keys (type, size, encrypted or not; key material is never written), reported as
+     CycloneDX `cryptographic-asset` components. Large CA bundles are one asset.
 3. **Compose** (`src/firmbom/compose`): package-database entries own their files; signature sightings merge into
    the owning package or become *embedded* components (statically linked copies) with a `contains` relation;
    every executable that nothing claims is still listed — grouped by vendor directory, soname or file, with

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
 from .. import __version__
@@ -79,6 +80,13 @@ def component_json(c: Component, max_occurrences: int = 200) -> dict[str, Any]:
         d["cpe"] = c.cpe
     props = [{"name": "firmbom:origin", "value": c.origin}, {"name": "firmbom:confidence", "value": str(c.confidence)}]
     for k, v in sorted(c.properties.items()):
+        if k == "firmbom:crypto_properties":
+            if c.type == "cryptographic-asset":
+                try:
+                    d["cryptoProperties"] = json.loads(v)
+                except ValueError:
+                    pass
+            continue
         props.append({"name": k, "value": str(v)[:2000]})
     if c.version_conflicts:
         props.append({"name": "firmbom:version_conflicts", "value": ", ".join(c.version_conflicts)})
