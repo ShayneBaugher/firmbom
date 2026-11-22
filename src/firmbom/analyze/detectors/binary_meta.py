@@ -208,11 +208,12 @@ def _go_mod(m: dict[str, Any], files: list[str], loc: str, owns: bool, typ: str)
     if version == "(devel)":
         version = None  # built from a checkout; build settings carry the VCS revision
     props["firmbom:go_module"] = path  # the module whose code was built
-    ns, _, name = path.rpartition("/")
     if not owns:
         props["firmbom:embedded"] = "true"
-    return Candidate(name=name or path, version=version, type=typ,
-                     origin=ORIGIN_OSS if not owns else ORIGIN_UNKNOWN, purl_type="golang", namespace=ns or None,
+    # Go tooling (and OSV, govulncheck) names a module by its full path: "github.com/foo/bar/v5", not "v5";
+    # make_purl splits it into the purl namespace + name
+    return Candidate(name=path, version=version, type=typ,
+                     origin=ORIGIN_OSS if not owns else ORIGIN_UNKNOWN, purl_type="golang", namespace=None,
                      files=files, group_key=f"go:{path}", owns_files=owns,
                      evidence=[Evidence("elf:go-buildinfo", "Go module in build info", loc, quote, 0.95)],
                      properties=props)

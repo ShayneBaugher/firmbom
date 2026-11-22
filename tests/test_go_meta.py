@@ -34,7 +34,12 @@ def test_go_buildinfo_nuances():
     assert main.properties["firmbom:vcs_modified"] == "true"
     assert "GOARCH=arm" in main.properties["firmbom:go_build"]
     rep = got["github.com/acme/net"]
-    assert (rep.namespace, rep.name, rep.version) == ("github.com/acme", "net", "v0.20.1-acme.1")
+    assert (rep.name, rep.version) == ("github.com/acme/net", "v0.20.1-acme.1")
+    from firmbom.compose.compose import _Comp, make_purl
+    comp = _Comp(key=("", ""), name=rep.name, version=rep.version, type="library", origin="oss", purl_type="golang")
+    assert make_purl(comp) == "pkg:golang/github.com/acme/net@v0.20.1-acme.1"
+    comp.version = "v2.0.0+incompatible"
+    assert make_purl(comp) == "pkg:golang/github.com/acme/net@v2.0.0%2Bincompatible"
     assert rep.properties["firmbom:go_replaces"] == "golang.org/x/net@v0.20.0"
     local = got["github.com/foo/bar"]
     assert local.version is None and local.properties["firmbom:go_replaced_by_local"] == "../bar"

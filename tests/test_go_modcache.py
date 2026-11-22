@@ -31,6 +31,7 @@ def test_modcache_paths():
         "/root/go/pkg/mod/golang.org/toolchain@v0.0.1-go1.21.0.linux-amd64/src/fmt/print.go",
     ])
     node = SimpleNamespace(path="/usr/bin/agent")
-    got = {(c.namespace, c.name, c.version) for c in _go_paths(facts, node, ["/usr/bin/agent"])}
-    assert got == {("github.com/gorilla", "mux", "v1.8.0"), ("golang.org/x", "net", "v0.17.0"),
-                   ("github.com/BurntSushi", "toml", "v1.3.2"), ("go.uber.org", "zap", "v1.26.0")}
+    cands = _go_paths(facts, node, ["/usr/bin/agent"])
+    got = {(c.name, c.version) for c in cands}
+    assert got == {("github.com/gorilla/mux", "v1.8.0"), ("golang.org/x/net", "v0.17.0"),
+                   ("github.com/BurntSushi/toml", "v1.3.2"), ("go.uber.org/zap", "v1.26.0")}
