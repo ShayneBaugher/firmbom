@@ -362,7 +362,7 @@ class Database:
             for sid in cand:
                 sig = signatures[sid]
                 for pat in sig.patterns:
-                    m = pat.search(text)
+                    m = next((x for x in pat.finditer(text) if not _binding(text, x.start())), None)
                     if m is None:
                         continue
                     version = _version(m)
@@ -393,6 +393,13 @@ class Database:
             first = min(mk.values())
             hits.append(Hit(sid, None, first, ("markers: " + ", ".join(sorted(mk)))[:MAX_TEXT]))
         return hits
+
+
+def _binding(text: str, start: int) -> bool:
+    """A library name with "py" glued in front is the Python binding's banner (pyOpenSSL 17.1.0,
+    pycairo/1.26.0, PyQt5), whose version is the binding's own. Two specific letters, unlike a single
+    stray byte that string carving glues onto a real banner ("xU-Boot 2022.01")."""
+    return start >= 2 and text[start - 2:start].lower() == "py" and (start == 2 or not text[start - 3].isalpha())
 
 
 def _trie_regex(words: Iterable[str]) -> str:

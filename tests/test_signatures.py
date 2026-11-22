@@ -355,6 +355,15 @@ def test_name_inside_a_longer_identifier_is_another_project():
     assert ("curl", "7.24.0") in _hits("CLIENT libcurl 7.24.0")  # a protocol banner naming the library
 
 
+def test_python_binding_banners_are_not_the_library():
+    assert not any(s == "openssl" for s, _ in _hits("pyOpenSSL 17.1.0"))
+    assert not any(s == "cairo" for s, _ in _hits("pycairo/1.26.0"))
+    assert ("openssl", "3.0.13") in _hits("OpenSSL 3.0.13 30 Jan 2024")
+    assert ("cairo", "1.18.0") in _hits("built with cairo/1.18.0")
+    # a later non-binding match in the same string still counts
+    assert ("openssl", "3.0.13") in _hits("pyOpenSSL 24.0.0 (OpenSSL 3.0.13 30 Jan 2024)")
+
+
 def test_stray_byte_before_a_banner_keeps_the_hit():
     # raw firmware is not NUL-separated: a printable byte often precedes the real string
     assert ("u_boot", "2022.01") in _hits("xU-Boot 2022.01 (Oct 22 2026 - 16:49:17 +0000)")
