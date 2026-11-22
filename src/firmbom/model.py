@@ -102,6 +102,7 @@ class Component:
     description: str | None = None
     contains: list[str] = field(default_factory=list)  # bom_refs of sub-components
     version_conflicts: list[str] = field(default_factory=list)
+    copyright: list[str] = field(default_factory=list)  # statements from the component's shipped notices
 
 
 @dataclass

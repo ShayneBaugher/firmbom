@@ -70,6 +70,8 @@ def component_json(c: Component, max_occurrences: int = 200) -> dict[str, Any]:
     lic = _licenses(c.licenses)
     if lic:
         d["licenses"] = lic
+    if c.copyright:
+        d["copyright"] = "\n".join(c.copyright)
     if c.purl:
         d["purl"] = c.purl
     if c.cpe:

@@ -112,6 +112,7 @@ class _Comp:
     embedded_in: set[tuple[str, str]] = field(default_factory=set)
     other_names: set[str] = field(default_factory=set)
     cpe_part: str | None = None
+    copyright: list[str] = field(default_factory=list)
 
     def absorb(self, c: Candidate) -> None:
         self.files.update(c.files)
@@ -355,7 +356,7 @@ class Composer:
 
     def _license_files(self) -> None:
         try:
-            from ..analyze.licenses import detect_licenses
+            from ..analyze.licenses import MAX_STATEMENTS, copyright_statements, detect_licenses
         except Exception:  # noqa: BLE001
             return
         index: dict[str, list[Node]] = {}
@@ -365,7 +366,7 @@ class Composer:
                 index.setdefault(_base(m.group("pkg")), []).append(n)
         if not index:
             return
-        cache: dict[str, list[str]] = {}
+        cache: dict[str, tuple[list[str], list[str]]] = {}
         for comp in self.comps.values():
             if comp.type in ("cryptographic-asset", "firmware"):
                 continue
@@ -380,8 +381,11 @@ class Composer:
                         text = self.view.blob_path(n).read_bytes()[:MAX_LICENSE_TEXT].decode("utf-8", "replace")
                     except OSError:
                         text = ""
-                    cache[n.path] = detect_licenses(text)
-                lics = cache[n.path]
+                    cache[n.path] = (detect_licenses(text), copyright_statements(text))
+                lics, statements = cache[n.path]
+                for s in statements:
+                    if s not in comp.copyright and len(comp.copyright) < MAX_STATEMENTS:
+                        comp.copyright.append(s)
                 if not lics:
                     continue
                 _add_prop(comp, "firmbom:license_file", n.path)
@@ -895,7 +899,8 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         out.append(Component(bom_ref=ref, name=c.name, version=c.version or None, type=c.type, origin=c.origin,
                              supplier=c.supplier, licenses=c.licenses, purl=purl, cpe=make_cpe(c), files=sorted(c.files),
                              hashes=hashes, evidence=_dedupe_evidence(c.evidence), confidence=_combine_conf(c.evidence),
-                             properties=props, description=c.description, version_conflicts=sorted(c.conflicts)))
+                             properties=props, description=c.description, version_conflicts=sorted(c.conflicts),
+                             copyright=list(c.copyright)))
     by_ref = {o.bom_ref: o for o in out}
     # embedded-in relationships
     contains: dict[str, set[str]] = {}

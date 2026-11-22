@@ -47,6 +47,22 @@ def test_cyclonedx_declares_incomplete_composition():
     assert doc["compositions"] == [{"aggregate": "incomplete", "assemblies": ["root"]}]
 
 
+def test_copyright_statements():
+    from firmbom.analyze.licenses import copyright_statements
+    text = (" * Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler\n"
+            "   Copyright [yyyy] [name of copyright owner]\n"
+            " the above copyright notice and this permission notice appear\n"
+            "Copyright: 2001-2023 Debian Foo Team\nCopyright: none\n"
+            "   (c) 2010 Some Body\n"
+            "Copyright (C) <year>  <name of author>\n"
+            " * Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler\n")
+    assert copyright_statements(text) == [
+        "Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler",
+        "Copyright 2001-2023 Debian Foo Team",
+        "(c) 2010 Some Body",
+    ]
+
+
 def test_cyclonedx_licenses():
     assert _licenses(["MIT", "BSD-3-Clause"]) == [{"license": {"id": "MIT"}}, {"license": {"id": "BSD-3-Clause"}}]
     assert _licenses(["MIT", "Vendor terms"]) == [{"license": {"id": "MIT"}}, {"license": {"name": "Vendor terms"}}]

@@ -267,13 +267,19 @@ def test_license_files_shipped_in_image(tmp_path):
     status = (b"Package: foo\nVersion: 1.0-1\nStatus: install ok installed\nArchitecture: mips\n\n"
               b"Package: libbar\nVersion: 2.0-1\nLicense: MIT\nStatus: install ok installed\nArchitecture: mips\n\n")
     gpl = (b"GNU GENERAL PUBLIC LICENSE\n Version 2, June 1991\n...\nEND OF TERMS AND CONDITIONS\n"
-           b"How to Apply These Terms to Your New Programs\n (at your option) any later version.\n")
+           b"How to Apply These Terms to Your New Programs\n (at your option) any later version.\n"
+           b"    Copyright (C) <year>  <name of author>\n")
     img = tmp_path / "fw.tar"
-    _tar(img, {"/usr/lib/opkg/status": status, "/usr/share/licenses/foo/COPYING": gpl,
+    _tar(img, {"/usr/lib/opkg/status": status,
+               "/usr/share/licenses/foo/COPYING": b" * Copyright (c) 2001-2024 Foo Developers\n" + gpl,
                "/usr/share/licenses/bar/LICENSE.txt": gpl})
     res = scan(img, tmp_path / "w", isolate=False)
     by = {c.name: c for c in res.components}
     assert by["foo"].licenses == ["GPL-2.0-only"]
+    assert by["foo"].copyright == ["Copyright (c) 2001-2024 Foo Developers"]  # the template line is not one
+    assert by["libbar"].copyright == []
+    from firmbom.output.cyclonedx import component_json
+    assert component_json(by["foo"])["copyright"] == "Copyright (c) 2001-2024 Foo Developers"
     assert by["foo"].properties["firmbom:license_file"].endswith("/usr/share/licenses/foo/COPYING")
     assert by["libbar"].licenses == ["MIT"]
     assert by["libbar"].properties["firmbom:license_file_licenses"] == "GPL-2.0-only"

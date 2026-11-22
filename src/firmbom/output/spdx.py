@@ -32,7 +32,7 @@ def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
         "filesAnalyzed": False,
         "licenseConcluded": "NOASSERTION",
         "licenseDeclared": declared or "NOASSERTION",
-        "copyrightText": "NOASSERTION",
+        "copyrightText": "\n".join(c.copyright) if c.copyright else "NOASSERTION",
         "primaryPackagePurpose": {
             "application": "APPLICATION", "library": "LIBRARY", "framework": "FRAMEWORK",
             "operating-system": "OPERATING-SYSTEM", "firmware": "FIRMWARE", "device": "DEVICE", "file": "FILE",

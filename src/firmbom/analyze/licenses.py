@@ -191,6 +191,41 @@ def _clean_holder(raw: str) -> str | None:
     return holder
 
 
+_STATEMENT = re.compile(
+    r"(?im)^[ \t#*/;\-]*(?P<s>(?:copyright\b|\(c\)\s*\d|©)[^\r\n]{3,300})$")
+_STATEMENT_PLACEHOLDER = re.compile(
+    r"(?i)copyright\s*(?:\(c\))?\s*(?:<?year>?|\[yyyy\]|yyyy|\{yyyy\}|\[year\])|"
+    r"copyright\s+(?:notice|holders?|owners?|and\s+license|license|statement|file|laws?|\(c\)\s*$)|"
+    r"copyright\s*:?\s*$|above copyright|this copyright|the copyright|copyright \(c\) <")
+MAX_STATEMENTS = 20
+
+
+def copyright_statements(text: str, limit: int = MAX_STATEMENTS) -> list[str]:
+    """Copyright lines of a licence/notice text ("Copyright (C) 1995-2024 Jean-loup Gailly and Mark Adler"),
+    whitespace-normalised, comment leaders stripped and templates ("Copyright [yyyy] [name of copyright
+    owner]", "the above copyright notice") left out. Debian copyright files' "Copyright:" fields count."""
+    out: list[str] = []
+    seen: set[str] = set()
+    for m in _STATEMENT.finditer(text):
+        s = " ".join(m.group("s").split()).rstrip(" ,;")
+        if s.lower().startswith("copyright:"):  # Debian machine-readable field
+            s = s[10:].strip()
+            if not s or s.lower() in ("none", "n/a"):
+                continue
+            if not re.match(r"(?i)copyright|\(c\)|©", s):
+                s = "Copyright " + s
+        if _STATEMENT_PLACEHOLDER.search(s) or not re.search(r"[A-Za-z]{2}", s[9:]):
+            continue
+        key = s.lower()
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(s)
+        if len(out) >= limit:
+            break
+    return out
+
+
 def copyright_holders(strings: Iterable[object]) -> list[str]:
     """Distinct copyright holder names found in strings.
 
