@@ -753,3 +753,12 @@ def test_avb_tail_is_not_a_gap(tmp_path):
     assert root.meta.get("avb_original_image_size") == len(body)
     assert root.meta.get("gap_bytes", 0) <= len(body) - len(payload)
     assert all(o + n <= len(body) for o, n in root.meta.get("gaps", []))
+
+def test_ti_txt(tmp_path):
+    text = b"@F000\n31 40 00 24 B0 12 08 F0\n0C 43 30 41\n@FFFE\n00 F0\nq\n"
+    tree = run(tmp_path, text, "app.txt")
+    f = files(tree)
+    code = bytes.fromhex("31400024B01208F00C433041")
+    # nearby sections merge into one segment, the gap filled with erased-flash 0xFF
+    assert content(tree, f["seg_0000f000.bin"]) == code + b"\xff" * (0xFFE - len(code)) + b"\x00\xf0"
+    assert not files(run(tmp_path / "b", b"@not an address\nhello\n", "x.txt"))

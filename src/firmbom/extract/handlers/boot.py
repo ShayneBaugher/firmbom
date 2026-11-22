@@ -4,6 +4,7 @@ Handlers:
   uimage      U-Boot legacy image (single or multi-file), CRC checked
   fdt-fit     Flattened device tree; FIT images (/images) are unpacked, plain DTBs are left alone
   intel-hex   Intel HEX text, one file per contiguous segment
+  ti-txt      TI-TXT text (MSP430/C2000), one file per contiguous segment
   srec        Motorola S-record text, one file per contiguous segment
   trx         Broadcom TRX firmware container, partitions by offset table
   linux-bzimage  x86 Linux kernel image, the compressed payload
@@ -14,6 +15,7 @@ NotThisFormat or LimitExceeded.
 
 from __future__ import annotations
 
+import re
 import struct
 import zlib
 from typing import Any, Iterator
@@ -498,6 +500,62 @@ class SRecord(Handler):
             ctx.consumed = end - offset
 
 
+# ----------------------------------------------------------------- TI-TXT
+
+_TITXT_ADDR = re.compile(rb"@([0-9A-Fa-f]{1,8})\s*$")
+_TITXT_DATA = re.compile(rb"(?:[0-9A-Fa-f]{2}[ \t]*){1,64}$")
+
+
+class TiTxt(Handler):
+    """TI-TXT (MSP430, C2000, CC13xx flash programming files): "@<hex address>" lines start a section, data
+    lines carry space-separated hex bytes, "q" ends the file."""
+    name = "ti-txt"
+    magics = [(0, b"@")]
+    carvable = False
+    priority = 50
+
+    def probe(self, f, offset, size):
+        lines = read_at(f, offset, 4096).splitlines()
+        if len(lines) < 2 or not _TITXT_ADDR.match(lines[0].strip()) or not _TITXT_DATA.match(lines[1].strip()):
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        with open(src, "rb") as f:
+            end = file_end(f, offset, length)
+            f.seek(offset)
+            records: list[tuple[int, bytes]] = []
+            addr = None
+            pos = offset
+            for raw in f:
+                pos += len(raw)
+                if pos > end + len(raw):
+                    break
+                line = raw.strip()
+                if not line:
+                    continue
+                if line in (b"q", b"Q"):
+                    break
+                a = _TITXT_ADDR.match(line)
+                if a:
+                    addr = int(a.group(1), 16)
+                    continue
+                if addr is None or not _TITXT_DATA.match(line):
+                    ctx.warn("TI-TXT: stopped at a line that is not data")
+                    break
+                data = bytes.fromhex(line.decode("ascii"))
+                records.append((addr, data))
+                addr += len(data)
+                if len(records) > 2_000_000:
+                    raise LimitExceeded("too many TI-TXT lines")
+                ctx.check()
+            if not records:
+                raise NotThisFormat("no TI-TXT data")
+            ctx.meta["format"] = "ti-txt"
+            _emit_segments(ctx, records)
+            ctx.consumed = min(pos, end) - offset
+
+
 # ---------------------------------------------------------------------- TRX
 
 class Trx(Handler):
@@ -603,4 +661,4 @@ class BzImage(Handler):
             ctx.consumed = lay["end"]
 
 
-HANDLERS = [UImage, FdtFit, IntelHex, SRecord, Trx, BzImage]
+HANDLERS = [UImage, FdtFit, IntelHex, SRecord, TiTxt, Trx, BzImage]
