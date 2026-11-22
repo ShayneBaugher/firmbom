@@ -91,4 +91,60 @@ class Rkaf(Handler):
                 ctx.add_file(fname.lstrip("/") or name, f, length=sz, meta={"partition": name})
 
 
-HANDLERS = [Rkfw, Rkaf]
+class Amlogic(Handler):
+    """Amlogic USB Burning Tool package (aml_upgrade_package.img): 64-byte header {crc, version (1 or 2),
+    magic 0x27B51956, u64 image size, item align size, item count, reserved}, then item entries {id, file
+    type, u64 offset-in-item, u64 offset in image, u64 size, main type, sub type, verify, backup flags} with
+    32-byte (v1) or 256-byte (v2) type strings. Items are named <sub>.<main> (boot.PARTITION, DDR.USB)."""
+    name = "amlogic-upgrade"
+    magics = [(8, struct.pack("<I", 0x27B51956))]
+    is_filesystem = False
+    priority = 60
+    MAX_ITEMS = 128
+
+    @staticmethod
+    def _layout(version: int) -> tuple[int, int] | None:
+        return {1: (32, 128), 2: (256, 576)}.get(version)
+
+    def probe(self, f, offset, size):
+        hdr = read_at(f, offset, 64)
+        if len(hdr) < 64:
+            return None
+        _crc, ver, magic = struct.unpack_from("<3I", hdr)
+        img_size, _align, items = struct.unpack_from("<QII", hdr, 12)
+        if magic != 0x27B51956 or self._layout(ver) is None or not 0 < items <= self.MAX_ITEMS:
+            return None
+        end = size - offset
+        if not 64 < img_size <= end:
+            return None
+        return self.match(offset, img_size)
+
+    def extract(self, src, offset, length, ctx, m):
+        with open(src, "rb") as f:
+            hdr = read_at(f, offset, 64)
+            ver = struct.unpack_from("<I", hdr, 4)[0]
+            img_size, _align, items = struct.unpack_from("<QII", hdr, 12)
+            layout = self._layout(ver)
+            if layout is None:
+                raise NotThisFormat("amlogic version")
+            tlen, isize = layout
+            table = read_at(f, offset + 64, isize * items)
+            seen: set[str] = set()
+            for i in range(items):
+                e = table[i * isize:(i + 1) * isize]
+                if len(e) < isize:
+                    break
+                _id, _ftype, _cur, pos, sz = struct.unpack_from("<IIQQQ", e)
+                main, sub = _cstr(e[32:32 + tlen]), _cstr(e[32 + tlen:32 + 2 * tlen])
+                name = f"{sub or 'item'}.{main or 'bin'}"
+                if name in seen or not sz:
+                    continue
+                if pos + sz > img_size:
+                    ctx.warn(f"amlogic item {name} outside the package")
+                    continue
+                seen.add(name)
+                f.seek(offset + pos)
+                ctx.add_file(name, f, length=sz, meta={"partition": sub})
+
+
+HANDLERS = [Rkfw, Rkaf, Amlogic]

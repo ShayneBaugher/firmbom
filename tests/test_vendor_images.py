@@ -1,4 +1,4 @@
-"""Rockchip update.img (RKFW wrapping RKAF) is unpacked into its partitions."""
+"""Vendor update packages (Rockchip RKFW/RKAF, Amlogic) are unpacked into their partitions."""
 
 from __future__ import annotations
 
@@ -32,6 +32,30 @@ def _rkfw(loader: bytes, image: bytes) -> bytes:
     struct.pack_into("<H", head, 4, 0x66)
     struct.pack_into("<4I", head, 0x19, 0x66, len(loader), 0x66 + len(loader), len(image))
     return bytes(head) + loader + image
+
+
+def _aml(items: list[tuple[str, str, bytes]], version: int = 2) -> bytes:
+    tlen, isize = {1: (32, 128), 2: (256, 576)}[version]
+    pos = 64 + isize * len(items)
+    table, data = b"", b""
+    for main, sub, blob in items:
+        e = struct.pack("<IIQQQ", 0, 0, 0, pos + len(data), len(blob)) + main.encode().ljust(tlen, b"\0") \
+            + sub.encode().ljust(tlen, b"\0")
+        table += e.ljust(isize, b"\0")
+        data += blob
+    total = pos + len(data)
+    hdr = struct.pack("<3IQII", 0, version, 0x27B51956, total, 4, len(items)).ljust(64, b"\0")
+    return hdr + table + data
+
+
+def test_amlogic_upgrade_package(tmp_path: Path):
+    inner = tmp_path / "inner.tar"
+    _tar(inner, {"/etc/os-release": b"ID=amlos\nVERSION_ID=9\n"})
+    for version in (1, 2):
+        p = tmp_path / f"aml{version}.img"
+        p.write_bytes(_aml([("USB", "DDR", b"\x01" * 600), ("PARTITION", "system", inner.read_bytes())], version))
+        r = scan(p, tmp_path / f"w{version}", isolate=False)
+        assert ("amlos", "9") in {(c.name, c.version) for c in r.components}
 
 
 def test_rockchip_update_img(tmp_path: Path):
