@@ -23,6 +23,8 @@ def test_build_root_rules():
     assert build_root(["/home/ci/acme-hmi/main.cpp"]) is None
     assert build_root(["/home/ci/curl/lib/url.c"], frozenset({"curl"})) is None
     assert build_root(["/src/a.c", "/x/src/a.c"]) is None
+    assert build_root(["/home/ci/acme/svn/src/a.c"]) is None  # a checkout directory, not a project
+    assert build_root(["/home/me/eclipse-workspace/src/a.c", "/home/me/ide-4.7-workspace/src/b.c"]) is None
     # headers of a library the program includes do not outvote the program's own sources
     assert build_root(["/ws/AcmeBoost/include/boost/asio.hpp"] * 5 + ["/ws/AcmeNav/src/nav.cpp"]) == "/ws/AcmeNav"
 

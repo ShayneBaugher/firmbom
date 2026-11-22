@@ -136,7 +136,8 @@ _ROOT_MARKERS = frozenset("src source sources lib libs include inc app apps comp
 _ROOT_GENERIC = frozenset("build builds home work workspace workspaces jenkins tmp temp users user ws opt usr var "
                           "data out obj root project projects repo repos git sources source b s c d e f mnt srv "
                           "agent agents runner runners checkout ci build-agent buildbot bamboo development dev "
-                          "software trunk branches branch main master release releases".split())
+                          "software trunk branches branch main master release releases svn cvs hg p4 perforce sandbox sandboxes "
+                          "automation workdir builddir w wc".split())
 # trees of other projects compiled into this one, and toolchain/system trees
 _FOREIGN = re.compile(r"(?i)[\\/](?:usr[\\/]include|usr[\\/]src[\\/]debug|output[\\/]build|build_dir|tmp[\\/]work|"
                       r"work-shared|sysroots?|toolchains?|prebuilts?|external|third[_-]?party|3rd[_-]?party|"
@@ -161,7 +162,7 @@ def build_root(strings, skip_names: frozenset[str] = frozenset()) -> str | None:
         if cut is None or cut < 2:
             continue
         last = segs[cut - 1]
-        if last.lower() in _ROOT_GENERIC or _NAME_VERSION.match(last) or len(last) < 3 or last.lower() in skip_names:
+        if last.lower() in _ROOT_GENERIC or last.lower().endswith(("-workspace", "_workspace")) or _NAME_VERSION.match(last) or len(last) < 3 or last.lower() in skip_names:
             continue  # ``skip_names``: known open-source projects (their own trees, not the vendor's)
         root = "/" + "/".join(segs[:cut])
         counts[root] = counts.get(root, 0) + 1
