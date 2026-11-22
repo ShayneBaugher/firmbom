@@ -477,7 +477,9 @@ class SevenZip(Handler):
                 path = tmp / f"folder{k}"
                 try:
                     with open(path, "wb") as out:
-                        _decode_folder(f, offset + 32, folder, pack_off, psize, out, ctx.budget_bytes)
+                        got = _decode_folder(f, offset + 32, folder, pack_off, psize, out, ctx.budget_bytes)
+                    if got < folder.size():
+                        ctx.warn(f"7z folder {k} decoded {got} of {folder.size()} bytes: members truncated")
                 except _ERRORS as e:
                     ctx.warn(f"7z folder {k} not decoded: {e} ({len(members)} files)")
                     for x in members:

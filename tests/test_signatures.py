@@ -341,12 +341,23 @@ def test_weak_hits_of_a_dynamically_linked_library_are_linkage():
     assert not _linked_not_embedded(ssl, markers, ["libc.so.6"], "node")  # not linked: embedded
     assert not _linked_not_embedded(ssl, markers, needed, "libssl.so.3")  # the library itself
     assert not _linked_not_embedded(ssl, versioned, needed, "libssl.so.3")
+    # a copyright banner comes from the component's own sources (node's bundled zlib next to libz)
+    zlib = db.signatures["zlib"]
+    banner = S.Hit("zlib", "1.3.0.1", 0, "deflate 1.3.0.1 Copyright 1995-2024 Jean-loup Gailly and Mark Adler")
+    assert not _linked_not_embedded(zlib, banner, ["libz.so.1", "libc.so.6"], "node")
 
 
 def test_name_inside_a_longer_identifier_is_another_project():
     assert ("curl", "0.19.0") not in _hits("git/1.0 (git2-curl 0.19.0)")
     assert ("curl", "8.5.0") in _hits("libcurl/8.5.0 OpenSSL/3.0.13")
     assert ("curl", "8.5.0") in _hits("(curl 8.5.0)")
+    assert ("curl", "8.5.0") in _hits("xcurl 8.5.0")  # a stray byte glued on by string carving
+
+
+def test_stray_byte_before_a_banner_keeps_the_hit():
+    # raw firmware is not NUL-separated: a printable byte often precedes the real string
+    assert ("u_boot", "2022.01") in _hits("xU-Boot 2022.01 (Oct 22 2026 - 16:49:17 +0000)")
+    assert ("u_boot", "2022.01") in _hits("1U-Boot 2022.01")
 
 
 def test_no_two_signatures_name_one_product():

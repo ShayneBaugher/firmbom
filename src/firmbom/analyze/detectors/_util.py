@@ -29,9 +29,32 @@ _OSS_RE = re.compile(
 
 # --- licence / origin -------------------------------------------------------------
 
+# SPDX-listed licences that are not open source: source-available, non-commercial, no-derivatives
+_NOT_OSS = re.compile(r"(?i)^(?:BUSL-|SSPL-|Elastic-|Commons-Clause|PolyForm-|Hippocratic-|JSON$|"
+                      r"CC-BY(?:-[A-Z]+)*-(?:NC|ND)\b)")
+
+
+def _spdx_origin(text: str) -> str | None:
+    """open-source for a licence the normaliser maps entirely to SPDX-listed ids ("Python-2.0", "CC-BY-4.0",
+    "GPLv2"), unknown when one of them is source-available only; None when it is not recognised."""
+    from ...output.licenses import EXCEPTIONS, SPDX_IDS, normalize
+    expr, free = normalize(text)
+    if free is not None:
+        return None
+    ids = [t for t in re.findall(r"[A-Za-z0-9.+-]+", expr) if t not in ("AND", "OR", "WITH")]
+    if not ids or any(t.startswith("LicenseRef-") for t in ids):
+        return None
+    if not all(t.removesuffix("+") in SPDX_IDS or t in EXCEPTIONS for t in ids):
+        return None
+    return ORIGIN_UNKNOWN if any(_NOT_OSS.match(t) for t in ids) else ORIGIN_OSS
+
+
 def _leaf_origin(text: str) -> str:
     if _PROPRIETARY_RE.search(text):
         return ORIGIN_PROPRIETARY
+    spdx = _spdx_origin(text)
+    if spdx is not None:
+        return spdx
     if _OSS_RE.search(text):
         return ORIGIN_OSS
     return ORIGIN_UNKNOWN

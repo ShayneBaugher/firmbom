@@ -1,7 +1,9 @@
 """Debian / Ubuntu dpkg database, plus distroless status.d fragments.
 
-Licences are not in the dpkg status file: they come from the first ``License:`` line of
-/usr/share/doc/<pkg>/copyright. Files come from /var/lib/dpkg/info/<pkg>[:arch].list.
+Licences are not in the dpkg status file: they come from /usr/share/doc/<pkg>/copyright (every DEP-5
+``License:``, else the licence texts of a free-form file). Files come from /var/lib/dpkg/info/<pkg>[:arch].list.
+A package maintained by Debian or Ubuntu outside the non-free archive components is open source by archive
+policy even when its copyright file was stripped from the image.
 """
 
 from __future__ import annotations
@@ -9,7 +11,8 @@ from __future__ import annotations
 import logging
 import re
 
-from ...model import Candidate
+from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate
+from ..licenses import detect_licenses
 from ._util import SMALL_LIMIT, build_package, detection_roots, is_file, node_at, os_id, parse_paragraphs, read_text
 
 log = logging.getLogger("firmbom.detect.dpkg")
@@ -20,6 +23,13 @@ INFO = "/var/lib/dpkg/info"
 DOC = "/usr/share/doc"
 
 _LICENSE_RE = re.compile(r"^License:[ \t]*(.+?)[ \t]*$", re.M)
+MAX_LICENSES = 16
+_COMMON_LICENSES = re.compile(r"/usr/share/common-licenses/((?:L?GPL|GFDL|MPL|CC0|Apache|Artistic|BSD)[-\w.]*)")
+_LATER = re.compile(r"(?i)any later version")
+_DISTRO_MAINTAINER = re.compile(r"(?i)@(?:lists\.)?(?:ubuntu\.com|debian\.org|canonical\.com)\b|"
+                                r"@lists\.alioth\.debian\.org|@tracker\.debian\.org")
+# contrib is free software that depends on non-free software: still DFSG-free itself
+_NON_FREE_SECTION = re.compile(r"(?i)^(?:non-free(?:-firmware)?|restricted|multiverse)/")
 
 
 def detect_dpkg(view, facts) -> list[Candidate]:
@@ -86,7 +96,8 @@ def _package(root, db: str, para: dict[str, str], ns: str | None, method: str) -
         return None
     arch = para.get("Architecture") or None
     source_raw = para.get("Source", "").split()
-    return build_package(
+    maintainer = para.get("Maintainer") or None
+    cand = build_package(
         root, db,
         name=name,
         version=para.get("Version") or None,
@@ -94,11 +105,18 @@ def _package(root, db: str, para: dict[str, str], ns: str | None, method: str) -
         namespace=ns,
         method=method,
         rel_paths=_listed_files(root, name, arch),
-        supplier=para.get("Maintainer") or None,
-        licenses=[_copyright_license(root, name)],
+        supplier=maintainer,
+        licenses=_copyright_licenses(root, name),
         source=source_raw[0] if source_raw else None,
         arch=arch,
     )
+    if cand.origin == ORIGIN_UNKNOWN and _DISTRO_MAINTAINER.search(maintainer or "") \
+            and not _NON_FREE_SECTION.match(para.get("Section", "")):
+        # Debian main / Ubuntu main+universe hold only free software (DFSG); the archive component is the
+        # Section prefix ("non-free/libs", "restricted/misc", "multiverse/video"). Licence not recorded here.
+        cand.origin = ORIGIN_OSS
+        cand.properties["firmbom:origin_basis"] = "distribution archive policy (DFSG)"
+    return cand
 
 
 def _listed_files(root, name: str, arch: str | None) -> list[str]:
@@ -113,9 +131,24 @@ def _listed_files(root, name: str, arch: str | None) -> list[str]:
     return []
 
 
-def _copyright_license(root, name: str) -> str | None:
+def _copyright_licenses(root, name: str) -> list[str]:
+    """Every licence a package's copyright file declares: each DEP-5 ``License:`` (one per Files stanza: the
+    program, a bundled library, a public-domain file ...), else licence texts and notices found in a
+    free-form file, else its pointers into /usr/share/common-licenses."""
     t = read_text(root, f"{DOC}/{name}/copyright", SMALL_LIMIT)
     if not t:
-        return None
-    m = _LICENSE_RE.search(t)
-    return m.group(1) if m else None
+        return []
+    out: list[str] = []
+    for lic in _LICENSE_RE.findall(t):
+        if lic not in out and len(out) < MAX_LICENSES:
+            out.append(lic)
+    if out:
+        return out
+    out = list(detect_licenses(t))
+    if out:
+        return out
+    for ref in _COMMON_LICENSES.findall(t):
+        lic = ref + ("+" if _LATER.search(t) and ref.startswith(("GPL", "LGPL")) else "")
+        if lic not in out:
+            out.append(lic)
+    return out

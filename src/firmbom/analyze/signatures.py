@@ -24,20 +24,9 @@ DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "signatures.json"
 ORIGINS = ("open-source", "proprietary", "unknown")
 MAX_TEXT = 200
 NEAR = 2
-_LETTERS = frozenset("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
-# "-" joins real names too ("SSH-2.0-OpenSSH_8.2p1", "with-newlib4.6.0"): patterns that need it say so
-_WORDCH = _LETTERS | frozenset("0123456789_")
-
-
-def _first_bounded(pat: re.Pattern, text: str) -> re.Match | None:
-    """First match that does not start inside a longer identifier: "curl 0.19.0" in "git2-curl 0.19.0" names
-    another project. Only matches that start with a letter are checked (a leading version or punctuation is
-    not a name)."""
-    for m in pat.finditer(text):
-        s = m.start()
-        if s == 0 or m.end() == s or m.group(0)[0] not in _LETTERS or text[s - 1] not in _WORDCH:
-            return m
-    return None
+# No generic left word boundary: strings carved from raw firmware often carry a stray printable byte in
+# front ("xU-Boot 2022.01", "1OpenSSL 1.1.1"). A pattern that must not match inside another name says so
+# itself (curl: not after "<name>-", as in "git2-curl 0.19.0").
 
 
 def _spdx_lower() -> frozenset[str]:
@@ -373,7 +362,7 @@ class Database:
             for sid in cand:
                 sig = signatures[sid]
                 for pat in sig.patterns:
-                    m = _first_bounded(pat, text)
+                    m = pat.search(text)
                     if m is None:
                         continue
                     version = _version(m)
@@ -388,7 +377,7 @@ class Database:
                         lo, hi = max(0, i - NEAR), min(len(items), i + NEAR + 1)
                         window = "\n".join(t for _, t in items[lo:hi])
                         for pat in sig.near_patterns:
-                            m = _first_bounded(pat, window)
+                            m = pat.search(window)
                             if m is None:
                                 continue
                             version = _version(m)

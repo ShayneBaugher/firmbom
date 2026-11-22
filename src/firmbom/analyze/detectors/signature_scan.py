@@ -36,6 +36,7 @@ MEDIA_EXT = re.compile(
 
 Region = tuple[int, int]
 _SONAME_STR = re.compile(r"lib[\w+.-]+\.so(?:\.\d+)*")
+_COPYRIGHT = re.compile(r"(?i)copyright|\(c\)\s*\d{4}")
 
 
 def _skipped_fmt(fmt: str) -> bool:
@@ -144,8 +145,10 @@ def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -
     was compiled against ("OpenSSL 3.0.13" in libssh, "libidn2/2.3.7" in libpsl): such a hit is the linkage,
     not a copy inside the program (a static copy next to a dynamic one would clash on every symbol). A file
     that is itself one of the component's libraries (libssl needs libcrypto) keeps the hit. For libraries
-    loaded with dlopen() the caller passes only unversioned hits: a soname string is weaker than DT_NEEDED."""
-    if not sig.file_hints or h.text.startswith("exports"):
+    loaded with dlopen() the caller passes only unversioned hits: a soname string is weaker than DT_NEEDED.
+    A copyright banner ("deflate 1.3.0.1 Copyright 1995-2024 Jean-loup Gailly") is compiled from the
+    component's own sources, never from its headers: that hit is always a copy."""
+    if not sig.file_hints or h.text.startswith("exports") or _COPYRIGHT.search(h.text):
         return False
     from ...compose.compose import hint_in_name
     if any(hint_in_name(hint, base) for hint in sig.file_hints):

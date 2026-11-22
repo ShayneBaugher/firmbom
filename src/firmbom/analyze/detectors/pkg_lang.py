@@ -15,7 +15,8 @@ import logging
 import posixpath
 import re
 
-from ...model import Candidate, Evidence, Node
+from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence, Node
+from ..licenses import detect_licenses
 from ._util import SMALL_LIMIT, classify_origin, parse_kv, parse_paragraphs
 
 log = logging.getLogger("firmbom.detect.lang")
@@ -117,7 +118,7 @@ def detect_lang(view, facts) -> list[Candidate]:
                     out.append(c)
                 continue
             if path.endswith("/package.json"):
-                c = _npm(view, node)
+                c = _npm(view, node, paths())
                 if c is not None:
                     own = npm_files().get(posixpath.dirname(path))
                     if own:  # an installed package owns its directory (native addons, prebuilds, sources)
@@ -280,12 +281,17 @@ def _python(view, node: Node, index: dict[str, Node], dist_info: bool) -> Candid
     if not name:
         return None
     version = head.get("Version", "").strip() or None
+    raw = _text(view, node)
     lic = head.get("License-Expression", "") or head.get("License", "")
     if lic.strip().upper() in ("UNKNOWN", ""):
         lic = ""
+    if len(lic) > 200:  # the whole licence text pasted into the field
+        lic = " AND ".join(detect_licenses(lic)) or lic
     if not lic:
-        lic = _classifier_license(_text(view, node)) or ""
-    supplier = head.get("Author", "") or None
+        lic = _classifier_license(raw) or ""
+    if not lic:
+        lic = _license_files(view, node, index, raw)
+    supplier = head.get("Author", "") or _email_names(head.get("Author-email", "")) or None
     files: list[str] = []
     owns = False
     if dist_info:
@@ -311,11 +317,40 @@ def _python(view, node: Node, index: dict[str, Node], dist_info: bool) -> Candid
             if owns and node.path not in files:
                 files.insert(0, node.path)
     quote = f"Name: {name}\nVersion: {version or ''}"
-    return _candidate(
+    c = _candidate(
         name=name, version=version, purl_type="pypi", namespace=None, supplier=supplier,
         licenses=[lic] if lic else [], method="package-metadata:pypi", location=node.path, quote=quote,
         files=files, owns=owns,
     )
+    if c.origin == ORIGIN_UNKNOWN and _OSI_CLASSIFIER.search(raw):
+        c.origin = ORIGIN_OSS  # "License :: OSI Approved :: BSD License": open source, licence not exact
+    return c
+
+
+_OSI_CLASSIFIER = re.compile(r"(?m)^Classifier:\s*License :: OSI Approved\b")
+_LICENSE_FILE = re.compile(r"(?m)^License-File:\s*(\S.*?)\s*$")
+
+
+def _license_files(view, node: Node, index: dict[str, Node], raw: str) -> str:
+    """SPDX ids found in the licence files the metadata declares (License-File: under <dist-info>/licenses/
+    since Metadata 2.4, beside METADATA before)."""
+    d = posixpath.dirname(node.path)
+    found: list[str] = []
+    for rel in _LICENSE_FILE.findall(raw)[:8]:
+        for p in (f"{d}/licenses/{rel}", f"{d}/{rel}"):
+            n = index.get(posixpath.normpath(p))
+            if n is not None and n.kind == "file":
+                for x in detect_licenses(_text(view, n, 65536)):
+                    if x not in found:
+                        found.append(x)
+                break
+    return " AND ".join(found)
+
+
+def _email_names(text: str) -> str:
+    """'Ann Lee <ann@x.org>, Bo <bo@y.org>' -> 'Ann Lee, Bo' (addresses are not supplier names)."""
+    names = [re.sub(r"\s*<[^>]*>", "", p).strip().strip('"') for p in text.split(",")]
+    return ", ".join(n for n in names if n and "@" not in n)
 
 
 # Trove classifiers ("Classifier: License :: OSI Approved :: MIT License"): the licence of packages whose
@@ -368,7 +403,23 @@ def _record_files(view, rec: Node, base: str, index: dict[str, Node]) -> list[st
 
 # --- npm -------------------------------------------------------------------------------
 
-def _npm(view, node: Node) -> Candidate | None:
+_PKG_LICENSE_FILES = ("LICENSE", "LICENSE.md", "LICENSE.txt", "LICENCE", "LICENCE.md", "license", "license.md",
+                      "License.md", "LICENSE-MIT", "LICENSE-MIT.txt", "COPYING", "COPYING.md")
+_SEE_LICENSE = re.compile(r"(?i)^SEE LICEN[CS]E IN\s+(\S+)")
+
+
+def _dir_license(view, directory: str, index: dict[str, Node], named: str | None = None) -> list[str]:
+    """SPDX ids of the licence text in a package directory (npm "SEE LICENSE IN <file>", else LICENSE...)."""
+    for f in ((named,) if named else _PKG_LICENSE_FILES):
+        n = index.get(posixpath.normpath(f"{directory}/{f}"))
+        if n is not None and n.kind == "file":
+            found = detect_licenses(_text(view, n, 65536))
+            if found or named:
+                return found
+    return []
+
+
+def _npm(view, node: Node, index: dict[str, Node] | None = None) -> Candidate | None:
     in_modules = "/node_modules/" in node.path
     try:
         data = json.loads(_text(view, node, 2 << 20))
@@ -383,6 +434,11 @@ def _npm(view, node: Node) -> Candidate | None:
     if not in_modules and not isinstance(version, str):
         return None  # a stray package.json outside node_modules needs both name and version
     lic = _npm_license(data)
+    see = _SEE_LICENSE.match(lic[0]) if len(lic) == 1 else None
+    if index is not None and (not lic or see):
+        found = _dir_license(view, posixpath.dirname(node.path), index, see.group(1) if see else None)
+        if found:
+            lic = [" AND ".join(found)]
     author = data.get("author")
     supplier = author.get("name") if isinstance(author, dict) else author if isinstance(author, str) else None
     return _candidate(
