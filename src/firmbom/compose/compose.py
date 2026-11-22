@@ -62,6 +62,25 @@ _LICENSE_FILE = re.compile(r"^/usr/share/(?:licenses|doc|licences)/(?P<pkg>[^/]+
                            r"(?:COPYING|LICEN[CS]E|NOTICE|COPYRIGHT|copyright|license|licence|generic_[^/]*)"
                            r"(?:[._-][^/]*)?$")
 MAX_LICENSE_TEXT = 1 << 20
+_ART_OUT = re.compile(r"\.(?:odex|vdex|oat|art)$")
+_ART_DEX = re.compile(r"^(?P<d>.*)/oat/[^/]+/(?P<x>[^/@]+)\.(?:odex|vdex|art)$")
+_ART_BOOT = re.compile(r"^(?P<d>.*/framework)/(?:[^/]+/)?boot-(?P<x>[^/@]+)\.(?:oat|vdex|art)$")
+_ART_APEX = re.compile(r"/apex@(?P<m>[^@/]+)@[^/]*$")
+
+
+def _art_sources(rel: str) -> list[str]:
+    """Shipped files an ART output file was compiled from, most specific first."""
+    m = _ART_APEX.search(rel)
+    if m:
+        mod = m.group("m")
+        return [f"/system/apex/{mod}.apex", f"/system/apex/{mod}.capex", f"/system/apex/{mod}_compressed.apex"]
+    m = _ART_DEX.match(rel)
+    if m:
+        return [f"{m.group('d')}/{m.group('x')}.jar", f"{m.group('d')}/{m.group('x')}.apk"]
+    m = _ART_BOOT.match(rel)
+    if m:
+        return [f"{m.group('d')}/{m.group('x')}.jar"]
+    return []
 FIRMWARE_DIR = re.compile(r"^/(?:usr/)?lib/firmware/|^/(?:system/)?vendor/firmware(?:_mnt/image)?/|"
                           r"^/(?:system/)?etc/firmware/|^/firmware/image/|^/odm/firmware/")
 FIRMWARE_SKIP = re.compile(r"(?i)^(?:WHENCE|LICEN[CS]E|README|NOTICE|COPYING)|\.(?:txt|md|sh|py|pl|html?|pdf)$")
@@ -306,9 +325,13 @@ class Composer:
         others = [c for c in cands if not c.owns_files]
         # 1. owners
         for c in sorted(owners, key=lambda c: -max((e.confidence for e in c.evidence), default=0)):
-            if c.properties.pop("firmbom:only_if_unowned", None) and c.files and all(
-                    f in self.file_owner for f in c.files):
-                continue  # a fallback identity (a .NET assembly's own name) for files a package already lists
+            if c.properties.pop("firmbom:only_if_unowned", None) and c.files:
+                # a fallback identity (a .NET assembly's own name, the Android platform for AOSP interface
+                # libraries): it takes only the files no stronger owner listed
+                free = [f for f in c.files if f not in self.file_owner]
+                if not free:
+                    continue
+                c = Candidate(**{**c.__dict__, "files": free})
             k = self._key(c)
             comp = self.comps.get(k)
             if comp is None:
@@ -320,6 +343,7 @@ class Composer:
         # 1b. files unpacked from an owned file (members of libfoo.a, entries of an .apk/.jar, a kernel
         #     image's decompressed payload) belong to the same component
         self._inherit_ownership()
+        self._derived_ownership()
         # 2. versionless sightings merge into a single versioned sibling (an owner's version counts too)
         by_group: dict[str, list[Candidate]] = {}
         for c in others:
@@ -397,6 +421,26 @@ class Composer:
                         comp.licenses.append(lic)
                 comp.evidence.append(Evidence("license:file", "licence text shipped in the image", n.path,
                                               ", ".join(lics)[:200], 0.6))
+
+    def _derived_ownership(self) -> None:
+        """Files compiled on the device image from another shipped file belong to that file's owner:
+        Android ART output (``oat/<isa>/X.odex|vdex|art`` from ``X.jar``/``X.apk``, ``boot-X.oat`` from
+        ``framework/X.jar``, ``apex@<module>@...`` from the APEX package)."""
+        by_rel: dict[tuple[int | None, str], str] = {}
+        art: list[Node] = []
+        for n in self.view.leaf_files():
+            if n.rel:
+                by_rel[(n.root, n.rel)] = n.path
+                if n.path not in self.file_owner and _ART_OUT.search(n.rel):
+                    art.append(n)
+        for n in art:
+            for src in _art_sources(n.rel or ""):
+                p = by_rel.get((n.root, src))
+                k = self.file_owner.get(p) if p else None
+                if k is not None and k in self.comps:
+                    self.file_owner[n.path] = k
+                    self.comps[k].files.add(n.path)
+                    break
 
     def _inherit_ownership(self) -> None:
         nodes = self.view.tree.nodes

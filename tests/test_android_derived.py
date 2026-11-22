@@ -1,0 +1,48 @@
+"""Android: ART output follows the file it was compiled from; AOSP interface libraries join the platform."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from firmbom.compose.compose import _art_sources
+from firmbom.scan import scan
+
+from test_build_paths import _elf, _tar
+
+
+def test_art_sources():
+    assert _art_sources("/system/framework/oat/arm64/am.odex") == [
+        "/system/framework/am.jar", "/system/framework/am.apk"]
+    assert _art_sources("/system/priv-app/Settings/oat/arm64/Settings.vdex") == [
+        "/system/priv-app/Settings/Settings.jar", "/system/priv-app/Settings/Settings.apk"]
+    assert _art_sources("/system/framework/arm64/boot-framework.oat") == ["/system/framework/framework.jar"]
+    assert _art_sources("/system/framework/oat/arm64/apex@com.android.adservices@javalib@x.jar@classes.odex")[0] == \
+        "/system/apex/com.android.adservices.apex"
+    assert _art_sources("/system/lib64/libc.so") == []
+
+
+def test_android_platform_files(tmp_path: Path):
+    status = (b"Package: amtool\nVersion: 1.0\nStatus: install ok installed\nArchitecture: arm64\n\n")
+    img = tmp_path / "system.tar"
+    _tar(img, {
+        "/etc/hostname": b"dev\n",
+        "/system/build.prop": b"ro.build.version.release=14\nro.build.fingerprint=x/y/z:14/A/1:user/release-keys\n",
+        "/usr/lib/opkg/status": status,
+        "/usr/lib/opkg/info/amtool.list": b"/system/framework/am.jar\n",
+        "/system/framework/am.jar": b"PK\x05\x06" + b"\0" * 18,
+        "/system/framework/oat/arm64/am.odex": _elf(b"am"),
+        "/system/framework/oat/arm64/am.vdex": b"vdex027\0" + b"\0" * 64,
+        "/system/lib64/android.hardware.atrace@1.0.so": _elf(b"atrace"),
+        "/system/lib64/android.hardware.audio@7.1-impl.acme.so": _elf(b"vendor impl"),
+    })
+    res = scan(img, tmp_path / "w", isolate=False)
+    owner = {}
+    for c in res.components:
+        for f in c.files:
+            owner[f.rsplit("/system/", 1)[-1]] = (c.name, c.version)
+    assert owner["framework/oat/arm64/am.odex"] == ("amtool", "1.0")
+    assert owner["framework/oat/arm64/am.vdex"] == ("amtool", "1.0")
+    assert owner["lib64/android.hardware.atrace@1.0.so"] == ("android", "14")
+    assert owner.get("lib64/android.hardware.audio@7.1-impl.acme.so") != ("android", "14")
+    androids = [c for c in res.components if c.name == "android" and c.type == "operating-system"]
+    assert len(androids) == 1 and androids[0].cpe  # one platform component: build.prop and the libraries merged

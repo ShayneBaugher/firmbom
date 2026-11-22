@@ -59,7 +59,44 @@ def detect_android_meta(view, facts) -> list[Candidate]:
                 out.extend(_notices(view, root, p))
             except Exception:  # noqa: BLE001
                 log.debug("notice %s in %s failed", p, root.label, exc_info=True)
+    try:
+        out.extend(_aosp_interfaces(view))
+    except Exception:  # noqa: BLE001
+        log.debug("AOSP interface libraries failed", exc_info=True)
     return out
+
+
+# Libraries generated from AOSP interface definitions (hardware/interfaces, frameworks/hardware/interfaces,
+# system/hardware/interfaces): HIDL "android.hardware.foo@1.0.so" and AIDL "android.hardware.foo-V2-ndk.so".
+# Implementations and services ("-impl", "-service") are left out: vendors ship their own under these names.
+AOSP_INTERFACE = re.compile(
+    r"^android\.(?:hardware|frameworks|hidl|system)\.[a-z0-9_.]+?"
+    r"(?:@\d+\.\d+(?:-(?:adapter-helper|helper|utils?|types|enums))?|-V\d+-(?:ndk|cpp|rust)|-(?:common-)?utils?)"
+    r"(?:_platform)?\.so$")
+_PROP_FILES = ("/system/build.prop", "/build.prop")
+
+
+def _aosp_interfaces(view) -> list[Candidate]:
+    release = None
+    for root in view.fs_roots:
+        for p in _PROP_FILES:
+            n = node_at(root, p)
+            if n is not None and n.kind == "file":
+                text = view.read(n, TEXT_LIMIT).decode("utf-8", "replace")
+                m = re.search(r"^ro\.build\.version\.release=(\S+)", text, re.M)
+                if m:
+                    release = release or m.group(1)
+    if release is None:
+        return []  # not an Android platform image: the names alone are not enough
+    files = sorted(n.path for n in view.leaf_files() if n.fmt == "elf" and AOSP_INTERFACE.match(posixpath.basename(n.path)))
+    if not files:
+        return []
+    return [Candidate(
+        name="android", version=release, type="operating-system", origin=ORIGIN_OSS, purl_type="generic",
+        files=files, owns_files=True, group_key="os:android", licenses=["Apache-2.0"],
+        evidence=[Evidence(method="android:aosp-interface", detail="library generated from an AOSP interface definition",
+                           location=files[0], quote=posixpath.basename(files[0]), confidence=0.55)],
+        properties={"firmbom:only_if_unowned": "true"})]
 
 
 DETECTORS = [detect_android_meta]
