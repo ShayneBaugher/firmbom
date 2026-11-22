@@ -13,6 +13,7 @@ the files of its payload (unpacked by the extractor):
 
 from __future__ import annotations
 
+import bisect
 import re
 
 from ...model import Candidate, Evidence
@@ -23,11 +24,19 @@ _CONTROL = re.compile(r"^(?P<pkg>.*\.(?P<ext>deb|ipk|udeb|opk))/(?:[^/]*/)*?cont
 _DATA = re.compile(r"/data\.tar(?:\.\w+)?/")
 
 
-def _under(view, prefix: str) -> list[str]:
-    return sorted(n.path for n in view.leaf_files() if n.path.startswith(prefix))
+class _Paths:
+    """Sorted leaf paths: the files below a prefix by binary search (a repository holds thousands of packages)."""
+
+    def __init__(self, view):
+        self.paths = sorted(n.path for n in view.leaf_files())
+
+    def under(self, prefix: str) -> list[str]:
+        i = bisect.bisect_left(self.paths, prefix)
+        j = bisect.bisect_left(self.paths, prefix[:-1] + chr(ord(prefix[-1]) + 1)) if prefix else len(self.paths)
+        return self.paths[i:j]
 
 
-def _rpm(view, node) -> Candidate | None:
+def _rpm(view, node, paths: _Paths) -> Candidate | None:
     info = (node.meta or {}).get("format_info") or {}
     name = info.get("rpm_name")
     if not name or info.get("rpm_type") == "source":
@@ -37,7 +46,7 @@ def _rpm(view, node) -> Candidate | None:
         version = f"{version}-{info['rpm_release']}"
     if version and info.get("rpm_epoch") not in (None, "", "0"):
         version = f"{info['rpm_epoch']}:{version}"
-    files = _under(view, node.path + "/")
+    files = paths.under(node.path + "/")
     payload = [f for f in files if not f.endswith((".cpio", ".cpio.gz", ".cpio.xz", ".cpio.zst", ".cpio.bz2",
                                                      ".cpio.lzma"))]
     lic = [info["rpm_license"]] if info.get("rpm_license") else []
@@ -54,14 +63,14 @@ def _rpm(view, node) -> Candidate | None:
                            f"Name: {name}\nVersion: {version or ''}"[:200], 0.95)])
 
 
-def _control(view, node, m: re.Match) -> Candidate | None:
+def _control(view, node, m: re.Match, paths: _Paths) -> Candidate | None:
     recs = parse_paragraphs(view.read(node, SMALL_LIMIT).decode("utf-8", "replace"))
     rec = recs[0] if recs else {}
     name, version = rec.get("Package"), rec.get("Version")
     if not name:
         return None
     pkg = m.group("pkg")
-    files = [f for f in _under(view, pkg + "/") if _DATA.search(f[len(pkg):])]
+    files = [f for f in paths.under(pkg + "/") if _DATA.search(f[len(pkg):])]
     lic = [rec["License"]] if rec.get("License") else []
     maint = rec.get("Maintainer")
     props = {"firmbom:package_file": pkg}
@@ -81,15 +90,18 @@ def _control(view, node, m: re.Match) -> Candidate | None:
 
 def detect_package_files(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
+    paths: _Paths | None = None
     for node in view.tree.nodes:
         if node.fmt == "rpm" or ((node.meta or {}).get("format_info") or {}).get("rpm_name"):
-            c = _rpm(view, node)
+            paths = paths or _Paths(view)
+            c = _rpm(view, node, paths)
             if c:
                 out.append(c)
     for node in view.leaf_files():
         m = _CONTROL.match(node.path)
         if m:
-            c = _control(view, node, m)
+            paths = paths or _Paths(view)
+            c = _control(view, node, m, paths)
             if c:
                 out.append(c)
     return out
