@@ -134,9 +134,18 @@ def raw_images(tree: Tree, facts: FactCache) -> list[tuple[str, dict[str, str]]]
             continue
         if not info:
             continue
-        m = _SEGMENT_ADDR.search(n.path)  # an Intel HEX / S-record segment is named by its load address
-        if m and "load_address" not in info and "entry_point" not in info:
-            info["load_address"] = f"0x{int(m.group(1), 16):08x}"
+        # the container that emitted the image knows where it loads: Intel HEX / S-record segments are named
+        # by their address, VBF blocks and ODX-F binary flash data carry it
+        m = _SEGMENT_ADDR.search(n.path)
+        if "load_address" not in info and "entry_point" not in info:
+            try:
+                addr = int(str(n.meta["load_address"]), 16) if n.meta.get("load_address") else None
+            except ValueError:
+                addr = None
+            if addr is not None:
+                info["load_address"] = f"0x{addr:08x}"
+            elif m:
+                info["load_address"] = f"0x{int(m.group(1), 16):08x}"
         out.append((n.path, info))
     return out
 

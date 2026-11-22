@@ -51,6 +51,7 @@ TECHNIQUE = {
     "a2l": "manifest-analysis",
     "firmware-header": "binary-analysis",
     "arxml": "manifest-analysis",
+    "odx-f": "manifest-analysis",
     "format": "binary-analysis",
     "web-asset": "source-code-analysis",
     "firmware-layout": "filename",
