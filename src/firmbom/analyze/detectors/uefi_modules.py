@@ -11,6 +11,7 @@
 
 from __future__ import annotations
 
+import posixpath
 import re
 import struct
 
@@ -74,18 +75,28 @@ def detect_uefi_modules(view, facts) -> list[Candidate]:
     edk2_ev: list[Evidence] = []
     vendor: dict[str, tuple[list[str], set[str], list[Evidence], tuple]] = {}
     out: list[Candidate] = []
-    for sha, nodes in sorted(view.unique_leaf_files().items()):
-        node = nodes[0]
+    # One FFS file = one directory of section files (image, depex, raw, ...). The module's executable decides
+    # whose the whole FFS file is; identical side sections (a common depex) of different modules stay apart.
+    ffs: dict[str, list] = {}
+    for n in view.leaf_files():
+        if (n.meta or {}).get("uefi_guid"):
+            ffs.setdefault(posixpath.dirname(n.path), []).append(n)
+    pdb_cache: dict[str, str] = {}
+    for _, members in sorted(ffs.items()):
+        members.sort(key=lambda n: n.path)
+        execs = [n for n in members if n.fmt in ("pe", "mz") or n.path.endswith((".efi", ".te"))]
+        node = execs[0] if execs else members[0]
         meta = node.meta or {}
         guid = meta.get("uefi_guid")
-        if not guid or node.fmt not in ("pe", "mz", None, "data"):
-            continue
-        paths = sorted(n.path for n in nodes)
+        paths = [n.path for n in members]
         pdb = ""
-        if node.fmt in ("pe", "mz"):
-            pdb = (facts.pe(node) or {}).get("pdb_path") or ""
-        if not pdb and (node.size or 0) <= MAX_TE:
-            pdb = _te_debug_path(view, node)
+        for x in execs:
+            if x.sha256 not in pdb_cache:
+                p = (facts.pe(x) or {}).get("pdb_path") or "" if x.fmt in ("pe", "mz") else ""
+                if not p and (x.size or 0) <= MAX_TE:
+                    p = _te_debug_path(view, x)
+                pdb_cache[x.sha256] = p
+            pdb = pdb or pdb_cache[x.sha256]
         pkgs = PKG_RE.findall(pdb)
         pkg = pkgs[-1] if pkgs else ""
         name = meta.get("uefi_name") or ""
@@ -110,8 +121,8 @@ def detect_uefi_modules(view, facts) -> list[Candidate]:
                 evs.append(Evidence("uefi:vendor-debug-path", f"{vend[3]} package in the debug path", node.path,
                                     pdb[:200], 0.8))
             continue
-        if node.fmt not in ("pe", "mz") and not name:
-            continue  # raw data sections without a module name are not modules
+        if not execs and not name:
+            continue  # raw data without a module name is not a module
         props = {"firmbom:uefi_guid": guid, "firmbom:uefi_file_type": str(meta.get("uefi_file_type") or "")}
         if pkg:
             props["firmbom:uefi_package"] = pkg

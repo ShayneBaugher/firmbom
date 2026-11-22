@@ -277,6 +277,28 @@ def test_uefi_modules_attributed(tmp_path):
     assert board.properties["firmbom:uefi_package"] == "OemBoardPkg"
 
 
+def test_module_side_sections_follow_the_module(tmp_path):
+    """Depex and raw sections belong to their FFS file's module; identical depex bytes in two modules (common:
+    the same dependency expression) must not merge those modules."""
+    from firmbom.scan import scan
+    depex = section(0x13, b"\x02" + bytes(16) + b"\x08")  # same depex in every module
+    edk = pe_with_pdb("/b/Build/OvmfX64/RELEASE_GCC5/X64/MdeModulePkg/Universal/PCD/Dxe/Pcd/DEBUG/PcdDxe.dll")
+    oem_a = pe_with_pdb("d:\\oem\\Build\\OemPkg\\BoardA\\BoardA\\DEBUG\\BoardA.pdb")
+    oem_b = pe_with_pdb("d:\\oem\\Build\\OemPkg\\BoardB\\BoardB\\DEBUG\\BoardB.pdb")
+    fv = volume([ffs("AAAAAAAA-0000-0000-0000-000000000001", 0x07, ui("PcdDxe") + depex + section(0x10, edk)),
+                 ffs("AAAAAAAA-0000-0000-0000-000000000002", 0x07, ui("BoardA") + depex + section(0x10, oem_a)
+                     + section(0x19, b"RAWBLOB" * 8)),
+                 ffs("AAAAAAAA-0000-0000-0000-000000000003", 0x07, ui("BoardB") + depex + section(0x10, oem_b))])
+    img = tmp_path / "bios.bin"
+    img.write_bytes(fv)
+    res = scan(img, tmp_path / "w", isolate=False)
+    by = {c.name: c for c in res.components}
+    assert set(by) >= {"edk2", "BoardA", "BoardB"}, sorted(by)
+    assert not any(n in by for n in ("PcdDxe",)), sorted(by)
+    assert len(by["BoardA"].files) == 3 and len(by["BoardB"].files) == 2, (by["BoardA"].files, by["BoardB"].files)
+    assert all("PcdDxe" in f for f in by["edk2"].files if "AAAAAAAA-0000-0000-0000-000000000001" in f)
+
+
 def te_with_pdb(pdb: str, stripped: int = 0x1C0) -> bytes:
     """Terse Executable whose debug directory (RVA shifted by StrippedSize - 40) holds an RSDS record."""
     delta = stripped - 40
