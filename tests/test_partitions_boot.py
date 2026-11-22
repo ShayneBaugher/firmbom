@@ -309,7 +309,7 @@ def test_boot_header_absurd_kernel_size_rejected(tmp_path):
 
 # ------------------------------------------------------------ Android super (LP)
 
-def make_super():
+def make_super(backup: bool = False):
     data = bytearray(256 * 512)
     data[100 * 512:108 * 512] = b"S" * (8 * 512)
     data[200 * 512:204 * 512] = b"V" * (4 * 512)
@@ -339,6 +339,9 @@ def make_super():
     data[8192:8192 + 52] = geo  # backup geometry (AOSP liblp layout); metadata slot 0 follows at 12288
     data[12288:12288 + 128] = hdr
     data[12288 + 128:12288 + 128 + len(tables)] = tables
+    if backup:  # backup slot 0 follows the primary slots: 12288 + metadata_max_size * slots
+        data[20480:20480 + 128] = hdr
+        data[20480 + 128:20480 + 128 + len(tables)] = tables
     return bytes(data)
 
 
@@ -352,9 +355,21 @@ def test_android_super_logical_partitions(tmp_path):
 
 def test_android_super_bad_geometry_checksum(tmp_path):
     data = bytearray(make_super())
-    data[4096 + 8] ^= 0xFF  # geometry checksum byte
-    tree = run(tmp_path, bytes(data), "superbad.img")
-    assert files(tree) == {}
+    data[4096 + 8] ^= 0xFF  # primary geometry checksum byte: the backup geometry is used
+    assert "vendor_a.img" in files(run(tmp_path / "a", bytes(data), "superbad.img"))
+    data[8192 + 8] ^= 0xFF  # both copies damaged
+    assert files(run(tmp_path / "b", bytes(data), "superbad.img")) == {}
+
+
+def test_android_super_backup_metadata(tmp_path):
+    data = bytearray(make_super(backup=True))
+    data[12288 + 20] ^= 0xFF  # primary header checksum
+    tree = run(tmp_path / "a", bytes(data), "super.img")
+    assert content(tree, files(tree)["vendor_a.img"]) == b"V" * 4 * 512
+    assert info(tree)["metadata_copy"] == "backup"
+    data = bytearray(make_super())
+    data[12288 + 20] ^= 0xFF  # no backup copy written
+    assert files(run(tmp_path / "b", bytes(data), "super.img")) == {}
 
 
 # -------------------------------------------------------------- OTA payload.bin

@@ -608,13 +608,22 @@ class VendorBoot(Handler):
 # ----------------------------------------------------------- Android super (LP)
 
 def _lp_geometry(f: BinaryIO, offset: int) -> dict[str, int] | None:
-    raw = read_at(f, offset + 4096, 52)
+    """The primary geometry, or its backup copy when the primary fails its checksum."""
+    for at in (offset + LP_RESERVED, offset + LP_RESERVED + LP_GEOMETRY_SIZE):
+        geo = _lp_geometry_at(f, at)
+        if geo is not None:
+            return geo
+    return None
+
+
+def _lp_geometry_at(f: BinaryIO, at: int) -> dict[str, int] | None:
+    raw = read_at(f, at, 52)
     if len(raw) < 52 or struct.unpack_from("<I", raw, 0)[0] != LP_GEOMETRY_MAGIC:
         return None
     gsize = struct.unpack_from("<I", raw, 4)[0]
     if not 52 <= gsize <= 4096:
         return None
-    full = read_at(f, offset + 4096, gsize)
+    full = read_at(f, at, gsize)
     if len(full) < gsize:
         return None
     if hashlib.sha256(full[:8] + b"\x00" * 32 + full[40:gsize]).digest() != full[8:40]:
@@ -633,11 +642,21 @@ def _lp_table(tables: bytes, desc: tuple[int, int, int], struct_size: int, cap: 
 
 
 def _lp_metadata(f: BinaryIO, offset: int, geo: dict[str, int]) -> dict[str, Any] | None:
-    """Slot 0 primary metadata. Returns the parsed tables, or None when the header/tables are invalid.
+    """Slot 0 metadata: the primary copy, or the backup copy when the primary is damaged. Returns the parsed
+    tables, or None when neither copy is valid.
 
-    Layout (AOSP liblp): 4096 reserved bytes, the geometry, its backup copy (4096 bytes each), then the
-    primary metadata slots: slot 0 starts at 12288."""
-    base = offset + LP_RESERVED + 2 * LP_GEOMETRY_SIZE
+    Layout (AOSP liblp): 4096 reserved bytes, the geometry, its backup copy (4096 bytes each), then
+    ``slots`` primary metadata slots of ``metadata_max_size`` bytes each, then as many backup slots."""
+    primary = offset + LP_RESERVED + 2 * LP_GEOMETRY_SIZE
+    for copy, base in (("primary", primary), ("backup", primary + geo["metadata_max_size"] * geo["slots"])):
+        md = _lp_metadata_at(f, base, geo)
+        if md is not None:
+            md["copy"] = copy
+            return md
+    return None
+
+
+def _lp_metadata_at(f: BinaryIO, base: int, geo: dict[str, int]) -> dict[str, Any] | None:
     hdr = read_at(f, base, 128)
     if len(hdr) < 128 or struct.unpack_from("<I", hdr, 0)[0] != LP_METADATA_MAGIC:
         return None
@@ -732,6 +751,9 @@ class SuperImage(Handler):
             ctx.meta["partitions"] = done
             ctx.meta["groups"] = md["groups"]
             ctx.meta["block_devices"] = md["devices"]
+            if md["copy"] != "primary":
+                ctx.meta["metadata_copy"] = md["copy"]
+                ctx.warn("LP primary metadata is damaged; partitions read from the backup copy")
 
 
 def _lp_segments(f: BinaryIO, segs: list[tuple[str, int, int]]) -> Iterator[bytes]:
