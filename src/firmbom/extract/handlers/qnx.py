@@ -5,11 +5,11 @@ zlib, LZO and UCL (NRV2B, see ``extract/ucl.py``) compressed image blocks are de
 Directory entries carry type-specific bodies: file (offset, size, path), dir (path), symlink
 (sym_offset, sym_size, path, target) and device (dev, rdev, path).
 
-QNX6: superblock magic 0x68191122 at 0x2000 (or 0), inode tree (B-tree of block pointers, 128-byte
-inodes, root inode 1), 32-byte directory entries. Long file names (entries with a name length above 27)
-are not resolved and are skipped with a warning. The inode field layout used here (size u64 @0,
-uid @8, gid @12, nlink @16, mode u32 @20, block-tree root node @44) follows the Linux qnx6 driver as
-recalled; no real QNX6 sample was available, so it is verified only by the self-consistent test builder.
+QNX6: superblock magic 0x68191122 at 0x2000 (or 0); data blocks are numbered from the end of the
+superblock area (superblock + 0x1000). Inode file is a block tree of 128-byte inodes (1-based numbers,
+root 1): size u64 @0, mode u16 @32, block pointers u32[16] @36, tree levels u8 @100. Directories hold
+32-byte entries; names over 27 bytes are stored in the Longfile tree (one block each, u16 length + name).
+Layout as in the Linux qnx6 driver; checked against a real QNX 6.5 image.
 """
 
 from __future__ import annotations
@@ -45,8 +45,10 @@ QNX6_BE = b"\x68\x19\x11\x22"  # 0x68191122 stored big endian
 QNX6_SB_OFF = 0x2000
 QNX6_INODE_SIZE = 128
 QNX6_ROOT_INO = 1
-QNX6_INODE_TREE_OFF = 72  # superblock: Inodes root node
-QNX6_INODE_ROOT_OFF = 44  # inode: block-tree root node
+QNX6_INODE_TREE_OFF = 72  # superblock: Inodes root node (then Bitmap, Longfile, Unknown; 80 bytes each)
+QNX6_LONGFILE_TREE_OFF = 72 + 2 * 80
+QNX6_SB_AREA = 0x1000  # data block 0 starts this far after the superblock
+QNX6_NOPTR = 0xFFFFFFFF
 QNX6_NAME_MAX = 27
 QNX6_DIRENT = 32
 
@@ -392,6 +394,7 @@ def _qnx6_sb_rel(f: Any, offset: int, end: int) -> int | None:
 
 
 def _root_node(buf: bytes, off: int, e: str) -> tuple[int, tuple[int, ...], int]:
+    """struct qnx6_root_node: u64 size, u32 ptr[16], u8 levels, u8 mode, u8 spare[6] (80 bytes)."""
     size = struct.unpack_from(e + "Q", buf, off)[0]
     ptrs = struct.unpack_from(e + "16I", buf, off + 8)
     levels = buf[off + 72]
@@ -399,6 +402,9 @@ def _root_node(buf: bytes, off: int, e: str) -> tuple[int, tuple[int, ...], int]
 
 
 class _Qnx6:
+    """Layout as in the Linux qnx6 driver: block numbers count from the end of the superblock area
+    (superblock offset + 0x1000); inode numbers are 1-based; unused pointers are 0xffffffff."""
+
     def __init__(self, f: Any, start: int, end: int, sb_rel: int):
         self.rg = _Region(f, start, end)
         sb = self.rg.read(sb_rel, 512)
@@ -411,52 +417,81 @@ class _Qnx6:
         self.bs = struct.unpack_from(self.e + "I", sb, 48)[0]
         if self.bs < 512 or self.bs > 65536 or self.bs & (self.bs - 1):
             raise _Bad(f"bad QNX6 block size {self.bs}")
+        self.num_inodes = struct.unpack_from(self.e + "I", sb, 52)[0]
         self.num_blocks = struct.unpack_from(self.e + "I", sb, 60)[0]
+        self.base = sb_rel + QNX6_SB_AREA
         self.p = self.bs // 4
+        self._icache: dict[int, tuple[int, ...]] = {}
         self.inodes = _root_node(sb, QNX6_INODE_TREE_OFF, self.e)
-        if self.inodes[2] > 5:
-            raise _Bad("inode tree too deep")
+        self.longfile = _root_node(sb, QNX6_LONGFILE_TREE_OFF, self.e)
+        if self.inodes[2] > 5 or self.longfile[2] > 5:
+            raise _Bad("QNX6 tree too deep")
         self.inode_count = self.inodes[0] // QNX6_INODE_SIZE
 
-    def _ptr(self, ptrs: tuple[int, ...], levels: int, b: int) -> int:
-        if levels == 0:
-            if b >= 16:
-                raise _Bad("block index beyond the direct pointers")
-            return ptrs[b]
+    def _blk(self, blk: int, o: int, n: int) -> bytes:
+        return self.rg.read(self.base + blk * self.bs + o, n)
+
+    def _indirect(self, blk: int) -> tuple[int, ...]:
+        ent = self._icache.get(blk)
+        if ent is None:
+            if len(self._icache) > 4096:
+                self._icache.clear()
+            ent = struct.unpack(self.e + f"{self.p}I", self._blk(blk, 0, self.bs))
+            self._icache[blk] = ent
+        return ent
+
+    def _ptr(self, ptrs: tuple[int, ...], levels: int, b: int) -> int | None:
         span = self.p ** levels
         i, idx = divmod(b, span)
         if i >= 16:
             raise _Bad("block index beyond the tree")
         blk = ptrs[i]
         for d in range(levels, 0, -1):
-            if blk == 0:
-                return 0
+            if blk == QNX6_NOPTR:
+                return None
             sub = self.p ** (d - 1)
             ci, idx = divmod(idx, sub)
-            raw = self.rg.read(blk * self.bs, self.bs)
-            blk = struct.unpack_from(self.e + "I", raw, ci * 4)[0]
-        return blk
+            blk = self._indirect(blk)[ci]
+        return None if blk == QNX6_NOPTR else blk
 
     def read_tree(self, root: tuple[int, tuple[int, ...], int], pos: int, n: int) -> bytes:
+        """Read ``n`` bytes at ``pos``; physically contiguous blocks are read in one go."""
         _size, ptrs, levels = root
         out = bytearray()
         while len(out) < n:
             b, o = divmod(pos + len(out), self.bs)
-            take = min(self.bs - o, n - len(out))
             blk = self._ptr(ptrs, levels, b)
-            if blk == 0:
+            if blk is None:
+                take = min(self.bs - o, n - len(out))
                 out += bytes(take)
-            else:
-                out += self.rg.read(blk * self.bs + o, take)
+                continue
+            run = 1
+            want = o + (n - len(out))
+            while run * self.bs < want and run < 4096:
+                nxt = self._ptr(ptrs, levels, b + run)
+                if nxt != blk + run:
+                    break
+                run += 1
+            take = min(run * self.bs - o, n - len(out))
+            out += self._blk(blk, o, take)
         return bytes(out)
 
     def inode(self, n: int) -> dict[str, Any]:
-        if n <= 0 or n >= self.inode_count:
+        if n <= 0 or n > self.inode_count:
             raise _Bad(f"inode {n} is outside the inode table")
-        raw = self.read_tree(self.inodes, n * QNX6_INODE_SIZE, QNX6_INODE_SIZE)
+        raw = self.read_tree(self.inodes, (n - 1) * QNX6_INODE_SIZE, QNX6_INODE_SIZE)
         size = struct.unpack_from(self.e + "Q", raw, 0)[0]
-        mode = struct.unpack_from(self.e + "I", raw, 20)[0]
-        return {"size": size, "mode": mode, "tree": _root_node(raw, QNX6_INODE_ROOT_OFF, self.e)}
+        mode = struct.unpack_from(self.e + "H", raw, 32)[0]
+        ptrs = struct.unpack_from(self.e + "16I", raw, 36)
+        return {"size": size, "mode": mode, "tree": (size, ptrs, raw[100])}
+
+    def long_name(self, idx: int) -> bytes:
+        """Names over 27 bytes live in the Longfile tree, one block each: u16 length + name."""
+        raw = self.read_tree(self.longfile, idx * self.bs, min(self.bs, 512 + 2))
+        ln = struct.unpack_from(self.e + "H", raw, 0)[0]
+        if not 0 < ln <= 510:
+            raise _Bad(f"bad long name length {ln}")
+        return raw[2:2 + ln]
 
 
 def _qnx6_emit(ctx: ExtractContext, fs: _Qnx6) -> None:
@@ -493,12 +528,16 @@ def _qnx6_emit(ctx: ExtractContext, fs: _Qnx6) -> None:
             children = []
             for off in range(0, len(data) - QNX6_DIRENT + 1, QNX6_DIRENT):
                 cino, nlen = struct.unpack_from(fs.e + "IB", data, off)
-                if cino == 0:
+                if cino == 0 or nlen == 0:
                     continue
-                if nlen == 0 or nlen > QNX6_NAME_MAX:
-                    ctx.warn(f"skipped QNX6 entry with name length {nlen} (long names unsupported)")
-                    continue
-                name = data[off + 5: off + 5 + nlen]
+                if nlen <= QNX6_NAME_MAX:
+                    name = data[off + 5: off + 5 + nlen]
+                else:
+                    try:
+                        name = fs.long_name(struct.unpack_from(fs.e + "I", data, off + 8)[0])
+                    except _Bad as ex:
+                        ctx.warn(f"skipped QNX6 entry with an unreadable long name: {ex}")
+                        continue
                 if b"/" in name or name in (b".", b".."):
                     continue
                 nm = _decode(name)

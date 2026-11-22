@@ -49,6 +49,12 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
         node = nodes[0]
         if node.fmt not in SCAN_FMTS or (node.size or 0) < 256:
             continue
+        if node.fmt == "elf":
+            # app descriptors exist only in ESP32-family builds (Xtensa / 32-bit RISC-V)
+            ef = facts.elf(node) or {}
+            arch = str(ef.get("arch") or "").lower()
+            if not ("xtensa" in arch or ("riscv" in arch and ef.get("class") == 32)):
+                continue
         try:
             data = view.read(node, SCAN_LIMIT)
         except OSError:

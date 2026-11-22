@@ -598,28 +598,39 @@ def test_apk_manifest_and_apex(tmp_path):
     assert bar.version == "42"
 
 
-def test_android_notice_gzip_xml_and_plain_html(tmp_path):
+def test_android_notice_groups_files_by_build_module(tmp_path):
     xml = (
         "<licenses>\n"
-        '<file-name content-id="1">/system/lib64/libfoo.so</file-name>\n'
-        '<file-name content-id="2">/system/bin/tool</file-name>\n'
-        '<file-content content-id="1"><![CDATA[Apache License\nVersion 2.0, January 2004]]></file-content>\n'
-        '<file-content content-id="2"><![CDATA[Permission is hereby granted, free of charge]]></file-content>\n'
+        '<file-name contentId="1" lib="libfoo">/system/lib64/libfoo.so</file-name>\n'
+        '<file-name contentId="1" lib="libfoo">/system/lib/libfoo.so</file-name>\n'
+        '<file-name contentId="2" lib="toolbox">/system/bin/tool</file-name>\n'
+        '<file-name contentId="3" lib="vendorblob">/system/bin/missing</file-name>\n'
+        '<file-content contentId="1"><![CDATA[Apache License\nVersion 2.0, January 2004]]></file-content>\n'
+        '<file-content contentId="2"><![CDATA[Permission is hereby granted, free of charge]]></file-content>\n'
         "</licenses>\n"
     )
-    html = ("<html><h2>libbar.so</h2><p>Redistribution and use. Neither the name of the author "
-            "may be used. BSD</p><h2>libbaz.so</h2><p>OpenSSL License</p></html>")
     tree = scan_dir(tmp_path, {
         "system/etc/NOTICE.xml.gz": gzip.compress(xml.encode()),
-        "product/etc/NOTICE.xml.gz": html.encode(),
+        "system/lib64/libfoo.so": b"x", "system/lib/libfoo.so": b"y", "system/bin/tool": b"z",
     })
-    c = {x.name: x for x in run(android_meta, tree) if x.group_key and x.group_key.startswith("notice-license:")}
-    assert c["libfoo.so"].licenses == ["Apache-2.0"]
-    assert c["libfoo.so"].properties["firmbom:notice_license_for"] == "/system/lib64/libfoo.so"
-    assert c["tool"].licenses == ["MIT"]
-    assert c["libbar.so"].licenses == ["BSD-3-Clause"]
-    assert c["libbaz.so"].licenses == ["OpenSSL"]
-    assert c["libbar.so"].origin == "open-source"
+    c = {x.name: x for x in run(android_meta, tree) if x.group_key and x.group_key.startswith("android-module:")}
+    assert set(c) == {"libfoo", "toolbox"}  # modules whose files are not in the image are not listed
+    assert c["libfoo"].licenses == ["Apache-2.0"] and len(c["libfoo"].files) == 2 and c["libfoo"].owns_files
+    assert c["libfoo"].origin == "open-source" and c["libfoo"].type == "library"
+    assert c["toolbox"].licenses == ["MIT"]
+
+
+def test_android_notice_legacy_formats_parse_but_add_no_components(tmp_path):
+    xml = ('<licenses><file-name content-id="1">/system/lib64/libfoo.so</file-name>'
+           '<file-content content-id="1"><![CDATA[Apache License\nVersion 2.0]]></file-content></licenses>')
+    html = ("<html><h2>libbar.so</h2><p>Redistribution and use. Neither the name of the author "
+            "may be used. BSD</p><h2>libbaz.so</h2><p>OpenSSL License</p></html>")
+    assert android_meta.notice_entries(xml)[0][0] == "/system/lib64/libfoo.so"
+    assert [p for p, _ in android_meta.notice_entries(html)] == ["libbar.so", "libbaz.so"]
+    assert android_meta.license_ids(android_meta.notice_entries(html)[0][1]) == ["BSD-3-Clause"]
+    tree = scan_dir(tmp_path, {"system/etc/NOTICE.xml.gz": gzip.compress(xml.encode()),
+                               "product/etc/NOTICE.xml.gz": html.encode(), "system/lib64/libfoo.so": b"x"})
+    assert not [x for x in run(android_meta, tree) if x.group_key and x.group_key.startswith("android-module:")]
 
 
 # --- hostile input -----------------------------------------------------------------------

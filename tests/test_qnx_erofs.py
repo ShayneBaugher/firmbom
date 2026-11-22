@@ -253,12 +253,16 @@ def test_ifs_bad_directory_offset_not_matched(tmp_path):
 QNX_BS = 512
 
 
+QNX6_BASE = 0x3000  # superblock at 0x2000 + 0x1000 superblock area: data block 0
+
+
 def qnx6_image(items, *, big=False, loop=False, size_override=None) -> bytes:
-    """items: (path, kind, payload) with kind dir/file/symlink; root is inode 1."""
+    """items: (path, kind, payload) with kind dir/file/symlink; root is inode 1 (inode numbers are
+    1-based: entry n-1 of the inode file). Layout as in the Linux qnx6 driver."""
     e = ">" if big else "<"
     size_override = size_override or {}
-    img = bytearray(128 * QNX_BS)
-    next_blk = [32]
+    img = bytearray(QNX6_BASE + 160 * QNX_BS)
+    next_blk = [1]
 
     def alloc(data: bytes) -> list[int]:
         blocks = []
@@ -266,13 +270,25 @@ def qnx6_image(items, *, big=False, loop=False, size_override=None) -> bytes:
             b = next_blk[0]
             next_blk[0] += 1
             chunk = data[i:i + QNX_BS]
-            img[b * QNX_BS:b * QNX_BS + len(chunk)] = chunk
+            o = QNX6_BASE + b * QNX_BS
+            img[o:o + len(chunk)] = chunk
             blocks.append(b)
         return blocks
 
+    def ptrs16(blocks):
+        return (blocks + [0xFFFFFFFF] * 16)[:16]
+
     def root_node(blocks, size):
-        ptrs = (blocks + [0] * 16)[:16]
-        return struct.pack(e + "Q16IBBH", size, *ptrs, 0, 0, 0)
+        return struct.pack(e + "Q16IBB6x", size, *ptrs16(blocks), 0, 0)
+
+    long_names: list[bytes] = []
+
+    def dirent(name: str, ino: int) -> bytes:
+        nb = name.encode()
+        if len(nb) <= 27:
+            return struct.pack(e + "IB27s", ino, len(nb), nb)
+        long_names.append(nb)
+        return struct.pack(e + "IB3xII16x", ino, 0xFF, len(long_names) - 1, 0)
 
     children: dict[int, list[tuple[str, int]]] = {1: []}
     ino_of = {"": 1}
@@ -294,24 +310,26 @@ def qnx6_image(items, *, big=False, loop=False, size_override=None) -> bytes:
     if loop:
         children[1].append(("loop", 1))
     for ino, kids in children.items():
-        blob = b"".join(struct.pack(e + "IB27s", k, len(n.encode()), n.encode()) for n, k in kids)
-        recs[ino] = (0o40755, blob)
+        recs[ino] = (0o40755, b"".join(dirent(n, k) for n, k in kids))
     max_ino = max(recs)
-    table = bytearray((max_ino + 1) * 128)
+    table = bytearray(max_ino * 128)
     for ino, (mode, data) in recs.items():
         blocks = alloc(data)
         size = size_override.get(ino, len(data))
         rec = bytearray(128)
         struct.pack_into(e + "Q", rec, 0, size)
-        struct.pack_into(e + "I", rec, 20, mode)
-        rec[44:44 + 76] = root_node(blocks, size)
-        table[ino * 128:(ino + 1) * 128] = rec
+        struct.pack_into(e + "H", rec, 32, mode)
+        struct.pack_into(e + "16I", rec, 36, *ptrs16(blocks))
+        table[(ino - 1) * 128:ino * 128] = rec
     tbl_blocks = alloc(bytes(table))
+    lf_blocks = [alloc(struct.pack(e + "H", len(nb)) + nb + bytes(QNX_BS - 2 - len(nb)))[0] for nb in long_names]
     sb = bytearray(512)
     struct.pack_into(e + "I", sb, 0, 0x68191122)
     struct.pack_into(e + "I", sb, 48, QNX_BS)
-    struct.pack_into(e + "I", sb, 60, len(img) // QNX_BS)
-    sb[72:72 + 76] = root_node(tbl_blocks, len(table))
+    struct.pack_into(e + "I", sb, 52, max_ino)
+    struct.pack_into(e + "I", sb, 60, (len(img) - QNX6_BASE) // QNX_BS)
+    sb[72:72 + 80] = root_node(tbl_blocks, len(table))
+    sb[72 + 160:72 + 240] = root_node(lf_blocks, len(lf_blocks) * QNX_BS)
     img[0x2000:0x2000 + 512] = sb
     return bytes(img)
 
@@ -322,6 +340,7 @@ QNX6_ITEMS = [
     ("bin", "dir", None),
     ("bin/sh", "file", "sh-binary\n" * 20),
     ("bin/ksh", "symlink", "sh"),
+    ("bin/a-file-name-longer-than-27-bytes.txt", "file", "long\n"),
 ]
 
 
@@ -333,6 +352,7 @@ def test_qnx6_tree(tmp_path, big):
     assert out["etc/motd"] == ("file", b"welcome to QNX6\n")
     assert out["bin/sh"] == ("file", b"sh-binary\n" * 20)
     assert out["bin/ksh"] == ("symlink", "sh")
+    assert out["bin/a-file-name-longer-than-27-bytes.txt"] == ("file", b"long\n")
     assert out["etc"] == ("dir", None) and out["bin"] == ("dir", None)
     assert root_info(tree)["endianness"] == ("big" if big else "little")
     assert tree.stats.errors == []

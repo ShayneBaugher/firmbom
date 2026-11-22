@@ -3,12 +3,14 @@
 * APK: AndroidManifest.xml members under ``<x>.apk/`` are decoded (AXML chunks) for package,
   versionName/versionCode and a literal application label.
 * APEX: apex_manifest.json / apex_manifest.pb (protobuf: name=1, version=2).
-* NOTICE.xml.gz / NOTICE.html.gz: per-file licence texts; each listed file becomes a
-  ``notice-license:<path>`` candidate with the SPDX-ish ids found in its section.
+* NOTICE.xml.gz / NOTICE.html.gz: per-file licence texts. Files are grouped by build module (the
+  ``lib`` attribute) into components that own those files and carry the SPDX ids found in their
+  licence texts. Older notices without module names add nothing.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import posixpath
@@ -16,7 +18,7 @@ import re
 import struct
 import zlib
 
-from ...model import Candidate, Evidence, Node
+from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence, Node
 from ._util import TEXT_LIMIT, detection_roots, node_at
 
 log = logging.getLogger("firmbom.detect.android")
@@ -275,22 +277,33 @@ def license_ids(text: str) -> list[str]:
     return out
 
 
+_CID = r'(?:content-id|contentId)="([^"]+)"'
+
+
 def notice_entries(text: str) -> list[tuple[str, str]]:
     """(listed path, licence text) pairs from NOTICE.xml (file-name / file-content) or NOTICE.html (headings)."""
-    entries: list[tuple[str, str]] = []
+    return [(p, body) for p, body, _lib, _cid in notice_records(text)]
+
+
+def notice_records(text: str) -> list[tuple[str, str, str | None, str | None]]:
+    """(listed path, licence text, build module ``lib`` attribute, content id). NOTICE.xml from the AOSP
+    compliance tool writes ``<file-name contentId=".." lib="libfoo">/system/lib64/libfoo.so</file-name>``;
+    older ones use ``content-id`` and no ``lib``."""
+    entries: list[tuple[str, str, str | None, str | None]] = []
     contents = {m.group(1): m.group(2) for m in re.finditer(
-        r'<file-content\s+content-id="([^"]+)"[^>]*>(.*?)</file-content>', text, re.S)}
+        r"<file-content\s+[^>]*?" + _CID + r"[^>]*>(.*?)</file-content>", text, re.S)}
     names = list(re.finditer(r"<file-name([^>]*)>(.*?)</file-name>", text, re.S))
     if names:
         for i, m in enumerate(names):
             path = m.group(2).strip()
-            cid = re.search(r'content-id="([^"]+)"', m.group(1))
+            cid = re.search(_CID, m.group(1))
+            lib = re.search(r'\blib="([^"]+)"', m.group(1))
             if cid and cid.group(1) in contents:
                 body = contents[cid.group(1)]
             else:
                 end = names[i + 1].start() if i + 1 < len(names) else len(text)
                 body = text[m.end():end]
-            entries.append((path, body))
+            entries.append((path, body, lib.group(1).strip() if lib else None, cid.group(1) if cid else None))
         return entries
     heads = list(re.finditer(r"<h[1-3][^>]*>(.*?)</h[1-3]>", text, re.S | re.I))
     for i, m in enumerate(heads):
@@ -298,12 +311,14 @@ def notice_entries(text: str) -> list[tuple[str, str]]:
         if "/" not in path and "." not in path:
             continue
         end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
-        entries.append((path, text[m.end():end]))
+        entries.append((path, text[m.end():end], None, None))
     return entries
 
 
 def _notices(view, root, notice_path: str) -> list[Candidate]:
     node = node_at(root, notice_path)
+    if node is None and root.prefix and notice_path.startswith(root.prefix + "/"):
+        node = node_at(root, notice_path[len(root.prefix):])  # root already is that partition
     if node is None or node.kind != "file":
         return []
     if node.extracted:
@@ -316,26 +331,69 @@ def _notices(view, root, notice_path: str) -> list[Candidate]:
         if raw[:2] == b"\x1f\x8b":
             raw = zlib.decompressobj(16 + zlib.MAX_WBITS).decompress(raw, MAX_GUNZIP)
     text = raw.decode("utf-8", "replace")
-    out: list[Candidate] = []
+    # One component per build module (``lib``); older notices without it: per licence text, named after
+    # the first file. Notices describe what the platform build installed, so the module owns its files.
+    groups: dict[str, dict] = {}
+    lic_cache: dict[str, list[str]] = {}
     seen: set[str] = set()
-    for path, body in notice_entries(text)[:MAX_NOTICE_ENTRIES]:
-        if not path or path in seen:
+    for path, body, lib, cid in notice_records(text)[:MAX_NOTICE_ENTRIES * 4]:
+        path = "/" + path.lstrip("/")
+        if not path.strip("/") or path in seen:
             continue
         seen.add(path)
-        lic = license_ids(body)
-        listed = node_at(root, path)
+        ck = cid or hashlib.sha1(body.encode("utf-8", "replace")).hexdigest()
+        key = f"lib:{lib}" if lib else f"cid:{ck}"
+        g = groups.setdefault(key, {"name": lib or _stem(path), "files": [], "paths": [], "licenses": []})
+        if ck not in lic_cache:
+            lic_cache[ck] = license_ids(body)
+        for lc in lic_cache[ck]:
+            if lc not in g["licenses"]:
+                g["licenses"].append(lc)
+        g["paths"].append(path)
+        listed = _listed_file(view, root, path)
+        if listed is not None:
+            g["files"].append(listed.path)
+    out: list[Candidate] = []
+    for key, g in list(groups.items())[:MAX_NOTICE_ENTRIES]:
+        # Without a module name a licence text says nothing about which component a file belongs to
+        # (one Apache-2.0 text covers hundreds of unrelated modules), so it does not make a component.
+        if not g["files"] or not key.startswith("lib:"):
+            continue
+        name = g["name"]
+        lic = g["licenses"]
         out.append(Candidate(
-            name=posixpath.basename(path) or path,
-            version=None,
-            type="file",
-            origin="open-source",
-            licenses=lic,
-            purl_type="generic",
-            files=[listed.path] if listed is not None and listed.kind == "file" else [],
-            evidence=[Evidence(method="android-notice", detail=f"licence notice in {notice_path}",
-                               location=node.path, quote=path[:300], confidence=0.8 if lic else 0.5)],
-            properties={"firmbom:notice_license_for": path},
-            group_key=f"notice-license:{path}",
-            owns_files=False,
+            name=name, version=None,
+            type="library" if name.startswith("lib") or ".so" in name else "application",
+            origin=ORIGIN_OSS if lic else ORIGIN_UNKNOWN, licenses=lic, purl_type="generic",
+            files=g["files"], owns_files=True, group_key=f"android-module:{name}",
+            evidence=[Evidence(method="android-notice", detail=f"build module listed in {notice_path}",
+                               location=node.path, quote=", ".join(g["paths"][:5])[:300],
+                               confidence=0.8 if lic else 0.6)],
+            properties={"firmbom:android_module": name},
         ))
     return out
+
+
+_PARTITIONS = ("system", "system_ext", "product", "vendor", "odm", "vendor_dlkm", "odm_dlkm", "system_dlkm", "apex")
+
+
+def _listed_file(view, root, path: str):
+    """A NOTICE path ("/vendor/lib64/libx.so") as a file node: in this filesystem, or with the partition
+    mount prefix removed in any filesystem (separate vendor.img, system-as-root layouts)."""
+    tries = [path]
+    first, _, rest = path.lstrip("/").partition("/")
+    if first in _PARTITIONS and rest:
+        tries.append("/" + rest)
+    for r in [root] + [x for x in view.fs_roots if x is not root]:
+        for p in tries:
+            n = node_at(r, p)
+            if n is not None and n.kind == "file":
+                if p != path and r is not root and first not in r.label.lower() and len(view.fs_roots) > 1:
+                    continue  # stripped path only counts in the filesystem that is that partition
+                return n
+    return None
+
+
+def _stem(path: str) -> str:
+    base = posixpath.basename(path) or path
+    return re.sub(r"(\.so(\.\d+)*|\.apk|\.jar|\.apex|\.capex)$", "", base) or base
