@@ -275,6 +275,9 @@ class Composer:
                 comp.absorb(c)
             for f in c.files:
                 self.file_owner.setdefault(f, k)
+        # 1b. files unpacked from an owned file (members of libfoo.a, entries of an .apk/.jar, a kernel
+        #     image's decompressed payload) belong to the same component
+        self._inherit_ownership()
         # 2. versionless sightings merge into a single versioned sibling (an owner's version counts too)
         by_group: dict[str, list[Candidate]] = {}
         for c in others:
@@ -306,6 +309,36 @@ class Composer:
                 for f in comp.files:
                     self.file_owner.setdefault(f, comp.key)
         return list(self.comps.values())
+
+    def _inherit_ownership(self) -> None:
+        nodes = self.view.tree.nodes
+        memo: dict[int, tuple[str, str] | None] = {}
+
+        def owner_of(nid: int) -> tuple[str, str] | None:
+            chain = []
+            cur: int | None = nid
+            found = None
+            while cur is not None:
+                if cur in memo:
+                    found = memo[cur]
+                    break
+                n = nodes[cur]
+                k = self.file_owner.get(n.path)
+                if k is not None and n.kind == "file":
+                    found = k
+                    break
+                chain.append(cur)
+                cur = n.parent
+            for c in chain:
+                memo[c] = found
+            return found
+
+        for n in self.view.leaf_files():
+            if n.path in self.file_owner or n.parent is None:
+                continue
+            k = owner_of(n.parent)
+            if k is not None and k in self.comps:
+                self.file_owner[n.path] = k  # the component lists the container file, not every member
 
     def _place(self, c: Candidate) -> None:
         if not c.files:

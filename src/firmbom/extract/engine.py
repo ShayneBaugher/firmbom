@@ -441,11 +441,14 @@ class Extractor:
                 entries, meta, warnings, consumed = self._run_handler(h, path, m, budget)
             except ExtractionFailed as e:
                 msg = str(e)
-                if node.meta.get("carved_from") and (msg.startswith("not ") or "NotThisFormat" in msg[:60]):
+                if node.meta.get("carved_from"):
+                    # Carving found a magic that does not decode: data, not a broken container. (A genuine
+                    # container found at offset 0 that fails is still reported as an error below.)
                     # A magic found by carving that turned out not to be the format: plain data.
                     # Fold it back: the bytes become an unexplained region of the parent again.
                     node.fmt = leaf_format(self._head(path)) or "data"
                     node.meta["false_carve"] = msg[:200]
+                    self.tree.stats.carve_rejects += 1
                     parent = self.tree.nodes[node.parent] if node.parent is not None else None
                     if parent is not None and isinstance(node.meta.get("offset"), int):
                         gaps = [tuple(g) for g in parent.meta.get("gaps", [])] + [(node.meta["offset"], node.size)]

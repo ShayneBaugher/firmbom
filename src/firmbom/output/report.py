@@ -54,7 +54,7 @@ document.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k
 document.getElementById('q').oninput=render;document.getElementById('origin').onchange=render;render();
 const ex=D.unextracted.map(u=>`<li><code>${esc(u.path)}</code> (${esc(u.format)}): ${esc(u.reason)}</li>`).join('');
 const er=D.errors.slice(0,200).map(u=>`<li><code>${esc(u.where)}</code>: ${esc(u.error)}</li>`).join('');
-document.getElementById('ext').innerHTML=`<p class="mut">${esc(D.info.nodes)} nodes, ${esc(D.info.containers_extracted)} containers extracted in ${esc(D.info.seconds_extract)} s; ${esc(D.coverage.unexplained_bytes)} bytes not explained by any format.</p>`+
+document.getElementById('ext').innerHTML=`<p class="mut">${esc(D.info.nodes)} nodes, ${esc(D.info.containers_extracted)} containers extracted;${esc(D.coverage.unexplained_bytes)} bytes not explained by any format.</p>`+
 (ex?`<h3>Not extracted</h3><ul>${ex}</ul>`:'')+(er?`<h3>Errors</h3><ul>${er}</ul>`:'');
 </script></body></html>"""
 

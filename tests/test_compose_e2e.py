@@ -115,6 +115,22 @@ def test_qnx_info_platform_and_vendor_binaries(tmp_path):
     assert res.coverage["executables_identified"] == 4
 
 
+def test_outputs_are_byte_reproducible(tmp_path):
+    import subprocess
+    import sys
+    img = _rootfs(tmp_path, {"/usr/lib/lua/luci/controller/acme/acme.lua": b"x\n"})
+    outs = []
+    for seed in ("1", "4242"):
+        out = tmp_path / f"out{seed}"
+        env = dict(os.environ, PYTHONHASHSEED=seed)
+        env.pop("SOURCE_DATE_EPOCH", None)
+        subprocess.run([sys.executable, "-m", "firmbom.cli", "scan", str(img), "-o", str(out),
+                        "-w", str(tmp_path / f"w{seed}"), "-f", "all"], env=env, check=True, capture_output=True)
+        outs.append(out)
+    for f in sorted(p.name for p in outs[0].iterdir()):
+        assert (outs[0] / f).read_bytes() == (outs[1] / f).read_bytes(), f
+
+
 def test_app_dir():
     assert _app_dir("/usr/lib/lua/luci/controller/acme/x.lua") == "acme"
     assert _app_dir("/usr/lib/python3.11/site-packages/requests/api.py") == "requests"

@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-import datetime as _dt
-import uuid
 from typing import Any
 
 from .. import __version__
 from ..model import Component
+from .docid import document_time, document_uuid
 
 TECHNIQUE = {
     "package-db": "manifest-analysis",
@@ -110,7 +109,7 @@ def component_json(c: Component, max_occurrences: int = 200) -> dict[str, Any]:
 
 def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, list[str]],
                  scan_info: dict[str, Any]) -> dict[str, Any]:
-    now = _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    now = document_time(root)
     comps_json = [component_json(c) for c in components]
     by_ref = {c.bom_ref: c for c in components}
     dep_list = [{"ref": root.bom_ref, "dependsOn": sorted(c.bom_ref for c in components)}]
@@ -123,7 +122,7 @@ def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, l
     return {
         "bomFormat": "CycloneDX",
         "specVersion": "1.6",
-        "serialNumber": f"urn:uuid:{uuid.uuid4()}",
+        "serialNumber": f"urn:uuid:{document_uuid(root, 'cyclonedx')}",
         "version": 1,
         "metadata": {
             "timestamp": now,

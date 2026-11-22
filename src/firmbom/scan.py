@@ -36,6 +36,7 @@ class ScanResult:
     info: dict[str, Any] = field(default_factory=dict)
     coverage: dict[str, Any] = field(default_factory=dict)
     errors: list[dict[str, Any]] = field(default_factory=list)
+    timings: dict[str, Any] = field(default_factory=dict)
 
 
 def _sha256(path: Path) -> str:
@@ -63,6 +64,10 @@ def _root_component(input_path: Path, tree: Tree, components: list[Component]) -
     os_comps = [c for c in components if c.type == "operating-system"]
     supplier = next((c.supplier for c in components if c.type == "device" and c.supplier), None)
     props = {"firmbom:input_file": input_path.name}
+    try:
+        props["firmbom:input_mtime"] = str(int(input_path.stat().st_mtime))
+    except OSError:
+        pass
     if os_comps:
         props["firmbom:operating_systems"] = ", ".join(sorted({f"{c.name} {c.version or ''}".strip() for c in os_comps}))
     return Component(bom_ref="firmware-image", name=name or input_path.name, version=version, type="firmware",
@@ -147,8 +152,6 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     cov = coverage(tree, comps, extra["file_owner"])
     info = {
         "firmbom_version": __version__,
-        "seconds_extract": round(t_extract, 1),
-        "seconds_total": round(time.monotonic() - t0, 1),
         "nodes": tree.stats.nodes,
         "files": tree.stats.files,
         "containers_extracted": tree.stats.extracted_containers,
@@ -157,13 +160,15 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     }
     res = ScanResult(root=root, components=comps, dependencies=extra["dependencies"], file_owner=extra["file_owner"],
                      tree=tree, info=info, coverage=cov, errors=errors)
-    res.info["detector_seconds"] = timings
+    # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
+    res.timings = {"seconds_extract": round(t_extract, 1), "seconds_total": round(time.monotonic() - t0, 1),
+                   "detector_seconds": timings}
     if not keep_work:
         shutil.rmtree(workdir / "blobs", ignore_errors=True)
     return res
 
 
-def write_outputs(res: ScanResult, outdir: Path, formats: list[str]) -> dict[str, Path]:
+def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bool = False) -> dict[str, Path]:
     from .output.cyclonedx import to_cyclonedx
     from .output.report import to_html
     from .output.spdx import to_spdx
@@ -185,6 +190,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str]) -> dict[str
             "root": _comp_dict(res.root), "components": [_comp_dict(c) for c in res.components],
             "dependencies": res.dependencies, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
+            **({"timings": res.timings} if timings else {}),
         }, indent=1, default=str), encoding="utf-8")
         written["json"] = p
     if "tree" in formats:

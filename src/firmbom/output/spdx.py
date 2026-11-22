@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import datetime as _dt
 import re
-import uuid
 from typing import Any
 
 from .. import __version__
 from ..model import Component
 from .cyclonedx import SPDX_IDS
+from .docid import document_time, document_uuid
 
 
 def _spdx_id(ref: str, used: set[str]) -> str:
@@ -81,13 +80,13 @@ def to_spdx(components: list[Component], root: Component, deps: dict[str, list[s
         for k in c.contains:
             if k in ids:
                 rels.append({"spdxElementId": ids[c.bom_ref], "relationshipType": "CONTAINS", "relatedSpdxElement": ids[k]})
-    now = _dt.datetime.now(_dt.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+    now = document_time(root)
     return {
         "spdxVersion": "SPDX-2.3",
         "dataLicense": "CC0-1.0",
         "SPDXID": "SPDXRef-DOCUMENT",
         "name": doc_name,
-        "documentNamespace": f"https://firmbom.invalid/spdx/{re.sub(r'[^A-Za-z0-9._-]', '-', doc_name)}-{uuid.uuid4()}",
+        "documentNamespace": f"https://firmbom.invalid/spdx/{re.sub(r'[^A-Za-z0-9._-]', '-', doc_name)}-{document_uuid(root, 'spdx')}",
         "creationInfo": {"created": now, "creators": [f"Tool: firmbom-{__version__}"]},
         "packages": pkgs,
         "relationships": rels,

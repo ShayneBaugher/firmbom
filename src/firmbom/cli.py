@@ -39,7 +39,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         work = Path(tmp)
     try:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate)
-        written = write_outputs(res, out, formats)
+        written = write_outputs(res, out, formats, timings=a.timings)
     finally:
         if tmp and not a.keep_work:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -49,7 +49,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     cov = res.coverage
     print(f"{src.name}: {len(res.components)} components ({oss} open source, {prop} proprietary, {unk} unknown origin); "
           f"platform {res.info['platforms']}; executables identified {cov['executables_identified']}/{cov['executables']}; "
-          f"{cov['unextracted_containers']} containers not extracted; {res.info['seconds_total']} s")
+          f"{cov['unextracted_containers']} containers not extracted; {res.timings.get('seconds_total')} s")
     for k, p in written.items():
         print(f"  {k}: {p}")
     if res.errors and a.verbose:
@@ -102,6 +102,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--max-depth", type=int, help="maximum nesting depth (default 16)")
     s.add_argument("--max-bytes", type=float, help="maximum total extracted size in GiB (default 64)")
     s.add_argument("--no-isolate", action="store_true", help="run all parsers in-process (faster, less robust)")
+    s.add_argument("--timings", action="store_true",
+                   help="include wall-clock durations in scan.json (outputs are otherwise byte-reproducible; "
+                        "the document timestamp is SOURCE_DATE_EPOCH or the input's modification time)")
     s.add_argument("-v", "--verbose", action="store_true")
     s.set_defaults(fn=_cmd_scan)
     c = sub.add_parser("compare", help="compare an SBOM with a reference SBOM (CycloneDX or SPDX JSON)")
