@@ -912,6 +912,7 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
                      options: dict[str, Any] | None = None) -> tuple[list[Component], dict[str, Any]]:
     comp = Composer(view, facts, options)
     raw = comp.run(cands)
+    _enrich_cpes(raw)
     refs: dict[tuple[str, str], str] = {}
     out: list[Component] = []
     used: set[str] = set()
@@ -1051,6 +1052,88 @@ def make_purl(c: _Comp) -> str | None:
     if arch and t in ("deb", "rpm", "opkg", "apk", "alpm"):
         s += "?arch=" + _pq(arch)
     return s
+
+
+# Ecosystems whose vulnerability databases key on the purl, not a CPE.
+_PURL_KEYED = frozenset({"npm", "pypi", "gem", "cargo", "golang", "nuget", "maven", "composer", "luarocks", "hex",
+                         "pub", "cocoapods", "swift", "conan"})
+# Packaging splits of one upstream project (Yocto/Debian/OpenWrt): "curl-dev", "hostapd-common", "openssh-client"
+_SPLIT_SUFFIX = re.compile(r"-(?:dev|dbg|doc|staticdev|src|ptest|lic|locale(?:-[\w.@-]+)?|common|bin|data|client|server|"
+                           r"daemon|libs?)$")
+_CPE_INDEX: tuple[dict[str, str], dict[str, str], list[tuple[str, str]]] | None = None
+_OS_CPES: set[str] = set()  # products NVD lists as operating systems (cpe part "o": the Linux kernel, QNX)
+
+
+def _cpe_index() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]:
+    """Package-name keys -> CPE vendor:product, from the signature data and the package aliases: by exact
+    normalised name ("pcre2", "libidn2"), then by base name (lib prefix and trailing digits dropped). Keys
+    that point at two different products ("libc": glibc, musl, uClibc; base "pcre") are dropped."""
+    global _CPE_INDEX
+    if _CPE_INDEX is None:
+        from ..analyze.signatures import get_database
+        exact: dict[str, set[str]] = {}
+        base: dict[str, set[str]] = {}
+        prefixes: dict[str, set[str]] = {}
+        for sid, s in get_database().signatures.items():
+            if not s.cpe or s.cpe.count(":") != 1:
+                continue
+            cpe = s.cpe.lower()
+            if s.type == "operating-system":
+                _OS_CPES.add(cpe)
+            for k in {_norm(sid), _norm(s.name)}:
+                if k:
+                    exact.setdefault(k, set()).add(cpe)
+            for k in {_base(sid), _base(s.name), *ALIASES.get(sid, ())}:
+                if k:
+                    base.setdefault(k, set()).add(cpe)
+            for p in ALIAS_PREFIXES.get(sid, ()):
+                prefixes.setdefault(p, set()).add(cpe)
+
+        def unique(d: dict[str, set[str]]) -> dict[str, str]:
+            return {k: next(iter(v)) for k, v in d.items() if len(v) == 1}
+        _CPE_INDEX = (unique(exact), unique(base),
+                      sorted((p, next(iter(v))) for p, v in prefixes.items() if len(v) == 1))
+    return _CPE_INDEX
+
+
+def _cpe_by_name(c: _Comp) -> str | None:
+    """The CPE vendor:product of a package-database component, by its source recipe or package name."""
+    exact, base, prefixes = _cpe_index()
+    names = []
+    src = c.properties.get("firmbom:source_package")
+    if src:
+        names.append(_recipe_of(src))
+    names.append(c.name)
+    for n in names:
+        n = n.lower()
+        for _ in range(3):
+            hit = exact.get(_norm(n)) or exact.get(_norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", n))) or base.get(_base(n))
+            if hit:
+                return hit
+            stripped = _SPLIT_SUFFIX.sub("", n)
+            if stripped == n or not stripped:
+                break
+            n = stripped
+    if src:
+        return None  # "kernel-module-8192eu" from the rtl8192eu recipe is not the kernel: the recipe decides
+    for p, cpe in prefixes:
+        if c.name.lower().startswith(p):
+            return cpe
+    return None
+
+
+def _enrich_cpes(comps: Iterable[_Comp]) -> None:
+    for c in comps:
+        if c.cpe or c.type == "cryptographic-asset" or c.origin == ORIGIN_PROPRIETARY:
+            continue
+        if (c.purl_type or "generic").lower() in _PURL_KEYED:
+            continue
+        cpe = _cpe_by_name(c)
+        if cpe:
+            c.cpe = cpe
+            if cpe in _OS_CPES:
+                c.cpe_part = "o"
+            c.properties["firmbom:cpe_basis"] = "package-name"
 
 
 def make_cpe(c: _Comp) -> str | None:

@@ -285,6 +285,30 @@ def test_license_files_shipped_in_image(tmp_path):
     assert by["libbar"].properties["firmbom:license_file_licenses"] == "GPL-2.0-only"
 
 
+def test_package_cpes_by_recipe_and_name(tmp_path):
+    def pkg(name, version, source=None):
+        return (f"Package: {name}\nVersion: {version}\n" + (f"Source: {source}\n" if source else "") +
+                "Status: install ok installed\nArchitecture: mips\n\n").encode()
+    status = (pkg("dropbear", "2022.83-1", "package/network/services/dropbear") +
+              pkg("hostapd-common", "2023.09-1", "package/network/services/hostapd") +
+              pkg("kmod-usb-core", "5.15.137-1", "package/kernel/linux") +
+              pkg("kernel-module-8192eu-5.10.110", "1.0-r0", "rtl8192eu.bb") +
+              pkg("libpcre2-8", "10.42-r0", "libpcre2_10.42.bb") +
+              pkg("libc", "1.2.4-1", "toolchain") +
+              pkg("acme-tool", "1.0-1"))
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/usr/lib/opkg/status": status, "/etc/hostname": b"x\n"})
+    by = {c.name: c for c in scan(img, tmp_path / "w", isolate=False).components}
+    assert by["dropbear"].cpe == "cpe:2.3:a:dropbear_ssh_project:dropbear_ssh:2022.83:*:*:*:*:*:*:*"
+    assert by["dropbear"].properties["firmbom:cpe_basis"] == "package-name"
+    assert by["hostapd-common"].cpe.startswith("cpe:2.3:a:w1.fi:hostapd:2023.09:")
+    assert by["kmod-usb-core"].cpe.startswith("cpe:2.3:o:linux:linux_kernel:5.15.137:")  # NVD: an OS
+    assert by["kernel-module-8192eu-5.10.110"].cpe is None  # an out-of-tree driver recipe is not the kernel
+    assert by["libpcre2-8"].cpe.startswith("cpe:2.3:a:pcre:pcre2:10.42:")
+    assert by["libc"].cpe is None  # glibc, musl or uClibc: ambiguous
+    assert by["acme-tool"].cpe is None
+
+
 def test_dual_licence_expression_is_open_source():
     from firmbom.analyze.detectors._util import classify_origin
     assert classify_origin(["(The-Qt-Company-Commercial | GPL-3.0-only) & Apache-2.0"]) == "open-source"
