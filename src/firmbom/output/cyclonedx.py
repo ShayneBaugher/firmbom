@@ -8,6 +8,7 @@ from typing import Any
 from .. import __version__
 from ..model import Component
 from .docid import document_time, document_uuid
+from .licenses import SPDX_IDS, combine, normalize  # noqa: F401 - SPDX_IDS re-exported
 
 TECHNIQUE = {
     "package-db": "manifest-analysis",
@@ -24,37 +25,32 @@ TECHNIQUE = {
     "format": "binary-analysis",
 }
 
-SPDX_IDS = {
-    "GPL-2.0-only", "GPL-2.0-or-later", "GPL-3.0-only", "GPL-3.0-or-later", "LGPL-2.1-only", "LGPL-2.1-or-later",
-    "LGPL-3.0-only", "LGPL-3.0-or-later", "LGPL-2.0-only", "LGPL-2.0-or-later", "MIT", "BSD-2-Clause", "BSD-3-Clause",
-    "Apache-2.0", "MPL-2.0", "MPL-1.1", "ISC", "Zlib", "OpenSSL", "EPL-1.0", "EPL-2.0", "BSL-1.0", "Unlicense", "CC0-1.0",
-    "0BSD", "AFL-2.1", "Artistic-2.0", "CDDL-1.0", "curl", "X11", "PSF-2.0", "OFL-1.1", "Python-2.0", "BSD-4-Clause",
-    "GPL-1.0-or-later", "LGPL-2.0+", "GPL-2.0", "GPL-3.0", "LGPL-2.1", "LGPL-3.0", "WTFPL", "Beerware", "NCSA", "PHP-3.01",
-    "Ruby", "Vim", "Sleepycat", "libpng-2.0", "Libpng", "IJG", "FTL", "bzip2-1.0.6", "MIT-0", "BlueOak-1.0.0",
-}
-
-
 def technique(method: str) -> str:
     return TECHNIQUE.get(method.split(":", 1)[0], "other")
 
 
 def _licenses(lics: list[str]) -> list[dict[str, Any]]:
-    out = []
-    for lic in lics[:10]:
-        lic = lic.strip()
-        if not lic:
+    """One SPDX id per entry when every declared licence is a single id (or a named text); otherwise one
+    expression for all of them (CycloneDX forbids mixing an expression with other entries), free texts as
+    LicenseRefs."""
+    out: list[dict[str, Any]] = []
+    compound = False
+    for lic in lics[:20]:
+        expr, text = normalize(lic)
+        if not expr:
             continue
-        if lic in SPDX_IDS:
-            out.append({"license": {"id": lic}})
-        elif any(op in lic for op in (" OR ", " AND ", " WITH ")) and all(
-                tok in SPDX_IDS or tok in ("OR", "AND", "WITH", "(", ")") or tok.startswith("LicenseRef-")
-                for tok in lic.replace("(", " ( ").replace(")", " ) ").split()):
-            out.append({"expression": lic})
+        if text is None and expr in SPDX_IDS:
+            item = {"license": {"id": expr}}
+        elif text is not None:
+            item = {"license": {"name": text[:200]}}
         else:
-            out.append({"license": {"name": lic[:200]}})
-    if any("expression" in x for x in out):
-        # CycloneDX forbids mixing expressions with named licenses
-        return [next(x for x in out if "expression" in x)]
+            compound = True  # an expression or a LicenseRef
+            item = {"expression": expr}
+        if item not in out:
+            out.append(item)
+    if compound:
+        expr, _ = combine(lics[:20])
+        return [{"expression": expr}] if expr else []
     return out
 
 

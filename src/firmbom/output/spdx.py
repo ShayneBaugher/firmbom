@@ -7,8 +7,8 @@ from typing import Any
 
 from .. import __version__
 from ..model import Component
-from .cyclonedx import SPDX_IDS
 from .docid import document_time, document_uuid
+from .licenses import combine
 
 
 def _spdx_id(ref: str, used: set[str]) -> str:
@@ -21,21 +21,17 @@ def _spdx_id(ref: str, used: set[str]) -> str:
     return s
 
 
-def _lic(lics: list[str]) -> str:
-    good = [x for x in lics if x in SPDX_IDS]
-    if not good:
-        return "NOASSERTION"
-    return " AND ".join(dict.fromkeys(good)) if len(good) > 1 else good[0]
-
-
-def _pkg(c: Component, sid: str) -> dict[str, Any]:
+def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
+    declared, refs = combine(c.licenses)
+    for ref, text in refs.items():
+        extracted.setdefault(ref, text)
     p: dict[str, Any] = {
         "SPDXID": sid,
         "name": c.name,
         "downloadLocation": "NOASSERTION",
         "filesAnalyzed": False,
         "licenseConcluded": "NOASSERTION",
-        "licenseDeclared": _lic(c.licenses),
+        "licenseDeclared": declared or "NOASSERTION",
         "copyrightText": "NOASSERTION",
         "primaryPackagePurpose": {
             "application": "APPLICATION", "library": "LIBRARY", "framework": "FRAMEWORK",
@@ -62,7 +58,7 @@ def _pkg(c: Component, sid: str) -> dict[str, Any]:
     if c.files:
         note.append(f"files ({len(c.files)}): " + ", ".join(c.files[:20]))
     p["comment"] = " | ".join(note)[:4000]
-    if c.licenses and p["licenseDeclared"] == "NOASSERTION":
+    if refs:
         p["licenseComments"] = "Declared: " + "; ".join(c.licenses)[:500]
     return p
 
@@ -71,7 +67,12 @@ def to_spdx(components: list[Component], root: Component, deps: dict[str, list[s
     used: set[str] = set()
     root_id = _spdx_id("firmware-" + root.name, used)
     ids = {c.bom_ref: _spdx_id(c.bom_ref, used) for c in components}
-    pkgs = [_pkg(root, root_id)] + [_pkg(c, ids[c.bom_ref]) for c in components]
+    extracted: dict[str, str] = {}
+    pkgs = [_pkg(root, root_id, extracted)] + [_pkg(c, ids[c.bom_ref], extracted) for c in components]
+    # LicenseRefs that no package text declares (signature data: "LicenseRef-proprietary") are declared too
+    for p in pkgs:
+        for ref in re.findall(r"LicenseRef-[A-Za-z0-9.-]+", p["licenseDeclared"]):
+            extracted.setdefault(ref, ref[len("LicenseRef-"):].replace("-", " "))
     rels = [{"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": root_id}]
     for c in components:
         rels.append({"spdxElementId": root_id, "relationshipType": "CONTAINS", "relatedSpdxElement": ids[c.bom_ref]})
@@ -91,4 +92,7 @@ def to_spdx(components: list[Component], root: Component, deps: dict[str, list[s
         "creationInfo": {"created": now, "creators": [f"Tool: firmbom-{__version__}"]},
         "packages": pkgs,
         "relationships": rels,
+        **({"hasExtractedLicensingInfos": [
+            {"licenseId": ref, "extractedText": text, "name": text[:200]}
+            for ref, text in sorted(extracted.items())]} if extracted else {}),
     }

@@ -1,0 +1,59 @@
+"""Licence strings to SPDX expressions in the SBOM writers."""
+
+from __future__ import annotations
+
+from firmbom.model import Component
+from firmbom.output.cyclonedx import _licenses
+from firmbom.output.licenses import combine, is_expression, normalize
+from firmbom.output.spdx import to_spdx
+
+
+def test_is_expression():
+    assert is_expression("MIT")
+    assert is_expression("MIT OR Apache-2.0")
+    assert is_expression("(MIT OR Apache-2.0) AND BSD-3-Clause")
+    assert is_expression("GPL-2.0-only WITH Linux-syscall-note")
+    assert is_expression("GPL-3.0-or-later WITH GCC-exception-3.1")
+    assert is_expression("LicenseRef-proprietary")
+    assert not is_expression("Apache 2.0")
+    assert not is_expression("MIT OR")
+    assert not is_expression("(MIT")
+    assert not is_expression("MIT WITH Apache-2.0")  # not an exception
+    assert not is_expression("GPLv2")
+
+
+def test_normalize_and_combine():
+    assert normalize("Apache 2.0") == ("Apache-2.0", None)
+    assert normalize("MIT License") == ("MIT", None)
+    assert normalize("Proprietary") == ("LicenseRef-proprietary", "Proprietary")
+    assert normalize("GPLv2") == ("LicenseRef-GPLv2", "GPLv2")  # ambiguous: only or later
+    assert normalize("LicenseRef-OpenDDS") == ("LicenseRef-OpenDDS", None)
+    expr, refs = combine(["GPL-2.0-only", "MIT OR Apache-2.0", "Custom EULA v3", "GPL-2.0-only"])
+    assert expr == "GPL-2.0-only AND (MIT OR Apache-2.0) AND LicenseRef-Custom-EULA-v3"
+    assert refs == {"LicenseRef-Custom-EULA-v3": "Custom EULA v3"}
+
+
+def test_cyclonedx_licenses():
+    assert _licenses(["MIT", "BSD-3-Clause"]) == [{"license": {"id": "MIT"}}, {"license": {"id": "BSD-3-Clause"}}]
+    assert _licenses(["MIT", "Vendor terms"]) == [{"license": {"id": "MIT"}}, {"license": {"name": "Vendor terms"}}]
+    # an expression cannot sit beside other entries: everything becomes one expression, nothing is dropped
+    assert _licenses(["MIT OR Apache-2.0", "Zlib"]) == [{"expression": "(MIT OR Apache-2.0) AND Zlib"}]
+    assert _licenses(["LicenseRef-proprietary"]) == [{"expression": "LicenseRef-proprietary"}]
+
+
+def test_spdx_declares_license_refs():
+    comps = [
+        Component(bom_ref="a", name="a", version="1", type="library", origin="open-source",
+                  licenses=["MIT OR Apache-2.0"]),
+        Component(bom_ref="b", name="b", version="1", type="library", origin="proprietary",
+                  licenses=["LicenseRef-proprietary"]),
+        Component(bom_ref="c", name="c", version="1", type="library", origin="unknown", licenses=["Vendor EULA"]),
+    ]
+    root = Component(bom_ref="root", name="fw.bin", version=None, type="firmware", origin="unknown")
+    doc = to_spdx(comps, root, {}, "fw.bin")
+    by = {p["name"]: p for p in doc["packages"]}
+    assert by["a"]["licenseDeclared"] == "MIT OR Apache-2.0"
+    assert by["b"]["licenseDeclared"] == "LicenseRef-proprietary"
+    assert by["c"]["licenseDeclared"] == "LicenseRef-Vendor-EULA"
+    declared = {x["licenseId"]: x["extractedText"] for x in doc["hasExtractedLicensingInfos"]}
+    assert declared == {"LicenseRef-Vendor-EULA": "Vendor EULA", "LicenseRef-proprietary": "proprietary"}
