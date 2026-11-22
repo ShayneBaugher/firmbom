@@ -67,13 +67,34 @@ def _mcuboot(node) -> Candidate | None:
                      properties=props)
 
 
+def _vbf(container: str, nodes) -> Candidate:
+    """An ECU flash file: its software part number is the identity the vehicle's flash tooling uses."""
+    meta = nodes[0].meta
+    pn = (meta.get("vbf_sw_part_number") or "").split(",")[0].strip()
+    stem = re.sub(r"\.vbf$", "", container.rsplit("/", 1)[-1], flags=re.I)
+    props = {"firmbom:" + k: str(v) for k, v in sorted(meta.items()) if k.startswith("vbf_") and v not in ("", None)}
+    props["firmbom:identity_basis"] = "image-header"
+    if meta.get("vbf_signed"):
+        props["firmbom:secure_boot"] = "VBF signature"
+    return Candidate(name=pn or stem, version=meta.get("vbf_sw_version") or None, type="firmware",
+                     origin=ORIGIN_UNKNOWN, purl_type="generic", files=[n.path for n in nodes],
+                     group_key=f"vbf:{container}", owns_files=True,
+                     evidence=[Evidence("firmware:vbf", "VBF header software part number", container,
+                                        f"sw_part_number {pn}" if pn else stem, 0.9 if pn else 0.6)],
+                     properties=props)
+
+
 def detect_firmware_meta(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
+    vbf: dict[str, list] = {}
     for node in view.leaf_files():
         if node.meta and node.meta.get("mcuboot_version"):
             c = _mcuboot(node)
             if c is not None:
                 out.append(c)
+        if node.meta and "vbf_signed" in node.meta:
+            vbf.setdefault(node.path.rsplit("/", 1)[0], []).append(node)
+    out.extend(_vbf(k, v) for k, v in sorted(vbf.items()))
     for sha, nodes in view.unique_leaf_files().items():
         node = nodes[0]
         if node.fmt not in SCAN_FMTS or (node.size or 0) < 256:
