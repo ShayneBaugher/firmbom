@@ -159,6 +159,19 @@ def _cstr(buf: bytes, off: int) -> str:
     return buf[off:end].decode("utf-8", "replace")
 
 
+def _insecure_search_path(path: str) -> list[str]:
+    """RPATH/RUNPATH entries that let whoever controls the current directory or a writable location supply a
+    library: empty entries (= the current directory), relative paths, and temporary or home directories."""
+    if not path:
+        return []
+    out = []
+    for e in path.split(":"):
+        if e == "" or (not e.startswith("/") and not e.startswith("$ORIGIN") and not e.startswith("${ORIGIN}")) \
+                or re.match(r"^/(?:tmp|var/tmp|dev/shm|home)(?:/|$)", e):
+            out.append(e or "(empty)")
+    return out[:10]
+
+
 def _align4(n: int) -> int:
     return (n + 3) & ~3
 
@@ -640,6 +653,9 @@ class _Elf:
             "textrel": self.dyn_textrel,
             "static": not self.has_dynamic,
         }
+        weak = _insecure_search_path(":".join(x for x in (self.out.get("rpath"), self.out.get("runpath")) if x))
+        if weak:
+            self.out["hardening"]["insecure_rpath"] = weak
         mach = self.out.get("machine")
         if mach in (EM_386, EM_X86_64):  # Intel CET: indirect branch tracking, shadow stack
             bits = self.cf_features.get(GNU_PROPERTY_X86_FEATURE_1_AND, 0)

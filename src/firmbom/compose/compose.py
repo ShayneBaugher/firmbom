@@ -1284,6 +1284,9 @@ def _hardening_summary(comp: Composer, files: Iterable[str]) -> str | None:
     tr = count(lambda r: r["textrel"])
     if tr:
         parts.append(f"TEXTREL {tr}/{total}")
+    weak = count(lambda r: r.get("insecure_rpath"))
+    if weak:
+        parts.append(f"insecure RPATH {weak}/{total}")
     return ", ".join(parts)
 
 

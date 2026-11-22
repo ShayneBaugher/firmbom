@@ -49,3 +49,11 @@ def test_x86_64_cet(tmp_path: Path):
 def test_other_arch_has_no_cf_keys(tmp_path: Path):
     h = _h(tmp_path, _elf(40, None, 0))
     assert not {"bti", "pac", "cet_ibt", "cet_shstk"} & set(h)
+
+
+def test_insecure_rpath():
+    from firmbom.analyze.elf import _insecure_search_path
+    assert _insecure_search_path("/usr/lib:$ORIGIN/../lib:${ORIGIN}") == []
+    assert _insecure_search_path("/opt/acme/lib::lib:/tmp/build/lib") == ["(empty)", "lib", "/tmp/build/lib"]
+    assert _insecure_search_path("/home/ci/acme/out") == ["/home/ci/acme/out"]
+    assert _insecure_search_path("") == []
