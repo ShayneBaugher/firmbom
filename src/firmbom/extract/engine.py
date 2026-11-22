@@ -445,6 +445,12 @@ class Extractor:
         self._record_gaps(node, _gaps(covered, node.size))
 
     def _record_gaps(self, node: Node, gaps: list[tuple[int, int]]) -> None:
+        avb = _avb_image_size(self.tree.blob_path(node), node.size or 0) if gaps and node.sha256 else None
+        if avb is not None:
+            # an Android verified-boot partition: after the image come its hash tree, FEC data and vbmeta,
+            # described by the AVB footer; that tail is not unexplained content
+            node.meta["avb_original_image_size"] = avb
+            gaps = [(o, min(ln, avb - o)) for o, ln in gaps if o < avb]
         gaps = [(o, ln) for o, ln in gaps if ln >= MIN_GAP]
         if gaps:
             node.meta["gaps"] = gaps[:4096]
@@ -536,6 +542,22 @@ class Extractor:
 
 class ExtractionFailed(Exception):
     pass
+
+
+def _avb_image_size(path: Path, size: int) -> int | None:
+    """original_image_size from an AVB footer ("AVBf" in the last 64 bytes), when plausible."""
+    if size < 4096 + 64:
+        return None
+    try:
+        with open(path, "rb") as f:
+            f.seek(size - 64)
+            foot = f.read(64)
+    except OSError:
+        return None
+    if foot[:4] != b"AVBf":
+        return None
+    orig = int.from_bytes(foot[12:20], "big")
+    return orig if 0 < orig < size else None
 
 
 def _gaps(covered: list[tuple[int, int]], size: int) -> list[tuple[int, int]]:

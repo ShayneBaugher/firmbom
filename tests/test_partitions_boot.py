@@ -740,3 +740,16 @@ def test_truncated_real_images_do_not_raise(tmp_path):
     for i, data in enumerate(samples):
         for cut in (7, 100, len(data) // 2, len(data) - 3):
             run(tmp_path / f"t{i}-{cut}", data[:cut], f"cut{i}.bin")
+
+
+def test_avb_tail_is_not_a_gap(tmp_path):
+    payload = gzip.compress(b"acme partition content " * 400)
+    body = payload + b"\x00" * (65536 - len(payload))  # the "filesystem" the footer describes
+    tail = bytes(range(256)) * 128  # hash tree / FEC / vbmeta stand-in
+    footer = b"AVBf" + struct.pack(">II", 1, 0) + struct.pack(">QQQ", len(body), len(body) + 1024, 1024) + bytes(28)
+    data = body + tail + footer
+    tree = run(tmp_path, data, "vendor_boot_like.img")
+    root = tree.nodes[0]
+    assert root.meta.get("avb_original_image_size") == len(body)
+    assert root.meta.get("gap_bytes", 0) <= len(body) - len(payload)
+    assert all(o + n <= len(body) for o, n in root.meta.get("gaps", []))
