@@ -53,3 +53,18 @@ def test_release_numbered_libraries_keep_their_real_name_version(tmp_path: Path)
     r = scan(img, tmp_path / "w", isolate=False)
     c = next(c for c in r.components if any(f.endswith("/libreadline.so.8.3") for f in c.files))
     assert c.version == "8.3"
+
+def test_multiarch_libraries_carry_abi_versions_and_group_apart(tmp_path: Path):
+    """A distribution's multiarch directory is as generic as lib/: its libraries stay apart, and their real
+    names carry ABI versions unless the library's own strings state the same number."""
+    def lib(text: bytes) -> bytes:
+        return b"\x7fELF\x01\x01\x01" + bytes(9) + b"\x03\x00\x28\x00" + bytes(32) + text + b"\x00" + bytes(700)
+    d = "/usr/lib/x86_64-linux-gnu/"
+    img = tmp_path / "img.tar"
+    _tar(img, {d + "libacmea.so.1.1.0": lib(b"code a"), d + "libacmeb.so.0.4.2": lib(b"code b"),
+               d + "libacmec.so.2.7.9": lib(b"acme c release\x002.7.9")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    by = {c.name: c for c in r.components}
+    assert {"libacmea", "libacmeb", "libacmec"} <= set(by), sorted(by)
+    assert by["libacmea"].version is None and by["libacmea"].properties["firmbom:abi_version"] == "1.1.0"
+    assert by["libacmec"].version == "2.7.9"

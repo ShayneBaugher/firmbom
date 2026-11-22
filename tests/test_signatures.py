@@ -844,3 +844,18 @@ def test_packed_release_number_and_shipped_hint_patterns():
     assert v([(0, "1.1.4")], "nft") == [("nftables", "1.1.4")]
     assert v([(0, "1.1.4")], "libnftnl.so.11") == []
     assert v([(0, "%s version 4.99.5")], "tcpdump") == [("tcpdump", "4.99.5")]
+
+def test_version_etc_package_string_and_lone_release():
+    """GNU programs keep "GNU coreutils" and "9.4" as separate, distant strings (gnulib version_etc)."""
+    from firmbom.analyze.signatures import get_database
+    db = get_database()
+    filler = [(i * 10, f"message number {i}") for i in range(60)]
+    prog = [(1, "%s (%s) %s"), (2, "GNU coreutils")] + filler + [(9000, "9.4")]
+    hits = [h for h in db.scan(prog) if h.sig == "coreutils"]
+    assert hits and {h.version for h in hits} == {"9.4"}, hits
+    # two release-shaped strings: identified, but no version
+    two = prog + [(9100, "4.0")]
+    assert {h.version for h in db.scan(two) if h.sig == "coreutils"} == {None}
+    # a program that only mentions the package (no version_etc format) is not it
+    mention = [(2, "GNU tar")] + filler + [(9000, "1.35")]
+    assert not [h for h in db.scan(mention) if h.sig == "tar"]

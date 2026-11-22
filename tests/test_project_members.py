@@ -70,3 +70,27 @@ def test_script_member_joins_the_identified_project(tmp_path: Path):
     ossl = [c for c in r.components if c.name == "openssl" and c.type != "cryptographic-asset"]
     assert len(ossl) == 1 and any(f.endswith("/misc/tsget.pl") for f in ossl[0].files), [
         (c.name, sorted(c.files)[:3]) for c in r.components]
+
+def test_symbol_versions_prose_and_rcs_revisions_are_not_releases(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libacmesel.so": _elf(b"LIBACMESEL_1.0"),
+               "/usr/bin/acmepy": _elf(b"literals are only supported in acmepy 3.6 and greater"),
+               "/usr/bin/acmedbg": _elf(b"elements were added post acmedbg 6.8.  The version"),
+               "/usr/bin/acmefile": _elf(b"@(#)$File: acmefile.c,v 1.215 2023/05/21 17:08:34"),
+               "/usr/bin/acmeok": _elf(b"acmeok version 2.4.1")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("acmeok") == "2.4.1", v
+    assert all(v.get(k) is None for k in ("libacmesel", "acmepy", "acmedbg", "acmefile")), v
+
+def test_version_etc_program_release_is_its_only_release_string(tmp_path: Path):
+    """gnulib version_etc keeps "GNU coreutils" and a 3-character "9.4" apart; a second release-shaped
+    string ("134.5") makes that file's own release unknown rather than wrong, so it joins the
+    project's identified release."""
+    body = b"\x00".join([b"%s (%s) %s", b"GNU coreutils"] + [b"usage text %d" % i for i in range(50)] + [b"9.4"])
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmels": _elf(body), "/usr/bin/acmestty": _elf(body + b"\x00134.5")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = sorted((c.version or "", sorted(f.rsplit("/", 1)[-1] for f in c.files))
+                 for c in r.components if c.name == "coreutils")
+    assert got == [("9.4", ["acmels", "acmestty"])], got

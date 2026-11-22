@@ -17,7 +17,7 @@ from pathlib import PurePosixPath
 from typing import Iterable
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence, Node
-from ..signatures import Hit, Signature, get_database
+from ..signatures import Hit, Signature, get_database, lone_release
 
 MAX_EVIDENCE = 5
 MAX_QUOTE = 200
@@ -121,6 +121,11 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                     seen.add(item[0])
                     strings.append(item)
     hits = db.scan(strings)
+    if regions is None and any(h.text.split(" | ")[0] in db.package_ids for h in hits):
+        # a version_etc program: its release may be a 3-character string ("9.4") below the usual minimum
+        version = lone_release(facts.strings(node, min_len=3))
+        hits = [Hit(h.sig, version, h.offset, h.text.split(" | ")[0] + (f" | {version}" if version else ""))
+                if h.text.split(" | ")[0] in db.package_ids else h for h in hits]
     found_versions = {(h.sig, h.version) for h in hits}
     hits += [h for h in db.scan_hinted(strings, PurePosixPath(node.path).name)
              if (h.sig, h.version) not in found_versions]

@@ -22,7 +22,7 @@ class FactCache:
     def __init__(self, view: ScanView):
         self.view = view
         self._cache: dict[tuple[str, str], Any] = {}
-        self._strings: dict[tuple[str, int, int | None], list[tuple[int, str]]] = {}
+        self._strings: dict[tuple, list[tuple[int, str]]] = {}
         self.errors: list[dict[str, str]] = []
 
     def _guard(self, kind: str, node: Node, *call: Any) -> Any:
@@ -58,7 +58,7 @@ class FactCache:
         """ASCII and UTF-16LE strings as (offset, text). Cached per (blob, region)."""
         if not node.sha256:
             return []
-        key = (node.sha256, offset, length)
+        key = (node.sha256, offset, length) if min_len == 4 else (node.sha256, offset, length, min_len)
         if key not in self._strings:
             n = min(length, MAX_STRINGS_BYTES) if length else MAX_STRINGS_BYTES
             res = self._guard("strings", node, "strings", "extract_strings", self.view.blob_path(node), offset, n, min_len)

@@ -98,6 +98,16 @@ class Signature:
     # plugin modules: e2fsprogs' badblocks, libxml2's xmllint): full match on the file name, or on the path's
     # tail when the pattern has a "/". An otherwise unattributed file joins the project when it was found.
     members: list[re.Pattern] = field(default_factory=list, repr=False)
+    # Whole strings that are the project's autoconf PACKAGE_NAME ("GNU coreutils"). GNU programs print
+    # "<prog> (<PACKAGE_NAME>) <VERSION>" through gnulib's version_etc, keeping name and release as separate
+    # strings far apart; in a file with that format string, the package name identifies the project and
+    # the file's only standalone release-shaped string is its version.
+    package_strings: list[str] = field(default_factory=list)
+
+
+# gnulib version_etc's format: the file prints "<prog> (<package>) <version>"
+VERSION_ETC_FORMAT = "%s (%s) %s"
+_LONE_VERSION = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?")
 
 
 def _str_list(value, key: str) -> list[str]:
@@ -172,7 +182,8 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             export_pattern = re.compile(ev)
         except re.error as exc:
             problems.append({"id": sid, "pattern": ev, "error": str(exc)})
-    if not compiled and not (near or entry.get("markers") or entry.get("exports") or export_pattern):
+    if not compiled and not (near or entry.get("markers") or entry.get("exports") or export_pattern
+                             or entry.get("package_strings")):
         raise ValueError("no valid patterns, markers or exports")
     return Signature(
         id=sid,
@@ -200,6 +211,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         hint_patterns=hinted,
         owner_files=owner_files,
         members=members,
+        package_strings=_str_list(entry.get("package_strings"), "package_strings"),
     )
 
 
@@ -253,6 +265,10 @@ class Database:
             for anchor in sig.anchors:
                 owners.setdefault(anchor, []).append(sig.id)
         self._unanchored = tuple(sorted(unanchored))
+        self._package_ids: dict[str, list[str]] = {}
+        for sig in self.signatures.values():
+            for p in sig.package_strings:
+                self._package_ids.setdefault(p, []).append(sig.id)
         # The regex reports the longest anchor starting at each position; shorter
         # anchors that are prefixes of it are added through this map.
         self._anchor_ids: dict[str, tuple[str, ...]] = {
@@ -444,6 +460,7 @@ class Database:
                                 continue
                             hits.append(Hit(sid, version, offset, m.group(0).replace("\n", " | ")[:MAX_TEXT]))
                             break
+        hits.extend(self._package_hits(items, {h.sig for h in hits if h.version}))
         found = {h.sig for h in hits}
         for sid, mk in seen_markers.items():
             sig = signatures[sid]
@@ -452,6 +469,35 @@ class Database:
             first = min(mk.values())
             hits.append(Hit(sid, None, first, ("markers: " + ", ".join(sorted(mk)))[:MAX_TEXT]))
         return hits
+
+
+    @property
+    def package_ids(self) -> dict[str, list[str]]:
+        return self._package_ids
+
+    def _package_hits(self, items: list[tuple[int, str]], versioned: set[str]) -> list[Hit]:
+        """``package_strings`` hits in a version_etc program (see Signature.package_strings)."""
+        pkg = self._package_ids
+        if not pkg:
+            return []
+        found = [(o, t) for o, t in items if t in pkg]
+        if not found or not any(t == VERSION_ETC_FORMAT for _, t in items):
+            return []
+        version = lone_release(items)
+        out: list[Hit] = []
+        done: set[str] = set()
+        for o, t in found:
+            for sid in pkg[t]:
+                if sid not in versioned and sid not in done:
+                    done.add(sid)
+                    out.append(Hit(sid, version, o, t if version is None else f"{t} | {version}"))
+        return out
+
+
+def lone_release(items: Iterable[tuple[int, str]]) -> str | None:
+    """The file's only standalone release-shaped string ("9.4"), or None when it has none or several."""
+    releases = {t for _, t in items if _LONE_VERSION.fullmatch(t)}
+    return next(iter(releases)) if len(releases) == 1 else None
 
 
 def _binding(text: str, start: int) -> bool:

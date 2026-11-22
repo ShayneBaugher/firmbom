@@ -209,13 +209,16 @@ template templates theme themes ucode rpcd acl.d menu.d applications public priv
 
 _BIN_DIRS = frozenset("bin sbin lib lib32 lib64 libexec usr local opt boot firmware modules xbin system vendor "
                       "proc app apps data tmp hw".split())  # Android hw/: HALs of different vendors
+# Debian multiarch library directories (/usr/lib/x86_64-linux-gnu, /lib/arm-linux-gnueabihf): as generic as lib/
+_MULTIARCH_DIR = re.compile(r"^[a-z0-9_]+-(?:[a-z0-9_]+-)?(?:linux|kfreebsd|hurd|gnu|none)(?:-[a-z0-9_]+)*$")
 
 
 def _app_dir(rel: str) -> str | None:
     parts = rel.strip("/").split("/")[:-1]
     for p in reversed(parts):
         q = p.lower()
-        if q in _GENERIC_DIRS or re.fullmatch(r"(python|lua|perl|php)?[\d.]+", q) or len(q) < 3 or q.startswith("."):
+        if (q in _GENERIC_DIRS or re.fullmatch(r"(python|lua|perl|php)?[\d.]+", q) or len(q) < 3 or q.startswith(".")
+                or _MULTIARCH_DIR.match(q)):
             continue
         return p
     return None
@@ -1212,9 +1215,14 @@ class Composer:
             if version is None and typ == "library":
                 # libtool-style real names (libfoo.so.3.2.1) carry the library's release
                 sov = {m.group(1) for n in nodes for m in [_SO_RELEASE.search(n.path.rsplit("/", 1)[-1])] if m}
-                if len(sov) == 1 and _known_project(label):
+                said = len(sov) == 1 and self._says_version(nodes, next(iter(sov)))
+                if len(sov) == 1 and not said and not _release_named(label) and (
+                        _known_project(label) or oss_lic
+                        or any(_MULTIARCH_DIR.match(n.path.rsplit("/", 2)[-2].lower()) for n in nodes)):
                     # an open-source library's real name carries its ABI (libtool) version, not the release:
-                    # libxml2.so.16.1.3 is libxml2 2.15.3
+                    # libxml2.so.16.1.3 is libxml2 2.15.3. So does every library a distribution builds into its
+                    # multiarch directory (/usr/lib/x86_64-linux-gnu/libxcb.so.1.1.0 is libxcb 1.15), unless the
+                    # library's own strings state the same number.
                     props["firmbom:abi_version"] = sov.pop()
                 elif len(sov) == 1:  # (a copy named by the soname alone, libfoo.so.3, does not contradict it)
                     version = sov.pop()
@@ -1231,6 +1239,16 @@ class Composer:
                 self.file_owner.setdefault(n.path, comp.key)
             self._repoint_embedded(nodes, comp)
         self._unowned_code()
+
+    def _says_version(self, nodes: list[Node], version: str) -> bool:
+        """Whether a library's own strings carry ``version`` as a whole token (ZSTD's "1.5.5")."""
+        rx = re.compile(rf"(?<![\w.]){re.escape(version)}(?![\w.]|\.\d)")
+        for n in nodes[:5]:
+            if (n.size or 0) >= (256 << 20):
+                continue
+            if any(version in s and rx.search(s) for _, s in self.facts.strings(n)):
+                return True
+        return False
 
     def _repoint_embedded(self, nodes: list[Node], comp: "_Comp") -> None:
         """Embedded sightings recorded against these files now point at the component that owns them."""
@@ -1316,7 +1334,7 @@ class Composer:
         out = dict(groups)
         for d, keys in sorted(by_dir.items()):
             last = d.rsplit("/", 1)[-1].lower()
-            if len(keys) < 3 or last in _BIN_DIRS or not last:
+            if len(keys) < 3 or last in _BIN_DIRS or not last or _MULTIARCH_DIR.match(last):
                 continue
             members = [n for k in keys for n in out.pop(k)]
             label = "/".join(d.strip("/").split("/")[-2:])
@@ -1367,7 +1385,8 @@ class Composer:
         if m:
             # /usr/local/lib/canhw/x.so -> "canhw": skip generic layout directories under the vendor root
             parts = rel[m.start(2):].split("/")[:-1]
-            label = next((p for p in parts if p.lower() not in _GENERIC_DIRS and p.lower() not in _BIN_DIRS), None)
+            label = next((p for p in parts if p.lower() not in _GENERIC_DIRS and p.lower() not in _BIN_DIRS
+                          and not _MULTIARCH_DIR.match(p.lower())), None)
             if label:
                 return ("vendor-directory", label)
         if n.id == 0:
@@ -1394,14 +1413,18 @@ class Composer:
                          rf"(\d+\.\d+(?:\.\d+){{0,3}}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+|[a-z])?)(?!\.?[a-z0-9])")
         for s in strs[:200000]:
             if label.lower() in s.lower():
-                m = pat.search(s)
-                if m:
+                if _SYMVER_NODE.match(s):  # an ELF symbol-version node (LIBSELINUX_1.0, GLIB_2.0), not a release
+                    continue
+                for m in pat.finditer(s):
+                    # prose about other releases: "only supported in Python 3.6 and greater", "post GDB 6.8"
+                    if _PROSE_BEFORE.search(s, 0, m.start()) or _PROSE_AFTER.match(s, m.end()):
+                        continue
                     return m.group(1)
         # an SCCS what-string ("@(#)acmed build 4.2.1 (2026-10-01)") that names the program: the first
         # release after the name
         name_rx = re.compile(rf"(?i)(?<![\w.-]){re.escape(label)}(?![\w.-])")
         for s in strs[:200000]:
-            if s.startswith("@(#)"):
+            if s.startswith("@(#)") and not _RCS_ID.search(s):  # "$File: file.c,v 1.215": a file revision
                 m = name_rx.search(s)
                 v = _WHAT_VERSION.search(s, m.end()) if m else None
                 if v:
@@ -1409,6 +1432,11 @@ class Composer:
         return None
 
 
+_SYMVER_NODE = re.compile(r"^[A-Z][A-Z0-9_]*_\d+(?:\.\d+)*$")
+_PROSE_BEFORE = re.compile(r"(?i)\b(?:post|pre|since|before|after|prior\s+to|than|until|as\s+of|from|in|requires?|"
+                           r"needs?|deprecated\s+in|removed\s+in|added\s+in|introduced\s+in)\s+$")
+_PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|above|earlier|older|below)\b|\s*\+(?!\w)")
+_RCS_ID = re.compile(r"\$\w+: [^$]*,v \d")
 _WHAT_VERSION = re.compile(r"(?<![\w.])v?(\d+\.\d+(?:\.\d+){0,3}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+)?)(?![\w.])")
 
 
@@ -1759,13 +1787,18 @@ def _so_release_stems() -> frozenset[str]:
     return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))["release"])
 
 
+def _release_named(name: str) -> bool:
+    """Projects whose shared library real name carries the release (data/so_release.json)."""
+    return re.sub(r"-(?:\d+|posix)$", "", re.sub(r"^lib(?=[a-z0-9])", "", name.lower())) in _so_release_stems()
+
+
 def _known_project(name: str) -> bool:
     """A library name that the signature data, aliases or curated CPE list know as an open-source project
     ("libxml2", "libpcre2-8", "libnl-3") whose real file name carries an ABI version, not its release
     (data/so_release.json lists the projects where it is the release: libreadline.so.8.3, libz.so.1.3.1)."""
     exact, base, _ = _cpe_index()
     n = name.lower()
-    if re.sub(r"-(?:\d+|posix)$", "", re.sub(r"^lib(?=[a-z0-9])", "", n)) in _so_release_stems():
+    if _release_named(n):
         return False
     for k in (n, re.sub(r"-(?:\d+|posix)$", "", n)):  # libpcre2-8, libpcre2-posix, libnl-3
         if exact.get(_norm(k)) or exact.get(_norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", k))) or base.get(_base(k)):
