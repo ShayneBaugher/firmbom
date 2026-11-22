@@ -30,3 +30,14 @@ def test_only_system_partition(tmp_path: Path):
     owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
     assert owner.get("audioflinger-aidl-cpp.so") == "android"
     assert owner.get("acme-aidl-cpp.so") != "android"
+
+def test_boot_image_and_first_stage_init(tmp_path: Path):
+    elf = b"\x7fELF\x02\x01\x01" + bytes(57)
+    img = tmp_path / "a.tar"
+    _tar(img, {"/system/build.prop": b"ro.build.version.release=14\n",
+               "/system/framework/arm64/boot.oat": elf, "/system/framework/arm64/boot-framework.oat": elf + b"f",
+               "/ramdisk.img.out/init": elf + b"i", "/system/bin/acme_init": elf + b"a"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert owner.get("boot.oat") == owner.get("boot-framework.oat") == owner.get("init") == "android"
+    assert owner.get("acme_init") != "android"

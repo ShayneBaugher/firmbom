@@ -91,6 +91,10 @@ AOSP_PLATFORM_AIDL = re.compile(
     r"^(?!vendor\.|com\.)(?:android\.[a-z0-9_.]+-(?:ndk|cpp|rust)"
     r"|[a-z0-9_.-]+?(?:[-_]aidl(?:_interface)?(?:-V\d+)?|_interface(?:-V\d+)?|-V\d+)-(?:cpp|ndk|rust))\.so$")
 _SYSTEM_PART = re.compile(r"/(?:system|system_ext)/(?:lib|lib64|apex)/")
+# Platform files with no build-module listing of their own: the boot image compiled from the boot class
+# path (boot.oat, boot-framework.oat ...) and first-stage init at the root of the boot ramdisk.
+_PLATFORM_FILE = re.compile(r"(?:/system/framework/(?:arm|arm64|x86|x86_64|riscv64)/boot(?:-[\w.-]+)?\.(?:oat|art|vdex)"
+                            r"|/ramdisk[^/]*(?:/[^/]+\.out)?/init)$")
 _PROP_FILES = ("/system/build.prop", "/build.prop")
 
 
@@ -107,7 +111,7 @@ def _aosp_interfaces(view) -> list[Candidate]:
     if release is None:
         return []  # not an Android platform image: the names alone are not enough
     files = sorted(n.path for n in view.leaf_files() if n.fmt == "elf" and (
-        AOSP_INTERFACE.match(posixpath.basename(n.path))
+        AOSP_INTERFACE.match(posixpath.basename(n.path)) or _PLATFORM_FILE.search(n.path)
         or (_SYSTEM_PART.search(n.path) and AOSP_PLATFORM_AIDL.match(posixpath.basename(n.path)))))
     if not files:
         return []
