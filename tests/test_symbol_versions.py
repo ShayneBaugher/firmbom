@@ -19,6 +19,11 @@ def test_floors_from_version_nodes():
     assert floors(["libcrypto.so.1.1", "OPENSSL_1_1_0", "OPENSSL_1_1_1", "OPENSSL_1_1_1d"])["openssl"][0] == "1.1.1d"
     assert floors(["libmount.so.1", "MOUNT_2.19", "LIBMOUNT_2.39"])["util_linux"][0] == "2.39"
     assert floors(["libjpeg.so.8", "LIBJPEG_8.0"]) == {}  # ABI names are not releases
+    # other projects reuse node names: only the project's own libraries count
+    assert floors(["GLIBC_2.0", "GCC_3.0"], ("libgcc_s.so.1",)) == {"gcc": ("3.0", "GCC_3.0")}
+    assert floors(["LIBXML2_1.1.34"], ("libxslt.so.1", "libxslt.so.1.1.43")) == {}
+    assert floors(["GLIBC_2.17"], ("ld-linux-aarch64.so.1",))["glibc"][0] == "2.17"
+    assert floors(["GLIBC_2.17"], ("", "libnss_files.so.2"))["glibc"][0] == "2.17"
 
 
 def test_version_keys_and_comparison():

@@ -23,6 +23,18 @@ NODES = {
     "FDISK": "util_linux", "XZ": "xz", "LIBXML2": "libxml2", "GCRYPT": "libgcrypt", "GCC": "gcc",
     "ATTR": "libattr", "ACL": "libacl",
 }
+# The project's own libraries (soname or file name). Other libraries reuse node names: libgcc_s defines
+# GLIBC_2.0 compatibility nodes on 32-bit Arm, libxslt's version script names its nodes LIBXML2_*.
+OWN_LIBS = {
+    "GLIBC": r"(?:libc|ld|ld-linux[\w.-]*|libm|libmvec|libpthread|libdl|librt|libresolv|libnsl|libutil|libanl|"
+             r"libBrokenLocale|libcrypt|libnss_\w+|libthread_db|libc_malloc_debug|libmemusage|libpcprofile|"
+             r"libcidn|libSegFault)",
+    "ZLIB": r"libz", "OPENSSL": r"lib(?:ssl|crypto)", "LIBSYSTEMD": r"libsystemd", "LIBUDEV": r"libudev",
+    "LIBMOUNT": r"libmount", "BLKID": r"libblkid", "UUID": r"libuuid", "SMARTCOLS": r"libsmartcols",
+    "FDISK": r"libfdisk", "XZ": r"liblzma", "LIBXML2": r"libxml2", "GCRYPT": r"libgcrypt",
+    "GCC": r"lib(?:gcc_s|stdc\+\+|gfortran|gomp|atomic|quadmath|itm)", "ATTR": r"libattr", "ACL": r"libacl",
+}
+_OWN = {k: re.compile(rf"^{v}(?:[-.][\w.+-]*)?\.so(?:\.[\d.]+)?$") for k, v in OWN_LIBS.items()}
 _NODE = re.compile(r"^([A-Z][A-Z0-9]*?)_(\d+(?:[._]\d+)*[a-z]?)$")
 
 
@@ -36,12 +48,15 @@ def vkey(v: str) -> tuple:
     return nums + ((m.group(2),) if m.group(2) else ())
 
 
-def floors(version_defs: list[str]) -> dict[str, tuple[str, str]]:
-    """signature id -> (highest release floor, the node that gives it)."""
+def floors(version_defs: list[str], lib_names: tuple[str, ...] = ()) -> dict[str, tuple[str, str]]:
+    """signature id -> (highest release floor, the node that gives it). With ``lib_names`` (soname, file
+    name), only nodes the project's own libraries define count."""
     out: dict[str, tuple[str, str]] = {}
     for node in version_defs:
         m = _NODE.match(node)
         if not m or m.group(1) not in NODES:
+            continue
+        if lib_names and not any(_OWN[m.group(1)].match(x) for x in lib_names if x):
             continue
         name = NODES[m.group(1)]
         ver = m.group(2).replace("_", ".")
@@ -63,7 +78,8 @@ def detect_symbol_versions(view, facts) -> list[Candidate]:
         defs = ef.get("version_defs") or []
         if not defs:
             continue
-        for sid, (ver, node) in sorted(floors(defs).items()):
+        names = (str(ef.get("soname") or ""), n.path.rsplit("/", 1)[-1])
+        for sid, (ver, node) in sorted(floors(defs, names).items()):
             sig = sigs.get(sid)
             if sig is None:
                 continue
