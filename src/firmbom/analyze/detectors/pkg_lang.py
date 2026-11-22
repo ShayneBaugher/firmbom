@@ -1,4 +1,5 @@
-"""Language ecosystems found in leaf files: Python, npm, Maven (pom.properties and jar manifests).
+"""Language ecosystems found in leaf files: Python, npm, Maven (pom.properties and jar manifests),
+Ruby gems, PHP Composer, NuGet (deps.json), npm lockfiles, pkg-config and LuaRocks.
 
 Walks ``view.leaf_files()`` by path pattern. Jar and apk members appear as
 ``<archive>.jar/META-INF/...`` because the engine unpacks zips, so a jar's own file node is the
@@ -12,6 +13,7 @@ import io
 import json
 import logging
 import posixpath
+import re
 
 from ...model import Candidate, Evidence, Node
 from ._util import SMALL_LIMIT, classify_origin, parse_kv, parse_paragraphs
@@ -49,6 +51,23 @@ def detect_lang(view, facts) -> list[Candidate]:
             elif path.endswith("/META-INF/MANIFEST.MF") and _jar_of(path):
                 manifests.append(node)
                 continue
+            elif path.endswith(".gemspec") and "/specifications/" in path:
+                c = _gemspec(view, node)
+            elif path.endswith("/vendor/composer/installed.json"):
+                out.extend(_composer(view, node))
+                continue
+            elif path.endswith(".deps.json"):
+                out.extend(_deps_json(view, node))
+                continue
+            elif path.endswith("/package-lock.json"):
+                out.extend(_npm_lock(view, node, paths()))
+                continue
+            elif path.endswith(".pc") and "/pkgconfig/" in path:
+                c = _pkgconfig(view, node)
+            elif _ROCK_MANIFEST.search(path):
+                c = _rock_manifest(view, node)
+            elif path.endswith(".rockspec"):
+                c = _rockspec(view, node)
             else:
                 continue
         except Exception:  # noqa: BLE001 - one bad file must not stop the others
@@ -191,6 +210,224 @@ def _npm_license(data: dict) -> list[str]:
         if isinstance(item, dict) and isinstance(item.get("type"), str):
             out.append(item["type"])
     return out
+
+
+# --- shared JSON helpers -----------------------------------------------------------------
+
+def _json_doc(view, node: Node, limit: int = 8 << 20):
+    try:
+        return json.loads(_text(view, node, limit))
+    except (ValueError, RecursionError):
+        return None
+
+
+def _str_list(value) -> list[str]:
+    if isinstance(value, str):
+        return [value]
+    if isinstance(value, list):
+        return [x for x in value if isinstance(x, str)]
+    return []
+
+
+# --- Ruby gems -------------------------------------------------------------------------
+
+_GEM_NAME = re.compile(r"""^\s*\w+\.name\s*=\s*["']([^"']+)["']""", re.M)
+_GEM_VERSION = re.compile(r"""^\s*\w+\.version\s*=\s*["']([^"']+)["']""", re.M)
+_GEM_LICENSES = re.compile(r"""^\s*\w+\.licenses\s*=\s*\[([^\]]*)\]""", re.M)
+_GEM_LICENSE = re.compile(r"""^\s*\w+\.license\s*=\s*["']([^"']+)["']""", re.M)
+
+
+def _stem_name_version(stem: str) -> tuple[str, str | None]:
+    """'rake-13.0.6' -> ('rake', '13.0.6'): the version is the last dash-separated part starting with a digit."""
+    parts = stem.split("-")
+    for i in range(len(parts) - 1, 0, -1):
+        if parts[i][:1].isdigit():
+            return "-".join(parts[:i]), parts[i]
+    return stem, None
+
+
+def _gemspec(view, node: Node) -> Candidate | None:
+    base = posixpath.basename(node.path)[: -len(".gemspec")]
+    fname, fver = _stem_name_version(base)
+    text = _text(view, node)
+    nm = _GEM_NAME.search(text)
+    vm = _GEM_VERSION.search(text)
+    name = nm.group(1).strip() if nm else fname
+    version = vm.group(1).strip() if vm else fver
+    if not name:
+        return None
+    lic: list[str] = []
+    lm = _GEM_LICENSES.search(text)
+    if lm:
+        lic = re.findall(r"""["']([^"']+)["']""", lm.group(1))
+    else:
+        l1 = _GEM_LICENSE.search(text)
+        if l1:
+            lic = [l1.group(1)]
+    return _candidate(
+        name=name, version=version, purl_type="gem", namespace=None, supplier=None, licenses=lic,
+        method="package-metadata:gem", location=node.path, quote=f's.name = "{name}"' + (
+            f'\ns.version = "{version}"' if version else ""),
+        files=[node.path],
+    )
+
+
+# --- PHP Composer ----------------------------------------------------------------------
+
+def _composer(view, node: Node) -> list[Candidate]:
+    data = _json_doc(view, node)
+    if isinstance(data, dict):
+        data = data.get("packages")  # Composer 2: {"packages": [...]}; Composer 1 is a bare list
+    if not isinstance(data, list):
+        return []
+    out: list[Candidate] = []
+    for p in data:
+        if not isinstance(p, dict):
+            continue
+        full = p.get("name")
+        if not isinstance(full, str) or not full.strip():
+            continue
+        full = full.strip()
+        ver = p.get("version")
+        version = re.sub(r"^v(?=\d)", "", ver.strip()) if isinstance(ver, str) and ver.strip() else None
+        out.append(_candidate(  # "vendor/package"; the purl splits the vendor into its namespace
+            name=full, version=version, purl_type="composer", namespace=None, supplier=None,
+            licenses=_str_list(p.get("license")), method="package-metadata:composer", location=node.path,
+            quote=f'"name": "{full}"' + (f', "version": "{ver}"' if isinstance(ver, str) else ""),
+            files=[node.path],
+        ))
+    return out
+
+
+# --- NuGet (deps.json) -----------------------------------------------------------------
+
+def _deps_json(view, node: Node) -> list[Candidate]:
+    data = _json_doc(view, node)
+    libs = data.get("libraries") if isinstance(data, dict) else None
+    if not isinstance(libs, dict):
+        return []
+    out: list[Candidate] = []
+    for key in sorted(libs):
+        info = libs[key]
+        if not isinstance(info, dict) or info.get("type") != "package":
+            continue  # "project" entries are the application itself
+        name, sep, version = key.partition("/")
+        name = name.strip()
+        if not name or not sep:
+            continue
+        out.append(_candidate(
+            name=name, version=version.strip() or None, purl_type="nuget", namespace=None, supplier=None,
+            licenses=[], method="package-metadata:nuget-deps", location=node.path, quote=f'"{key}"',
+            files=[node.path],
+        ))
+    return out
+
+
+# --- npm lockfiles ---------------------------------------------------------------------
+
+def _npm_lock(view, node: Node, index: dict[str, Node]) -> list[Candidate]:
+    data = _json_doc(view, node)
+    if not isinstance(data, dict):
+        return []
+    base = posixpath.dirname(node.path)
+    out: list[Candidate] = []
+
+    def add(rel_key: str, name: str, entry: dict) -> None:
+        version = entry.get("version")
+        if not isinstance(version, str) or not version.strip() or not name:
+            return
+        # node_modules/<name>/package.json in the image is reported by the npm detector: no duplicate
+        if index.get(posixpath.join(base, rel_key, "package.json")) is not None:
+            return
+        out.append(_candidate(  # full "@scope/x" name, as the npm detector reports it
+            name=name, version=version.strip(), purl_type="npm", namespace=None, supplier=None,
+            licenses=_npm_license(entry), method="package-lock:npm", location=node.path,
+            quote=f'"{rel_key}": "version": "{version.strip()}"', files=[node.path],
+        ))
+
+    packages = data.get("packages")
+    if isinstance(packages, dict):  # lockfileVersion 2 and 3; the "" root entry is not a package
+        for key in sorted(packages):
+            entry = packages[key]
+            if not key.startswith("node_modules/") or not isinstance(entry, dict):
+                continue
+            add(key, key.rsplit("node_modules/", 1)[1], entry)
+        return out
+
+    def walk(deps: dict, prefix: str) -> None:  # lockfileVersion 1: nested "dependencies"
+        for name in sorted(deps):
+            entry = deps[name]
+            if not isinstance(entry, dict):
+                continue
+            rel = f"{prefix}node_modules/{name}"
+            add(rel, name, entry)
+            nested = entry.get("dependencies")
+            if isinstance(nested, dict):
+                walk(nested, rel + "/")
+
+    deps = data.get("dependencies")
+    if isinstance(deps, dict):
+        walk(deps, "")
+    return out
+
+
+# --- pkg-config ------------------------------------------------------------------------
+
+_PC_FIELD = re.compile(r"^(Name|Version)\s*:\s*(.*?)\s*$", re.M)
+
+
+def _pkgconfig(view, node: Node) -> Candidate | None:
+    vals: dict[str, str] = {}
+    for m in _PC_FIELD.finditer(_text(view, node)):
+        vals.setdefault(m.group(1), m.group(2))
+    name = vals.get("Name", "")
+    if not name or "${" in name:
+        return None
+    version = vals.get("Version", "")
+    if "${" in version:
+        version = ""
+    return _candidate(
+        name=name, version=version or None, purl_type="generic", namespace=None, supplier=None, licenses=[],
+        method="package-metadata:pkg-config", location=node.path,
+        quote=f"Name: {name}" + (f"\nVersion: {version}" if version else ""), files=[node.path],
+    )
+
+
+# --- LuaRocks --------------------------------------------------------------------------
+
+_ROCK_MANIFEST = re.compile(r"(?:^|/)rocks[^/]*/([^/]+)/([^/]+)/rock_manifest$")
+_ROCKSPEC_FILE = re.compile(r"^(.+)-([^-]+-\d+)\.rockspec$")
+_ROCK_PACKAGE = re.compile(r"""^\s*package\s*=\s*["']([^"']+)["']""", re.M)
+_ROCK_VERSION = re.compile(r"""^\s*version\s*=\s*["']([^"']+)["']""", re.M)
+
+
+def _rock_manifest(view, node: Node) -> Candidate | None:
+    m = _ROCK_MANIFEST.search(node.path)
+    if m is None:
+        return None
+    name, version = m.group(1), m.group(2)
+    return _candidate(
+        name=name, version=version, purl_type="luarocks", namespace=None, supplier=None, licenses=[],
+        method="package-metadata:luarocks", location=node.path, quote=f"{name} {version}", files=[node.path],
+    )
+
+
+def _rockspec(view, node: Node) -> Candidate | None:
+    base = posixpath.basename(node.path)[: -len(".rockspec")]
+    fm = _ROCKSPEC_FILE.match(base + ".rockspec")
+    fname, fver = (fm.group(1), fm.group(2)) if fm else (base, None)
+    text = _text(view, node)
+    pm = _ROCK_PACKAGE.search(text)
+    vm = _ROCK_VERSION.search(text)
+    name = pm.group(1).strip() if pm else fname
+    version = vm.group(1).strip() if vm else fver
+    if not name:
+        return None
+    return _candidate(
+        name=name, version=version, purl_type="luarocks", namespace=None, supplier=None, licenses=[],
+        method="package-metadata:luarocks", location=node.path,
+        quote=f'package = "{name}"' + (f'\nversion = "{version}"' if version else ""), files=[node.path],
+    )
 
 
 # --- Maven -----------------------------------------------------------------------------

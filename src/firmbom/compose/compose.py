@@ -898,6 +898,10 @@ def make_purl(c: _Comp) -> str | None:
         ns = _pq(c.namespace) if c.namespace else ""
     if t == "pypi":
         name = re.sub(r"[-_.]+", "-", name).lower()
+    elif not ns and "/" in name and (t == "composer" or (t == "npm" and name.startswith("@"))):
+        # components keep the full ecosystem name ("@scope/x", "vendor/pkg"); the purl splits it
+        scope, _, name = name.partition("/")
+        ns = _pq(scope)
     s = f"pkg:{t}/" + (ns + "/" if ns else "") + _pq(name)
     if c.version:
         s += "@" + _pq(c.version)

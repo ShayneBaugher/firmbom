@@ -1,0 +1,105 @@
+"""Ruby gems, Composer, NuGet deps.json, npm lockfiles, pkg-config and LuaRocks sightings in a tar rootfs."""
+
+from __future__ import annotations
+
+import io
+import json
+import tarfile
+from pathlib import Path
+
+from firmbom.scan import scan
+
+
+def _tar(path: Path, files: dict[str, bytes]) -> None:
+    with tarfile.open(path, "w") as tf:
+        for name, data in files.items():
+            ti = tarfile.TarInfo(name.lstrip("/"))
+            ti.size = len(data)
+            ti.mode = 0o755
+            tf.addfile(ti, io.BytesIO(data))
+
+
+GEMSPEC = b"""Gem::Specification.new do |s|
+  s.name = "rake"
+  s.version = "13.0.6"
+  s.licenses = ["MIT"]
+end
+"""
+
+COMPOSER = json.dumps({
+    "packages": [{"name": "monolog/monolog", "version": "v2.9.1", "license": ["MIT"]}],
+}).encode()
+
+DEPS = json.dumps({
+    "libraries": {
+        "Newtonsoft.Json/13.0.1": {"type": "package"},
+        "App/1.0.0": {"type": "project"},
+    },
+}).encode()
+
+LOCK = json.dumps({
+    "lockfileVersion": 3,
+    "packages": {
+        "": {"name": "app", "version": "1.0.0"},
+        "node_modules/shared": {"version": "4.0.0", "license": "MIT"},
+        "node_modules/@scope/thing": {"version": "2.0.0", "license": "ISC"},
+        "node_modules/left-pad": {"version": "1.3.0"},
+    },
+}).encode()
+
+PC = b"Name: libfoo\nDescription: Foo library\nVersion: 1.2.3\nprefix=/usr\nlibdir=${prefix}/lib\nLibs: -L${libdir} -lfoo\n"
+
+ROCKSPEC = b'package = "lua-cjson"\nversion = "2.1.0-1"\n'
+
+
+def _image(tmp_path: Path) -> Path:
+    files = {
+        "/usr/lib/ruby/gems/3.1.0/specifications/rake-13.0.6.gemspec": GEMSPEC,
+        "/usr/lib/ruby/gems/3.1.0/specifications/broken-0.1.gemspec": b"\x00\xff ((( not ruby \x00",
+        "/var/www/app/vendor/composer/installed.json": COMPOSER,
+        "/opt/app/App.deps.json": DEPS,
+        "/opt/app/bad.deps.json": b"{not json",
+        "/srv/app/package-lock.json": LOCK,
+        "/srv/app/node_modules/shared/package.json": b'{"name": "shared", "version": "4.0.0", "license": "MIT"}',
+        "/usr/lib/pkgconfig/libfoo.pc": PC,
+        "/usr/lib/luarocks/rocks-5.1/lpeg/1.0.2-1/rock_manifest": b"return {}\n",
+        "/root/luarocks/lua-cjson-2.1.0-1.rockspec": ROCKSPEC,
+    }
+    img = tmp_path / "rootfs.tar"
+    _tar(img, files)
+    return img
+
+
+def _purls(res) -> list[str]:
+    return [c.purl or "" for c in res.components]
+
+
+def test_each_ecosystem_is_reported(tmp_path: Path):
+    res = scan(_image(tmp_path), tmp_path / "w", isolate=False)
+    comps = {(c.name, c.version): c for c in res.components}
+    purls = _purls(res)
+
+    def has(name: str, version: str, prefix: str) -> None:
+        c = comps.get((name, version))
+        assert c is not None, f"missing {name} {version}; have {sorted(map(str, comps))}"
+        assert c.purl is not None and c.purl.startswith(prefix), (c.purl, prefix)
+
+    has("rake", "13.0.6", "pkg:gem/rake@13.0.6")
+    assert "MIT" in comps[("rake", "13.0.6")].licenses
+    has("monolog/monolog", "2.9.1", "pkg:composer/monolog/monolog@2.9.1")
+    has("Newtonsoft.Json", "13.0.1", "pkg:nuget/Newtonsoft.Json@13.0.1")
+    has("@scope/thing", "2.0.0", "pkg:npm/%40scope/thing@2.0.0")
+    has("left-pad", "1.3.0", "pkg:npm/left-pad@1.3.0")
+    has("libfoo", "1.2.3", "pkg:generic/libfoo@1.2.3")
+    has("lpeg", "1.0.2-1", "pkg:luarocks/lpeg@1.0.2-1")
+    has("lua-cjson", "2.1.0-1", "pkg:luarocks/lua-cjson@2.1.0-1")
+
+    # project entries of deps.json are the application itself, not a package
+    assert not any(c.name == "App" for c in res.components)
+    assert any("pkg:composer/" in p and "monolog" in p for p in purls)
+
+
+def test_npm_lock_entry_with_package_json_reported_once(tmp_path: Path):
+    res = scan(_image(tmp_path), tmp_path / "w", isolate=False)
+    matches = [c for c in res.components if c.name == "shared" and c.version == "4.0.0"]
+    assert len(matches) == 1, [(c.name, c.version, c.purl) for c in matches]
