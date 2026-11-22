@@ -67,6 +67,10 @@ PT_GNU_RELRO = 0x6474E552
 PF_X = 0x1
 
 NT_GNU_ABI_TAG = 1
+NT_GNU_PROPERTY_TYPE_0 = 5
+GNU_PROPERTY_AARCH64_FEATURE_1_AND = 0xC0000000
+GNU_PROPERTY_X86_FEATURE_1_AND = 0xC0000002
+EM_386, EM_X86_64, EM_AARCH64 = 3, 62, 183
 NT_GNU_BUILD_ID = 3
 NT_FDO_PACKAGING = 0xCAFE1A7E
 
@@ -210,6 +214,7 @@ class _Elf:
         self.dyn_flags_1 = 0
         self.dyn_textrel = False
         self.has_dynamic = False
+        self.cf_features: dict[int, int] = {}
         self.has_canary = False
         self.has_fortify = False
 
@@ -495,6 +500,8 @@ class _Elf:
                     "os": ABI_OS.get(osv, f"unknown-{osv}"),
                     "kernel": f"{major}.{minor}.{sub}",
                 }
+            elif name == "GNU" and ntype == NT_GNU_PROPERTY_TYPE_0:
+                self._gnu_properties(desc)
             elif name == "Android" and ntype == 1 and len(desc) >= 4 and self.out["android_ident"] is None:
                 # NT_ANDROID_TYPE_IDENT: u32 API level, then (NDK r14+) char ndk_version[64], ndk_build_number[64]
                 ident = {"api": struct.unpack_from(self.e + "I", desc, 0)[0]}
@@ -593,6 +600,18 @@ class _Elf:
         if defined:
             self.out["defined_symbols"] = sorted(defined)
 
+    def _gnu_properties(self, desc: bytes) -> None:
+        """.note.gnu.property: the control-flow protection the whole binary was built with (the linker ANDs the
+        feature bits of every input object)."""
+        align = 8 if self.bits == 64 else 4
+        pos = 0
+        while pos + 8 <= len(desc):
+            ptype, size = struct.unpack_from(self.e + "II", desc, pos)
+            data = desc[pos + 8:pos + 8 + size]
+            if len(data) >= 4 and ptype in (GNU_PROPERTY_X86_FEATURE_1_AND, GNU_PROPERTY_AARCH64_FEATURE_1_AND):
+                self.cf_features[ptype] = struct.unpack_from(self.e + "I", data, 0)[0]
+            pos += 8 + ((size + align - 1) & ~(align - 1))
+
     def _note_hardening_symbol(self, name: str) -> None:
         if name in ("__stack_chk_fail", "__stack_chk_guard", "__stack_chk_fail_local", "__stack_smash_handler"):
             self.has_canary = True
@@ -621,6 +640,13 @@ class _Elf:
             "textrel": self.dyn_textrel,
             "static": not self.has_dynamic,
         }
+        mach = self.out.get("machine")
+        if mach in (EM_386, EM_X86_64):  # Intel CET: indirect branch tracking, shadow stack
+            bits = self.cf_features.get(GNU_PROPERTY_X86_FEATURE_1_AND, 0)
+            self.out["hardening"].update({"cet_ibt": bool(bits & 1), "cet_shstk": bool(bits & 2)})
+        elif mach == EM_AARCH64:  # Armv8.5 branch target identification, Armv8.3 pointer authentication
+            bits = self.cf_features.get(GNU_PROPERTY_AARCH64_FEATURE_1_AND, 0)
+            self.out["hardening"].update({"bti": bool(bits & 1), "pac": bool(bits & 2)})
 
     # ----- versions ---------------------------------------------------------------------
 

@@ -1277,6 +1277,10 @@ def _hardening_summary(comp: Composer, files: Iterable[str]) -> str | None:
                  f"partial {count(lambda r: r['relro'] == 'partial')}/{total}")
     parts.append(f"canary {count(lambda r: r['canary'])}/{total}")
     parts.append(f"FORTIFY {count(lambda r: r['fortify'])}/{total}")
+    for key, label in (("cet_ibt", "CET-IBT"), ("cet_shstk", "CET-SHSTK"), ("bti", "BTI"), ("pac", "PAC")):
+        applicable = [r for r in rows if key in r]  # only binaries of the architecture that has the feature
+        if applicable:
+            parts.append(f"{label} {sum(1 for r in applicable if r[key])}/{len(applicable)}")
     tr = count(lambda r: r["textrel"])
     if tr:
         parts.append(f"TEXTREL {tr}/{total}")
