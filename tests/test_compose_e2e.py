@@ -256,7 +256,7 @@ def test_binary_hardening_property(tmp_path):
     fx = Path(__file__).parent / "fixtures" / "binfmt" / "tinyexe"
     h = elf_facts(fx)["hardening"]
     assert h == {"nx": True, "pie": True, "relro": "full", "canary": False, "fortify": True,
-                 "textrel": False, "static": False}
+                 "textrel": False, "static": False, "cet_ibt": True, "cet_shstk": True}  # built with CET
     img = _rootfs(tmp_path, {"/usr/bin/tinyexe": fx.read_bytes()})
     comps = _scan(tmp_path, img).components
     owner = [c for c in comps if any(f.endswith("/usr/bin/tinyexe") for f in c.files)]
