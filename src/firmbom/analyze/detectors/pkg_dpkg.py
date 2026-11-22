@@ -13,7 +13,7 @@ import re
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate
 from ..licenses import detect_licenses
-from ._util import SMALL_LIMIT, build_package, detection_roots, is_file, node_at, os_id, parse_paragraphs, read_text
+from ._util import SMALL_LIMIT, build_package, deb_relations, detection_roots, is_file, node_at, os_id, parse_paragraphs, read_text
 
 log = logging.getLogger("firmbom.detect.dpkg")
 
@@ -109,6 +109,8 @@ def _package(root, db: str, para: dict[str, str], ns: str | None, method: str) -
         licenses=_copyright_licenses(root, name),
         source=source_raw[0] if source_raw else None,
         arch=arch,
+        depends=deb_relations(para.get("Pre-Depends"), para.get("Depends")),
+        provides=[n for g in deb_relations(para.get("Provides")) for n in g],
     )
     if cand.origin == ORIGIN_UNKNOWN and _DISTRO_MAINTAINER.search(maintainer or "") \
             and not _NON_FREE_SECTION.match(para.get("Section", "")):

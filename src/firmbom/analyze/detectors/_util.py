@@ -331,7 +331,8 @@ def build_package(root, db_path: str, *, name: str, version: str | None, purl_ty
                   namespace: str | None, method: str, rel_paths: Iterable[str],
                   supplier: str | None = None, licenses: Iterable[str | None] = (),
                   source: str | None = None, arch: str | None = None,
-                  confidence: float = 0.95) -> Candidate:
+                  confidence: float = 0.95, depends: list[list[str]] | None = None,
+                  provides: Iterable[str] = ()) -> Candidate:
     """A package-database sighting: owns the files it lists (those that exist in this root)."""
     rel_paths = list(rel_paths)
     files = owned_paths(root, rel_paths)
@@ -342,6 +343,7 @@ def build_package(root, db_path: str, *, name: str, version: str | None, purl_ty
     if arch:
         props["firmbom:arch"] = arch
     where = location(root, db_path)
+    declared_relations(props, where, depends, provides)
     quote = f"Package: {name}\nVersion: {version}" if version else f"Package: {name}"
     ev = Evidence(
         method=method,
@@ -365,3 +367,59 @@ def build_package(root, db_path: str, *, name: str, version: str | None, purl_ty
         group_key=f"pkg:{purl_type}:{name}",
         owns_files=True,
     )
+
+
+# --- declared package relationships -------------------------------------------------
+# Detectors record what a package database says a package needs and provides; the composer resolves the
+# names against packages of the same database and adds dependency edges. Internal properties, removed
+# before output.
+DEPENDS_PROP, PROVIDES_PROP, SCOPE_PROP = "firmbom:pkg_depends", "firmbom:pkg_provides", "firmbom:pkg_scope"
+_DEP_NAME = re.compile(r"^\s*([^\s(\[<>=!~,|]+)")
+
+
+def declared_relations(props: dict[str, str], scope: str, depends: list[list[str]] | None,
+                       provides: Iterable[str] = ()) -> None:
+    groups = [[a for a in g if a] for g in (depends or [])]
+    groups = [g for g in groups if g]
+    prov = sorted({p for p in provides if p})
+    props[SCOPE_PROP] = scope  # every package of a database is a possible target, declared relations or not
+    if groups:
+        props[DEPENDS_PROP] = ",".join("|".join(g) for g in groups)
+    if prov:
+        props[PROVIDES_PROP] = ",".join(prov)
+
+
+def dep_name(token: str) -> str | None:
+    """The package name of one relation token: ``libssl3 (>= 3.0)``, ``libc6:any``, ``openssl>=3``."""
+    m = _DEP_NAME.match(token)
+    if not m:
+        return None
+    name = m.group(1)
+    if ":" in name and not name.startswith(("so:", "cmd:", "pc:", "py3.", "ocaml")):
+        name = name.split(":", 1)[0]  # Debian multiarch qualifier
+    return name or None
+
+
+def deb_relations(*fields: str | None) -> list[list[str]]:
+    """Debian/opkg Depends-style fields: ``a (>= 1), b | c, d:any`` -> [[a], [b, c], [d]]."""
+    out: list[list[str]] = []
+    for text in fields:
+        for group in (text or "").split(","):
+            alts = [n for n in (dep_name(a) for a in group.split("|")) if n]
+            if alts:
+                out.append(alts)
+    return out
+
+
+def token_relations(tokens: Iterable[str]) -> list[list[str]]:
+    """Whitespace/line lists (apk ``D:``, pacman %DEPENDS%, rpm requires): one name each; ``!x`` is a
+    conflict, not a need."""
+    out: list[list[str]] = []
+    for tok in tokens:
+        tok = tok.strip()
+        if not tok or tok.startswith("!") or tok.startswith("rpmlib(") or tok.startswith("/"):
+            continue
+        n = dep_name(tok)
+        if n:
+            out.append([n])
+    return out

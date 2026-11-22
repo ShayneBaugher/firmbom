@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 
 from ...model import Candidate
-from ._util import build_package, detection_roots, node_at, read_text
+from ._util import build_package, detection_roots, node_at, read_text, token_relations
 
 log = logging.getLogger("firmbom.detect.apk")
 
@@ -84,4 +84,6 @@ def _package(root, rec: dict[str, str], files: list[str]) -> Candidate:
         licenses=[rec.get("L")],
         source=rec.get("o") or None,
         arch=rec.get("a") or None,
+        depends=token_relations((rec.get("D") or "").split()),
+        provides=[n for g in token_relations((rec.get("p") or "").split()) for n in g],
     )

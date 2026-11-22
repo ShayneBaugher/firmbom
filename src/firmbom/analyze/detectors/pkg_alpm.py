@@ -11,7 +11,7 @@ from __future__ import annotations
 import logging
 
 from ...model import Candidate
-from ._util import build_package, detection_roots, node_at, os_namespace, read_text
+from ._util import build_package, detection_roots, node_at, os_namespace, read_text, token_relations
 
 log = logging.getLogger("firmbom.detect.alpm")
 
@@ -66,7 +66,9 @@ def _package(root, d: str, desc: dict[str, list[str]], files_text: str, ns: str 
         root, f"{DB}/{d}/desc", name=name, version=version, purl_type="alpm", namespace=ns,
         method="package-db:pacman", rel_paths=files, supplier=(desc.get("PACKAGER") or [None])[0],
         licenses=[" AND ".join(desc.get("LICENSE", []))] if desc.get("LICENSE") else [],
-        source=(desc.get("BASE") or [None])[0], arch=(desc.get("ARCH") or [None])[0])
+        source=(desc.get("BASE") or [None])[0], arch=(desc.get("ARCH") or [None])[0],
+        depends=token_relations(desc.get("DEPENDS", [])),
+        provides=[n for g in token_relations(desc.get("PROVIDES", [])) for n in g])
     return c
 
 

@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from ...model import Candidate
-from ._util import build_package, detection_roots, node_at, os_id
+from ._util import build_package, detection_roots, node_at, os_id, token_relations
 
 log = logging.getLogger("firmbom.detect.rpm")
 
@@ -35,6 +35,7 @@ MAX_INDEX = 0xFFFF
 TAG_NAME, TAG_VERSION, TAG_RELEASE, TAG_EPOCH = 1000, 1001, 1002, 1003
 TAG_VENDOR, TAG_LICENSE, TAG_PACKAGER, TAG_ARCH = 1011, 1014, 1015, 1022
 TAG_SOURCERPM, TAG_DIRINDEXES, TAG_BASENAMES, TAG_DIRNAMES = 1044, 1116, 1117, 1118
+TAG_PROVIDENAME, TAG_REQUIRENAME = 1047, 1049
 
 BDB_HASH_MAGIC = 0x00061561
 BDB_P_HASH_UNSORTED, BDB_P_OVERFLOW, BDB_P_HASH = 2, 7, 13
@@ -142,7 +143,15 @@ def _record(root, db_path: str, hdr: dict[int, Any], ns: str | None) -> Candidat
         licenses=[_first_str(hdr.get(TAG_LICENSE))],
         source=_first_str(hdr.get(TAG_SOURCERPM)),
         arch=_first_str(hdr.get(TAG_ARCH)),
+        depends=token_relations(_str_list(hdr.get(TAG_REQUIRENAME))),
+        provides=[n for g in token_relations(_str_list(hdr.get(TAG_PROVIDENAME))) for n in g],
     )
+
+
+def _str_list(v: Any) -> list[str]:
+    if isinstance(v, str):
+        return [v]
+    return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
 
 
 def _header_files(hdr: dict[int, Any]) -> list[str]:

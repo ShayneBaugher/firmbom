@@ -11,7 +11,7 @@ import logging
 import posixpath
 
 from ...model import Candidate
-from ._util import build_package, detection_roots, node_at, os_namespace, parse_paragraphs, read_text
+from ._util import build_package, deb_relations, detection_roots, node_at, os_namespace, parse_paragraphs, read_text
 
 log = logging.getLogger("firmbom.detect.opkg")
 
@@ -78,6 +78,9 @@ def _package(root, sp, pre, info_dir, name, para, ns) -> Candidate:
         licenses=[para.get("License") or ctrl.get("License")],
         source=para.get("Source") or ctrl.get("Source"),
         arch=para.get("Architecture") or ctrl.get("Architecture"),
+        depends=deb_relations(para.get("Pre-Depends") or ctrl.get("Pre-Depends"),
+                              para.get("Depends") or ctrl.get("Depends")),
+        provides=[n for g in deb_relations(para.get("Provides") or ctrl.get("Provides")) for n in g],
     )
 
 

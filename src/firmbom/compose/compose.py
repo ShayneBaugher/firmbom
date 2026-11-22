@@ -1060,6 +1060,8 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         refs[c.key] = ref
         props = dict(c.properties)
         props.pop("firmbom:file_hints", None)
+        for k in _DECLARED_PROPS:
+            props.pop(k, None)
         hard = _hardening_summary(comp, c.files) if c.type != "cryptographic-asset" else None
         if hard:
             props["firmbom:binary_hardening"] = hard
@@ -1094,6 +1096,8 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
             if names:
                 by_ref[refs[c.key]].properties["firmbom:embedded_in"] = ", ".join(names[:20])
     deps = _dependencies(view, facts, comp, refs)
+    for src, dsts in _declared_dependencies(raw, refs).items():
+        deps[src] = sorted(set(deps.get(src, [])) | dsts)
     file_owner = {f: refs[k] for f, k in comp.file_owner.items() if k in refs}
     return out, {"dependencies": deps, "file_owner": file_owner}
 
@@ -1150,6 +1154,40 @@ def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[t
                         deps.setdefault(refs[src_k], set()).add(refs[dst_k])
                         break
     return {k: sorted(v) for k, v in deps.items()}
+
+
+_DECLARED_PROPS = ("firmbom:pkg_depends", "firmbom:pkg_provides", "firmbom:pkg_scope")
+
+
+def _declared_dependencies(raw: list, refs: dict[tuple[str, str], str]) -> dict[str, set[str]]:
+    """Edges from what package databases declare (Depends, D:, %DEPENDS%, requires). Names resolve against
+    the packages and virtual provides of the same database; for alternatives (``a | b``) the first one
+    installed wins, as the package manager would have chosen it. Unresolved names add nothing."""
+    scopes: dict[str, dict[str, str]] = {}
+    for c in raw:
+        scope = c.properties.get("firmbom:pkg_scope")
+        if not scope or c.key not in refs:
+            continue
+        idx = scopes.setdefault(scope, {})
+        idx.setdefault(c.name, refs[c.key])
+        for p in (c.properties.get("firmbom:pkg_provides") or "").split(","):
+            if p:
+                idx.setdefault(p, refs[c.key])
+    out: dict[str, set[str]] = {}
+    for c in raw:
+        scope, depends = c.properties.get("firmbom:pkg_scope"), c.properties.get("firmbom:pkg_depends")
+        if not scope or not depends or c.key not in refs:
+            continue
+        idx = scopes.get(scope, {})
+        src = refs[c.key]
+        for group in depends.split(","):
+            for alt in group.split("|"):
+                dst = idx.get(alt)
+                if dst:
+                    if dst != src:
+                        out.setdefault(src, set()).add(dst)
+                    break
+    return out
 
 
 _PURL_SAFE = re.compile(r"[^A-Za-z0-9.\-_~]")
