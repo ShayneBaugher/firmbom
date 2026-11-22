@@ -28,7 +28,8 @@ pip install -e .            # pip install -e .[dev] for the tests
    - Partitions and boot: MBR, GPT, Android sparse/boot/vendor_boot/super/OTA payload, U-Boot uImage, FIT,
      TRX, Linux bzImage, Intel HEX, Motorola S-record, UEFI firmware volumes (FFS files and sections, LZMA,
      EFI/Tiano compression, nested volumes), Arm FIP, ESP-IDF partition tables, MCUboot images, Windows CE
-     B000FF ROMs (modules and files from the ROM TOC), VBF ECU flash files, RPM packages, and vendor wrappers (MediaTek,
+     B000FF ROMs (modules and files from the ROM TOC), VBF ECU flash files, ASAM ODX-F flash data (`.odx-f`,
+     inside `.pdx`), RPM packages, and vendor wrappers (MediaTek,
      SEAMA, Netgear CHK, Huawei UPDATE.APP, Rockchip RKFW/RKAF, Amlogic).
    - A/B copies are deduplicated by content hash; limits on depth, size, entries, time and compression ratio
      keep hostile inputs bounded.
@@ -58,6 +59,12 @@ pip install -e .            # pip install -e .[dev] for the tests
      version, Arm Compiler libraries, IAR DLIB, TI RTS);
    - AUTOSAR Classic: the BSW modules an unstripped ECU image integrates (module ids from their standardised
      API symbols) and the OSEK/AUTOSAR OS API;
+   - ASAM A2L descriptions (ECU software build, with the image carrying its EPK), AUTOSAR ARXML implementation
+     descriptions (BSW/SWC module inventory with versions), and ODX-F flash sessions (data blocks, start addresses,
+     identifications, encrypted/compressed payloads);
+   - raw (headerless) images: the CPU from the structure it reads at reset — Cortex-M vector tables (ARMv6-M or
+     v7-M, reset handler, IRQ count, load address), A32 exception vectors, AURIX TriCore boot mode headers,
+     MPC55xx/56xx RCHW;
    - VxWorks images: WIND kernel version, network stack (IPnet as a component), network services and the WDB
      debug agent (findings for WDB and clear-text login services);
    - a signature data pack (`data/signatures.json`, ~530 entries) for open-source and commercial libraries,
@@ -80,14 +87,17 @@ pip install -e .            # pip install -e .[dev] for the tests
      hash), FIT image signatures and U-Boot verification keys, MCUboot signatures, VBF signatures, and SoC
      boot-ROM headers (NXP HAB/AHAB, Xilinx boot header encryption, Allwinner eGON/TOC0, STM32MP, Rockchip,
      TI K3 boot certificates);
-   - per-binary hardening (NX, PIE, RELRO, stack canary, FORTIFY, TEXTREL) summarised per component;
+   - per-binary hardening (NX, PIE, RELRO, stack canary, FORTIFY, TEXTREL, CET-IBT/SHSTK, BTI/PAC, insecure
+     RPATH/RUNPATH) summarised per component;
    - licence texts shipped in the image (`/usr/share/licenses/<pkg>/`, Debian `copyright`) matched to SPDX ids;
    - UEFI modules: EDK II code recognised by its package paths (PE and TE images), BIOS-vendor packages (AMI,
      Insyde, Phoenix), and every other module listed with its FFS GUID, UI name and version;
    - APK signing (v1/v2/v3/v3.1 signer certificates; AOSP sample keys are findings), Linux kernel module
      signatures, U-Boot environment blocks, USB DFU suffixes;
    - BusyBox applet inventory (the links to the busybox binary), so applet-specific CVEs can be triaged;
-   - device firmware blobs under the firmware load paths, grouped per device directory or image.
+   - device firmware blobs under the firmware load paths, grouped per device directory or image; Wi-Fi,
+     Bluetooth and GPU firmware versions read from the loader formats (ath10k/ath11k/ath12k, iwlwifi, Realtek
+     Bluetooth, MediaTek connac, Intel GuC/HuC), nested in the package that ships them.
 3. **Compose** (`src/firmbom/compose`): package-database entries own their files; signature sightings merge into
    the owning package or become *embedded* components (statically linked copies) with a `contains` relation;
    every executable that nothing claims is still listed — grouped by vendor directory, the project build tree its
