@@ -24,6 +24,8 @@ from .base import BlobStore, Entry, ExtractContext, LimitExceeded, Limits, Match
 from .identify import HEAD, leaf_format
 from .registry import IMPORT_ERRORS, by_name, handlers
 
+APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
+
 log = logging.getLogger("firmbom.extract")
 
 MIN_GAP = 256  # gaps smaller than this are not worth scanning separately
@@ -367,11 +369,37 @@ class Extractor:
                 if m0.length is not None and node.size - m0.length >= MIN_GAP:
                     self._record_gaps(node, [(m0.length, node.size - m0.length)])
                 return
+        if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
+            return
         if m0 is not None and m0.length is not None and m0.length < node.size - 4096:
             pass  # a format at 0 followed by more data: treat as a raw flash dump and carve
         elif lf not in CARVE_LEAVES and not (lf == "elf" and self._is_kernel_elf(path)):
             return
         self._carve_children(node, path, depth, queue)
+
+    def _appended_archive(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> bool:
+        """An archive appended to an executable (PyInstaller one-file apps): its members become children,
+        while the executable itself stays a leaf (it is the application's own binary)."""
+        try:
+            h = by_name("pyinstaller")
+        except KeyError:
+            return False
+        try:
+            with open(path, "rb") as f:
+                m = h.probe(f, 0, node.size)
+        except Exception:  # noqa: BLE001 - a malformed tail must not stop the executable's own processing
+            log.debug("appended-archive probe failed for %s", node.path, exc_info=True)
+            return False
+        if m is None:
+            return False
+        fmt = node.fmt
+        if not self._extract_into(node, m, path, depth, queue):
+            node.fmt = fmt
+            return False
+        node.extracted = False
+        node.fmt = fmt
+        node.meta["appended_archive"] = m.fmt
+        return True
 
     @staticmethod
     def _head(path: Path) -> bytes:
