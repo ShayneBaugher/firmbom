@@ -452,7 +452,12 @@ class Composer:
                 # libraries): it takes only the files no stronger owner listed
                 free = [f for f in c.files if f not in self.file_owner]
                 if not free:
+                    if c.properties.pop("firmbom:nested_if_owned", None):
+                        # its own identity inside the package that ships it (a Wi-Fi firmware blob of a
+                        # firmware package): reported as a component embedded in that package
+                        others.append(Candidate(**{**c.__dict__, "owns_files": False}))
                     continue
+                c.properties.pop("firmbom:nested_if_owned", None)
                 c = Candidate(**{**c.__dict__, "files": free})
             k = self._key(c)
             comp = self.comps.get(k)

@@ -13,8 +13,8 @@ is not a free-text string but a field of the loader format, read here the way th
 - MediaTek mt76 connac RAM/patch files: the trailer's ``fw_ver`` and ``build_date`` fields
   (``WIFI_RAM_CODE_MT7961_1.bin``), and the patch header's build date (``*_patch_mcu_*.bin``).
 
-Each blob is a firmware component (supplier, proprietary, redistributable licence) owning its file unless a
-package already lists it.
+Each blob is a firmware component (supplier, proprietary licence) owning its file; when a package already
+lists the file (OpenWrt ``ath10k-firmware-qca988x``), the blob is reported as a component embedded in it.
 """
 
 from __future__ import annotations
@@ -182,7 +182,7 @@ def detect_peripheral_firmware(view, facts) -> list[Candidate]:
             continue
         family = info["family"]
         name = f"{family}-{info['target']}-firmware" if info.get("target") else f"{family}-firmware"
-        props = {"firmbom:firmware_family": family, "firmbom:only_if_unowned": "true"}
+        props = {"firmbom:firmware_family": family, "firmbom:only_if_unowned": "true", "firmbom:nested_if_owned": "true"}
         for k in ("build", "build_time", "build_date", "api", "format", "kind"):
             if info.get(k):
                 props[f"firmbom:firmware_{k}"] = str(info[k])

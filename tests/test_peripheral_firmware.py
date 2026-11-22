@@ -68,3 +68,18 @@ def test_scan(tmp_path: Path):
     assert ("mediatek-wifi_ram_code_mt7961_1-firmware", "____010000", "MediaTek Inc.") in got
     a = next(c for c in r.components if c.name.startswith("ath10k"))
     assert a.files and a.files[0].endswith("firmware-5.bin") and a.properties["firmbom:firmware_build_time"]
+
+
+def test_blob_owned_by_a_package_is_nested(tmp_path: Path):
+    status = b"Package: ath10k-firmware-qca988x\nVersion: 2023-03-31-1\nStatus: install ok installed\n\n"
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/var/lib/opkg/status": status,
+               "/usr/lib/opkg/info/ath10k-firmware-qca988x.list":
+                   b"/lib/firmware/ath10k/QCA988X/hw2.0/firmware-5.bin\n",
+               "/lib/firmware/ath10k/QCA988X/hw2.0/firmware-5.bin": ath10k(b"10.2.4-1.0-00047")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    pkg = next(c for c in r.components if c.name == "ath10k-firmware-qca988x")
+    assert pkg.version == "2023-03-31-1"
+    blob = next(c for c in r.components if c.name == "ath10k-qca988x-hw2.0-firmware")
+    assert blob.version == "10.2.4-1.0-00047"
+    assert blob.properties["firmbom:firmware_family"] == "ath10k" and "firmbom:nested_if_owned" not in blob.properties
