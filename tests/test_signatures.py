@@ -602,6 +602,24 @@ def test_detector_survives_missing_facts(tmp_path):
     assert SS.detect_signatures(view, NoElf(view)) == []
 
 
+def test_dlopened_library_markers_are_linkage(tmp_path):
+    names = b"\x00Esys_Initialize\x00Esys_CreatePrimary\x00Esys_FlushContext\x00Esys_Finalize\x00"
+    dl = names + b"libtss2-esys.so.0\x00"
+    nodes = [_node(1, "fw/usr/bin/udevadm", "sha-dl"), _node(2, "fw/usr/bin/static-tool", "sha-st")]
+    view = FakeView(nodes, {"sha-dl": _write(tmp_path, "dl.bin", b"\x7fELF" + dl + b"\x00" * 64),
+                            "sha-st": _write(tmp_path, "st.bin", b"\x7fELF" + names + b"\x00" * 64)})
+    elf = {"sha-dl": {"needed": ["libc.so.6"]}, "sha-st": {"needed": ["libc.so.6"]}}
+    cands = SS.detect_signatures(view, FakeFacts(view, elf))
+    assert [c.files for c in _cands(cands, "tpm2-tss")] == [["fw/usr/bin/static-tool"]]
+
+
+def test_scripts_are_not_scanned(tmp_path):
+    blob = b"#!/bin/sh\n# needs tmux 1.6\n" + b"x" * 8192
+    nodes = [_node(1, "fw/usr/bin/byobu-ctrl-a", "sha-sh", fmt="script")]
+    view = FakeView(nodes, {"sha-sh": _write(tmp_path, "sh.bin", blob)})
+    assert SS.detect_signatures(view, FakeFacts(view)) == []
+
+
 # --- (e) licenses and copyright ---------------------------------------------
 
 

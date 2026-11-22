@@ -35,6 +35,7 @@ MEDIA_EXT = re.compile(
     r"jpe?g|png|gif|bmp|tiff?|webp|ico|svg|psd|pdf|ttf|otf|ttc|woff2?|pcm|yuv)$", re.I)
 
 Region = tuple[int, int]
+_SONAME_STR = re.compile(r"lib[\w+.-]+\.so(?:\.\d+)*")
 
 
 def _skipped_fmt(fmt: str) -> bool:
@@ -122,9 +123,13 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
     if regions is None and node.fmt == "elf":
         ef = facts.elf(node) or {}
         needed = [n.lower() for n in ef.get("needed") or ()]
-        if needed:
+        # libraries loaded with dlopen() are named by soname strings ("libtss2-esys.so.0" in udevadm)
+        dlopened = sorted({t.lower() for _, t in strings if len(t) < 64 and _SONAME_STR.fullmatch(t)})
+        if needed or dlopened:
             base = PurePosixPath(node.path).name.lower()
-            hits = [h for h in hits if not _linked_not_embedded(db.signatures[h.sig], h, needed, base)]
+            hits = [h for h in hits
+                    if not _linked_not_embedded(db.signatures[h.sig], h, needed, base)
+                    and (h.version or not _linked_not_embedded(db.signatures[h.sig], h, dlopened, base))]
         defined = ef.get("defined_symbols") or ()
         found = {h.sig for h in hits}
         hits.extend(h for h in db.match_exports(defined) if h.sig not in found)
@@ -136,7 +141,8 @@ def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -
     own messages and calls ("SSL_CTX_new failed", "OpenSSL") and carries the version macro of the headers it
     was compiled against ("OpenSSL 3.0.13" in libssh, "libidn2/2.3.7" in libpsl): such a hit is the linkage,
     not a copy inside the program (a static copy next to a dynamic one would clash on every symbol). A file
-    that is itself one of the component's libraries (libssl needs libcrypto) keeps the hit."""
+    that is itself one of the component's libraries (libssl needs libcrypto) keeps the hit. For libraries
+    loaded with dlopen() the caller passes only unversioned hits: a soname string is weaker than DT_NEEDED."""
     if not sig.file_hints or h.text.startswith("exports"):
         return False
     from ...compose.compose import hint_in_name
