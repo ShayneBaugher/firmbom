@@ -50,3 +50,17 @@ def test_unresolved_needed(tmp_path: Path):
     assert app.properties.get("firmbom:unresolved_needed") == "libacmeplat.so.1", app.properties
     z = next(c for c in r.components if any(f.endswith("/libz.so.1") for f in c.files))
     assert "firmbom:unresolved_needed" not in z.properties
+
+
+def test_needed_library_in_another_partition_is_an_edge(tmp_path: Path):
+    """A vendor partition image links a library the system partition ships."""
+    vend = tmp_path / "vendor.img"
+    _tar(vend, {"/bin/acme-hal": elf_needing("libz.so.1")})
+    img = tmp_path / "dev.tar"
+    _tar(img, {"/vendor.img": vend.read_bytes(),
+               "/system/lib64/libz.so.1": elf_needing(soname="libz.so.1") + b"deflate 1.3.1 Copyright 1995-2024 "
+                                                                         b"Jean-loup Gailly and Mark Adler\x00"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    hal = next(c for c in r.components if any(f.endswith("/acme-hal") for f in c.files))
+    z = next(c for c in r.components if any(f.endswith("/libz.so.1") for f in c.files))
+    assert z.bom_ref in r.dependencies.get(hal.bom_ref, []), r.dependencies

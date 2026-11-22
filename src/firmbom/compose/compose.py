@@ -1460,6 +1460,26 @@ def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[t
     unresolved: dict[str, set[str]] = {}
     # a library another partition of the same image ships (vendor -> system) is not missing
     anywhere = {posixpath.basename(n.path) for n in view.tree.nodes if n.kind in ("file", "symlink")}
+    # ELF libraries of every filesystem: a vendor partition links system libraries, /system links the bionic
+    # libraries inside the runtime APEX. Used when the library is not in the binary's own filesystem, and
+    # only a library of the same ELF class and machine counts.
+    elf_libs: dict[str, list[Node]] = {}
+    for root in view.fs_roots:
+        for p, n in root.files():
+            if n.fmt == "elf":
+                elf_libs.setdefault(posixpath.basename(p), []).append(n)
+    for lst in elf_libs.values():
+        lst.sort(key=lambda x: x.path)
+
+    def elsewhere(src: Node, lib: str) -> list[str]:
+        se = facts.elf(src) or {}
+        out = []
+        for t in elf_libs.get(lib, ()):
+            te = facts.elf(t) or {}
+            if te.get("class") == se.get("class") and te.get("machine") == se.get("machine"):
+                out.append(t.path)
+        return out
+
     for root in view.fs_roots:
         by_base: dict[str, list[str]] = {}
         for p, n in root.files():
@@ -1492,7 +1512,8 @@ def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[t
             for lib in libs:
                 if n.fmt == "elf" and lib not in index and lib not in anywhere:
                     unresolved.setdefault(refs[src_k], set()).add(lib)
-                for target in index.get(lib, [])[:3]:
+                targets = index.get(lib) or (elsewhere(n, lib) if n.fmt == "elf" and lib in elf_libs else [])
+                for target in targets[:3]:
                     dst_k = comp.file_owner.get(target)
                     if dst_k and dst_k in refs and dst_k != src_k:
                         deps.setdefault(refs[src_k], set()).add(refs[dst_k])
