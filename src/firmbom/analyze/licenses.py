@@ -62,6 +62,17 @@ _PHRASES: tuple[tuple[str, re.Pattern], ...] = tuple((spdx, _p(ph)) for spdx, ph
     ("CDDL-1.0", "COMMON DEVELOPMENT AND DISTRIBUTION LICENSE (CDDL) Version 1.0"),
     ("EUPL-1.2", "European Union Public Licence v. 1.2"),
     ("Apache-1.1", "The Apache Software License, Version 1.1"),
+    ("MS-PL", "Microsoft Public License (Ms-PL)"),
+    ("MS-RL", "Microsoft Reciprocal License (Ms-RL)"),
+    ("CC-BY-4.0", "Creative Commons Attribution 4.0 International Public License"),
+    ("CC-BY-SA-4.0", "Creative Commons Attribution-ShareAlike 4.0 International Public License"),
+    ("ZPL-2.1", "Zope Public License (ZPL) Version 2.1"),
+    ("W3C", "W3C SOFTWARE NOTICE AND LICENSE"),
+    ("UPL-1.0", "The Universal Permissive License (UPL), Version 1.0"),
+    ("AFL-3.0", "Academic Free License (\"AFL\") v. 3.0"),
+    ("OSL-3.0", "Open Software License (\"OSL\") v. 3.0"),
+    ("CPL-1.0", "Common Public License Version 1.0"),
+    ("Info-ZIP", "of the Info-ZIP license"),
     ("bzip2-1.0.6", 'This program, "bzip2", the associated library "libbzip2"'),
     ("curl", "Permission to use, copy, modify, and distribute this software for any purpose with or without "
              "fee is hereby granted, provided that the above copyright notice and this permission notice "
@@ -99,6 +110,11 @@ def _rules(text: str) -> list[str]:
         out.append(_gpl(text, "LGPL", "2.1"))
     if re.search(r"GNU LIBRARY GENERAL PUBLIC LICENSE\s+Version 2", text, re.I):
         out.append(_gpl(text, "LGPL", "2.0"))
+    fdl = re.search(r"GNU Free Documentation License\s+Version (1\.[123])", text, re.I)
+    if fdl:
+        out.append(_gpl(text, "GFDL", fdl.group(1)))
+    if re.search(r"Mulan\s+PSL\s+v2|Mulan Permissive Software License\s*[,\uFF0C]\s*Version 2", text, re.I):
+        out.append("MulanPSL-2.0")
     phrased = [spdx for spdx, rx in _PHRASES if rx.search(text)]
     if not {"MIT-0", "X11"} & set(phrased) and re.search(r"Permission is hereby granted, free of charge", text, re.I):
         out.append("MIT")
