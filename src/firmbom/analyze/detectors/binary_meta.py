@@ -114,12 +114,27 @@ def detect_go_rust(view, facts) -> list[Candidate]:
                                      evidence=[Evidence("elf:go-buildinfo", "Go toolchain version", node.path, f"go {gv}", 0.95)],
                                      properties={"firmbom:embedded": "true",
                                                  "firmbom:purl": f"pkg:golang/stdlib@{str(gv).removeprefix('go')}"}))
+            settings = gb.get("settings") if isinstance(gb.get("settings"), dict) else {}
             main = gb.get("main") or {}
             if main.get("path") and main.get("path") != "command-line-arguments":
-                out.append(_go_mod(main, files, node.path, owns=True, typ="application"))
+                c = _go_mod(main, files, node.path, owns=True, typ="application")
+                for key, prop in _GO_VCS.items():
+                    if settings.get(key):
+                        c.properties[prop] = str(settings[key])[:100]
+                build = [f"{k}={settings[k]}" for k in _GO_BUILD_KEYS if settings.get(k)]
+                if build:
+                    c.properties["firmbom:go_build"] = ", ".join(build)[:300]
+                out.append(c)
             for dep in gb.get("deps") or []:
                 if isinstance(dep, dict) and dep.get("path"):
                     out.append(_go_mod(dep, files, node.path, owns=False, typ="library"))
+            if "boringcrypto" in str(settings.get("GOEXPERIMENT", "")):
+                # Go's BoringCrypto links BoringSSL's FIPS module into the binary
+                out.append(Candidate(name="boringssl", type="library", supplier="Google", origin=ORIGIN_OSS,
+                                     licenses=["OpenSSL"], files=files, group_key="sig:boringssl", owns_files=False,
+                                     evidence=[Evidence("elf:go-buildinfo", "Go built with GOEXPERIMENT=boringcrypto",
+                                                        node.path, f"GOEXPERIMENT={settings['GOEXPERIMENT']}", 0.9)],
+                                     properties={"firmbom:embedded": "true", "firmbom:fips_module": "BoringCrypto"}))
         for dep in ef.get("rust_deps") or []:
             if not isinstance(dep, dict) or not dep.get("name"):
                 continue
@@ -132,15 +147,38 @@ def detect_go_rust(view, facts) -> list[Candidate]:
     return out
 
 
+_GO_VCS = {"vcs.revision": "firmbom:vcs_revision", "vcs.time": "firmbom:vcs_time",
+           "vcs.modified": "firmbom:vcs_modified", "vcs": "firmbom:vcs"}
+_GO_BUILD_KEYS = ("GOOS", "GOARCH", "GOARM", "GOAMD64", "CGO_ENABLED", "-buildmode", "-tags", "-trimpath",
+                  "GOEXPERIMENT")
+
+
 def _go_mod(m: dict[str, Any], files: list[str], loc: str, owns: bool, typ: str) -> Candidate:
     path = m["path"]
+    version = m.get("version") or None
+    props = {"firmbom:go_module": path}
+    quote = f"{'mod' if owns else 'dep'}\t{path}\t{version or ''}"
+    rep = m.get("replace") if isinstance(m.get("replace"), dict) else None
+    if rep and rep.get("path"):
+        # "=> replacement": the replacement's code is what was built
+        props["firmbom:go_replaces"] = f"{path}@{version}" if version else path
+        quote += f"\n=>\t{rep['path']}\t{rep.get('version') or ''}"
+        if rep.get("version"):
+            path, version = rep["path"], rep["version"]
+        else:
+            props["firmbom:go_replaced_by_local"] = rep["path"][:200]  # a local directory: unversioned code
+            version = None
+    if version == "(devel)":
+        version = None  # built from a checkout; build settings carry the VCS revision
+    props["firmbom:go_module"] = path  # the module whose code was built
     ns, _, name = path.rpartition("/")
-    return Candidate(name=name or path, version=(m.get("version") or None), type=typ,
+    if not owns:
+        props["firmbom:embedded"] = "true"
+    return Candidate(name=name or path, version=version, type=typ,
                      origin=ORIGIN_OSS if not owns else ORIGIN_UNKNOWN, purl_type="golang", namespace=ns or None,
                      files=files, group_key=f"go:{path}", owns_files=owns,
-                     evidence=[Evidence("elf:go-buildinfo", "Go module in build info", loc,
-                                        f"{'mod' if owns else 'dep'}\t{path}\t{m.get('version') or ''}", 0.95)],
-                     properties={"firmbom:go_module": path, **({"firmbom:embedded": "true"} if not owns else {})})
+                     evidence=[Evidence("elf:go-buildinfo", "Go module in build info", loc, quote, 0.95)],
+                     properties=props)
 
 
 def detect_package_notes(view, facts) -> list[Candidate]:
