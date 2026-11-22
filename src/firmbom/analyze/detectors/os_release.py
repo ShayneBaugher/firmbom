@@ -39,6 +39,8 @@ ALIASES = {"poky": "yocto"}
 OSS_DISTROS = {"openwrt", "debian", "ubuntu", "buildroot", "yocto", "alpine", "fedora", "centos", "opensuse",
                "arch", "archarm", "gentoo", "raspbian", "lede", "android", "linuxmint", "rocky", "almalinux"}
 QNX_VERSION_RE = re.compile(r"QNX\s+Neutrino\s+(\d+(?:\.\d+)+)", re.I)
+# libc soname per QNX SDP release (QNX 8.0/7.1 build-file docs; 6.x kept libc.so.3)
+QNX_LIBC_SERIES = {"libc.so.3": "6", "libc.so.4": "7.0", "libc.so.5": "7.1", "libc.so.6": "8.0"}
 
 
 def detect_os(view, facts) -> list[Candidate]:
@@ -331,10 +333,21 @@ def _qnx(root) -> list[Candidate]:
             where = where_path if where_path != "format_info" else root.container.path
             break
 
+    props = {}
+    if version is None:
+        # the C library soname changed with each SDP release: the series, when nothing states the version
+        for d in ("/proc/boot", "/lib", "/usr/lib", "/system/lib"):
+            hit = next((so for so in sorted(QNX_LIBC_SERIES) if node_at(root, f"{d}/{so}") is not None), None)
+            if hit:
+                version = QNX_LIBC_SERIES[hit]
+                where, quote = f"{d}/{hit}", hit
+                props = {"firmbom:version_basis": f"C library soname {hit} (SDP {version} series)"}
+                break
     ev = Evidence(method="fs:qnx", detail="QNX markers: " + ", ".join(markers),
                   location=location(root, where) if where and where.startswith("/") else (where or root.container.path),
-                  quote=quote, confidence=0.9 if version else 0.6)
+                  quote=quote, confidence=0.9 if version and not props else 0.7 if version else 0.6)
     return [Candidate(
+        properties=props,
         name="qnx-neutrino",
         version=version,
         type="operating-system",

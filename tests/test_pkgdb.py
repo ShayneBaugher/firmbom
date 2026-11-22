@@ -759,3 +759,13 @@ def _make_tar(path: Path, files: dict[str, str | bytes]) -> None:
             info = tarfile.TarInfo(name)
             info.size = len(raw)
             tf.addfile(info, io.BytesIO(raw))
+
+
+def test_os_qnx_series_from_libc_soname(tmp_path):
+    tree = scan_dir(tmp_path, {"etc/system/config/x.conf": "no version here\n", "proc/boot/libc.so.5": "elf"})
+    q = [x for x in run(os_release, tree) if x.name == "qnx-neutrino"]
+    assert len(q) == 1 and q[0].version == "7.1"
+    assert q[0].properties["firmbom:version_basis"].startswith("C library soname libc.so.5")
+    tree2 = scan_dir(tmp_path / "stated", {"etc/system/config/h": "QNX Neutrino 7.1.0\n", "proc/boot/libc.so.5": "elf"})
+    q2 = [x for x in run(os_release, tree2) if x.name == "qnx-neutrino"]
+    assert q2[0].version == "7.1.0" and "firmbom:version_basis" not in q2[0].properties
