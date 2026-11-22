@@ -24,19 +24,25 @@ pip install -e .            # pip install -e .[dev] for the tests
    - Archives and compression: zip/apk/jar, tar, cpio, ar, gzip, zlib, bzip2, xz, lzma, zstd, lz4, lzop.
    - Filesystems: squashfs (incl. truncated images), ext2/3/4, EROFS (incl. compressed: LZ4, MicroLZMA, DEFLATE,
      Zstandard; big pclusters, tail packing, fragments), cramfs, romfs, JFFS2, UBI/UBIFS, FAT,
-     ISO 9660, YAFFS2, QNX6, QNX IFS (plain, zlib, LZO, UCL).
+     ISO 9660, YAFFS2, QNX6, QNX IFS (plain, zlib, LZO, UCL), LittleFS v2, 7z, asar, PyInstaller.
    - Partitions and boot: MBR, GPT, Android sparse/boot/vendor_boot/super/OTA payload, U-Boot uImage, FIT,
      TRX, Linux bzImage, Intel HEX, Motorola S-record, UEFI firmware volumes (FFS files and sections, LZMA,
-     EFI/Tiano compression, nested volumes).
+     EFI/Tiano compression, nested volumes), Arm FIP, ESP-IDF partition tables, MCUboot images, Windows CE
+     B000FF ROMs (modules and files from the ROM TOC), VBF ECU flash files, and vendor wrappers (MediaTek,
+     SEAMA, Netgear CHK, Huawei UPDATE.APP, Rockchip RKFW/RKAF, Amlogic).
    - A/B copies are deduplicated by content hash; limits on depth, size, entries, time and compression ratio
      keep hostile inputs bounded.
 2. **Collect facts and sightings** (`src/firmbom/analyze`):
-   - package databases: opkg, dpkg, apk, rpm; OS release files, Android build props;
+   - package databases: opkg, dpkg, apk, rpm, pacman, Portage, snap, Nix/Guix stores, vcpkg, Conan; declared
+     dependencies become graph edges and shipped files are checked against the database digests (modified
+     files and config files are reported); OS release files, Android build props and NOTICE files; OCI and
+     `docker save` container images; Erlang/OTP applications; SWUpdate/RAUC/Mender/fwup update bundles;
    - language ecosystems: Python dist-info/egg-info, npm `package.json` and `package-lock.json`, Maven
      `pom.properties` and jar manifests (version from the jar name as a last resort), Ruby gemspecs, PHP Composer,
      .NET `deps.json`, LuaRocks, and pkg-config modules on images without a package database;
    - binary metadata: ELF (`DT_NEEDED`, soname, build-id, `.note.package`, kernel `.modinfo`, QNX `QNX_info`),
-     Go build info, Rust `cargo auditable`, PE version resources, Mach-O, ESP-IDF app descriptors;
+     Go build info, Rust `cargo auditable`, PE version resources and Authenticode signers, .NET assembly
+     identities, Qt plugin metadata, Mach-O, ESP-IDF app descriptors;
    - source paths compiled into binaries (`__FILE__`, panic locations, debug info): Yocto
      `/usr/src/debug/<recipe>/<version>/` and `tmp/work/...`, Buildroot `output/build/<pkg>-<version>/`, OpenWrt
      `build_dir/target-*/<pkg>-<version>/`, and Cargo `registry/src/<registry>/<crate>-<version>/`. A binary whose
@@ -44,7 +50,7 @@ pip install -e .            # pip install -e .[dev] for the tests
      package databases without file lists attribute their binaries; other recipes in a file are statically
      linked components. Compiler runtime and C start-file paths are ignored;
    - Intel ME/CSME/TXE/SPS firmware versions from `$MN2` manifests in SPI flash images, with partition names;
-   - a signature data pack (`data/signatures.json`, ~450 entries) for open-source and commercial libraries,
+   - a signature data pack (`data/signatures.json`, ~530 entries) for open-source and commercial libraries,
      daemons, userland tools, runtimes, RTOSes, vendor SDKs, AUTOSAR and automotive middleware, toolchains and
      boot firmware. An entry can identify its component by
      - version strings (`patterns`), or a version split over adjacent strings (`near_patterns`, e.g. GNU tools,
@@ -61,7 +67,9 @@ pip install -e .            # pip install -e .[dev] for the tests
      parameters) and private keys (type, size, encrypted or not; key material is never written), reported as
      CycloneDX `cryptographic-asset` components. Large CA bundles are one asset;
    - secure boot: Android Verified Boot `vbmeta` (algorithm, rollback index, disabled verification, signing key
-     hash), FIT image signatures and U-Boot verification keys;
+     hash), FIT image signatures and U-Boot verification keys, MCUboot signatures, VBF signatures, and SoC
+     boot-ROM headers (NXP HAB/AHAB, Xilinx boot header encryption, Allwinner eGON/TOC0, STM32MP, Rockchip,
+     TI K3 boot certificates);
    - per-binary hardening (NX, PIE, RELRO, stack canary, FORTIFY, TEXTREL) summarised per component;
    - licence texts shipped in the image (`/usr/share/licenses/<pkg>/`, Debian `copyright`) matched to SPDX ids;
    - UEFI modules: EDK II code recognised by its package paths (PE and TE images), BIOS-vendor packages (AMI,
@@ -71,8 +79,8 @@ pip install -e .            # pip install -e .[dev] for the tests
 3. **Compose** (`src/firmbom/compose`): package-database entries own their files; signature sightings merge into
    the owning package or become *embedded* components (statically linked copies) with a `contains` relation;
    every executable that nothing claims is still listed — grouped by vendor directory, soname or file, with
-   copyright holders and licence texts deciding proprietary vs open-source vs unknown — so proprietary code is
-   never silently dropped. ELF `DT_NEEDED` becomes the dependency graph; CPEs use the upstream version.
+   copyright holders, licence texts and code-signing publishers deciding proprietary vs open-source vs unknown —
+   so proprietary code is never silently dropped. ELF `DT_NEEDED` becomes the dependency graph; CPEs use the upstream version.
 4. **Write** CycloneDX 1.6 (with `evidence.identity` and occurrences), SPDX 2.3, a JSON dump, a self-contained
    HTML report and `tree.jsonl` (every extracted file and the component that owns it). The scan summary reports
    coverage: executables identified, grouped-but-unidentified, unexplained bytes, containers not extracted.
