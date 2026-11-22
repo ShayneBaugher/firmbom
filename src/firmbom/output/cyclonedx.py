@@ -49,6 +49,7 @@ TECHNIQUE = {
     "vxworks": "binary-analysis",
     "package-file": "manifest-analysis",
     "a2l": "manifest-analysis",
+    "firmware-header": "binary-analysis",
     "arxml": "manifest-analysis",
     "format": "binary-analysis",
     "web-asset": "source-code-analysis",
