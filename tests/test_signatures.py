@@ -153,7 +153,6 @@ POSITIVE = [
     ("GNU C Library (Ubuntu GLIBC 2.31-0ubuntu9.2) stable release version 2.31.", "glibc", "2.31"),
     ("uClibc-ng 1.0.31", "uclibc", "1.0.31"),
     ("musl libc 1.2.1", "musl", "1.2.1"),
-    ("musl", "musl", None),
     ("newlib-3.3.0", "newlib", "3.3.0"),
     ("GCC: (GNU) 9.3.0", "gcc", "9.3.0"),
     ("GCC: (GNU Arm Embedded Toolchain 9-2019-q4-major) 9.2.1 20191025", "gcc_arm_embedded", "9.2.1"),
@@ -239,6 +238,8 @@ POSITIVE = [
 
 # strings that must not produce any hit
 NEGATIVE = [
+    "/lib/ld-musl-armhf.so.1",
+    "musl",
     "Version 1.2.3",
     "1.2.3",
     "v2.0",
