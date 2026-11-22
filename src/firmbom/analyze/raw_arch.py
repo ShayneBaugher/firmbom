@@ -121,6 +121,30 @@ def mpc5xxx_rchw(data: bytes) -> dict | None:
             "endianness": "big", "entry_point": f"0x{reset:08x}", "boot_structure": "reset configuration half word"}
 
 
+def msp430_vectors(data: bytes, base: int) -> dict | None:
+    """TI MSP430: a segment loaded at ``base`` that holds the interrupt vector table at 0xFFE0-0xFFFF (16-bit
+    little-endian handler addresses; 0xFFFF for unused vectors) with the reset vector at 0xFFFE pointing at
+    even code inside the segment."""
+    if not 0 <= base <= 0xFFE0 or base + len(data) < 0x10000:
+        return None
+    vt = data[0xFFE0 - base:0x10000 - base]
+    if len(vt) != 32:
+        return None
+    vecs = struct.unpack("<16H", vt)
+    reset = vecs[-1]
+    if reset % 2 or not base <= reset < 0xFFE0:
+        return None
+    used = [v for v in vecs if v != 0xFFFF]
+    if len(used) < 2 or any(v % 2 or not base <= v < 0xFFE0 for v in used):
+        return None
+    code = data[reset - base:reset - base + 4]
+    if code in (b"\xff\xff\xff\xff", b"\x00\x00\x00\x00"):
+        return None
+    return {"architecture": "msp430", "isa": "msp430", "reset_handler": f"0x{reset:04x}",
+            "irq_vectors": str(len(used) - 1), "boot_structure": "msp430 interrupt vector table",
+            "load_address": f"0x{base:08x}"}
+
+
 def identify_raw(data: bytes) -> dict | None:
     """Architecture facts of a raw image from its first bytes (pass at least 2 KiB for the IRQ count)."""
     return tricore_bmhd(data) or mpc5xxx_rchw(data) or cortex_m(data) or arm_vectors(data)

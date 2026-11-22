@@ -16,7 +16,7 @@ from typing import Any
 from . import __version__
 from .analyze.detectors import run_all
 from .analyze.facts import FactCache
-from .analyze.raw_arch import identify_raw
+from .analyze.raw_arch import identify_raw, msp430_vectors
 from .analyze.view import ScanView
 from .compose.compose import build_components
 from .extract.base import Limits
@@ -133,11 +133,16 @@ def raw_images(tree: Tree, facts: FactCache) -> list[tuple[str, dict[str, str]]]
         except Exception:  # noqa: BLE001 - an analysis fact must never stop the scan
             log.exception("raw architecture check failed for %s", n.path)
             continue
+        m = _SEGMENT_ADDR.search(n.path)
+        if not info and m and n.size <= 0x10000:
+            try:
+                info = msp430_vectors(facts.view.read(n, 0x10000), int(m.group(1), 16))
+            except Exception:  # noqa: BLE001
+                info = None
         if not info:
             continue
         # the container that emitted the image knows where it loads: Intel HEX / S-record segments are named
         # by their address, VBF blocks and ODX-F binary flash data carry it
-        m = _SEGMENT_ADDR.search(n.path)
         if "load_address" not in info and "entry_point" not in info:
             try:
                 addr = int(str(n.meta["load_address"]), 16) if n.meta.get("load_address") else None

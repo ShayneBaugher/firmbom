@@ -71,3 +71,20 @@ def test_odd_lengths_never_raise():
     for n in range(0, 300):
         identify_raw(t[:n])
     assert cortex_m(t[:67])["irq_vectors"] == "0"
+
+def test_msp430_from_ti_txt(tmp_path: Path):
+    from firmbom.analyze.raw_arch import msp430_vectors
+
+    seg = bytearray(b"\xff" * 0x1000)  # 0xF000-0xFFFF
+    seg[0:8] = bytes.fromhex("31400024b01208f0")  # mov #0x2400, sp; call #0xf008
+    vt = [0xFFFF] * 16
+    vt[-1] = 0xF000  # reset
+    vt[5] = 0xF004
+    seg[0xFE0:0x1000] = struct.pack("<16H", *vt)
+    assert msp430_vectors(bytes(seg), 0xF000)["reset_handler"] == "0xf000"
+    assert msp430_vectors(bytes(seg), 0xE000) is None  # does not reach 0xFFFF
+    lines = ["@F000"] + [" ".join(f"{b:02X}" for b in seg[i:i + 16]) for i in range(0, len(seg), 16)] + ["q"]
+    img = tmp_path / "fw.txt"
+    img.write_text("\n".join(lines) + "\n")
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert r.root.properties["firmbom:cpu_architecture"] == "msp430"
