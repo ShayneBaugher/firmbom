@@ -1286,6 +1286,18 @@ def _stem(base: str) -> str:
 # ------------------------------------------------------------------ public api
 
 
+_DISTRO_PURLS = {"opkg", "deb", "rpm", "apk", "alpm", "ebuild"}
+# purl namespace of distribution packages -> the organisation that distributes them
+DISTRIBUTORS = {"openwrt": "OpenWrt", "lede": "OpenWrt", "debian": "Debian", "ubuntu": "Canonical Ltd.",
+                "raspbian": "Raspberry Pi Ltd", "alpine": "Alpine Linux", "fedora": "Fedora Project",
+                "centos": "CentOS Project", "rhel": "Red Hat, Inc.", "redhat": "Red Hat, Inc.",
+                "rocky": "Rocky Enterprise Software Foundation", "almalinux": "AlmaLinux OS Foundation",
+                "opensuse": "openSUSE Project", "sles": "SUSE LLC", "suse": "SUSE LLC", "arch": "Arch Linux",
+                "archlinux": "Arch Linux", "amzn": "Amazon Web Services", "gentoo": "Gentoo Foundation",
+                "photon": "VMware (Photon OS)", "mariner": "Microsoft (CBL-Mariner)", "azurelinux": "Microsoft (Azure Linux)",
+                "wolfi": "Chainguard (Wolfi)", "postmarketos": "postmarketOS"}
+
+
 def _hardening_summary(comp: Composer, files: Iterable[str]) -> str | None:
     """checksec-style counts over the component's own ELF executables and shared libraries."""
     rows = []
@@ -1353,13 +1365,18 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
             props["firmbom:binary_hardening"] = hard
         if c.other_names:
             props["firmbom:also_seen_as"] = ", ".join(sorted(c.other_names))
+        supplier = c.supplier
+        if not supplier and c.purl_type in _DISTRO_PURLS and (c.namespace or "").lower() in DISTRIBUTORS:
+            # a distribution package whose metadata names no maintainer: the distribution supplies it
+            supplier = DISTRIBUTORS[(c.namespace or "").lower()]
+            props["firmbom:supplier_basis"] = "distribution"
         hashes = {}
         if len(c.files) == 1:
             n = comp.nodes_by_path.get(next(iter(c.files)))
             if n is not None and n.sha256:
                 hashes["SHA-256"] = n.sha256
         out.append(Component(bom_ref=ref, name=c.name, version=c.version or None, type=c.type, origin=c.origin,
-                             supplier=c.supplier, licenses=c.licenses, purl=purl, cpe=make_cpe(c), files=sorted(c.files),
+                             supplier=supplier, licenses=c.licenses, purl=purl, cpe=make_cpe(c), files=sorted(c.files),
                              hashes=hashes, evidence=_dedupe_evidence(c.evidence), confidence=_combine_conf(c.evidence),
                              properties=props, description=c.description, version_conflicts=sorted(c.conflicts),
                              copyright=list(c.copyright)))

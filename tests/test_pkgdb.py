@@ -769,3 +769,17 @@ def test_os_qnx_series_from_libc_soname(tmp_path):
     tree2 = scan_dir(tmp_path / "stated", {"etc/system/config/h": "QNX Neutrino 7.1.0\n", "proc/boot/libc.so.5": "elf"})
     q2 = [x for x in run(os_release, tree2) if x.name == "qnx-neutrino"]
     assert q2[0].version == "7.1.0" and "firmbom:version_basis" not in q2[0].properties
+
+def test_distribution_supplies_packages_without_a_maintainer(tmp_path):
+    from firmbom.scan import scan
+    from test_build_paths import _tar
+    status = (b"Package: quiet\nVersion: 1.0-1\nStatus: install ok installed\n\n"
+              b"Package: loud\nVersion: 2.0-1\nMaintainer: Jane Roe <jane@example.org>\nStatus: install ok installed\n\n")
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/etc/openwrt_release": b"DISTRIB_ID='OpenWrt'\nDISTRIB_RELEASE='23.05.5'\n",
+               "/etc/os-release": b"NAME=\"OpenWrt\"\nID=\"openwrt\"\nVERSION_ID=\"23.05.5\"\n",
+               "/usr/lib/opkg/status": status})
+    r = scan(img, tmp_path / "w", isolate=False)
+    by = {c.name: c for c in r.components}
+    assert by["quiet"].supplier == "OpenWrt" and by["quiet"].properties["firmbom:supplier_basis"] == "distribution"
+    assert by["loud"].supplier.startswith("Jane Roe") and "firmbom:supplier_basis" not in by["loud"].properties
