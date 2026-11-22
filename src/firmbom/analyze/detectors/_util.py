@@ -113,7 +113,7 @@ def classify_origin(licenses: Iterable[str]) -> str:
 
 NESTED_DB_SUFFIXES = ("/var/lib/dpkg/status", "/usr/lib/opkg/status", "/var/lib/opkg/status", "/lib/apk/db/installed",
                       "/var/lib/rpm/rpmdb.sqlite", "/var/lib/rpm/Packages", "/var/lib/rpm/Packages.db",
-                      "/usr/lib/sysimage/rpm/rpmdb.sqlite")
+                      "/usr/lib/sysimage/rpm/rpmdb.sqlite", "/var/lib/pacman/local/ALPM_DB_VERSION")
 MAX_NESTED_ROOTS = 256
 OVERLAY_LAYERS = frozenset({"/rom", "/overlay", "/overlay/upper"})
 
