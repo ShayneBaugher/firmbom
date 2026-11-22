@@ -181,8 +181,13 @@ def test_npm_pack_tarball_is_a_package(tmp_path: Path):
     img = tmp_path / "rootfs.tar"
     _tar(img, {nm + "/package.json": b'{"name": "@acme/nmea-plugin", "version": "2.0.0"}',
                nm + "/acme-nmea-plugin-1.2.2.tgz": gzip.compress(raw.getvalue(), mtime=0)})
-    got = {(c.name, c.version) for c in scan(img, tmp_path / "w", isolate=False).components}
+    comps = scan(img, tmp_path / "w", isolate=False).components
+    got = {(c.name, c.version) for c in comps}
     assert {("@acme/nmea-plugin", "2.0.0"), ("@acme/nmea-plugin", "1.2.2")} <= got, got
+    old = next(c for c in comps if c.version == "1.2.2")
+    assert any(f.endswith("/package/index.js") for f in old.files)  # the tarball package owns its contents
+    new = next(c for c in comps if c.version == "2.0.0")
+    assert not any("/package/" in f for f in new.files)
 
 
 def test_npm_lock_entry_with_package_json_reported_once(tmp_path: Path):

@@ -28,6 +28,7 @@ _PY_LIB_DIR = re.compile(r"/(?:site|dist)-packages/[^/]+\.egg-info$")
 _NPM_PKG_DIR = re.compile(r"^(?P<dir>.*/node_modules/(?:@[^/]+/)?[^/@][^/]*)/")
 # an `npm pack` tarball shipped as is (its root directory is "package/")
 _NPM_TARBALL = re.compile(r"\.(?:tgz|tar)/package/package\.json$")
+_NPM_TARBALL_DIR = re.compile(r"\.(?:tgz|tar)/package/")
 # a file's top-level import name below site-/dist-packages: "<base>/<top>/..." or the module "<base>/<mod>.py|.so"
 _PY_TOP = re.compile(r"^(?P<base>.*/(?:site|dist)-packages)/(?:(?P<top>[A-Za-z_][\w]*)/.+|"
                      r"(?P<mod>[A-Za-z_][\w]*)(?:\.[\w.-]+)?\.(?:py|pyc|so|pyd))$")
@@ -81,7 +82,9 @@ def detect_lang(view, facts) -> list[Candidate]:
             for n in view.leaf_files():
                 m = _NPM_PKG_DIR.match(n.path)
                 if m:
-                    pkg_dirs.setdefault(m.group("dir"), []).append(n.path)
+                    t = _NPM_TARBALL_DIR.search(n.path, m.end("dir"))
+                    # a shipped `npm pack` tarball is a package of its own: its files are not the outer one's
+                    pkg_dirs.setdefault(n.path[:t.end()] if t else m.group("dir"), []).append(n.path)
             for v in pkg_dirs.values():
                 v.sort()
         return pkg_dirs
@@ -123,7 +126,8 @@ def detect_lang(view, facts) -> list[Candidate]:
             if path.endswith("/package.json"):
                 c = _npm(view, node, paths())
                 if c is not None:
-                    own = npm_files().get(posixpath.dirname(path))
+                    own = npm_files().get(posixpath.dirname(path) + "/" if _NPM_TARBALL.search(path)
+                                          else posixpath.dirname(path))
                     if own:  # an installed package owns its directory (native addons, prebuilds, sources)
                         c.files, c.owns_files = own, True
             elif path.endswith("/pom.properties") and "/META-INF/maven/" in path:
