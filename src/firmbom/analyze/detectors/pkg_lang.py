@@ -866,6 +866,8 @@ def _manifest(view, node: Node, jar: str | None, index: dict[str, Node]) -> Cand
             version = fver
             if name == stem:
                 name = fname
+    if not (bsn or title or version or head.get("Implementation-Vendor")):
+        return None  # a bare manifest (Manifest-Version, Created-By) says nothing the file name does not
     files = [jar] if jar and jar in index else []
     quote_keys = [k for k in ("Implementation-Title", "Implementation-Version", "Implementation-Vendor",
                               "Bundle-SymbolicName", "Bundle-Version") if head.get(k)]

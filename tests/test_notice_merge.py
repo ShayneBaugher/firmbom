@@ -122,3 +122,41 @@ def test_same_maven_package_in_two_places_is_one_component(tmp_path: Path):
     c = [x for x in r.components if x.name == "acmehttp"]
     assert len(c) == 1, [(x.purl, x.version, x.files) for x in c]
     assert c[0].purl == "pkg:maven/com.acme.net/acmehttp@3.1.0" and len(c[0].files) == 2
+
+
+def _jar(manifest: bytes) -> bytes:
+    import io
+    import zipfile
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        z.writestr("META-INF/MANIFEST.MF", manifest)
+        z.writestr("classes.dex", b"dex\n035\x00" + bytes(100))
+    return buf.getvalue()
+
+
+def test_platform_java_and_aosp_package_join_the_os(tmp_path: Path):
+    bare = _jar(b"Manifest-Version: 1.0\r\nCreated-By: soong\r\n\r\n")
+    img = tmp_path / "sys.tar"
+    _tar(img, {
+        "/system/build.prop": b"ro.build.version.release=14\n",
+        "/system/etc/NOTICE.xml.gz": _notice(("Android", "/system/app/AcmeGallery/AcmeGallery.apk")),
+        "/system/app/AcmeGallery/AcmeGallery.apk": b"PK\x05\x06" + bytes(18),
+        "/system/framework/acme-cmd.jar": bare,
+        "/system/framework/oat/arm64/acme-cmd.odex": b"\x7fELF" + bytes(60) + b"oat\n" + bytes(64),
+        "/system/apex/com.acme.thing.apex/javalib/framework-acme.jar": bare,
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    names = {c.name for c in r.components}
+    assert not names & {"acme-cmd", "framework-acme", "Android"}, names
+    osc = next(c for c in r.components if c.name == "android")
+    tails = {f.rsplit("/", 1)[-1] for f in osc.files}
+    assert {"acme-cmd.jar", "acme-cmd.odex", "framework-acme.jar", "AcmeGallery.apk"} <= tails, tails
+
+
+def test_bare_manifest_outside_android_names_nothing(tmp_path: Path):
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/opt/acme/lib/acme-tool.jar": _jar(b"Manifest-Version: 1.0\r\n\r\n"),
+               "/opt/acme/lib/acme-core-2.3.1.jar": _jar(b"Manifest-Version: 1.0\r\n\r\n")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    found = {(c.name, c.version) for c in r.components if c.purl and c.purl.startswith("pkg:maven/")}
+    assert ("acme-core", "2.3.1") in found and not any(n == "acme-tool" for n, _ in found), found

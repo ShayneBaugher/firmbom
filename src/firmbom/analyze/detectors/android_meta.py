@@ -65,14 +65,15 @@ def detect_android_meta(view, facts) -> list[Candidate]:
         if c is not None:
             out.append(c)
     platform_data: list[str] = []
+    platform_licenses: list[str] = ["Apache-2.0"]
     for root in detection_roots(view):
         for p in NOTICE_PATHS:
             try:
-                out.extend(_notices(view, root, p, platform_data))
+                out.extend(_notices(view, root, p, platform_data, platform_licenses))
             except Exception:  # noqa: BLE001
                 log.debug("notice %s in %s failed", p, root.label, exc_info=True)
     try:
-        out.extend(_aosp_interfaces(view, platform_data))
+        out.extend(_aosp_interfaces(view, platform_data, platform_licenses))
     except Exception:  # noqa: BLE001
         log.debug("AOSP interface libraries failed", exc_info=True)
     return out
@@ -96,10 +97,13 @@ _SYSTEM_PART = re.compile(r"/(?:system|system_ext)/(?:lib|lib64|apex)/")
 # path (boot.oat, boot-framework.oat ...) and first-stage init at the root of the boot ramdisk.
 _PLATFORM_FILE = re.compile(r"(?:/system/framework/(?:arm|arm64|x86|x86_64|riscv64)/boot(?:-[\w.-]+)?\.(?:oat|art|vdex)"
                             r"|/ramdisk[^/]*(?:/[^/]+\.out)?/init)$")
+# Platform Java: framework jars and the javalib of platform APEXes.
+_PLATFORM_JAVA = re.compile(r"(?:/(?:system|system_ext|product)/framework|\.c?apex/(?:[^/]+/)*javalib)"
+                            r"/[^/]+\.jar$")  # their .odex/.vdex follow the jar's owner (compose ART derivation)
 _PROP_FILES = ("/system/build.prop", "/build.prop")
 
 
-def _aosp_interfaces(view, platform_data: list[str] = ()) -> list[Candidate]:
+def _aosp_interfaces(view, platform_data: list[str] = (), platform_licenses: list[str] = ("Apache-2.0",)) -> list[Candidate]:
     release = None
     for root in view.fs_roots:
         for p in _PROP_FILES:
@@ -114,15 +118,16 @@ def _aosp_interfaces(view, platform_data: list[str] = ()) -> list[Candidate]:
     files = sorted(n.path for n in view.leaf_files() if n.fmt == "elf" and (
         AOSP_INTERFACE.match(posixpath.basename(n.path)) or _PLATFORM_FILE.search(n.path)
         or (_SYSTEM_PART.search(n.path) and AOSP_PLATFORM_AIDL.match(posixpath.basename(n.path)))))
+    files += [n.path for n in view.files() if _PLATFORM_JAVA.search(n.path)]
     files = sorted(set(files) | set(platform_data))
     if not files:
         return []
     return [Candidate(
         name="android", version=release, type="operating-system", origin=ORIGIN_OSS, purl_type="generic",
-        files=files, owns_files=True, group_key="os:android", licenses=["Apache-2.0"],
+        files=files, owns_files=True, group_key="os:android", licenses=list(platform_licenses),
         evidence=[Evidence(method="android:aosp-interface",
-                           detail="AOSP platform file (interface library, boot image, first-stage init or data-only "
-                                  "build module)",
+                           detail="AOSP platform file (interface library, framework or APEX Java library, boot "
+                                  "image, first-stage init or data-only build module)",
                            location=files[0], quote=posixpath.basename(files[0]), confidence=0.55)],
         properties={"firmbom:only_if_unowned": "true"})]
 
@@ -464,7 +469,9 @@ def module_identity(lib: str) -> tuple[str, str | None, str | None]:
 _CODE_PATH = re.compile(r"(?:/bin/|/xbin/|/lib(?:64)?/|\.(?:so|apk|apex|capex|jar|dex|odex|vdex|oat|art|ko)$)")
 
 
-def _notices(view, root, notice_path: str, platform_data: list[str] | None = None) -> list[Candidate]:
+def _notices(view, root, notice_path: str, platform_data: list[str] | None = None,
+             platform_licenses: list[str] | None = None) -> list[Candidate]:
+    platform_licenses = platform_licenses if platform_licenses is not None else []
     node = node_at(root, notice_path)
     if node is None and root.prefix and notice_path.startswith(root.prefix + "/"):
         node = node_at(root, notice_path[len(root.prefix):])  # root already is that partition
@@ -520,6 +527,11 @@ def _notices(view, root, notice_path: str, platform_data: list[str] | None = Non
             platform_data.extend(g["files"])
             continue
         module = g["name"]
+        if platform_data is not None and (module == "Android" or module.startswith("Android ")):
+            # AOSP's own package names ("Android", "Android Neural Networks API"): the platform itself
+            platform_data.extend(g["files"])
+            platform_licenses.extend(x for x in g["licenses"] if x not in platform_licenses)
+            continue
         name, version, commit = module_identity(module)
         lic = g["licenses"]
         props = {"firmbom:android_module": module}
