@@ -638,6 +638,29 @@ def test_android_notice_groups_files_by_build_module(tmp_path):
     assert c["toolbox"].licenses == ["MIT"]
 
 
+def test_android_notice_module_versions():
+    m = android_meta.module_identity
+    assert m("anyhow_v_1.0.69") == ("anyhow", "1.0.69", None)
+    assert m("curl_v_curl-8_0_1") == ("curl", "8.0.1", None)
+    assert m("expat_v_R_2_5_0") == ("expat", "2.5.0", None)
+    assert m("libnl_v_libnl3_7_0") == ("libnl", "3.7.0", None)
+    assert m("libpcre2_v_pcre2-10.42") == ("libpcre2", "10.42", None)
+    assert m("libevent_v_release-2.1.12-stable") == ("libevent", "2.1.12-stable", None)
+    assert m("mksh_v_mksh-R59c") == ("mksh", "R59c", None)
+    assert m("zlib_v_" + "a1" * 20) == ("zlib", None, "a1" * 20)
+    assert m("libfoo") == ("libfoo", None, None) and m("x_v_abc") == ("x_v_abc", None, None)
+
+
+def test_android_notice_versioned_module(tmp_path):
+    xml = ('<licenses><file-name contentId="1" lib="curl_v_curl-8_0_1">/system/bin/curl</file-name>'
+           '<file-content contentId="1"><![CDATA[Permission is hereby granted, free of charge]]></file-content>'
+           '</licenses>')
+    tree = scan_dir(tmp_path, {"system/etc/NOTICE.xml.gz": gzip.compress(xml.encode()), "system/bin/curl": b"x"})
+    c = next(x for x in run(android_meta, tree) if x.group_key == "android-module:curl")
+    assert (c.name, c.version) == ("curl", "8.0.1")
+    assert c.properties["firmbom:android_module"] == "curl_v_curl-8_0_1"
+
+
 def test_android_notice_legacy_formats_parse_but_add_no_components(tmp_path):
     xml = ('<licenses><file-name content-id="1">/system/lib64/libfoo.so</file-name>'
            '<file-content content-id="1"><![CDATA[Apache License\nVersion 2.0]]></file-content></licenses>')

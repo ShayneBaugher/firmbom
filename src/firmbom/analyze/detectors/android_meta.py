@@ -352,6 +352,32 @@ def notice_records(text: str) -> list[tuple[str, str, str | None, str | None]]:
     return entries
 
 
+_HEX_COMMIT = re.compile(r"[0-9a-f]{40}")
+_TAG_PREFIX = re.compile(r"^(?:[A-Za-z][\w+.]*?[-_]|[vV])(?=\d)")
+_UNDERSCORE_VERSION = re.compile(r"\d+(?:_\d+)+[a-z]?")
+
+
+def module_identity(lib: str) -> tuple[str, str | None, str | None]:
+    """(name, version, upstream commit) of a NOTICE module. Android 14+ writes third-party modules as
+    ``<package>_v_<version>`` from the project's METADATA: ``anyhow_v_1.0.69``, ``curl_v_curl-8_0_1`` (a git
+    tag), ``expat_v_R_2_5_0``, ``freetype_v_<sha1>`` (a commit, not a version)."""
+    name, sep, raw = lib.rpartition("_v_")
+    if not sep or not name or not any(ch.isdigit() for ch in raw):
+        return lib, None, None
+    if _HEX_COMMIT.fullmatch(raw):
+        return name, None, raw
+    v = raw
+    for prefix in (name, name[3:] if name.lower().startswith("lib") else ""):
+        if prefix and v.lower().startswith(prefix.lower()) and len(v) > len(prefix):
+            v = v[len(prefix):].lstrip("-_.")  # the project's own name in its tag: libnl3_7_0, mksh-R59c
+            break
+    if not v[:1].isdigit():
+        v = _TAG_PREFIX.sub("", v, count=1)
+    if _UNDERSCORE_VERSION.fullmatch(v):
+        v = v.replace("_", ".")  # tag spellings: curl-8_0_1, R_2_5_0
+    return name, v or None, None
+
+
 def _notices(view, root, notice_path: str) -> list[Candidate]:
     node = node_at(root, notice_path)
     if node is None and root.prefix and notice_path.startswith(root.prefix + "/"):
@@ -396,17 +422,21 @@ def _notices(view, root, notice_path: str) -> list[Candidate]:
         # (one Apache-2.0 text covers hundreds of unrelated modules), so it does not make a component.
         if not g["files"] or not key.startswith("lib:"):
             continue
-        name = g["name"]
+        module = g["name"]
+        name, version, commit = module_identity(module)
         lic = g["licenses"]
+        props = {"firmbom:android_module": module}
+        if commit:
+            props["firmbom:upstream_commit"] = commit
         out.append(Candidate(
-            name=name, version=None,
+            name=name, version=version,
             type="library" if name.startswith("lib") or ".so" in name else "application",
             origin=ORIGIN_OSS if lic else ORIGIN_UNKNOWN, licenses=lic, purl_type="generic",
             files=g["files"], owns_files=True, group_key=f"android-module:{name}",
-            evidence=[Evidence(method="android-notice", detail=f"build module listed in {notice_path}",
+            evidence=[Evidence(method="android-notice", detail=f"build module {module} listed in {notice_path}",
                                location=node.path, quote=", ".join(g["paths"][:5])[:300],
                                confidence=0.8 if lic else 0.6)],
-            properties={"firmbom:android_module": name},
+            properties=props,
         ))
     return out
 
