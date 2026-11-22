@@ -21,17 +21,37 @@ from ...model import ORIGIN_PROPRIETARY, Candidate, Evidence
 ARXML_NAME = re.compile(r"(?i)\.arxml$")
 MAX_ARXML = 64 << 20
 MAX_IMPLS = 5000
-_IMPL = re.compile(r"<(BSW|SWC)-IMPLEMENTATION\b[^>]*>(.*?)</\1-IMPLEMENTATION>", re.S)
-_TAG = {k: re.compile(rf"<{k}\b[^>]*>\s*([^<]{{1,200}}?)\s*</{k}>") for k in (
+_OPEN = re.compile(r"<(BSW|SWC)-IMPLEMENTATION\b[^>]{0,2000}>")
+_TAG = {k: re.compile(rf"<{k}\b[^<>]{{0,500}}>\s*([^<]{{1,200}}?)\s*</{k}>") for k in (
     "SHORT-NAME", "SW-VERSION", "VENDOR-ID", "AR-RELEASE-VERSION", "VENDOR-API-INFIX", "PROGRAMMING-LANGUAGE")}
-_MODULE_REF = re.compile(r"<BEHAVIOR-REF\b[^>]*>([^<]{1,300})</BEHAVIOR-REF>")
+_MODULE_REF = re.compile(r"<BEHAVIOR-REF\b[^<>]{0,500}>([^<]{1,300})</BEHAVIOR-REF>")
 
 
 def implementations(text: str) -> list[dict[str, str]]:
+    """Implementation records, in file order. Linear: each opening tag is closed by the next closing tag of its
+    kind (implementations do not nest), found with str.find from a cursor that only moves forward."""
     out = []
-    for m in _IMPL.finditer(text):
-        body = m.group(2)
-        rec = {"kind": m.group(1).lower()}
+    pos = 0
+    close_at: dict[str, int] = {}
+    while True:
+        m = _OPEN.search(text, pos)
+        if not m:
+            break
+        kind = m.group(1)
+        end_tag = f"</{kind}-IMPLEMENTATION>"
+        c = close_at.get(kind, -2)
+        if c == -1:
+            pos = m.end()  # no closing tag of this kind remains: later opening tags of it cannot close either
+            continue
+        if c < m.end():
+            c = text.find(end_tag, m.end())
+            close_at[kind] = c
+            if c < 0:
+                pos = m.end()
+                continue
+        body = text[m.end():c]
+        pos = c + len(end_tag)
+        rec = {"kind": kind.lower()}
         for k, rx in _TAG.items():
             t = rx.search(body)  # the first occurrence: the implementation's own SHORT-NAME comes first
             if t:

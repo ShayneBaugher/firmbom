@@ -19,6 +19,7 @@ import struct
 import zlib
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence, Node
+from ..textscan import blocks
 from ._util import TEXT_LIMIT, detection_roots, node_at
 
 log = logging.getLogger("firmbom.detect.android")
@@ -349,7 +350,11 @@ def license_ids(text: str) -> list[str]:
     return out
 
 
-_CID = r'(?:content-id|contentId)="([^"]+)"'
+_CID = r'(?:content-id|contentId)="([^"]{1,1024})"'
+_CONTENT_OPEN = re.compile(r"<file-content(\s[^<>]{0,4096})>")
+_NAME_OPEN = re.compile(r"<file-name([^<>]{0,4096})>")
+_HEAD_OPEN = re.compile(r"(?i)<h[1-3](?:\s[^<>]{0,4096})?>")
+_HEAD_CLOSE = re.compile(r"(?i)</h[1-3]>")
 
 
 def notice_entries(text: str) -> list[tuple[str, str]]:
@@ -362,28 +367,31 @@ def notice_records(text: str) -> list[tuple[str, str, str | None, str | None]]:
     compliance tool writes ``<file-name contentId=".." lib="libfoo">/system/lib64/libfoo.so</file-name>``;
     older ones use ``content-id`` and no ``lib``."""
     entries: list[tuple[str, str, str | None, str | None]] = []
-    contents = {m.group(1): m.group(2) for m in re.finditer(
-        r"<file-content\s+[^>]*?" + _CID + r"[^>]*>(.*?)</file-content>", text, re.S)}
-    names = list(re.finditer(r"<file-name([^>]*)>(.*?)</file-name>", text, re.S))
+    contents = {}
+    for m, body, _e in blocks(text, _CONTENT_OPEN, "</file-content>"):
+        cid = re.search(_CID, m.group(1))
+        if cid:
+            contents[cid.group(1)] = body
+    names = [(m, body, e) for m, body, e in blocks(text, _NAME_OPEN, "</file-name>")]
     if names:
-        for i, m in enumerate(names):
-            path = m.group(2).strip()
+        for i, (m, raw_path, m_end) in enumerate(names):
+            path = raw_path.strip()
             cid = re.search(_CID, m.group(1))
-            lib = re.search(r'\blib="([^"]+)"', m.group(1))
+            lib = re.search(r'\blib="([^"]{1,1024})"', m.group(1))
             if cid and cid.group(1) in contents:
                 body = contents[cid.group(1)]
             else:
-                end = names[i + 1].start() if i + 1 < len(names) else len(text)
-                body = text[m.end():end]
+                end = names[i + 1][0].start() if i + 1 < len(names) else len(text)
+                body = text[m_end:end]
             entries.append((path, body, lib.group(1).strip() if lib else None, cid.group(1) if cid else None))
         return entries
-    heads = list(re.finditer(r"<h[1-3][^>]*>(.*?)</h[1-3]>", text, re.S | re.I))
-    for i, m in enumerate(heads):
-        path = re.sub(r"<[^>]+>", "", m.group(1)).strip()
+    heads = list(blocks(text, _HEAD_OPEN, _HEAD_CLOSE))
+    for i, (m, head, h_end) in enumerate(heads):
+        path = re.sub(r"<[^<>]{1,1024}>", "", head).strip()
         if "/" not in path and "." not in path:
             continue
-        end = heads[i + 1].start() if i + 1 < len(heads) else len(text)
-        entries.append((path, text[m.end():end], None, None))
+        end = heads[i + 1][0].start() if i + 1 < len(heads) else len(text)
+        entries.append((path, text[h_end:end], None, None))
     return entries
 
 

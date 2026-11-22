@@ -44,3 +44,14 @@ def test_scan(tmp_path: Path):
     by = {c.name: c for c in r.components}
     assert by["CanIf_Impl"].version == "6.4.0" and by["CanIf_Impl"].properties["firmbom:autosar_vendor_id"] == "9999"
     assert by["BrakeCtrl_Impl"].type == "application"
+
+
+def test_hostile_is_linear_and_unclosed_kind_does_not_hide_others():
+    import time
+    hostile = "<BSW-IMPLEMENTATION>" * 200_000 + "<SHORT-NAME" * 100_000
+    t0 = time.perf_counter()
+    assert implementations(hostile) == []
+    assert time.perf_counter() - t0 < 3.0
+    mixed = "<BSW-IMPLEMENTATION><SHORT-NAME>Open</SHORT-NAME>" + ARXML.split("<AR-PACKAGES>", 1)[1].split(
+        "<BSW-IMPLEMENTATION", 1)[0] + "<SWC-IMPLEMENTATION><SHORT-NAME>Swc</SHORT-NAME></SWC-IMPLEMENTATION>"
+    assert [r["short-name"] for r in implementations(mixed)] == ["Swc"]

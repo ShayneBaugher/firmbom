@@ -12,14 +12,16 @@ from __future__ import annotations
 import mmap
 import re
 
+from ..textscan import blocks
 from ...model import ORIGIN_PROPRIETARY, Candidate, Evidence
 
 A2L_NAME = re.compile(r"(?i)\.a2l$")
 HEAD = 8 << 20
-_PROJECT = re.compile(r'/begin\s+PROJECT\s+(\S+)\s+"([^"]*)"')
-_MODULE = re.compile(r'/begin\s+MODULE\s+(\S+)\s+"([^"]*)"')
-_MOD_PAR = re.compile(r'/begin\s+MOD_PAR\s+"([^"]*)"(.*?)/end\s+MOD_PAR', re.S)
-_FIELD = re.compile(r'\b(VERSION|SUPPLIER|CUSTOMER|CUSTOMER_NO|USER|ECU|CPU_TYPE|EPK)\s+"([^"]*)"')
+_PROJECT = re.compile(r'/begin\s+PROJECT\s+(\S{1,256})\s+"([^"]{0,4096})"')
+_MODULE = re.compile(r'/begin\s+MODULE\s+(\S{1,256})\s+"([^"]{0,4096})"')
+_MOD_PAR = re.compile(r'/begin\s+MOD_PAR\s+"([^"]{0,4096})"')
+_MOD_PAR_END = re.compile(r"/end\s+MOD_PAR")
+_FIELD = re.compile(r'\b(VERSION|SUPPLIER|CUSTOMER|CUSTOMER_NO|USER|ECU|CPU_TYPE|EPK)\s+"([^"]{0,4096})"')
 _ASAP2 = re.compile(r"\bASAP2_VERSION\s+(\d+)\s+(\d+)")
 
 
@@ -71,12 +73,12 @@ def parse_a2l(text: str) -> dict[str, str] | None:
         out["project"], out["project_long"] = proj.group(1), proj.group(2)
     if mod:
         out["module"], out["module_long"] = mod.group(1), mod.group(2)
-    mp = _MOD_PAR.search(text)
-    if mp:
+    for mp, body, _end in blocks(text, _MOD_PAR, _MOD_PAR_END):
         if mp.group(1):
             out["comment"] = mp.group(1)
-        for k, v in _FIELD.findall(mp.group(2)):
+        for k, v in _FIELD.findall(body):
             out.setdefault(k.lower(), v.strip())
+        break  # the first MOD_PAR
     a = _ASAP2.search(text)
     if a:
         out["asap2_version"] = f"{a.group(1)}.{a.group(2)}"
