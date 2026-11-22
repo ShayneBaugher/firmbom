@@ -30,3 +30,13 @@ def test_plain_and_vendor_kernels(tmp_path: Path):
     assert k.properties["firmbom:kernel_localversion"] == "-91-generic"
     k = _kernel(tmp_path / "b", "6.6.30")
     assert "firmbom:kernel_localversion" not in k.properties and ":linux_kernel:6.6.30:" in k.cpe
+
+def test_identified_container_bytes_are_explained(tmp_path: Path):
+    import gzip
+
+    body = b"\x00" * 64 + b"Linux version 6.6.30 (b@h) (gcc version 13.2.0) #1 SMP\x00" + bytes(range(256)) * 64
+    img = tmp_path / "vmlinux"
+    img.write_bytes(body + gzip.compress(b"embedded initramfs payload " * 200) + body)
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert any(c.name == "linux_kernel" for c in r.components)
+    assert r.coverage["unexplained_bytes"] == 0

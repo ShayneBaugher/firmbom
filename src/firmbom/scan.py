@@ -161,7 +161,9 @@ def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]
         c = by_ref.get(ref) if ref else None
         return c is not None and c.properties.get("firmbom:origin_basis") != "unattributed-binaries"
 
-    gap_bytes = sum(n.meta.get("gap_bytes", 0) for n in tree.nodes)
+    # bytes of a carved container that no carve explains; when the container itself belongs to an identified
+    # component (a kernel image with an embedded initramfs), the rest of it is that component's own content
+    gap_bytes = sum(n.meta.get("gap_bytes", 0) for n in tree.nodes if not identified(n.path))
     return {
         "leaf_files": len(leafs),
         "leaf_files_attributed": sum(1 for n in leafs if n.path in file_owner),
