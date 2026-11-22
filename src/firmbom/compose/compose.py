@@ -310,6 +310,10 @@ def upstream_version(v: str) -> str:
     if re.match(r"^\d{4}-\d{2}-\d{2}", v):  # date-based snapshot versions stay as they are,
         snap = re.match(r"^(\d{4}-\d{2}-\d{2}-[0-9a-f]{7,40})-\d+$", v)
         return snap.group(1) if snap else v  # less a package release after the commit (OpenWrt "-1")
+    # a release followed by the snapshot it was built from: "2.4.9.git-2021-01-04", "1.2.3+git20210104"
+    git = re.match(r"^(\d+(?:\.\d+)+)[.+~-]?(?:git|svn|cvs|hg)[.+~-]?(?:\d{4}-?\d{2}-?\d{2}|[0-9a-f]{7,40})\b", v)
+    if git:
+        return git.group(1)
     m = _PKG_REV.match(v)
     return m.group("up") if m else v
 

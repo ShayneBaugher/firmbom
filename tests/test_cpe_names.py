@@ -42,6 +42,9 @@ def test_snapshot_versions_drop_the_package_release():
     assert upstream_version("2023-05-23-75a3b870") == "2023-05-23-75a3b870"
     assert upstream_version("2021-03-04") == "2021-03-04"
     assert upstream_version("1:1.28.4-2") == "1.28.4"
+    assert upstream_version("2.4.9.git-2021-01-04-4") == "2.4.9"
+    assert upstream_version("1.2.3+git20210104.ab12cd3-1") == "1.2.3"
+    assert upstream_version("1.2.3+gitab12cd34") == "1.2.3"
 
 def test_owned_loader_names_the_c_library():
     from firmbom.compose.compose import _enrich_cpes
