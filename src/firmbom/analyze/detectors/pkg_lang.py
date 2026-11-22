@@ -249,7 +249,9 @@ def _candidate(*, name: str, version: str | None, purl_type: str, namespace: str
                licenses: list[str], method: str, location: str, quote: str, files: list[str] | None = None,
                owns: bool = False, ctype: str = "library", confidence: float = 0.9) -> Candidate:
     lic = [x for x in licenses if x]
-    key = f"{namespace + '/' if namespace else ''}{name}@{version}"
+    # the version is part of the component key already; leaving it out of the group lets versionless
+    # sightings of the same package (classes in a DEX) take the version a manifest gives
+    key = f"{namespace + '/' if namespace else ''}{name}"
     return Candidate(
         name=name,
         version=version or None,

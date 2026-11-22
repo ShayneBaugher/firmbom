@@ -434,7 +434,7 @@ def test_python_npm_maven(tmp_path):
     assert req.supplier == "Kenneth Reitz"
     assert req.owns_files is True
     assert files_ending(req, "img/usr/lib/python3/dist-packages/requests/__init__.py")
-    assert req.group_key == "pkg:pypi:requests@2.31.0"
+    assert req.group_key == "pkg:pypi:requests"  # the version is part of the component key
     foo = next(x for x in py if x.name == "foo")
     assert foo.licenses == [] and foo.owns_files is False
     npm = {x.name: x for x in c if x.purl_type == "npm"}
