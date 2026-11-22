@@ -47,6 +47,8 @@ def leaf_format(head: bytes) -> str | None:
         return "font"
     if head.startswith(b"SQLite format 3\x00"):
         return "sqlite"
+    if head[4:8] == b"TFL3":
+        return "tflite"  # TensorFlow Lite model (FlatBuffer with file identifier "TFL3")
     if is_coff(head):
         return "coff"
     if is_text(head):
