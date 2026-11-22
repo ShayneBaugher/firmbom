@@ -421,6 +421,7 @@ class Composer:
         # 3. non-owning sightings
         for c in others:
             self._place(c)
+        self._merge_module_twins()
         # 4. unattributed executables
         self._proprietary()
         for f, labels in self.file_compilers.items():
@@ -440,6 +441,49 @@ class Composer:
         # 8. a version below the release its own symbol versions require cannot be right
         self._check_version_floors()
         return list(self.comps.values())
+
+    def _merge_module_twins(self) -> None:
+        """A build-module listing (Android NOTICE: ``curl_v_curl-8_0_1`` owning /system/bin/curl) and the
+        signature component of the same project and version found in other files (a static copy inside
+        another binary) are one component with several occurrences."""
+        sigs: dict[tuple[str, str], list[_Comp]] = {}
+        for comp in self.comps.values():
+            if comp.group_key.startswith("sig:") and comp.version:
+                sigs.setdefault((_norm(comp.name), comp.version), []).append(comp)
+        if not sigs:
+            return
+        moved: dict[tuple[str, str], tuple[str, str]] = {}
+        for comp in list(self.comps.values()):
+            if not comp.group_key.startswith("android-module:") or not comp.version:
+                continue
+            for twin in sigs.get((_norm(comp.name), comp.version), []):
+                if twin.key not in self.comps or twin.key == comp.key:
+                    continue
+                comp.files |= twin.files
+                comp.evidence.extend(twin.evidence)
+                comp.embedded_in |= twin.embedded_in
+                for lic in twin.licenses:
+                    if lic not in comp.licenses:
+                        comp.licenses.append(lic)
+                for k, v in twin.properties.items():
+                    comp.properties.setdefault(k, v)
+                comp.cpe = comp.cpe or twin.cpe
+                comp.supplier = comp.supplier or twin.supplier
+                comp.conflicts |= twin.conflicts
+                if comp.origin == ORIGIN_UNKNOWN:
+                    comp.origin = twin.origin
+                del self.comps[twin.key]
+                moved[twin.key] = comp.key
+        if not moved:
+            return
+        for f, k in list(self.file_owner.items()):
+            if k in moved:
+                self.file_owner[f] = moved[k]
+        for other in self.comps.values():
+            hit = {k for k in other.embedded_in if k in moved}
+            if hit:
+                other.embedded_in = (other.embedded_in - hit) | {moved[k] for k in hit}
+                other.embedded_in.discard(other.key)
 
     def _check_version_floors(self) -> None:
         from ..analyze.detectors.symbol_versions import vkey
