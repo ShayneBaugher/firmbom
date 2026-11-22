@@ -237,7 +237,7 @@ def _squashfs_library(src: Path, offset: int, ctx: ExtractContext) -> None:
             root = img.root
         except Exception as ex:  # noqa: BLE001 - any failure to open means "use the external tool"
             raise _Fallback(f"{type(ex).__name__}: {ex}") from ex
-        seen: set[tuple[int, int]] = set()
+        seen: set[int] = set()
         stack: list[tuple[Any, str, int]] = [(root, "", 0)]
         while stack:
             d, prefix, depth = stack.pop()
@@ -252,7 +252,8 @@ def _squashfs_library(src: Path, offset: int, ctx: ExtractContext) -> None:
                     rel = _join(prefix, child.name)
                     mode = int(child.mode) & 0xFFFF
                     if child.is_dir:
-                        key = (int(child.inode.start), int(child.inode.offset))
+                        # by inode number: an empty directory's listing position is the next directory's
+                        key = int(child.inode.inode_number)
                         if key in seen:
                             ctx.warn(f"squashfs directory loop at {rel}")
                             continue

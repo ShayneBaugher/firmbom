@@ -212,3 +212,13 @@ def test_random_ext_magic(tmp_path, seed):
     t0 = time.monotonic()
     assert _scan(tmp_path, p).nodes
     assert time.monotonic() - t0 < HOSTILE_BUDGET_S
+
+
+def test_squashfs_empty_directories_do_not_hide_later_ones(tmp_path):
+    """An empty directory's listing position is the next directory's: loops are cut by inode number."""
+    tree = _scan(tmp_path, FIX / "emptydirs.sqsh")
+    nodes = _fs_nodes(tree)
+    files = {rel for rel, n in nodes.items() if n.kind == "file"}
+    assert files == {"b/one.txt", "b/inner/two.txt", "d/three.txt"}, sorted(files)
+    assert {rel for rel, n in nodes.items() if n.kind == "dir"} >= {"a_empty", "c_empty", "d/z_empty", "b/inner"}
+    assert not any("loop" in w for w in (tree.nodes[0].meta or {}).get("warnings", []))

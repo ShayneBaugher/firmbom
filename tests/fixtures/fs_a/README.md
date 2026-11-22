@@ -58,3 +58,5 @@ paths above.
 Not covered by fixtures: big-endian squashfs, squashfs v3, lzo-compressed squashfs (needs python-lzo,
 not installed in the venv), cramfs direct-pointer blocks, ext images with a journal, ext double and
 triple indirect blocks (would not fit the 300 KB fixture limit).
+
+- `emptydirs.sqsh`: mksquashfs (gzip, -all-root, times 0) of a tree with empty directories `a_empty`, `c_empty`, `d/z_empty` before and between populated ones (`b/one.txt`, `b/inner/two.txt`, `d/three.txt`); regression for loop detection keyed on the listing position.
