@@ -862,6 +862,7 @@ class Composer:
             lic_found: list[str] = []
             version = None
             fw_versions: dict[str, str] = {}
+            signers: dict[str, int] = {}
             for n in nodes[:50]:
                 if n.sha256 in seen_sha:
                     continue
@@ -881,12 +882,20 @@ class Composer:
                             lic_found.append(lic)
                 if version is None:
                     version = self._guess_version(label, strs)
+                if n.fmt == "pe":
+                    pf = self.facts.pe(n) or {}
+                    org = (pf.get("signer") or {}).get("subject_o")
+                    if org:
+                        signers[org] = signers.get(org, 0) + 1
                 if version is None and n.fmt in ("pe", "mz"):
                     vi = (self.facts.pe(n) or {}).get("version_info") or {}
                     version = vi.get("ProductVersion") or vi.get("FileVersion")
             orgs = {h: k for h, k in holders.items() if is_organization is not None and is_organization(h)}
             supplier = max(orgs, key=orgs.get) if orgs else None
             fw_vendor = firmware_vendor(label) if kind == "firmware-directory" else None
+            signer = max(sorted(signers), key=signers.get) if signers else None
+            if supplier is None and signer:
+                supplier = signer  # the publisher that signed the code (Authenticode)
             if supplier is None and fw_vendor:
                 supplier = fw_vendor[0]
             oss_lic = [lic for lic in lic_found if not lic.lower().startswith("licenseref")]
@@ -905,6 +914,10 @@ class Composer:
                 ev.append(Evidence("copyright", "copyright holder in strings", location=nodes[0].path,
                                    quote=supplier, confidence=0.6))
             props = {"firmbom:origin_basis": "unattributed-binaries", "firmbom:grouping": kind}
+            if signers:
+                props["firmbom:code_signers"] = ", ".join(sorted(signers))
+                ev.append(Evidence("code-signature", "Authenticode signer organization", location=nodes[0].path,
+                                   quote=signer, confidence=0.7))
             if fw_vendor:
                 props["firmbom:firmware_vendor_basis"] = "linux-firmware directory layout"
                 ev.append(Evidence("firmware-layout", fw_vendor[1], location=nodes[0].path, quote=label, confidence=0.5))

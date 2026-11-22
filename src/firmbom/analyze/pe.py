@@ -63,6 +63,7 @@ def _empty() -> dict[str, Any]:
         "is_dotnet": False,
         "dotnet": None,  # analyze.dotnet.assembly_identity for managed images
         "signed": False,
+        "signer": None,  # authenticode_signer() of the certificate table
         "version_info": {},
         "file_version": None,
         "product_version": None,
@@ -208,8 +209,61 @@ def _with_pefile(pe: Any, size: int, out: dict[str, Any]) -> None:
     dd = oh.DATA_DIRECTORY
     if len(dd) > DIR_SECURITY:
         out["signed"] = bool(dd[DIR_SECURITY].VirtualAddress and dd[DIR_SECURITY].Size)
+        if out["signed"]:
+            off, n = int(dd[DIR_SECURITY].VirtualAddress), int(dd[DIR_SECURITY].Size)
+            if 0 < off < size and 8 < n <= MAX_CERT_TABLE and off + n <= size:
+                try:
+                    out["signer"] = authenticode_signer(bytes(pe.__data__[off:off + n]))
+                except Exception as e:  # noqa: BLE001
+                    _err(out, f"authenticode: {type(e).__name__}: {e}")
     if len(dd) > DIR_CLR:
         out["is_dotnet"] = bool(dd[DIR_CLR].VirtualAddress and dd[DIR_CLR].Size)
+
+
+MAX_CERT_TABLE = 1 << 20
+_EKU_CODE_SIGNING = "1.3.6.1.5.5.7.3.3"
+_EKU_TIMESTAMP = "1.3.6.1.5.5.7.3.8"
+
+
+def authenticode_signer(table: bytes) -> dict[str, str] | None:
+    """Subject of the code-signing certificate in a WIN_CERTIFICATE table (PKCS#7 SignedData).
+
+    The signer is the end-entity certificate (one that issues no other certificate in the bundle) with
+    the code-signing EKU; a timestamping authority's certificate, also carried in the bundle, is skipped.
+    """
+    from cryptography import x509
+    from cryptography.hazmat.primitives.serialization import pkcs7
+
+    length, _rev, ctype = struct.unpack_from("<IHH", table)
+    if ctype != 2 or not 8 < length <= len(table):  # WIN_CERT_TYPE_PKCS_SIGNED_DATA
+        return None
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")  # real signatures are often BER-encoded; the library falls back
+        certs = pkcs7.load_der_pkcs7_certificates(table[8:length])
+    issuers = {c.issuer.rfc4514_string() for c in certs if c.issuer != c.subject}
+
+    def eku(c) -> set[str]:
+        try:
+            return {u.dotted_string for u in c.extensions.get_extension_for_class(x509.ExtendedKeyUsage).value}
+        except x509.ExtensionNotFound:
+            return set()
+
+    leaves = [c for c in certs if c.subject.rfc4514_string() not in issuers]
+    pick = next((c for c in leaves if _EKU_CODE_SIGNING in eku(c)), None) or next(
+        (c for c in leaves if _EKU_TIMESTAMP not in eku(c)), None)
+    if pick is None:
+        return None
+
+    def attr(name, oid) -> str:
+        v = name.get_attributes_for_oid(oid)
+        return str(v[0].value) if v else ""
+
+    from cryptography.x509.oid import NameOID
+    return {k: v for k, v in (("subject_cn", attr(pick.subject, NameOID.COMMON_NAME)),
+                              ("subject_o", attr(pick.subject, NameOID.ORGANIZATION_NAME)),
+                              ("issuer_cn", attr(pick.issuer, NameOID.COMMON_NAME)),
+                              ("serial", format(pick.serial_number, "x"))) if v}
 
 
 def _dotted(ms: int, ls: int) -> str:
