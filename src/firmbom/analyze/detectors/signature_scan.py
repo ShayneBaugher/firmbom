@@ -121,6 +121,9 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                     seen.add(item[0])
                     strings.append(item)
     hits = db.scan(strings)
+    found_versions = {(h.sig, h.version) for h in hits}
+    hits += [h for h in db.scan_hinted(strings, PurePosixPath(node.path).name)
+             if (h.sig, h.version) not in found_versions]
     if regions is None and node.fmt == "elf":
         ef = facts.elf(node) or {}
         needed = [n.lower() for n in ef.get("needed") or ()]

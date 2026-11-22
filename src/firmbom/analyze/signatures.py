@@ -88,6 +88,9 @@ class Signature:
     # Projects this one forked and stays API-compatible with (BoringSSL and LibreSSL keep OpenSSL's
     # OPENSSL_ names and version macro): in a file identified as this project, their hits are this one.
     variant_of: list[str] = field(default_factory=list)
+    # Patterns tried only in files whose name matches ``file_hints``: a package-name string ("bzip2-1.0.5")
+    # that any program may quote identifies the release inside the component's own program or library.
+    hint_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
 
 
 def _str_list(value, key: str) -> list[str]:
@@ -133,6 +136,14 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             near.append(re.compile(p, re.M))
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    hinted: list[re.Pattern] = []
+    for p in _str_list(entry.get("hint_patterns"), "hint_patterns"):
+        try:
+            hinted.append(re.compile(p))
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    if hinted and not entry.get("file_hints"):
+        raise ValueError("hint_patterns need file_hints")
     if near and not entry.get("anchors"):
         raise ValueError("near_patterns need anchors")
     ev = entry.get("export_pattern") or entry.get("export_version")
@@ -167,6 +178,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         near_patterns=near,
         title=entry.get("title") or None,
         variant_of=_str_list(entry.get("variant_of"), "variant_of"),
+        hint_patterns=hinted,
     )
 
 
@@ -308,6 +320,23 @@ class Database:
             names = seen[sid]
             if len(names) >= self.signatures[sid].exports_min:
                 hits.append(Hit(sid, None, 0, ("exports: " + ", ".join(sorted(names)))[:MAX_TEXT]))
+        return hits
+
+    def scan_hinted(self, strings: Iterable[tuple[int, str]], basename: str) -> list[Hit]:
+        """Hits of ``hint_patterns`` of the signatures whose ``file_hints`` match ``basename``."""
+        from ..compose.compose import hint_in_name
+        base = basename.lower()
+        sigs = [s for s in self.signatures.values()
+                if s.hint_patterns and any(hint_in_name(h, base) for h in s.file_hints)]
+        hits: list[Hit] = []
+        if not sigs:
+            return hits
+        for off, text in strings:
+            for s in sigs:
+                for rx in s.hint_patterns:
+                    m = rx.search(text)
+                    if m:
+                        hits.append(Hit(s.id, _version(m), off, text[:200]))
         return hits
 
     def scan(self, strings: Iterable[tuple[int, str]]) -> list[Hit]:

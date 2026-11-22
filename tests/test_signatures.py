@@ -804,3 +804,21 @@ def test_export_pattern_cpp_namespace():
     got = {(h.sig, h.version) for h in db.match_exports(syms)}
     assert got == {("log4cxx", None), ("icu2", "58")}
     assert not db.match_exports(syms[:2])
+
+
+def test_hint_patterns_only_in_the_components_own_files():
+    from firmbom.analyze.signatures import Database
+    db = Database([{"id": "acmez", "name": "acmez", "license": "MIT", "origin": "open-source",
+                    "patterns": ["acmez version (?P<version>\\d+\\.\\d+)"], "anchors": ["acmez"],
+                    "file_hints": ["acmez"], "hint_patterns": ["^acmez-(?P<version>\\d+\\.\\d+\\.\\d+)$"]}])
+    strings = [(0, "acmez-1.2.3"), (20, "unrelated")]
+    assert db.scan(strings) == []
+    assert [(h.sig, h.version) for h in db.scan_hinted(strings, "acmez")] == [("acmez", "1.2.3")]
+    assert db.scan_hinted(strings, "acme-viewer") == []
+
+
+def test_bzip2_package_string_in_its_own_program():
+    from firmbom.analyze.signatures import get_database
+    db = get_database()
+    assert [(h.sig, h.version) for h in db.scan_hinted([(0, "bzip2-1.0.5")], "bzip2")] == [("bzip2", "1.0.5")]
+    assert db.scan_hinted([(0, "bzip2-1.0.5")], "libappstream.so.4") == []
