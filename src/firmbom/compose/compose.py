@@ -407,6 +407,9 @@ class Composer:
                 self.file_owner[n.path] = k  # the component lists the container file, not every member
 
     def _place(self, c: Candidate) -> None:
+        if c.properties.pop("firmbom:only_if_unowned", None) and c.files and all(
+                f in self.file_owner for f in c.files):
+            return  # build metadata of a package that is already listed (pkg-config files of a -dev package)
         if not c.files:
             # Image-level facts (OS release, build identity): keep as their own component.
             k = self._key(c)

@@ -374,23 +374,38 @@ def _npm_lock(view, node: Node, index: dict[str, Node]) -> list[Candidate]:
 # --- pkg-config ------------------------------------------------------------------------
 
 _PC_FIELD = re.compile(r"^(Name|Version)\s*:\s*(.*?)\s*$", re.M)
+_PC_VAR = re.compile(r"^([A-Za-z_][\w.]*)\s*=\s*(.*?)\s*$", re.M)
+_PC_REF = re.compile(r"\$\{([A-Za-z_][\w.]*)\}")
 
 
 def _pkgconfig(view, node: Node) -> Candidate | None:
+    """A pkg-config module, named by its file (``gio-2.0.pc`` is module ``gio-2.0``) as pkg-config itself
+    does; the Name field is a display title. Reported only when no package owns the file: in an image with a
+    package database the .pc files are build metadata of packages already listed."""
+    text = _text(view, node)
+    variables = {m.group(1): m.group(2) for m in _PC_VAR.finditer(text)}
     vals: dict[str, str] = {}
-    for m in _PC_FIELD.finditer(_text(view, node)):
+    for m in _PC_FIELD.finditer(text):
         vals.setdefault(m.group(1), m.group(2))
-    name = vals.get("Name", "")
-    if not name or "${" in name:
+    module = posixpath.basename(node.path)[: -len(".pc")]
+    if not module or "Name" not in vals:
         return None
     version = vals.get("Version", "")
+    for _ in range(4):  # Version: ${version} with version=1.2 defined above
+        if "${" not in version:
+            break
+        version = _PC_REF.sub(lambda m: variables.get(m.group(1), m.group(0)), version)
     if "${" in version:
         version = ""
-    return _candidate(
-        name=name, version=version or None, purl_type="generic", namespace=None, supplier=None, licenses=[],
+    c = _candidate(
+        name=module, version=version or None, purl_type="generic", namespace=None, supplier=None, licenses=[],
         method="package-metadata:pkg-config", location=node.path,
-        quote=f"Name: {name}" + (f"\nVersion: {version}" if version else ""), files=[node.path],
+        quote=f"Name: {vals['Name']}" + (f"\nVersion: {version}" if version else ""), files=[node.path],
     )
+    c.properties["firmbom:only_if_unowned"] = "true"
+    if vals["Name"] and vals["Name"] != module:
+        c.properties["firmbom:pkg_config_name"] = vals["Name"][:120]
+    return c
 
 
 # --- LuaRocks --------------------------------------------------------------------------

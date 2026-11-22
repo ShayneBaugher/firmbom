@@ -62,6 +62,12 @@ def _image(tmp_path: Path) -> Path:
         "/srv/app/package-lock.json": LOCK,
         "/srv/app/node_modules/shared/package.json": b'{"name": "shared", "version": "4.0.0", "license": "MIT"}',
         "/usr/lib/pkgconfig/libfoo.pc": PC,
+        "/usr/lib/pkgconfig/gio-2.0.pc": b"ver=2.78.6\nName: GIO\nVersion: ${ver}\nLibs: -lgio-2.0\n",
+        # owned by an installed package: build metadata of that package, not a component of its own
+        "/usr/lib/pkgconfig/gobject-2.0.pc": b"Name: GObject\nVersion: 2.78.6\n",
+        "/usr/lib/opkg/status": b"Package: glib-2.0-dev\nVersion: 2.78.6-r0\nStatus: install ok installed\n"
+                                b"Architecture: cortexa7hf\n\n",
+        "/usr/lib/opkg/info/glib-2.0-dev.list": b"/usr/lib/pkgconfig/gobject-2.0.pc\n",
         "/usr/lib/luarocks/rocks-5.1/lpeg/1.0.2-1/rock_manifest": b"return {}\n",
         "/root/luarocks/lua-cjson-2.1.0-1.rockspec": ROCKSPEC,
     }
@@ -91,6 +97,10 @@ def test_each_ecosystem_is_reported(tmp_path: Path):
     has("@scope/thing", "2.0.0", "pkg:npm/%40scope/thing@2.0.0")
     has("left-pad", "1.3.0", "pkg:npm/left-pad@1.3.0")
     has("libfoo", "1.2.3", "pkg:generic/libfoo@1.2.3")
+    has("gio-2.0", "2.78.6", "pkg:generic/gio-2.0@2.78.6")  # module name; ${ver} resolved
+    assert comps[("gio-2.0", "2.78.6")].properties["firmbom:pkg_config_name"] == "GIO"
+    assert not any(n in ("GObject", "gobject-2.0") for n, _ in comps), sorted(comps)
+    assert ("glib-2.0-dev", "2.78.6-r0") in comps
     has("lpeg", "1.0.2-1", "pkg:luarocks/lpeg@1.0.2-1")
     has("lua-cjson", "2.1.0-1", "pkg:luarocks/lua-cjson@2.1.0-1")
 
