@@ -6,6 +6,7 @@
   [image.<slot>] entries.
 - Mender artifacts: ``header-info`` (JSON in header.tar): artifact name, payload types, compatible device
   types, and provides such as rootfs-image.version.
+- fwup (Nerves) ``meta.conf``: meta-product, meta-version, meta-platform, meta-vcs-identifier, ...
 - Ubuntu Core snaps: ``meta/snap.yaml`` (name, version, type, base) and ``snap/manifest.yaml`` whose
   ``primed-stage-packages`` lists the Debian packages built into the snap.
 
@@ -106,6 +107,23 @@ def mender(data: dict, path: str) -> Candidate | None:
                   "firmbom:hardware_compatibility": ", ".join(d for d in devices if isinstance(d, str))})
 
 
+_FWUP_META = re.compile(r'^\s*meta-([a-z-]+)\s*=\s*"((?:[^"\\]|\\.)*)"\s*$', re.M)
+
+
+def fwup(text: str, path: str) -> Candidate | None:
+    """fwup (Nerves) ``meta.conf`` at the root of a .fw archive: meta-product/version/author/platform/..."""
+    meta = {k: v for k, v in _FWUP_META.findall(text)}
+    product = meta.get("product")
+    if not product or "version" not in meta:
+        return None
+    return _cand(product, meta.get("version") or None, path, "update:fwup", "fwup firmware metadata",
+                 f'meta-product = "{product}" meta-version = "{meta.get("version")}"',
+                 {"firmbom:update_format": "fwup", "firmbom:update_platform": meta.get("platform"),
+                  "firmbom:update_architecture": meta.get("architecture"), "firmbom:build_date": meta.get("creation-date"),
+                  "firmbom:source_revision": meta.get("vcs-identifier"), "firmbom:firmware_uuid": meta.get("uuid"),
+                  "firmbom:update_description": meta.get("description"), "firmbom:update_author": meta.get("author")})
+
+
 def _snap_yaml(text: str) -> dict[str, str]:
     out: dict[str, str] = {}
     for line in text.splitlines():
@@ -154,7 +172,7 @@ def detect_update_bundles(view, facts) -> list[Candidate]:
     for node in view.leaf_files():
         path = node.path
         base = posixpath.basename(path)
-        if base not in ("sw-description", "manifest.raucm", "header-info", "snap.yaml"):
+        if base not in ("sw-description", "manifest.raucm", "header-info", "snap.yaml", "meta.conf"):
             continue
         try:
             if base == "snap.yaml":
@@ -169,6 +187,8 @@ def detect_update_bundles(view, facts) -> list[Candidate]:
                 c = swupdate(text, path)
             elif base == "manifest.raucm":
                 c = rauc(text, path)
+            elif base == "meta.conf":
+                c = fwup(text, path)
             else:
                 data = json.loads(text)
                 c = mender(data, path) if isinstance(data, dict) else None

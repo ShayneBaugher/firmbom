@@ -34,3 +34,14 @@ def test_erlang_release(tmp_path: Path):
     assert by["erts"].version == "14.2"
     assert set(r.dependencies[cow.bom_ref]) == {by["ranch"].bom_ref, by["crypto"].bom_ref, by["kernel"].bom_ref}
     assert "other_name" not in by and "broken" not in by
+
+
+def test_fwup_meta_conf(tmp_path: Path):
+    from firmbom.analyze.detectors.update_bundles import fwup
+    meta = ('meta-product = "garden_ctl"\nmeta-description = "Garden controller"\nmeta-version = "1.4.2"\n'
+            'meta-platform = "rpi3"\nmeta-architecture = "arm"\nmeta-author = "Acme"\n'
+            'meta-vcs-identifier = "9f1c2ab"\nmeta-uuid = "1b6a8a8e-5a3c-5f2e-8b3a-2f7d0e1c9a11"\n')
+    c = fwup(meta, "garden.fw/meta.conf")
+    assert (c.name, c.version) == ("garden_ctl", "1.4.2")
+    assert c.properties["firmbom:update_platform"] == "rpi3" and c.properties["firmbom:source_revision"] == "9f1c2ab"
+    assert fwup('meta-product = "x"\n', "a/meta.conf") is None  # no version: not fwup metadata
