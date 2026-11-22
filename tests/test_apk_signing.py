@@ -18,7 +18,7 @@ from firmbom.analyze.apk_signing import cert_facts, signing_block_cert
 AOSP = [("C", "US"), ("ST", "California"), ("L", "Mountain View"), ("O", "Android"), ("OU", "Android"),
         ("CN", "Android")]
 OIDS = {"C": NameOID.COUNTRY_NAME, "ST": NameOID.STATE_OR_PROVINCE_NAME, "L": NameOID.LOCALITY_NAME,
-        "O": NameOID.ORGANIZATION_NAME, "OU": NameOID.ORGANIZATIONAL_UNIT_NAME, "CN": NameOID.COMMON_NAME}
+        "O": NameOID.ORGANIZATION_NAME, "OU": NameOID.ORGANIZATIONAL_UNIT_NAME, "CN": NameOID.COMMON_NAME, "E": NameOID.EMAIL_ADDRESS}
 
 
 def _cert(subject) -> bytes:
@@ -63,6 +63,8 @@ def test_v2_signer_and_aosp_test_key():
     assert f["aosp_test_key"] == "true" and "CN=Android" in f["subject"]
     own = cert_facts(_cert([("O", "Acme Devices"), ("CN", "Acme release")]))
     assert "aosp_test_key" not in own
+    mail = cert_facts(_cert(AOSP + [("E", "android@android.com")]))
+    assert "emailAddress=android@android.com" in mail["subject"] and mail["aosp_test_key"] == "true"
     apk3 = signed_apk(cert, 0xF05368C0)
     assert signing_block_cert(io.BytesIO(apk3), len(apk3))[0] == "v3"
 

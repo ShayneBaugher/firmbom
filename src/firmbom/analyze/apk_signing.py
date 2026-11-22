@@ -90,7 +90,9 @@ def cert_facts(der: bytes) -> dict[str, str] | None:
     except ValueError:
         return None
     attrs = {(a.rfc4514_attribute_name, str(a.value)) for a in c.subject}
-    out = {"subject": c.subject.rfc4514_string(), "sha256": hashlib.sha256(der).hexdigest()}
+    from cryptography.x509.oid import NameOID
+    subject = c.subject.rfc4514_string({NameOID.EMAIL_ADDRESS: "emailAddress"})  # not the bare OID
+    out = {"subject": subject, "sha256": hashlib.sha256(der).hexdigest()}
     if AOSP_TEST_SUBJECT <= attrs:
         out["aosp_test_key"] = "true"
     return out
