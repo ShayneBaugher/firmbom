@@ -144,7 +144,7 @@ _SHORT = {
     "mplv1.1": "MPL-1.1", "mpl2": "MPL-2.0", "bsd-3": "BSD-3-Clause", "bsd3": "BSD-3-Clause", "bsd-2": "BSD-2-Clause",
     "bsd2": "BSD-2-Clause", "bsd-4": "BSD-4-Clause", "bsd4": "BSD-4-Clause", "psfv2": "PSF-2.0", "psf-2": "PSF-2.0",
     "openldap": "OLDAP-2.8", "zlib": "Zlib", "libpng": "Libpng", "pd": "LicenseRef-public-domain",
-    "publicdomain": "LicenseRef-public-domain", "cc0": "CC0-1.0", "unicode": "Unicode-DFS-2016", "vim": "Vim",
+    "publicdomain": "LicenseRef-public-domain", "public-domain": "LicenseRef-public-domain", "cc0": "CC0-1.0", "unicode": "Unicode-DFS-2016", "vim": "Vim",
     "isc": "ISC", "mit-x": "X11", "x11": "X11", "ofl": "OFL-1.1", "ofl-1.1": "OFL-1.1", "epl": "EPL-1.0", "cddl": "CDDL-1.0",
     "ruby": "Ruby", "python-2.0": "Python-2.0", "tcl": "TCL", "bzip2": "bzip2-1.0.6", "sleepycat": "Sleepycat",
     "w3c": "W3C", "wxwindows": "wxWindows", "ijg": "IJG", "ntp": "NTP", "hpnd": "HPND", "ssleay": "LicenseRef-SSLeay",
