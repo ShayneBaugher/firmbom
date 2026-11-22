@@ -325,6 +325,21 @@ def _hits(text: str) -> set[tuple[str, str | None]]:
     return {(h.sig, h.version) for h in S.scan_strings([(0, text)])}
 
 
+def test_weak_hits_of_a_dynamically_linked_library_are_linkage():
+    from firmbom.analyze.detectors.signature_scan import _linked_not_embedded
+    db = S.get_database()
+    ssl, boring = db.signatures["openssl"], db.signatures["boringssl"]
+    needed = ["libcrypto.so.3", "libssl.so.3", "libc.so.6"]
+    markers = S.Hit("openssl", None, 0, "markers: OPENSSL_, OpenSSL, SSL_CTX_new")
+    name_only = S.Hit("boringssl", None, 0, "BoringSSL")
+    versioned = S.Hit("openssl", "3.0.13", 0, "OpenSSL 3.0.13 30 Jan 2024")
+    assert _linked_not_embedded(ssl, markers, needed, "node")
+    assert _linked_not_embedded(boring, name_only, needed, "node")
+    assert not _linked_not_embedded(ssl, versioned, needed, "node")  # a version string is a copy
+    assert not _linked_not_embedded(ssl, markers, ["libc.so.6"], "node")  # not linked: embedded
+    assert not _linked_not_embedded(ssl, markers, needed, "libssl.so.3")  # the library itself
+
+
 def test_micropython_platform_string_and_littlefs_vfs():
     hits = {(h.sig, h.version) for h in S.scan_strings([
         (0, "MicroPython-1.29.0-arm-HAL1.16.0-with-newlib4.6.0"), (100, "littlefs"), (200, "VfsLfs2")])}

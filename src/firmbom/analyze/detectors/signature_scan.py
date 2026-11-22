@@ -118,10 +118,28 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                     strings.append(item)
     hits = db.scan(strings)
     if regions is None and node.fmt == "elf":
-        defined = (facts.elf(node) or {}).get("defined_symbols") or ()
+        ef = facts.elf(node) or {}
+        needed = [n.lower() for n in ef.get("needed") or ()]
+        if needed:
+            base = PurePosixPath(node.path).name.lower()
+            hits = [h for h in hits if not _linked_not_embedded(db.signatures[h.sig], h, needed, base)]
+        defined = ef.get("defined_symbols") or ()
         found = {h.sig for h in hits}
         hits.extend(h for h in db.match_exports(defined) if h.sig not in found)
     return hits
+
+
+def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -> bool:
+    """A program that loads the component's shared library (DT_NEEDED names it) mentions the component in its
+    own messages and calls ("SSL_CTX_new failed", "OpenSSL"): without a version, such a hit is the linkage,
+    not a copy inside the program. A file that is itself one of the component's libraries (libssl needs
+    libcrypto) keeps the hit."""
+    if h.version or not sig.file_hints or h.text.startswith("exports"):
+        return False
+    from ...compose.compose import hint_in_name
+    if any(hint_in_name(hint, base) for hint in sig.file_hints):
+        return False
+    return any(hint_in_name(hint, lib) for hint in sig.file_hints for lib in needed)
 
 
 def _basename_hinted(sig: Signature, basenames: Iterable[str]) -> bool:
