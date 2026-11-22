@@ -115,6 +115,12 @@ def test_python_egg_info_forms(tmp_path: Path):
     _tar(img, {
         "/etc/hostname": b"x\n",
         # distutils/setuptools: a single PKG-INFO file; licence only in a trove classifier
+        "/usr/lib/python3/dist-packages/six.py": b"# six\n",
+        # dist-info without RECORD: top_level.txt names the import package
+        sp + "/PyYAML-6.0.1.dist-info/METADATA": b"Metadata-Version: 2.1\nName: PyYAML\nVersion: 6.0.1\nLicense: MIT\n",
+        sp + "/PyYAML-6.0.1.dist-info/top_level.txt": b"_yaml\nyaml\n",
+        sp + "/yaml/__init__.py": b"",
+        sp + "/yaml/_yaml.cpython-311-arm-linux-gnueabihf.so": b"\x7fELF" + b"\0" * 60,
         "/usr/lib/python3/dist-packages/six-1.16.0.egg-info":
             b"Metadata-Version: 1.2\nName: six\nVersion: 1.16.0\nLicense: UNKNOWN\n"
             b"Classifier: Programming Language :: Python :: 3\nClassifier: License :: OSI Approved :: MIT License\n",
@@ -127,7 +133,9 @@ def test_python_egg_info_forms(tmp_path: Path):
     })
     by = {c.name: c for c in scan(img, tmp_path / "w", isolate=False).components}
     assert by["six"].version == "1.16.0" and by["six"].licenses == ["MIT"]
+    assert any(f.endswith("/dist-packages/six.py") for f in by["six"].files)  # import name = project name
     assert by["six"].purl == "pkg:pypi/six@1.16.0"
+    assert any(f.endswith("/yaml/_yaml.cpython-311-arm-linux-gnueabihf.so") for f in by["PyYAML"].files)
     foo = by["foo"]
     assert foo.licenses == ["Apache-2.0"]
     assert any(f.endswith("/foo/core.py") for f in foo.files), foo.files

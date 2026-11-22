@@ -24,6 +24,35 @@ MAX_RECORD_ROWS = 100_000
 _PY_LIB_DIR = re.compile(r"/(?:site|dist)-packages/[^/]+\.egg-info$")
 # the innermost node_modules package directory of a path (greedy prefix: nested packages win)
 _NPM_PKG_DIR = re.compile(r"^(?P<dir>.*/node_modules/(?:@[^/]+/)?[^/@][^/]*)/")
+# a file's top-level import name below site-/dist-packages: "<base>/<top>/..." or the module "<base>/<mod>.py|.so"
+_PY_TOP = re.compile(r"^(?P<base>.*/(?:site|dist)-packages)/(?:(?P<top>[A-Za-z_][\w]*)/.+|"
+                     r"(?P<mod>[A-Za-z_][\w]*)(?:\.[\w.-]+)?\.(?:py|pyc|so|pyd))$")
+
+
+def _python_by_top_level(view, c: Candidate, meta_path: str, index: dict[str, Node],
+                         modules: dict[tuple[str, str], list[str]]) -> None:
+    """A Python package without a file list (no RECORD / installed-files.txt) owns its top-level import
+    packages: the names in top_level.txt, or else its project name as an import name."""
+    m = re.match(r"^(?P<base>.*/(?:site|dist)-packages)/[^/]+\.(?:dist|egg)-info(?:/|$)", meta_path)
+    if not m:
+        return
+    base = m.group("base")
+    meta_dir = meta_path if meta_path.endswith(".egg-info") else posixpath.dirname(meta_path)
+    tops: list[str] = []
+    tl = index.get(meta_dir + "/top_level.txt")
+    if tl is not None:
+        tops = [t.strip() for t in _text(view, tl).splitlines() if re.fullmatch(r"[A-Za-z_]\w*", t.strip())]
+    if not tops:
+        tops = [re.sub(r"[-.]+", "_", c.name)]
+    files: list[str] = []
+    for t in tops:
+        files.extend(modules.get((base, t.lower()), []))
+    if files:
+        owned = set(files)
+        if meta_path in index:
+            owned.add(meta_path)
+        c.files = sorted(owned)
+        c.owns_files = True
 
 
 def detect_lang(view, facts) -> list[Candidate]:
@@ -53,6 +82,23 @@ def detect_lang(view, facts) -> list[Candidate]:
                 v.sort()
         return pkg_dirs
 
+    py_mods: dict[tuple[str, str], list[str]] | None = None
+
+    def py_modules() -> dict[tuple[str, str], list[str]]:
+        """(site-packages dir, top-level import name) -> files: a package directory's files, or a
+        single-file module (foo.py, foo.cpython-312-arm-linux-gnueabihf.so)."""
+        nonlocal py_mods
+        if py_mods is None:
+            py_mods = {}
+            for n in view.leaf_files():
+                m = _PY_TOP.match(n.path)
+                if m:
+                    top = m.group("top") or m.group("mod")
+                    py_mods.setdefault((m.group("base"), top.lower()), []).append(n.path)
+            for v in py_mods.values():
+                v.sort()
+        return py_mods
+
     for node in view.leaf_files():
         path = node.path
         try:
@@ -62,7 +108,15 @@ def detect_lang(view, facts) -> list[Candidate]:
                 c = _python(view, node, paths(), dist_info=False)
             elif path.endswith(".egg-info") and _PY_LIB_DIR.search(path):
                 c = _python(view, node, paths(), dist_info=False)  # setuptools/distutils: a single file
-            elif path.endswith("/package.json"):
+            else:
+                c = False
+            if c is not False:
+                if c is not None and not c.owns_files:
+                    _python_by_top_level(view, c, node.path, paths(), py_modules())
+                if c is not None:
+                    out.append(c)
+                continue
+            if path.endswith("/package.json"):
                 c = _npm(view, node)
                 if c is not None:
                     own = npm_files().get(posixpath.dirname(path))
