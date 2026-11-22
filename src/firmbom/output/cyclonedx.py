@@ -46,6 +46,7 @@ TECHNIQUE = {
     "web-asset": "source-code-analysis",
     "firmware-layout": "filename",
     "filename": "filename",
+    "filename-version": "filename",
     "unattributed": "other",
 }
 

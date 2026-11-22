@@ -112,6 +112,15 @@ FIRMWARE_VENDORS = [(re.compile(p), s, d) for p, s, d in (
 )]
 # brcmfmac/CYW banner: "43455c0-roml/7_45_96_s1 ... Version: 7.45.241 (1a2f2fa CY) CRC: ... Date: ..."
 _FW_VERSION = re.compile(r"\bVersion: (\d+\.\d+\.\d+(?:\.\d+)?) \((?:[^)]*)\) CRC: ")
+# A release in a firmware file name: "RadioA_v4.2.7.bin", "dsp-fw-2.3.bin" (dotted, so model
+# numbers and build counters never qualify).
+_FILENAME_VERSION = re.compile(r"(?:^|[_\- ])[vV]?(\d+(?:\.\d+){1,3})(?=[_\- ]|$)")
+
+
+def filename_version(basename: str) -> str | None:
+    stem = basename.rsplit(".", 1)[0] if re.search(r"\.[A-Za-z]\w{0,5}$", basename) else basename
+    found = {m.group(1) for m in _FILENAME_VERSION.finditer(stem)}
+    return found.pop() if len(found) == 1 else None
 
 
 def firmware_vendor(label: str) -> tuple[str, str] | None:
@@ -903,6 +912,13 @@ class Composer:
                 props["firmbom:firmware_versions"] = "; ".join(f"{k} {v}" for k, v in sorted(fw_versions.items()))
                 if version is None and len(set(fw_versions.values())) == 1:
                     version = next(iter(fw_versions.values()))
+            if version is None and typ == "firmware":
+                fnv = {filename_version(n.path.rsplit("/", 1)[-1]) for n in nodes}
+                if len(fnv) == 1 and None not in fnv:
+                    version = fnv.pop()
+                    props["firmbom:version_basis"] = "file name"
+                    ev.append(Evidence("filename-version", "release in the firmware file names",
+                                       location=nodes[0].path, quote=version, confidence=0.5))
             if holders:
                 props["firmbom:copyright_holders"] = ", ".join(sorted(holders, key=lambda h: -holders[h])[:10])
             comp = self._new(Candidate(name=name, version=version, type=typ, supplier=supplier, origin=origin,
