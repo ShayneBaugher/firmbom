@@ -62,6 +62,9 @@ _LICENSE_FILE = re.compile(r"^/usr/share/(?:licenses|doc|licences)/(?P<pkg>[^/]+
                            r"(?:COPYING|LICEN[CS]E|NOTICE|COPYRIGHT|copyright|license|licence|generic_[^/]*)"
                            r"(?:[._-][^/]*)?$")
 MAX_LICENSE_TEXT = 1 << 20
+FIRMWARE_DIR = re.compile(r"^/(?:usr/)?lib/firmware/|^/(?:system/)?vendor/firmware(?:_mnt/image)?/|"
+                          r"^/(?:system/)?etc/firmware/|^/firmware/image/|^/odm/firmware/")
+FIRMWARE_SKIP = re.compile(r"(?i)^(?:WHENCE|LICEN[CS]E|README|NOTICE|COPYING)|\.(?:txt|md|sh|py|pl|html?|pdf)$")
 CODE_EXT = re.compile(r"\.(lua|luac|htm|html|js|mjs|py|pyc|sh|php|pl|pm|rb|cgi|tcl|jsp|asp|ucode|uc)$")
 # Directory names that say where code lives, not whose it is.
 _GENERIC_DIRS = frozenset("""
@@ -536,13 +539,14 @@ class Composer:
         groups: dict[tuple[str, str], list[Node]] = {}
         seen_sha: set[str] = set()
         for n in self.view.leaf_files():
-            if n.fmt not in EXECUTABLE_FORMATS and not self._is_firmware_blob(n):
+            fw = self._firmware_dir_key(n)
+            if fw is None and n.fmt not in EXECUTABLE_FORMATS and not self._is_firmware_blob(n):
                 continue
             if n.path in self.file_owner:
                 continue
             if n.fmt == "elf" and self._is_kernel(n):
                 continue
-            gkey = self._group_for(n)
+            gkey = fw or self._group_for(n)
             groups.setdefault(gkey, []).append(n)
         groups = self._group_plugin_dirs(groups)
         for (kind, label), nodes in groups.items():
@@ -577,7 +581,7 @@ class Composer:
             else:
                 origin = ORIGIN_UNKNOWN
             name = label
-            typ = "firmware" if all(self._is_firmware_blob(n) for n in nodes) else (
+            typ = "firmware" if kind == "firmware-directory" or all(self._is_firmware_blob(n) for n in nodes) else (
                 "library" if all(LIB_EXT.search(n.path.rsplit("/", 1)[-1]) for n in nodes) else "application")
             ev = [Evidence("unattributed", f"{len(nodes)} executable file(s) not owned by any package or known "
                            f"component; grouped by {kind}", location=nodes[0].path, confidence=0.4)]
@@ -641,6 +645,22 @@ class Composer:
             for n in nodes:
                 self.file_owner.setdefault(n.path, comp.key)
             self._repoint_embedded(nodes, comp)
+
+    @staticmethod
+    def _firmware_dir_key(n: Node) -> tuple[str, str] | None:
+        """Device firmware loaded by drivers (/lib/firmware, Android /vendor/firmware): grouped by the first
+        directory below the firmware root (brcm, ath10k, qcom), or by the file name before its first dot
+        for files directly in it (venus.mdt + venus.b00..b07 are one image)."""
+        rel = n.rel or ""
+        m = FIRMWARE_DIR.match(rel)
+        if not m or not (n.size or 0):
+            return None
+        rest = rel[m.end():]
+        base = rest.rsplit("/", 1)[-1]
+        if not base or base.startswith(".") or FIRMWARE_SKIP.search(base):
+            return None
+        first = rest.split("/", 1)[0] if "/" in rest else base.split(".", 1)[0]
+        return ("firmware-directory", first) if first else None
 
     def _is_firmware_blob(self, n: Node) -> bool:
         return n.fmt in (None, "data") and (n.size or 0) >= 4096 and n.id == 0

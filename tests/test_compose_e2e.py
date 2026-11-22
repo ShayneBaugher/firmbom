@@ -292,3 +292,21 @@ def test_unattributed_naming_details():
     assert Composer._guess_version("libpython", ["libpython3.12.so.1.0"]) is None
     assert Composer._guess_version("canhw", ["canhw version 2.4.1"]) == "2.4.1"
     assert Composer._guess_version("tool", ["tool v1.2.3-rc1 ready"]) == "1.2.3-rc1"
+
+
+def test_firmware_directory_blobs_are_listed(tmp_path):
+    blob = bytes(range(256)) * 40
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/lib/firmware/brcm/brcmfmac43455-sdio.bin": blob + b"wl0: Broadcom BCM4345 802.11 Wireless Controller 7.45.234",
+               "/lib/firmware/brcm/brcmfmac43455-sdio.clm_blob": blob[:999],
+               "/lib/firmware/regulatory.db": blob[:500],
+               "/lib/firmware/WHENCE": b"File: brcm/...\nLicence: Redistributable.\n",
+               "/vendor/firmware/venus.mdt": blob[:300], "/vendor/firmware/venus.b00": blob[:700],
+               "/vendor/firmware/modem.b01": blob + b"QC_IMAGE_VERSION_STRING=MPSS.HI.2.0.c3-00123-X-1\0"})
+    res = scan(img, tmp_path / "w", isolate=False)
+    fw = {c.name: c for c in res.components if c.properties.get("firmbom:grouping") == "firmware-directory"}
+    assert set(fw) == {"brcm", "regulatory", "venus"}
+    assert fw["brcm"].type == "firmware" and len(fw["brcm"].files) == 2
+    assert len(fw["venus"].files) == 2
+    q = [c for c in res.components if c.name == "qualcomm-firmware-image"]  # identified: owns the modem image
+    assert q and q[0].version == "MPSS.HI.2.0.c3-00123-X-1" and q[0].files[0].endswith("modem.b01")
