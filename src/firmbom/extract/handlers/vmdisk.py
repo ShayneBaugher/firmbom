@@ -1,4 +1,4 @@
-"""Virtual machine disk images: QCOW2, VMDK (monolithic sparse, streamOptimized), VHD (dynamic).
+"""Virtual machine disk images: QCOW2, VMDK (monolithic sparse, streamOptimized), VHD (dynamic), VDI.
 
 Virtual appliances and x86 firmware builds (OpenWrt's x86 targets, network and security appliances) ship
 their disks in these formats. Each is expanded to one raw disk image, in guest order and streamed, so the
@@ -364,4 +364,74 @@ class Vhd(Handler):
                                                      else "dynamic", "size": size, "block_size": block_size}})
 
 
-HANDLERS = [Qcow2, Vmdk, Vhd]
+# -------------------------------------------------------------------------------------------------- VDI
+
+VDI_SIGNATURE = 0xBEDA107F
+_VDI_FREE, _VDI_ZERO = 0xFFFFFFFF, 0xFFFFFFFE
+
+
+def vdi_header(f, offset: int, end: int) -> dict:
+    h = read_at(f, offset, 0x190)
+    if len(h) < 0x188 or struct.unpack_from("<I", h, 0x40)[0] != VDI_SIGNATURE:
+        raise NotThisFormat("no VDI signature")
+    version, hsize, itype, _flags = struct.unpack_from("<IIII", h, 0x44)
+    off_blocks, off_data = struct.unpack_from("<II", h, 0x154)
+    size, block, extra, nblocks, _alloc = struct.unpack_from("<QIIII", h, 0x170)
+    if version >> 16 != 1 or hsize < 0x180 or itype not in (1, 2, 3, 4) or not 1 <= block <= (1 << 28) \
+            or block % SECTOR or extra > block or size == 0 or size > (1 << 50) or nblocks * 4 > MAX_TABLE_BYTES \
+            or nblocks * block < size or offset + off_blocks + nblocks * 4 > end:
+        raise NotThisFormat("implausible VDI header")
+    return {"type": itype, "size": size, "block": block, "extra": extra, "blocks": nblocks,
+            "off_blocks": off_blocks, "off_data": off_data}
+
+
+class Vdi(Handler):
+    """VirtualBox disk image: a pre-header line, the 1.1 header, a block map of u32 block numbers (free and
+    zero blocks are flagged) and the blocks, each after ``extra`` bytes. Differencing images need their parent."""
+    name = "vdi"
+    magics = [(0x40, struct.pack("<I", VDI_SIGNATURE))]
+    priority = 60
+
+    def probe(self, f, offset, size):
+        try:
+            vdi_header(f, offset, offset + size)
+        except (NotThisFormat, struct.error):
+            return None
+        return self.match(offset, None)
+
+    def extract(self, src, offset, length, ctx, m):
+        f = open(src, "rb")
+        end = file_end(f, offset, length)
+        h = vdi_header(f, offset, end)
+        if h["type"] == 4:
+            ctx.warn("VDI differencing image: blocks held by the parent image read as zeros")
+        bmap = struct.unpack(f"<{h['blocks']}I", read_at(f, offset + h["off_blocks"], h["blocks"] * 4))
+        size, block, stride = h["size"], h["block"], h["block"] + h["extra"]
+
+        def gen() -> Iterator[bytes]:
+            try:
+                guest = 0
+                for e in bmap:
+                    if guest >= size:
+                        return
+                    ctx.check()
+                    n = min(block, size - guest)
+                    pos = offset + h["off_data"] + e * stride + h["extra"]
+                    if e in (_VDI_FREE, _VDI_ZERO) or pos >= end:
+                        yield from _zeros(n)
+                    else:
+                        data = read_at(f, pos, n)
+                        yield data + bytes(n - len(data))
+                    guest += n
+                if guest < size:
+                    yield from _zeros(size - guest)
+            finally:
+                f.close()
+
+        ctx.consumed = end - offset
+        _emit(ctx, "disk.raw", size, gen(), {"vdi": {"type": {1: "dynamic", 2: "fixed", 3: "undo",
+                                                              4: "differencing"}[h["type"]],
+                                                     "size": size, "block_size": block}})
+
+
+HANDLERS = [Qcow2, Vmdk, Vhd, Vdi]

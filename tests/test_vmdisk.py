@@ -1,4 +1,4 @@
-"""VM disk images (QCOW v1/v2/v3, VMDK sparse + streamOptimized, VHD dynamic) expand to the raw disk.
+"""VM disk images (QCOW v1/v2/v3, VMDK sparse + streamOptimized, VHD dynamic, VDI) expand to the raw disk.
 
 The gzip'd fixtures were made from one invented 1 MiB raw disk with VirtualBox's convertfromraw; the
 QCOW2 v3 images are built here, since VirtualBox only writes QCOW version 1."""
@@ -88,3 +88,13 @@ def test_truncated_headers_are_not_claimed(tmp_path):
         p = tmp_path / name
         p.write_bytes(blob)
         assert not _disks(Extractor(tmp_path / ("w" + name)).scan(p))
+
+
+def test_virtualbox_vdi_with_unallocated_blocks(tmp_path):
+    img = tmp_path / "d4.vdi"
+    img.write_bytes(gzip.decompress((FIX / "d4.vdi.gz").read_bytes()))
+    tree = Extractor(tmp_path / "w").scan(img)
+    disks = _disks(tree)
+    assert len(disks) == 1
+    data = tree.blob_path(disks[0]).read_bytes()
+    assert hashlib.sha256(data).hexdigest() == "6a906c78d59ab09db11e9359e6e4c8ce80666f1cc255cf488fa00cf6665aaca9"
