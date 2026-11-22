@@ -239,6 +239,7 @@ def _apk(view, node: Node, signing: dict[str, Node] | None = None) -> Candidate 
     return Candidate(
         name=package,
         version=version,
+        supplier=package_supplier(package),
         type="application",
         origin="unknown",
         purl_type="generic",
@@ -272,6 +273,7 @@ def _apex(view, node: Node) -> Candidate | None:
     return Candidate(
         name=name,
         version=version_s,
+        supplier=package_supplier(name),
         type="framework",
         origin="unknown",
         purl_type="generic",
@@ -393,6 +395,15 @@ def notice_records(text: str) -> list[tuple[str, str, str | None, str | None]]:
         end = heads[i + 1][0].start() if i + 1 < len(heads) else len(text)
         entries.append((path, text[h_end:end], None, None))
     return entries
+
+
+# reverse-DNS Android package / APEX names belong to their publisher's domain: the Android platform's own
+# (``android.``, ``com.android.``, AOSP and Google Mainline) and Google's (``com.google.``) are Google's
+_GOOGLE_PACKAGE = re.compile(r"^(?:android|com\.android|com\.google)(?:\.|$)")
+
+
+def package_supplier(package: str | None) -> str | None:
+    return "Google LLC" if package and _GOOGLE_PACKAGE.match(package) else None
 
 
 _HEX_COMMIT = re.compile(r"[0-9a-f]{40}")

@@ -60,3 +60,11 @@ def test_art_apex_jars():
     assert _art_apex_jars("/system/framework/arm64/boot-core-libart.oat", jl) == jl["javalib/core-libart.jar"]
     assert _art_apex_jars("/system/framework/arm64/boot-twice.oat", jl) == []  # ambiguous
     assert _art_apex_jars("/system/lib64/libc.so", jl) == []
+
+def test_android_package_supplier():
+    from firmbom.analyze.detectors.android_meta import package_supplier
+    assert package_supplier("com.android.settings") == "Google LLC"
+    assert package_supplier("com.google.android.gms") == "Google LLC"
+    assert package_supplier("android") == "Google LLC"
+    assert package_supplier("com.androidx.fake") is None and package_supplier("com.acme.app") is None
+    assert package_supplier(None) is None
