@@ -6,6 +6,7 @@ import re
 from typing import Any
 
 from .. import __version__
+from ..analyze.licenses import is_organization
 from ..model import Component
 from .cyclonedx import technique
 from .docid import document_time, document_uuid
@@ -45,7 +46,10 @@ def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
     if c.version:
         p["versionInfo"] = c.version
     if c.supplier:
-        p["supplier"] = "Organization: " + c.supplier.replace("\n", " ")[:200]
+        email = c.properties.get("firmbom:supplier_email")
+        # a package author with an address is usually a person; everything else names an organization
+        kind = "Person" if email and not is_organization(c.supplier) else "Organization"
+        p["supplier"] = f"{kind}: " + c.supplier.replace("\n", " ")[:200] + (f" ({email})" if email else "")
     if c.hashes.get("SHA-256"):
         p["checksums"] = [{"algorithm": "SHA256", "checksumValue": c.hashes["SHA-256"]}]
     refs = []

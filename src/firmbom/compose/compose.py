@@ -1399,6 +1399,12 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
             # a distribution package whose metadata names no maintainer: the distribution supplies it
             supplier = DISTRIBUTORS[(c.namespace or "").lower()]
             props["firmbom:supplier_basis"] = "distribution"
+        if supplier:
+            supplier, email, url = split_contact(supplier)
+            if email:
+                props["firmbom:supplier_email"] = email
+            if url:
+                props["firmbom:supplier_url"] = url
         hashes = {}
         if len(c.files) == 1:
             n = comp.nodes_by_path.get(next(iter(c.files)))
@@ -1660,6 +1666,32 @@ def _cpe_by_name(c: _Comp) -> str | None:
         if c.name.lower().startswith(p):
             return cpe
     return None
+
+
+_CONTACT_EMAIL = re.compile(r"\s*<\s*([^<>\s]+@[^<>\s]+)\s*>")
+_CONTACT_URL = re.compile(r"\s*\(\s*(https?://[^()\s]+)\s*\)|\s*<\s*(https?://[^<>\s]+)\s*>")
+_BARE_EMAIL = re.compile(r"^\s*([\w.+-]+@[\w-]+(?:\.[\w-]+)+)\s*$")
+
+
+def split_contact(person: str) -> tuple[str, str | None, str | None]:
+    """npm/PyPI/gem author strings "Name <email> (url)" -> (name, email, url). A bare email is kept as
+    the name when nothing else names the supplier."""
+    s = " ".join(person.split())
+    email = url = None
+    m = _CONTACT_URL.search(s)
+    if m:
+        url = m.group(1) or m.group(2)
+        s = (s[:m.start()] + s[m.end():]).strip()
+    m = _CONTACT_EMAIL.search(s)
+    if m:
+        email = m.group(1)
+        s = (s[:m.start()] + s[m.end():]).strip()
+    s = s.strip(" ,;")
+    if email is None and _BARE_EMAIL.match(s):
+        email = s.strip()
+    if not s:
+        s = email or url or person.strip()
+    return s, email, url
 
 
 def _enrich_cpes(comps: Iterable[_Comp]) -> None:

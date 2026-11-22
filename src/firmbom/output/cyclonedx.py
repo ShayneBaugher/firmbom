@@ -104,6 +104,10 @@ def component_json(c: Component, max_occurrences: int = 200) -> dict[str, Any]:
         d["version"] = c.version
     if c.supplier:
         d["supplier"] = {"name": c.supplier}
+        if c.properties.get("firmbom:supplier_url"):
+            d["supplier"]["url"] = [c.properties["firmbom:supplier_url"]]
+        if c.properties.get("firmbom:supplier_email"):
+            d["supplier"]["contact"] = [{"email": c.properties["firmbom:supplier_email"]}]
     if c.description:
         d["description"] = c.description[:1000]
     if c.hashes.get("SHA-256"):
