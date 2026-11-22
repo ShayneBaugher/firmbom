@@ -25,6 +25,7 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-timeout>=2.3"]
+brotli = ["brotli>=1.0"]  # Android OTA .new.dat.br block images
 
 [project.scripts]
 firmbom = "firmbom.cli:main"

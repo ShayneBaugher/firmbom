@@ -59,3 +59,10 @@ def test_short_dat_is_not_fatal(tmp_path: Path):
     tree = _scan(tmp_path, _zip({"system.new.dat": b"x" * 10, "system.transfer.list": b"4\n2\n0\n0\nnew 2,0,2\n"}))
     assert any(n.path.endswith("/system.new.dat") for n in tree.nodes)
     assert not any(n.path.endswith("/system.img") for n in tree.nodes)
+
+def test_brotli_block_image_when_decoder_installed(tmp_path: Path):
+    brotli = pytest.importorskip("brotli")
+    raw = b"A" * B + b"B" * B
+    tree = _scan(tmp_path, _zip({"system.new.dat.br": brotli.compress(raw), "system.transfer.list": b"4\n2\n0\n0\nnew 2,0,2\n"}))
+    img = next(n for n in tree.nodes if n.path.endswith("/system.img"))
+    assert tree.blob_path(img).read_bytes() == raw

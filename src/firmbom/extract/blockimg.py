@@ -14,6 +14,7 @@ Only full images can be rebuilt; an incremental list is reported, not guessed at
 from __future__ import annotations
 
 import posixpath
+from pathlib import Path
 
 from .base import ExtractContext, LimitExceeded
 
@@ -58,6 +59,37 @@ def parse_transfer_list(text: str) -> dict:
     return {"version": version, "total_blocks": total, "commands": cmds, "incremental": incremental}
 
 
+def _unbrotli(ctx: ExtractContext, path: Path) -> Path | None:
+    """Decompress a .new.dat.br with the optional ``brotli``/``brotlicffi`` module, or None."""
+    try:
+        import brotli  # type: ignore[import-not-found]
+    except ImportError:
+        try:
+            import brotlicffi as brotli  # type: ignore[import-not-found, no-redef]
+        except ImportError:
+            return None
+    out_path = ctx.tempdir() / "new.dat"
+    limit = min(ctx.limits.max_file_bytes, ctx.budget_bytes - ctx.bytes_written)
+    written = 0
+    try:
+        dec = brotli.Decompressor()
+        with open(path, "rb") as src, open(out_path, "wb") as out:
+            while True:
+                ctx.check()
+                chunk = src.read(1 << 20)
+                if not chunk:
+                    break
+                data = dec.process(chunk)
+                written += len(data)
+                if written > limit:
+                    ctx.warn("Brotli block image exceeds the output budget")
+                    return None
+                out.write(data)
+    except Exception:  # noqa: BLE001 - brotli.error / brotlicffi.error: a damaged stream
+        return None
+    return out_path
+
+
 def synthesize(ctx: ExtractContext) -> None:
     """Add ``<part>.img`` for each full-image ``.new.dat``/``.transfer.list`` pair among the entries."""
     for rel in list(ctx.order):
@@ -68,11 +100,15 @@ def synthesize(ctx: ExtractContext) -> None:
         if tl is None or tl.kind != "file" or not tl.sha256 or tl.size > (64 << 20):
             continue
         dat = ctx.entries.get(prefix + ".new.dat")
-        if dat is None or dat.kind != "file" or not dat.sha256:
-            if prefix + ".new.dat.br" in ctx.entries:
+        dat_path = ctx.store.path(dat.sha256) if dat is not None and dat.kind == "file" and dat.sha256 else None
+        br = ctx.entries.get(prefix + ".new.dat.br")
+        if dat_path is None and br is not None and br.kind == "file" and br.sha256:
+            dat_path = _unbrotli(ctx, ctx.store.path(br.sha256))
+            if dat_path is None:
                 ctx.warn(f"{posixpath.basename(prefix)}.new.dat.br: Brotli-compressed block image not rebuilt "
-                         "(no Brotli decoder)")
+                         "(no Brotli decoder installed, or the stream is damaged)")
                 ctx.meta.setdefault("block_images_unbuilt", []).append(posixpath.basename(prefix))
+        if dat_path is None:
             continue
         try:
             plan = parse_transfer_list(ctx.store.path(tl.sha256).read_text("utf-8", "replace"))
@@ -92,7 +128,7 @@ def synthesize(ctx: ExtractContext) -> None:
             continue
         out_path = ctx.tempdir() / "block.img"
         try:
-            with open(ctx.store.path(dat.sha256), "rb") as src, open(out_path, "wb") as out:
+            with open(dat_path, "rb") as src, open(out_path, "wb") as out:
                 out.truncate(size)  # unwritten blocks read as zeros (erase/zero ranges included)
                 for cmd, ranges in plan["commands"]:
                     ctx.check()
