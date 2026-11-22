@@ -323,6 +323,16 @@ def _hits(text: str) -> set[tuple[str, str | None]]:
     return {(h.sig, h.version) for h in S.scan_strings([(0, text)])}
 
 
+def test_micropython_platform_string_and_littlefs_vfs():
+    hits = {(h.sig, h.version) for h in S.scan_strings([
+        (0, "MicroPython-1.29.0-arm-HAL1.16.0-with-newlib4.6.0"), (100, "littlefs"), (200, "VfsLfs2")])}
+    assert ("stm32cube", "1.16.0") in hits
+    assert ("newlib", "4.6.0") in hits
+    assert ("littlefs", None) in hits
+    # an ESP32 build names its IDF instead: no STM32Cube
+    assert not any(s == "stm32cube" for s, _ in _hits("MicroPython-1.22.0-xtensa-IDFv5.0.4-with-newlib4.3.0"))
+
+
 # --- (a) data pack -----------------------------------------------------------
 
 
