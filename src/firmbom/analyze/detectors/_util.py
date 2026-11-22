@@ -111,6 +111,13 @@ def classify_origin(licenses: Iterable[str]) -> str:
 
 # --- filesystem roots ---------------------------------------------------------------
 
+NESTED_DB_SUFFIXES = ("/var/lib/dpkg/status", "/usr/lib/opkg/status", "/var/lib/opkg/status", "/lib/apk/db/installed",
+                      "/var/lib/rpm/rpmdb.sqlite", "/var/lib/rpm/Packages", "/var/lib/rpm/Packages.db",
+                      "/usr/lib/sysimage/rpm/rpmdb.sqlite")
+MAX_NESTED_ROOTS = 256
+OVERLAY_LAYERS = frozenset({"/rom", "/overlay", "/overlay/upper"})
+
+
 def detection_roots(view) -> list:
     """``view.fs_roots`` plus wrapped roots that ScanView does not find.
 
@@ -145,6 +152,24 @@ def detection_roots(view) -> list:
                     break
         except Exception:  # noqa: BLE001
             log.debug("wrapped-root probe failed for %s", root.label, exc_info=True)
+    # Systems inside the system: chroots, LXC/machinectl rootfs, container layers (docker overlay2 .../diff,
+    # containerd snapshots .../fs) keep their own package database below the top level.
+    seen = {(id(r.container), r.prefix or "") for r in out}
+    for root in list(out):
+        try:
+            for p in root.paths():
+                for suffix in NESTED_DB_SUFFIXES:
+                    if p.endswith(suffix) and len(p) > len(suffix):
+                        sub = p[: -len(suffix)]
+                        if sub in OVERLAY_LAYERS:
+                            continue  # OpenWrt /rom and /overlay: the package detectors read those themselves
+                        prefix = (root.prefix or "") + sub
+                        key = (id(root.container), prefix)
+                        if key not in seen and len(out) < MAX_NESTED_ROOTS:
+                            seen.add(key)
+                            out.append(FsRoot(view.tree, root.container, prefix))
+        except Exception:  # noqa: BLE001
+            log.debug("nested-root probe failed for %s", root.label, exc_info=True)
     try:
         view._pkgdb_roots = out  # type: ignore[attr-defined]
     except AttributeError:
