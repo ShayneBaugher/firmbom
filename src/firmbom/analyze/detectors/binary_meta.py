@@ -240,6 +240,28 @@ def detect_package_notes(view, facts) -> list[Candidate]:
     return out
 
 
+def detect_android_ident(view, facts) -> list[Candidate]:
+    """``.note.android.ident``: the NDK release (and target API level) a native library was built with, the
+    toolchain fact of prebuilt third-party .so files in APKs and vendor partitions."""
+    out: list[Candidate] = []
+    for sha, nodes in sorted(view.unique_leaf_files().items()):
+        node = nodes[0]
+        if node.fmt != "elf":
+            continue
+        ident = (facts.elf(node) or {}).get("android_ident")
+        if not isinstance(ident, dict) or not ident.get("ndk"):
+            continue
+        quote = f"NDK {ident['ndk']}" + (f" (build {ident['ndk_build']})" if ident.get("ndk_build") else "") + \
+            f", API level {ident.get('api')}"
+        out.append(Candidate(name="android-ndk", version=ident["ndk"], type="library", supplier="Google LLC",
+                             origin=ORIGIN_OSS, purl_type="generic", files=[n.path for n in nodes],
+                             owns_files=False, group_key="toolchain:android-ndk",
+                             properties={"firmbom:category": "toolchain"},
+                             evidence=[Evidence("elf:note.android.ident", "Android NDK identification note",
+                                                node.path, quote, 0.95)]))
+    return out
+
+
 def detect_pe_versioninfo(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
@@ -402,5 +424,5 @@ def detect_qnx_info(view, facts) -> list[Candidate]:
     return out
 
 
-DETECTORS = [detect_kernel_modules, detect_go_rust, detect_package_notes, detect_pe_versioninfo, detect_dotnet,
+DETECTORS = [detect_kernel_modules, detect_go_rust, detect_package_notes, detect_android_ident, detect_pe_versioninfo, detect_dotnet,
              detect_macho, detect_qnx_info]

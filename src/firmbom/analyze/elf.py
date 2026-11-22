@@ -108,6 +108,7 @@ def _empty() -> dict[str, Any]:
         "comment": [],
         "build_id": None,
         "abi_tag": None,
+        "android_ident": None,
         "package_note": None,
         "version_needs": [],
         "version_defs": [],
@@ -494,6 +495,18 @@ class _Elf:
                     "os": ABI_OS.get(osv, f"unknown-{osv}"),
                     "kernel": f"{major}.{minor}.{sub}",
                 }
+            elif name == "Android" and ntype == 1 and len(desc) >= 4 and self.out["android_ident"] is None:
+                # NT_ANDROID_TYPE_IDENT: u32 API level, then (NDK r14+) char ndk_version[64], ndk_build_number[64]
+                ident = {"api": struct.unpack_from(self.e + "I", desc, 0)[0]}
+                if len(desc) >= 68:
+                    ndk = _cstr(desc, 4)
+                    if ndk and re.fullmatch(r"r\d+[a-z]?(?:-beta\d+)?", ndk):
+                        ident["ndk"] = ndk
+                if len(desc) >= 132:
+                    build = _cstr(desc, 68)
+                    if build and build.isdigit():
+                        ident["ndk_build"] = build
+                self.out["android_ident"] = ident
             elif name == "FDO" and ntype == NT_FDO_PACKAGING and self.out["package_note"] is None:
                 try:
                     text = desc.rstrip(b"\0")
