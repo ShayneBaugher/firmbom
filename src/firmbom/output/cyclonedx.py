@@ -28,6 +28,7 @@ TECHNIQUE = {
     "pe": "binary-analysis",
     "macho": "binary-analysis",
     "java-classes": "binary-analysis",
+    "binary": "binary-analysis",
     "frozen": "binary-analysis",
     "rust": "binary-analysis",
     "build-path": "binary-analysis",
