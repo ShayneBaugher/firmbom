@@ -84,6 +84,41 @@ def _art_sources(rel: str) -> list[str]:
 FIRMWARE_DIR = re.compile(r"^/(?:usr/)?lib/firmware/|^/(?:system/)?vendor/firmware(?:_mnt/image)?/|"
                           r"^/(?:system/)?etc/firmware/|^/firmware/image/|^/odm/firmware/")
 FIRMWARE_SKIP = re.compile(r"(?i)^(?:WHENCE|LICEN[CS]E|README|NOTICE|COPYING)|\.(?:txt|md|sh|py|pl|html?|pdf)$")
+# linux-firmware layout (WHENCE): first directory or file-name prefix -> supplier, what loads it
+FIRMWARE_VENDORS = [(re.compile(p), s, d) for p, s, d in (
+    (r"^(?:brcm|brcmfmac|bcm\d|BCM)", "Broadcom / Cypress (Infineon)", "Broadcom FullMAC Wi-Fi / Bluetooth firmware"),
+    (r"^cypress$|^cyw", "Infineon Technologies (Cypress)", "Cypress/Infineon Wi-Fi / Bluetooth firmware"),
+    (r"^(?:ath9k_htc|ath10k|ath11k|ath12k|ath3k|ath6k|ar3k|htc_)", "Qualcomm Atheros", "Qualcomm Atheros Wi-Fi / Bluetooth firmware"),
+    (r"^(?:qca|qcom|qcn|a\d{3}_|venus|adreno)", "Qualcomm", "Qualcomm SoC / connectivity firmware"),
+    (r"^(?:iwlwifi|intel|ibt-|i915|ipu)", "Intel Corporation", "Intel Wi-Fi / Bluetooth / GPU firmware"),
+    (r"^(?:rtlwifi|rtl_bt|rtl_nic|rtw88|rtw89|rtl\d|rtl8)", "Realtek Semiconductor", "Realtek Wi-Fi / Bluetooth / NIC firmware"),
+    (r"^(?:mediatek|mt7\d|mt6\d|mt8\d|mt76)", "MediaTek", "MediaTek Wi-Fi / Bluetooth / SoC firmware"),
+    (r"^(?:ti-connectivity|ti_|wl1\d|wl12|ti-keystone)", "Texas Instruments", "TI WiLink / SoC firmware"),
+    (r"^(?:imx|nxp|sdma|mrvl|mwlwifi|libertas|mwl8k)", "NXP / Marvell", "NXP / Marvell Wi-Fi / SoC firmware"),
+    (r"^(?:amdgpu|radeon|amd|amdtee|amd-ucode)", "Advanced Micro Devices, Inc.", "AMD GPU / platform firmware"),
+    (r"^nvidia", "NVIDIA Corporation", "NVIDIA GPU / Tegra firmware"),
+    (r"^(?:rockchip|rk\d)", "Rockchip", "Rockchip SoC firmware"),
+    (r"^(?:mali|arm$)", "Arm Limited", "Arm GPU / platform firmware"),
+    (r"^(?:regulatory\.db|regulatory)", "wireless-regdb", "Wi-Fi regulatory database"),
+    (r"^(?:rsi|rs9113)", "Redpine Signals (Silicon Labs)", "Redpine Wi-Fi / Bluetooth firmware"),
+    (r"^(?:silabs|wfx)", "Silicon Labs", "Silicon Labs Wi-Fi firmware"),
+    (r"^(?:raspberrypi|rpi)", "Raspberry Pi Ltd", "Raspberry Pi firmware"),
+    (r"^(?:meson|amlogic)", "Amlogic", "Amlogic SoC firmware"),
+    (r"^(?:allwinner|sun\d)", "Allwinner Technology", "Allwinner SoC firmware"),
+    (r"^(?:renesas|rcar)", "Renesas Electronics", "Renesas SoC firmware"),
+    (r"^(?:cadence|mhdp)", "Cadence Design Systems", "Cadence IP firmware"),
+    (r"^(?:mellanox|mlx)", "NVIDIA Mellanox", "Mellanox NIC firmware"),
+    (r"^(?:bnx2|tigon|qed|ql2)", "Broadcom / QLogic / Marvell", "Server NIC / HBA firmware"),
+)]
+# brcmfmac/CYW banner: "43455c0-roml/7_45_96_s1 ... Version: 7.45.241 (1a2f2fa CY) CRC: ... Date: ..."
+_FW_VERSION = re.compile(r"\bVersion: (\d+\.\d+\.\d+(?:\.\d+)?) \((?:[^)]*)\) CRC: ")
+
+
+def firmware_vendor(label: str) -> tuple[str, str] | None:
+    for rx, supplier, desc in FIRMWARE_VENDORS:
+        if rx.search(label):
+            return supplier, desc
+    return None
 CODE_EXT = re.compile(r"\.(lua|luac|htm|html|js|mjs|py|pyc|sh|php|pl|pm|rb|cgi|tcl|jsp|asp|ucode|uc)$")
 # Directory names that say where code lives, not whose it is.
 _GENERIC_DIRS = frozenset("""
@@ -732,11 +767,16 @@ class Composer:
             holders: dict[str, int] = {}
             lic_found: list[str] = []
             version = None
+            fw_versions: dict[str, str] = {}
             for n in nodes[:50]:
                 if n.sha256 in seen_sha:
                     continue
                 seen_sha.add(n.sha256 or "")
                 strs = [s for _, s in self.facts.strings(n)][:200000] if (n.size or 0) < (256 << 20) else []
+                if kind == "firmware-directory":
+                    fv = next((m.group(1) for s in strs if "CRC: " in s for m in [_FW_VERSION.search(s)] if m), None)
+                    if fv:
+                        fw_versions[n.path.rsplit("/", 1)[-1]] = fv
                 if copyright_holders is not None:
                     for h in copyright_holders(strs):
                         holders[h] = holders.get(h, 0) + 1
@@ -752,6 +792,9 @@ class Composer:
                     version = vi.get("ProductVersion") or vi.get("FileVersion")
             orgs = {h: k for h, k in holders.items() if is_organization is not None and is_organization(h)}
             supplier = max(orgs, key=orgs.get) if orgs else None
+            fw_vendor = firmware_vendor(label) if kind == "firmware-directory" else None
+            if supplier is None and fw_vendor:
+                supplier = fw_vendor[0]
             oss_lic = [lic for lic in lic_found if not lic.lower().startswith("licenseref")]
             if oss_lic:
                 origin = ORIGIN_OSS
@@ -764,10 +807,17 @@ class Composer:
                 "library" if all(LIB_EXT.search(n.path.rsplit("/", 1)[-1]) for n in nodes) else "application")
             ev = [Evidence("unattributed", f"{len(nodes)} executable file(s) not owned by any package or known "
                            f"component; grouped by {kind}", location=nodes[0].path, confidence=0.4)]
-            if supplier:
+            if supplier and orgs:
                 ev.append(Evidence("copyright", "copyright holder in strings", location=nodes[0].path,
                                    quote=supplier, confidence=0.6))
             props = {"firmbom:origin_basis": "unattributed-binaries", "firmbom:grouping": kind}
+            if fw_vendor:
+                props["firmbom:firmware_vendor_basis"] = "linux-firmware directory layout"
+                ev.append(Evidence("firmware-layout", fw_vendor[1], location=nodes[0].path, quote=label, confidence=0.5))
+            if fw_versions:
+                props["firmbom:firmware_versions"] = "; ".join(f"{k} {v}" for k, v in sorted(fw_versions.items()))
+                if version is None and len(set(fw_versions.values())) == 1:
+                    version = next(iter(fw_versions.values()))
             if holders:
                 props["firmbom:copyright_holders"] = ", ".join(sorted(holders, key=lambda h: -holders[h])[:10])
             comp = self._new(Candidate(name=name, version=version, type=typ, supplier=supplier, origin=origin,
