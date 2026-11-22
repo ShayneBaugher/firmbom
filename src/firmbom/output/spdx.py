@@ -7,6 +7,7 @@ from typing import Any
 
 from .. import __version__
 from ..model import Component
+from .cyclonedx import technique
 from .docid import document_time, document_uuid
 from .licenses import combine
 
@@ -23,6 +24,7 @@ def _spdx_id(ref: str, used: set[str]) -> str:
 
 def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
     declared, refs = combine(c.licenses)
+    stated = any(technique(e.method) == "manifest-analysis" for e in c.evidence)
     for ref, text in refs.items():
         extracted.setdefault(ref, text)
     p: dict[str, Any] = {
@@ -30,8 +32,9 @@ def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
         "name": c.name,
         "downloadLocation": "NOASSERTION",
         "filesAnalyzed": False,
-        "licenseConcluded": "NOASSERTION",
-        "licenseDeclared": declared or "NOASSERTION",
+        # a licence the supplier's metadata states is declared; one firmbom inferred from the identity is concluded
+        "licenseConcluded": "NOASSERTION" if stated else (declared or "NOASSERTION"),
+        "licenseDeclared": (declared or "NOASSERTION") if stated else "NOASSERTION",
         "copyrightText": "\n".join(c.copyright) if c.copyright else "NOASSERTION",
         "primaryPackagePurpose": {
             "application": "APPLICATION", "library": "LIBRARY", "framework": "FRAMEWORK",
@@ -71,7 +74,7 @@ def to_spdx(components: list[Component], root: Component, deps: dict[str, list[s
     pkgs = [_pkg(root, root_id, extracted)] + [_pkg(c, ids[c.bom_ref], extracted) for c in components]
     # LicenseRefs that no package text declares (signature data: "LicenseRef-proprietary") are declared too
     for p in pkgs:
-        for ref in re.findall(r"LicenseRef-[A-Za-z0-9.-]+", p["licenseDeclared"]):
+        for ref in re.findall(r"LicenseRef-[A-Za-z0-9.-]+", p["licenseDeclared"] + " " + p["licenseConcluded"]):
             extracted.setdefault(ref, ref[len("LicenseRef-"):].replace("-", " "))
     rels = [{"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES", "relatedSpdxElement": root_id}]
     for c in components:

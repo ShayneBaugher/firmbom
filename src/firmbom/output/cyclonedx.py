@@ -60,7 +60,7 @@ def technique(method: str) -> str:
     return TECHNIQUE.get(method.split(":", 1)[0], "other")
 
 
-def _licenses(lics: list[str]) -> list[dict[str, Any]]:
+def _licenses(lics: list[str], ack: str | None = None) -> list[dict[str, Any]]:
     """One SPDX id per entry when every declared licence is a single id (or a named text); otherwise one
     expression for all of them (CycloneDX forbids mixing an expression with other entries), free texts as
     LicenseRefs."""
@@ -81,7 +81,13 @@ def _licenses(lics: list[str]) -> list[dict[str, Any]]:
             out.append(item)
     if compound:
         expr, _ = combine(lics[:20])
-        return [{"expression": expr}] if expr else []
+        out = [{"expression": expr}] if expr else []
+        if ack and out:
+            out[0]["acknowledgement"] = ack
+        return out
+    if ack:
+        for item in out:
+            item["license"]["acknowledgement"] = ack
     return out
 
 
@@ -98,7 +104,9 @@ def component_json(c: Component, max_occurrences: int = 200) -> dict[str, Any]:
         d["description"] = c.description[:1000]
     if c.hashes.get("SHA-256"):
         d["hashes"] = [{"alg": "SHA-256", "content": c.hashes["SHA-256"]}]
-    lic = _licenses(c.licenses)
+    # declared: package metadata the supplier wrote says so; concluded: firmbom inferred it from the identity
+    ack = "declared" if any(technique(e.method) == "manifest-analysis" for e in c.evidence) else "concluded"
+    lic = _licenses(c.licenses, ack)
     if lic:
         d["licenses"] = lic
     if c.copyright:

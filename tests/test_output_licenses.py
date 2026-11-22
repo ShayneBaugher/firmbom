@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from firmbom.model import Component
+from firmbom.model import Component, Evidence
 from firmbom.output.cyclonedx import _licenses
 from firmbom.output.licenses import combine, is_expression, normalize
 from firmbom.output.spdx import to_spdx
@@ -69,12 +69,14 @@ def test_cyclonedx_licenses():
     # an expression cannot sit beside other entries: everything becomes one expression, nothing is dropped
     assert _licenses(["MIT OR Apache-2.0", "Zlib"]) == [{"expression": "(MIT OR Apache-2.0) AND Zlib"}]
     assert _licenses(["LicenseRef-proprietary"]) == [{"expression": "LicenseRef-proprietary"}]
+    assert _licenses(["MIT"], "declared") == [{"license": {"id": "MIT", "acknowledgement": "declared"}}]
+    assert _licenses(["MIT OR Apache-2.0"], "concluded") == [{"expression": "MIT OR Apache-2.0", "acknowledgement": "concluded"}]
 
 
 def test_spdx_declares_license_refs():
     comps = [
         Component(bom_ref="a", name="a", version="1", type="library", origin="open-source",
-                  licenses=["MIT OR Apache-2.0"]),
+                  licenses=["MIT OR Apache-2.0"], evidence=[Evidence("package-db:dpkg", "status", "/var/lib/dpkg")]),
         Component(bom_ref="b", name="b", version="1", type="library", origin="proprietary",
                   licenses=["LicenseRef-proprietary"]),
         Component(bom_ref="c", name="c", version="1", type="library", origin="unknown", licenses=["Vendor EULA"]),
@@ -82,9 +84,10 @@ def test_spdx_declares_license_refs():
     root = Component(bom_ref="root", name="fw.bin", version=None, type="firmware", origin="unknown")
     doc = to_spdx(comps, root, {}, "fw.bin")
     by = {p["name"]: p for p in doc["packages"]}
-    assert by["a"]["licenseDeclared"] == "MIT OR Apache-2.0"
-    assert by["b"]["licenseDeclared"] == "LicenseRef-proprietary"
-    assert by["c"]["licenseDeclared"] == "LicenseRef-Vendor-EULA"
+    # package metadata states a licence (declared); one inferred from the identity is concluded
+    assert by["a"]["licenseDeclared"] == "MIT OR Apache-2.0" and by["a"]["licenseConcluded"] == "NOASSERTION"
+    assert by["b"]["licenseConcluded"] == "LicenseRef-proprietary" and by["b"]["licenseDeclared"] == "NOASSERTION"
+    assert by["c"]["licenseConcluded"] == "LicenseRef-Vendor-EULA"
     declared = {x["licenseId"]: x["extractedText"] for x in doc["hasExtractedLicensingInfos"]}
     assert declared == {"LicenseRef-Vendor-EULA": "Vendor EULA", "LicenseRef-proprietary": "proprietary"}
 
