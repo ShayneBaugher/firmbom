@@ -137,4 +137,6 @@ def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, l
         },
         "components": comps_json,
         "dependencies": dep_list,
+        # Binary analysis can't prove nothing was missed: say so rather than imply a complete inventory.
+        "compositions": [{"aggregate": "incomplete", "assemblies": [root.bom_ref]}],
     }

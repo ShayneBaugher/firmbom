@@ -62,6 +62,16 @@ ALIASES = {
     "gpl-2.0+": "GPL-2.0-or-later", "gplv3+": "GPL-3.0-or-later", "gpl-3.0+": "GPL-3.0-or-later",
     "lgplv3+": "LGPL-3.0-or-later", "lgpl-3.0+": "LGPL-3.0-or-later",
 }
+# deprecated SPDX ids and their current equivalents (SPDX license list)
+DEPRECATED = {
+    "GPL-1.0": "GPL-1.0-only", "GPL-1.0+": "GPL-1.0-or-later", "GPL-2.0": "GPL-2.0-only",
+    "GPL-2.0+": "GPL-2.0-or-later", "GPL-3.0": "GPL-3.0-only", "GPL-3.0+": "GPL-3.0-or-later",
+    "LGPL-2.0": "LGPL-2.0-only", "LGPL-2.0+": "LGPL-2.0-or-later", "LGPL-2.1": "LGPL-2.1-only",
+    "LGPL-2.1+": "LGPL-2.1-or-later", "LGPL-3.0": "LGPL-3.0-only", "LGPL-3.0+": "LGPL-3.0-or-later",
+    "AGPL-3.0": "AGPL-3.0-only", "eCos-2.0": "GPL-2.0-or-later WITH eCos-exception-2.0",
+    "wxWindows": "GPL-2.0-or-later WITH WxWindows-exception-3.1", "StandardML-NJ": "SMLNJ",
+    "BSD-2-Clause-FreeBSD": "BSD-2-Clause", "BSD-2-Clause-NetBSD": "BSD-2-Clause",
+}
 _REF = re.compile(r"^LicenseRef-[A-Za-z0-9.-]+$")
 _TOKEN = re.compile(r"\(|\)|[^\s()]+")
 
@@ -104,6 +114,11 @@ def is_expression(text: str) -> bool:
     return depth == 0 and not want_operand
 
 
+def _deprecated(tok: str) -> str:
+    new = DEPRECATED.get(tok, tok)
+    return f"({new})" if " " in new else new
+
+
 def ref_for(text: str) -> str:
     """Deterministic LicenseRef for free text."""
     s = re.sub(r"[^A-Za-z0-9.]+", "-", text.strip()).strip("-.")[:60] or "unknown"
@@ -117,6 +132,8 @@ def normalize(text: str) -> tuple[str, str | None]:
     if not t:
         return "", None
     if is_expression(t):
+        if any(tok in DEPRECATED for tok in _TOKEN.findall(t)):
+            t = " ".join(_deprecated(tok) for tok in _TOKEN.findall(t)).replace("( ", "(").replace(" )", ")")
         return t, None
     al = ALIASES.get(t.lower().rstrip("."))
     if al:

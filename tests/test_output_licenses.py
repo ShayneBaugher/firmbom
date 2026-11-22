@@ -33,6 +33,20 @@ def test_normalize_and_combine():
     assert refs == {"LicenseRef-Custom-EULA-v3": "Custom EULA v3"}
 
 
+def test_deprecated_ids_collapse():
+    assert normalize("GPL-2.0") == ("GPL-2.0-only", None)
+    assert normalize("GPL-2.0+ WITH Linux-syscall-note") == ("GPL-2.0-or-later WITH Linux-syscall-note", None)
+    assert normalize("LGPL-2.1") == ("LGPL-2.1-only", None)
+    assert combine(["GPL-2.0", "GPL-2.0-only"]) == ("GPL-2.0-only", {})
+
+
+def test_cyclonedx_declares_incomplete_composition():
+    from firmbom.output.cyclonedx import to_cyclonedx
+    root = Component(bom_ref="root", name="fw.bin", version=None, type="firmware", origin="unknown")
+    doc = to_cyclonedx([], root, {}, {})
+    assert doc["compositions"] == [{"aggregate": "incomplete", "assemblies": ["root"]}]
+
+
 def test_cyclonedx_licenses():
     assert _licenses(["MIT", "BSD-3-Clause"]) == [{"license": {"id": "MIT"}}, {"license": {"id": "BSD-3-Clause"}}]
     assert _licenses(["MIT", "Vendor terms"]) == [{"license": {"id": "MIT"}}, {"license": {"name": "Vendor terms"}}]
