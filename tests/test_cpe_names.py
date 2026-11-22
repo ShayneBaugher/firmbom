@@ -32,3 +32,11 @@ def test_curated_list_is_well_formed():
         if k.startswith("_"):
             continue
         assert k == k.lower() and (v is None or (v.count(":") == 1 and v == v.lower())), (k, v)
+
+
+def test_snapshot_versions_drop_the_package_release():
+    from firmbom.compose.compose import upstream_version
+    assert upstream_version("2023-05-23-75a3b870-1") == "2023-05-23-75a3b870"
+    assert upstream_version("2023-05-23-75a3b870") == "2023-05-23-75a3b870"
+    assert upstream_version("2021-03-04") == "2021-03-04"
+    assert upstream_version("1:1.28.4-2") == "1.28.4"

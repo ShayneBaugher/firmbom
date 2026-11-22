@@ -307,8 +307,9 @@ _PKG_REV = re.compile(r"^(?P<up>\d[\w.~]*?)(?:[-+](?:r?\d+[\w.~+-]*|[a-z0-9.]*(?
 def upstream_version(v: str) -> str:
     """Strip epoch and distribution revision: '1:1.28.4-2' -> '1.28.4', '4.9.152-1-7887' -> '4.9.152'."""
     v = _strip_epoch_rev(v)
-    if re.match(r"^\d{4}-\d{2}-\d{2}", v):  # date-based snapshot versions stay as they are
-        return v
+    if re.match(r"^\d{4}-\d{2}-\d{2}", v):  # date-based snapshot versions stay as they are,
+        snap = re.match(r"^(\d{4}-\d{2}-\d{2}-[0-9a-f]{7,40})-\d+$", v)
+        return snap.group(1) if snap else v  # less a package release after the commit (OpenWrt "-1")
     m = _PKG_REV.match(v)
     return m.group("up") if m else v
 
