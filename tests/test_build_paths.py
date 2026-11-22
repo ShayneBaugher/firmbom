@@ -108,6 +108,21 @@ def test_vendored_source_trees():
     assert found == {("protobuf", "2.5.0"), ("boost", "1.66.0"), ("expat", "2.1.0")}, found
 
 
+def test_prefix_mapped_paths():
+    from firmbom.analyze.detectors.build_paths import vendored_dirs
+    buf = b"\0" + b"\0".join([
+        b"backports-6.1.110-1/net/mac80211/rx.c",
+        b"libnl-tiny-2023-07-27-bc92a280/msg.c",
+        b"linux-5.15.150/drivers/x.c",  # kernel
+        b"gcc-12.3.0/libgcc/x.c",  # toolchain dir names are dropped later by the detector
+        b"src/main.c",
+        b"x" * 600 + b"/zlib-1.3/inflate.c",  # start of the string unknown
+    ]) + b"\0"
+    found = {(s, n, v) for s, n, v, _ in vendored_dirs(buf, frozenset())}
+    assert found == {("prefix-map", "backports", "6.1.110-1"), ("prefix-map", "libnl-tiny", "2023-07-27-bc92a280"),
+                     ("prefix-map", "gcc", "12.3.0")}, found
+
+
 def test_vendored_tree_never_claims_the_binary(tmp_path: Path):
     img = tmp_path / "rootfs.tar"
     _tar(img, {"/etc/hostname": b"dev\n",

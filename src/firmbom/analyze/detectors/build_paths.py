@@ -65,17 +65,24 @@ _VENDORED_SEG = re.compile(r"^([A-Za-z][A-Za-z0-9+_.-]{0,40}?)([-_])v?(\d{1,4}(?
 MAX_SRC_HITS = 20000
 
 
-def vendored_dirs(buf, names) -> set[tuple[str, str, str, str]]:
+_PREFIX_MAPPED = re.compile(r"^([A-Za-z][A-Za-z0-9_.+-]{0,63}?)-(\d[A-Za-z0-9_.+~-]{0,80})$")
+KERNEL_NAMES = frozenset({"linux", "kernel", "linux-stable", "linux-yocto"})
+
+
+def vendored_dirs(buf, names, kernels=KERNEL_NAMES) -> set[tuple[str, str, str, str]]:
     """Source trees unpacked as ``<project>-<version>/`` (or ``boost_1_66_0``) anywhere in a build path, for
-    projects in ``names``: {("vendored", project, version, path)}. Only paths of compiled sources count
-    (a header path says what was included, not what was compiled in)."""
+    projects in ``names``: {("vendored", project, version, path)}; and relative paths that start at a
+    ``<pkg>-<version>/`` directory (a build prefix map), for any package: {("prefix-map", ...)}. Only paths of
+    compiled sources count (a header path says what was included, not what was compiled in)."""
     out: set[tuple[str, str, str, str]] = set()
     hits = 0
     for end in _SRC_ENDS:
         pos = buf.find(end)
         while pos >= 0 and hits < MAX_SRC_HITS:
             hits += 1
-            start = max(buf.rfind(b"\x00", max(0, pos - 512), pos) + 1, pos - 512, 0)
+            nul = buf.rfind(b"\x00", max(0, pos - 512), pos)
+            whole = nul >= 0 or pos <= 512  # the string's start is known
+            start = nul + 1 if nul >= 0 else max(0, pos - 512)
             raw = bytes(buf[start:pos + len(end) - 1])
             pos = buf.find(end, pos + len(end))
             try:
@@ -83,6 +90,11 @@ def vendored_dirs(buf, names) -> set[tuple[str, str, str, str]]:
             except UnicodeDecodeError:
                 continue
             segs = re.split(r"[/\\]", text)
+            if whole and len(segs) > 1 and segs[0]:
+                # -ffile-prefix-map=<build dir>=<pkg>-<version> (OpenWrt): the path starts at the package dir
+                m = _PREFIX_MAPPED.match(segs[0])
+                if m and not _TOOL.search(m.group(1)) and m.group(1).lower() not in kernels:
+                    out.add(("prefix-map", m.group(1), _TRIM.sub("", m.group(2)), text[:200]))
             for seg in segs[:-1]:
                 m = _VENDORED_SEG.match(seg)
                 if m is None or m.group(1).lower() not in names:
