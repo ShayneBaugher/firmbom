@@ -481,7 +481,12 @@ class Database:
         if not pkg:
             return []
         found = [(o, t) for o, t in items if t in pkg]
-        if not found or not any(t == VERSION_ETC_FORMAT for _, t in items):
+        if not found:
+            return []
+        # the program prints its release next to the package name: gnulib's "%s (%s) %s", or its own
+        # "killall (PSmisc) %s"
+        own = re.compile("|".join(rf"\({re.escape(t)}\) %s" for t in {t for _, t in found}), re.I)
+        if not any(t == VERSION_ETC_FORMAT or ("%s" in t and own.search(t)) for _, t in items):
             return []
         version = lone_release(items)
         out: list[Hit] = []

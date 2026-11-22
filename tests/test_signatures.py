@@ -859,3 +859,12 @@ def test_version_etc_package_string_and_lone_release():
     # a program that only mentions the package (no version_etc format) is not it
     mention = [(2, "GNU tar")] + filler + [(9000, "1.35")]
     assert not [h for h in db.scan(mention) if h.sig == "tar"]
+
+def test_package_string_with_own_version_format():
+    """psmisc prints "killall (PSmisc) %s" with "23.7" as a separate string."""
+    from firmbom.analyze.signatures import get_database
+    db = get_database()
+    prog = [(1, "psmisc"), (5, "killall (PSmisc) %s")] + [(10 + i, f"help line {i}") for i in range(40)] + [(900, "23.7")]
+    assert {h.version for h in db.scan(prog) if h.sig == "psmisc"} == {"23.7"}
+    assert not [h for h in db.scan([(1, "psmisc"), (900, "23.7")]) if h.sig == "psmisc"]
+    assert {h.version for h in db.scan([(1, "kbd 2.6.4")]) if h.sig == "kbd"} == {"2.6.4"}
