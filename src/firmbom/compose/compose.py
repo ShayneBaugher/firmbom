@@ -1126,6 +1126,14 @@ class Composer:
         groups, roots = self._group_build_roots(groups)
         groups = self._join_identified_copies(groups)
         for (kind, label), nodes in groups.items():
+            # names the group's own strings may state its release under
+            labels = [label]
+            if kind == "distro-package":
+                for alt in [_deb_stem(label)] + sorted({_stem((self.facts.elf(n) or {}).get("soname")
+                                                              or n.path.rsplit("/", 1)[-1]) for n in nodes[:20]}):
+                    if alt and alt not in labels:
+                        labels.append(alt)
+            build_srcs: dict[str, str] = {}
             holders: dict[str, int] = {}
             lic_found: list[str] = []
             version = None
@@ -1149,7 +1157,11 @@ class Composer:
                         if lic not in lic_found:
                             lic_found.append(lic)
                 if version is None:
-                    version = self._guess_version(label, strs)
+                    version = next((v for v in (self._guess_version(x, strs) for x in labels) if v), None)
+                for st in strs:
+                    if "/build/" in st:
+                        for bm in _DEB_BUILD_DIR.finditer(st):
+                            build_srcs.setdefault(bm.group(1), bm.group(2))
                 if n.fmt == "pe":
                     pf = self.facts.pe(n) or {}
                     org = (pf.get("signer") or {}).get("subject_o")
@@ -1158,6 +1170,19 @@ class Composer:
                 if version is None and n.fmt in ("pe", "mz"):
                     vi = (self.facts.pe(n) or {}).get("version_info") or {}
                     version = vi.get("ProductVersion") or vi.get("FileVersion")
+            build_src = None
+            if build_srcs:
+                # Debian package builds run in /build/<source>-<random>/<source>-<version>/: the source this
+                # group's own name belongs to, or the only one its files name (a Rust program also carries
+                # the standard library's build path)
+                stems = sorted({y for x in labels for y in (x.lower(), re.sub(r"^lib(?=[a-z0-9]{2})", "", x.lower()))})
+                own = sorted(b for b in build_srcs if any(x == b or x.startswith(b + "-") or b.startswith(x + "-")
+                                                          or _deb_stem(b) == x for x in stems))
+                pick = own[0] if len(own) == 1 else (next(iter(build_srcs)) if len(build_srcs) == 1 else None)
+                if pick:
+                    build_src = (pick, build_srcs[pick])
+                    if version is None:
+                        version = _build_dir_version(build_srcs[pick])
             orgs = {h: k for h, k in holders.items() if is_organization is not None and is_organization(h)}
             supplier = max(orgs, key=orgs.get) if orgs else None
             fw_vendor = firmware_vendor(label) if kind == "firmware-directory" else None
@@ -1192,6 +1217,18 @@ class Composer:
                 oss_lic = oss_lic or ([psig.license] if psig.license else [])
                 if psig.cpe and psig.cpe.count(":") == 1:
                     props["firmbom:signature"] = psig.id
+            if build_src:
+                props["firmbom:source_package"] = build_src[0]
+                if version == _build_dir_version(build_src[1]):
+                    props["firmbom:version_basis"] = "build directory"
+                ev.append(Evidence("build-path", "Debian package build directory names the source package and "
+                                   "its version", location=nodes[0].path,
+                                   quote=f"/build/{build_src[0]}-*/{build_src[0]}-{build_src[1]}/", confidence=0.8))
+            if kind == "distro-package":
+                props["firmbom:distro_package"] = label
+                ev.append(Evidence("debug-link", "binary package named by the dwz debug link (.gnu_debugaltlink)",
+                                   location=nodes[0].path,
+                                   quote=(self.facts.elf(nodes[0]) or {}).get("debugaltlink"), confidence=0.8))
             if roots.get((kind, label)):
                 props["firmbom:build_root"] = roots[(kind, label)]
             if signers:
@@ -1213,16 +1250,25 @@ class Composer:
                     ev.append(Evidence("filename-version", "release in the firmware file names",
                                        location=nodes[0].path, quote=version, confidence=0.5))
             if version is None and typ == "library":
+                # a release inside the library's name (libbfd-2.42-system.so, libgallium-25.2.8-0ubuntu0.so);
+                # "libfoo-2.0.so" is an API series, not a release
+                nv = {m.group(1) if m else None for n in nodes
+                      for m in [_SO_NAME_RELEASE.match(n.path.rsplit("/", 1)[-1])]}
+                if len(nv) == 1 and None not in nv and not re.fullmatch(r"\d+\.0", next(iter(nv))):
+                    version = nv.pop()
+                    props["firmbom:version_basis"] = "library file name"
+                    ev.append(Evidence("filename-version", "release in the shared library file name",
+                                       location=nodes[0].path, quote=nodes[0].path.rsplit("/", 1)[-1], confidence=0.5))
+            if version is None and typ == "library":
                 # libtool-style real names (libfoo.so.3.2.1) carry the library's release
                 sov = {m.group(1) for n in nodes for m in [_SO_RELEASE.search(n.path.rsplit("/", 1)[-1])] if m}
-                said = len(sov) == 1 and self._says_version(nodes, next(iter(sov)))
-                if len(sov) == 1 and not said and not _release_named(label) and (
-                        _known_project(label) or oss_lic
+                if len(sov) == 1 and not any(_release_named(x) for x in labels) and (
+                        any(_known_project(x) for x in labels) or oss_lic
                         or any(_MULTIARCH_DIR.match(n.path.rsplit("/", 2)[-2].lower()) for n in nodes)):
                     # an open-source library's real name carries its ABI (libtool) version, not the release:
                     # libxml2.so.16.1.3 is libxml2 2.15.3. So does every library a distribution builds into its
-                    # multiarch directory (/usr/lib/x86_64-linux-gnu/libxcb.so.1.1.0 is libxcb 1.15), unless the
-                    # library's own strings state the same number.
+                    # multiarch directory (/usr/lib/x86_64-linux-gnu/libxcb.so.1.1.0 is libxcb 1.15). The same
+                    # number among the library's strings proves nothing (libapt-pkg.so.6.0.0 holds "6.0.0").
                     props["firmbom:abi_version"] = sov.pop()
                 elif len(sov) == 1:  # (a copy named by the soname alone, libfoo.so.3, does not contradict it)
                     version = sov.pop()
@@ -1239,16 +1285,6 @@ class Composer:
                 self.file_owner.setdefault(n.path, comp.key)
             self._repoint_embedded(nodes, comp)
         self._unowned_code()
-
-    def _says_version(self, nodes: list[Node], version: str) -> bool:
-        """Whether a library's own strings carry ``version`` as a whole token (ZSTD's "1.5.5")."""
-        rx = re.compile(rf"(?<![\w.]){re.escape(version)}(?![\w.]|\.\d)")
-        for n in nodes[:5]:
-            if (n.size or 0) >= (256 << 20):
-                continue
-            if any(version in s and rx.search(s) for _, s in self.facts.strings(n)):
-                return True
-        return False
 
     def _repoint_embedded(self, nodes: list[Node], comp: "_Comp") -> None:
         """Embedded sightings recorded against these files now point at the component that owns them."""
@@ -1398,6 +1434,10 @@ class Composer:
         base = n.path.rsplit("/", 1)[-1]
         if n.fmt == "elf":
             ef = self.facts.elf(n) or {}
+            # Debian-family builds: dwz's shared debug file is named after the binary package
+            m = _DWZ_PACKAGE.match(ef.get("debugaltlink") or "")
+            if m:
+                return ("distro-package", m.group(1))
             so = ef.get("soname")
             if so:
                 return ("soname", _stem(so))
@@ -1419,6 +1459,12 @@ class Composer:
                     # prose about other releases: "only supported in Python 3.6 and greater", "post GDB 6.8"
                     if _PROSE_BEFORE.search(s, 0, m.start()) or _PROSE_AFTER.match(s, m.end()):
                         continue
+                    # a path component ("lib/python2.5/site-packages", "include/glib-2.0/") or an API series
+                    # glued to the name ("gstreamer-1.0", "libapt-pkg6.0"), not a release
+                    if s[m.start() - 1:m.start()] == "/" or s[m.end():m.end() + 1] == "/":
+                        continue
+                    if re.fullmatch(r"\d+\.0", m.group(1)) and s[m.start(1) - 1:m.start(1)] != " ":
+                        continue
                     return m.group(1)
         # an SCCS what-string ("@(#)acmed build 4.2.1 (2026-10-01)") that names the program: the first
         # release after the name
@@ -1432,12 +1478,26 @@ class Composer:
         return None
 
 
+def _build_dir_version(v: str) -> str:
+    """Upstream release of a Debian source directory version: "2.58.0+dfsg" -> "2.58.0"."""
+    return re.split(r"[+~]", upstream_version(v))[0]
+
+
+_DEB_BUILD_DIR = re.compile(r"/build/([a-z0-9][a-z0-9+.-]*)-[A-Za-z0-9]{6}/\1-(\d[\w.+~:]*)(?=[/=])")
+_SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[-.][\w.~+-]*)?\.so$")
+_DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.debug$")
 _SYMVER_NODE = re.compile(r"^[A-Z][A-Z0-9_]*_\d+(?:\.\d+)*$")
-_PROSE_BEFORE = re.compile(r"(?i)\b(?:post|pre|since|before|after|prior\s+to|than|until|as\s+of|from|in|requires?|"
+_PROSE_BEFORE = re.compile(r"(?i)\b(?:post|pre|since|before|after|prior\s+to|than|until|as\s+of|from|in|with|for|requires?|"
                            r"needs?|deprecated\s+in|removed\s+in|added\s+in|introduced\s+in)\s+$")
-_PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|above|earlier|older|below)\b|\s*\+(?!\w)")
+_PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|above|earlier|older|below|lower)\b|\s*\+(?!\w)")
 _RCS_ID = re.compile(r"\$\w+: [^$]*,v \d")
 _WHAT_VERSION = re.compile(r"(?<![\w.])v?(\d+\.\d+(?:\.\d+){0,3}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+)?)(?![\w.])")
+
+
+def _deb_stem(package: str) -> str:
+    """A Debian binary package name without its ABI suffix: libxcb1 -> libxcb, libglib2.0-0t64 -> libglib,
+    libevent-2.1-7t64 -> libevent, python3.12 -> python."""
+    return re.sub(r"(?:-?\d+(?:\.\d+)*)*(?:t64)?$", "", package).rstrip("-.") or package
 
 
 def _stem(base: str) -> str:

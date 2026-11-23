@@ -266,8 +266,10 @@ def _soname_candidates(view, facts, leaves: dict[str, list[Node]], matched: set[
                 if before in ("/", ".", "@", "\\") or after == "/":
                     continue  # a path segment or namespace ("interfaces/foo/1.2/IFoo.hal"), not a release
                 found[m.group("version")].append((off, m.group(0)[:MAX_QUOTE]))
-        if len(found) > 2:
-            continue  # a list of interface/API versions the library speaks, not its own release
+        if len(found) > 1:
+            # a library states its own release once: two different numbers after its name ("Vulkan 1.0",
+            # "Vulkan 1.1") are the interface/API versions it speaks
+            continue
         paths = sorted({n.path for n in by_sha.get(sha, nodes)})
         ambiguous = len(found) > 1
         for version in sorted(found):

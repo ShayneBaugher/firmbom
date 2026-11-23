@@ -56,7 +56,7 @@ def test_release_numbered_libraries_keep_their_real_name_version(tmp_path: Path)
 
 def test_multiarch_libraries_carry_abi_versions_and_group_apart(tmp_path: Path):
     """A distribution's multiarch directory is as generic as lib/: its libraries stay apart, and their real
-    names carry ABI versions unless the library's own strings state the same number."""
+    names carry ABI versions, whatever numbers the library's own strings hold."""
     def lib(text: bytes) -> bytes:
         return b"\x7fELF\x01\x01\x01" + bytes(9) + b"\x03\x00\x28\x00" + bytes(32) + text + b"\x00" + bytes(700)
     d = "/usr/lib/x86_64-linux-gnu/"
@@ -67,4 +67,13 @@ def test_multiarch_libraries_carry_abi_versions_and_group_apart(tmp_path: Path):
     by = {c.name: c for c in r.components}
     assert {"libacmea", "libacmeb", "libacmec"} <= set(by), sorted(by)
     assert by["libacmea"].version is None and by["libacmea"].properties["firmbom:abi_version"] == "1.1.0"
-    assert by["libacmec"].version == "2.7.9"
+    # the same number among the library's strings proves nothing (libapt-pkg.so.6.0.0 holds "6.0.0")
+    assert by["libacmec"].version is None and by["libacmec"].properties["firmbom:abi_version"] == "2.7.9"
+
+def test_release_inside_the_library_name(tmp_path: Path):
+    lib = b"\x7fELF\x01\x01\x01" + bytes(9) + b"\x03\x00\x28\x00" + bytes(32) + b"acme code\x00" + bytes(700)
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libacmebfd-2.42-system.so": lib, "/usr/lib/libacmeapi-2.0.so": lib + b"\x01"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert v["libacmebfd-2.42-system.so"] == "2.42" and v["libacmeapi-2.0.so"] is None, v

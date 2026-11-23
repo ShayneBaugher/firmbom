@@ -58,6 +58,7 @@ TECHNIQUE = {
     "filename": "filename",
     "filename-version": "filename",
     "project-member": "filename",
+    "debug-link": "binary-analysis",
     "unattributed": "other",
 }
 

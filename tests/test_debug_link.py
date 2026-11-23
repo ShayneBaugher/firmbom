@@ -1,0 +1,67 @@
+"""``.gnu_debugaltlink``: Debian-family builds name dwz's shared debug file after the binary package."""
+
+from __future__ import annotations
+
+import struct
+from pathlib import Path
+
+from firmbom.analyze.elf import elf_facts
+from firmbom.scan import scan
+
+from test_build_paths import _tar
+
+
+def _elf_with_altlink(package: str, payload: bytes = b"") -> bytes:
+    link = f"/usr/lib/debug/.dwz/x86_64-linux-gnu/{package}.debug".encode() + b"\x00" + bytes(20)
+    data = link + payload
+    shstr = b"\x00.gnu_debugaltlink\x00.shstrtab\x00"
+    off_data = 64
+    off_shs = off_data + len(data)
+    off_sh = off_shs + len(shstr)
+    off_sh += (-off_sh) % 8
+    ehdr = (b"\x7fELF\x02\x01\x01" + bytes(9)
+            + struct.pack("<HHIQQQIHHHHHH", 3, 62, 1, 0, 0, off_sh, 0, 64, 56, 0, 64, 3, 2))
+    sh = bytes(64)
+    sh += struct.pack("<IIQQQQIIQQ", 1, 1, 0, 0, off_data, len(link), 0, 0, 1, 0)
+    sh += struct.pack("<IIQQQQIIQQ", 19, 3, 0, 0, off_shs, len(shstr), 0, 0, 1, 0)
+    body = ehdr + data + shstr
+    body += bytes(off_sh - len(body))
+    return body + sh + bytes(512)
+
+
+def test_altlink_parsed(tmp_path: Path):
+    p = tmp_path / "acme"
+    p.write_bytes(_elf_with_altlink("acme-tools"))
+    assert elf_facts(p)["debugaltlink"] == "/usr/lib/debug/.dwz/x86_64-linux-gnu/acme-tools.debug"
+
+
+def test_unattributed_binaries_group_by_their_distro_package(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acme-enable": _elf_with_altlink("acme-tools", b"\x00enable\x00"),
+               "/usr/bin/acme-status": _elf_with_altlink("acme-tools", b"\x00status\x00acme-tools 3.2.1\x00"),
+               "/usr/lib/x86_64-linux-gnu/libacmeio.so.1.4.0": _elf_with_altlink("libacmeio1", b"\x00io\x00"),
+               "/usr/bin/other": b"\x7fELF\x02\x01\x01" + bytes(9) + b"\x03\x00\x3e\x00" + bytes(700)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    by = {c.name: c for c in r.components}
+    tools = by["acme-tools"]
+    assert len(tools.files) == 2 and tools.version == "3.2.1", (tools.files, tools.version)
+    assert tools.properties["firmbom:distro_package"] == "acme-tools"
+    assert any(e.method == "debug-link" for e in tools.evidence)
+    lib = by["libacmeio1"]
+    assert lib.version is None and lib.properties.get("firmbom:abi_version") == "1.4.0", lib.properties
+    assert "other" in by
+
+
+def test_debian_build_directory_gives_source_and_version(tmp_path: Path):
+    """/build/<source>-<random>/<source>-<version>/ in a binary's strings; a Rust program also carries the
+    standard library's build path, which is not its own."""
+    rust = b"\x00/build/rustc-Sfhptz/rustc-1.75.0+dfsg0ubuntu1/library/std/src/io.rs\x00"
+    own = b"\x00/build/acmesvg-a1B2c3/acmesvg-2.58.0+dfsg/src/lib.rs\x00"
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/x86_64-linux-gnu/libacmesvg.so.2.48.0": _elf_with_altlink("libacmesvg2", rust + own),
+               "/usr/bin/acmeasan": _elf_with_altlink("libacmeasan8", b"\x00/build/acc-14-Zz9Yy8/acc-14-14.2.0/src/x.c\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    by = {c.name: c for c in r.components}
+    svg = by["libacmesvg2"]
+    assert svg.version == "2.58.0" and svg.properties["firmbom:source_package"] == "acmesvg", svg.properties
+    assert by["libacmeasan8"].version == "14.2.0", by["libacmeasan8"].properties

@@ -104,3 +104,12 @@ def test_version_format_takes_the_only_nul_terminated_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     lz = [c for c in r.components if c.name == "lzop"]
     assert len(lz) == 1 and lz[0].version == "1.04", [(c.name, c.version) for c in r.components]
+
+def test_paths_and_api_series_are_not_releases(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmepy": _elf(b"there is a directory /usr/local/lib/acmepy2.5/site-packages"),
+               "/usr/lib/libacmestream.so": _elf(b"acmestream-1.0\x00libacmestream6.0"),
+               "/usr/bin/acmereal": _elf(b"acmereal 1.0")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("acmepy") is None and v.get("libacmestream") is None and v.get("acmereal") == "1.0", v

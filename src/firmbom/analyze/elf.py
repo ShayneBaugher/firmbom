@@ -115,6 +115,7 @@ def _empty() -> dict[str, Any]:
         "stripped": True,
         "comment": [],
         "build_id": None,
+        "debugaltlink": None,
         "abi_tag": None,
         "android_ident": None,
         "package_note": None,
@@ -306,6 +307,7 @@ class _Elf:
             self.step("symbols", self.load_symbols)
             self.step("versions", self.load_versions)
             self.step("comment", self.load_comment)
+            self.step("debugaltlink", self.load_debugaltlink)
             self.step("modinfo", self.load_modinfo)
             self.step("qnx_info", self.load_qnx_info)
             self.step("go", self.load_go)
@@ -740,6 +742,17 @@ class _Elf:
             if part and len(items) < 200:
                 items.append(part.decode("utf-8", "replace"))
         self.out["comment"] = items
+
+    def load_debugaltlink(self) -> None:
+        """.gnu_debugaltlink: path of the shared DWARF file dwz factored out ("/usr/lib/debug/.dwz/
+        x86_64-linux-gnu/coreutils.debug" on Debian, where the file is named after the binary package)."""
+        sh = self.by_name.get(".gnu_debugaltlink")
+        if sh is None:
+            return
+        data = self.sec_bytes(sh, 4096)
+        path = data.split(b"\0", 1)[0]
+        if path:
+            self.out["debugaltlink"] = path.decode("utf-8", "replace")
 
     def load_modinfo(self) -> None:
         sh = self.by_name.get(".modinfo")
