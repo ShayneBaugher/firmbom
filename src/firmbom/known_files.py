@@ -215,6 +215,35 @@ def _parts(path: Path) -> dict[str, Any]:
     return {name: (lambda name=name: member(name)) for name in names}
 
 
+MAX_META = 1 << 20          # a long-name or pax header larger than this is hostile, not a file name
+MAX_MEMBERS = 500_000       # members of one tar inside a package
+
+
+def _capped_tarinfo():
+    import tarfile
+
+    meta = {tarfile.GNUTYPE_LONGNAME, tarfile.GNUTYPE_LONGLINK, tarfile.XHDTYPE, tarfile.XGLTYPE,
+            tarfile.SOLARIS_XHDTYPE}
+
+    class Capped(tarfile.TarInfo):
+        def _proc_member(self, tf):
+            # tarfile reads such a header's payload into memory whole: refuse one no real package has
+            if self.type in meta and self.size > MAX_META:
+                raise tarfile.HeaderError(f"{self.size}-byte metadata header")
+            return super()._proc_member(tf)
+
+    return Capped
+
+
+def _walk(tf):
+    """The members of a streamed tar, without keeping each one (tarfile's ``members`` list grows otherwise)."""
+    for i, m in enumerate(tf):
+        if i >= MAX_MEMBERS:
+            raise ValueError(f"more than {MAX_MEMBERS} members")
+        tf.members = []
+        yield m
+
+
 def learn_package(path: Path, db: dict[str, Any]) -> int:
     """Record the code files of one .deb/.ipk for the package its control file names; the number of code
     files read. The package is read as a stream: nothing is unpacked to disk. ValueError when the file is
@@ -236,11 +265,11 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
         if stream is None:
             raise ValueError(f"{name}: compression not supported here"
                              + (" (the zstandard module is not installed)" if name.endswith(".zst") else ""))
-        return tarfile.open(fileobj=stream, mode="r|")
+        return tarfile.open(fileobj=stream, mode="r|", tarinfo=_capped_tarinfo())
 
     entry = None
     control = tar_of("control")
-    for m in control:
+    for m in _walk(control):
         if m.isfile() and m.name.lstrip("./") == "control":
             recs = parse_paragraphs(control.extractfile(m).read(1 << 20).decode("utf-8", "replace"))
             rec = recs[0] if recs else {}
@@ -255,7 +284,7 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
     learned = 0
     files = db["files"]
     data = tar_of("data")
-    for m in data:
+    for m in _walk(data):
         if not m.isfile() or m.size < MIN_SIZE:
             continue
         fh = data.extractfile(m)
@@ -289,6 +318,10 @@ def load(path: Path) -> dict[str, Any]:
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(doc, dict) or doc.get("format") != FORMAT or not isinstance(doc.get("files"), dict):
         raise ValueError(f"{path}: not a {FORMAT} document")
+    for sha, entry in doc["files"].items():
+        if entry != AMBIGUOUS and not (isinstance(entry, dict) and all(
+                isinstance(entry.get(k), str) and entry[k] for k in ("name", "version", "type"))):
+            raise ValueError(f"{path}: entry {sha[:16]} has no name, version and type")
     return doc
 
 

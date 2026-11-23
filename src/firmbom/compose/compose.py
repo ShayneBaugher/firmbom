@@ -1113,7 +1113,11 @@ class Composer:
             # by file content): this member is another package of the same build, at the same release
             sib = [c for c in self.comps.values() if c.version and c.type != "cryptographic-asset"
                    and any(e.method == f"signature:{sig.id}" for e in c.evidence)]
-            if sib and len({c.version for c in sib}) == 1:
+            lib = r"\.so" in rx.pattern and parts[-1].startswith("lib")
+            # a program name ("locale", "gresource") is not distinctive: it is the project's own only when a
+            # distribution built it (its debug link names a Debian binary package), not a vendor's binary
+            distro_built = bool((self.facts.elf(n) or {}).get("debugaltlink")) if n.fmt == "elf" else False
+            if sib and len({c.version for c in sib}) == 1 and (lib or distro_built):
                 self._sibling_release = getattr(self, "_sibling_release", {})
                 self._sibling_release[n.path] = (min(sib, key=lambda c: c.key), sig)
                 if not (r"\.so" in rx.pattern and parts[-1].startswith("lib")):

@@ -86,7 +86,11 @@ def test_member_of_a_project_known_under_a_package_name_takes_its_release(tmp_pa
                  "/usr/lib/opkg/info/libglib2.0-0.list": b"/usr/lib/libglib-2.0.so.0\n"})
     db = known_files.build(scan(learn, tmp_path / "w0", isolate=False))
     img = tmp_path / "img.tar"
-    _tar(img, {"/usr/lib/libglib-2.0.so.0": lib, "/usr/bin/gresource": PLAIN + b"\x00sections\x00" + bytes(600)})
+    _tar(img, {"/usr/lib/libglib-2.0.so.0": lib,
+               "/usr/bin/gresource": _elf_with_altlink("libglib2.0-bin", b"\x00sections\x00" + bytes(600)),
+               "/opt/acme/bin/gsettings": PLAIN + b"\x00acme settings\x00" + bytes(600)})
     r = scan(img, tmp_path / "w", isolate=False, known_files=db)
     assert _owners(r, "/libglib-2.0.so.0") == [("libglib2.0-0", "2.80.0-r4")], [(c.name, c.version) for c in r.components]
-    assert _owners(r, "/gresource") == [("gresource", "2.80.0")], _owners(r, "/gresource")
+    assert _owners(r, "/gresource") == [("libglib2.0-bin", "2.80.0-r4")], _owners(r, "/gresource")
+    # a vendor program that merely shares a glib tool's name is not glib's: no version from the sibling
+    assert [v for _, v in _owners(r, "/gsettings")] == [None], _owners(r, "/gsettings")

@@ -31,12 +31,6 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         limits.max_depth = a.max_depth
     if a.max_bytes:
         limits.max_total_bytes = int(a.max_bytes * (1 << 30))
-    tmp = None
-    if a.workdir:
-        work = Path(a.workdir)
-    else:
-        tmp = tempfile.mkdtemp(prefix="firmbom-", dir=str(out.parent if out.parent.exists() else Path.cwd()))
-        work = Path(tmp)
     known = None
     if getattr(a, "known_files", None):
         from .known_files import load as kb_load, merge as kb_merge
@@ -49,6 +43,12 @@ def _cmd_scan(a: argparse.Namespace) -> int:
                 return 2
             # later databases add to earlier ones; a hash they give to different packages becomes ambiguous
             known = doc if known is None else kb_merge(known, doc)
+    tmp = None
+    if a.workdir:
+        work = Path(a.workdir)
+    else:
+        tmp = tempfile.mkdtemp(prefix="firmbom-", dir=str(out.parent if out.parent.exists() else Path.cwd()))
+        work = Path(tmp)
     try:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known)
         written = write_outputs(res, out, formats, timings=a.timings)

@@ -170,3 +170,50 @@ def test_a_package_known_by_hash_does_not_take_unlisted_files_of_its_source(tmp_
     r = scan(product, tmp_path / "w", isolate=False, known_files=db)
     hexc = next(c for c in r.components if any(f.endswith("/acme-hex") for f in c.files))
     assert hexc.name == "acme-hex" and not any(f.endswith("/busybox") for f in hexc.files), hexc.files
+
+
+def test_hostile_packages_fail_fast_and_bad_databases_are_refused(tmp_path: Path):
+    """A package whose data tar declares a 8 GiB long-name header is refused without reading it; a database
+    entry without a name is refused at load; a scan given such a database leaves no work directory behind."""
+    import gzip
+    import io
+    import time
+
+    import pytest
+    hdr = bytearray(512)
+    hdr[0:13] = b"././@LongLink"
+    hdr[100:107] = b"0000644"
+    hdr[124:136] = b"%011o\x00" % (8 << 30)
+    hdr[156:157] = b"L"
+    hdr[257:263] = b"ustar "
+    hdr[148:156] = b" " * 8
+    hdr[148:156] = b"%06o\x00 " % sum(hdr)
+    def tgz(files: dict[str, bytes]) -> bytes:
+        import tarfile
+        raw = io.BytesIO()
+        with tarfile.open(fileobj=raw, mode="w") as t:
+            for name, data in files.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                t.addfile(info, io.BytesIO(data))
+        return gzip.compress(raw.getvalue(), mtime=0)
+    out = b"!<arch>\n"
+    for name, data in ((b"debian-binary", b"2.0\n"), (b"control.tar.gz", tgz({"./control": b"Package: x\nVersion: 1\n"})),
+                       (b"data.tar.gz", gzip.compress(bytes(hdr) + bytes(2048), mtime=0))):
+        out += name.ljust(16) + b"0".ljust(12) + b"0".ljust(6) + b"0".ljust(6) + b"100644".ljust(8) \
+            + str(len(data)).encode().ljust(10) + b"`\n" + data + (b"\n" if len(data) % 2 else b"")
+    pkg = tmp_path / "x_1_amd64.deb"
+    pkg.write_bytes(out)
+    t0 = time.time()
+    with pytest.raises(Exception):
+        known_files.learn_package(pkg, known_files.empty())
+    assert time.time() - t0 < 5
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"format": known_files.FORMAT, "files": {"ab" * 32: {"version": "1"}}}), encoding="utf-8")
+    with pytest.raises(ValueError):
+        known_files.load(bad)
+    outdir = tmp_path / "o" / "out"
+    outdir.parent.mkdir()
+    _tar(tmp_path / "p.tar", {"/opt/bin/tool": ACMETOOL})
+    assert main(["scan", str(tmp_path / "p.tar"), "-o", str(outdir), "--known-files", str(bad), "--no-isolate"]) == 2
+    assert not any(p.name.startswith("firmbom-") for p in outdir.parent.iterdir())
