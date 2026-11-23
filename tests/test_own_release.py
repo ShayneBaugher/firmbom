@@ -32,3 +32,22 @@ def test_a_stated_release_decides_among_bare_numbers(tmp_path: Path):
     bare = ELF + b"\x0010.0\x008.4\x00Copyright\x00" + bytes(400)
     got = _versions(tmp_path, {"/usr/bin/gdb-multiarch": banner, "/opt/x/bin/gdb": bare})
     assert got.get("gdb-multiarch") == "15.1" and got.get("gdb") is None, got
+
+def test_release_shapes_and_arch_statements(tmp_path: Path):
+    """dpkg states "1.22.6 (amd64)"; libapt-pkg holds a bare "2.8.4" beside a "1.18.5" that is no apt release
+    (apt's minors are single digits); the apt programs and dpkg tools join their project."""
+    got = _versions(tmp_path, {
+        "/usr/bin/dpkg": ELF + b"\x00Remove an essential package\x001.22.6 (amd64)\x00" + bytes(400),
+        "/usr/bin/dpkg-query": ELF + b"\x00dpkg-query helper\x00" + bytes(400),
+        "/usr/lib/x86_64-linux-gnu/libapt-pkg.so.6.0.0": ELF + b"\x00APT::Cache\x002.8.4\x001.18.5\x00" + bytes(400),
+        "/usr/bin/apt-get": ELF + b"\x00apt-get helper\x00" + bytes(400)})
+    assert got == {"dpkg": "1.22.6", "dpkg-query": "1.22.6", "libapt-pkg.so.6.0.0": "2.8.4", "apt-get": "2.8.4"}, got
+
+
+def test_project_named_by_its_own_source_path(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libGLdispatch.so.0.0.0": ELF + b"\x00../src/util/glvnd_pthread.c\x00" + bytes(400),
+               "/usr/lib/libother.so.1": ELF + b"\x00../src/util/glvnd_pthread.c\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    names = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert names["libGLdispatch.so.0.0.0"] == "libglvnd" and names.get("libother.so.1") != "libglvnd", names
