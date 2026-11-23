@@ -150,6 +150,9 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
             kept = []
             for h in hits:
                 sig = db.signatures[h.sig]
+                if any(rx.fullmatch(base) for rx in sig.hint_files):
+                    kept.append(h)  # one of the component's own files by name (pkcon links libpackagekit)
+                    continue
                 if _linked_not_embedded(sig, h, needed, base):
                     if sig.own_banner and h.version:
                         kept.append(Hit(h.sig, h.version, h.offset, h.text, own=True))
