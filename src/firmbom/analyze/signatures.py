@@ -94,6 +94,9 @@ class Signature:
     # Patterns tried only in files whose name matches ``file_hints``: a package-name string ("bzip2-1.0.5")
     # that any program may quote identifies the release inside the component's own program or library.
     hint_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
+    # File names (full match on the basename) the hint patterns are limited to, where a substring hint is not
+    # enough: "libz" is also the start of libzstd.so.1.5.5, whose "1.5.5" is not zlib's release.
+    hint_files: list[re.Pattern] = field(default_factory=list, repr=False)
     # File names (full match on the basename) that only this project ships, such as its dynamic loader: a
     # package that owns one and whose own name gives no product (OpenWrt "libc" from "toolchain") is it.
     owner_files: list[re.Pattern] = field(default_factory=list, repr=False)
@@ -187,6 +190,12 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             vformats.append(re.compile(p))
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    hint_files: list[re.Pattern] = []
+    for p in _str_list(entry.get("hint_files"), "hint_files"):
+        try:
+            hint_files.append(re.compile(p))
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": p, "error": str(exc)})
     if hinted and not entry.get("file_hints"):
         raise ValueError("hint_patterns need file_hints")
     if near and not entry.get("anchors"):
@@ -225,6 +234,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         title=entry.get("title") or None,
         variant_of=_str_list(entry.get("variant_of"), "variant_of"),
         hint_patterns=hinted,
+        hint_files=hint_files,
         owner_files=owner_files,
         members=members,
         package_strings=_str_list(entry.get("package_strings"), "package_strings"),
@@ -386,15 +396,13 @@ class Database:
         """Whether any signature's ``hint_patterns`` apply to a file of this name."""
         from ..compose.compose import hint_in_name
         base = basename.lower()
-        return any(s.hint_patterns and any(hint_in_name(h, base) for h in s.file_hints)
-                   for s in self.signatures.values())
+        return any(s.hint_patterns and _hint_applies(s, base, hint_in_name) for s in self.signatures.values())
 
     def scan_hinted(self, strings: Iterable[tuple[int, str]], basename: str) -> list[Hit]:
         """Hits of ``hint_patterns`` of the signatures whose ``file_hints`` match ``basename``."""
         from ..compose.compose import hint_in_name
         base = basename.lower()
-        sigs = [s for s in self.signatures.values()
-                if s.hint_patterns and any(hint_in_name(h, base) for h in s.file_hints)]
+        sigs = [s for s in self.signatures.values() if s.hint_patterns and _hint_applies(s, base, hint_in_name)]
         hits: list[Hit] = []
         if not sigs:
             return hits
@@ -533,6 +541,12 @@ class Database:
 RELEASE_FORMAT = "release format: "
 _NUL_RELEASE = re.compile(rb"(?<=\x00)\d+\.\d+(?:\.\d+){0,2}[a-z]?(?=\x00)")
 _DATA_RELEASE = re.compile(rb"(?<![\x20-\x7e])\d+\.\d+\.\d+[a-z]?(?=\x00)")
+
+
+def _hint_applies(sig: Signature, base: str, hint_in_name) -> bool:
+    if sig.hint_files:
+        return any(rx.fullmatch(base) for rx in sig.hint_files)
+    return any(hint_in_name(h, base) for h in sig.file_hints)
 
 
 _REALNAME = re.compile(r"\.so\.(\d+)\.(\d+)(?:\.(\d+))?$")

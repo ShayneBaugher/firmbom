@@ -148,3 +148,10 @@ def test_unversioned_program_does_not_take_another_builds_release(tmp_path: Path
     r = scan(img, tmp_path / "w", isolate=False)
     got = sorted((c.version or "", sorted(f.rsplit("/", 1)[-1] for f in c.files)) for c in r.components if c.name == "gcc")
     assert got == [("", ["x86_64-w64-acme-gcc"]), ("13.2.1", ["arm-none-eabi-gcc"])], got
+
+def test_release_shape_is_limited_to_the_projects_own_file_names(tmp_path: Path):
+    """"libz" starts libzstd.so.1.5.5 too: zstd's "1.5.5" is not a zlib release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libzstd.so.1.5.5": _elf(b"\x00".join([b"compression level", b"1.5.5", b"dictionary"]))})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert not any(c.name == "zlib" for c in r.components), [(c.name, c.version) for c in r.components]
