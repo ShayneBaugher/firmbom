@@ -419,8 +419,15 @@ class Database:
             versions.setdefault(h.sig, set()).add(h.version)
         # ... unless exactly one of them is the release the library's real name encodes
         named = {sid: [v for v in vs if v and realname_encodes(basename, v)] for sid, vs in versions.items()}
+        # ... or the one release a string states with context around it (gdb-multiarch's "(Ubuntu 15.1-1ubuntu1)
+        # " beside the bare "10.0" and "8.4" of other targets): context says what the number is, a bare one not
+        stated: dict[str, set] = {}
+        for h in hits:
+            if h.version and h.text.strip() != h.version:
+                stated.setdefault(h.sig, set()).add(h.version)
         return [h for h in hits if len(versions[h.sig]) == 1
-                or (len(named[h.sig]) == 1 and h.version == named[h.sig][0])]
+                or (len(named[h.sig]) == 1 and h.version == named[h.sig][0])
+                or (not named[h.sig] and len(stated.get(h.sig, ())) == 1 and h.version in stated[h.sig])]
 
     def scan(self, strings: Iterable[tuple[int, str]]) -> list[Hit]:
         hits: list[Hit] = []
