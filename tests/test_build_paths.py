@@ -103,6 +103,7 @@ def test_vendored_source_trees():
         b"/builds/ws/openssl-1.0.2k/include/openssl/ssl.h",  # header: included, not compiled in
         b"/home/u/linux-5.10.110/drivers/net/x.c",  # kernel tree of an out-of-tree module
         b"/builds/ws/myproduct-3.2.1/src/main.c",  # not a known project
+        b"/usr/include/glib-2.0/gobject/gobjectnotifyqueue.c",  # an installed header directory (API series)
     ]) + b"\0"
     found = {(n, v) for _, n, v, _ in vendored_dirs(buf, names)}
     assert found == {("protobuf", "2.5.0"), ("boost", "1.66.0"), ("expat", "2.1.0")}, found

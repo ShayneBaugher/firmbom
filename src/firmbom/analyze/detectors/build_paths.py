@@ -95,9 +95,13 @@ def vendored_dirs(buf, names, kernels=KERNEL_NAMES) -> set[tuple[str, str, str, 
                 m = _PREFIX_MAPPED.match(segs[0])
                 if m and not _TOOL.search(m.group(1)) and m.group(1).lower() not in kernels:
                     out.add(("prefix-map", m.group(1), _TRIM.sub("", m.group(2)), text[:200]))
-            for seg in segs[:-1]:
+            for i, seg in enumerate(segs[:-1]):
                 m = _VENDORED_SEG.match(seg)
                 if m is None or m.group(1).lower() not in names:
+                    continue
+                if "include" in segs[:i]:
+                    # an installed header directory ("/usr/include/glib-2.0/gobject/gobjectnotifyqueue.c" is a
+                    # source file glib installs for inclusion): an API series, not an unpacked release
                     continue
                 version = m.group(3).replace("_", ".") if m.group(2) == "_" else m.group(3)
                 out.add(("vendored", m.group(1), version, text[:200]))
