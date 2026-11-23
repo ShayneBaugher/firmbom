@@ -9,8 +9,11 @@ of its distribution). The match is on content alone, so it is exact or absent: a
 binary has another hash and is left to the other detectors.
 
 The database is a JSON document (``firmbom-known-files/1``): ``files`` maps a hex SHA-256 to
-``{name, version, type, namespace, source}``. A hash that two different packages install (an identical
-helper shipped twice) is recorded as ambiguous and never used.
+``{name, version, type, namespace, source, file}`` (``file``: the name the package installs it under).
+Content that several packages or releases install (a script unchanged for years, one helper shipped by
+clang-17 and clang-18) is kept as ``{"alternatives": [...]}`` and resolved per file, deterministically:
+by the file's own name first, then by the release at which the same source package is identified by
+other, unambiguous files of the image. What stays ambiguous after that is not used.
 """
 
 from __future__ import annotations
@@ -25,10 +28,24 @@ from .model import ORIGIN_OSS, Candidate, Evidence
 FORMAT = "firmbom-known-files/1"
 # package managers whose records name the package and version that own a file
 PACKAGE_TYPES = frozenset({"deb", "rpm", "opkg", "apk", "alpm", "ebuild", "conda"})
-# what is worth remembering: code, not configuration or documentation (those repeat across releases)
-CODE_FORMATS = frozenset({"elf", "pe", "mz", "macho", "macho-fat", "dex", "java-class", "jar", "ar"})
+# what is worth remembering: code (programs, libraries, scripts), not configuration or documentation (those
+# repeat across releases)
+CODE_FORMATS = frozenset({"elf", "pe", "mz", "macho", "macho-fat", "dex", "java-class", "jar", "ar", "script"})
 MIN_SIZE = 256
-AMBIGUOUS = "ambiguous"
+# interpreted code: modules named by their suffix, and scripts (a "#!" line); a short entry-point script
+# ("from pip._internal.cli.main import main") is still distinctive
+CODE_SUFFIXES = (".py", ".pm", ".pl", ".rb", ".lua", ".tcl", ".sh", ".bash", ".php", ".js", ".mjs")
+MIN_SCRIPT_SIZE = 96
+
+
+def is_code(name: str, size: int, fmt: str | None = None, head: bytes = b"") -> bool:
+    """Whether a file is worth recording: code of a known format, or interpreted code."""
+    script = fmt == "script" or head.startswith(b"#!") or name.lower().endswith(CODE_SUFFIXES)
+    if script:
+        return size >= MIN_SCRIPT_SIZE
+    return size >= MIN_SIZE and (fmt in CODE_FORMATS if fmt is not None else head.startswith(_CODE_MAGIC))
+AMBIGUOUS = "ambiguous"   # (databases written before alternatives were kept)
+MAX_ALTERNATIVES = 32
 
 
 def empty() -> dict[str, Any]:
@@ -64,14 +81,14 @@ def build(result, db: dict[str, Any] | None = None) -> dict[str, Any]:
             continue
         for path in sorted(comp.files):
             n = nodes.get(path)
-            if n is None or not n.sha256 or n.fmt not in CODE_FORMATS or (n.size or 0) < MIN_SIZE:
+            if n is None or not n.sha256 or not is_code(path.rsplit("/", 1)[-1], n.size or 0, n.fmt or ""):
                 continue
-            _add(files, n.sha256, entry)
+            _add(files, n.sha256, entry, path.rsplit("/", 1)[-1])
     return db
 
 
 PACKAGE_SUFFIXES = (".deb", ".udeb", ".ipk", ".opk")
-_CODE_MAGIC = (b"\x7fELF", b"MZ", b"!<arch>\n", b"dex\n", b"\xca\xfe\xba\xbe", b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf",
+_CODE_MAGIC = (b"\x7fELF", b"#!", b"MZ", b"!<arch>\n", b"dex\n", b"\xca\xfe\xba\xbe", b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf",
                b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe")
 
 
@@ -91,18 +108,57 @@ def package_files(src: Path) -> list[Path]:
     return pkgs if pkgs and not other else []
 
 
-def _add(files: dict[str, Any], sha: str, entry: dict[str, str]) -> None:
+def _canon(e: dict[str, Any]) -> str:
+    return json.dumps(e, sort_keys=True)
+
+
+def _add(files: dict[str, Any], sha: str, entry: dict[str, str], file: str | None = None) -> None:
+    rec = dict(entry)
+    if file:
+        rec["file"] = file
     have = files.get(sha)
     if have is None:
-        files[sha] = entry
-    elif have == AMBIGUOUS:
+        files[sha] = rec
         return
-    elif (have["name"], have["version"]) != (entry["name"], entry["version"]):
-        files[sha] = AMBIGUOUS
-    elif have != entry:
-        # the same package from two sources (one knows the distribution, one the source package): keep the
-        # same record whatever the order they are read in
-        files[sha] = min(have, entry, key=lambda e: (-len(e), json.dumps(e, sort_keys=True)))
+    if have == AMBIGUOUS:
+        return
+    alts = list(have["alternatives"]) if "alternatives" in have else [have]
+    ident = (rec["name"], rec["version"], rec.get("file", ""))
+    for i, a in enumerate(alts):
+        if (a["name"], a["version"], a.get("file", "")) == ident:
+            # the same package from two sources (one knows the distribution, one the source package): keep
+            # the same record whatever the order they are read in
+            alts[i] = min(a, rec, key=lambda e: (-len(e), _canon(e)))
+            break
+    else:
+        alts.append(rec)
+    alts.sort(key=_canon)
+    files[sha] = AMBIGUOUS if len(alts) > MAX_ALTERNATIVES else alts[0] if len(alts) == 1 else {"alternatives": alts}
+
+
+def _ident(e: dict[str, Any]) -> tuple:
+    return (e["type"], e.get("namespace") or "", e["name"], e["version"])
+
+
+def resolve(record: Any, basename: str, released: dict[str, set] | None = None) -> dict[str, Any] | None:
+    """The one package a database record gives a file named ``basename``, or None. ``released`` maps a source
+    package (or package name) to the releases it is identified at elsewhere in the image."""
+    if not isinstance(record, dict):
+        return None
+    alts = record["alternatives"] if "alternatives" in record else [record]
+    named = [a for a in alts if a.get("file") == basename]
+    alts = named or alts
+    if len({_ident(a) for a in alts}) > 1 and released:
+        alts = [a for a in alts if a["version"] in released.get(a.get("source") or a["name"], ())] or alts
+    if len({_ident(a) for a in alts}) == 1:
+        return min(alts, key=_canon)
+    if released is not None and len({_ident(a)[:3] for a in alts}) == 1:
+        # one package, several releases with these exact bytes and nothing in the image to choose: the
+        # package is known, its release is not (the candidates are listed, none is picked)
+        e = dict(min(alts, key=_canon), version="")
+        e["versions"] = sorted({a["version"] for a in alts})
+        return e
+    return None
 
 
 def _opener(name: str, raw):
@@ -285,16 +341,17 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
     files = db["files"]
     data = tar_of("data")
     for m in _walk(data):
-        if not m.isfile() or m.size < MIN_SIZE:
+        if not m.isfile() or m.size < MIN_SCRIPT_SIZE:
             continue
         fh = data.extractfile(m)
         head = fh.read(8)
-        if not head.startswith(_CODE_MAGIC) and not (head.startswith(b"PK") and m.name.lower().endswith(".jar")):
+        jar = head.startswith(b"PK") and m.name.lower().endswith(".jar") and m.size >= MIN_SIZE
+        if not jar and not is_code(m.name, m.size, head=head):
             continue
         h = hashlib.sha256(head)
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
-        _add(files, h.hexdigest(), entry)
+        _add(files, h.hexdigest(), entry, m.name.rsplit("/", 1)[-1])
         learned += 1
     return learned
 
@@ -302,10 +359,11 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
 def merge(db: dict[str, Any], other: dict[str, Any]) -> dict[str, Any]:
     """Add the entries of ``other`` to ``db``; a hash they give to different packages becomes ambiguous."""
     for sha, entry in other["files"].items():
-        if isinstance(entry, dict):
-            _add(db["files"], sha, entry)
-        else:
+        if not isinstance(entry, dict):
             db["files"][sha] = AMBIGUOUS
+            continue
+        for alt in entry["alternatives"] if "alternatives" in entry else [entry]:
+            _add(db["files"], sha, alt)
     return db
 
 
@@ -318,9 +376,12 @@ def load(path: Path) -> dict[str, Any]:
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(doc, dict) or doc.get("format") != FORMAT or not isinstance(doc.get("files"), dict):
         raise ValueError(f"{path}: not a {FORMAT} document")
+    def valid(e: Any) -> bool:
+        return isinstance(e, dict) and all(isinstance(e.get(k), str) and e[k] for k in ("name", "version", "type"))
+
     for sha, entry in doc["files"].items():
-        if entry != AMBIGUOUS and not (isinstance(entry, dict) and all(
-                isinstance(entry.get(k), str) and entry[k] for k in ("name", "version", "type"))):
+        alts = entry.get("alternatives") if isinstance(entry, dict) and "alternatives" in entry else [entry]
+        if entry != AMBIGUOUS and not (isinstance(alts, list) and alts and all(valid(a) for a in alts)):
             raise ValueError(f"{path}: entry {sha[:16]} has no name, version and type")
     return doc
 
@@ -329,12 +390,21 @@ def candidates(nodes: Iterable, db: dict[str, Any]) -> list[Candidate]:
     """Owning candidates for the files whose content the database knows."""
     files = db["files"]
     groups: dict[tuple, tuple[dict, list]] = {}
-    for n in nodes:
-        entry = files.get(n.sha256) if n.sha256 else None
-        if not isinstance(entry, dict):
+    known = [(n, files[n.sha256]) for n in sorted(nodes, key=lambda n: n.path) if n.sha256 and n.sha256 in files]
+    # first the files whose content one package and release installs; the releases they show decide the rest
+    released: dict[str, set] = {}
+    later = []
+    for n, rec in known:
+        entry = resolve(rec, n.path.rsplit("/", 1)[-1])
+        if entry is None:
+            later.append((n, rec))
             continue
-        key = (entry["type"], entry.get("namespace") or "", entry["name"], entry["version"])
-        groups.setdefault(key, (entry, []))[1].append(n)
+        released.setdefault(entry.get("source") or entry["name"], set()).add(entry["version"])
+        groups.setdefault(_ident(entry), (entry, []))[1].append(n)
+    for n, rec in later:
+        entry = resolve(rec, n.path.rsplit("/", 1)[-1], released or {})
+        if entry is not None:
+            groups.setdefault(_ident(entry), (entry, []))[1].append(n)
     out: list[Candidate] = []
     for key in sorted(groups):
         entry, found = groups[key]
@@ -342,8 +412,10 @@ def candidates(nodes: Iterable, db: dict[str, Any]) -> list[Candidate]:
         props = {"firmbom:identity_basis": "known-file hash"}
         if entry.get("source"):
             props["firmbom:source_package"] = entry["source"]
+        if entry.get("versions"):
+            props["firmbom:possible_versions"] = ", ".join(entry["versions"][:20])
         out.append(Candidate(
-            name=entry["name"], version=entry["version"], type="library", origin=ORIGIN_OSS,
+            name=entry["name"], version=entry["version"] or None, type="library", origin=ORIGIN_OSS,
             purl_type=entry["type"], namespace=entry.get("namespace") or None,
             files=[n.path for n in found], owns_files=True,
             group_key=f"known:{entry['type']}:{entry.get('namespace') or ''}:{entry['name']}",

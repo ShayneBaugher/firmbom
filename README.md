@@ -135,8 +135,12 @@ A directory holding only `.deb`/`.ipk` files is read directly, package by packag
 a tree with subdirectories, `.rpm` files) is scanned like a firmware image, which is much slower.
 
 The match is on content alone, so it is exact or absent: a rebuilt or patched binary has another hash and is
-left to the other detectors. A hash that two different packages install is recorded as ambiguous and never
-used. The database is plain JSON (`firmbom-known-files/1`).
+left to the other detectors. Programs, libraries and scripts (with interpreted modules) are recorded; data and
+configuration are not. Content that several packages or releases install is kept with all its candidates and
+resolved per file: by the name the file is installed under, then by the release at which the same source
+package is identified exactly elsewhere in the image. When the bytes in the image exist unchanged in several
+releases and nothing else in the image decides, the component is named without a version and
+`firmbom:possible_versions` lists the candidates; no release is guessed. The database is plain JSON (`firmbom-known-files/1`).
 
 ## Limits
 

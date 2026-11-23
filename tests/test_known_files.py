@@ -61,8 +61,36 @@ def test_a_hash_two_packages_install_is_never_used(tmp_path: Path):
                "/usr/lib/opkg/info/acme-a.list": b"/usr/bin/acme-a\n",
                "/usr/lib/opkg/info/acme-b.list": b"/usr/bin/acme-b\n"})
     db = known_files.build(scan(img, tmp_path / "w", isolate=False))
-    assert list(db["files"].values()) == [known_files.AMBIGUOUS]
-    assert known_files.candidates(scan(img, tmp_path / "w2", isolate=False).tree.nodes, db) == []
+    assert [len(v["alternatives"]) for v in db["files"].values()] == [2]
+    # under a name neither package uses, the content does not say which package it is
+    other = tmp_path / "other.tar"
+    _tar(other, {"/opt/bin/helper": ACMETOOL})
+    assert known_files.candidates(scan(other, tmp_path / "w2", isolate=False).tree.nodes, db) == []
+    # under its own name it does
+    got = known_files.candidates(scan(img, tmp_path / "w3", isolate=False).tree.nodes, db)
+    assert sorted((c.name, c.version, [f.rsplit("/", 1)[-1] for f in c.files]) for c in got) == [
+        ("acme-a", "1.0", ["acme-a"]), ("acme-b", "2.0", ["acme-b"])]
+
+
+def test_content_shared_by_releases_takes_the_release_the_image_shows(tmp_path: Path):
+    """A script unchanged across releases 1.0 and 2.0 of acme-scripts is 2.0 when the image's acme library,
+    from the same source, is identified exactly at 2.0; without such a sibling only the package is named."""
+    import hashlib
+    script = b"#!/bin/sh\n" + b"echo acme\n" * 40
+    sh, lib = hashlib.sha256(script).hexdigest(), hashlib.sha256(ACMELIB).hexdigest()
+    db = known_files.empty()
+    for v in ("1.0", "2.0"):
+        known_files._add(db["files"], sh, {"name": "acme-scripts", "version": v, "type": "deb", "source": "acme"}, "acme-run")
+    known_files._add(db["files"], lib, {"name": "libacme1", "version": "2.0", "type": "deb", "source": "acme"}, "libacme.so.1")
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acme-run": script, "/usr/lib/libacme.so.1": ACMELIB})
+    got = known_files.candidates(scan(img, tmp_path / "w", isolate=False).tree.nodes, db)
+    assert sorted((c.name, c.version) for c in got) == [("acme-scripts", "2.0"), ("libacme1", "2.0")]
+    alone = tmp_path / "alone.tar"
+    _tar(alone, {"/usr/bin/acme-run": script})
+    got = known_files.candidates(scan(alone, tmp_path / "w2", isolate=False).tree.nodes, db)
+    assert [(c.name, c.version, c.properties["firmbom:possible_versions"]) for c in got] == [
+        ("acme-scripts", None, "1.0, 2.0")]  # the package is known; which release is not
 
 
 def test_learned_from_a_directory_of_package_files(tmp_path: Path):
@@ -132,7 +160,9 @@ def test_package_files_are_read_directly(tmp_path: Path):
     other = {"format": known_files.FORMAT, "files": {k: dict(v, namespace="acme") for k, v in db["files"].items()}}
     assert all(isinstance(v, dict) for v in known_files.merge(db, other)["files"].values())
     clash = {"format": known_files.FORMAT, "files": {k: dict(v, name="other") for k, v in db["files"].items()}}
-    assert list(known_files.merge(db, clash)["files"].values()) == [known_files.AMBIGUOUS] * 2
+    merged = known_files.merge(db, clash)["files"]
+    assert all(len(v["alternatives"]) == 2 for v in merged.values())
+    assert known_files.resolve(next(iter(merged.values())), "elsewhere") is None
     # the same package known with and without its distribution: one record, whatever the order
     plain = {"format": known_files.FORMAT, "files": {"aa": {"name": "x", "version": "1", "type": "deb"}}}
     rich = {"format": known_files.FORMAT, "files": {"aa": {"name": "x", "version": "1", "type": "deb", "namespace": "acme"}}}
