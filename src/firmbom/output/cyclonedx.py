@@ -59,6 +59,7 @@ TECHNIQUE = {
     "filename-version": "filename",
     "project-member": "filename",
     "debug-link": "binary-analysis",
+    "known-file": "hash-comparison",
     "unattributed": "other",
 }
 

@@ -181,7 +181,7 @@ def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]
 
 
 def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
-         isolate: bool = True) -> ScanResult:
+         isolate: bool = True, known_files: dict[str, Any] | None = None) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate)
@@ -192,6 +192,9 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     errors: list[dict[str, Any]] = list(tree.stats.errors)
     timings: dict[str, float] = {}
     cands = run_all(view, facts, errors, timings)
+    if known_files:
+        from .known_files import candidates as known_candidates
+        cands.extend(known_candidates(view.leaf_files(), known_files))
     comps, extra = build_components(view, facts, cands)
     root = _root_component(input_path, tree, comps)
     errors.extend(facts.errors)

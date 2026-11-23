@@ -116,11 +116,32 @@ See [docs/DESIGN.md](docs/DESIGN.md). In short: never crash on input, never writ
 evidence for every claim, and generic code per *format* or *metadata kind* — knowledge about specific products
 lives in the data files, not in code.
 
+## Known-file database
+
+Many binaries state no release of their own: nothing inside libX11 or libpam says which version it is. A
+package database does, for the exact bytes it installed. `firmbom kb build` learns those pairs from images
+that have their package database; `scan --known-files` gives the same identity to the same bytes in an image
+that has none (a product image stripped of `/var/lib/dpkg`, a library copied out of its distribution):
+
+```
+firmbom kb build base-image.tar -o known-files.json        # sha256 of each package-owned binary -> package, version
+firmbom kb build another.img -o known-files.json --append
+firmbom scan product.img --known-files known-files.json
+```
+
+The match is on content alone, so it is exact or absent: a rebuilt or patched binary has another hash and is
+left to the other detectors. A hash that two different packages install is recorded as ambiguous and never
+used. The database is plain JSON (`firmbom-known-files/1`).
+
 ## Limits
 
 - Some proprietary container formats (encrypted or vendor-signed update packages) and Brotli-compressed UEFI
   sections are not decoded; they are listed as unextracted with the reason.
 - Bare-metal and RTOS images without symbols are identified by strings and markers only; a component whose code
   carries no identifying text is reported as an unidentified group, not guessed.
+- Without a package database or a known-file database, a binary that states no release (most X11, PAM and
+  Kerberos libraries, for example) is reported by name with its ABI version and version floor, not with a
+  release: on a Debian-family image stripped of its package database, about a third of the packages that ship
+  binaries are in this position.
 - Versions come from what the binary says; a distribution's package revision is kept as the component version
   and the upstream version is used for the CPE.
