@@ -1035,7 +1035,10 @@ class Composer:
                 score = 3
             elif _base(comp.name) in want:
                 score = 2
-            elif _base(comp.properties.get("firmbom:source_package", "") or "") in want:
+            elif (_base(comp.properties.get("firmbom:source_package", "") or "") in want
+                  and comp.properties.get("firmbom:identity_basis") != "known-file hash"):
+                # (a package known only by the hashes of its files owns exactly those files: xxd, identified
+                # so, is not where the unlisted vim binaries of the same source go)
                 score = 1
             else:
                 continue

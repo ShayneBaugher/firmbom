@@ -155,3 +155,18 @@ def test_package_files_are_read_directly(tmp_path: Path):
     # a directory with anything besides packages is a tree for the scanner, not a package pool
     (pool / "notes.txt").write_text("x")
     assert known_files.package_files(pool) == []
+
+
+def test_a_package_known_by_hash_does_not_take_unlisted_files_of_its_source(tmp_path: Path):
+    """acme-hex (source busybox) is known by its file's hash; a busybox binary beside it is not in the
+    database. Its own banner names busybox: it stays busybox, it does not become acme-hex."""
+    db = {"format": known_files.FORMAT, "files": {}}
+    import hashlib
+    db["files"][hashlib.sha256(ACMETOOL).hexdigest()] = {"name": "acme-hex", "version": "1:1.36.1-6acme3", "type": "deb",
+                                                         "source": "busybox"}
+    product = tmp_path / "p.tar"
+    _tar(product, {"/usr/bin/acme-hex": ACMETOOL,
+                   "/bin/busybox": ELF + b"\x00BusyBox v1.36.1 (2024-01-01)\x00" + bytes(600)})
+    r = scan(product, tmp_path / "w", isolate=False, known_files=db)
+    hexc = next(c for c in r.components if any(f.endswith("/acme-hex") for f in c.files))
+    assert hexc.name == "acme-hex" and not any(f.endswith("/busybox") for f in hexc.files), hexc.files
