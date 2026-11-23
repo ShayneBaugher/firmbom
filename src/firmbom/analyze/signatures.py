@@ -52,6 +52,9 @@ class Hit:
     version: str | None
     offset: int
     text: str
+    # the project's own package banner in a program that links the project's shared library: the program
+    # was built from the project's tree (see Signature.own_banner)
+    own: bool = False
 
 
 @dataclass
@@ -106,6 +109,10 @@ class Signature:
     # printf formats (full match) with which the program prints its own release ("lzop %s", "GNU gperf %s");
     # the release itself is the file's only standalone release string
     version_formats: list[re.Pattern] = field(default_factory=list, repr=False)
+    # The version patterns match the project's package banner from its own build configuration (autoconf
+    # PACKAGE_STRING, "util-linux 2.39.3"), which no public header carries: a program that holds it and
+    # links the project's shared library is one of the project's programs, not merely a user of the library.
+    own_banner: bool = False
 
 
 # gnulib version_etc's format: the file prints "<prog> (<package>) <version>"
@@ -222,6 +229,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         members=members,
         package_strings=_str_list(entry.get("package_strings"), "package_strings"),
         version_formats=vformats,
+        own_banner=bool(entry.get("own_banner", False)),
     )
 
 
@@ -374,6 +382,13 @@ class Database:
                 hits.append(Hit(sid, None, 0, ("exports: " + ", ".join(sorted(names)))[:MAX_TEXT]))
         return hits
 
+    def has_hinted(self, basename: str) -> bool:
+        """Whether any signature's ``hint_patterns`` apply to a file of this name."""
+        from ..compose.compose import hint_in_name
+        base = basename.lower()
+        return any(s.hint_patterns and any(hint_in_name(h, base) for h in s.file_hints)
+                   for s in self.signatures.values())
+
     def scan_hinted(self, strings: Iterable[tuple[int, str]], basename: str) -> list[Hit]:
         """Hits of ``hint_patterns`` of the signatures whose ``file_hints`` match ``basename``."""
         from ..compose.compose import hint_in_name
@@ -514,6 +529,7 @@ class Database:
 
 RELEASE_FORMAT = "release format: "
 _NUL_RELEASE = re.compile(rb"(?<=\x00)\d+\.\d+(?:\.\d+){0,2}[a-z]?(?=\x00)")
+_DATA_RELEASE = re.compile(rb"(?<![\x20-\x7e])\d+\.\d+\.\d+[a-z]?(?=\x00)")
 
 
 def lone_release(items: Iterable[tuple[int, str]]) -> str | None:
@@ -524,9 +540,13 @@ def lone_release(items: Iterable[tuple[int, str]]) -> str | None:
 
 def lone_release_bytes(data: bytes) -> str | None:
     """lone_release over the file's NUL-terminated strings of any length ("9.4" is shorter than the usual
-    string minimum; a release-shaped run of code bytes is not NUL-delimited)."""
-    releases = {m.group(0) for m in _NUL_RELEASE.finditer(data) if m.group(0).strip(b"0.")}  # not "0.0.0.0"
-    return next(iter(releases)).decode() if len(releases) == 1 else None
+    string minimum; a release-shaped run of code bytes is not NUL-delimited). When no string is NUL-delimited
+    on both sides, one that follows other data directly (flex's "\xff\xff\xff\xff2.6.4\0") counts."""
+    for rx in (_NUL_RELEASE, _DATA_RELEASE):
+        releases = {m.group(0) for m in rx.finditer(data) if m.group(0).strip(b"0.")}  # not "0.0.0.0"
+        if releases:
+            return next(iter(releases)).decode() if len(releases) == 1 else None
+    return None
 
 
 def _binding(text: str, start: int) -> bool:

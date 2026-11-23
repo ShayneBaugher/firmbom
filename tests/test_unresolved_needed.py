@@ -64,3 +64,14 @@ def test_needed_library_in_another_partition_is_an_edge(tmp_path: Path):
     hal = next(c for c in r.components if any(f.endswith("/acme-hal") for f in c.files))
     z = next(c for c in r.components if any(f.endswith("/libz.so.1") for f in c.files))
     assert z.bom_ref in r.dependencies.get(hal.bom_ref, []), r.dependencies
+
+def test_project_banner_in_a_program_linked_to_the_project_library(tmp_path: Path):
+    """"util-linux 2.39.3" (PACKAGE_STRING, in no public header) in a program that links libmount: the program
+    is one of util-linux's own, not a user of the library that merely quotes its version."""
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/usr/bin/acmeeject": elf_needing("libmount.so.1") + b"\x00util-linux 2.39.3\x00" + bytes(64)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = next(c for c in r.components if any(f.endswith("/acmeeject") for f in c.files)
+                 and c.type != "cryptographic-asset")
+    assert (owner.name, owner.version) == ("util-linux", "2.39.3"), [(c.name, c.version) for c in r.components]
+    assert not any(c.name == "acmeeject" for c in r.components)

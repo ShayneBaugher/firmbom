@@ -113,3 +113,38 @@ def test_paths_and_api_series_are_not_releases(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     v = {c.name: c.version for c in r.components}
     assert v.get("acmepy") is None and v.get("libacmestream") is None and v.get("acmereal") == "1.0", v
+
+def test_zlib_release_from_its_own_three_character_string(tmp_path: Path):
+    """A libz without the deflate copyright banner still holds zlibVersion()'s "1.3"."""
+    body = b"\x00".join([b"incorrect header check", b"invalid block type", b"invalid distance too far back",
+                         b"invalid stored block lengths", b"1.3", b"stream error"])
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libz.so.1.3": _elf(body)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    z = [c for c in r.components if c.name == "zlib"]
+    assert len(z) == 1 and z[0].version == "1.3", [(c.name, c.version) for c in r.components]
+
+def test_release_after_other_data_counts_when_no_string_is_nul_delimited(tmp_path: Path):
+    """flex keeps "2.6.4" right after a table (0xff bytes): with no fully NUL-delimited release in the file,
+    that one is its release; with one, the NUL-delimited string wins."""
+    from firmbom.analyze.signatures import lone_release_bytes
+    assert lone_release_bytes(b"abc\x00\xff\xff2.6.4\x00rest") == "2.6.4"
+    assert lone_release_bytes(b"abc\x00\x8d5.9.1\x00x\x004.3\x00") == "4.3"
+    assert lone_release_bytes(b"\x00\xff1.2.3\x00\xfe4.5.6\x00") is None
+
+
+def test_versioned_install_directory_names_the_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmeroff": _elf(b"/usr/share/acmeroff/site-font:/usr/share/acmeroff/1.23.0/font:/usr/lib/font")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert {c.name: c.version for c in r.components}.get("acmeroff") == "1.23.0"
+
+def test_unversioned_program_does_not_take_another_builds_release(tmp_path: Path):
+    """Two gcc drivers in one image: one states "13.2.1 20231009", the other no release. The second is gcc,
+    but not known to be 13.2.1."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/arm-none-eabi-gcc": _elf(b"\x00".join([b"gcc version %s %s", b"13.2.1 20231009", b"2.1.0", b"4.7"])),
+               "/usr/bin/x86_64-w64-acme-gcc": _elf(b"\x00".join([b"gcc version %s %s", b"13-posix", b"2.1.0", b"4.7"]))})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = sorted((c.version or "", sorted(f.rsplit("/", 1)[-1] for f in c.files)) for c in r.components if c.name == "gcc")
+    assert got == [("", ["x86_64-w64-acme-gcc"]), ("13.2.1", ["arm-none-eabi-gcc"])], got

@@ -131,11 +131,15 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                 version = lone_release_bytes(facts.view.blob_path(node).read_bytes())
             except OSError:
                 version = None
-        hits = [Hit(h.sig, version, h.offset, h.text + (f" | {version}" if version else ""))
+        # a program that prints its own release through its own format is that program
+        hits = [Hit(h.sig, version, h.offset, h.text + (f" | {version}" if version else ""), own=True)
                 if h.text.startswith(RELEASE_FORMAT) else h for h in hits]
     found_versions = {(h.sig, h.version) for h in hits}
-    hits += [h for h in db.scan_hinted(strings, PurePosixPath(node.path).name)
-             if (h.sig, h.version) not in found_versions]
+    base_name = PurePosixPath(node.path).name
+    if db.has_hinted(base_name):
+        # the component's own file: its release may be a 3-character string (zlibVersion()'s "1.3")
+        hinted_strings = facts.strings(node, min_len=3) if regions is None else strings
+        hits += [h for h in db.scan_hinted(hinted_strings, base_name) if (h.sig, h.version) not in found_versions]
     if regions is None and node.fmt == "elf":
         ef = facts.elf(node) or {}
         needed = [n.lower() for n in ef.get("needed") or ()]
@@ -143,9 +147,16 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         dlopened = sorted({t.lower() for _, t in strings if len(t) < 64 and _SONAME_STR.fullmatch(t)})
         if needed or dlopened:
             base = PurePosixPath(node.path).name.lower()
-            hits = [h for h in hits
-                    if not _linked_not_embedded(db.signatures[h.sig], h, needed, base)
-                    and (h.version or not _linked_not_embedded(db.signatures[h.sig], h, dlopened, base))]
+            kept = []
+            for h in hits:
+                sig = db.signatures[h.sig]
+                if _linked_not_embedded(sig, h, needed, base):
+                    if sig.own_banner and h.version:
+                        kept.append(Hit(h.sig, h.version, h.offset, h.text, own=True))
+                    continue
+                if h.version or not _linked_not_embedded(sig, h, dlopened, base):
+                    kept.append(h)
+            hits = kept
         defined = ef.get("defined_symbols") or ()
         found = {h.sig for h in hits}
         hits.extend(h for h in db.match_exports(defined) if h.sig not in found)
@@ -205,6 +216,11 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
             conf = min(conf + (0.1 if hinted else 0.0), 1.0)
             if hinted:
                 detail += "; file name matches a signature hint"
+            own = any(h.own for h in versions[version])
+            if own and versions[version][0].text.startswith(RELEASE_FORMAT):
+                conf, detail = (0.8 if version else 0.6), "the program's own version format"
+            elif own:
+                conf, detail = 0.8, "the project's package banner in a program linked to the project's library"
             evidence = [
                 Evidence(
                     method=f"signature:{sid}",
@@ -222,6 +238,8 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
                 props["firmbom:category"] = sig.category
             if ambiguous:
                 props["firmbom:version_ambiguous"] = "true"
+            if own:
+                props["firmbom:identity_basis"] = "own-banner"
             out.append(Candidate(
                 name=sig.name,
                 version=version,

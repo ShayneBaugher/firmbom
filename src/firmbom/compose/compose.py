@@ -404,8 +404,14 @@ def _recipe_of(source: str) -> str:
     return s.lower()
 
 
+def _own_banner(c: Candidate) -> bool:
+    return c.properties.get("firmbom:identity_basis") == "own-banner"
+
+
 def file_relates(sig: Candidate, path: str) -> bool:
     """Does the file's name say it *is* this component (rather than embedding it)?"""
+    if sig.properties.get("firmbom:identity_basis") == "own-banner":
+        return True  # the project's package banner in a program linked to the project's own library
     base = meaningful_name(path).lower()
     stem = _base(_PLAIN_EXT.sub("", LIB_EXT.sub("", base)))
     s = _base(sig.name)
@@ -509,13 +515,18 @@ class Composer:
                 owner_versions.setdefault(c.group_key or f"name:{_norm(c.name)}", set()).add(c.version)
         for g, lst in by_group.items():
             versions = {c.version for c in lst if c.version} | owner_versions.get(g, set())
-            if len(versions) == 1:
-                v = next(iter(versions))
-                for c in lst:
-                    if not c.version:
-                        c.version = v
-        # 3. non-owning sightings
-        for c in others:
+            # a program identified by its own version format takes a sibling's release only from the same
+            # kind of evidence: "GCC: (...) 12.4.0" in some file says what compiled that file, not which
+            # gcc an unversioned gcc driver elsewhere in the image is
+            own_versions = {c.version for c in lst if c.version and _own_banner(c)} | owner_versions.get(g, set())
+            if len(versions) != 1:
+                continue  # several releases of it in the image (gcc 12 and 13): which one is unknown
+            for c in lst:
+                if not c.version and (own_versions == versions or not _own_banner(c)):
+                    c.version = next(iter(versions))
+        # 3. non-owning sightings; those that state a release first, so that an unversioned sighting of the
+        #    same file folds into it instead of the release spreading to every unversioned file of the group
+        for c in sorted(others, key=lambda c: not c.version):
             self._place(c)
         self._merge_module_twins()
         self._merge_same_package()
@@ -924,6 +935,12 @@ class Composer:
             # The same software may already be listed by a package DB elsewhere in the image
             # (e.g. the boot-partition kernel image vs. the rootfs "kernel" package).
             twin = self._matching_owner(c)
+            if (twin is not None and not c.version and twin.version and _own_banner(c)
+                    and twin.properties.get("firmbom:identity_basis") != "own-banner"):
+                # a program identified by its own version format, release unknown: the one release of the
+                # project identified elsewhere in the image by other evidence (another toolchain's dated
+                # version string) is not known to be this program's
+                twin = None
             if twin is not None:
                 twin.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, origin=c.origin,
                                       cpe=c.cpe, files=own_now, evidence=c.evidence, type=c.type,
@@ -1005,6 +1022,7 @@ class Composer:
 
     def _matching_owner(self, c: Candidate) -> _Comp | None:
         best: tuple[int, _Comp] | None = None
+        tied: set[str | None] = set()
         for comp in self.comps.values():
             if not comp.owner or comp.properties.get("firmbom:origin_basis"):
                 continue
@@ -1021,8 +1039,11 @@ class Composer:
                 score = 1
             else:
                 continue
+            tied.add(upstream_version(comp.version) if comp.version else None)
             if best is None or score > best[0]:
                 best = (score, comp)
+        if best and not c.version and len(tied) > 1:
+            return None  # several releases of it are installed (gcc-12, gcc-13): which one is unknown
         return best[1] if best else None
 
     def _join_identified_copies(self, groups: dict[tuple[str, str], list[Node]]) -> dict[tuple[str, str], list[Node]]:
@@ -1408,6 +1429,9 @@ class Composer:
             if len(keys) < 2:
                 continue
             label = r.rsplit("/", 1)[-1]
+            deb = _DEB_BUILD_DIR.search(r + "/")
+            if deb:  # a Debian package build: the project is the source package, not a subdirectory of it
+                label = deb.group(1)
             new = ("build-root", label)
             if new in out:  # another tree of the same name: tell them apart by the parent directory
                 new = ("build-root", "/".join(r.strip("/").split("/")[-2:]))
@@ -1465,6 +1489,13 @@ class Composer:
                         continue
                     if re.fullmatch(r"\d+\.0", m.group(1)) and s[m.start(1) - 1:m.start(1)] != " ":
                         continue
+                    return m.group(1)
+        # the program's own versioned install directory: "/usr/share/groff/1.23.0/font"
+        own_dir = re.compile(rf"/(?:share|lib|lib64|libexec)/{re.escape(label)}/(\d+\.\d+(?:\.\d+)?)(?=[/:]|$)")
+        for s in strs[:200000]:
+            if "/" in s and label in s:
+                m = own_dir.search(s)
+                if m:
                     return m.group(1)
         # an SCCS what-string ("@(#)acmed build 4.2.1 (2026-10-01)") that names the program: the first
         # release after the name
