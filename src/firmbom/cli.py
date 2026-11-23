@@ -39,7 +39,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         work = Path(tmp)
     known = None
     if getattr(a, "known_files", None):
-        from .known_files import build as kb_build, load as kb_load
+        from .known_files import load as kb_load, merge as kb_merge
         known = None
         for kp in a.known_files:
             try:
@@ -47,12 +47,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
             except (OSError, ValueError) as exc:
                 print(f"firmbom: {exc}", file=sys.stderr)
                 return 2
-            if known is None:
-                known = doc
-            else:  # later databases add to earlier ones; a hash they disagree on becomes ambiguous
-                for sha, entry in doc["files"].items():
-                    have = known["files"].get(sha)
-                    known["files"][sha] = entry if have is None or have == entry else "ambiguous"
+            # later databases add to earlier ones; a hash they give to different packages becomes ambiguous
+            known = doc if known is None else kb_merge(known, doc)
     try:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known)
         written = write_outputs(res, out, formats, timings=a.timings)
@@ -76,7 +72,11 @@ def _cmd_scan(a: argparse.Namespace) -> int:
 
 def _cmd_kb(a: argparse.Namespace) -> int:
     """Learn file content -> package from images that have a package database."""
-    from .known_files import build, empty, load, save
+    import lzma
+    import tarfile
+    import zlib
+
+    from .known_files import build, empty, learn_package, load, package_files, save
     from .scan import scan
 
     out = Path(a.output)
@@ -93,6 +93,15 @@ def _cmd_kb(a: argparse.Namespace) -> int:
             print(f"firmbom: {src}: no such file or directory", file=sys.stderr)
             return 2
         before = len(db["files"])
+        pkgs = package_files(src)
+        if pkgs:  # package files are read directly
+            for pkg in pkgs:
+                try:
+                    learn_package(pkg, db)
+                except (OSError, EOFError, ValueError, tarfile.TarError, lzma.LZMAError, zlib.error) as exc:
+                    print(f"firmbom: {pkg.name}: {exc}", file=sys.stderr)
+            print(f"{src.name}: {len(db['files']) - before} files learned from {len(pkgs)} package files")
+            continue
         tmp = tempfile.mkdtemp(prefix="firmbom-kb-", dir=str(out.parent if out.parent.exists() else Path.cwd()))
         try:
             res = scan(src, Path(tmp), isolate=not a.no_isolate)

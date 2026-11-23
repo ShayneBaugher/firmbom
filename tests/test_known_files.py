@@ -84,3 +84,52 @@ def test_learned_from_a_directory_of_package_files(tmp_path: Path):
     r = scan(product, tmp_path / "w", isolate=False, known_files=db)
     owner = next(c for c in r.components if any(f.endswith("/opt/bin/tool") for f in c.files))
     assert (owner.name, owner.version) == ("acme-tool", "1.4.2-3.el9") and owner.purl.startswith("pkg:rpm/")
+
+
+def test_package_files_are_read_directly(tmp_path: Path):
+    """A directory of .deb files: each package's code files are recorded without unpacking to disk."""
+    import gzip
+    import io
+    import tarfile
+
+    def tgz(files: dict[str, bytes]) -> bytes:
+        raw = io.BytesIO()
+        with tarfile.open(fileobj=raw, mode="w") as t:
+            for name, data in files.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                t.addfile(info, io.BytesIO(data))
+        return gzip.compress(raw.getvalue(), mtime=0)
+
+    def deb(control: bytes, files: dict[str, bytes]) -> bytes:
+        out = b"!<arch>\n"
+        for name, data in ((b"debian-binary", b"2.0\n"), (b"control.tar.gz", tgz({"./control": control})),
+                           (b"data.tar.gz", tgz(files))):
+            out += (name + b"/").ljust(16) + b"0".ljust(12) + b"0".ljust(6) + b"0".ljust(6) + b"100644".ljust(8) \
+                + str(len(data)).encode().ljust(10) + b"`\n" + data + (b"\n" if len(data) % 2 else b"")
+        return out
+
+    pool = tmp_path / "pool"
+    pool.mkdir()
+    (pool / "libacmerender3_4.7.2-1_arm64.deb").write_bytes(deb(
+        b"Package: libacmerender3\nSource: acmerender (4.7.2-1)\nVersion: 4.7.2-1\nArchitecture: arm64\n",
+        {"./usr/lib/libacmerender.so.3": ACMELIB, "./usr/share/doc/libacmerender3/copyright": b"MIT\n" * 200}))
+    (pool / "acme-tools_1.9-3_arm64.deb").write_bytes(deb(
+        b"Package: acme-tools\nVersion: 1.9-3\nArchitecture: arm64\n", {"./usr/bin/acmetool": ACMETOOL}))
+    assert [p.name for p in known_files.package_files(pool)] == ["acme-tools_1.9-3_arm64.deb",
+                                                                   "libacmerender3_4.7.2-1_arm64.deb"]
+    kb = tmp_path / "kb.json"
+    assert main(["kb", "build", str(pool), "-o", str(kb)]) == 0
+    db = known_files.load(kb)
+    got = sorted((e["name"], e["version"], e["type"], e.get("source")) for e in db["files"].values())
+    assert got == [("acme-tools", "1.9-3", "deb", None), ("libacmerender3", "4.7.2-1", "deb", "acmerender")], got
+    product = tmp_path / "product.tar"
+    _tar(product, {"/opt/app/lib/librender.so": ACMELIB})
+    r = scan(product, tmp_path / "w", isolate=False, known_files=db)
+    owner = next(c for c in r.components if any(f.endswith("/librender.so") for f in c.files))
+    assert (owner.name, owner.version) == ("libacmerender3", "4.7.2-1") and owner.purl.startswith("pkg:deb/")
+    # the same hash under the same package and version in two databases stays usable; another package does not
+    other = {"format": known_files.FORMAT, "files": {k: dict(v, namespace="acme") for k, v in db["files"].items()}}
+    assert all(isinstance(v, dict) for v in known_files.merge(db, other)["files"].values())
+    clash = {"format": known_files.FORMAT, "files": {k: dict(v, name="other") for k, v in db["files"].items()}}
+    assert set(known_files.merge(db, clash)["files"].values()) == {known_files.AMBIGUOUS}
