@@ -72,10 +72,6 @@ def _cmd_scan(a: argparse.Namespace) -> int:
 
 def _cmd_kb(a: argparse.Namespace) -> int:
     """Learn file content -> package from images that have a package database."""
-    import lzma
-    import tarfile
-    import zlib
-
     from .known_files import build, empty, learn_package, load, package_files, save
     from .scan import scan
 
@@ -87,20 +83,24 @@ def _cmd_kb(a: argparse.Namespace) -> int:
         except (OSError, ValueError) as exc:
             print(f"firmbom: {exc}", file=sys.stderr)
             return 2
+    for image in a.images:  # before any work: a missing later input must not discard the earlier ones
+        if not Path(image).exists():
+            print(f"firmbom: {image}: no such file or directory", file=sys.stderr)
+            return 2
     for image in a.images:
         src = Path(image)
-        if not src.exists():
-            print(f"firmbom: {src}: no such file or directory", file=sys.stderr)
-            return 2
         before = len(db["files"])
         pkgs = package_files(src)
         if pkgs:  # package files are read directly
+            failed = 0
             for pkg in pkgs:
                 try:
                     learn_package(pkg, db)
-                except (OSError, EOFError, ValueError, tarfile.TarError, lzma.LZMAError, zlib.error) as exc:
-                    print(f"firmbom: {pkg.name}: {exc}", file=sys.stderr)
-            print(f"{src.name}: {len(db['files']) - before} files learned from {len(pkgs)} package files")
+                except (Exception, MemoryError) as exc:  # noqa: BLE001 - one bad package must not lose the rest
+                    failed += 1
+                    print(f"firmbom: {pkg.name}: not read: {type(exc).__name__}: {exc}", file=sys.stderr)
+            print(f"{src.name}: {len(db['files']) - before} files learned from {len(pkgs) - failed} package files"
+                  + (f" ({failed} could not be read)" if failed else ""))
             continue
         tmp = tempfile.mkdtemp(prefix="firmbom-kb-", dir=str(out.parent if out.parent.exists() else Path.cwd()))
         try:

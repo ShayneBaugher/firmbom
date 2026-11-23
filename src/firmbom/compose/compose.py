@@ -1113,7 +1113,8 @@ class Composer:
             if sib and len({c.version for c in sib}) == 1:
                 self._sibling_release = getattr(self, "_sibling_release", {})
                 self._sibling_release[n.path] = (min(sib, key=lambda c: c.key), sig)
-                return None
+                if not (r"\.so" in rx.pattern and parts[-1].startswith("lib")):
+                    return None
             if r"\.so" in rx.pattern and parts[-1].startswith("lib"):
                 self._project_sigs = getattr(self, "_project_sigs", {})
                 self._project_sigs[sig.name] = sig
@@ -1133,43 +1134,14 @@ class Composer:
                                       "was identified", location=n.path, quote=parts[-1], confidence=0.6))
         return True
 
-    def _join_build_library_user(self, n: Node) -> bool:
-        """An unowned ELF that links a library named after one exact build ("libgallium-25.2.8-0ubuntu0.so":
-        a full release in the name and no ABI version after ".so") was built with it: nothing else can link a
-        library whose name changes every release. It joins the identified component that holds that library
-        at that release."""
-        if n.fmt != "elf":
-            return False
-        named = [(lib, m.group(1)) for lib in (self.facts.elf(n) or {}).get("needed") or ()
-                 for m in [_BUILD_NAMED_LIB.match(lib)] if m]
-        if not named:
-            return False
-        idx = getattr(self, "_build_libs", None)
-        if idx is None:
-            idx = {}
-            for c in self.comps.values():
-                if c.version and c.type != "cryptographic-asset":
-                    for f in c.files:
-                        base = f.rsplit("/", 1)[-1]
-                        if _BUILD_NAMED_LIB.match(base):
-                            idx.setdefault(base, []).append(c)
-            self._build_libs = idx
-        comps = {c.key: c for lib, rel in named for c in idx.get(lib, ()) if c.version == rel}
-        if len(comps) != 1:
-            return False
-        comp = next(iter(comps.values()))
-        comp.files.add(n.path)
-        self.file_owner.setdefault(n.path, comp.key)
-        comp.evidence.append(Evidence("project-member", f"links {named[0][0]}, a library named after one build of "
-                                      f"{comp.name}", location=n.path, quote=named[0][0], confidence=0.6))
-        return True
-
     def _join_stated_project(self, label: str, nodes: list[Node], package: bool = True) -> bool:
         """The files of one distribution package (their debug link names it) are one build of one project.
         When the only project that states itself in them is an identified program ("free from procps-ng
         4.0.4" in the package procps), or a library these files are named after, the package is that
-        project at that release: its files join it instead of forming an unversioned twin. A library banner
-        in a file named otherwise may be a linked or embedded copy and decides nothing. Without a package
+        project at that release: its files join it instead of forming an unversioned twin. A program banner
+        counts only for a project of several programs (member list or own banner) that every file of the
+        package states: one binary with "Mongoose 7.x" inside is a static copy. A library banner in a file
+        named otherwise may be a linked or embedded copy and decides nothing. Without a package
         (``package`` False) only a file the project's signature names exactly ("ping" for iputils) joins."""
         from ..analyze.signatures import get_database
         idx = getattr(self, "_stated", None)
@@ -1184,18 +1156,28 @@ class Composer:
             self._stated = idx
         sigs = get_database().signatures
         found: dict[str, Any] = {}
+        named: set = set()
+        stated: dict[Any, set] = {}
         for n in nodes:
             base = n.path.rsplit("/", 1)[-1].lower()
             for sid, c in idx.get(n.path, ()):
                 sig = sigs.get(sid)
                 if sig is None:
                     continue
-                if any(rx.fullmatch(base) for rx in sig.hint_files) or (package and (
-                        sig.type == "application" or any(hint_in_name(h, base) for h in sig.file_hints))):
+                if any(rx.fullmatch(base) for rx in sig.hint_files) or (package and any(
+                        hint_in_name(h, base) for h in sig.file_hints)):
                     found[c.key] = c
+                    named.add(c.key)
+                elif package and sig.type == "application" and (sig.own_banner or sig.members):
+                    found[c.key] = c  # a multi-program project (procps, util-linux), not an embeddable server
+                else:
+                    continue
+                stated.setdefault(c.key, set()).add(n.path)
         if len(found) != 1:
             return False
         comp = next(iter(found.values()))
+        if comp.key not in named and len(stated[comp.key]) != len(nodes):
+            return False  # one program of the package states it (a static copy inside): not the package
         for n in nodes:
             comp.files.add(n.path)
             self.file_owner.setdefault(n.path, comp.key)
@@ -1225,7 +1207,7 @@ class Composer:
             if n.fmt == "elf" and self._is_kernel(n):
                 continue
             member = self._join_project_member(n) if fw is None else None
-            if member is True or (fw is None and not member and self._join_build_library_user(n)):
+            if member is True:
                 continue
             gkey = fw or member or self._group_for(n)
             groups.setdefault(gkey, []).append(n)
@@ -1356,8 +1338,9 @@ class Composer:
                 sibs = [getattr(self, "_sibling_release", {}).get(n.path) for n in nodes]
                 rel = {x[0].version for x in sibs if x}
                 if len(rel) == 1 and (kind == "distro-package" or all(sibs)):
-                    owner, sig = next(x for x in sibs if x)
-                    version = owner.version
+                    owner, sig = min((x for x in sibs if x), key=lambda x: (x[0].key, x[1].id))
+                    # a distribution package keeps the distribution's version; anything else the upstream one
+                    version = owner.version if kind == "distro-package" else upstream_version(owner.version)
                     props["firmbom:version_basis"] = "package of the same build"
                     src = owner.properties.get("firmbom:source_package")
                     if src:
@@ -1618,7 +1601,6 @@ def _build_dir_version(v: str) -> str:
 
 _DEB_BUILD_DIR = re.compile(r"/build/([a-z0-9][a-z0-9+.-]*)-[A-Za-z0-9]{6}/\1-(\d[\w.+~:]*)(?=[/=])")
 _SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[-.][\w.~+-]*)?\.so$")
-_BUILD_NAMED_LIB = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+\.\d+)(?:[-.][\w.~+-]*)?\.so$")
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.debug$")
 _SYMVER_NODE = re.compile(r"^[A-Z][A-Z0-9_]*_\d+(?:\.\d+)*$")
 _PROSE_BEFORE = re.compile(r"(?i)\b(?:post|pre|since|before|after|prior\s+to|than|until|as\s+of|from|in|with|for|requires?|"

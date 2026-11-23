@@ -77,23 +77,32 @@ _CODE_MAGIC = (b"\x7fELF", b"MZ", b"!<arch>\n", b"dex\n", b"\xca\xfe\xba\xbe", b
 
 def package_files(src: Path) -> list[Path]:
     """The Debian/opkg package files ``src`` is (a file) or directly holds (a directory of nothing but
-    packages: a mirror pool, an apt cache), which ``learn_packages`` reads without unpacking to disk."""
+    packages: one pool directory, an apt cache), which ``learn_package`` reads without unpacking to disk."""
     src = Path(src)
     if src.is_file():
         return [src] if src.name.lower().endswith(PACKAGE_SUFFIXES) else []
     if not src.is_dir():
         return []
-    files = sorted(p for p in src.iterdir() if p.is_file())
-    pkgs = [p for p in files if p.name.lower().endswith(PACKAGE_SUFFIXES)]
-    return pkgs if pkgs and not any(p.name.lower().endswith(".rpm") for p in files) else []
+    entries = sorted(src.iterdir())
+    pkgs = [p for p in entries if p.is_file() and p.name.lower().endswith(PACKAGE_SUFFIXES)]
+    # apt's cache also holds a lock file and a "partial" directory; anything else (other files, .rpm,
+    # subdirectories) makes it a tree for the scanner
+    other = [p for p in entries if p not in pkgs and p.name not in ("lock", "partial")]
+    return pkgs if pkgs and not other else []
 
 
 def _add(files: dict[str, Any], sha: str, entry: dict[str, str]) -> None:
     have = files.get(sha)
     if have is None:
         files[sha] = entry
-    elif have != AMBIGUOUS and (have["name"], have["version"]) != (entry["name"], entry["version"]):
+    elif have == AMBIGUOUS:
+        return
+    elif (have["name"], have["version"]) != (entry["name"], entry["version"]):
         files[sha] = AMBIGUOUS
+    elif have != entry:
+        # the same package from two sources (one knows the distribution, one the source package): keep the
+        # same record whatever the order they are read in
+        files[sha] = min(have, entry, key=lambda e: (-len(e), json.dumps(e, sort_keys=True)))
 
 
 def _opener(name: str, raw):
@@ -113,7 +122,7 @@ def _opener(name: str, raw):
             import zstandard
         except ImportError:
             return None
-        return zstandard.ZstdDecompressor(max_window_size=1 << 31).stream_reader(raw, read_across_frames=True)
+        return zstandard.ZstdDecompressor(max_window_size=1 << 27).stream_reader(raw, read_across_frames=True)
     return raw if n.endswith(".tar") else None
 
 
@@ -142,7 +151,8 @@ class _Slice:
         return len(data)
 
     def close(self) -> None:
-        pass
+        self.closed = True
+        self.f.close()
 
     closed = False
 
@@ -172,13 +182,43 @@ def _members(f) -> list[tuple[str, int, int]]:
             size = int(hdr[48:58].strip() or b"0")
         except ValueError:
             return out
+        if size < 0:
+            return out
         out.append((hdr[:16].decode("latin-1").strip().rstrip("/"), pos + 60, size))
         pos += 60 + size + (size & 1)
 
 
+def _parts(path: Path) -> dict[str, Any]:
+    """The members of a package file: name -> a function opening that member as a fresh byte stream.
+    A .deb is an ar archive; an .ipk is one too, or a gzip'd tar of the same three members."""
+    import gzip
+    import tarfile
+
+    with open(path, "rb") as f:
+        ar = _members(f)
+    if ar:
+        return {name: (lambda off=off, size=size: io.BufferedReader(_Slice(open(path, "rb"), off, size)))
+                for name, off, size in ar}
+    with open(path, "rb") as f:
+        if f.read(2) != b"\x1f\x8b":
+            raise ValueError("not a Debian or opkg package (neither an ar archive nor a gzip'd tar)")
+
+    def member(name: str):
+        outer = tarfile.open(fileobj=gzip.GzipFile(filename=str(path)), mode="r|")
+        for m in outer:
+            if m.isfile() and m.name.lstrip("./") == name:
+                return outer.extractfile(m)
+        raise ValueError(f"{name} disappeared")
+
+    with tarfile.open(fileobj=gzip.GzipFile(filename=str(path)), mode="r|") as outer:
+        names = [m.name.lstrip("./") for m in outer if m.isfile()]
+    return {name: (lambda name=name: member(name)) for name in names}
+
+
 def learn_package(path: Path, db: dict[str, Any]) -> int:
-    """Record the code files of one .deb/.ipk for the package its control file names; the number recorded.
-    The package is read as a stream: nothing is unpacked to disk."""
+    """Record the code files of one .deb/.ipk for the package its control file names; the number of code
+    files read. The package is read as a stream: nothing is unpacked to disk. ValueError when the file is
+    not a readable package (wrong container, no control file, a compression this installation lacks)."""
     import hashlib
     import tarfile
 
@@ -186,49 +226,47 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
 
     path = Path(path)
     ptype = "deb" if path.name.lower().endswith((".deb", ".udeb")) else "opkg"
+    parts = _parts(path)
+
+    def tar_of(prefix: str):
+        name = next((n for n in sorted(parts) if n.startswith(prefix + ".tar")), None)
+        if name is None:
+            raise ValueError(f"no {prefix}.tar member")
+        stream = _opener(name, parts[name]())
+        if stream is None:
+            raise ValueError(f"{name}: compression not supported here"
+                             + (" (the zstandard module is not installed)" if name.endswith(".zst") else ""))
+        return tarfile.open(fileobj=stream, mode="r|")
+
+    entry = None
+    control = tar_of("control")
+    for m in control:
+        if m.isfile() and m.name.lstrip("./") == "control":
+            recs = parse_paragraphs(control.extractfile(m).read(1 << 20).decode("utf-8", "replace"))
+            rec = recs[0] if recs else {}
+            if rec.get("Package") and rec.get("Version"):
+                entry = {"name": rec["Package"], "version": rec["Version"], "type": ptype}
+                src = (rec.get("Source") or "").split(" ")[0]
+                if src and src != rec["Package"]:
+                    entry["source"] = src
+            break
+    if entry is None:
+        raise ValueError("no control file naming a package and version")
     learned = 0
-    with open(path, "rb") as f:
-        parts = {name: (off, size) for name, off, size in _members(f)}
-        if not parts:
-            return 0
-
-        def tar_of(prefix: str):
-            name = next((n for n in sorted(parts) if n.startswith(prefix + ".tar")), None)
-            if name is None:
-                return None
-            stream = _opener(name, io.BufferedReader(_Slice(f, *parts[name])))
-            return tarfile.open(fileobj=stream, mode="r|") if stream is not None else None
-
-        entry = None
-        control = tar_of("control")
-        if control is None:
-            return 0
-        for m in control:
-            if m.isfile() and m.name.lstrip("./") == "control":
-                recs = parse_paragraphs(control.extractfile(m).read(1 << 20).decode("utf-8", "replace"))
-                rec = recs[0] if recs else {}
-                if rec.get("Package") and rec.get("Version"):
-                    entry = {"name": rec["Package"], "version": rec["Version"], "type": ptype}
-                    src = (rec.get("Source") or "").split(" ")[0]
-                    if src and src != rec["Package"]:
-                        entry["source"] = src
-                break
-        data = tar_of("data") if entry else None
-        if data is None:
-            return 0
-        files = db["files"]
-        for m in data:
-            if not m.isfile() or m.size < MIN_SIZE:
-                continue
-            fh = data.extractfile(m)
-            head = fh.read(8)
-            if not head.startswith(_CODE_MAGIC) and not (head.startswith(b"PK") and m.name.lower().endswith(".jar")):
-                continue
-            h = hashlib.sha256(head)
-            for chunk in iter(lambda: fh.read(1 << 20), b""):
-                h.update(chunk)
-            _add(files, h.hexdigest(), entry)
-            learned += 1
+    files = db["files"]
+    data = tar_of("data")
+    for m in data:
+        if not m.isfile() or m.size < MIN_SIZE:
+            continue
+        fh = data.extractfile(m)
+        head = fh.read(8)
+        if not head.startswith(_CODE_MAGIC) and not (head.startswith(b"PK") and m.name.lower().endswith(".jar")):
+            continue
+        h = hashlib.sha256(head)
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+        _add(files, h.hexdigest(), entry)
+        learned += 1
     return learned
 
 

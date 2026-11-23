@@ -121,7 +121,7 @@ lives in the data files, not in code.
 Many binaries state no release of their own: nothing inside libX11 or libpam says which version it is. A
 package database does, for the exact bytes it installed, and so does a package file for its payload.
 `firmbom kb build` learns those pairs from images that have their package database, or from a directory of
-`.deb`/`.rpm`/`.ipk` files (a distribution mirror, an apt cache); `scan --known-files` gives the same identity to the same bytes in an image
+package files (an apt cache, one pool directory); `scan --known-files` gives the same identity to the same bytes in an image
 that has none (a product image stripped of `/var/lib/dpkg`, a library copied out of its distribution):
 
 ```
@@ -130,6 +130,9 @@ firmbom kb build another.img -o known-files.json --append
 firmbom kb build /var/cache/apt/archives -o known-files.json --append   # package files
 firmbom scan product.img --known-files known-files.json
 ```
+
+A directory holding only `.deb`/`.ipk` files is read directly, package by package; any other input (an image,
+a tree with subdirectories, `.rpm` files) is scanned like a firmware image, which is much slower.
 
 The match is on content alone, so it is exact or absent: a rebuilt or patched binary has another hash and is
 left to the other detectors. A hash that two different packages install is recorded as ambiguous and never

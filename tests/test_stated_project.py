@@ -21,18 +21,30 @@ def _owners(r, suffix: str) -> list[tuple[str, str | None]]:
 def test_distro_package_files_join_the_program_they_state(tmp_path: Path):
     img = tmp_path / "img.tar"
     _tar(img, {"/usr/bin/acmefree": _elf_with_altlink("acmeprocs", b"\x00acmefree from procps-ng 4.0.4\x00"),
-               "/usr/bin/acmewatch": _elf_with_altlink("acmeprocs", b"\x00interval\x00")})
+               "/usr/bin/acmewatch": _elf_with_altlink("acmeprocs", b"\x00acmewatch from procps-ng 4.0.4\x00")})
     r = scan(img, tmp_path / "w", isolate=False)
     assert _owners(r, "/acmefree") == [("procps-ng", "4.0.4")], [(c.name, c.version) for c in r.components]
-    assert _owners(r, "/acmewatch") == [("procps-ng", "4.0.4")]  # same package: same build
+    assert _owners(r, "/acmewatch") == [("procps-ng", "4.0.4")]
     assert not any(c.name == "acmeprocs" for c in r.components)
+
+
+def test_one_program_stating_a_project_does_not_rename_its_package(tmp_path: Path):
+    """A vendor package where one binary carries another project's banner (a static copy) stays itself."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmefree": _elf_with_altlink("acme-tools", b"\x00acmefree from procps-ng 4.0.4\x00"),
+               "/usr/bin/acmectl": _elf_with_altlink("acme-tools", b"\x00interval\x00"),
+               "/usr/bin/acmehttpd": _elf_with_altlink("acme-web", b"\x00Mongoose/7.9 web server\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert [n for n, _ in _owners(r, "/acmectl")] == ["acme-tools"], _owners(r, "/acmectl")
+    assert "acme-tools" in [n for n, _ in _owners(r, "/acmefree")]
+    assert "acme-web" in [n for n, _ in _owners(r, "/acmehttpd")], _owners(r, "/acmehttpd")
 
 
 def test_a_library_banner_does_not_rename_a_package(tmp_path: Path):
     img = tmp_path / "img.tar"
     _tar(img, {"/usr/bin/acmetool": _elf_with_altlink("acme-tools", b"\x00deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly \x00")})
     r = scan(img, tmp_path / "w", isolate=False)
-    assert ("acme-tools", None) in _owners(r, "/acmetool"), _owners(r, "/acmetool")
+    assert [n for n, _ in _owners(r, "/acmetool") if n != "zlib"] == ["acme-tools"], _owners(r, "/acmetool")
 
 
 def test_a_file_the_signature_names_joins_without_a_package(tmp_path: Path):
@@ -42,19 +54,30 @@ def test_a_file_the_signature_names_joins_without_a_package(tmp_path: Path):
     assert _owners(r, "/ping") == [("iputils", "20240117")], [(c.name, c.version) for c in r.components]
 
 
-def test_user_of_a_library_named_after_one_build_joins_it(tmp_path: Path):
+def test_own_file_keeps_its_release_although_it_links_the_project_library(tmp_path: Path):
+    """pkcon links libpackagekit-glib2: the release string in pkcon is still pkcon's own (hint_files names it)."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/pkcon": elf_needing("libpackagekit-glib2.so.18", "libc.so.6") + b"\x00quit\x001.2.8\x00" + bytes(64),
+               "/usr/bin/acmecon": elf_needing("libpackagekit-glib2.so.18", "libc.so.6") + b"\x00stop\x001.2.8\x00" + bytes(64)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert _owners(r, "/pkcon") == [("PackageKit", "1.2.8")], [(c.name, c.version) for c in r.components]
+    assert all(n != "PackageKit" for n, _ in _owners(r, "/acmecon"))
+
+
+def test_linking_a_release_named_library_does_not_make_a_file_part_of_it(tmp_path: Path):
+    """Other projects link libbfd-2.42.1-system.so too; only the project's listed files join it."""
     img = tmp_path / "img.tar"
     _tar(img, {"/usr/lib/libgallium-25.2.8-0acme1.so": PLAIN + b"\x00Mesa 25.2.8-0acme1\x00" + bytes(600),
-               "/usr/lib/libacme_front.so.0": elf_needing("libgallium-25.2.8-0acme1.so", "libc.so.6"),
-               "/usr/lib/libacme_other.so.0": elf_needing("libacmedb-5.3.so", "libc.so.6")})
+               "/usr/lib/libEGL_mesa.so.0": elf_needing("libgallium-25.2.8-0acme1.so", "libc.so.6"),
+               "/usr/lib/libacme_front.so.0": elf_needing("libgallium-25.2.8-0acme1.so", "libc.so.6")})
     r = scan(img, tmp_path / "w", isolate=False)
-    assert _owners(r, "/libacme_front.so.0") == [("mesa", "25.2.8")], [(c.name, c.version) for c in r.components]
-    assert all(n != "mesa" for n, _ in _owners(r, "/libacme_other.so.0"))
+    assert _owners(r, "/libEGL_mesa.so.0") == [("mesa", "25.2.8")], [(c.name, c.version) for c in r.components]
+    assert all(n != "mesa" for n, _ in _owners(r, "/libacme_front.so.0"))
 
 
 def test_member_of_a_project_known_under_a_package_name_takes_its_release(tmp_path: Path):
     """glib identified by file content as the package "libglib2.0-0" : gresource, which glib ships, is another
-    package of that build. It keeps its own name and takes the release."""
+    package of that build. It keeps its own name and takes the upstream release."""
     from firmbom import known_files
     lib = PLAIN + b"\x00GLib 2.80.0 runtime\x00" + bytes(600)
     learn = tmp_path / "learn.tar"
@@ -66,4 +89,4 @@ def test_member_of_a_project_known_under_a_package_name_takes_its_release(tmp_pa
     _tar(img, {"/usr/lib/libglib-2.0.so.0": lib, "/usr/bin/gresource": PLAIN + b"\x00sections\x00" + bytes(600)})
     r = scan(img, tmp_path / "w", isolate=False, known_files=db)
     assert _owners(r, "/libglib-2.0.so.0") == [("libglib2.0-0", "2.80.0-r4")], [(c.name, c.version) for c in r.components]
-    assert _owners(r, "/gresource") == [("gresource", "2.80.0-r4")], _owners(r, "/gresource")
+    assert _owners(r, "/gresource") == [("gresource", "2.80.0")], _owners(r, "/gresource")
