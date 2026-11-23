@@ -286,3 +286,65 @@ def test_symlinks_a_package_installs(tmp_path: Path):
     lone = tar_with_links(tmp_path / "lone.tar", {"/etc/acme.conf": b"x" * 300}, {"/usr/bin/vi": "acmetool"})
     r = scan(lone, tmp_path / "w2", isolate=False, known_files=db)
     assert not any(c.name == "acme-vi" for c in r.components)
+
+
+def test_file_times_pick_among_releases_with_the_same_bytes(tmp_path: Path):
+    """Releases 1.0 and 2.0 of acme-scripts install the same script; each build stamps its files with its own
+    date. The image's file time names the release (from a tar or an extracted tree); a tree whose times were
+    reset names only the package."""
+    import gzip
+    import io
+    import os
+    import tarfile
+
+    script = b"#!/bin/sh\n" + b"echo acme\n" * 40
+    stamps = {"1.0": 1_700_000_000, "2.0": 1_760_000_000}
+
+    def tgz(files: dict[str, bytes], mtime: int) -> bytes:
+        raw = io.BytesIO()
+        with tarfile.open(fileobj=raw, mode="w") as t:
+            for name, data in files.items():
+                info = tarfile.TarInfo(name)
+                info.size, info.mtime = len(data), mtime
+                t.addfile(info, io.BytesIO(data))
+        return gzip.compress(raw.getvalue(), mtime=0)
+
+    pool = tmp_path / "pool"
+    pool.mkdir()
+    for v, when in stamps.items():
+        out = b"!<arch>\n"
+        for name, data in ((b"debian-binary", b"2.0\n"),
+                           (b"control.tar.gz", tgz({"./control": f"Package: acme-scripts\nVersion: {v}\n".encode()}, when)),
+                           (b"data.tar.gz", tgz({"./usr/bin/acme-run": script}, when))):
+            out += (name + b"/").ljust(16) + b"0".ljust(12) + b"0".ljust(6) + b"0".ljust(6) + b"100644".ljust(8) \
+                + str(len(data)).encode().ljust(10) + b"`\n" + data + (b"\n" if len(data) % 2 else b"")
+        (pool / f"acme-scripts_{v}_all.deb").write_bytes(out)
+    kb = tmp_path / "kb.json"
+    assert main(["kb", "build", str(pool), "-o", str(kb)]) == 0
+    db = known_files.load(kb)
+
+    def owner(img: Path, work: str):
+        got = [c for c in scan(img, tmp_path / work, isolate=False, known_files=db).components
+               if c.name == "acme-scripts"]
+        assert len(got) == 1, got
+        return got[0]
+
+    def image(name: str, mtime: int) -> Path:
+        p = tmp_path / name
+        with tarfile.open(p, "w") as t:
+            info = tarfile.TarInfo("usr/bin/acme-run")
+            info.size, info.mtime = len(script), mtime
+            t.addfile(info, io.BytesIO(script))
+        return p
+
+    for v, when in stamps.items():
+        c = owner(image(f"img-{v}.tar", when), f"w-{v}")
+        assert c.version == v and "firmbom:release_basis" in c.properties, (v, c.version, c.properties)
+    reset = owner(image("reset.tar", 1_234_567_890), "w-reset")
+    assert reset.version is None and reset.properties["firmbom:possible_versions"] == "1.0, 2.0"
+    assert "firmbom:release_basis" not in reset.properties
+    tree = tmp_path / "rootfs"
+    (tree / "usr" / "bin").mkdir(parents=True)
+    (tree / "usr" / "bin" / "acme-run").write_bytes(script)
+    os.utime(tree / "usr" / "bin" / "acme-run", (stamps["1.0"], stamps["1.0"]))
+    assert owner(tree, "w-tree").version == "1.0"

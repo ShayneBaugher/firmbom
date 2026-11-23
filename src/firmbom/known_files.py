@@ -167,14 +167,32 @@ def _ident(e: dict[str, Any]) -> tuple:
     return (e["type"], e.get("namespace") or "", e["name"], e["version"])
 
 
-def resolve(record: Any, basename: str, released: dict[str, set] | None = None) -> dict[str, Any] | None:
+def _same_time(alts: list[dict[str, Any]], mtime: Any) -> list[dict[str, Any]]:
+    """The alternatives whose recorded modification time is the file's, when that leaves any (a tree whose
+    times were reset matches none, and then the times decide nothing)."""
+    if len({_ident(a) for a in alts}) < 2 or not isinstance(mtime, int) or mtime <= 0:
+        return alts
+    return [a for a in alts if a.get("mtime") == mtime] or alts
+
+
+def _timed(record: Any, mtime: Any) -> bool:
+    """True when the file's modification time narrowed the releases a record gives its bytes."""
+    if not isinstance(record, dict) or "alternatives" not in record:
+        return False
+    alts = record["alternatives"]
+    return len({a["version"] for a in alts}) > 1 and len(_same_time(alts, mtime)) < len(alts)
+
+
+def resolve(record: Any, basename: str, released: dict[str, set] | None = None,
+            mtime: int | None = None) -> dict[str, Any] | None:
     """The one package a database record gives a file named ``basename``, or None. ``released`` maps a source
-    package (or package name) to the releases it is identified at elsewhere in the image."""
+    package (or package name) to the releases it is identified at elsewhere in the image; ``mtime`` is the
+    file's modification time in the image, which picks among releases that installed the same bytes."""
     if not isinstance(record, dict):
         return None
     alts = record["alternatives"] if "alternatives" in record else [record]
     named = [a for a in alts if a.get("file") == basename]
-    alts = named or alts
+    alts = _same_time(named or alts, mtime)
     if len({_ident(a) for a in alts}) > 1 and released:
         alts = [a for a in alts if a["version"] in released.get(a.get("source") or a["name"], ())] or alts
     if len({_ident(a) for a in alts}) == 1:
@@ -369,8 +387,11 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
     data = tar_of("data")
     links = db.setdefault("links", {})
     for m in _walk(data):
+        # each member's modification time: a release's build stamps its files with its own date
+        # (SOURCE_DATE_EPOCH), so it tells apart releases whose bytes are identical
+        stamped = dict(entry, mtime=int(m.mtime)) if m.mtime > 0 else entry
         if m.issym():
-            _add(links, link_key(m.name, m.linkname), entry)
+            _add(links, link_key(m.name, m.linkname), stamped)
             continue
         if not m.isfile() or m.size < MIN_SCRIPT_SIZE:
             continue
@@ -382,7 +403,7 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
         h = hashlib.sha256(head)
         for chunk in iter(lambda: fh.read(1 << 20), b""):
             h.update(chunk)
-        _add(files, h.hexdigest(), entry, m.name.rsplit("/", 1)[-1])
+        _add(files, h.hexdigest(), stamped, m.name.rsplit("/", 1)[-1])
         learned += 1
     return learned
 
@@ -432,15 +453,19 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
     # first the files whose content one package and release installs; the releases they show decide the rest
     released: dict[str, set] = {}
     later = []
+    def mtime(n) -> int | None:
+        return (n.meta or {}).get("mtime") if hasattr(n, "meta") else None
+
+    rec_of: dict[str, Any] = {n.path: rec for n, rec in known}
     for n, rec in known:
-        entry = resolve(rec, n.path.rsplit("/", 1)[-1])
+        entry = resolve(rec, n.path.rsplit("/", 1)[-1], mtime=mtime(n))
         if entry is None:
             later.append((n, rec))
             continue
         released.setdefault(entry.get("source") or entry["name"], set()).add(entry["version"])
         groups.setdefault(_ident(entry), (entry, []))[1].append(n)
     for n, rec in later:
-        entry = resolve(rec, n.path.rsplit("/", 1)[-1], released or {})
+        entry = resolve(rec, n.path.rsplit("/", 1)[-1], released or {}, mtime=mtime(n))
         if entry is not None:
             groups.setdefault(_ident(entry), (entry, []))[1].append(n)
     # a symlink a package installs ("usr/bin/gcc-13" -> "x86_64-linux-gnu-gcc-13") names the package only
@@ -460,7 +485,8 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         rec = next((links[k] for i in range(1, len(parts))
                     for k in [link_key("/".join(parts[i:]), n.link_target or "")] if k in links), None)
         if rec is not None:
-            pending.append((n, rec["alternatives"] if "alternatives" in rec else [rec]))
+            rec_of[n.path] = rec
+            pending.append((n, _same_time(rec["alternatives"] if "alternatives" in rec else [rec], mtime(n))))
     while pending:  # until no symlink is added: a link to a link (lld -> lld-18 -> ../lib/llvm-18/bin/lld)
         left = []
         for n, alts in pending:
@@ -484,6 +510,8 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         entry, found = groups[key]
         found.sort(key=lambda n: n.path)
         props = {"firmbom:identity_basis": "known-file hash"}
+        if any(_timed(rec_of.get(n.path), mtime(n)) for n in found):
+            props["firmbom:release_basis"] = "file modification times match this release's build"
         if entry.get("source"):
             props["firmbom:source_package"] = entry["source"]
         if entry.get("versions"):

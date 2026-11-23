@@ -107,22 +107,24 @@ class Tar(Handler):
             try:
                 for ti in tf:
                     ctx.check()
+                    # the member's modification time: package builds stamp each release's files with its own
+                    mt = {"mtime": int(ti.mtime)} if isinstance(ti.mtime, (int, float)) and ti.mtime > 0 else {}
                     if ti.isdir():
                         ctx.add_dir(ti.name, mode=ti.mode)
                     elif ti.issym():
-                        ctx.add_symlink(ti.name, ti.linkname, mode=ti.mode)
+                        ctx.add_symlink(ti.name, ti.linkname, mode=ti.mode, meta=mt)
                     elif ti.islnk():
                         try:
                             fo = tf.extractfile(ti)
                         except (KeyError, tarfile.TarError):
                             fo = None
                         if fo is None:
-                            ctx.add_symlink(ti.name, "/" + ti.linkname.lstrip("/"))
+                            ctx.add_symlink(ti.name, "/" + ti.linkname.lstrip("/"), meta=mt)
                         else:
-                            ctx.add_file(ti.name, fo, mode=ti.mode)
+                            ctx.add_file(ti.name, fo, mode=ti.mode, meta=mt)
                     elif ti.isfile():
                         fo = tf.extractfile(ti)
-                        ctx.add_file(ti.name, fo if fo is not None else b"", mode=ti.mode)
+                        ctx.add_file(ti.name, fo if fo is not None else b"", mode=ti.mode, meta=mt)
                     else:
                         ctx.add_other(ti.name, "device" if (ti.ischr() or ti.isblk()) else "fifo", mode=ti.mode)
             except tarfile.TarError as e:

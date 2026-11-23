@@ -137,8 +137,10 @@ a tree with subdirectories, `.rpm` files) is scanned like a firmware image, whic
 The match is on content alone, so it is exact or absent: a rebuilt or patched binary has another hash and is
 left to the other detectors. Programs, libraries and scripts (with interpreted modules) are recorded; data and
 configuration are not. Content that several packages or releases install is kept with all its candidates and
-resolved per file: by the name the file is installed under, then by the release at which the same source
-package is identified exactly elsewhere in the image. When the bytes in the image exist unchanged in several
+resolved per file: by the name the file is installed under, then by the file's modification time (each
+package build stamps its files with its own release date, which tar archives and extracted trees keep; such
+components carry `firmbom:release_basis`), then by the release at which the same source package is identified
+exactly elsewhere in the image. When the bytes in the image exist unchanged in several
 releases and nothing else in the image decides, the component is named without a version and
 `firmbom:possible_versions` lists the candidates; no release is guessed. The database is plain JSON (`firmbom-known-files/1`).
 

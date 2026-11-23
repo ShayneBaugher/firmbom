@@ -148,6 +148,14 @@ def norm_rel(rel: str | bytes) -> str:
     return "/".join(parts)
 
 
+def _mtime(path: str) -> dict[str, int]:
+    """The modification time of a file on disk (not following symlinks) as entry metadata."""
+    try:
+        return {"mtime": int(os.lstat(path).st_mtime)}
+    except OSError:
+        return {}
+
+
 class ExtractContext:
     """Collects a container's entries. One context per container extraction."""
 
@@ -219,10 +227,12 @@ class ExtractContext:
     def add_dir(self, rel: str | bytes, mode: int | None = None) -> str:
         return self._add(Entry(norm_rel(rel), "dir", mode=mode))
 
-    def add_symlink(self, rel: str | bytes, target: str | bytes, mode: int | None = None) -> str:
+    def add_symlink(self, rel: str | bytes, target: str | bytes, mode: int | None = None,
+                    meta: dict[str, Any] | None = None) -> str:
         if isinstance(target, bytes):
             target = target.decode("utf-8", "surrogateescape")
-        return self._add(Entry(norm_rel(rel), "symlink", target=target.replace("\x00", ""), mode=mode))
+        return self._add(Entry(norm_rel(rel), "symlink", target=target.replace("\x00", ""), mode=mode,
+                               meta=dict(meta or {})))
 
     def add_other(self, rel: str | bytes, what: str, mode: int | None = None) -> str:
         return self._add(Entry(norm_rel(rel), "other", mode=mode, meta={"type": what}))
@@ -272,7 +282,7 @@ class ExtractContext:
                 full = os.path.join(dirpath, d)
                 rel = posixpath.join(prefix, rel_dir, d)
                 if os.path.islink(full):
-                    self.add_symlink(rel, os.readlink(full))
+                    self.add_symlink(rel, os.readlink(full), meta=_mtime(full))
                     dirnames.remove(d)
                 else:
                     self.add_dir(rel)
@@ -280,9 +290,9 @@ class ExtractContext:
                 full = os.path.join(dirpath, fn)
                 rel = posixpath.join(prefix, rel_dir, fn)
                 if os.path.islink(full):
-                    self.add_symlink(rel, os.readlink(full))
+                    self.add_symlink(rel, os.readlink(full), meta=_mtime(full))
                 elif os.path.isfile(full):
-                    self.add_file(rel, Path(full))
+                    self.add_file(rel, Path(full), meta=_mtime(full))
                 else:
                     self.add_other(rel, "special")
 
