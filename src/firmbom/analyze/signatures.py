@@ -103,6 +103,9 @@ class Signature:
     # strings far apart; in a file with that format string, the package name identifies the project and
     # the file's only standalone release-shaped string is its version.
     package_strings: list[str] = field(default_factory=list)
+    # printf formats (full match) with which the program prints its own release ("lzop %s", "GNU gperf %s");
+    # the release itself is the file's only standalone release string
+    version_formats: list[re.Pattern] = field(default_factory=list, repr=False)
 
 
 # gnulib version_etc's format: the file prints "<prog> (<package>) <version>"
@@ -171,6 +174,12 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             members.append(re.compile(p))
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    vformats: list[re.Pattern] = []
+    for p in _str_list(entry.get("version_formats"), "version_formats"):
+        try:
+            vformats.append(re.compile(p))
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": p, "error": str(exc)})
     if hinted and not entry.get("file_hints"):
         raise ValueError("hint_patterns need file_hints")
     if near and not entry.get("anchors"):
@@ -183,7 +192,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         except re.error as exc:
             problems.append({"id": sid, "pattern": ev, "error": str(exc)})
     if not compiled and not (near or entry.get("markers") or entry.get("exports") or export_pattern
-                             or entry.get("package_strings")):
+                             or entry.get("package_strings") or vformats):
         raise ValueError("no valid patterns, markers or exports")
     return Signature(
         id=sid,
@@ -212,6 +221,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         owner_files=owner_files,
         members=members,
         package_strings=_str_list(entry.get("package_strings"), "package_strings"),
+        version_formats=vformats,
     )
 
 
@@ -269,6 +279,7 @@ class Database:
         for sig in self.signatures.values():
             for p in sig.package_strings:
                 self._package_ids.setdefault(p, []).append(sig.id)
+        self._format_sigs = [s for _, s in sorted(self.signatures.items()) if s.version_formats]
         # The regex reports the longest anchor starting at each position; shorter
         # anchors that are prefixes of it are added through this map.
         self._anchor_ids: dict[str, tuple[str, ...]] = {
@@ -471,38 +482,51 @@ class Database:
         return hits
 
 
-    @property
-    def package_ids(self) -> dict[str, list[str]]:
-        return self._package_ids
-
     def _package_hits(self, items: list[tuple[int, str]], versioned: set[str]) -> list[Hit]:
-        """``package_strings`` hits in a version_etc program (see Signature.package_strings)."""
-        pkg = self._package_ids
-        if not pkg:
-            return []
-        found = [(o, t) for o, t in items if t in pkg]
-        if not found:
-            return []
-        # the program prints its release next to the package name: gnulib's "%s (%s) %s", or its own
-        # "killall (PSmisc) %s"
-        own = re.compile("|".join(rf"\({re.escape(t)}\) %s" for t in {t for _, t in found}), re.I)
-        if not any(t == VERSION_ETC_FORMAT or ("%s" in t and own.search(t)) for _, t in items):
-            return []
-        version = lone_release(items)
+        """Programs that print their release from a separate string (see Signature.package_strings and
+        version_formats). The hit's text starts with RELEASE_FORMAT; its version is the file's only
+        standalone release string, which the caller may recompute from the raw file (lone_release_bytes)."""
         out: list[Hit] = []
-        done: set[str] = set()
-        for o, t in found:
-            for sid in pkg[t]:
-                if sid not in versioned and sid not in done:
-                    done.add(sid)
-                    out.append(Hit(sid, version, o, t if version is None else f"{t} | {version}"))
+        done: set[str] = set(versioned)
+        pkg = self._package_ids
+        found = [(o, t) for o, t in items if t in pkg] if pkg else []
+        formats = [(o, t) for o, t in items if "%" in t] if (found or self._format_sigs) else []
+        version = None
+        if found:
+            # the release printed next to the package name: gnulib's "%s (%s) %s", or "killall (PSmisc) %s"
+            own = re.compile("|".join(rf"\({re.escape(t)}\) %s" for t in {t for _, t in found}), re.I)
+            if any(t == VERSION_ETC_FORMAT or own.search(t) for _, t in formats):
+                version = lone_release(items)
+                for o, t in found:
+                    for sid in pkg[t]:
+                        if sid not in done:
+                            done.add(sid)
+                            out.append(Hit(sid, version, o, f"{RELEASE_FORMAT}{t}"))
+        for sig in self._format_sigs:
+            if sig.id in done:
+                continue
+            m = next(((o, t) for o, t in formats if any(rx.fullmatch(t) for rx in sig.version_formats)), None)
+            if m is not None:
+                done.add(sig.id)
+                out.append(Hit(sig.id, lone_release(items), m[0], f"{RELEASE_FORMAT}{m[1]}"))
         return out
+
+
+RELEASE_FORMAT = "release format: "
+_NUL_RELEASE = re.compile(rb"(?<=\x00)\d+\.\d+(?:\.\d+){0,2}[a-z]?(?=\x00)")
 
 
 def lone_release(items: Iterable[tuple[int, str]]) -> str | None:
     """The file's only standalone release-shaped string ("9.4"), or None when it has none or several."""
-    releases = {t for _, t in items if _LONE_VERSION.fullmatch(t)}
+    releases = {t for _, t in items if _LONE_VERSION.fullmatch(t) and t.strip("0.")}
     return next(iter(releases)) if len(releases) == 1 else None
+
+
+def lone_release_bytes(data: bytes) -> str | None:
+    """lone_release over the file's NUL-terminated strings of any length ("9.4" is shorter than the usual
+    string minimum; a release-shaped run of code bytes is not NUL-delimited)."""
+    releases = {m.group(0) for m in _NUL_RELEASE.finditer(data) if m.group(0).strip(b"0.")}  # not "0.0.0.0"
+    return next(iter(releases)).decode() if len(releases) == 1 else None
 
 
 def _binding(text: str, start: int) -> bool:

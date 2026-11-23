@@ -17,11 +17,12 @@ from pathlib import PurePosixPath
 from typing import Iterable
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence, Node
-from ..signatures import Hit, Signature, get_database, lone_release
+from ..signatures import RELEASE_FORMAT, Hit, Signature, get_database, lone_release_bytes
 
 MAX_EVIDENCE = 5
 MAX_QUOTE = 200
 MIN_SIZE_OTHER = 4 << 10
+MAX_RELEASE_READ = 64 << 20
 MIN_STEM = 3
 BINARY_FMTS = frozenset({"elf", "pe", "mz", "macho", "macho-fat", "coff", "data", "dex", "oat", "java-class"})
 SKIP_PREFIXES = ("text", "image", "img", "media", "audio", "video", "font")
@@ -121,11 +122,17 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                     seen.add(item[0])
                     strings.append(item)
     hits = db.scan(strings)
-    if regions is None and any(h.text.split(" | ")[0] in db.package_ids for h in hits):
-        # a version_etc program: its release may be a 3-character string ("9.4") below the usual minimum
-        version = lone_release(facts.strings(node, min_len=3))
-        hits = [Hit(h.sig, version, h.offset, h.text.split(" | ")[0] + (f" | {version}" if version else ""))
-                if h.text.split(" | ")[0] in db.package_ids else h for h in hits]
+    if any(h.text.startswith(RELEASE_FORMAT) for h in hits):
+        # a program printing its release from a separate string: the release may be a 3-character string
+        # ("9.4") below the usual minimum, and only NUL-terminated strings count
+        version = None
+        if regions is None and (node.size or 0) <= MAX_RELEASE_READ:
+            try:
+                version = lone_release_bytes(facts.view.blob_path(node).read_bytes())
+            except OSError:
+                version = None
+        hits = [Hit(h.sig, version, h.offset, h.text + (f" | {version}" if version else ""))
+                if h.text.startswith(RELEASE_FORMAT) else h for h in hits]
     found_versions = {(h.sig, h.version) for h in hits}
     hits += [h for h in db.scan_hinted(strings, PurePosixPath(node.path).name)
              if (h.sig, h.version) not in found_versions]

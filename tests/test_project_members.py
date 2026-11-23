@@ -94,3 +94,13 @@ def test_version_etc_program_release_is_its_only_release_string(tmp_path: Path):
     got = sorted((c.version or "", sorted(f.rsplit("/", 1)[-1] for f in c.files))
                  for c in r.components if c.name == "coreutils")
     assert got == [("9.4", ["acmels", "acmestty"])], got
+
+def test_version_format_takes_the_only_nul_terminated_release(tmp_path: Path):
+    """"lzop %s" prints the release from a separate C string; a release-shaped run of code bytes ("5.9" between
+    non-NUL bytes) and an address ("0.0.0.0") are not releases."""
+    body = b"\x00".join([b"lzop %s", b"usage: lzop [-dxlthIVL19]", b"1.04", b"0.0.0.0", b"\x8d5.9\x02"])
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/lzop": _elf(body)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    lz = [c for c in r.components if c.name == "lzop"]
+    assert len(lz) == 1 and lz[0].version == "1.04", [(c.name, c.version) for c in r.components]

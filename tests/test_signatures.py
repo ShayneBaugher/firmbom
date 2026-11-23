@@ -420,9 +420,11 @@ def test_data_pack_is_well_formed():
         assert e["origin"] in ("open-source", "proprietary"), e["id"]
         if e["origin"] == "proprietary":
             assert e["license"].startswith("LicenseRef-"), e["id"]
-        # patterns, or (for components without a banner) markers / exported symbols
+        # patterns, or (for components without a banner) markers / exported symbols / release formats
         assert (e.get("patterns") or e.get("near_patterns") or e.get("markers") or e.get("exports")
-                or e.get("export_pattern")), e["id"]
+                or e.get("export_pattern") or e.get("package_strings") or e.get("version_formats")), e["id"]
+        for pat in e.get("version_formats") or []:
+            assert "%" in pat, e["id"]  # a printf format
         for pat in e.get("patterns") or []:
             re.compile(pat)  # must compile
         for anchor in e.get("anchors", []):
