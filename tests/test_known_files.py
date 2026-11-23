@@ -63,3 +63,24 @@ def test_a_hash_two_packages_install_is_never_used(tmp_path: Path):
     db = known_files.build(scan(img, tmp_path / "w", isolate=False))
     assert list(db["files"].values()) == [known_files.AMBIGUOUS]
     assert known_files.candidates(scan(img, tmp_path / "w2", isolate=False).tree.nodes, db) == []
+
+
+def test_learned_from_a_directory_of_package_files(tmp_path: Path):
+    """A repository of .rpm/.deb files is a source too: the payload of each package is recorded for it."""
+    import gzip
+
+    from test_package_files import TAGS, _cpio, _rpm
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    (repo / "acme-tool-1.4.2-3.el9.aarch64.rpm").write_bytes(
+        _rpm(TAGS, gzip.compress(_cpio({"./usr/bin/acme-tool": ACMETOOL,
+                                        "./usr/share/doc/acme-tool/README": b"Acme tool\n" * 40}), mtime=0)))
+    kb = tmp_path / "kb.json"
+    assert main(["kb", "build", str(repo), "-o", str(kb), "--no-isolate"]) == 0
+    db = known_files.load(kb)
+    assert [(e["name"], e["version"], e["type"]) for e in db["files"].values()] == [("acme-tool", "1.4.2-3.el9", "rpm")]
+    product = tmp_path / "product.tar"
+    _tar(product, {"/opt/bin/tool": ACMETOOL})
+    r = scan(product, tmp_path / "w", isolate=False, known_files=db)
+    owner = next(c for c in r.components if any(f.endswith("/opt/bin/tool") for f in c.files))
+    assert (owner.name, owner.version) == ("acme-tool", "1.4.2-3.el9") and owner.purl.startswith("pkg:rpm/")

@@ -119,13 +119,15 @@ lives in the data files, not in code.
 ## Known-file database
 
 Many binaries state no release of their own: nothing inside libX11 or libpam says which version it is. A
-package database does, for the exact bytes it installed. `firmbom kb build` learns those pairs from images
-that have their package database; `scan --known-files` gives the same identity to the same bytes in an image
+package database does, for the exact bytes it installed, and so does a package file for its payload.
+`firmbom kb build` learns those pairs from images that have their package database, or from a directory of
+`.deb`/`.rpm`/`.ipk` files (a distribution mirror, an apt cache); `scan --known-files` gives the same identity to the same bytes in an image
 that has none (a product image stripped of `/var/lib/dpkg`, a library copied out of its distribution):
 
 ```
 firmbom kb build base-image.tar -o known-files.json        # sha256 of each package-owned binary -> package, version
 firmbom kb build another.img -o known-files.json --append
+firmbom kb build /var/cache/apt/archives -o known-files.json --append   # package files
 firmbom scan product.img --known-files known-files.json
 ```
 

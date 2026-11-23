@@ -1,8 +1,9 @@
 """Known-file database: the SHA-256 of a shipped binary -> the distribution package that installs it.
 
 Many binaries carry no release of their own (libX11, libkrb5, libpam: nothing in the file says which
-version it is). A package database does say it, for the exact bytes it installed. ``build`` learns those
-pairs from a scan of an image that has its package database; ``candidates`` gives the same identity to
+version it is). A package database does say it, for the exact bytes it installed, and so does a package
+file (.deb, .rpm, .ipk) for the bytes of its payload. ``build`` learns those pairs from a scan of an image
+that has its package database, or of a directory of package files; ``candidates`` gives the same identity to
 the same bytes in an image that has none (a product image stripped of /var/lib/dpkg, a file copied out
 of its distribution). The match is on content alone, so it is exact or absent: a rebuilt or patched
 binary has another hash and is left to the other detectors.
@@ -38,7 +39,8 @@ def _entry(comp) -> dict[str, str] | None:
     if not purl.startswith("pkg:") or not comp.version:
         return None
     ptype = purl[4:].split("/", 1)[0]
-    if ptype not in PACKAGE_TYPES or not any(e.method.startswith("package-db") for e in comp.evidence):
+    if ptype not in PACKAGE_TYPES or not any(e.method.startswith(("package-db", "package-file:"))
+                                             for e in comp.evidence):
         return None
     rest = purl[4:].split("@", 1)[0].split("/")
     entry = {"name": comp.name, "version": comp.version, "type": ptype}
