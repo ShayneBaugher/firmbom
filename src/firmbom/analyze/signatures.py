@@ -549,15 +549,20 @@ def _hint_applies(sig: Signature, base: str, hint_in_name) -> bool:
     return any(hint_in_name(h, base) for h in sig.file_hints)
 
 
+_NAME_SERIES = re.compile(r"[a-z](\d+\.\d+)(?:\.so[\d.]*|\.dll|\.a)?$")
 _REALNAME = re.compile(r"\.so\.(\d+)\.(\d+)(?:\.(\d+))?$")
 
 
 def realname_encodes(basename: str, version: str) -> bool:
     """Whether a shared library's real name encodes release ``X.Y.Z`` the way GNOME-style libtool numbering
     does: "libgtk-3.so.0.2409.32" (binary age 100*Y+Z = 2409+32: x.24.41), "libglib-2.0.so.0.8000.0" (x.80.0),
-    or "libcairo.so.2.11800.0" (10000*X+100*Y+Z: 1.18.0)."""
-    m = _REALNAME.search(basename)
+    or "libcairo.so.2.11800.0" (10000*X+100*Y+Z: 1.18.0); or names the release series itself ("python3.12")."""
     parts = version.split(".")
+    # the release series in the file's own name: "python3.12", "libpython3.12.so.1.0" hold 3.12.x
+    series = _NAME_SERIES.search(basename)
+    if series and len(parts) == 3 and version.startswith(series.group(1) + "."):
+        return True
+    m = _REALNAME.search(basename)
     if not m or len(parts) != 3 or not all(p.isdigit() for p in parts):
         return False
     x, y, z = (int(p) for p in parts)

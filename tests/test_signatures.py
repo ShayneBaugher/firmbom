@@ -881,3 +881,11 @@ def test_real_name_breaks_a_tie_between_release_shaped_strings():
     two = [(1, "3.0.0"), (2, "3.24.41")]
     assert {h.version for h in db.scan_hinted(two, "libgtk-3.so.0.2409.32") if h.sig == "gtk"} == {"3.24.41"}
     assert not [h for h in db.scan_hinted(two, "libgtk-3.so.0") if h.sig == "gtk"]
+
+def test_release_series_in_the_file_name_breaks_a_tie():
+    from firmbom.analyze.signatures import get_database, realname_encodes
+    assert realname_encodes("python3.12", "3.12.3") and not realname_encodes("python3.12", "3.2.0")
+    assert realname_encodes("libpython3.12.so.1.0", "3.12.3") and not realname_encodes("libfoo.so.3.12", "3.12.3")
+    db = get_database()
+    toks = [(1, "3.2.0"), (2, "3.12.3"), (3, "15.0.0")]
+    assert {h.version for h in db.scan_hinted(toks, "python3.12") if h.sig == "python"} == {"3.12.3"}
