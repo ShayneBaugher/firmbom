@@ -140,7 +140,11 @@ configuration are not. Content that several packages or releases install is kept
 resolved per file: by the name the file is installed under, then by the file's modification time (each
 package build stamps its files with its own release date, which tar archives and extracted trees keep; such
 components carry `firmbom:release_basis`), then by the release at which the same source package is identified
-exactly elsewhere in the image. When the bytes in the image exist unchanged in several
+exactly elsewhere in the image. When the tree keeps build stamps (many distinct file times over more than a
+day) and none of a component's files carries the stamp of the release its bytes name, the files come from a
+build the database does not record: the package is named without a version and `firmbom:recorded_versions`
+lists what the database knows. A package known by hash owns exactly the files recorded for it; it never takes
+unlisted binaries of the same name, or their versions. When the bytes in the image exist unchanged in several
 releases and nothing else in the image decides, the component is named without a version and
 `firmbom:possible_versions` lists the candidates; no release is guessed. The database is plain JSON (`firmbom-known-files/1`).
 

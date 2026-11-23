@@ -348,3 +348,55 @@ def test_file_times_pick_among_releases_with_the_same_bytes(tmp_path: Path):
     (tree / "usr" / "bin" / "acme-run").write_bytes(script)
     os.utime(tree / "usr" / "bin" / "acme-run", (stamps["1.0"], stamps["1.0"]))
     assert owner(tree, "w-tree").version == "1.0"
+
+def _stamped_tar(path: Path, files: dict[str, tuple[bytes, int]]) -> Path:
+    import io
+    import tarfile
+    with tarfile.open(path, "w") as t:
+        for name, (data, mtime) in files.items():
+            info = tarfile.TarInfo(name.lstrip("/"))
+            info.size, info.mtime = len(data), mtime
+            t.addfile(info, io.BytesIO(data))
+    return path
+
+
+def test_file_times_that_contradict_the_only_recorded_release(tmp_path: Path):
+    """The database knows acme-scripts 1.0 (built at A). The image has the same bytes stamped B, and its other
+    files show it keeps build stamps: the bytes are acme-scripts', the release is one the database lacks, so
+    none is named. A tree whose times were reset (one time everywhere) says nothing: 1.0 stands."""
+    import hashlib
+    script = b"#!/bin/sh\n" + b"echo acme\n" * 40
+    db = known_files.empty()
+    known_files._add(db["files"], hashlib.sha256(script).hexdigest(),
+                     {"name": "acme-scripts", "version": "1.0", "type": "deb", "mtime": 1_700_000_000}, "acme-run")
+    others = {f"/usr/share/acme/f{i}": (b"data %d\n" % i, 1_600_000_000 + i * 90_000) for i in range(10)}
+
+    def owner(img: Path, work: str):
+        got = [c for c in scan(img, tmp_path / work, isolate=False, known_files=db).components if c.name == "acme-scripts"]
+        assert len(got) == 1, got
+        return got[0]
+
+    kept = owner(_stamped_tar(tmp_path / "kept.tar", {"/usr/bin/acme-run": (script, 1_760_000_000), **others}), "w1")
+    assert kept.version is None and kept.properties["firmbom:recorded_versions"] == "1.0", (kept.version, kept.properties)
+    same = owner(_stamped_tar(tmp_path / "same.tar", {"/usr/bin/acme-run": (script, 1_700_000_000), **others}), "w2")
+    assert same.version == "1.0"
+    reset = {k: (v, 1_760_000_000) for k, (v, _) in others.items()}
+    flat = owner(_stamped_tar(tmp_path / "flat.tar", {"/usr/bin/acme-run": (script, 1_760_000_000), **reset}), "w3")
+    assert flat.version == "1.0"
+
+
+def test_a_package_known_by_hash_takes_no_unlisted_binary_of_its_name(tmp_path: Path):
+    """busybox is known by the hash of /bin/busybox, release undecided (two recorded). An unlisted BusyBox
+    binary elsewhere states 1.36.1: it is a component of its own, and the version is not given to the one
+    known by hash."""
+    import hashlib
+    bb = ELF + b"\x00acme busybox build\x00" + bytes(600)
+    db = known_files.empty()
+    for v in ("1:1.30.1-1", "1:1.30.1-2"):
+        known_files._add(db["files"], hashlib.sha256(bb).hexdigest(), {"name": "busybox", "version": v, "type": "deb"},
+                         "busybox")
+    product = tmp_path / "p.tar"
+    _tar(product, {"/bin/busybox": bb, "/opt/rescue/bin/busybox": ELF + b"\x00BusyBox v1.36.1 (2024-01-01)\x00" + bytes(600)})
+    r = scan(product, tmp_path / "w", isolate=False, known_files=db)
+    known = next(c for c in r.components if any(f.endswith("p.tar/bin/busybox") for f in c.files))
+    assert known.version is None and not any("/opt/rescue/" in f for f in known.files), (known.version, known.files)

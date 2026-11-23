@@ -49,6 +49,7 @@ def is_code(name: str, size: int, fmt: str | None = None, head: bytes = b"") -> 
 AMBIGUOUS = "ambiguous"   # (databases written before alternatives were kept)
 MAX_ALTERNATIVES = 32
 DISTRIBUTION_SHOWN = 50   # files identified by content that establish the image's distribution
+TIMES_SHOWN = 8           # distinct file times (over more than a day) that show a tree keeps package build stamps
 
 
 def empty() -> dict[str, Any]:
@@ -448,6 +449,7 @@ def load(path: Path) -> dict[str, Any]:
 def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None = None) -> list[Candidate]:
     """Owning candidates for the files whose content the database knows."""
     files = db["files"]
+    nodes = list(nodes)
     groups: dict[tuple, tuple[dict, list]] = {}
     known = [(n, files[n.sha256]) for n in sorted(nodes, key=lambda n: n.path) if n.sha256 and n.sha256 in files]
     # first the files whose content one package and release installs; the releases they show decide the rest
@@ -457,13 +459,35 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         return (n.meta or {}).get("mtime") if hasattr(n, "meta") else None
 
     rec_of: dict[str, Any] = {n.path: rec for n, rec in known}
+    link_nodes = sorted(link_nodes or (), key=lambda n: n.path)
+    # The tree keeps the times package builds stamp: many distinct times over more than a day (a tree whose
+    # times were reset has one; a fresh copy has the seconds it took). Then a file whose time is not the
+    # recorded stamp of the release its bytes name was installed from another build of the same bytes.
+    stamped = {m for n in [*nodes, *link_nodes] for m in [mtime(n)] if isinstance(m, int) and m > 0}
+    times_kept = len(stamped) >= TIMES_SHOWN and max(stamped) - min(stamped) > 86400
+
+    def stamps(n, key: tuple) -> set:
+        rec = rec_of.get(n.path)
+        alts = (rec.get("alternatives") or [rec]) if isinstance(rec, dict) else []
+        return {a["mtime"] for a in alts if _ident(a)[:3] == key[:3] and (not key[3] or a["version"] == key[3])
+                and isinstance(a.get("mtime"), int)}
+
+    def contradicted(key: tuple, found: list) -> bool:
+        """No file of the group carries its release's stamp, and some carry another time."""
+        if not times_kept:
+            return False
+        checks = [(mtime(n), s) for n in found for s in [stamps(n, key)] if s and isinstance(mtime(n), int)]
+        return bool(checks) and not any(m in s for m, s in checks)
+
     for n, rec in known:
         entry = resolve(rec, n.path.rsplit("/", 1)[-1], mtime=mtime(n))
         if entry is None:
             later.append((n, rec))
             continue
-        released.setdefault(entry.get("source") or entry["name"], set()).add(entry["version"])
         groups.setdefault(_ident(entry), (entry, []))[1].append(n)
+    for key, (entry, found) in groups.items():  # a release the file times contradict decides nothing else
+        if not contradicted(key, found):
+            released.setdefault(entry.get("source") or entry["name"], set()).add(entry["version"])
     for n, rec in later:
         entry = resolve(rec, n.path.rsplit("/", 1)[-1], released or {}, mtime=mtime(n))
         if entry is not None:
@@ -480,7 +504,7 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         by_type[ptype] = by_type.get(ptype, 0) + len(found)
     identified = {n.path for _, found in groups.values() for n in found}
     pending = []
-    for n in sorted(link_nodes or (), key=lambda n: n.path):
+    for n in link_nodes:
         parts = n.path.split("/")
         rec = next((links[k] for i in range(1, len(parts))
                     for k in [link_key("/".join(parts[i:]), n.link_target or "")] if k in links), None)
@@ -514,10 +538,18 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
             props["firmbom:release_basis"] = "file modification times match this release's build"
         if entry.get("source"):
             props["firmbom:source_package"] = entry["source"]
-        if entry.get("versions"):
+        version = entry["version"] or None
+        if contradicted(key, found):
+            # the bytes are this package's, the build is not one the database records: no release is named
+            version = None
+            props["firmbom:release_basis"] = ("file modification times match no recorded build of these bytes: "
+                                              "a release the database does not have")
+            props["firmbom:recorded_versions"] = ", ".join(sorted({a["version"] for n in found for a in (
+                rec_of[n.path].get("alternatives") or [rec_of[n.path]]) if _ident(a)[:3] == key[:3]})[:20])
+        elif entry.get("versions"):
             props["firmbom:possible_versions"] = ", ".join(entry["versions"][:20])
         out.append(Candidate(
-            name=entry["name"], version=entry["version"] or None, type="library", origin=ORIGIN_OSS,
+            name=entry["name"], version=version, type="library", origin=ORIGIN_OSS,
             purl_type=entry["type"], namespace=entry.get("namespace") or None,
             files=[n.path for n in found], owns_files=True,
             group_key=f"known:{entry['type']}:{entry.get('namespace') or ''}:{entry['name']}",

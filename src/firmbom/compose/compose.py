@@ -1026,6 +1026,11 @@ class Composer:
         for comp in self.comps.values():
             if not comp.owner or comp.properties.get("firmbom:origin_basis"):
                 continue
+            if comp.properties.get("firmbom:identity_basis") == "known-file hash":
+                # a package known only by the hashes of its files owns exactly those files: xxd, identified
+                # so, is not where the unlisted vim binaries of the same source go, and clang-18 so known
+                # is not where an unlisted libLLVM-17 goes
+                continue
             if c.version and comp.version and not versions_agree(comp.version, c.version):
                 continue
             # exact name or exact alias only (prefix aliases like kmod-* would pick a module package);
@@ -1035,10 +1040,7 @@ class Composer:
                 score = 3
             elif _base(comp.name) in want:
                 score = 2
-            elif (_base(comp.properties.get("firmbom:source_package", "") or "") in want
-                  and comp.properties.get("firmbom:identity_basis") != "known-file hash"):
-                # (a package known only by the hashes of its files owns exactly those files: xxd, identified
-                # so, is not where the unlisted vim binaries of the same source go)
+            elif _base(comp.properties.get("firmbom:source_package", "") or "") in want:
                 score = 1
             else:
                 continue
