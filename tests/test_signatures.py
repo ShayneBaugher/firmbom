@@ -422,7 +422,8 @@ def test_data_pack_is_well_formed():
             assert e["license"].startswith("LicenseRef-"), e["id"]
         # patterns, or (for components without a banner) markers / exported symbols / release formats
         assert (e.get("patterns") or e.get("near_patterns") or e.get("markers") or e.get("exports")
-                or e.get("export_pattern") or e.get("package_strings") or e.get("version_formats")), e["id"]
+                or e.get("export_pattern") or e.get("package_strings") or e.get("version_formats")
+                or (e.get("hint_patterns") and e.get("file_hints"))), e["id"]
         for pat in e.get("version_formats") or []:
             assert "%" in pat, e["id"]  # a printf format
         for pat in e.get("patterns") or []:
@@ -870,3 +871,13 @@ def test_package_string_with_own_version_format():
     assert {h.version for h in db.scan(prog) if h.sig == "psmisc"} == {"23.7"}
     assert not [h for h in db.scan([(1, "psmisc"), (900, "23.7")]) if h.sig == "psmisc"]
     assert {h.version for h in db.scan([(1, "kbd 2.6.4")]) if h.sig == "kbd"} == {"2.6.4"}
+
+def test_real_name_breaks_a_tie_between_release_shaped_strings():
+    from firmbom.analyze.signatures import get_database, realname_encodes
+    assert realname_encodes("libgtk-3.so.0.2409.32", "3.24.41") and not realname_encodes("libgtk-3.so.0.2409.32", "3.0.0")
+    assert realname_encodes("libglib-2.0.so.0.8000.0", "2.80.0") and realname_encodes("libcairo.so.2.11800.0", "1.18.0")
+    assert not realname_encodes("libcairo.so.2.11800.0", "1.6.43") and not realname_encodes("libfoo.so.1.2.3", "1.2.3")
+    db = get_database()
+    two = [(1, "3.0.0"), (2, "3.24.41")]
+    assert {h.version for h in db.scan_hinted(two, "libgtk-3.so.0.2409.32") if h.sig == "gtk"} == {"3.24.41"}
+    assert not [h for h in db.scan_hinted(two, "libgtk-3.so.0") if h.sig == "gtk"]

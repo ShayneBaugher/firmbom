@@ -199,7 +199,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         except re.error as exc:
             problems.append({"id": sid, "pattern": ev, "error": str(exc)})
     if not compiled and not (near or entry.get("markers") or entry.get("exports") or export_pattern
-                             or entry.get("package_strings") or vformats):
+                             or entry.get("package_strings") or vformats or hinted):
         raise ValueError("no valid patterns, markers or exports")
     return Signature(
         id=sid,
@@ -409,7 +409,10 @@ class Database:
         versions: dict[str, set] = {}
         for h in hits:
             versions.setdefault(h.sig, set()).add(h.version)
-        return [h for h in hits if len(versions[h.sig]) == 1]
+        # ... unless exactly one of them is the release the library's real name encodes
+        named = {sid: [v for v in vs if v and realname_encodes(basename, v)] for sid, vs in versions.items()}
+        return [h for h in hits if len(versions[h.sig]) == 1
+                or (len(named[h.sig]) == 1 and h.version == named[h.sig][0])]
 
     def scan(self, strings: Iterable[tuple[int, str]]) -> list[Hit]:
         hits: list[Hit] = []
@@ -530,6 +533,24 @@ class Database:
 RELEASE_FORMAT = "release format: "
 _NUL_RELEASE = re.compile(rb"(?<=\x00)\d+\.\d+(?:\.\d+){0,2}[a-z]?(?=\x00)")
 _DATA_RELEASE = re.compile(rb"(?<![\x20-\x7e])\d+\.\d+\.\d+[a-z]?(?=\x00)")
+
+
+_REALNAME = re.compile(r"\.so\.(\d+)\.(\d+)(?:\.(\d+))?$")
+
+
+def realname_encodes(basename: str, version: str) -> bool:
+    """Whether a shared library's real name encodes release ``X.Y.Z`` the way GNOME-style libtool numbering
+    does: "libgtk-3.so.0.2409.32" (binary age 100*Y+Z = 2409+32: x.24.41), "libglib-2.0.so.0.8000.0" (x.80.0),
+    or "libcairo.so.2.11800.0" (10000*X+100*Y+Z: 1.18.0)."""
+    m = _REALNAME.search(basename)
+    parts = version.split(".")
+    if not m or len(parts) != 3 or not all(p.isdigit() for p in parts):
+        return False
+    x, y, z = (int(p) for p in parts)
+    a, b = int(m.group(2)), int(m.group(3) or 0)
+    if y == 0 and z == 0:
+        return False
+    return (a >= 100 and a + b == 100 * y + z) or a == 10000 * x + 100 * y + z
 
 
 def lone_release(items: Iterable[tuple[int, str]]) -> str | None:
