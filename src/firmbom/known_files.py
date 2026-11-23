@@ -13,7 +13,9 @@ The database is a JSON document (``firmbom-known-files/1``): ``files`` maps a he
 Content that several packages or releases install (a script unchanged for years, one helper shipped by
 clang-17 and clang-18) is kept as ``{"alternatives": [...]}`` and resolved per file, deterministically:
 by the file's own name first, then by the release at which the same source package is identified by
-other, unambiguous files of the image. What stays ambiguous after that is not used.
+other, unambiguous files of the image. What stays ambiguous after that is not used. ``links`` maps a
+symlink a package installs (``path\0target``) the same way; a symlink is used only beside content of the
+same source package identified exactly, which also gives its release.
 """
 
 from __future__ import annotations
@@ -46,6 +48,7 @@ def is_code(name: str, size: int, fmt: str | None = None, head: bytes = b"") -> 
     return size >= MIN_SIZE and (fmt in CODE_FORMATS if fmt is not None else head.startswith(_CODE_MAGIC))
 AMBIGUOUS = "ambiguous"   # (databases written before alternatives were kept)
 MAX_ALTERNATIVES = 32
+DISTRIBUTION_SHOWN = 50   # files identified by content that establish the image's distribution
 
 
 def empty() -> dict[str, Any]:
@@ -75,11 +78,16 @@ def build(result, db: dict[str, Any] | None = None) -> dict[str, Any]:
     db = db if db is not None else empty()
     files: dict[str, Any] = db["files"]
     nodes = {n.path: n for n in result.tree.nodes if n.kind == "file"}
+    links_by_path = {n.path: n for n in result.tree.nodes if n.kind == "symlink"}
     for comp in sorted(result.components, key=lambda c: (c.name, c.version or "", c.bom_ref)):
         entry = _entry(comp)
         if entry is None:
             continue
         for path in sorted(comp.files):
+            ln = links_by_path.get(path)
+            if ln is not None and ln.link_target:
+                _add(db.setdefault("links", {}), link_key(_in_root(path), ln.link_target), entry)
+                continue
             n = nodes.get(path)
             if n is None or not n.sha256 or not is_code(path.rsplit("/", 1)[-1], n.size or 0, n.fmt or ""):
                 continue
@@ -106,6 +114,25 @@ def package_files(src: Path) -> list[Path]:
     # subdirectories) makes it a tree for the scanner
     other = [p for p in entries if p not in pkgs and p.name not in ("lock", "partial")]
     return pkgs if pkgs and not other else []
+
+
+def link_key(path: str, target: str) -> str:
+    """The key of a symlink a package installs: its path inside the root filesystem and its target."""
+    return path.lstrip("./").lstrip("/") + "\x00" + target
+
+
+def _in_root(path: str) -> str:
+    """A tree path without its first component (the scanned image or directory)."""
+    return path.split("/", 1)[1] if "/" in path else path
+
+
+def _target(path: str, target: str) -> str:
+    """The tree path a symlink at ``path`` points to (relative targets only; absolute ones are resolved from
+    the root of the tree the link is in, its first path component)."""
+    import posixpath
+    if target.startswith("/"):
+        return posixpath.normpath(path.split("/", 1)[0] + target)
+    return posixpath.normpath(posixpath.join(posixpath.dirname(path), target))
 
 
 def _canon(e: dict[str, Any]) -> str:
@@ -340,7 +367,11 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
     learned = 0
     files = db["files"]
     data = tar_of("data")
+    links = db.setdefault("links", {})
     for m in _walk(data):
+        if m.issym():
+            _add(links, link_key(m.name, m.linkname), entry)
+            continue
         if not m.isfile() or m.size < MIN_SCRIPT_SIZE:
             continue
         fh = data.extractfile(m)
@@ -364,11 +395,16 @@ def merge(db: dict[str, Any], other: dict[str, Any]) -> dict[str, Any]:
             continue
         for alt in entry["alternatives"] if "alternatives" in entry else [entry]:
             _add(db["files"], sha, alt)
+    for key, entry in (other.get("links") or {}).items():
+        for alt in entry["alternatives"] if "alternatives" in entry else [entry]:
+            _add(db.setdefault("links", {}), key, alt)
     return db
 
 
 def save(path: Path, db: dict[str, Any]) -> None:
     doc = {"format": FORMAT, "files": {k: db["files"][k] for k in sorted(db["files"])}}
+    if db.get("links"):
+        doc["links"] = {k: db["links"][k] for k in sorted(db["links"])}
     Path(path).write_text(json.dumps(doc, indent=0, sort_keys=True), encoding="utf-8", newline="\n")
 
 
@@ -379,14 +415,16 @@ def load(path: Path) -> dict[str, Any]:
     def valid(e: Any) -> bool:
         return isinstance(e, dict) and all(isinstance(e.get(k), str) and e[k] for k in ("name", "version", "type"))
 
-    for sha, entry in doc["files"].items():
+    if not isinstance(doc.get("links", {}), dict):
+        raise ValueError(f"{path}: links is not a mapping")
+    for sha, entry in [*doc["files"].items(), *doc.get("links", {}).items()]:
         alts = entry.get("alternatives") if isinstance(entry, dict) and "alternatives" in entry else [entry]
         if entry != AMBIGUOUS and not (isinstance(alts, list) and alts and all(valid(a) for a in alts)):
             raise ValueError(f"{path}: entry {sha[:16]} has no name, version and type")
     return doc
 
 
-def candidates(nodes: Iterable, db: dict[str, Any]) -> list[Candidate]:
+def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None = None) -> list[Candidate]:
     """Owning candidates for the files whose content the database knows."""
     files = db["files"]
     groups: dict[tuple, tuple[dict, list]] = {}
@@ -405,6 +443,42 @@ def candidates(nodes: Iterable, db: dict[str, Any]) -> list[Candidate]:
         entry = resolve(rec, n.path.rsplit("/", 1)[-1], released or {})
         if entry is not None:
             groups.setdefault(_ident(entry), (entry, []))[1].append(n)
+    # a symlink a package installs ("usr/bin/gcc-13" -> "x86_64-linux-gnu-gcc-13") names the package only
+    # beside content of the same source package identified exactly: then the release is that one too
+    # ... or, for a package whose source ships no content (clang, llvm, golang-go from the "-defaults"
+    # sources), when the symlink points at a file identified here and the database knows one release of it
+    # A symlink whose target is not in the image (a trimmed tree) still counts when the image is shown to be
+    # that distribution: many of its files identified by content from the same kind of database.
+    links = db.get("links") or {}
+    by_type: dict[str, int] = {}
+    for (ptype, *_), (_, found) in groups.items():
+        by_type[ptype] = by_type.get(ptype, 0) + len(found)
+    identified = {n.path for _, found in groups.values() for n in found}
+    pending = []
+    for n in sorted(link_nodes or (), key=lambda n: n.path):
+        parts = n.path.split("/")
+        rec = next((links[k] for i in range(1, len(parts))
+                    for k in [link_key("/".join(parts[i:]), n.link_target or "")] if k in links), None)
+        if rec is not None:
+            pending.append((n, rec["alternatives"] if "alternatives" in rec else [rec]))
+    while pending:  # until no symlink is added: a link to a link (lld -> lld-18 -> ../lib/llvm-18/bin/lld)
+        left = []
+        for n, alts in pending:
+            same_build = [a for a in alts if a["version"] in released.get(a.get("source") or a["name"], ())]
+            one = len({_ident(a) for a in alts}) == 1
+            if len({_ident(a) for a in same_build}) == 1:
+                entry = min(same_build, key=_canon)
+            elif one and (_target(n.path, n.link_target or "") in identified
+                          or by_type.get(alts[0]["type"], 0) >= DISTRIBUTION_SHOWN):
+                entry = min(alts, key=_canon)
+            else:
+                left.append((n, alts))
+                continue
+            groups.setdefault(_ident(entry), (entry, []))[1].append(n)
+            identified.add(n.path)
+        if len(left) == len(pending):
+            break
+        pending = left
     out: list[Candidate] = []
     for key in sorted(groups):
         entry, found = groups[key]

@@ -247,3 +247,42 @@ def test_hostile_packages_fail_fast_and_bad_databases_are_refused(tmp_path: Path
     _tar(tmp_path / "p.tar", {"/opt/bin/tool": ACMETOOL})
     assert main(["scan", str(tmp_path / "p.tar"), "-o", str(outdir), "--known-files", str(bad), "--no-isolate"]) == 2
     assert not any(p.name.startswith("firmbom-") for p in outdir.parent.iterdir())
+
+
+def test_symlinks_a_package_installs(tmp_path: Path):
+    """Symlinks name a package beside content of its source identified by hash (release from there), or when
+    they point at identified files; a lone symlink in an image of unknown origin names nothing."""
+    import hashlib
+    db = known_files.empty()
+    known_files._add(db["files"], hashlib.sha256(ACMETOOL).hexdigest(),
+                     {"name": "acme-tool-9", "version": "9.1-2", "type": "deb", "source": "acme-9"}, "acmetool-9")
+    for v in ("9.1-1", "9.1-2"):  # unchanged across two releases: the release comes from the binary
+        known_files._add(db.setdefault("links", {}), known_files.link_key("usr/bin/acmetool", "acmetool-9"),
+                         {"name": "acme-tool", "version": v, "type": "deb", "source": "acme-9"})
+    known_files._add(db["links"], known_files.link_key("usr/bin/acme", "acmetool"),
+                     {"name": "acme-defaults", "version": "1.0", "type": "deb", "source": "acme-defaults"})
+    known_files._add(db["links"], known_files.link_key("usr/bin/vi", "acmetool"),
+                     {"name": "acme-vi", "version": "2.0", "type": "deb", "source": "acme-vi"})
+    import io as _io
+    import tarfile
+
+    def tar_with_links(path: Path, files: dict[str, bytes], links: dict[str, str]) -> Path:
+        with tarfile.open(path, "w") as t:
+            for name, data in files.items():
+                info = tarfile.TarInfo(name.lstrip("/"))
+                info.size = len(data)
+                t.addfile(info, _io.BytesIO(data))
+            for name, target in links.items():
+                info = tarfile.TarInfo(name.lstrip("/"))
+                info.type, info.linkname = tarfile.SYMTYPE, target
+                t.addfile(info)
+        return path
+
+    img = tar_with_links(tmp_path / "img.tar", {"/usr/bin/acmetool-9": ACMETOOL},
+                         {"/usr/bin/acmetool": "acmetool-9", "/usr/bin/acme": "acmetool"})
+    r = scan(img, tmp_path / "w", isolate=False, known_files=db)
+    got = sorted((c.name, c.version) for c in r.components if c.properties.get("firmbom:identity_basis") == "known-file hash")
+    assert got == [("acme-defaults", "1.0"), ("acme-tool", "9.1-2"), ("acme-tool-9", "9.1-2")], got
+    lone = tar_with_links(tmp_path / "lone.tar", {"/etc/acme.conf": b"x" * 300}, {"/usr/bin/vi": "acmetool"})
+    r = scan(lone, tmp_path / "w2", isolate=False, known_files=db)
+    assert not any(c.name == "acme-vi" for c in r.components)

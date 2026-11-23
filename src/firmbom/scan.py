@@ -194,7 +194,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     cands = run_all(view, facts, errors, timings)
     if known_files:
         from .known_files import candidates as known_candidates
-        cands.extend(known_candidates(view.leaf_files(), known_files))
+        cands.extend(known_candidates(view.leaf_files(), known_files,
+                                      [n for n in view.tree.nodes if n.kind == "symlink"]))
     comps, extra = build_components(view, facts, cands)
     root = _root_component(input_path, tree, comps)
     errors.extend(facts.errors)
