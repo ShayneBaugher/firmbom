@@ -75,3 +75,15 @@ def test_project_banner_in_a_program_linked_to_the_project_library(tmp_path: Pat
                  and c.type != "cryptographic-asset")
     assert (owner.name, owner.version) == ("util-linux", "2.39.3"), [(c.name, c.version) for c in r.components]
     assert not any(c.name == "acmeeject" for c in r.components)
+
+def test_member_library_joins_the_build_whose_library_it_links(tmp_path: Path):
+    """Two binutils builds in one image: libctf links libbfd-2.42-system.so, so it belongs to that build."""
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/usr/lib/libbfd-2.42-system.so": elf_needing(soname="libbfd-2.42-system.so")
+               + b"\x00(GNU Binutils for Acme) 2.42\x00" + bytes(64),
+               "/usr/bin/acme-cross-ar": elf_needing("libc.so.6") + b"\x00(GNU Binutils) 2.41.90.20240122\x00" + bytes(64),
+               "/usr/lib/libctf.so.0.0.0": elf_needing("libbfd-2.42-system.so", soname="libctf.so.0") + bytes(64)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = next(c for c in r.components if any(f.endswith("/libctf.so.0.0.0") for f in c.files)
+                 and c.type != "cryptographic-asset")
+    assert (owner.name, owner.version) == ("binutils", "2.42"), [(c.name, c.version) for c in r.components]

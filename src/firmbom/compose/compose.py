@@ -1111,6 +1111,11 @@ class Composer:
                 self._project_sigs[sig.name] = sig
                 return ("project", sig.name)
             return None
+        if len(comps) > 1 and n.fmt == "elf":
+            # several builds of the project in the image (cross binutils next to the native one): the one
+            # whose library this file links (libctf needs libbfd-2.42-system.so) is the file's build
+            needed = set((self.facts.elf(n) or {}).get("needed") or ())
+            comps = [c for c in comps if needed and any(f.rsplit("/", 1)[-1] in needed for f in c.files)]
         if len(comps) != 1:
             return None
         comp = comps[0]
