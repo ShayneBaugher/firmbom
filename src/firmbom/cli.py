@@ -50,7 +50,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         tmp = tempfile.mkdtemp(prefix="firmbom-", dir=str(out.parent if out.parent.exists() else Path.cwd()))
         work = Path(tmp)
     try:
-        res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known)
+        res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known,
+                   debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None)
         written = write_outputs(res, out, formats, timings=a.timings)
     finally:
         if tmp and not a.keep_work:
@@ -72,7 +73,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
 
 def _cmd_kb(a: argparse.Namespace) -> int:
     """Learn file content -> package from images that have a package database."""
-    from .known_files import build, empty, learn_package, load, package_files, save
+    from .known_files import build, empty, is_package_index, learn_index, learn_package, load, package_files, save
     from .scan import scan
 
     out = Path(a.output)
@@ -90,6 +91,14 @@ def _cmd_kb(a: argparse.Namespace) -> int:
     for image in a.images:
         src = Path(image)
         before = len(db["files"])
+        if src.is_file() and is_package_index(src):  # a Packages index of debug packages: their build IDs
+            try:
+                n = learn_index(src, db)
+            except (OSError, ValueError, EOFError) as exc:
+                print(f"firmbom: {src}: not read: {exc}", file=sys.stderr)
+                return 2
+            print(f"{src.name}: {n} build IDs learned")
+            continue
         pkgs = package_files(src)
         if pkgs:  # package files are read directly
             failed = 0
@@ -109,9 +118,16 @@ def _cmd_kb(a: argparse.Namespace) -> int:
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
         print(f"{src.name}: {len(db['files']) - before} files learned")
+    if a.namespace:  # the distribution the packages come from (a package file does not say)
+        for part in ("files", "links", "build_ids"):
+            for rec in (db.get(part) or {}).values():
+                if isinstance(rec, dict):
+                    for e in rec["alternatives"] if "alternatives" in rec else [rec]:
+                        e.setdefault("namespace", a.namespace)
     save(out, db)
     usable = sum(1 for v in db["files"].values() if isinstance(v, dict))
-    print(f"{out}: {usable} known files ({len(db['files']) - usable} ambiguous)")
+    print(f"{out}: {usable} known files ({len(db['files']) - usable} ambiguous), "
+          f"{len(db.get('build_ids') or {})} build IDs")
     return 0
 
 
@@ -166,6 +182,10 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=_cmd_scan)
     s.add_argument("--known-files", nargs="+", metavar="DB",
                    help="known-file databases (firmbom kb build): identify files by content hash")
+    s.add_argument("--debuginfod", nargs="+", metavar="URL",
+                   help="identify ELF files by build ID through these debuginfod servers (e.g. "
+                        "https://debuginfod.ubuntu.com). Sends the build IDs to the servers: public builds only")
+    s.add_argument("--debuginfod-cache", metavar="FILE", help="JSON cache of debuginfod answers (reused by later scans)")
 
     k = sub.add_parser("kb", help="known-file database: learn file hash -> package from images with a package database")
     ksub = k.add_subparsers(dest="kb_cmd", required=True)
@@ -173,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     kb.add_argument("images", nargs="+")
     kb.add_argument("-o", "--output", default="known-files.json")
     kb.add_argument("--append", action="store_true", help="add to an existing database")
+    kb.add_argument("--namespace", help="distribution of the packages (purl namespace), e.g. ubuntu or debian")
     kb.add_argument("--no-isolate", action="store_true")
     kb.set_defaults(fn=_cmd_kb)
 

@@ -148,6 +148,28 @@ unlisted binaries of the same name, or their versions. When the bytes in the ima
 releases and nothing else in the image decides, the component is named without a version and
 `firmbom:possible_versions` lists the candidates; no release is guessed. The database is plain JSON (`firmbom-known-files/1`).
 
+### Build IDs
+
+Most ELF files carry a GNU build ID, a hash the linker writes over the code, and distributions index their
+debug symbols by it. That identifies a binary whose bytes were never seen (stripped differently, or from a
+release no local package file covers) and whose code states no release. The database also records build IDs:
+
+```
+firmbom kb build Packages.xz -o ids.json --namespace ubuntu   # a ddebs index: every dbgsym's Build-Ids field
+firmbom kb build dbg-packages/ -o ids.json --append            # -dbg packages: their .build-id/xx/....debug paths
+firmbom scan product.img --known-files ids.json
+```
+
+Package files read by `kb build` add the build IDs of their own ELF files too. A `-dbgsym` package names its
+binary package; a hand-made `-dbg` package that covers several of its source's packages (`libkrb5-dbg`) names
+the source package. `--namespace` stamps the distribution (the purl namespace) on entries that lack one.
+
+`scan --debuginfod https://debuginfod.ubuntu.com [--debuginfod-cache FILE]` asks a distribution's debuginfod
+server instead: it answers a build ID with the package archive the debug file comes from, which names the
+binary package and its exact release (without the epoch, which archive file names leave out; files a
+known-file database already names are not asked about). Only response headers are read. **This sends the
+image's build IDs to the server**: use it for public distribution builds only, never for confidential firmware.
+
 ## Limits
 
 - Some proprietary container formats (encrypted or vendor-signed update packages) and Brotli-compressed UEFI

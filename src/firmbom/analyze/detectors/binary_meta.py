@@ -232,7 +232,7 @@ def detect_package_notes(view, facts) -> list[Candidate]:
         typ = str(note.get("type") or "generic").lower()
         out.append(Candidate(name=str(note["name"]), version=note.get("version"), type="library",
                              purl_type={"rpm": "rpm", "deb": "deb", "alpm": "alpm"}.get(typ, "generic"),
-                             namespace=(note.get("os") or None), files=[n.path for n in nodes],
+                             namespace=(str(note.get("os") or "").lower() or None), files=[n.path for n in nodes],
                              group_key=f"pkg:{typ}:{note['name']}", owns_files=True,
                              evidence=[Evidence("elf:note.package", "ELF packaging metadata note", node.path,
                                                 str(note)[:300], 0.95)],

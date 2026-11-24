@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import io
 import json
+import re
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -370,24 +371,33 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
         return tarfile.open(fileobj=stream, mode="r|", tarinfo=_capped_tarinfo())
 
     entry = None
+    rec: dict[str, str] = {}
     control = tar_of("control")
     for m in _walk(control):
         if m.isfile() and m.name.lstrip("./") == "control":
             recs = parse_paragraphs(control.extractfile(m).read(1 << 20).decode("utf-8", "replace"))
             rec = recs[0] if recs else {}
-            if rec.get("Package") and rec.get("Version"):
-                entry = {"name": rec["Package"], "version": rec["Version"], "type": ptype}
-                src = (rec.get("Source") or "").split(" ")[0]
-                if src and src != rec["Package"]:
-                    entry["source"] = src
+            entry = _control_entry(rec, ptype)
             break
     if entry is None:
         raise ValueError("no control file naming a package and version")
     learned = 0
     files = db["files"]
+    build_ids = db.setdefault("build_ids", {})
+    debug_for = _debug_target(rec, entry)
+    if debug_for:
+        for bid in (rec.get("Build-Ids") or "").split():
+            if _BUILD_ID.fullmatch(bid):
+                _add(build_ids, bid, debug_for)
     data = tar_of("data")
     links = db.setdefault("links", {})
     for m in _walk(data):
+        if debug_for and m.isfile():
+            # a debug package names the build IDs of the binaries it has symbols for in its file names
+            bm = _DEBUG_PATH.search(m.name)
+            if bm:
+                _add(build_ids, bm.group(1) + bm.group(2), debug_for)
+            continue
         # each member's modification time: a release's build stamps its files with its own date
         # (SOURCE_DATE_EPOCH), so it tells apart releases whose bytes are identical
         stamped = dict(entry, mtime=int(m.mtime)) if m.mtime > 0 else entry
@@ -402,11 +412,109 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
         if not jar and not is_code(m.name, m.size, head=head):
             continue
         h = hashlib.sha256(head)
+        first = b""
         for chunk in iter(lambda: fh.read(1 << 20), b""):
+            if not first:
+                first = chunk
             h.update(chunk)
         _add(files, h.hexdigest(), stamped, m.name.rsplit("/", 1)[-1])
+        if head.startswith(b"\x7fELF"):
+            bid = elf_build_id(head + first)
+            if bid:
+                _add(build_ids, bid, entry)
         learned += 1
     return learned
+
+
+_BUILD_ID = re.compile(r"[0-9a-f]{16,128}")
+_DEBUG_PATH = re.compile(r"/usr/lib/debug/\.build-id/([0-9a-f]{2})/([0-9a-f]{14,126})\.debug$")
+# the GNU build-ID note: namesz 4, descsz, type NT_GNU_BUILD_ID (3), "GNU\0" (little- or big-endian)
+_NOTE_LE = re.compile(rb"\x04\x00\x00\x00([\x08-\x40])\x00\x00\x00\x03\x00\x00\x00GNU\x00", re.S)
+_NOTE_BE = re.compile(rb"\x00\x00\x00\x04\x00\x00\x00([\x08-\x40])\x00\x00\x00\x03GNU\x00", re.S)
+
+
+def elf_build_id(data: bytes) -> str | None:
+    """The GNU build ID of an ELF file from its first bytes (the note sits in the first loadable segment)."""
+    m = (_NOTE_BE if data[5:6] == b"\x02" else _NOTE_LE).search(data, 0, 1 << 20)
+    if not m:
+        return None
+    n = m.group(1)[0]
+    return data[m.end():m.end() + n].hex() if m.end() + n <= len(data) else None
+
+
+def _control_entry(rec: dict[str, str], ptype: str) -> dict[str, str] | None:
+    if not (rec.get("Package") and rec.get("Version")):
+        return None
+    entry = {"name": rec["Package"], "version": rec["Version"], "type": ptype}
+    src = (rec.get("Source") or "").split(" ")[0]
+    if src and src != rec["Package"]:
+        entry["source"] = src
+    return entry
+
+
+def _debug_target(rec: dict[str, str], entry: dict[str, str]) -> dict[str, str] | None:
+    """For a debug package (foo-dbgsym, foo-dbg): the package whose binaries it has symbols for. A -dbgsym
+    package is named after its binary package; a hand-made -dbg one is when that package is one it depends
+    on at the same version; otherwise it may cover several of its source's packages and names the source."""
+    name = entry["name"]
+    if not (name.endswith("-dbgsym") or name.endswith("-dbg")):
+        return None
+    base = re.sub(r"-dbg(?:sym)?$", "", name)
+    same = [d.strip().split(" ", 1)[0].split(":", 1)[0] for d in (rec.get("Depends") or "").split(",")
+            if re.search(r"\(\s*=\s*" + re.escape(entry["version"]) + r"\s*\)", d)]
+    if name.endswith("-dbgsym") or base in same:
+        target = base
+    else:
+        # libkrb5-dbg holds the symbols of libkrb5-3, libgssapi-krb5-2, libk5crypto3...: which one a build ID
+        # is, it does not say (even when it depends on one of them only): the source package is named
+        target = entry.get("source") or base
+    out = dict(entry, name=target)
+    if out.get("source") == target:
+        out.pop("source")
+    return out
+
+
+def is_package_index(path: Path) -> bool:
+    """A distribution's Packages index (plain, .gz or .xz): paragraphs that start with "Package: "."""
+    try:
+        with _open_index(path) as f:
+            return f.read(9) == b"Package: "
+    except (OSError, ValueError, EOFError):
+        return False
+
+
+def _open_index(path: Path):
+    import gzip
+    import lzma
+    raw = Path(path).open("rb")
+    head = raw.read(6)
+    raw.seek(0)
+    if head.startswith(b"\x1f\x8b"):
+        return gzip.GzipFile(fileobj=raw)
+    if head.startswith(b"\xfd7zXZ"):
+        return lzma.LZMAFile(raw)
+    return raw
+
+
+def learn_index(path: Path, db: dict[str, Any]) -> int:
+    """Record the build IDs a Packages index of debug packages lists (their Build-Ids field); the number of
+    build IDs read. Nothing is downloaded: the index names every build of the release it describes."""
+    from .analyze.detectors._util import parse_paragraphs
+
+    build_ids = db.setdefault("build_ids", {})
+    n = 0
+    with _open_index(path) as f:
+        text = f.read(1 << 31).decode("utf-8", "replace")
+    for rec in parse_paragraphs(text):
+        entry = _control_entry(rec, "deb")
+        target = _debug_target(rec, entry) if entry else None
+        if not target:
+            continue
+        for bid in (rec.get("Build-Ids") or "").split():
+            if _BUILD_ID.fullmatch(bid):
+                _add(build_ids, bid, target)
+                n += 1
+    return n
 
 
 def merge(db: dict[str, Any], other: dict[str, Any]) -> dict[str, Any]:
@@ -417,16 +525,21 @@ def merge(db: dict[str, Any], other: dict[str, Any]) -> dict[str, Any]:
             continue
         for alt in entry["alternatives"] if "alternatives" in entry else [entry]:
             _add(db["files"], sha, alt)
-    for key, entry in (other.get("links") or {}).items():
-        for alt in entry["alternatives"] if "alternatives" in entry else [entry]:
-            _add(db.setdefault("links", {}), key, alt)
+    for part in ("links", "build_ids"):
+        for key, entry in (other.get(part) or {}).items():
+            if not isinstance(entry, dict):
+                db.setdefault(part, {})[key] = AMBIGUOUS
+                continue
+            for alt in entry["alternatives"] if "alternatives" in entry else [entry]:
+                _add(db.setdefault(part, {}), key, alt)
     return db
 
 
 def save(path: Path, db: dict[str, Any]) -> None:
     doc = {"format": FORMAT, "files": {k: db["files"][k] for k in sorted(db["files"])}}
-    if db.get("links"):
-        doc["links"] = {k: db["links"][k] for k in sorted(db["links"])}
+    for part in ("links", "build_ids"):
+        if db.get(part):
+            doc[part] = {k: db[part][k] for k in sorted(db[part])}
     Path(path).write_text(json.dumps(doc, indent=0, sort_keys=True), encoding="utf-8", newline="\n")
 
 
@@ -437,21 +550,32 @@ def load(path: Path) -> dict[str, Any]:
     def valid(e: Any) -> bool:
         return isinstance(e, dict) and all(isinstance(e.get(k), str) and e[k] for k in ("name", "version", "type"))
 
-    if not isinstance(doc.get("links", {}), dict):
-        raise ValueError(f"{path}: links is not a mapping")
-    for sha, entry in [*doc["files"].items(), *doc.get("links", {}).items()]:
+    for part in ("links", "build_ids"):
+        if not isinstance(doc.get(part, {}), dict):
+            raise ValueError(f"{path}: {part} is not a mapping")
+    for sha, entry in [*doc["files"].items(), *doc.get("links", {}).items(), *doc.get("build_ids", {}).items()]:
         alts = entry.get("alternatives") if isinstance(entry, dict) and "alternatives" in entry else [entry]
         if entry != AMBIGUOUS and not (isinstance(alts, list) and alts and all(valid(a) for a in alts)):
             raise ValueError(f"{path}: entry {sha[:16]} has no name, version and type")
     return doc
 
 
-def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None = None) -> list[Candidate]:
-    """Owning candidates for the files whose content the database knows."""
+def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None = None,
+               build_id_of: dict[str, str] | None = None) -> list[Candidate]:
+    """Owning candidates for the files whose content (or, for ELF files, build ID: ``build_id_of`` maps a
+    file's sha256 to it) the database knows."""
     files = db["files"]
+    by_bid = db.get("build_ids") or {}
+    build_id_of = build_id_of or {}
     nodes = list(nodes)
     groups: dict[tuple, tuple[dict, list]] = {}
-    known = [(n, files[n.sha256]) for n in sorted(nodes, key=lambda n: n.path) if n.sha256 and n.sha256 in files]
+
+    def record(n):
+        if n.sha256 in files:
+            return files[n.sha256]
+        return by_bid.get(build_id_of.get(n.sha256, ""))
+
+    known = [(n, rec) for n in sorted(nodes, key=lambda n: n.path) if n.sha256 for rec in [record(n)] if rec is not None]
     # first the files whose content one package and release installs; the releases they show decide the rest
     released: dict[str, set] = {}
     later = []
@@ -552,7 +676,8 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
             name=entry["name"], version=version, type="library", origin=ORIGIN_OSS,
             purl_type=entry["type"], namespace=entry.get("namespace") or None,
             files=[n.path for n in found], owns_files=True,
-            group_key=f"known:{entry['type']}:{entry.get('namespace') or ''}:{entry['name']}",
+            # the key the package's own ELF note (.note.package) gives it: one component however it is known
+            group_key=f"pkg:{entry['type']}:{entry['name']}",
             evidence=[Evidence("known-file", "file content recorded for this package in the known-file database",
                                n.path, f"sha256:{n.sha256}", 0.9) for n in found[:5]],
             properties=props))

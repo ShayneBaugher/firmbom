@@ -181,7 +181,8 @@ def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]
 
 
 def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
-         isolate: bool = True, known_files: dict[str, Any] | None = None) -> ScanResult:
+         isolate: bool = True, known_files: dict[str, Any] | None = None,
+         debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate)
@@ -194,8 +195,19 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     cands = run_all(view, facts, errors, timings)
     if known_files:
         from .known_files import candidates as known_candidates
-        cands.extend(known_candidates(view.leaf_files(), known_files,
-                                      [n for n in view.tree.nodes if n.kind == "symlink"]))
+        bids = None
+        if known_files.get("build_ids"):
+            bids = {n.sha256: b for n in view.leaf_files() if n.fmt == "elf" and n.sha256
+                    for b in [(facts.elf(n) or {}).get("build_id")] if b}
+        known_c = known_candidates(view.leaf_files(), known_files,
+                                   [n for n in view.tree.nodes if n.kind == "symlink"], bids)
+        cands.extend(known_c)
+    if debuginfod:
+        from .debuginfod import candidates as debuginfod_candidates
+        # files a known-file database already names are not asked about again (its records keep the epoch
+        # that debuginfod's archive names leave out)
+        named = {f for c in (known_c if known_files else []) if c.version for f in c.files}
+        cands.extend(debuginfod_candidates(view, facts, debuginfod, debuginfod_cache, errors, skip=named))
     comps, extra = build_components(view, facts, cands)
     root = _root_component(input_path, tree, comps)
     errors.extend(facts.errors)

@@ -400,3 +400,68 @@ def test_a_package_known_by_hash_takes_no_unlisted_binary_of_its_name(tmp_path: 
     r = scan(product, tmp_path / "w", isolate=False, known_files=db)
     known = next(c for c in r.components if any(f.endswith("p.tar/bin/busybox") for f in c.files))
     assert known.version is None and not any("/opt/rescue/" in f for f in known.files), (known.version, known.files)
+
+def _deb(control: bytes, files: dict[str, bytes]) -> bytes:
+    import gzip
+    import io
+    import tarfile
+
+    def tgz(fs: dict[str, bytes]) -> bytes:
+        raw = io.BytesIO()
+        with tarfile.open(fileobj=raw, mode="w") as t:
+            for name, data in fs.items():
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                t.addfile(info, io.BytesIO(data))
+        return gzip.compress(raw.getvalue(), mtime=0)
+
+    out = b"!<arch>\n"
+    for name, data in ((b"debian-binary", b"2.0\n"), (b"control.tar.gz", tgz({"./control": control})),
+                       (b"data.tar.gz", tgz(files))):
+        out += (name + b"/").ljust(16) + b"0".ljust(12) + b"0".ljust(6) + b"0".ljust(6) + b"100644".ljust(8) \
+            + str(len(data)).encode().ljust(10) + b"`\n" + data + (b"\n" if len(data) % 2 else b"")
+    return out
+
+
+def test_build_ids_from_debug_packages_indexes_and_binaries(tmp_path: Path):
+    """Build IDs name a package three ways: a Packages index of debug packages (Build-Ids field), the
+    .build-id paths of a -dbg package, and the build-ID note of an ELF file a package installs. A scan then
+    names an ELF file by its build ID even when its bytes were never seen."""
+    import lzma
+
+    from firmbom.analyze.elf import elf_facts
+    fix = Path(__file__).parent / "fixtures" / "binfmt"
+    bid_lib = elf_facts(fix / "libtiny.so.1")["build_id"]
+    bid_exe = elf_facts(fix / "tinyexe")["build_id"]
+    bid_pkg = elf_facts(fix / "mipsbe32")["build_id"]  # big-endian: its note is read too
+    assert len({bid_lib, bid_exe, bid_pkg}) == 3
+    index = tmp_path / "Packages.xz"
+    index.write_bytes(lzma.compress(
+        f"Package: libacmetiny1-dbgsym\nSource: acme-tiny\nVersion: 1:2.4-1ubuntu3\nArchitecture: amd64\n"
+        f"Build-Ids: {bid_lib} {'cd' * 20}\nFilename: pool/main/a/acme-tiny/libacmetiny1-dbgsym_2.4-1ubuntu3_amd64.ddeb\n\n"
+        f"Package: acme-docs\nVersion: 1.0\n\n".encode()))
+    assert known_files.is_package_index(index)
+    pool = tmp_path / "pool"
+    pool.mkdir()
+    (pool / "libacmekrb-dbg_1.20-6_amd64.deb").write_bytes(_deb(
+        b"Package: libacmekrb-dbg\nSource: acmekrb\nVersion: 1.20-6\nDepends: libacmekrb5-3 (= 1.20-6)\n",
+        {f"./usr/lib/debug/.build-id/{bid_exe[:2]}/{bid_exe[2:]}.debug": b"\x7fELF" + bytes(300)}))
+    (pool / "acme-tool_3.0-1_amd64.deb").write_bytes(_deb(
+        b"Package: acme-tool\nVersion: 3.0-1\n", {"./usr/bin/acme-tool": (fix / "mipsbe32").read_bytes()}))
+    kb = tmp_path / "kb.json"
+    assert main(["kb", "build", str(index), str(pool), "-o", str(kb), "--namespace", "ubuntu"]) == 0
+    db = known_files.load(kb)
+    got = {b: (e["name"], e["version"], e.get("namespace")) for b, e in db["build_ids"].items()}
+    assert got[bid_lib] == ("libacmetiny1", "1:2.4-1ubuntu3", "ubuntu")   # -dbgsym: its binary package
+    assert got[bid_exe] == ("acmekrb", "1.20-6", "ubuntu")                 # -dbg of several: the source
+    assert got[bid_pkg] == ("acme-tool", "3.0-1", "ubuntu")                # the package's own ELF file
+    product = tmp_path / "product.tar"
+    # the bytes differ from anything recorded (a byte appended): only the build ID matches
+    _tar(product, {"/usr/lib/libtiny.so.1": (fix / "libtiny.so.1").read_bytes() + b"\0",
+                   "/usr/bin/tinyexe": (fix / "tinyexe").read_bytes() + b"\0"})
+    r = scan(product, tmp_path / "w", isolate=False, known_files=db)
+    names = {f.rsplit("/", 1)[-1]: (c.name, c.version, c.purl) for c in r.components for f in c.files
+             if c.properties.get("firmbom:identity_basis") == "known-file hash"}
+    assert names["libtiny.so.1"][:2] == ("libacmetiny1", "1:2.4-1ubuntu3"), names
+    assert names["libtiny.so.1"][2].startswith("pkg:deb/ubuntu/libacmetiny1@"), names
+    assert names["tinyexe"][:2] == ("acmekrb", "1.20-6"), names

@@ -1026,7 +1026,7 @@ class Composer:
         for comp in self.comps.values():
             if not comp.owner or comp.properties.get("firmbom:origin_basis"):
                 continue
-            if comp.properties.get("firmbom:identity_basis") == "known-file hash":
+            if comp.properties.get("firmbom:identity_basis") in ("known-file hash", "build-id (debuginfod)"):
                 # a package known only by the hashes of its files owns exactly those files: xxd, identified
                 # so, is not where the unlisted vim binaries of the same source go, and clang-18 so known
                 # is not where an unlisted libLLVM-17 goes
