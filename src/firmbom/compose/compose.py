@@ -1238,6 +1238,7 @@ class Composer:
             holders: dict[str, int] = {}
             lic_found: list[str] = []
             version = None
+            guessed: tuple[str, str] | None = None  # (file, string) the release was read from
             fw_versions: dict[str, str] = {}
             signers: dict[str, int] = {}
             for n in nodes[:50]:
@@ -1259,10 +1260,13 @@ class Composer:
                             lic_found.append(lic)
                 if version is None:
                     version = next((v for v in (self._guess_version(x, strs) for x in labels) if v), None)
+                    if version is not None:
+                        guessed = (n.path, next((s for s in strs if version in s), version))
                 for st in strs:
                     if "/build/" in st:
-                        for bm in _DEB_BUILD_DIR.finditer(st):
-                            build_srcs.setdefault(bm.group(1), bm.group(2))
+                        for rx in _DEB_BUILD_DIRS:
+                            for bm in rx.finditer(st):
+                                build_srcs.setdefault(bm.group(1), bm.group(2))
                 if n.fmt == "pe":
                     pf = self.facts.pe(n) or {}
                     org = (pf.get("signer") or {}).get("subject_o")
@@ -1318,6 +1322,9 @@ class Composer:
                 oss_lic = oss_lic or ([psig.license] if psig.license else [])
                 if psig.cpe and psig.cpe.count(":") == 1:
                     props["firmbom:signature"] = psig.id
+            if guessed and version:
+                ev.append(Evidence("version-string", "release stated next to the program's name in its strings",
+                                   location=guessed[0], quote=guessed[1][:200], confidence=0.5))
             if build_src:
                 props["firmbom:source_package"] = build_src[0]
                 if version == _build_dir_version(build_src[1]):
@@ -1523,7 +1530,7 @@ class Composer:
             if len(keys) < 2:
                 continue
             label = r.rsplit("/", 1)[-1]
-            deb = _DEB_BUILD_DIR.search(r + "/")
+            deb = next((m for m in (rx.search(r + "/") for rx in _DEB_BUILD_DIRS) if m), None)
             if deb:  # a Debian package build: the project is the source package, not a subdirectory of it
                 label = deb.group(1)
             new = ("build-root", label)
@@ -1563,8 +1570,8 @@ class Composer:
 
     @staticmethod
     def _guess_version(label: str, strs: list[str]) -> str | None:
-        if not label or len(label) < 3:
-            return None
+        if not label or len(label) < 3 or label.lower() in _PROTOCOL_NAMES:
+            return None  # a program named after its protocol (apt's methods/http): "HTTP/1.1" is the protocol's
         # the version may carry a release suffix (1.2.3a, 1.2-rc1, 9.6p1) but not a file extension
         # ("libpython3.12.so" names a file, not version "3.12.so")
         pat = re.compile(rf"(?i)\b{re.escape(label)}[\s_/-]*(?:version\s*|v)?"
@@ -1608,7 +1615,13 @@ def _build_dir_version(v: str) -> str:
     return re.split(r"[+~]", upstream_version(v))[0]
 
 
-_DEB_BUILD_DIR = re.compile(r"/build/([a-z0-9][a-z0-9+.-]*)-[A-Za-z0-9]{6}/\1-(\d[\w.+~:]*)(?=[/=])")
+_PROTOCOL_NAMES = frozenset({"http", "https", "ftp", "ftps", "sftp", "tftp", "rtsp", "rtp", "sip", "sdp", "smtp",
+                             "imap", "pop3", "ssh", "tls", "ssl", "dtls", "mqtt", "coap", "ldap", "snmp", "ntp",
+                             "spdy", "quic", "http2", "http3", "websocket", "xmpp", "amqp", "stomp", "nfs", "smb"})
+# Launchpad/older sbuild: /build/<source>-<random>/<source>-<version>/; sbuild since 2024 (the prefix map
+# "-fdebug-prefix-map=/build/reproducible-path/wget-1.25.0=."): /build/reproducible-path/<source>-<version>/
+_DEB_BUILD_DIRS = (re.compile(r"/build/([a-z0-9][a-z0-9+.-]*)-[A-Za-z0-9]{6}/\1-(\d[\w.+~:]*)(?=[/=])"),
+                   re.compile(r"/build/reproducible-path/([a-z0-9][a-z0-9+.-]*?)-(\d[\w.+~:]*)(?=[/=])"))
 _SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[-.][\w.~+-]*)?\.so$")
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.debug$")
 _SYMVER_NODE = re.compile(r"^[A-Z][A-Z0-9_]*_\d+(?:\.\d+)*$")

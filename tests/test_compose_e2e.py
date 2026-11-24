@@ -322,6 +322,9 @@ def test_unattributed_naming_details():
     assert Composer._guess_version("libpython", ["libpython3.12.so.1.0"]) is None
     assert Composer._guess_version("canhw", ["canhw version 2.4.1"]) == "2.4.1"
     assert Composer._guess_version("tool", ["tool v1.2.3-rc1 ready"]) == "1.2.3-rc1"
+    # a program named after its protocol (apt's methods/http) states the protocol's version, not its own
+    assert Composer._guess_version("http", ["GET %s HTTP/1.1\r\n"]) is None
+    assert Composer._guess_version("ssh", ["SSH-2.0-%s"]) is None
 
 
 def test_firmware_directory_blobs_are_listed(tmp_path):

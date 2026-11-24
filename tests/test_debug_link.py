@@ -65,3 +65,13 @@ def test_debian_build_directory_gives_source_and_version(tmp_path: Path):
     svg = by["libacmesvg2"]
     assert svg.version == "2.58.0" and svg.properties["firmbom:source_package"] == "acmesvg", svg.properties
     assert by["libacmeasan8"].version == "14.2.0", by["libacmeasan8"].properties
+
+
+def test_sbuild_reproducible_path_gives_source_and_version(tmp_path: Path):
+    """sbuild builds in /build/reproducible-path/<source>-<version>/; the prefix map keeps it in the switches."""
+    sw = b"\x00GNU C17 14.2.0 -mtune=generic -fdebug-prefix-map=/build/reproducible-path/acme-get-1.25.0=. -O2\x00"
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acme-get": _elf_with_altlink("acme-get", sw)})
+    c = {c.name: c for c in scan(img, tmp_path / "w", isolate=False).components}["acme-get"]
+    assert c.version == "1.25.0" and c.properties["firmbom:source_package"] == "acme-get", c.properties
+    assert c.properties.get("firmbom:version_basis") == "build directory", c.properties

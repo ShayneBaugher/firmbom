@@ -45,6 +45,9 @@ def leaf_format(head: bytes) -> str | None:
         return "media"
     if head[:4] in (b"\x00\x01\x00\x00", b"OTTO", b"true", b"wOFF", b"wOF2"):
         return "font"
+    if (head[:4] == b"\xde\x12\x04\x95" and head[4:8] in (b"\0\0\0\0", b"\0\0\1\0", b"\1\0\0\0")
+            or head[:4] == b"\x95\x04\x12\xde" and head[4:8] in (b"\0\0\0\0", b"\0\1\0\0", b"\0\0\0\1")):
+        return "gettext"  # message catalog (.mo): translations; its "Project-Id-Version" is the catalog's
     if head.startswith(b"SQLite format 3\x00"):
         return "sqlite"
     if head[4:8] == b"TFL3":

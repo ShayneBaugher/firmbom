@@ -827,6 +827,40 @@ def test_bzip2_package_string_in_its_own_program():
     assert [(h.sig, h.version) for h in db.scan_hinted([(0, "bzip2-1.0.5")], "bzip2")] == [("bzip2", "1.0.5")]
     assert db.scan_hinted([(0, "bzip2-1.0.5")], "libappstream.so.4") == []
 
+def test_release_named_in_compatibility_prose_is_not_the_programs_own():
+    from firmbom.analyze.signatures import Database
+    db = Database([{"id": "acmevpn", "name": "acmevpn", "license": "MIT", "origin": "open-source",
+                    "patterns": ["AcmeVPN (?:version )?(?P<version>\\d+\\.\\d+(?:\\.\\d+)?)"], "anchors": ["AcmeVPN"]}])
+    v = lambda text: [h.version for h in db.scan([(0, text)])]  # noqa: E731
+    assert v("Upgrade to a client that supports this feature (AcmeVPN 2.6.0+).") == []
+    assert v("peers running AcmeVPN 2.6.0 or higher") == []
+    assert v("the 'x' keyword is not supported any more since AcmeVPN version 2.5.") == []
+    assert v("requires AcmeVPN 2.4.x") == []
+    assert v("AcmeVPN 2.6.14 x86_64-pc-linux-gnu [SSL (OpenSSL)]") == ["2.6.14"]
+    assert v("AcmeVPN 2.6.14+dfsg-1") == ["2.6.14"]  # a packaging suffix, not "or later"
+    # the program's own banner in the same string as a reference still counts
+    assert v("AcmeVPN 2.6.14: talks to peers since AcmeVPN 2.4") == ["2.6.14"]
+
+
+def test_translation_catalog_header_is_not_a_shipped_release(tmp_path):
+    import struct
+
+    from firmbom.extract.identify import leaf_format
+    from firmbom.scan import scan
+    from test_build_paths import _tar
+    body = b"\0" * 64 + b"Project-Id-Version: OpenVPN 2.5.0\nContent-Type: text/plain; charset=UTF-8\n\0" + b"\0" * 5000
+    mo_le = struct.pack("<IIIIIII", 0x950412DE, 0, 1, 28, 36, 0, 0) + body
+    mo_be = struct.pack(">IIIIIII", 0x950412DE, 0, 1, 28, 36, 0, 0) + body
+    assert leaf_format(mo_le) == leaf_format(mo_be) == "gettext"
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/share/locale/de/LC_MESSAGES/openvpn.mo": mo_le,
+               "/usr/share/locale/ja/LC_MESSAGES/openvpn.mo": mo_be,
+               "/opt/acme/blob.bin": b"\x01\x02\x03\x04" + body})  # not a catalog: still scanned
+    comps = scan(img, tmp_path / "w", isolate=False).components
+    found = {(c.name, c.version, f.rsplit("/", 1)[-1]) for c in comps if c.name == "openvpn" for f in c.files}
+    assert found == {("openvpn", "2.5.0", "blob.bin")}, found
+
+
 def test_bare_hinted_release_must_be_the_only_one():
     from firmbom.analyze.signatures import Database
     db = Database([{"id": "acmed", "name": "acmed", "license": "MIT", "origin": "open-source",

@@ -481,7 +481,8 @@ class Database:
             for sid in cand:
                 sig = signatures[sid]
                 for pat in sig.patterns:
-                    m = next((x for x in pat.finditer(text) if not _binding(text, x.start())), None)
+                    m = next((x for x in pat.finditer(text)
+                              if not _binding(text, x.start()) and not _reference(text, x.start(), x.end())), None)
                     if m is None:
                         continue
                     version = _version(m)
@@ -601,6 +602,18 @@ def _binding(text: str, start: int) -> bool:
     pycairo/1.26.0, PyQt5), whose version is the binding's own. Two specific letters, unlike a single
     stray byte that string carving glues onto a real banner ("xU-Boot 2022.01")."""
     return start >= 2 and text[start - 2:start].lower() == "py" and (start == 2 or not text[start - 3].isalpha())
+
+
+_REF_BEFORE = re.compile(r"(?:\bsince|\bbefore|\bprior to|\buntil|\bthan|\bat least|\brequires?|\brequired|"
+                         r"\bminimum|>=?|<=?) (?:version )?$", re.I)
+_REF_AFTER = re.compile(r"(?:\+(?![\w.~-])|\.x\b| or (?:higher|later|newer|above|greater|older|earlier|lower)\b"
+                        r"| and (?:higher|later|newer|above|older|earlier)\b)", re.I)
+
+
+def _reference(text: str, start: int, end: int) -> bool:
+    """A release named in prose about compatibility is another release than the program's own: "not supported
+    any more since HAProxy version 2.5.", "(OpenVPN 2.6.0+)", "peers running OpenVPN 2.6.0 or higher"."""
+    return bool(_REF_BEFORE.search(text[max(0, start - 24):start]) or _REF_AFTER.match(text, end))
 
 
 def _trie_regex(words: Iterable[str]) -> str:
