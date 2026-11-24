@@ -48,6 +48,8 @@ def leaf_format(head: bytes) -> str | None:
     if (head[:4] == b"\xde\x12\x04\x95" and head[4:8] in (b"\0\0\0\0", b"\0\0\1\0", b"\1\0\0\0")
             or head[:4] == b"\x95\x04\x12\xde" and head[4:8] in (b"\0\0\0\0", b"\0\1\0\0", b"\0\0\0\1")):
         return "gettext"  # message catalog (.mo): translations; its "Project-Id-Version" is the catalog's
+    if head[:4] in (b"\x1c\x04\x1e\xf1", b"\xf1\x1e\x04\x1c") and len(head) >= 8 and 0 < max(head[4:8]) < 64:
+        return "magic-db"  # libmagic's compiled database (magic.mgc): it describes every format it knows
     if head.startswith(b"SQLite format 3\x00"):
         return "sqlite"
     if head[4:8] == b"TFL3":

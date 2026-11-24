@@ -52,9 +52,15 @@ def floors(version_defs: list[str], lib_names: tuple[str, ...] = ()) -> dict[str
     """signature id -> (highest release floor, the node that gives it). With ``lib_names`` (soname, file
     name), only nodes the project's own libraries define count."""
     out: dict[str, tuple[str, str]] = {}
+    # glibc's libraries define only GLIBC_* nodes: libxcrypt's libcrypt.so.1 defines GLIBC_2.2.5 beside its own
+    # XCRYPT_2.0 for binaries linked against glibc's old libcrypt
+    prefixes = {m.group(1) for m in map(_NODE.match, version_defs) if m}
+    shim = prefixes - {"GLIBC"}
     for node in version_defs:
         m = _NODE.match(node)
         if not m or m.group(1) not in NODES:
+            continue
+        if m.group(1) == "GLIBC" and shim:
             continue
         if lib_names and not any(_OWN[m.group(1)].match(x) for x in lib_names if x):
             continue

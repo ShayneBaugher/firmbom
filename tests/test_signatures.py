@@ -852,6 +852,8 @@ def test_translation_catalog_header_is_not_a_shipped_release(tmp_path):
     mo_le = struct.pack("<IIIIIII", 0x950412DE, 0, 1, 28, 36, 0, 0) + body
     mo_be = struct.pack(">IIIIIII", 0x950412DE, 0, 1, 28, 36, 0, 0) + body
     assert leaf_format(mo_le) == leaf_format(mo_be) == "gettext"
+    assert leaf_format(b"\x1c\x04\x1e\xf1\x14\0\0\0" + body) == "magic-db"  # libmagic's magic.mgc
+    assert leaf_format(b"\x1c\x04\x1e\xf1\xff\xff\xff\xff" + body) != "magic-db"
     img = tmp_path / "img.tar"
     _tar(img, {"/usr/share/locale/de/LC_MESSAGES/openvpn.mo": mo_le,
                "/usr/share/locale/ja/LC_MESSAGES/openvpn.mo": mo_be,

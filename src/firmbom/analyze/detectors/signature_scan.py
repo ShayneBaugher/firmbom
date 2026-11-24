@@ -28,8 +28,9 @@ BINARY_FMTS = frozenset({"elf", "pe", "mz", "macho", "macho-fat", "coff", "data"
 SKIP_PREFIXES = ("text", "image", "img", "media", "audio", "video", "font")
 # Scripts mention other software ("tmux 1.6" in a version check, "util-linux 2.25.2" in a message); what they
 # carry as code is found by the language/package detectors, and appended payloads are extracted separately.
-# A translation catalog's "Project-Id-Version: cryptsetup 2.6.0" is the release it was translated from.
-SKIP_FMTS = frozenset({"script", "gettext", "png", "jpeg", "jpg", "gif", "bmp", "webp", "svg", "ttf", "otf", "woff", "woff2",
+# A translation catalog's "Project-Id-Version: cryptsetup 2.6.0" is the release it was translated from; libmagic's
+# database describes formats ("gzip 0.5 compressed data"), not software it contains.
+SKIP_FMTS = frozenset({"script", "gettext", "magic-db", "png", "jpeg", "jpg", "gif", "bmp", "webp", "svg", "ttf", "otf", "woff", "woff2",
                        "ogg", "mp3", "mp4", "wav", "ico"})
 
 MEDIA_EXT = re.compile(

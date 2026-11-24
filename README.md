@@ -160,6 +160,14 @@ firmbom kb build dbg-packages/ -o ids.json --append            # -dbg packages: 
 firmbom scan product.img --known-files ids.json
 ```
 
+Where the indexes are: Ubuntu publishes `ddebs.ubuntu.com/dists/<suite>[-updates|-proposed]/<component>/debug/
+binary-<arch>/Packages.xz` (its security pocket has no debug index); Debian publishes
+`deb.debian.org/debian-debug/dists/<suite>-debug/main/binary-<arch>/Packages.xz`, `<suite>-proposed-updates-debug`
+for stable point releases, and `deb.debian.org/debian-security-debug/dists/<suite>-security-debug/...`. The
+`-dbg` packages (glibc, binutils, python, krb5, db) sit in the main archive of both, not in the debug indexes.
+On a Debian trixie image without its package database (360 packages that ship ELF files), these sources plus
+`debuginfod.debian.net` identify every package with its release; on Ubuntu noble (435), the same.
+
 Package files read by `kb build` add the build IDs of their own ELF files too. A `-dbgsym` package names its
 binary package; a hand-made `-dbg` package that covers several of its source's packages (`libkrb5-dbg`) names
 the source package. `--namespace` stamps the distribution (the purl namespace) on entries that lack one.

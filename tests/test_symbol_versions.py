@@ -24,6 +24,10 @@ def test_floors_from_version_nodes():
     assert floors(["LIBXML2_1.1.34"], ("libxslt.so.1", "libxslt.so.1.1.43")) == {}
     assert floors(["GLIBC_2.17"], ("ld-linux-aarch64.so.1",))["glibc"][0] == "2.17"
     assert floors(["GLIBC_2.17"], ("", "libnss_files.so.2"))["glibc"][0] == "2.17"
+    # libxcrypt's libcrypt.so.1 keeps glibc-compatible GLIBC_2.2.5 beside its own XCRYPT_ nodes: not glibc
+    assert floors(["libcrypt.so.1", "XCRYPT_2.0", "XCRYPT_4.3", "GLIBC_2.2.5"], ("libcrypt.so.1",
+                                                                                 "libcrypt.so.1.1.0")) == {}
+    assert floors(["libcrypt.so.1", "GLIBC_2.2.5"], ("libcrypt.so.1",))["glibc"][0] == "2.2.5"  # glibc's own
 
 
 def test_version_keys_and_comparison():
