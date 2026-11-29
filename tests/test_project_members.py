@@ -194,3 +194,14 @@ def test_release_shape_is_limited_to_the_projects_own_file_names(tmp_path: Path)
     _tar(img, {"/usr/lib/libzstd.so.1.5.5": _elf(b"\x00".join([b"compression level", b"1.5.5", b"dictionary"]))})
     r = scan(img, tmp_path / "w", isolate=False)
     assert not any(c.name == "zlib" for c in r.components), [(c.name, c.version) for c in r.components]
+
+def test_gstreamer_plugin_belongs_to_its_module(tmp_path: Path):
+    """A plugin's descriptor names its module's package next to the release: gst-plugins-good 1.20.5, not
+    GStreamer core."""
+    img = tmp_path / "img.tar"
+    desc = (b"1.20.5\x00Acme audio conversion\x00acmeconv\x00Unknown package origin\x00"
+            b"GStreamer Good Plug-ins source release\x00gst-plugins-good\x00LGPL\x002022-12-19")
+    _tar(img, {"/usr/lib/gstreamer-1.0/libgstacmeconv.so": _elf(desc)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("gst-plugins-good") == "1.20.5" and "gstreamer" not in v, v

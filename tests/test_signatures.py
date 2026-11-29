@@ -425,7 +425,9 @@ def test_data_pack_is_well_formed():
                 or e.get("export_pattern") or e.get("package_strings") or e.get("version_formats")
                 or (e.get("hint_patterns") and e.get("file_hints"))), e["id"]
         for pat in e.get("version_formats") or []:
-            assert "%" in pat, e["id"]  # a printf format
+            # a printf format, or a long literal identity string that sits beside the release (a GStreamer
+            # plugin descriptor's package name): never a short or wildcard one, which any file could hold
+            assert "%" in pat or (len(pat) >= 24 and not re.search(r"[.*+?]\B|\\[wds]", pat)), e["id"]
         for pat in e.get("patterns") or []:
             re.compile(pat)  # must compile
         for anchor in e.get("anchors", []):

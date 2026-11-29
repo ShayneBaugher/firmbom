@@ -305,6 +305,10 @@ class Database:
             for p in sig.package_strings:
                 self._package_ids.setdefault(p, []).append(sig.id)
         self._format_sigs = [s for _, s in sorted(self.signatures.items()) if s.version_formats]
+        # identity strings that sit beside the release without printing it ("GStreamer Good Plug-ins source
+        # release" in a plugin descriptor next to "1.20.5"): collected with one combined pattern
+        plain = [rx.pattern for s in self._format_sigs for rx in s.version_formats if "%" not in rx.pattern]
+        self._plain_formats = re.compile("|".join(f"(?:{p})" for p in plain)) if plain else None
         # The regex reports the longest anchor starting at each position; shorter
         # anchors that are prefixes of it are added through this map.
         self._anchor_ids: dict[str, tuple[str, ...]] = {
@@ -531,7 +535,9 @@ class Database:
         done: set[str] = set(versioned)
         pkg = self._package_ids
         found = [(o, t) for o, t in items if t in pkg] if pkg else []
-        formats = [(o, t) for o, t in items if "%" in t] if (found or self._format_sigs) else []
+        plain = self._plain_formats
+        formats = [(o, t) for o, t in items if "%" in t or (plain is not None and plain.fullmatch(t))] \
+            if (found or self._format_sigs) else []
         version = None
         if found:
             # the release printed next to the package name: gnulib's "%s (%s) %s", or "killall (PSmisc) %s"
