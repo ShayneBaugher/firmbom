@@ -598,10 +598,25 @@ def lone_release_bytes(data: bytes) -> str | None:
     string minimum; a release-shaped run of code bytes is not NUL-delimited). When no string is NUL-delimited
     on both sides, one that follows other data directly (flex's "\xff\xff\xff\xff2.6.4\0") counts."""
     for rx in (_NUL_RELEASE, _DATA_RELEASE):
-        releases = {m.group(0) for m in rx.finditer(data) if m.group(0).strip(b"0.")}  # not "0.0.0.0"
+        releases = {m.group(0) for m in rx.finditer(data) if m.group(0).strip(b"0.")  # not "0.0.0.0"
+                    and not _in_number_list(data, m.start(), m.end())}
         if releases:
             return next(iter(releases)).decode() if len(releases) == 1 else None
     return None
+
+
+_NUMBER = re.compile(rb"\d+(?:\.\d+)+[a-z]?")
+
+
+def _in_number_list(data: bytes, start: int, end: int) -> bool:
+    """A string beside another dotted number is an entry of a table of values (iw's guard intervals
+    "0.8\\0" "1.6\\0" "3.2\\0", a list of supported format versions), not the program's release. An all-zero
+    neighbour ("0.0.0.0", an address placeholder) is no such table."""
+    def number(s: bytes) -> bool:
+        return bool(s) and bool(_NUMBER.fullmatch(s)) and bool(s.strip(b"0."))
+    if start >= 2 and data[start - 1] == 0 and number(data[max(0, start - 18):start - 1].rsplit(b"\x00", 1)[-1]):
+        return True
+    return end < len(data) and data[end] == 0 and number(data[end + 1:end + 18].split(b"\x00", 1)[0])
 
 
 def _binding(text: str, start: int) -> bool:

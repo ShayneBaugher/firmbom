@@ -131,6 +131,20 @@ def test_release_after_other_data_counts_when_no_string_is_nul_delimited(tmp_pat
     assert lone_release_bytes(b"abc\x00\xff\xff2.6.4\x00rest") == "2.6.4"
     assert lone_release_bytes(b"abc\x00\x8d5.9.1\x00x\x004.3\x00") == "4.3"
     assert lone_release_bytes(b"\x00\xff1.2.3\x00\xfe4.5.6\x00") is None
+    # a value beside other bare numbers is a table entry (guard intervals "0.8" "1.6" "3.2"), not a release
+    assert lone_release_bytes(b"he-ltf\x000.8\x001.6\x003.2\x00rates\x00\x08\x00\x04\x006.9\x00\x01\x1b") == "6.9"
+    assert lone_release_bytes(b"\x00\x012.1.0\x003.2.0\x004.0.0\x00x") is None
+
+
+def test_signature_library_takes_the_release_its_real_name_carries(tmp_path: Path):
+    """libmbedcrypto.so.3.6.6 is Mbed TLS 3.6.6 (data/so_release.json): the signature found without a release
+    takes it. A project whose real name carries an ABI number (libxml2.so.16.1.3) does not."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libmbedcrypto.so.3.6.6": _elf(b"MBEDTLS_ERR_ACME\x00mbedtls_ssl_handshake\x00mbedtls_x")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    mb = [c for c in r.components if c.name == "mbedtls"]
+    assert len(mb) == 1 and mb[0].version == "3.6.6", [(c.name, c.version) for c in r.components]
+    assert any("real name" in (e.quote or "") for e in mb[0].evidence)
 
 
 def test_versioned_install_directory_names_the_release(tmp_path: Path):

@@ -28,6 +28,12 @@ _REGISTRY = re.compile(
     rb"registry" + _SEP + rb"src" + _SEP + rb"([A-Za-z0-9_.-]{1,80})" + _SEP
     + rb"([A-Za-z0-9_][A-Za-z0-9_-]{0,63}?)-(\d{1,4}\.\d{1,5}\.\d{1,6}(?:-[0-9A-Za-z.-]{1,40})?(?:\+[0-9A-Za-z.-]{1,40})?)"
     + _SEP)
+# Debian and Fedora build against crates.io crates vendored by the distribution, one directory per crate
+_DISTRO_REGISTRY = re.compile(
+    rb"/usr/share/cargo/registry/"
+    + rb"([A-Za-z0-9_][A-Za-z0-9_-]{0,63}?)-(\d{1,4}\.\d{1,5}\.\d{1,6}(?:-[0-9A-Za-z.-]{1,40})?(?:\+[0-9A-Za-z.-]{1,40})?)"
+    + _SEP)
+DISTRO_REGISTRY = "crates.io-distribution"
 _GIT = re.compile(rb"\.cargo" + _SEP + rb"git" + _SEP + rb"checkouts" + _SEP
                   + rb"([A-Za-z0-9_.-]{1,80}?)-[0-9a-f]{16}" + _SEP + rb"([0-9a-f]{7,40})" + _SEP)
 _RUSTC = re.compile(rb"/rustc/([0-9a-f]{40})/library/")
@@ -40,6 +46,9 @@ def crate_paths(buf) -> dict:
     if buf.find(b"registry") >= 0:
         for m in _REGISTRY.finditer(buf):
             out["crates"].add((m.group(1).decode(), m.group(2).decode(), m.group(3).decode()))
+        if buf.find(b"/usr/share/cargo/registry/") >= 0:
+            for m in _DISTRO_REGISTRY.finditer(buf):
+                out["crates"].add((DISTRO_REGISTRY, m.group(1).decode(), m.group(2).decode()))
     if buf.find(b"checkouts") >= 0:
         for m in _GIT.finditer(buf):
             out["git"].add((m.group(1).decode(), m.group(2).decode()))
@@ -79,7 +88,9 @@ def detect_rust_crates(view, facts) -> list[Candidate]:
                 name=name, version=version, type="library", origin=ORIGIN_OSS if oss else ORIGIN_UNKNOWN,
                 purl_type="cargo", files=files, group_key=f"cargo:{name}", owns_files=False, properties=props,
                 evidence=[Evidence("rust:crate-path", "Cargo registry source path compiled into the binary",
-                                   node.path, f"registry/src/{registry}/{name}-{version}/", 0.9)]))
+                                   node.path, f"/usr/share/cargo/registry/{name}-{version}/"
+                                   if registry == DISTRO_REGISTRY else f"registry/src/{registry}/{name}-{version}/",
+                                   0.9)]))
         for repo, rev in sorted(found["git"]):
             out.append(Candidate(
                 name=repo, version=rev, type="library", origin=ORIGIN_UNKNOWN, purl_type="generic", files=files,

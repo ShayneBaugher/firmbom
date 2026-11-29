@@ -17,6 +17,7 @@ STRINGS = [
     b"/root/.cargo/git/checkouts/embassy-9312dcb0ed774b29/3f2a1c9/embassy-executor/src/raw/mod.rs",
     b"/rustc/90b35a6239c3d8bdabc530a6a0816f7ff89a0aaf/library/core/src/panicking.rs",
     b"registry/src/broken",  # no crate directory: ignored
+    b"/usr/share/cargo/registry/acme-sqv-1.3.0/src/main.rs",  # Debian/Fedora vendored crates.io crate
 ]
 
 
@@ -24,7 +25,8 @@ def test_crate_paths():
     found = crate_paths(b"\0".join(STRINGS))
     crates = {(n, v) for _, n, v in found["crates"]}
     assert crates == {("tokio", "1.32.0"), ("serde", "1.0.130"), ("sha-1", "0.10.0"),
-                      ("windows_x86_64_gnu", "0.48.5"), ("semver", "1.0.0-rc.1"), ("acme-hal", "2.1.0")}
+                      ("windows_x86_64_gnu", "0.48.5"), ("semver", "1.0.0-rc.1"), ("acme-hal", "2.1.0"),
+                      ("acme-sqv", "1.3.0")}
     assert found["git"] == {("embassy", "3f2a1c9")}
     assert found["rustc"] == {"90b35a6239c3d8bdabc530a6a0816f7ff89a0aaf"}
 
@@ -41,3 +43,4 @@ def test_bare_metal_rust_image(tmp_path: Path):
     std = next(c for c in res.components if c.name == "rust-std")
     assert std.properties["firmbom:rustc_commit"] == "90b35a6239c3d8bdabc530a6a0816f7ff89a0aaf"
     assert by[("embassy", "3f2a1c9")].properties["firmbom:cargo_git_revision"] == "3f2a1c9"
+    assert by[("acme-sqv", "1.3.0")].origin == "open-source"

@@ -165,9 +165,27 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         defined = ef.get("defined_symbols") or ()
         found = {h.sig for h in hits}
         hits.extend(h for h in db.match_exports(defined) if h.sig not in found)
+    hits += _realname_releases(db, node, hits)
     # a fork that keeps its parent's API and banners (BoringSSL: OPENSSL_*, "OpenSSL 1.1.1") is that fork
     found = {h.sig for h in hits}
     return [h for h in hits if not found.intersection(db.variants.get(h.sig, ()))]
+
+
+def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
+    """A signature known only without a release, in a shared library that is one of its own files by name and
+    whose real name carries the project's release (data/so_release.json: libmbedcrypto.so.3.6.6 is Mbed TLS
+    3.6.6, unlike the ABI numbers most projects put there): that release."""
+    from ...compose.compose import _SO_RELEASE, _release_named
+    base = PurePosixPath(node.path).name
+    m = _SO_RELEASE.search(base)
+    if node.fmt != "elf" or m is None or not _release_named(base.split(".so", 1)[0]):
+        return []
+    versioned = {h.sig for h in hits if h.version}
+    out = []
+    for sid in sorted({h.sig for h in hits if not h.version} - versioned):
+        if _basename_hinted(db.signatures[sid], [base.lower()]):
+            out.append(Hit(sid, m.group(1), 0, f"release in the shared library real name: {base}"))
+    return out
 
 
 def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -> bool:
