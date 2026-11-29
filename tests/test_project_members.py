@@ -78,6 +78,20 @@ def test_release_beside_a_multi_line_format_or_written_into_it(tmp_path: Path):
     assert v.get("acmefar") is None, v
 
 
+def test_release_opening_the_programs_own_line_or_beside_its_name(tmp_path: Path):
+    """"az version 3.2.2\\nPlease report bugs..." opens with the program's name (even a short one) and its
+    release; "acmesnipe" beside "2.35.0" are the package name and version constants. A release beside some
+    other word is not."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/az": _elf(b"-q\x00az version 3.2.2\nPlease report bugs to Acme.\n\x00z"),
+               "/usr/bin/acmesnipe": _elf(b"Auction\x002.35.0\x00acmesnipe\x00Try -h\x00z"),
+               "/usr/bin/acmeother": _elf(b"Auction\x004.5.6\x00acmeotherx\x00z")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("az") == "3.2.2" and v.get("acmesnipe") == "2.35.0", v
+    assert v.get("acmeother") is None, v
+
+
 def test_source_tree_and_openwrt_build_directory_name_the_release(tmp_path: Path):
     img = tmp_path / "img.tar"
     _tar(img, {"/usr/bin/acmezq": _elf(b"assert failed\x00acmezq-4.2.1/src/zactor.c\x00x"),

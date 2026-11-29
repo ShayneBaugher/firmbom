@@ -1659,12 +1659,30 @@ class Composer:
         A format naming another project's version ("libasound version %s") does not count, and the release
         must be the only one so placed. Neighbours are C strings separated only by alignment padding."""
         low = label.lower()
+        if not low or low in _PROTOCOL_NAMES:
+            return None
         found = set()
 
         def adjacent(a: tuple[int, int, str], b: tuple[int, int, str]) -> bool:
             return 0 < b[0] - a[1] <= 8 and not data[a[1]:b[0]].strip(b"\x00")
 
+        own_line = re.compile(r"%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])" % re.escape(low),
+                              re.I)
         for i, (start, end, s) in enumerate(cstrs):
+            # "at version 3.2.2\nPlease report bugs...": a string opening with the program's name and release
+            own = own_line.match(s)
+            if own and own.group(1).strip("0."):
+                found.add(own.group(1))
+                continue
+            # "esniper" beside "2.35.0": the package name and version constants side by side
+            if s.lower() == low:
+                for j in (i - 1, i + 1):
+                    if 0 <= j < len(cstrs):
+                        o = cstrs[j]
+                        if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
+                                and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0."):
+                            found.add(o[2])
+                continue
             if "%s" not in s or len(s) > 400:
                 continue
             lit = _LITERAL_OWN_RELEASE.search(s)
