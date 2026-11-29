@@ -967,3 +967,10 @@ def test_release_beside_its_format_among_several():
     assert lone_release_bytes(data, near) == "1.20.5"
     close = head + b"\x00" * 40 + b"1.6.39\x00"  # both beside it: undecided
     assert lone_release_bytes(close, close.find(b"Acme Good")) is None
+
+def test_build_report_key_names_a_dependency_not_a_copy():
+    """kea's build report ";;;;   CRYPTO_VERSION:  OpenSSL 3.0.16 11 Feb 2025" names the OpenSSL it was built
+    against; the bare banner is a copy."""
+    db = S.get_database()
+    assert not [h for h in db.scan([(0, ";;;;   CRYPTO_VERSION:  OpenSSL 3.0.16 11 Feb 2025")]) if h.sig == "openssl"]
+    assert [h.version for h in db.scan([(0, "OpenSSL 3.0.16 11 Feb 2025")]) if h.sig == "openssl"] == ["3.0.16"]

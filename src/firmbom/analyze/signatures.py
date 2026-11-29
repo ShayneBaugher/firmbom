@@ -657,7 +657,13 @@ _REF_AFTER = re.compile(r"(?:\+(?![\w.~-])|\.x\b| or (?:higher|later|newer|above
 def _reference(text: str, start: int, end: int) -> bool:
     """A release named in prose about compatibility is another release than the program's own: "not supported
     any more since HAProxy version 2.5.", "(OpenVPN 2.6.0+)", "peers running OpenVPN 2.6.0 or higher"."""
-    return bool(_REF_BEFORE.search(text[max(0, start - 24):start]) or _REF_AFTER.match(text, end))
+    return bool(_REF_BEFORE.search(text[max(0, start - 24):start]) or _REF_AFTER.match(text, end)
+                or _REF_KEY.search(text[max(0, start - 40):start]))
+
+
+# a build-configuration report's key naming a dependency: kea's ";;;;   CRYPTO_VERSION:  OpenSSL 3.0.16" is the
+# OpenSSL it was built against (linked, not embedded)
+_REF_KEY = re.compile(r"\b[A-Z][A-Z0-9]*_VERSION\s*[:=]\s*$")
 
 
 def _trie_regex(words: Iterable[str]) -> str:
