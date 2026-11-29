@@ -613,6 +613,10 @@ def lone_release_bytes(data: bytes, near: int | None = None) -> str | None:
         releases = {t for _, t in found}
         if not releases:
             continue
+        if near is not None and all(abs(o - near) >= RELEASE_FAR for o, _ in found):
+            fused = _fused_releases(data, near)
+            if len(fused) == 1:
+                return fused.pop().decode()
         if len(releases) == 1:
             return next(iter(releases)).decode()
         if near is not None:
@@ -625,6 +629,25 @@ def lone_release_bytes(data: bytes, near: int | None = None) -> str | None:
 
 RELEASE_NEAR = 128
 RELEASE_FAR = 256
+_FUSED = re.compile(rb"(?<![\d.])\d+\.\d+\.\d+[a-z]?(?=\x00)")
+
+
+def _fused_releases(data: bytes, near: int) -> set[bytes]:
+    """Releases within RELEASE_NEAR of ``near`` that start a string glued to the end of a pointer: a GStreamer
+    plugin descriptor's "\\x18\\xf5@1.20.5\\0" (0x40f518 little-endian, its top byte a printable "@") beside
+    "GStreamer Good Plug-ins source release", while the file's only NUL-delimited release is a Speex header's
+    "1.1.12" kilobytes away. At most three printable bytes may precede, after a non-printable one."""
+    lo = max(0, near - RELEASE_NEAR)
+    out = set()
+    for m in _FUSED.finditer(data, lo, near + RELEASE_NEAR):
+        k = m.start()
+        run = 0
+        while k > 0 and 0x20 <= data[k - 1] <= 0x7e and run < 4:
+            k -= 1
+            run += 1
+        if run <= 3 and k > 0:
+            out.add(m.group(0))
+    return out
 
 
 _NUMBER = re.compile(rb"\d+(?:\.\d+)+[a-z]?")

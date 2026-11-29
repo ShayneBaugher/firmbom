@@ -963,6 +963,7 @@ def test_release_beside_its_format_among_several():
     head = b"\x00" * 64 + b"1.20.5\x00Acme plugin library\x00Acme Good Plug-ins source release\x00"
     data = head + b"\x00" * 400 + b"1.6.39\x00" + b"\x00" * 64
     near = data.find(b"Acme Good")
+    from firmbom.analyze.signatures import lone_release_bytes
     assert lone_release_bytes(data) is None
     assert lone_release_bytes(data, near) == "1.20.5"
     close = head + b"\x00" * 40 + b"1.6.39\x00"  # both beside it: undecided
@@ -1016,3 +1017,15 @@ def test_language_extension_module_is_no_file_of_its_library_by_name():
         assert L.search("/" + p), p
     for p in ("usr/lib/libkrb5.so.3", "usr/lib/libcurl.so.4", "usr/bin/php8-cli", "usr/lib/php8/x/y/z.txt"):
         assert not L.search("/" + p), p
+def test_release_fused_to_a_pointer_beside_the_format_beats_a_far_one():
+    """A plugin descriptor's "\x18\xf5@1.20.5\0" (pointer 0x40f518 glued on) sits beside "Acme Good Plug-ins
+    source release"; the file's only NUL-delimited release is a codec header's "1.1.12" kilobytes away."""
+    head = b"\x00Speex   \x001.1.12\x00No comments\x00" + b"\x01" * 3000
+    tail = b"agg\x00\x00\x00\x18\xf5@1.20.5\x00Acme muxing plugin\x00Acme Good Plug-ins source release\x00acme\x00"
+    data = head + tail
+    near = data.find(b"Acme Good")
+    from firmbom.analyze.signatures import lone_release_bytes
+    assert lone_release_bytes(data, near) == "1.20.5"
+    assert lone_release_bytes(data) == "1.1.12"  # no format to be near: unchanged
+    long_prefix = head + tail.replace(b"\x18\xf5@", b"\x18name")  # a word, not a pointer's top byte
+    assert lone_release_bytes(long_prefix, long_prefix.find(b"Acme Good")) == "1.1.12"
