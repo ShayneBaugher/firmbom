@@ -1692,9 +1692,17 @@ class Composer:
             slot = _OWN_VERSION_SLOT.search(s)
             if slot is None:
                 continue
-            who = (slot.group("who") or slot.group("who2") or "").lower()
-            if who and who != "%s" and not (low in who or who in low):
-                continue
+            if slot.group("who3") is not None:  # a product token ("ChaosVPN/%s") must be the program's own name
+                if low not in slot.group("who3").lower():
+                    continue
+            else:
+                who = (slot.group("who") or slot.group("who2") or "").lower()
+                # "Joe's Own Editor v%s": the word before the slot is not the name, but the format opens with it
+                # (only for "<words> v%s"; "acmectl uses zlib version %s" names zlib's version)
+                if who and who != "%s" and not (low in who or who in low) \
+                        and not (slot.group("who2") and re.search(r"^\W*%s(?![\w-])" % re.escape(low),
+                                                                  s[:slot.start("who2")], re.I)):
+                    continue
             for j in (i - 1, i + 1):
                 if not 0 <= j < len(cstrs):
                     continue
@@ -1721,8 +1729,10 @@ _DEB_BUILD_DIRS = (re.compile(r"/build/([a-z0-9][a-z0-9+.-]*)-[A-Za-z0-9]{6}/\1-
 _OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)-(\d[\w.+~]*)(?=[/=])")
 # where a printf format prints a program's own release: "<who> version %s", "<who> v%s", "%s-%s\n"
 _OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?)"
-                               r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\s|$|[,;)])|^%s[ -]v?%s\n?$")
-_STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?")
+                               r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\s|$|[,;)])|^%s[ -]v?%s\n?$"
+                               r"|(?:^|[\s(\[])(?P<who3>[a-z][\w.+-]*)/v?%s(?:\s|$)")
+# a dotted release, or a date release (20250221) as some projects number theirs
+_STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?|(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])")
 # "%s version 3.0.3\n", "%s v1.4.2": the program's name printed through %s, its release written into the format
 _LITERAL_OWN_RELEASE = re.compile(r"(?:^|\s)%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])")
 _C_STRING = re.compile(rb"(?<=\x00)[\x20-\x7e\t\r\n]{3,400}(?=\x00)")

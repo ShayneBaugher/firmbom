@@ -92,6 +92,22 @@ def test_release_opening_the_programs_own_line_or_beside_its_name(tmp_path: Path
     assert v.get("acmeother") is None, v
 
 
+def test_release_beside_a_named_format_product_token_or_date(tmp_path: Path):
+    """"Acmejo's Own Editor v%s" opens with the program's name; "AcmeVPN/%s" is its product token; a date
+    release (20250221) sits beside "Version: %s". Another project's token, or a format that names the program
+    but prints another's version, does not count."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmejo": _elf(b"--help\x004.6\x00Acmejo's Own Editor v%s\n\n\x00z"),
+               "/usr/sbin/acmevpn": _elf(b"/hosts\x002.19\x00AcmeVPN/%s\x00z"),
+               "/usr/bin/acmemap": _elf(b"failed\x0020250221\x00\nVersion: %s\n\x00z"),
+               "/usr/bin/acmetok": _elf(b"x\x003.3.3\x00Otherlib/%s\x00z"),
+               "/usr/bin/acmeneg": _elf(b"x\x001.2.3\x00acmeneg uses zlib version %s\x00z")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert (v.get("acmejo"), v.get("acmevpn"), v.get("acmemap")) == ("4.6", "2.19", "20250221"), v
+    assert v.get("acmetok") is None and v.get("acmeneg") is None, v
+
+
 def test_source_tree_and_openwrt_build_directory_name_the_release(tmp_path: Path):
     img = tmp_path / "img.tar"
     _tar(img, {"/usr/bin/acmezq": _elf(b"assert failed\x00acmezq-4.2.1/src/zactor.c\x00x"),
