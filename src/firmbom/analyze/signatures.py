@@ -599,16 +599,32 @@ def lone_release(items: Iterable[tuple[int, str]]) -> str | None:
     return next(iter(releases)) if len(releases) == 1 else None
 
 
-def lone_release_bytes(data: bytes) -> str | None:
+def lone_release_bytes(data: bytes, near: int | None = None) -> str | None:
     """lone_release over the file's NUL-terminated strings of any length ("9.4" is shorter than the usual
     string minimum; a release-shaped run of code bytes is not NUL-delimited). When no string is NUL-delimited
-    on both sides, one that follows other data directly (flex's "\xff\xff\xff\xff2.6.4\0") counts."""
+    on both sides, one that follows other data directly (flex's "\xff\xff\xff\xff2.6.4\0") counts.
+
+    With several, ``near`` (the offset of the string that prints the release) picks the one stored beside it:
+    within RELEASE_NEAR bytes while every other is RELEASE_FAR away (a GStreamer plugin's descriptor holds
+    "1.20.5" a few strings from "GStreamer Good Plug-ins source release"; libpng's "1.6.39" sits 300 bytes on)."""
     for rx in (_NUL_RELEASE, _DATA_RELEASE):
-        releases = {m.group(0) for m in rx.finditer(data) if m.group(0).strip(b"0.")  # not "0.0.0.0"
-                    and not _in_number_list(data, m.start(), m.end())}
-        if releases:
-            return next(iter(releases)).decode() if len(releases) == 1 else None
+        found = [(m.start(), m.group(0)) for m in rx.finditer(data) if m.group(0).strip(b"0.")  # not "0.0.0.0"
+                 and not _in_number_list(data, m.start(), m.end())]
+        releases = {t for _, t in found}
+        if not releases:
+            continue
+        if len(releases) == 1:
+            return next(iter(releases)).decode()
+        if near is not None:
+            close = {t for o, t in found if abs(o - near) <= RELEASE_NEAR}
+            if len(close) == 1 and all(abs(o - near) >= RELEASE_FAR for o, t in found if t not in close):
+                return next(iter(close)).decode()
+        return None
     return None
+
+
+RELEASE_NEAR = 128
+RELEASE_FAR = 256
 
 
 _NUMBER = re.compile(rb"\d+(?:\.\d+)+[a-z]?")

@@ -135,7 +135,8 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         version = None
         if regions is None and (node.size or 0) <= MAX_RELEASE_READ:
             try:
-                version = lone_release_bytes(facts.view.blob_path(node).read_bytes())
+                near = min((h.offset for h in hits if h.text.startswith(RELEASE_FORMAT)), default=None)
+                version = lone_release_bytes(facts.view.blob_path(node).read_bytes(), near)
             except OSError:
                 version = None
         # a program that prints its own release through its own format is that program

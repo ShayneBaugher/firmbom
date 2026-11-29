@@ -955,3 +955,15 @@ def test_cpe_keeps_nvd_escaped_characters():
     assert make_cpe(c) == "cpe:2.3:a:mariadb:connector\\/c:3.1.18:*:*:*:*:*:*:*"
     c = SimpleNamespace(cpe="acme:widget kit", cpe_part=None, type="library", version="1.0", properties={})
     assert make_cpe(c) == "cpe:2.3:a:acme:widget_kit:1.0:*:*:*:*:*:*:*"
+
+def test_release_beside_its_format_among_several():
+    """Several standalone releases: the one stored beside the string that prints it (a plugin descriptor's
+    "1.20.5" next to its package string), when the others lie well away (a linked library's "1.6.39")."""
+    from firmbom.analyze.signatures import lone_release_bytes
+    head = b"\x00" * 64 + b"1.20.5\x00Acme plugin library\x00Acme Good Plug-ins source release\x00"
+    data = head + b"\x00" * 400 + b"1.6.39\x00" + b"\x00" * 64
+    near = data.find(b"Acme Good")
+    assert lone_release_bytes(data) is None
+    assert lone_release_bytes(data, near) == "1.20.5"
+    close = head + b"\x00" * 40 + b"1.6.39\x00"  # both beside it: undecided
+    assert lone_release_bytes(close, close.find(b"Acme Good")) is None
