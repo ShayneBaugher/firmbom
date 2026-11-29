@@ -92,6 +92,21 @@ def test_release_opening_the_programs_own_line_or_beside_its_name(tmp_path: Path
     assert v.get("acmeother") is None, v
 
 
+def test_plugins_in_a_directory_named_by_the_release(tmp_path: Path):
+    """lib/libacmecam/2.5.30/{canon,nikon}.so: the project's plugins under its release. A kernel module
+    directory (lib/modules/6.1.0) names the kernel's release, not a project."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libacmecam/2.5.30/canon.so": _elf(b"camera one"),
+               "/usr/lib/libacmecam/2.5.30/nikon.so": _elf(b"camera two"),
+               "/usr/lib/acmeport/0.12.1/usb1.so": _elf(b"port")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: (c.version, len(c.files)) for c in r.components}
+    assert v.get("libacmecam") == ("2.5.30", 2) and v.get("acmeport") == ("0.12.1", 1), v
+    cam = next(c for c in r.components if c.name == "libacmecam")
+    assert cam.properties.get("firmbom:version_basis") == "install directory"
+    assert any(e.method == "install-path" for e in cam.evidence)
+
+
 def test_plugin_name_constant_and_message_header_give_no_release(tmp_path: Path):
     """A plugin keeps its own name beside its host's version ("acmepw" beside the mail server's "4.98"); a
     nameless "Version: %s" among header formats is a report header, not the program's banner."""

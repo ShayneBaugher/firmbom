@@ -32,6 +32,7 @@ TECHNIQUE = {
     "frozen": "binary-analysis",
     "rust": "binary-analysis",
     "build-path": "binary-analysis",
+    "install-path": "filename",
     "version-string": "binary-analysis",
     "busybox": "binary-analysis",
     "kernel": "binary-analysis",

@@ -1238,6 +1238,11 @@ class Composer:
             holders: dict[str, int] = {}
             lic_found: list[str] = []
             version = None
+            release_dir = None
+            if kind == "release-directory":
+                label, version = label.split("@", 1)
+                labels = [label]
+                release_dir = next(n.path.rsplit("/", 1)[0] for n in nodes)
             guessed: tuple[str, str] | None = None  # (file, string) the release was read from
             fw_versions: dict[str, str] = {}
             signers: dict[str, int] = {}
@@ -1325,6 +1330,10 @@ class Composer:
                 oss_lic = oss_lic or ([psig.license] if psig.license else [])
                 if psig.cpe and psig.cpe.count(":") == 1:
                     props["firmbom:signature"] = psig.id
+            if release_dir:
+                props["firmbom:version_basis"] = "install directory"
+                ev.append(Evidence("install-path", "plugins installed in a directory named by the project's release",
+                                   location=nodes[0].path, quote=release_dir, confidence=0.7))
             if guessed and version:
                 ev.append(Evidence("version-string", "release stated next to the program's name in its strings",
                                    location=guessed[0], quote=guessed[1][:200], confidence=0.5))
@@ -1493,6 +1502,13 @@ class Composer:
                 by_dir.setdefault(d, []).append(key)
         out = dict(groups)
         for d, keys in sorted(by_dir.items()):
+            # a project's plugins installed under its release: lib/libgphoto2/2.5.30/canon.so
+            rd = _RELEASE_DIR.search(d)
+            if rd and rd.group(1).lower() not in _NOT_PROJECT_DIRS:
+                members = [n for k in keys for n in out.pop(k)]
+                key = ("release-directory", f"{rd.group(1)}@{rd.group(2)}")
+                out[key] = sorted(out.get(key, []) + members, key=lambda n: n.path)
+                continue
             last = d.rsplit("/", 1)[-1].lower()
             if len(keys) < 3 or last in _BIN_DIRS or not last or _MULTIARCH_DIR.match(last):
                 continue
@@ -1750,6 +1766,9 @@ _STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?|(?:19|20)\d\d(?:
 _LITERAL_OWN_RELEASE = re.compile(r"(?:^|\s)%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])")
 _C_STRING = re.compile(rb"(?<=\x00)[\x20-\x7e\t\r\n]{3,400}(?=\x00)")
 MAX_OWN_FORMAT_READ = 64 << 20
+# <lib dir>/<project>/<x.y.z>: a plugin directory named by the project's release
+_RELEASE_DIR = re.compile(r"(?:^|/)(?:usr/)?(?:local/)?lib(?:32|64|exec)?/([A-Za-z][\w+.-]*?)/(\d+\.\d+\.\d+)$")
+_NOT_PROJECT_DIRS = frozenset({"modules", "firmware", "debug", "python", "perl", "perl5", "ruby", "node_modules"})
 _HEADER_FORMAT = re.compile(r"[A-Z][A-Za-z]*(?:-[A-Za-z]+)+: %s")
 _SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[-.][\w.~+-]*)?\.so$")
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.debug$")
