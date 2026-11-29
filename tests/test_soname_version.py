@@ -45,3 +45,17 @@ def test_a_project_the_signatures_know_is_left_to_them(tmp_path: Path):
     _tar(img, {"/usr/lib/php8/openssl.so": elf_needing("libssl.so.3", soname="openssl.so") + b"\x00OpenSSL 3.0.16\x00"})
     r = scan(img, tmp_path / "w", isolate=False)
     assert not [c for c in r.components if c.name == "openssl" and c.version], [(c.name, c.version) for c in r.components]
+
+def test_a_dot_zero_series_beside_another_number_is_an_api_list(tmp_path: Path):
+    """"Vulkan 1.0" and "Vulkan 1.1": the API versions spoken, even though "1.0" alone reads as a series."""
+    assert _versions(tmp_path, b"\x00acmewidget 1.0\x00acmewidget 1.1\x00") == []
+
+
+def test_a_known_projects_own_library_states_its_release(tmp_path: Path):
+    """libcups.so.2 holding "CUPS/2.4.7" states CUPS's release; only a plugin module named after a project
+    (openssl.so) is left to the signature scan."""
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/usr/lib/libcups.so.2": elf_needing("libc.so.6", soname="libcups.so.2") + b"\x00CUPS/2.4.7\x00"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert [(c.name, c.version) for c in r.components if c.name == "cups"] == [("cups", "2.4.7")], \
+        [(c.name, c.version) for c in r.components]

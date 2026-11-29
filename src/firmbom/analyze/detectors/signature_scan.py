@@ -331,12 +331,14 @@ def _soname_candidates(view, facts, leaves: dict[str, list[Node]], matched: set[
         if not isinstance(soname, str):
             continue
         stem = soname_stem(soname)
-        if stem is None or _signature_named(stem):
-            # a project the signatures know (PHP's openssl.so extension): its banner here is the linked
-            # library's, which the signature scan has already judged
+        if stem is None or (_signature_named(stem) and not soname.startswith("lib")):
+            # a plugin module named after a project the signatures know (PHP's openssl.so extension): its
+            # banner here is the linked library's, which the signature scan has already judged. The project's
+            # own library (libcups.so.2 with "CUPS/2.4.10", libisl.so.23 with "isl-0.27") states its release.
             continue
         rx = _stem_regex(stem)
         found: dict[str, list[tuple[int, str]]] = defaultdict(list)
+        stated: set[str] = set()  # every number after the name, series included
         for off, text in facts.strings(node):
             for m in rx.finditer(text):
                 before = text[m.start() - 1:m.start()]
@@ -344,12 +346,13 @@ def _soname_candidates(view, facts, leaves: dict[str, list[Node]], matched: set[
                 if before in ("/", ".", "@", "\\") or after == "/":
                     continue  # a path segment or namespace ("interfaces/foo/1.2/IFoo.hal"), not a release
                 v = m.group("version")
+                stated.add(v)
                 if re.fullmatch(r"\d+\.0", v) or ("." not in v[v.index(".") + 1:] and "-" in m.group(0)):
                     continue  # an API, protocol or spec series ("ODBC 3.0", "UPnP/1.0", "EXIF-2.1")
                 found[m.group("version")].append((off, m.group(0)[:MAX_QUOTE]))
-        if len(found) > 1:
+        if len(found) > 1 or (found and len(stated) > 1 and all(len(v.split(".")) == 2 for v in stated)):
             # a library states its own release once: two different numbers after its name ("Vulkan 1.0",
-            # "Vulkan 1.1") are the interface/API versions it speaks
+            # "Vulkan 1.1") are the interface/API versions it speaks, even when one is a ".0" series
             continue
         paths = sorted({n.path for n in by_sha.get(sha, nodes)})
         ambiguous = len(found) > 1

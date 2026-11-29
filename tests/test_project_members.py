@@ -292,3 +292,11 @@ def test_project_program_linking_its_library_joins_the_project(tmp_path: Path):
     assert len(bind) == 1 and bind[0].version == "9.18.41", [(c.name, c.version, c.files) for c in r.components]
     files = {f.rsplit("/", 1)[-1] for f in bind[0].files}
     assert files == {"libisc-9.18.41.so", "libdns-9.18.41.so", "named"}, files
+
+def test_helper_version_from_another_package_is_not_the_package_release(tmp_path: Path):
+    """"version: %s from %s (%s)" beside "1.0": a helper's own number inside another package's release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/sbin/acmehelper": _elf(b"list\x001.0\x00version: %s from %s (%s)\n\x00z")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("acmehelper") is None, v

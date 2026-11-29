@@ -1738,6 +1738,10 @@ class Composer:
                 if not who and any(_HEADER_FORMAT.match(cstrs[k][2]) for k in range(max(0, i - 2), i + 3)
                                    if k != i and k < len(cstrs)):
                     continue
+                # "version: %s from %s (%s)": a helper's own number within another package's release
+                # (keyutils' key.dns_resolver says 1.0 "from keyutils-1.6.3")
+                if not who and re.match(r"\s*from\s+%s", s[slot.end():]):
+                    continue
             for j in (i - 1, i + 1):
                 if not 0 <= j < len(cstrs):
                     continue
