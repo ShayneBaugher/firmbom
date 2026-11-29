@@ -90,6 +90,11 @@ def soname_stem(soname: str) -> str | None:
     return name
 
 
+def _signature_named(stem: str) -> bool:
+    from ...compose.compose import _norm, _oss_signature_names
+    return _norm(stem) in _oss_signature_names()
+
+
 def _stem_regex(stem: str) -> re.Pattern:
     return re.compile(
         r"(?<![A-Za-z0-9])" + re.escape(stem) + r"(?: version)?[ /-]v?"
@@ -296,7 +301,9 @@ def _soname_candidates(view, facts, leaves: dict[str, list[Node]], matched: set[
         if not isinstance(soname, str):
             continue
         stem = soname_stem(soname)
-        if stem is None:
+        if stem is None or _signature_named(stem):
+            # a project the signatures know (PHP's openssl.so extension): its banner here is the linked
+            # library's, which the signature scan has already judged
             continue
         rx = _stem_regex(stem)
         found: dict[str, list[tuple[int, str]]] = defaultdict(list)
@@ -306,6 +313,9 @@ def _soname_candidates(view, facts, leaves: dict[str, list[Node]], matched: set[
                 after = text[m.end():m.end() + 1]
                 if before in ("/", ".", "@", "\\") or after == "/":
                     continue  # a path segment or namespace ("interfaces/foo/1.2/IFoo.hal"), not a release
+                v = m.group("version")
+                if re.fullmatch(r"\d+\.0", v) or ("." not in v[v.index(".") + 1:] and "-" in m.group(0)):
+                    continue  # an API, protocol or spec series ("ODBC 3.0", "UPnP/1.0", "EXIF-2.1")
                 found[m.group("version")].append((off, m.group(0)[:MAX_QUOTE]))
         if len(found) > 1:
             # a library states its own release once: two different numbers after its name ("Vulkan 1.0",

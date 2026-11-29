@@ -1259,7 +1259,8 @@ class Composer:
                         if lic not in lic_found:
                             lic_found.append(lic)
                 if version is None:
-                    version = next((v for v in (self._guess_version(x, strs) for x in labels) if v), None)
+                    version = next((v for v in (self._guess_version(x, strs) for x in labels
+                                                if not self._links_project(n, x)) if v), None)
                     if version is not None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
                 for st in strs:
@@ -1384,13 +1385,12 @@ class Composer:
             if version is None and typ == "library":
                 # libtool-style real names (libfoo.so.3.2.1) carry the library's release
                 sov = {m.group(1) for n in nodes for m in [_SO_RELEASE.search(n.path.rsplit("/", 1)[-1])] if m}
-                if len(sov) == 1 and not any(_release_named(x) for x in labels) and (
-                        any(_known_project(x) for x in labels) or oss_lic
-                        or any(_MULTIARCH_DIR.match(n.path.rsplit("/", 2)[-2].lower()) for n in nodes)):
-                    # an open-source library's real name carries its ABI (libtool) version, not the release:
-                    # libxml2.so.16.1.3 is libxml2 2.15.3. So does every library a distribution builds into its
-                    # multiarch directory (/usr/lib/x86_64-linux-gnu/libxcb.so.1.1.0 is libxcb 1.15). The same
-                    # number among the library's strings proves nothing (libapt-pkg.so.6.0.0 holds "6.0.0").
+                if len(sov) == 1 and not any(_release_named(x) for x in labels):
+                    # a library's real name carries its ABI (libtool) version, not the release: libxml2.so.16.1.3
+                    # is libxml2 2.15.3, /usr/lib/x86_64-linux-gnu/libxcb.so.1.1.0 is libxcb 1.15, and across the
+                    # OpenWrt x86_64 packages feed the real name equalled the release for 94 libraries and not
+                    # for 265. Projects that do name their libraries by release are in data/so_release.json. The
+                    # same number among the library's strings proves nothing (libapt-pkg.so.6.0.0 holds "6.0.0").
                     props["firmbom:abi_version"] = sov.pop()
                 elif len(sov) == 1:  # (a copy named by the soname alone, libfoo.so.3, does not contradict it)
                     version = sov.pop()
@@ -1567,6 +1567,19 @@ class Composer:
             if so:
                 return ("soname", _stem(so))
         return ("file", _stem(base))
+
+    def _links_project(self, n: Node, label: str) -> bool:
+        """A file named after a project the signatures know that links the project's own library (PHP's
+        openssl.so extension needs libssl): its banner of that project is the linked library's."""
+        if n.fmt != "elf" or _norm(label) not in _oss_signature_names():
+            return False
+        needed = [x.lower() for x in (self.facts.elf(n) or {}).get("needed") or ()]
+        if not needed:
+            return False
+        from ..analyze.signatures import get_database
+        sigs = [s for s in get_database().signatures.values() if _norm(s.name) == _norm(label)
+                or _norm(s.id.replace("_", "-")) == _norm(label)]
+        return any(hint_in_name(h, lib) for s in sigs for h in s.file_hints for lib in needed)
 
     @staticmethod
     def _guess_version(label: str, strs: list[str]) -> str | None:

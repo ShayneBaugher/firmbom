@@ -30,3 +30,18 @@ def test_interface_paths_are_not_releases(tmp_path: Path):
 def test_many_versions_are_an_api_list(tmp_path: Path):
     strings = b"\x00acmewidget 1.0\x00acmewidget 1.1\x00acmewidget 1.2\x00"
     assert _versions(tmp_path, strings) == []
+
+
+def test_api_protocol_and_spec_series_are_not_releases(tmp_path: Path):
+    assert _versions(tmp_path, b"\x00ACMEWIDGET 3.0\x00") == []  # "ODBC 3.0"
+    assert _versions(tmp_path, b"\x00AcmeWidget/1.0\x00") == []  # "UPnP/1.0"
+    assert _versions(tmp_path, b"\x00ACMEWIDGET-2.1\x00") == []  # "EXIF-2.1"
+    assert _versions(tmp_path, b"\x00acmewidget/2.15\x00") == ["2.15"]
+
+
+def test_a_project_the_signatures_know_is_left_to_them(tmp_path: Path):
+    """PHP's openssl.so extension carries the linked OpenSSL's banner; the signature scan judges it."""
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/usr/lib/php8/openssl.so": elf_needing("libssl.so.3", soname="openssl.so") + b"\x00OpenSSL 3.0.16\x00"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert not [c for c in r.components if c.name == "openssl" and c.version], [(c.name, c.version) for c in r.components]
