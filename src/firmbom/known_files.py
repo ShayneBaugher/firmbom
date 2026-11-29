@@ -446,7 +446,8 @@ def _control_entry(rec: dict[str, str], ptype: str) -> dict[str, str] | None:
     if not (rec.get("Package") and rec.get("Version")):
         return None
     entry = {"name": rec["Package"], "version": rec["Version"], "type": ptype}
-    src = (rec.get("Source") or "").split(" ")[0]
+    # Debian: "Source: krb5 (1.20.1-2)"; opkg: "Source: feeds/base/package/libs/wolfssl", the source tree
+    src = (rec.get("Source") or "").split(" ")[0].rstrip("/").rsplit("/", 1)[-1]
     if src and src != rec["Package"]:
         entry["source"] = src
     return entry

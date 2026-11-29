@@ -175,13 +175,14 @@ def test_package_files_are_read_directly(tmp_path: Path):
     ipk.mkdir()
     (ipk / "acme-tools_1.9-3_arm.ipk").write_bytes(tgz({
         "./debian-binary": b"2.0\n", "./data.tar.gz": tgz({"./usr/bin/acmetool": ACMETOOL}),
-        "./control.tar.gz": tgz({"./control": b"Package: acme-tools\nVersion: 1.9-3\n"})}))
+        "./control.tar.gz": tgz({"./control": b"Package: acme-tools\nVersion: 1.9-3\n"
+                                              b"Source: feeds/base/package/utils/acme\n"})}))
     (ipk / "broken_1_arm.deb").write_bytes(b"!<arch>\n" + b"x/".ljust(48) + b"-60".ljust(10) + b"`\n")
     (ipk / "junk_1_arm.deb").write_bytes(b"not a package at all")
     kb2 = tmp_path / "kb2.json"
     assert main(["kb", "build", str(ipk), "-o", str(kb2)]) == 0
-    got = [(e["name"], e["version"], e["type"]) for e in known_files.load(kb2)["files"].values()]
-    assert got == [("acme-tools", "1.9-3", "opkg")], got
+    got = [(e["name"], e["version"], e["type"], e.get("source")) for e in known_files.load(kb2)["files"].values()]
+    assert got == [("acme-tools", "1.9-3", "opkg", "acme")], got  # opkg's Source is the source tree's path
     # a directory with anything besides packages is a tree for the scanner, not a package pool
     (pool / "notes.txt").write_text("x")
     assert known_files.package_files(pool) == []
