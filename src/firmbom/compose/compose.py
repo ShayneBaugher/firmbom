@@ -1403,7 +1403,13 @@ class Composer:
             if version is None and typ == "library":
                 # libtool-style real names (libfoo.so.3.2.1) carry the library's release
                 sov = {m.group(1) for n in nodes for m in [_SO_RELEASE.search(n.path.rsplit("/", 1)[-1])] if m}
-                if len(sov) == 1 and not any(_release_named(x) for x in labels):
+                mov = {_major_in_name_release(n.path.rsplit("/", 1)[-1]) for n in nodes} - {None}
+                if len(mov) == 1:
+                    version = mov.pop()
+                    props["firmbom:version_basis"] = "library file name"
+                    ev.append(Evidence("filename-version", "release in the shared library name and real name",
+                                       location=nodes[0].path, quote=nodes[0].path.rsplit("/", 1)[-1], confidence=0.5))
+                elif len(sov) == 1 and not any(_release_named(x) for x in labels):
                     # a library's real name carries its ABI (libtool) version, not the release: libxml2.so.16.1.3
                     # is libxml2 2.15.3, /usr/lib/x86_64-linux-gnu/libxcb.so.1.1.0 is libxcb 1.15, and across the
                     # OpenWrt x86_64 packages feed the real name equalled the release for 94 libraries and not
@@ -2144,6 +2150,23 @@ def _cpe_index() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]
 @lru_cache(maxsize=1)
 def _so_release_stems() -> frozenset[str]:
     return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))["release"])
+
+
+@lru_cache(maxsize=1)
+def _major_in_name_stems() -> frozenset[str]:
+    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("major_in_name", ()))
+
+
+_MAJOR_IN_NAME = re.compile(r"^lib([a-z0-9]+)-(\d+)\.so\.0\.(\d+)\.(\d+)$")
+
+
+def _major_in_name_release(base: str) -> str | None:
+    """APR's libtool scheme: libaprutil-1.so.0.6.1 is apr-util 1.6.1, the major in the name and the minor and
+    patch in the real name (data/so_release.json "major_in_name")."""
+    m = _MAJOR_IN_NAME.match(base.lower())
+    if m is None or m.group(1) not in _major_in_name_stems():
+        return None
+    return f"{m.group(2)}.{m.group(3)}.{m.group(4)}"
 
 
 def _release_named(name: str) -> bool:

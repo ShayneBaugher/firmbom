@@ -212,16 +212,20 @@ def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
     """A signature known only without a release, in a shared library that is one of its own files by name and
     whose real name carries the project's release (data/so_release.json: libmbedcrypto.so.3.6.6 is Mbed TLS
     3.6.6, unlike the ABI numbers most projects put there): that release."""
-    from ...compose.compose import _SO_RELEASE, _release_named
+    from ...compose.compose import _SO_RELEASE, _major_in_name_release, _release_named
     base = PurePosixPath(node.path).name
     m = _SO_RELEASE.search(base)
-    if node.fmt != "elf" or m is None or not _release_named(base.split(".so", 1)[0]):
+    if node.fmt != "elf" or m is None:
         return []
+    release = _major_in_name_release(base)
+    if release is None and not _release_named(base.split(".so", 1)[0]):
+        return []
+    release = release or m.group(1)
     versioned = {h.sig for h in hits if h.version}
     out = []
     for sid in sorted({h.sig for h in hits if not h.version} - versioned):
         if _basename_hinted(db.signatures[sid], [base.lower()]):
-            out.append(Hit(sid, m.group(1), 0, f"release in the shared library real name: {base}"))
+            out.append(Hit(sid, release, 0, f"release in the shared library real name: {base}"))
     return out
 
 

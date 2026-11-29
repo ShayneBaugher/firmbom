@@ -4,5 +4,6 @@
               "tinfo", "tinfow", "z", "bz2", "lz4", "zstd", "lzma", "pcap", "cap", "seccomp", "mbedcrypto",
               "mbedtls", "mbedx509", "bpf", "brotlicommon", "brotlidec", "brotlienc", "bsd", "uring", "boost", "sane-backends", "cbor", "cjson",
               "cjson_utils", "fdt", "fido2", "ipt", "opentracing", "opentracing_mocktracer", "pci", "tommath",
-              "xxhash", "icuuc", "icui18n", "icudata", "icuio", "icutu", "icutest"]
+              "xxhash", "icuuc", "icui18n", "icudata", "icuio", "icutu", "icutest"],
+  "major_in_name": ["apr", "aprutil"]
 }

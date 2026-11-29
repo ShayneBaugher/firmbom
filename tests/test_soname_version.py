@@ -59,3 +59,9 @@ def test_a_known_projects_own_library_states_its_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     assert [(c.name, c.version) for c in r.components if c.name == "cups"] == [("cups", "2.4.7")], \
         [(c.name, c.version) for c in r.components]
+def test_apr_major_in_name_release():
+    from firmbom.compose.compose import _major_in_name_release as r
+    assert r("libaprutil-1.so.0.6.1") == "1.6.1"
+    assert r("libapr-1.so.0.7.4") == "1.7.4"
+    assert r("libacme-1.so.0.6.1") is None  # not an APR-scheme project
+    assert r("libapr-1.so.0") is None

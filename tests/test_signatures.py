@@ -1041,3 +1041,10 @@ def test_gstreamer_module_name_without_source_release_is_a_format():
     items = [(0x10, "1.20.5"), (0x17, "HTTP Live Streaming (HLS)"), (0x31, "Unknown package origin"),
              (0x48, "GStreamer Bad Plug-ins")]
     assert any(h.sig == "gst_plugins_bad" for h in db.scan(items))
+def test_perl_banner_avahi_and_uwsgi_releases():
+    db = S.get_database()
+    assert [h.version for h in db.scan([(0, "\nThis is perl 5, version 28, subversion 1 (%-p) built for %s")])
+            if h.sig == "perl"] == ["5.28.1"]
+    assert ("avahi", "0.8") in {(h.sig, h.version) for h in db.scan_hinted([(0, "%s 0.8\n")], "avahi-autoipd")}
+    assert ("uwsgi", "2.0.25.1") in {(h.sig, h.version) for h in db.scan_hinted([(0, "2.0.25.1")], "uwsgi")}
+    assert not [h for h in db.scan_hinted([(0, "2.0.25.1")], "acmed") if h.sig == "uwsgi"]
