@@ -1646,15 +1646,18 @@ class Composer:
             return None
         cstrs: list[tuple[int, int, str]] = [(m.start(), m.end(), m.group().decode("ascii"))
                                              for m in _C_STRING.finditer(data)]
+        # a plugin keeps its own name beside its host's version (exim's lookups/passwd.so: "passwd", "4.98")
+        plugin = bool(re.search(r"\.so(?:\.[\d.]+)?$", n.path))
         for label in labels:
             if not self._links_project(n, label):
-                v = self._release_by_own_format(label, cstrs, data)
+                v = self._release_by_own_format(label, cstrs, data, name_constant=not plugin)
                 if v:
                     return v
         return None
 
     @staticmethod
-    def _release_by_own_format(label: str, cstrs: list[tuple[int, int, str]], data: bytes) -> str | None:
+    def _release_by_own_format(label: str, cstrs: list[tuple[int, int, str]], data: bytes,
+                               name_constant: bool = True) -> str | None:
         """A standalone release string next to the format that prints it: "2.8.5" beside "auditctl version
         %s\\n", "1.12" beside "%s version %s\\n" (the program's name and its release), "5.44" beside
         "%s-%s\\n"; or the release written into the format after the program's name ("%s version 3.0.3\\n").
@@ -1678,6 +1681,8 @@ class Composer:
                 continue
             # "esniper" beside "2.35.0": the package name and version constants side by side
             if s.lower() == low:
+                if not name_constant:
+                    continue
                 for j in (i - 1, i + 1):
                     if 0 <= j < len(cstrs):
                         o = cstrs[j]
@@ -1705,6 +1710,11 @@ class Composer:
                         and not (slot.group("who2") and re.search(r"^\W*%s(?![\w-])" % re.escape(low),
                                                                   s[:slot.start("who2")], re.I)):
                     continue
+                # a nameless "Version: %s\n" among header formats ("User-Agent: %s/%s\n") is a message header
+                # (an abuse report's "Version: 0.1"), not the program's banner
+                if not who and any(_HEADER_FORMAT.match(cstrs[k][2]) for k in range(max(0, i - 2), i + 3)
+                                   if k != i and k < len(cstrs)):
+                    continue
             for j in (i - 1, i + 1):
                 if not 0 <= j < len(cstrs):
                     continue
@@ -1728,7 +1738,8 @@ _PROTOCOL_NAMES = frozenset({"http", "https", "ftp", "ftps", "sftp", "tftp", "rt
 _DEB_BUILD_DIRS = (re.compile(r"/build/([a-z0-9][a-z0-9+.-]*)-[A-Za-z0-9]{6}/\1-(\d[\w.+~:]*)(?=[/=])"),
                    re.compile(r"/build/reproducible-path/([a-z0-9][a-z0-9+.-]*?)-(\d[\w.+~:]*)(?=[/=])"))
 # OpenWrt (and buildroot-style) package builds: build_dir/target-<arch>_<libc>/<source>-<version>/
-_OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)-(\d[\w.+~]*)(?=[/=])")
+# (the version may be a date: "tvheadend-2023-06-05" is source "tvheadend", not "tvheadend-2023-06" at "05")
+_OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)-(\d[\w.+~-]*)(?=[/=])")
 # where a printf format prints a program's own release: "<who> version %s", "<who> v%s", "%s-%s\n"
 _OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?)"
                                r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\s|$|[,;)])|^%s[ -]v?%s\n?$"
@@ -1739,12 +1750,15 @@ _STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?|(?:19|20)\d\d(?:
 _LITERAL_OWN_RELEASE = re.compile(r"(?:^|\s)%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])")
 _C_STRING = re.compile(rb"(?<=\x00)[\x20-\x7e\t\r\n]{3,400}(?=\x00)")
 MAX_OWN_FORMAT_READ = 64 << 20
+_HEADER_FORMAT = re.compile(r"[A-Z][A-Za-z]*(?:-[A-Za-z]+)+: %s")
 _SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[-.][\w.~+-]*)?\.so$")
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.debug$")
 _SYMVER_NODE = re.compile(r"^[A-Z][A-Z0-9_]*_\d+(?:\.\d+)*$")
 _PROSE_BEFORE = re.compile(r"(?i)\b(?:post|pre|since|before|after|prior\s+to|than|until|as\s+of|from|in|with|for|requires?|"
-                           r"needs?|deprecated\s+in|removed\s+in|added\s+in|introduced\s+in)\s+$")
-_PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|above|earlier|older|below|lower)\b|\s*\+(?!\w)")
+                           r"needs?|deprecated\s+in|removed\s+in|added\s+in|introduced\s+in)\s+$"
+                           r"|(?:>=?|<=?)\s*$")  # "devices >= MMC 4.5": a comparison names a spec level
+_PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|above|up|earlier|older|below|lower)\b|\s*\+(?!\w)"
+                          r"|\s+(?:removed|added|introduced|deprecated|dropped|changed|fixed)\b")  # changelog prose
 _RCS_ID = re.compile(r"\$\w+: [^$]*,v \d")
 _WHAT_VERSION = re.compile(r"(?<![\w.])v?(\d+\.\d+(?:\.\d+){0,3}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+)?)(?![\w.])")
 

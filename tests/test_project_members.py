@@ -92,6 +92,17 @@ def test_release_opening_the_programs_own_line_or_beside_its_name(tmp_path: Path
     assert v.get("acmeother") is None, v
 
 
+def test_plugin_name_constant_and_message_header_give_no_release(tmp_path: Path):
+    """A plugin keeps its own name beside its host's version ("acmepw" beside the mail server's "4.98"); a
+    nameless "Version: %s" among header formats is a report header, not the program's banner."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/acmemail/lookups/acmepw.so": _elf(b"Acme mail version %s\n\x004.98\x00acmepw\x00z"),
+               "/usr/sbin/acmekim": _elf(b"x\x00User-Agent: %s/%s\n\x000.1\x00Version: %s\n\x00z")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("acmepw") is None and v.get("acmekim") is None, v
+
+
 def test_release_beside_a_named_format_product_token_or_date(tmp_path: Path):
     """"Acmejo's Own Editor v%s" opens with the program's name; "AcmeVPN/%s" is its product token; a date
     release (20250221) sits beside "Version: %s". Another project's token, or a format that names the program

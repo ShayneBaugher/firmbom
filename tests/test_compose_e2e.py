@@ -333,9 +333,20 @@ def test_unattributed_naming_details():
     assert Composer._guess_version("acmed", ["acmed 5.12.0.git, http://acme.example/"]) == "5.12.0"
     assert Composer._guess_version("libacme", ["libacme3.12.so"]) is None
     assert Composer._guess_version("libacme", ["libacme3.12.gitignore"]) is None
+    # a comparison names a spec level, changelog prose an older release
+    assert Composer._guess_version("acmmc", ["only on devices >= ACMMC 4.5 %s"]) is None
+    assert Composer._guess_version("acpen", ["Acpen 0.26.0 removed the delayed forward feature"]) is None
     # a program named after its protocol (apt's methods/http) states the protocol's version, not its own
     assert Composer._guess_version("http", ["GET %s HTTP/1.1\r\n"]) is None
     assert Composer._guess_version("ssh", ["SSH-2.0-%s"]) is None
+
+
+def test_dated_build_directory_is_not_split_into_source_and_version():
+    from firmbom.compose.compose import _OWRT_BUILD_DIR
+    s = "-ffile-prefix-map=/b/sdk/build_dir/target-x86_64_musl/acmetv-2023-06-05=acmetv-2023-06-05"
+    assert [m.groups() for m in _OWRT_BUILD_DIR.finditer(s)] == [("acmetv", "2023-06-05")]
+    s = "/b/sdk/build_dir/target-x86_64_musl/acme-recursor-4.9.9/src/x.c"
+    assert [m.groups() for m in _OWRT_BUILD_DIR.finditer(s)] == [("acme-recursor", "4.9.9")]
 
 
 def test_firmware_directory_blobs_are_listed(tmp_path):
