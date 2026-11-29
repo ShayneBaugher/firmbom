@@ -317,6 +317,14 @@ def test_dual_licence_expression_is_open_source():
     assert classify_origin(["CLOSED"]) == "proprietary"
 
 
+def test_known_project_without_cpe_keeps_its_abi_number():
+    """libnftnl.so.11.6.0 is libnftnl 1.2.6: an open-source signature project counts as known even when NVD has no
+    CPE for it, so its real-name number is the ABI version, not the release."""
+    from firmbom.compose.compose import _known_project
+    assert _known_project("libnftnl") and _known_project("libmnl")
+    assert not _known_project("libacmevendor")
+
+
 def test_unattributed_naming_details():
     from firmbom.compose.compose import Composer
     assert Composer._guess_version("libpython", ["libpython3.12.so.1.0"]) is None

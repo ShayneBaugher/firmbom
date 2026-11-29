@@ -1998,10 +1998,25 @@ def _known_project(name: str) -> bool:
     n = name.lower()
     if _release_named(n):
         return False
+    oss = _oss_signature_names()
     for k in (n, re.sub(r"-(?:\d+|posix)$", "", n)):  # libpcre2-8, libpcre2-posix, libnl-3
-        if exact.get(_norm(k)) or exact.get(_norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", k))) or base.get(_base(k)):
+        bare = re.sub(r"^lib(?=[a-z0-9]{2})", "", k)
+        if exact.get(_norm(k)) or exact.get(_norm(bare)) or base.get(_base(k)):
+            return True
+        if _norm(k) in oss or _norm(bare) in oss:  # an open-source project NVD has no CPE for (libnftnl)
             return True
     return False
+
+
+@lru_cache(maxsize=1)
+def _oss_signature_names() -> frozenset[str]:
+    from ..analyze.signatures import get_database
+    out = set()
+    for sid, sig in get_database().signatures.items():
+        if sig.origin == ORIGIN_OSS:
+            for x in (sig.name, sid.replace("_", "-")):
+                out.update({_norm(x), _norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", x.lower()))})
+    return frozenset(out)
 
 
 def _cpe_by_name(c: _Comp) -> str | None:

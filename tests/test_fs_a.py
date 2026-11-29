@@ -60,6 +60,16 @@ def test_squashfs_tree(tmp_path, name):
     _check_standard_tree(tree, "squashfs")
 
 
+def test_relative_work_directory_with_isolated_workers(tmp_path, monkeypatch):
+    """Isolated workers run elsewhere and open job files by the work directory's path: a relative one used to
+    make every isolated container fail (`firmbom scan img -w tmp\\w` extracted nothing)."""
+    import shutil
+    shutil.copy(FIX / "squashfs-gzip.sqsh", tmp_path / "fs.sqsh")
+    monkeypatch.chdir(tmp_path)
+    tree = Extractor(Path("w")).scan(Path("fs.sqsh"))
+    _check_standard_tree(tree, "squashfs")
+
+
 def test_ext4_tree(tmp_path):
     tree = _scan(tmp_path, FIX / "ext4.img")
     _check_standard_tree(tree, "ext4")

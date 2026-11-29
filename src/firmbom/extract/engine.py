@@ -100,7 +100,8 @@ def _sha256_file(path: Path) -> str:
 
 class Extractor:
     def __init__(self, workdir: Path, limits: Limits | None = None, isolate: bool = True):
-        self.workdir = Path(workdir)
+        # absolute: isolated workers run in another working directory and open job files by this path
+        self.workdir = Path(workdir).resolve()
         self.workdir.mkdir(parents=True, exist_ok=True)
         self.limits = limits or Limits()
         self.store = BlobStore(self.workdir / "blobs")
