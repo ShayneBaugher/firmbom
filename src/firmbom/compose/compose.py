@@ -2187,7 +2187,9 @@ def make_cpe(c: _Comp) -> str | None:
     parts = c.cpe.split(":")
     if len(parts) != 2:
         return None
-    vendor, product = (re.sub(r"[^a-z0-9_.\-]", "_", p.lower()) for p in parts)
+    # CPE 2.3 escapes other punctuation with a backslash (NVD's apache:xerces-c\+\+, mariadb:connector\/c): an
+    # escaped character stays, anything else outside the unreserved set becomes "_"
+    vendor, product = (re.sub(r"(\\[^a-z0-9])|[^a-z0-9_.\-]", lambda m: m.group(1) or "_", p.lower()) for p in parts)
     part = c.cpe_part or ("o" if c.type == "operating-system" else ("h" if c.type == "device" else "a"))
     v = c.properties.get("firmbom:upstream_version") or (upstream_version(c.version) if c.version else None)
     ver = re.sub(r"[^A-Za-z0-9._\-]", "_", v) if v else "*"

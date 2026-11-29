@@ -942,3 +942,14 @@ def test_release_series_in_the_file_name_breaks_a_tie():
     db = get_database()
     toks = [(1, "3.2.0"), (2, "3.12.3"), (3, "15.0.0")]
     assert {h.version for h in db.scan_hinted(toks, "python3.12") if h.sig == "python"} == {"3.12.3"}
+
+def test_cpe_keeps_nvd_escaped_characters():
+    """NVD's CPE products with punctuation are backslash-escaped (apache:xerces-c\\+\\+): kept, not mangled."""
+    from types import SimpleNamespace
+    from firmbom.compose.compose import make_cpe
+    c = SimpleNamespace(cpe="apache:xerces-c\\+\\+", cpe_part=None, type="library", version="3.2.4", properties={})
+    assert make_cpe(c) == "cpe:2.3:a:apache:xerces-c\\+\\+:3.2.4:*:*:*:*:*:*:*"
+    c = SimpleNamespace(cpe="mariadb:connector\\/c", cpe_part=None, type="library", version="3.1.18", properties={})
+    assert make_cpe(c) == "cpe:2.3:a:mariadb:connector\\/c:3.1.18:*:*:*:*:*:*:*"
+    c = SimpleNamespace(cpe="acme:widget kit", cpe_part=None, type="library", version="1.0", properties={})
+    assert make_cpe(c) == "cpe:2.3:a:acme:widget_kit:1.0:*:*:*:*:*:*:*"
