@@ -974,3 +974,18 @@ def test_build_report_key_names_a_dependency_not_a_copy():
     db = S.get_database()
     assert not [h for h in db.scan([(0, ";;;;   CRYPTO_VERSION:  OpenSSL 3.0.16 11 Feb 2025")]) if h.sig == "openssl"]
     assert [h.version for h in db.scan([(0, "OpenSSL 3.0.16 11 Feb 2025")]) if h.sig == "openssl"] == ["3.0.16"]
+
+def test_embedded_magic_database_is_not_a_copy_of_what_it_describes():
+    """A compiled libmagic database inside a program (PHP's fileinfo) holds file-type descriptions ("GRUB
+    version 0.94"); outside it the same banner counts. A stray magic number in code (no plausible header)
+    bounds nothing."""
+    import struct as st
+    from firmbom.analyze.detectors.signature_scan import magic_db_span
+    entries = 3
+    db = b"\x1c\x04\x1e\xf1" + st.pack("<III", 16, 2, 0) + bytes(376 - 16)
+    db += (b"\x00GRUB version 0.94\x00").ljust(376 * entries - 376, b"\x00")
+    data = b"\x7fELF" + bytes(60) + b"\x1c\x04\x1e\xf1\xff\xff\xff\xff" + bytes(64) + db + b"tail"
+    span = magic_db_span(data)
+    assert span is not None and span[0] == data.index(db) and span[1] == data.index(db) + 376 * entries
+    assert span[0] < data.index(b"GRUB version") < span[1]
+    assert magic_db_span(b"\x00" * 64 + b"\x1c\x04\x1e\xf1" + b"\xff" * 12) is None

@@ -12,6 +12,7 @@ Two sources of sightings:
 from __future__ import annotations
 
 import re
+import struct
 from collections import defaultdict
 from pathlib import PurePosixPath
 from typing import Iterable
@@ -103,6 +104,25 @@ def _stem_regex(stem: str) -> re.Pattern:
     )
 
 
+_MAGIC_NO = b"\x1c\x04\x1e\xf1"  # libmagic's MAGICNO (0xF11E041C), little-endian
+_MAGIC_ENTRY = 376  # sizeof(struct magic) in compiled databases of file 5.x
+
+
+def magic_db_span(data: bytes) -> tuple[int, int] | None:
+    """(start, end) of a compiled libmagic database embedded in ``data``: the header entry (magic number,
+    format version, the two sets' entry counts) followed by that many fixed-size entries. The magic number as
+    an instruction operand in code has no plausible header."""
+    i = data.find(_MAGIC_NO)
+    while i >= 0:
+        if i + 16 <= len(data):
+            ver, n0, n1 = struct.unpack_from("<III", data, i + 4)
+            end = i + _MAGIC_ENTRY * (1 + n0 + n1)
+            if 2 <= ver <= 64 and 0 < n0 + n1 < 1_000_000 and end <= len(data):
+                return i, end
+        i = data.find(_MAGIC_NO, i + 1)
+    return None
+
+
 def _index_nodes(view) -> dict[str, list[Node]]:
     by_sha: dict[str, list[Node]] = defaultdict(list)
     for n in view.files():
@@ -129,6 +149,15 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                     seen.add(item[0])
                     strings.append(item)
     hits = db.scan(strings)
+    if hits and regions is None and node.fmt == "elf" and (node.size or 0) <= MAX_RELEASE_READ:
+        # a compiled libmagic database inside a program (PHP's fileinfo): its file-type descriptions ("GRUB
+        # version 0.94", "gzip 0.5") describe other files, as in a standalone magic.mgc
+        try:
+            span = magic_db_span(facts.view.blob_path(node).read_bytes())
+        except OSError:
+            span = None
+        if span:
+            hits = [h for h in hits if not span[0] <= h.offset < span[1]]
     if any(h.text.startswith(RELEASE_FORMAT) for h in hits):
         # a program printing its release from a separate string: the release may be a 3-character string
         # ("9.4") below the usual minimum, and only NUL-terminated strings count
