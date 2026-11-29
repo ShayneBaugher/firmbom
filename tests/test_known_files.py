@@ -386,6 +386,37 @@ def test_file_times_that_contradict_the_only_recorded_release(tmp_path: Path):
     assert flat.version == "1.0"
 
 
+def test_a_one_stamp_image_rules_out_releases_built_after_it(tmp_path: Path):
+    """An image whose files all carry its build time T (a squashfs made with a fixed time). The database knows
+    acme-core 1.0 (built before T) and acme-web only at 3.0, a rebuild made after T of the same bytes: those
+    bytes were installed by an earlier release the database lacks, so acme-web is named without a release.
+    Where most known files are older than every build recorded for them (a fixed constant older than the
+    packages), the times are not trusted and releases stand."""
+    import hashlib
+    t_img = 1_727_000_000
+    core = {f"/usr/lib/libacme{i}.so": b"\x7fELF acme core %d " % i + bytes(200) for i in range(3)}
+    web = b"#!/bin/sh\n" + b"echo acme web\n" * 40
+    db = known_files.empty()
+    for p, data in core.items():
+        known_files._add(db["files"], hashlib.sha256(data).hexdigest(),
+                         {"name": "acme-core", "version": "1.0", "type": "opkg", "mtime": t_img - 30 * 86400},
+                         p.rsplit("/", 1)[-1])
+    known_files._add(db["files"], hashlib.sha256(web).hexdigest(),
+                     {"name": "acme-web", "version": "3.0", "type": "opkg", "mtime": t_img + 300 * 86400}, "acme-web")
+
+    def comps(stamp: int, work: str) -> dict:
+        img = _stamped_tar(tmp_path / f"{work}.tar", {**{p: (d, stamp) for p, d in core.items()},
+                                                      "/usr/bin/acme-web": (web, stamp)})
+        return {c.name: c for c in scan(img, tmp_path / work, isolate=False, known_files=db).components
+                if c.name.startswith("acme-")}
+
+    got = comps(t_img, "w1")
+    assert got["acme-core"].version == "1.0"
+    assert got["acme-web"].version is None and got["acme-web"].properties["firmbom:recorded_versions"] == "3.0"
+    old = comps(1_520_598_896, "w2")  # every known file older than its builds: a constant, not a build time
+    assert old["acme-core"].version == "1.0" and old["acme-web"].version == "3.0"
+
+
 def test_a_package_known_by_hash_takes_no_unlisted_binary_of_its_name(tmp_path: Path):
     """busybox is known by the hash of /bin/busybox, release undecided (two recorded). An unlisted BusyBox
     binary elsewhere states 1.36.1: it is a component of its own, and the version is not given to the one

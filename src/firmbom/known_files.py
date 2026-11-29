@@ -51,6 +51,7 @@ AMBIGUOUS = "ambiguous"   # (databases written before alternatives were kept)
 MAX_ALTERNATIVES = 32
 DISTRIBUTION_SHOWN = 50   # files identified by content that establish the image's distribution
 TIMES_SHOWN = 8           # distinct file times (over more than a day) that show a tree keeps package build stamps
+SLACK_S = 86400           # a file this much older than a release's build stamp was not made by that build
 
 
 def empty() -> dict[str, Any]:
@@ -185,16 +186,25 @@ def _timed(record: Any, mtime: Any) -> bool:
     return len({a["version"] for a in alts}) > 1 and len(_same_time(alts, mtime)) < len(alts)
 
 
+def _built_later(a: dict[str, Any], mtime: Any) -> bool:
+    """The release's recorded build stamp is after the file's time: a build never stamps a file with a time
+    before its own (copies and later builds only make times newer)."""
+    return isinstance(mtime, int) and mtime > 0 and isinstance(a.get("mtime"), int) and a["mtime"] > mtime + SLACK_S
+
+
 def resolve(record: Any, basename: str, released: dict[str, set] | None = None,
-            mtime: int | None = None) -> dict[str, Any] | None:
+            mtime: int | None = None, times_credible: bool = False) -> dict[str, Any] | None:
     """The one package a database record gives a file named ``basename``, or None. ``released`` maps a source
     package (or package name) to the releases it is identified at elsewhere in the image; ``mtime`` is the
-    file's modification time in the image, which picks among releases that installed the same bytes."""
+    file's modification time in the image, which picks among releases that installed the same bytes; with
+    ``times_credible`` it also rules out releases built after it."""
     if not isinstance(record, dict):
         return None
     alts = record["alternatives"] if "alternatives" in record else [record]
     named = [a for a in alts if a.get("file") == basename]
     alts = _same_time(named or alts, mtime)
+    if times_credible:
+        alts = [a for a in alts if not _built_later(a, mtime)] or alts
     if len({_ident(a) for a in alts}) > 1 and released:
         alts = [a for a in alts if a["version"] in released.get(a.get("source") or a["name"], ())] or alts
     if len({_ident(a) for a in alts}) == 1:
@@ -597,15 +607,32 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         return {a["mtime"] for a in alts if _ident(a)[:3] == key[:3] and (not key[3] or a["version"] == key[3])
                 and isinstance(a.get("mtime"), int)}
 
+    # A tree stamped with one time (OpenWrt's squashfs: the image build) still dates itself: a file older than a
+    # release's build was not made by it. Trusted only when the image's known files mostly agree with some
+    # recorded build; a fixed constant older than the packages (Yocto's 2018 rootfs default) does not.
+    def alts_of(rec) -> list:
+        return (rec.get("alternatives") or [rec]) if isinstance(rec, dict) else []
+
+    def dated(n, rec) -> bool | None:  # True: some recorded build could have made it; False: all are later
+        s = [a for a in alts_of(rec) if isinstance(a.get("mtime"), int)]
+        m = mtime(n)
+        if not s or not isinstance(m, int) or m <= 0:
+            return None
+        return any(not _built_later(a, m) for a in s)
+
+    votes = [v for n, rec in known for v in [dated(n, rec)] if v is not None]
+    times_credible = votes.count(True) > votes.count(False)
+
     def contradicted(key: tuple, found: list) -> bool:
-        """No file of the group carries its release's stamp, and some carry another time."""
-        if not times_kept:
-            return False
+        """No file of the group carries its release's stamp, and some carry another time; or (times credible)
+        every dated file of it is older than its release's build."""
         checks = [(mtime(n), s) for n in found for s in [stamps(n, key)] if s and isinstance(mtime(n), int)]
-        return bool(checks) and not any(m in s for m, s in checks)
+        if times_kept and checks and not any(m in s for m, s in checks):
+            return True
+        return times_credible and bool(checks) and all(m + SLACK_S < min(s) for m, s in checks)
 
     for n, rec in known:
-        entry = resolve(rec, n.path.rsplit("/", 1)[-1], mtime=mtime(n))
+        entry = resolve(rec, n.path.rsplit("/", 1)[-1], mtime=mtime(n), times_credible=times_credible)
         if entry is None:
             later.append((n, rec))
             continue
@@ -614,7 +641,8 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         if not contradicted(key, found):
             released.setdefault(entry.get("source") or entry["name"], set()).add(entry["version"])
     for n, rec in later:
-        entry = resolve(rec, n.path.rsplit("/", 1)[-1], released or {}, mtime=mtime(n))
+        entry = resolve(rec, n.path.rsplit("/", 1)[-1], released or {}, mtime=mtime(n),
+                        times_credible=times_credible)
         if entry is not None:
             groups.setdefault(_ident(entry), (entry, []))[1].append(n)
     # a symlink a package installs ("usr/bin/gcc-13" -> "x86_64-linux-gnu-gcc-13") names the package only

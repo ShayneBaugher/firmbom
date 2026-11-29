@@ -58,6 +58,9 @@ def _check_standard_tree(tree, fmt: str) -> None:
 def test_squashfs_tree(tmp_path, name):
     tree = _scan(tmp_path, FIX / name)
     _check_standard_tree(tree, "squashfs")
+    # inode times are kept: build stamps are release evidence for known files
+    times = {(n.meta or {}).get("mtime") for n in tree.nodes if n.kind in ("file", "symlink") and n.rel}
+    assert len(times) == 1 and isinstance(next(iter(times)), int) and next(iter(times)) > 0, times
 
 
 def test_relative_work_directory_with_isolated_workers(tmp_path, monkeypatch):
@@ -73,6 +76,8 @@ def test_relative_work_directory_with_isolated_workers(tmp_path, monkeypatch):
 def test_ext4_tree(tmp_path):
     tree = _scan(tmp_path, FIX / "ext4.img")
     _check_standard_tree(tree, "ext4")
+    times = [(n.meta or {}).get("mtime") for n in tree.nodes if n.kind in ("file", "symlink") and n.rel]
+    assert times and all(isinstance(t, int) and t > 0 for t in times), times
 
 
 def test_ext2_tree(tmp_path):

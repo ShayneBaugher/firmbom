@@ -251,6 +251,9 @@ def _squashfs_library(src: Path, offset: int, ctx: ExtractContext) -> None:
                 try:
                     rel = _join(prefix, child.name)
                     mode = int(child.mode) & 0xFFFF
+                    # the build stamp (SOURCE_DATE_EPOCH or mkfs -fixed-time): release evidence for known files
+                    t = getattr(child, "time", None)
+                    mt = {"mtime": int(t)} if isinstance(t, int) and t > 0 else {}
                     if child.is_dir:
                         # by inode number: an empty directory's listing position is the next directory's
                         key = int(child.inode.inode_number)
@@ -264,9 +267,9 @@ def _squashfs_library(src: Path, offset: int, ctx: ExtractContext) -> None:
                         else:
                             ctx.warn(f"squashfs directory depth limit at {rel}")
                     elif child.is_symlink:
-                        ctx.add_symlink(rel, child.readlink(), mode=mode)
+                        ctx.add_symlink(rel, child.readlink(), mode=mode, meta=mt)
                     elif child.is_file:
-                        ctx.add_file(rel, _GenReader(img.iter_file(child.inode)), mode=mode)
+                        ctx.add_file(rel, _GenReader(img.iter_file(child.inode)), mode=mode, meta=mt)
                     elif child.is_block_device or child.is_char_device:
                         ctx.add_other(rel, "device", mode=mode)
                     elif child.is_fifo:
@@ -525,6 +528,8 @@ class _ExtWalker:
         raw = self.raw_inode(ino)
         mode = self._mode(raw)
         lib = self.library_inode(raw)
+        t = self._u32(raw, 16) if len(raw) >= 20 else 0  # i_mtime: the build stamp, release evidence
+        mt = {"mtime": t} if t > 0 else {}
         if stat.S_ISDIR(mode):
             if ino in seen:
                 ctx.warn(f"ext directory loop at {rel}")
@@ -543,14 +548,14 @@ class _ExtWalker:
                 target = raw[40: 40 + size]
             else:
                 target = b"".join(self.indirect_chunks(raw, size))
-            ctx.add_symlink(rel, target, mode=mode)
+            ctx.add_symlink(rel, target, mode=mode, meta=mt)
         elif stat.S_ISREG(mode):
             size = self._size(raw)
             if lib:
                 stream: Any = self.vol.inodes[ino].open("rb")
             else:
                 stream = _GenReader(self.indirect_chunks(raw, size))
-            ctx.add_file(rel, stream, mode=mode, length=size)
+            ctx.add_file(rel, stream, mode=mode, length=size, meta=mt)
         elif stat.S_ISCHR(mode) or stat.S_ISBLK(mode):
             ctx.add_other(rel, "device", mode=mode)
         elif stat.S_ISFIFO(mode):
