@@ -71,6 +71,23 @@ def floors(version_defs: list[str], lib_names: tuple[str, ...] = ()) -> dict[str
     return out
 
 
+# Version nodes that carry a project's exact release, defined by its private libraries and required by every
+# binary of the same build that links them (only the project's own build links its private libraries):
+# Samba's "SAMBA_4.22.11_PRIVATE_SAMBA" (a distribution's vendor suffix may follow the release)
+EXACT = {re.compile(r"^SAMBA_(\d+\.\d+\.\d+)(?:_[A-Z0-9_.]+)?_PRIVATE_SAMBA$"): "samba"}
+
+
+def exact_releases(nodes: list[str]) -> dict[str, tuple[str, str]]:
+    """signature id -> (release, node) for nodes that state a release exactly; one release per project only."""
+    found: dict[str, dict[str, str]] = {}
+    for node in nodes:
+        for rx, sid in EXACT.items():
+            m = rx.match(node)
+            if m:
+                found.setdefault(sid, {}).setdefault(m.group(1), node)
+    return {sid: (next(iter(v)), next(iter(v.values()))) for sid, v in found.items() if len(v) == 1}
+
+
 def detect_symbol_versions(view, facts) -> list[Candidate]:
     from ..signatures import get_database
     sigs = get_database().signatures
@@ -82,6 +99,17 @@ def detect_symbol_versions(view, facts) -> list[Candidate]:
         seen.add(n.sha256)
         ef = facts.elf(n) or {}
         defs = ef.get("version_defs") or []
+        needs = [v for rec in ef.get("version_needs") or [] if isinstance(rec, dict) for v in rec.get("versions") or []]
+        for sid, (ver, node) in sorted(exact_releases([*defs, *needs]).items()):
+            sig = sigs.get(sid)
+            if sig is not None:
+                out.append(Candidate(
+                    name=sig.name, version=ver, type=sig.type, origin=ORIGIN_OSS, purl_type=sig.purl_type or "generic",
+                    supplier=sig.supplier, cpe=sig.cpe, licenses=[sig.license] if sig.license else [],
+                    files=[n.path], owns_files=False, group_key=f"sig:{sid}",
+                    evidence=[Evidence("elf:symbol-versions", f"symbol version {node} states the release", n.path,
+                                       node, 0.8)],
+                    properties={"firmbom:version_basis": "ELF symbol version naming the exact release"}))
         if not defs:
             continue
         names = (str(ef.get("soname") or ""), n.path.rsplit("/", 1)[-1])

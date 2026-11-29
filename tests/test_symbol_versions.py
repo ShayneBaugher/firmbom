@@ -55,3 +55,13 @@ def test_floor_lands_on_the_owning_package_and_flags_a_conflict(tmp_path: Path):
     assert "older than 1.2.12" in pkg.properties.get("firmbom:version_conflict", "")
     other = [c for c in comps if c.name == "zlib" and any("/opt/other/" in f for f in c.files)]
     assert other and other[0].properties.get("firmbom:version_floor") == "1.2.12"
+
+
+def test_exact_release_nodes():
+    from firmbom.analyze.detectors.symbol_versions import exact_releases
+    assert exact_releases(["SAMBA_4.22.11_PRIVATE_SAMBA", "TEVENT_0.15.0"]) == {
+        "samba": ("4.22.11", "SAMBA_4.22.11_PRIVATE_SAMBA")}
+    vendor = "SAMBA_4.22.11_ACMEOS_4.22.11_7_PRIVATE_SAMBA"
+    assert exact_releases([vendor]) == {"samba": ("4.22.11", vendor)}
+    assert exact_releases(["SAMBA_ERRORS_1.0.0", "SAMBA_4.22.11"]) == {}  # public ABI node; no private marker
+    assert exact_releases(["SAMBA_4.22.11_PRIVATE_SAMBA", "SAMBA_4.21.0_PRIVATE_SAMBA"]) == {}
