@@ -312,3 +312,19 @@ def test_bundled_php_extensions_join_php_but_pecl_ones_do_not(tmp_path: Path):
     assert len(php) == 1 and php[0].version == "8.2.29", [(c.name, c.version) for c in r.components]
     names = {f.rsplit("/", 1)[-1] for f in php[0].files}
     assert "ctype.so" in names and "redis.so" not in names, names
+
+def test_distant_own_release_needs_a_format_naming_the_program():
+    """A program's only standalone release counts when a format elsewhere prints a release under its own name
+    ("ACME %s, the swiss army knife"); without one, or with two releases, nothing."""
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label="acme"):
+        cstrs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cstrs, data)
+    body = (b"\x00error scanning %s: \x004.2.0\x00Usage: acme [OPTION]... RULES FILE\x00"
+            b"ACME %s, the swiss army knife.\n%s\n\x00")
+    assert run(body) == "4.2.0"
+    assert run(body.replace(b"ACME %s", b"Tool %s")) is None  # no format names the program
+    assert run(body + b"\x01" * 600 + b"\x002.1.0\x00") is None  # two releases: undecided
+    assert run(b"\x006.2.6\x00Acme server v=%s sha=%s:%d\x00", "acme-server") == "6.2.6"
+    assert run(b"\x001.2.13\x00acme uses zlib version %s\x00") is None  # another project's version

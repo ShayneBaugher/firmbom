@@ -1093,3 +1093,11 @@ def test_member_program_linking_its_project_library_keeps_its_banner():
     assert _named_member(db.signatures["knot_dns"], "usr/bin/keymgr")
     assert not _named_member(db.signatures["knot_dns"], "usr/bin/acme-dns")
     assert not _named_member(db.signatures["libzip"], "usr/lib/python3.11/site-packages/zipcmp")
+def test_redis_info_format_takes_the_release_beside_it():
+    from firmbom.analyze.signatures import lone_release_bytes
+    data = (b"\x01" * 64 + b"\x006.2.6\x00\x00\x00\x00# Server\r\nredis_version:%s\r\nredis_git_sha1:%s\r\n\x00"
+            + b"\x01" * 3000 + b"\x002.1.0\x00")
+    assert lone_release_bytes(data, data.find(b"# Server")) == "6.2.6"
+    db = S.get_database()
+    assert any(rx.fullmatch("# Server\r\nredis_version:%s\r\nredis_git_sha1:%s\r\n")
+               for rx in db.signatures["redis"].version_formats)

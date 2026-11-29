@@ -1755,7 +1755,38 @@ class Composer:
                 if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
                         and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0."):
                     found.add(o[2])
+        if not found and name_constant:
+            return _distant_own_release(low, cstrs, data)
         return next(iter(found)) if len(found) == 1 else None
+
+
+def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: bytes) -> str | None:
+    """The file's only standalone release, when a format elsewhere prints a release under the program's own
+    name: yara's "4.2.0" two strings away from "YARA %s, the pattern matching swiss army knife.", redis-server's
+    "6.2.6" and "Redis server v=%s sha=%s:%d". Without such a format a lone number proves nothing."""
+    from ..analyze.signatures import lone_release_bytes
+    name = re.compile(r"(?<![\w-])%s(?![\w-])" % re.escape(low).replace(r"\-", "[ _-]"), re.I)
+    named = False
+    for _, _, s in cstrs:
+        if "%s" not in s or len(s) > 400:
+            continue
+        slot = _OWN_VERSION_SLOT.search(s) or _NAMED_V_SLOT.search(s)
+        if slot is None:
+            continue
+        who = next((g for g in ("who", "who2", "who3") if g in slot.re.groupindex and slot.group(g)), None)
+        text = slot.group(who) if who else ""
+        if text and text != "%s" and name.fullmatch(text):
+            named = True
+            break
+        if name.match(s.lstrip()) and (not text or text == "%s" or name.search(text)):
+            named = True  # "Redis server v=%s": the format opens with the name
+            break
+    if not named:
+        return None
+    rel = lone_release_bytes(data)
+    if rel and _STANDALONE_RELEASE.fullmatch(rel) and rel.strip("0."):
+        return rel
+    return None
 
 
 def _build_dir_version(v: str) -> str:
@@ -1777,6 +1808,8 @@ _OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)
 _OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?)"
                                r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\s|$|[,;)])|^%s[ -]v?%s\n?$"
                                r"|(?:^|[\s(\[])(?P<who3>[a-z][\w.+-]*)/v?%s(?:\s|$)")
+# "Redis server v=%s sha=%s": a key-value release slot after the program's name
+_NAMED_V_SLOT = re.compile(r"(?i)\b(?:v|ver|version)=%s\b")
 # a dotted release, or a date release (20250221) as some projects number theirs
 _STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?|(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])")
 # "%s version 3.0.3\n", "%s v1.4.2": the program's name printed through %s, its release written into the format
