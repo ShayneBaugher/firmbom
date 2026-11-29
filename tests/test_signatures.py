@@ -1111,3 +1111,11 @@ def test_feed8_hinted_releases():
     assert ("zstd", "1.5.2") in got("v1.5.2", "zstd")
     assert ("libidn", "1.41") in got("1.41", "idn")
     assert not [s for s, _ in got("1.3.0", "acmed") if s == "clamav"]
+def test_split_product_token_is_read_as_one_string():
+    hits = {(h.sig, h.version) for h in S.scan_strings([(0, "User-Agent"), (11, "cpp-httplib/"), (24, "0.15.3")])}
+    assert ("cpp_httplib", "0.15.3") in hits
+    far = {(h.sig, h.version) for h in S.scan_strings([(0, "cpp-httplib/"), (400, "0.15.3")])}
+    assert ("cpp_httplib", "0.15.3") not in far
+def test_jupp_banner_composes_its_release():
+    hits = {(h.sig, h.version) for h in S.scan_strings([(0, "\\i[ Joe's Own Editor v3.1jupp40 | %s | %s ]")])}
+    assert ("jupp", "3.1.40") in hits

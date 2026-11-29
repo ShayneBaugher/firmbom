@@ -449,7 +449,7 @@ class Database:
         anchor_ids = self._anchor_ids
         signatures = self.signatures
         unanchored = self._unanchored
-        items = [(o, t) for o, t in strings if t]
+        items = _join_product_tokens([(o, t) for o, t in strings if t])
         if not items:
             return hits
         # One regex pass over all strings joined by NUL (strings never contain NUL) is far
@@ -692,6 +692,23 @@ def _reference(text: str, start: int, end: int) -> bool:
 
 
 _DOCTEST_LINES = 8
+
+
+_TOKEN_STR = re.compile(r"[A-Za-z][\w.+-]*/v?")
+_TOKEN_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}")
+_TOKEN_GAP = 8
+
+
+def _join_product_tokens(items: list[tuple[int, str]]) -> list[tuple[int, str]]:
+    """A product token stored apart from its release and joined at run time ("cpp-httplib/" then "0.15.3",
+    a User-Agent built as std::string("cpp-httplib/") + CPPHTTPLIB_VERSION) reads as the one string
+    "cpp-httplib/0.15.3". The release keeps its own item too."""
+    out = list(items)
+    for k in range(len(items) - 1):
+        (o, t), (o2, t2) = items[k], items[k + 1]
+        if 0 < o2 - (o + len(t)) <= _TOKEN_GAP and _TOKEN_STR.fullmatch(t) and _TOKEN_RELEASE.fullmatch(t2):
+            out[k] = (o, t + t2)
+    return out
 
 
 def _doctest_output(items: list[tuple[int, str]], i: int) -> bool:

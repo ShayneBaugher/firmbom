@@ -1716,6 +1716,12 @@ class Composer:
         def adjacent(a: tuple[int, int, str], b: tuple[int, int, str]) -> bool:
             return 0 < b[0] - a[1] <= 8 and not data[a[1]:b[0]].strip(b"\x00")
 
+        def tokened(j: int) -> bool:
+            # "cpp-httplib/" then "0.15.3": a product token's release, joined at run time into a User-Agent,
+            # is that product's (zerotier-one's own is not stored as a string)
+            return j > 0 and adjacent(cstrs[j - 1], cstrs[j]) and bool(_PRODUCT_TOKEN.fullmatch(cstrs[j - 1][2])) \
+                and cstrs[j - 1][2].lower().rstrip("/v") != low
+
         own_line = re.compile(r"%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])" % re.escape(low),
                               re.I)
         for i, (start, end, s) in enumerate(cstrs):
@@ -1732,7 +1738,7 @@ class Composer:
                     if 0 <= j < len(cstrs):
                         o = cstrs[j]
                         if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
-                                and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0."):
+                                and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0.") and not tokened(j):
                             found.add(o[2])
                 continue
             if "%s" not in s or len(s) > 400:
@@ -1769,7 +1775,7 @@ class Composer:
                     continue
                 o = cstrs[j]
                 if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
-                        and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0."):
+                        and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0.") and not tokened(j):
                     found.add(o[2])
         if not found and name_constant:
             rel = _distant_own_release(low, cstrs, data)
@@ -1810,6 +1816,10 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     tok = re.compile(r"(?<![\w.])%s(?![\w.])" % re.escape(rel))
     if any(s != rel and tok.search(s) and not name.search(s) for _, _, s in cstrs):
         return None
+    # stored right after a product token ("cpp-httplib/" "0.15.3"): that product's release
+    if any(s == rel and k > 0 and 0 < a - cstrs[k - 1][1] <= 8 and _PRODUCT_TOKEN.fullmatch(cstrs[k - 1][2])
+           and not name.fullmatch(cstrs[k - 1][2].rstrip("/v")) for k, (a, _, s) in enumerate(cstrs)):
+        return None
     # a pre-release elsewhere ("1.1pre18") makes it two; a call that passes a library's header version
     # (zlib's inflateInit_/deflateInit_ take ZLIB_VERSION, libpng's png_create_*_struct PNG_LIBPNG_VER_STRING)
     # puts that library's release among the program's strings (tincd's "1.2.13")
@@ -1845,6 +1855,8 @@ _OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)
 _OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?)"
                                r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\s|$|[,;)])|^%s[ -]v?%s\n?$"
                                r"|(?:^|[\s(\[])(?P<who3>[a-z][\w.+-]*)/v?%s(?:\s|$)")
+# a product token awaiting its release ("cpp-httplib/", "Mozilla/"), stored apart from the number
+_PRODUCT_TOKEN = re.compile(r"[A-Za-z][\w.+-]*/v?")
 # "Redis server v=%s sha=%s": a key-value release slot after the program's name
 _NAMED_V_SLOT = re.compile(r"(?i)\b(?:v|ver|version)=%s\b")
 # a dotted release, or a date release (20250221) as some projects number theirs

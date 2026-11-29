@@ -350,3 +350,15 @@ def test_distant_tier_rejects_header_constants_and_prereleases():
     assert run(body + b"\x00inflateInit_\x00", "acmed") is None  # zlib's version-checked call
     assert run(body + b"\x001.1pre18\x00", "acmed") is None
     assert run(body + b"\x00deflate 1.2.13 Copyright 1995-2022 Jean-loup Gailly\x00", "acmed") is None
+def test_product_token_release_belongs_to_the_token_not_the_program():
+    """"acme-httpd/" then "0.15.3" (a User-Agent joined at run time) is that product's release."""
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label):
+        cstrs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cstrs, data)
+    body = b"\x00User-Agent\x00acme-httpd/\x000.15.3\x00%s %s HTTP/1.1\r\n\x00"
+    assert run(body, "acmed") is None
+    assert run(body.replace(b"acme-httpd/", b"Content-Type"), "acmed") == "0.15.3"
+    assert run(b"\x000.15.3\x00" + b"\x01" * 600 + b"\x00acmed version %s\x00\x00acme-httpd/\x000.15.3\x00",
+               "acmed") is None
