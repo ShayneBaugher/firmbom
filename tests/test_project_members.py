@@ -64,6 +64,20 @@ def test_release_beside_the_format_that_prints_it(tmp_path: Path):
     assert v.get("acmefmt") is None and v.get("acmetwo") is None, v  # another project's; two candidates
 
 
+def test_release_beside_a_multi_line_format_or_written_into_it(tmp_path: Path):
+    """A format spanning lines ("\\n-*> Acmelog <*-\\nVersion %s\\n") still sits beside its release (alignment
+    padding between them is fine); "%s version 3.0.3\\n" carries the release itself. A release separated from
+    the format by other data is not its neighbour."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmelog": _elf(b"usage\x001.2.1\x00\x00\x00\n-*> Acmelog <*-\nVersion %s\n\x00z"),
+               "/usr/sbin/acmeparse": _elf(b"-q\x00%s version 3.0.3\nCopyright Acme\n\x00z"),
+               "/usr/bin/acmefar": _elf(b"7.7.7\x00\x01\x02\x03\x00%s: Version %s\n\x00z")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("acmelog") == "1.2.1" and v.get("acmeparse") == "3.0.3", v
+    assert v.get("acmefar") is None, v
+
+
 def test_source_tree_and_openwrt_build_directory_name_the_release(tmp_path: Path):
     img = tmp_path / "img.tar"
     _tar(img, {"/usr/bin/acmezq": _elf(b"assert failed\x00acmezq-4.2.1/src/zactor.c\x00x"),

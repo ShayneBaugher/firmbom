@@ -1261,6 +1261,8 @@ class Composer:
                 if version is None:
                     version = next((v for v in (self._guess_version(x, strs) for x in labels
                                                 if not self._links_project(n, x)) if v), None)
+                    if version is None:
+                        version = self._own_format_release(n, labels)
                     if version is not None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
                 for st in strs:
@@ -1629,18 +1631,45 @@ class Composer:
                 m = tree.search(s)
                 if m and not re.fullmatch(r"\d+\.0", m.group(1)):
                     return m.group(1)
-        return Composer._release_by_own_format(label, strs)
+        return None
+
+    def _own_format_release(self, n: Node, labels: list[str]) -> str | None:
+        """_release_by_own_format over the file's C strings (NUL-terminated, newlines kept, 3+ characters),
+        for the first label that gives one."""
+        if n.fmt != "elf" or not 0 < (n.size or 0) <= MAX_OWN_FORMAT_READ:
+            return None
+        try:
+            data = self.view.blob_path(n).read_bytes()
+        except OSError:
+            return None
+        cstrs: list[tuple[int, int, str]] = [(m.start(), m.end(), m.group().decode("ascii"))
+                                             for m in _C_STRING.finditer(data)]
+        for label in labels:
+            if not self._links_project(n, label):
+                v = self._release_by_own_format(label, cstrs, data)
+                if v:
+                    return v
+        return None
 
     @staticmethod
-    def _release_by_own_format(label: str, strs: list[str]) -> str | None:
+    def _release_by_own_format(label: str, cstrs: list[tuple[int, int, str]], data: bytes) -> str | None:
         """A standalone release string next to the format that prints it: "2.8.5" beside "auditctl version
         %s\\n", "1.12" beside "%s version %s\\n" (the program's name and its release), "5.44" beside
-        "%s-%s\\n". A format naming another project's version ("libasound version %s") does not count, and
-        the release must be the only one so placed."""
+        "%s-%s\\n"; or the release written into the format after the program's name ("%s version 3.0.3\\n").
+        A format naming another project's version ("libasound version %s") does not count, and the release
+        must be the only one so placed. Neighbours are C strings separated only by alignment padding."""
         low = label.lower()
         found = set()
-        for i, s in enumerate(strs[:200000]):
-            if "%s" not in s or len(s) > 200:
+
+        def adjacent(a: tuple[int, int, str], b: tuple[int, int, str]) -> bool:
+            return 0 < b[0] - a[1] <= 8 and not data[a[1]:b[0]].strip(b"\x00")
+
+        for i, (start, end, s) in enumerate(cstrs):
+            if "%s" not in s or len(s) > 400:
+                continue
+            lit = _LITERAL_OWN_RELEASE.search(s)
+            if lit and lit.group(1).strip("0."):
+                found.add(lit.group(1))
                 continue
             slot = _OWN_VERSION_SLOT.search(s)
             if slot is None:
@@ -1649,8 +1678,12 @@ class Composer:
             if who and who != "%s" and not (low in who or who in low):
                 continue
             for j in (i - 1, i + 1):
-                if 0 <= j < len(strs) and _STANDALONE_RELEASE.fullmatch(strs[j]) and strs[j].strip("0."):
-                    found.add(strs[j])
+                if not 0 <= j < len(cstrs):
+                    continue
+                o = cstrs[j]
+                if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
+                        and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0."):
+                    found.add(o[2])
         return next(iter(found)) if len(found) == 1 else None
 
 
@@ -1672,6 +1705,10 @@ _OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)
 _OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?)"
                                r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\s|$|[,;)])|^%s[ -]v?%s\n?$")
 _STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?")
+# "%s version 3.0.3\n", "%s v1.4.2": the program's name printed through %s, its release written into the format
+_LITERAL_OWN_RELEASE = re.compile(r"(?:^|\s)%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])")
+_C_STRING = re.compile(rb"(?<=\x00)[\x20-\x7e\t\r\n]{3,400}(?=\x00)")
+MAX_OWN_FORMAT_READ = 64 << 20
 _SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[-.][\w.~+-]*)?\.so$")
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.debug$")
 _SYMVER_NODE = re.compile(r"^[A-Z][A-Z0-9_]*_\d+(?:\.\d+)*$")
