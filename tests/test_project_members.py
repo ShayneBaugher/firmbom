@@ -337,3 +337,16 @@ def test_distant_tier_rejects_addresses_and_versionless_name_formats():
         return Composer._release_by_own_format(label, cstrs, data)
     assert run(b"\x001.8.5\x00" + b"\x01" * 600 + b"\x00acme-server [%s] %s %s\x00", "acme-server") is None
     assert run(b"\x00127.0.0.1\x00" + b"\x01" * 600 + b"\x00acmed version %s\x00", "acmed") is None
+
+def test_distant_tier_rejects_header_constants_and_prereleases():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label, linked=frozenset()):
+        cstrs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cstrs, data, linked=linked)
+    body = b"\x00inflate\x001.2.13\x00" + b"\x01" * 600 + b"\x00acmed %s (%s %s) starting\x00"
+    assert run(body, "acmed") == "1.2.13"
+    assert run(body, "acmed", linked={"1.2.13"}) is None  # libz.so.1.2.13 is linked
+    assert run(body + b"\x00inflateInit_\x00", "acmed") is None  # zlib's version-checked call
+    assert run(body + b"\x001.1pre18\x00", "acmed") is None
+    assert run(body + b"\x00deflate 1.2.13 Copyright 1995-2022 Jean-loup Gailly\x00", "acmed") is None

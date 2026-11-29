@@ -1677,16 +1677,32 @@ class Composer:
                                              for m in _C_STRING.finditer(data)]
         # a plugin keeps its own name beside its host's version (exim's lookups/passwd.so: "passwd", "4.98")
         plugin = bool(re.search(r"\.so(?:\.[\d.]+)?$", n.path))
+        needed = [x.lower() for x in (self.facts.elf(n) or {}).get("needed") or ()]
+        linked = {r for so in needed for r in self._linked_releases().get(so, ())}
         for label in labels:
             if not self._links_project(n, label):
-                v = self._release_by_own_format(label, cstrs, data, name_constant=not plugin)
+                v = self._release_by_own_format(label, cstrs, data, name_constant=not plugin, linked=linked)
                 if v:
                     return v
         return None
 
+    def _linked_releases(self) -> dict[str, set[str]]:
+        """soname -> the releases its real names in the image carry (libz.so.1 -> {"1.2.13"} from
+        libz.so.1.2.13). A program linking it carries that number as the library's header constant."""
+        if getattr(self, "_linked_rel_cache", None) is None:
+            out: dict[str, set[str]] = {}
+            for n in self.view.leaf_files():
+                base = n.path.rsplit("/", 1)[-1].lower()
+                m = re.match(r"^(.+?\.so\.\d+)\.(\d+(?:\.\d+)*)$", base)
+                if m:
+                    major = m.group(1).rsplit(".", 1)[-1]
+                    out.setdefault(m.group(1), set()).update({f"{major}.{m.group(2)}", m.group(2)})
+            self._linked_rel_cache = out
+        return self._linked_rel_cache
+
     @staticmethod
     def _release_by_own_format(label: str, cstrs: list[tuple[int, int, str]], data: bytes,
-                               name_constant: bool = True) -> str | None:
+                               name_constant: bool = True, linked: set[str] | frozenset = frozenset()) -> str | None:
         """A standalone release string next to the format that prints it: "2.8.5" beside "auditctl version
         %s\\n", "1.12" beside "%s version %s\\n" (the program's name and its release), "5.44" beside
         "%s-%s\\n"; or the release written into the format after the program's name ("%s version 3.0.3\\n").
@@ -1756,7 +1772,9 @@ class Composer:
                         and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0."):
                     found.add(o[2])
         if not found and name_constant:
-            return _distant_own_release(low, cstrs, data)
+            rel = _distant_own_release(low, cstrs, data)
+            # a linked library's header constant (zlib's "1.2.13" for inflateInit_ beside libz.so.1.2.13)
+            return None if rel in linked else rel
         return next(iter(found)) if len(found) == 1 else None
 
 
@@ -1785,9 +1803,27 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     if not named:
         return None
     rel = lone_release_bytes(data)
-    if rel and _STANDALONE_RELEASE.fullmatch(rel) and rel.strip("0."):
-        return rel
-    return None
+    if not (rel and _STANDALONE_RELEASE.fullmatch(rel) and rel.strip("0.")):
+        return None
+    # the same release inside another project's text is that project's ("deflate 1.2.13 Copyright 1995-2022
+    # Jean-loup Gailly" beside zlib's standalone "1.2.13" in tincd, whose own "1.1pre18" is no dotted release)
+    tok = re.compile(r"(?<![\w.])%s(?![\w.])" % re.escape(rel))
+    if any(s != rel and tok.search(s) and not name.search(s) for _, _, s in cstrs):
+        return None
+    # a pre-release elsewhere ("1.1pre18") makes it two; a call that passes a library's header version
+    # (zlib's inflateInit_/deflateInit_ take ZLIB_VERSION, libpng's png_create_*_struct PNG_LIBPNG_VER_STRING)
+    # puts that library's release among the program's strings (tincd's "1.2.13")
+    if any(_PRE_RELEASE_STR.fullmatch(s) or s in _VERSION_CHECKED_CALLS for _, _, s in cstrs):
+        return None
+    return rel
+
+
+_VERSION_CHECKED_CALLS = frozenset({"inflateInit_", "inflateInit2_", "deflateInit_", "deflateInit2_",
+                                    "inflateBackInit_", "png_create_read_struct", "png_create_write_struct",
+                                    "png_create_read_struct_2", "png_create_write_struct_2"})
+
+
+_PRE_RELEASE_STR = re.compile(r"v?\d+\.\d+(?:\.\d+)*[-~.+]?(?:pre|rc|alpha|beta|dev|git)[\w.+-]*", re.I)
 
 
 def _build_dir_version(v: str) -> str:
