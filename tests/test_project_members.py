@@ -300,3 +300,15 @@ def test_helper_version_from_another_package_is_not_the_package_release(tmp_path
     r = scan(img, tmp_path / "w", isolate=False)
     v = {c.name: c.version for c in r.components}
     assert v.get("acmehelper") is None, v
+
+def test_bundled_php_extensions_join_php_but_pecl_ones_do_not(tmp_path: Path):
+    """php8/ctype.so ships with PHP itself; php8/redis.so is a PECL extension with its own release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/php8-cli": _elf(b"PHP/8.2.29\x00x"),
+               "/usr/lib/php8/ctype.so": _elf(b"ctype functions\x00z"),
+               "/usr/lib/php8/redis.so": _elf(b"redis client\x00z")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    php = [c for c in r.components if c.name == "php"]
+    assert len(php) == 1 and php[0].version == "8.2.29", [(c.name, c.version) for c in r.components]
+    names = {f.rsplit("/", 1)[-1] for f in php[0].files}
+    assert "ctype.so" in names and "redis.so" not in names, names
