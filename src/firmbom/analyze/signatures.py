@@ -244,6 +244,9 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
 
 
 _UNDERSCORED = re.compile(r"\d+(?:_\d+)+")
+# a pre-release marker right after the release a pattern captured ("wpa_supplicant v2.11-devel", "3.12.0rc1",
+# "1.4~beta2"): part of the version - without it a snapshot reads as the final release and its fixes
+_PRERELEASE = re.compile(r"[-~.]?(?:devel|rc\d*|alpha\d*|beta\d*|pre\d*)(?![A-Za-z0-9])", re.I)
 
 
 def _version(m: re.Match) -> str | None:
@@ -255,6 +258,10 @@ def _version(m: re.Match) -> str | None:
         v = m.group("version") or None
         if v and _UNDERSCORED.fullmatch(v):  # "bios_6_35_03_47", "boost_1_74" -> dotted
             v = v.replace("_", ".")
+        if v and v[-1].isdigit() and isinstance(m.string, str):
+            pre = _PRERELEASE.match(m.string, m.end("version"))
+            if pre:
+                v += pre.group()
         return v
     return None
 

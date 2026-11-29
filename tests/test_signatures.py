@@ -476,6 +476,23 @@ def test_invalid_regex_is_recorded_not_raised():
     assert any(p.get("error") == "duplicate id" for p in db.problems)
 
 
+def test_a_pre_release_marker_after_the_release_stays_in_the_version():
+    """'acmed v2.11-devel' is a snapshot before 2.11, not 2.11: the marker is kept. Words that merely start
+    like one ('2.11d', '2.11-device') and plain releases are left alone."""
+    db = S.Database([{"id": "acmed", "name": "acmed", "license": "MIT", "origin": "open-source",
+                      "patterns": ["acmed v(?P<version>\\d+\\.\\d+(?:\\.\\d+)?)"], "anchors": ["acmed"]}])
+
+    def ver(text: str):
+        return [h.version for h in db.scan([(0, text)]) if h.sig == "acmed"]
+
+    assert ver("acmed v2.11-devel") == ["2.11-devel"]
+    assert ver("acmed v3.12.0rc1 (main)") == ["3.12.0rc1"]
+    assert ver("acmed v1.4~beta2") == ["1.4~beta2"]
+    assert ver("acmed v2.11-device") == ["2.11"]
+    assert ver("acmed v2.11d") == ["2.11"]
+    assert ver("acmed v2.11, built") == ["2.11"]
+
+
 # --- (b) positive samples ----------------------------------------------------
 
 
