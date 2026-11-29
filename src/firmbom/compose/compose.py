@@ -1703,7 +1703,7 @@ class Composer:
                 found.add(own.group(1))
                 continue
             # "esniper" beside "2.35.0": the package name and version constants side by side
-            if s.lower() == low:
+            if s.strip().lower() == low:  # ("pdnsutil " printed before its release)
                 if not name_constant:
                     continue
                 for j in (i - 1, i + 1):
