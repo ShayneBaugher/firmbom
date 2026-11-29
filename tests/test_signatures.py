@@ -1073,3 +1073,23 @@ def test_driver_named_after_a_library_it_links_is_its_consumer():
     assert _linked_not_embedded(sig, h, ["libsqlite3.so.0", "libdbi.so.1"], "libdbdsqlite3.so")
     assert not _linked_not_embedded(sig, h, ["libc.so"], "libsqlite3.so.0.8.6")
     assert not _linked_not_embedded(sig, h, ["libsqlite3.so.0"], "sqlite3")  # the shell is sqlite's own
+def test_feed7_release_strings():
+    db = S.get_database()
+    def got(items, name=None):
+        hs = db.scan(items) if name is None else db.scan_hinted(items, name)
+        return {(h.sig, h.version) for h in hs}
+    assert ("pcre", "8.45") in got([(0, "8.45 2021-06-15")], "libpcre.so.1.2.13")
+    assert ("mpg123", "1.31.1") in got([(0, "--user-agent=mpg123/1.31.1")])
+    assert ("knot_dns", "3.3.5") in got([(0, "Knot DNS 3.3.5")])
+    assert ("openvswitch", "2.17.9") in got([(0, "%s %s\nOpen vSwitch Library 2.17.9\n")])
+    assert ("openvswitch", "2.17.9") in got([(0, "%s (Open vSwitch) 2.17.9\n")])
+    assert ("flashrom", "1.2.1") in got([(0, "v1.2.1")], "flashrom")
+    assert not [s for s, _ in got([(0, "v1.2.1")], "acmed") if s == "flashrom"]
+
+
+def test_member_program_linking_its_project_library_keeps_its_banner():
+    from firmbom.analyze.detectors.signature_scan import _named_member
+    db = S.get_database()
+    assert _named_member(db.signatures["knot_dns"], "usr/bin/keymgr")
+    assert not _named_member(db.signatures["knot_dns"], "usr/bin/acme-dns")
+    assert not _named_member(db.signatures["libzip"], "usr/lib/python3.11/site-packages/zipcmp")

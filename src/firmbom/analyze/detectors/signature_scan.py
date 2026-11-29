@@ -192,6 +192,9 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                 if any(rx.fullmatch(base) for rx in sig.hint_files):
                     kept.append(h)  # one of the component's own files by name (pkcon links libpackagekit)
                     continue
+                if h.version and _named_member(sig, node.path):
+                    kept.append(h)  # one of the project's own programs linking its library (knot's keymgr)
+                    continue
                 if _linked_not_embedded(sig, h, needed, base):
                     if sig.own_banner and h.version:
                         kept.append(Hit(h.sig, h.version, h.offset, h.text, own=True))
@@ -234,6 +237,15 @@ def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
 _LANGUAGE_MODULE = re.compile(r"(?:/(?:site|dist)-packages/|/lib(?:64)?/php\d*/(?:\d{8}/|modules/|extensions/)?[^/]+\.so$"
                               r"|/lib(?:64)?/lua/|/auto/[^/]+/[^/]+\.so$|/lib(?:64)?/ruby/|\.cpython-\d+[^/]*\.so$"
                               r"|\.abi3\.so$)")
+
+
+def _named_member(sig: Signature, path: str) -> bool:
+    """The file's name (or its last directories, for a member pattern naming them) is one of the signature's
+    member programs or libraries."""
+    if _LANGUAGE_MODULE.search(path):
+        return False
+    parts = path.split("/")
+    return any(rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):])) for rx in sig.members)
 
 
 def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -> bool:
