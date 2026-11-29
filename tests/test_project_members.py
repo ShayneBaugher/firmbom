@@ -275,3 +275,20 @@ def test_gstreamer_plugin_belongs_to_its_module(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     v = {c.name: c.version for c in r.components}
     assert v.get("gst-plugins-good") == "1.20.5" and "gstreamer" not in v, v
+
+def test_project_program_linking_its_library_joins_the_project(tmp_path: Path):
+    """BIND's libraries name its release (libisc-9.18.41.so) and group as the project; its program "named"
+    links one and joins. A program of the same name that links none ("rndc" here) stays apart, as does a
+    non-member program linking the library."""
+    from test_unresolved_needed import elf_needing
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libisc-9.18.41.so": elf_needing("libc.so", soname="libisc-9.18.41.so"),
+               "/usr/lib/libdns-9.18.41.so": elf_needing("libisc-9.18.41.so", soname="libdns-9.18.41.so"),
+               "/usr/sbin/named": elf_needing("libisc-9.18.41.so", "libdns-9.18.41.so"),
+               "/usr/sbin/rndc": _elf(b"remote control"),
+               "/usr/bin/acmedig": elf_needing("libdns-9.18.41.so")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    bind = [c for c in r.components if c.name == "bind"]
+    assert len(bind) == 1 and bind[0].version == "9.18.41", [(c.name, c.version, c.files) for c in r.components]
+    files = {f.rsplit("/", 1)[-1] for f in bind[0].files}
+    assert files == {"libisc-9.18.41.so", "libdns-9.18.41.so", "named"}, files

@@ -1124,7 +1124,12 @@ class Composer:
                 self._sibling_release[n.path] = (min(sib, key=lambda c: c.key), sig)
                 if not (r"\.so" in rx.pattern and parts[-1].startswith("lib")):
                     return None
-            if r"\.so" in rx.pattern and parts[-1].startswith("lib"):
+            # one of the project's programs ("named") that links one of its libraries (libisc-9.18.41.so) is
+            # the project's too: a bare program name is not distinctive, the linked project library is
+            needed = (self.facts.elf(n) or {}).get("needed") or () if n.fmt == "elf" else ()
+            if (r"\.so" in rx.pattern and parts[-1].startswith("lib")) or any(
+                    r"\.so" in m.pattern and m.pattern.startswith("lib") and m.fullmatch(x)
+                    for m in sig.members for x in needed):
                 self._project_sigs = getattr(self, "_project_sigs", {})
                 self._project_sigs[sig.name] = sig
                 return ("project", sig.name)
@@ -1383,11 +1388,13 @@ class Composer:
                     props["firmbom:version_basis"] = "file name"
                     ev.append(Evidence("filename-version", "release in the firmware file names",
                                        location=nodes[0].path, quote=version, confidence=0.5))
-            if version is None and typ == "library":
+            if version is None and (typ == "library" or psig is not None):
                 # a release inside the library's name (libbfd-2.42-system.so, libgallium-25.2.8-0ubuntu0.so);
-                # "libfoo-2.0.so" is an API series, not a release
-                nv = {m.group(1) if m else None for n in nodes
-                      for m in [_SO_NAME_RELEASE.match(n.path.rsplit("/", 1)[-1])]}
+                # "libfoo-2.0.so" is an API series, not a release. A known project's group (its libraries and
+                # the programs linking them) takes its libraries' release.
+                libs = [n for n in nodes if LIB_EXT.search(n.path.rsplit("/", 1)[-1])] if psig is not None else nodes
+                nv = {m.group(1) if m else None for n in libs
+                      for m in [_SO_NAME_RELEASE.match(n.path.rsplit("/", 1)[-1])]} or {None}
                 if len(nv) == 1 and None not in nv and not re.fullmatch(r"\d+\.0", next(iter(nv))):
                     version = nv.pop()
                     props["firmbom:version_basis"] = "library file name"
