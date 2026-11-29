@@ -46,3 +46,19 @@ def test_go_buildinfo_nuances():
     assert got["github.com/pkg/errors"].version == "v0.9.1"
     assert got["golang-stdlib"].version == "1.22.4"
     assert got["boringssl"].properties["firmbom:fips_module"] == "BoringCrypto"
+
+
+def test_devel_main_module_takes_the_release_its_build_stamped():
+    """-X sets the main module's own version variable: that release. A dependency's variable, or a Go/API
+    version variable, says nothing about the program."""
+    def main_of(ldflags: str):
+        got = _run({"go_version": "go1.21.13", "main": {"path": "github.com/acme/cli", "version": "(devel)"},
+                    "deps": [{"path": "github.com/pkg/errors", "version": "v0.9.1"}],
+                    "settings": {"-ldflags": ldflags}})
+        return got["github.com/acme/cli"].version
+
+    assert main_of('-X "github.com/acme/cli/cli/version.Version=27.3.1" -extldflags -static') == "27.3.1"
+    assert main_of("-s -w -X main.version=v0.51.3") == "0.51.3"
+    assert main_of("-X github.com/other/lib/version.Version=1.2.3") is None
+    assert main_of("-X github.com/acme/cli/version.GoVersion=1.21.13") is None
+    assert main_of("-X github.com/acme/cli/v.Version=1.0.0 -X main.version=2.0.0") is None

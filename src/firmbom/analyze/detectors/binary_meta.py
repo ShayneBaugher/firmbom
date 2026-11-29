@@ -124,6 +124,13 @@ def detect_go_rust(view, facts) -> list[Candidate]:
                 build = [f"{k}={settings[k]}" for k in _GO_BUILD_KEYS if settings.get(k)]
                 if build:
                     c.properties["firmbom:go_build"] = ", ".join(build)[:300]
+                if c.version is None:
+                    stamped = _ldflags_release(main["path"], str(settings.get("-ldflags") or ""))
+                    if stamped:
+                        c.version = stamped[1]
+                        c.properties["firmbom:version_basis"] = "go -ldflags -X of the main module"
+                        c.evidence.append(Evidence("elf:go-buildinfo", "release the build stamped into the main "
+                                                   "module's version variable", node.path, stamped[0][:200], 0.85))
                 out.append(c)
             for dep in gb.get("deps") or []:
                 if isinstance(dep, dict) and dep.get("path"):
@@ -151,6 +158,22 @@ def detect_go_rust(view, facts) -> list[Candidate]:
                                                     f"{dep['name']} {dep.get('version')}", 0.95)],
                                  properties={"firmbom:embedded": "true"}))
     return out
+
+
+# -X 'github.com/docker/cli/cli/version.Version=27.3.1' (quotes as the go command records them)
+_LDFLAGS_X = re.compile(r"""-X[= ]\\?["']?([\w.~/-]+)\.(\w*[Vv]ersion\w*|VERSION)=v?(\d+\.\d+(?:\.\d+)?(?:[-+][\w.]+)?)""")
+
+
+def _ldflags_release(main_path: str, ldflags: str) -> tuple[str, str] | None:
+    """The release a build set with -X in a version variable of the main module's own packages; one value only
+    (a dependency's version variable, or two different values, say nothing about the program)."""
+    found = {}
+    for m in _LDFLAGS_X.finditer(ldflags):
+        pkg = m.group(1)
+        if pkg == main_path or pkg.startswith(main_path + "/") or (pkg == "main"):
+            if not m.group(2).lower().startswith(("go", "api", "proto", "min", "kernel")):
+                found.setdefault(m.group(3), m.group(0))
+    return (next(iter(found.values())), next(iter(found))) if len(found) == 1 else None
 
 
 _GO_VCS = {"vcs.revision": "firmbom:vcs_revision", "vcs.time": "firmbom:vcs_time",
