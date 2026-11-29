@@ -615,6 +615,7 @@ def lone_release_bytes(data: bytes, near: int | None = None) -> str | None:
                 return own.decode()
     for rx in (_NUL_RELEASE, _DATA_RELEASE):
         found = [(m.start(), m.group(0)) for m in rx.finditer(data) if m.group(0).strip(b"0.")  # not "0.0.0.0"
+                 and not _ADDRESS.fullmatch(m.group(0))
                  and not _in_number_list(data, m.start(), m.end())]
         releases = {t for _, t in found}
         if not releases:
@@ -631,6 +632,8 @@ def lone_release_bytes(data: bytes, near: int | None = None) -> str | None:
 
 RELEASE_NEAR = 128
 RELEASE_FAR = 256
+# a well-known address, never a release: loopback, private ranges, link-local, multicast, broadcast
+_ADDRESS = re.compile(rb"(?:127|10|169|172|192|224|239|255)\.\d{1,3}\.\d{1,3}\.\d{1,3}")
 _FUSED = re.compile(rb"(?<![\d.])\d+\.\d+\.\d+[a-z]?(?=\x00)")
 
 

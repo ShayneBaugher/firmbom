@@ -328,3 +328,12 @@ def test_distant_own_release_needs_a_format_naming_the_program():
     assert run(body + b"\x01" * 600 + b"\x002.1.0\x00") is None  # two releases: undecided
     assert run(b"\x006.2.6\x00Acme server v=%s sha=%s:%d\x00", "acme-server") == "6.2.6"
     assert run(b"\x001.2.13\x00acme uses zlib version %s\x00") is None  # another project's version
+
+def test_distant_tier_rejects_addresses_and_versionless_name_formats():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label):
+        cstrs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cstrs, data)
+    assert run(b"\x001.8.5\x00" + b"\x01" * 600 + b"\x00acme-server [%s] %s %s\x00", "acme-server") is None
+    assert run(b"\x00127.0.0.1\x00" + b"\x01" * 600 + b"\x00acmed version %s\x00", "acmed") is None

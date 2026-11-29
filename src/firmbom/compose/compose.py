@@ -1778,7 +1778,8 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
         if text and text != "%s" and name.fullmatch(text):
             named = True
             break
-        if name.match(s.lstrip()) and (not text or text == "%s" or name.search(text)):
+        if name.match(s.lstrip()) and (not text or text == "%s" or name.search(text)) \
+                and re.search(r"(?i)\bv(?:er(?:sion)?)?\b|\bv%s", slot.group(0)):
             named = True  # "Redis server v=%s": the format opens with the name
             break
     if not named:
