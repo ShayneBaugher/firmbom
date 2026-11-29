@@ -1101,3 +1101,13 @@ def test_redis_info_format_takes_the_release_beside_it():
     db = S.get_database()
     assert any(rx.fullmatch("# Server\r\nredis_version:%s\r\nredis_git_sha1:%s\r\n")
                for rx in db.signatures["redis"].version_formats)
+def test_feed8_hinted_releases():
+    db = S.get_database()
+    def got(s, name):
+        return {(h.sig, h.version) for h in db.scan_hinted([(0, s)], name)}
+    assert ("clamav", "1.3.0") in got("1.3.0", "freshclam")
+    assert ("ldns", "1.8.3") in got("1.8.3", "libldns.so.3.5.0")
+    assert ("tcl", "8.6.11") in got("8.6.11", "libtcl8.6.so")
+    assert ("zstd", "1.5.2") in got("v1.5.2", "zstd")
+    assert ("libidn", "1.41") in got("1.41", "idn")
+    assert not [s for s, _ in got("1.3.0", "acmed") if s == "clamav"]
