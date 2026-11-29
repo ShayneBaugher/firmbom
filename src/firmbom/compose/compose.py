@@ -1263,8 +1263,8 @@ class Composer:
                     if version is not None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
                 for st in strs:
-                    if "/build/" in st:
-                        for rx in _DEB_BUILD_DIRS:
+                    if "/build/" in st or "build_dir/" in st:
+                        for rx in (*_DEB_BUILD_DIRS, _OWRT_BUILD_DIR):
                             for bm in rx.finditer(st):
                                 build_srcs.setdefault(bm.group(1), bm.group(2))
                 if n.fmt == "pe":
@@ -1607,7 +1607,38 @@ class Composer:
                 v = _WHAT_VERSION.search(s, m.end()) if m else None
                 if v:
                     return v.group(1)
-        return None
+        # the program's own source tree in a __FILE__ path: "czmq-4.2.1/src/zactor.c" (not a header include
+        # directory named by an API series, "include/glib-2.0/glib/gtypes.h")
+        tree = re.compile(rf"(?i)(?:^|/)(?<!include/){re.escape(label)}-(\d+\.\d+(?:\.\d+){{0,3}}[a-z]?)"
+                          rf"/(?:[\w.+-]+/)*[\w.+-]+\.(?:c|cc|cpp|cxx|h|hh|hpp|rs|go|s|S)$")
+        for s in strs[:200000]:
+            if label.lower() in s.lower() and "/" in s:
+                m = tree.search(s)
+                if m and not re.fullmatch(r"\d+\.0", m.group(1)):
+                    return m.group(1)
+        return Composer._release_by_own_format(label, strs)
+
+    @staticmethod
+    def _release_by_own_format(label: str, strs: list[str]) -> str | None:
+        """A standalone release string next to the format that prints it: "2.8.5" beside "auditctl version
+        %s\\n", "1.12" beside "%s version %s\\n" (the program's name and its release), "5.44" beside
+        "%s-%s\\n". A format naming another project's version ("libasound version %s") does not count, and
+        the release must be the only one so placed."""
+        low = label.lower()
+        found = set()
+        for i, s in enumerate(strs[:200000]):
+            if "%s" not in s or len(s) > 200:
+                continue
+            slot = _OWN_VERSION_SLOT.search(s)
+            if slot is None:
+                continue
+            who = (slot.group("who") or slot.group("who2") or "").lower()
+            if who and who != "%s" and not (low in who or who in low):
+                continue
+            for j in (i - 1, i + 1):
+                if 0 <= j < len(strs) and _STANDALONE_RELEASE.fullmatch(strs[j]) and strs[j].strip("0."):
+                    found.add(strs[j])
+        return next(iter(found)) if len(found) == 1 else None
 
 
 def _build_dir_version(v: str) -> str:
@@ -1622,6 +1653,12 @@ _PROTOCOL_NAMES = frozenset({"http", "https", "ftp", "ftps", "sftp", "tftp", "rt
 # "-fdebug-prefix-map=/build/reproducible-path/wget-1.25.0=."): /build/reproducible-path/<source>-<version>/
 _DEB_BUILD_DIRS = (re.compile(r"/build/([a-z0-9][a-z0-9+.-]*)-[A-Za-z0-9]{6}/\1-(\d[\w.+~:]*)(?=[/=])"),
                    re.compile(r"/build/reproducible-path/([a-z0-9][a-z0-9+.-]*?)-(\d[\w.+~:]*)(?=[/=])"))
+# OpenWrt (and buildroot-style) package builds: build_dir/target-<arch>_<libc>/<source>-<version>/
+_OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)-(\d[\w.+~]*)(?=[/=])")
+# where a printf format prints a program's own release: "<who> version %s", "<who> v%s", "%s-%s\n"
+_OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?)"
+                               r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\s|$|[,;)])|^%s[ -]v?%s\n?$")
+_STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?")
 _SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[-.][\w.~+-]*)?\.so$")
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.debug$")
 _SYMVER_NODE = re.compile(r"^[A-Z][A-Z0-9_]*_\d+(?:\.\d+)*$")

@@ -50,6 +50,31 @@ def test_what_string_names_the_program_release(tmp_path: Path):
     v = {c.name: c.version for c in r.components}
     assert v.get("acmed") == "4.2.1" and v.get("acmectl") is None, v
 
+def test_release_beside_the_format_that_prints_it(tmp_path: Path):
+    """"2.8.5" next to "acmectl version %s": the program's release. Beside another project's version format
+    ("acmezlib version %s") it is that project's, and the program stays unversioned."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/sbin/acmectl": _elf(b"usage: acmectl\x002.8.5\x00acmectl version %s\n\x00rules"),
+               "/usr/bin/acmeplay": _elf(b"-h\x001.2.9\x00%s version %s\nlibacmesnd version %s\n\x00x"),
+               "/usr/bin/acmefmt": _elf(b"fmt\x003.4.5\x00acmezlib version %s\n\x00y"),
+               "/usr/bin/acmetwo": _elf(b"1.1.1\x00%s version %s\n\x002.2.2\x00acmetwo v%s\n\x00z")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("acmectl") == "2.8.5" and v.get("acmeplay") == "1.2.9", v
+    assert v.get("acmefmt") is None and v.get("acmetwo") is None, v  # another project's; two candidates
+
+
+def test_source_tree_and_openwrt_build_directory_name_the_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmezq": _elf(b"assert failed\x00acmezq-4.2.1/src/zactor.c\x00x"),
+               "/usr/bin/acmehdr": _elf(b"include/acmehdr-2.0/acmehdr/types.h\x00x"),
+               "/usr/bin/acmebd": _elf(b"/build/sdk/build_dir/target-x86_64_musl/acmebd-1.7.3=acmebd-1.7.3 -Wall")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("acmezq") == "4.2.1" and v.get("acmebd") == "1.7.3", v
+    assert v.get("acmehdr") is None, v
+
+
 def test_directory_qualified_member_beats_a_bare_file_name(tmp_path: Path):
     """lighttpd/mod_x.so (lighttpd's modules directory) is lighttpd's even though Apache names modules mod_*.so."""
     img = tmp_path / "img.tar"
