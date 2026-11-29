@@ -607,16 +607,18 @@ def lone_release_bytes(data: bytes, near: int | None = None) -> str | None:
     With several, ``near`` (the offset of the string that prints the release) picks the one stored beside it:
     within RELEASE_NEAR bytes while every other is RELEASE_FAR away (a GStreamer plugin's descriptor holds
     "1.20.5" a few strings from "GStreamer Good Plug-ins source release"; libpng's "1.6.39" sits 300 bytes on)."""
+    if near is not None:
+        fused = _fused_releases(data, near)
+        if len(fused) == 1:
+            own = next(iter(fused))
+            if all(m.group(0) == own or abs(m.start() - near) >= RELEASE_FAR for m in _NUL_RELEASE.finditer(data)):
+                return own.decode()
     for rx in (_NUL_RELEASE, _DATA_RELEASE):
         found = [(m.start(), m.group(0)) for m in rx.finditer(data) if m.group(0).strip(b"0.")  # not "0.0.0.0"
                  and not _in_number_list(data, m.start(), m.end())]
         releases = {t for _, t in found}
         if not releases:
             continue
-        if near is not None and all(abs(o - near) >= RELEASE_FAR for o, _ in found):
-            fused = _fused_releases(data, near)
-            if len(fused) == 1:
-                return fused.pop().decode()
         if len(releases) == 1:
             return next(iter(releases)).decode()
         if near is not None:

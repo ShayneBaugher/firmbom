@@ -1029,3 +1029,15 @@ def test_release_fused_to_a_pointer_beside_the_format_beats_a_far_one():
     assert lone_release_bytes(data) == "1.1.12"  # no format to be near: unchanged
     long_prefix = head + tail.replace(b"\x18\xf5@", b"\x18name")  # a word, not a pointer's top byte
     assert lone_release_bytes(long_prefix, long_prefix.find(b"Acme Good")) == "1.1.12"
+def test_release_fused_to_a_pointer_when_no_string_holds_a_release():
+    """dtmf's descriptor: no NUL-delimited release anywhere, only " \xccD1.20.5\0" beside the format."""
+    from firmbom.analyze.signatures import lone_release_bytes
+    data = b"\x01" * 64 + b" \xccD\x00 \xccD1.20.5\x00Acme plugins\x00Acme Good Plug-ins source release\x00"
+    assert lone_release_bytes(data, data.find(b"Acme Good")) == "1.20.5"
+
+
+def test_gstreamer_module_name_without_source_release_is_a_format():
+    db = S.get_database()
+    items = [(0x10, "1.20.5"), (0x17, "HTTP Live Streaming (HLS)"), (0x31, "Unknown package origin"),
+             (0x48, "GStreamer Bad Plug-ins")]
+    assert any(h.sig == "gst_plugins_bad" for h in db.scan(items))
