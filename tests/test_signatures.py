@@ -1052,3 +1052,24 @@ def test_owfs_release_line():
     db = S.get_database()
     assert ("owfs", "3.2p4") in {(h.sig, h.version) for h in db.scan_hinted([(0, "%s version:"), (12, "\t3.2p4")], "owserver")}
     assert not [h for h in db.scan_hinted([(0, "\t3.2p4")], "acmed") if h.sig == "owfs"]
+def test_release_cut_by_a_printf_conversion_is_no_release():
+    db = S.get_database()
+    assert not [h for h in db.scan([(0, "Default Name    libsndfile-1.0.2%-*.*s")]) if h.sig == "libsndfile"]
+    assert [h.version for h in db.scan([(0, "libsndfile-1.0.29")]) if h.sig == "libsndfile"] == ["1.0.29"]
+
+
+def test_npupnp_is_its_own_fork_of_libupnp():
+    db = S.get_database()
+    hits = db.scan_hinted([(0, "Portable SDK for UPnP devices/5.0.3")], "libnpupnp.so.5.0.3")
+    assert any(h.sig == "npupnp" for h in hits)
+    assert "npupnp" in db.variants.get("libupnp", ())
+
+
+def test_driver_named_after_a_library_it_links_is_its_consumer():
+    from firmbom.analyze.detectors.signature_scan import _linked_not_embedded
+    db = S.get_database()
+    sig = db.signatures["sqlite"]
+    h = S.Hit("sqlite", None, 0, "markers: SQLite format 3, sqlite_master")
+    assert _linked_not_embedded(sig, h, ["libsqlite3.so.0", "libdbi.so.1"], "libdbdsqlite3.so")
+    assert not _linked_not_embedded(sig, h, ["libc.so"], "libsqlite3.so.0.8.6")
+    assert not _linked_not_embedded(sig, h, ["libsqlite3.so.0"], "sqlite3")  # the shell is sqlite's own

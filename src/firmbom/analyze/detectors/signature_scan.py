@@ -248,8 +248,13 @@ def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -
     if not sig.file_hints or h.text.startswith("exports") or _COPYRIGHT.search(h.text):
         return False
     from ...compose.compose import hint_in_name
-    if any(hint_in_name(hint, base) for hint in sig.file_hints):
-        return False
+    own = [hint for hint in sig.file_hints if hint_in_name(hint, base)]
+    if own:
+        # a shared library named after the component that links the component's own library under another
+        # name is its consumer: libdbi's libdbdsqlite3.so driver needs libsqlite3.so.0
+        stem = base.split(".so", 1)[0]
+        return ".so" in base and any(hint_in_name(hint, lib) and lib.split(".so", 1)[0] != stem
+                                     for hint in own for lib in needed)
     return any(hint_in_name(hint, lib) for hint in sig.file_hints for lib in needed)
 
 

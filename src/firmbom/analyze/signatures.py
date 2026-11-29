@@ -675,7 +675,8 @@ def _binding(text: str, start: int) -> bool:
 
 _REF_BEFORE = re.compile(r"(?:\bsince|\bbefore|\bprior to|\buntil|\bthan|\bat least|\brequires?|\brequired|"
                          r"\bminimum|>=?|<=?) (?:version )?$", re.I)
-_REF_AFTER = re.compile(r"(?:\+(?![\w.~-])|\.x\b| or (?:higher|later|newer|above|greater|older|earlier|lower)\b"
+_REF_AFTER = re.compile(r"(?:\+(?![\w.~-])|\.x\b|%[-+ #0]*[\d*]*(?:\.[\d*]+)?[a-zA-Z]"  # "libsndfile-1.0.2%-*.*s": cut
+                        r"| or (?:higher|later|newer|above|greater|older|earlier|lower)\b"
                         r"| and (?:higher|later|newer|above|older|earlier)\b)", re.I)
 
 
