@@ -1,7 +1,0 @@
-signatures: php's members are its bundled extensions only
-
-php8/*.so also took PECL extensions (redis, http, mcrypt, raphf, dio),
-which are separate projects with their own releases, as php 8.2.29. The
-member pattern now lists the extensions php-src bundles.
-
-Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
