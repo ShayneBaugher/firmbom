@@ -494,7 +494,7 @@ class Database:
                 for pat in sig.patterns:
                     m = next((x for x in pat.finditer(text)
                               if not _binding(text, x.start()) and not _reference(text, x.start(), x.end())), None)
-                    if m is None:
+                    if m is None or _info_row_value(items, i) or _doctest_output(items, i):
                         continue
                     version = _version(m)
                     if version is None and sig.version_keys and "vkey" in m.re.groupindex:
@@ -658,7 +658,46 @@ def _reference(text: str, start: int, end: int) -> bool:
     """A release named in prose about compatibility is another release than the program's own: "not supported
     any more since HAProxy version 2.5.", "(OpenVPN 2.6.0+)", "peers running OpenVPN 2.6.0 or higher"."""
     return bool(_REF_BEFORE.search(text[max(0, start - 24):start]) or _REF_AFTER.match(text, end)
-                or _REF_KEY.search(text[max(0, start - 40):start]))
+                or _REF_KEY.search(text[max(0, start - 40):start]) or _DOCTEST.search(text, 0, start)
+                or (_LATER_PRODUCT.search(text[max(0, start - 48):start]) and "UPnP/" not in text[:start]))
+
+
+_DOCTEST_LINES = 8
+
+
+def _doctest_output(items: list[tuple[int, str]], i: int) -> bool:
+    """``items[i]`` is a line of a documentation text (lines split at newlines, one byte apart) that follows an
+    interactive prompt line ("    >>> pycurl.version_info()") within a few lines: an example's printed answer."""
+    for j in range(i - 1, max(-1, i - 1 - _DOCTEST_LINES), -1):
+        if items[j + 1][0] - (items[j][0] + len(items[j][1])) > 1:
+            return False
+        if _DOCTEST.match(items[j][1]):
+            return True
+    return False
+
+
+# a later product in a product list: "PECL_HTTP/4.2.3 PHP/8.2.29 libcurl/8.7.1" is the extension's user agent,
+# whose first token is the program and whose later ones name the PHP and libcurl it runs with. A UPnP SERVER
+# header lists the platform first and the product last ("Linux/4.4 UPnP/1.0 MiniDLNA/1.2.1").
+_LATER_PRODUCT = re.compile(r"(?<![\w./-])[A-Za-z][\w.+-]*/v?\d+\.\d[\w.~+-]*\s+$")
+# an interactive session quoted in documentation: pycurl's docstring shows ">>> pycurl.version_info()" answering
+# "(3, '7.33.0', ..., 'OpenSSL/0.9.8x', ...)", an example from somebody's FreeBSD machine
+_DOCTEST = re.compile(r"(?m)^[ \t]*>>> ")
+# a value in a module information table, labelled as the library it was built against: php's krb5 extension
+# prints "Library version" | "Kerberos 5 release 1.21.3", the krb5 headers it was compiled with
+_LIBRARY_ROW = re.compile(r"(?i)(?:[\w-]+ )?(?:library|header|compiled|built|linked)(?: against| with)? version")
+_ROW_GAP = 9
+
+
+def _info_row_value(items: list[tuple[int, str]], i: int) -> bool:
+    """The string at ``items[i]`` is stored directly beside (NUL padding only) a "Library version" label."""
+    off, text = items[i]
+    if i + 1 < len(items) and items[i + 1][0] - (off + len(text)) <= _ROW_GAP and _LIBRARY_ROW.fullmatch(items[i + 1][1]):
+        return True
+    if i > 0:
+        po, pt = items[i - 1]
+        return off - (po + len(pt)) <= _ROW_GAP and bool(_LIBRARY_ROW.fullmatch(pt))
+    return False
 
 
 # a build-configuration report's key naming a dependency: kea's ";;;;   CRYPTO_VERSION:  OpenSSL 3.0.16" is the

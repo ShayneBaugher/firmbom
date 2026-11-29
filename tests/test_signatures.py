@@ -989,3 +989,30 @@ def test_embedded_magic_database_is_not_a_copy_of_what_it_describes():
     assert span is not None and span[0] == data.index(db) and span[1] == data.index(db) + 376 * entries
     assert span[0] < data.index(b"GRUB version") < span[1]
     assert magic_db_span(b"\x00" * 64 + b"\x1c\x04\x1e\xf1" + b"\xff" * 12) is None
+def test_later_product_token_doctest_and_library_row_are_references():
+    """A user agent "Acme_HTTP/4.2.3 PHP/8.2.29 libcurl/8.7.1" names the program first and what it runs with
+    after; a docstring's example session prints somebody else's "OpenSSL/0.9.8x"; a module information row
+    "Library version" | "Kerberos 5 release 1.21.3" is the library it was compiled against."""
+    db = S.get_database()
+    def sigs(items):
+        return {(h.sig, h.version) for h in db.scan(items)}
+    assert not {s for s, _ in sigs([(0, "Acme_HTTP/4.2.3 PHP/8.2.29 libcurl/8.7.1")])} & {"php", "curl"}
+    assert ("curl", "8.7.1") in sigs([(0, "libcurl/8.7.1")])
+    doc = ["    >>> acme.version_info()", "    (3, '7.33.0', 467200, 'amd64-portbld', 33436, 'OpenSSL/0.9.8x',"]
+    items = [(0x100, doc[0]), (0x100 + len(doc[0]) + 1, doc[1])]
+    assert not [s for s, _ in sigs(items) if s == "openssl"]
+    far = [(0x100, doc[0]), (0x400, doc[1])]  # not the same text
+    assert ("openssl", "0.9.8x") in sigs(far)
+    row = [(0x10, "Extension version"), (0x22, "Kerberos 5 release 1.21.3"), (0x3c, "Library version")]
+    assert not [s for s, _ in sigs(row) if s == "krb5"]
+    assert ("krb5", "1.21.3") in sigs([(0x22, "Kerberos 5 release 1.21.3")])
+
+
+def test_language_extension_module_is_no_file_of_its_library_by_name():
+    from firmbom.analyze.detectors.signature_scan import _LANGUAGE_MODULE as L
+    for p in ("usr/lib/php8/krb5.so", "usr/lib/php/20220829/curl.so", "usr/lib/python3.11/site-packages/acme/_x.abi3.so",
+              "usr/lib/pycurl.cpython-311-x86_64-linux-musl.so", "usr/lib/lua/5.1/zlib.so",
+              "usr/lib/perl5/auto/Acme/Acme.so"):
+        assert L.search("/" + p), p
+    for p in ("usr/lib/libkrb5.so.3", "usr/lib/libcurl.so.4", "usr/bin/php8-cli", "usr/lib/php8/x/y/z.txt"):
+        assert not L.search("/" + p), p

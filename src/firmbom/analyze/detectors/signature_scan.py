@@ -184,6 +184,8 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         dlopened = sorted({t.lower() for _, t in strings if len(t) < 64 and _SONAME_STR.fullmatch(t)})
         if needed or dlopened:
             base = PurePosixPath(node.path).name.lower()
+            if _LANGUAGE_MODULE.search(node.path):
+                base = ""  # a binding named after its library (php's krb5.so, pycurl) is none of its files
             kept = []
             for h in hits:
                 sig = db.signatures[h.sig]
@@ -221,6 +223,13 @@ def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
         if _basename_hinted(db.signatures[sid], [base.lower()]):
             out.append(Hit(sid, m.group(1), 0, f"release in the shared library real name: {base}"))
     return out
+
+
+# an extension module of a language runtime: Python's site-packages and C-API suffixes, PHP's extension directory,
+# Lua's C modules, Perl's auto/ tree, Ruby's extension directories
+_LANGUAGE_MODULE = re.compile(r"(?:/(?:site|dist)-packages/|/lib(?:64)?/php\d*/(?:\d{8}/|modules/|extensions/)?[^/]+\.so$"
+                              r"|/lib(?:64)?/lua/|/auto/[^/]+/[^/]+\.so$|/lib(?:64)?/ruby/|\.cpython-\d+[^/]*\.so$"
+                              r"|\.abi3\.so$)")
 
 
 def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -> bool:
