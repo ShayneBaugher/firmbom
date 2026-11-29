@@ -1048,3 +1048,7 @@ def test_perl_banner_avahi_and_uwsgi_releases():
     assert ("avahi", "0.8") in {(h.sig, h.version) for h in db.scan_hinted([(0, "%s 0.8\n")], "avahi-autoipd")}
     assert ("uwsgi", "2.0.25.1") in {(h.sig, h.version) for h in db.scan_hinted([(0, "2.0.25.1")], "uwsgi")}
     assert not [h for h in db.scan_hinted([(0, "2.0.25.1")], "acmed") if h.sig == "uwsgi"]
+def test_owfs_release_line():
+    db = S.get_database()
+    assert ("owfs", "3.2p4") in {(h.sig, h.version) for h in db.scan_hinted([(0, "%s version:"), (12, "\t3.2p4")], "owserver")}
+    assert not [h for h in db.scan_hinted([(0, "\t3.2p4")], "acmed") if h.sig == "owfs"]
