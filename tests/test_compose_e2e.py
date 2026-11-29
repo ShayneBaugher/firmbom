@@ -330,6 +330,9 @@ def test_unattributed_naming_details():
     assert Composer._guess_version("libpython", ["libpython3.12.so.1.0"]) is None
     assert Composer._guess_version("canhw", ["canhw version 2.4.1"]) == "2.4.1"
     assert Composer._guess_version("tool", ["tool v1.2.3-rc1 ready"]) == "1.2.3-rc1"
+    assert Composer._guess_version("acmed", ["acmed 5.12.0.git, http://acme.example/"]) == "5.12.0"
+    assert Composer._guess_version("libacme", ["libacme3.12.so"]) is None
+    assert Composer._guess_version("libacme", ["libacme3.12.gitignore"]) is None
     # a program named after its protocol (apt's methods/http) states the protocol's version, not its own
     assert Composer._guess_version("http", ["GET %s HTTP/1.1\r\n"]) is None
     assert Composer._guess_version("ssh", ["SSH-2.0-%s"]) is None

@@ -1588,9 +1588,11 @@ class Composer:
         if not label or len(label) < 3 or label.lower() in _PROTOCOL_NAMES:
             return None  # a program named after its protocol (apt's methods/http): "HTTP/1.1" is the protocol's
         # the version may carry a release suffix (1.2.3a, 1.2-rc1, 9.6p1) but not a file extension
-        # ("libpython3.12.so" names a file, not version "3.12.so")
+        # ("libpython3.12.so" names a file, not version "3.12.so"); a development build's ".git" suffix
+        # ("collectd 5.12.0.git") is no extension
         pat = re.compile(rf"(?i)\b{re.escape(label)}[\s_/-]*(?:version\s*|v)?"
-                         rf"(\d+\.\d+(?:\.\d+){{0,3}}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+|[a-z])?)(?!\.?[a-z0-9])")
+                         rf"(\d+\.\d+(?:\.\d+){{0,3}}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+|[a-z])?)"
+                         rf"(?!(?!\.git(?![a-z0-9]))\.?[a-z0-9])")
         for s in strs[:200000]:
             if label.lower() in s.lower():
                 if _SYMVER_NODE.match(s):  # an ELF symbol-version node (LIBSELINUX_1.0, GLIB_2.0), not a release
