@@ -1643,6 +1643,18 @@ class Composer:
         lua = _LUA_SUBMODULE.search(rel)
         if lua:
             return ("file", lua.group(1))  # lua/md5/core.so, lua/lzmq/timer.so: the module package's own files
+        otp = _ERLANG_APP.search(rel)
+        if otp:
+            # an Erlang/OTP application is versioned on its own: lib/erlang/lib/asn1-5.0.17/priv/lib/asn1rt_nif.so
+            return ("release-directory", f"erlang-{otp.group(1)}@{otp.group(2)}")
+        py = _PY_EXTENSION.search(rel)
+        if py:
+            # site-packages/lxml/etree.cpython-311-x86_64-linux-gnu.so is lxml's; a top-level extension module
+            # (netifaces.cpython-311-...so, _cffi_backend.abi3.so) is named by its module, without the ABI tag
+            top = py.group(1)
+            if "/" not in py.group(0)[1:].split("-packages/", 1)[1]:
+                top = _PY_ABI_TAG.sub("", top).lstrip("_") or top
+            return ("file", top)
         if n.fmt == "elf":
             ef = self.facts.elf(n) or {}
             # Debian-family builds: dwz's shared debug file is named after the binary package
@@ -1943,6 +1955,10 @@ MAX_OWN_FORMAT_READ = 64 << 20
 _LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:vendor|site)_perl(?:/[\d.]+)?)$",
                               re.I)
 # a Perl XS module: auto/<Module path>/<Leaf>.so, the leaf repeating the module's last name part
+_ERLANG_APP = re.compile(r"(?:^|/)lib(?:64)?/erlang/lib/([a-z][a-z0-9_]*)-(\d+(?:\.\d+)+)/")
+# a CPython extension module in a package directory: its top-level package (or the module itself)
+_PY_EXTENSION = re.compile(r"/(?:site|dist)-packages/([A-Za-z_][\w.-]*?)(?:/[\w.+-]+)*\.so$")
+_PY_ABI_TAG = re.compile(r"\.(?:cpython-\d+[\w-]*|abi3|pypy\d*[\w-]*)$")
 _PERL_XS_PATH = re.compile(r"/auto/(?:[\w]+/)*([\w]+)/\1\.so$")
 # its XS_VERSION followed by the perl API version (XS_VERSION_BOOTCHECK / xs_handshake): "\0002.46\000v5.28.0\000"
 _PERL_XS_VERSION = re.compile(rb"\x00(v?\d+\.\d+(?:\.\d+)?(?:_\d+)?)\x00v5\.\d+\.\d+\x00")
@@ -1955,7 +1971,8 @@ _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.d
 _SYMVER_NODE = re.compile(r"^[A-Z][A-Z0-9_]*_\d+(?:\.\d+)*$")
 _PROSE_BEFORE = re.compile(r"(?i)\b(?:post|pre|since|before|after|prior\s+to|than|until|as\s+of|from|in|with|for|requires?|"
                            r"needs?|deprecated\s+in|removed\s+in|added\s+in|introduced\s+in)\s+$"
-                           r"|(?:>=?|<=?)\s*$")  # "devices >= MMC 4.5": a comparison names a spec level
+                           r"|(?:>=?|<=?)\s*$"  # "devices >= MMC 4.5": a comparison names a spec level
+                           r"|\d(?:\s*,|\s+(?:and|or|&))\s+$")  # "ElementTree 1.3 and lxml 2.0": a list of APIs
 _PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|above|up|earlier|older|below|lower)\b|\s*\+(?!\w)"
                           r"|\s+(?:removed|added|introduced|deprecated|dropped|changed|fixed)\b")  # changelog prose
 _RCS_ID = re.compile(r"\$\w+: [^$]*,v \d")

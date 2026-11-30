@@ -172,3 +172,47 @@ def test_project_programs_take_their_librarys_release_name(tmp_path: Path):
         "/usr/libexec/killall": ELF + b"\x00x\x0023.4\x00killall (PSmisc) %s\n\x00" + bytes(400)})
     assert got["libsctp.so.1.0.19"] == "1.0.19", got
     assert got["killall"] == "23.4", got
+
+
+def test_python_extension_modules_are_named_by_their_package(tmp_path: Path):
+    """site-packages/acmexml/etree.cpython-311-...so is acmexml's; a top-level extension module is named by its
+    module without the ABI tag; "ElementTree 1.3 and acmexml 2.0" is prose about an API, not the release."""
+    sp = "/usr/lib/python3.11/site-packages/"
+    img = tmp_path / "img.tar"
+    _tar(img, {sp + "acmexml/etree.cpython-311-x86_64-linux-gnu.so":
+               ELF + b"\x00  ElementTree 1.3 and acmexml 2.0.  It returns\x00" + bytes(400),
+               sp + "acmexml/html/diff.cpython-311-x86_64-linux-gnu.so": ELF + b"\x00x\x00" + bytes(400),
+               sp + "acmeifaces.cpython-311-x86_64-linux-gnu.so": ELF + b"\x00y\x00" + bytes(400),
+               sp + "_acme_backend.abi3.so": ELF + b"\x00z\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert got["etree.cpython-311-x86_64-linux-gnu.so"] == ("acmexml", None), got
+    assert got["diff.cpython-311-x86_64-linux-gnu.so"][0] == "acmexml", got
+    assert got["acmeifaces.cpython-311-x86_64-linux-gnu.so"][0] == "acmeifaces", got
+    assert got["_acme_backend.abi3.so"][0] == "acme_backend", got
+
+
+def test_erlang_otp_applications_are_versioned_by_their_directory(tmp_path: Path):
+    """lib/erlang/lib/asn1-5.0.17/priv/lib/asn1rt_nif.so is OTP's asn1 application, release 5.0.17."""
+    got = {}
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/erlang/lib/asn1-5.0.17/priv/lib/asn1rt_nif.so": ELF + b"\x00x\x00" + bytes(400),
+               "/usr/lib/erlang/lib/os_mon-2.7.1/priv/bin/memsup": ELF + b"\x00y\x00" + bytes(400),
+               "/usr/lib/erlang/lib/os_mon-2.7.1/priv/bin/cpu_sup": ELF + b"\x00z\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert got["asn1rt_nif.so"] == ("erlang-asn1", "5.0.17"), got
+    assert got["memsup"] == got["cpu_sup"] == ("erlang-os_mon", "2.7.1"), got
+
+
+def test_feed26_banners():
+    from firmbom.analyze import signatures as S
+    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    assert ("dhcp_forwarder", "0.11") in hits("dhcp-forwarder 0.11")
+    assert ("nbd", "3.19") in hits("nbd 3.19") and ("nbd", "3.19") in hits("This is nbd-server version 3.19")
+    assert not {h for h in hits("no longer supported since nbd 3.10.") if h[0] == "nbd" and h[1]}
+    assert ("mac_telnet", "0.4.0") in hits("MAC-Ping 0.4.0")
+    assert ("gperftools", "2.15") in hits("gperftools 2.15")
+    assert ("openzwave", "1.6.1149") in hits("openzwave-1.6.1149/cpp/src/Driver.cpp")
+    assert ("acpica", None) in hits("Intel ACPI Component Architecture")
+    assert ("serdisplib", None) in hits("  acme_tool version %d.%d   (using serdisplib version %d.%d)")
