@@ -962,3 +962,11 @@ def test_iptstate_release_beside_its_version_label(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("iptstate") == "2.2.7", got
+
+def test_same_series_module_number_is_no_second_build(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libQt5Core.so.5.15.10": _elf(b"This is the QtCore library version Qt 5.15.10 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 14)"),
+               "/usr/lib/libQt5Contacts.so.5.0.0": _elf(b"acme contacts")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = sorted((c.name, c.version) for c in r.components)
+    assert ("qt", "5.0.0") not in got, got
