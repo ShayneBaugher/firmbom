@@ -10,7 +10,8 @@
               "openobex", "open62541", "orcania", "pfring", "ndpi", "nvme", "nvme-mi", "dlt", "wtmpdb", "git2", "hs",
               "hs_runtime", "appstream", "ruby", "perl", "slang", "newt", "sane", "vulkan", "wayland-egl", "stlink",
               "apk", "elektra-core", "elektra-ease", "elektra-globbing", "elektra-highlevel", "elektratools", "base16384",
-              "telldus-core", "leptonica", "xslt"],
+              "telldus-core", "leptonica", "xslt",
+              "fdk-aac", "hiredis", "mpdclient", "rtlsdr", "serdisp", "tins", "tdb", "talloc", "tevent"],
   "major_in_name": ["apr", "aprutil"],
   "packed_revision": ["acl", "attr"],
   "release_after_major": ["wrap"]

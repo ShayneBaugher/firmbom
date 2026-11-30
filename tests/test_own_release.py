@@ -266,3 +266,11 @@ def test_feed28_members_and_real_names(tmp_path: Path):
         "/usr/sbin/ipset": ELF + b"\x00x\x00" + bytes(400)})
     assert got["libxslt.so.1.1.35"] == "1.1.35", got
     assert got["libipset.so.13.4.0"] == got["ipset"] == "7.22", got
+
+
+def test_more_libraries_named_by_release(tmp_path: Path):
+    got = _versions(tmp_path, {
+        "/usr/lib/libhiredis.so.1.1.0": ELF + b"\x00redisConnect\x00" + bytes(400),
+        "/usr/lib/x86_64-linux-gnu/libtalloc.so.2.4.3": ELF + b"\x00talloc_named\x00" + bytes(400),
+        "/usr/lib/libtins.so.4.4": ELF + b"\x00x\x00" + bytes(400)})
+    assert got == {"libhiredis.so.1.1.0": "1.1.0", "libtalloc.so.2.4.3": "2.4.3", "libtins.so.4.4": "4.4"}, got
