@@ -462,6 +462,12 @@ def detect_signatures(view, facts) -> list[Candidate]:
         hits = _hits_for(facts, db, node, regions)
         if not hits:
             continue
+        if regions is None:
+            # the same bytes under other names: the development link libfoo.so may be the one scanned while
+            # libfoo.so.1.3.6 carries the release
+            for other in by_sha.get(sha) or ():
+                if other is not node and other.path.rsplit("/", 1)[-1] != node.path.rsplit("/", 1)[-1]:
+                    hits += _realname_releases(db, other, hits)
         matched.add(sha)
         out.extend(_signature_candidates(db, sha, by_sha.get(sha) or [node], hits))
 

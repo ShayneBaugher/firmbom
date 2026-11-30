@@ -119,3 +119,18 @@ def test_lua_c_modules_are_separate_projects(tmp_path: Path):
     names = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
     assert names["acmepeg.so"] == "acmepeg" and names["acmeuv.so"] == "acmeuv", names
     assert names["timer.so"] == names["acmezmq.so"] == "acmezmq", names
+
+
+def test_release_in_the_real_name_of_a_copy_under_another_name(tmp_path: Path):
+    """The same library bytes as libopen62541.so (scanned) and libopen62541.so.1.3.6: the real name's release."""
+    lib = ELF + b"\x00open62541\x00UA_Server_new\x00" + bytes(400)
+    got = _versions(tmp_path, {"/usr/lib/libopen62541.so": lib, "/usr/lib/libopen62541.so.1.3.6": lib})
+    assert got == {"libopen62541.so": "1.3.6", "libopen62541.so.1.3.6": "1.3.6"}, got
+
+
+def test_feed24_releases():
+    from firmbom.analyze import signatures as S
+    got = lambda s, name: {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
+    assert ("https_dns_proxy", "2023.12.26") in got("2023.12.26-1", "https-dns-proxy")
+    assert ("ntripclient", "1.51") in got("$Revision: 1.51 $", "ntripclient")
+    assert ("acsccid", "1.1.8") in got("1.1.8", "libacsccid.so")
