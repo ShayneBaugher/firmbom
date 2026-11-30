@@ -421,3 +421,10 @@ def test_feed38_python_extension_releases(tmp_path: Path):
     assert got["_imaging.cpython-311-x86_64-linux-musl.so"] == "9.5.0", got
     assert got["netifaces.cpython-311-x86_64-linux-musl.so"] == "0.11.0", got
     assert got["_psycopg.cpython-311-x86_64-linux-musl.so"] == "2.9.7", got
+
+def test_zlib_ng_is_not_zlib(tmp_path: Path):
+    """zlib-ng keeps zlib's deflate banner; its own " zlib-ng 2.2.4" names it."""
+    got = _versions(tmp_path, {
+        "/usr/lib/libz-ng.so.2.2.4": ELF + b"\x00deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly\x00 zlib-ng 2.2.4\x00"
+        + bytes(400)})
+    assert got["libz-ng.so.2.2.4"] == "2.2.4", got
