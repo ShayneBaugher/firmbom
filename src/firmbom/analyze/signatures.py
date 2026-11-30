@@ -198,7 +198,8 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
     hint_files: list[re.Pattern] = []
     for p in _str_list(entry.get("hint_files"), "hint_files"):
         try:
-            hint_files.append(re.compile(p))
+            # matched against the lowercased file name: "libliveMedia\.so" must still apply
+            hint_files.append(re.compile(p, re.I))
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
     if hinted and not entry.get("file_hints"):

@@ -463,3 +463,14 @@ def test_python_extension_modules_named_by_project(tmp_path: Path):
     owner = {f.rsplit("/", 1)[-1].split(".")[0]: (c.name, c.version) for c in r.components for f in c.files}
     assert owner.get("_cffi_backend") == ("cffi", "1.16.0"), owner
     assert owner.get("pvectorc", ("",))[0] == "pyrsistent", owner
+
+def test_hint_files_match_mixed_case_names(tmp_path: Path):
+    """libliveMedia.so's lone "2023.01.19" (hint_files are matched against the lowercased name); postfix's
+    "3.10.15" beside a "2.0.0" default."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libliveMedia.so.107.2.4": ELF + b"\x00RTSPServer\x002023.01.19\x00" + bytes(400),
+               "/usr/lib/postfix/libpostfix-global.so": ELF + b"\x00mail_version\x003.10.15\x00x\x002.0.0\x00"
+               + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("live555") == "2023.01.19" and got.get("postfix") == "3.10.15", got
