@@ -226,7 +226,17 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
     hits += _realname_releases(db, node, hits)
     # a fork that keeps its parent's API and banners (BoringSSL: OPENSSL_*, "OpenSSL 1.1.1") is that fork
     found = {h.sig for h in hits}
+    base_rel: dict[str, set[str]] = {}
+    for h in hits:
+        for v in found.intersection(db.variants.get(h.sig, ())):
+            if h.version and db.signatures[v].parent_release:
+                base_rel.setdefault(v, set()).add(h.version)
     hits = [h for h in hits if not found.intersection(db.variants.get(h.sig, ()))]
+    # ... and the release its parent's banner states there is the fork's (Redict keeps Redis's server strings)
+    if base_rel:
+        import dataclasses
+        hits = [dataclasses.replace(h, version=next(iter(base_rel[h.sig])))
+                if h.version is None and len(base_rel.get(h.sig, ())) == 1 else h for h in hits]
     # a compiler copies a short constant string into code as an 8-byte immediate plus a separate store for the
     # rest ("movabs 'LMB3.1.1'" then '0' for libmodbus's "LMB3.1.10"): a release that is the digit-cut start of
     # another release of the same signature in the file is that one, cut

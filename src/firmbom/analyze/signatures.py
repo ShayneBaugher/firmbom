@@ -97,6 +97,9 @@ class Signature:
     # Projects this one forked and stays API-compatible with (BoringSSL and LibreSSL keep OpenSSL's
     # OPENSSL_ names and version macro): in a file identified as this project, their hits are this one.
     variant_of: list[str] = field(default_factory=list)
+    # the fork keeps its parent's release banner and states its own release there (Redict's server strings are
+    # Redis's): the parent's release found in the fork's file is the fork's. BoringSSL's "OpenSSL 1.1.1" is not.
+    parent_release: bool = False
     # Patterns tried only in files whose name matches ``file_hints``: a package-name string ("bzip2-1.0.5")
     # that any program may quote identifies the release inside the component's own program or library.
     hint_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
@@ -251,6 +254,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         near_window=max(1, min(8, int(entry.get("near_window", NEAR)))),
         title=entry.get("title") or None,
         variant_of=_str_list(entry.get("variant_of"), "variant_of"),
+        parent_release=bool(entry.get("parent_release", False)),
         hint_patterns=hinted,
         hint_files=hint_files,
         owner_files=owner_files,

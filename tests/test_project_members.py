@@ -947,3 +947,11 @@ def test_standalone_libnsl_and_nss_wrapper_are_not_glibc(tmp_path: Path):
     owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
     assert owner.get("libnsl.so.3.0.0") != "glibc" and owner.get("libnss_wrapper.so.0.3.2") != "glibc", owner
     assert owner.get("libnss_files.so.2") == "glibc", owner
+
+def test_fork_states_its_release_in_its_parents_banner_place(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/redict-server": _elf(b"Redict server %s\n\x00Handshakes with the Redict server.\x00"
+                                              b"372218\x007.3.6\x00You insist... exiting now.\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("redict") == "7.3.6" and "redis" not in got, got
