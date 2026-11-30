@@ -434,3 +434,11 @@ def test_addresses_and_placeholders_are_not_releases():
     assert Composer._guess_version("nbtscan", ["nbtscan 192.168.1.25-137", "nbtscan 1.7.2"]) == "1.7.2"
     assert _not_a_release("0.0.0") and _not_a_release("v0.0.0")
     assert not _not_a_release("10.0.19041.1") and not _not_a_release("0.86.0.68") and not _not_a_release("0.0.1")
+
+def test_qml_import_version_is_no_release():
+    from firmbom.compose.compose import Composer
+    # "import org.acme.acmeview 1.0" in a Qt Quick program's compiled QML is the module's API version
+    strs = ["import QtQuick 2.15", "import org.acme.acmeview 1.0 as View", "import acmeview 1.0",
+            "acmeview 4.2.7 ready"]
+    assert Composer._guess_version("acmeview", strs) == "4.2.7"
+    assert Composer._guess_version("acmeview", strs[:3]) is None

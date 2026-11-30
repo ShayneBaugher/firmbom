@@ -596,3 +596,15 @@ def test_alpine_aports_build_directory_names_source_and_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: (c.version, c.properties.get("firmbom:source_package")) for c in r.components}
     assert got.get("acmetool") == ("2.4.1", "acmetool") and got.get("acmeplus") == ("1.1.0", "acmeplus"), got
+
+def test_labelled_lines_print_other_things_releases():
+    """"System: %s %s" (uname) and "libacme: %s (compiled with %s)" print what they are labelled with, not the
+    program's own release; "Version: %s" and a line labelled with the program's name still do."""
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label="acmemail"):
+        cstrs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cstrs, data)
+    assert run(b"\x00System: %s %s\x006.5\x00\nlibacme: %s (compiled with %s)\x002.3.7\x00") is None
+    assert run(b"\x00Version: %s\x004.1.2\x00") == "4.1.2"
+    assert run(b"\x00acmemail: %s %s\x004.1.2\x00") == "4.1.2"

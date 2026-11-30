@@ -1789,6 +1789,9 @@ class Composer:
                     # prose about other releases: "only supported in Python 3.6 and greater", "post GDB 6.8"
                     if _PROSE_BEFORE.search(s, 0, m.start()) or _PROSE_AFTER.match(s, m.end()):
                         continue
+                    # a QML import ("import org.kde.filelight 1.0"): the module's API version, not a release
+                    if _QML_IMPORT.search(s, 0, m.start()):
+                        continue
                     # a path component ("lib/python2.5/site-packages", "include/glib-2.0/") or an API series
                     # glued to the name ("gstreamer-1.0", "libapt-pkg6.0"), not a release
                     if s[m.start() - 1:m.start()] == "/" or s[m.end():m.end() + 1] == "/":
@@ -1924,6 +1927,10 @@ class Composer:
             slot = _OWN_VERSION_SLOT.search(s)
             if slot is None:
                 continue
+            lab = _LABELLED_LINE.match(s)
+            if lab and lab.end() <= slot.start() + 1 and lab.group(1).lower() not in _VERSION_WORDS \
+                    and lab.group(1).lower() != low:
+                continue  # mutt's "System: %s %s" (uname) and "ncurses: %s": another thing's release
             if slot.group("who3") is not None:  # a product token ("ChaosVPN/%s") must be the program's own name
                 if low not in slot.group("who3").lower():
                     continue
@@ -2002,6 +2009,11 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     return rel
 
 
+# "System: %s %s", "ncurses: %s (compiled with %s)": a line labelled with what it prints
+_LABELLED_LINE = re.compile(r"\s*([A-Za-z][\w+-]{1,40}):\s")
+_VERSION_WORDS = frozenset({"version", "ver", "release", "build", "revision", "rev"})
+
+
 _VERSION_CHECKED_CALLS = frozenset({"inflateInit_", "inflateInit2_", "deflateInit_", "deflateInit2_",
                                     "inflateBackInit_", "png_create_read_struct", "png_create_write_struct",
                                     "png_create_read_struct_2", "png_create_write_struct_2"})
@@ -2072,6 +2084,7 @@ _PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|ab
                           r"|\s+(?:removed|added|introduced|deprecated|dropped|changed|fixed)\b"  # changelog prose
                           r"|\s+(?:to|through|thru)\s+v?\d")  # a range: "libisofs-1.2.4 to 1.2.8 had a bug"
 _RCS_ID = re.compile(r"\$\w+: [^$]*,v \d")
+_QML_IMPORT = re.compile(r"(?:^|[\s;{])import\s+[\w.]*$")
 _WHAT_VERSION = re.compile(r"(?<![\w.])v?(\d+\.\d+(?:\.\d+){0,3}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+)?)(?![\w.])")
 
 
