@@ -1561,7 +1561,7 @@ class Composer:
                 # a known project's programs and libraries: the release one of its libraries names in its real name,
                 # for the projects that name them by release (lksctp-tools' libsctp.so.1.0.19)
                 rel = {m.group(1) for n in nodes for b in [n.path.rsplit("/", 1)[-1]]
-                       for m in [_SO_RELEASE.search(b)] if m and _release_named(b.split(".so", 1)[0])}
+                       for m in [_SO_RELEASE.search(b)] if m and _release_named(b.split(".so", 1)[0], m.group(1))}
                 if len(rel) == 1:
                     version = rel.pop()
                     props["firmbom:version_basis"] = "library file name"
@@ -2625,18 +2625,28 @@ def _major_in_name_release(base: str) -> str | None:
     return None
 
 
-def _release_named(name: str) -> bool:
-    """Projects whose shared library real name carries the release (data/so_release.json)."""
+def _release_named(name: str, release: str | None = None) -> bool:
+    """Projects whose shared library real name carries the release (data/so_release.json). A family pattern
+    naming the release series in the library name (libQt6Svg) holds only releases of that series: given the
+    ``release``, libQt6Xdg.so.4.2.0 (libqtxdg) is not Qt 4.2.0."""
     stem = re.sub(r"-(?:\d+|posix)$", "", re.sub(r"^lib(?=[a-z0-9])", "", name.lower()))
-    return stem in _so_release_stems() or bool(_so_release_family().fullmatch(stem))
+    if stem in _so_release_stems():
+        return True
+    for rx in _so_release_family():
+        m = rx.fullmatch(stem)
+        if m:
+            major = m.groupdict().get("major")
+            return not (major and release and not release.startswith(major + "."))
+    return False
 
 
 @lru_cache(maxsize=1)
-def _so_release_family() -> re.Pattern:
+def _so_release_family() -> tuple[re.Pattern, ...]:
     """Library families whose every member's real name is the family release (KDE Frameworks:
-    libKF6ColorScheme.so.6.13.0 is KDE Frameworks 6.13.0), as lower-case stem patterns."""
+    libKF6ColorScheme.so.6.13.0 is KDE Frameworks 6.13.0), as lower-case stem patterns; a "major" group is
+    the release series the name carries."""
     pats = json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("release_patterns") or []
-    return re.compile("|".join(f"(?:{p})" for p in pats) or r"(?!)")
+    return tuple(re.compile(p) for p in pats)
 
 
 def _known_project(name: str) -> bool:

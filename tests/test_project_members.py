@@ -752,3 +752,17 @@ def test_release_beside_the_project_name_string_and_release_named_library_famili
     got = {c.name: c.version for c in r.components}
     assert got.get("liblouis") == "3.33.0" and got.get("kiwix-tools") == "3.7.0", got
     assert got.get("libkml") == "1.3.0", got
+
+def test_qt_module_real_name_is_the_qt_release_of_its_series_only(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libQt6Svg.so.6.8.3": _elf(b"acme svg code"),
+               "/usr/lib/libQt6Mqtt.so.6.8.3": _elf(b"acme mqtt code")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert {(c.name, c.version) for c in r.components} == {("qt", "6.8.3")}, [(c.name, c.version) for c in r.components]
+
+
+def test_release_family_pattern_naming_a_series_rejects_other_releases():
+    from firmbom.compose.compose import _release_named
+    assert _release_named("libQt6Svg", "6.8.3") and _release_named("libKF6ConfigCore", "6.13.0")
+    assert not _release_named("libQt6AcmeAddon", "4.2.0")  # a third-party add-on's own release
+    assert _release_named("libKF6TextAddonsWidgets", "1.5.4")  # KF family patterns name no series

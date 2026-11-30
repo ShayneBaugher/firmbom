@@ -239,7 +239,7 @@ def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
     if node.fmt != "elf" or m is None:
         return []
     release = _major_in_name_release(base)
-    if release is None and not _release_named(base.split(".so", 1)[0]):
+    if release is None and not _release_named(base.split(".so", 1)[0], m.group(1)):
         return []
     release = release or m.group(1)
     versioned = {h.sig for h in hits if h.version}
