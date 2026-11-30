@@ -787,3 +787,15 @@ def test_gstreamer_plugin_descriptor_makes_the_module_own_the_plugin(tmp_path: P
     got = {c.name: (c.version, len(c.files)) for c in r.components}
     assert got.get("gst-plugins-good") == ("1.26.3", 2), got
     assert not any("gstreamer-1.0" in n for n in got), got
+def test_lone_releases_and_private_abi_nodes_name_their_project(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/neomutt": _elf(b"unknown error\x00: %s (errno = %d)\x0020250510\x00-%s%s"),
+               "/usr/bin/xfwm4": _elf(b"unknown\x004.20.0\x00\tThis is %s version %s (revision %s) for Xfce %s\n"),
+               "/usr/lib/libvirt/acme-helper": _elf(b"LIBVIRT_PRIVATE_11.3.0\x00acme helper"),
+               "/usr/lib/libvirt/libvirt_iohelper": _elf(b"acme io helper"),
+               "/usr/bin/charybdis": _elf(b"acme ircd"),
+               "/usr/lib/charybdis/modules/autoload/m_version.so": _elf(b"charybdis-4.1.2\x00VERSION")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: (c.version, len(c.files)) for c in r.components}
+    assert got.get("neomutt") == ("20250510", 1) and got.get("xfwm4") == ("4.20.0", 1), got
+    assert got.get("libvirt") == ("11.3.0", 2) and got.get("charybdis") == ("4.1.2", 2), got
