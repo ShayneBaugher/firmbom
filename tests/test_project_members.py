@@ -919,3 +919,22 @@ def test_short_number_module_directory_is_no_prefix_map():
     buf = b"\x00ice-9/eval.go\x00acmepkg-1.2.3/src/main.c\x00"
     got = {(h[1], h[2]) for h in vendored_dirs(buf, frozenset()) if h[0] == "prefix-map"}
     assert got == {("acmepkg", "1.2.3")}, got
+
+def test_program_named_by_its_api_series_is_no_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acme-launch-1.0": _elf(b"acme launcher\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("acme-launch") is None, got
+
+
+def test_directory_of_plugins_from_several_build_trees_splits_by_tree(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/acmepanel/plugins/libbattery.so": _elf(b"/home/buildozer/aports/community/acmepanel-battery/"
+                                                                 b"src/acmepanel-battery-1.1.6/panel-plugin/battery.c"),
+               "/usr/lib/acmepanel/plugins/libweather.so": _elf(b"/home/buildozer/aports/community/acmepanel-weather/"
+                                                                 b"src/acmepanel-weather-0.11.3/panel-plugin/weather.c"),
+               "/usr/lib/acmepanel/plugins/libclock.so": _elf(b"clock plugin")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = sorted((c.name, c.version) for c in r.components)
+    assert ("acmepanel-battery", "1.1.6") in got and ("acmepanel-weather", "0.11.3") in got, got

@@ -1599,9 +1599,9 @@ class Composer:
                                        location=nodes[0].path, quote=version, confidence=0.5))
             if version is None and typ == "application":
                 # a program installed under its name and release (screen-5.0.3, linked as screen), which stores
-                # its release only as numbers
+                # its release only as numbers (ges-launch-1.0 names an API series)
                 pv = {m.group(1) if m else None for n in nodes
-                      for m in [re.fullmatch(re.escape(label) + r"-(\d+\.\d+(?:\.\d+){0,2})",
+                      for m in [re.fullmatch(re.escape(label) + r"-(\d+\.\d+\.\d+(?:\.\d+)?)",
                                              n.path.rsplit("/", 1)[-1], re.I)]}
                 if len(pv) == 1 and None not in pv:
                     version = pv.pop()
@@ -1813,12 +1813,44 @@ class Composer:
                     found[r] = found.get(r, 0) + 1
             if found:
                 roots[key] = max(sorted(found), key=found.get)
+        groups = dict(groups)
+        split: dict[str, tuple[str, str]] = {}  # build root -> its group split from a directory
+        for key, nodes in sorted(groups.items()):
+            if key[0] != "directory" or not 2 <= len(nodes) <= 400:
+                continue
+            # a directory of plugins from several projects (xfce4/panel/plugins: whiskermenu's, battery's, ...),
+            # each built in its own tree: one group per tree; files naming none stay the directory's
+            per: dict[str, list[Node]] = {}
+            rest: list[Node] = []
+            for n in nodes:
+                r = build_root((s for _, s in self.facts.strings(n)), known) if (n.size or 0) < (256 << 20) else None
+                (per.setdefault(r, []) if r else rest).append(n)
+            if len(per) < 2:
+                continue
+            del groups[key]
+            roots.pop(key, None)
+            if rest:
+                groups[key] = rest
+            for r, ns in sorted(per.items()):
+                if r in split:  # the same tree's files in another directory
+                    groups[split[r]] = sorted([*groups[split[r]], *ns], key=lambda n: n.path)
+                    continue
+                deb = next((m for m in (rx.search(r + "/") for rx in _DEB_BUILD_DIRS) if m), None)
+                new = ("build-root", deb.group(1) if deb else r.rsplit("/", 1)[-1])
+                if new in groups:
+                    new = ("build-root", "/".join(r.strip("/").split("/")[-2:]))
+                groups[new] = sorted(ns, key=lambda n: n.path)
+                roots[new] = r
+                split[r] = new
         by_root: dict[str, list[tuple[str, str]]] = {}
         for key, r in roots.items():
             if key[0] in ("file", "soname"):
                 by_root.setdefault(r, []).append(key)
         out = dict(groups)
         for r, keys in sorted(by_root.items()):
+            if r in split:  # programs of a tree whose plugins were split from their directory join them
+                out[split[r]] = sorted([*out[split[r]], *(n for k in keys for n in out.pop(k))], key=lambda n: n.path)
+                continue
             if len(keys) < 2:
                 continue
             label = r.rsplit("/", 1)[-1]
