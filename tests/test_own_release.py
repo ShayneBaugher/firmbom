@@ -74,3 +74,22 @@ def test_names_other_programs_mention_identify_nothing():
     assert "threadx" not in sigs("Error reading stack frame from ThreadX thread\n_tx_thread_current_ptr")
     got = {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, "uhttpd")], "uhttpd")}
     assert ("uhttpd", None) in got
+
+
+def test_the_fuller_statement_of_the_same_release_wins(tmp_path: Path):
+    """A tool states "OpenSSH_9.8", the server "OpenSSH_9.8p1": one openssh, release 9.8p1."""
+    got = _versions(tmp_path, {
+        "/usr/bin/ssh-keyscan": ELF + b"\x00OpenSSH_9.8\x00" + bytes(400),
+        "/usr/sbin/sshd": ELF + b"\x00OpenSSH_9.8p1\x00" + bytes(400),
+        "/usr/bin/scp-openssh": ELF + b"\x00scp helper\x00" + bytes(400)})
+    assert got == {"ssh-keyscan": "9.8p1", "sshd": "9.8p1", "scp-openssh": "9.8p1"}, got
+
+
+def test_libftdi1_exports_do_not_take_the_old_generation():
+    from firmbom.analyze import signatures as S
+    db = S.get_database()
+    old = ["ftdi_new", "ftdi_free", "ftdi_init", "ftdi_deinit", "ftdi_usb_open", "ftdi_usb_close",
+           "ftdi_set_baudrate", "ftdi_write_data", "ftdi_read_data", "ftdi_get_error_string", "ftdi_enable_bitbang"]
+    assert "libftdi" not in {h.sig for h in db.match_exports(old)}
+    new = old[:-1] + ["ftdi_get_library_version", "ftdi_set_eeprom_value", "ftdi_readstream"]
+    assert "libftdi" in {h.sig for h in db.match_exports(new)}

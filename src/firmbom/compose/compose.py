@@ -265,6 +265,12 @@ class _Comp:
             self.conflicts.add(c.version)
         elif c.version and not self.version:
             self.version = c.version
+        elif (c.version and len(c.version) > len(self.version or "") and c.version.startswith(self.version or "")
+              and self.properties.get("firmbom:signature")
+              and any(e.method == f"signature:{self.properties['firmbom:signature']}" for e in c.evidence)):
+            # the same signature's fuller statement of the same release: openssh's "OpenSSH_9.8p1" beside a
+            # tool's "OpenSSH_9.8" (a package database's version is never replaced)
+            self.version = c.version
         if c.name != self.name:
             self.other_names.add(c.name)
         if c.namespace and not self.namespace and c.purl_type == self.purl_type and _base(c.name) == _base(self.name):
