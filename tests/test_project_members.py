@@ -854,3 +854,13 @@ def test_build_directory_hash_or_name_part_is_no_release():
     from firmbom.compose.compose import _build_dir_version
     assert _build_dir_version("8b7fdf7c4dd7c84b9749fb06852632265a2111e0") is None
     assert _build_dir_version("3rdparty-2.1.3") is None and _build_dir_version("20230105") == "20230105"
+
+def test_identified_series_leaves_another_series_libraries_their_own_build(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libQt5Core.so.5.15.10": _elf(b"This is the QtCore library version Qt 5.15.10 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 14)"),
+               "/usr/lib/libQt6Svg.so.6.8.3": _elf(b"acme svg"),
+               "/usr/lib/libQt6Mqtt.so.6.8.3": _elf(b"acme mqtt")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = sorted((c.name, c.version) for c in r.components)
+    assert ("qt", "5.15.10") in got and ("qt", "6.8.3") in got, got
+    assert not any(n.startswith("libQt6") for n, _ in got), got

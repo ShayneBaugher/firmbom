@@ -1270,17 +1270,28 @@ class Composer:
         # the file joins only a build of that series
         mm = rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):]))
         major = mm.groupdict().get("major") if mm else None
+        rm = _SO_RELEASE.search(parts[-1])
+        rel = rm.group(1) if rm and _release_named(parts[-1].split(".so", 1)[0], rm.group(1)) else None
+
+        def other_build() -> "tuple[str, str] | None":
+            # no identified build of this series or release: a library named by its release is that release's
+            # build of the project (Qt 6 modules beside an identified Qt 5), grouped by release
+            if rel and parts[-1].startswith("lib"):
+                self._project_sigs = getattr(self, "_project_sigs", {})
+                self._project_sigs[sig.name] = sig
+                return ("project", f"{sig.name}@{rel}")
+            return None
+
         if major:
             comps = [c for c in comps if not c.version or c.version.split(".", 1)[0] == major]
             if not comps:
-                return None
+                return other_build()
         # a library whose real name is its project's release (libKF6Attica.so.6.13.0) joins only a build at that
         # release: KDE Frameworks 5 and 6 side by side are two builds of the same names
-        rm = _SO_RELEASE.search(parts[-1])
-        if rm and comps and _release_named(parts[-1].split(".so", 1)[0], rm.group(1)):
-            comps = [c for c in comps if not c.version or c.version == rm.group(1)]
+        if rel and comps:
+            comps = [c for c in comps if not c.version or c.version == rel]
             if not comps:
-                return None
+                return other_build()
         if len(comps) > 1 and n.fmt == "elf":
             # several builds of the project in the image (cross binutils next to the native one): the one
             # whose library this file links (libctf needs libbfd-2.42-system.so) is the file's build
