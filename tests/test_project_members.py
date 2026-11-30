@@ -482,3 +482,13 @@ def test_flent_helpers_and_libupnp_samples_group(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: len(c.files) for c in r.components}
     assert got.get("flent") == 2 and got.get("libupnp") == 2, got
+
+def test_projects_whose_names_differ_only_in_digits_stay_apart(tmp_path: Path):
+    """open2300's programs (named by a versionless banner) are not open62541, whose library is identified."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libopen62541.so.1.3.6": _elf(b"open62541"),
+               "/usr/bin/dump2300": _elf(b"Version %s (C)2003 Kenneth Lavrsen")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    o = [c for c in r.components if c.name == "open62541"]
+    assert o and not any(f.endswith("dump2300") for c in o for f in c.files), \
+        [(c.name, c.version, sorted(c.files)) for c in r.components]

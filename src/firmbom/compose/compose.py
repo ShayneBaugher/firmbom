@@ -359,6 +359,14 @@ def _variant_names(sid: str | None) -> tuple[str, ...]:
     return tuple(sorted(out))
 
 
+def _two_projects(a: str, b: str) -> bool:
+    """Two different names that are each a project the signatures know: open2300 is not open62541 and gnupg1
+    is not gnupg, though their names agree once trailing digits are dropped."""
+    na, nb = _norm(a), _norm(b)
+    known = _oss_signature_names()
+    return na != nb and na in known and nb in known
+
+
 def names_match(sig_name: str, pkg: _Comp) -> bool:
     s = _base(sig_name)
     if not s:
@@ -371,7 +379,8 @@ def names_match(sig_name: str, pkg: _Comp) -> bool:
         b = _base(n)
         if not b:
             continue
-        if b == s or (len(s) >= 4 and (b.startswith(s) or s.startswith(b) and len(b) >= 4)):
+        if (b == s or (len(s) >= 4 and (b.startswith(s) or s.startswith(b) and len(b) >= 4))) and not \
+                _two_projects(sig_name, n):
             return True
         al = ALIASES.get(sig_name) or ALIASES.get(s)
         if al and (b in al or _norm(n) in al):
@@ -1042,6 +1051,8 @@ class Composer:
             # exact name or exact alias only (prefix aliases like kmod-* would pick a module package);
             # a package's own name beats its source-package name (kmod-* all come from source "linux")
             want = {_base(c.name)} | ALIASES.get(c.name, set())
+            if _two_projects(c.name, comp.name):
+                continue
             if _base(comp.name) == _base(c.name):
                 score = 3
             elif _base(comp.name) in want:
