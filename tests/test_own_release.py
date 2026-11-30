@@ -284,3 +284,14 @@ def test_feed29_variants_and_driver_modules(tmp_path: Path):
     from firmbom.analyze import signatures as S
     rxs = S.get_database().signatures["apr_util"].members
     assert any(rx.fullmatch("apr_ldap-1.so") for rx in rxs) and any(rx.fullmatch("apr_dbd_sqlite3-1.so") for rx in rxs)
+
+
+def test_feed30_lora_hals_share_program_names():
+    from firmbom.analyze import signatures as S
+    db = S.get_database()
+    got = {(h.sig, h.version) for h in db.scan_hinted([(0, "Version: 2.1.0;")], "test_loragw_com")}
+    assert ("sx1302_hal", "2.1.0") in got, got
+    assert not db.scan_hinted([(0, "Version: 2.1.0;")], "acme_tool")
+    lg = db.signatures["lora_gateway"].members
+    assert any(rx.fullmatch("test_loragw_cal") for rx in lg)
+    assert not any(rx.fullmatch("test_loragw_cal") for rx in db.signatures["sx1302_hal"].members)
