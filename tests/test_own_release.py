@@ -304,3 +304,11 @@ def test_feed31_programs_named_apart_from_their_project():
     assert "bottlerocket" in hits("BottleRocket version %s")
     assert "bfdd" in hits("%s: bfdd closed connection")
     assert "netstinky" in hits("Could not reverse domain name when checking blacklist: %s")
+
+
+def test_feed32_moreutils_usage_text():
+    from firmbom.analyze import signatures as S
+    hits = lambda s: {h.sig for h in S.scan_strings([(0, s)])}
+    assert "moreutils" in hits("Usage: ifne [-n] command [args]")
+    assert "moreutils" in hits("Reports interface existence via return code")
+    assert "moreutils" not in hits("Usage: acme [-n] command")
