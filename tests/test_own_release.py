@@ -295,3 +295,12 @@ def test_feed30_lora_hals_share_program_names():
     lg = db.signatures["lora_gateway"].members
     assert any(rx.fullmatch("test_loragw_cal") for rx in lg)
     assert not any(rx.fullmatch("test_loragw_cal") for rx in db.signatures["sx1302_hal"].members)
+
+
+def test_feed31_programs_named_apart_from_their_project():
+    from firmbom.analyze import signatures as S
+    hits = lambda s: {h.sig for h in S.scan_strings([(0, s)])}
+    assert "open2300" in hits("Version %s (C)2003-2006 Kenneth Lavrsen.")
+    assert "bottlerocket" in hits("BottleRocket version %s")
+    assert "bfdd" in hits("%s: bfdd closed connection")
+    assert "netstinky" in hits("Could not reverse domain name when checking blacklist: %s")
