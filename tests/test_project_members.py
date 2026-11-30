@@ -426,3 +426,22 @@ def test_program_and_module_of_the_same_stem_stay_apart(tmp_path: Path):
              for c in r.components for f in c.files}
     assert owner["passwd"] != owner["lookups/passwd.so"], owner
     assert owner["lookups/passwd.so"] == owner["lookups/cdb.so"] == owner["lookups/dnsdb.so"], owner
+
+
+def test_language_runtimes_own_their_bundled_extension_modules():
+    from firmbom.analyze.signatures import get_database
+    db = get_database()
+
+    def member(sid, path):
+        parts = path.split("/")
+        return any(rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):])) for rx in db.signatures[sid].members)
+    assert member("perl", "usr/lib/perl5/5.28/auto/Digest/MD5/MD5.so")
+    assert member("perl", "usr/lib/perl5/5.28/auto/Tie/Hash/NamedCapture/NamedCapture.so")
+    assert member("perl", "usr/bin/perl5.28.1")
+    assert not member("perl", "usr/lib/perl5/vendor_perl/auto/XML/Parser/Expat/Expat.so")
+    assert member("python", "usr/lib/python3.11/lib-dynload/_ssl.cpython-311-x86_64-linux-musl.so")
+    assert not member("python", "usr/lib/python3.11/site-packages/yaml/_yaml.cpython-311-x86_64-linux-musl.so")
+    assert member("ruby", "usr/lib/ruby/3.2/x86_64-linux-gnu/bigdecimal.so")
+    assert member("ruby", "usr/lib/ruby/3.2/x86_64-linux-gnu/json/ext/parser.so")
+    assert member("ruby", "usr/lib/x86_64-linux-gnu/ruby/3.1.0/enc/euc_jp.so")
+    assert not member("ruby", "usr/lib/ruby/gems/3.2/extensions/x86_64-linux-gnu/3.2/debug-1.7.1/debug/debug.so")
