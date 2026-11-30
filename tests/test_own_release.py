@@ -104,3 +104,18 @@ def test_release_formats_of_multi_program_projects(tmp_path: Path):
         "/usr/bin/scanelf": ELF + b"\x00scan\x001.3.7\x00pax-utils-%s: %s\x00" + bytes(400),
         "/usr/bin/hcxacmetool": ELF + b"\x002021\x006.2.4\x00%s %s (C) %s ZeroBeat\n\x00" + bytes(400)})
     assert got == {"fsck.exfat": "1.2.0", "mkfs.exfat": "1.2.0", "scanelf": "1.3.7", "hcxacmetool": "6.2.4"}, got
+
+
+def test_lua_c_modules_are_separate_projects(tmp_path: Path):
+    """lib/lua holds modules of unrelated projects: none is grouped with another by the directory; a module in a
+    subdirectory (lua/acmezmq/timer.so) belongs to that module package."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/lua/acmepeg.so": ELF + b"\x00luaopen_acmepeg\x00" + bytes(400),
+               "/usr/lib/lua/acmeuv.so": ELF + b"\x00luaopen_acmeuv\x00" + bytes(400),
+               "/usr/lib/lua/acmeyaml.so": ELF + b"\x00luaopen_acmeyaml\x00" + bytes(400),
+               "/usr/lib/lua/acmezmq.so": ELF + b"\x00luaopen_acmezmq\x00" + bytes(400),
+               "/usr/lib/lua/acmezmq/timer.so": ELF + b"\x00luaopen_acmezmq_timer\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    names = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert names["acmepeg.so"] == "acmepeg" and names["acmeuv.so"] == "acmeuv", names
+    assert names["timer.so"] == names["acmezmq.so"] == "acmezmq", names

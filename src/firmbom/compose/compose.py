@@ -1557,6 +1557,8 @@ class Composer:
             last = d.rsplit("/", 1)[-1].lower()
             if len(keys) < 3 or last in _BIN_DIRS or not last or _MULTIARCH_DIR.match(last):
                 continue
+            if _LANG_MODULE_DIR.search("/" + d):
+                continue  # a language's module directory (lib/lua: lpeg.so, luv.so): each module is its own project
             members = [n for k in keys for n in out.pop(k)]
             label = "/".join(d.strip("/").split("/")[-2:])
             out[("directory", label)] = sorted(members, key=lambda n: n.path)
@@ -1620,6 +1622,9 @@ class Composer:
         if parent is not None and parent.fmt == "ar" and parent.kind == "file":
             return ("static-library", _stem(parent.path.rsplit("/", 1)[-1]))
         base = n.path.rsplit("/", 1)[-1]
+        lua = _LUA_SUBMODULE.search(rel)
+        if lua:
+            return ("file", lua.group(1))  # lua/md5/core.so, lua/lzmq/timer.so: the module package's own files
         if n.fmt == "elf":
             ef = self.facts.elf(n) or {}
             # Debian-family builds: dwz's shared debug file is named after the binary package
@@ -1898,6 +1903,11 @@ _LITERAL_OWN_RELEASE = re.compile(r"(?:^|\s)%s:? (?:version |v)(\d+\.\d+(?:\.\d+
 _C_STRING = re.compile(rb"(?<=\x00)[\x20-\x7e\t\r\n]{3,400}(?=\x00)")
 MAX_OWN_FORMAT_READ = 64 << 20
 # <lib dir>/<project>/<x.y.z>: a plugin directory named by the project's release
+# directories where a language runtime loads separately released modules from: Lua's C module path, Python's
+# site-packages, Perl's vendor/site trees (PHP's extension directory mostly holds PHP's own extensions)
+_LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:vendor|site)_perl(?:/[\d.]+)?)$",
+                              re.I)
+_LUA_SUBMODULE = re.compile(r"(?:^|/)lib(?:64)?/lua(?:/\d+\.\d+)?/([A-Za-z][\w-]*)/(?:[\w-]+/)*[\w-]+\.so$")
 _RELEASE_DIR = re.compile(r"(?:^|/)(?:usr/)?(?:local/)?lib(?:32|64|exec)?/([A-Za-z][\w+.-]*?)/(\d+\.\d+\.\d+)$")
 _NOT_PROJECT_DIRS = frozenset({"modules", "firmware", "debug", "python", "perl", "perl5", "ruby", "node_modules"})
 _HEADER_FORMAT = re.compile(r"[A-Z][A-Za-z]*(?:-[A-Za-z]+)+: %s")
