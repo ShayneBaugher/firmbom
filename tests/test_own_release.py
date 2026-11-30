@@ -372,7 +372,7 @@ def test_feed35_carved_byte_and_own_lone_releases(tmp_path: Path):
         "/usr/lib/libmpc.so.3.3.1": ELF + b"\x00mpc_init2\x00\x08@1.3.1\x00" + bytes(400),
         "/usr/lib/libspeex.so.1.5.2": ELF + b"\x00speex_encode\x001.2.1\x00" + bytes(400),
         "/usr/lib/perl5/5.28/auto/DBI/DBI.so": ELF + b"\x00-ithread\x001.643\x00" + bytes(400),
-        "/usr/lib/psqlodbcw.so": ELF + b"\x00procedure\x0011.00.0000\x00" + bytes(400)})
+        "/usr/lib/psqlodbcw.so": ELF + b"\x00procedure\x0009.00.1399\x0011.00.0000\x00" + bytes(400)})
     assert got["libmpfr.so.6.2.1"] == "4.2.1" and got["libmpc.so.3.3.1"] == "1.3.1", got
     assert got["libspeex.so.1.5.2"] == "1.2.1" and got["DBI.so"] == "1.643", got
     assert got["psqlodbcw.so"] == "11.00.0000", got
