@@ -50,7 +50,10 @@ PT_NOTE = 4
 
 DT_NULL = 0
 DT_NEEDED = 1
+DT_HASH = 4
 DT_STRTAB = 5
+DT_SYMTAB = 6
+DT_GNU_HASH = 0x6FFFFEF5
 DT_STRSZ = 10
 DT_SONAME = 14
 DT_RPATH = 15
@@ -92,6 +95,7 @@ ARCH = {
 }
 
 GO_MAGIC = b"\xff Go buildinf:"
+_ZEND_BUILD_ID = re.compile(rb"API(20\d{6}),N?TS")
 _GO_RELEASE = re.compile(rb"v?\d+\.\d+(?:\.\d+)?(?:-(?:rc|beta|alpha)\.?\d+)?")
 KERNEL_BANNER = re.compile(rb"Linux version [0-9][\x20-\x7e]*")
 
@@ -229,6 +233,8 @@ class _Elf:
         self.shdrs: list[dict[str, Any]] = []
         self.by_name: dict[str, dict[str, Any]] = {}
         self.mm: mmap.mmap | None = None
+        self.dyn_tables: dict[int, int] = {}
+        self.dyn_strtab = b""
         self.dyn_flags = 0
         self.dyn_flags_1 = 0
         self.dyn_textrel = False
@@ -312,6 +318,7 @@ class _Elf:
             self.step("modinfo", self.load_modinfo)
             self.step("qnx_info", self.load_qnx_info)
             self.step("go", self.load_go)
+            self.step("php module", self.load_php_module)
             self.step("rust", self.load_rust)
             self.step("banner", self.load_banner)
             self.step("hardening", self.load_hardening)
@@ -474,9 +481,12 @@ class _Elf:
                 flags |= DF_BIND_NOW
             elif tag == DT_TEXTREL:
                 self.dyn_textrel = True
+            elif tag in (DT_SYMTAB, DT_HASH, DT_GNU_HASH):
+                self.dyn_tables[tag] = val
         self.dyn_flags, self.dyn_flags_1 = flags, flags_1
         self.has_dynamic = True
         strtab = self._dynstr(strtab_va, strsz)
+        self.dyn_strtab = strtab
         self.out["needed"] = [_cstr(strtab, o) for o in needed]
         if soname_off is not None:
             self.out["soname"] = _cstr(strtab, soname_off) or None
@@ -557,6 +567,52 @@ class _Elf:
             return ((r[0], r[1], r[3]) for r in struct.iter_unpack(self.e + "IBBHQQ", data))
         return ((r[0], r[3], r[5]) for r in struct.iter_unpack(self.e + "IIIBBH", data))
 
+    def _dynsym_from_dynamic(self) -> dict[str, Any] | None:
+        """The dynamic symbol table located through the dynamic segment, for a file without section headers
+        (OpenWrt's sstrip removes them): DT_SYMTAB gives its start, and the symbol count is DT_HASH's chain
+        count or, with only DT_GNU_HASH, one past the last symbol its hash chains reach."""
+        va = self.dyn_tables.get(DT_SYMTAB)
+        off = self.vaddr_off(va) if va else None
+        if off is None:
+            return None
+        ent = 24 if self.bits == 64 else 16
+        count = None
+        if DT_HASH in self.dyn_tables:
+            hoff = self.vaddr_off(self.dyn_tables[DT_HASH])
+            raw = self.read(hoff, 8) if hoff is not None else b""
+            if len(raw) == 8:
+                count = struct.unpack(self.e + "II", raw)[1]
+        if count is None and DT_GNU_HASH in self.dyn_tables:
+            count = self._gnu_hash_count(self.dyn_tables[DT_GNU_HASH])
+        if not count:
+            return None
+        count = min(count, MAX_SYM_READ // ent)
+        return {"type": SHT_DYNSYM, "offset": off, "size": count * ent, "link": 0, "name": ".dynsym"}
+
+    def _gnu_hash_count(self, va: int) -> int | None:
+        hoff = self.vaddr_off(va)
+        hdr = self.read(hoff, 16) if hoff is not None else b""
+        if len(hdr) < 16:
+            return None
+        nbuckets, symoffset, bloom_size, _shift = struct.unpack(self.e + "IIII", hdr)
+        if not 0 < nbuckets <= 1 << 20 or bloom_size > 1 << 20:
+            return None
+        boff = hoff + 16 + bloom_size * (8 if self.bits == 64 else 4)
+        raw = self.read(boff, nbuckets * 4)
+        if len(raw) < nbuckets * 4:
+            return None
+        last = max(struct.unpack(self.e + "%dI" % nbuckets, raw))
+        if last < symoffset:
+            return symoffset
+        coff = boff + nbuckets * 4
+        for i in range(last, last + (1 << 16)):  # walk the last chain to its end marker (low bit set)
+            raw = self.read(coff + (i - symoffset) * 4, 4)
+            if len(raw) < 4:
+                return None
+            if struct.unpack(self.e + "I", raw)[0] & 1:
+                return i + 1
+        return None
+
     def load_symbols(self) -> None:
         symtab = None
         dynsym = None
@@ -592,8 +648,12 @@ class _Elf:
             except Exception as ex:  # noqa: BLE001
                 self.err(f"symtab: {type(ex).__name__}: {ex}")
 
+        dyn_strtab = None
+        if dynsym is None:
+            dynsym = self._dynsym_from_dynamic()
+            dyn_strtab = self.dyn_strtab if dynsym is not None else None
         if dynsym is not None:
-            strtab = self.strtab_of(dynsym)
+            strtab = dyn_strtab if dyn_strtab is not None else self.strtab_of(dynsym)
             exported = 0
             exp_names: list[str] = []
             imp_names: list[str] = []
@@ -823,6 +883,53 @@ class _Elf:
                 self.out["go_buildinfo"] = res
                 return
             pos = idx + 1
+
+    # ----- PHP extension module entry -------------------------------------------------------
+
+    def load_php_module(self) -> None:
+        """A PHP extension's ``zend_module_entry`` (what its ``get_module()`` returns): the module's name and
+        release, read through the pointers at their fixed offsets (stable since PHP 5). The entry is found in
+        writable data by its leading size and Zend API number, and confirmed by its trailing build-id pointer
+        ("API20220829,NTS"); program headers suffice, so section-stripped (sstrip) files read too."""
+        if self.mm is None:
+            return
+        m = _ZEND_BUILD_ID.search(self.mm, 0, min(self.size, MAX_SCAN))
+        if m is None:
+            return
+        api = int(m.group(1))
+        ptr = 8 if self.bits == 64 else 4
+        name_at, version_at = (32, 88) if ptr == 8 else (20, 48)
+        pfmt = self.e + ("Q" if ptr == 8 else "I")
+        head = struct.Struct(self.e + "H2xI")
+        for p in self.phdrs:
+            if p["type"] != PT_LOAD or not p["flags"] & 2 or not p["filesz"]:
+                continue
+            data = self.read(p["offset"], min(p["filesz"], 16 << 20))
+            # sstrip drops trailing zero bytes, even the high bytes of the entry's last pointer: the loader
+            # zero-fills the rest of the segment, and so does this
+            data += bytes(min(max(p["memsz"] - len(data), 0), 4096))
+            for k in range(0, len(data) - version_at - ptr + 1, ptr):
+                size, entry_api = head.unpack_from(data, k)
+                if entry_api != api or not version_at + ptr <= size <= 512 or k + size > len(data):
+                    continue
+                build = self._cstr_at(struct.unpack_from(pfmt, data, k + size - ptr)[0])
+                if not build or not build.startswith(b"API%d" % api):
+                    continue
+                name = self._cstr_at(struct.unpack_from(pfmt, data, k + name_at)[0])
+                version = self._cstr_at(struct.unpack_from(pfmt, data, k + version_at)[0])
+                if name and re.fullmatch(rb"[A-Za-z][\w.+-]{0,63}", name):
+                    self.out["php_module"] = {"name": name.decode(), "api": api, "build_id": build.decode(),
+                                              "version": version.decode() if version and re.fullmatch(
+                                                  rb"[\w.+~-]{1,64}", version) else None}
+                    return
+
+    def _cstr_at(self, addr: int) -> bytes | None:
+        off = self.vaddr_off(addr) if addr else None
+        if off is None:
+            return None
+        s = self.read(off, 96)
+        end = s.find(b"\0")
+        return s[:end] if end > 0 else None
 
     def _go_release_strings(self, res: dict[str, Any]) -> None:
         """Release-shaped string variables of a Go program built without a module version: the {ptr, len}

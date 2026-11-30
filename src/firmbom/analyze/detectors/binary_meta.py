@@ -183,6 +183,40 @@ def _ldflags_release(main_path: str, ldflags: str) -> tuple[str, str] | None:
     return (next(iter(found.values())), next(iter(found))) if len(found) == 1 else None
 
 
+# Zend module API number -> the PHP release series that defines it
+_ZEND_API_PHP = {20060613: "5.2", 20090626: "5.3", 20100525: "5.4", 20121212: "5.5", 20131226: "5.6",
+                 20151012: "7.0", 20160303: "7.1", 20170718: "7.2", 20180731: "7.3", 20190902: "7.4",
+                 20200930: "8.0", 20210902: "8.1", 20220829: "8.2", 20230831: "8.3", 20240924: "8.4"}
+
+
+def detect_php_extensions(view, facts) -> list[Candidate]:
+    """A PHP extension states its own name and release in its module entry. One whose release is the PHP
+    series it was built for ships with PHP itself (ctype 8.2.29) and stays with PHP; any other is a separately
+    released extension (PECL redis 5.3.7), named php-<module> so it is not mistaken for the server or library
+    it wraps."""
+    out: list[Candidate] = []
+    for sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt != "elf":
+            continue
+        pm = (facts.elf(node) or {}).get("php_module")
+        if not isinstance(pm, dict) or not pm.get("name") or not pm.get("version"):
+            continue
+        series = _ZEND_API_PHP.get(int(pm.get("api") or 0))
+        ver = str(pm["version"])
+        if series and (ver == series or ver.startswith(series + ".")):
+            continue
+        name = "php-" + str(pm["name"]).lower().replace("_", "-")
+        out.append(Candidate(name=name, version=ver.removeprefix("v"), type="library", origin=ORIGIN_OSS,
+                             purl_type="generic", files=[n.path for n in nodes], group_key=f"php-ext:{name}",
+                             owns_files=True,
+                             evidence=[Evidence("elf:zend-module", "PHP extension module entry (name, release)",
+                                                node.path, f"{pm['name']} {ver} ({pm.get('build_id')})", 0.9)],
+                             properties={"firmbom:php_module": str(pm["name"]),
+                                         "firmbom:php_build_id": str(pm.get("build_id") or "")}))
+    return out
+
+
 def _go_string_release(gb: dict) -> str | None:
     """The program's release among the release-shaped string variables of a Go build: Go reference-time
     layouts ("2006.01.02") and the releases of linked modules are not it; of the rest, the single one with
@@ -469,5 +503,5 @@ def detect_qnx_info(view, facts) -> list[Candidate]:
     return out
 
 
-DETECTORS = [detect_kernel_modules, detect_go_rust, detect_package_notes, detect_android_ident, detect_pe_versioninfo, detect_dotnet,
+DETECTORS = [detect_kernel_modules, detect_go_rust, detect_php_extensions,detect_package_notes, detect_android_ident, detect_pe_versioninfo, detect_dotnet,
              detect_macho, detect_qnx_info]
