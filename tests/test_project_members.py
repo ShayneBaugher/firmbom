@@ -562,3 +562,15 @@ def test_symbol_version_nodes_ranges_and_crate_paths_are_not_releases():
                                                  "keyutils-0.2.3/src/lib.rs")]) if h.sig == "keyutils"]
     db = S.get_database()
     assert [h.version for h in db.scan_hinted([(0, "5.0")], "hostapd") if h.sig == "hostapd"] == []
+
+def test_third_party_apache_modules_are_not_apache(tmp_path: Path):
+    """mod_auth_kerb.so installs beside Apache's own modules but is another project."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/apache2/mod_ssl.so": _elf(b"Apache/2.4.57"),
+               "/usr/lib/apache2/mod_alias.so": _elf(b"acme alias"),
+               "/usr/lib/apache2/mod_auth_kerb.so": _elf(b"acme kerb")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    a = [c for c in r.components if c.name == "apache-httpd"]
+    files = {f.rsplit("/", 1)[-1] for c in a for f in c.files}
+    assert "mod_alias.so" in files and "mod_auth_kerb.so" not in files, \
+        [(c.name, c.version, sorted(c.files)) for c in r.components]
