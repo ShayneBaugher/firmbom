@@ -1213,3 +1213,17 @@ def test_feed20_multi_program_projects():
     assert ("aircrack_ng", "1.7.0") in got("1.7.0", "airdecap-ng")
     assert ("audit", "2.8.5") in got("2.8.5", "auditd")
     assert not got("6.2.0", "acme_db")
+
+
+def test_feed21_multi_program_projects():
+    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    assert ("freeradius", "3.0.26") in hits("FreeRADIUS Version 3.0.26, for host x86_64-acme-linux-gnu, built on X")
+    assert ("freeradius", "3.0.26") in hits("radclient version 3.0.26, built on Nov  4 2025 at 14:13:50")
+    assert not {s for s, _ in hits("acmetool version 3.0.26, built on Nov  4 2025")} & {"freeradius"}
+    got = lambda s, name: {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
+    assert ("netatalk", "4.0.7") in got("4.0.7", "afppasswd")
+    assert ("ntfs_3g", "2022.5.17") in got("2022.5.17", "ntfscat")
+    assert ("libimobiledevice", "1.3.0") in got("1.3.0", "idevice_id")
+    assert ("libusbmuxd", "2.0.2") in got("2.0.2", "iproxy")
+    assert ("open_vm_tools", "12.2.0") in got("version=12.2.0.41219", "vmware-checkvm")
+    assert ("open_vm_tools", "12.2.0") in got("12.2.0.41219", "vmtoolsd")
