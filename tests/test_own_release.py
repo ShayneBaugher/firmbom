@@ -428,3 +428,15 @@ def test_zlib_ng_is_not_zlib(tmp_path: Path):
         "/usr/lib/libz-ng.so.2.2.4": ELF + b"\x00deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly\x00 zlib-ng 2.2.4\x00"
         + bytes(400)})
     assert got["libz-ng.so.2.2.4"] == "2.2.4", got
+
+
+
+def test_luau_is_not_lua(tmp_path: Path):
+    """Luau carries "Lua 5.1.4" beside its own C++ namespace: it is Luau, not Lua 5.1.4."""
+    from firmbom.scan import scan
+    from test_build_paths import _tar
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/luau": ELF + b"\x00_ZN4Luau5Lexer8readNextEv\x00Lua 5.1.4\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {(c.name, c.version) for c in r.components}
+    assert ("lua", "5.1.4") not in got and any(n == "luau" for n, _ in got), got
