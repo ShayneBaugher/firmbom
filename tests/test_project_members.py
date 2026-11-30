@@ -766,3 +766,11 @@ def test_release_family_pattern_naming_a_series_rejects_other_releases():
     assert _release_named("libQt6Svg", "6.8.3") and _release_named("libKF6ConfigCore", "6.13.0")
     assert not _release_named("libQt6AcmeAddon", "4.2.0")  # a third-party add-on's own release
     assert _release_named("libKF6TextAddonsWidgets", "1.5.4")  # KF family patterns name no series
+
+def test_release_cut_by_a_code_immediate_is_the_full_one(tmp_path: Path):
+    # "LMB3.1.10" copied into code as an 8-byte immediate ("LMB3.1.1") and a one-byte store ("0")
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libmodbus.so.5.1.0": _elf(b"\x48\xbbLMB3.1.1\xc6\x42\x08\x30" + bytes(64) + b"\x00LMB3.1.10\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("libmodbus") == "3.1.10", got
