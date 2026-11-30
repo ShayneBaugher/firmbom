@@ -833,3 +833,19 @@ def test_build_directory_version_drops_a_source_tarball_suffix():
     from firmbom.compose.compose import _build_dir_version
     assert _build_dir_version("5.0.2-src") == "5.0.2" and _build_dir_version("2.58.0+dfsg") == "2.58.0"
     assert _build_dir_version("2023-06-05") == "2023-06-05"
+def test_release_named_libraries_of_two_series_are_two_builds(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libKF5Attica.so.5.116.0": _elf(b"acme attica five"),
+               "/usr/lib/libKF6Attica.so.6.13.0": _elf(b"acme attica six")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = sorted((c.name, c.version, len(c.files)) for c in r.components)
+    assert ("attica", "5.116.0", 1) in got and ("attica", "6.13.0", 1) in got, got
+
+
+def test_another_known_projects_build_directory_is_not_the_programs_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acme-editor": _elf(b"acme editor\x00"
+                                            b"/home/buildozer/aports/community/sdl3/src/SDL3-3.2.16/src/gpu/SDL_gpu.c")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("acme-editor") is None, got

@@ -1243,6 +1243,11 @@ class Composer:
                     for m in sig.members for x in needed):
                 self._project_sigs = getattr(self, "_project_sigs", {})
                 self._project_sigs[sig.name] = sig
+                # libraries whose real names are the project's release (libKF5Attica.so.5.116.0 beside
+                # libKF6Attica.so.6.13.0) group by that release: two builds, not one
+                rm = _SO_RELEASE.search(parts[-1])
+                if rm and _release_named(parts[-1].split(".so", 1)[0], rm.group(1)):
+                    return ("project", f"{sig.name}@{rm.group(1)}")
                 return ("project", sig.name)
             # several of the project's programs side by side (acpibin, acpidump and acpiexec in one bin
             # directory): one program name alone is not distinctive, a set of the project's names is
@@ -1267,6 +1272,13 @@ class Composer:
         major = mm.groupdict().get("major") if mm else None
         if major:
             comps = [c for c in comps if not c.version or c.version.split(".", 1)[0] == major]
+            if not comps:
+                return None
+        # a library whose real name is its project's release (libKF6Attica.so.6.13.0) joins only a build at that
+        # release: KDE Frameworks 5 and 6 side by side are two builds of the same names
+        rm = _SO_RELEASE.search(parts[-1])
+        if rm and comps and _release_named(parts[-1].split(".so", 1)[0], rm.group(1)):
+            comps = [c for c in comps if not c.version or c.version == rm.group(1)]
             if not comps:
                 return None
         if len(comps) > 1 and n.fmt == "elf":
@@ -1381,6 +1393,7 @@ class Composer:
                     if alt and alt not in labels:
                         labels.append(alt)
             build_srcs: dict[str, str] = {}
+            hdr_srcs: dict[str, str] = {}
             holders: dict[str, int] = {}
             lic_found: list[str] = []
             version = None
@@ -1389,6 +1402,9 @@ class Composer:
                 label, version = label.split("@", 1)
                 labels = [label]
                 release_dir = next(n.path.rsplit("/", 1)[0] for n in nodes)
+            elif kind == "project" and "@" in label:
+                label, version = label.split("@", 1)  # a project's release-named libraries of one release
+                labels = [label]
             guessed: tuple[str, str] | None = None  # (file, string) the release was read from
             xs_version: tuple[str, str] | None = None  # (file, XS_VERSION) of a Perl XS module
             fw_versions: dict[str, str] = {}
@@ -1426,10 +1442,13 @@ class Composer:
                     if version is not None and xs_version is None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
                 for st in strs:
+                    # a header's path says what was included (dovecot's lib.h in a plugin built against it), not
+                    # what was built
                     if "/build/" in st or "build_dir/" in st or "/aports/" in st:
+                        into = hdr_srcs if st.endswith((".h", ".hh", ".hpp", ".hxx", ".inl")) else build_srcs
                         for rx in (*_DEB_BUILD_DIRS, _OWRT_BUILD_DIR, _ALPINE_BUILD_DIR):
                             for bm in rx.finditer(st):
-                                build_srcs.setdefault(bm.group(1), bm.group(2))
+                                into.setdefault(bm.group(1), bm.group(2))
                 if n.fmt == "pe":
                     pf = self.facts.pe(n) or {}
                     org = (pf.get("signer") or {}).get("subject_o")
@@ -1443,14 +1462,22 @@ class Composer:
             # ("/aports/main/gcc/src/gcc-14.2.0/libgcc/...") says how the binary was built, not what it is
             from ..analyze.detectors.build_paths import TOOLCHAIN_RUNTIME
             build_srcs = {b: v for b, v in build_srcs.items() if b.lower() not in TOOLCHAIN_RUNTIME}
+            stems = sorted({y for x in labels for y in (x.lower(), re.sub(r"^lib(?=[a-z0-9]{2})", "", x.lower()))})
+            for b, v in hdr_srcs.items():  # a header path counts only for the group's own source
+                if b not in build_srcs and any(x == b or x.startswith(b + "-") or b.startswith(x + "-")
+                                               or _deb_stem(b) == x for x in stems):
+                    build_srcs[b] = v
             if build_srcs:
                 # Debian package builds run in /build/<source>-<random>/<source>-<version>/: the source this
                 # group's own name belongs to, or the only one its files name (a Rust program also carries
                 # the standard library's build path)
-                stems = sorted({y for x in labels for y in (x.lower(), re.sub(r"^lib(?=[a-z0-9]{2})", "", x.lower()))})
                 own = sorted(b for b in build_srcs if any(x == b or x.startswith(b + "-") or b.startswith(x + "-")
                                                           or _deb_stem(b) == x for x in stems))
                 pick = own[0] if len(own) == 1 else (next(iter(build_srcs)) if len(build_srcs) == 1 else None)
+                if pick and pick not in own and _norm(pick) in _known_project_names():
+                    # the only build directory is another known project's (lite-xl links SDL3 statically, its
+                    # objects built in aports' sdl3): that project's release, not this group's
+                    pick = None
                 if pick:
                     build_src = (pick, build_srcs[pick])
                     bv = _build_dir_version(build_srcs[pick])
@@ -2307,6 +2334,13 @@ def _hardening_summary(comp: Composer, files: Iterable[str]) -> str | None:
 # loopback, link-local, private and multicast prefixes: no real four-part release starts so (Windows' 10.0.x.y
 # and usb_moded's 0.86.0.68 do, so 10 and 0 count only with a range, prefix length or port after them)
 _ADDRESS_QUAD = re.compile(r"(?:127|169|172|192|224|255)\.\d{1,3}\.\d{1,3}\.\d{1,3}")
+
+
+@lru_cache(maxsize=1)
+def _known_project_names() -> frozenset[str]:
+    """Normalized names and ids of the signature database's projects."""
+    from ..analyze.signatures import get_database
+    return frozenset(_norm(x) for s in get_database().signatures.values() for x in (s.name, s.id))
 
 
 _NEEDED_SERIES = re.compile(r"lib[a-z_+]*?[a-z](?:(\d+\.\d+)|(\d)(\d))\.so(?:\.|$)")
