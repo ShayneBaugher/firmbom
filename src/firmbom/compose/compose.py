@@ -1453,8 +1453,15 @@ class Composer:
                 pick = own[0] if len(own) == 1 else (next(iter(build_srcs)) if len(build_srcs) == 1 else None)
                 if pick:
                     build_src = (pick, build_srcs[pick])
+                    bv = _build_dir_version(build_srcs[pick])
                     if version is None:
-                        version = _build_dir_version(build_srcs[pick])
+                        version = bv
+                    elif bv and version != bv and guessed and xs_version is None and pick in own \
+                            and kind != "release-directory":
+                        # the distribution's build directory of the group's own source states the release
+                        # ("/aports/main/kleopatra/src/kleopatra-25.04.2/"); a number read beside the
+                        # program's name is weaker (kleopatra's "4.0.0.250402" component version)
+                        version, guessed = bv, None
             orgs = {h: k for h, k in holders.items() if is_organization is not None and is_organization(h)}
             supplier = max(orgs, key=orgs.get) if orgs else None
             fw_vendor = firmware_vendor(label) if kind == "firmware-directory" else None

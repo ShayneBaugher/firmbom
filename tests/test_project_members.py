@@ -822,3 +822,10 @@ def test_qmldir_type_entry_is_no_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert "acmeexplorer" in got and got["acmeexplorer"] is None, got
+def test_own_distribution_build_directory_outranks_a_number_beside_the_name(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmeview": _elf(b"acmeview 4.0.0.250402\x00"
+                                         b"/home/buildozer/aports/main/acmeview/src/acmeview-25.04.2/src/main.cpp")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("acmeview") == "25.04.2", got
