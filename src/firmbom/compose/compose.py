@@ -1900,6 +1900,10 @@ class Composer:
         for label in labels:
             if not self._links_project(n, label):
                 v = self._release_by_own_format(label, cstrs, data, name_constant=not plugin, linked=linked)
+                # a bare "2.0" that is the API series of a library the file links (libglib-2.0.so.0: GLib's
+                # typelib namespace version in libgirepository) is that series, not the file's release
+                if v and re.fullmatch(r"\d+\.0", v) and any(f"-{v}." in so for so in needed):
+                    return None
                 if v:
                     return v
         return None
