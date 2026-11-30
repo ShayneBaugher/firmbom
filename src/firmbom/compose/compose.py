@@ -1106,6 +1106,12 @@ class Composer:
         if hits:  # a pattern naming the directory ("lighttpd/mod_x.so") beats a bare file name ("mod_x.so")
             depth = max(h[2].pattern.count("/") for h in hits)
             hits = [h for h in hits if h[2].pattern.count("/") == depth]
+        if len(hits) > 1:
+            # projects that ship the same program names (Quagga and its fork FRRouting both have ripngd): the
+            # one identified in this image
+            present = [h for h in hits if h[1]]
+            if len(present) == 1:
+                hits = present
         if len(hits) != 1:
             return None
         sig, comps, rx = hits[0]
@@ -1224,6 +1230,7 @@ class Composer:
                 continue
             gkey = fw or member or self._group_for(n)
             groups.setdefault(gkey, []).append(n)
+        groups = self._split_programs_from_modules(groups)
         groups = self._group_plugin_dirs(groups)
         groups, roots = self._group_build_roots(groups)
         groups = self._join_identified_copies(groups)
@@ -1501,6 +1508,26 @@ class Composer:
     def _is_kernel(self, n: Node) -> bool:
         ef = self.facts.elf(n) or {}
         return bool(ef.get("kernel_banner")) or bool(ef.get("is_kernel_module"))
+
+    @staticmethod
+    def _split_programs_from_modules(groups: dict[tuple[str, str], list[Node]]) -> dict[tuple[str, str], list[Node]]:
+        """A program and a loadable module that share a file stem (shadow's /usr/bin/passwd, Exim's
+        lookups/passwd.so) are different software: each module leaves the program's group and stands alone,
+        so a plugin directory can collect it."""
+        out: dict[tuple[str, str], list[Node]] = {}
+        for key, nodes in groups.items():
+            if key[0] != "file" or len(nodes) < 2:
+                out[key] = nodes
+                continue
+            mods = [n for n in nodes if re.search(r"\.so$", n.path)]
+            progs = [n for n in nodes if not re.search(r"\.so$", n.path)]
+            if not mods or not progs:
+                out[key] = nodes
+                continue
+            out[key] = progs
+            for n in mods:
+                out.setdefault(("file", n.path.rsplit("/", 1)[-1]), []).append(n)
+        return out
 
     @staticmethod
     def _group_plugin_dirs(groups: dict[tuple[str, str], list[Node]]) -> dict[tuple[str, str], list[Node]]:

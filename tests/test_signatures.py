@@ -1163,3 +1163,9 @@ def test_feed13_lone_releases_in_their_own_files():
     assert ("ratched", "1.0.0") in got("   version 1.0.0-1 built on unknown UTC", "ratched")
     assert not got("2.3.9", "libacme.so.2")
     assert not [s for s, _ in got("3.0.0", "libodbc.so.2") if s == "unixodbc"]
+
+
+def test_klist_states_the_kerberos_release():
+    db = S.get_database()
+    got = {(h.sig, h.version) for h in db.scan_hinted([(0, "1.21.3"), (8, "Kerberos 5")], "klist")}
+    assert ("krb5", "1.21.3") in got

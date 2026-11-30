@@ -402,3 +402,27 @@ def test_unidentified_acl_library_takes_its_packed_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("libacl") == "2.3.2" and got.get("libwrap") == "7.6", got
+
+def test_member_shared_by_two_projects_joins_the_one_identified(tmp_path: Path):
+    """Quagga and FRRouting both ship ripngd: in an image where FRRouting is identified, it is FRRouting's."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libfrr.so.0.0.0": _elf(b"FRRouting 10.2.1 (acme)"),
+               "/usr/sbin/ripngd": _elf(b"ripng daemon")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    frr = [c for c in r.components if c.name == "frr"]
+    assert len(frr) == 1 and any(f.endswith("/ripngd") for f in frr[0].files), [
+        (c.name, c.version, sorted(c.files)) for c in r.components]
+
+
+def test_program_and_module_of_the_same_stem_stay_apart(tmp_path: Path):
+    """/usr/bin/passwd (shadow) and an Exim lookup module passwd.so are different software."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/passwd": _elf(b"change user password"),
+               "/usr/lib/acme/lookups/passwd.so": _elf(b"lookup passwd"),
+               "/usr/lib/acme/lookups/cdb.so": _elf(b"lookup cdb"),
+               "/usr/lib/acme/lookups/dnsdb.so": _elf(b"lookup dnsdb")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1] if "/usr/bin/" in f else "lookups/" + f.rsplit("/", 1)[-1]: c.name
+             for c in r.components for f in c.files}
+    assert owner["passwd"] != owner["lookups/passwd.so"], owner
+    assert owner["lookups/passwd.so"] == owner["lookups/cdb.so"] == owner["lookups/dnsdb.so"], owner
