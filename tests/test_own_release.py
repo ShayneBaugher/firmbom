@@ -381,3 +381,16 @@ def test_libclang_names_its_release_alone():
     from firmbom.analyze import signatures as S
     f = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
     assert ("llvm_clang", "18.1.3") in f("Clang 18.1.3")
+
+def test_lone_string_does_not_compete_with_the_release_format(tmp_path: Path):
+    """iw prints "iw version %s" with 6.9; a stray lone "3.2" elsewhere in the file is not its release."""
+    got = _versions(tmp_path, {
+        "/usr/sbin/iw": ELF + b"\x00nl80211 3.2\x00" + bytes(64) + b"\x003.2\x00" + bytes(300)
+        + b"\x00iw version %s\x00\x006.9\x00" + bytes(400)})
+    assert got["iw"] == "6.9", got
+
+def test_sudo_lone_release_is_a_modern_one():
+    from firmbom.analyze import signatures as S
+    db = S.get_database()
+    assert [h.version for h in db.scan_hinted([(0, "1.4.1")], "sudoers.so") if h.sig == "sudo"] == []
+    assert [h.version for h in db.scan_hinted([(0, "1.9.16p2")], "sudoers.so") if h.sig == "sudo"] == ["1.9.16p2"]

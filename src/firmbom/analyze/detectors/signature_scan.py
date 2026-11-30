@@ -190,8 +190,11 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
             for sig in db.signatures.values():
                 if sig.header_release is not None and imported.intersection(sig.header_imports):
                     others |= {t for _, t in hinted_strings if sig.header_release.fullmatch(t)}
+        # a lone string is the weakest statement: a signature whose banner or release format already gave this
+        # file a release keeps it (iw's "iw version %s" 6.9 over a stray "3.2")
+        stated = {s for s, v in found_versions if v}
         hits += [h for h in db.scan_hinted(hinted_strings, base_name, others)
-                 if (h.sig, h.version) not in found_versions]
+                 if (h.sig, h.version) not in found_versions and h.sig not in stated]
     if regions is None and node.fmt == "elf":
         ef = facts.elf(node) or {}
         needed = [n.lower() for n in ef.get("needed") or ()]
