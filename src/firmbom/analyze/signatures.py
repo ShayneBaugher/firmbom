@@ -116,6 +116,11 @@ class Signature:
     # PACKAGE_STRING, "util-linux 2.39.3"), which no public header carries: a program that holds it and
     # links the project's shared library is one of the project's programs, not merely a user of the library.
     own_banner: bool = False
+    # Imported functions whose header macros pass the library's header release as a string (zlib's
+    # inflateInit_ gets ZLIB_VERSION): a program importing one holds a lone release (full match on
+    # ``header_release``) that is the library's, not the program's own.
+    header_imports: list[str] = field(default_factory=list)
+    header_release: re.Pattern | None = field(default=None, repr=False)
 
 
 # gnulib version_etc's format: the file prints "<prog> (<package>) <version>"
@@ -240,6 +245,8 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         package_strings=_str_list(entry.get("package_strings"), "package_strings"),
         version_formats=vformats,
         own_banner=bool(entry.get("own_banner", False)),
+        header_imports=_str_list(entry.get("header_imports"), "header_imports"),
+        header_release=re.compile(entry["header_release"]) if entry.get("header_release") else None,
     )
 
 
@@ -409,19 +416,22 @@ class Database:
         base = basename.lower()
         return any(s.hint_patterns and _hint_applies(s, base, hint_in_name) for s in self.signatures.values())
 
-    def scan_hinted(self, strings: Iterable[tuple[int, str]], basename: str) -> list[Hit]:
-        """Hits of ``hint_patterns`` of the signatures whose ``file_hints`` match ``basename``."""
+    def scan_hinted(self, strings: Iterable[tuple[int, str]], basename: str,
+                    others: Iterable[str] = ()) -> list[Hit]:
+        """Hits of ``hint_patterns`` of the signatures whose ``file_hints`` match ``basename``. ``others`` are the
+        releases other components found in the same file state (zlib's "1.2.13" in ttyd): not this one's."""
         from ..compose.compose import hint_in_name
         base = basename.lower()
         sigs = [s for s in self.signatures.values() if s.hint_patterns and _hint_applies(s, base, hint_in_name)]
         hits: list[Hit] = []
         if not sigs:
             return hits
+        taken = set(others)
         for off, text in strings:
             for s in sigs:
                 for rx in s.hint_patterns:
                     m = rx.search(text)
-                    if m:
+                    if m and not (text.strip() == _version(m) and _version(m) in taken):
                         hits.append(Hit(s.id, _version(m), off, text[:200]))
         # a program states its own release once: a file where a signature's hint patterns find two different
         # releases (a bare "2.11" and a protocol "1.0") gives none of them

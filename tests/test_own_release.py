@@ -232,3 +232,27 @@ def test_feed27_lua_modules_and_tools():
         return any(rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):])) for rx in db.signatures[sid].members)
     assert member("lua_eco", "usr/lib/lua/eco/log.so") and member("lua_eco", "usr/lib/lua/eco/core/file.so")
     assert member("luasec", "usr/lib/lua/ssl.so") and not member("luasec", "usr/lib/lua/eco/core/ssl.so")
+
+
+def test_ruby_gem_extensions_are_named_by_their_gem(tmp_path: Path):
+    """A gem's native extension lives in a directory named by the gem's release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/ruby/gems/3.2/extensions/x86_64-linux-gnu/3.2/acmerbs-2.8.2/acmerbs_extension.so":
+               ELF + b"\x00x\x00" + bytes(400),
+               "/usr/lib/ruby/gems/3.2/gems/acmegem-1.4.0/lib/acmegem/acmegem.so": ELF + b"\x00y\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert got["acmerbs_extension.so"] == ("acmerbs", "2.8.2"), got
+    assert got["acmegem.so"] == ("acmegem", "1.4.0"), got
+
+
+def test_lone_release_a_program_passes_to_zlib_is_not_its_own():
+    """A program calling inflateInit_ holds zlib's ZLIB_VERSION ("1.2.13") beside its own lone release."""
+    from firmbom.analyze import signatures as S
+    db = S.get_database()
+    strs = [(0, "1.2.13"), (10, "1.7.3"), (20, "acmed version %s")]
+    assert not [h for h in db.scan_hinted(strs, "ttyd") if h.sig == "ttyd"]  # two lone releases: neither
+    got = {(h.sig, h.version) for h in db.scan_hinted(strs, "ttyd", {"1.2.13"})}
+    assert ("ttyd", "1.7.3") in got and ("ttyd", "1.2.13") not in got, got
+    zlib = db.signatures["zlib"]
+    assert "inflateInit_" in zlib.header_imports and zlib.header_release.fullmatch("1.2.13")

@@ -1647,6 +1647,10 @@ class Composer:
         if otp:
             # an Erlang/OTP application is versioned on its own: lib/erlang/lib/asn1-5.0.17/priv/lib/asn1rt_nif.so
             return ("release-directory", f"erlang-{otp.group(1)}@{otp.group(2)}")
+        gem = _RUBY_GEM.search(rel)
+        if gem:
+            # a gem's native extension: gems/3.2/extensions/<arch>/3.2/rbs-2.8.2/rbs_extension.so is rbs 2.8.2
+            return ("release-directory", f"{gem.group(1)}@{gem.group(2)}")
         py = _PY_EXTENSION.search(rel)
         if py:
             # site-packages/lxml/etree.cpython-311-x86_64-linux-gnu.so is lxml's; a top-level extension module
@@ -1955,6 +1959,8 @@ MAX_OWN_FORMAT_READ = 64 << 20
 _LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:vendor|site)_perl(?:/[\d.]+)?)$",
                               re.I)
 # a Perl XS module: auto/<Module path>/<Leaf>.so, the leaf repeating the module's last name part
+_RUBY_GEM = re.compile(r"/gems/\d+\.\d+(?:\.\d+)?/(?:extensions/[\w.-]+/[\d.]+(?:-static)?/|gems/)"
+                       r"([A-Za-z][\w-]*?)-(\d+(?:\.\d+)+)/")
 _ERLANG_APP = re.compile(r"(?:^|/)lib(?:64)?/erlang/lib/([a-z][a-z0-9_]*)-(\d+(?:\.\d+)+)/")
 # a CPython extension module in a package directory: its top-level package (or the module itself)
 _PY_EXTENSION = re.compile(r"/(?:site|dist)-packages/([A-Za-z_][\w.-]*?)(?:/[\w.+-]+)*\.so$")

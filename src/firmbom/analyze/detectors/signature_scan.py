@@ -182,8 +182,16 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
     base_name = PurePosixPath(node.path).name
     if db.has_hinted(base_name):
         # the component's own file: its release may be a 3-character string (zlibVersion()'s "1.3")
-        hinted_strings = facts.strings(node, min_len=3) if regions is None else strings
-        hits += [h for h in db.scan_hinted(hinted_strings, base_name) if (h.sig, h.version) not in found_versions]
+        hinted_strings = list(facts.strings(node, min_len=3) if regions is None else strings)
+        others = {v for _, v in found_versions if v}
+        if node.fmt == "elf":
+            # a library's header release that the program passes to it (zlib's ZLIB_VERSION to inflateInit_)
+            imported = set((facts.elf(node) or {}).get("imported_sample") or ())
+            for sig in db.signatures.values():
+                if sig.header_release is not None and imported.intersection(sig.header_imports):
+                    others |= {t for _, t in hinted_strings if sig.header_release.fullmatch(t)}
+        hits += [h for h in db.scan_hinted(hinted_strings, base_name, others)
+                 if (h.sig, h.version) not in found_versions]
     if regions is None and node.fmt == "elf":
         ef = facts.elf(node) or {}
         needed = [n.lower() for n in ef.get("needed") or ()]
