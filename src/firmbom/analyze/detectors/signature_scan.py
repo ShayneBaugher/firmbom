@@ -234,8 +234,10 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
     for h in hits:
         if h.version:
             vers.setdefault(h.sig, set()).add(h.version)
-    return [h for h in hits if not (h.version and any(
+    hits = [h for h in hits if not (h.version and any(
         w != h.version and w.startswith(h.version) and w[len(h.version)].isdigit() for w in vers[h.sig]))]
+    return [Hit(h.sig, h.version, h.offset, h.text, own=True) if db.signatures[h.sig].own_identity and h.version
+            else h for h in hits]
 
 
 def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
@@ -343,6 +345,8 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
             own = any(h.own for h in versions[version])
             if own and versions[version][0].text.startswith(RELEASE_FORMAT):
                 conf, detail = (0.8 if version else 0.6), "the program's own version format"
+            elif own and sig.own_identity:
+                conf, detail = 0.8, "the file's own identity string (it names the project's package)"
             elif own:
                 conf, detail = 0.8, "the project's package banner in a program linked to the project's library"
             evidence = [

@@ -87,6 +87,9 @@ class Signature:
     # NEAR strings on each side): for programs that keep name and version as separate strings, e.g.
     # GNU tools ("3.10" next to "GNU diffutils", assembled by version_etc at run time).
     near_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
+    # how many strings either side of an anchor a near pattern spans (a GStreamer plugin descriptor puts its
+    # release four strings before its package name)
+    near_window: int = 2
     title: str | None = None  # human-readable product name ("Apache Portable Runtime")
     # Projects this one forked and stays API-compatible with (BoringSSL and LibreSSL keep OpenSSL's
     # OPENSSL_ names and version macro): in a file identified as this project, their hits are this one.
@@ -116,6 +119,9 @@ class Signature:
     # PACKAGE_STRING, "util-linux 2.39.3"), which no public header carries: a program that holds it and
     # links the project's shared library is one of the project's programs, not merely a user of the library.
     own_banner: bool = False
+    # Every hit is the file's own identity: the strings only ever sit in the project's own files (a GStreamer
+    # plugin descriptor naming its module's package), so the file is the project's, not a copy inside it.
+    own_identity: bool = False
     # Imported functions whose header macros pass the library's header release as a string (zlib's
     # inflateInit_ gets ZLIB_VERSION): a program importing one holds a lone release (full match on
     # ``header_release``) that is the library's, not the program's own.
@@ -238,6 +244,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         version_keys=_str_map(entry.get("version_keys"), "version_keys"),
         export_pattern=export_pattern,
         near_patterns=near,
+        near_window=max(1, min(8, int(entry.get("near_window", NEAR)))),
         title=entry.get("title") or None,
         variant_of=_str_list(entry.get("variant_of"), "variant_of"),
         hint_patterns=hinted,
@@ -247,6 +254,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         package_strings=_str_list(entry.get("package_strings"), "package_strings"),
         version_formats=vformats,
         own_banner=bool(entry.get("own_banner", False)),
+        own_identity=bool(entry.get("own_identity", False)),
         header_imports=_str_list(entry.get("header_imports"), "header_imports"),
         header_release=re.compile(entry["header_release"]) if entry.get("header_release") else None,
     )
@@ -521,7 +529,7 @@ class Database:
                     break
                 else:
                     if sig.near_patterns:
-                        lo, hi = max(0, i - NEAR), min(len(items), i + NEAR + 1)
+                        lo, hi = max(0, i - sig.near_window), min(len(items), i + sig.near_window + 1)
                         window = "\n".join(t for _, t in items[lo:hi])
                         for pat in sig.near_patterns:
                             m = pat.search(window)
