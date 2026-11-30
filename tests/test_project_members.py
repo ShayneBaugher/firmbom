@@ -903,3 +903,13 @@ def test_mutt_release_in_its_system_config_name(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("mutt") == "2.2.14", got
+
+def test_one_files_build_directory_does_not_name_a_mixed_directory_group(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/acmeplug-1.0/acmecamsink.so": _elf(b"/home/buildozer/aports/community/acmecam/src/"
+                                                            b"acmecam-25.04.2/src/sink.cpp"),
+               "/usr/lib/acmeplug-1.0/libacmecore.so": _elf(b"core elements"),
+               "/usr/lib/acmeplug-1.0/libacmeextra.so": _elf(b"extra elements")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = [(c.name, c.version) for c in r.components]
+    assert not any(v == "25.04.2" and len(c.files) > 1 for c in r.components for v in [c.version]), got

@@ -1405,6 +1405,7 @@ class Composer:
                         labels.append(alt)
             build_srcs: dict[str, str] = {}
             hdr_srcs: dict[str, str] = {}
+            src_files: dict[str, set[str]] = {}  # build directory -> the group's files that name it
             holders: dict[str, int] = {}
             lic_found: list[str] = []
             version = None
@@ -1460,6 +1461,8 @@ class Composer:
                         for rx in (*_DEB_BUILD_DIRS, _OWRT_BUILD_DIR, _ALPINE_BUILD_DIR):
                             for bm in rx.finditer(st):
                                 into.setdefault(bm.group(1), bm.group(2))
+                                if into is build_srcs:
+                                    src_files.setdefault(bm.group(1), set()).add(n.path)
                 if n.fmt == "pe":
                     pf = self.facts.pe(n) or {}
                     org = (pf.get("signer") or {}).get("subject_o")
@@ -1488,6 +1491,10 @@ class Composer:
                 if pick and pick not in own and _norm(pick) in _known_project_names():
                     # the only build directory is another known project's (lite-xl links SDL3 statically, its
                     # objects built in aports' sdl3): that project's release, not this group's
+                    pick = None
+                if pick and pick not in own and len(nodes) > 1 and len(src_files.get(pick, ())) < len(nodes):
+                    # one file's build directory does not name a group of several (a plugin directory holding
+                    # kamoso's gstkamosoqt5videosink.so beside GStreamer's own elements)
                     pick = None
                 if pick:
                     build_src = (pick, build_srcs[pick])
