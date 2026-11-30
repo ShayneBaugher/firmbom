@@ -62,3 +62,66 @@ def test_devel_main_module_takes_the_release_its_build_stamped():
     assert main_of("-X github.com/other/lib/version.Version=1.2.3") is None
     assert main_of("-X github.com/acme/cli/version.GoVersion=1.21.13") is None
     assert main_of("-X github.com/acme/cli/v.Version=1.0.0 -X main.version=2.0.0") is None
+
+
+def test_devel_main_module_takes_its_one_release_string_variable():
+    """With -trimpath the build info drops -ldflags; the -X release is still a string variable. Go time
+    layouts, linked modules' releases and protocol-version tables are not the program's release."""
+    def main_of(strings):
+        got = _run({"go_version": "go1.21.13", "main": {"path": "github.com/acme/cli", "version": "(devel)"},
+                    "deps": [{"path": "github.com/acme/lib", "version": "v0.54.0"}], "settings": {},
+                    "release_strings": strings})
+        return got["github.com/acme/cli"].version
+
+    assert main_of(["v1.9.2"]) == "1.9.2"
+    assert main_of(["0.10.6", "12.1", "v0.10.6"]) == "0.10.6"
+    assert main_of(["0.24.3", "2006.01.02", "2006.1.2"]) == "0.24.3"
+    assert main_of(["1.7"]) == "1.7"
+    assert main_of(["0.54.0", "1.9.2"]) == "1.9.2"
+    assert main_of(["0.1.0", "0.2.0", "1.0.0"]) is None
+    assert main_of(["11.0", "12.1"]) is None
+
+
+def _go_elf(strings: list[bytes], version_in_mod: str = "(devel)") -> bytes:
+    import struct
+    base = 0x400000
+    mod = (b"path\tgithub.com/acme/cli\nmod\tgithub.com/acme/cli\t" + version_in_mod.encode() + b"\t\n")
+    modinfo = bytes(16) + mod + bytes(16)
+    bi = b"\xff Go buildinf:" + bytes([8, 2]) + bytes(16)
+    bi += bytes([9]) + b"go1.21.13" + bytes([len(modinfo)]) + modinfo
+    rodata = b"".join(strings) + b"cachedirtmpfile"
+    shstr = b"\x00.data\x00.shstrtab\x00"
+    off_ro = 64 + 56
+    off_bi = off_ro + len(rodata)
+    off_data = off_bi + len(bi)
+    off_data += (-off_data) % 8
+    data = b""
+    pos = off_ro
+    for s in strings:
+        data += struct.pack("<QQ", base + pos, len(s)) + struct.pack("<QQ", base + pos, 4096)
+        pos += len(s)
+    off_shs = off_data + len(data)
+    off_sh = off_shs + len(shstr)
+    off_sh += (-off_sh) % 8
+    size = off_sh + 3 * 64
+    ehdr = b"\x7fELF\x02\x01\x01" + bytes(9) + struct.pack("<HHIQQQIHHHHHH", 2, 62, 1, base, 64, off_sh, 0, 64,
+                                                             56, 1, 64, 3, 2)
+    ph = struct.pack("<IIQQQQQQ", 1, 5, 0, base, base, size, size, 0x1000)
+    body = ehdr + ph + rodata + bi
+    body += bytes(off_data - len(body)) + data + shstr
+    body += bytes(off_sh - len(body))
+    sh = bytes(64)
+    sh += struct.pack("<IIQQQQIIQQ", 1, 1, 3, base + off_data, off_data, len(data), 0, 0, 8, 0)
+    sh += struct.pack("<IIQQQQIIQQ", 7, 3, 0, 0, off_shs, len(shstr), 0, 0, 1, 0)
+    return body + sh
+
+
+def test_go_release_string_headers_are_read_from_initialised_data(tmp_path):
+    from firmbom.analyze.elf import elf_facts
+    p = tmp_path / "cli"
+    p.write_bytes(_go_elf([b"v1.9.2", b"2006.01.02", b"hello"]))
+    gb = elf_facts(p)["go_buildinfo"]
+    assert gb["main"]["version"] == "(devel)"
+    assert gb["release_strings"] == ["2006.01.02", "v1.9.2"]
+    p.write_bytes(_go_elf([b"v1.9.2"], version_in_mod="v1.9.2"))
+    assert "release_strings" not in elf_facts(p)["go_buildinfo"]

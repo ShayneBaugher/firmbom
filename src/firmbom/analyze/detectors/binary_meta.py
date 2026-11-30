@@ -131,6 +131,13 @@ def detect_go_rust(view, facts) -> list[Candidate]:
                         c.properties["firmbom:version_basis"] = "go -ldflags -X of the main module"
                         c.evidence.append(Evidence("elf:go-buildinfo", "release the build stamped into the main "
                                                    "module's version variable", node.path, stamped[0][:200], 0.85))
+                if c.version is None:
+                    var = _go_string_release(gb)
+                    if var:
+                        c.version = var.removeprefix("v")
+                        c.properties["firmbom:version_basis"] = "go string variable holding a release"
+                        c.evidence.append(Evidence("elf:go-string-var", "the one release-shaped string variable in "
+                                                   "the program's initialised data", node.path, var, 0.75))
                 out.append(c)
             for dep in gb.get("deps") or []:
                 if isinstance(dep, dict) and dep.get("path"):
@@ -174,6 +181,21 @@ def _ldflags_release(main_path: str, ldflags: str) -> tuple[str, str] | None:
             if not m.group(2).lower().startswith(("go", "api", "proto", "min", "kernel")):
                 found.setdefault(m.group(3), m.group(0))
     return (next(iter(found.values())), next(iter(found))) if len(found) == 1 else None
+
+
+def _go_string_release(gb: dict) -> str | None:
+    """The program's release among the release-shaped string variables of a Go build: Go reference-time
+    layouts ("2006.01.02") and the releases of linked modules are not it; of the rest, the single one with
+    three or more parts, else the single value. Several candidates say nothing (protocol version tables)."""
+    deps = {str(d.get("version") or "").removeprefix("v") for d in gb.get("deps") or [] if isinstance(d, dict)}
+    gov = str(gb.get("go_version") or "").removeprefix("go")
+    vals = [v for v in gb.get("release_strings") or []
+            if "2006" not in v and v.removeprefix("v") not in deps and v.removeprefix("v") != gov]
+    distinct = {v.removeprefix("v"): v for v in vals}
+    full = [v for k, v in distinct.items() if k.split("-")[0].count(".") >= 2]
+    if len(full) == 1:
+        return full[0]
+    return next(iter(distinct.values())) if len(distinct) == 1 else None
 
 
 _GO_VCS = {"vcs.revision": "firmbom:vcs_revision", "vcs.time": "firmbom:vcs_time",

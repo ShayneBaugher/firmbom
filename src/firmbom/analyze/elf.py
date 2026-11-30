@@ -92,6 +92,7 @@ ARCH = {
 }
 
 GO_MAGIC = b"\xff Go buildinf:"
+_GO_RELEASE = re.compile(rb"v?\d+\.\d+(?:\.\d+)?(?:-(?:rc|beta|alpha)\.?\d+)?")
 KERNEL_BANNER = re.compile(rb"Linux version [0-9][\x20-\x7e]*")
 
 
@@ -816,9 +817,41 @@ class _Elf:
                 self.err(f"go buildinfo: {type(ex).__name__}: {ex}")
                 res = None
             if res is not None:
+                if (res.get("main") or {}).get("version") in (None, "", "(devel)") and \
+                        not res.get("settings", {}).get("-ldflags"):
+                    self.step("go strings", self._go_release_strings, res)
                 self.out["go_buildinfo"] = res
                 return
             pos = idx + 1
+
+    def _go_release_strings(self, res: dict[str, Any]) -> None:
+        """Release-shaped string variables of a Go program built without a module version: the {ptr, len}
+        headers in initialised data (``.data``/``.noptrdata``) that point at exactly a release such as
+        "v1.9.2". A build's ``-X main.version=…`` lands there, and with ``-trimpath`` the build info keeps
+        no record of the flag."""
+        ptr = 8 if self.bits == 64 else 4
+        fmt = self.e + ("QQ" if ptr == 8 else "II")
+        found: dict[str, int] = {}
+        for name in (".data", ".noptrdata"):
+            sh = self.by_name.get(name)
+            if sh is None:
+                continue
+            data = self.sec_bytes(sh, 16 << 20)
+            for k in range(0, len(data) - 2 * ptr + 1, ptr):
+                dptr, dlen = struct.unpack_from(fmt, data, k)
+                if not 3 <= dlen <= 24:
+                    continue
+                doff = self.vaddr_off(dptr)
+                if doff is None:
+                    continue
+                s = self.read(doff, dlen)
+                if _GO_RELEASE.fullmatch(s):
+                    v = s.decode("ascii")
+                    found[v] = found.get(v, 0) + 1
+                    if len(found) > 64:
+                        return
+        if found:
+            res["release_strings"] = sorted(found)
 
     def _uvstr(self, pos: int) -> tuple[bytes | None, int]:
         buf = self.read(pos, 10)
