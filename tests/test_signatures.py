@@ -1169,3 +1169,13 @@ def test_klist_states_the_kerberos_release():
     db = S.get_database()
     got = {(h.sig, h.version) for h in db.scan_hinted([(0, "1.21.3"), (8, "Kerberos 5")], "klist")}
     assert ("krb5", "1.21.3") in got
+
+
+def test_feed17_releases():
+    db = S.get_database()
+    hits = {(h.sig, h.version) for h in S.scan_strings([(0, "0000111122223333444455556666777788889999::::;;;;<<<<====>>>>0.40.0")])}
+    assert ("pixman", "0.40.0") in hits
+    got = lambda s, name: {(h.sig, h.version) for h in db.scan_hinted([(0, s)], name)}
+    assert ("rsyslog", "8.2110.0") in got("8.2110.0", "fmhash.so")
+    assert ("auc", "0.3.2") in got("0.3.2-1", "auc")
+    assert ("ap51_flash", "2022.0") in got("2022.0", "ap51-flash")
