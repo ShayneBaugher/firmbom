@@ -528,3 +528,37 @@ def test_language_recipe_owning_the_modules_own_file_is_that_module(tmp_path: Pa
     r = scan(img, tmp_path / "w", isolate=False)
     got = [(c.name, c.version) for c in r.components if "lxml" in c.name]
     assert len(got) == 1, [(c.name, c.version, sorted(c.files)) for c in r.components]
+
+def test_member_of_another_release_series_does_not_join(tmp_path: Path):
+    """Qt 5.15.10 is identified by libQt5Core; libQt6Charts is Qt 6 and does not join it."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libQt5Core.so.5.15.10": _elf(b"Qt 5.15.10 (x86_64-little_endian-lp64 shared (dynamic) release"),
+               "/usr/lib/libQt5Network.so.5.15.10": _elf(b"acme net"),
+               "/usr/lib/libQt6Charts.so.6.8.3": _elf(b"acme charts")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    q = [c for c in r.components if c.name == "qt" and c.version == "5.15.10"]
+    files = {f.rsplit("/", 1)[-1] for c in q for f in c.files}
+    assert "libQt5Network.so.5.15.10" in files and "libQt6Charts.so.6.8.3" not in files, \
+        [(c.name, c.version, sorted(c.files)) for c in r.components]
+
+def test_a_sighting_or_a_crate_of_the_name_does_not_collect_members(tmp_path: Path):
+    """"Apache/1.3.4 (Unix)" inside another program is a sighting: Apache's mod_*.so do not join it and take
+    no release from it."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmeterm": _elf(b"Server: Apache/1.3.4 (Unix)"),
+               "/usr/lib/apache2/mod_actions.so": _elf(b"acme actions"),
+               "/usr/lib/apache2/mod_alias.so": _elf(b"acme alias")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    bad = [c for c in r.components if c.version == "1.3.4" and any("mod_" in f for f in c.files)]
+    assert not bad, [(c.name, c.version, sorted(c.files)) for c in r.components]
+
+
+def test_symbol_version_nodes_ranges_and_crate_paths_are_not_releases():
+    from firmbom.compose.compose import Composer
+    from firmbom.analyze import signatures as S
+    assert Composer._guess_version("libnuma", ["libnuma_1.1"]) is None
+    assert Composer._guess_version("libisofs", ["libisofs-1.2.4 to 1.2.8 had a bug with the GPT header"]) is None
+    assert not [h for h in S.scan_strings([(0, "/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/"
+                                                 "keyutils-0.2.3/src/lib.rs")]) if h.sig == "keyutils"]
+    db = S.get_database()
+    assert [h.version for h in db.scan_hinted([(0, "5.0")], "hostapd") if h.sig == "hostapd"] == []

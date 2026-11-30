@@ -497,9 +497,11 @@ class Database:
             cand: Iterable[str] | None = cand_at.get(i)
             if unanchored:
                 cand = unanchored if cand is None else {*cand, *unanchored}
-            if not cand or is_license_id(text) or ":CL_TYPE_" in text:
+            if not cand or is_license_id(text) or ":CL_TYPE_" in text or "/registry/src/" in text:
                 # (a ClamAV file-type row, "...:Python 3.5.1- byte-compiled (.pyc):CL_TYPE_...", describes
-                # another format the scanner recognises, like libmagic's database)
+                # another format the scanner recognises, like libmagic's database; a Cargo registry path,
+                # ".../registry/src/index.crates.io-.../keyutils-0.2.3/", is a Rust crate of that name, which
+                # the crate-path detector reports)
                 continue
             for sid in cand:
                 sig = signatures[sid]

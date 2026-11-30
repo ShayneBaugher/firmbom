@@ -1104,7 +1104,13 @@ class Composer:
                 if not sig.members:
                     continue
                 comps = [c for c in self.comps.values() if c.type != "cryptographic-asset" and (
-                    c.properties.get("firmbom:signature") == sid or _norm(c.name) == _norm(sig.name))]
+                    c.properties.get("firmbom:signature") == sid or _norm(c.name) == _norm(sig.name))
+                    # a Rust/Go/Python package of the same name (the "iptables" crate inside netavark) is
+                    # another project
+                    and c.purl_type not in LANG_PURLS
+                    # a sighting inside other software ("Apache/1.3.4 (Unix)" in ckermit) is in none of the
+                    # project's own files: the project's other files are not that copy's
+                    and self._in_own_file(sig, c)]
                 idx.append((sig, comps))
             self._members = idx
         return idx
@@ -1124,6 +1130,17 @@ class Composer:
             return False
         names = {pkg.name, *pkg.other_names, pkg.properties.get("firmbom:source_package") or ""}
         return any((m := _RECIPE_PREFIX.match(x.lower())) and _norm(m.group(1)) == _norm(c.name) for x in names)
+
+    def _in_own_file(self, sig: Any, c: "_Comp") -> bool:
+        """The component owns a file, or was seen in a file that is the project's own by name (a member or a
+        hint file: Apache's mod_ssl.so)."""
+        for f in c.files:
+            if self.file_owner.get(f) == c.key or self._is_member_file(sig, f):
+                return True
+            base = f.rsplit("/", 1)[-1].lower()
+            if any(rx.fullmatch(base) for rx in sig.hint_files):
+                return True
+        return False
 
     @staticmethod
     def _is_member_file(sig: Any, path: str) -> bool:
@@ -1172,7 +1189,8 @@ class Composer:
             # the project is here under a distribution package's name (glib as "libglib2.0-0t64", identified
             # by file content): this member is another package of the same build, at the same release
             sib = [c for c in self.comps.values() if c.version and c.type != "cryptographic-asset"
-                   and any(e.method == f"signature:{sig.id}" for e in c.evidence)]
+                   and any(e.method == f"signature:{sig.id}" for e in c.evidence)
+                   and c.purl_type not in LANG_PURLS and self._in_own_file(sig, c)]
             lib = r"\.so" in rx.pattern and parts[-1].startswith("lib")
             # a program name ("locale", "gresource") is not distinctive: it is the project's own only when a
             # distribution built it (its debug link names a Debian binary package), not a vendor's binary
@@ -1198,6 +1216,14 @@ class Composer:
                 self._project_sigs[sig.name] = sig
                 return ("project", sig.name)
             return None
+        # a member pattern naming the release series in the file name (libQt6Charts against Qt 5.15.10):
+        # the file joins only a build of that series
+        mm = rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):]))
+        major = mm.groupdict().get("major") if mm else None
+        if major:
+            comps = [c for c in comps if not c.version or c.version.split(".", 1)[0] == major]
+            if not comps:
+                return None
         if len(comps) > 1 and n.fmt == "elf":
             # several builds of the project in the image (cross binutils next to the native one): the one
             # whose library this file links (libctf needs libbfd-2.42-system.so) is the file's build
@@ -1769,6 +1795,8 @@ class Composer:
                         continue
                     if re.fullmatch(r"\d+\.0", m.group(1)) and s[m.start(1) - 1:m.start(1)] != " ":
                         continue
+                    if _not_a_release(m.group(1), s[m.end(1):m.end(1) + 1]):
+                        continue  # "iaxmodem 127.0.0.1", "nbtscan 192.168.1.25-137": an address
                     return m.group(1)
         # the program's own versioned install directory: "/usr/share/groff/1.23.0/font"
         own_dir = re.compile(rf"/(?:share|lib|lib64|libexec)/{re.escape(label)}/(\d+\.\d+(?:\.\d+)?)(?=[/:]|$)")
@@ -2032,13 +2060,14 @@ _NOT_PROJECT_DIRS = frozenset({"modules", "firmware", "debug", "python", "perl",
 _HEADER_FORMAT = re.compile(r"[A-Z][A-Za-z]*(?:-[A-Za-z]+)+: %s")
 _SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[-.][\w.~+-]*)?\.so$")
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.debug$")
-_SYMVER_NODE = re.compile(r"^[A-Z][A-Z0-9_]*_\d+(?:\.\d+)*$")
+_SYMVER_NODE = re.compile(r"^(?:[A-Z][A-Z0-9_]*|[a-z][a-z0-9]*)_\d+(?:\.\d+)*$")  # GLIB_2.0, libnuma_1.1
 _PROSE_BEFORE = re.compile(r"(?i)\b(?:post|pre|since|before|after|prior\s+to|than|until|as\s+of|from|in|with|for|requires?|"
                            r"needs?|(?:deprecated|removed|added|introduced)(?:\s+in)?)\s+$"  # "(Deprecated NumPy 1.23)"
                            r"|(?:>=?|<=?)\s*$"  # "devices >= MMC 4.5": a comparison names a spec level
                            r"|\d(?:\s*,|\s+(?:and|or|&))\s+$")  # "ElementTree 1.3 and lxml 2.0": a list of APIs
 _PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|above|up|earlier|older|below|lower)\b|\s*\+(?!\w)"
-                          r"|\s+(?:removed|added|introduced|deprecated|dropped|changed|fixed)\b")  # changelog prose
+                          r"|\s+(?:removed|added|introduced|deprecated|dropped|changed|fixed)\b"  # changelog prose
+                          r"|\s+(?:to|through|thru)\s+v?\d")  # a range: "libisofs-1.2.4 to 1.2.8 had a bug"
 _RCS_ID = re.compile(r"\$\w+: [^$]*,v \d")
 _WHAT_VERSION = re.compile(r"(?<![\w.])v?(\d+\.\d+(?:\.\d+){0,3}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+)?)(?![\w.])")
 
@@ -2107,10 +2136,32 @@ def _hardening_summary(comp: Composer, files: Iterable[str]) -> str | None:
     return ", ".join(parts)
 
 
+# loopback, link-local, private and multicast prefixes: no real four-part release starts so (Windows' 10.0.x.y
+# and usb_moded's 0.86.0.68 do, so 10 and 0 count only with a range, prefix length or port after them)
+_ADDRESS_QUAD = re.compile(r"(?:127|169|172|192|224|255)\.\d{1,3}\.\d{1,3}\.\d{1,3}")
+
+
+def _not_a_release(v: str | None, after: str = "") -> bool:
+    """A number that reads as a release but is not one: "0.0.0" (an unpublished crate's or a Go (devel)
+    module's placeholder), or an IPv4 address in a usage text ("127.0.0.1", "192.168.1.25-137")."""
+    if not v:
+        return False
+    v = v.lstrip("vV")
+    if re.fullmatch(r"0(?:\.0)+", v):
+        return True
+    if re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", v) and (_ADDRESS_QUAD.fullmatch(v) or after in ("-", "/", ":")):
+        return True
+    return False
+
+
 def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
                      options: dict[str, Any] | None = None) -> tuple[list[Component], dict[str, Any]]:
     comp = Composer(view, facts, options)
     raw = comp.run(cands)
+    for c in raw:
+        if c.type != "cryptographic-asset" and _not_a_release(c.version):
+            c.properties["firmbom:stated_version"] = c.version
+            c.version = None
     _enrich_cpes(raw)
     _kernel_versions(raw)
     refs: dict[tuple[str, str], str] = {}

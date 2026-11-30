@@ -424,3 +424,13 @@ def test_deprecation_note_names_an_older_release():
     from firmbom.compose.compose import Composer
     assert Composer._guess_version("numpy", ["is deprecated.  (Deprecated NumPy 1.23)"]) is None
     assert Composer._guess_version("acmed", ["acmed 2.1 removed this option"]) is None
+
+def test_addresses_and_placeholders_are_not_releases():
+    """A usage text's address ("iaxmodem 127.0.0.1", "nbtscan 192.168.1.25-137") and the 0.0.0 placeholder are
+    no release; Windows' 10.0.x.y and a four-part 0.86.0.68 are."""
+    from firmbom.compose.compose import Composer, _not_a_release
+    assert Composer._guess_version("iaxmodem", ["usage: iaxmodem 127.0.0.1"]) is None
+    assert Composer._guess_version("nbtscan", ["\tnbtscan 192.168.1.25-137"]) is None
+    assert Composer._guess_version("nbtscan", ["nbtscan 192.168.1.25-137", "nbtscan 1.7.2"]) == "1.7.2"
+    assert _not_a_release("0.0.0") and _not_a_release("v0.0.0")
+    assert not _not_a_release("10.0.19041.1") and not _not_a_release("0.86.0.68") and not _not_a_release("0.0.1")
