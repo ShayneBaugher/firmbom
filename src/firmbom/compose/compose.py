@@ -1097,6 +1097,20 @@ class Composer:
             self._members = idx
         return idx
 
+    def _sibling_members(self, n: Node, sig: Any) -> set[str]:
+        """Names of the ELF programs in ``n``'s directory that ``sig`` lists as member programs (not libraries)."""
+        by_dir = getattr(self, "_elf_by_dir", None)
+        if by_dir is None:
+            by_dir = {}
+            for x in self.view.leaf_files():
+                if x.fmt == "elf":
+                    d, _, b = x.path.rpartition("/")
+                    by_dir.setdefault(d, set()).add(b)
+            self._elf_by_dir = by_dir
+        d = n.path.rpartition("/")[0]
+        progs = [rx for rx in sig.members if "/" not in rx.pattern and r"\.so" not in rx.pattern]
+        return {b for b in by_dir.get(d, ()) if any(rx.fullmatch(b) for rx in progs)}
+
     def _join_project_member(self, n: Node) -> "bool | tuple[str, str] | None":
         """An unowned file that one project ships (its member file list names it): True when it joined that
         project's component (the image holds exactly one); a ("project", name) group key when the project
@@ -1141,6 +1155,12 @@ class Composer:
             if (r"\.so" in rx.pattern and parts[-1].startswith("lib")) or any(
                     r"\.so" in m.pattern and m.pattern.startswith("lib") and m.fullmatch(x)
                     for m in sig.members for x in needed):
+                self._project_sigs = getattr(self, "_project_sigs", {})
+                self._project_sigs[sig.name] = sig
+                return ("project", sig.name)
+            # several of the project's programs side by side (acpibin, acpidump and acpiexec in one bin
+            # directory): one program name alone is not distinctive, a set of the project's names is
+            if n.fmt == "elf" and len(self._sibling_members(n, sig)) >= 2:
                 self._project_sigs = getattr(self, "_project_sigs", {})
                 self._project_sigs[sig.name] = sig
                 return ("project", sig.name)

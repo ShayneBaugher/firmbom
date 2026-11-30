@@ -285,7 +285,7 @@ def test_project_program_linking_its_library_joins_the_project(tmp_path: Path):
     _tar(img, {"/usr/lib/libisc-9.18.41.so": elf_needing("libc.so", soname="libisc-9.18.41.so"),
                "/usr/lib/libdns-9.18.41.so": elf_needing("libisc-9.18.41.so", soname="libdns-9.18.41.so"),
                "/usr/sbin/named": elf_needing("libisc-9.18.41.so", "libdns-9.18.41.so"),
-               "/usr/sbin/rndc": _elf(b"remote control"),
+               "/opt/acme/rndc": _elf(b"remote control"),
                "/usr/bin/acmedig": elf_needing("libdns-9.18.41.so")})
     r = scan(img, tmp_path / "w", isolate=False)
     bind = [c for c in r.components if c.name == "bind"]
@@ -463,3 +463,14 @@ def test_bind_lookup_programs_join_bind(tmp_path: Path):
     b = [c for c in r.components if c.name == "bind"]
     assert len(b) == 1 and any(f.endswith("/usr/bin/host") for f in b[0].files), \
         [(c.name, c.version, sorted(c.files)) for c in r.components]
+
+def test_several_program_names_of_one_project_group_as_it(tmp_path: Path):
+    """acpibin and acpidump side by side are ACPICA's tools even with no release in them; one program name
+    alone ("acpixtract" in another directory) joins nothing."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acpibin": _elf(b"acme bin one"), "/usr/bin/acpidump": _elf(b"acme dump two"),
+               "/opt/x/acpixtract": _elf(b"acme extract")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    a = [c for c in r.components if c.name == "acpica"]
+    assert len(a) == 1 and len(a[0].files) == 2, [(c.name, c.version, sorted(c.files)) for c in r.components]
+    assert not any("/opt/x/" in f for f in a[0].files)
