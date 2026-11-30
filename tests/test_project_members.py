@@ -691,3 +691,19 @@ def test_version_function_release(tmp_path: Path):
     assert run(["acmenav_version"], b"x\x006.1.1\x002.0.4") is None  # two releases
     assert run(["acmenav_version"], b"x\x001.2.13", needed=["libz.so.1"],
                linked={"libz.so.1": {"1.2.13"}}) is None  # the linked zlib's
+
+def test_version_function_release_guards(tmp_path: Path):
+    """A bare "1.0", or a release the GNOME-numbered real name contradicts, is not the library's."""
+    from types import SimpleNamespace
+    from firmbom.compose.compose import Composer
+
+    def run(body, path="/usr/lib/libacmenav.so.4.3.0"):
+        p = tmp_path / "lib.so"
+        p.write_bytes(b"\x7fELF" + bytes(60) + b"\x00" + body + b"\x00" + bytes(64))
+        node = SimpleNamespace(fmt="elf", path=path, size=p.stat().st_size)
+        fake = SimpleNamespace(facts=SimpleNamespace(elf=lambda n: {"defined_symbols": ["acmenav_check_version"]}),
+                               view=SimpleNamespace(blob_path=lambda n: p), _linked_releases=lambda: {})
+        return Composer._version_function_release(fake, node, ["libacmenav"])
+    assert run(b"x\x001.0") is None
+    assert run(b"x\x002.84.4", "/usr/lib/libacmenav-2.0.so.0.8400.4") == "2.84.4"
+    assert run(b"x\x001.2.3", "/usr/lib/libacmenav-2.0.so.0.8400.4") is None

@@ -1900,7 +1900,14 @@ class Composer:
             return None
         from ..analyze.signatures import lone_release_bytes
         rel = lone_release_bytes(data)
-        if not rel or not _STANDALONE_RELEASE.fullmatch(rel) or _not_a_release(rel):
+        # a bare "1.0" is more often a format or protocol version than a release (libglib holds one)
+        if not rel or not _STANDALONE_RELEASE.fullmatch(rel) or _not_a_release(rel) or re.fullmatch(r"\d\.0", rel):
+            return None
+        # a real name in GNOME libtool numbering (libglib-2.0.so.0.8400.4 is 2.84.4) must agree
+        from ..analyze.signatures import realname_encodes
+        base = n.path.rsplit("/", 1)[-1]
+        rn = re.search(r"\.so\.\d+\.(\d+)(?:\.\d+)?$", base)
+        if rn and int(rn.group(1)) >= 100 and not realname_encodes(base, rel):
             return None
         needed = [x.lower() for x in (self.facts.elf(n) or {}).get("needed") or ()]
         if any(rel in self._linked_releases().get(so, ()) for so in needed):
