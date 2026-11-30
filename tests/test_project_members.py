@@ -707,3 +707,21 @@ def test_version_function_release_guards(tmp_path: Path):
     assert run(b"x\x001.0") is None
     assert run(b"x\x002.84.4", "/usr/lib/libacmenav-2.0.so.0.8400.4") == "2.84.4"
     assert run(b"x\x001.2.3", "/usr/lib/libacmenav-2.0.so.0.8400.4") is None
+
+def test_heimdal_programs_are_not_mit_krb5(tmp_path: Path):
+    """Heimdal and MIT krb5 ship kadmin, kdestroy and kinit; Heimdal's link libkrb5.so.26, MIT's libkrb5.so.3."""
+    from test_unresolved_needed import elf_needing
+    heim = tmp_path / "heim.tar"
+    _tar(heim, {"/usr/bin/kadmin": elf_needing("libkrb5.so.26", "libroken.so.19"),
+                "/usr/bin/kdestroy": elf_needing("libkrb5.so.26"),
+                "/usr/bin/kinit": elf_needing("libkrb5.so.26")})
+    r = scan(heim, tmp_path / "wh", isolate=False)
+    names = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert "krb5" not in {names.get(p) for p in ("kadmin", "kdestroy", "kinit")}, names
+    mit = tmp_path / "mit.tar"
+    _tar(mit, {"/usr/bin/kadmin": elf_needing("libkrb5.so.3", "libk5crypto.so.3"),
+               "/usr/bin/kdestroy": elf_needing("libkrb5.so.3"),
+               "/usr/bin/kinit": elf_needing("libkrb5.so.3")})
+    r = scan(mit, tmp_path / "wm", isolate=False)
+    names = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert names.get("kadmin") == "krb5" and names.get("kinit") == "krb5", names

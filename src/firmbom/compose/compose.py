@@ -1147,6 +1147,33 @@ class Composer:
         parts = path.split("/")
         return any(rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):])) for rx in sig.members)
 
+    def _links_other_build(self, n: Node, sig: Any) -> bool:
+        """``n`` links a library named for ``sig``'s project (a file hint in its name) that ``sig``'s members do
+        not list but another signature's do: another project's build of the same names."""
+        if n.fmt != "elf":
+            return False
+        from ..analyze.signatures import get_database
+        libs = [x for x in (self.facts.elf(n) or {}).get("needed") or ()
+                if any(hint_in_name(h, x) for h in sig.file_hints)
+                and not any(rx.fullmatch(x) for rx in sig.members)]
+        if not libs:
+            return False
+        return any(other.id != sig.id and any(rx.fullmatch(x) for rx in other.members for x in libs)
+                   for other in get_database().signatures.values() if other.members)
+
+    def _comps_in_file(self, path: str) -> list["_Comp"]:
+        """Components with evidence located in ``path`` (indexed once, when first asked)."""
+        idx = getattr(self, "_comps_by_loc", None)
+        if idx is None:
+            idx = {}
+            for c in self.comps.values():
+                for e in c.evidence:
+                    loc = (e.location or "").split("#", 1)[0]
+                    if loc and c not in idx.get(loc, ()):
+                        idx.setdefault(loc, []).append(c)
+            self._comps_by_loc = idx
+        return idx.get(path, [])
+
     def _sibling_members(self, n: Node, sig: Any) -> set[str]:
         """Names of the ELF programs in ``n``'s directory that ``sig`` lists as member programs (not libraries)."""
         by_dir = getattr(self, "_elf_by_dir", None)
@@ -1182,6 +1209,14 @@ class Composer:
             present = [h for h in hits if h[1]]
             if len(present) == 1:
                 hits = present
+            elif n.fmt == "elf":
+                # ... or the one whose library the program links (MIT krb5's kinit needs libkrb5.so.3,
+                # Heimdal's libkrb5.so.26)
+                needed = (self.facts.elf(n) or {}).get("needed") or ()
+                linking = [h for h in (present or hits) if any(
+                    r"\.so" in m.pattern and m.fullmatch(x) for m in h[0].members for x in needed)]
+                if len(linking) == 1:
+                    hits = linking
         if len(hits) != 1:
             return None
         sig, comps, rx = hits[0]
@@ -1212,6 +1247,16 @@ class Composer:
             # several of the project's programs side by side (acpibin, acpidump and acpiexec in one bin
             # directory): one program name alone is not distinctive, a set of the project's names is
             if n.fmt == "elf" and len(self._sibling_members(n, sig)) >= 2:
+                # ... unless the file states another identified project (Heimdal's kadmin and kdestroy print
+                # "Heimdal 7.8.0"; MIT krb5 ships programs of the same names)
+                if any(e.method.startswith("signature:") and e.method != f"signature:{sig.id}" and c.version
+                       and (e.location or "").split("#", 1)[0] == n.path
+                       for c in self._comps_in_file(n.path) for e in c.evidence):
+                    return None
+                # ... or links a library named for this project that another project's member list owns
+                # (Heimdal's kadmin needs libkrb5.so.26; MIT krb5's is libkrb5.so.3)
+                if self._links_other_build(n, sig):
+                    return None
                 self._project_sigs = getattr(self, "_project_sigs", {})
                 self._project_sigs[sig.name] = sig
                 return ("project", sig.name)
