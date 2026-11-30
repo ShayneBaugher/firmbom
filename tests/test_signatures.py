@@ -1227,3 +1227,22 @@ def test_feed21_multi_program_projects():
     assert ("libusbmuxd", "2.0.2") in got("2.0.2", "iproxy")
     assert ("open_vm_tools", "12.2.0") in got("version=12.2.0.41219", "vmware-checkvm")
     assert ("open_vm_tools", "12.2.0") in got("12.2.0.41219", "vmtoolsd")
+
+
+def test_feed22_releases_and_pam_members():
+    import re as _re
+    db = S.get_database()
+    got = lambda s, name: {(h.sig, h.version) for h in db.scan_hinted([(0, s)], name)}
+    assert ("samba", "4.18.8") in got("SAMBA_4.18.8_SAMBA4", "libdcerpc-binding.so.0.0.1")
+    assert ("samba", "4.18.8") in got("talloc_named_const@SAMBA_4.18.8_SAMBA4", "smbd")
+    assert ("subversion", "1.14.1") in got("@(#)1.14.1 (r1886195)", "libsvn_client-1.so.0.0.0")
+    assert ("sysstat", "12.4.5") in got("12.4.5", "iostat")
+    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    assert ("libqmi", "1.32.4") in hits("qmicli 1.32.4")
+    assert ("rng_tools", "6.15") in hits("rngd 6.15")
+    assert ("sumo", "1.12.0") in hits("Eclipse SUMO duarouter Version 1.12.0")
+    assert ("triggerhappy", "0.5.0") in hits("Triggerhappy event daemon 0.5.0")
+    pam = db.signatures["linux_pam"]
+    member = lambda f: any(rx.fullmatch(f) for rx in pam.members)
+    assert member("pam_unix.so") and member("pam_succeed_if.so")
+    assert not member("pam_yubico.so") and not member("pam_oath.so")
