@@ -955,3 +955,10 @@ def test_fork_states_its_release_in_its_parents_banner_place(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("redict") == "7.3.6" and "redis" not in got, got
+
+def test_iptstate_release_beside_its_version_label(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/sbin/iptstate": _elf(b"IPTables State Top Version \x002.2.7\x00Usage: iptstate [<options>]\n\n\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("iptstate") == "2.2.7", got
