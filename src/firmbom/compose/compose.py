@@ -1374,6 +1374,8 @@ class Composer:
                         version = self._perl_xs_version(n)
                         if version is not None:
                             xs_version = (n.path, version)
+                    if version is None:
+                        version = self._real_name_release(n)
                     if version is not None and xs_version is None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
                 for st in strs:
@@ -1782,7 +1784,8 @@ class Composer:
         # the version may carry a release suffix (1.2.3a, 1.2-rc1, 9.6p1) but not a file extension
         # ("libpython3.12.so" names a file, not version "3.12.so"); a development build's ".git" suffix
         # ("collectd 5.12.0.git") is no extension
-        pat = re.compile(rf"(?i)\b{re.escape(label)}[\s_/-]*(?:version\s*|v)?"
+        # ("acmethumb version: 2.2.3", "acmetop, version 0.17", 'This is acme2text, version "2.2.3"')
+        pat = re.compile(rf"(?i)\b{re.escape(label)}(?:[\s_/-]*|,\s(?=version))(?:version:?\s*\"?|v)?"
                          rf"(\d+\.\d+(?:\.\d+){{0,3}}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+|[a-z])?)"
                          rf"(?!(?!\.git(?![a-z0-9]))\.?[a-z0-9])")
         for s in strs[:200000]:
@@ -1853,6 +1856,23 @@ class Composer:
                 if v:
                     return v
         return None
+
+    def _real_name_release(self, n: Node) -> str | None:
+        """A shared library whose real name carries a release (libGLEW.so.2.2.0) and which also stores that
+        release as a string of its own: the two agree, so it is the library's release and not a libtool
+        interface number (libnetfilter_acct.so.1.0.0 stores no "1.0.0")."""
+        m = re.search(r"\.so\.(\d+\.\d+(?:\.\d+){0,2})$", n.path)
+        parent = n.path.rsplit("/", 2)[-2].lower() if n.path.count("/") >= 2 else ""
+        # a Debian multiarch directory's real names are ABI numbers, and libapt-pkg.so.6.0.0 stores "6.0.0"
+        # for its ABI check
+        if n.fmt != "elf" or not m or re.fullmatch(r"[01](?:\.0)+", m.group(1)) or _MULTIARCH_DIR.match(parent) \
+                or not 0 < (n.size or 0) <= MAX_OWN_FORMAT_READ:
+            return None
+        try:
+            data = self.view.blob_path(n).read_bytes()
+        except OSError:
+            return None
+        return m.group(1) if b"\x00" + m.group(1).encode() + b"\x00" in data else None
 
     def _perl_xs_version(self, n: Node) -> str | None:
         """A Perl XS module (auto/Text/CharWidth/CharWidth.so) checks its own XS_VERSION against the .pm at

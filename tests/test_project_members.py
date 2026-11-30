@@ -651,3 +651,22 @@ def test_more_release_slot_shapes():
     assert run(b"\x00--version\x001.4\x00acme-discid %s.\n\x00--musicbrainz\x00", "acme-discid") == "1.4"
     assert run(b"\x00A. Author, B. Author\x001.9\x00GNU acmemash\x00", "acmemash") == "1.9"
     assert run(b"\x00A. Author\x001.9\x00GNU othermash\x00", "acmemash") is None
+
+def test_guess_version_label_punctuation():
+    from firmbom.compose.compose import Composer
+    assert Composer._guess_version("acmethumb", ["acmethumb version: 2.2.3"]) == "2.2.3"
+    assert Composer._guess_version("acmetop", ["acmetop, version 0.17"]) == "0.17"
+    assert Composer._guess_version("acme2text", ['This is acme2text, version "2.2.3"']) == "2.2.3"
+    assert Composer._guess_version("acmetop", ["acmetop, 0.17 widgets"]) is None
+
+
+def test_real_name_release_confirmed_by_a_string(tmp_path: Path):
+    """libacmegl.so.2.2.0 storing "2.2.0" states its release; libacmeif.so.3.0.4 without it, and a 1.0.0
+    real name, do not."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libacmegl.so.2.2.0": _elf(b"glewInit\x002.2.0\x00GL_VERSION"),
+               "/usr/lib/libacmeif.so.3.0.4": _elf(b"acme_if_open\x003.0.5\x00x"),
+               "/usr/lib/libacmeone.so.1.0.0": _elf(b"acme_one\x001.0.0\x00x")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("libacmegl") == "2.2.0" and got.get("libacmeif") is None and got.get("libacmeone") is None, got
