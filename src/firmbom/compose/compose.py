@@ -1108,6 +1108,11 @@ class Composer:
             self._members = idx
         return idx
 
+    @staticmethod
+    def _is_member_file(sig: Any, path: str) -> bool:
+        parts = path.split("/")
+        return any(rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):])) for rx in sig.members)
+
     def _sibling_members(self, n: Node, sig: Any) -> set[str]:
         """Names of the ELF programs in ``n``'s directory that ``sig`` lists as member programs (not libraries)."""
         by_dir = getattr(self, "_elf_by_dir", None)
@@ -1180,7 +1185,12 @@ class Composer:
             # several builds of the project in the image (cross binutils next to the native one): the one
             # whose library this file links (libctf needs libbfd-2.42-system.so) is the file's build
             needed = set((self.facts.elf(n) or {}).get("needed") or ())
-            comps = [c for c in comps if needed and any(f.rsplit("/", 1)[-1] in needed for f in c.files)]
+            linked = [c for c in comps if needed and any(f.rsplit("/", 1)[-1] in needed for f in c.files)]
+            if not linked:
+                # one build is the project installed (Apache's own mod_*.so), the others are sightings of it
+                # inside other programs (a server banner in domoticz): the file is the installed build's
+                linked = [c for c in comps if any(self._is_member_file(sig, f) for f in c.files)]
+            comps = linked
         if len(comps) != 1:
             return None
         comp = comps[0]

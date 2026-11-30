@@ -492,3 +492,15 @@ def test_projects_whose_names_differ_only_in_digits_stay_apart(tmp_path: Path):
     o = [c for c in r.components if c.name == "open62541"]
     assert o and not any(f.endswith("dump2300") for c in o for f in c.files), \
         [(c.name, c.version, sorted(c.files)) for c in r.components]
+
+def test_member_joins_the_installed_build_not_a_sighting_elsewhere(tmp_path: Path):
+    """Apache 2.4 is installed (its own mod_ssl.so states it); a server banner of 2.2 inside another program is a
+    sighting. Apache's checkgid and rotatelogs join the installed build."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/apache2/mod_ssl.so": _elf(b"Apache/2.4.57"),
+               "/usr/bin/acmehome": _elf(b"Server: Apache/2.2.22 (Unix)"),
+               "/usr/sbin/checkgid": _elf(b"acme check"), "/usr/sbin/rotatelogs": _elf(b"acme rotate")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    a = [c for c in r.components if c.name == "apache-httpd" and c.version == "2.4.57"]
+    assert a and any(f.endswith("/usr/sbin/checkgid") for f in a[0].files), \
+        [(c.name, c.version, sorted(c.files)) for c in r.components]
