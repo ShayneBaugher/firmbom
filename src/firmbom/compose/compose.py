@@ -2199,10 +2199,15 @@ _VERSION_CHECKED_CALLS = frozenset({"inflateInit_", "inflateInit2_", "deflateIni
 _PRE_RELEASE_STR = re.compile(r"v?\d+\.\d+(?:\.\d+)*[-~.+]?(?:pre|rc|alpha|beta|dev|git)[\w.+-]*", re.I)
 
 
-def _build_dir_version(v: str) -> str:
+def _build_dir_version(v: str) -> str | None:
     """Upstream release of a Debian source directory version: "2.58.0+dfsg" -> "2.58.0" (and of an unpacked
     source tarball named "<name>-<version>-src": "upx-5.0.2-src" -> "5.0.2")."""
-    return re.sub(r"[-_.](?:src|source|sources|orig|dist)$", "", re.split(r"[+~]", upstream_version(v))[0], flags=re.I)
+    v = re.sub(r"[-_.](?:src|source|sources|orig|dist)$", "", re.split(r"[+~]", upstream_version(v))[0], flags=re.I)
+    # a commit hash ("svxlink-8b7fdf7c...") or a name part that starts with a digit ("indi-3rdparty-2.1.3"
+    # read as source "indi" at "3rdparty-2.1.3") is no release
+    if re.fullmatch(r"[0-9a-f]{12,40}", v) and re.search(r"[a-f]", v) or re.match(r"\d+[a-z]{3,}", v, re.I):
+        return None
+    return v
 
 
 _PROTOCOL_NAMES = frozenset({"http", "https", "ftp", "ftps", "sftp", "tftp", "rtsp", "rtp", "sip", "sdp", "smtp",

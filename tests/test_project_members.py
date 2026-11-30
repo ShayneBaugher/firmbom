@@ -849,3 +849,7 @@ def test_another_known_projects_build_directory_is_not_the_programs_release(tmp_
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("acme-editor") is None, got
+def test_build_directory_hash_or_name_part_is_no_release():
+    from firmbom.compose.compose import _build_dir_version
+    assert _build_dir_version("8b7fdf7c4dd7c84b9749fb06852632265a2111e0") is None
+    assert _build_dir_version("3rdparty-2.1.3") is None and _build_dir_version("20230105") == "20230105"
