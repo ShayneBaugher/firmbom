@@ -474,3 +474,11 @@ def test_several_program_names_of_one_project_group_as_it(tmp_path: Path):
     a = [c for c in r.components if c.name == "acpica"]
     assert len(a) == 1 and len(a[0].files) == 2, [(c.name, c.version, sorted(c.files)) for c in r.components]
     assert not any("/opt/x/" in f for f in a[0].files)
+
+def test_flent_helpers_and_libupnp_samples_group(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/tc_iterate": _elf(b"acme one"), "/usr/bin/wifistats_iterate": _elf(b"acme two"),
+               "/usr/bin/tv_device": _elf(b"acme three"), "/usr/bin/tv_ctrlpt": _elf(b"acme four")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: len(c.files) for c in r.components}
+    assert got.get("flent") == 2 and got.get("libupnp") == 2, got
