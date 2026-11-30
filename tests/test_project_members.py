@@ -608,3 +608,16 @@ def test_labelled_lines_print_other_things_releases():
     assert run(b"\x00System: %s %s\x006.5\x00\nlibacme: %s (compiled with %s)\x002.3.7\x00") is None
     assert run(b"\x00Version: %s\x004.1.2\x00") == "4.1.2"
     assert run(b"\x00acmemail: %s %s\x004.1.2\x00") == "4.1.2"
+
+def test_about_dialog_version_property_and_release_slot():
+    """gtk_show_about_dialog's ("version", "44.1") pair and "release: %s\\n" beside "5.7" state the program's
+    release; an XML declaration's "1.0" beside "version" does not."""
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label="acmeview", **kw):
+        cstrs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cstrs, data, **kw)
+    assert run(b"\x00artists\x0044.1\x00version\x00website-label\x00") == "44.1"
+    assert run(b"\x00encoding\x001.0\x00version\x00UTF-8\x00") is None
+    assert run(b"\x00artists\x0044.1\x00version\x00", name_constant=False) is None  # a plug-in's
+    assert run(b"\x00could not exec %s\x005.7\x00release: %s\n\x00", "acmewatch") == "5.7"

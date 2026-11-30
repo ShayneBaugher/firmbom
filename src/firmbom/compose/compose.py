@@ -1907,6 +1907,17 @@ class Composer:
             if own and own.group(1).strip("0."):
                 found.add(own.group(1))
                 continue
+            # "44.1" beside "version": a GObject property pair, the program's about dialog
+            # (gtk_show_about_dialog (..., "version", VERSION, ...))
+            if s in _ABOUT_VERSION_PROPS and name_constant:
+                for j in (i - 1, i + 1):
+                    if 0 <= j < len(cstrs):
+                        o = cstrs[j]
+                        if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
+                                and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0.") \
+                                and not re.fullmatch(r"[12]\.0", o[2]) and not tokened(j):
+                            found.add(o[2])
+                continue
             # "esniper" beside "2.35.0": the package name and version constants side by side
             if s.strip().lower() == low:  # ("pdnsutil " printed before its release)
                 if not name_constant:
@@ -2012,6 +2023,7 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 # "System: %s %s", "ncurses: %s (compiled with %s)": a line labelled with what it prints
 _LABELLED_LINE = re.compile(r"\s*([A-Za-z][\w+-]{1,40}):\s")
 _VERSION_WORDS = frozenset({"version", "ver", "release", "build", "revision", "rev"})
+_ABOUT_VERSION_PROPS = frozenset({"version", "application-version"})
 
 
 _VERSION_CHECKED_CALLS = frozenset({"inflateInit_", "inflateInit2_", "deflateInit_", "deflateInit2_",
@@ -2041,7 +2053,7 @@ _OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)
 # unpacked directory names the release, often under another name ("c-blosc-1.21.6", "capnproto-c++-1.1.0")
 _ALPINE_BUILD_DIR = re.compile(r"/aports/(?:main|community|testing)/([a-z0-9][\w+.-]*)/src/(?:[^/]*?-)?v?(\d[\w.+~-]*)(?=/)")
 # where a printf format prints a program's own release: "<who> version %s", "<who> v%s", "%s-%s\n"
-_OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?)"
+_OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?|release)"
                                r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\s|$|[,;)])|^%s[ -]v?%s\n?$"
                                r"|(?:^|[\s(\[])(?P<who3>[a-z][\w.+-]*)/v?%s(?:\s|$)")
 # a product token awaiting its release ("cpp-httplib/", "Mozilla/"), stored apart from the number
