@@ -336,3 +336,15 @@ def test_musl_toolchain_path_is_not_musl_inside():
     assert not f("/b/build_dir/toolchain-x86_64_gcc-12.3.0_musl/musl-1.2.4")
     assert not f("/b/build_dir/toolchain-x86_64_gcc-12.3.0_musl/musl-1.2.4/include")
     assert f("musl libc 1.2.3") == {("musl", "1.2.3")}
+
+
+def test_sightings_that_name_other_software():
+    """A ClamAV file-type row, an FTP client's server-name table, a rules generator's option name and a pre-1.0 gzip
+    number inside binary data are not those projects."""
+    from firmbom.analyze import signatures as S
+    f = lambda s: {h.sig for h in S.scan_strings([(0, s)])}
+    assert "python" not in f("0:0:f80c0d0a:Python 3.5.1- byte-compiled (.pyc):CL_TYPE_ANY:CL_TYPE_PYTHON_COMPILED:200")
+    assert "proftpd" not in f("ProFTPD 1.2.5")
+    assert "proftpd" in f("220 ProFTPD 1.3.5e Server (Acme) [192.0.2.1]") and "proftpd" in f("ProFTPD Version 1.3.6")
+    assert "udev" not in f("NOTE: You should generate a udev rules file with udev-version 201")
+    assert "gzip" not in f("x gzip 0.033 y") and "gzip" in f("gzip 1.12")

@@ -497,7 +497,9 @@ class Database:
             cand: Iterable[str] | None = cand_at.get(i)
             if unanchored:
                 cand = unanchored if cand is None else {*cand, *unanchored}
-            if not cand or is_license_id(text):
+            if not cand or is_license_id(text) or ":CL_TYPE_" in text:
+                # (a ClamAV file-type row, "...:Python 3.5.1- byte-compiled (.pyc):CL_TYPE_...", describes
+                # another format the scanner recognises, like libmagic's database)
                 continue
             for sid in cand:
                 sig = signatures[sid]
