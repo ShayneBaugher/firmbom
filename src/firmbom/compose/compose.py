@@ -1919,7 +1919,8 @@ class Composer:
                             found.add(o[2])
                 continue
             # "esniper" beside "2.35.0": the package name and version constants side by side
-            if s.strip().lower() == low:  # ("pdnsutil " printed before its release)
+            # (and "bspwm [-h|-v|-c CONFIG_PATH]": the usage synopsis printed beside the release)
+            if s.strip().lower() == low or s.lower().startswith(low + " [-"):  # ("pdnsutil " too)
                 if not name_constant:
                     continue
                 for j in (i - 1, i + 1):

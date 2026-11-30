@@ -621,3 +621,12 @@ def test_about_dialog_version_property_and_release_slot():
     assert run(b"\x00encoding\x001.0\x00version\x00UTF-8\x00") is None
     assert run(b"\x00artists\x0044.1\x00version\x00", name_constant=False) is None  # a plug-in's
     assert run(b"\x00could not exec %s\x005.7\x00release: %s\n\x00", "acmewatch") == "5.7"
+
+def test_usage_synopsis_beside_release():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label="acmewm"):
+        cstrs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cstrs, data)
+    assert run(b"\x00unknown error.\n\x00acmewm [-h|-v|-c CONFIG_PATH]\x000.9.10\x00hvc:s:o:\x00") == "0.9.10"
+    assert run(b"\x00otherwm [-h|-v]\x000.9.10\x00hvc:s:o:\x00") is None
