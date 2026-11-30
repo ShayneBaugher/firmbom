@@ -779,10 +779,6 @@ def test_gstreamer_plugin_descriptor_makes_the_module_own_the_plugin(tmp_path: P
     # a distribution build names the module's package ("gst-plugins-good") after its origin URL, the release
     # a few strings before: the plugin is the module's own file, not a directory of unattributed plugins
     img = tmp_path / "img.tar"
-    for i in (1, 2):
-        desc = (b"1.26.3\x00Acme filter %d\x00acmefilter%d\x00https://distro.example.org\x00gst-plugins-good\x00LGPL"
-                % (i, i))
-        _tar(img, {f"/usr/lib/gstreamer-1.0/libgstacme{i}.so": _elf(desc)}) if i == 1 else None
     _tar(img, {"/usr/lib/gstreamer-1.0/libgstacme1.so": _elf(b"1.26.3\x00Acme filter 1\x00acmefilter1\x00"
                                                              b"https://distro.example.org\x00gst-plugins-good\x00LGPL"),
                "/usr/lib/gstreamer-1.0/libgstacme2.so": _elf(b"1.26.3\x00Acme filter 2\x00acmefilter2\x00"
