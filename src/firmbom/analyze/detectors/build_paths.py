@@ -35,6 +35,7 @@ PATTERNS = (
     ("buildroot", b"/output/build/", re.compile(rb"/output/build/" + _NAME + rb"-" + _PVD + rb"/")),
     ("openwrt", b"/build_dir/target-", re.compile(rb"/build_dir/target-[\w.-]{1,80}/(?:[\w.+-]{1,80}/)?" + _NAME + rb"-" + _PVD + rb"/")),
 )
+_OWRT_HOST = re.compile(rb"/build_dir/target-[\w.-]{1,80}/host/")
 _TOOL = re.compile(r"(?:-native|-cross(?:-[\w-]+)?|-crosssdk(?:-[\w-]+)?)$|^(?:nativesdk-|host-)")
 _TRIM = re.compile(r"[.+~_-]+$")
 # C runtime start files and compiler support code are linked into every program: they say how a binary was
@@ -54,6 +55,12 @@ def build_paths(buf) -> set[tuple[str, str, str, str]]:
             continue
         for m in rx.finditer(buf):
             name, version = m.group(1).decode(), _TRIM.sub("", m.group(2).decode())
+            if system == "openwrt" and _OWRT_HOST.match(m.group(0)):
+                # build_dir/target-<arch>/host/ holds host tools built for the target's toolchain, not the
+                # binary's own package; Rust's std sources staged there are the std library compiled in
+                if name.lower() != "rustc":
+                    continue
+                name, version = "libstd-rs", re.sub(r"-src$", "", version)
             if _TOOL.search(name) or not version:
                 continue
             out.add((system, name, version, m.group(0).decode("ascii", "replace")))
@@ -124,6 +131,12 @@ def _sig_index() -> dict[str, object]:
     return idx
 
 
+def _lib_stem(name: str) -> str:
+    """libwebsockets.so.19 -> websockets; libwebsockets -> websockets; zlib -> zlib."""
+    s = name.lower().split(".so", 1)[0]
+    return s[3:] if s.startswith("lib") and len(s) > 3 else s
+
+
 def detect_build_paths(view, facts) -> list[Candidate]:
     found: dict[tuple[str, str], dict] = {}
     idx = _sig_index()
@@ -141,6 +154,11 @@ def detect_build_paths(view, facts) -> list[Candidate]:
         except (OSError, ValueError):
             continue
         hits = {h for h in hits if h[1].lower() not in TOOLCHAIN_RUNTIME}
+        if node.fmt == "elf" and any(h[0] in ("prefix-map", "vendored") for h in hits):
+            # a project whose shared library the binary links (ttyd needs libwebsockets.so.19): its source
+            # path came in through the library's headers and inline code, not a copy built into the binary
+            linked = {_lib_stem(n) for n in (facts.elf(node) or {}).get("needed") or ()}
+            hits = {h for h in hits if h[0] not in ("prefix-map", "vendored") or _lib_stem(h[1]) not in linked}
         # the binary's own recipe: the only one named in it that is not a runtime linked into everything (a
         # vendored source tree is a copy inside some other project's build, never the binary's own package)
         own = {h[1] for h in hits if h[1].lower() not in ALIASES and h[0] != "vendored"}

@@ -153,3 +153,18 @@ def test_build_path_components(tmp_path: Path):
     daemon = by[("acme-daemon", "1.4.2+gitAUTOINC+0123abcd")]
     assert daemon.origin == "unknown"
     assert ("busybox", "1.36.1") in by
+
+
+def test_openwrt_host_directory_is_the_toolchain():
+    """build_dir/target-<arch>/host/ holds host tools for the target toolchain: Rust's staged std sources are the
+    std library compiled into the program (never its own recipe); any other host tool is no package of it."""
+    found = {(s, n, v) for s, n, v, _ in build_paths(b"\0".join([
+        b"/b/owrt/build_dir/target-x86_64_musl/host/rustc-1.85.0-src/library/std/src/panicking.rs",
+        b"/b/owrt/build_dir/target-x86_64_musl/host/acme-hosttool-2.1/x.c"]))}
+    assert found == {("openwrt", "libstd-rs", "1.85.0")}, found
+
+
+def test_linked_library_stem():
+    from firmbom.analyze.detectors.build_paths import _lib_stem
+    assert _lib_stem("libwebsockets.so.19") == _lib_stem("libwebsockets") == "websockets"
+    assert _lib_stem("zlib") == "zlib"
