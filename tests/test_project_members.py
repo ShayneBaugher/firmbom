@@ -374,3 +374,14 @@ def test_each_signatures_most_specific_member_pattern_counts(tmp_path: Path):
     oa = [c for c in r.components if c.name == "oath-toolkit"]
     assert len(oa) == 1 and oa[0].version == "2.6.5" and any(f.endswith("/pam_oath.so") for f in oa[0].files), [
         (c.name, c.version, sorted(c.files)) for c in r.components]
+
+def test_release_named_library_real_names_beyond_the_signature_set(tmp_path: Path):
+    """jsoncpp and Vulkan's loader name their libraries by release; libxml2's real name stays an ABI number."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libjsoncpp.so.1.9.5": _elf(b"json value code"),
+               "/usr/lib/libvulkan.so.1.3.275": _elf(b"loader code"),
+               "/usr/lib/libxml2.so.16.1.3": _elf(b"parser code")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("libjsoncpp") == "1.9.5" and got.get("libvulkan") == "1.3.275", got
+    assert got.get("libxml2") != "16.1.3", got

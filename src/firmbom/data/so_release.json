@@ -4,6 +4,12 @@
               "tinfo", "tinfow", "z", "bz2", "lz4", "zstd", "lzma", "pcap", "cap", "seccomp", "mbedcrypto",
               "mbedtls", "mbedx509", "bpf", "brotlicommon", "brotlidec", "brotlienc", "bsd", "uring", "boost", "sane-backends", "cbor", "cjson",
               "cjson_utils", "fdt", "fido2", "ipt", "opentracing", "opentracing_mocktracer", "pci", "tommath",
-              "xxhash", "icuuc", "icui18n", "icudata", "icuio", "icutu", "icutest"],
+              "xxhash", "icuuc", "icui18n", "icudata", "icuio", "icutu", "icutest",
+              "jsoncpp", "http_parser", "pfm", "pipeline", "uchardet", "utempter", "iniparser", "fmt", "fuse", "fuse3",
+              "ical", "icalss", "icalvcal", "mosquitto", "mosquittopp", "sctp", "czmq", "yajl", "torrent-rasterbar",
+              "openobex", "open62541", "orcania", "pfring", "ndpi", "nvme", "nvme-mi", "dlt", "wtmpdb", "git2", "hs",
+              "hs_runtime", "appstream", "ruby", "perl", "slang", "newt", "sane", "vulkan", "wayland-egl", "stlink",
+              "apk", "elektra-core", "elektra-ease", "elektra-globbing", "elektra-highlevel", "base16384",
+              "telldus-core", "leptonica"],
   "major_in_name": ["apr", "aprutil"]
 }
