@@ -93,3 +93,14 @@ def test_libftdi1_exports_do_not_take_the_old_generation():
     assert "libftdi" not in {h.sig for h in db.match_exports(old)}
     new = old[:-1] + ["ftdi_get_library_version", "ftdi_set_eeprom_value", "ftdi_readstream"]
     assert "libftdi" in {h.sig for h in db.match_exports(new)}
+
+
+def test_release_formats_of_multi_program_projects(tmp_path: Path):
+    """exfatprogs, pax-utils and hcxtools print their release through a format of their own; each program is
+    the project's, at that release."""
+    got = _versions(tmp_path, {
+        "/usr/sbin/fsck.exfat": ELF + b"\x00Delete\x001.2.0\x00exfatprogs version : %s\n\x00" + bytes(400),
+        "/usr/sbin/mkfs.exfat": ELF + b"\x00Format\x001.2.0\x00exfatprogs version : %s\n\x00" + bytes(400),
+        "/usr/bin/scanelf": ELF + b"\x00scan\x001.3.7\x00pax-utils-%s: %s\x00" + bytes(400),
+        "/usr/bin/hcxacmetool": ELF + b"\x002021\x006.2.4\x00%s %s (C) %s ZeroBeat\n\x00" + bytes(400)})
+    assert got == {"fsck.exfat": "1.2.0", "mkfs.exfat": "1.2.0", "scanelf": "1.3.7", "hcxacmetool": "6.2.4"}, got

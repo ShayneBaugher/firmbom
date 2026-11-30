@@ -189,6 +189,17 @@ _ZEND_API_PHP = {20060613: "5.2", 20090626: "5.3", 20100525: "5.4", 20121212: "5
                  20200930: "8.0", 20210902: "8.1", 20220829: "8.2", 20230831: "8.3", 20240924: "8.4"}
 
 
+# extensions in php-src's ext/ directory (module entry names, lowercase): built and released with PHP, though some
+# keep a version constant of their own. Extensions that moved out to PECL (mcrypt, imap, xmlrpc, oci8, ...) are
+# not listed: bundled, they stated the PHP release, which the series check already recognises.
+_PHP_BUNDLED = frozenset((
+    "bcmath bz2 calendar com_dotnet ctype curl date dba dl_test dom enchant exif ffi fileinfo filter ftp gd gettext "
+    "gmp hash iconv intl json ldap libxml mbstring mysqli mysqlnd odbc opcache openssl pcntl pcre pdo pdo_dblib "
+    "pdo_firebird pdo_mysql pdo_oci pdo_odbc pdo_pgsql pdo_sqlite pgsql phar posix pspell random readline "
+    "reflection session shmop simplexml snmp soap sockets sodium spl sqlite3 standard sysvmsg sysvsem sysvshm tidy "
+    "tokenizer xml xmlreader xmlwriter xsl zend_test zip zlib").split()) | {"zend opcache"}
+
+
 def detect_php_extensions(view, facts) -> list[Candidate]:
     """A PHP extension states its own name and release in its module entry. One whose release is the PHP
     series it was built for ships with PHP itself (ctype 8.2.29) and stays with PHP; any other is a separately
@@ -206,6 +217,8 @@ def detect_php_extensions(view, facts) -> list[Candidate]:
         ver = str(pm["version"])
         if series and (ver == series or ver.startswith(series + ".")):
             continue
+        if str(pm["name"]).lower() in _PHP_BUNDLED:
+            continue  # in php-src's ext/ with a release of its own (dom "20031129", zip "1.21.1"): part of PHP
         name = "php-" + str(pm["name"]).lower().replace("_", "-")
         out.append(Candidate(name=name, version=ver.removeprefix("v"), type="library", origin=ORIGIN_OSS,
                              purl_type="generic", files=[n.path for n in nodes], group_key=f"php-ext:{name}",

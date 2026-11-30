@@ -54,3 +54,11 @@ def test_separately_released_extension_is_its_own_component():
     # an extension built with PHP carries PHP's own release: it stays with PHP
     assert _detect({"name": "ctype", "api": 20220829, "version": "8.2.29"}) == []
     assert _detect({"name": "acme", "api": 20220829, "version": None}) == []
+
+
+def test_bundled_extensions_with_their_own_version_constant_stay_with_php():
+    assert _detect({"name": "dom", "api": 20220829, "version": "20031129"}) == []
+    assert _detect({"name": "zip", "api": 20220829, "version": "1.21.1"}) == []
+    assert _detect({"name": "Zend OPcache", "api": 20220829, "version": "8.2.29"}) == []
+    # moved out to PECL: a release of its own is a separate extension
+    assert _detect({"name": "mcrypt", "api": 20220829, "version": "1.0.6"}) == [("php-mcrypt", "1.0.6")]

@@ -1197,3 +1197,19 @@ def test_feed19_openocd_banner():
     assert ("openocd", "0.12.0") in hits("Open On-Chip Debugger 0.12.0-v0.12.0-2-AcmeOS")
     assert ("openocd", "0.11.0") in hits("Open On-Chip Debugger 0.11.0+dev-00434-g1234abc")
     assert not {s for s, _ in hits("Open On-Chip Debugger")} & {"openocd"}
+
+
+def test_feed20_multi_program_projects():
+    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    assert ("alsa_utils", "1.2.9") in hits("amixer version 1.2.9")
+    assert ("alsa_utils", "1.2.9") in hits(" AlsaMixer v1.2.9 ")
+    assert ("alsa_utils", "1.2.9") in hits("%s: version 1.2.9 by Jaroslav Kysela <perex@perex.cz>")
+    assert ("alsa_utils", "1.2.9") in hits("alsactl 1.2.9 daemon started")
+    assert not {s for s, _ in hits("acmetool version 1.2.9")} & {"alsa_utils"}
+    got = lambda s, name: {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
+    assert ("linuxptp", "3.1.1") in got("3.1.1", "ptp4l")
+    assert ("ovn", "22.03.5") in got("22.03.5", "ovn-northd")
+    assert ("xfsprogs", "6.2.0") in got("6.2.0", "mkfs.xfs")
+    assert ("aircrack_ng", "1.7.0") in got("1.7.0", "airdecap-ng")
+    assert ("audit", "2.8.5") in got("2.8.5", "auditd")
+    assert not got("6.2.0", "acme_db")
