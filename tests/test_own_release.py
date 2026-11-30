@@ -440,3 +440,13 @@ def test_luau_is_not_lua(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {(c.name, c.version) for c in r.components}
     assert ("lua", "5.1.4") not in got and any(n == "luau" for n, _ in got), got
+
+def test_gst_plugin_module_libraries_join_their_module(tmp_path: Path):
+    """libgstvideo-1.0.so is gst-plugins-base's, stated by its plug-ins' release format."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/gstreamer-1.0/libgstadder.so":
+               ELF + b"\x00GStreamer Base Plug-ins source release\x001.20.5\x00adder\x00" + bytes(400),
+               "/usr/lib/libgstvideo-1.0.so.0.2005.0": ELF + b"\x00gst_video_info_init\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert owner.get("libgstvideo-1.0.so.0.2005.0") == ("gst-plugins-base", "1.20.5"), owner
