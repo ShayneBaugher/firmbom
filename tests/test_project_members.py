@@ -574,3 +574,15 @@ def test_third_party_apache_modules_are_not_apache(tmp_path: Path):
     files = {f.rsplit("/", 1)[-1] for c in a for f in c.files}
     assert "mod_alias.so" in files and "mod_auth_kerb.so" not in files, \
         [(c.name, c.version, sorted(c.files)) for c in r.components]
+
+def test_alsa_plugin_modules_are_not_alsa_lib(tmp_path: Path):
+    """alsa-lib is identified; libasound_module_* are alsa-plugins (bluealsa's modules are bluez-alsa's)."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libasound.so.2.0.0": _elf(b"snd_pcm_open\x001.2.14"),
+               "/usr/lib/alsa-lib/libasound_module_pcm_oss.so": _elf(b"acme oss"),
+               "/usr/lib/alsa-lib/libasound_module_pcm_upmix.so": _elf(b"acme upmix"),
+               "/usr/lib/alsa-lib/libasound_module_pcm_bluealsa.so": _elf(b"acme bt")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    by = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert by["libasound_module_pcm_oss.so"] == "alsa-plugins" and by["libasound_module_pcm_upmix.so"] == "alsa-plugins", by
+    assert by["libasound_module_pcm_bluealsa.so"] != "alsa-lib", by
