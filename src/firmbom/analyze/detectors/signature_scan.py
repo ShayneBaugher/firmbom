@@ -18,7 +18,7 @@ from pathlib import PurePosixPath
 from typing import Iterable
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence, Node
-from ..signatures import RELEASE_FORMAT, Hit, Signature, get_database, lone_release_bytes
+from ..signatures import RELEASE_FORMAT, Hit, Signature, _reference, get_database, lone_release_bytes
 
 MAX_EVIDENCE = 5
 MAX_QUOTE = 200
@@ -399,6 +399,8 @@ def _soname_candidates(view, facts, leaves: dict[str, list[Node]], matched: set[
                 after = text[m.end():m.end() + 1]
                 if before in ("/", ".", "@", "\\") or after == "/":
                     continue  # a path segment or namespace ("interfaces/foo/1.2/IFoo.hal"), not a release
+                if _reference(text, m.start(), m.end()):
+                    continue  # compatibility prose ("relative to the startup directory since apk 2.12.0_rc2")
                 v = m.group("version")
                 stated.add(v)
                 if re.fullmatch(r"\d+\.0", v) or ("." not in v[v.index(".") + 1:] and "-" in m.group(0)):

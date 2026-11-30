@@ -65,3 +65,7 @@ def test_apr_major_in_name_release():
     assert r("libapr-1.so.0.7.4") == "1.7.4"
     assert r("libacme-1.so.0.6.1") is None  # not an APR-scheme project
     assert r("libapr-1.so.0") is None
+
+def test_compatibility_prose_is_not_the_release(tmp_path: Path):
+    """"relative to the startup directory since acmewidget 2.12.0_rc2" names an older release."""
+    assert _versions(tmp_path, b"\x00NOTE: paths are relative since acmewidget 2.12.0_rc2\x00") == []
