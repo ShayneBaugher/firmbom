@@ -913,3 +913,9 @@ def test_one_files_build_directory_does_not_name_a_mixed_directory_group(tmp_pat
     r = scan(img, tmp_path / "w", isolate=False)
     got = [(c.name, c.version) for c in r.components]
     assert not any(v == "25.04.2" and len(c.files) > 1 for c in r.components for v in [c.version]), got
+
+def test_short_number_module_directory_is_no_prefix_map():
+    from firmbom.analyze.detectors.build_paths import vendored_dirs
+    buf = b"\x00ice-9/eval.go\x00acmepkg-1.2.3/src/main.c\x00"
+    got = {(h[1], h[2]) for h in vendored_dirs(buf, frozenset()) if h[0] == "prefix-map"}
+    assert got == {("acmepkg", "1.2.3")}, got

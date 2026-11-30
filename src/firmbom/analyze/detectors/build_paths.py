@@ -100,7 +100,9 @@ def vendored_dirs(buf, names, kernels=KERNEL_NAMES) -> set[tuple[str, str, str, 
             if whole and len(segs) > 1 and segs[0]:
                 # -ffile-prefix-map=<build dir>=<pkg>-<version> (OpenWrt): the path starts at the package dir
                 m = _PREFIX_MAPPED.match(segs[0])
-                if m and not _TOOL.search(m.group(1)) and m.group(1).lower() not in kernels:
+                # (a bare short number is a module directory, not a release: guile's "ice-9/eval.go")
+                if m and not _TOOL.search(m.group(1)) and m.group(1).lower() not in kernels \
+                        and not re.fullmatch(r"\d{1,3}", m.group(2)):
                     out.add(("prefix-map", m.group(1), _TRIM.sub("", m.group(2)), text[:200]))
             for i, seg in enumerate(segs[:-1]):
                 m = _VENDORED_SEG.match(seg)
