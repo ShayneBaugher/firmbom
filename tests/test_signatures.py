@@ -1119,3 +1119,29 @@ def test_split_product_token_is_read_as_one_string():
 def test_jupp_banner_composes_its_release():
     hits = {(h.sig, h.version) for h in S.scan_strings([(0, "\\i[ Joe's Own Editor v3.1jupp40 | %s | %s ]")])}
     assert ("jupp", "3.1.40") in hits
+def test_member_patterns_have_a_fixed_directory_depth():
+    """members match the last N path parts, N counted from the pattern's slashes: an optional directory
+    ("posix/(?:sys/)?x.so") would count one part too many for the shorter paths."""
+    import json as _json, re as _re
+    from pathlib import Path as _P
+    pack = _json.loads((_P(S.__file__).parent.parent / "data" / "signatures.json").read_text(encoding="utf-8"))
+    bad = [(e["id"], m) for e in pack for m in e.get("members") or ()
+           if _re.search(r"\([^()]*/[^()]*\)[?*]|\[[^\]]*/[^\]]*\]", m)]
+    assert not bad, bad
+def test_feed11_hinted_releases():
+    db = S.get_database()
+    def got(s, name):
+        return {(h.sig, h.version) for h in db.scan_hinted([(0, s)], name)}
+    assert ("atop", "2.7.1") in got("2.7.1", "atop")
+    assert ("gptfdisk", "1.0.10") in got("1.0.10", "sgdisk")
+    assert ("linux_quota", "4.09") in got("4.09", "repquota")
+    assert ("iodine", "0.7.0") in got("version: 0.7.0 from 2014-06-16\n", "iodined")
+    assert ("p910nd", "0.97") in got("Version 0.97", "p910nd")
+    assert ("basicstation", "2.0.6") in got("Station: 2.0.6 ", "station")
+    assert not got("2.7.1", "acme-top")
+    assert not [s for s, _ in got("3.0.0", "atop") if s == "atop"]  # another release series
+def test_pulseaudio_module_path_is_its_own_library():
+    hits = {(h.sig, h.version) for h in S.scan_strings([(0, "/usr/lib/pulseaudio:/usr/lib/pulse-14.2/modules")])}
+    assert ("pulseaudio", "14.2") in hits
+    from firmbom.analyze.detectors.signature_scan import _named_member
+    assert _named_member(S.get_database().signatures["pulseaudio"], "usr/lib/pulseaudio/libprotocol-cli.so")
