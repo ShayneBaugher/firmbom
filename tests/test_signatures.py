@@ -1145,3 +1145,8 @@ def test_pulseaudio_module_path_is_its_own_library():
     assert ("pulseaudio", "14.2") in hits
     from firmbom.analyze.detectors.signature_scan import _named_member
     assert _named_member(S.get_database().signatures["pulseaudio"], "usr/lib/pulseaudio/libprotocol-cli.so")
+def test_gnu_sed_release_beside_its_v_command_default():
+    """sed stores the "v" command's default "4.0" beside PACKAGE_VERSION: only the latter is the release."""
+    db = S.get_database()
+    got = {(h.sig, h.version) for h in db.scan_hinted([(0, "4.0"), (4, "4.9")], "sed")}
+    assert got == {("sed", "4.9")}
