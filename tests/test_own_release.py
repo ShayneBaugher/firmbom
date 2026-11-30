@@ -312,3 +312,17 @@ def test_feed32_moreutils_usage_text():
     assert "moreutils" in hits("Usage: ifne [-n] command [args]")
     assert "moreutils" in hits("Reports interface existence via return code")
     assert "moreutils" not in hits("Usage: acme [-n] command")
+
+
+def test_feed33_member_boundaries():
+    from firmbom.analyze import signatures as S
+    db = S.get_database()
+
+    def member(sid, path):
+        parts = path.split("/")
+        return any(rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):])) for rx in db.signatures[sid].members)
+    assert member("hplip", "usr/lib/sane/libsane-hpaio.so.1.0.0")
+    assert not member("sane_backends", "usr/lib/sane/libsane-hpaio.so.1.0.0")
+    assert member("sane_backends", "usr/lib/sane/libsane-epson2.so.1.0.32")
+    assert member("newt", "usr/lib/python3.11/site-packages/_snack.so")
+    assert member("unixodbc", "usr/lib/libodbcpsqlS.so.1") and member("unixodbc", "usr/lib/libnn.so.1.0.0")
