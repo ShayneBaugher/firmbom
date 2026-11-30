@@ -158,6 +158,16 @@ def detect_go_rust(view, facts) -> list[Candidate]:
         for dep in ef.get("rust_deps") or []:
             if not isinstance(dep, dict) or not dep.get("name"):
                 continue
+            if dep.get("root"):
+                # the package the binary was built from: the program itself (Go's main module)
+                registry = (dep.get("source") or "").startswith(("crates.io", "registry"))
+                out.append(Candidate(name=dep["name"], version=dep.get("version") or None, type="application",
+                                     origin=ORIGIN_OSS if registry else ORIGIN_UNKNOWN, purl_type="cargo",
+                                     files=files, group_key=f"cargo-root:{dep['name']}", owns_files=True,
+                                     evidence=[Evidence("elf:cargo-auditable", "root package of the Rust dependency "
+                                                        "list (.dep-v0): the program's own crate", node.path,
+                                                        f"{dep['name']} {dep.get('version')}", 0.95)]))
+                continue
             out.append(Candidate(name=dep["name"], version=dep.get("version"), type="library",
                                  origin=ORIGIN_OSS if (dep.get("source") or "").startswith(("crates.io", "registry")) else ORIGIN_UNKNOWN,
                                  purl_type="cargo", files=files, group_key=f"cargo:{dep['name']}", owns_files=False,

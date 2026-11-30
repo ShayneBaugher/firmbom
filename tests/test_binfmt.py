@@ -562,3 +562,19 @@ def test_strings_fast_on_large_input(tmp_path):
 def test_strings_directory_contents_are_not_leaked(tmp_path):
     # the cap on total strings is a constant, make sure the module exposes it
     assert strmod.MAX_STRINGS == 2_000_000
+
+
+def test_cargo_auditable_root_package_is_the_program():
+    """The root package of a cargo-auditable list is the program itself (owning its file); the others are
+    embedded crates."""
+    from types import SimpleNamespace
+    from firmbom.analyze.detectors.binary_meta import detect_go_rust
+    node = SimpleNamespace(fmt="elf", path="/usr/bin/acmefind")
+    deps = [{"name": "acme-find", "version": "10.2.0", "source": "local", "root": True},
+            {"name": "regex", "version": "1.11.1", "source": "registry"}]
+    view = SimpleNamespace(unique_leaf_files=lambda: {"x": [node]})
+    facts = SimpleNamespace(elf=lambda n: {"rust_deps": deps, "sections": []})
+    by = {c.name: c for c in detect_go_rust(view, facts)}
+    assert by["acme-find"].version == "10.2.0" and by["acme-find"].owns_files
+    assert by["acme-find"].type == "application" and not by["acme-find"].properties.get("firmbom:embedded")
+    assert by["regex"].properties.get("firmbom:embedded") == "true" and not by["regex"].owns_files

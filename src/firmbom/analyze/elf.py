@@ -1061,9 +1061,12 @@ class _Elf:
         out: list[dict[str, str]] = []
         for p in pkgs[:200000]:
             if isinstance(p, dict):
-                out.append({
+                dep = {
                     "name": str(p.get("name", "")),
                     "version": str(p.get("version", "")),
                     "source": str(p.get("source", "")),
-                })
+                }
+                if p.get("root") is True:
+                    dep["root"] = True  # the package the binary was built from
+                out.append(dep)
         self.out["rust_deps"] = out
