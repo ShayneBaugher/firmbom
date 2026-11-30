@@ -799,3 +799,8 @@ def test_lone_releases_and_private_abi_nodes_name_their_project(tmp_path: Path):
     got = {c.name: (c.version, len(c.files)) for c in r.components}
     assert got.get("neomutt") == ("20250510", 1) and got.get("xfwm4") == ("4.20.0", 1), got
     assert got.get("libvirt") == ("11.3.0", 2) and got.get("charybdis") == ("4.1.2", 2), got
+def test_linked_library_series_header_is_not_the_library_release(tmp_path: Path):
+    # libacme exports its version call but stores only libpng's header release, passed to libpng at run time
+    from firmbom.compose.compose import _needed_series
+    assert _needed_series("libpng16.so.16") == "1.6" and _needed_series("liblua5.4.so.0") == "5.4"
+    assert _needed_series("libxml2.so.2") is None and _needed_series("libx264.so.164") is None

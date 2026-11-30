@@ -1961,6 +1961,10 @@ class Composer:
         needed = [x.lower() for x in (self.facts.elf(n) or {}).get("needed") or ()]
         if any(rel in self._linked_releases().get(so, ()) for so in needed):
             return None  # a linked library's header constant (zlib's "1.2.13")
+        # ... of a release in the series a linked library's name carries (libpng16.so.16: libsox passes
+        # libpng's header "1.6.47" to png_create_write_struct), whatever release the image itself holds
+        if any(rel.startswith(s + ".") for so in needed for s in [_needed_series(so)] if s):
+            return None
         return rel
 
     def _perl_xs_version(self, n: Node) -> str | None:
@@ -2284,6 +2288,18 @@ def _hardening_summary(comp: Composer, files: Iterable[str]) -> str | None:
 # loopback, link-local, private and multicast prefixes: no real four-part release starts so (Windows' 10.0.x.y
 # and usb_moded's 0.86.0.68 do, so 10 and 0 count only with a range, prefix length or port after them)
 _ADDRESS_QUAD = re.compile(r"(?:127|169|172|192|224|255)\.\d{1,3}\.\d{1,3}\.\d{1,3}")
+
+
+_NEEDED_SERIES = re.compile(r"lib[a-z_+]*?[a-z](?:(\d+\.\d+)|(\d)(\d))\.so(?:\.|$)")
+
+
+def _needed_series(so: str) -> str | None:
+    """The release series a linked library's name carries: libpng16.so.16 is libpng 1.6, liblua5.4.so is
+    Lua 5.4 (one digit, libxml2.so.2, names no series)."""
+    m = _NEEDED_SERIES.fullmatch(so) or _NEEDED_SERIES.match(so)
+    if not m:
+        return None
+    return m.group(1) or f"{m.group(2)}.{m.group(3)}"
 
 
 def _not_a_release(v: str | None, after: str = "") -> bool:
