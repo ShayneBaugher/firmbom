@@ -2173,8 +2173,9 @@ _PRE_RELEASE_STR = re.compile(r"v?\d+\.\d+(?:\.\d+)*[-~.+]?(?:pre|rc|alpha|beta|
 
 
 def _build_dir_version(v: str) -> str:
-    """Upstream release of a Debian source directory version: "2.58.0+dfsg" -> "2.58.0"."""
-    return re.split(r"[+~]", upstream_version(v))[0]
+    """Upstream release of a Debian source directory version: "2.58.0+dfsg" -> "2.58.0" (and of an unpacked
+    source tarball named "<name>-<version>-src": "upx-5.0.2-src" -> "5.0.2")."""
+    return re.sub(r"[-_.](?:src|source|sources|orig|dist)$", "", re.split(r"[+~]", upstream_version(v))[0], flags=re.I)
 
 
 _PROTOCOL_NAMES = frozenset({"http", "https", "ftp", "ftps", "sftp", "tftp", "rtsp", "rtp", "sip", "sdp", "smtp",

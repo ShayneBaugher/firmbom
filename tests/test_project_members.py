@@ -829,3 +829,7 @@ def test_own_distribution_build_directory_outranks_a_number_beside_the_name(tmp_
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("acmeview") == "25.04.2", got
+def test_build_directory_version_drops_a_source_tarball_suffix():
+    from firmbom.compose.compose import _build_dir_version
+    assert _build_dir_version("5.0.2-src") == "5.0.2" and _build_dir_version("2.58.0+dfsg") == "2.58.0"
+    assert _build_dir_version("2023-06-05") == "2023-06-05"
