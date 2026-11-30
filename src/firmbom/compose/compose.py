@@ -1377,8 +1377,8 @@ class Composer:
                     if version is not None and xs_version is None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
                 for st in strs:
-                    if "/build/" in st or "build_dir/" in st:
-                        for rx in (*_DEB_BUILD_DIRS, _OWRT_BUILD_DIR):
+                    if "/build/" in st or "build_dir/" in st or "/aports/" in st:
+                        for rx in (*_DEB_BUILD_DIRS, _OWRT_BUILD_DIR, _ALPINE_BUILD_DIR):
                             for bm in rx.finditer(st):
                                 build_srcs.setdefault(bm.group(1), bm.group(2))
                 if n.fmt == "pe":
@@ -1450,9 +1450,9 @@ class Composer:
                 props["firmbom:source_package"] = build_src[0]
                 if version == _build_dir_version(build_src[1]):
                     props["firmbom:version_basis"] = "build directory"
-                ev.append(Evidence("build-path", "Debian package build directory names the source package and "
-                                   "its version", location=nodes[0].path,
-                                   quote=f"/build/{build_src[0]}-*/{build_src[0]}-{build_src[1]}/", confidence=0.8))
+                ev.append(Evidence("build-path", "distribution package build directory names the source package "
+                                   "and its version", location=nodes[0].path,
+                                   quote=f"{build_src[0]} {build_src[1]}", confidence=0.8))
             if kind == "distro-package":
                 props["firmbom:distro_package"] = label
                 ev.append(Evidence("debug-link", "binary package named by the dwz debug link (.gnu_debugaltlink)",
@@ -2025,6 +2025,9 @@ _DEB_BUILD_DIRS = (re.compile(r"/build/([a-z0-9][a-z0-9+.-]*)-[A-Za-z0-9]{6}/\1-
 # OpenWrt (and buildroot-style) package builds: build_dir/target-<arch>_<libc>/<source>-<version>/
 # (the version may be a date: "tvheadend-2023-06-05" is source "tvheadend", not "tvheadend-2023-06" at "05")
 _OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)-(\d[\w.+~-]*)(?=[/=])")
+# Alpine abuild: /home/buildozer/aports/<repo>/<aport>/src/<tarball dir>/ - the aport is the source package, the
+# unpacked directory names the release, often under another name ("c-blosc-1.21.6", "capnproto-c++-1.1.0")
+_ALPINE_BUILD_DIR = re.compile(r"/aports/(?:main|community|testing)/([a-z0-9][\w+.-]*)/src/(?:[^/]*?-)?v?(\d[\w.+~-]*)(?=/)")
 # where a printf format prints a program's own release: "<who> version %s", "<who> v%s", "%s-%s\n"
 _OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?)"
                                r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\s|$|[,;)])|^%s[ -]v?%s\n?$"

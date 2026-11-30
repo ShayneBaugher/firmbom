@@ -586,3 +586,13 @@ def test_alsa_plugin_modules_are_not_alsa_lib(tmp_path: Path):
     by = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
     assert by["libasound_module_pcm_oss.so"] == "alsa-plugins" and by["libasound_module_pcm_upmix.so"] == "alsa-plugins", by
     assert by["libasound_module_pcm_bluealsa.so"] != "alsa-lib", by
+
+def test_alpine_aports_build_directory_names_source_and_release(tmp_path: Path):
+    """abuild compiles in /home/buildozer/aports/<repo>/<aport>/src/<tarball dir>/: the aport is the source, the
+    unpacked directory (another name, "acme-tool-2.4.1" for aport acmetool) names the release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmetool": _elf(b"/home/buildozer/aports/community/acmetool/src/acme-tool-2.4.1/src/main.c"),
+               "/usr/bin/acmeplus": _elf(b"/home/buildozer/aports/main/acmeplus/src/acmeplus-c++-1.1.0/src/x.c++")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: (c.version, c.properties.get("firmbom:source_package")) for c in r.components}
+    assert got.get("acmetool") == ("2.4.1", "acmetool") and got.get("acmeplus") == ("1.1.0", "acmeplus"), got
