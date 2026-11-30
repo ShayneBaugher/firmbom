@@ -394,3 +394,30 @@ def test_sudo_lone_release_is_a_modern_one():
     db = S.get_database()
     assert [h.version for h in db.scan_hinted([(0, "1.4.1")], "sudoers.so") if h.sig == "sudo"] == []
     assert [h.version for h in db.scan_hinted([(0, "1.9.16p2")], "sudoers.so") if h.sig == "sudo"] == ["1.9.16p2"]
+
+def test_feed37_format_release_hfsprogs_and_libexslt(tmp_path: Path):
+    """BottleRocket prints its release through a format; hfsprogs carries Apple's number; libexslt links
+    libxslt and joins it."""
+    from test_unresolved_needed import elf_needing
+    got = _versions(tmp_path, {
+        "/usr/bin/br": ELF + b"\x00BottleRocket version %s\n\x00x\x000.04c\x00" + bytes(400),
+        "/usr/sbin/fsck.hfsplus": ELF + b"\x00fsck_hfs run at %s\x00540.1.linux3\x00" + bytes(400),
+        "/usr/lib/libxslt.so.1.1.35": ELF + b"\x00libxslt-1.1.37\x00" + bytes(400),
+        "/usr/lib/libexslt.so.0.8.20": elf_needing("libxslt.so.1", soname="libexslt.so.0")
+        + b"\x00libxslt-1.1.37/libexslt/common.c\x00" + bytes(400)})
+    assert got["br"] == "0.04c" and got["fsck.hfsplus"] == "540.1.linux3", got
+    assert got["libexslt.so.0.8.20"] == "1.1.37", got
+
+def test_feed38_python_extension_releases(tmp_path: Path):
+    """Extension modules that state their package's release alone; a linked library's release is not it."""
+    sp = "/usr/lib/python3.11/site-packages/"
+    got = _versions(tmp_path, {
+        sp + "lxml/etree.cpython-311-x86_64-linux-musl.so": ELF + b"\x00xmlParseDoc\x002.10.3\x004.9.3\x00" + bytes(400),
+        sp + "PIL/_imaging.cpython-311-x86_64-linux-musl.so": ELF + b"\x00jpeg\x001.2.13\x009.5.0\x00" + bytes(400),
+        sp + "netifaces.cpython-311-x86_64-linux-musl.so": ELF + b"\x00ifaddrs\x000.11.0\x00" + bytes(400),
+        sp + "psycopg2/_psycopg.cpython-311-x86_64-linux-musl.so": ELF + b"\x00x\x002.9.7 (dt dec pq3 ext lo64)\x00"
+        + bytes(400)})
+    assert got["etree.cpython-311-x86_64-linux-musl.so"] == "4.9.3", got
+    assert got["_imaging.cpython-311-x86_64-linux-musl.so"] == "9.5.0", got
+    assert got["netifaces.cpython-311-x86_64-linux-musl.so"] == "0.11.0", got
+    assert got["_psycopg.cpython-311-x86_64-linux-musl.so"] == "2.9.7", got
