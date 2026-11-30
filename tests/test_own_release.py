@@ -348,3 +348,18 @@ def test_sightings_that_name_other_software():
     assert "proftpd" in f("220 ProFTPD 1.3.5e Server (Acme) [192.0.2.1]") and "proftpd" in f("ProFTPD Version 1.3.6")
     assert "udev" not in f("NOTE: You should generate a udev rules file with udev-version 201")
     assert "gzip" not in f("x gzip 0.033 y") and "gzip" in f("gzip 1.12")
+
+
+def test_feed34_lone_releases_and_release_lines(tmp_path: Path):
+    """GnuPG 1.4's gpg1 is its own release line, not GnuPG 2's member; lone releases in projects' own files."""
+    got = _versions(tmp_path, {
+        "/usr/bin/gpg2": ELF + b"\x00gpg (GnuPG) 2.2.39\x00" + bytes(400),
+        "/usr/bin/gpg1": ELF + b"\x00x\x001.4.23\x00" + bytes(400),
+        "/usr/lib/libudns.so.0.0.0": ELF + b"\x00dns_init\x000.4\x00" + bytes(400),
+        "/usr/lib/lua/lpeg.so": ELF + b"\x00luaopen_lpeg\x001.0.2\x00" + bytes(400)})
+    assert got["gpg1"] == "1.4.23" and got["gpg2"] == "2.2.39", got
+    assert got["libudns.so.0.0.0"] == "0.4" and got["lpeg.so"] == "1.0.2", got
+    from firmbom.analyze import signatures as S
+    db = S.get_database()
+    assert not db.scan_hinted([(0, "22.03.5"), (9, "20.21.0")], "libovn-22.03.so.0.0.5") == []
+    assert db.signatures["lyaml"].own_banner and db.signatures["gensio"].own_banner
