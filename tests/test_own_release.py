@@ -216,3 +216,19 @@ def test_feed26_banners():
     assert ("openzwave", "1.6.1149") in hits("openzwave-1.6.1149/cpp/src/Driver.cpp")
     assert ("acpica", None) in hits("Intel ACPI Component Architecture")
     assert ("serdisplib", None) in hits("  acme_tool version %d.%d   (using serdisplib version %d.%d)")
+
+
+def test_feed27_lua_modules_and_tools():
+    from firmbom.analyze import signatures as S
+    db = S.get_database()
+    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    assert ("lua_eco", "2.5.1") in hits("Lua-eco 2.5.1")
+    assert ("luasec", "1.3.1") in hits("LuaSec 1.3.1 - Copyright (C) 2006-2023 Acme Person")
+    assert ("ola", None) in hits("Configure ArtNet devices managed by OLA.")
+    assert not {h for h in hits("SOLARIS VIOLATION") if h[0] == "ola"}
+
+    def member(sid, path):
+        parts = path.split("/")
+        return any(rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):])) for rx in db.signatures[sid].members)
+    assert member("lua_eco", "usr/lib/lua/eco/log.so") and member("lua_eco", "usr/lib/lua/eco/core/file.so")
+    assert member("luasec", "usr/lib/lua/ssl.so") and not member("luasec", "usr/lib/lua/eco/core/ssl.so")
