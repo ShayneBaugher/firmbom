@@ -256,3 +256,13 @@ def test_lone_release_a_program_passes_to_zlib_is_not_its_own():
     assert ("ttyd", "1.7.3") in got and ("ttyd", "1.2.13") not in got, got
     zlib = db.signatures["zlib"]
     assert "inflateInit_" in zlib.header_imports and zlib.header_release.fullmatch("1.2.13")
+
+
+def test_feed28_members_and_real_names(tmp_path: Path):
+    """libxslt's real name is its release; ipset's program joins its library's release."""
+    got = _versions(tmp_path, {
+        "/usr/lib/x86_64-linux-gnu/libxslt.so.1.1.35": ELF + b"\x00xsltApplyStylesheet\x00" + bytes(400),
+        "/usr/lib/x86_64-linux-gnu/libipset.so.13.4.0": ELF + b"\x00ipset_session_init\x007.22\x00" + bytes(400),
+        "/usr/sbin/ipset": ELF + b"\x00x\x00" + bytes(400)})
+    assert got["libxslt.so.1.1.35"] == "1.1.35", got
+    assert got["libipset.so.13.4.0"] == got["ipset"] == "7.22", got
