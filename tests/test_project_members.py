@@ -888,3 +888,18 @@ def test_unzip_release_date_names_its_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("unzip") == "6.0", got
+
+def test_project_table_of_library_real_names_gives_the_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libfreetype.so.6.20.2": _elf(b"FT_Init_FreeType\x00FREETYPE_PROPERTIES\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("freetype") == "2.13.3", got
+
+
+def test_mutt_release_in_its_system_config_name(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/mutt": _elf(b"Mutt %s (%s)\x00%s/.config\x00muttrc-2.2.14\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("mutt") == "2.2.14", got

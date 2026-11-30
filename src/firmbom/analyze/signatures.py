@@ -79,6 +79,9 @@ class Signature:
     # Release-identifying keys that are not version numbers (a build's source/check-in id): a pattern
     # with a named group ``vkey`` maps it through this table when it has no ``version`` group value.
     version_keys: dict[str, str] = field(default_factory=dict)
+    # the project's library real-name number -> its release, from the project's own published table (FreeType's
+    # libfreetype.so.6.20.2 is 2.13.3): libtool numbers that follow no rule but are fixed per release
+    real_name_releases: dict[str, str] = field(default_factory=dict)
     # Regex fully matching defined symbol names; at least ``exports_min`` distinct matches identify the
     # component. An optional ``version`` group gives the release (ICU renames every API symbol
     # "ucol_open_58"); C++ libraries are matched by their mangled namespace ("_ZN7log4cxx...").
@@ -242,6 +245,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         exports=_str_list(entry.get("exports"), "exports"),
         exports_min=max(2, int(entry.get("exports_min", 3))),
         version_keys=_str_map(entry.get("version_keys"), "version_keys"),
+        real_name_releases=_str_map(entry.get("real_name_releases"), "real_name_releases"),
         export_pattern=export_pattern,
         near_patterns=near,
         near_window=max(1, min(8, int(entry.get("near_window", NEAR)))),
