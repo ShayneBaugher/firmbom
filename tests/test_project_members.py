@@ -630,3 +630,24 @@ def test_usage_synopsis_beside_release():
         return Composer._release_by_own_format(label, cstrs, data)
     assert run(b"\x00unknown error.\n\x00acmewm [-h|-v|-c CONFIG_PATH]\x000.9.10\x00hvc:s:o:\x00") == "0.9.10"
     assert run(b"\x00otherwm [-h|-v]\x000.9.10\x00hvc:s:o:\x00") is None
+
+def test_toolchain_build_directory_is_not_the_programs(tmp_path: Path):
+    """libgcc's code linked into a program carries gcc's aports build directory: no release for the program."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmemail": _elf(b"/home/buildozer/aports/main/gcc/src/gcc-14.2.0/libgcc/unwind-dw2.c")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert "acmemail" in got and got["acmemail"] != "14.2.0", got
+
+
+def test_more_release_slot_shapes():
+    """"acmedupe %s%s\\n", "acme-discid %s.\\n" and gnulib's "GNU acmemash" beside the release."""
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label):
+        cstrs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cstrs, data)
+    assert run(b"\x00block+extent\x000.15.1\x00acmedupe %s%s\n\x00same\x00", "acmedupe") == "0.15.1"
+    assert run(b"\x00--version\x001.4\x00acme-discid %s.\n\x00--musicbrainz\x00", "acme-discid") == "1.4"
+    assert run(b"\x00A. Author, B. Author\x001.9\x00GNU acmemash\x00", "acmemash") == "1.9"
+    assert run(b"\x00A. Author\x001.9\x00GNU othermash\x00", "acmemash") is None

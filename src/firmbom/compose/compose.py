@@ -1390,6 +1390,10 @@ class Composer:
                     vi = (self.facts.pe(n) or {}).get("version_info") or {}
                     version = vi.get("ProductVersion") or vi.get("FileVersion")
             build_src = None
+            # libgcc's and the C library's start-up code is linked into every program: its build directory
+            # ("/aports/main/gcc/src/gcc-14.2.0/libgcc/...") says how the binary was built, not what it is
+            from ..analyze.detectors.build_paths import TOOLCHAIN_RUNTIME
+            build_srcs = {b: v for b, v in build_srcs.items() if b.lower() not in TOOLCHAIN_RUNTIME}
             if build_srcs:
                 # Debian package builds run in /build/<source>-<random>/<source>-<version>/: the source this
                 # group's own name belongs to, or the only one its files name (a Rust program also carries
@@ -1920,7 +1924,8 @@ class Composer:
                 continue
             # "esniper" beside "2.35.0": the package name and version constants side by side
             # (and "bspwm [-h|-v|-c CONFIG_PATH]": the usage synopsis printed beside the release)
-            if s.strip().lower() == low or s.lower().startswith(low + " [-"):  # ("pdnsutil " too)
+            # (and gnulib's version_etc: "1.9" beside "GNU datamash")
+            if s.strip().lower() in (low, "gnu " + low) or s.lower().startswith(low + " [-"):  # ("pdnsutil ")
                 if not name_constant:
                     continue
                 for j in (i - 1, i + 1):
@@ -2055,7 +2060,7 @@ _OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)
 _ALPINE_BUILD_DIR = re.compile(r"/aports/(?:main|community|testing)/([a-z0-9][\w+.-]*)/src/(?:[^/]*?-)?v?(\d[\w.+~-]*)(?=/)")
 # where a printf format prints a program's own release: "<who> version %s", "<who> v%s", "%s-%s\n"
 _OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?|release)"
-                               r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\s|$|[,;)])|^%s[ -]v?%s\n?$"
+                               r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\.?(?:\s|$)|[,;)]|%s)|^%s[ -]v?%s\n?$"
                                r"|(?:^|[\s(\[])(?P<who3>[a-z][\w.+-]*)/v?%s(?:\s|$)")
 # a product token awaiting its release ("cpp-httplib/", "Mozilla/"), stored apart from the number
 _PRODUCT_TOKEN = re.compile(r"[A-Za-z][\w.+-]*/v?")
