@@ -938,3 +938,12 @@ def test_directory_of_plugins_from_several_build_trees_splits_by_tree(tmp_path: 
     r = scan(img, tmp_path / "w", isolate=False)
     got = sorted((c.name, c.version) for c in r.components)
     assert ("acmepanel-battery", "1.1.6") in got and ("acmepanel-weather", "0.11.3") in got, got
+
+def test_standalone_libnsl_and_nss_wrapper_are_not_glibc(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libnsl.so.3.0.0": _elf(b"yp_match"), "/usr/lib/libnss_wrapper.so.0.3.2": _elf(b"nwrap"),
+               "/lib/libnss_files.so.2": _elf(b"files"), "/lib/libnsl.so.1": _elf(b"nis")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert owner.get("libnsl.so.3.0.0") != "glibc" and owner.get("libnss_wrapper.so.0.3.2") != "glibc", owner
+    assert owner.get("libnss_files.so.2") == "glibc", owner
