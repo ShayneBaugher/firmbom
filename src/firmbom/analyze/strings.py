@@ -3,8 +3,9 @@
 Region = [offset, offset + length) clamped to the file. ASCII strings are runs of printable
 bytes (0x20-0x7e and tab); UTF-16LE strings are runs of printable ASCII code points encoded as
 ``c 00`` pairs. Runs are found with compiled regexes over 8 MB chunks. A run that crosses a
-chunk boundary is carried into the next chunk, so it is reported once and complete (up to the
-per-string cap). Each string is capped at 1024 characters; the total is capped at 2,000,000.
+chunk boundary is carried into the next chunk, so it is reported once and complete. A run longer
+than 1024 characters is reported as overlapping 1024-character pieces; the total is capped at
+2,000,000.
 """
 
 from __future__ import annotations
@@ -46,6 +47,24 @@ def extract_strings(path, offset: int = 0, length: int | None = None, min_len: i
     return results[:MAX_STRINGS]
 
 
+def _pieces(s: int, e: int, cap: int, wide: bool) -> list[int]:
+    """Start offsets of the pieces a run is reported as: the run itself when it fits the cap; otherwise
+    cap-long pieces overlapping by a quarter (so text crossing a cut is whole in one of them), the last one
+    ending where the run ends. Go keeps its string constants as one run of megabytes; every piece of it is
+    scanned, and none is shorter than the cap (a short tail would read as a string of its own)."""
+    if e - s <= cap:
+        return [s]
+    step = cap - cap // 4
+    if wide:
+        step -= step % 2
+    starts = list(range(s, e - cap, step))
+    last = e - cap
+    if wide:
+        last -= (last - s) % 2
+    starts.append(last)
+    return starts
+
+
 def _scan(f, start: int, end: int, pat: re.Pattern, wide: bool, budget: int) -> list[tuple[int, str]]:
     allowed = _WIDE_OK if wide else _ASCII_OK
     cap_bytes = MAX_CHARS * 2 if wide else MAX_CHARS
@@ -80,13 +99,16 @@ def _scan(f, start: int, end: int, pat: re.Pattern, wide: bool, budget: int) -> 
             s = m.start()
             if s >= keep or len(out) >= budget:
                 break
-            raw = data[s:m.end()][:cap_bytes]
-            if wide:
-                raw = raw[: len(raw) // 2 * 2]
-                text = raw.decode("utf-16-le", "replace")
-            else:
-                text = raw.decode("latin-1")
-            out.append((data_off + s, text))
+            for ps in _pieces(s, m.end(), cap_bytes, wide):
+                raw = data[ps:min(ps + cap_bytes, m.end())]
+                if wide:
+                    raw = raw[: len(raw) // 2 * 2]
+                    text = raw.decode("utf-16-le", "replace")
+                else:
+                    text = raw.decode("latin-1")
+                out.append((data_off + ps, text))
+                if len(out) >= budget:
+                    break
 
         if last or len(out) >= budget:
             break

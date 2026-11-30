@@ -506,10 +506,18 @@ def test_strings_region_and_min_len(tmp_path):
 
 
 def test_strings_cap_at_1024_chars(tmp_path):
-    p = write(tmp_path, "long.bin", b"x" * 5000 + b"\x00")
+    """A long run (Go keeps its string constants as one) is reported as overlapping 1024-character pieces
+    that together cover all of it; text past the first 1024 characters is not lost."""
+    body = b"x" * 3000 + b"DNS-over-ACME/2.3.0 (+https://example.com/acme)" + b"y" * 2000 + b"\x00"
+    p = write(tmp_path, "long.bin", body)
     res = extract_strings(p, 0, None, 4)
-    assert len(res) == 1
-    assert len(res[0][1]) == 1024
+    assert len(res) > 1 and all(len(t) == 1024 for _, t in res)
+    assert res[0][0] == 0 and res[-1][0] + 1024 == len(body) - 1
+    assert any("DNS-over-ACME/2.3.0 (+https://example.com/acme)" in t for _, t in res)
+    covered = set()
+    for o, t in res:
+        covered.update(range(o, o + len(t)))
+    assert covered == set(range(len(body) - 1))
 
 
 def test_strings_across_chunk_boundaries(tmp_path, monkeypatch):
