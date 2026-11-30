@@ -445,3 +445,8 @@ def test_language_runtimes_own_their_bundled_extension_modules():
     assert member("ruby", "usr/lib/ruby/3.2/x86_64-linux-gnu/json/ext/parser.so")
     assert member("ruby", "usr/lib/x86_64-linux-gnu/ruby/3.1.0/enc/euc_jp.so")
     assert not member("ruby", "usr/lib/ruby/gems/3.2/extensions/x86_64-linux-gnu/3.2/debug-1.7.1/debug/debug.so")
+
+
+def test_elektra_tools_library_names_its_release():
+    from firmbom.compose.compose import _release_named
+    assert _release_named("libelektratools")
