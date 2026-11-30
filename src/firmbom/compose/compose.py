@@ -2627,7 +2627,16 @@ def _major_in_name_release(base: str) -> str | None:
 
 def _release_named(name: str) -> bool:
     """Projects whose shared library real name carries the release (data/so_release.json)."""
-    return re.sub(r"-(?:\d+|posix)$", "", re.sub(r"^lib(?=[a-z0-9])", "", name.lower())) in _so_release_stems()
+    stem = re.sub(r"-(?:\d+|posix)$", "", re.sub(r"^lib(?=[a-z0-9])", "", name.lower()))
+    return stem in _so_release_stems() or bool(_so_release_family().fullmatch(stem))
+
+
+@lru_cache(maxsize=1)
+def _so_release_family() -> re.Pattern:
+    """Library families whose every member's real name is the family release (KDE Frameworks:
+    libKF6ColorScheme.so.6.13.0 is KDE Frameworks 6.13.0), as lower-case stem patterns."""
+    pats = json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("release_patterns") or []
+    return re.compile("|".join(f"(?:{p})" for p in pats) or r"(?!)")
 
 
 def _known_project(name: str) -> bool:

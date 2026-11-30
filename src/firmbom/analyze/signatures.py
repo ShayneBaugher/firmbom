@@ -214,7 +214,8 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         except re.error as exc:
             problems.append({"id": sid, "pattern": ev, "error": str(exc)})
     if not compiled and not (near or entry.get("markers") or entry.get("exports") or export_pattern
-                             or entry.get("package_strings") or vformats or hinted):
+                             or entry.get("package_strings") or vformats or hinted or entry.get("members")):
+        # (a members-only entry names a project's files: KDE Frameworks' libKF6ConfigCore.so is kconfig's)
         raise ValueError("no valid patterns, markers or exports")
     return Signature(
         id=sid,

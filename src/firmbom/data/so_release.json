@@ -12,6 +12,7 @@
               "apk", "elektra-core", "elektra-ease", "elektra-globbing", "elektra-highlevel", "elektratools", "base16384",
               "telldus-core", "leptonica", "xslt",
               "fdk-aac", "hiredis", "mpdclient", "rtlsdr", "serdisp", "tins", "tdb", "talloc", "tevent"],
+  "release_patterns": ["kf[56][a-z]+", "k(?:chart|gantt)[56]?"],
   "major_in_name": ["apr", "aprutil"],
   "packed_revision": ["acl", "attr"],
   "release_after_major": ["wrap"]

@@ -420,10 +420,11 @@ def test_data_pack_is_well_formed():
         assert e["origin"] in ("open-source", "proprietary"), e["id"]
         if e["origin"] == "proprietary":
             assert e["license"].startswith("LicenseRef-"), e["id"]
-        # patterns, or (for components without a banner) markers / exported symbols / release formats
+        # patterns, or (for components without a banner) markers / exported symbols / release formats / the
+        # project's file names (members)
         assert (e.get("patterns") or e.get("near_patterns") or e.get("markers") or e.get("exports")
                 or e.get("export_pattern") or e.get("package_strings") or e.get("version_formats")
-                or (e.get("hint_patterns") and e.get("file_hints"))), e["id"]
+                or (e.get("hint_patterns") and e.get("file_hints")) or e.get("members")), e["id"]
         for pat in e.get("version_formats") or []:
             # a printf format, or a long literal identity string that sits beside the release (a GStreamer
             # plugin descriptor's package name): never a short or wildcard one, which any file could hold

@@ -725,3 +725,19 @@ def test_heimdal_programs_are_not_mit_krb5(tmp_path: Path):
     r = scan(mit, tmp_path / "wm", isolate=False)
     names = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
     assert names.get("kadmin") == "krb5" and names.get("kinit") == "krb5", names
+
+def test_kde_frameworks_libraries_name_their_framework_and_release(tmp_path: Path):
+    # KDE Frameworks libraries carry the framework release in their real names and no release string; the
+    # library name says which framework ships it (libKF6ConfigCore is kconfig's)
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libKF6ConfigCore.so.6.13.0": _elf(b"acme config code"),
+               "/usr/lib/libKF6ConfigGui.so.6.13.0": _elf(b"acme config gui code"),
+               "/usr/lib/libKF6ColorScheme.so.6.13.0": _elf(b"acme colour code"),
+               "/usr/lib/libKChart6.so.3.0.1": _elf(b"acme chart code"),
+               "/usr/lib/libAcmeWidgets.so.6.13.0": _elf(b"acme widgets")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("kconfig") == "6.13.0" and got.get("kcolorscheme") == "6.13.0", got
+    assert got.get("kdiagram") == "3.0.1", got
+    assert not any(n.startswith("libKF6") for n in got), got
+    assert got.get("libAcmeWidgets") is None, got  # an unknown library's real name stays an ABI number
