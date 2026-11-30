@@ -1590,6 +1590,17 @@ class Composer:
                     props["firmbom:version_basis"] = "file name"
                     ev.append(Evidence("filename-version", "release in the firmware file names",
                                        location=nodes[0].path, quote=version, confidence=0.5))
+            if version is None and typ == "application":
+                # a program installed under its name and release (screen-5.0.3, linked as screen), which stores
+                # its release only as numbers
+                pv = {m.group(1) if m else None for n in nodes
+                      for m in [re.fullmatch(re.escape(label) + r"-(\d+\.\d+(?:\.\d+){0,2})",
+                                             n.path.rsplit("/", 1)[-1], re.I)]}
+                if len(pv) == 1 and None not in pv:
+                    version = pv.pop()
+                    props["firmbom:version_basis"] = "program file name"
+                    ev.append(Evidence("filename-version", "release in the program's file name",
+                                       location=nodes[0].path, quote=nodes[0].path.rsplit("/", 1)[-1], confidence=0.5))
             if version is None and (typ == "library" or psig is not None):
                 # a release inside the library's name (libbfd-2.42-system.so, libgallium-25.2.8-0ubuntu0.so);
                 # "libfoo-2.0.so" is an API series, not a release. A known project's group (its libraries and

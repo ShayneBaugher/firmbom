@@ -864,3 +864,27 @@ def test_identified_series_leaves_another_series_libraries_their_own_build(tmp_p
     got = sorted((c.name, c.version) for c in r.components)
     assert ("qt", "5.15.10") in got and ("qt", "6.8.3") in got, got
     assert not any(n.startswith("libQt6") for n, _ in got), got
+
+def test_program_named_by_its_release_takes_that_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmeterm-5.0.3": _elf(b"Acmeterm version %s\n\x00usage")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("acmeterm") == "5.0.3", got
+
+
+def test_valkey_release_beside_its_redis_compatibility_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/valkey-server": _elf(b"Valkey is starting\x00Loading RDB produced by Valkey version %s\x00"
+                                              b"405477\x008.1.12\x007.2.4\x0014.2.0\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("valkey") == "8.1.12", got
+
+
+def test_unzip_release_date_names_its_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/unzip": _elf(b"UnZip %d.%d%d%s of %s, by Info-ZIP.\x0020 April 2009\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("unzip") == "6.0", got
