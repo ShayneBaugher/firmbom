@@ -899,7 +899,8 @@ class Composer:
                 continue  # OpenSSL's API names inside BoringSSL's libcrypto are BoringSSL
             # an image identified by its container header (MCUboot) is the whole application: a library or
             # RTOS sighted inside it stays a component of its own even when the image file shares its name
-            if names_match(c.name, pkg) and pkg.properties.get("firmbom:identity_basis") != "image-header":
+            if (names_match(c.name, pkg) or self._binding_recipe_of(c, pkg, files)) \
+                    and pkg.properties.get("firmbom:identity_basis") != "image-header":
                 pkg.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, supplier=None,
                                      origin=c.origin, cpe=c.cpe, files=[], evidence=c.evidence,
                                      properties=_facts(c), type=c.type, namespace=c.namespace,
@@ -1107,6 +1108,22 @@ class Composer:
                 idx.append((sig, comps))
             self._members = idx
         return idx
+
+    @staticmethod
+    def _binding_recipe_of(c: Candidate, pkg: "_Comp", files: list[str]) -> bool:
+        """A distribution's language-module recipe ("python3-lxml") packaging the module a signature names
+        ("lxml"), sighted in the module's own files (lxml/etree.so): the same component. A binding that
+        bundles some C library (python3-zstd with libzstd inside) is not, since the library's signature does
+        not list the binding's files."""
+        sid = c.properties.get("firmbom:signature")
+        if not sid:
+            return False
+        from ..analyze.signatures import get_database
+        sig = get_database().signatures.get(sid)
+        if sig is None or not sig.members or not all(Composer._is_member_file(sig, f) for f in files):
+            return False
+        names = {pkg.name, *pkg.other_names, pkg.properties.get("firmbom:source_package") or ""}
+        return any((m := _RECIPE_PREFIX.match(x.lower())) and _norm(m.group(1)) == _norm(c.name) for x in names)
 
     @staticmethod
     def _is_member_file(sig: Any, path: str) -> bool:

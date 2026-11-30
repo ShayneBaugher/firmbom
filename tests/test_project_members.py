@@ -515,3 +515,16 @@ def test_bare_apache_token_counts_only_in_apaches_files(tmp_path: Path):
     assert got == [("apache-httpd", "2.4.57")], [(c.name, c.version, sorted(c.files)) for c in r.components]
     from firmbom.analyze import signatures as S
     assert {h.version for h in S.scan_strings([(0, "Apache/2.4.62 (Debian) Server at %s")])} == {"2.4.62"}
+
+def test_language_recipe_owning_the_modules_own_file_is_that_module(tmp_path: Path):
+    """A package database lists lxml's etree.so under the recipe "python3-lxml": lxml's sighting there is that
+    package, not a second lxml component."""
+    so = "/usr/lib/python3/dist-packages/lxml/etree.cpython-312-x86_64-linux-gnu.so"
+    img = tmp_path / "img.tar"
+    _tar(img, {"/var/lib/dpkg/status": b"Package: python3-lxml\nStatus: install ok installed\nVersion: 5.0.2-1\n"
+               b"Architecture: amd64\n\n",
+               "/var/lib/dpkg/info/python3-lxml.list": so.encode() + b"\n",
+               so: _elf(b"xmlParseDoc\x002.11.5\x005.0.2")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = [(c.name, c.version) for c in r.components if "lxml" in c.name]
+    assert len(got) == 1, [(c.name, c.version, sorted(c.files)) for c in r.components]
