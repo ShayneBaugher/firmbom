@@ -376,3 +376,8 @@ def test_feed35_carved_byte_and_own_lone_releases(tmp_path: Path):
     assert got["libmpfr.so.6.2.1"] == "4.2.1" and got["libmpc.so.3.3.1"] == "1.3.1", got
     assert got["libspeex.so.1.5.2"] == "1.2.1" and got["DBI.so"] == "1.643", got
     assert got["psqlodbcw.so"] == "11.00.0000", got
+
+def test_libclang_names_its_release_alone():
+    from firmbom.analyze import signatures as S
+    f = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    assert ("llvm_clang", "18.1.3") in f("Clang 18.1.3")
