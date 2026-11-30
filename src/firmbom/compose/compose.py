@@ -2241,13 +2241,33 @@ def _major_in_name_stems() -> frozenset[str]:
 _MAJOR_IN_NAME = re.compile(r"^lib([a-z0-9]+)-(\d+)\.so\.0\.(\d+)\.(\d+)$")
 
 
+@lru_cache(maxsize=1)
+def _encoded_release_stems() -> tuple[frozenset[str], frozenset[str]]:
+    d = json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))
+    return frozenset(d.get("packed_revision", ())), frozenset(d.get("release_after_major", ()))
+
+
+_PACKED_REVISION = re.compile(r"^lib([a-z0-9-]+)\.so\.\d+\.\d+\.([1-9])(\d)(\d\d)$")
+_AFTER_MAJOR = re.compile(r"^lib([a-z0-9-]+)\.so\.0\.([1-9]\d*\.\d+(?:\.\d+)?)$")
+
+
 def _major_in_name_release(base: str) -> str | None:
-    """APR's libtool scheme: libaprutil-1.so.0.6.1 is apr-util 1.6.1, the major in the name and the minor and
-    patch in the real name (data/so_release.json "major_in_name")."""
-    m = _MAJOR_IN_NAME.match(base.lower())
-    if m is None or m.group(1) not in _major_in_name_stems():
-        return None
-    return f"{m.group(2)}.{m.group(3)}.{m.group(4)}"
+    """Releases a library's real name encodes (data/so_release.json): APR's libtool scheme, the major in the
+    name and the minor and patch in the real name (libaprutil-1.so.0.6.1 is apr-util 1.6.1, "major_in_name");
+    acl's and attr's packed revision (libacl.so.1.1.2302 is acl 2.3.2, "packed_revision"); the release after
+    a zero major (libwrap.so.0.7.6 is tcp_wrappers 7.6, "release_after_major")."""
+    low = base.lower()
+    m = _MAJOR_IN_NAME.match(low)
+    if m is not None and m.group(1) in _major_in_name_stems():
+        return f"{m.group(2)}.{m.group(3)}.{m.group(4)}"
+    packed, after = _encoded_release_stems()
+    m = _PACKED_REVISION.match(low)
+    if m is not None and m.group(1) in packed:
+        return f"{m.group(2)}.{m.group(3)}.{int(m.group(4))}"
+    m = _AFTER_MAJOR.match(low)
+    if m is not None and m.group(1) in after:
+        return m.group(2)
+    return None
 
 
 def _release_named(name: str) -> bool:

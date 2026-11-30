@@ -385,3 +385,20 @@ def test_release_named_library_real_names_beyond_the_signature_set(tmp_path: Pat
     got = {c.name: c.version for c in r.components}
     assert got.get("libjsoncpp") == "1.9.5" and got.get("libvulkan") == "1.3.275", got
     assert got.get("libxml2") != "16.1.3", got
+
+def test_release_encoded_in_the_real_name():
+    """acl and attr pack their release into the libtool revision; tcp_wrappers puts it after a zero major."""
+    from firmbom.compose.compose import _major_in_name_release
+    assert _major_in_name_release("libacl.so.1.1.2302") == "2.3.2"
+    assert _major_in_name_release("libattr.so.1.1.2501") == "2.5.1"
+    assert _major_in_name_release("libwrap.so.0.7.6") == "7.6"
+    assert _major_in_name_release("libaprutil-1.so.0.6.1") == "1.6.1"
+    assert _major_in_name_release("libacme.so.1.1.2302") is None
+    assert _major_in_name_release("libacl.so.1") is None
+
+def test_unidentified_acl_library_takes_its_packed_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libacl.so.1.1.2302": _elf(b"acl code"), "/usr/lib/libwrap.so.0.7.6": _elf(b"wrap code")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("libacl") == "2.3.2" and got.get("libwrap") == "7.6", got

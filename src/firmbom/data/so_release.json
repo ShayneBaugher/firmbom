@@ -11,5 +11,7 @@
               "hs_runtime", "appstream", "ruby", "perl", "slang", "newt", "sane", "vulkan", "wayland-egl", "stlink",
               "apk", "elektra-core", "elektra-ease", "elektra-globbing", "elektra-highlevel", "base16384",
               "telldus-core", "leptonica"],
-  "major_in_name": ["apr", "aprutil"]
+  "major_in_name": ["apr", "aprutil"],
+  "packed_revision": ["acl", "attr"],
+  "release_after_major": ["wrap"]
 }
