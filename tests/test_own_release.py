@@ -274,3 +274,12 @@ def test_more_libraries_named_by_release(tmp_path: Path):
         "/usr/lib/x86_64-linux-gnu/libtalloc.so.2.4.3": ELF + b"\x00talloc_named\x00" + bytes(400),
         "/usr/lib/libtins.so.4.4": ELF + b"\x00x\x00" + bytes(400)})
     assert got == {"libhiredis.so.1.1.0": "1.1.0", "libtalloc.so.2.4.3": "2.4.3", "libtins.so.4.4": "4.4"}, got
+
+
+def test_feed29_variants_and_driver_modules(tmp_path: Path):
+    got = _versions(tmp_path, {
+        "/usr/sbin/flashrom-spi": ELF + b"\x00x\x00v1.2.1\x00" + bytes(400),
+        "/usr/lib/libaprutil-1.so.0.6.1": ELF + b"\x00apu_version\x00" + bytes(400),
+        "/usr/lib/apr-util-1/apr_ldap-1.so": ELF + b"\x00apr_ldap_init\x00" + bytes(400)})
+    assert got["flashrom-spi"] == "1.2.1", got
+    assert got["apr_ldap-1.so"] == got["libaprutil-1.so.0.6.1"] == "1.6.1", got
