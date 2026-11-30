@@ -363,3 +363,16 @@ def test_feed34_lone_releases_and_release_lines(tmp_path: Path):
     db = S.get_database()
     assert not db.scan_hinted([(0, "22.03.5"), (9, "20.21.0")], "libovn-22.03.so.0.0.5") == []
     assert db.signatures["lyaml"].own_banner and db.signatures["gensio"].own_banner
+
+
+def test_feed35_carved_byte_and_own_lone_releases(tmp_path: Path):
+    """A carved string that glues one punctuation byte to MPFR's or MPC's release; Speex, DBI and psqlODBC."""
+    got = _versions(tmp_path, {
+        "/usr/lib/libmpfr.so.6.2.1": ELF + b"\x00mpfr_init2\x00\xf0>4.2.1\x00" + bytes(400),
+        "/usr/lib/libmpc.so.3.3.1": ELF + b"\x00mpc_init2\x00\x08@1.3.1\x00" + bytes(400),
+        "/usr/lib/libspeex.so.1.5.2": ELF + b"\x00speex_encode\x001.2.1\x00" + bytes(400),
+        "/usr/lib/perl5/5.28/auto/DBI/DBI.so": ELF + b"\x00-ithread\x001.643\x00" + bytes(400),
+        "/usr/lib/psqlodbcw.so": ELF + b"\x00procedure\x0011.00.0000\x00" + bytes(400)})
+    assert got["libmpfr.so.6.2.1"] == "4.2.1" and got["libmpc.so.3.3.1"] == "1.3.1", got
+    assert got["libspeex.so.1.5.2"] == "1.2.1" and got["DBI.so"] == "1.643", got
+    assert got["psqlodbcw.so"] == "11.00.0000", got
