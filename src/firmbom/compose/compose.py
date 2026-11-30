@@ -1939,7 +1939,9 @@ class Composer:
         own = False
         for sym in syms:
             m = _VERSION_CALL.fullmatch(sym)
-            if m:
+            # a call that returns the library's interface number (gpm's Gpm_GetLibVersion: "2.1.0" for
+            # libgpm.so.2.1.0, release 1.20.7) is no release
+            if m and not _ABI_VERSION_CALL.search(sym):
                 pre = re.sub(r"^lib", "", _norm(m.group(1)))
                 if pre and any(s.startswith(pre) or pre.startswith(s) for s in stems):
                     own = True
@@ -2148,6 +2150,7 @@ _VERSION_WORDS = frozenset({"version", "ver", "release", "build", "revision", "r
 _ABOUT_VERSION_PROPS = frozenset({"version", "application-version"})
 # a library's own version call: dvdnav_version, gsasl_check_version, cdio_version_string, avifVersion
 _VERSION_CALL = re.compile(r"(?i)([a-z][a-z0-9]*(?:_[a-z0-9]+)??)_?(?:get_?|check_?)?version(?:_?string|_str)?")
+_ABI_VERSION_CALL = re.compile(r"(?i)(?:get_?|_)(?:lib|abi|api|so)_?version")
 
 
 _VERSION_CHECKED_CALLS = frozenset({"inflateInit_", "inflateInit2_", "deflateInit_", "deflateInit2_",

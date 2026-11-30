@@ -810,3 +810,8 @@ def test_hyphenated_program_name_matches_its_spaced_banner(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("acme-mail") == "4.3.1", got
+def test_library_interface_version_call_is_no_release():
+    from firmbom.compose.compose import _ABI_VERSION_CALL, _VERSION_CALL
+    assert _VERSION_CALL.fullmatch("Gpm_GetLibVersion") and _ABI_VERSION_CALL.search("Gpm_GetLibVersion")
+    assert _ABI_VERSION_CALL.search("acme_abi_version") and not _ABI_VERSION_CALL.search("dvdnav_version")
+    assert not _ABI_VERSION_CALL.search("gsasl_check_version") and not _ABI_VERSION_CALL.search("avifVersion")
