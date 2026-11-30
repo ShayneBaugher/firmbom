@@ -1996,7 +1996,7 @@ _SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.debug$")
 _SYMVER_NODE = re.compile(r"^[A-Z][A-Z0-9_]*_\d+(?:\.\d+)*$")
 _PROSE_BEFORE = re.compile(r"(?i)\b(?:post|pre|since|before|after|prior\s+to|than|until|as\s+of|from|in|with|for|requires?|"
-                           r"needs?|deprecated\s+in|removed\s+in|added\s+in|introduced\s+in)\s+$"
+                           r"needs?|(?:deprecated|removed|added|introduced)(?:\s+in)?)\s+$"  # "(Deprecated NumPy 1.23)"
                            r"|(?:>=?|<=?)\s*$"  # "devices >= MMC 4.5": a comparison names a spec level
                            r"|\d(?:\s*,|\s+(?:and|or|&))\s+$")  # "ElementTree 1.3 and lxml 2.0": a list of APIs
 _PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|above|up|earlier|older|below|lower)\b|\s*\+(?!\w)"

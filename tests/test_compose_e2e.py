@@ -417,3 +417,10 @@ def test_android_vendor_patch_level(tmp_path):
     assert len(android) == 1 and android[0].version == "13"
     assert android[0].properties["firmbom:security_patch"] == "2023-05-01"
     assert android[0].properties["firmbom:vendor_security_patch"] == "2022-11-05"
+
+
+def test_deprecation_note_names_an_older_release():
+    """"(Deprecated NumPy 1.23)" in numpy's own module names when something was deprecated, not the release."""
+    from firmbom.compose.compose import Composer
+    assert Composer._guess_version("numpy", ["is deprecated.  (Deprecated NumPy 1.23)"]) is None
+    assert Composer._guess_version("acmed", ["acmed 2.1 removed this option"]) is None
