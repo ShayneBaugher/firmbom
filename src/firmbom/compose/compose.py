@@ -1832,11 +1832,14 @@ class Composer:
         # ("libpython3.12.so" names a file, not version "3.12.so"); a development build's ".git" suffix
         # ("collectd 5.12.0.git") is no extension
         # ("acmethumb version: 2.2.3", "acmetop, version 0.17", 'This is acme2text, version "2.2.3"')
-        pat = re.compile(rf"(?i)\b{re.escape(label)}(?:[\s_/-]*|,\s(?=version))(?:version:?\s*\"?|v)?"
+        # a hyphenated program name is written with a space in its banner ("claws-mail": "Claws Mail 4.3.1")
+        spaced = re.escape(label).replace(r"\-", r"[\s_-]")
+        pat = re.compile(rf"(?i)\b{spaced}(?:[\s_/-]*|,\s(?=version))(?:version:?\s*\"?|v)?"
                          rf"(\d+\.\d+(?:\.\d+){{0,3}}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+|[a-z])?)"
                          rf"(?!(?!\.git(?![a-z0-9]))\.?[a-z0-9])")
+        first = label.split("-", 1)[0].lower()
         for s in strs[:200000]:
-            if label.lower() in s.lower():
+            if first in s.lower():
                 if _SYMVER_NODE.match(s):  # an ELF symbol-version node (LIBSELINUX_1.0, GLIB_2.0), not a release
                     continue
                 for m in pat.finditer(s):

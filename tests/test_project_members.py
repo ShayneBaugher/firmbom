@@ -804,3 +804,9 @@ def test_linked_library_series_header_is_not_the_library_release(tmp_path: Path)
     from firmbom.compose.compose import _needed_series
     assert _needed_series("libpng16.so.16") == "1.6" and _needed_series("liblua5.4.so.0") == "5.4"
     assert _needed_series("libxml2.so.2") is None and _needed_series("libx264.so.164") is None
+def test_hyphenated_program_name_matches_its_spaced_banner(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acme-mail": _elf(b"GTK3\x00Acme Mail 4.3.1\x00--receive-all")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("acme-mail") == "4.3.1", got
