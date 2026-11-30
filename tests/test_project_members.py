@@ -815,3 +815,10 @@ def test_library_interface_version_call_is_no_release():
     assert _VERSION_CALL.fullmatch("Gpm_GetLibVersion") and _ABI_VERSION_CALL.search("Gpm_GetLibVersion")
     assert _ABI_VERSION_CALL.search("acme_abi_version") and not _ABI_VERSION_CALL.search("dvdnav_version")
     assert not _ABI_VERSION_CALL.search("gsasl_check_version") and not _ABI_VERSION_CALL.search("avifVersion")
+def test_qmldir_type_entry_is_no_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmeexplorer": _elf(b"module org.example.acmeexplorer\nActions 254.0 Actions.qml\n"
+                                             b"Acmeexplorer 254.0 Acmeexplorer.qml\nMenu 254.0 Menu.qml\n")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert "acmeexplorer" in got and got["acmeexplorer"] is None, got

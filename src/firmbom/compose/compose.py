@@ -1849,6 +1849,10 @@ class Composer:
                     # a QML import ("import org.kde.filelight 1.0"): the module's API version, not a release
                     if _QML_IMPORT.search(s, 0, m.start()):
                         continue
+                    # ... or a qmldir type entry ("Iconexplorer 254.0 Iconexplorer.qml": Qt's any-version
+                    # marker for a module type), not a release
+                    if _QMLDIR_ENTRY.match(s, m.end()):
+                        continue
                     # a path component ("lib/python2.5/site-packages", "include/glib-2.0/") or an API series
                     # glued to the name ("gstreamer-1.0", "libapt-pkg6.0"), not a release
                     if s[m.start() - 1:m.start()] == "/" or s[m.end():m.end() + 1] == "/":
@@ -2224,6 +2228,7 @@ _PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|ab
                           r"|\s+(?:to|through|thru)\s+v?\d")  # a range: "libisofs-1.2.4 to 1.2.8 had a bug"
 _RCS_ID = re.compile(r"\$\w+: [^$]*,v \d")
 _QML_IMPORT = re.compile(r"(?:^|[\s;{])import\s+[\w.]*$")
+_QMLDIR_ENTRY = re.compile(r"[ \t]+[\w./-]+\.(?:qml|m?js)(?![\w])")
 _WHAT_VERSION = re.compile(r"(?<![\w.])v?(\d+\.\d+(?:\.\d+){0,3}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+)?)(?![\w.])")
 
 
