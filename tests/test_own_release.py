@@ -51,3 +51,26 @@ def test_project_named_by_its_own_source_path(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     names = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
     assert names["libGLdispatch.so.0.0.0"] == "libglvnd" and names.get("libother.so.1") != "libglvnd", names
+
+
+def test_a_bare_name_format_is_the_programs_own_only_in_its_own_file(tmp_path: Path):
+    """"hostname %s" is also a router's configuration line (an acme routing shell prints it): only a file named
+    hostname is the hostname program."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/hostname": ELF + b"\x00nisdomainname\x003.23\x00hostname %s\n\x00" + bytes(400),
+               "/usr/bin/acmesh": ELF + b"\x00interface %s\x00hostname %s\x002.5.1\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    names = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert names["hostname"] == ("hostname", "3.23"), names
+    assert names.get("acmesh", ("",))[0] != "hostname", names
+
+
+def test_names_other_programs_mention_identify_nothing():
+    from firmbom.analyze import signatures as S
+    sigs = lambda s: {h.sig for h in S.scan_strings([(0, s)])}
+    assert "less" not in sigs("refresh interval %us must be less than the lifetime %us less 300")
+    assert "less" in sigs("less 643 (PCRE2 regular expressions)")
+    assert "uhttpd" not in sigs("- uhttpd is NOT running") and "uhttpd" not in sigs("uhttpd")
+    assert "threadx" not in sigs("Error reading stack frame from ThreadX thread\n_tx_thread_current_ptr")
+    got = {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, "uhttpd")], "uhttpd")}
+    assert ("uhttpd", None) in got

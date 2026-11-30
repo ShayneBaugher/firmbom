@@ -96,7 +96,7 @@ POSITIVE = [
     ("GoAhead WebServer", "goahead", None),
     ("mini_httpd/1.19 19dec2003", "mini_httpd", "1.19"),
     ("thttpd/2.25b 29dec2003", "thttpd", "2.25b"),
-    ("uhttpd", "uhttpd", None),
+    ("uhttpd/1.2", "uhttpd", "1.2"),
     ("Mongoose v6.18", "mongoose", "6.18"),
     ("hostapd v2.9", "hostapd", "2.9"),
     ("wpa_supplicant v2.9", "wpa_supplicant", "2.9"),
@@ -1190,3 +1190,10 @@ def test_feed18_banners_of_libraries_identified_by_exports():
     got = lambda s, name: {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
     assert ("libgpg_error", "1.47") in got("1.47-unknown", "libgpg-error.so.0.34.0")
     assert ("c_ares", "1.27.0") in got("ABCDEFabcdef01231.27.0", "libcares.so.2.12.0")
+
+
+def test_feed19_openocd_banner():
+    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    assert ("openocd", "0.12.0") in hits("Open On-Chip Debugger 0.12.0-v0.12.0-2-AcmeOS")
+    assert ("openocd", "0.11.0") in hits("Open On-Chip Debugger 0.11.0+dev-00434-g1234abc")
+    assert not {s for s, _ in hits("Open On-Chip Debugger")} & {"openocd"}

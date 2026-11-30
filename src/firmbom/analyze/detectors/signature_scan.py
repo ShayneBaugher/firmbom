@@ -171,6 +171,13 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         # a program that prints its own release through its own format is that program
         hits = [Hit(h.sig, version, h.offset, h.text + (f" | {version}" if version else ""), own=True)
                 if h.text.startswith(RELEASE_FORMAT) else h for h in hits]
+        # a format that is only the program's name and the release ("hostname %s") is also a line other
+        # programs print (frr's "hostname %s" configuration line): it is the program's own only in a file
+        # named for it
+        name = PurePosixPath(node.path).name.lower()
+        hits = [h for h in hits if not (h.text.startswith(RELEASE_FORMAT)
+                                        and _BARE_FORMAT.fullmatch(h.text[len(RELEASE_FORMAT):].split(" | ", 1)[0])
+                                        and not _file_of(db.signatures[h.sig], node.path, name))]
     found_versions = {(h.sig, h.version) for h in hits}
     base_name = PurePosixPath(node.path).name
     if db.has_hinted(base_name):
@@ -268,6 +275,15 @@ def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -
         return ".so" in base and any(hint_in_name(hint, lib) and lib.split(".so", 1)[0] != stem
                                      for hint in own for lib in needed)
     return any(hint_in_name(hint, lib) for hint in sig.file_hints for lib in needed)
+
+
+_BARE_FORMAT = re.compile(r"[\w.+-]+ %s")
+
+
+def _file_of(sig: Signature, path: str, base: str) -> bool:
+    """The file is one of the signature's own by name: a hint file, a file hint in its name, or a member."""
+    return (any(rx.fullmatch(base) for rx in sig.hint_files) or _basename_hinted(sig, [base])
+            or _named_member(sig, path))
 
 
 def _basename_hinted(sig: Signature, basenames: Iterable[str]) -> bool:
