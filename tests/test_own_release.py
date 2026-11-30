@@ -450,3 +450,16 @@ def test_gst_plugin_module_libraries_join_their_module(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     owner = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert owner.get("libgstvideo-1.0.so.0.2005.0") == ("gst-plugins-base", "1.20.5"), owner
+
+def test_python_extension_modules_named_by_project(tmp_path: Path):
+    """_cffi_backend is cffi's (its lone release beside the interpreter's), pvectorc pyrsistent's."""
+    img = tmp_path / "img.tar"
+    sp = "/usr/lib/python3.11/site-packages/"
+    _tar(img, {sp + "_cffi_backend.cpython-311-x86_64-linux-musl.so":
+               ELF + b"\x00LIBFFI_BASE_8.0\x001.16.0\x003.11.7\x00" + bytes(400),
+               sp + "pvectorc.cpython-311-x86_64-linux-musl.so":
+               ELF + b"\x00PyInit_pvectorc\x00pyrsistent._transformations\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1].split(".")[0]: (c.name, c.version) for c in r.components for f in c.files}
+    assert owner.get("_cffi_backend") == ("cffi", "1.16.0"), owner
+    assert owner.get("pvectorc", ("",))[0] == "pyrsistent", owner
