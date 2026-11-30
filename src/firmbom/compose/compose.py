@@ -1376,6 +1376,8 @@ class Composer:
                             xs_version = (n.path, version)
                     if version is None:
                         version = self._real_name_release(n)
+                    if version is None:
+                        version = self._version_function_release(n, labels)
                     if version is not None and xs_version is None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
                 for st in strs:
@@ -1874,6 +1876,37 @@ class Composer:
             return None
         return m.group(1) if b"\x00" + m.group(1).encode() + b"\x00" in data else None
 
+    def _version_function_release(self, n: Node, labels: list[str]) -> str | None:
+        """A shared library that exports its own version call (dvdnav_version, gsasl_check_version,
+        cdio_version_string, avifVersion) and stores a single release: the string that call returns."""
+        if n.fmt != "elf" or not re.search(r"\.so(?:\.\d+)*$", n.path) or not 0 < (n.size or 0) <= MAX_OWN_FORMAT_READ:
+            return None
+        stems = {re.sub(r"^lib", "", _norm(x)) for x in labels if x}
+        stems = {s for s in stems if len(s) >= 3}
+        syms = (self.facts.elf(n) or {}).get("defined_symbols") or ()
+        own = False
+        for sym in syms:
+            m = _VERSION_CALL.fullmatch(sym)
+            if m:
+                pre = re.sub(r"^lib", "", _norm(m.group(1)))
+                if pre and any(s.startswith(pre) or pre.startswith(s) for s in stems):
+                    own = True
+                    break
+        if not own:
+            return None
+        try:
+            data = self.view.blob_path(n).read_bytes()
+        except OSError:
+            return None
+        from ..analyze.signatures import lone_release_bytes
+        rel = lone_release_bytes(data)
+        if not rel or not _STANDALONE_RELEASE.fullmatch(rel) or _not_a_release(rel):
+            return None
+        needed = [x.lower() for x in (self.facts.elf(n) or {}).get("needed") or ()]
+        if any(rel in self._linked_releases().get(so, ()) for so in needed):
+            return None  # a linked library's header constant (zlib's "1.2.13")
+        return rel
+
     def _perl_xs_version(self, n: Node) -> str | None:
         """A Perl XS module (auto/Text/CharWidth/CharWidth.so) checks its own XS_VERSION against the .pm at
         load time: the version string sits right before the perl API version it was built for ("0.04",
@@ -2050,6 +2083,8 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 _LABELLED_LINE = re.compile(r"\s*([A-Za-z][\w+-]{1,40}):\s")
 _VERSION_WORDS = frozenset({"version", "ver", "release", "build", "revision", "rev"})
 _ABOUT_VERSION_PROPS = frozenset({"version", "application-version"})
+# a library's own version call: dvdnav_version, gsasl_check_version, cdio_version_string, avifVersion
+_VERSION_CALL = re.compile(r"(?i)([a-z][a-z0-9]*(?:_[a-z0-9]+)??)_?(?:get_?|check_?)?version(?:_?string|_str)?")
 
 
 _VERSION_CHECKED_CALLS = frozenset({"inflateInit_", "inflateInit2_", "deflateInit_", "deflateInit2_",

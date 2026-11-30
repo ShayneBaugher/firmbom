@@ -670,3 +670,24 @@ def test_real_name_release_confirmed_by_a_string(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("libacmegl") == "2.2.0" and got.get("libacmeif") is None and got.get("libacmeone") is None, got
+
+def test_version_function_release(tmp_path: Path):
+    """A library exporting its own version call (acmenav_version) with one stored release states it; another
+    project's call, two releases, or a linked library's release do not."""
+    from types import SimpleNamespace
+    from firmbom.compose.compose import Composer
+
+    def run(syms, body, needed=(), linked=None, label="libacmenav"):
+        p = tmp_path / "lib.so"
+        p.write_bytes(b"\x7fELF" + bytes(60) + b"\x00" + body + b"\x00" + bytes(64))
+        node = SimpleNamespace(fmt="elf", path="/usr/lib/libacmenav.so.4.3.0", size=p.stat().st_size)
+        fake = SimpleNamespace(facts=SimpleNamespace(elf=lambda n: {"defined_symbols": syms, "needed": list(needed)}),
+                               view=SimpleNamespace(blob_path=lambda n: p),
+                               _linked_releases=lambda: linked or {})
+        return Composer._version_function_release(fake, node, [label])
+    assert run(["acmenav_open", "acmenav_version"], b"acmenav: %s\x006.1.1") == "6.1.1"
+    assert run(["acmenav_open", "acmenav_check_version"], b"x\x006.1.1") == "6.1.1"
+    assert run(["acmenav_open", "zlibVersion"], b"x\x006.1.1") is None  # not its own call
+    assert run(["acmenav_version"], b"x\x006.1.1\x002.0.4") is None  # two releases
+    assert run(["acmenav_version"], b"x\x001.2.13", needed=["libz.so.1"],
+               linked={"libz.so.1": {"1.2.13"}}) is None  # the linked zlib's
