@@ -326,3 +326,13 @@ def test_feed33_member_boundaries():
     assert member("sane_backends", "usr/lib/sane/libsane-epson2.so.1.0.32")
     assert member("newt", "usr/lib/python3.11/site-packages/_snack.so")
     assert member("unixodbc", "usr/lib/libodbcpsqlS.so.1") and member("unixodbc", "usr/lib/libnn.so.1.0.0")
+
+
+def test_musl_toolchain_path_is_not_musl_inside():
+    """OpenWrt binaries carry their toolchain's build path (build_dir/toolchain-<arch>_musl/musl-1.2.4) in compile
+    flags: that says how the file was built, not that musl is inside it."""
+    from firmbom.analyze import signatures as S
+    f = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)]) if h.sig == "musl"}
+    assert not f("/b/build_dir/toolchain-x86_64_gcc-12.3.0_musl/musl-1.2.4")
+    assert not f("/b/build_dir/toolchain-x86_64_gcc-12.3.0_musl/musl-1.2.4/include")
+    assert f("musl libc 1.2.3") == {("musl", "1.2.3")}
