@@ -2188,7 +2188,7 @@ _VERSION_WORDS = frozenset({"version", "ver", "release", "build", "revision", "r
 _ABOUT_VERSION_PROPS = frozenset({"version", "application-version"})
 # a library's own version call: dvdnav_version, gsasl_check_version, cdio_version_string, avifVersion
 _VERSION_CALL = re.compile(r"(?i)([a-z][a-z0-9]*(?:_[a-z0-9]+)??)_?(?:get_?|check_?)?version(?:_?string|_str)?")
-_ABI_VERSION_CALL = re.compile(r"(?i)(?:get_?|_)(?:lib|abi|api|so)_?version")
+_ABI_VERSION_CALL = re.compile(r"(?i)(?:get_?|_)(?:lib|abi|api|so|server|protocol|proto)_?version")
 
 
 _VERSION_CHECKED_CALLS = frozenset({"inflateInit_", "inflateInit2_", "deflateInit_", "deflateInit2_",
