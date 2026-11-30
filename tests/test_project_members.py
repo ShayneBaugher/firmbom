@@ -451,3 +451,15 @@ def test_language_runtimes_own_their_bundled_extension_modules():
 def test_elektra_tools_library_names_its_release():
     from firmbom.compose.compose import _release_named
     assert _release_named("libelektratools")
+
+
+def test_bind_lookup_programs_join_bind(tmp_path: Path):
+    """dig, nslookup and host ship with BIND (Debian's bind9-host)."""
+    from test_unresolved_needed import elf_needing
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libisc-9.20.30-1-Acme.so": _elf(b"plain isc code"),
+               "/usr/bin/host": elf_needing("libisc-9.20.30-1-Acme.so") + b"\x00usage: host [-aCdilrTvVw]\x00"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    b = [c for c in r.components if c.name == "bind"]
+    assert len(b) == 1 and any(f.endswith("/usr/bin/host") for f in b[0].files), \
+        [(c.name, c.version, sorted(c.files)) for c in r.components]
