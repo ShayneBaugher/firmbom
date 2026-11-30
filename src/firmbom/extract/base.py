@@ -292,7 +292,12 @@ class ExtractContext:
                 if os.path.islink(full):
                     self.add_symlink(rel, os.readlink(full), meta=_mtime(full))
                 elif os.path.isfile(full):
-                    self.add_file(rel, Path(full), meta=_mtime(full))
+                    try:
+                        self.add_file(rel, Path(full), meta=_mtime(full))
+                    except OSError as ex:
+                        # a file the host will not open (permissions, an antivirus block) is recorded, not fatal
+                        self.warn(f"{rel}: unreadable: {type(ex).__name__}: {ex.strerror or ex}")
+                        self.add_other(rel, "unreadable")
                 else:
                     self.add_other(rel, "special")
 

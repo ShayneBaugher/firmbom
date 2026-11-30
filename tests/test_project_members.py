@@ -362,3 +362,15 @@ def test_product_token_release_belongs_to_the_token_not_the_program():
     assert run(body.replace(b"acme-httpd/", b"Content-Type"), "acmed") == "0.15.3"
     assert run(b"\x000.15.3\x00" + b"\x01" * 600 + b"\x00acmed version %s\x00\x00acme-httpd/\x000.15.3\x00",
                "acmed") is None
+
+
+def test_each_signatures_most_specific_member_pattern_counts(tmp_path: Path):
+    """security/pam_oath.so is oath-toolkit's: its directory-qualified member beats Linux-PAM's bare pam_*.so even
+    when the same signature also lists the bare file name."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/liboath.so.0.1.3": _elf(b"2.6.5"),
+               "/usr/lib/security/pam_oath.so": _elf(b"module code")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    oa = [c for c in r.components if c.name == "oath-toolkit"]
+    assert len(oa) == 1 and oa[0].version == "2.6.5" and any(f.endswith("/pam_oath.so") for f in oa[0].files), [
+        (c.name, c.version, sorted(c.files)) for c in r.components]

@@ -1150,3 +1150,16 @@ def test_gnu_sed_release_beside_its_v_command_default():
     db = S.get_database()
     got = {(h.sig, h.version) for h in db.scan_hinted([(0, "4.0"), (4, "4.9")], "sed")}
     assert got == {("sed", "4.9")}
+def test_feed13_lone_releases_in_their_own_files():
+    db = S.get_database()
+    def got(s, name):
+        return {(h.sig, h.version) for h in db.scan_hinted([(0, s)], name)}
+    assert ("hidapi", "0.12.0") in got("0.12.0", "libhidapi-hidraw.so.0.12.0")
+    assert ("libmraa", "2.2.0") in got("v2.2.0", "libmraa.so.2.2.0")
+    assert ("libev", "4.33") in got("?4.33", "libev.so.4.0.0")
+    assert ("unixodbc", "2.3.9") in got("2.3.9", "libodbc.so.2.0.0")
+    assert ("catatonit", "0.1.7") in got("0.1.7+dev", "catatonit")
+    assert ("fakeidentd", "2.6") in got("2.6 (2012-05-31)", "fakeidentd")
+    assert ("ratched", "1.0.0") in got("   version 1.0.0-1 built on unknown UTC", "ratched")
+    assert not got("2.3.9", "libacme.so.2")
+    assert not [s for s, _ in got("3.0.0", "libodbc.so.2") if s == "unixodbc"]

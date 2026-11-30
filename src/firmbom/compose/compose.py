@@ -1099,11 +1099,10 @@ class Composer:
         parts = n.path.split("/")
         hits = []
         for sig, comps in self._member_index():
-            for rx in sig.members:
-                k = rx.pattern.count("/") + 1
-                if rx.fullmatch("/".join(parts[-k:])):
-                    hits.append((sig, comps, rx))
-                    break
+            # each signature's most specific matching pattern ("security/pam_oath.so" over "pam_oath.so")
+            own = [rx for rx in sig.members if rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):]))]
+            if own:
+                hits.append((sig, comps, max(own, key=lambda rx: rx.pattern.count("/"))))
         if hits:  # a pattern naming the directory ("lighttpd/mod_x.so") beats a bare file name ("mod_x.so")
             depth = max(h[2].pattern.count("/") for h in hits)
             hits = [h for h in hits if h[2].pattern.count("/") == depth]
