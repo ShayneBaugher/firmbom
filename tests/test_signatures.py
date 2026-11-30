@@ -1179,3 +1179,14 @@ def test_feed17_releases():
     assert ("rsyslog", "8.2110.0") in got("8.2110.0", "fmhash.so")
     assert ("auc", "0.3.2") in got("0.3.2-1", "auc")
     assert ("ap51_flash", "2022.0") in got("2022.0", "ap51-flash")
+
+
+def test_feed18_banners_of_libraries_identified_by_exports():
+    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    assert ("libvorbis", "1.3.7") in hits("Xiph.Org libVorbis 1.3.7")
+    assert ("libvorbis", "20200704") not in hits("Xiph.Org libVorbis I 20200704 (Reducing Environment)")
+    assert ("libtheora", "1.1") in hits("Xiph.Org libtheora 1.1 20090822 (Thusnelda)")
+    assert ("gpgme", "1.18.0") in hits("This is GPGME 1.18.0-unknown - The GnuPG Made Easy library")
+    got = lambda s, name: {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
+    assert ("libgpg_error", "1.47") in got("1.47-unknown", "libgpg-error.so.0.34.0")
+    assert ("c_ares", "1.27.0") in got("ABCDEFabcdef01231.27.0", "libcares.so.2.12.0")
