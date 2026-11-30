@@ -134,3 +134,15 @@ def test_feed24_releases():
     assert ("https_dns_proxy", "2023.12.26") in got("2023.12.26-1", "https-dns-proxy")
     assert ("ntripclient", "1.51") in got("$Revision: 1.51 $", "ntripclient")
     assert ("acsccid", "1.1.8") in got("1.1.8", "libacsccid.so")
+
+
+def test_perl_xs_module_named_by_module_with_its_xs_version(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/perl5/vendor_perl/auto/Acme/Widget/Widget.so":
+               ELF + b"\x00Acme::Widget::frob\x001.23\x00v5.36.0\x00" + bytes(400),
+               "/usr/lib/perl5/vendor_perl/auto/Acme/Gadget/Gadget.so":
+               ELF + b"\x00Acme::Gadget::spin\x00v5.36.0\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert got["Widget.so"] == ("Acme::Widget", "1.23"), got
+    assert got["Gadget.so"] == ("Acme::Gadget", None), got

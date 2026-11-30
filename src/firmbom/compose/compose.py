@@ -1261,6 +1261,7 @@ class Composer:
                 labels = [label]
                 release_dir = next(n.path.rsplit("/", 1)[0] for n in nodes)
             guessed: tuple[str, str] | None = None  # (file, string) the release was read from
+            xs_version: tuple[str, str] | None = None  # (file, XS_VERSION) of a Perl XS module
             fw_versions: dict[str, str] = {}
             signers: dict[str, int] = {}
             for n in nodes[:50]:
@@ -1285,7 +1286,11 @@ class Composer:
                                                 if not self._links_project(n, x)) if v), None)
                     if version is None:
                         version = self._own_format_release(n, labels)
-                    if version is not None:
+                    if version is None:
+                        version = self._perl_xs_version(n)
+                        if version is not None:
+                            xs_version = (n.path, version)
+                    if version is not None and xs_version is None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
                 for st in strs:
                     if "/build/" in st or "build_dir/" in st:
@@ -1354,6 +1359,9 @@ class Composer:
             if guessed and version:
                 ev.append(Evidence("version-string", "release stated next to the program's name in its strings",
                                    location=guessed[0], quote=guessed[1][:200], confidence=0.5))
+            if xs_version and version == xs_version[1]:
+                ev.append(Evidence("perl-xs-version", "the Perl XS module's XS_VERSION beside the perl API version "
+                                   "it was built for", location=xs_version[0], quote=xs_version[1], confidence=0.7))
             if build_src:
                 props["firmbom:source_package"] = build_src[0]
                 if version == _build_dir_version(build_src[1]):
@@ -1631,6 +1639,10 @@ class Composer:
             m = _DWZ_PACKAGE.match(ef.get("debugaltlink") or "")
             if m:
                 return ("distro-package", m.group(1))
+            xs = _PERL_XS_PATH.search(n.path)
+            if xs:
+                # a Perl XS module is named by its module (XML::Parser::Expat), not its leaf file (Expat.so)
+                return ("file", xs.group(0)[len("/auto/"):].rsplit("/", 1)[0].replace("/", "::"))
             so = ef.get("soname")
             if so:
                 return ("soname", _stem(so))
@@ -1722,6 +1734,19 @@ class Composer:
                 if v:
                     return v
         return None
+
+    def _perl_xs_version(self, n: Node) -> str | None:
+        """A Perl XS module (auto/Text/CharWidth/CharWidth.so) checks its own XS_VERSION against the .pm at
+        load time: the version string sits right before the perl API version it was built for ("0.04",
+        "v5.40.0"), two adjacent C strings."""
+        if n.fmt != "elf" or not _PERL_XS_PATH.search(n.path) or not 0 < (n.size or 0) <= MAX_OWN_FORMAT_READ:
+            return None
+        try:
+            data = self.view.blob_path(n).read_bytes()
+        except OSError:
+            return None
+        found = {m.group(1).decode("ascii") for m in _PERL_XS_VERSION.finditer(data)}
+        return found.pop() if len(found) == 1 else None
 
     def _linked_releases(self) -> dict[str, set[str]]:
         """soname -> the releases its real names in the image carry (libz.so.1 -> {"1.2.13"} from
@@ -1907,6 +1932,10 @@ MAX_OWN_FORMAT_READ = 64 << 20
 # site-packages, Perl's vendor/site trees (PHP's extension directory mostly holds PHP's own extensions)
 _LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:vendor|site)_perl(?:/[\d.]+)?)$",
                               re.I)
+# a Perl XS module: auto/<Module path>/<Leaf>.so, the leaf repeating the module's last name part
+_PERL_XS_PATH = re.compile(r"/auto/(?:[\w]+/)*([\w]+)/\1\.so$")
+# its XS_VERSION followed by the perl API version (XS_VERSION_BOOTCHECK / xs_handshake): "\0002.46\000v5.28.0\000"
+_PERL_XS_VERSION = re.compile(rb"\x00(v?\d+\.\d+(?:\.\d+)?(?:_\d+)?)\x00v5\.\d+\.\d+\x00")
 _LUA_SUBMODULE = re.compile(r"(?:^|/)lib(?:64)?/lua(?:/\d+\.\d+)?/([A-Za-z][\w-]*)/(?:[\w-]+/)*[\w-]+\.so$")
 _RELEASE_DIR = re.compile(r"(?:^|/)(?:usr/)?(?:local/)?lib(?:32|64|exec)?/([A-Za-z][\w+.-]*?)/(\d+\.\d+\.\d+)$")
 _NOT_PROJECT_DIRS = frozenset({"modules", "firmware", "debug", "python", "perl", "perl5", "ruby", "node_modules"})
