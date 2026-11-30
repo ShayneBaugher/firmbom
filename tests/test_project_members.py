@@ -504,3 +504,14 @@ def test_member_joins_the_installed_build_not_a_sighting_elsewhere(tmp_path: Pat
     a = [c for c in r.components if c.name == "apache-httpd" and c.version == "2.4.57"]
     assert a and any(f.endswith("/usr/sbin/checkgid") for f in a[0].files), \
         [(c.name, c.version, sorted(c.files)) for c in r.components]
+
+def test_bare_apache_token_counts_only_in_apaches_files(tmp_path: Path):
+    """"Apache/2.2.22" alone in another program is the Server header it sends; in mod_ssl.so it is Apache's own."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/apache2/mod_ssl.so": _elf(b"Apache/2.4.57"),
+               "/usr/bin/acmehome": _elf(b"Apache/2.2.22")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = sorted((c.name, c.version) for c in r.components if c.name == "apache-httpd")
+    assert got == [("apache-httpd", "2.4.57")], [(c.name, c.version, sorted(c.files)) for c in r.components]
+    from firmbom.analyze import signatures as S
+    assert {h.version for h in S.scan_strings([(0, "Apache/2.4.62 (Debian) Server at %s")])} == {"2.4.62"}
