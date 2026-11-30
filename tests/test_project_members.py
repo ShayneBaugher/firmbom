@@ -741,3 +741,14 @@ def test_kde_frameworks_libraries_name_their_framework_and_release(tmp_path: Pat
     assert got.get("kdiagram") == "3.0.1", got
     assert not any(n.startswith("libKF6") for n in got), got
     assert got.get("libAcmeWidgets") is None, got  # an unknown library's real name stays an ABI number
+
+def test_release_beside_the_project_name_string_and_release_named_library_families(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/lou_translate": _elf(b"John J. Boyer\x003.33.0\x00Liblouis\x00Usage: %s [OPTIONS] TABLE"),
+               "/usr/bin/kiwix-serve": _elf(b"kiwix-tools \x003.7.0\x00Usage:"),
+               "/usr/lib/libkmlbase.so.1.3.0": _elf(b"acme kml base"),
+               "/usr/lib/libkmldom.so.1.3.0": _elf(b"acme kml dom")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("liblouis") == "3.33.0" and got.get("kiwix-tools") == "3.7.0", got
+    assert got.get("libkml") == "1.3.0", got
