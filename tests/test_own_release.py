@@ -146,3 +146,29 @@ def test_perl_xs_module_named_by_module_with_its_xs_version(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert got["Widget.so"] == ("Acme::Widget", "1.23"), got
     assert got["Gadget.so"] == ("Acme::Gadget", None), got
+
+
+def test_feed25_project_boundaries_and_formats():
+    from firmbom.analyze import signatures as S
+    db = S.get_database()
+
+    def member(sid, path):
+        parts = path.split("/")
+        return any(rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):])) for rx in db.signatures[sid].members)
+    assert member("hcxtools", "usr/bin/hcxpcapngtool") and not member("hcxtools", "usr/sbin/hcxdumptool")
+    assert member("libimobiledevice", "usr/bin/idevice_id") and not member("libimobiledevice", "usr/bin/idevicerestore")
+    assert member("slang", "usr/lib/slang/v2/modules/zlib-module.so")
+    assert member("graphicsmagick", "usr/lib/GraphicsMagick-1.3.35/modules-Q8/coders/bmp.so")
+    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    for sid in ("lksctp_tools", "openobex", "hplip", "klish", "pps_tools", "xmlrpc_c"):
+        assert sid in db.signatures, sid  # loaded: each has something to match
+
+
+def test_project_programs_take_their_librarys_release_name(tmp_path: Path):
+    """lksctp-tools' programs link libsctp.so.1, whose real name libsctp.so.1.0.19 is the project's release."""
+    got = _versions(tmp_path, {
+        "/usr/lib/libsctp.so.1.0.19": ELF + b"\x00sctp_bindx\x00" + bytes(400),
+        "/usr/bin/psmisc-acme": ELF + b"\x00x\x00" + bytes(400),
+        "/usr/libexec/killall": ELF + b"\x00x\x0023.4\x00killall (PSmisc) %s\n\x00" + bytes(400)})
+    assert got["libsctp.so.1.0.19"] == "1.0.19", got
+    assert got["killall"] == "23.4", got

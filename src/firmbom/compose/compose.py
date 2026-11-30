@@ -1420,6 +1420,16 @@ class Composer:
                     props["firmbom:version_basis"] = "library file name"
                     ev.append(Evidence("filename-version", "release in the shared library file name",
                                        location=nodes[0].path, quote=nodes[0].path.rsplit("/", 1)[-1], confidence=0.5))
+            if version is None and psig is not None:
+                # a known project's programs and libraries: the release one of its libraries names in its real name,
+                # for the projects that name them by release (lksctp-tools' libsctp.so.1.0.19)
+                rel = {m.group(1) for n in nodes for b in [n.path.rsplit("/", 1)[-1]]
+                       for m in [_SO_RELEASE.search(b)] if m and _release_named(b.split(".so", 1)[0])}
+                if len(rel) == 1:
+                    version = rel.pop()
+                    props["firmbom:version_basis"] = "library file name"
+                    ev.append(Evidence("filename-version", "release in the real name of the project's library",
+                                       location=nodes[0].path, quote=version, confidence=0.5))
             if version is None and typ == "library":
                 # libtool-style real names (libfoo.so.3.2.1) carry the library's release
                 sov = {m.group(1) for n in nodes for m in [_SO_RELEASE.search(n.path.rsplit("/", 1)[-1])] if m}

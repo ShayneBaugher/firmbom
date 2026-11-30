@@ -401,7 +401,8 @@ def test_unidentified_acl_library_takes_its_packed_release(tmp_path: Path):
     _tar(img, {"/usr/lib/libacl.so.1.1.2302": _elf(b"acl code"), "/usr/lib/libwrap.so.0.7.6": _elf(b"wrap code")})
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
-    assert got.get("libacl") == "2.3.2" and got.get("libwrap") == "7.6", got
+    # libacl is a member of the acl project: named by the project
+    assert got.get("acl") == "2.3.2" and got.get("libwrap") == "7.6", got
 
 def test_member_shared_by_two_projects_joins_the_one_identified(tmp_path: Path):
     """Quagga and FRRouting both ship ripngd: in an image where FRRouting is identified, it is FRRouting's."""
