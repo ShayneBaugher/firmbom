@@ -474,3 +474,15 @@ def test_hint_files_match_mixed_case_names(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("live555") == "2023.01.19" and got.get("postfix") == "3.10.15", got
+
+def test_compiler_comment_does_not_take_a_cpp_named_library(tmp_path: Path):
+    """"GCC: (Acme 14.2.0) 14.2.0" in libacme-crt-cpp.so says what built it; /usr/bin/cpp is gcc's own."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libacme-crt-cpp.so": ELF + b"\x00acme_crt_init\x00GCC: (Acme 14.2.0) 14.2.0\x00" + bytes(400),
+               "/usr/bin/gcc": ELF + b"\x00GCC: (Acme 14.2.0) 14.2.0\x00gcc version 14.2.0 (Acme 14.2.0)\x00" + bytes(400),
+               "/usr/bin/cpp": ELF + b"\x00GCC: (Acme 14.2.0) 14.2.0\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files
+             if not c.properties.get("firmbom:embedded")}
+    assert owner.get("libacme-crt-cpp.so") != "gcc", owner
+    assert owner.get("cpp") == "gcc", owner
