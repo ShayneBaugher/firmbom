@@ -275,6 +275,9 @@ def _version(m: re.Match) -> str | None:
         v = m.group("version") or None
         if v and _UNDERSCORED.fullmatch(v):  # "bios_6_35_03_47", "boost_1_74" -> dotted
             v = v.replace("_", ".")
+        if v and "suffix" in m.re.groupindex and m.group("suffix"):
+            # a release letter the banner spells out ("ID3 Tag Library 0.15.1 (beta)" is release 0.15.1b)
+            return v + m.group("suffix")
         if v and v[-1].isdigit() and isinstance(m.string, str):
             pre = _PRERELEASE.match(m.string, m.end("version"))
             if pre:
