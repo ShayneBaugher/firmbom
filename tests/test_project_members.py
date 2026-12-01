@@ -1370,3 +1370,14 @@ def test_stated_snapshot_and_whole_number_releases():
     assert run(b"\x00usage\x001.1.90\x00\nacmevpn version 2022-05-17-5c0ea6a3\x00", "acmevpn") == "2022-05-17-5c0ea6a3"
     assert run(b"\x00--help\x00acmed (Acme Tunnelling Daemon) v23 usage:\n\x00Shows\x00", "acmed") == "23"
     assert run(b"\x00--help\x00acmed (Acme Tunnelling Daemon) v23 usage:\n\x00Shows\x00", "other") is None
+
+def test_more_program_suites_are_named_by_their_project(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/vkcube": _elf(b"acme cube"), "/usr/bin/vulkaninfo": _elf(b"acme info"),
+               "/usr/bin/jstest": _elf(b"acme js"), "/usr/bin/jscal": _elf(b"acme cal"),
+               "/usr/bin/psnup": _elf(b"acme nup"), "/usr/bin/psbook": _elf(b"acme book"),
+               "/usr/bin/plctool": _elf(b"acme plc"), "/usr/bin/int6kstat": _elf(b"acme stat")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert owner.get("vkcube") == "vulkan-tools" and owner.get("jstest") == "linuxconsoletools", owner
+    assert owner.get("psnup") == "psutils" and owner.get("plctool") == "open-plc-utils", owner
