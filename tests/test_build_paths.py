@@ -168,3 +168,24 @@ def test_linked_library_stem():
     from firmbom.analyze.detectors.build_paths import _lib_stem
     assert _lib_stem("libwebsockets.so.19") == _lib_stem("libwebsockets") == "websockets"
     assert _lib_stem("zlib") == "zlib"
+
+
+def test_alpine_aports_build_directory():
+    found = {(s, n, v) for s, n, v, _ in build_paths(b"\0".join([
+        b"/home/buildozer/aports/community/acmelog/src/acmelog-1.15.3/include/acmelog/details/x.h",
+        b"/home/buildozer/aports/community/acmebox/src/acmebox-2024.03.29~eb9bcb64/avl.c",
+        b"/home/buildozer/aports/testing/rtl_433/src/rtl_433-25.02/src/rtl_433.c"]))}
+    assert found == {("alpine", "acmelog", "1.15.3"), ("alpine", "acmebox", "2024.03.29"),
+                     ("alpine", "rtl_433", "25.02")}, found
+
+
+def test_alpine_build_directory_versions_a_known_project_only(tmp_path: Path):
+    def elf(body: bytes) -> bytes:
+        return b"\x7fELF\x02\x01\x01" + b"\0" * 57 + body + b"\0" * 600
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libspdlog.so.1.15": elf(b"\0/home/buildozer/aports/community/spdlog/src/spdlog-1.15.3/"
+                                                    b"include/spdlog/details/os-inl.h\0"),
+               "/usr/bin/acmetool": elf(b"\0/home/buildozer/aports/community/acmetool/src/acmetool-9.9/main.c\0")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    bp = {(c.name, c.version) for c in r.components if "alpine" in c.properties.get("firmbom:build_system", "")}
+    assert ("spdlog", "1.15.3") in bp and not any(n == "acmetool" for n, _ in bp), bp

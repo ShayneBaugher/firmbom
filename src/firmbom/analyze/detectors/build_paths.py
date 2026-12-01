@@ -34,7 +34,14 @@ PATTERNS = (
     ("yocto", b"/work-shared/", re.compile(rb"/work-shared/" + _NAME + rb"-" + _PV + _PR)),
     ("buildroot", b"/output/build/", re.compile(rb"/output/build/" + _NAME + rb"-" + _PVD + rb"/")),
     ("openwrt", b"/build_dir/target-", re.compile(rb"/build_dir/target-[\w.-]{1,80}/(?:[\w.+-]{1,80}/)?" + _NAME + rb"-" + _PVD + rb"/")),
+    # Alpine abuild: /home/buildozer/aports/<repo>/<aport>/src/<unpacked tarball dir>/ ("spdlog-1.15.3",
+    # "libubox-2024.03.29~eb9bcb64"; the aport's own name is stripped first: "rtl_433-25.02" is 25.02)
+    ("alpine", b"/aports/", re.compile(rb"/aports/(?:main|community|testing)/([a-z0-9][\w+.-]{0,63})/src/"
+                                       rb"(?:\1[-_]|[^/\x00]{0,64}?[-_])?v?(\d[A-Za-z0-9_.+~-]{0,80}?)(?=/)")),
 )
+# distribution build directories name the distribution's source package: only a project a signature knows is
+# reported from them (every other binary's own package is the unattributed group's business)
+_SIG_ONLY = frozenset({"alpine"})
 _OWRT_HOST = re.compile(rb"/build_dir/target-[\w.-]{1,80}/host/")
 _TOOL = re.compile(r"(?:-native|-cross(?:-[\w-]+)?|-crosssdk(?:-[\w-]+)?)$|^(?:nativesdk-|host-)")
 _TRIM = re.compile(r"[.+~_-]+$")
@@ -61,6 +68,8 @@ def build_paths(buf) -> set[tuple[str, str, str, str]]:
                 if name.lower() != "rustc":
                     continue
                 name, version = "libstd-rs", re.sub(r"-src$", "", version)
+            if system in _SIG_ONLY:
+                version = _TRIM.sub("", re.split(r"[+~]", version)[0])
             if _TOOL.search(name) or not version:
                 continue
             out.add((system, name, version, m.group(0).decode("ascii", "replace")))
@@ -163,7 +172,10 @@ def detect_build_paths(view, facts) -> list[Candidate]:
             hits = {h for h in hits if h[0] not in ("prefix-map", "vendored") or _lib_stem(h[1]) not in linked}
         # the binary's own recipe: the only one named in it that is not a runtime linked into everything (a
         # vendored source tree is a copy inside some other project's build, never the binary's own package)
+        # (counted before the distribution's unknown packages are dropped: lite-xl's program holding SDL3
+        # objects built in aports' sdl3 is lite-xl's build, with SDL3 compiled in)
         own = {h[1] for h in hits if h[1].lower() not in ALIASES and h[0] != "vendored"}
+        hits = {h for h in hits if h[0] not in _SIG_ONLY or h[1].lower() in idx}
         for system, name, version, quote in sorted(hits):
             rec = found.setdefault((name, version), {"own": set(), "other": set(), "systems": set(),
                                                      "quote": quote, "loc": node.path})
