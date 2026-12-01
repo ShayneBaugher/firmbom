@@ -1338,3 +1338,16 @@ def test_lone_release_after_bare_version_label():
     assert run(b"\x00usage\x00Version:\x000.8.3\x00%s\t%s\n\x00", "acmeutil") == "0.8.3"
     assert run(b"\x00usage\x00Version:\x000.8.3\x00%s\t%s\n\x001.2.4\x00", "acmeutil") is None  # two releases
     assert run(b"\x00usage\x00Versions\x000.8.3\x00%s\t%s\n\x00", "acmeutil") is None
+
+def test_project_folder_under_lib_is_named_by_the_project(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/acmed/aggregation.so": _elf(b"acme agg"), "/usr/lib/acmed/battery.so": _elf(b"acme bat"),
+               "/usr/lib/acmed/cpu.so": _elf(b"acme cpu")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert owner.get("cpu.so") == "acmed" and owner.get("battery.so") == "acmed", owner
+
+
+def test_build_stamp_is_no_release():
+    from firmbom.analyze.signatures import lone_release_bytes
+    assert lone_release_bytes(b"\x00usage\x001.5.6\x00acme version : %s\n\x002023.06.07.143001\x00") == "1.5.6"

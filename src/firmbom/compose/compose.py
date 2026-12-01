@@ -1861,8 +1861,12 @@ class Composer:
             if _LANG_MODULE_DIR.search("/" + d):
                 continue  # a language's module directory (lib/lua: lpeg.so, luv.so): each module is its own project
             members = [n for k in keys for n in out.pop(k)]
-            label = "/".join(d.strip("/").split("/")[-2:])
-            out[("directory", label)] = sorted(members, key=lambda n: n.path)
+            parts = d.strip("/").split("/")
+            # usr/lib/collectd holds collectd's plugins: the folder under a library directory is the project's
+            label = parts[-1] if len(parts) >= 2 and parts[-2].lower() in ("lib", "lib64", "libexec", "lib32") \
+                else "/".join(parts[-2:])
+            # (usr/lib/acme and usr/libexec/acme: one project's)
+            out[("directory", label)] = sorted([*out.get(("directory", label), []), *members], key=lambda n: n.path)
         return out
 
     def _group_build_roots(self, groups: dict[tuple[str, str], list[Node]]
@@ -2575,6 +2579,9 @@ def _neighbour_release(text: str, v_prefix: bool = False) -> str | None:
     rel = re.sub(r"(?<=\d)-r\d{1,3}$", "", rel)
     # "3.1.0-" before "Bim %s%s": the release and the joint to a suffix printed by the second slot
     rel = re.sub(r"(?<=\d)-$", "", rel)
+    from ..analyze.signatures import _TIMESTAMP
+    if _TIMESTAMP.fullmatch(rel.encode()):
+        return None  # a build stamp ("2023.06.07.143001")
     if (_STANDALONE_RELEASE.fullmatch(rel) or _PRE_RELEASE.fullmatch(rel)) and rel.strip("0."):
         return rel
     return None
