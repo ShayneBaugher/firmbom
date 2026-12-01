@@ -2347,6 +2347,7 @@ class Composer:
         # (a plugin's own about dialog too: an Xfce panel plugin's "program-name", "1.1.6", "website" -- unlike a
         # lone number beside its name, the dialog's properties describe the plugin itself)
         about_dialog = b"version\x00" in data and sum(c[2] in _ABOUT_DIALOG_PROPS for c in cstrs) >= 2
+        ident = set() if tool else _identity_releases(low, cstrs, adjacent, bare_name=name_constant)
         for i, (start, end, s) in enumerate(cstrs):
             if "$" in s:  # positional arguments ("%1$s %2$s\n", for translators) print like "%s %s\n"
                 s = _POSITIONAL_ARG.sub("%", s)
@@ -2542,11 +2543,57 @@ class Composer:
         # linked library's release (libslang.so.2.3.3) is that library's
         if len(found) > 1 and found - set(linked):
             found -= set(linked)
+        ident = {r for r in ident if not _not_a_release(r) and r not in linked}
+        if not found and len(ident) == 1 and not stated_other:
+            return next(iter(ident))
         if not found and name_constant and not tool and not stated_other:
             rel = _distant_own_release(low, cstrs, data)
             # a linked library's header constant (zlib's "1.2.13" for inflateInit_ beside libz.so.1.2.13)
             return None if rel in linked else rel
         return next(iter(found)) if len(found) == 1 else None
+
+
+def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, bare_name: bool = True) -> set[str]:
+    """Releases stored beside the program's identity, the way an application's about data is laid out
+    (KAboutData, AdwAboutDialog): its name ("dconf Editor"), its home page ("https://cantor.kde.org/") or its
+    application ID ("org.kde.elisa"), next to the release or with a short description between them
+    ("http://cervisia.kde.org", "A CVS frontend", "25.04.2"). ``bare_name``: the name alone counts (not in a
+    plugin, which keeps its own name beside its host's release)."""
+    key = re.sub(r"[^a-z0-9]", "", low)
+    out: set[str] = set()
+    if len(key) < 4:
+        return out
+
+    def identity(s: str) -> bool:
+        t = s.strip()
+        if len(t) > 120:
+            return False
+        url = re.fullmatch(r"https?://([^/\s]+)/?\S*", t)
+        if url:
+            return key in re.sub(r"[^a-z0-9.]", "", url.group(1).lower()).replace(".", "")
+        if re.fullmatch(r"(?:org|com|net|io|de|cc|dev|app|page)\.[\w-]+(?:\.[\w-]+)+", t):
+            return re.sub(r"[^a-z0-9]", "", t.rsplit(".", 1)[-1].lower()) == key
+        return bare_name and len(t) <= 40 and re.sub(r"[^a-z0-9]", "", t.lower()) == key and not re.search(r"[%/\\]", t)
+
+    def describes(s: str) -> bool:  # a short description between them
+        return 8 <= len(s) <= 80 and " " in s and "%" not in s and not re.search(r"\d+\.\d", s)
+
+    for i, c in enumerate(cstrs):
+        if not identity(c[2]):
+            continue
+        for step in (-1, 1):
+            j = i + step
+            if not (0 <= j < len(cstrs) and (adjacent(cstrs[j], c) if step < 0 else adjacent(c, cstrs[j]))):
+                continue
+            rel = _neighbour_release(cstrs[j][2], v_prefix=True) if re.fullmatch(r"v?\d[\d.]*", cstrs[j][2]) else None
+            if rel is None and (describes(cstrs[j][2]) or identity(cstrs[j][2])):
+                k = j + step
+                if 0 <= k < len(cstrs) and (adjacent(cstrs[k], cstrs[j]) if step < 0 else adjacent(cstrs[j], cstrs[k])) \
+                        and re.fullmatch(r"v?\d[\d.]*", cstrs[k][2]):
+                    rel = _neighbour_release(cstrs[k][2], v_prefix=True)
+            if rel and "." in rel and not re.fullmatch(r"[12]\.0", rel):
+                out.add(rel)
+    return out
 
 
 def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: bytes) -> str | None:

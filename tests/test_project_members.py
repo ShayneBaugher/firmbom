@@ -1512,3 +1512,12 @@ def test_an_xorg_drivers_module_record_states_its_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert vs.get("acmevid_drv.so") == "2.4.1" and vs.get("libacmeext.so") is None, vs
+
+def test_a_release_beside_the_programs_home_page_or_app_id_is_its_own(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmeviewer": _elf(b"\x00acmeviewer\x00https://acmeviewer.example.org/\x0025.04.2\x00"),
+               "/usr/bin/acmecalc": _elf(b"\x00http://acmecalc.example.org\x00A calculator for all\x003.12.1\x00"),
+               "/usr/bin/acmeplay": _elf(b"\x00https://www.libfoo.example.org/\x004.5.6\x00play a file now\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert vs.get("acmeviewer") == "25.04.2" and vs.get("acmecalc") == "3.12.1" and vs.get("acmeplay") is None, vs
