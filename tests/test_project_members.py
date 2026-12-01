@@ -1220,7 +1220,9 @@ def test_distant_release_rejections():
     # a release printed from numbers: the lone string is a library's
     assert run(b"\x00--version\x00Version: %u.%u.%u %s\n\x00usage\x000.2.2\x00src/api.c\x00", "acmesocks") is None
     # a stated release that is no dotted number, and a library's minimum release
-    assert run(b"\x00--version\x00usage\x001.1.90\x00\nacmevpn version 2022-05-17-5c0ea6a3\x00", "acmevpn") is None
+    assert run(b"\x00--version\x00usage\x001.1.90\x00\nacmevpn version 2022-05-17-5c0ea6a3\x00", "acmevpn") \
+        == "2022-05-17-5c0ea6a3"
+    assert run(b"\x00--version\x00usage\x001.1.90\x00\nacmevpn version 2022-05-17x\x00", "acmevpn") is None
     assert run(b"\x00--version\x00gcry_check_version\x00usage\x001.1.90\x00", "acmevpn") is None
 
 
@@ -1358,3 +1360,13 @@ def test_distant_release_named_in_a_later_slot():
     cs = [(m.start(), m.end(), m.group().decode()) for m in _C_STRING.finditer(data)]
     assert _distant_own_release("acme-glib", cs, data) == "0.24.2"
     assert _distant_own_release("other-glib", cs, data) is None
+
+def test_stated_snapshot_and_whole_number_releases():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label):
+        cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data)
+    assert run(b"\x00usage\x001.1.90\x00\nacmevpn version 2022-05-17-5c0ea6a3\x00", "acmevpn") == "2022-05-17-5c0ea6a3"
+    assert run(b"\x00--help\x00acmed (Acme Tunnelling Daemon) v23 usage:\n\x00Shows\x00", "acmed") == "23"
+    assert run(b"\x00--help\x00acmed (Acme Tunnelling Daemon) v23 usage:\n\x00Shows\x00", "other") is None

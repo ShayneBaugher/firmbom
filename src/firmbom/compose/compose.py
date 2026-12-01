@@ -2305,8 +2305,11 @@ class Composer:
                         continue
                     if vw.group(2) and re.match(r"\d", vw.group(2)):
                         # "vpnc version 2022-05-17-5c0ea6a3": the program states a release that is no dotted
-                        # number, so a lone number elsewhere (libgcrypt's minimum, "1.1.90") is not its own
+                        # number, so a lone number elsewhere (libgcrypt's minimum, "1.1.90") is not its own;
+                        # a dated snapshot so stated is the release
                         stated_other = True
+                        if _SNAPSHOT_RELEASE.fullmatch(vw.group(2)):
+                            named.add(vw.group(2))
             # "esniper" beside "2.35.0": the package name and version constants side by side
             # (and "bspwm [-h|-v|-c CONFIG_PATH]": the usage synopsis printed beside the release)
             # (and gnulib's version_etc: "1.9" beside "GNU datamash")
@@ -2320,6 +2323,13 @@ class Composer:
                         rel = _neighbour_release(o[2])
                         if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
                             named.add(rel)
+                continue
+            # "fastd (Fast and Secure Tunnelling Daemon) v23 usage:": the name, what it is, and its release written
+            # in (a whole number too, after the "v")
+            lit = re.match(r"%s \([^()%%]{3,80}\) v(\d+(?:\.\d+){0,3}[a-z]?)(?=[\s:,]|$)"
+                           % re.escape(low), s, re.I) if name_constant and not tool else None
+            if lit and lit.group(1).strip("0."):
+                found.add(lit.group(1))
                 continue
             if "%s" not in s or len(s) > 400:
                 continue
@@ -2530,6 +2540,8 @@ _CHECK_VERSION_SERIES = {"gcry_check_version": ("1",), "gpgme_check_version": ("
                          "ksba_check_version": ("1",), "assuan_check_version": ("2", "3")}
 
 
+# a dated snapshot, optionally with its commit: "2022-05-17-5c0ea6a3"
+_SNAPSHOT_RELEASE = re.compile(r"(?:19|20)\d\d-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:-[0-9a-f]{7,40})?")
 _PRE_RELEASE_WORD = re.compile(r"\.(?:alpha|beta|rc|pre)\d+$")
 _PRE_RELEASE_STR = re.compile(r"v?\d+\.\d+(?:\.\d+)*[-~.+]?(?:pre|rc|alpha|beta|dev|git)[\w.+-]*", re.I)
 
