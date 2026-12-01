@@ -30,6 +30,8 @@ except ImportError:  # pragma: no cover - depends on the environment
     LZOCompressor = None  # type: ignore[assignment,misc]
 
 STARTUP_SIG = b"\xeb\x7e\xff\x00"
+STARTUP_SIG_BE = b"\x00\xff\x7e\xeb"  # 0x00ff7eeb in a big-endian target's byte order (image_scan reads it natively)
+STARTUP_SIGS = (STARTUP_SIG, STARTUP_SIG_BE)
 IMAGEFS_SIG = b"imagefs"
 STARTUP_MIN = 64
 FLAGS1_BIGENDIAN = 0x02
@@ -117,9 +119,13 @@ def _decode(b: bytes) -> str:
 # --------------------------------------------------------------------------- IFS
 
 def _parse_startup(b: bytes) -> dict[str, Any] | None:
-    if len(b) < STARTUP_MIN or b[:4] != STARTUP_SIG:
+    """The startup header's fields. The signature is in the target's byte order: a big-endian one counts only
+    with the header's big-endian flag set, which mkifs sets for every big-endian target."""
+    if len(b) < STARTUP_MIN or b[:4] not in STARTUP_SIGS:
         return None
     flags1 = b[6]
+    if b[:4] == STARTUP_SIG_BE and not flags1 & FLAGS1_BIGENDIAN:
+        return None
     e = ">" if flags1 & FLAGS1_BIGENDIAN else "<"
     version = struct.unpack_from(e + "H", b, 4)[0]
     header_size, machine = struct.unpack_from(e + "HH", b, 8)
@@ -307,13 +313,13 @@ def _extract_image(ctx: ExtractContext, f: Any, start: int, end: int, base_meta:
 class QnxIfs(Handler):
     name = "qnx-ifs"
     fmt = "qnx-ifs"
-    magics = [(0, STARTUP_SIG), (0, IMAGEFS_SIG)]
+    magics = [(0, STARTUP_SIG), (0, STARTUP_SIG_BE), (0, IMAGEFS_SIG)]
     is_filesystem = True
     priority = 60
 
     def probe(self, f, offset, size):
         head = read_at(f, offset, 128)
-        if head[:4] == STARTUP_SIG:
+        if head[:4] in STARTUP_SIGS:
             st = _parse_startup(head)
             if st is None or st["startup_size"] < STARTUP_MIN or offset + st["startup_size"] + 8 > size:
                 return None
@@ -349,7 +355,7 @@ class QnxIfs(Handler):
             end = fsize if length is None else min(fsize, offset + length)
             rg = _Region(f, offset, end)
             head = rg.read(0, min(rg.size, 128))
-            if head[:4] != STARTUP_SIG:
+            if head[:4] not in STARTUP_SIGS:
                 _extract_image(ctx, f, offset, end, {"startup": False})
                 return
             st = _parse_startup(head)
