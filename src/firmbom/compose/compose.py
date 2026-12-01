@@ -2256,6 +2256,12 @@ class Composer:
             slot = _OWN_VERSION_SLOT.search(s)
             if slot is None:
                 continue
+            # "%s version %s (ICU version %s)": a later slot names the project, so the stored release beside the
+            # format is the tool's own number (derb's "1.1"), not the project's
+            if (slot.group("who") or slot.group("who2") or "").lower() != low and any(
+                    (m.group("who") or m.group("who2") or m.group("who3") or "").lower() == low
+                    for m in _OWN_VERSION_SLOT.finditer(s, slot.end())):
+                continue
             lab = _LABELLED_LINE.match(s)
             if lab and lab.end() <= slot.start() + 1 and lab.group(1).lower() not in _VERSION_WORDS \
                     and lab.group(1).lower() != low:
@@ -2291,6 +2297,9 @@ class Composer:
                 if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
                         and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0.") and not tokened(j):
                     found.add(o[2])
+        # (an address is no release: "IAXmodem" beside "127.0.0.1", the default listen address)
+        named = {r for r in named if not _not_a_release(r)}
+        found = {r for r in found if not _not_a_release(r)}
         # the program's name stored beside a release outranks formats that print some release
         if len(named) == 1:
             return next(iter(named))

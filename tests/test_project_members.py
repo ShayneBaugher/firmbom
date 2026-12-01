@@ -1133,3 +1133,15 @@ def test_program_with_version_option_and_one_release():
     data2 = data.replace(b"--version", b"--verbose")
     cs2 = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data2)]
     assert Composer._release_by_own_format("acmestyle", cs2, data2) is None
+def test_address_beside_the_name_is_not_a_release():
+    from firmbom.compose.compose import Composer, _C_STRING
+    data = b"\x00/dev/acmemodem\x00127.0.0.1\x00AcmeModem\x00usage\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acmemodem", cs, data) is None
+
+def test_tool_number_before_the_projects_own_slot():
+    from firmbom.compose.compose import Composer, _C_STRING
+    data = b"\x0076.1\x001.1\x00%s version %s (ACMEICU version %s).\n%s\n\x00usage\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acmeicu", cs, data, name_constant=False) != "1.1"
+    assert Composer._release_by_own_format("acmederb", cs, data, name_constant=False) == "1.1"
