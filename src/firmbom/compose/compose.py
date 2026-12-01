@@ -2012,6 +2012,16 @@ class Composer:
         if otp:
             # an Erlang/OTP application is versioned on its own: lib/erlang/lib/asn1-5.0.17/priv/lib/asn1rt_nif.so
             return ("release-directory", f"erlang-{otp.group(1)}@{otp.group(2)}")
+        tcl = _TCL_PACKAGE_DIR.search(rel)
+        if tcl and re.sub(r"^lib|[\d.]+$", "", _SO_SUFFIX.sub("", base)).lower() == tcl.group(1).lower():
+            # a Tcl package's directory, named by the package and its release with the library inside named for
+            # the package: lib/tcltls1.7.22/tcltls.so, lib/pgtcl3.1/libpgtcl3.1.0.so (the real name's longer
+            # release when it extends the directory's)
+            ver = tcl.group(2)
+            own = re.search(r"(\d+(?:\.\d+){1,3})$", _SO_SUFFIX.sub("", base))
+            if own and own.group(1).startswith(ver + "."):
+                ver = own.group(1)
+            return ("release-directory", f"{tcl.group(1)}@{ver}")
         gem = _RUBY_GEM.search(rel)
         if gem:
             # a gem's native extension: gems/3.2/extensions/<arch>/3.2/rbs-2.8.2/rbs_extension.so is rbs 2.8.2
@@ -2878,6 +2888,9 @@ _LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:
 _RUBY_GEM = re.compile(r"/gems/\d+\.\d+(?:\.\d+)?/(?:extensions/[\w.-]+/[\d.]+(?:-static)?/|gems/)"
                        r"([A-Za-z][\w-]*?)-(\d+(?:\.\d+)+)/")
 _ERLANG_APP = re.compile(r"(?:^|/)lib(?:64)?/erlang/lib/([a-z][a-z0-9_]*)-(\d+(?:\.\d+)+)/")
+# a Tcl package directory directly under lib: the package's name glued to its release (tcltls1.7.22, nsf2.4.0)
+_TCL_PACKAGE_DIR = re.compile(r"(?:^|/)lib(?:64)?/([A-Za-z][A-Za-z_]*[A-Za-z])(\d+\.\d+(?:\.\d+){0,2})/[^/]+\.so$")
+_SO_SUFFIX = re.compile(r"\.so(?:\.\d+)*$")
 # a CPython extension module in a package directory: its top-level package (or the module itself)
 _PY_EXTENSION = re.compile(r"/(?:site|dist)-packages/([A-Za-z_][\w.-]*?)(?:/[\w.+-]+)*\.so$")
 _PY_ABI_TAG = re.compile(r"\.(?:cpython-\d+[\w-]*|abi3|pypy\d*[\w-]*)$")

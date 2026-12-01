@@ -1584,3 +1584,15 @@ def test_a_nameless_version_line_or_git_version_format_states_the_release():
     assert run(b"\x00Version: 1.2.3\x00other\x00Version: 4.5.6\x00", "acmetwo") is None
     # a header-like version word inside a line, or a bare "x.0", is not the program's release
     assert run(b"\x00MIME-Version: 1.0\nContent-Type: text/plain\n\x00Version: 1.0\x00", "acmemail") is None
+
+def test_a_tcl_package_directory_names_the_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/acmetls1.7.22/acmetls.so": _elf(b"acme tls"),
+               "/usr/lib/pgacme3.1/libpgacme3.1.0.so": _elf(b"acme pg"),
+               # an API-series plugin folder whose files are named otherwise is no package directory
+               "/usr/lib/acmegrl0.3/libgrlother.so": _elf(b"acme grl")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vs = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert vs["acmetls.so"] == ("acmetls", "1.7.22"), vs
+    assert vs["libpgacme3.1.0.so"] == ("pgacme", "3.1.0"), vs
+    assert vs["libgrlother.so"][1] is None, vs
