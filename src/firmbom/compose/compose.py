@@ -2162,6 +2162,8 @@ class Composer:
 
         own_line = re.compile(r"%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])" % re.escape(low),
                               re.I)
+        # ("version" itself is often tail-merged into a longer literal ending in it, so no string of its own)
+        about_dialog = name_constant and b"version\x00" in data and sum(c[2] in _ABOUT_DIALOG_PROPS for c in cstrs) >= 2
         for i, (start, end, s) in enumerate(cstrs):
             if "$" in s:  # positional arguments ("%1$s %2$s\n", for translators) print like "%s %s\n"
                 s = _POSITIONAL_ARG.sub("%", s)
@@ -2172,7 +2174,9 @@ class Composer:
                 continue
             # "44.1" beside "version": a GObject property pair, the program's about dialog
             # (gtk_show_about_dialog (..., "version", VERSION, ...))
-            if s in _ABOUT_VERSION_PROPS and name_constant:
+            # (the literals of one call are laid out in no fixed order: "copyright", "1.28.0", "program-name" -- any
+            # about-dialog property beside a lone release, in a file that sets the dialog's "version")
+            if (s in _ABOUT_VERSION_PROPS or (s in _ABOUT_DIALOG_PROPS and about_dialog)) and name_constant:
                 for j in (i - 1, i + 1):
                     if 0 <= j < len(cstrs):
                         o = cstrs[j]
@@ -2290,6 +2294,11 @@ _POSITIONAL_ARG = re.compile(r"%\d{1,2}\$(?=[-+ #0-9.]*s)")
 _LABELLED_LINE = re.compile(r"\s*([A-Za-z][\w+-]{1,40}):\s")
 _VERSION_WORDS = frozenset({"version", "ver", "release", "build", "revision", "rev"})
 _ABOUT_VERSION_PROPS = frozenset({"version", "application-version"})
+# the other properties of GTK's and libadwaita's about dialogs
+_ABOUT_DIALOG_PROPS = frozenset({"program-name", "application-name", "copyright", "comments", "website",
+                                 "website-label", "authors", "developers", "documenters", "artists", "designers",
+                                 "translator-credits", "logo-icon-name", "application-icon", "license-type",
+                                 "wrap-license", "developer-name", "issue-url", "support-url"})
 # a library's own version call: dvdnav_version, gsasl_check_version, cdio_version_string, avifVersion
 _VERSION_CALL = re.compile(r"(?i)([a-z][a-z0-9]*(?:_[a-z0-9]+)??)_?(?:get_?|check_?)?version(?:_?string|_str)?")
 _ABI_VERSION_CALL = re.compile(r"(?i)(?:get_?|_)(?:lib|abi|api|so|server|protocol|proto)_?version")

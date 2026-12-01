@@ -1048,3 +1048,14 @@ def test_positional_format_prints_the_programs_release():
     data = b"\x00--version\x001.4.2\x00%1$s %2$s\n\x00usage\x00"
     cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
     assert Composer._release_by_own_format("acmecalc", cs, data) == "1.4.2"
+
+def test_about_dialog_property_beside_a_lone_release():
+    from firmbom.compose.compose import Composer, _C_STRING
+    data = (b"\x00Show the application version\x00authors\x00copyright\x00title\x003.2.1\x00program-name\x00"
+            b"license-type\x00")
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acme-monitor", cs, data) == "3.2.1"
+    # without the dialog's "version" property the same layout proves nothing
+    data2 = data.replace(b"version\x00", b"info\x00")
+    cs2 = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data2)]
+    assert Composer._release_by_own_format("acme-monitor", cs2, data2) is None
