@@ -2589,6 +2589,10 @@ class Composer:
         ident = {r for r in ident if not _not_a_release(r) and r not in linked}
         if not found and len(ident) == 1 and not stated_other:
             return next(iter(ident))
+        if not found and not ident and name_constant and not tool and not stated_other:
+            plain = _plain_version_lines(cstrs, adjacent) - set(linked)
+            if len(plain) == 1:
+                return next(iter(plain))
         if not found and name_constant and not tool and not stated_other:
             rel = _distant_own_release(low, cstrs, data)
             # a linked library's header constant (zlib's "1.2.13" for inflateInit_ beside libz.so.1.2.13)
@@ -2646,6 +2650,27 @@ def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, ba
             if rel and "." in rel and not re.fullmatch(r"[12]\.0", rel):
                 out.add(rel)
     return out
+
+
+_PLAIN_VERSION_LINE = re.compile(r"[ \t]*Version[ \t]*:[ \t]*v?(\d+\.\d+(?:\.\d+){0,2}[a-z]?)"
+                                 r"(?:[ \t]+\([^()]{4,30}\))?[ \t]*")
+
+
+def _plain_version_lines(cstrs: list[tuple[int, int, str]], adjacent) -> set[str]:
+    """Releases a program states without its name: a line that is only "Version: 0.14.2" (its usage or about
+    text: "Global key shortcuts daemon\\n\\nVersion: 2.2.0\\nLicense: ..."), or the release stored right before
+    the "%s, git version: %s" that prints it."""
+    out: set[str] = set()
+    for i, (_, _, s) in enumerate(cstrs):
+        for line in s.split("\n"):
+            m = _PLAIN_VERSION_LINE.fullmatch(line)
+            if m:
+                out.add(m.group(1))
+        if s.startswith("%s, git version: %s") and i > 0 and adjacent(cstrs[i - 1], cstrs[i]):
+            rel = _neighbour_release(cstrs[i - 1][2])
+            if rel:
+                out.add(rel)
+    return {r for r in out if "." in r and not re.fullmatch(r"\d+\.0", r) and not _not_a_release(r)}
 
 
 def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: bytes) -> str | None:

@@ -1570,3 +1570,17 @@ def test_a_release_beside_the_programs_qt_resource_icon_is_its_own(tmp_path: Pat
     vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert vs.get("acmenotes") == "4.0.0" and vs.get("acmedis") == "5.9.9" and vs.get("acmeview") is None, vs
     assert vs.get("acmeidx") is None, vs
+
+def test_a_nameless_version_line_or_git_version_format_states_the_release():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label):
+        cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data)
+    assert run(b"\x00Global key daemon\n\nVersion: 2.2.0\nLicense: LGPL\n\x00usage\x00", "acmekeysd") == "2.2.0"
+    assert run(b"\x00[...]\x00yes\x00Version: 0.14.2\x00Git info: %s\x00", "acmefm") == "0.14.2"
+    assert run(b"\x00error occurred\n\x002.6.3\x00%s, git version: %s\x00", "acmemmsd") == "2.6.3"
+    # two different version lines: neither
+    assert run(b"\x00Version: 1.2.3\x00other\x00Version: 4.5.6\x00", "acmetwo") is None
+    # a header-like version word inside a line, or a bare "x.0", is not the program's release
+    assert run(b"\x00MIME-Version: 1.0\nContent-Type: text/plain\n\x00Version: 1.0\x00", "acmemail") is None
