@@ -2335,7 +2335,8 @@ class Composer:
                 continue
             # "%s 1.9.2": the whole format is the program's name and its release written in
             # (or opening a longer text: "%s 0.16.2\nCopyright (c) 2016-2021 ...")
-            lit = re.match(r"%s:? v?(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?:\n|$)", s) if name_constant else None
+            # (not a member tool's: netpbm's fiascotopnm prints FIASCO's own "%s 1.0")
+            lit = re.match(r"%s:? v?(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?:\n|$)", s) if name_constant and not tool else None
             if lit and lit.group(1).strip("0."):
                 found.add(lit.group(1))
                 continue

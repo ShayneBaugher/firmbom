@@ -1391,3 +1391,10 @@ def test_build_and_sdk_tool_suites(tmp_path: Path):
     owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
     assert owner.get("kmk_sed") == "kbuild" and owner.get("listplugins") == "ladspa-sdk", owner
     assert owner.get("GenFw") == "edk2", owner
+
+def test_member_tool_literal_release_does_not_version_project():
+    from firmbom.compose.compose import Composer, _C_STRING
+    data = b"\x00usage\x00%s 1.0\n\x00quality\x00"
+    cs = [(m.start(), m.end(), m.group().decode()) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acmetopnm", cs, data) == "1.0"
+    assert Composer._release_by_own_format("acmetopnm", cs, data, tool=True) is None
