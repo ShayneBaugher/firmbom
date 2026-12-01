@@ -1059,3 +1059,10 @@ def test_about_dialog_property_beside_a_lone_release():
     data2 = data.replace(b"version\x00", b"info\x00")
     cs2 = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data2)]
     assert Composer._release_by_own_format("acme-monitor", cs2, data2) is None
+
+def test_release_beside_the_version_option():
+    from firmbom.compose.compose import Composer, _C_STRING
+    for data in (b"\x00usage: acmeterm\x00--help text\x002.4.1\x00-v\x00--version\x00acmeterm \x00",
+                 b"\x00--client\x00--version\x000.9.3\x00--other\x00"):
+        cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+        assert Composer._release_by_own_format("acmeterm", cs, data) in ("2.4.1", "0.9.3")

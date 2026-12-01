@@ -2185,6 +2185,20 @@ class Composer:
                                 and not re.fullmatch(r"[12]\.0", o[2]) and not tokened(j):
                             found.add(o[2])
                 continue
+            # "--version" beside "0.4.4": the option and the release it prints (also across its short form:
+            # "1.2.0", "-v", "--version")
+            if s == "--version" and name_constant:
+                for j in (i - 1, i + 1):
+                    if not 0 <= j < len(cstrs):
+                        continue
+                    o = cstrs[j]
+                    gap = data[o[1]:cstrs[i][0]] if j < i else data[cstrs[i][1]:o[0]]
+                    # (a short option, too short for a string of its own, may sit between: "\0-v\0")
+                    if 0 < len(gap) <= 8 and re.fullmatch(rb"\x00+(?:-[A-Za-z]\x00+)?", gap) \
+                            and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0.") and "." in o[2] \
+                            and not tokened(j):
+                        found.add(o[2])
+                continue
             # "esniper" beside "2.35.0": the package name and version constants side by side
             # (and "bspwm [-h|-v|-c CONFIG_PATH]": the usage synopsis printed beside the release)
             # (and gnulib's version_etc: "1.9" beside "GNU datamash")
