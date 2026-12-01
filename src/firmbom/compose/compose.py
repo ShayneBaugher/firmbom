@@ -2356,6 +2356,16 @@ class Composer:
             if lit and lit.group(1).strip("0."):
                 found.add(lit.group(1))
                 continue
+            # "%s from %s %s\n" (iputils: "arping from iputils 20211215"): the program's name, its package and the
+            # package's release, stored side by side just before the format
+            if re.fullmatch(r"%s from %s %s\n?", s) and i >= 3:
+                run = cstrs[i - 3:i + 1]
+                if all(adjacent(a, b) for a, b in zip(run, run[1:])) and run[2][2].strip().lower() == low \
+                        and re.fullmatch(r"[A-Za-z][\w+.-]{1,40}", run[1][2]):
+                    rel = _neighbour_release(run[0][2])
+                    if rel:
+                        found.add(rel)
+                continue
             # gnulib's version_etc: "%s (GNU %s) %s\n" ("csv2rec (GNU recutils) 1.9") beside the release it is given
             # "t1ascii (LCDF t1utils) %s\n": a tool's banner naming its package in parentheses; "sassc: %s\n"
             # (the program's name labelling the line, its release beside)

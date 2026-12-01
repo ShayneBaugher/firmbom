@@ -144,3 +144,14 @@ def test_go_release_string_header_keeps_its_packaging_revision(tmp_path):
     p = tmp_path / "cli"
     p.write_bytes(_go_elf([b"3.11.0-5", b"hello"]))
     assert elf_facts(p)["go_buildinfo"]["release_strings"] == ["3.11.0-5"]
+
+def test_go_release_string_may_be_a_date():
+    def main_of(strings):
+        got = _run({"go_version": "go1.21.13", "main": {"path": "github.com/acme/cli", "version": "(devel)"},
+                    "deps": [{"path": "github.com/acme/lib", "version": "v0.54.0"}], "settings": {},
+                    "release_strings": strings})
+        return got["github.com/acme/cli"].version
+
+    assert main_of(["20230207"]) == "20230207"
+    assert main_of(["20230207", "1.4.2"]) == "1.4.2"
+    assert main_of(["20060102"]) is None  # Go's reference-time layout

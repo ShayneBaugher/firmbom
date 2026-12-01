@@ -98,7 +98,9 @@ GO_MAGIC = b"\xff Go buildinf:"
 _ZEND_BUILD_ID = re.compile(rb"API(20\d{6}),N?TS")
 # (distribution builds set "-X main.version=$pkgver-$pkgrel": Alpine's shfmt "3.11.0-5", the packaging revision
 # stripped later)
-_GO_RELEASE = re.compile(rb"v?\d+\.\d+(?:\.\d+)?(?:-(?:rc|beta|alpha)\.?\d+)?(?:-r?\d{1,3})?")
+# (or a dated release: kcptun's "-X main.VERSION=20230207")
+_GO_RELEASE = re.compile(rb"v?\d+\.\d+(?:\.\d+)?(?:-(?:rc|beta|alpha)\.?\d+)?(?:-r?\d{1,3})?"
+                         rb"|(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])")
 KERNEL_BANNER = re.compile(rb"Linux version [0-9][\x20-\x7e]*")
 
 

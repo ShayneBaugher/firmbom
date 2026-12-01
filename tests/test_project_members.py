@@ -1425,3 +1425,14 @@ def test_member_under_a_folder_named_for_the_project_joins_alone(tmp_path: Path)
     owner = {f.split(".tar/", 1)[-1].lstrip("/"): c.name for c in r.components for f in c.files}
     assert owner.get("usr/lib/heirloom-doctools/bin/col") == "heirloom-doctools", owner
     assert owner.get("usr/lib/acme-tools/bin/col") != "heirloom-doctools", owner
+
+def test_program_from_package_release_banner():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label):
+        cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data, tool=True)
+    body = b"\x00invalid argument\x0020211215\x00acmeutils\x00acmeping\x00%s from %s %s\n\x00"
+    assert run(body, "acmeping") == "20211215"
+    assert run(body, "acmetrace") is None
+    assert run(b"\x00invalid argument\x0020211215\x00acmeutils\x00acmeping\x00%s at %s %s\n\x00", "acmeping") is None
