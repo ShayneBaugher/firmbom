@@ -2261,6 +2261,15 @@ class Composer:
             if lit and lit.group(1).strip("0."):
                 found.add(lit.group(1))
                 continue
+            # gnulib's version_etc: "%s (GNU %s) %s\n" ("csv2rec (GNU recutils) 1.9") beside the release it is given
+            if _VERSION_ETC.fullmatch(s) and name_constant:
+                for j in (i - 1, i + 1):
+                    if 0 <= j < len(cstrs):
+                        o = cstrs[j]
+                        rel = _neighbour_release(o[2])
+                        if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
+                            found.add(rel)
+                continue
             slot = _OWN_VERSION_SLOT.search(s)
             if slot is None:
                 continue
@@ -2304,7 +2313,8 @@ class Composer:
                 if not 0 <= j < len(cstrs):
                     continue
                 o = cstrs[j]
-                rel = _neighbour_release(o[2])
+                # ("v2.4" beside "RTMPDump %s": the release as printed)
+                rel = _neighbour_release(o[2], v_prefix=True)
                 if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
                     found.add(rel)
         # (an address is no release: "IAXmodem" beside "127.0.0.1", the default listen address)
@@ -2441,6 +2451,7 @@ def _neighbour_release(text: str, v_prefix: bool = False) -> str | None:
     return None
 
 
+_VERSION_ETC = re.compile(r"%s \((?:GNU )?%s\) %s\n?")
 _VERSION_WORD = re.compile(r"(?i)(?:([a-z][\w.+-]*(?: [a-z][\w.+-]*)?)\s+)?(?:version|ver\.)(?::?\s+v?(\S+))?:?")
 _PRE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}(?:alpha|beta|rc|pre)\d*")
 _STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?|(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])")

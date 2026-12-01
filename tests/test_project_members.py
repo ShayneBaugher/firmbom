@@ -1167,3 +1167,11 @@ def test_property_list_and_version_word_after_release():
         return Composer._release_by_own_format(label, cs, data, **kw)
     assert run(b"\x00acme-settings-daemon\x00application.name\x0048.1\x00application.version\x00", "gsd-acme") == "48.1"
     assert run(b"\x00ls-legacy\x004.13\x00 acmelight version \x00 Copyright\x00", "acmelight") == "4.13"
+def test_version_etc_and_v_prefixed_release_beside_named_format():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label, **kw):
+        cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data, **kw)
+    assert run(b"\x00select records\x001.9\x00%s (GNU %s) %s\n\x002010-2020\x00", "acme2rec") == "1.9"
+    assert run(b"\x00packet.\x00v2.4\x00AcmeDump %s\x00--quiet\x00", "acmedump") == "2.4"
