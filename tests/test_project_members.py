@@ -1191,3 +1191,45 @@ def test_netpbm_members_do_not_swallow_other_pam_programs():
     assert any(rx.fullmatch("pamcut") for rx in sig.members)
     assert any(rx.fullmatch("pngtopam") for rx in sig.members)
     assert not any(rx.fullmatch("pamixer") for rx in sig.members)
+def test_member_tool_naming_itself_states_the_tools_release():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label, **kw):
+        cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data, **kw)
+    data = b"\x00usage\x00acmectlcom Version 1.6\x00--version\x00"
+    assert run(data, "acmectlcom") == "1.6"
+    assert run(data, "acmectlcom", tool=True) is None
+    # a format still prints the project's release under the tool's name
+    assert run(b"\x00usage\x002.8.5\x00acmectl version %s\n\x00", "acmectl", tool=True) == "2.8.5"
+    # ... unless a later slot names something: the tool's own number then
+    data = b"\x001.1\x00%s version %s (ACMELIB version %s).\n%s\n\x00usage\x00"
+    assert run(data, "acmederb", tool=True, name_constant=False) is None
+
+
+def test_distant_release_rejections():
+    from firmbom.compose.compose import Composer, _C_STRING, _not_a_release
+
+    def run(data, label):
+        cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data)
+    assert _not_a_release("802.1x") and _not_a_release("802.11") and not _not_a_release("8.0.2")
+    # another thing's version label beside the lone number
+    assert run(b"\x00--version\x00Failed to connect\x006.8.2\x00Qt version\x00", "acmeplayer") is None
+    assert run(b"\x00--version\x00Failed to connect\x006.8.2\x00usage\x00", "acmeplayer") == "6.8.2"
+    # a release printed from numbers: the lone string is a library's
+    assert run(b"\x00--version\x00Version: %u.%u.%u %s\n\x00usage\x000.2.2\x00src/api.c\x00", "acmesocks") is None
+    # a stated release that is no dotted number, and a library's minimum release
+    assert run(b"\x00--version\x00usage\x001.1.90\x00\nacmevpn version 2022-05-17-5c0ea6a3\x00", "acmevpn") is None
+    assert run(b"\x00--version\x00gcry_check_version\x00usage\x001.1.90\x00", "acmevpn") is None
+
+
+def test_skarnet_projects_are_separate(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/bin/s6-svscan": _elf(b"acme supervise"), "/bin/s6-svc": _elf(b"acme svc"),
+               "/bin/s6-rc": _elf(b"acme rc"), "/bin/s6-rc-compile": _elf(b"acme rc compile"),
+               "/bin/s6-linux-init": _elf(b"acme init"), "/bin/s6-linux-init-maker": _elf(b"acme maker")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert owner.get("s6-svc") == "s6" and owner.get("s6-rc-compile") == "s6-rc", owner
+    assert owner.get("s6-linux-init-maker") == "s6-linux-init", owner

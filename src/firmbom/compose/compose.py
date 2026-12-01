@@ -1415,6 +1415,7 @@ class Composer:
                 continue
             # names the group's own strings may state its release under
             labels = [label]
+            tool_labels: set[str] = set()
             if kind == "distro-package":
                 for alt in [_deb_stem(label)] + sorted({_stem((self.facts.elf(n) or {}).get("soname")
                                                               or n.path.rsplit("/", 1)[-1]) for n in nodes[:20]}):
@@ -1436,9 +1437,14 @@ class Composer:
                 labels = [label]
             elif kind == "project":
                 # the project's member programs print the release under their own names ("auditctl version %s")
+                # (only through a format: a tool naming itself beside a number states the tool's own release,
+                # hamlib's "rigctlcom Version 1.6", unless its name is the project's: "anytun-controld")
+                proj = _norm(labels[0]) if labels else ""
                 for alt in sorted({_stem(n.path.rsplit("/", 1)[-1]) for n in nodes[:20]}):
                     if alt and len(alt) >= 3 and alt not in labels:
                         labels.append(alt)
+                        if proj and not _norm(alt).startswith(proj):
+                            tool_labels.add(alt)
             guessed: tuple[str, str] | None = None  # (file, string) the release was read from
             xs_version: tuple[str, str] | None = None  # (file, XS_VERSION) of a Perl XS module
             fw_versions: dict[str, str] = {}
@@ -1463,10 +1469,11 @@ class Composer:
                 if version is None:
                     # (a project's member programs link the project's own library: getfacl needs libacl)
                     own_project = kind == "project"
-                    version = next((v for v in (self._guess_version(x, strs) for x in labels
-                                                if own_project or not self._links_project(n, x)) if v), None)
+                    version = next((v for v in (self._guess_version(x, strs) for x in labels if x not in tool_labels
+                                                and (own_project or not self._links_project(n, x))) if v), None)
                     if version is None:
-                        version = self._own_format_release(n, labels, own_project=own_project)
+                        version = self._own_format_release(n, labels, own_project=own_project,
+                                                           tool_labels=tool_labels)
                     if version is None:
                         version = self._perl_xs_version(n)
                         if version is not None:
@@ -2049,7 +2056,8 @@ class Composer:
                     return m.group(1)
         return None
 
-    def _own_format_release(self, n: Node, labels: list[str], own_project: bool = False) -> str | None:
+    def _own_format_release(self, n: Node, labels: list[str], own_project: bool = False,
+                            tool_labels: set[str] | frozenset = frozenset()) -> str | None:
         """_release_by_own_format over the file's C strings (NUL-terminated, newlines kept, 3+ characters),
         for the first label that gives one."""
         if n.fmt != "elf" or not 0 < (n.size or 0) <= MAX_OWN_FORMAT_READ:
@@ -2066,7 +2074,8 @@ class Composer:
         linked = {r for so in needed for r in self._linked_releases().get(so, ())}
         for label in labels:
             if own_project or not self._links_project(n, label):
-                v = self._release_by_own_format(label, cstrs, data, name_constant=not plugin, linked=linked)
+                v = self._release_by_own_format(label, cstrs, data, name_constant=not plugin, linked=linked,
+                                                tool=label in tool_labels)
                 # a bare "2.0" that is the API series of a library the file links (libglib-2.0.so.0: GLib's
                 # typelib namespace version in libgirepository) is that series, not the file's release
                 if v and re.fullmatch(r"\d+\.0", v) and any(f"-{v}." in so for so in needed):
@@ -2168,17 +2177,21 @@ class Composer:
 
     @staticmethod
     def _release_by_own_format(label: str, cstrs: list[tuple[int, int, str]], data: bytes,
-                               name_constant: bool = True, linked: set[str] | frozenset = frozenset()) -> str | None:
+                               name_constant: bool = True, linked: set[str] | frozenset = frozenset(),
+                               tool: bool = False) -> str | None:
         """A standalone release string next to the format that prints it: "2.8.5" beside "auditctl version
         %s\\n", "1.12" beside "%s version %s\\n" (the program's name and its release), "5.44" beside
         "%s-%s\\n"; or the release written into the format after the program's name ("%s version 3.0.3\\n").
         A format naming another project's version ("libasound version %s") does not count, and the release
-        must be the only one so placed. Neighbours are C strings separated only by alignment padding."""
+        must be the only one so placed. Neighbours are C strings separated only by alignment padding.
+        ``tool``: the label is one member program's name in a project of several, so only a format printing the
+        release counts (the tool's name stored beside a number is the tool's own release)."""
         low = label.lower()
         if not low or low in _PROTOCOL_NAMES:
             return None
         found = set()
         named: set[str] = set()
+        stated_other = False
 
         def adjacent(a: tuple[int, int, str], b: tuple[int, int, str]) -> bool:
             return 0 < b[0] - a[1] <= 8 and not data[a[1]:b[0]].strip(b"\x00")
@@ -2197,7 +2210,7 @@ class Composer:
             if "$" in s:  # positional arguments ("%1$s %2$s\n", for translators) print like "%s %s\n"
                 s = _POSITIONAL_ARG.sub("%", s)
             # "at version 3.2.2\nPlease report bugs...": a string opening with the program's name and release
-            own = own_line.match(s)
+            own = None if tool else own_line.match(s)
             if own and own.group(1).strip("0."):
                 found.add(own.group(1))
                 continue
@@ -2216,7 +2229,7 @@ class Composer:
                 continue
             # "--version" beside "0.4.4": the option and the release it prints (also across its short form:
             # "1.2.0", "-v", "--version")
-            if s == "--version" and name_constant:
+            if s == "--version" and name_constant and not tool:
                 for j in (i - 1, i + 1):
                     if not 0 <= j < len(cstrs):
                         continue
@@ -2231,7 +2244,7 @@ class Composer:
                 continue
             # "clazy version " then "1.15"; "aspcud" then " version " then "1.9.6"; "anytun-controld" then
             # " version 0.3.8": a version word joined at run time to the program's name and its release
-            vw = _VERSION_WORD.fullmatch(s.strip()) if name_constant and len(s) < 80 else None
+            vw = _VERSION_WORD.fullmatch(s.strip()) if name_constant and len(s) < 80 and not tool else None
             if vw:
                 who = (vw.group(1) or "").lower()
                 named_here = (who == low or low.startswith(who + "-") or who.endswith(" " + low)) if who else \
@@ -2248,11 +2261,15 @@ class Composer:
                     if rel:
                         named.add(rel)
                         continue
+                    if vw.group(2) and re.match(r"\d", vw.group(2)):
+                        # "vpnc version 2022-05-17-5c0ea6a3": the program states a release that is no dotted
+                        # number, so a lone number elsewhere (libgcrypt's minimum, "1.1.90") is not its own
+                        stated_other = True
             # "esniper" beside "2.35.0": the package name and version constants side by side
             # (and "bspwm [-h|-v|-c CONFIG_PATH]": the usage synopsis printed beside the release)
             # (and gnulib's version_etc: "1.9" beside "GNU datamash")
             if s.strip().lower() in (low, "gnu " + low) or s.lower().startswith(low + " [-"):  # ("pdnsutil ")
-                if not name_constant:
+                if not name_constant or tool:
                     continue
                 for j in (i - 1, i + 1):
                     if 0 <= j < len(cstrs):
@@ -2287,8 +2304,11 @@ class Composer:
                 continue
             # "%s version %s (ICU version %s)": a later slot names the project, so the stored release beside the
             # format is the tool's own number (derb's "1.1"), not the project's
+            # (for one member program's name, a later slot naming anything means the format tells the tool's
+            # number from the project's: derb in ICU's tools)
             if (slot.group("who") or slot.group("who2") or "").lower() != low and any(
-                    (m.group("who") or m.group("who2") or m.group("who3") or "").lower() == low
+                    (w := (m.group("who") or m.group("who2") or m.group("who3") or "").lower()) == low
+                    or (tool and w and w != "%s")
                     for m in _OWN_VERSION_SLOT.finditer(s, slot.end())):
                 continue
             lab = _LABELLED_LINE.match(s)
@@ -2336,7 +2356,7 @@ class Composer:
         if len(named) == 1:
             return next(iter(named))
         found |= named
-        if not found and name_constant:
+        if not found and name_constant and not tool and not stated_other:
             rel = _distant_own_release(low, cstrs, data)
             # a linked library's header constant (zlib's "1.2.13" for inflateInit_ beside libz.so.1.2.13)
             return None if rel in linked else rel
@@ -2369,8 +2389,12 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
             break
     if not named and not version_option:
         return None
+    # a version printed from numbers ("Version: %u.%u.%u %s\n" in hev-socks5-server) is not stored as a string:
+    # the lone one is some library's (its static libyaml's "0.2.2")
+    if any(_NUMERIC_VERSION_FORMAT.search(s) for _, _, s in cstrs):
+        return None
     rel = lone_release_bytes(data)
-    if not (rel and _STANDALONE_RELEASE.fullmatch(rel) and rel.strip("0.")):
+    if not (rel and _STANDALONE_RELEASE.fullmatch(rel) and rel.strip("0.")) or _not_a_release(rel):
         return None
     # the same release inside another project's text is that project's ("deflate 1.2.13 Copyright 1995-2022
     # Jean-loup Gailly" beside zlib's standalone "1.2.13" in tincd, whose own "1.1pre18" is no dotted release)
@@ -2381,6 +2405,16 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     if any(s == rel and k > 0 and 0 < a - cstrs[k - 1][1] <= 8 and _PRODUCT_TOKEN.fullmatch(cstrs[k - 1][2])
            and not name.fullmatch(cstrs[k - 1][2].rstrip("/v")) for k, (a, _, s) in enumerate(cstrs)):
         return None
+    # ... or beside another thing's version label ("6.8.2" beside "Qt version" in spotify-qt's about page)
+    for k, (a, b, s) in enumerate(cstrs):
+        if s != rel:
+            continue
+        for o in (cstrs[k - 1] if k > 0 else None, cstrs[k + 1] if k + 1 < len(cstrs) else None):
+            if o is None or not 0 < (a - o[1] if o[1] <= a else o[0] - b) <= 8:
+                continue
+            vw = _VERSION_WORD.fullmatch(o[2].strip())
+            if vw and vw.group(1) and not name.search(vw.group(1)):
+                return None
     # a pre-release elsewhere ("1.1pre18") makes it two; a call that passes a library's header version
     # (zlib's inflateInit_/deflateInit_ take ZLIB_VERSION, libpng's png_create_*_struct PNG_LIBPNG_VER_STRING)
     # puts that library's release among the program's strings (tincd's "1.2.13")
@@ -2390,6 +2424,7 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 
 
 _POSITIONAL_ARG = re.compile(r"%\d{1,2}\$(?=[-+ #0-9.]*s)")
+_NUMERIC_VERSION_FORMAT = re.compile(r"(?i)\bv(?:er(?:sion)?)?:?\s*v?%[udi]\.%[udi]")
 # "System: %s %s", "ncurses: %s (compiled with %s)": a line labelled with what it prints
 _LABELLED_LINE = re.compile(r"\s*([A-Za-z][\w+-]{1,40}):\s")
 _VERSION_WORDS = frozenset({"version", "ver", "release", "build", "revision", "rev"})
@@ -2407,7 +2442,10 @@ _ABI_VERSION_CALL = re.compile(r"(?i)(?:get_?|_)(?:lib|abi|api|so|server|protoco
 
 _VERSION_CHECKED_CALLS = frozenset({"inflateInit_", "inflateInit2_", "deflateInit_", "deflateInit2_",
                                     "inflateBackInit_", "png_create_read_struct", "png_create_write_struct",
-                                    "png_create_read_struct_2", "png_create_write_struct_2"})
+                                    "png_create_read_struct_2", "png_create_write_struct_2",
+                                    # (the minimum release a program asks of the library: vpnc's "1.1.90")
+                                    "gcry_check_version", "gpgme_check_version", "gnutls_check_version",
+                                    "gpg_error_check_version", "ksba_check_version", "assuan_check_version"})
 
 
 _PRE_RELEASE_STR = re.compile(r"v?\d+\.\d+(?:\.\d+)*[-~.+]?(?:pre|rc|alpha|beta|dev|git)[\w.+-]*", re.I)
@@ -2611,6 +2649,9 @@ def _not_a_release(v: str | None, after: str = "") -> bool:
     if re.fullmatch(r"0(?:\.0)+", v):
         return True
     if re.fullmatch(r"\d{1,3}(?:\.\d{1,3}){3}", v) and (_ADDRESS_QUAD.fullmatch(v) or after in ("-", "/", ":")):
+        return True
+    # an IEEE 802 standard ("802.1x" among iwlist's authentication suites, "802.11")
+    if re.fullmatch(r"802\.\d{1,2}[a-zA-Z]{0,2}", v):
         return True
     return False
 
