@@ -1247,3 +1247,11 @@ def test_feed22_releases_and_pam_members():
     member = lambda f: any(rx.fullmatch(f) for rx in pam.members)
     assert member("pam_unix.so") and member("pam_succeed_if.so")
     assert not member("pam_yubico.so") and not member("pam_oath.so")
+
+def test_a_release_beside_a_dependency_check_is_no_lone_release():
+    from firmbom.analyze.signatures import lone_release_bytes
+    data = b"\x00cryptkey.c\x001.2.0\x00cryptkey.c:%5d: Libacme version mismatch: needs Acme >= %s\x00"
+    assert lone_release_bytes(data) is None
+    data2 = b"\x00acme needs at least %s\x00\x00\x003.4.5\x00other\x00"
+    assert lone_release_bytes(data2) is None
+    assert lone_release_bytes(b"\x00usage\x002.0.1\x00done\x00") == "2.0.1"

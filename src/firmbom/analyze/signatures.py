@@ -651,7 +651,8 @@ def lone_release_bytes(data: bytes, near: int | None = None) -> str | None:
     for rx in (_NUL_RELEASE, _DATA_RELEASE):
         found = [(m.start(), m.group(0)) for m in rx.finditer(data) if m.group(0).strip(b"0.")  # not "0.0.0.0"
                  and not _ADDRESS.fullmatch(m.group(0)) and not _TIMESTAMP.fullmatch(m.group(0))
-                 and not _in_number_list(data, m.start(), m.end())]
+                 and not _in_number_list(data, m.start(), m.end())
+                 and not _beside_requirement(data, m.start(), m.end())]
         releases = {t for _, t in found}
         if not releases:
             continue
@@ -663,6 +664,30 @@ def lone_release_bytes(data: bytes, near: int | None = None) -> str | None:
                 return next(iter(close)).decode()
         return None
     return None
+
+
+_REQUIREMENT = re.compile(rb"(?i)>= ?%s|at least (?:version )?%s|version mismatch|requires? (?:version )?%s"
+                          rb"|minimum (?:version )?%s|needs (?:version )?%s")
+
+
+def _beside_requirement(data: bytes, start: int, end: int) -> bool:
+    """A release stored beside the format that checks a dependency against it ("1.2.0" then "Libgcrypt version
+    mismatch: Gwen needs GCrypt >= %s"): the minimum another library must have, not the file's release."""
+    j = end
+    while j < len(data) and j - end <= 8 and data[j] == 0:
+        j += 1
+    if 0 < j - end <= 8:
+        nxt = data.find(b"\x00", j, j + 400)
+        if nxt > j and _REQUIREMENT.search(data[j:nxt]):
+            return True
+    k = start
+    while k > 0 and start - k <= 8 and data[k - 1] == 0:
+        k -= 1
+    if 0 < start - k <= 8:
+        prev = data.rfind(b"\x00", max(0, k - 400), k)
+        if prev >= 0 and _REQUIREMENT.search(data[prev + 1:k]):
+            return True
+    return False
 
 
 RELEASE_NEAR = 128
