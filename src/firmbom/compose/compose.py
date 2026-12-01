@@ -2049,7 +2049,7 @@ class Composer:
             data = self.view.blob_path(n).read_bytes()
         except OSError:
             return None
-        cstrs: list[tuple[int, int, str]] = [(m.start(), m.end(), m.group().decode("ascii"))
+        cstrs: list[tuple[int, int, str]] = [(m.start(), m.end(), m.group().decode("utf-8", "replace"))
                                              for m in _C_STRING.finditer(data)]
         # a plugin keeps its own name beside its host's version (exim's lookups/passwd.so: "passwd", "4.98")
         plugin = bool(re.search(r"\.so(?:\.[\d.]+)?$", n.path))
@@ -2211,10 +2211,11 @@ class Composer:
                     o = cstrs[j]
                     gap = data[o[1]:cstrs[i][0]] if j < i else data[cstrs[i][1]:o[0]]
                     # (a short option, too short for a string of its own, may sit between: "\0-v\0")
+                    # ("v1.9.0" beside "--version": the release as printed)
+                    rel = _neighbour_release(o[2], v_prefix=True)
                     if 0 < len(gap) <= 8 and re.fullmatch(rb"\x00+(?:-[A-Za-z]\x00+)?", gap) \
-                            and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0.") and "." in o[2] \
-                            and not tokened(j):
-                        found.add(o[2])
+                            and rel and "." in rel and not tokened(j):
+                        found.add(rel)
                 continue
             # "clazy version " then "1.15"; "aspcud" then " version " then "1.9.6"; "anytun-controld" then
             # " version 0.3.8": a version word joined at run time to the program's name and its release
@@ -2227,8 +2228,8 @@ class Composer:
                     rel = vw.group(2)
                     if rel is None and i + 1 < len(cstrs) and adjacent(cstrs[i], cstrs[i + 1]):
                         rel = cstrs[i + 1][2].strip()
-                    rel = (rel or "").rstrip(".")
-                    if (_STANDALONE_RELEASE.fullmatch(rel) or _PRE_RELEASE.fullmatch(rel)) and rel.strip("0."):
+                    rel = _neighbour_release(rel or "", v_prefix=True)
+                    if rel:
                         named.add(rel)
                         continue
             # "esniper" beside "2.35.0": the package name and version constants side by side
@@ -2241,13 +2242,16 @@ class Composer:
                     if 0 <= j < len(cstrs):
                         o = cstrs[j]
                         # (a pre-release or a sentence's full stop may follow: "1.5beta7", "1.1.0.")
-                        rel = o[2].rstrip(".")
-                        if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
-                                and (_STANDALONE_RELEASE.fullmatch(rel) or _PRE_RELEASE.fullmatch(rel)) \
-                                and rel.strip("0.") and not tokened(j):
+                        rel = _neighbour_release(o[2])
+                        if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
                             named.add(rel)
                 continue
             if "%s" not in s or len(s) > 400:
+                continue
+            # "%s 1.9.2": the whole format is the program's name and its release written in
+            lit = re.fullmatch(r"%s:? v?(\d+\.\d+(?:\.\d+){0,2}[a-z]?)\n?", s) if name_constant else None
+            if lit and lit.group(1).strip("0."):
+                found.add(lit.group(1))
                 continue
             lit = _LITERAL_OWN_RELEASE.search(s)
             if lit and lit.group(1).strip("0."):
@@ -2273,9 +2277,11 @@ class Composer:
                 who = (slot.group("who") or slot.group("who2") or "").lower()
                 # "Joe's Own Editor v%s": the word before the slot is not the name, but the format opens with it
                 # (only for "<words> v%s"; "acmectl uses zlib version %s" names zlib's version)
+                # (or the format is headed by the name: "fprobe: a NetFlow probe. Version %s")
                 if who and who != "%s" and not (low in who or who in low) \
                         and not (slot.group("who2") and re.search(r"^\W*%s(?![\w-])" % re.escape(low),
-                                                                  s[:slot.start("who2")], re.I)):
+                                                                  s[:slot.start("who2")], re.I)) \
+                        and not re.match(r"\W*%s(?::|\s+-)\s" % re.escape(low), s, re.I):
                     continue
                 # a nameless "Version: %s\n" among header formats ("User-Agent: %s/%s\n") is a message header
                 # (an abuse report's "Version: 0.1"), not the program's banner
@@ -2294,9 +2300,9 @@ class Composer:
                 if not 0 <= j < len(cstrs):
                     continue
                 o = cstrs[j]
-                if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
-                        and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0.") and not tokened(j):
-                    found.add(o[2])
+                rel = _neighbour_release(o[2])
+                if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
+                    found.add(rel)
         # (an address is no release: "IAXmodem" beside "127.0.0.1", the default listen address)
         named = {r for r in named if not _not_a_release(r)}
         found = {r for r in found if not _not_a_release(r)}
@@ -2417,12 +2423,26 @@ _PRODUCT_TOKEN = re.compile(r"[A-Za-z][\w.+-]*/v?")
 # "Redis server v=%s sha=%s": a key-value release slot after the program's name
 _NAMED_V_SLOT = re.compile(r"(?i)\b(?:v|ver|version)=%s\b")
 # a dotted release, or a date release (20250221) as some projects number theirs
+def _neighbour_release(text: str, v_prefix: bool = False) -> str | None:
+    """A stored string that is a release: "1.2.0", "1.1.0." (a sentence's stop), "1.2-r3" (the packager's
+    revision appended to the release: Alpine's abuild sets VERSION to pkgver-rpkgrel), "1.5beta7", and with
+    ``v_prefix`` "v1.9.0"."""
+    rel = text.strip().rstrip(".")
+    if v_prefix and rel[:1] == "v":
+        rel = rel[1:]
+    rel = re.sub(r"(?<=\d)-r\d{1,3}$", "", rel)
+    if (_STANDALONE_RELEASE.fullmatch(rel) or _PRE_RELEASE.fullmatch(rel)) and rel.strip("0."):
+        return rel
+    return None
+
+
 _VERSION_WORD = re.compile(r"(?i)(?:([a-z][\w.+-]*(?: [a-z][\w.+-]*)?)\s+)?(?:version|ver\.)(?::?\s+v?(\S+))?:?")
 _PRE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}(?:alpha|beta|rc|pre)\d*")
 _STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?|(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])")
 # "%s version 3.0.3\n", "%s v1.4.2": the program's name printed through %s, its release written into the format
 _LITERAL_OWN_RELEASE = re.compile(r"(?:^|\s)%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])")
-_C_STRING = re.compile(rb"(?<=\x00)[\x20-\x7e\t\r\n]{3,400}(?=\x00)")
+# (UTF-8 text counts: "%s %s, Copyright \xc2\xa9 2001-2022" is a format like any other)
+_C_STRING = re.compile(rb"(?<=\x00)(?:[\x20-\x7e\t\r\n]|[\xc2-\xf4][\x80-\xbf]{1,3}){3,400}(?=\x00)")
 MAX_OWN_FORMAT_READ = 64 << 20
 # <lib dir>/<project>/<x.y.z>: a plugin directory named by the project's release
 # directories where a language runtime loads separately released modules from: Lua's C module path, Python's

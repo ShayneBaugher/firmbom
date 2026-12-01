@@ -348,7 +348,7 @@ def test_distant_tier_rejects_header_constants_and_prereleases():
     assert run(body, "acmed") == "1.2.13"
     assert run(body, "acmed", linked={"1.2.13"}) is None  # libz.so.1.2.13 is linked
     assert run(body + b"\x00inflateInit_\x00", "acmed") is None  # zlib's version-checked call
-    assert run(body + b"\x001.1pre18\x00", "acmed") is None
+    assert run(body + b"\x001.1pre18\x00", "acmed") == "1.1pre18"  # the pre-release beside its format
     assert run(body + b"\x00deflate 1.2.13 Copyright 1995-2022 Jean-loup Gailly\x00", "acmed") is None
 def test_product_token_release_belongs_to_the_token_not_the_program():
     """"acme-httpd/" then "0.15.3" (a User-Agent joined at run time) is that product's release."""
@@ -1145,3 +1145,17 @@ def test_tool_number_before_the_projects_own_slot():
     cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
     assert Composer._release_by_own_format("acmeicu", cs, data, name_constant=False) != "1.1"
     assert Composer._release_by_own_format("acmederb", cs, data, name_constant=False) == "1.1"
+def test_neighbour_release_forms():
+    from firmbom.compose.compose import Composer, _C_STRING, _neighbour_release
+    assert _neighbour_release("1.2-r3") == "1.2"
+    assert _neighbour_release("v1.9.0") is None and _neighbour_release("v1.9.0", v_prefix=True) == "1.9.0"
+    assert _neighbour_release("1.1.0.") == "1.1.0" and _neighbour_release("0.0") is None
+
+    def run(data, label, **kw):
+        cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data, **kw)
+    assert run(b"\x00Copyright (C) 2004-2012\x001.2-r3\x00acmehelper version %s, %s\n\x00", "acmehelper") == "1.2"
+    assert run(b"\x00--help\x00-v\x00--version\x00v1.2.0\x00error: no command\x00", "acmecryptctl") == "1.2.0"
+    assert run(b"\x00<file>\x00--version\x00%s 1.9.2\n\x00--help\x00", "acme-to-hash") == "1.9.2"
+    assert run(b"\x00usage\x001.1\x00acmeprobe: a NetFlow probe. Version %s\n\x00", "acmeprobe") == "1.1"
+    assert run("\x00Failed: %s\x0044.5\x00%s %s, Copyright \u00a9 2001-2022\x00".encode(), "acme-roller") == "44.5"
