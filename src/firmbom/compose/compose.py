@@ -1321,6 +1321,11 @@ class Composer:
         major = mm.groupdict().get("major") if mm else None
         rm = _SO_RELEASE.search(parts[-1])
         rel = rm.group(1) if rm and _release_named(parts[-1].split(".so", 1)[0], rm.group(1)) else None
+        if rm and rel is None and _release_off_series(parts[-1].split(".so", 1)[0], rm.group(1)):
+            # a library of the family's name whose real name states a release outside the family's series
+            # (libQt5Usb.so.0.7.0, libQt5Feedback.so.0.0.0): an add-on module with its own numbering, not a
+            # library of the project's build
+            return None
 
         def other_build() -> "tuple[str, str] | None":
             # no identified build of this series or release: a library named by its release is that release's
@@ -2417,6 +2422,12 @@ class Composer:
                     rel = _neighbour_release(vo.group(1) if vo else o[2], v_prefix=True)
                     if s == "-version" and not vo:
                         continue
+                    # (a release between two long options, "--version", "6.4.1", "--getconfigfile", is a value
+                    # in another program's option list: dhcpcd-ui's minimum dhcpcd, not its own release)
+                    k = j - 1 if j < i else j + 1
+                    if 0 <= k < len(cstrs) and cstrs[k][2].startswith("--") \
+                            and (adjacent(cstrs[k], o) if k < j else adjacent(o, cstrs[k])):
+                        continue
                     if 0 < len(gap) <= 8 and re.fullmatch(rb"\x00+(?:-[A-Za-z]\x00+)?", gap) \
                             and rel and "." in rel and not tokened(j):
                         found.add(rel)
@@ -2684,6 +2695,13 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     rel = lone_release_bytes(data)
     if not (rel and _STANDALONE_RELEASE.fullmatch(rel) and rel.strip("0.")) or _not_a_release(rel):
         return None
+    # a release stored between two long options ("--version", "6.4.1", "--getconfigfile") is a value in an option
+    # list passed to another program (dhcpcd-ui's minimum dhcpcd)
+    for k in range(1, len(cstrs) - 1):
+        if cstrs[k][2] == rel and cstrs[k - 1][2].startswith("--") and cstrs[k + 1][2].startswith("--") \
+                and not data[cstrs[k - 1][1]:cstrs[k][0]].strip(b"\x00") \
+                and not data[cstrs[k][1]:cstrs[k + 1][0]].strip(b"\x00"):
+            return None
     # the same release inside another project's text is that project's ("deflate 1.2.13 Copyright 1995-2022
     # Jean-loup Gailly" beside zlib's standalone "1.2.13" in tincd, whose own "1.1pre18" is no dotted release)
     tok = re.compile(r"(?<![\w.])%s(?![\w.])" % re.escape(rel))
@@ -3307,6 +3325,18 @@ def _release_named(name: str, release: str | None = None) -> bool:
         if m:
             major = m.groupdict().get("major")
             return not (major and release and not release.startswith(major + "."))
+    return False
+
+
+def _release_off_series(name: str, release: str) -> bool:
+    """A library named by a release-series family (libQt5Usb) whose real name states a release of another
+    series (0.7.0): the name only borrows the family's prefix."""
+    stem = re.sub(r"-(?:\d+|posix)$", "", re.sub(r"^lib(?=[a-z0-9])", "", name.lower()))
+    for rx in _so_release_family():
+        m = rx.fullmatch(stem)
+        if m:
+            major = m.groupdict().get("major")
+            return bool(major and not release.startswith(major + "."))
     return False
 
 

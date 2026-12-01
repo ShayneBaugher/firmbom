@@ -1063,9 +1063,13 @@ def test_about_dialog_property_beside_a_lone_release():
 def test_release_beside_the_version_option():
     from firmbom.compose.compose import Composer, _C_STRING
     for data in (b"\x00usage: acmeterm\x00--help text\x002.4.1\x00-v\x00--version\x00acmeterm \x00",
-                 b"\x00--client\x00--version\x000.9.3\x00--other\x00"):
+                 b"\x00--client\x00-v\x00--version\x000.9.3\x00-c\x00--other\x00"):
         cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
         assert Composer._release_by_own_format("acmeterm", cs, data) in ("2.4.1", "0.9.3")
+    # a release between two long options is a value in an option list passed to another program
+    data = b"\x00/run/acmed.sock\x00--version\x006.4.1\x00--getconfigfile\x00--listen\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acmed-ui", cs, data) is None
 
 def test_alpine_build_directory_strips_the_aports_own_name():
     from firmbom.compose.compose import _ALPINE_BUILD_DIR as rx
@@ -1541,3 +1545,14 @@ def test_alpine_build_directory_of_the_programs_own_aport(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert vs.get("acme-menu") == "3.2", vs
+def test_an_add_on_module_numbered_outside_the_family_series_is_not_its_build(tmp_path: Path):
+    # libQt5AcmeUsb.so.0.7.0 borrows Qt's module prefix; its own release is not a Qt 5 release
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libQt5Core.so.5.15.10": _elf(b"This is the QtCore library version Qt 5.15.10 (x86_64-little_endian-lp64 shared (dynamic) release build; by GCC 14)"),
+               "/usr/lib/libQt5Svg.so.5.15.10": _elf(b"svg module"),
+               "/usr/lib/libQt5AcmeUsb.so.0.7.0": _elf(b"acme usb module")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    qt = [c for c in r.components if c.name == "qt"]
+    assert qt and all(not any(f.endswith("libQt5AcmeUsb.so.0.7.0") for f in c.files) for c in qt), \
+        [(c.name, c.version, sorted(c.files)) for c in r.components]
+    assert any(f.endswith("libQt5Svg.so.5.15.10") for c in qt for f in c.files)
