@@ -1175,3 +1175,19 @@ def test_version_etc_and_v_prefixed_release_beside_named_format():
         return Composer._release_by_own_format(label, cs, data, **kw)
     assert run(b"\x00select records\x001.9\x00%s (GNU %s) %s\n\x002010-2020\x00", "acme2rec") == "1.9"
     assert run(b"\x00packet.\x00v2.4\x00AcmeDump %s\x00--quiet\x00", "acmedump") == "2.4"
+def test_panel_plugin_named_like_a_library_is_not_that_project(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/cpufreq-info": _elf(b"cpufrequtils 008: cpufreq-info (C) Dominik Brodowski"),
+               "/usr/bin/cpufreq-set": _elf(b"cpufreq set tool"),
+               "/usr/lib/libcpufreq.so.0": _elf(b"cpufreq library"),
+               "/usr/lib/xfce4/panel/plugins/libcpufreq.so": _elf(b"acme panel cpufreq plugin")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = [c.name for c in r.components if any(f.endswith("plugins/libcpufreq.so") for f in c.files)]
+    assert owner and owner != ["cpufrequtils"], [(c.name, sorted(c.files)) for c in r.components]
+
+def test_netpbm_members_do_not_swallow_other_pam_programs():
+    from firmbom.analyze.signatures import get_database
+    sig = get_database().signatures["netpbm"]
+    assert any(rx.fullmatch("pamcut") for rx in sig.members)
+    assert any(rx.fullmatch("pngtopam") for rx in sig.members)
+    assert not any(rx.fullmatch("pamixer") for rx in sig.members)

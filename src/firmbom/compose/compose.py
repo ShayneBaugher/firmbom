@@ -1196,8 +1196,17 @@ class Composer:
         was not identified but the file is one of its shared libraries (sonames are distinctive, program
         names such as "locale" are not); None otherwise."""
         parts = n.path.split("/")
+        # a panel or effect plugin directory (xfce4/panel/plugins/libcpufreq.so is xfce4-cpufreq-plugin) holds
+        # plugins of many projects: a library name there is the plugin's, not that of a project's shared library
+        plugin_dir = bool(_HOST_PLUGIN_DIR.search(n.path.rsplit("/", 1)[0]))
         hits = []
         for sig, comps in self._member_index():
+            if plugin_dir:
+                own = [rx for rx in sig.members if "/" in rx.pattern
+                       and rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):]))]
+                if own:
+                    hits.append((sig, comps, max(own, key=lambda rx: rx.pattern.count("/"))))
+                continue
             # each signature's most specific matching pattern ("security/pam_oath.so" over "pam_oath.so")
             own = [rx for rx in sig.members if rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):]))]
             if own:
@@ -2464,6 +2473,7 @@ MAX_OWN_FORMAT_READ = 64 << 20
 # directories where a language runtime loads separately released modules from: Lua's C module path, Python's
 # site-packages, Perl's vendor/site trees (PHP's extension directory mostly holds PHP's own extensions)
 _XORG_DRIVER = re.compile(r"/xorg/modules/(drivers|input)/([a-z0-9]+)_drv\.so$")
+_HOST_PLUGIN_DIR = re.compile(r"/(?:xfce4/panel/plugins|lib(?:64)?/(?:ladspa|dssi|libretro|frei0r-1|thunarx-\d))$")
 _LIBRETRO_CORE = re.compile(r"/libretro/([a-z0-9][a-z0-9_]*?)_libretro\.so$")
 # -- and the shared plugin directories of a host interface many projects implement: PAM modules, LADSPA/DSSI
 # audio plugins, libretro emulator cores, libpurple protocols, OCaml C stubs, frei0r effects, Emacs modules
