@@ -1266,3 +1266,26 @@ def test_name_comma_v_slot():
     data = b"\x00--help\x000.8.0\x00acme_calibrator, v%s\n\n\x00"
     cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
     assert Composer._release_by_own_format("acme_calibrator", cs, data) == "0.8.0"
+
+def test_version_call_of_a_bundled_component(tmp_path: Path):
+    """libacmesass exports its own call and the bundled acmesass2scss's: the lone release may be either's."""
+    from types import SimpleNamespace
+    from firmbom.compose.compose import Composer
+    p = tmp_path / "lib.so"
+    p.write_bytes(b"\x7fELF" + bytes(60) + b"\x00x\x001.1.1\x00" + bytes(64))
+    node = SimpleNamespace(fmt="elf", path="/usr/lib/libacmesass.so.1.0.0", size=p.stat().st_size)
+
+    def run(syms):
+        fake = SimpleNamespace(facts=SimpleNamespace(elf=lambda n: {"defined_symbols": syms, "needed": []}),
+                               view=SimpleNamespace(blob_path=lambda n: p), _linked_releases=lambda: {})
+        return Composer._version_function_release(fake, node, ["libacmesass"])
+    assert run(["libacmesass_version"]) == "1.1.1"
+    assert run(["libacmesass_version", "acmesass2scss_version"]) is None
+    assert run(["acmesass2scss_version"]) is None
+
+
+def test_x_server_dash_version_beside_its_version_line():
+    from firmbom.compose.compose import Composer, _C_STRING
+    data = b"\x00-verbose\x00-version\x00Version 24.1.9\x00The Acme Foundation\x00GLX\x001.4\x00usage %s version\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acmexserver", cs, data) == "24.1.9"

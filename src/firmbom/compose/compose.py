@@ -2126,16 +2126,24 @@ class Composer:
         stems = {re.sub(r"^lib", "", _norm(x)) for x in labels if x}
         stems = {s for s in stems if len(s) >= 3}
         syms = (self.facts.elf(n) or {}).get("defined_symbols") or ()
-        own = False
+        own = other = False
         for sym in syms:
             m = _VERSION_CALL.fullmatch(sym)
             # a call that returns the library's interface number (gpm's Gpm_GetLibVersion: "2.1.0" for
             # libgpm.so.2.1.0, release 1.20.7) is no release
             if m and not _ABI_VERSION_CALL.search(sym):
                 pre = re.sub(r"^lib", "", _norm(m.group(1)))
-                if pre and any(s.startswith(pre) or pre.startswith(s) for s in stems):
+                # (a longer name glued on is another component's call: libsass exports sass2scss_version,
+                # the bundled converter's "1.1.1")
+                raw = re.sub(r"^lib", "", m.group(1).lower())
+                if pre and any(s.startswith(pre) or (raw.startswith(s) and raw[len(s):len(s) + 1] in ("", "_"))
+                               for s in stems):
                     own = True
-                    break
+                elif pre and len(pre) >= 4 and any(pre.startswith(s) for s in stems):
+                    other = True
+        # ... whose lone stored release may be that component's, not the library's
+        if other:
+            return None
         if not own:
             return None
         try:
@@ -2247,15 +2255,19 @@ class Composer:
                 continue
             # "--version" beside "0.4.4": the option and the release it prints (also across its short form:
             # "1.2.0", "-v", "--version")
-            if s == "--version" and name_constant and not tool:
+            if s in ("--version", "-version") and name_constant and not tool:
                 for j in (i - 1, i + 1):
                     if not 0 <= j < len(cstrs):
                         continue
                     o = cstrs[j]
                     gap = data[o[1]:cstrs[i][0]] if j < i else data[cstrs[i][1]:o[0]]
                     # (a short option, too short for a string of its own, may sit between: "\0-v\0")
-                    # ("v1.9.0" beside "--version": the release as printed)
-                    rel = _neighbour_release(o[2], v_prefix=True)
+                    # ("v1.9.0" beside "--version": the release as printed; X servers' "-version" beside
+                    # "Version 24.1.9")
+                    vo = re.fullmatch(r"(?i)version:? v?(\S+)", o[2].strip())
+                    rel = _neighbour_release(vo.group(1) if vo else o[2], v_prefix=True)
+                    if s == "-version" and not vo:
+                        continue
                     if 0 < len(gap) <= 8 and re.fullmatch(rb"\x00+(?:-[A-Za-z]\x00+)?", gap) \
                             and rel and "." in rel and not tokened(j):
                         found.add(rel)
