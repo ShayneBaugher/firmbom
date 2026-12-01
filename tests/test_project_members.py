@@ -1244,3 +1244,19 @@ def test_static_library_inside_member_programs_does_not_block_joining(tmp_path: 
              and not c.name.startswith("zlib") for f in c.files}
     assert owner.get("orc-contents") == "apache-orc" and owner.get("orc-scan") == "apache-orc", owner
     assert owner.get("kchashmgr") == "kyotocabinet", owner
+
+def test_more_own_release_layouts():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label, **kw):
+        cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data, **kw)
+    assert run(b"\x00Error reading input\x003.6.2\x00acmesass: %s\n\x00", "acmesass") == "3.6.2"
+    assert run(b"\x00%s: %s\x001.42\x00acmeascii (ACME acmeutils) %s\n\x00", "acmeutils") == "1.42"
+    assert run(b"\x00f:z:w:av\x001.5\x00acmegrab - takes screenshots, v%s\n\x00", "acmegrab") == "1.5"
+    assert run(b"\x00usage\x00%s 0.16.2\nCopyright (c) 2016 Acme\x00", "acmelint") == "0.16.2"
+    assert run(b"\x00Version\x00v4.3.1\x00Adapters\x00", "acmealsa") == "4.3.1"
+    # a linked library's release on the other side of a two-slot banner
+    data = b"\x00fwrite failed\x005.2.0\x00ACMEMORE version %s (S-Lang version %s)\n\x002.3.3\x00"
+    assert run(data, "acmemore") is None
+    assert run(data, "acmemore", linked={"2.3.3"}) == "5.2.0"

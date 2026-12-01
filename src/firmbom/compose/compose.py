@@ -2239,10 +2239,11 @@ class Composer:
                 for j in (i - 1, i + 1):
                     if 0 <= j < len(cstrs):
                         o = cstrs[j]
+                        # ("v4.3.1" beside bluealsa's D-Bus property "Version")
+                        rel = _neighbour_release(o[2], v_prefix=True) if re.fullmatch(r"v?[\d.]+", o[2]) else None
                         if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
-                                and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0.") \
-                                and not re.fullmatch(r"[12]\.0", o[2]) and not tokened(j):
-                            found.add(o[2])
+                                and rel and not re.fullmatch(r"[12]\.0", rel) and not tokened(j):
+                            found.add(rel)
                 continue
             # "--version" beside "0.4.4": the option and the release it prints (also across its short form:
             # "1.2.0", "-v", "--version")
@@ -2299,7 +2300,8 @@ class Composer:
             if "%s" not in s or len(s) > 400:
                 continue
             # "%s 1.9.2": the whole format is the program's name and its release written in
-            lit = re.fullmatch(r"%s:? v?(\d+\.\d+(?:\.\d+){0,2}[a-z]?)\n?", s) if name_constant else None
+            # (or opening a longer text: "%s 0.16.2\nCopyright (c) 2016-2021 ...")
+            lit = re.match(r"%s:? v?(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?:\n|$)", s) if name_constant else None
             if lit and lit.group(1).strip("0."):
                 found.add(lit.group(1))
                 continue
@@ -2308,6 +2310,20 @@ class Composer:
                 found.add(lit.group(1))
                 continue
             # gnulib's version_etc: "%s (GNU %s) %s\n" ("csv2rec (GNU recutils) 1.9") beside the release it is given
+            # "t1ascii (LCDF t1utils) %s\n": a tool's banner naming its package in parentheses; "sassc: %s\n"
+            # (the program's name labelling the line, its release beside)
+            # (and "fbgrab - takes screenshots using the framebuffer, v%s\n": headed by the name, a "v%s" slot)
+            if name_constant and (re.fullmatch(r"[\w.+-]+ \((?:[\w.+-]+ )*%s\) %%s\n?" % re.escape(low), s, re.I)
+                                  or re.fullmatch(r"%s: %%s\n?" % re.escape(low), s, re.I)
+                                  or (re.match(r"\W*%s(?::|\s+-)\s" % re.escape(low), s, re.I)
+                                      and re.search(r"[\s,(]v%s(?![\w%])", s) and s.count("%") == 1)):
+                for j in (i - 1, i + 1):
+                    if 0 <= j < len(cstrs):
+                        o = cstrs[j]
+                        rel = _neighbour_release(o[2])
+                        if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
+                            found.add(rel)
+                continue
             if _VERSION_ETC.fullmatch(s) and name_constant:
                 for j in (i - 1, i + 1):
                     if 0 <= j < len(cstrs):
@@ -2373,6 +2389,10 @@ class Composer:
         if len(named) == 1:
             return next(iter(named))
         found |= named
+        # "5.2.0" and "2.3.3" on either side of "MOST version %s (S-Lang version %s)\n": the one that is a
+        # linked library's release (libslang.so.2.3.3) is that library's
+        if len(found) > 1 and found - set(linked):
+            found -= set(linked)
         if not found and name_constant and not tool and not stated_other:
             rel = _distant_own_release(low, cstrs, data)
             # a linked library's header constant (zlib's "1.2.13" for inflateInit_ beside libz.so.1.2.13)
@@ -2446,7 +2466,7 @@ _NUMERIC_VERSION_FORMAT = re.compile(r"(?i)\bv(?:er(?:sion)?)?:?\s*v?%[udi]\.%[u
 _LABELLED_LINE = re.compile(r"\s*([A-Za-z][\w+-]{1,40}):\s")
 _VERSION_WORDS = frozenset({"version", "ver", "release", "build", "revision", "rev"})
 # (and PulseAudio's/libcanberra's property list: "application.name", "48.1", "application.version")
-_ABOUT_VERSION_PROPS = frozenset({"version", "application-version", "application.version"})
+_ABOUT_VERSION_PROPS = frozenset({"version", "Version", "application-version", "application.version"})
 # the other properties of GTK's and libadwaita's about dialogs
 _ABOUT_DIALOG_PROPS = frozenset({"program-name", "application-name", "copyright", "comments", "website",
                                  "website-label", "authors", "developers", "documenters", "artists", "designers",
