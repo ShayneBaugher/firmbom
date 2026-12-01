@@ -979,3 +979,11 @@ def test_a_known_projects_build_directory_is_the_release_of_its_own_program(tmp_
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("mocp") == "2.5.2", got
+
+def test_cargo_registry_sources_are_no_build_root():
+    from firmbom.compose.compose import build_root
+    reg = "/home/ci/.cargo/registry/src/index.crates.io-0123456789abcdef/acme-crate-1.2.3/src/lib.rs"
+    assert build_root([reg, reg.replace("acme-crate-1.2.3", "acme-other-0.4.0")]) is None
+    own = "/home/ci/acme-tool/src/main.rs"
+    assert build_root([reg, own]) == "/home/ci/acme-tool"
+    assert build_root(["/root/go/pkg/mod/example.com/acme@v1.0.0/src/x.go"]) is None

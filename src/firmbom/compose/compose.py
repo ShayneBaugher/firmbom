@@ -162,7 +162,9 @@ _ROOT_GENERIC = frozenset("build builds home work workspace workspaces jenkins t
 _FOREIGN = re.compile(r"(?i)[\\/](?:usr[\\/]include|usr[\\/]src[\\/]debug|output[\\/]build|build_dir|tmp[\\/]work|"
                       r"work-shared|sysroots?|toolchains?|prebuilts?|external|third[_-]?party|3rd[_-]?party|"
                       r"thirdparty|contrib|vendor[\\/]bundle|node_modules|lib[\\/]gcc|gcc-[\d.]+|newlib|glibc|"
-                      r"bionic|llvm|qnx\d+[\\/]target|ndk)[\\/]")
+                      r"bionic|llvm|qnx\d+[\\/]target|ndk|"
+                      # package managers' source caches: every crate or module the program depends on
+                      r"\.cargo[\\/](?:registry|git)|\.rustup|go[\\/]pkg[\\/]mod|cargo[\\/]vendor)[\\/]")
 _NAME_VERSION = re.compile(r"^[A-Za-z][\w+.]*?[-_]v?\d+(?:[._]\d+)+$")
 
 
