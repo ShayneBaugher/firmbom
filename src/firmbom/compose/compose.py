@@ -2007,9 +2007,19 @@ class Composer:
         # project's, kept apart from a same-named program of another build (usr/lib/llvm16/bin/FileCheck)
         own = _LIB_PROJECT_BIN.search(rel)
         if own and own.group(1).lower() not in _BIN_DIRS and own.group(1).lower() not in _GENERIC_DIRS \
-                and not _MULTIARCH_DIR.match(own.group(1).lower()):
+                and not _MULTIARCH_DIR.match(own.group(1).lower()) and not self._claimed_elsewhere(rel, own.group(1)):
             return ("directory", own.group(1))
         return ("file", _stem(base))
+
+    def _claimed_elsewhere(self, rel: str, folder: str) -> bool:
+        """A signature not named for the folder claims the file (clang's own programs in usr/lib/llvm16/bin)."""
+        sigs = getattr(self, "_member_sigs", None)
+        if sigs is None:
+            from ..analyze.signatures import get_database
+            sigs = self._member_sigs = [s for s in get_database().signatures.values() if s.members]
+        key = re.sub(r"[^a-z]", "", folder.lower())
+        return any(self._is_member_file(s, rel) and not key.startswith(re.sub(r"[^a-z]", "", s.name.lower()) or "\0")
+                   for s in sigs)
 
     def _links_project(self, n: Node, label: str) -> bool:
         """A file named after a project the signatures know that links the project's own library (PHP's

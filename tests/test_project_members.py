@@ -1445,3 +1445,12 @@ def test_programs_in_a_project_folder_under_lib_are_that_projects(tmp_path: Path
     owner = {f.split(".tar/", 1)[-1].lstrip("/"): c.name for c in r.components for f in c.files}
     assert owner.get("usr/lib/acmevm15/bin/FileCheck") == "acmevm15", owner
     assert owner.get("usr/lib/acmevm16/bin/FileCheck") == "acmevm16" == owner.get("usr/lib/acmevm16/bin/not"), owner
+
+def test_a_folder_under_lib_leaves_programs_another_signature_claims(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/acmevm16/bin/clang-16": _elf(b"front end"), "/usr/lib/acmevm16/bin/FileCheck":
+               _elf(b"check two"), "/usr/lib/acmevm16/bin/not": _elf(b"negate")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.split(".tar/", 1)[-1].lstrip("/"): c.name for c in r.components for f in c.files}
+    assert owner.get("usr/lib/acmevm16/bin/FileCheck") == "acmevm16", owner
+    assert owner.get("usr/lib/acmevm16/bin/clang-16") != "acmevm16", owner
