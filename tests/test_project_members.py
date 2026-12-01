@@ -1462,3 +1462,19 @@ def test_a_lone_program_naming_its_project_joins_it(tmp_path: Path):
     owner = {f.split(".tar/", 1)[-1].lstrip("/"): c.name for c in r.components for f in c.files}
     assert owner.get("usr/bin/hh") == "hstr", owner
     assert owner.get("opt/b/bin/hh") != "hstr", owner
+
+def test_member_programs_agreeing_on_a_release_give_the_projects(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/sbin/login_duo": _elf(b"\x00login_duo 4.5.6\x00Usage: login_duo [-v]\x00Duo Unix login\x00"),
+               "/usr/lib/security/pam_duo.so": _elf(b"\x00pam_duo/4.5.6\x00Duo Unix PAM\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert [(c.name, c.version) for c in r.components if c.name == "duo_unix"] == [("duo_unix", "4.5.6")], \
+        [(c.name, c.version) for c in r.components]
+
+
+def test_member_programs_stating_different_numbers_give_no_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/sbin/login_duo": _elf(b"\x00login_duo 4.5.6\x00Usage: login_duo [-v]\x00Duo Unix login\x00"),
+               "/usr/lib/security/pam_duo.so": _elf(b"\x00pam_duo/1.2\x00Duo Unix PAM\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert [c.version for c in r.components if c.name == "duo_unix"] == [None], [(c.name, c.version) for c in r.components]

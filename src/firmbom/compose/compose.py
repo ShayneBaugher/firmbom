@@ -1486,6 +1486,7 @@ class Composer:
             xs_version: tuple[str, str] | None = None  # (file, XS_VERSION) of a Perl XS module
             fw_versions: dict[str, str] = {}
             signers: dict[str, int] = {}
+            tool_rels: dict[str, tuple[str | None, str]] = {}  # member program -> (release it states, file)
             for n in nodes[:50]:
                 if n.sha256 in seen_sha:
                     continue
@@ -1521,6 +1522,10 @@ class Composer:
                         version = self._version_function_release(n, labels)
                     if version is not None and xs_version is None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
+                    stem = _stem(n.path.rsplit("/", 1)[-1])
+                    if version is None and stem in tool_labels and stem not in tool_rels:
+                        tool_rels[stem] = (self._guess_version(stem, strs)
+                                           or self._own_format_release(n, [stem]), n.path)
                 for st in strs:
                     # a header's path says what was included (dovecot's lib.h in a plugin built against it), not
                     # what was built
@@ -1539,6 +1544,13 @@ class Composer:
                 if version is None and n.fmt in ("pe", "mz"):
                     vi = (self.facts.pe(n) or {}).get("version_info") or {}
                     version = vi.get("ProductVersion") or vi.get("FileVersion")
+            # several member programs each naming themselves beside one release ("login_duo 1.12.1",
+            # "pam_duo/1.12.1"): one tool's number may be its own, the same number from two is the project's
+            stated = {v for v, _ in tool_rels.values() if v}
+            if version is None and len(stated) == 1 and sum(1 for v, _ in tool_rels.values() if v) >= 2:
+                version = stated.pop()
+                f = next(p for v, p in tool_rels.values() if v == version)
+                guessed = (f, version)
             build_src = None
             # libgcc's and the C library's start-up code is linked into every program: its build directory
             # ("/aports/main/gcc/src/gcc-14.2.0/libgcc/...") says how the binary was built, not what it is
