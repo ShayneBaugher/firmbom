@@ -1490,9 +1490,11 @@ class Composer:
                 own = sorted(b for b in build_srcs if any(x == b or x.startswith(b + "-") or b.startswith(x + "-")
                                                           or _deb_stem(b) == x for x in stems))
                 pick = own[0] if len(own) == 1 else (next(iter(build_srcs)) if len(build_srcs) == 1 else None)
-                if pick and pick not in own and _norm(pick) in _known_project_names():
+                if pick and pick not in own and _norm(pick) in _known_project_names() \
+                        and not any(x.startswith(pick.lower()) for x in stems):
                     # the only build directory is another known project's (lite-xl links SDL3 statically, its
-                    # objects built in aports' sdl3): that project's release, not this group's
+                    # objects built in aports' sdl3): that project's release, not this group's -- unless the
+                    # group's name grows from it (moc's program mocp)
                     pick = None
                 if pick and pick not in own and len(nodes) > 1 and len(src_files.get(pick, ())) < len(nodes):
                     # one file's build directory does not name a group of several (a plugin directory holding
