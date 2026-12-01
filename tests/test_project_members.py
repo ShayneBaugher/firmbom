@@ -1026,3 +1026,12 @@ def test_luau_is_identified_by_its_exported_namespace():
     db = get_database()
     syms = [f"_ZN4Luau{len(n)}{n}4stepEv" for n in ("Lexer", "Parser", "Compiler", "TypeChecker", "Linter")]
     assert {h.sig for h in db.match_exports(syms)} == {"luau"}
+
+def test_two_soname_series_of_one_library_are_two_builds(tmp_path: Path):
+    from test_unresolved_needed import elf_needing
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libacmejwt.so.2.11.2": elf_needing("libc.so", soname="libacmejwt.so.2"),
+               "/usr/lib/libacmejwt.so.14.2.1": elf_needing("libc.so", "libm.so", soname="libacmejwt.so.14")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    comps = [c for c in r.components if c.name == "libacmejwt"]
+    assert sorted(len(c.files) for c in comps) == [1, 1], [(c.name, sorted(c.files)) for c in r.components]

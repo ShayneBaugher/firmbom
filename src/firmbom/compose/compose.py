@@ -1085,7 +1085,7 @@ class Composer:
         for (kind, label), nodes in groups.items():
             keys = {k for n in nodes for k in by_base.get(n.path.rsplit("/", 1)[-1], {""})}
             comp = self.comps.get(next(iter(keys))) if len(keys) == 1 else None
-            if kind not in ("soname", "file") or comp is None or _norm(comp.name) != _norm(label):
+            if kind not in ("soname", "file") or comp is None or _norm(comp.name) != _norm(label.split("#", 1)[0]):
                 out[(kind, label)] = nodes
                 continue
             for n in nodes:
@@ -1393,10 +1393,14 @@ class Composer:
             gkey = fw or member or self._group_for(n)
             groups.setdefault(gkey, []).append(n)
         groups = self._split_programs_from_modules(groups)
+        groups = self._split_soname_series(groups)
         groups = self._group_plugin_dirs(groups)
         groups, roots = self._group_build_roots(groups)
         groups = self._join_identified_copies(groups)
         for (kind, label), nodes in groups.items():
+            gk_label = label
+            if kind == "soname":
+                label = label.split("#", 1)[0]  # one series of a library shipped in several (libjwt.so.2 beside .so.14)
             if kind in ("distro-package", "file", "soname") and self._join_stated_project(
                     label, nodes, package=kind == "distro-package"):
                 continue
@@ -1572,8 +1576,8 @@ class Composer:
                 ev.append(Evidence("debug-link", "binary package named by the dwz debug link (.gnu_debugaltlink)",
                                    location=nodes[0].path,
                                    quote=(self.facts.elf(nodes[0]) or {}).get("debugaltlink"), confidence=0.8))
-            if roots.get((kind, label)):
-                props["firmbom:build_root"] = roots[(kind, label)]
+            if roots.get((kind, gk_label)):
+                props["firmbom:build_root"] = roots[(kind, gk_label)]
             if signers:
                 props["firmbom:code_signers"] = ", ".join(sorted(signers))
                 ev.append(Evidence("code-signature", "Authenticode signer organization", location=nodes[0].path,
@@ -1673,7 +1677,7 @@ class Composer:
                 props["firmbom:copyright_holders"] = ", ".join(sorted(holders, key=lambda h: -holders[h])[:10])
             comp = self._new(Candidate(name=name, version=version, type=typ, supplier=supplier, origin=origin,
                                        licenses=oss_lic, purl_type="generic", files=[n.path for n in nodes],
-                                       evidence=ev, group_key=f"unattributed:{kind}:{label}",
+                                       evidence=ev, group_key=f"unattributed:{kind}:{gk_label}",
                                        properties=props), owner=True)
             for n in nodes:
                 self.file_owner.setdefault(n.path, comp.key)
@@ -1769,6 +1773,24 @@ class Composer:
             out[key] = progs
             for n in mods:
                 out.setdefault(("file", n.path.rsplit("/", 1)[-1]), []).append(n)
+        return out
+
+    def _split_soname_series(self, groups: dict[tuple[str, str], list[Node]]) -> dict[tuple[str, str], list[Node]]:
+        """Libraries of one name with different sonames are different builds: a compatibility package ships the
+        old series beside the current one (libjwt2's libjwt.so.2 from 2.1.1, libjwt's libjwt.so.14 from 3.2.1)."""
+        out: dict[tuple[str, str], list[Node]] = {}
+        for key, nodes in groups.items():
+            if key[0] != "soname" or len(nodes) < 2:
+                out[key] = nodes
+                continue
+            by_so: dict[str, list[Node]] = {}
+            for n in nodes:
+                by_so.setdefault((self.facts.elf(n) or {}).get("soname") or "", []).append(n)
+            if len(by_so) < 2 or "" in by_so:
+                out[key] = nodes
+                continue
+            for so, ns in sorted(by_so.items()):
+                out[(key[0], f"{key[1]}#{so}")] = ns
         return out
 
     @staticmethod
