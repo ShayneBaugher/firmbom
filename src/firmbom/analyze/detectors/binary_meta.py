@@ -246,8 +246,9 @@ def _go_string_release(gb: dict) -> str | None:
     three or more parts, else the single value. Several candidates say nothing (protocol version tables)."""
     deps = {str(d.get("version") or "").removeprefix("v") for d in gb.get("deps") or [] if isinstance(d, dict)}
     gov = str(gb.get("go_version") or "").removeprefix("go")
-    vals = [v for v in gb.get("release_strings") or []
-            if "2006" not in v and v.removeprefix("v") not in deps and v.removeprefix("v") != gov]
+    # ("3.11.0-5": a distribution's packaging revision appended; a pre-release "-rc.1" is kept)
+    vals = [re.sub(r"(?<=\d)-r?\d{1,3}$", "", v) for v in gb.get("release_strings") or []]
+    vals = [v for v in vals if "2006" not in v and v.removeprefix("v") not in deps and v.removeprefix("v") != gov]
     distinct = {v.removeprefix("v"): v for v in vals}
     full = [v for k, v in distinct.items() if k.split("-")[0].count(".") >= 2]
     if len(full) == 1:

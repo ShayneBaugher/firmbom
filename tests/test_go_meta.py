@@ -125,3 +125,22 @@ def test_go_release_string_headers_are_read_from_initialised_data(tmp_path):
     assert gb["release_strings"] == ["2006.01.02", "v1.9.2"]
     p.write_bytes(_go_elf([b"v1.9.2"], version_in_mod="v1.9.2"))
     assert "release_strings" not in elf_facts(p)["go_buildinfo"]
+
+def test_go_release_string_with_a_packaging_revision():
+    """A distribution's "-X main.version=$pkgver-$pkgrel" ("3.11.0-5", "3.11.0-r5"): the release without it."""
+    def main_of(strings):
+        got = _run({"go_version": "go1.21.13", "main": {"path": "github.com/acme/cli", "version": "(devel)"},
+                    "deps": [{"path": "github.com/acme/lib", "version": "v0.54.0"}], "settings": {},
+                    "release_strings": strings})
+        return got["github.com/acme/cli"].version
+
+    assert main_of(["3.11.0-5"]) == "3.11.0"
+    assert main_of(["3.11.0-r5"]) == "3.11.0"
+    assert main_of(["v1.0.0-rc.1"]) == "1.0.0-rc.1"
+
+
+def test_go_release_string_header_keeps_its_packaging_revision(tmp_path):
+    from firmbom.analyze.elf import elf_facts
+    p = tmp_path / "cli"
+    p.write_bytes(_go_elf([b"3.11.0-5", b"hello"]))
+    assert elf_facts(p)["go_buildinfo"]["release_strings"] == ["3.11.0-5"]
