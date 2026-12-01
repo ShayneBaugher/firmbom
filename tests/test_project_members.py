@@ -1289,3 +1289,19 @@ def test_x_server_dash_version_beside_its_version_line():
     data = b"\x00-verbose\x00-version\x00Version 24.1.9\x00The Acme Foundation\x00GLX\x001.4\x00usage %s version\x00"
     cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
     assert Composer._release_by_own_format("acmexserver", cs, data) == "24.1.9"
+
+def test_distant_release_guards_stay_narrow():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label):
+        cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data)
+    # a numeric version format about a file header or another product is no own version line
+    assert run(b"\x00--version\x00Detected acmezip version %d.%d file.\n\x00usage\x000.651\x00", "acmezip") == "0.651"
+    assert run(b"\x00--version\x00  %s v%u.%u.%u\n\x00usage\x003.56.0\x00", "acmewm") == "3.56.0"
+    # a format beside the number is no version label
+    assert run(b"\x00--version\x00init Xacme, found version %d.%d error base %d\n\x003.56.0\x00WM_X\x00",
+               "acmewm") == "3.56.0"
+    # a library check call does not claim a number outside that library's series
+    assert run(b"\x00--version\x00gnutls_check_version\x00usage\x0024.2.2\x00", "acmed") == "24.2.2"
+    assert run(b"\x00--version\x00gnutls_check_version\x00usage\x003.6.0\x00", "acmed") is None

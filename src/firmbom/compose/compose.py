@@ -2439,9 +2439,16 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     if not named and not version_option:
         return None
     # a version printed from numbers ("Version: %u.%u.%u %s\n" in hev-socks5-server) is not stored as a string:
-    # the lone one is some library's (its static libyaml's "0.2.2")
-    if any(_NUMERIC_VERSION_FORMAT.search(s) for _, _, s in cstrs):
-        return None
+    # the lone one is some library's (its static libyaml's "0.2.2"). Only a line opening with the version word,
+    # or with the program's name and then it: "Detected lrzip version %d.%d file." reads a file header and
+    # "Runtime WebKit version: %d.%d.%d" another product's
+    for _, _, s in cstrs:
+        m = _NUMERIC_VERSION_FORMAT.search(s)
+        if m is None:
+            continue
+        head = s[:m.start()].strip(" \t\n:-")
+        if not head or name.fullmatch(head):  # ("  %s v%u.%u.%u\n" lists other things' versions)
+            return None
     rel = lone_release_bytes(data)
     if not (rel and _STANDALONE_RELEASE.fullmatch(rel) and rel.strip("0.")) or _not_a_release(rel):
         return None
@@ -2461,13 +2468,17 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
         for o in (cstrs[k - 1] if k > 0 else None, cstrs[k + 1] if k + 1 < len(cstrs) else None):
             if o is None or not 0 < (a - o[1] if o[1] <= a else o[0] - b) <= 8:
                 continue
-            vw = _VERSION_WORD.fullmatch(o[2].strip())
+            # (a label, not a format: "found version %d.%d error base %d" in metacity prints numbers of its own)
+            vw = "%" not in o[2] and _VERSION_WORD.fullmatch(o[2].strip())
             if vw and vw.group(1) and not name.search(vw.group(1)):
                 return None
     # a pre-release elsewhere ("1.1pre18") makes it two; a call that passes a library's header version
     # (zlib's inflateInit_/deflateInit_ take ZLIB_VERSION, libpng's png_create_*_struct PNG_LIBPNG_VER_STRING)
     # puts that library's release among the program's strings (tincd's "1.2.13")
     if any(_PRE_RELEASE_STR.fullmatch(s) or s in _VERSION_CHECKED_CALLS for _, _, s in cstrs):
+        return None
+    major = rel.split(".", 1)[0]
+    if any(major in _CHECK_VERSION_SERIES.get(s, ()) for _, _, s in cstrs):
         return None
     return rel
 
@@ -2492,9 +2503,12 @@ _ABI_VERSION_CALL = re.compile(r"(?i)(?:get_?|_)(?:lib|abi|api|so|server|protoco
 _VERSION_CHECKED_CALLS = frozenset({"inflateInit_", "inflateInit2_", "deflateInit_", "deflateInit2_",
                                     "inflateBackInit_", "png_create_read_struct", "png_create_write_struct",
                                     "png_create_read_struct_2", "png_create_write_struct_2",
-                                    # (the minimum release a program asks of the library: vpnc's "1.1.90")
-                                    "gcry_check_version", "gpgme_check_version", "gnutls_check_version",
-                                    "gpg_error_check_version", "ksba_check_version", "assuan_check_version"})
+                                    })
+# the minimum release a program asks of a library (vpnc's "1.1.90" for gcry_check_version): only a number in
+# that library's own series is its (gsad's "24.2.2" beside gnutls_check_version is gsad's)
+_CHECK_VERSION_SERIES = {"gcry_check_version": ("1",), "gpgme_check_version": ("1", "2"),
+                         "gnutls_check_version": ("2", "3"), "gpg_error_check_version": ("1",),
+                         "ksba_check_version": ("1",), "assuan_check_version": ("2", "3")}
 
 
 _PRE_RELEASE_STR = re.compile(r"v?\d+\.\d+(?:\.\d+)*[-~.+]?(?:pre|rc|alpha|beta|dev|git)[\w.+-]*", re.I)
