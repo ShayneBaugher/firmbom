@@ -1407,3 +1407,21 @@ def test_distant_release_of_a_base_program_is_not_own():
     data = b"\x00--version\x004.2.1\x00usage: acmebuild [options]\x00"
     cs = [(m.start(), m.end(), m.group().decode()) for m in _C_STRING.finditer(data)]
     assert _distant_own_release("acmebuild", cs, data) == "4.2.1"
+
+def test_project_module_folder_is_named_by_the_project(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/acmed/modules/alarm.so": _elf(b"acme alarm"), "/usr/lib/acmed/modules/battery.so":
+               _elf(b"acme battery"), "/usr/lib/acmed/modules/cpu.so": _elf(b"acme cpu")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert owner.get("cpu.so") == "acmed" and owner.get("alarm.so") == "acmed", owner
+
+
+def test_member_under_a_folder_named_for_the_project_joins_alone(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/heirloom-doctools/bin/col": _elf(b"column filter"),
+               "/usr/lib/acme-tools/bin/col": _elf(b"another column filter")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.split(".tar/", 1)[-1].lstrip("/"): c.name for c in r.components for f in c.files}
+    assert owner.get("usr/lib/heirloom-doctools/bin/col") == "heirloom-doctools", owner
+    assert owner.get("usr/lib/acme-tools/bin/col") != "heirloom-doctools", owner

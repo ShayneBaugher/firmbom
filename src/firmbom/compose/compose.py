@@ -1274,6 +1274,14 @@ class Composer:
                 if rm and _release_named(parts[-1].split(".so", 1)[0], rm.group(1)):
                     return ("project", f"{sig.name}@{rm.group(1)}")
                 return ("project", sig.name)
+            # a member under a folder named for the project (usr/lib/heirloom-doctools/bin/col,
+            # usr/lib/klibc-x86_64/bin/cat) is distinctive however generic its file name
+            head = re.sub(r"\\(.)", r"\1", rx.pattern.split("/", 1)[0]).lower()
+            if "/" in rx.pattern and len(sig.name) >= 4 and head.startswith(sig.name.lower()) \
+                    and not self._links_other_build(n, sig):
+                self._project_sigs = getattr(self, "_project_sigs", {})
+                self._project_sigs[sig.name] = sig
+                return ("project", sig.name)
             # several of the project's programs side by side (acpibin, acpidump and acpiexec in one bin
             # directory): one program name alone is not distinctive, a set of the project's names is
             if n.fmt == "elf" and len(self._sibling_members(n, sig)) >= 2:
@@ -1856,7 +1864,11 @@ class Composer:
                 out[key] = sorted(out.get(key, []) + members, key=lambda n: n.path)
                 continue
             last = d.rsplit("/", 1)[-1].lower()
-            if len(keys) < 3 or last in _BIN_DIRS or not last or _MULTIARCH_DIR.match(last):
+            # (a project's own module folder, usr/lib/captagent/modules, is specific although "modules" is not)
+            up = d.lower().strip("/").split("/")
+            own_modules = last == "modules" and len(up) >= 3 and up[-3] in ("lib", "lib64", "libexec", "lib32") \
+                and up[-2] not in _BIN_DIRS and not _MULTIARCH_DIR.match(up[-2])
+            if len(keys) < 3 or (last in _BIN_DIRS and not own_modules) or not last or _MULTIARCH_DIR.match(last):
                 continue
             if _LANG_MODULE_DIR.search("/" + d):
                 continue  # a language's module directory (lib/lua: lpeg.so, luv.so): each module is its own project
@@ -1864,7 +1876,7 @@ class Composer:
             parts = d.strip("/").split("/")
             # usr/lib/collectd holds collectd's plugins: the folder under a library directory is the project's
             label = parts[-1] if len(parts) >= 2 and parts[-2].lower() in ("lib", "lib64", "libexec", "lib32") \
-                else "/".join(parts[-2:])
+                else parts[-2] if own_modules else "/".join(parts[-2:])
             # (usr/lib/acme and usr/libexec/acme: one project's)
             out[("directory", label)] = sorted([*out.get(("directory", label), []), *members], key=lambda n: n.path)
         return out
