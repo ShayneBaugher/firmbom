@@ -1493,3 +1493,12 @@ def test_a_plugins_own_about_dialog_states_its_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     vs = {c.version for c in r.components for f in c.files if f.endswith("libacmeclock.so")}
     assert vs == {"4.5.6"}, [(c.name, c.version) for c in r.components]
+
+def test_a_qt_plugins_metadata_states_the_projects_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    meta = b"\x00\x01\x00Qtqt-project!\x00\x01\x06\x08\x01\xbf\x02vorg.kde.KPluginFactory\xa1gKPlugin\xa2gVersiong25.04.2"
+    _tar(img, {"/usr/lib/qt6/plugins/acme/acmepart.so": _elf(meta + b"\x00gWebsite\x00"),
+               "/usr/lib/qt6/plugins/acme2/acmeprop.so": _elf(b"\x00\x01\x00Qtqt-project!\x00\xa1gVersionc0.1\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert vs.get("acmepart.so") == "25.04.2" and vs.get("acmeprop.so") is None, vs

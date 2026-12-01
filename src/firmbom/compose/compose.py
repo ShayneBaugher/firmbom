@@ -1520,6 +1520,9 @@ class Composer:
                         version = self._real_name_release(n)
                     if version is None:
                         version = self._version_function_release(n, labels)
+                    # (not for a shared plugin directory's group: kf6/kio holds several projects' plugins)
+                    if version is None and (kind != "directory" or len(nodes) == 1):
+                        version = self._qt_plugin_release(n)
                     if version is not None and xs_version is None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
                     stem = _stem(n.path.rsplit("/", 1)[-1])
@@ -2178,6 +2181,25 @@ class Composer:
             return None
         return m.group(1) if b"\x00" + m.group(1).encode() + b"\x00" in data else None
 
+    def _qt_plugin_release(self, n: Node) -> str | None:
+        """A Qt 6 plugin's metadata (CBOR after the "QTMETADATA" marker) with the project's release under
+        "Version": KDE's KPlugin block ("Version": "25.04.2"), a Designer plugin's ("Vendor", "Version")."""
+        if n.fmt != "elf" or not re.search(r"\.so(?:\.\d+)*$", n.path) or not 0 < (n.size or 0) <= MAX_OWN_FORMAT_READ:
+            return None
+        try:
+            data = self.view.blob_path(n).read_bytes()
+        except OSError:
+            return None
+        # (Qt 6.3+ on ELF keeps it in a note owned by "qt-project!"; earlier, after a "QTMETADATA" string)
+        at = data.find(b"qt-project!\x00")
+        if at < 0:
+            at = data.find(b"QTMETADATA")
+        if at < 0:
+            return None
+        found = {m.group(2).decode() for m in _QT_META_VERSION.finditer(data, at, at + 65536)
+                 if len(m.group(2)) == m.group(1)[0] - 0x60}
+        return found.pop() if len(found) == 1 else None
+
     def _version_function_release(self, n: Node, labels: list[str]) -> str | None:
         """A shared library that exports its own version call (dvdnav_version, gsasl_check_version,
         cdio_version_string, avifVersion) and stores a single release: the string that call returns."""
@@ -2709,6 +2731,9 @@ _PERL_XS_PATH = re.compile(r"/auto/(?:[\w]+/)*([\w]+)/\1\.so$")
 _PERL_XS_VERSION = re.compile(rb"\x00(v?\d+\.\d+(?:\.\d+)?(?:_\d+)?)\x00v5\.\d+\.\d+\x00")
 _LUA_SUBMODULE = re.compile(r"(?:^|/)lib(?:64)?/lua(?:/\d+\.\d+)?/([A-Za-z][\w-]*)/(?:[\w-]+/)*[\w-]+\.so$")
 _RELEASE_DIR = re.compile(r"(?:^|/)(?:usr/)?(?:local/)?lib(?:32|64|exec)?/([A-Za-z][\w+.-]*?)/(\d+\.\d+\.\d+)$")
+# CBOR: the text key "Version" (0x67), then a text value of up to 23 bytes (0x61-0x77) holding a release
+# (three parts or more: a hand-written plugin version, "0.1" or "1.0", is the plugin's interface, not a release)
+_QT_META_VERSION = re.compile(rb"gVersion([\x61-\x77])(\d+(?:\.\d+){2,3})")
 _SYMBOL_NAME = re.compile(r"_Z\w+|[a-z_][A-Za-z0-9_]*(?:@@?[\w.]+)?")
 _LIB_PROJECT_BIN = re.compile(r"(?:^|/)lib(?:32|64|exec)?/([A-Za-z][\w+.-]*)/s?bin/[^/]+$")
 _NOT_PROJECT_DIRS = frozenset({"modules", "firmware", "debug", "python", "perl", "perl5", "ruby", "node_modules"})
