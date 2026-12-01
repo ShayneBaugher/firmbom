@@ -1502,3 +1502,13 @@ def test_a_qt_plugins_metadata_states_the_projects_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert vs.get("acmepart.so") == "25.04.2" and vs.get("acmeprop.so") is None, vs
+
+def test_an_xorg_drivers_module_record_states_its_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    rec = b"\xc5\xfd\x23\xef\x3a\x02\xdc\x10\x00\x00\xb8\x00\x02\x04\x01\x00X11\x00"
+    srv = b"\xc5\xfd\x23\xef\x3a\x02\xdc\x10\x00\x00\xb8\x00\x01\x00\x00\x00X11\x00"
+    _tar(img, {"/usr/lib/xorg/modules/drivers/acmevid_drv.so": _elf(b"\x00acmevid\x00" + rec),
+               "/usr/lib/xorg/modules/extensions/libacmeext.so": _elf(b"\x00acmeext\x00" + srv)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert vs.get("acmevid_drv.so") == "2.4.1" and vs.get("libacmeext.so") is None, vs

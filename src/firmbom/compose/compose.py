@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import posixpath
 import re
+import struct
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -1522,7 +1523,7 @@ class Composer:
                         version = self._version_function_release(n, labels)
                     # (not for a shared plugin directory's group: kf6/kio holds several projects' plugins)
                     if version is None and (kind != "directory" or len(nodes) == 1):
-                        version = self._qt_plugin_release(n)
+                        version = self._qt_plugin_release(n) or self._xorg_module_release(n)
                     if version is not None and xs_version is None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
                     stem = _stem(n.path.rsplit("/", 1)[-1])
@@ -2198,6 +2199,29 @@ class Composer:
             return None
         found = {m.group(2).decode() for m in _QT_META_VERSION.finditer(data, at, at + 65536)
                  if len(m.group(2)) == m.group(1)[0] - 0x60}
+        return found.pop() if len(found) == 1 else None
+
+    def _xorg_module_release(self, n: Node) -> str | None:
+        """An X.org server module's XF86ModuleVersionInfo: after the two MODINFOSTRING magic words and the
+        server ABI word, the module's own major, minor (one byte each) and patch level (two bytes): a driver's
+        release (savage_drv.so 2.4.1). Only drivers: the server's other modules number themselves (libglx.so
+        1.0.0, libexa.so 2.6.0), not the server's release."""
+        if n.fmt != "elf" or not re.search(r"/modules/(?:drivers|input)/[^/]+_drv\.so$", n.path) \
+                or not 0 < (n.size or 0) <= MAX_OWN_FORMAT_READ:
+            return None
+        try:
+            data = self.view.blob_path(n).read_bytes()
+        except OSError:
+            return None
+        found = set()
+        for magic, order in ((b"\xc5\xfd\x23\xef\x3a\x02\xdc\x10", "<"), (b"\xef\x23\xfd\xc5\x10\xdc\x02\x3a", ">")):
+            at = data.find(magic)
+            while at >= 0 and len(found) < 2:
+                if at + 16 <= len(data):
+                    major, minor, patch = struct.unpack_from(order + "BBH", data, at + 12)
+                    if major or minor or patch:
+                        found.add(f"{major}.{minor}.{patch}")
+                at = data.find(magic, at + 8)
         return found.pop() if len(found) == 1 else None
 
     def _version_function_release(self, n: Node, labels: list[str]) -> str | None:
