@@ -1485,3 +1485,11 @@ def test_haskell_install_directory_names_the_release():
             "/usr/lib/x86_64-linux-ghc-9.8.2/acmegen-2.7.0.1-AbCdEfGhIjKlMnOpQrSt-acmegen"]
     assert Composer._guess_version("acmegen", strs) == "2.7.0.1"
     assert Composer._guess_version("acmegen", strs[:1]) is None
+
+def test_a_plugins_own_about_dialog_states_its_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    body = b"\x00copyright\x00website\x00comments\x00program-name\x004.5.6\x00Acme Clock\x00version\x00"
+    _tar(img, {"/usr/lib/xfce4/panel/plugins/libacmeclock.so": _elf(body)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vs = {c.version for c in r.components for f in c.files if f.endswith("libacmeclock.so")}
+    assert vs == {"4.5.6"}, [(c.name, c.version) for c in r.components]
