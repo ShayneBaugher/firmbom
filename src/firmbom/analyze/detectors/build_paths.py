@@ -35,9 +35,10 @@ PATTERNS = (
     ("buildroot", b"/output/build/", re.compile(rb"/output/build/" + _NAME + rb"-" + _PVD + rb"/")),
     ("openwrt", b"/build_dir/target-", re.compile(rb"/build_dir/target-[\w.-]{1,80}/(?:[\w.+-]{1,80}/)?" + _NAME + rb"-" + _PVD + rb"/")),
     # Alpine abuild: /home/buildozer/aports/<repo>/<aport>/src/<unpacked tarball dir>/ ("spdlog-1.15.3",
-    # "libubox-2024.03.29~eb9bcb64"; the aport's own name is stripped first: "rtl_433-25.02" is 25.02)
+    # "libubox-2024.03.29~eb9bcb64"; the aport's own name is stripped first: "rtl_433-25.02" is 25.02, "SDL3-3.2.16"
+    # 3.2.16; any other directory is an extra source the aport unpacks: nginx's "array-var-nginx-module-0.06")
     ("alpine", b"/aports/", re.compile(rb"/aports/(?:main|community|testing)/([a-z0-9][\w+.-]{0,63})/src/"
-                                       rb"(?:\1[-_]|[^/\x00]{0,64}?[-_])?v?(\d[A-Za-z0-9_.+~-]{0,80}?)(?=/)")),
+                                       rb"(?:(?i:\1)[-_])?v?(\d[A-Za-z0-9_.+~-]{0,80}?)(?=/)")),
 )
 # distribution build directories name the distribution's source package: only a project a signature knows is
 # reported from them (every other binary's own package is the unattributed group's business)
@@ -70,6 +71,8 @@ def build_paths(buf) -> set[tuple[str, str, str, str]]:
                 name, version = "libstd-rs", re.sub(r"-src$", "", version)
             if system in _SIG_ONLY:
                 version = _TRIM.sub("", re.split(r"[+~]", version)[0])
+                if re.fullmatch(r"[0-9a-f]{7,64}", version) and not version.isdigit():
+                    continue  # a commit snapshot ("apk-polkit-rs-6bc6b972..."), not a release
             if _TOOL.search(name) or not version:
                 continue
             out.add((system, name, version, m.group(0).decode("ascii", "replace")))
@@ -142,6 +145,18 @@ def _sig_index() -> dict[str, object]:
     return idx
 
 
+def _named_for(sig, paths: list[str]) -> bool:
+    """A file of ``paths`` is named as one of ``sig``'s: a member pattern, a file hint or the project's name."""
+    from ...compose.compose import hint_in_name
+    for p in paths:
+        parts = p.split("/")
+        base = parts[-1].lower()
+        if any(rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):])) for rx in sig.members) \
+                or any(hint_in_name(h, base) for h in sig.file_hints) or hint_in_name(sig.name, base):
+            return True
+    return False
+
+
 def _lib_stem(name: str) -> str:
     """libwebsockets.so.19 -> websockets; libwebsockets -> websockets; zlib -> zlib."""
     s = name.lower().split(".so", 1)[0]
@@ -179,7 +194,13 @@ def detect_build_paths(view, facts) -> list[Candidate]:
         for system, name, version, quote in sorted(hits):
             rec = found.setdefault((name, version), {"own": set(), "other": set(), "systems": set(),
                                                      "quote": quote, "loc": node.path})
-            rec["own" if own == {name} and system != "vendored" else "other"].update(n.path for n in nodes)
+            mine = own == {name} and system != "vendored"
+            if mine and system in _SIG_ONLY:
+                # a distribution's build directory is also the path of a static library's objects linked into
+                # another package's program (lite-xl holds SDL3's): the file is the project's own only when
+                # its name is one of the project's
+                mine = _named_for(idx[name.lower()], [n.path for n in nodes])
+            rec["own" if mine else "other"].update(n.path for n in nodes)
             rec["systems"].add(system)
     if not found:
         return []

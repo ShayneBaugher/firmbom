@@ -189,3 +189,21 @@ def test_alpine_build_directory_versions_a_known_project_only(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     bp = {(c.name, c.version) for c in r.components if "alpine" in c.properties.get("firmbom:build_system", "")}
     assert ("spdlog", "1.15.3") in bp and not any(n == "acmetool" for n, _ in bp), bp
+
+def test_alpine_build_directory_skips_extra_sources_and_snapshots():
+    found = {(s, n, v) for s, n, v, _ in build_paths(b"\0".join([
+        b"/home/buildozer/aports/community/acmesdl/src/ACMESDL-3.2.16/src/gpu/gpu.c",
+        b"/home/buildozer/aports/main/acmehttpd/src/array-var-acmehttpd-module-0.06/ --add-module",
+        b"/home/buildozer/aports/community/acme-rs/src/acme-rs-6bc6b97206ae681ab4b675c7d782ef7985b7a7f4/out/x"]))}
+    assert found == {("alpine", "acmesdl", "3.2.16")}, found
+
+
+def test_alpine_build_directory_in_another_programs_file_is_embedded(tmp_path: Path):
+    def elf(body: bytes) -> bytes:
+        return b"\x7fELF\x02\x01\x01" + b"\0" * 57 + body + b"\0" * 600
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmeeditor": elf(b"\0/home/buildozer/aports/community/spdlog/src/spdlog-1.15.3/"
+                                          b"src/async.cpp\0")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    bp = [c for c in r.components if "alpine" in c.properties.get("firmbom:build_system", "")]
+    assert bp and all(c.properties.get("firmbom:embedded") == "true" for c in bp), [(c.name, c.properties) for c in bp]
