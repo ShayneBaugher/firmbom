@@ -1381,3 +1381,13 @@ def test_more_program_suites_are_named_by_their_project(tmp_path: Path):
     owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
     assert owner.get("vkcube") == "vulkan-tools" and owner.get("jstest") == "linuxconsoletools", owner
     assert owner.get("psnup") == "psutils" and owner.get("plctool") == "open-plc-utils", owner
+
+def test_build_and_sdk_tool_suites(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/kmk": _elf(b"acme make"), "/usr/bin/kmk_sed": _elf(b"acme sed"), "/usr/bin/kDepObj": _elf(b"acme dep"),
+               "/usr/bin/analyseplugin": _elf(b"acme an"), "/usr/bin/listplugins": _elf(b"acme list"),
+               "/usr/bin/GenFw": _elf(b"acme fw"), "/usr/bin/VolInfo": _elf(b"acme vol")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
+    assert owner.get("kmk_sed") == "kbuild" and owner.get("listplugins") == "ladspa-sdk", owner
+    assert owner.get("GenFw") == "edk2", owner
