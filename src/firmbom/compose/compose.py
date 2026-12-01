@@ -2351,7 +2351,8 @@ _OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)
 # unpacked directory names the release, often under another name ("c-blosc-1.21.6", "capnproto-c++-1.1.0")
 # (or ends the string: cgdb keeps its source directory "/home/buildozer/aports/main/cgdb/src/cgdb-0.8.0"; galera's
 # tarball unpacks to "galera-release_26.4.13")
-_ALPINE_BUILD_DIR = re.compile(r"/aports/(?:main|community|testing)/([a-z0-9][\w+.-]*)/src/(?:[^/]*?[-_])?v?"
+# (the aport's own name is stripped first: "rtl_433-25.02" is 25.02, not "433-25.02")
+_ALPINE_BUILD_DIR = re.compile(r"/aports/(?:main|community|testing)/([a-z0-9][\w+.-]*)/src/(?:\1[-_]|[^/]*?[-_])?v?"
                                r"(\d[\w.+~-]*(?=/)|\d+(?:\.\d+)+$)")
 # where a printf format prints a program's own release: "<who> version %s", "<who> v%s", "%s-%s\n"
 _OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?|release)"

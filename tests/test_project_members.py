@@ -1066,3 +1066,7 @@ def test_release_beside_the_version_option():
                  b"\x00--client\x00--version\x000.9.3\x00--other\x00"):
         cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
         assert Composer._release_by_own_format("acmeterm", cs, data) in ("2.4.1", "0.9.3")
+
+def test_alpine_build_directory_strips_the_aports_own_name():
+    from firmbom.compose.compose import _ALPINE_BUILD_DIR as rx
+    assert rx.search("/home/b/aports/community/acme_433/src/acme_433-25.02/src/x.c").groups() == ("acme_433", "25.02")
