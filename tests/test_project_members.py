@@ -1159,3 +1159,11 @@ def test_neighbour_release_forms():
     assert run(b"\x00<file>\x00--version\x00%s 1.9.2\n\x00--help\x00", "acme-to-hash") == "1.9.2"
     assert run(b"\x00usage\x001.1\x00acmeprobe: a NetFlow probe. Version %s\n\x00", "acmeprobe") == "1.1"
     assert run("\x00Failed: %s\x0044.5\x00%s %s, Copyright \u00a9 2001-2022\x00".encode(), "acme-roller") == "44.5"
+def test_property_list_and_version_word_after_release():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label, **kw):
+        cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data, **kw)
+    assert run(b"\x00acme-settings-daemon\x00application.name\x0048.1\x00application.version\x00", "gsd-acme") == "48.1"
+    assert run(b"\x00ls-legacy\x004.13\x00 acmelight version \x00 Copyright\x00", "acmelight") == "4.13"

@@ -2228,6 +2228,10 @@ class Composer:
                     rel = vw.group(2)
                     if rel is None and i + 1 < len(cstrs) and adjacent(cstrs[i], cstrs[i + 1]):
                         rel = cstrs[i + 1][2].strip()
+                    # (or stored before it: "4.13" then " highlight version ")
+                    if not _neighbour_release(rel or "", v_prefix=True) and vw.group(2) is None and who \
+                            and i > 0 and adjacent(cstrs[i - 1], cstrs[i]):
+                        rel = cstrs[i - 1][2].strip()
                     rel = _neighbour_release(rel or "", v_prefix=True)
                     if rel:
                         named.add(rel)
@@ -2367,7 +2371,8 @@ _POSITIONAL_ARG = re.compile(r"%\d{1,2}\$(?=[-+ #0-9.]*s)")
 # "System: %s %s", "ncurses: %s (compiled with %s)": a line labelled with what it prints
 _LABELLED_LINE = re.compile(r"\s*([A-Za-z][\w+-]{1,40}):\s")
 _VERSION_WORDS = frozenset({"version", "ver", "release", "build", "revision", "rev"})
-_ABOUT_VERSION_PROPS = frozenset({"version", "application-version"})
+# (and PulseAudio's/libcanberra's property list: "application.name", "48.1", "application.version")
+_ABOUT_VERSION_PROPS = frozenset({"version", "application-version", "application.version"})
 # the other properties of GTK's and libadwaita's about dialogs
 _ABOUT_DIALOG_PROPS = frozenset({"program-name", "application-name", "copyright", "comments", "website",
                                  "website-label", "authors", "developers", "documenters", "artists", "designers",
