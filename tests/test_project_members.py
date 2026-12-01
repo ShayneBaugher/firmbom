@@ -1035,3 +1035,10 @@ def test_two_soname_series_of_one_library_are_two_builds(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     comps = [c for c in r.components if c.name == "libacmejwt"]
     assert sorted(len(c.files) for c in comps) == [1, 1], [(c.name, sorted(c.files)) for c in r.components]
+
+def test_alpine_build_directory_at_string_end_or_after_underscore():
+    from firmbom.compose.compose import _ALPINE_BUILD_DIR as rx
+    assert rx.search("/home/b/aports/main/acmedbg/src/acmedbg-0.8.0").groups() == ("acmedbg", "0.8.0")
+    assert rx.search("/home/b/aports/community/acmedb/src/acmedb-release_26.4.13/src/x.cpp").groups() == \
+        ("acmedb", "26.4.13")
+    assert rx.search("/home/b/aports/main/acme/src/0001-fix-cve-2023-1234") is None
