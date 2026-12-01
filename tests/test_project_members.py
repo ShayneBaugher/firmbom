@@ -1454,3 +1454,11 @@ def test_a_folder_under_lib_leaves_programs_another_signature_claims(tmp_path: P
     owner = {f.split(".tar/", 1)[-1].lstrip("/"): c.name for c in r.components for f in c.files}
     assert owner.get("usr/lib/acmevm16/bin/FileCheck") == "acmevm16", owner
     assert owner.get("usr/lib/acmevm16/bin/clang-16") != "acmevm16", owner
+
+def test_a_lone_program_naming_its_project_joins_it(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/hh": _elf(b"\x00# HSTR configuration - add this\x00"), "/opt/b/bin/hh": _elf(b"\x00history\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.split(".tar/", 1)[-1].lstrip("/"): c.name for c in r.components for f in c.files}
+    assert owner.get("usr/bin/hh") == "hstr", owner
+    assert owner.get("opt/b/bin/hh") != "hstr", owner

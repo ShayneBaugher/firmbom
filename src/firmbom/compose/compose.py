@@ -1192,6 +1192,16 @@ class Composer:
         progs = [rx for rx in sig.members if "/" not in rx.pattern and r"\.so" not in rx.pattern]
         return {b for b in by_dir.get(d, ()) if any(rx.fullmatch(b) for rx in progs)}
 
+    def _names_project(self, n: Node, sig: Any) -> bool:
+        """``n``'s own text names ``sig``'s project as a word ("FUSE exfat %s" for fuse-exfat); symbol names
+        (lowercase identifiers: libiconv_open) are another project's interface, not this program's text."""
+        toks = [t for t in re.split(r"[-_ .]+", sig.name.lower()) if t]
+        if len("".join(toks)) < 4 or (n.size or 0) >= (256 << 20):
+            return False
+        rx = re.compile(r"(?<![a-z0-9])" + r"[-_ ]?".join(map(re.escape, toks)) + r"(?![a-z0-9])")
+        return any(rx.search(s.lower()) for _, s in self.facts.strings(n)
+                   if not _SYMBOL_NAME.fullmatch(s))
+
     @staticmethod
     def _ships_programs(sid: str) -> bool:
         """The signature's project lists programs among its member files, or, without a member list, is no
@@ -1284,7 +1294,9 @@ class Composer:
                 return ("project", sig.name)
             # several of the project's programs side by side (acpibin, acpidump and acpiexec in one bin
             # directory): one program name alone is not distinctive, a set of the project's names is
-            if n.fmt == "elf" and len(self._sibling_members(n, sig)) >= 2:
+            # (or one program that names its project in its own text: hh's "HSTR configuration", monitor-sensor's
+            # "iio-sensor-proxy appeared")
+            if n.fmt == "elf" and (len(self._sibling_members(n, sig)) >= 2 or self._names_project(n, sig)):
                 # ... unless the file states another identified project (Heimdal's kadmin and kdestroy print
                 # "Heimdal 7.8.0"; MIT krb5 ships programs of the same names)
                 # (a project with programs of its own; a library compiled in, apache-orc's tools' static zlib,
@@ -2679,6 +2691,7 @@ _PERL_XS_PATH = re.compile(r"/auto/(?:[\w]+/)*([\w]+)/\1\.so$")
 _PERL_XS_VERSION = re.compile(rb"\x00(v?\d+\.\d+(?:\.\d+)?(?:_\d+)?)\x00v5\.\d+\.\d+\x00")
 _LUA_SUBMODULE = re.compile(r"(?:^|/)lib(?:64)?/lua(?:/\d+\.\d+)?/([A-Za-z][\w-]*)/(?:[\w-]+/)*[\w-]+\.so$")
 _RELEASE_DIR = re.compile(r"(?:^|/)(?:usr/)?(?:local/)?lib(?:32|64|exec)?/([A-Za-z][\w+.-]*?)/(\d+\.\d+\.\d+)$")
+_SYMBOL_NAME = re.compile(r"_Z\w+|[a-z_][A-Za-z0-9_]*(?:@@?[\w.]+)?")
 _LIB_PROJECT_BIN = re.compile(r"(?:^|/)lib(?:32|64|exec)?/([A-Za-z][\w+.-]*)/s?bin/[^/]+$")
 _NOT_PROJECT_DIRS = frozenset({"modules", "firmware", "debug", "python", "perl", "perl5", "ruby", "node_modules"})
 _HEADER_FORMAT = re.compile(r"[A-Z][A-Za-z]*(?:-[A-Za-z]+)+: %s")
