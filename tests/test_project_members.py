@@ -987,3 +987,17 @@ def test_cargo_registry_sources_are_no_build_root():
     own = "/home/ci/acme-tool/src/main.rs"
     assert build_root([reg, own]) == "/home/ci/acme-tool"
     assert build_root(["/root/go/pkg/mod/example.com/acme@v1.0.0/src/x.go"]) is None
+
+def test_shared_plugin_directory_files_are_separate_projects(tmp_path: Path):
+    # PAM modules, LADSPA plugins and libretro cores from different projects share one directory
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libretro/acmeboy_libretro.so": _elf(b"acme boy core"),
+               "/usr/lib/libretro/acmestation_libretro.so": _elf(b"acme station core"),
+               "/usr/lib/libretro/acmedrive_libretro.so": _elf(b"acme drive core"),
+               "/lib/security/pam_acmeauth.so": _elf(b"acme auth"),
+               "/lib/security/pam_acmedir.so": _elf(b"acme dir"),
+               "/lib/security/pam_acmeotp.so": _elf(b"acme otp")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    names = {c.name for c in r.components}
+    assert {"acmeboy_libretro", "acmestation_libretro", "pam_acmeauth", "pam_acmeotp"} <= names, names
+    assert not any(n.endswith(("lib/libretro", "lib/security")) for n in names), names

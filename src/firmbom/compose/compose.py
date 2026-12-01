@@ -2316,8 +2316,11 @@ MAX_OWN_FORMAT_READ = 64 << 20
 # <lib dir>/<project>/<x.y.z>: a plugin directory named by the project's release
 # directories where a language runtime loads separately released modules from: Lua's C module path, Python's
 # site-packages, Perl's vendor/site trees (PHP's extension directory mostly holds PHP's own extensions)
-_LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:vendor|site)_perl(?:/[\d.]+)?)$",
-                              re.I)
+# -- and the shared plugin directories of a host interface many projects implement: PAM modules, LADSPA/DSSI
+# audio plugins, libretro emulator cores, libpurple protocols, OCaml C stubs, frei0r effects, Emacs modules
+_LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:vendor|site)_perl(?:/[\d.]+)?"
+                              r"|lib(?:64)?/(?:security|ladspa|dssi|libretro|purple-[23]|frei0r-1)"
+                              r"|ocaml/stublibs|emacs/site-lisp)$", re.I)
 # a Perl XS module: auto/<Module path>/<Leaf>.so, the leaf repeating the module's last name part
 _RUBY_GEM = re.compile(r"/gems/\d+\.\d+(?:\.\d+)?/(?:extensions/[\w.-]+/[\d.]+(?:-static)?/|gems/)"
                        r"([A-Za-z][\w-]*?)-(\d+(?:\.\d+)+)/")
