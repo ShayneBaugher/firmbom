@@ -2633,6 +2633,11 @@ def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, ba
                 or re.sub(r"[^a-z0-9]", "", last.lower()) == key
         if re.fullmatch(r"(?:org|com|net|io|de|cc|dev|app|page)\.[\w-]+(?:\.[\w-]+)+", t):
             return re.sub(r"[^a-z0-9]", "", t.rsplit(".", 1)[-1].lower()) == key
+        # a libpurple plugin's ID ("core-riba-carbons", "prpl-mm-sms"): its info struct stores the ID, the name
+        # and the release together
+        pid = re.fullmatch(r"(?:core|prpl|gtk|gnt)-([a-z0-9][\w-]{2,60})", t)
+        if pid:
+            return re.sub(r"[^a-z0-9]", "", pid.group(1).lower()).endswith(key)
         # the program's own icon in its Qt resources (":/buho.png", "://communicator.svg", ":/img/iaito.svg")
         res = re.fullmatch(r"(?:qrc)?:/{1,2}(?:[\w.-]+/)*([\w.-]+)\.(?:png|svgz?|ico|xpm)", t)
         if res:

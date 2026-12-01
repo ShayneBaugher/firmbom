@@ -1596,3 +1596,14 @@ def test_a_tcl_package_directory_names_the_release(tmp_path: Path):
     assert vs["acmetls.so"] == ("acmetls", "1.7.22"), vs
     assert vs["libpgacme3.1.0.so"] == ("pgacme", "3.1.0"), vs
     assert vs["libgrlother.so"][1] is None, vs
+
+def test_a_libpurple_plugins_id_beside_its_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/purple-2/acmecarbons.so": _elf(b"\x00core-acme-acmecarbons\x00XMPP Acme Carbons\x000.2.3\x00"
+                                                         b"Implements a thing\x00"),
+               "/usr/lib/purple-2/acme-sms.so": _elf(b"\x00prpl-acme-sms\x000.1.7\x00Acme SMS\x00"),
+               "/usr/lib/purple-2/acmeother.so": _elf(b"\x00prpl-jabber\x002.14.1\x00Jabber\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert vs.get("acmecarbons.so") == "0.2.3" and vs.get("acme-sms.so") == "0.1.7", vs
+    assert vs.get("acmeother.so") is None, vs
