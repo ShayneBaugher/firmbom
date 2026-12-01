@@ -2445,7 +2445,12 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
             named = True  # "Redis server v=%s": the format opens with the name
             break
     if not named and not version_option:
-        return None
+        # ... or the lone release stored right after a bare "Version:" label (appstream-util's "Version:"
+        # "0.8.3" printed through "%s\t%s\n")
+        rel = lone_release_bytes(data)
+        if not rel or not any(s.strip() in ("Version:", "Version") and k + 1 < len(cstrs) and cstrs[k + 1][2] == rel
+                              and 0 < cstrs[k + 1][0] - b <= 8 for k, (_, b, s) in enumerate(cstrs)):
+            return None
     # a version printed from numbers ("Version: %u.%u.%u %s\n" in hev-socks5-server) is not stored as a string:
     # the lone one is some library's (its static libyaml's "0.2.2"). Only a line opening with the version word,
     # or with the program's name and then it: "Detected lrzip version %d.%d file." reads a file header and

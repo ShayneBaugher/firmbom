@@ -1328,3 +1328,13 @@ def test_version_function_pre_release_spelling_the_real_name(tmp_path: Path):
     body = b"null\x000.99.beta20\x00X11 window\x00Mono 12\x001.3.1\x00%s.tlf"
     assert run(body, "/usr/lib/libacmenav.so.0.99.20") == "0.99.beta20"
     assert run(body, "/usr/lib/libacmenav.so.0.98.20") == "1.3.1"
+
+def test_lone_release_after_bare_version_label():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label):
+        cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data)
+    assert run(b"\x00usage\x00Version:\x000.8.3\x00%s\t%s\n\x00", "acmeutil") == "0.8.3"
+    assert run(b"\x00usage\x00Version:\x000.8.3\x00%s\t%s\n\x001.2.4\x00", "acmeutil") is None  # two releases
+    assert run(b"\x00usage\x00Versions\x000.8.3\x00%s\t%s\n\x00", "acmeutil") is None
