@@ -2559,6 +2559,8 @@ def _neighbour_release(text: str, v_prefix: bool = False) -> str | None:
     if v_prefix and rel[:1] == "v":
         rel = rel[1:]
     rel = re.sub(r"(?<=\d)-r\d{1,3}$", "", rel)
+    # "3.1.0-" before "Bim %s%s": the release and the joint to a suffix printed by the second slot
+    rel = re.sub(r"(?<=\d)-$", "", rel)
     if (_STANDALONE_RELEASE.fullmatch(rel) or _PRE_RELEASE.fullmatch(rel)) and rel.strip("0."):
         return rel
     return None

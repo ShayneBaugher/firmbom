@@ -1305,3 +1305,11 @@ def test_distant_release_guards_stay_narrow():
     # a library check call does not claim a number outside that library's series
     assert run(b"\x00--version\x00gnutls_check_version\x00usage\x0024.2.2\x00", "acmed") == "24.2.2"
     assert run(b"\x00--version\x00gnutls_check_version\x00usage\x003.6.0\x00", "acmed") is None
+
+def test_release_with_suffix_joint_beside_name_format():
+    from firmbom.compose.compose import Composer, _C_STRING
+
+    def run(data, label):
+        cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
+        return Composer._release_by_own_format(label, cs, data)
+    assert run(b"\x00usage\x003.1.0-\x00Acmed %s%s\x00crnl=%d\x00@brief System module.\x001.4.0\x00", "acmed") == "3.1.0"
