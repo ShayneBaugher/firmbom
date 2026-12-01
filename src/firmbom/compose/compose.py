@@ -1523,7 +1523,8 @@ class Composer:
                         version = self._version_function_release(n, labels)
                     # (not for a shared plugin directory's group: kf6/kio holds several projects' plugins)
                     if version is None and (kind != "directory" or len(nodes) == 1):
-                        version = self._qt_plugin_release(n) or self._xorg_module_release(n)
+                        version = self._qt_plugin_release(n) or self._xorg_module_release(n) \
+                            or self._metainfo_release(n, labels)
                     if version is not None and xs_version is None:
                         guessed = (n.path, next((s for s in strs if version in s), version))
                     stem = _stem(n.path.rsplit("/", 1)[-1])
@@ -2117,6 +2118,14 @@ class Composer:
                 m = own_dir.search(s)
                 if m:
                     return m.group(1) or m.group(2)
+        # the distribution's build directory of the program's own package, named for it: Alpine's
+        # "/aports/community/gnome-tour/src/gnome-tour-48.1/" (an aport's other unpacked sources are named
+        # otherwise; "j4-dmenu-desktop-r3.2" tags its releases with an "r")
+        aport = re.compile(rf"/aports/(?:main|community|testing)/{re.escape(label)}/src/(?i:{re.escape(label)})"
+                           rf"[-_][vr]?(\d+(?:\.\d+){{1,3}}[a-z]?)(?=[/~+]|$)")
+        rels = {m.group(1) for s in strs[:200000] if "/aports/" in s for m in aport.finditer(s)}
+        if len(rels) == 1:
+            return rels.pop()
         # an SCCS what-string ("@(#)acmed build 4.2.1 (2026-10-01)") that names the program: the first
         # release after the name
         name_rx = re.compile(rf"(?i)(?<![\w.-]){re.escape(label)}(?![\w.-])")
@@ -2199,6 +2208,29 @@ class Composer:
             return None
         found = {m.group(2).decode() for m in _QT_META_VERSION.finditer(data, at, at + 65536)
                  if len(m.group(2)) == m.group(1)[0] - 0x60}
+        return found.pop() if len(found) == 1 else None
+
+    def _metainfo_release(self, n: Node, labels: list[str]) -> str | None:
+        """The AppStream metainfo a program compiles into its resources: the first ``<release version=...>``
+        of the document whose ``<id>`` names the program (org.sigxcpu.Livi for livi, org.gnome.Usage for
+        gnome-usage)."""
+        if n.fmt != "elf" or not 0 < (n.size or 0) <= MAX_OWN_FORMAT_READ:
+            return None
+        try:
+            data = self.view.blob_path(n).read_bytes()
+        except OSError:
+            return None
+        if b"<releases>" not in data:
+            return None
+        keys = {re.sub(r"[^a-z0-9]", "", lab.lower()) for lab in labels}
+        found = set()
+        for m in _METAINFO_RELEASES.finditer(data):
+            start = data.rfind(b"\x00", max(0, m.start() - 65536), m.start())
+            doc = data[start + 1:m.start()]
+            ids = [re.sub(r"[^a-z0-9]", "", i.rsplit(b".", 1)[-1].decode("ascii", "replace").lower())
+                   for i in re.findall(rb"<id>([\w.-]{3,100})</id>", doc)]
+            if any(len(i) >= 4 and any(k == i or k.endswith(i) for k in keys) for i in ids):
+                found.add(m.group(1).decode())
         return found.pop() if len(found) == 1 else None
 
     def _xorg_module_release(self, n: Node) -> str | None:
@@ -2568,9 +2600,12 @@ def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, ba
         t = s.strip()
         if len(t) > 120:
             return False
-        url = re.fullmatch(r"https?://([^/\s]+)/?\S*", t)
+        url = re.fullmatch(r"https?://([^/\s]+)(/\S*)?", t)
         if url:
-            return key in re.sub(r"[^a-z0-9.]", "", url.group(1).lower()).replace(".", "")
+            # (the host, or a project page's last path segment: "https://gitlab.gnome.org/neithern/g4music")
+            last = (url.group(2) or "").rstrip("/").rsplit("/", 1)[-1]
+            return key in re.sub(r"[^a-z0-9]", "", url.group(1).lower()) \
+                or re.sub(r"[^a-z0-9]", "", last.lower()) == key
         if re.fullmatch(r"(?:org|com|net|io|de|cc|dev|app|page)\.[\w-]+(?:\.[\w-]+)+", t):
             return re.sub(r"[^a-z0-9]", "", t.rsplit(".", 1)[-1].lower()) == key
         return bare_name and len(t) <= 40 and re.sub(r"[^a-z0-9]", "", t.lower()) == key and not re.search(r"[%/\\]", t)
@@ -2804,6 +2839,7 @@ _LUA_SUBMODULE = re.compile(r"(?:^|/)lib(?:64)?/lua(?:/\d+\.\d+)?/([A-Za-z][\w-]
 _RELEASE_DIR = re.compile(r"(?:^|/)(?:usr/)?(?:local/)?lib(?:32|64|exec)?/([A-Za-z][\w+.-]*?)/(\d+\.\d+\.\d+)$")
 # CBOR: the text key "Version" (0x67), then a text value of up to 23 bytes (0x61-0x77) holding a release
 # (three parts or more: a hand-written plugin version, "0.1" or "1.0", is the plugin's interface, not a release)
+_METAINFO_RELEASES = re.compile(rb"<releases>\s*<release\b[^>]{0,200}?\bversion=\"(\d+(?:\.\d+){1,3})\"")
 _QT_META_VERSION = re.compile(rb"gVersion([\x61-\x77])(\d+(?:\.\d+){2,3})")
 _SYMBOL_NAME = re.compile(r"_Z\w+|[a-z_][A-Za-z0-9_]*(?:@@?[\w.]+)?")
 _LIB_PROJECT_BIN = re.compile(r"(?:^|/)lib(?:32|64|exec)?/([A-Za-z][\w+.-]*)/s?bin/[^/]+$")

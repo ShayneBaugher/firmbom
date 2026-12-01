@@ -1521,3 +1521,23 @@ def test_a_release_beside_the_programs_home_page_or_app_id_is_its_own(tmp_path: 
     r = scan(img, tmp_path / "w", isolate=False)
     vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert vs.get("acmeviewer") == "25.04.2" and vs.get("acmecalc") == "3.12.1" and vs.get("acmeplay") is None, vs
+
+def test_compiled_in_appstream_metainfo_states_the_programs_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    doc = (b'<?xml version="1.0"?>\n<component type="desktop-application"><id>org.example.Acmeusage</id>'
+           b'<releases><release version="46.0" date="2023-03-20"/><release version="45.0"/></releases></component>')
+    other = doc.replace(b"Acmeusage", b"Otherapp").replace(b"46.0", b"9.9")
+    _tar(img, {"/usr/bin/acme-usage": _elf(b"\x00" + doc + b"\x00"),
+               "/usr/bin/acmeplain": _elf(b"\x00" + other + b"\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert vs.get("acme-usage") == "46.0" and vs.get("acmeplain") is None, vs
+
+
+def test_alpine_build_directory_of_the_programs_own_aport(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acme-menu": _elf(b"\x00/home/buildozer/aports/community/acme-menu/src/acme-menu-r3.2/"
+                                          b"src/main.cc\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert vs.get("acme-menu") == "3.2", vs
