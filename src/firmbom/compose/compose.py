@@ -2598,8 +2598,8 @@ class Composer:
 
 def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, bare_name: bool = True) -> set[str]:
     """Releases stored beside the program's identity, the way an application's about data is laid out
-    (KAboutData, AdwAboutDialog): its name ("dconf Editor"), its home page ("https://cantor.kde.org/") or its
-    application ID ("org.kde.elisa"), next to the release or with a short description between them
+    (KAboutData, AdwAboutDialog): its name ("dconf Editor"), its home page ("https://cantor.kde.org/"), its
+    application ID ("org.kde.elisa") or its icon in its Qt resources (":/buho.png"), next to the release or with a short description between them
     ("http://cervisia.kde.org", "A CVS frontend", "25.04.2"). ``bare_name``: the name alone counts (not in a
     plugin, which keeps its own name beside its host's release)."""
     key = re.sub(r"[^a-z0-9]", "", low)
@@ -2619,6 +2619,10 @@ def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, ba
                 or re.sub(r"[^a-z0-9]", "", last.lower()) == key
         if re.fullmatch(r"(?:org|com|net|io|de|cc|dev|app|page)\.[\w-]+(?:\.[\w-]+)+", t):
             return re.sub(r"[^a-z0-9]", "", t.rsplit(".", 1)[-1].lower()) == key
+        # the program's own icon in its Qt resources (":/buho.png", "://communicator.svg", ":/img/iaito.svg")
+        res = re.fullmatch(r"(?:qrc)?:/{1,2}(?:[\w.-]+/)*([\w.-]+)\.(?:png|svgz?|ico|xpm)", t)
+        if res:
+            return bare_name and re.sub(r"[^a-z0-9]", "", res.group(1).lower()) == key
         return bare_name and len(t) <= 40 and re.sub(r"[^a-z0-9]", "", t.lower()) == key and not re.search(r"[%/\\]", t)
 
     def describes(s: str) -> bool:  # a short description between them
@@ -2632,7 +2636,9 @@ def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, ba
             if not (0 <= j < len(cstrs) and (adjacent(cstrs[j], c) if step < 0 else adjacent(c, cstrs[j]))):
                 continue
             rel = _neighbour_release(cstrs[j][2], v_prefix=True) if re.fullmatch(r"v?\d[\d.]*", cstrs[j][2]) else None
-            if rel is None and (describes(cstrs[j][2]) or identity(cstrs[j][2])):
+            # (or the program's name with a short suffix: "://assets/index.png", "index-fm", "4.0.0")
+            variant = bare_name and re.fullmatch(rf"{re.escape(low)}[-_][a-z0-9]{{1,6}}", cstrs[j][2].lower())
+            if rel is None and (describes(cstrs[j][2]) or identity(cstrs[j][2]) or variant):
                 k = j + step
                 if 0 <= k < len(cstrs) and (adjacent(cstrs[k], cstrs[j]) if step < 0 else adjacent(cstrs[j], cstrs[k])) \
                         and re.fullmatch(r"v?\d[\d.]*", cstrs[k][2]):

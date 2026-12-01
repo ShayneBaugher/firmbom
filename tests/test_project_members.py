@@ -1556,3 +1556,17 @@ def test_an_add_on_module_numbered_outside_the_family_series_is_not_its_build(tm
     assert qt and all(not any(f.endswith("libQt5AcmeUsb.so.0.7.0") for f in c.files) for c in qt), \
         [(c.name, c.version, sorted(c.files)) for c in r.components]
     assert any(f.endswith("libQt5Svg.so.5.15.10") for c in qt for f in c.files)
+
+
+def test_a_release_beside_the_programs_qt_resource_icon_is_its_own(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmenotes": _elf(b"\x00notes.db\x00:/acmenotes.png\x004.0.0\x00Stable\x00"),
+               "/usr/bin/acmedis": _elf(b"\x00analysis\x005.9.9\x00:/img/acmedis.svg\x00Cancel\x00"),
+               "/usr/bin/acmeview": _elf(b"\x00:/icons/other.png\x002.3.4\x00Stable\x00"),
+               # the release after the name's variant, and a framework's beside the app ID: two, so neither
+               "/usr/bin/acmeidx": _elf(b"\x00://assets/acmeidx.png\x00acmeidx-fm\x004.0.0\x00Release\x00"
+                                        b"org.example.acmeidx\x006.13.0\x00KIO\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert vs.get("acmenotes") == "4.0.0" and vs.get("acmedis") == "5.9.9" and vs.get("acmeview") is None, vs
+    assert vs.get("acmeidx") is None, vs
