@@ -45,3 +45,8 @@ def test_unowned_binaries_grouped_by_build_tree(tmp_path: Path):
     assert sorted(f.rsplit("/", 1)[-1] for f in hmi[0].files) == ["hmi-ui", "navd"]
     other = next(c for c in r.components if any(f.endswith("/other-tool") for f in c.files))
     assert other.properties.get("firmbom:build_root") == "/home/ci/acme-tools" and other.name == "other-tool"
+
+
+def test_rust_standard_library_path_is_no_build_root():
+    assert build_root(["/rustc/05f9846f893b09a1be1fc8560e33fc3c815cfecb/library/core/src/fmt/mod.rs",
+                       "/rustc/05f9846f893b09a1be1fc8560e33fc3c815cfecb/library/core/src/str/pattern.rs"]) is None

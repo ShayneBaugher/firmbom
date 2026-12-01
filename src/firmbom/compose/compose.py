@@ -164,7 +164,9 @@ _FOREIGN = re.compile(r"(?i)[\\/](?:usr[\\/]include|usr[\\/]src[\\/]debug|output
                       r"thirdparty|contrib|vendor[\\/]bundle|node_modules|lib[\\/]gcc|gcc-[\d.]+|newlib|glibc|"
                       r"bionic|llvm|qnx\d+[\\/]target|ndk|"
                       # package managers' source caches: every crate or module the program depends on
-                      r"\.cargo[\\/](?:registry|git)|\.rustup|go[\\/]pkg[\\/]mod|cargo[\\/]vendor)[\\/]")
+                      r"\.cargo[\\/](?:registry|git)|\.rustup|go[\\/]pkg[\\/]mod|cargo[\\/]vendor|"
+                      # Rust's standard library, remapped to the compiler's commit ("/rustc/05f9846f.../library/core")
+                      r"rustc[\\/][0-9a-f]{7,40})[\\/]")
 _NAME_VERSION = re.compile(r"^[A-Za-z][\w+.]*?[-_]v?\d+(?:[._]\d+)+$")
 
 
