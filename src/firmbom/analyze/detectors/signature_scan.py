@@ -304,7 +304,12 @@ def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -
         # a shared library named after the component that links the component's own library under another
         # name is its consumer: libdbi's libdbdsqlite3.so driver needs libsqlite3.so.0
         stem = base.split(".so", 1)[0]
-        return ".so" in base and any(hint_in_name(hint, lib) and lib.split(".so", 1)[0] != stem
+        if ".so" not in base:
+            # a program whose name grows another word out of the component's (sqlitebrowser) and links the
+            # component's library is its consumer; sqlite3, tclsh8.6 or gpgme-tool stay the project's own
+            return any(re.search(re.escape(hint.strip().lower()) + r"[a-z]{4,}", base) for hint in own) and \
+                any(hint_in_name(hint, lib) for hint in sig.file_hints for lib in needed)
+        return any(hint_in_name(hint, lib) and lib.split(".so", 1)[0] != stem
                                      for hint in own for lib in needed)
     return any(hint_in_name(hint, lib) for hint in sig.file_hints for lib in needed)
 

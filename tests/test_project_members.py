@@ -1011,3 +1011,12 @@ def test_xorg_driver_modules_are_their_driver_projects(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     names = {c.name for c in r.components}
     assert {"xf86-video-acmegpu", "xf86-video-acmefb", "xf86-input-acmepad"} <= names, names
+
+def test_program_named_past_a_linked_librarys_name_is_its_consumer(tmp_path: Path):
+    from firmbom.analyze.detectors.signature_scan import _linked_not_embedded
+    from firmbom.analyze.signatures import get_database, Hit
+    sig = get_database().signatures["sqlite"]
+    h = Hit("sqlite", "3.49.2", 0, "2025-05-07 10:39:52 17144570b0d96ae63cd6f3edca39e27ebd74925252bbaf6723bcb2f6b4861fb1")
+    assert _linked_not_embedded(sig, h, ["libsqlite3.so.0"], "sqlitebrowser")
+    assert not _linked_not_embedded(sig, h, ["libsqlite3.so.0"], "sqlite3")
+    assert not _linked_not_embedded(sig, h, [], "sqlitebrowser")
