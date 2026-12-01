@@ -1351,3 +1351,10 @@ def test_project_folder_under_lib_is_named_by_the_project(tmp_path: Path):
 def test_build_stamp_is_no_release():
     from firmbom.analyze.signatures import lone_release_bytes
     assert lone_release_bytes(b"\x00usage\x001.5.6\x00acme version : %s\n\x002023.06.07.143001\x00") == "1.5.6"
+
+def test_distant_release_named_in_a_later_slot():
+    from firmbom.compose.compose import _C_STRING, _distant_own_release
+    data = b"\x00bus gone\x000.24.2\x00started version %s (acme-glib version %s)\x00"
+    cs = [(m.start(), m.end(), m.group().decode()) for m in _C_STRING.finditer(data)]
+    assert _distant_own_release("acme-glib", cs, data) == "0.24.2"
+    assert _distant_own_release("other-glib", cs, data) is None

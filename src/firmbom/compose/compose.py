@@ -2441,7 +2441,9 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
             continue
         who = next((g for g in ("who", "who2", "who3") if g in slot.re.groupindex and slot.group(g)), None)
         text = slot.group(who) if who else ""
-        if text and text != "%s" and name.fullmatch(text):
+        # (any slot of the format: "started version %s (acme-glib version %s)" names it in the second)
+        if any(name.fullmatch(t) for m in _OWN_VERSION_SLOT.finditer(s)
+               for t in (m.group("who"), m.group("who2"), m.group("who3")) if t and t != "%s"):
             named = True
             break
         if name.match(s.lstrip()) and (not text or text == "%s" or name.search(text)) \
