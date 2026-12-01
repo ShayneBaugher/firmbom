@@ -1313,3 +1313,18 @@ def test_release_with_suffix_joint_beside_name_format():
         cs = [(m.start(), m.end(), m.group().decode("utf-8", "replace")) for m in _C_STRING.finditer(data)]
         return Composer._release_by_own_format(label, cs, data)
     assert run(b"\x00usage\x003.1.0-\x00Acmed %s%s\x00crnl=%d\x00@brief System module.\x001.4.0\x00", "acmed") == "3.1.0"
+
+def test_version_function_pre_release_spelling_the_real_name(tmp_path: Path):
+    from types import SimpleNamespace
+    from firmbom.compose.compose import Composer
+
+    def run(body, path):
+        p = tmp_path / "lib.so"
+        p.write_bytes(b"\x7fELF" + bytes(60) + b"\x00" + body + b"\x00" + bytes(64))
+        node = SimpleNamespace(fmt="elf", path=path, size=p.stat().st_size)
+        fake = SimpleNamespace(facts=SimpleNamespace(elf=lambda n: {"defined_symbols": ["acmenav_get_version"]}),
+                               view=SimpleNamespace(blob_path=lambda n: p), _linked_releases=lambda: {})
+        return Composer._version_function_release(fake, node, ["libacmenav"])
+    body = b"null\x000.99.beta20\x00X11 window\x00Mono 12\x001.3.1\x00%s.tlf"
+    assert run(body, "/usr/lib/libacmenav.so.0.99.20") == "0.99.beta20"
+    assert run(body, "/usr/lib/libacmenav.so.0.98.20") == "1.3.1"

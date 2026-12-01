@@ -2151,6 +2151,14 @@ class Composer:
         except OSError:
             return None
         from ..analyze.signatures import lone_release_bytes
+        # a pre-release that spells the real name's numbers ("0.99.beta20" in libcaca.so.0.99.20): that one
+        rn_nums = re.search(r"\.so\.(\d+(?:\.\d+){2,})$", n.path)
+        if rn_nums:
+            want = rn_nums.group(1).split(".")
+            for mm in re.finditer(rb"(?<=\x00)v?(\d+(?:\.[a-z]*\d+){2,})(?=\x00)", data):
+                s = mm.group(1).decode()
+                if re.search(r"[a-z]", s) and re.findall(r"\d+", s) == want and _PRE_RELEASE_WORD.search(s):
+                    return s
         rel = lone_release_bytes(data)
         # a bare "1.0" is more often a format or protocol version than a release (libglib holds one)
         if not rel or not _STANDALONE_RELEASE.fullmatch(rel) or _not_a_release(rel) or re.fullmatch(r"\d\.0", rel):
@@ -2511,6 +2519,7 @@ _CHECK_VERSION_SERIES = {"gcry_check_version": ("1",), "gpgme_check_version": ("
                          "ksba_check_version": ("1",), "assuan_check_version": ("2", "3")}
 
 
+_PRE_RELEASE_WORD = re.compile(r"\.(?:alpha|beta|rc|pre)\d+$")
 _PRE_RELEASE_STR = re.compile(r"v?\d+\.\d+(?:\.\d+)*[-~.+]?(?:pre|rc|alpha|beta|dev|git)[\w.+-]*", re.I)
 
 
