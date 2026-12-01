@@ -1988,6 +1988,12 @@ class Composer:
                     # marker for a module type), not a release
                     if _QMLDIR_ENTRY.match(s, m.end()):
                         continue
+                    # a hidden config directory's series (".liferea_1.4"), not the release
+                    if s[m.start() - 1:m.start()] == ".":
+                        continue
+                    # an example value in a command's help ('/account set me clientid "Acme 0.42 (Dev)"')
+                    if re.search(r"(?i)\bset\b[^\"]*\"$", s[:m.start()]):
+                        continue
                     # a path component ("lib/python2.5/site-packages", "include/glib-2.0/") or an API series
                     # glued to the name ("gstreamer-1.0", "libapt-pkg6.0"), not a release
                     if s[m.start() - 1:m.start()] == "/" or s[m.end():m.end() + 1] == "/":
@@ -2150,6 +2156,7 @@ class Composer:
         if not low or low in _PROTOCOL_NAMES:
             return None
         found = set()
+        named: set[str] = set()
 
         def adjacent(a: tuple[int, int, str], b: tuple[int, int, str]) -> bool:
             return 0 < b[0] - a[1] <= 8 and not data[a[1]:b[0]].strip(b"\x00")
@@ -2208,9 +2215,12 @@ class Composer:
                 for j in (i - 1, i + 1):
                     if 0 <= j < len(cstrs):
                         o = cstrs[j]
+                        # (a pre-release or a sentence's full stop may follow: "1.5beta7", "1.1.0.")
+                        rel = o[2].rstrip(".")
                         if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
-                                and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0.") and not tokened(j):
-                            found.add(o[2])
+                                and (_STANDALONE_RELEASE.fullmatch(rel) or _PRE_RELEASE.fullmatch(rel)) \
+                                and rel.strip("0.") and not tokened(j):
+                            named.add(rel)
                 continue
             if "%s" not in s or len(s) > 400:
                 continue
@@ -2245,6 +2255,10 @@ class Composer:
                 # (keyutils' key.dns_resolver says 1.0 "from keyutils-1.6.3")
                 if not who and re.match(r"\s*from\s+%s", s[slot.end():]):
                     continue
+                # "VER %s [%s-%s %s (%s)]\r\n": a CRLF-ended line is a protocol message sent to a server (ez-ipupdate's
+                # "1.0" beside it is the protocol's version), not the program's banner
+                if not who and s.endswith("\r\n"):
+                    continue
             for j in (i - 1, i + 1):
                 if not 0 <= j < len(cstrs):
                     continue
@@ -2252,6 +2266,10 @@ class Composer:
                 if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
                         and _STANDALONE_RELEASE.fullmatch(o[2]) and o[2].strip("0.") and not tokened(j):
                     found.add(o[2])
+        # the program's name stored beside a release outranks formats that print some release
+        if len(named) == 1:
+            return next(iter(named))
+        found |= named
         if not found and name_constant:
             rel = _distant_own_release(low, cstrs, data)
             # a linked library's header constant (zlib's "1.2.13" for inflateInit_ beside libz.so.1.2.13)
@@ -2363,6 +2381,7 @@ _PRODUCT_TOKEN = re.compile(r"[A-Za-z][\w.+-]*/v?")
 # "Redis server v=%s sha=%s": a key-value release slot after the program's name
 _NAMED_V_SLOT = re.compile(r"(?i)\b(?:v|ver|version)=%s\b")
 # a dotted release, or a date release (20250221) as some projects number theirs
+_PRE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}(?:alpha|beta|rc|pre)\d*")
 _STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?|(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])")
 # "%s version 3.0.3\n", "%s v1.4.2": the program's name printed through %s, its release written into the format
 _LITERAL_OWN_RELEASE = re.compile(r"(?:^|\s)%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])")

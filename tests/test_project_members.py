@@ -1070,3 +1070,27 @@ def test_release_beside_the_version_option():
 def test_alpine_build_directory_strips_the_aports_own_name():
     from firmbom.compose.compose import _ALPINE_BUILD_DIR as rx
     assert rx.search("/home/b/aports/community/acme_433/src/acme_433-25.02/src/x.c").groups() == ("acme_433", "25.02")
+
+def test_crlf_protocol_line_is_not_a_banner():
+    from firmbom.compose.compose import Composer, _C_STRING
+    data = b"\x00==== server output: ====\n%s\n\x001.0\x00VER %s [%s-%s %s (%s)]\r\n\x00usage\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acme-ipupdate", cs, data, name_constant=False) is None
+
+def test_quoted_example_setting_is_not_a_release():
+    from firmbom.compose.compose import Composer
+    assert Composer._guess_version("acmechat", ['/account set me clientid "Acmechat 0.42 (Dev)"']) is None
+    assert Composer._guess_version("acmechat", ["Acmechat 0.15.0, a console client"]) == "0.15.0"
+def test_name_beside_release_outranks_formats_and_takes_pre_releases():
+    from firmbom.compose.compose import Composer, _C_STRING
+    data = (b"\x00x86_64-alpine-linux-musl\x001.5beta7\x00acmetrace\x00usage\x00%s %s, %s\n\x001.3\x00"
+            b"Compiled with libpcap %s, libnet %s\x00")
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acmetrace", cs, data) == "1.5beta7"
+    data2 = b"\x00usage\x001.1.0.\x00acmed\x00acmed - version %s\n\x00"
+    cs2 = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data2)]
+    assert Composer._release_by_own_format("acmed", cs2, data2) == "1.1.0"
+
+def test_hidden_config_dir_series_is_not_a_release():
+    from firmbom.compose.compose import Composer
+    assert Composer._guess_version("acmefeeds", ["~/.acmefeeds_1.4"]) is None
