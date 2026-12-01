@@ -1101,3 +1101,26 @@ def test_libretro_cores_are_their_core_projects(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     names = {c.name for c in r.components}
     assert {"libretro-acmeboy", "libretro-acme-snes"} <= names, names
+def test_version_word_joined_to_the_programs_name():
+    from firmbom.compose.compose import Composer, _C_STRING
+    for data, label, want in ((b"\x00--version\x00acmecheck version \x001.15\x00success\x00", "acmecheck", "1.15"),
+                              (b"\x00TEMPDIR: \x00acmesolve\x00 version \x001.9.6\x00License\x00", "acmesolve", "1.9.6"),
+                              (b"\x00right\x00acme-controld\x00 version 0.3.8\x00built using GCC \x00", "acme-controld",
+                               "0.3.8")):
+        cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+        assert Composer._release_by_own_format(label, cs, data) == want
+    # a version word with another name is not this program's
+    data = b"\x00zlib version \x001.3.1\x00usage: acmecheck FILE\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acmecheck", cs, data) != "1.3.1"
+
+def test_member_programs_linking_their_projects_library_give_its_release(tmp_path: Path):
+    from test_unresolved_needed import elf_needing
+    img = tmp_path / "img.tar"
+    tool = elf_needing("libacl.so.1") + b"\x00\x00# owner: %s\x00# group: %s\x002.3.2\x00%s %s -- get file access control lists\n\x00"
+    _tar(img, {"/usr/bin/getfacl": tool,
+               "/usr/bin/setfacl": elf_needing("libacl.so.1") + b"\x00setfacl helper\x00",
+               "/usr/bin/chacl": elf_needing("libacl.so.1") + b"\x00chacl helper\x00"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    acl = [c for c in r.components if c.name == "acl"]
+    assert acl and acl[0].version == "2.3.2", [(c.name, c.version) for c in r.components]

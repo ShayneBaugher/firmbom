@@ -1425,6 +1425,11 @@ class Composer:
             elif kind == "project" and "@" in label:
                 label, version = label.split("@", 1)  # a project's release-named libraries of one release
                 labels = [label]
+            elif kind == "project":
+                # the project's member programs print the release under their own names ("auditctl version %s")
+                for alt in sorted({_stem(n.path.rsplit("/", 1)[-1]) for n in nodes[:20]}):
+                    if alt and len(alt) >= 3 and alt not in labels:
+                        labels.append(alt)
             guessed: tuple[str, str] | None = None  # (file, string) the release was read from
             xs_version: tuple[str, str] | None = None  # (file, XS_VERSION) of a Perl XS module
             fw_versions: dict[str, str] = {}
@@ -1447,10 +1452,12 @@ class Composer:
                         if lic not in lic_found:
                             lic_found.append(lic)
                 if version is None:
+                    # (a project's member programs link the project's own library: getfacl needs libacl)
+                    own_project = kind == "project"
                     version = next((v for v in (self._guess_version(x, strs) for x in labels
-                                                if not self._links_project(n, x)) if v), None)
+                                                if own_project or not self._links_project(n, x)) if v), None)
                     if version is None:
-                        version = self._own_format_release(n, labels)
+                        version = self._own_format_release(n, labels, own_project=own_project)
                     if version is None:
                         version = self._perl_xs_version(n)
                         if version is not None:
@@ -2033,7 +2040,7 @@ class Composer:
                     return m.group(1)
         return None
 
-    def _own_format_release(self, n: Node, labels: list[str]) -> str | None:
+    def _own_format_release(self, n: Node, labels: list[str], own_project: bool = False) -> str | None:
         """_release_by_own_format over the file's C strings (NUL-terminated, newlines kept, 3+ characters),
         for the first label that gives one."""
         if n.fmt != "elf" or not 0 < (n.size or 0) <= MAX_OWN_FORMAT_READ:
@@ -2049,7 +2056,7 @@ class Composer:
         needed = [x.lower() for x in (self.facts.elf(n) or {}).get("needed") or ()]
         linked = {r for so in needed for r in self._linked_releases().get(so, ())}
         for label in labels:
-            if not self._links_project(n, label):
+            if own_project or not self._links_project(n, label):
                 v = self._release_by_own_format(label, cstrs, data, name_constant=not plugin, linked=linked)
                 # a bare "2.0" that is the API series of a library the file links (libglib-2.0.so.0: GLib's
                 # typelib namespace version in libgirepository) is that series, not the file's release
@@ -2209,6 +2216,21 @@ class Composer:
                             and not tokened(j):
                         found.add(o[2])
                 continue
+            # "clazy version " then "1.15"; "aspcud" then " version " then "1.9.6"; "anytun-controld" then
+            # " version 0.3.8": a version word joined at run time to the program's name and its release
+            vw = _VERSION_WORD.fullmatch(s.strip()) if name_constant and len(s) < 80 else None
+            if vw:
+                who = (vw.group(1) or "").lower()
+                named_here = (who == low or low.startswith(who + "-") or who.endswith(" " + low)) if who else \
+                    (i > 0 and adjacent(cstrs[i - 1], cstrs[i]) and cstrs[i - 1][2].strip().lower() == low)
+                if named_here:
+                    rel = vw.group(2)
+                    if rel is None and i + 1 < len(cstrs) and adjacent(cstrs[i], cstrs[i + 1]):
+                        rel = cstrs[i + 1][2].strip()
+                    rel = (rel or "").rstrip(".")
+                    if (_STANDALONE_RELEASE.fullmatch(rel) or _PRE_RELEASE.fullmatch(rel)) and rel.strip("0."):
+                        named.add(rel)
+                        continue
             # "esniper" beside "2.35.0": the package name and version constants side by side
             # (and "bspwm [-h|-v|-c CONFIG_PATH]": the usage synopsis printed beside the release)
             # (and gnulib's version_etc: "1.9" beside "GNU datamash")
@@ -2384,6 +2406,7 @@ _PRODUCT_TOKEN = re.compile(r"[A-Za-z][\w.+-]*/v?")
 # "Redis server v=%s sha=%s": a key-value release slot after the program's name
 _NAMED_V_SLOT = re.compile(r"(?i)\b(?:v|ver|version)=%s\b")
 # a dotted release, or a date release (20250221) as some projects number theirs
+_VERSION_WORD = re.compile(r"(?i)(?:([a-z][\w.+-]*(?: [a-z][\w.+-]*)?)\s+)?(?:version|ver\.)(?::?\s+v?(\S+))?:?")
 _PRE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}(?:alpha|beta|rc|pre)\d*")
 _STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?|(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])")
 # "%s version 3.0.3\n", "%s v1.4.2": the program's name printed through %s, its release written into the format
