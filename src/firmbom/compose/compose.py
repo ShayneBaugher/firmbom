@@ -1190,6 +1190,18 @@ class Composer:
         progs = [rx for rx in sig.members if "/" not in rx.pattern and r"\.so" not in rx.pattern]
         return {b for b in by_dir.get(d, ()) if any(rx.fullmatch(b) for rx in progs)}
 
+    @staticmethod
+    def _ships_programs(sid: str) -> bool:
+        """The signature's project lists programs among its member files, or, without a member list, is no
+        library."""
+        from ..analyze.signatures import get_database
+        sig = get_database().signatures.get(sid)
+        if sig is None:
+            return True
+        if not sig.members:
+            return sig.type != "library"
+        return any(r"\.so" not in rx.pattern for rx in sig.members)
+
     def _join_project_member(self, n: Node) -> "bool | tuple[str, str] | None":
         """An unowned file that one project ships (its member file list names it): True when it joined that
         project's component (the image holds exactly one); a ("project", name) group key when the project
@@ -1265,8 +1277,11 @@ class Composer:
             if n.fmt == "elf" and len(self._sibling_members(n, sig)) >= 2:
                 # ... unless the file states another identified project (Heimdal's kadmin and kdestroy print
                 # "Heimdal 7.8.0"; MIT krb5 ships programs of the same names)
+                # (a project with programs of its own; a library compiled in, apache-orc's tools' static zlib,
+                # says nothing about whose program it is)
                 if any(e.method.startswith("signature:") and e.method != f"signature:{sig.id}" and c.version
                        and (e.location or "").split("#", 1)[0] == n.path
+                       and self._ships_programs(e.method.split(":", 1)[1])
                        for c in self._comps_in_file(n.path) for e in c.evidence):
                     return None
                 # ... or links a library named for this project that another project's member list owns

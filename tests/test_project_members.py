@@ -1233,3 +1233,14 @@ def test_skarnet_projects_are_separate(tmp_path: Path):
     owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components for f in c.files}
     assert owner.get("s6-svc") == "s6" and owner.get("s6-rc-compile") == "s6-rc", owner
     assert owner.get("s6-linux-init-maker") == "s6-linux-init", owner
+
+def test_static_library_inside_member_programs_does_not_block_joining(tmp_path: Path):
+    z = b" deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly and Mark Adler "
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/orc-contents": _elf(b"acme contents\x00" + z), "/usr/bin/orc-scan": _elf(b"acme scan\x00" + z),
+               "/usr/bin/kccachetest": _elf(b"acme cache"), "/usr/bin/kchashmgr": _elf(b"acme hash")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.rsplit("/", 1)[-1]: c.name for c in r.components if c.type != "cryptographic-asset"
+             and not c.name.startswith("zlib") for f in c.files}
+    assert owner.get("orc-contents") == "apache-orc" and owner.get("orc-scan") == "apache-orc", owner
+    assert owner.get("kchashmgr") == "kyotocabinet", owner
