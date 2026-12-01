@@ -1042,3 +1042,9 @@ def test_alpine_build_directory_at_string_end_or_after_underscore():
     assert rx.search("/home/b/aports/community/acmedb/src/acmedb-release_26.4.13/src/x.cpp").groups() == \
         ("acmedb", "26.4.13")
     assert rx.search("/home/b/aports/main/acme/src/0001-fix-cve-2023-1234") is None
+
+def test_positional_format_prints_the_programs_release():
+    from firmbom.compose.compose import Composer, _C_STRING
+    data = b"\x00--version\x001.4.2\x00%1$s %2$s\n\x00usage\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acmecalc", cs, data) == "1.4.2"

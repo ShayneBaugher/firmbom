@@ -2163,6 +2163,8 @@ class Composer:
         own_line = re.compile(r"%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])" % re.escape(low),
                               re.I)
         for i, (start, end, s) in enumerate(cstrs):
+            if "$" in s:  # positional arguments ("%1$s %2$s\n", for translators) print like "%s %s\n"
+                s = _POSITIONAL_ARG.sub("%", s)
             # "at version 3.2.2\nPlease report bugs...": a string opening with the program's name and release
             own = own_line.match(s)
             if own and own.group(1).strip("0."):
@@ -2283,6 +2285,7 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     return rel
 
 
+_POSITIONAL_ARG = re.compile(r"%\d{1,2}\$(?=[-+ #0-9.]*s)")
 # "System: %s %s", "ncurses: %s (compiled with %s)": a line labelled with what it prints
 _LABELLED_LINE = re.compile(r"\s*([A-Za-z][\w+-]{1,40}):\s")
 _VERSION_WORDS = frozenset({"version", "ver", "release", "build", "revision", "rev"})
