@@ -2309,6 +2309,8 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     from ..analyze.signatures import lone_release_bytes
     name = re.compile(r"(?<![\w-])%s(?![\w-])" % re.escape(low).replace(r"\-", "[ _-]"), re.I)
     named = False
+    # ... or a program taking "--version" whose only standalone release it must be (astyle's "3.6.12")
+    version_option = any(s == "--version" for _, _, s in cstrs)
     for _, _, s in cstrs:
         if "%s" not in s or len(s) > 400:
             continue
@@ -2324,7 +2326,7 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
                 and re.search(r"(?i)\bv(?:er(?:sion)?)?\b|\bv%s", slot.group(0)):
             named = True  # "Redis server v=%s": the format opens with the name
             break
-    if not named:
+    if not named and not version_option:
         return None
     rel = lone_release_bytes(data)
     if not (rel and _STANDALONE_RELEASE.fullmatch(rel) and rel.strip("0.")):

@@ -1124,3 +1124,12 @@ def test_member_programs_linking_their_projects_library_give_its_release(tmp_pat
     r = scan(img, tmp_path / "w", isolate=False)
     acl = [c for c in r.components if c.name == "acl"]
     assert acl and acl[0].version == "2.3.2", [(c.name, c.version) for c in r.components]
+def test_program_with_version_option_and_one_release():
+    from firmbom.compose.compose import Composer, _C_STRING
+    data = b"\x00--recursive\x00--version\x00No file to process %s\n\x003.6.12\x00vector<bool>::_M_insert_aux\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acmestyle", cs, data) == "3.6.12"
+    # without the option a lone number proves nothing
+    data2 = data.replace(b"--version", b"--verbose")
+    cs2 = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data2)]
+    assert Composer._release_by_own_format("acmestyle", cs2, data2) is None
