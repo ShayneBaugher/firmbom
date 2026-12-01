@@ -999,7 +999,7 @@ def test_shared_plugin_directory_files_are_separate_projects(tmp_path: Path):
                "/lib/security/pam_acmeotp.so": _elf(b"acme otp")})
     r = scan(img, tmp_path / "w", isolate=False)
     names = {c.name for c in r.components}
-    assert {"acmeboy_libretro", "acmestation_libretro", "pam_acmeauth", "pam_acmeotp"} <= names, names
+    assert {"libretro-acmeboy", "libretro-acmestation", "pam_acmeauth", "pam_acmeotp"} <= names, names
     assert not any(n.endswith(("lib/libretro", "lib/security")) for n in names), names
 
 def test_xorg_driver_modules_are_their_driver_projects(tmp_path: Path):
@@ -1094,3 +1094,10 @@ def test_name_beside_release_outranks_formats_and_takes_pre_releases():
 def test_hidden_config_dir_series_is_not_a_release():
     from firmbom.compose.compose import Composer
     assert Composer._guess_version("acmefeeds", ["~/.acmefeeds_1.4"]) is None
+def test_libretro_cores_are_their_core_projects(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libretro/acmeboy_libretro.so": _elf(b"acme boy core"),
+               "/usr/lib/libretro/acme_snes_libretro.so": _elf(b"acme snes core")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    names = {c.name for c in r.components}
+    assert {"libretro-acmeboy", "libretro-acme-snes"} <= names, names

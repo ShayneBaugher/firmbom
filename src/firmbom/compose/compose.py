@@ -1536,6 +1536,9 @@ class Composer:
             xm = _XORG_DRIVER.search(nodes[0].path) if len(nodes) == 1 else None
             if xm:  # X.Org's driver projects: modules/drivers/amdgpu_drv.so is xf86-video-amdgpu
                 name = f"xf86-{'video' if xm.group(1) == 'drivers' else 'input'}-{xm.group(2)}"
+            lm = _LIBRETRO_CORE.search(nodes[0].path) if len(nodes) == 1 else None
+            if lm:  # a libretro core: libretro/fceumm_libretro.so is the libretro-fceumm project
+                name = f"libretro-{lm.group(1).replace('_', '-')}"
             typ = "firmware" if kind == "firmware-directory" or all(self._is_firmware_blob(n) for n in nodes) else (
                 "library" if all(LIB_EXT.search(n.path.rsplit("/", 1)[-1]) for n in nodes) else "application")
             ev = [Evidence("unattributed", f"{len(nodes)} executable file(s) not owned by any package or known "
@@ -2391,6 +2394,7 @@ MAX_OWN_FORMAT_READ = 64 << 20
 # directories where a language runtime loads separately released modules from: Lua's C module path, Python's
 # site-packages, Perl's vendor/site trees (PHP's extension directory mostly holds PHP's own extensions)
 _XORG_DRIVER = re.compile(r"/xorg/modules/(drivers|input)/([a-z0-9]+)_drv\.so$")
+_LIBRETRO_CORE = re.compile(r"/libretro/([a-z0-9][a-z0-9_]*?)_libretro\.so$")
 # -- and the shared plugin directories of a host interface many projects implement: PAM modules, LADSPA/DSSI
 # audio plugins, libretro emulator cores, libpurple protocols, OCaml C stubs, frei0r effects, Emacs modules
 _LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:vendor|site)_perl(?:/[\d.]+)?"
