@@ -1020,3 +1020,9 @@ def test_program_named_past_a_linked_librarys_name_is_its_consumer(tmp_path: Pat
     assert _linked_not_embedded(sig, h, ["libsqlite3.so.0"], "sqlitebrowser")
     assert not _linked_not_embedded(sig, h, ["libsqlite3.so.0"], "sqlite3")
     assert not _linked_not_embedded(sig, h, [], "sqlitebrowser")
+
+def test_luau_is_identified_by_its_exported_namespace():
+    from firmbom.analyze.signatures import get_database
+    db = get_database()
+    syms = [f"_ZN4Luau{len(n)}{n}4stepEv" for n in ("Lexer", "Parser", "Compiler", "TypeChecker", "Linter")]
+    assert {h.sig for h in db.match_exports(syms)} == {"luau"}
