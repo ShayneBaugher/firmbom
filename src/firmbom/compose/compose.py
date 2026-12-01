@@ -2121,6 +2121,9 @@ class Composer:
         # a bare "1.0" is more often a format or protocol version than a release (libglib holds one)
         if not rel or not _STANDALONE_RELEASE.fullmatch(rel) or _not_a_release(rel) or re.fullmatch(r"\d\.0", rel):
             return None
+        # a shader or table float ("127.9961" in libFNA3D's GLSL source), not the library's release
+        if re.fullmatch(r"\d+\.\d{4,}", rel):
+            return None
         # a real name in GNOME libtool numbering (libglib-2.0.so.0.8400.4 is 2.84.4) must agree
         from ..analyze.signatures import realname_encodes
         base = n.path.rsplit("/", 1)[-1]
