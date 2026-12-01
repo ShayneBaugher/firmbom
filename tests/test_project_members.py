@@ -1260,3 +1260,9 @@ def test_more_own_release_layouts():
     data = b"\x00fwrite failed\x005.2.0\x00ACMEMORE version %s (S-Lang version %s)\n\x002.3.3\x00"
     assert run(data, "acmemore") is None
     assert run(data, "acmemore", linked={"2.3.3"}) == "5.2.0"
+
+def test_name_comma_v_slot():
+    from firmbom.compose.compose import Composer, _C_STRING
+    data = b"\x00--help\x000.8.0\x00acme_calibrator, v%s\n\n\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acme_calibrator", cs, data) == "0.8.0"

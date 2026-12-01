@@ -2315,7 +2315,7 @@ class Composer:
             # (and "fbgrab - takes screenshots using the framebuffer, v%s\n": headed by the name, a "v%s" slot)
             if name_constant and (re.fullmatch(r"[\w.+-]+ \((?:[\w.+-]+ )*%s\) %%s\n?" % re.escape(low), s, re.I)
                                   or re.fullmatch(r"%s: %%s\n?" % re.escape(low), s, re.I)
-                                  or (re.match(r"\W*%s(?::|\s+-)\s" % re.escape(low), s, re.I)
+                                  or (re.match(r"\W*%s(?::|,|\s+-)\s" % re.escape(low), s, re.I)
                                       and re.search(r"[\s,(]v%s(?![\w%])", s) and s.count("%") == 1)):
                 for j in (i - 1, i + 1):
                     if 0 <= j < len(cstrs):
