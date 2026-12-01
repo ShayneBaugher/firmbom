@@ -2479,6 +2479,12 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
         head = s[:m.start()].strip(" \t\n:-")
         if not head or name.fullmatch(head):  # ("  %s v%u.%u.%u\n" lists other things' versions)
             return None
+    # a program "based on" another prints that one's release beside its own numbers ("%sBased on GNU Make %s:\n"
+    # in kBuild's kmk, whose own version is "kBuild version %d.%d.%d"): the lone release is the base's
+    for _, _, s in cstrs:
+        m = re.search(r"(?:\b[Bb]|B)ased on ([A-Za-z][\w .+-]{1,40}?) v?%s", s)  # ("%sBased": no \b)
+        if m and not name.search(m.group(1)):
+            return None
     rel = lone_release_bytes(data)
     if not (rel and _STANDALONE_RELEASE.fullmatch(rel) and rel.strip("0.")) or _not_a_release(rel):
         return None

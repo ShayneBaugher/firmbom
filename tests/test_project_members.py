@@ -1398,3 +1398,12 @@ def test_member_tool_literal_release_does_not_version_project():
     cs = [(m.start(), m.end(), m.group().decode()) for m in _C_STRING.finditer(data)]
     assert Composer._release_by_own_format("acmetopnm", cs, data) == "1.0"
     assert Composer._release_by_own_format("acmetopnm", cs, data, tool=True) is None
+
+def test_distant_release_of_a_base_program_is_not_own():
+    from firmbom.compose.compose import _C_STRING, _distant_own_release
+    data = b"\x00--version\x004.2.1\x00%sBased on Acme Make %s:\n\x00%sacmk - acmebuild version %d.%d.%d (r%u)\n\x00"
+    cs = [(m.start(), m.end(), m.group().decode()) for m in _C_STRING.finditer(data)]
+    assert _distant_own_release("acmebuild", cs, data) is None
+    data = b"\x00--version\x004.2.1\x00usage: acmebuild [options]\x00"
+    cs = [(m.start(), m.end(), m.group().decode()) for m in _C_STRING.finditer(data)]
+    assert _distant_own_release("acmebuild", cs, data) == "4.2.1"
