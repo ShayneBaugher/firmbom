@@ -1436,3 +1436,12 @@ def test_program_from_package_release_banner():
     assert run(body, "acmeping") == "20211215"
     assert run(body, "acmetrace") is None
     assert run(b"\x00invalid argument\x0020211215\x00acmeutils\x00acmeping\x00%s at %s %s\n\x00", "acmeping") is None
+
+def test_programs_in_a_project_folder_under_lib_are_that_projects(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/acmevm15/bin/FileCheck": _elf(b"check one"), "/usr/lib/acmevm16/bin/FileCheck":
+               _elf(b"check two"), "/usr/lib/acmevm16/bin/not": _elf(b"negate")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.split(".tar/", 1)[-1].lstrip("/"): c.name for c in r.components for f in c.files}
+    assert owner.get("usr/lib/acmevm15/bin/FileCheck") == "acmevm15", owner
+    assert owner.get("usr/lib/acmevm16/bin/FileCheck") == "acmevm16" == owner.get("usr/lib/acmevm16/bin/not"), owner

@@ -2003,6 +2003,12 @@ class Composer:
             so = ef.get("soname")
             if so:
                 return ("soname", _stem(so))
+        # a program in a project's own folder under a library directory (usr/lib/llvm15/bin/FileCheck): that
+        # project's, kept apart from a same-named program of another build (usr/lib/llvm16/bin/FileCheck)
+        own = _LIB_PROJECT_BIN.search(rel)
+        if own and own.group(1).lower() not in _BIN_DIRS and own.group(1).lower() not in _GENERIC_DIRS \
+                and not _MULTIARCH_DIR.match(own.group(1).lower()):
+            return ("directory", own.group(1))
         return ("file", _stem(base))
 
     def _links_project(self, n: Node, label: str) -> bool:
@@ -2663,6 +2669,7 @@ _PERL_XS_PATH = re.compile(r"/auto/(?:[\w]+/)*([\w]+)/\1\.so$")
 _PERL_XS_VERSION = re.compile(rb"\x00(v?\d+\.\d+(?:\.\d+)?(?:_\d+)?)\x00v5\.\d+\.\d+\x00")
 _LUA_SUBMODULE = re.compile(r"(?:^|/)lib(?:64)?/lua(?:/\d+\.\d+)?/([A-Za-z][\w-]*)/(?:[\w-]+/)*[\w-]+\.so$")
 _RELEASE_DIR = re.compile(r"(?:^|/)(?:usr/)?(?:local/)?lib(?:32|64|exec)?/([A-Za-z][\w+.-]*?)/(\d+\.\d+\.\d+)$")
+_LIB_PROJECT_BIN = re.compile(r"(?:^|/)lib(?:32|64|exec)?/([A-Za-z][\w+.-]*)/s?bin/[^/]+$")
 _NOT_PROJECT_DIRS = frozenset({"modules", "firmware", "debug", "python", "perl", "perl5", "ruby", "node_modules"})
 _HEADER_FORMAT = re.compile(r"[A-Z][A-Za-z]*(?:-[A-Za-z]+)+: %s")
 _SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[-.][\w.~+-]*)?\.so$")
