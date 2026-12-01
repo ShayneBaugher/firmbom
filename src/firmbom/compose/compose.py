@@ -2103,12 +2103,16 @@ class Composer:
                         continue  # "iaxmodem 127.0.0.1", "nbtscan 192.168.1.25-137": an address
                     return m.group(1)
         # the program's own versioned install directory: "/usr/share/groff/1.23.0/font"
-        own_dir = re.compile(rf"/(?:share|lib|lib64|libexec)/{re.escape(label)}/(\d+\.\d+(?:\.\d+)?)(?=[/:]|$)")
+        # (or a Haskell package's, which Cabal's Paths module compiles in: "/usr/lib/x86_64-linux-ghc-9.8.2/
+        # alex-3.5.0.0-<unit hash>-alex", "/usr/libexec/x86_64-linux-ghc-9.8.2/alex-3.5.0.0")
+        own_dir = re.compile(rf"/(?:share|lib|lib64|libexec)/{re.escape(label)}/(\d+\.\d+(?:\.\d+)?)(?=[/:]|$)"
+                             rf"|/(?:share|lib|lib64|libexec)/[\w.-]+-ghc-[\d.]+/{re.escape(label)}-(\d+(?:\.\d+){{1,3}})"
+                             rf"(?:-[A-Za-z0-9]{{16,}}(?:-[\w-]+)?)?$")
         for s in strs[:200000]:
             if "/" in s and label in s:
                 m = own_dir.search(s)
                 if m:
-                    return m.group(1)
+                    return m.group(1) or m.group(2)
         # an SCCS what-string ("@(#)acmed build 4.2.1 (2026-10-01)") that names the program: the first
         # release after the name
         name_rx = re.compile(rf"(?i)(?<![\w.-]){re.escape(label)}(?![\w.-])")

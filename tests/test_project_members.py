@@ -1478,3 +1478,10 @@ def test_member_programs_stating_different_numbers_give_no_release(tmp_path: Pat
                "/usr/lib/security/pam_duo.so": _elf(b"\x00pam_duo/1.2\x00Duo Unix PAM\x00")})
     r = scan(img, tmp_path / "w", isolate=False)
     assert [c.version for c in r.components if c.name == "duo_unix"] == [None], [(c.name, c.version) for c in r.components]
+
+def test_haskell_install_directory_names_the_release():
+    from firmbom.compose.compose import Composer
+    strs = ["/usr/lib/x86_64-linux-ghc-9.8.2/base-4.19.1.0", "/usr/libexec/x86_64-linux-ghc-9.8.2/acmegen-2.7.0.1",
+            "/usr/lib/x86_64-linux-ghc-9.8.2/acmegen-2.7.0.1-AbCdEfGhIjKlMnOpQrSt-acmegen"]
+    assert Composer._guess_version("acmegen", strs) == "2.7.0.1"
+    assert Composer._guess_version("acmegen", strs[:1]) is None
