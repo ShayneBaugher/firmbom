@@ -177,6 +177,8 @@ def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]
         "executables_unattributed_grouped": sum(1 for n in execs if n.path in file_owner and not identified(n.path)),
         "unexplained_bytes": gap_bytes,
         "unextracted_containers": len(tree.stats.unextracted_containers),
+        # files whose content could not be read back (an antivirus blocking a security tool): listed, not analysed
+        "unreadable_files": sum(1 for n in leafs if n.fmt == "unreadable"),
     }
 
 

@@ -1607,3 +1607,42 @@ def test_a_libpurple_plugins_id_beside_its_release(tmp_path: Path):
     vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert vs.get("acmecarbons.so") == "0.2.3" and vs.get("acme-sms.so") == "0.1.7", vs
     assert vs.get("acmeother.so") is None, vs
+
+def test_a_file_whose_stored_copy_cannot_be_read_is_still_listed(tmp_path: Path, monkeypatch):
+    # an antivirus blocks reading back a security tool's stored copy (WinError 225 surfaces as EINVAL)
+    import builtins
+    import hashlib
+    import firmbom.extract.engine as engine
+    blocked = _elf(b"acme port scanner 1.2.3")
+    digest = hashlib.sha256(blocked).hexdigest()
+
+    def fake_open(path, *a, **k):
+        if digest in str(path):
+            raise OSError(22, "Invalid argument", str(path))
+        return builtins.open(path, *a, **k)
+    monkeypatch.setattr(engine, "open", fake_open, raising=False)
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmescan": blocked, "/usr/bin/acmeok": _elf(b"acmeok version 1.0.1")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    comps = [c for c in r.components if any(f.endswith("usr/bin/acmescan") for f in c.files)]
+    assert len(comps) == 1 and comps[0].properties.get("firmbom:unreadable_files") == "1", \
+        [(c.name, sorted(c.files)) for c in r.components]
+    assert any("content unreadable" in e["error"] for e in r.tree.stats.errors)
+
+def test_an_unreadable_file_named_as_an_identified_component_joins_it(tmp_path: Path, monkeypatch):
+    import builtins
+    import hashlib
+    import firmbom.extract.engine as engine
+    blocked = _elf(b"blocked copy")
+    digest = hashlib.sha256(blocked).hexdigest()
+
+    def fake_open(path, *a, **k):
+        if digest in str(path):
+            raise OSError(22, "Invalid argument", str(path))
+        return builtins.open(path, *a, **k)
+    monkeypatch.setattr(engine, "open", fake_open, raising=False)
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/aircrack-ng": blocked, "/usr/sbin/besside-ng": _elf(b"\x00usage\x001.7.0\x00done\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    own = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert own.get("besside-ng", (None, None))[1] and own.get("aircrack-ng") == own.get("besside-ng"), own

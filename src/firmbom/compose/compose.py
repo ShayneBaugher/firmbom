@@ -1421,6 +1421,24 @@ class Composer:
                                           confidence=0.6))
         return True
 
+    def _join_unreadable(self, n: Node) -> bool:
+        """A file whose content could not be read, named exactly as one identified component (aircrack-ng's
+        own aircrack-ng beside its besside-ng that states 1.7): that component's file."""
+        base = n.path.rsplit("/", 1)[-1]
+        name = _SO_SUFFIX.sub("", base).lower()
+        comps = [c for c in self.comps.values() if c.version and c.type != "cryptographic-asset"
+                 and c.name.lower() == name]
+        # (one release spelt twice before the merge, "1.7" and "1.7.0", is one component)
+        if not comps or len({re.sub(r"(?:\.0)+$", "", c.version) for c in comps}) != 1:
+            return False
+        comp = max(comps, key=lambda c: (len(c.version), str(c.key)))
+        comp.files.add(n.path)
+        self.file_owner.setdefault(n.path, comp.key)
+        comp.evidence.append(Evidence("filename", f"a file named {comp.name}, whose content could not be read",
+                                      location=n.path, quote=base, confidence=0.4))
+        comp.properties["firmbom:unreadable_files"] = str(int(comp.properties.get("firmbom:unreadable_files", "0")) + 1)
+        return True
+
     # -------------------------------------------------------------- proprietary
     def _proprietary(self) -> None:
         try:
@@ -1433,11 +1451,14 @@ class Composer:
         seen_sha: set[str] = set()
         for n in self.view.leaf_files():
             fw = self._firmware_dir_key(n)
-            if fw is None and n.fmt not in EXECUTABLE_FORMATS and not self._is_firmware_blob(n):
+            if fw is None and n.fmt not in EXECUTABLE_FORMATS and not self._is_firmware_blob(n) \
+                    and not (n.fmt == "unreadable" and _UNREADABLE_PROGRAM.search(n.path)):
                 continue
             if n.path in self.file_owner:
                 continue
             if n.fmt == "elf" and self._is_kernel(n):
+                continue
+            if n.fmt == "unreadable" and self._join_unreadable(n):
                 continue
             member = self._join_project_member(n) if fw is None else None
             if member is True:
@@ -1629,6 +1650,10 @@ class Composer:
                 ev.append(Evidence("copyright", "copyright holder in strings", location=nodes[0].path,
                                    quote=supplier, confidence=0.6))
             props = {"firmbom:origin_basis": "unattributed-binaries", "firmbom:grouping": kind}
+            unread = sum(1 for n in nodes if n.fmt == "unreadable")
+            if unread:
+                # listed by name and hash only: the content could not be read, so nothing in it was identified
+                props["firmbom:unreadable_files"] = str(unread)
             psig = getattr(self, "_project_sigs", {}).get(label) if kind == "project" else None
             if psig is not None:
                 # the libraries of a known project, by their file names: its licence and supplier
@@ -2893,6 +2918,8 @@ _LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:
 _RUBY_GEM = re.compile(r"/gems/\d+\.\d+(?:\.\d+)?/(?:extensions/[\w.-]+/[\d.]+(?:-static)?/|gems/)"
                        r"([A-Za-z][\w-]*?)-(\d+(?:\.\d+)+)/")
 _ERLANG_APP = re.compile(r"(?:^|/)lib(?:64)?/erlang/lib/([a-z][a-z0-9_]*)-(\d+(?:\.\d+)+)/")
+# a file whose content could not be read (see the extractor) that its place marks as a program or library
+_UNREADABLE_PROGRAM = re.compile(r"(?:^|/)(?:s?bin|libexec)/[^/]+$|\.so(?:\.\d+)*$")
 # a Tcl package directory directly under lib: the package's name glued to its release (tcltls1.7.22, nsf2.4.0)
 _TCL_PACKAGE_DIR = re.compile(r"(?:^|/)lib(?:64)?/([A-Za-z][A-Za-z_]*[A-Za-z])(\d+\.\d+(?:\.\d+){0,2})/[^/]+\.so$")
 _SO_SUFFIX = re.compile(r"\.so(?:\.\d+)*$")

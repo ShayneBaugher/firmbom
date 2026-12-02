@@ -346,8 +346,18 @@ class Extractor:
         if node.kind != "file" or not node.sha256 or node.size == 0:
             return
         path = self.tree.blob_path(node)
-        with open(path, "rb") as f:
-            head = f.read(HEAD)
+        try:
+            with open(path, "rb") as f:
+                head = f.read(HEAD)
+        except OSError as e:
+            # the stored copy cannot be read back: an antivirus that quarantines or blocks a security tool
+            # (aircrack-ng, masscan) as it is written, or a file removed under the scan. The file still ships in
+            # the image: keep it, marked, so the SBOM lists it instead of losing it
+            node.fmt = "unreadable"
+            node.meta["unreadable"] = f"{type(e).__name__}: {e}"[:300]
+            self.tree.stats.errors.append({"where": node.path, "error": "content unreadable (blocked by an "
+                                           f"antivirus or removed during the scan): {type(e).__name__}: {e}"[:500]})
+            return
         m0 = self.identify_at_zero(path, node.size)
         lf = leaf_format(head)
         if m0 is not None:
