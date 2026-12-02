@@ -2225,6 +2225,12 @@ class Composer:
             return None
         cstrs: list[tuple[int, int, str]] = [(m.start(), m.end(), m.group().decode("utf-8", "replace"))
                                              for m in _C_STRING.finditer(data)]
+        # (a longer one only when its first line is a name and a version slot: "Xsct (%s)\nUsage: ..." opening
+        # a long usage text)
+        long_heads = [(m.start(), m.end(), m.group().decode("utf-8", "replace"))
+                      for m in _LONG_HEAD_FORMAT.finditer(data) if m.end() - m.start() > 400]
+        if long_heads:
+            cstrs = sorted(cstrs + long_heads)
         # a plugin keeps its own name beside its host's version (exim's lookups/passwd.so: "passwd", "4.98")
         plugin = bool(re.search(r"\.so(?:\.[\d.]+)?$", n.path))
         needed = [x.lower() for x in (self.facts.elf(n) or {}).get("needed") or ()]
@@ -2569,7 +2575,11 @@ class Composer:
             if lit and lit.group(1).strip("0."):
                 found.add(lit.group(1))
                 continue
-            if "%s" not in s or len(s) > 400:
+            # (a first line that is only the name and the slot: "\nGWSocket - %s\n\n", "Xsct (%s)\nUsage: ...", which
+            # may open a long usage text)
+            head = re.fullmatch(r"%s(?: -)? (?:%%s|\(%%s\))" % re.escape(low), s.strip().split("\n", 1)[0], re.I) \
+                if "%s" in s else None
+            if "%s" not in s or (len(s) > 400 and not head):
                 continue
             # "%s 1.9.2": the whole format is the program's name and its release written in
             # (or opening a longer text: "%s 0.16.2\nCopyright (c) 2016-2021 ...")
@@ -2596,14 +2606,15 @@ class Composer:
             # "t1ascii (LCDF t1utils) %s\n": a tool's banner naming its package in parentheses; "sassc: %s\n"
             # (the program's name labelling the line, its release beside)
             # (and "fbgrab - takes screenshots using the framebuffer, v%s\n": headed by the name, a "v%s" slot)
+            # (and a first line that is only the name and the slot: "head")
             if name_constant and (re.fullmatch(r"[\w.+-]+ \((?:[\w.+-]+ )*%s\) %%s\n?" % re.escape(low), s, re.I)
-                                  or re.fullmatch(r"%s: %%s\n?" % re.escape(low), s, re.I)
+                                  or re.fullmatch(r"%s: %%s\n?" % re.escape(low), s, re.I) or head
                                   or (re.match(r"\W*%s(?::|,|\s+-)\s" % re.escape(low), s, re.I)
                                       and re.search(r"[\s,(]v%s(?![\w%])", s) and s.count("%") == 1)):
                 for j in (i - 1, i + 1):
                     if 0 <= j < len(cstrs):
                         o = cstrs[j]
-                        rel = _neighbour_release(o[2])
+                        rel = _neighbour_release(o[2], v_prefix=bool(head))  # ("v2.4" beside "RTMPDump %s")
                         if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
                             found.add(rel)
                 continue
@@ -2993,7 +3004,8 @@ _OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\
                                r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\.?(?:\s|$)|[,;)]|%s)|^%s[ -]v?%s\n?$"
                                r"|(?:^|[\s(\[])(?P<who3>[a-z][\w.+-]*)/v?%s(?:\s|$)")
 # a product token awaiting its release ("cpp-httplib/", "Mozilla/"), stored apart from the number
-_PRODUCT_TOKEN = re.compile(r"[A-Za-z][\w.+-]*/v?")
+# (the base64 alphabet "ABC...789+/" ends in a slash too: a product name is short)
+_PRODUCT_TOKEN = re.compile(r"[A-Za-z][\w.+-]{0,40}/v?")
 # "Redis server v=%s sha=%s": a key-value release slot after the program's name
 _NAMED_V_SLOT = re.compile(r"(?i)\b(?:v|ver|version)=%s\b")
 # a dotted release, or a date release (20250221) as some projects number theirs
@@ -3023,6 +3035,7 @@ _STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?|(?:19|20)\d\d(?:
 _LITERAL_OWN_RELEASE = re.compile(r"(?:^|\s)%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])")
 # (UTF-8 text counts: "%s %s, Copyright \xc2\xa9 2001-2022" is a format like any other)
 _C_STRING = re.compile(rb"(?<=\x00)(?:[\x20-\x7e\t\r\n]|[\xc2-\xf4][\x80-\xbf]{1,3}){3,400}(?=\x00)")
+_LONG_HEAD_FORMAT = re.compile(rb"(?<=\x00)\n*[A-Za-z][\w.+-]{1,40}(?: -)? (?:%s|\(%s\))\n(?:[\x20-\x7e\t\r\n]|[\xc2-\xf4][\x80-\xbf]{1,3}){0,8000}(?=\x00)")
 # ... and a UTF-16 one (Qt 6's QStringLiteral data: printable ASCII code points, two NUL bytes on each side)
 _WIDE_C_STRING = re.compile(rb"(?<=\x00\x00)(?:[\x20-\x7e\t\r\n]\x00){3,200}(?=\x00)")
 MAX_OWN_FORMAT_READ = 64 << 20

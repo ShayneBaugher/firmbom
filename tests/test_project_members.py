@@ -1802,3 +1802,21 @@ def test_a_program_name_projects_share_joins_the_one_whose_library_it_links(tmp_
     assert owner["img.tar/usr/sbin/bgpd"] == "frr", owner
     assert owner["img.tar/opt/acme/sbin/bgpd"] != "frr", owner
     assert owner["img.tar/usr/bin/babeld"] not in ("frr", "quagga"), owner
+
+def test_name_and_slot_heading_a_format_prints_the_release():
+    """"\nAcmeSock - %s\n\n" and "Acmeterm (%s)\nUsage: ..." (a long usage text) beside a short "0.4"; a base64
+    alphabet before the release ends in a slash but is no "Name/" product token."""
+    from firmbom.compose.compose import Composer, _C_STRING, _LONG_HEAD_FORMAT
+    alphabet = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+    data = b"\x00" + alphabet + b"\x000.4\x00\nAcmeSock - %s\n\n\x00SIGINT caught!\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acmesock", cs, data) == "0.4"
+    usage = b"Acmeterm (%s)\nUsage: %s [options]\n" + b"\tIf no arguments are passed, acmeterm prints the state.\n" * 12
+    data = b"\x00ERROR! Unknown parameter: %s\n!\x002.3\x00" + usage + b"\x00Screen %d\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    long_heads = [(m.start(), m.end(), m.group().decode("ascii")) for m in _LONG_HEAD_FORMAT.finditer(data)
+                  if m.end() - m.start() > 400]
+    assert long_heads
+    assert Composer._release_by_own_format("acmeterm", sorted(cs + long_heads), data) == "2.3"
+    # another program's name heading the format is not this one's
+    assert Composer._release_by_own_format("acmeother", sorted(cs + long_heads), data) is None
