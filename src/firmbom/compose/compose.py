@@ -3511,15 +3511,16 @@ _MAJOR_IN_NAME = re.compile(r"^lib([a-z0-9]+)-(\d+)\.so\.0\.(\d+)\.(\d+)$")
 
 
 @lru_cache(maxsize=1)
-def _encoded_release_stems() -> tuple[frozenset[str], frozenset[str], frozenset[str]]:
+def _encoded_release_stems() -> tuple[frozenset[str], frozenset[str], frozenset[str], frozenset[str]]:
     d = json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))
     return (frozenset(d.get("packed_revision", ())), frozenset(d.get("release_after_major", ())),
-            frozenset(d.get("major_thousands", ())))
+            frozenset(d.get("major_thousands", ())), frozenset(d.get("gear_compact", ())))
 
 
 _PACKED_REVISION = re.compile(r"^lib([a-z0-9-]+)\.so\.\d+\.\d+\.([1-9])(\d)(\d\d)$")
 _AFTER_MAJOR = re.compile(r"^lib([a-z0-9-]+)\.so\.0\.([1-9]\d*\.\d+(?:\.\d+)?)$")
 _MAJOR_THOUSANDS = re.compile(r"^lib([a-z0-9-]+?)-\d+\.\d+\.so\.0\.([1-9]\d*?)(\d{3})\.(\d+)$")
+_GEAR_IN_NAME = re.compile(r"^lib([a-z0-9-]+)\.so\.\d+\.\d+\.(1[4-9]|[23]\d)(04|08|12)(\d\d)$")
 
 
 def _major_in_name_release(base: str) -> str | None:
@@ -3527,12 +3528,16 @@ def _major_in_name_release(base: str) -> str | None:
     name and the minor and patch in the real name (libaprutil-1.so.0.6.1 is apr-util 1.6.1, "major_in_name");
     acl's and attr's packed revision (libacl.so.1.1.2302 is acl 2.3.2, "packed_revision"); the release after
     a zero major (libwrap.so.0.7.6 is tcp_wrappers 7.6, "release_after_major"); major times 1000 plus minor,
-    then micro (libvirt-glib-1.0.so.0.5000.0 is libvirt-glib 5.0.0, "major_thousands")."""
+    then micro (libvirt-glib-1.0.so.0.5000.0 is libvirt-glib 5.0.0, "major_thousands"); the KDE Gear release
+    as YYMMPP (libKDEGames6.so.6.0.250402 is 25.04.2, "gear_compact")."""
     low = base.lower()
     m = _MAJOR_IN_NAME.match(low)
     if m is not None and m.group(1) in _major_in_name_stems():
         return f"{m.group(2)}.{m.group(3)}.{m.group(4)}"
-    packed, after, thousands = _encoded_release_stems()
+    packed, after, thousands, gear = _encoded_release_stems()
+    m = _GEAR_IN_NAME.match(low)
+    if m is not None and m.group(1) in gear:
+        return f"{m.group(2)}.{m.group(3)}.{int(m.group(4))}"
     m = _MAJOR_THOUSANDS.match(low)
     if m is not None and m.group(1) in thousands:
         return f"{int(m.group(2))}.{int(m.group(3))}.{m.group(4)}"

@@ -12,9 +12,10 @@
               "apk", "elektra-core", "elektra-ease", "elektra-globbing", "elektra-highlevel", "elektratools", "base16384",
               "telldus-core", "leptonica", "xslt",
               "fdk-aac", "hiredis", "mpdclient", "rtlsdr", "serdisp", "tins", "tdb", "talloc", "tevent", "snappy", "woff2enc", "woff2dec", "woff2common", "rttr_core", "flatbuffers", "hiredict", "hiredict_ssl", "gtest", "gtest_main", "gmock", "gmock_main", "geos", "nids", "msquic", "quazip1-qt5", "quazip1-qt6", "camera", "camera-base", "kcapi", "rsvg", "bemenu", "capnp", "capnp-json", "capnp-rpc", "capnpc", "capnp-websocket", "kj", "kj-async", "kj-http", "kj-gzip", "kj-tls", "kj-test", "mpdec", "openjp2", "paho-mqtt3a", "paho-mqtt3as", "paho-mqtt3c", "paho-mqtt3cs", "arcus", "odbccpp", "apk-qt", "granite", "slim", "avrocpp", "kateprivate", "slopy", "konsoleapp", "konsoleprivate", "shotwell-authenticator", "shotwell-plugin-common"],
-  "release_patterns": ["kf[56][a-z]+", "k(?:chart|gantt)[56]?", "kml(?:base|convenience|dom|engine|regionator|xsd)", "skarnet|s6(?:auto|dns|net)?|execline", "qt[56]xdg[a-z0-9]*", "qt(?P<major>[56])[a-z0-9]+"],
+  "release_patterns": ["kf[56][a-z]+", "k(?:chart|gantt)[56]?", "kml(?:base|convenience|dom|engine|regionator|xsd)", "skarnet|s6(?:auto|dns|net)?|execline", "qt[56]xdg[a-z0-9]*", "qt(?P<major>[56])[a-z0-9]+", "kdecorations3(?:private)?", "kglobalacceld", "kscreenlocker", "kwaylandclient", "layershellqtinterface", "ksysguard[a-z]+", "plasma(?:quick|activities(?:stats)?)?", "kaccounts6", "khealthcertificate", "kosm(?:indoormap|indoorrouting)?", "ksane(?:core|widgets)6", "kopeninghours"],
   "major_in_name": ["apr", "aprutil"],
   "packed_revision": ["acl", "attr"],
   "release_after_major": ["wrap"],
-  "major_thousands": ["virt-glib", "virt-gconfig", "virt-gobject"]
+  "major_thousands": ["virt-glib", "virt-gconfig", "virt-gobject"],
+  "gear_compact": ["kdegames6", "kdegames6private", "kmahjongg6"]
 }
