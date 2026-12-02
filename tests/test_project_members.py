@@ -1740,3 +1740,11 @@ def test_qt6_about_data_in_utf16_literals_states_the_release(tmp_path: Path):
     assert got.get("acmeview") == "2.7.1", got
     assert got.get("acmetool") != "1.9.3", got
     assert got.get("adf") == "4.2.0", got
+def test_a_version_report_in_utf16_states_the_programs_release(tmp_path: Path):
+    # "2.2.1\nlibacme   2.2.0\nQt      ": the first line is the program's own release, the next its libraries'
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acme-panel": _elf(b"panel\x00" + _wide("preferred_backend",
+                                                                 "2.2.1\nlibacme   2.2.0\nQt      ", "Main"))})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("acme-panel") == "2.2.1", got

@@ -2713,6 +2713,10 @@ def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, ba
     return out
 
 
+_REPORT_FIRST = re.compile(r"v?(\d+\.\d+(?:\.\d+)?)")
+_REPORT_LINE = re.compile(r"[A-Za-z][\w.+-]* +(v?\d+\.\d+[\w.]*)? *")
+
+
 def _wide_about_releases(low: str, wide: list[tuple[int, int, str]], data: bytes, bare_name: bool = True) -> set[str]:
     """Releases in a Qt 6 program's about data, held as UTF-16 literals: beside its identity (as
     _identity_releases; there a three-letter name counts too, "kdf" beside "25.04.2"), or -- in a program whose
@@ -2722,7 +2726,17 @@ def _wide_about_releases(low: str, wide: list[tuple[int, int, str]], data: bytes
         return 0 < b[0] - a[1] <= 8 and not data[a[1]:b[0]].strip(b"\x00")
     key = re.sub(r"[^a-z0-9]", "", low)
     rels = _identity_releases(low, wide, adjacent, bare_name=bare_name)
-    if rels or not bare_name or len(key) < 3:
+    if rels or not bare_name:
+        return rels
+    # a version report: the release alone on its first line, then the libraries it runs with ("2.2.1\nliblxqt
+    # 2.2.0\nQt      ", the Qt release filled in at run time) -- the first line is the program's own
+    for w in wide:
+        lines = w[2].split("\n")
+        m = _REPORT_FIRST.fullmatch(lines[0]) if len(lines) >= 2 else None
+        rest = [_REPORT_LINE.fullmatch(x) for x in lines[1:]]
+        if m and all(rest) and any(x.group(1) for x in rest) and not re.fullmatch(r"[12]\.0", m.group(1)):
+            rels.add(m.group(1))
+    if rels or len(key) < 3:
         return rels
     names = {re.sub(r"[^a-z0-9]", "", w[2].lower()) for w in wide if len(w[2]) <= 40 and not re.search(r"[%/\\@]", w[2])}
     ids = {w[2].rsplit(".", 1)[-1].lower() for w in wide if re.fullmatch(r"(?:org|com|net|io|de|cc|dev|app)\.[\w-]+(?:\.[\w-]+)+", w[2])}
@@ -2961,7 +2975,7 @@ _LITERAL_OWN_RELEASE = re.compile(r"(?:^|\s)%s:? (?:version |v)(\d+\.\d+(?:\.\d+
 # (UTF-8 text counts: "%s %s, Copyright \xc2\xa9 2001-2022" is a format like any other)
 _C_STRING = re.compile(rb"(?<=\x00)(?:[\x20-\x7e\t\r\n]|[\xc2-\xf4][\x80-\xbf]{1,3}){3,400}(?=\x00)")
 # ... and a UTF-16 one (Qt 6's QStringLiteral data: printable ASCII code points, two NUL bytes on each side)
-_WIDE_C_STRING = re.compile(rb"(?<=\x00\x00)(?:[\x20-\x7e]\x00){3,200}(?=\x00)")
+_WIDE_C_STRING = re.compile(rb"(?<=\x00\x00)(?:[\x20-\x7e\t\r\n]\x00){3,200}(?=\x00)")
 MAX_OWN_FORMAT_READ = 64 << 20
 # <lib dir>/<project>/<x.y.z>: a plugin directory named by the project's release
 # directories where a language runtime loads separately released modules from: Lua's C module path, Python's
