@@ -1784,13 +1784,18 @@ def test_gear_string_forms():
     assert rel("6.4.2") is None
     assert rel("1.0 (2.0.1)") is None
 
-def test_a_daemon_name_other_projects_share_joins_frr_only_in_its_directory(tmp_path: Path):
-    """babeld and OpenBGPD's bgpd are their own projects: /usr/sbin/bgpd stays apart, /usr/lib/frr/bgpd is FRR's."""
+
+def test_a_program_name_projects_share_joins_the_one_whose_library_it_links(tmp_path: Path):
+    """FRRouting's bgpd needs libfrr.so.0; OpenBGPD's bgpd and the standalone babeld link neither FRRouting's nor
+    Quagga's library, so they stay apart even where FRRouting is identified."""
+    from test_unresolved_needed import elf_needing
     img = tmp_path / "img.tar"
     _tar(img, {"/usr/lib/libfrr.so.0.0.0": _elf(b"FRRouting 10.2.1 (acme)"),
-               "/usr/lib/frr/bgpd": _elf(b"frr bgp daemon"),
-               "/usr/sbin/bgpd": _elf(b"acme bgp daemon")})
+               "/usr/sbin/bgpd": elf_needing("libfrr.so.0", "libc.so"),
+               "/opt/acme/sbin/bgpd": elf_needing("libevent.so.7", "libc.so"),
+               "/usr/bin/babeld": elf_needing("libc.so")})
     r = scan(img, tmp_path / "w", isolate=False)
     owner = {f: c.name for c in r.components for f in c.files}
-    assert owner["img.tar/usr/lib/frr/bgpd"] == "frr", owner
-    assert owner["img.tar/usr/sbin/bgpd"] != "frr", owner
+    assert owner["img.tar/usr/sbin/bgpd"] == "frr", owner
+    assert owner["img.tar/opt/acme/sbin/bgpd"] != "frr", owner
+    assert owner["img.tar/usr/bin/babeld"] not in ("frr", "quagga"), owner

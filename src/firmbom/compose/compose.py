@@ -1246,6 +1246,18 @@ class Composer:
             sighted = [h for h in hits if any(c in here for c in h[1])]
             if len(sighted) == 1:
                 hits = sighted
+        if len(hits) > 1 and n.fmt == "elf" and not r"\.so" in hits[0][2].pattern:
+            # a dynamically linked program whose name several projects ship (bgpd: FRRouting, Quagga, and
+            # OpenBGPD, which lists none) is one of theirs only when it links that project's library
+            # (FRRouting's daemons need libfrr.so.0, Quagga's libzebra.so); the standalone babeld links neither
+            needed = (self.facts.elf(n) or {}).get("needed") or ()
+            if needed:
+                linking = [h for h in hits if any(
+                    r"\.so" in m.pattern and m.fullmatch(x) for m in h[0].members for x in needed)]
+                if linking:
+                    hits = linking
+                elif any(r"\.so" in m.pattern for h in hits for m in h[0].members):
+                    return None
         if len(hits) > 1:
             # projects that ship the same program names (Quagga and its fork FRRouting both have ripngd): the
             # one identified in this image
