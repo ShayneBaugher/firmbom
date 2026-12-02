@@ -1927,15 +1927,23 @@ class Composer:
             up = d.lower().strip("/").split("/")
             own_modules = last == "modules" and len(up) >= 3 and up[-3] in ("lib", "lib64", "libexec", "lib32") \
                 and up[-2] not in _BIN_DIRS and not _MULTIARCH_DIR.match(up[-2])
-            if len(keys) < 3 or (last in _BIN_DIRS and not own_modules) or not last or _MULTIARCH_DIR.match(last):
+            parts = d.strip("/").split("/")
+            # a package's folder in a language's module directory (vendor_perl/SPVM, vendor_perl/SPVM/Sync) is
+            # that package's, however few files it holds; Perl's auto/ tree is named per module elsewhere
+            # (the deepest such directory: lua/5.1/socket is socket's, not "5.1"'s)
+            pkg = next((parts[k] for k in range(len(parts) - 1, 0, -1)
+                        if _LANG_MODULE_DIR.search("/" + "/".join(parts[:k]))), None)
+            if pkg == "auto":
+                pkg = None
+            if not pkg and (len(keys) < 3 or (last in _BIN_DIRS and not own_modules) or not last
+                            or _MULTIARCH_DIR.match(last)):
                 continue
             if _LANG_MODULE_DIR.search("/" + d):
                 continue  # a language's module directory (lib/lua: lpeg.so, luv.so): each module is its own project
             members = [n for k in keys for n in out.pop(k)]
-            parts = d.strip("/").split("/")
             # usr/lib/collectd holds collectd's plugins: the folder under a library directory is the project's
-            label = parts[-1] if len(parts) >= 2 and parts[-2].lower() in ("lib", "lib64", "libexec", "lib32") \
-                else parts[-2] if own_modules else "/".join(parts[-2:])
+            label = pkg or (parts[-1] if len(parts) >= 2 and parts[-2].lower() in ("lib", "lib64", "libexec", "lib32")
+                            else parts[-2] if own_modules else "/".join(parts[-2:]))
             # (usr/lib/acme and usr/libexec/acme: one project's)
             out[("directory", label)] = sorted([*out.get(("directory", label), []), *members], key=lambda n: n.path)
         return out
@@ -2915,7 +2923,7 @@ _LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:
                               r"|xfce4/panel/plugins|xorg/modules/(?:drivers|input)|ocaml/stublibs|emacs/site-lisp"
                               # PostgreSQL's extension directory (Alpine lib/postgresql17, Debian
                               # lib/postgresql/17/lib): age, citus, pg_graphql are separate projects
-                              r"|lib(?:64)?/postgresql\d*|lib(?:64)?/postgresql/\d+/lib)$",
+                              r"|lib(?:64)?/postgresql\d+|lib(?:64)?/postgresql/\d+/lib)$",
                               re.I)
 # a Perl XS module: auto/<Module path>/<Leaf>.so, the leaf repeating the module's last name part
 _RUBY_GEM = re.compile(r"/gems/\d+\.\d+(?:\.\d+)?/(?:extensions/[\w.-]+/[\d.]+(?:-static)?/|gems/)"

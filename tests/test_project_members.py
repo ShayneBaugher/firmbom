@@ -1671,3 +1671,16 @@ def test_postgresql_extension_directory_files_are_separate_projects(tmp_path: Pa
     names = {c.name for c in r.components}
     assert {"acmegraph", "acmecron", "acmefdw", "acmerum", "acmetopn", "acmeuint"} <= names, names
     assert not any("postgresql" in n for n in names), names
+
+def test_package_folder_in_language_module_directory_is_named_by_the_package(tmp_path: Path):
+    # vendor_perl/AcmeVM/*.so and vendor_perl/AcmeVM/Native/*.so are the AcmeVM distribution's
+    img = tmp_path / "img.tar"
+    base = "/usr/lib/perl5/vendor_perl/AcmeVM"
+    _tar(img, {f"{base}/Array.so": _elf(b"acme array"), f"{base}/Fn.so": _elf(b"acme fn"),
+               f"{base}/Util.so": _elf(b"acme util"), f"{base}/Native/Env.so": _elf(b"acme env"),
+               f"{base}/Native/Stack.so": _elf(b"acme stack"), f"{base}/Native/Obj.so": _elf(b"acme obj"),
+               f"{base}/Sync/Mutex.so": _elf(b"acme mutex"), "/usr/lib/lua/5.1/acmesock/core.so": _elf(b"acme sock")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    names = {c.name for c in r.components}
+    assert {"AcmeVM", "acmesock"} <= names and "Mutex" not in names and "5.1" not in names, names
+    assert not any("/" in n for n in names), names
