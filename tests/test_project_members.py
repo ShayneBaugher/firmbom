@@ -1711,3 +1711,14 @@ def test_qt_gstreamer_and_gtk_plugin_directories_hold_separate_projects(tmp_path
     names = {c.name for c in r.components}
     assert {"acmefish", "acmecd", "libgstacmevaapi", "libacmemurrine"} <= names, names
     assert not any(n.endswith(("kf6/kio", "gstreamer-1.0", "2.10.0/engines")) for n in names), names
+def test_a_known_projects_build_directory_named_from_the_library_is_its_release(tmp_path: Path):
+    # cpprestsdk's library is libcpprest: the source's name grows from the library's
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libcpprest.so.2.10": _elf(b"http client\x00/home/buildozer/aports/community/cpprestsdk/src/"
+                                                    b"cpprestsdk-2.10.19/Release/src/http/client/http_client.cpp"),
+               "/usr/bin/acmeedit": _elf(b"editor\x00/home/buildozer/aports/main/sdl3/src/SDL3-3.2.10/src/video/"
+                                         b"SDL_video.c")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert "2.10.19" in (got.get("cpprest"), got.get("libcpprest")), got
+    assert got.get("acmeedit") != "3.2.10", got
