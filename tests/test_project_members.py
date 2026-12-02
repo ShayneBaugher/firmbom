@@ -1684,3 +1684,13 @@ def test_package_folder_in_language_module_directory_is_named_by_the_package(tmp
     names = {c.name for c in r.components}
     assert {"AcmeVM", "acmesock"} <= names and "Mutex" not in names and "5.1" not in names, names
     assert not any("/" in n for n in names), names
+
+def test_metainfo_id_with_desktop_suffix_names_the_program(tmp_path: Path):
+    # older AppStream ids end in ".desktop" (org.example.Acmechat.desktop)
+    img = tmp_path / "img.tar"
+    doc = (b'<?xml version="1.0"?>\n<component type="desktop"><id>org.example.Acmechat.desktop</id>'
+           b'<releases><release version="46.0" date="2024-03-30"/></releases></component>')
+    _tar(img, {"/usr/bin/acmechat": _elf(b"\x00" + doc + b"\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert vs.get("acmechat") == "46.0", vs

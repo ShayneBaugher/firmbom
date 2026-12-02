@@ -2275,7 +2275,9 @@ class Composer:
         for m in _METAINFO_RELEASES.finditer(data):
             start = data.rfind(b"\x00", max(0, m.start() - 65536), m.start())
             doc = data[start + 1:m.start()]
-            ids = [re.sub(r"[^a-z0-9]", "", i.rsplit(b".", 1)[-1].decode("ascii", "replace").lower())
+            # (older metainfo ids end in ".desktop": org.gnome.Polari.desktop is Polari's)
+            ids = [re.sub(r"[^a-z0-9]", "", re.sub(rb"\.desktop$", b"", i).rsplit(b".", 1)[-1]
+                          .decode("ascii", "replace").lower())
                    for i in re.findall(rb"<id>([\w.-]{3,100})</id>", doc)]
             if any(len(i) >= 4 and any(k == i or k.endswith(i) for k in keys) for i in ids):
                 found.add(m.group(1).decode())
