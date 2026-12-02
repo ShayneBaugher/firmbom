@@ -1781,6 +1781,16 @@ class Composer:
                     props["firmbom:version_basis"] = "library file name"
                     ev.append(Evidence("filename-version", "release in the real name of the project's library",
                                        location=nodes[0].path, quote=version, confidence=0.5))
+            if version is None and psig is not None:
+                # a known project's modules installed under its name and release:
+                # usr/lib/GraphicsMagick-1.3.45/modules-Q16/coders/aai.so
+                own_dir = re.compile(r"/lib(?:32|64)?/(" + re.escape(psig.name) + r"-(\d+\.\d+\.\d+))/", re.I)
+                dv = {m.groups() for n in nodes for m in [own_dir.search(n.path)] if m}
+                if len(dv) == 1:
+                    d_name, version = dv.pop()
+                    props["firmbom:version_basis"] = "install directory"
+                    ev.append(Evidence("install-path", "modules installed in a directory named by the project's release",
+                                       location=nodes[0].path, quote=d_name, confidence=0.6))
             if version is None and typ == "library":
                 # libtool-style real names (libfoo.so.3.2.1) carry the library's release
                 sov = {m.group(1) for n in nodes for m in [_SO_RELEASE.search(n.path.rsplit("/", 1)[-1])] if m}

@@ -1843,3 +1843,14 @@ def test_release_named_library_whose_name_carries_an_api_series(tmp_path: Path):
     v = {c.name: (c.version, c.properties.get("firmbom:abi_version")) for c in r.components}
     assert v.get("librevenge") == ("0.0.5", None), v
     assert v.get("libacmeplain", (None, None))[0] is None, v
+
+def test_project_modules_installed_under_its_name_and_release(tmp_path: Path):
+    """usr/lib/GraphicsMagick-1.3.45/modules-Q16/coders/*.so: the folder names the project and its release."""
+    img = tmp_path / "img.tar"
+    from test_unresolved_needed import elf_needing
+    _tar(img, {"/usr/bin/gm": elf_needing("libGraphicsMagick.so.3"),
+               "/usr/lib/GraphicsMagick-1.3.45/modules-Q16/coders/aai.so": elf_needing("libGraphicsMagick.so.3"),
+               "/usr/lib/GraphicsMagick-1.3.45/modules-Q16/coders/art.so": elf_needing("libGraphicsMagick.so.3", "libz.so.1")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("graphicsmagick") == "1.3.45", v
