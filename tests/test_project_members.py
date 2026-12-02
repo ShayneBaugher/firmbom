@@ -396,6 +396,12 @@ def test_release_encoded_in_the_real_name():
     assert _major_in_name_release("libvirt-gconfig-1.0.so.0.5000.0") == "5.0.0"
     assert _major_in_name_release("libvirt-glib-1.0.so.0.4002.1") == "4.2.1"
     assert _major_in_name_release("libacme-1.0.so.0.5000.0") is None
+    assert _major_in_name_release("libKDEGames6.so.6.0.250402") == "25.04.2"
+    assert _major_in_name_release("libKMahjongg6.so.6.0.241201") == "24.12.1"
+    assert _major_in_name_release("libAcme6.so.6.0.250402") is None
+    from firmbom.compose.compose import _release_named
+    assert _release_named("libPlasma", "6.3.6") and _release_named("libKSysGuardSensors", "6.3.6")
+    assert _release_named("libKSaneCore6", "25.04.2") and not _release_named("libAcmePlasma", "6.3.6")
     assert _major_in_name_release("libacme.so.1.1.2302") is None
     assert _major_in_name_release("libacl.so.1") is None
 
