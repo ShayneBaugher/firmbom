@@ -1255,3 +1255,19 @@ def test_a_release_beside_a_dependency_check_is_no_lone_release():
     data2 = b"\x00acme needs at least %s\x00\x00\x003.4.5\x00other\x00"
     assert lone_release_bytes(data2) is None
     assert lone_release_bytes(b"\x00usage\x002.0.1\x00done\x00") == "2.0.1"
+
+def test_unanchored_prefilter_matches_the_per_string_trial():
+    """The lookahead pass that picks strings for anchorless entries finds exactly what trying every string does."""
+    rng = random.Random(7)
+    alphabet = string.ascii_letters + string.digits + " /-_.:()"
+    texts = ["".join(rng.choices(alphabet, k=rng.randint(4, 40))) for _ in range(3000)]
+    texts += ["2024-01-30 16:01:20 e876e51a0ed5c5b3126f52e532044363a014bc594cfefa87ffb5b82257cc467a",
+              "Netpbm 11.2.3", "xNetpbm 11.2.3", "Netpbm 11.2.3 extra", "SQLite version 3.45.1", "Netpbm 10.0.1\n"]
+    rng.shuffle(texts)
+    strings = [(i * 64, t) for i, t in enumerate(texts)]
+    db = S.load_database()
+    assert db._unanchored_la is not None
+    fast = sorted((h.sig, h.version, h.offset) for h in db.scan(strings))
+    db._unanchored_la = None
+    slow = sorted((h.sig, h.version, h.offset) for h in db.scan(strings))
+    assert fast == slow and any(h[0] == "netpbm" for h in fast) and any(h[0] == "sqlite" for h in fast)

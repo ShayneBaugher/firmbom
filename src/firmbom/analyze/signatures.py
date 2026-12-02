@@ -328,6 +328,25 @@ class Database:
             for anchor in sig.anchors:
                 owners.setdefault(anchor, []).append(sig.id)
         self._unanchored = tuple(sorted(unanchored))
+        # Entries without an anchor (sqlite's source id, "2024-01-30 16:01:20 e876e51a0e..."): one lookahead
+        # pass over the NUL-joined strings marks the strings where one of their patterns can start, instead
+        # of trying them on every string. "^"/"$" at a pattern's ends become string bounds in the joined text;
+        # a pattern the translation cannot carry (inline flags) keeps the per-string trial.
+        self._unanchored_la: re.Pattern | None = None
+        if self._unanchored:
+            alts = []
+            for sid in self._unanchored:
+                for p in self.signatures[sid].patterns:
+                    src = re.sub(r"\(\?P<\w+>", "(?:", p.pattern)  # (the alternatives repeat group names)
+                    if src.startswith("^"):
+                        src = r"(?<![^\x00])" + src[1:]
+                    if src.endswith("$") and not src.endswith("\\$"):
+                        src = src[:-1] + r"(?=\n?(?:\x00|\Z))"
+                    alts.append(f"(?:{src})")
+            try:
+                self._unanchored_la = re.compile("(?=" + "|".join(alts) + ")")
+            except re.error:
+                self._unanchored_la = None
         self._package_ids: dict[str, list[str]] = {}
         for sig in self.signatures.values():
             for p in sig.package_strings:
@@ -512,6 +531,11 @@ class Database:
                 i = bisect_right(starts, mm.start()) - 1
                 for sid in marker_ids.get(mm.group(0), ()):
                     seen_markers.setdefault(sid, {}).setdefault(mm.group(0), items[i][0])
+        if unanchored and self._unanchored_la is not None:
+            for m in self._unanchored_la.finditer(joined):
+                i = bisect_right(starts, m.start()) - 1
+                cand_at.setdefault(i, set()).update(unanchored)
+            unanchored = ()
         indices: Iterable[int] = range(len(items)) if unanchored else sorted(cand_at)
         for i in indices:
             offset, text = items[i]
