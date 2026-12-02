@@ -2210,6 +2210,7 @@ class Composer:
         plugin = bool(re.search(r"\.so(?:\.[\d.]+)?$", n.path))
         needed = [x.lower() for x in (self.facts.elf(n) or {}).get("needed") or ()]
         linked = {r for so in needed for r in self._linked_releases().get(so, ())}
+        wide: list[tuple[int, int, str]] | None = None
         for label in labels:
             if own_project or not self._links_project(n, label):
                 v = self._release_by_own_format(label, cstrs, data, name_constant=not plugin, linked=linked,
@@ -2220,6 +2221,16 @@ class Composer:
                     return None
                 if v:
                     return v
+                # a Qt 6 program's about data is QStringLiteral text, stored as UTF-16: kcalc keeps "25.04.2"
+                # beside "kcalc", kate beside "org.kde.kate" -- the same identity layout, in wide strings
+                if label not in tool_labels:
+                    if wide is None:
+                        wide = [(m.start(), m.end(), m.group().decode("utf-16-le"))
+                                for m in _WIDE_C_STRING.finditer(data)]
+                    if wide:
+                        rels = _wide_about_releases(label.lower(), wide, data, bare_name=not plugin)
+                        if len(rels) == 1:
+                            return rels.pop()
         return None
 
     def _real_name_release(self, n: Node) -> str | None:
@@ -2702,6 +2713,44 @@ def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, ba
     return out
 
 
+def _wide_about_releases(low: str, wide: list[tuple[int, int, str]], data: bytes, bare_name: bool = True) -> set[str]:
+    """Releases in a Qt 6 program's about data, held as UTF-16 literals: beside its identity (as
+    _identity_releases; there a three-letter name counts too, "kdf" beside "25.04.2"), or -- in a program whose
+    wide strings name it -- beside an e-mail address, the bug address or an author's ("25.04.2",
+    "montel@kde.org"), the KAboutData fields set together."""
+    def adjacent(a, b):
+        return 0 < b[0] - a[1] <= 8 and not data[a[1]:b[0]].strip(b"\x00")
+    key = re.sub(r"[^a-z0-9]", "", low)
+    rels = _identity_releases(low, wide, adjacent, bare_name=bare_name)
+    if rels or not bare_name or len(key) < 3:
+        return rels
+    names = {re.sub(r"[^a-z0-9]", "", w[2].lower()) for w in wide if len(w[2]) <= 40 and not re.search(r"[%/\\@]", w[2])}
+    ids = {w[2].rsplit(".", 1)[-1].lower() for w in wide if re.fullmatch(r"(?:org|com|net|io|de|cc|dev|app)\.[\w-]+(?:\.[\w-]+)+", w[2])}
+    if len(key) == 3:
+        # (a three-letter name only right beside the release)
+        for i, w in enumerate(wide):
+            if w[2] == low:
+                for j in (i - 1, i + 1):
+                    if 0 <= j < len(wide) and (adjacent(wide[j], w) if j < i else adjacent(w, wide[j])) \
+                            and re.fullmatch(r"\d[\d.]*", wide[j][2]):
+                        rel = _neighbour_release(wide[j][2])
+                        if rel and "." in rel and not re.fullmatch(r"[12]\.0", rel):
+                            rels.add(rel)
+        return rels
+    if key not in names and key not in ids:
+        return rels
+    for i, w in enumerate(wide):
+        if not re.fullmatch(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+", w[2]):
+            continue
+        for j in (i - 1, i + 1):
+            if 0 <= j < len(wide) and (adjacent(wide[j], w) if j < i else adjacent(w, wide[j])) \
+                    and re.fullmatch(r"\d[\d.]*", wide[j][2]):
+                rel = _neighbour_release(wide[j][2])
+                if rel and "." in rel and not re.fullmatch(r"[12]\.0", rel):
+                    rels.add(rel)
+    return rels
+
+
 _PLAIN_VERSION_LINE = re.compile(r"[ \t]*Version[ \t]*:[ \t]*v?(\d+\.\d+(?:\.\d+){0,2}[a-z]?)"
                                  r"(?:[ \t]+\([^()]{4,30}\))?[ \t]*")
 
@@ -2911,6 +2960,8 @@ _STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?|(?:19|20)\d\d(?:
 _LITERAL_OWN_RELEASE = re.compile(r"(?:^|\s)%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])")
 # (UTF-8 text counts: "%s %s, Copyright \xc2\xa9 2001-2022" is a format like any other)
 _C_STRING = re.compile(rb"(?<=\x00)(?:[\x20-\x7e\t\r\n]|[\xc2-\xf4][\x80-\xbf]{1,3}){3,400}(?=\x00)")
+# ... and a UTF-16 one (Qt 6's QStringLiteral data: printable ASCII code points, two NUL bytes on each side)
+_WIDE_C_STRING = re.compile(rb"(?<=\x00\x00)(?:[\x20-\x7e]\x00){3,200}(?=\x00)")
 MAX_OWN_FORMAT_READ = 64 << 20
 # <lib dir>/<project>/<x.y.z>: a plugin directory named by the project's release
 # directories where a language runtime loads separately released modules from: Lua's C module path, Python's

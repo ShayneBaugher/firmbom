@@ -1722,3 +1722,21 @@ def test_a_known_projects_build_directory_named_from_the_library_is_its_release(
     got = {c.name: c.version for c in r.components}
     assert "2.10.19" in (got.get("cpprest"), got.get("libcpprest")), got
     assert got.get("acmeedit") != "3.2.10", got
+def _wide(*ss: str) -> bytes:
+    return b"\x00\x00" + b"".join(s.encode("utf-16-le") + b"\x00\x00" for s in ss)
+
+def test_qt6_about_data_in_utf16_literals_states_the_release(tmp_path: Path):
+    # QStringLiteral text is UTF-16: the release beside the program's name, or beside an author's address in a
+    # program whose wide strings name it; a release beside an address alone names nothing
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmecalc": _elf(b"calculator\x00" + _wide("Error", "3.1.4", "acmecalc", "Main")),
+               "/usr/bin/acmeview": _elf(b"viewer\x00" + _wide("acmeview", "Open", "general", "2.7.1",
+                                                                "dev@acme.example", "Close")),
+               "/usr/bin/acmetool": _elf(b"tool\x00" + _wide("Open", "general", "1.9.3", "dev@acme.example")),
+               "/usr/bin/adf": _elf(b"disk free\x00" + _wide("view-refresh", "4.2.0", "adf", "Refresh"))})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {c.name: c.version for c in r.components}
+    assert got.get("acmecalc") == "3.1.4", got
+    assert got.get("acmeview") == "2.7.1", got
+    assert got.get("acmetool") != "1.9.3", got
+    assert got.get("adf") == "4.2.0", got
