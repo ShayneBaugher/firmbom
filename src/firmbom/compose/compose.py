@@ -2218,10 +2218,13 @@ class Composer:
         needed = [x.lower() for x in (self.facts.elf(n) or {}).get("needed") or ()]
         linked = {r for so in needed for r in self._linked_releases().get(so, ())}
         wide: list[tuple[int, int, str]] | None = None
+        kde = any(so.startswith(("libkf5", "libkf6")) for so in needed)
         for label in labels:
             if own_project or not self._links_project(n, label):
                 v = self._release_by_own_format(label, cstrs, data, name_constant=not plugin, linked=linked,
                                                 tool=label in tool_labels)
+                if v and kde:
+                    v = _gear_release(v)
                 # a bare "2.0" that is the API series of a library the file links (libglib-2.0.so.0: GLib's
                 # typelib namespace version in libgirepository) is that series, not the file's release
                 if v and re.fullmatch(r"\d+\.0", v) and any(f"-{v}." in so for so in needed):
@@ -2237,7 +2240,7 @@ class Composer:
                     if wide:
                         rels = _wide_about_releases(label.lower(), wide, data, bare_name=not plugin)
                         if len(rels) == 1:
-                            return rels.pop()
+                            return _gear_release(rels.pop()) if kde else rels.pop()
         return None
 
     def _real_name_release(self, n: Node) -> str | None:
@@ -2274,7 +2277,11 @@ class Composer:
             return None
         found = {m.group(2).decode() for m in _QT_META_VERSION.finditer(data, at, at + 65536)
                  if len(m.group(2)) == m.group(1)[0] - 0x60}
-        return found.pop() if len(found) == 1 else None
+        if len(found) != 1:
+            return None
+        v = found.pop()
+        needed = [x.lower() for x in (self.facts.elf(n) or {}).get("needed") or ()]
+        return _gear_release(v) if any(so.startswith(("libkf5", "libkf6")) for so in needed) else v
 
     def _metainfo_release(self, n: Node, labels: list[str]) -> str | None:
         """The AppStream metainfo a program compiles into its resources: the first ``<release version=...>``
@@ -2718,6 +2725,17 @@ def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, ba
             if rel and "." in rel and not re.fullmatch(r"[12]\.0", rel):
                 out.add(rel)
     return out
+
+
+_GEAR_COMPACT = re.compile(r"\d+\.\d+\.(1[4-9]|[23]\d)(04|08|12)(\d)")
+
+
+def _gear_release(v: str) -> str:
+    """A KDE Gear application's version that ends in the release service's compact form, "<app>.<YYMMP>"
+    (konversation "1.10.25042", kompare "4.2.25042"): the Gear release it ships in, "25.04.2" -- the release
+    its source tarball, distribution package and advisories name. Gear releases in April, August and December."""
+    m = _GEAR_COMPACT.fullmatch(v)
+    return f"{m.group(1)}.{m.group(2)}.{m.group(3)}" if m else v
 
 
 _REPORT_FIRST = re.compile(r"v?(\d+\.\d+(?:\.\d+)?)")

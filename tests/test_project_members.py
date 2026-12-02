@@ -1761,3 +1761,12 @@ def test_a_plugin_two_projects_list_belongs_to_the_one_sighted_in_it(tmp_path: P
     assert [f for f in by["collectd-apk"].files if f.endswith("/apk.so")]
     assert "apk" not in by
     assert any(f.endswith("/cpu.so") for f in by["collectd"].files)
+
+def test_gear_compact_version_names_the_gear_release():
+    from firmbom.compose.compose import _gear_release
+    assert _gear_release("1.10.25042") == "25.04.2"
+    assert _gear_release("4.2.24121") == "24.12.1"
+    # not a Gear month, or not the compact form: unchanged
+    assert _gear_release("1.6.25052") == "1.6.25052"
+    assert _gear_release("25.04.2") == "25.04.2"
+    assert _gear_release("2.1.3") == "2.1.3"
