@@ -2948,6 +2948,9 @@ _PROSE_BEFORE = re.compile(r"(?i)\b(?:post|pre|since|before|after|prior\s+to|tha
                            r"|\d(?:\s*,|\s+(?:and|or|&))\s+$")  # "ElementTree 1.3 and lxml 2.0": a list of APIs
 _PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|above|up|earlier|older|below|lower)\b|\s*\+(?!\w)"
                           r"|\s+(?:removed|added|introduced|deprecated|dropped|changed|fixed)\b"  # changelog prose
+                          # (release notes: "GNOME Calls 41.1 release brings updated translations", in the AppStream
+                          # metainfo a program compiles in, describe past releases)
+                          r"|\s+release\s+(?:brings|adds|includes|contains|fixes|features|is|was|has)\b"
                           r"|\s+(?:to|through|thru)\s+v?\d")  # a range: "libisofs-1.2.4 to 1.2.8 had a bug"
 _RCS_ID = re.compile(r"\$\w+: [^$]*,v \d")
 _QML_IMPORT = re.compile(r"(?:^|[\s;{])import\s+[\w.]*$")

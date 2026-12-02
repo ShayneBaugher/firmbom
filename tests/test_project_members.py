@@ -1646,3 +1646,14 @@ def test_an_unreadable_file_named_as_an_identified_component_joins_it(tmp_path: 
     r = scan(img, tmp_path / "w", isolate=False)
     own = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert own.get("besside-ng", (None, None))[1] and own.get("aircrack-ng") == own.get("besside-ng"), own
+
+def test_release_notes_in_compiled_in_metainfo_are_not_the_release(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    doc = (b'<?xml version="1.0"?>\n<component type="desktop-application"><id>org.example.AcmeCalls</id>'
+           b'<releases><release version="48.2" date="2025-05-01"/>\n    <release version="41.1" date="2021-10-30">\n'
+           b'      <description><p>\n            Acme Calls 41.1 release brings updated translations, fixes for the\n'
+           b'      </p></description></release></releases></component>')
+    _tar(img, {"/usr/bin/acme-calls": _elf(b"\x00" + doc + b"\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert vs.get("acme-calls") == "48.2", vs
