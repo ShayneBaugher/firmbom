@@ -1657,3 +1657,17 @@ def test_release_notes_in_compiled_in_metainfo_are_not_the_release(tmp_path: Pat
     r = scan(img, tmp_path / "w", isolate=False)
     vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert vs.get("acme-calls") == "48.2", vs
+
+def test_postgresql_extension_directory_files_are_separate_projects(tmp_path: Path):
+    # Alpine's lib/postgresql17 and Debian's lib/postgresql/17/lib hold extensions from unrelated projects
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/postgresql17/acmegraph.so": _elf(b"acme graph"),
+               "/usr/lib/postgresql17/acmecron.so": _elf(b"acme cron"),
+               "/usr/lib/postgresql17/acmefdw.so": _elf(b"acme fdw"),
+               "/usr/lib/postgresql/17/lib/acmerum.so": _elf(b"acme rum"),
+               "/usr/lib/postgresql/17/lib/acmetopn.so": _elf(b"acme topn"),
+               "/usr/lib/postgresql/17/lib/acmeuint.so": _elf(b"acme uint")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    names = {c.name for c in r.components}
+    assert {"acmegraph", "acmecron", "acmefdw", "acmerum", "acmetopn", "acmeuint"} <= names, names
+    assert not any("postgresql" in n for n in names), names

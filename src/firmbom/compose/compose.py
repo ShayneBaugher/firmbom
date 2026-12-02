@@ -2912,7 +2912,10 @@ _LIBRETRO_CORE = re.compile(r"/libretro/([a-z0-9][a-z0-9_]*?)_libretro\.so$")
 # audio plugins, libretro emulator cores, libpurple protocols, OCaml C stubs, frei0r effects, Emacs modules
 _LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:vendor|site)_perl(?:/[\d.]+)?"
                               r"|lib(?:64)?/(?:security|ladspa|dssi|libretro|purple-[23]|frei0r-1|thunarx-\d)"
-                              r"|xfce4/panel/plugins|xorg/modules/(?:drivers|input)|ocaml/stublibs|emacs/site-lisp)$",
+                              r"|xfce4/panel/plugins|xorg/modules/(?:drivers|input)|ocaml/stublibs|emacs/site-lisp"
+                              # PostgreSQL's extension directory (Alpine lib/postgresql17, Debian
+                              # lib/postgresql/17/lib): age, citus, pg_graphql are separate projects
+                              r"|lib(?:64)?/postgresql\d*|lib(?:64)?/postgresql/\d+/lib)$",
                               re.I)
 # a Perl XS module: auto/<Module path>/<Leaf>.so, the leaf repeating the module's last name part
 _RUBY_GEM = re.compile(r"/gems/\d+\.\d+(?:\.\d+)?/(?:extensions/[\w.-]+/[\d.]+(?:-static)?/|gems/)"
