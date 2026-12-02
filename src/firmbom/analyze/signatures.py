@@ -356,6 +356,13 @@ class Database:
         # release" in a plugin descriptor next to "1.20.5"): collected with one combined pattern
         plain = [rx.pattern for s in self._format_sigs for rx in s.version_formats if "%" not in rx.pattern]
         self._plain_formats = re.compile("|".join(f"(?:{p})" for p in plain)) if plain else None
+        # every entry's version formats in one pattern: a file's format strings that none of them takes are
+        # dropped before each entry tries its own (most "%" strings are nobody's version format)
+        allf = [re.sub(r"\(\?P<\w+>", "(?:", rx.pattern) for s in self._format_sigs for rx in s.version_formats]
+        try:
+            self._any_format = re.compile("|".join(f"(?:{p})" for p in allf)) if allf else None
+        except re.error:
+            self._any_format = None
         # The regex reports the longest anchor starting at each position; shorter
         # anchors that are prefixes of it are added through this map.
         self._anchor_ids: dict[str, tuple[str, ...]] = {
@@ -608,10 +615,14 @@ class Database:
                         if sid not in done:
                             done.add(sid)
                             out.append(Hit(sid, version, o, f"{RELEASE_FORMAT}{t}"))
-        for sig in self._format_sigs:
+        if self._any_format is not None:
+            taken = [(o, t) for o, t in formats if self._any_format.fullmatch(t)]
+        else:
+            taken = formats
+        for sig in self._format_sigs if taken else ():
             if sig.id in done:
                 continue
-            m = next(((o, t) for o, t in formats if any(rx.fullmatch(t) for rx in sig.version_formats)), None)
+            m = next(((o, t) for o, t in taken if any(rx.fullmatch(t) for rx in sig.version_formats)), None)
             if m is not None:
                 done.add(sig.id)
                 out.append(Hit(sig.id, lone_release(items), m[0], f"{RELEASE_FORMAT}{m[1]}"))
