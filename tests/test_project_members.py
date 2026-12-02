@@ -393,6 +393,9 @@ def test_release_encoded_in_the_real_name():
     assert _major_in_name_release("libattr.so.1.1.2501") == "2.5.1"
     assert _major_in_name_release("libwrap.so.0.7.6") == "7.6"
     assert _major_in_name_release("libaprutil-1.so.0.6.1") == "1.6.1"
+    assert _major_in_name_release("libvirt-gconfig-1.0.so.0.5000.0") == "5.0.0"
+    assert _major_in_name_release("libvirt-glib-1.0.so.0.4002.1") == "4.2.1"
+    assert _major_in_name_release("libacme-1.0.so.0.5000.0") is None
     assert _major_in_name_release("libacme.so.1.1.2302") is None
     assert _major_in_name_release("libacl.so.1") is None
 
