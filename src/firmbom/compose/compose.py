@@ -1790,7 +1790,10 @@ class Composer:
                     props["firmbom:version_basis"] = "library file name"
                     ev.append(Evidence("filename-version", "release in the shared library name and real name",
                                        location=nodes[0].path, quote=nodes[0].path.rsplit("/", 1)[-1], confidence=0.5))
-                elif len(sov) == 1 and not any(_release_named(x) for x in labels):
+                elif len(sov) == 1 and not (any(_release_named(x) for x in labels) or any(
+                        # (or by the file's own stem: the label drops an API series, librevenge-0.0.so.0.0.5)
+                        _release_named(b.split(".so", 1)[0], next(iter(sov)))
+                        for n in nodes for b in [n.path.rsplit("/", 1)[-1]] if _SO_RELEASE.search(b))):
                     # a library's real name carries its ABI (libtool) version, not the release: libxml2.so.16.1.3
                     # is libxml2 2.15.3, /usr/lib/x86_64-linux-gnu/libxcb.so.1.1.0 is libxcb 1.15, and across the
                     # OpenWrt x86_64 packages feed the real name equalled the release for 94 libraries and not

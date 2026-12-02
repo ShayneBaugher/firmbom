@@ -1832,3 +1832,14 @@ def test_about_dialog_stable_branch_release():
     data = b"\x00authors\x00https://acmeboxes.org\x00website\x0048.0-stable\x00version\x00logo-icon-name\x00"
     cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
     assert Composer._release_by_own_format("acme-boxes", cs, data) == "48.0"
+
+def test_release_named_library_whose_name_carries_an_api_series(tmp_path: Path):
+    """librevenge-0.0.so.0.0.5: the label drops the API series ("librevenge"), but the file's own stem is
+    the release-named one, so the real name is the release, not an ABI version."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/librevenge-0.0.so.0.0.5": _elf(b"plain revenge code"),
+               "/usr/lib/libacmeplain-0.2.so.0.2.7": _elf(b"plain acme code")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: (c.version, c.properties.get("firmbom:abi_version")) for c in r.components}
+    assert v.get("librevenge") == ("0.0.5", None), v
+    assert v.get("libacmeplain", (None, None))[0] is None, v
