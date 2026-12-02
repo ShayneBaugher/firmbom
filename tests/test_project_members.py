@@ -1694,3 +1694,20 @@ def test_metainfo_id_with_desktop_suffix_names_the_program(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     vs = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert vs.get("acmechat") == "46.0", vs
+
+def test_qt_gstreamer_and_gtk_plugin_directories_hold_separate_projects(tmp_path: Path):
+    # qt6/plugins/kf6/kio holds several projects' KIO workers; gstreamer-1.0 and GTK's engines likewise
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/qt6/plugins/kf6/kio/acmefish.so": _elf(b"acme fish"),
+               "/usr/lib/qt6/plugins/kf6/kio/acmesftp.so": _elf(b"acme sftp"),
+               "/usr/lib/qt6/plugins/kf6/kio/acmecd.so": _elf(b"acme cd"),
+               "/usr/lib/gstreamer-1.0/libgstacmevaapi.so": _elf(b"acme vaapi"),
+               "/usr/lib/gstreamer-1.0/libgstacmeges.so": _elf(b"acme ges"),
+               "/usr/lib/gstreamer-1.0/libgstacmertsp.so": _elf(b"acme rtsp"),
+               "/usr/lib/gtk-2.0/2.10.0/engines/libacmeglide.so": _elf(b"acme glide"),
+               "/usr/lib/gtk-2.0/2.10.0/engines/libacmemurrine.so": _elf(b"acme murrine"),
+               "/usr/lib/gtk-2.0/2.10.0/engines/libacmehc.so": _elf(b"acme hc")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    names = {c.name for c in r.components}
+    assert {"acmefish", "acmecd", "libgstacmevaapi", "libacmemurrine"} <= names, names
+    assert not any(n.endswith(("kf6/kio", "gstreamer-1.0", "2.10.0/engines")) for n in names), names

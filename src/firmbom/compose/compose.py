@@ -2925,7 +2925,12 @@ _LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:
                               r"|xfce4/panel/plugins|xorg/modules/(?:drivers|input)|ocaml/stublibs|emacs/site-lisp"
                               # PostgreSQL's extension directory (Alpine lib/postgresql17, Debian
                               # lib/postgresql/17/lib): age, citus, pg_graphql are separate projects
-                              r"|lib(?:64)?/postgresql\d+|lib(?:64)?/postgresql/\d+/lib)$",
+                              r"|lib(?:64)?/postgresql\d+|lib(?:64)?/postgresql/\d+/lib"
+                              # Qt's plugin tree (qt6/plugins/kf6/kio holds kio-extras', kdesdk-kio's and
+                              # kamera's workers), GStreamer's element directory, GTK 2/3 theme engines and
+                              # input methods: many projects' plugins side by side
+                              r"|qt[56]/plugins(?:/[\w.-]+){0,3}|gstreamer-[01]\.\d+"
+                              r"|gtk-[234]\.0/[\d.]+/(?:engines|immodules|printbackends))$",
                               re.I)
 # a Perl XS module: auto/<Module path>/<Leaf>.so, the leaf repeating the module's last name part
 _RUBY_GEM = re.compile(r"/gems/\d+\.\d+(?:\.\d+)?/(?:extensions/[\w.-]+/[\d.]+(?:-static)?/|gems/)"
