@@ -1748,3 +1748,16 @@ def test_a_version_report_in_utf16_states_the_programs_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("acme-panel") == "2.2.1", got
+
+def test_a_plugin_two_projects_list_belongs_to_the_one_sighted_in_it(tmp_path: Path):
+    """collectd lists every collectd/*.so; collectd-apk lists collectd/apk.so and states its release there."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/sbin/collectd": _elf(b"collectd 5.12.0, http://collectd.org"),
+               "/usr/lib/collectd/cpu.so": _elf(b"cpu plugin code"),
+               "/usr/lib/collectd/apk.so": _elf(b"apk plugin: %s\x00registering plugin apk 0.2.0")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    by = {c.name: c for c in r.components}
+    assert by.get("collectd-apk") and by["collectd-apk"].version == "0.2.0", [(c.name, c.version) for c in r.components]
+    assert [f for f in by["collectd-apk"].files if f.endswith("/apk.so")]
+    assert "apk" not in by
+    assert any(f.endswith("/cpu.so") for f in by["collectd"].files)

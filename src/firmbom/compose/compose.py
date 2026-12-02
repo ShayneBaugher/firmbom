@@ -1240,6 +1240,13 @@ class Composer:
             depth = max(h[2].pattern.count("/") for h in hits)
             hits = [h for h in hits if h[2].pattern.count("/") == depth]
         if len(hits) > 1:
+            # a project sighted in the file itself (collectd-apk's "registering plugin apk 0.2.0" in
+            # collectd/apk.so, which collectd's own plugin pattern also lists)
+            here = self._comps_in_file(n.path)
+            sighted = [h for h in hits if any(c in here for c in h[1])]
+            if len(sighted) == 1:
+                hits = sighted
+        if len(hits) > 1:
             # projects that ship the same program names (Quagga and its fork FRRouting both have ripngd): the
             # one identified in this image
             present = [h for h in hits if h[1]]
