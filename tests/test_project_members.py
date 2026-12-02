@@ -1820,3 +1820,9 @@ def test_name_and_slot_heading_a_format_prints_the_release():
     assert Composer._release_by_own_format("acmeterm", sorted(cs + long_heads), data) == "2.3"
     # another program's name heading the format is not this one's
     assert Composer._release_by_own_format("acmeother", sorted(cs + long_heads), data) is None
+def test_about_dialog_stable_branch_release():
+    """GNOME Boxes' about dialog sets "48.0-stable": the release of its stable branch."""
+    from firmbom.compose.compose import Composer, _C_STRING
+    data = b"\x00authors\x00https://acmeboxes.org\x00website\x0048.0-stable\x00version\x00logo-icon-name\x00"
+    cs = [(m.start(), m.end(), m.group().decode("ascii")) for m in _C_STRING.finditer(data)]
+    assert Composer._release_by_own_format("acme-boxes", cs, data) == "48.0"

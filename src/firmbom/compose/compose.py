@@ -2498,7 +2498,7 @@ class Composer:
                     if 0 <= j < len(cstrs):
                         o = cstrs[j]
                         # ("v4.3.1" beside bluealsa's D-Bus property "Version")
-                        rel = _neighbour_release(o[2], v_prefix=True) if re.fullmatch(r"v?[\d.]+", o[2]) else None
+                        rel = _neighbour_release(o[2], v_prefix=True) if re.fullmatch(r"v?[\d.]+(?:-stable)?", o[2]) else None
                         if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) \
                                 and rel and not re.fullmatch(r"[12]\.0", rel) and not tokened(j):
                             found.add(rel)
@@ -3017,6 +3017,7 @@ def _neighbour_release(text: str, v_prefix: bool = False) -> str | None:
     if v_prefix and rel[:1] == "v":
         rel = rel[1:]
     rel = re.sub(r"(?<=\d)-r\d{1,3}$", "", rel)
+    rel = re.sub(r"(?<=\d)-stable$", "", rel)  # GNOME Boxes' "48.0-stable": the stable branch's release
     # "3.1.0-" before "Bim %s%s": the release and the joint to a suffix printed by the second slot
     rel = re.sub(r"(?<=\d)-$", "", rel)
     from ..analyze.signatures import _TIMESTAMP
