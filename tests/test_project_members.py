@@ -1783,3 +1783,14 @@ def test_gear_string_forms():
     assert rel("25.05.2") is None
     assert rel("6.4.2") is None
     assert rel("1.0 (2.0.1)") is None
+
+def test_a_daemon_name_other_projects_share_joins_frr_only_in_its_directory(tmp_path: Path):
+    """babeld and OpenBGPD's bgpd are their own projects: /usr/sbin/bgpd stays apart, /usr/lib/frr/bgpd is FRR's."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libfrr.so.0.0.0": _elf(b"FRRouting 10.2.1 (acme)"),
+               "/usr/lib/frr/bgpd": _elf(b"frr bgp daemon"),
+               "/usr/sbin/bgpd": _elf(b"acme bgp daemon")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f: c.name for c in r.components for f in c.files}
+    assert owner["img.tar/usr/lib/frr/bgpd"] == "frr", owner
+    assert owner["img.tar/usr/sbin/bgpd"] != "frr", owner
