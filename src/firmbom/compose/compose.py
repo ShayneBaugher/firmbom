@@ -2241,6 +2241,14 @@ class Composer:
                         rels = _wide_about_releases(label.lower(), wide, data, bare_name=not plugin)
                         if len(rels) == 1:
                             return _gear_release(rels.pop()) if kde else rels.pop()
+        # a KDE Gear program's about data states the Gear release as a QStringLiteral of its own ("25.04.2"), or
+        # after the app's own version (KDE PIM's "6.4.2 (25.04.2)"); the file's only such string is its release
+        if kde and labels:
+            if wide is None:
+                wide = [(m.start(), m.end(), m.group().decode("utf-16-le")) for m in _WIDE_C_STRING.finditer(data)]
+            gear = {m.group(1) or m.group(2) for w in wide for m in [_GEAR_STRING.fullmatch(w[2])] if m}
+            if len(gear) == 1:
+                return gear.pop()
         return None
 
     def _real_name_release(self, n: Node) -> str | None:
@@ -2728,6 +2736,10 @@ def _identity_releases(low: str, cstrs: list[tuple[int, int, str]], adjacent, ba
 
 
 _GEAR_COMPACT = re.compile(r"\d+\.\d+\.(1[4-9]|[23]\d)(04|08|12)(\d)")
+
+
+_GEAR = r"(?:1[4-9]|[23]\d)\.(?:04|08|12)\.\d{1,2}"
+_GEAR_STRING = re.compile(rf" ?({_GEAR})|\d+\.\d+(?:\.\d+)? \(({_GEAR})\)")
 
 
 def _gear_release(v: str) -> str:

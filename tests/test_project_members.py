@@ -1770,3 +1770,16 @@ def test_gear_compact_version_names_the_gear_release():
     assert _gear_release("1.6.25052") == "1.6.25052"
     assert _gear_release("25.04.2") == "25.04.2"
     assert _gear_release("2.1.3") == "2.1.3"
+
+def test_gear_string_forms():
+    from firmbom.compose.compose import _GEAR_STRING
+    def rel(s):
+        m = _GEAR_STRING.fullmatch(s)
+        return (m.group(1) or m.group(2)) if m else None
+    assert rel("25.04.2") == "25.04.2"
+    assert rel(" 24.12.3") == "24.12.3"
+    assert rel("6.4.2 (25.04.2)") == "25.04.2"
+    # not a Gear month, or a plain three-part release
+    assert rel("25.05.2") is None
+    assert rel("6.4.2") is None
+    assert rel("1.0 (2.0.1)") is None
