@@ -161,7 +161,10 @@ def detect_go_rust(view, facts) -> list[Candidate]:
             if dep.get("root"):
                 # the package the binary was built from: the program itself (Go's main module)
                 registry = (dep.get("source") or "").startswith(("crates.io", "registry"))
-                out.append(Candidate(name=dep["name"], version=dep.get("version") or None, type="application",
+                version = dep.get("version") or None
+                if version in _PLACEHOLDER_CRATE_VERSIONS:
+                    version = _source_tree_release(facts, node, dep["name"]) or version
+                out.append(Candidate(name=dep["name"], version=version, type="application",
                                      origin=ORIGIN_OSS if registry else ORIGIN_UNKNOWN, purl_type="cargo",
                                      files=files, group_key=f"cargo-root:{dep['name']}", owns_files=True,
                                      evidence=[Evidence("elf:cargo-auditable", "root package of the Rust dependency "
@@ -175,6 +178,26 @@ def detect_go_rust(view, facts) -> list[Candidate]:
                                                     f"{dep['name']} {dep.get('version')}", 0.95)],
                                  properties={"firmbom:embedded": "true"}))
     return out
+
+
+# a crate that is not published keeps cargo's placeholder release ("version = \"0.0.0\"" in gnome-tour's and
+# wluma's Cargo.toml); the project's release is then only in the name of the source tree it was built from
+_PLACEHOLDER_CRATE_VERSIONS = frozenset({"0.0.0"})
+
+
+def _source_tree_release(facts, node, crate: str) -> str | None:
+    """The release in the name of the program's own unpacked source tree: the directory that holds its
+    vendored crates or its build tree ("/aports/community/wluma/src/wluma-4.9.0/vendor/serde_yaml/src/de.rs",
+    "gnome-tour-48.1/vendor/gtk4/src/..."); None unless exactly one release is named."""
+    name = "[-_]".join(re.escape(p) for p in re.split(r"[-_]", crate))  # cargo treats - and _ alike
+    rx = re.compile(rf"(?:^|/)(?i:{name})-v?(\d+(?:\.\d+){{1,3}})/(?:vendor|target|build|\.cargo)/")
+    rels: set[str] = set()
+    for _, s in facts.strings(node)[:200000]:
+        if "/" in s:
+            rels.update(m.group(1) for m in rx.finditer(s))
+            if len(rels) > 1:
+                return None
+    return rels.pop() if rels else None
 
 
 # -X 'github.com/docker/cli/cli/version.Version=27.3.1' (quotes as the go command records them)

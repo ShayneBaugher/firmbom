@@ -578,3 +578,23 @@ def test_cargo_auditable_root_package_is_the_program():
     assert by["acme-find"].version == "10.2.0" and by["acme-find"].owns_files
     assert by["acme-find"].type == "application" and not by["acme-find"].properties.get("firmbom:embedded")
     assert by["regex"].properties.get("firmbom:embedded") == "true" and not by["regex"].owns_files
+
+def test_cargo_root_placeholder_release_read_from_its_source_tree():
+    """An unpublished crate keeps cargo's placeholder 0.0.0; the program's release is then the one in the name
+    of the source tree it was built from (the directory holding its vendored crates), when only one is named."""
+    from types import SimpleNamespace
+    from firmbom.analyze.detectors.binary_meta import detect_go_rust
+    node = SimpleNamespace(fmt="elf", path="/usr/bin/acme_glow")
+    deps = [{"name": "acme_glow", "version": "0.0.0", "source": "local", "root": True},
+            {"name": "serde", "version": "1.0.219", "source": "registry"}]
+    view = SimpleNamespace(unique_leaf_files=lambda: {"x": [node]})
+
+    def run(strs):
+        facts = SimpleNamespace(elf=lambda n: {"rust_deps": deps, "sections": []},
+                                strings=lambda n: [(i, s) for i, s in enumerate(strs)])
+        return {c.name: c for c in detect_go_rust(view, facts)}["acme_glow"].version
+
+    assert run(["/home/builder/pkgs/acme-glow/src/acme-glow-4.9.0/vendor/serde/src/de.rs"]) == "4.9.0"
+    # another project's tree, or two releases, says nothing about the program's own
+    assert run(["/build/acme-glowx-2.0/vendor/serde/src/de.rs"]) == "0.0.0"
+    assert run(["acme_glow-4.9.0/vendor/a.rs", "acme_glow-5.0/build/b.rs"]) == "0.0.0"
