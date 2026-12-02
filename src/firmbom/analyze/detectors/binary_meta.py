@@ -263,6 +263,48 @@ def detect_php_extensions(view, facts) -> list[Candidate]:
     return out
 
 
+def detect_gst_plugins(view, facts) -> list[Candidate]:
+    """A GStreamer plugin states the source module it was built from and that module's release in its plugin
+    descriptor (clutter-gst 3.0.27, farstream 0.2.9, gstreamer 1.26.3 for the core elements). The plugin
+    belongs to that module: to the signature's component when the module has one (gst-plugins-good), else to a
+    component of the module's name."""
+    from .build_paths import _sig_index
+    found: dict[tuple[str, str], dict[str, Any]] = {}
+    for sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt != "elf":
+            continue
+        gp = (facts.elf(node) or {}).get("gst_plugin")
+        if not isinstance(gp, dict) or not gp.get("version"):
+            continue
+        source = str(gp.get("source") or gp.get("package") or "")
+        if not re.fullmatch(r"[A-Za-z][\w.+-]{0,63}", source):
+            continue
+        rec = found.setdefault((source, str(gp["version"])), {"files": [], "gp": gp, "loc": node.path})
+        rec["files"] += [n.path for n in nodes]
+    if not found:
+        return []
+    idx = _sig_index()
+    out: list[Candidate] = []
+    for (source, ver), rec in sorted(found.items()):
+        gp = rec["gp"]
+        ev = [Evidence("elf:gst-plugin", "GStreamer plugin descriptor (source module, release)", rec["loc"],
+                       f"{gp['name']}: {source} {ver} ({gp.get('package') or ''}, {gp.get('origin') or ''})", 0.9)]
+        props = {"firmbom:gst_plugin": str(gp["name"])}
+        lic = str(gp.get("license") or "")
+        sig = idx.get(source.lower())
+        if sig is not None:
+            out.append(Candidate(name=sig.name, version=ver, type=sig.type, supplier=sig.supplier, origin=sig.origin,
+                                 licenses=[sig.license] if sig.license else [], purl_type=sig.purl_type, cpe=sig.cpe,
+                                 files=sorted(set(rec["files"])), group_key=f"sig:{sig.id}", owns_files=True,
+                                 properties=props, description=sig.title, evidence=ev))
+            continue
+        out.append(Candidate(name=source, version=ver, type="library", origin=_origin_from_license(lic),
+                             purl_type="generic", files=sorted(set(rec["files"])), group_key=f"gst:{source.lower()}",
+                             owns_files=True, evidence=ev, properties=props))
+    return out
+
+
 def _go_string_release(gb: dict) -> str | None:
     """The program's release among the release-shaped string variables of a Go build: Go reference-time
     layouts ("2006.01.02") and the releases of linked modules are not it; of the rest, the single one with
@@ -550,5 +592,5 @@ def detect_qnx_info(view, facts) -> list[Candidate]:
     return out
 
 
-DETECTORS = [detect_kernel_modules, detect_go_rust, detect_php_extensions,detect_package_notes, detect_android_ident, detect_pe_versioninfo, detect_dotnet,
+DETECTORS = [detect_kernel_modules, detect_go_rust, detect_php_extensions, detect_gst_plugins, detect_package_notes, detect_android_ident, detect_pe_versioninfo, detect_dotnet,
              detect_macho, detect_qnx_info]

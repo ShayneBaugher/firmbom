@@ -2993,8 +2993,9 @@ _LANG_MODULE_DIR = re.compile(r"/(?:lua(?:/\d+\.\d+)?|(?:site|dist)-packages|(?:
                               r"|lib(?:64)?/postgresql\d+|lib(?:64)?/postgresql/\d+/lib"
                               # Qt's plugin tree (qt6/plugins/kf6/kio holds kio-extras', kdesdk-kio's and
                               # kamera's workers), GStreamer's element directory, GTK 2/3 theme engines and
-                              # input methods: many projects' plugins side by side
-                              r"|qt[56]/plugins(?:/[\w.-]+){0,3}|gstreamer-[01]\.\d+"
+                              # input methods: many projects' plugins side by side (libexec/gstreamer-1.0
+                              # holds GStreamer's own helper programs)
+                              r"|qt[56]/plugins(?:/[\w.-]+){0,3}|lib(?:64)?(?:/[\w-]+-linux-gnu\w*)?/gstreamer-[01]\.\d+"
                               r"|gtk-[234]\.0/[\d.]+/(?:engines|immodules|printbackends))$",
                               re.I)
 # a Perl XS module: auto/<Module path>/<Leaf>.so, the leaf repeating the module's last name part

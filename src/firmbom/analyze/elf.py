@@ -61,6 +61,12 @@ DT_RUNPATH = 29
 DT_TEXTREL = 22
 DT_BIND_NOW = 24
 DT_FLAGS = 30
+DT_RELA = 7
+DT_RELASZ = 8
+DT_REL = 17
+DT_RELSZ = 18
+# e_machine -> the relocation type that adds the load base to an addend (R_*_RELATIVE)
+RELATIVE_TYPE = {3: 8, 62: 8, 183: 1027, 40: 23, 20: 22, 21: 22, 243: 3, 8: 3, 22: 12, 2: 22, 43: 22, 258: 3}
 DT_FLAGS_1 = 0x6FFFFFFB
 DF_BIND_NOW = 0x8
 DF_1_NOW = 0x1
@@ -323,6 +329,7 @@ class _Elf:
             self.step("qnx_info", self.load_qnx_info)
             self.step("go", self.load_go)
             self.step("php module", self.load_php_module)
+            self.step("gst plugin", self.load_gst_plugin)
             self.step("rust", self.load_rust)
             self.step("banner", self.load_banner)
             self.step("hardening", self.load_hardening)
@@ -485,7 +492,7 @@ class _Elf:
                 flags |= DF_BIND_NOW
             elif tag == DT_TEXTREL:
                 self.dyn_textrel = True
-            elif tag in (DT_SYMTAB, DT_HASH, DT_GNU_HASH):
+            elif tag in (DT_SYMTAB, DT_HASH, DT_GNU_HASH, DT_RELA, DT_RELASZ, DT_REL, DT_RELSZ):
                 self.dyn_tables[tag] = val
         self.dyn_flags, self.dyn_flags_1 = flags, flags_1
         self.has_dynamic = True
@@ -926,6 +933,103 @@ class _Elf:
                                               "version": version.decode() if version and re.fullmatch(
                                                   rb"[\w.+~-]{1,64}", version) else None}
                     return
+
+    def load_gst_plugin(self) -> None:
+        """A GStreamer plugin's ``GstPluginDesc`` (what ``gst_plugin_<name>_get_desc()`` returns): the plugin's
+        name, release, license, source module, package and origin, read through the pointers at their fixed
+        offsets (unchanged since GStreamer 0.10). The descriptor is not exported, so it is found as the data
+        that points at the plugin's name with the API major/minor in front; a pointer the linker left zero for
+        the loader (aarch64 BFD, lld) is read from its RELATIVE relocation's addend."""
+        if self.mm is None or b"_get_desc\0" not in self.dyn_strtab:
+            return
+        names = {m.group(1) for m in re.finditer(rb"(?<=\0)gst_plugin_(\w{1,64})_get_desc\0", self.dyn_strtab)}
+        if len(names) != 1:
+            return
+        name = names.pop()
+        ptr = 8 if self.bits == 64 else 4
+        pfmt = self.e + ("Q" if ptr == 8 else "I")
+        targets: set[int] = set()
+        pos = 0
+        end = min(self.size, MAX_SCAN)
+        while len(targets) < 64:
+            # (no NUL required in front: the linker merges a string into the tail of a longer one)
+            pos = self.mm.find(name + b"\0", pos, end)
+            if pos < 0:
+                break
+            va = self._off_vaddr(pos)
+            if va is not None:
+                targets.add(va)
+            pos += 1
+        if not targets:
+            return
+        slots: list[int] = []
+        for p in self.phdrs:
+            if p["type"] != PT_LOAD or not p["flags"] & 2 or not p["filesz"]:
+                continue
+            data = self.read(p["offset"], min(p["filesz"], 16 << 20))
+            for t in targets:
+                needle = struct.pack(pfmt, t)
+                k = data.find(needle)
+                while k >= 0 and len(slots) < 32:
+                    if k % ptr == 0:
+                        slots.append(p["vaddr"] + k)
+                    k = data.find(needle, k + 1)
+        slots += [off for off, add in self._relative_addends().items() if add in targets]
+        for slot in slots:
+            base = slot - 8
+            off = self.vaddr_off(base)
+            head = self.read(off, 8) if off is not None else b""
+            if len(head) < 8:
+                continue
+            major, minor = struct.unpack(self.e + "ii", head)
+            if not (major == 1 and 0 <= minor < 100 or (major, minor) == (0, 10)):
+                continue
+            fields = [self._ptr_at(base + 8 + ptr * i) for i in range(8)]
+            strs = [self._cstr_at(fields[i]) if fields[i] else None for i in (3, 4, 5, 6, 7)]
+            version = strs[0]
+            if not version or not re.fullmatch(rb"\d+(?:\.\d+){1,3}(?:[\w.+~-]{0,32})", version):
+                continue
+            safe = [s.decode("utf-8", "replace") if s and re.fullmatch(rb"[\x20-\x7e]{1,96}", s) else None
+                    for s in strs]
+            self.out["gst_plugin"] = {"name": name.decode(), "api": f"{major}.{minor}", "version": safe[0],
+                                      "license": safe[1], "source": safe[2], "package": safe[3],
+                                      "origin": safe[4]}
+            return
+
+    def _off_vaddr(self, off: int) -> int | None:
+        for p in self.phdrs:
+            if p["type"] == PT_LOAD and p["filesz"] and p["offset"] <= off < p["offset"] + p["filesz"]:
+                return p["vaddr"] + (off - p["offset"])
+        return None
+
+    def _relative_addends(self) -> dict[int, int]:
+        """slot address -> addend of every RELATIVE relocation in the dynamic RELA table (empty for REL
+        tables, whose addends sit in place)."""
+        cached = getattr(self, "_rel_add", None)
+        if cached is not None:
+            return cached
+        self._rel_add: dict[int, int] = {}
+        rtype = RELATIVE_TYPE.get(self.out.get("machine") or -1)
+        va, size = self.dyn_tables.get(DT_RELA), self.dyn_tables.get(DT_RELASZ)
+        off = self.vaddr_off(va) if va else None
+        if rtype is None or off is None or not size:
+            return self._rel_add
+        ent = 24 if self.bits == 64 else 12
+        raw = self.read(off, min(size, MAX_TABLE_READ))
+        fmt = self.e + ("QQq" if self.bits == 64 else "IIi")
+        for r_off, info, add in struct.iter_unpack(fmt, raw[: len(raw) // ent * ent]):
+            t = info & 0xFFFFFFFF if self.bits == 64 else info & 0xFF
+            if t == rtype:
+                self._rel_add[r_off] = add
+        return self._rel_add
+
+    def _ptr_at(self, addr: int) -> int | None:
+        off = self.vaddr_off(addr)
+        raw = self.read(off, 8 if self.bits == 64 else 4) if off is not None else b""
+        if len(raw) < (8 if self.bits == 64 else 4):
+            return None
+        val = struct.unpack(self.e + ("Q" if self.bits == 64 else "I"), raw)[0]
+        return val or self._relative_addends().get(addr)
 
     def _cstr_at(self, addr: int) -> bytes | None:
         off = self.vaddr_off(addr) if addr else None
