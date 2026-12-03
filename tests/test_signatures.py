@@ -1397,3 +1397,32 @@ def test_releases_beside_program_banners_and_build_strings():
     assert ver("net_snmp", ["SHA-512", "SHA512", "5.9.5.2", "container.c", "lhs && rhs"]) == {"5.9.5.2"}
     # SQLite's own keyword list carries no target triple and release before it
     assert ver("libspatialite", ["ABORT", "ACTION", "3.45.1", "ALTER", "AUTOINCREMENT"]) == set()
+
+
+def test_releases_beside_option_and_message_strings():
+    """Desktop and media programs (ht, UxPlay, sov, gdmap, qv4l2, timg, Cute Chess, gpu-screen-recorder, ksnip,
+    wmnd, pamixer, rmilter) and opencv_version, touchegg, muon, minipro store their release between fixed
+    option names or messages."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("ht_editor", ["unhandled exception: %s", "unhandled exception: unknown", "ht 2.1.0", "%s:%y"]) == {"2.1.0"}
+    assert ver("uxplay", [" udp", "--help", "1.73.6", "Options:", "-h        Displays this help"]) == {"1.73.6"}
+    assert ver("sov", ["Sway Overview v0.94 by Acme Hacker ( acme.example )\nIf you "]) == {"0.94"}
+    assert ver("gdmap", ["gtk-open", "Graphical Disk Map 0.8.1", "Main window"]) == {"0.8.1"}
+    assert ver("v4l_utils", [" Average A-V: %1 ms", " Error: Unsupported format.", "1.22.1", "Present",
+                         "V4L2 Test Bench"]) == {"1.22.1"}
+    assert ver("timg", ["timg 1.6.3+  <https://timg.sh/>\nCopyright (c) 2016..2024 Acme"]) == {"1.6.3"}
+    assert ver("cutechess", ["--version", "--engines", "1.5.1", "Using Qt version ", "Running on "]) == {"1.5.1"}
+    assert ver("gpu_screen_recorder", ["__GLX_VENDOR_LIBRARY_NAME", "__VK_LAYER_NV_optimus", "5.12.5",
+                                       "default_output|Default output", "x"]) == {"5.12.5"}
+    assert ver("ksnip", ["CaptureModes", "ksnip.ksnip.org", "1.10.1", "org.ksnip.ksnip.desktop", "x"]) == {"1.10.1"}
+    assert ver("wmnd", ["bt2_action", "bt3_action", "0.4.18", "builtin display modes: ", "%s, "]) == {"0.4.18"}
+    assert ver("pamixer", ["print the default sink", "get-default-sink", "1.6", "Connection error\n"]) == {"1.6"}
+    assert ver("rmilter", ["%s:%s:<>", "reload_thread: starting...", "1.10.0", "reload_thread: malloc, %s"]) == {"1.10.0"}
+    assert ver("opencv", ["help", "verbose", "4.12.0", "opencl", "OpenCL is disabled"]) == {"4.12.0"}
+    assert ver("touchegg", ["Touch", "gg ", "v2.0.17", "Option\t\tMeaning", "stod"]) == {"2.0.17"}
+    assert ver("muon", ["env.NINJA", "env.PKG_CONFIG", "0.6.0", "pkg-config", "gcc"]) == {"0.6.0"}
+    assert ver("minipro", ["Out of memory!\n", "Unknown", "0.7.4", "%s*L%05u ", "\n*C%04X"]) == {"0.7.4"}
