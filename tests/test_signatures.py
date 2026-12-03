@@ -1335,3 +1335,15 @@ def test_releases_beside_their_version_messages():
     assert ver("opensp", ["version", "help", "1.5.2", "OpenSP", "invalid option %1"]) == {"1.5.2"}
     assert ver("openjade", ["href", "OSFILE", "1.3.2", "openjade", "%1 version %2"]) == {"1.3.2"}
     assert not ver("openjade", ["1.3.2", "OSFILE", "openjade", "%1 version %2"]) - {None}
+
+
+def test_release_before_its_version_format_or_after_an_error():
+    """masscan's release stored before "Masscan version %s ( %s )"; GLPK's after "Invalid GLPK environment"."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("masscan", ["https://github.com/robertdavidgraham/masscan", "1.3.2",
+                           "Masscan version %s ( %s )\n", "13:54:52"]) == {"1.3.2"}
+    assert ver("glpk", ["GLPK initialization failed\n", "Invalid GLPK environment\n", "5.0", "_Thread_local"]) == {"5.0"}
