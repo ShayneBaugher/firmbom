@@ -1624,7 +1624,8 @@ class Composer:
             # ... and a language's standard library, in every program of that language (Arch's Rust std in
             # "/usr/src/debug/rust/rustc-1.100.0-src/library/"), unless the group is the language's own
             build_srcs = {b: v for b, v in build_srcs.items()
-                          if b.lower() not in _LANG_RUNTIME_SRCS or any(x.startswith(b.lower()) for x in stems)}
+                          if b.lower() not in _LANG_RUNTIME_SRCS or any(x.startswith(b.lower()) for x in stems)
+                          or any(x in _LANG_RUNTIME_TOOLS for x in stems)}
             for b, v in hdr_srcs.items():  # a header path counts only for the group's own source
                 if b not in build_srcs and any(x == b or x.startswith(b + "-") or b.startswith(x + "-")
                                                or _deb_stem(b) == x for x in stems):
@@ -3093,6 +3094,10 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 _PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
 _LUA_MODULE_FILE = re.compile(r"/(?:lua/\d+\.\d+|lualib|luajit[\w.-]*/lib)/(?:[\w.-]+/)*[\w.-]+\.so$")
 _LANG_RUNTIME_SRCS = frozenset({"rust", "rustc", "go", "golang", "ghc", "ocaml", "swift", "dmd", "ldc"})
+# ... whose own tools the toolchain's source tree builds (Ubuntu's cargo comes from the rustc source package)
+_LANG_RUNTIME_TOOLS = frozenset({"cargo", "rustdoc", "rustfmt", "cargo-fmt", "clippy-driver", "cargo-clippy",
+                                 "gofmt", "ghc-pkg", "haddock", "hsc2hs", "runghc", "runhaskell", "ocamlc", "ocamlopt",
+                                 "ocamlrun", "swiftc", "rdmd", "ldc2", "ldmd2"})
 _PLATFORM_DIRS = frozenset({"linux", "darwin", "macos", "windows", "win32", "win64", "freebsd", "netbsd", "openbsd",
                             "android", "ios", "fuchsia", "wasi", "baremetal", "solaris", "aix", "haiku"})
 _COMMUNITY_HOLDER = re.compile(r"(?i)\b(?:developers|contributors|authors|community)\b|^the [\w .+-]+ project$")

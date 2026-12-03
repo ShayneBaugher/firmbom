@@ -816,3 +816,15 @@ def test_hint_release_beside_real_name_number(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {(c.name, c.version) for c in r.components if c.files}
     assert ("libjaylink", "0.5.0") in got, got
+
+def test_language_runtime_tree_names_its_own_tools(tmp_path: Path):
+    """The runtime's tree is the toolchain's own tools' source (Ubuntu builds cargo in the rustc source package),
+    but not a third-party program's."""
+    img = tmp_path / "img.tar"
+    path = b"/usr/src/debug/rust/rustc-1.100.0-src/library/core/src/fmt/mod.rs\x00"
+    _tar(img, {"/usr/bin/cargo": ELF + b"\x00cargo_main\x00" + path + bytes(400),
+               "/usr/bin/acmeredir": ELF + b"\x00acmeredir_main\x00" + path + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert got["cargo"][1] == "1.100.0", got
+    assert got["acmeredir"][1] is None, got
