@@ -2746,7 +2746,7 @@ class Composer:
                 # ... or beside a format printing another thing's version: fig2dev's Gerber driver writes
                 # "Version: %s" and "Driver version: %s" around its "0.1.1"
                 if not who and any((fv := re.match(r"\s*([A-Za-z][\w .+-]{0,40}?)\s+[Vv]ersion:?\s*%s", cstrs[k][2]))
-                                   and low not in fv.group(1).lower()
+                                   and not _subject_names(fv.group(1), low)
                                    for k in range(max(0, i - 2), i + 3) if k != i and k < len(cstrs)):
                     continue
                 # "version: %s from %s (%s)": a helper's own number within another package's release
@@ -2935,6 +2935,19 @@ def _plain_version_lines(cstrs: list[tuple[int, int, str]], adjacent) -> set[str
     return {r for r in out if "." in r and not re.fullmatch(r"\d+\.0", r) and not _not_a_release(r)}
 
 
+def _subject_names(subject: str, low: str) -> bool:
+    """A version format's subject that names the program: its name ("acmed version %s"), a word of its name
+    ("USB mode daemon version: %s" for usb_moded) or its name's initials ("X File Write Version %s" for xfw)
+    -- fig2dev's "Driver version: %s" names another thing."""
+    sub = subject.lower()
+    if low in sub:
+        return True
+    words = re.findall(r"[a-z0-9]+", sub)
+    if len(words) >= 2 and "".join(w[0] for w in words) == re.sub(r"[^a-z0-9]", "", low):
+        return True
+    return any(t in words for t in re.split(r"[^a-z0-9]+", low) if len(t) >= 3)
+
+
 def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: bytes) -> str | None:
     """The file's only standalone release, when a format elsewhere prints a release under the program's own
     name: yara's "4.2.0" two strings away from "YARA %s, the pattern matching swiss army knife.", redis-server's
@@ -3018,7 +3031,7 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
             # ... or a format printing another thing's version: fig2dev's Gerber driver keeps "0.1.1" beside
             # "Driver version: %s"
             fv = "%" in o[2] and re.match(r"\s*([A-Za-z][\w .+-]{0,40}?)\s+[Vv]ersion:?\s*%s", o[2])
-            if fv and not name.search(o[2]):
+            if fv and not name.search(o[2]) and not _subject_names(fv.group(1), low):
                 return None
             # ... or "With ncurses %s\n" (a68g lists the libraries it was built with, each beside its release)
             wf = "%" in o[2] and _BUILT_WITH_FORMAT.match(o[2])

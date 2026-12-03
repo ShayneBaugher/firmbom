@@ -637,3 +637,14 @@ def test_one_letter_base_name_maps_to_no_cpe(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     (c,) = [c for c in r.components if c.files]
     assert not c.cpe or "x265" not in c.cpe, c.cpe
+def test_version_format_subject_naming_the_program():
+    """"USB mode daemon version: %s" (usb_moded) and "X File Write Version %s" (xfw) print their own release."""
+    from firmbom.compose import compose as C
+    assert C._subject_names("USB mode daemon", "usb_acmed")
+    assert C._subject_names("X File Write", "xfw")
+    assert not C._subject_names("Driver", "acmefig")
+    for low, fmt in (("usb_acmed", b"USB mode daemon version: %s\n"), ("xfw", b"X File Write Version %s is an editor.")):
+        data = (b"\x00Deprecated option: --old\x000.86.0.68\x00" + fmt + b"\x00Usage: " + low.encode()
+                + b"\x00" + low.encode() + b" %s starting\n\x00")
+        cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(data)]
+        assert C.Composer._release_by_own_format(low, cs, data) == "0.86.0.68", low
