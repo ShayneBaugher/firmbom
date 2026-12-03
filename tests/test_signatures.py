@@ -1289,3 +1289,21 @@ def test_releases_stored_beside_a_neighbouring_string():
     # a release that is not beside the fixed string is not taken
     assert not ver("mcpp", ["MCPP V.", "2008/11", "2.7.2"]) - {None}
     assert not ver("openzfs", ["zfs-kmod-%s\n", "zfs-2.3.9-1"]) - {None}
+
+
+def test_releases_beside_library_identity_strings():
+    """libebml's and libmatroska's EbmlCodeVersion before "Unknown" and a class name, Coin's "SIM Coin X",
+    cheese's metadata "cheese 44.1", mGBA's release before its name, libcpuid's before "version=%s"."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("libebml", ["Not enough space", "1.4.7", "Unknown", "EBMLVoid"]) == {"1.4.7"}
+    assert ver("libmatroska", ["TagBinary", "1.7.2", "Unknown", "N11libmatroska10DataBufferE"]) == {"1.7.2"}
+    assert ver("coin3d", ["set_", "SIM Coin 4.0.10", "(coin_atexit_f *)cleanup_func"]) == {"4.0.10"}
+    assert ver("cheese", ["device-model", "datetime", "cheese 44.1", "application-name"]) == {"44.1"}
+    assert ver("mgba", ["Could not read PNG", "1.6.48", "0.10.5", "mGBA", "mgba"]) == {"0.10.5"}
+    assert ver("libcpuid", ["stdout", "0.8.1", "version=%s\n", "arm_midr=%016lx\n"]) == {"0.8.1"}
+    # libpng's "1.6.48" beside mGBA's name is not mGBA's
+    assert not ver("mgba", ["1.6.48", "Could not read PNG", "mGBA", "mgba"]) - {None}
