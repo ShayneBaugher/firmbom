@@ -3755,7 +3755,20 @@ def _major_in_name_release(base: str) -> str | None:
     m = _AFTER_MAJOR.match(low)
     if m is not None and m.group(1) in after:
         return m.group(2)
+    # a fixed series and the patch level as the minor: libdrm_intel.so.1.124.0 is libdrm 2.4.124 (libtool's
+    # libdrm.so.2.4.0 of older builds names nothing, hence three digits)
+    m = _MINOR_RELEASE.match(low)
+    if m is not None and m.group(1) in _minor_release_series():
+        return f"{_minor_release_series()[m.group(1)]}.{m.group(2)}"
     return None
+
+
+_MINOR_RELEASE = re.compile(r"^lib([a-z0-9_-]+)\.so\.\d+\.([1-9]\d{2})\.0$")
+
+
+@lru_cache(maxsize=1)
+def _minor_release_series() -> dict[str, str]:
+    return dict(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("minor_release", {}))
 
 
 def _release_named(name: str, release: str | None = None) -> bool:

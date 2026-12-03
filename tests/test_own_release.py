@@ -696,3 +696,12 @@ def test_lua_c_module_takes_no_c_library_cpe(tmp_path: Path):
     mods = [c for c in r.components if any(f.endswith(("/cjson.so", "/zlib.so")) for f in c.files)]
     assert mods, [(c.name, c.files) for c in r.components]
     assert all(not c.cpe for c in mods), [(c.name, c.cpe) for c in mods]
+
+def test_minor_release_soname():
+    """libdrm's meson real name carries the patch level as its minor: libdrm_intel.so.1.124.0 is 2.4.124; the old
+    libtool name libdrm.so.2.4.0 says nothing."""
+    from firmbom.compose.compose import _major_in_name_release
+    assert _major_in_name_release("libdrm.so.2.124.0") == "2.4.124"
+    assert _major_in_name_release("libdrm_intel.so.1.124.0") == "2.4.124"
+    assert _major_in_name_release("libdrm.so.2.4.0") is None
+    assert _major_in_name_release("libacmedrm.so.2.124.0") is None
