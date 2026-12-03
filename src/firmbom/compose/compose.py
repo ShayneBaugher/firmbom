@@ -2164,7 +2164,10 @@ class Composer:
         # ("acmethumb version: 2.2.3", "acmetop, version 0.17", 'This is acme2text, version "2.2.3"')
         # a hyphenated program name is written with a space in its banner ("claws-mail": "Claws Mail 4.3.1")
         spaced = re.escape(label).replace(r"\-", r"[\s_-]")
-        pat = re.compile(rf"(?i)\b{spaced}(?:[\s_/-]*|,\s(?=version))(?:version:?\s*\"?|v)?"
+        # ("nm-acme-service (version 1.3.2) starting", and a project named in parentheses the GNU way:
+        # "jsvc (Apache Commons Daemon) 1.6.1", "acme_command (ACME) 4.2.0")
+        pat = re.compile(rf"(?i)\b{spaced}(?:[\s_/-]*|,\s(?=version)|\s\((?=version\s)|\s\([A-Za-z][A-Za-z .&+-]{{1,40}}\)\s)"
+                         rf"(?:version:?\s*\"?|v)?"
                          rf"(\d+\.\d+(?:\.\d+){{0,3}}(?:-?(?:rc|alpha|beta|pre)\d*|p\d+|[a-z])?)"
                          rf"(?!(?!\.git(?![a-z0-9]))\.?[a-z0-9])")
         first = label.split("-", 1)[0].lower()
@@ -2172,6 +2175,8 @@ class Composer:
             if first in s.lower():
                 if _SYMVER_NODE.match(s):  # an ELF symbol-version node (LIBSELINUX_1.0, GLIB_2.0), not a release
                     continue
+                if "\x1b" in s:  # a coloured banner: "\x1b[1;36macmetest version 1.10.0"
+                    s = _ANSI_ESCAPE.sub("", s)
                 for m in pat.finditer(s):
                     # prose about other releases: "only supported in Python 3.6 and greater", "post GDB 6.8"
                     if _PROSE_BEFORE.search(s, 0, m.start()) or _PROSE_AFTER.match(s, m.end()):
@@ -3010,6 +3015,7 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 
 
 _PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]{0,16}[A-Za-z]")
 _GHC_LIBRARY = re.compile(r"^libHS(?P<pkg>[A-Za-z][\w-]*?)-(?P<version>\d+(?:\.\d+)*)-[A-Za-z0-9]{16,24}(?:-[\w-]+?)?"
                           r"-ghc\d+(?:\.\d+)*\.so$")
 # "Name <user@host.org>" (the last of CARGO_PKG_AUTHORS) running straight into CARGO_PKG_VERSION

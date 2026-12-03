@@ -567,3 +567,13 @@ def test_ghc_library_named_by_its_hackage_package(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1].split("-", 2)[1]: (c.name, c.version, c.purl) for c in r.components for f in c.files}
     assert got["json"] == ("acme-json", "2.2.5.0", "pkg:hackage/acme-json@2.2.5.0"), got
     assert got["ci"] == ("acme-ci", "0.18.1", "pkg:hackage/acme-ci@0.18.1"), got
+
+def test_guess_reads_coloured_parenthesised_and_gnu_style_banners():
+    from firmbom.compose.compose import Composer
+    g = Composer._guess_version
+    assert g("acmetest", ["\n\t\x1b[1;36macmetest version 1.10.0\n - https://acme.example -\n"]) == "1.10.0"
+    assert g("nm-acme-service", ["nm-acme[%ld] %-7s nm-acme-service (version 1.3.2) starting...\n"]) == "1.3.2"
+    assert g("jsvc", ["jsvc (Acme Commons Daemon) 1.6.1"]) == "1.6.1"
+    assert g("acme_command", ["acme_command (ACME) 4.2.0\nLicense LGPLv3+"]) == "4.2.0"
+    assert g("acmed", ["acmed (C) 2.0 Acme"]) is None  # a copyright mark is no project
+    assert g("acmed", ["acmed (built 2026) 1.2.3"]) is None
