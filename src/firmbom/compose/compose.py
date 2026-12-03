@@ -2003,6 +2003,12 @@ class Composer:
             # usr/lib/collectd holds collectd's plugins: the folder under a library directory is the project's
             label = pkg or (parts[-1] if len(parts) >= 2 and parts[-2].lower() in ("lib", "lib64", "libexec", "lib32")
                             else parts[-2] if own_modules else "/".join(parts[-2:]))
+            if not pkg and label.lower() in _PLATFORM_DIRS:
+                # a platform's folder names no project (clang's runtime in lib/clang/21/lib/linux is not the
+                # Linux kernel's): the nearest folder above that is neither generic nor a release
+                label = next((p for p in reversed(parts[:-1]) if p.lower() not in _GENERIC_DIRS
+                              and p.lower() not in _BIN_DIRS and p.lower() not in _PLATFORM_DIRS
+                              and not re.fullmatch(r"[\d.]+", p)), "/".join(parts[-2:]))
             # (usr/lib/acme and usr/libexec/acme: one project's)
             out[("directory", label)] = sorted([*out.get(("directory", label), []), *members], key=lambda n: n.path)
         return out
@@ -3058,6 +3064,8 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 
 
 _PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
+_PLATFORM_DIRS = frozenset({"linux", "darwin", "macos", "windows", "win32", "win64", "freebsd", "netbsd", "openbsd",
+                            "android", "ios", "fuchsia", "wasi", "baremetal", "solaris", "aix", "haiku"})
 _COMMUNITY_HOLDER = re.compile(r"(?i)\b(?:developers|contributors|authors|community)\b|^the [\w .+-]+ project$")
 _ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]{0,16}[A-Za-z]")
 _GHC_LIBRARY = re.compile(r"^libHS(?P<pkg>[A-Za-z][\w-]*?)-(?P<version>\d+(?:\.\d+)*)-[A-Za-z0-9]{16,24}(?:-[\w-]+?)?"

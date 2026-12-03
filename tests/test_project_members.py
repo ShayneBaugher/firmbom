@@ -1898,3 +1898,15 @@ def test_core_perl_xs_module_under_vendor_perl_is_its_cpan_release(tmp_path: Pat
     r = scan(img, tmp_path / "w", isolate=False)
     (c,) = [c for c in r.components if c.files]
     assert (c.name, c.version) == ("Text::Soundex", "3.05"), (c.name, c.version)
+
+def test_platform_directory_names_no_project(tmp_path: Path):
+    """An LLVM runtime in lib/clang/21/lib/linux/ is not the Linux kernel (no linux_kernel CPE)."""
+    img = tmp_path / "img.tar"
+    d = "/usr/lib/llvm21/lib/clang/21/lib/linux/"
+    _tar(img, {d + "libclang_rt.asan-x86_64.so": ELF + b"\x00__asan_init\x00" + bytes(400),
+               d + "libclang_rt.ubsan_standalone-x86_64.so": ELF + b"\x00__ubsan_handle\x00" + bytes(400),
+               d + "libclang_rt.hwasan-x86_64.so": ELF + b"\x00__hwasan_init\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    for c in r.components:
+        if c.files:
+            assert c.name != "linux" and "linux_kernel" not in (c.cpe or ""), (c.name, c.cpe)
