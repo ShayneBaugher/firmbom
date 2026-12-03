@@ -510,3 +510,14 @@ def test_release_beside_another_things_version_format():
     own = data.replace(b"Driver version: %s", b"Creation host: %s")
     cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(own)]
     assert C.Composer._release_by_own_format("acmefig", cs, own) == "0.1.1"
+
+def test_release_beside_a_built_with_format():
+    """a68g lists the libraries it was built with: "6.6" beside "With ncurses %s\n" is ncurses'."""
+    from firmbom.compose import compose as C
+    data = (b"\x00acmegol --help\x00Acmegol version %s\n\x00Usage: acmegol [options]\x00"
+            b"6.6\x00With ncurses %s\n\x00With GNU libc version %s\n\x00")
+    cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(data)]
+    assert C._distant_own_release("acmegol", cs, data) is None
+    own = data.replace(b"With ncurses %s\n", b"Input file: %s\n")
+    cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(own)]
+    assert C._distant_own_release("acmegol", cs, own) == "6.6"

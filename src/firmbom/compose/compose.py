@@ -2968,6 +2968,10 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
             fv = "%" in o[2] and re.match(r"\s*([A-Za-z][\w .+-]{0,40}?)\s+[Vv]ersion:?\s*%s", o[2])
             if fv and not name.search(o[2]):
                 return None
+            # ... or "With ncurses %s\n" (a68g lists the libraries it was built with, each beside its release)
+            wf = "%" in o[2] and _BUILT_WITH_FORMAT.match(o[2])
+            if wf and not name.search(wf.group(1)):
+                return None
     # a pre-release elsewhere ("1.1pre18") makes it two; a call that passes a library's header version
     # (zlib's inflateInit_/deflateInit_ take ZLIB_VERSION, libpng's png_create_*_struct PNG_LIBPNG_VER_STRING)
     # puts that library's release among the program's strings (tincd's "1.2.13")
@@ -2979,6 +2983,8 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     return rel
 
 
+_BUILT_WITH_FORMAT = re.compile(r"\s*(?:(?:[Bb]uilt|[Cc]ompiled|[Ll]inked)\s+(?:with|against)|[Ww]ith|[Uu]sing)\s+"
+                                r"([A-Za-z][\w .+-]{0,40}?)\s+(?:[Vv]ersion:?\s*)?v?%s")
 _POSITIONAL_ARG = re.compile(r"%\d{1,2}\$(?=[-+ #0-9.]*s)")
 _NUMERIC_VERSION_FORMAT = re.compile(r"(?i)\bv(?:er(?:sion)?)?:?\s*v?%[udi]\.%[udi]")
 # "System: %s %s", "ncurses: %s (compiled with %s)": a line labelled with what it prints
