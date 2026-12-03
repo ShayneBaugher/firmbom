@@ -719,3 +719,14 @@ def test_all_nines_is_a_placeholder():
     from firmbom.compose.compose import _not_a_release
     assert _not_a_release("99.9999.9999") and _not_a_release("999.999")
     assert not _not_a_release("9.9.9") and not _not_a_release("1.99.9999")
+
+def test_hyperscan_release_after_intel_is_vectorscan(tmp_path: Path):
+    """Intel's hyperscan ended at 5.4.2; libhs.so 5.4.8 and later is its fork vectorscan, whose real name is not
+    hyperscan's release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/a/usr/lib/libhs.so.5.4.2": ELF + b"\x00hs_scan\x005.4.2 2023-04-19\x00" + bytes(400),
+               "/b/usr/lib/libhs.so.5.4.11": ELF + b"\x00hs_scan\x005.4.11 2025-02-08\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.split("/")[-4]: (c.name, c.version) for c in r.components for f in c.files if c.version}
+    assert got.get("a") == ("hyperscan", "5.4.2"), got
+    assert got.get("b") == ("vectorscan", "5.4.11"), got

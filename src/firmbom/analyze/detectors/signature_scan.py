@@ -264,6 +264,10 @@ def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
         return []
     release = release or m.group(1)
     versioned = {h.sig for h in hits if h.version}
+    # another project's own string states that very release (vectorscan's "5.4.11 2025-02-08" in libhs.so.5.4.11,
+    # whose exports are hyperscan's): the real name is that project's
+    if any(h.version == release for h in hits):
+        return []
     out = []
     for sid in sorted({h.sig for h in hits if not h.version} - versioned):
         if _basename_hinted(db.signatures[sid], [base.lower()]):
