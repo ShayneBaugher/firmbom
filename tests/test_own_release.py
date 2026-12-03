@@ -630,3 +630,10 @@ def test_python_import_name_of_another_project_names_the_distribution(tmp_path: 
     r = scan(img, tmp_path / "w", isolate=False)
     (c,) = [c for c in r.components if c.files]
     assert c.name == "pycairo" and not c.cpe, (c.name, c.cpe)
+def test_one_letter_base_name_maps_to_no_cpe(tmp_path: Path):
+    """libx7's base name "x" is x265's too: no CPE from a one-letter base."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libx7.so.6.4.0": ELF + b"\x00x7_init\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    (c,) = [c for c in r.components if c.files]
+    assert not c.cpe or "x265" not in c.cpe, c.cpe

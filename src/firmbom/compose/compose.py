@@ -3623,7 +3623,8 @@ def _cpe_index() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]
 
         def unique(d: dict[str, set[str]]) -> dict[str, str]:
             return {k: next(iter(v)) for k, v in d.items() if len(v) == 1}
-        _CPE_INDEX = (unique(exact), unique(base),
+        # (a one-letter base names nothing: x265's "x" is not libX11's)
+        _CPE_INDEX = (unique(exact), {k: v for k, v in unique(base).items() if len(k) >= 2},
                       sorted((p, next(iter(v))) for p, v in prefixes.items() if len(v) == 1))
     return _CPE_INDEX
 

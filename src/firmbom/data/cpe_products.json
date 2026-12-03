@@ -43,5 +43,12 @@
   "libsolv": "opensuse:libsolv",
   "ipmitool": "ipmitool_project:ipmitool",
   "ipmievd": "ipmitool_project:ipmitool",
-  "irssi": "irssi:irssi"
+  "irssi": "irssi:irssi",
+  "libjxl": "libjxl_project:libjxl",
+  "pure-ftpd": "pureftpd:pure-ftpd",
+  "snort": "snort:snort",
+  "libx11": "x.org:libx11",
+  "libmodplug": "konstanty_bialkowski:libmodplug",
+  "p11-kit": "p11-kit_project:p11-kit",
+  "libp11-kit": "p11-kit_project:p11-kit"
 }
