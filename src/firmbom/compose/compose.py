@@ -2988,6 +2988,10 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     for _, _, s in cstrs:
         m = _NUMERIC_VERSION_FORMAT.search(s)
         if m is None:
+            # ... or the name and the numbers alone ("qperf %d.%d.%d\n", its "2.5" an InfiniBand link rate)
+            nm = re.match(r"\s*([A-Za-z][\w.+-]*)\s+v?%[udi]\.%[udi](?:\.%[udi])?\s*$", s)
+            if nm and name.fullmatch(nm.group(1)):
+                return None
             continue
         head = s[:m.start()].strip(" \t\n:-")
         if not head or name.fullmatch(head):  # ("  %s v%u.%u.%u\n" lists other things' versions)

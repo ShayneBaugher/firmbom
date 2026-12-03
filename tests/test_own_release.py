@@ -648,3 +648,10 @@ def test_version_format_subject_naming_the_program():
                 + b"\x00" + low.encode() + b" %s starting\n\x00")
         cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(data)]
         assert C.Composer._release_by_own_format(low, cs, data) == "0.86.0.68", low
+def test_lone_number_beside_a_name_and_numeric_version_format():
+    """qperf prints "qperf %d.%d.%d": its lone "2.5" (a link rate) is no release."""
+    from firmbom.compose import compose as C
+    data = (b"\x00--version\x00acmeperf %d.%d.%d\n\x008xSDR\x008xQDR\x002.5\x00120\x00SCTP\x00"
+            b"acmeperf version %s\n\x00")
+    cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(data)]
+    assert C._distant_own_release("acmeperf", cs, data) is None
