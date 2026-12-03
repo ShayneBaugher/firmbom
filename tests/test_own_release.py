@@ -904,3 +904,13 @@ def test_rust_clap_version_before_author(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got["acme-tui"] == "0.10.2", got
+
+def test_pyo3_module_packed_version(tmp_path: Path):
+    """A PyO3 extension module packs its __version__ attribute's name beside its value
+    ("unpackb__version__1.13.1AcmeDecodeError"): the module's release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/python3.14/site-packages/acmepack/acmepack.cpython-314-x86_64-linux-gnu.so":
+               ELF + b"\x00rust_panic\x00PyInit_acmepack\x00unpackb__version__1.13.1AcmeDecodeError\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got["acmepack.cpython-314-x86_64-linux-gnu.so"] == "1.13.1", got

@@ -2372,7 +2372,10 @@ class Composer:
             return None
         if b"/.cargo/registry/" not in data and b"rust_panic" not in data:
             return None
-        rels = {m.group(1).decode() for m in _RUST_AUTHOR_RELEASE.finditer(data)}
+        # (a PyO3 extension module's attribute name packed beside its value: "unpackb__version__1.13.1Msgpack...")
+        rels = {m.group(1).decode() for m in _PYO3_VERSION.finditer(data)}
+        if not rels:
+            rels = {m.group(1).decode() for m in _RUST_AUTHOR_RELEASE.finditer(data)}
         if not rels:
             # (the version first, then the author: "...openapi-tui0.10.2Hamed Zaghaghi <hamed@...>")
             rels = {m.group(1).decode() for m in _RUST_RELEASE_AUTHOR.finditer(data)}
@@ -3141,6 +3144,7 @@ _GHC_LIBRARY = re.compile(r"^libHS(?P<pkg>[A-Za-z][\w-]*?)-(?P<version>\d+(?:\.\
 # "Name <user@host.org>" (the last of CARGO_PKG_AUTHORS) running straight into CARGO_PKG_VERSION
 _RUST_AUTHOR_RELEASE = re.compile(rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>"
                                   rb"(\d{1,4}\.\d{1,4}\.\d{1,5}(?:-(?:alpha|beta|rc)[.\d]*)?)(?![\d.])")
+_PYO3_VERSION = re.compile(rb"__version__(\d{1,4}\.\d{1,4}\.\d{1,5})(?![\d.])")
 _RUST_RELEASE_AUTHOR = re.compile(rb"(?<=[A-Za-z)\n])(\d{1,4}\.\d{1,4}\.\d{1,5})(?![\d.])[A-Z][\w.'\x80-\xff-]{0,30}"
                                   rb"(?: [A-Za-z][\w.'\x80-\xff-]{0,30}){0,4} "
                                   rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>")
