@@ -105,3 +105,17 @@ def test_c_api_library_named_for_a_bundled_crate_is_its_own(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     vers = {(c.name, c.version) for c in r.components if any(f.endswith("libacmetls.so.0.15.7") for f in c.files)}
     assert ("acmetls", "0.23.46") in vers and any(n == "libacmetls" for n, _ in vers), vers
+
+def test_python_module_named_for_a_registry_crate_is_the_binding(tmp_path: Path):
+    """comrak.abi3.so (python-comrak 0.0.16) wraps the comrak 0.54.0 crate built from the Cargo registry: the
+    module is the Python binding, whose release the crate's registry source path does not state."""
+    img = tmp_path / "img.tar"
+    reg = b"/build/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/"
+    mod = "/usr/lib/python3.12/site-packages/acmemark/acmemark.abi3.so"
+    _tar(img, {mod: elf_needing("libc.so.6") + b"\x00" + reg + b"acmemark-0.54.0/src/parser/autolink.rs\x00"
+               + reg + b"pyo3-0.29.0/src/err/mod.rs\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vers = {(c.name, c.version, "cargo" if (c.purl or "").startswith("pkg:cargo/") else "") for c in r.components if mod.lstrip("/") in " ".join(c.files)}
+    assert ("acmemark", "0.54.0", "cargo") in vers, vers
+    assert not any(v == "0.54.0" for n, v, p in vers if p != "cargo"), vers
+    assert any(n == "acmemark" and p != "cargo" for n, v, p in vers), vers

@@ -937,6 +937,10 @@ class Composer:
             fm = _FILE_RELEASE.search(f) if c.purl_type == "cargo" and c.version else None
             if fm and fm.group(1) != c.version:
                 binding = True
+            # ... and a Python extension module named for a registry crate (comrak.abi3.so holding the comrak
+            # crate) is the Python binding: maturin builds the module's own crate from its source tree
+            if c.purl_type == "cargo" and c.properties.get("firmbom:embedded") and _BINDING_MODULE.search(f):
+                binding = True
             if (built_by or file_relates(c, f)) and not binding:
                 own_now.append(f)
             else:
@@ -2357,7 +2361,9 @@ class Composer:
         tree = re.compile(rf"(?i)(?:^|/)(?<!include/){re.escape(label)}-(\d+\.\d+(?:\.\d+){{0,3}}[a-z]?)"
                           rf"/(?:[\w.+-]+/)*[\w.+-]+\.(?:c|cc|cpp|cxx|h|hh|hpp|rs|go|s|S)$")
         for s in strs[:200000]:
-            if label.lower() in s.lower() and "/" in s:
+            # (a Cargo registry's sources are dependencies: "registry/src/index.crates.io-*/comrak-0.54.0/src/..."
+            # in comrak.abi3.so is the comrak crate the Python binding wraps)
+            if label.lower() in s.lower() and "/" in s and "/registry/src/" not in s:
                 m = tree.search(s)
                 if m and not re.fullmatch(r"\d+\.0", m.group(1)):
                     return m.group(1)
