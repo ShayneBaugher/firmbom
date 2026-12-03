@@ -2839,6 +2839,10 @@ class Composer:
             slot = _OWN_VERSION_SLOT.search(s)
             if slot is None:
                 continue
+            # a nameless version line commented into a file the program writes ("# Version %s\n" beside "0.4"
+            # after "# FGFS Scenery\n") is that file format's version
+            if s.startswith("#") and not (slot.group("who") or slot.group("who2") or slot.group("who3")):
+                continue
             # "%s version %s (ICU version %s)": a later slot names the project, so the stored release beside the
             # format is the tool's own number (derb's "1.1"), not the project's
             # (for one member program's name, a later slot naming anything means the format tells the tool's

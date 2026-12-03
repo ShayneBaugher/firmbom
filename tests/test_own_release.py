@@ -1078,3 +1078,13 @@ def test_plugin_modules_sharing_a_compiled_in_library_state_no_host_release(tmp_
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got.get("libterminal.so") is None, got
+
+def test_version_line_commented_into_a_written_file_is_the_formats(tmp_path: Path):
+    """SimGear writes "# FGFS Scenery\n" then "# Version %s\n" with "0.4": the scenery file format's version, not
+    the library's release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libAcmeGearCore.so.2024.1.3": ELF + b"\x00Output file = \x00points = \x00# ACME Scenery\n"
+               b"\x000.4\x00# Version %s\n\x00%a %b %d %H:%M:%S %Z %Y\x00# Created %s\n\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got.get("libAcmeGearCore.so.2024.1.3") != "0.4", got
