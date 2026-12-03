@@ -1065,3 +1065,16 @@ def test_snapcast_release_stored_before_its_programs_name(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     assert [(c.name, c.version) for c in r.components if c.name == "snapcast"] == [("snapcast", "0.35.0")], \
         [(c.name, c.version) for c in r.components]
+
+def test_plugin_modules_sharing_a_compiled_in_library_state_no_host_release(tmp_path: Path):
+    """Two plugins each compiling in the same library hold its "0.29.0" among the same strings every time: that
+    library's release, not their host's (a host stamps its release beside each module's own strings)."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/acmeide/plugins/libwelcome.so": ELF + b"\x00welcome page\x00Recent1/%1\x00QFileInfo\x00"
+               b"0.29.0\x00 data-sourcepos=\x00</ul>\x00" + bytes(400),
+               "/usr/lib/acmeide/plugins/libmarkdown.so": ELF + b"\x00markdown view\x00Recent1/%1\x00QFileInfo\x00"
+               b"0.29.0\x00 data-sourcepos=\x00</ul>\x00" + bytes(400),
+               "/usr/lib/acmeide/plugins/libterminal.so": ELF + b"\x00terminal\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got.get("libterminal.so") is None, got

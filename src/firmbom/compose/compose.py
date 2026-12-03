@@ -1550,6 +1550,7 @@ class Composer:
             signers: dict[str, int] = {}
             tool_rels: dict[str, tuple[str | None, str]] = {}  # member program -> (release it states, file)
             bare_rels: list[set[str]] = []  # a plugin directory's modules: the bare releases each stores
+            bare_ctx: list[tuple[str, tuple[str, ...]]] = []  # ... and the strings around each
             for n in nodes[:50]:
                 if n.sha256 in seen_sha:
                     continue
@@ -1623,11 +1624,14 @@ class Composer:
                     # (a module calling a library's version check, gcry_check_version, stores the release it
                     # requires: none of its bare releases is its host's)
                     checks = any(s.endswith("_check_version") for s in strs)
-                    bare_rels.append(set() if checks else {
-                                      m.group(1) for i, s in enumerate(strs) for m in [_BARE_RELEASE.fullmatch(s)]
-                                      if m and not any(_LIB_NAME.fullmatch(p) for p in strs[max(0, i - 2):i])
-                                      and not any(re.search(r"[-.]%s(?:\.|$)" % re.escape(
-                                          m.group(1).rsplit(".", 1)[0]), x) for x in linked)})
+                    rels_here = {} if checks else {
+                        m.group(1): tuple(strs[max(0, i - 2):i + 3])
+                        for i, s in enumerate(strs) for m in [_BARE_RELEASE.fullmatch(s)]
+                        if m and not any(_LIB_NAME.fullmatch(p) for p in strs[max(0, i - 2):i])
+                        and not any(re.search(r"[-.]%s(?:\.|$)" % re.escape(
+                            m.group(1).rsplit(".", 1)[0]), x) for x in linked)}
+                    bare_rels.append(set(rels_here))
+                    bare_ctx.extend(rels_here.items())
                 if n.fmt == "pe":
                     pf = self.facts.pe(n) or {}
                     org = (pf.get("signer") or {}).get("subject_o")
@@ -1648,6 +1652,10 @@ class Composer:
             # modules state and none contradicts
             common = set.union(*bare_rels) if sum(1 for b in bare_rels if b) >= 2 and all(
                 n.path.endswith(".so") for n in nodes) else set()
+            # (not one library compiled into each module: liteide's plugins hold cmark's "0.29.0" among the same
+            # strings every time, while a host stamps its release beside each module's own: "afamqp", "afmongodb")
+            if len(common) == 1 and len({c for r, c in bare_ctx if r in common}) == 1:
+                common = set()
             if version is None and len(common) == 1:
                 version = common.pop()
                 guessed = (nodes[0].path, version)
