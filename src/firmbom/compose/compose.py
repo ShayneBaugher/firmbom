@@ -3772,10 +3772,15 @@ def _major_in_name_release(base: str) -> str | None:
     m = _ZERO_MAJOR.match(low)
     if m is not None and m.group(1) in _minor_release_series().get("zero_major", {}):
         return f"{_minor_release_series()['zero_major'][m.group(1)]}.{m.group(2)}.{m.group(3)}"
+    # the release's minor as the libtool revision: liblcms2.so.2.0.14 is lcms2 2.14
+    m = _REVISION_MINOR.match(low)
+    if m is not None and m.group(1) in _minor_release_series().get("revision_minor", {}):
+        return f"{_minor_release_series()['revision_minor'][m.group(1)]}.{m.group(2)}"
     return None
 
 
 _MINOR_RELEASE = re.compile(r"^lib([a-z0-9_-]+)\.so\.\d+\.([1-9]\d{2})\.0$")
+_REVISION_MINOR = re.compile(r"^lib([a-z0-9_-]+)\.so\.\d+\.0\.([1-9]\d*)$")
 _ZERO_MAJOR = re.compile(r"^lib([a-z0-9_-]+)\.so\.0\.(\d+)\.(\d+)$")
 _BINARY_AGE = re.compile(r"^lib([a-z0-9_]+)-(\d+)\.0\.so\.0\.([1-9]\d*)00\.(\d+)$")
 
@@ -3784,7 +3789,7 @@ _BINARY_AGE = re.compile(r"^lib([a-z0-9_]+)-(\d+)\.0\.so\.0\.([1-9]\d*)00\.(\d+)
 def _minor_release_series() -> dict:
     d = json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))
     return {**d.get("minor_release", {}), "binary_age": frozenset(d.get("binary_age", ())),
-            "zero_major": dict(d.get("zero_major", {}))}
+            "zero_major": dict(d.get("zero_major", {})), "revision_minor": dict(d.get("revision_minor", {}))}
 
 
 def _release_named(name: str, release: str | None = None) -> bool:

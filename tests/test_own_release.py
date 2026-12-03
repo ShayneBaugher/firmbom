@@ -750,3 +750,10 @@ def test_wayland_zero_major_real_name():
     assert _major_in_name_release("libwayland-server.so.0.23.1") == "1.23.1"
     assert _major_in_name_release("libwayland-client++.so.1.0.0") is None
     assert _major_in_name_release("libacme-client.so.0.22.0") is None
+
+def test_lcms2_revision_minor_real_name():
+    """Little CMS puts the release's minor in the libtool revision: liblcms2.so.2.0.14 is lcms2 2.14."""
+    from firmbom.compose.compose import _major_in_name_release
+    assert _major_in_name_release("liblcms2.so.2.0.14") == "2.14"
+    assert _major_in_name_release("liblcms2.so.2.0.0") is None
+    assert _major_in_name_release("libacmecms.so.2.0.14") is None
