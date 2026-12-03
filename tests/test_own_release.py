@@ -495,7 +495,9 @@ def test_guess_skips_prose_about_other_releases_and_series_names():
     assert g("acmeview", ["based on Acmeview 84.22.1"]) is None
     assert g("acmeview", ["Use an appearance similar to Acmeview 0.12"]) is None
     assert g("acmeview", ["This will be an error in Dart Acmeview 2.0.0."]) is None
-    assert g("acmeterm", ["acmeterm-2.91"]) is None  # the program installed under its API series
+    # the program installed under its API series, which also names its library
+    assert g("acmeterm", ["libacmeterm-2.91.so.0", "acmeterm-2.91"]) is None
+    assert g("acmefio", ["acmefio-3.34"]) == "3.34"  # a lone name-release string is the release
     assert g("acmeview", ["Acmeview 1.2.3 ready"]) == "1.2.3"
     assert g("acmeterm", ["acmeterm-2.91.4"]) == "2.91.4"
 

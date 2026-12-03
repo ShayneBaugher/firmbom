@@ -2219,10 +2219,13 @@ class Composer:
                     if re.fullmatch(r"\d+\.0", m.group(1)) and s[m.start(1) - 1:m.start(1)] != " ":
                         continue
                     # a string that is only the name glued to a two-part number ("vte-2.91", the program
-                    # installed under its API series) names the series
+                    # installed under its API series) names the series -- when the series names other things
+                    # too ("libvte-2.91.so.0", "vte-2.91.debug"); fio's lone "fio-3.34" is its release
                     if re.fullmatch(r"\d+\.\d+", m.group(1)) and s[m.start(1) - 1:m.start(1)] == "-" \
                             and m.start() == 0 and m.end() == len(s):
-                        continue
+                        glued = re.compile(re.escape(s) + r"[./_-]")
+                        if any(glued.search(o) for o in strs[:200000] if s in o and o != s):
+                            continue
                     if _not_a_release(m.group(1), s[m.end(1):m.end(1) + 1]):
                         continue  # "iaxmodem 127.0.0.1", "nbtscan 192.168.1.25-137": an address
                     return m.group(1)
