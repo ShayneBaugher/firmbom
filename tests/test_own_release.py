@@ -914,3 +914,15 @@ def test_pyo3_module_packed_version(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got["acmepack.cpython-314-x86_64-linux-gnu.so"] == "1.13.1", got
+
+def test_plugin_directory_modules_state_host_release(tmp_path: Path):
+    """A host's plugin modules each stamped with its release as a bare string ("4.12.0.dirty", "2.0.31"): two or
+    more modules stating one release, none another, give the group's release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/acmelogd/libafacme.so": ELF + b"\x00memory exhausted\x00afacme\x004.12.0.dirty\x00" + bytes(400),
+               "/usr/lib/acmelogd/libafwidget.so": ELF + b"\x00memory exhausted\x00afwidget\x004.12.0.dirty\x00"
+               + bytes(400),
+               "/usr/lib/acmelogd/libafplain.so": ELF + b"\x00memory exhausted\x00afplain\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got["libafplain.so"] == "4.12.0", got

@@ -1542,6 +1542,7 @@ class Composer:
             fw_versions: dict[str, str] = {}
             signers: dict[str, int] = {}
             tool_rels: dict[str, tuple[str | None, str]] = {}  # member program -> (release it states, file)
+            bare_rels: list[set[str]] = []  # a plugin directory's modules: the bare releases each stores
             for n in nodes[:50]:
                 if n.sha256 in seen_sha:
                     continue
@@ -1607,6 +1608,8 @@ class Composer:
                                 into.setdefault(bm.group(1), bm.group(2))
                                 if into is build_srcs:
                                     src_files.setdefault(bm.group(1), set()).add(n.path)
+                if kind in ("directory", "project") and n.fmt == "elf" and n.path.endswith(".so"):
+                    bare_rels.append({m.group(1) for s in strs for m in [_BARE_RELEASE.fullmatch(s)] if m})
                 if n.fmt == "pe":
                     pf = self.facts.pe(n) or {}
                     org = (pf.get("signer") or {}).get("subject_o")
@@ -1622,6 +1625,14 @@ class Composer:
                 version = stated.pop()
                 f = next(p for v, p in tool_rels.values() if v == version)
                 guessed = (f, version)
+            # a plugin directory's modules each stamped with their host's release as a string of its own
+            # (syslog-ng's modules' "4.12.0.dirty", uwsgi's plugins' "2.0.31"): the one release two or more
+            # modules state and none contradicts
+            common = set.union(*bare_rels) if sum(1 for b in bare_rels if b) >= 2 and all(
+                n.path.endswith(".so") for n in nodes) else set()
+            if version is None and len(common) == 1:
+                version = common.pop()
+                guessed = (nodes[0].path, version)
             build_src = None
             # libgcc's and the C library's start-up code is linked into every program: its build directory
             # ("/aports/main/gcc/src/gcc-14.2.0/libgcc/...") says how the binary was built, not what it is
@@ -3149,6 +3160,7 @@ _RUST_RELEASE_AUTHOR = re.compile(rb"(?<=[A-Za-z)\n])(\d{1,4}\.\d{1,4}\.\d{1,5})
                                   rb"(?: [A-Za-z][\w.'\x80-\xff-]{0,30}){0,4} "
                                   rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>")
 # (packed after an argument's name or help, never after a user agent's "/": "ureq/3.5.1Unexpected bytes ...")
+_BARE_RELEASE = re.compile(r"([1-9]?\d\.\d{1,3}\.\d{1,3})(?:\.dirty)?")
 _RUST_ABOUT_RELEASE = re.compile(rb"(?<=[A-Za-z)\n])(\d{1,4}\.\d{1,4}\.\d{1,5})(?![\d.])"
                                  rb"[A-Z][a-z]{0,20}(?:,? [A-Za-z][\w'-]{0,30}){2,}")
 _BUILT_WITH_FORMAT = re.compile(r"\s*(?:(?:[Bb]uilt|[Cc]ompiled|[Ll]inked)\s+(?:with|against)|[Ww]ith|[Uu]sing)\s+"
