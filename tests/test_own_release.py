@@ -1056,3 +1056,12 @@ def test_toolchain_runtime_library_is_its_newest_compilers(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files if c.name == "gcc"}
     assert got.get("libgphobos.so.5.0.0") == "14.2.1", got
+
+def test_snapcast_release_stored_before_its_programs_name(tmp_path: Path):
+    """snapclient stores "0.35.0" right before "Snapclient" (the two arguments of its about text)."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/snapclient": ELF + b"\x00type must be number\x000.35.0\x00Snapclient\x00lsb_release -d\x00"
+               b"3.11.2\x00json parse error\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert [(c.name, c.version) for c in r.components if c.name == "snapcast"] == [("snapcast", "0.35.0")], \
+        [(c.name, c.version) for c in r.components]
