@@ -40,4 +40,8 @@
   "elfutils": "elfutils_project:elfutils",
   "libgpg-error": "gnupg:libgpg-error",
   "gupnp": "gnome:gupnp",
-  "libsolv": "opensuse:libsolv"}
+  "libsolv": "opensuse:libsolv",
+  "ipmitool": "ipmitool_project:ipmitool",
+  "ipmievd": "ipmitool_project:ipmitool",
+  "irssi": "irssi:irssi"
+}
