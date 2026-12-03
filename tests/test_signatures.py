@@ -1460,3 +1460,42 @@ def test_library_releases_beside_their_neighbouring_strings():
     assert ver("mpc_qt", ["MpvWidgetInterface", "void", "26.07", "Jul 11 2026", "16:15:43"]) == {"26.07"}
     assert ver("baresip", ["loaded module %s\n", "Quit\n", "4.11.0", "quit", "Quit"]) == {"4.11.0"}
     assert ver("sg3_utils", ["unknown errno: ", "libsgutils2-1.45.so.2.0.0", ".shstrtab"]) == {"1.45"}
+
+
+def test_releases_beside_strings_of_arch_bench_programs():
+    """Programs left unversioned on the Arch bench store their release beside a fixed string: phodav, clisp,
+    cowpatty, dvisvgm, EtherApe, ft2-clone, Gambas, hping, i3lock, intel-lpmd, japa, Kst, libpst, macchanger,
+    Merkaartor, numactl, ocrad, OSTree, plantri, rofi, sdparm; simdutf prints it from a version format; and
+    near rules for hydra, fig2dev, AqBanking and gThumb."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("phodav", ["G_MESSAGES_DEBUG", "phodav 3.2-dirty", "%s's public share"]) == {"3.2"}
+    assert ver("clisp", ["base", "/usr/lib/clisp-2.49.95+", "/usr/share/locale"]) == {"2.49.95"}
+    assert ver("cowpatty", [" %02x", "Pairwise key expansion", "4.8", "f:r:s:d:c2nhvV", "x"]) == {"4.8"}
+    assert ver("dvisvgm", ["invalid bounding box format '", "kpathsea version 6.4.2", "3.6.1",
+                           " (x86_64-pc-linux-gnu)", "clipper"]) == {"3.6.1"}
+    assert ver("etherape", ["link_id", "about1", "0.9.22", "help:etherape", "nodes_check"]) == {"0.9.22"}
+    assert ver("simdutf", ["--output", "--version", "9.3.3", "fastbase64 version %s\n", "vector"]) == {"9.3.3"}
+    assert ver("ft2_clone", ["SDL_MOUSE_FOCUS_CLICKTHROUGH", "30 November 2026", "2.30", "v%s (%s)", "x"]) == {"2.30"}
+    assert ver("gambas3", ["help", "\nGambas interpreter version ", "3.22.2", "Options:\n", "license"]) == {"3.22.2"}
+    assert ver("hping", ["\n--- %s hping statistic ---\n", "3.0.0-alpha-1", "hping version %s (%s)\n"]) == {"3.0.0-alpha"}
+    assert ver("i3lock", ["[i3lock-debug] x\n", "version 2.16 ", " © 2010 Michael Stapelberg", "DPMS"]) == {"2.16"}
+    assert ver("intel_lpmd", ["UTF-8", "0.1.0\n", "/var/run/intel_lpmd", "x"]) == {"0.1.0"}
+    assert ver("japa", ["->X", "->Y", "0.9.4", "\nJapa-%s\n\n", "Options:\n"]) == {"0.9.4"}
+    assert ver("kst", ["<li>\\1</li>", "^(.*)", "3.2.0", "<qt><h2>Kst %1", "</h2>"]) == {"3.2.0"}
+    assert ver("libpst", ["Entering function\n", "lspst.c", "0.6.76", "lspst / LibPST v%s\n", "x"]) == {"0.6.76"}
+    assert ver("macchanger", ["%02x%s", "%s%s%s (%s)\n", "1.7.0", "VasAbrephlm:", "/dev/random"]) == {"1.7.0"}
+    assert ver("merkaartor", ["m.empty()", "0.20.0-dirty", "0.20.0", "%1 v%2%3", "creator"]) == {"0.20.0"}
+    assert ver("numactl", ["real", "unexpected node %d\n", "2.0.19", "available: %d nodes (", ",%d"]) == {"2.0.19"}
+    assert ver("ocrad", ["Invalid cut rectangle in", "0.29", "GNU %s %s\n", "2024"]) == {"0.29"}
+    assert ver("ostree", ["libostree", " Version: '%s'\n", "v2026.6", " Git: %s\n", " Features:\n"]) == {"2026.6"}
+    assert ver("plantri", ["--help", "5.8 - March 4, 2026", "Plantri version %s\n", "%s "]) == {"5.8"}
+    assert ver("rofi", ["%*s}\n", "2.1.2", "Failed to parse theme:\n%s", "Parser"]) == {"2.1.2"}
+    assert ver("sdparm", ["read/write", "Available vendors:", "1.12 20210421 [svn: r347]", "version: %s\n"]) == {"1.12"}
+    assert ver("thc_hydra", ["[DEBUG] memcmp: %d\n", "hydra_restore_write()", "v9.7", "Error: malloc"]) == {"9.7"}
+    assert ver("fig2dev", ["#FIG 2.2", "#FIG 3.2", "3.2.9", "#FIG 1.4", "encoding: UTF-8\n"]) == {"3.2.9"}
+    assert ver("aqbanking", ["  <none>\n", "Versions:\n", "6.9.2", " AqBanking-CLI: %s\n", " Gwen"]) == {"6.9.2"}
+    assert ver("gthumb", ["Update Thumbnail", "win.update-thumbnail", "Thumbnails 4.0.3\n", "x"]) == {"4.0.3"}
