@@ -1618,14 +1618,17 @@ class Composer:
                         bm = _MESON_SOURCE_DIR.match(st)
                         if bm:
                             meson_srcs.setdefault(bm.group(1).lower(), set()).add(bm.group(2))
-                    if "/build/" in st or "build_dir/" in st or "/aports/" in st or "/usr/src/debug/" in st:
+                    if "/build/" in st or "build_dir/" in st or "/aports/" in st or "/usr/src/debug/" in st \
+                            or "/builddir/" in st:
                         into = hdr_srcs if st.endswith((".h", ".hh", ".hpp", ".hxx", ".inl")) else build_srcs
                         for rx in (*_DEB_BUILD_DIRS, _OWRT_BUILD_DIR, _ALPINE_BUILD_DIR, _ARCH_BUILD_DIR,
-                                   _RPM_DEBUG_DIR):
+                                   _RPM_DEBUG_DIR, _XBPS_BUILD_DIR):
                             for bm in rx.finditer(st):
-                                into.setdefault(bm.group(1), bm.group(2))
+                                # (an unpacked tarball keeps upstream's spelling: "MellowPlayer-3.6.8")
+                                src = bm.group(1).lower() if rx is _XBPS_BUILD_DIR else bm.group(1)
+                                into.setdefault(src, bm.group(2))
                                 if into is build_srcs:
-                                    src_files.setdefault(bm.group(1), set()).add(n.path)
+                                    src_files.setdefault(src, set()).add(n.path)
                 if kind in ("directory", "project") and n.fmt == "elf" and n.path.endswith(".so"):
                     # (not a library's release a module checks for, "libgcrypt", a message, then "1.10.3", nor
                     # the release of another project's library it links, boca's "0.9.0" beside libsmooth-0.9.so.0)
@@ -3321,6 +3324,10 @@ _ALPINE_BUILD_DIR = re.compile(r"/aports/(?:main|community|testing)/([a-z0-9][\w
 _ARCH_DEBUG_ARCHES = r"(?:x86_64|aarch64|i[3-6]86|armv7hl|ppc64le|s390x|riscv64|noarch)"
 _ARCH_BUILD_DIR = re.compile(r"(?:/usr/src/debug/(?![^/]*\." + _ARCH_DEBUG_ARCHES + r"/)|/build/(?=[^/]+/src/))"
                              r"([a-z0-9][\w+.@-]*)/(?:src/)?[A-Za-z][^/]*?[-_]v?(\d+(?:\.\d+)+[\w.+~-]*?)(?=/)")
+# Void's xbps-src unpacks the release tarball at /builddir/<name>-<version>/ (Fedora's mock at
+# /builddir/build/BUILD/<name>-<version>/): name parts start with a letter, so "foo-1.2-3" is foo 1.2-3
+_XBPS_BUILD_DIR = re.compile(r"/builddir/(?:build/BUILD/)?([A-Za-z][\w+.]*(?:-[A-Za-z][\w+.]*)*?)-v?"
+                             r"(\d+(?:\.\d+)+[\w.+~-]*?(?=/)|\d+(?:\.\d+)+$)")
 # Fedora/RHEL debuginfo: /usr/src/debug/<name>-<version>-<release>.<arch>/
 _RPM_DEBUG_DIR = re.compile(r"/usr/src/debug/([a-z0-9][\w+.-]*?)-(\d[\w.+~^]*)-\d[\w.+~^]*\." + _ARCH_DEBUG_ARCHES
                             + r"(?=/)")

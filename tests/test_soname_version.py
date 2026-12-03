@@ -119,3 +119,13 @@ def test_python_module_named_for_a_registry_crate_is_the_binding(tmp_path: Path)
     assert ("acmemark", "0.54.0", "cargo") in vers, vers
     assert not any(v == "0.54.0" for n, v, p in vers if p != "cargo"), vers
     assert any(n == "acmemark" and p != "cargo" for n, v, p in vers), vers
+
+def test_xbps_build_directory_states_the_release(tmp_path: Path):
+    """Void's xbps-src unpacks the release tarball at /builddir/<name>-<release>/, in upstream's spelling
+    ("/builddir/AcmePlayer-3.6.8", ending a string, and its build directory below it)."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/AcmePlayer": elf_needing("libc.so.6") + b"\x00 failed\x00/builddir/AcmePlayer-3.6.8\x00"
+               b"/builddir/AcmePlayer-3.6.8/_build/x\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got.get("AcmePlayer") == "3.6.8", got

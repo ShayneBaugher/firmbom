@@ -138,6 +138,14 @@ def detect_go_rust(view, facts) -> list[Candidate]:
                         c.properties["firmbom:version_basis"] = "go string variable holding a release"
                         c.evidence.append(Evidence("elf:go-string-var", "the one release-shaped string variable in "
                                                    "the program's initialised data", node.path, var, 0.75))
+                if c.version is None:
+                    srcdir = _go_source_dir_release(facts, node, str(main["path"]))
+                    if srcdir:
+                        c.version = srcdir[1]
+                        c.properties["firmbom:version_basis"] = "build directory"
+                        c.evidence.append(Evidence("build-path", "the main module's unpacked release tarball "
+                                                   "directory in the build's file paths", node.path,
+                                                   srcdir[0][:200], 0.7))
                 out.append(c)
             for dep in gb.get("deps") or []:
                 if isinstance(dep, dict) and dep.get("path"):
@@ -305,6 +313,33 @@ def detect_gst_plugins(view, facts) -> list[Candidate]:
     return out
 
 
+def _go_source_dir_release(facts, node, path: str) -> tuple[str, str] | None:
+    """The release of a Go main module built from checkout-less sources ("(devel)"): the unpacked release
+    tarball's directory, named "<module's last element>-<release>", holding the build's own .go files or its
+    module cache ("/builddir/babelfish-1.2.0/_build-babelfish-xbps/pkg/mod/...", "/builddir/cni-1.2.3/pkg/
+    types/types.go"). One release only; module cache entries are "name@vX", never "name-X"."""
+    parts = [p for p in path.split("/") if p]
+    if len(parts) > 1 and re.fullmatch(r"v\d+", parts[-1]):
+        parts = parts[:-1]  # ".../foo/v2": the repository is foo
+    last = parts[-1] if parts else ""
+    if len(last) < 2:
+        return None
+    # (a forge's tarball may be named "<owner>-<repo>-<release>": "/builddir/NetAuth-pam-helper-0.1.5/")
+    owner = rf"(?:{re.escape(parts[-2])}-)?" if len(parts) > 2 else ""
+    rx = re.compile(r"/" + owner + re.escape(last) + r"-v?(\d+(?:\.\d+)+)/(?:[\w.+-]+/)*?"
+                    r"(?:[\w+-]+\.go\b|_build|pkg/mod/)", re.I)
+    found: dict[str, str] = {}
+    low = last.lower()
+    for _off, s in facts.strings(node):
+        if low not in s.lower() or "/" not in s:
+            continue
+        for m in rx.finditer(s):
+            found.setdefault(m.group(1), s[max(0, m.start()):m.end() + 40])
+            if len(found) > 1:
+                return None
+    return next(((q, v) for v, q in found.items()), None)
+
+
 def _go_string_release(gb: dict) -> str | None:
     """The program's release among the release-shaped string variables of a Go build: Go reference-time
     layouts ("2006.01.02") and the releases of linked modules are not it; of the rest, the single one with
@@ -314,6 +349,7 @@ def _go_string_release(gb: dict) -> str | None:
     # ("3.11.0-5": a distribution's packaging revision appended; a pre-release "-rc.1" is kept)
     vals = [re.sub(r"(?<=\d)-r?\d{1,3}$", "", v) for v in gb.get("release_strings") or []]
     vals = [v for v in vals if "2006" not in v and v.removeprefix("v") not in deps and v.removeprefix("v") != gov]
+    vals = [v for v in vals if not re.fullmatch(r"v?0+(?:\.0+)+", v)]  # an unset placeholder ("0.0.0")
     distinct = {v.removeprefix("v"): v for v in vals}
     full = [v for k, v in distinct.items() if k.split("-")[0].count(".") >= 2]
     if len(full) == 1:

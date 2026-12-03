@@ -7,10 +7,11 @@ from types import SimpleNamespace
 from firmbom.analyze.detectors.binary_meta import detect_go_rust
 
 
-def _run(buildinfo: dict):
+def _run(buildinfo: dict, strings: tuple[str, ...] = ()):
     node = SimpleNamespace(path="img/usr/bin/agent", fmt="elf")
     view = SimpleNamespace(unique_leaf_files=lambda: {"sha": [node]})
-    facts = SimpleNamespace(elf=lambda n: {"go_buildinfo": buildinfo})
+    facts = SimpleNamespace(elf=lambda n: {"go_buildinfo": buildinfo},
+                            strings=lambda n: [(i, s) for i, s in enumerate(strings)])
     return {c.properties.get("firmbom:go_module", c.name): c for c in detect_go_rust(view, facts)}
 
 
@@ -155,3 +156,31 @@ def test_go_release_string_may_be_a_date():
     assert main_of(["20230207"]) == "20230207"
     assert main_of(["20230207", "1.4.2"]) == "1.4.2"
     assert main_of(["20060102"]) is None  # Go's reference-time layout
+
+def test_devel_main_module_takes_its_release_tarball_directory():
+    """Built from an unpacked release tarball without VCS data ("(devel)"): the source directory named for the
+    module's repository states the release ("/builddir/acmecli-1.2.0/_build-acmecli-xbps/pkg/mod/...", Void's
+    xbps-src). A module cache entry ("name@v0.5.0"), another directory's release, or two releases say nothing."""
+    def main_of(*strings):
+        got = _run({"go_version": "go1.21.13", "main": {"path": "github.com/acme/acmecli/v2", "version": "(devel)"},
+                    "deps": [], "settings": {}}, strings)
+        return got["github.com/acme/acmecli/v2"].version
+
+    assert main_of("/usr/lib/go/src/regexp/regexp.go", "/builddir/acmecli-1.2.0/_build-acmecli-xbps/pkg/mod/"
+                   "github.com/acme/lib@v0.5.0/lib.go") == "1.2.0"
+    assert main_of("/builddir/acmecli-1.2.3/pkg/types/types.go") == "1.2.3"
+    assert main_of("/builddir/acmecli-xbps/pkg/mod/github.com/acme/acmecli@v0.5.0/x.go") is None
+    assert main_of("/builddir/other-1.2.3/pkg/types/types.go") is None
+    assert main_of("/builddir/acmecli-1.2.3/a.go", "/builddir/acmecli-1.3.0/b.go") is None
+
+def test_devel_main_module_tarball_named_with_its_owner_and_a_placeholder_variable():
+    """A forge tarball "<owner>-<repo>-<release>" ("/builddir/AcmeAuth-pam-helper-0.1.5/"); an unset "0.0.0"
+    version variable is no release and does not hide the build directory's."""
+    got = _run({"go_version": "go1.21.13", "main": {"path": "github.com/acmeauth/pam-helper", "version": "(devel)"},
+                "deps": [], "settings": {}},
+               ("/builddir/AcmeAuth-pam-helper-0.1.5/_build-AcmeAuth-pam-helper-xbps/pkg/mod/x.go",))
+    assert got["github.com/acmeauth/pam-helper"].version == "0.1.5"
+    got = _run({"go_version": "go1.21.13", "main": {"path": "gitlab.com/acme/acmetris", "version": "(devel)"},
+                "deps": [], "settings": {}, "release_strings": ["0.0.0"]},
+               ("/builddir/acmetris-0.1.8/pkg/event/color.go",))
+    assert got["gitlab.com/acme/acmetris"].version == "0.1.8"
