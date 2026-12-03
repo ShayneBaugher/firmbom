@@ -2496,6 +2496,11 @@ class Composer:
         # libpng's header "1.6.47" to png_create_write_struct), whatever release the image itself holds
         if any(rel.startswith(s + ".") for so in needed for s in [_needed_series(so)] if s):
             return None
+        # ... or a call that takes the callee's header release (libffms2 passes zlib's "1.3.2" to inflateInit_):
+        # with one imported, a lone release proves nothing
+        # (imported: zlib and libpng define them)
+        if any(c not in syms and b"\x00" + c.encode() + b"\x00" in data for c in _VERSION_CHECKED_CALLS):
+            return None
         # the value of a named field the library writes ("ScriptType" "4.00" in libass, the subtitle format's
         # script version), not the release
         for fm in re.finditer(rb"([A-Z][a-z]+(?:[A-Z][a-z]+)+):?\x00{1,8}" + re.escape(rel.encode()) + rb"\x00", data):

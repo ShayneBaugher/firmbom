@@ -1864,3 +1864,18 @@ def test_real_name_number_beside_the_package_release_is_the_abi(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     v = {c.name: c.version for c in r.components}
     assert v.get("libacmejay") is None and v.get("libacmeglw") == "2.2.0", v
+def test_version_function_release_beside_an_imported_header_checked_call(tmp_path: Path):
+    """libffms2 imports inflateInit_ and passes zlib's "1.3.2": no release; libz itself defines it."""
+    from types import SimpleNamespace
+    from firmbom.compose.compose import Composer
+
+    def run(body, syms):
+        p = tmp_path / "lib.so"
+        p.write_bytes(b"\x7fELF" + bytes(60) + b"\x00" + body + b"\x00" + bytes(64))
+        node = SimpleNamespace(fmt="elf", path="/usr/lib/libacmeidx.so.5.0.0", size=p.stat().st_size)
+        fake = SimpleNamespace(facts=SimpleNamespace(elf=lambda n: {"defined_symbols": syms, "needed": ["libz.so.1"]}),
+                               view=SimpleNamespace(blob_path=lambda n: p), _linked_releases=lambda: {})
+        return Composer._version_function_release(fake, node, ["libacmeidx"])
+    body = b"inflateInit_\x00acmeidx_get_version\x00Out of bounds\x001.3.2\x00Failed to initialize zlib"
+    assert run(body, ["acmeidx_get_version"]) is None
+    assert run(body, ["acmeidx_get_version", "inflateInit_"]) == "1.3.2"
