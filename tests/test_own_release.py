@@ -786,3 +786,14 @@ def test_more_release_named_libraries():
     assert _release_named("libcpptrace") and _release_named("libqwt-qt5") and _release_named("libfltk")
     assert _major_in_name_release("libgraphene-1.0.so.0.1000.8") == "1.10.8"
     assert _major_in_name_release("libtemplate_glib-1.0.so.0.4000.0") is None
+
+def test_usage_text_headed_by_name_and_version_slot(tmp_path: Path):
+    """"acmeprobe: a NetFlow probe. Version %s\nUsage: ..." opens a long usage text; the release stored just before
+    it is the program's."""
+    img = tmp_path / "img.tar"
+    usage = b"acmeprobe: a NetFlow probe. Version %s\nUsage: acmeprobe [options] remote:port\n" + \
+        b"\t-h\tDisplay this help\n" * 30
+    _tar(img, {"/usr/sbin/acmeprobe": ELF + b"\x00acmeprobe_main\x002.3\x00" + usage + b"\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert got["acmeprobe"][1] == "2.3", got

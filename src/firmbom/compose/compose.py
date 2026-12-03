@@ -2691,9 +2691,14 @@ class Composer:
                 continue
             # (a first line that is only the name and the slot: "\nGWSocket - %s\n\n", "Xsct (%s)\nUsage: ...", which
             # may open a long usage text)
-            head = re.fullmatch(r"%s(?: -)? (?:%%s|\(%%s\))" % re.escape(low), s.strip().split("\n", 1)[0], re.I) \
+            first = s.strip().split("\n", 1)[0]
+            head = re.fullmatch(r"%s(?: -)? (?:%%s|\(%%s\))" % re.escape(low), first, re.I) \
                 if "%s" in s else None
-            if "%s" not in s or (len(s) > 400 and not head):
+            # (or a first line headed by the name that ends in a version slot, opening the usage text:
+            # "fprobe: a NetFlow probe. Version %s\nUsage: fprobe [options] ...")
+            headed = "%s" in s and len(first) < 120 and bool(re.fullmatch(
+                r"\W*%s(?::|\s+-)\s[^%%]*\b[Vv](?:ersion:?\s*)?%%s\.?" % re.escape(low), first, re.I))
+            if "%s" not in s or (len(s) > 400 and not head and not headed):
                 continue
             # "%s 1.9.2": the whole format is the program's name and its release written in
             # (or opening a longer text: "%s 0.16.2\nCopyright (c) 2016-2021 ...")
@@ -3210,7 +3215,8 @@ _STANDALONE_RELEASE = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?|(?:19|20)\d\d(?:
 _LITERAL_OWN_RELEASE = re.compile(r"(?:^|\s)%s:? (?:version |v)(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?![\w.])")
 # (UTF-8 text counts: "%s %s, Copyright \xc2\xa9 2001-2022" is a format like any other)
 _C_STRING = re.compile(rb"(?<=\x00)(?:[\x20-\x7e\t\r\n]|[\xc2-\xf4][\x80-\xbf]{1,3}){3,400}(?=\x00)")
-_LONG_HEAD_FORMAT = re.compile(rb"(?<=\x00)\n*[A-Za-z][\w.+-]{1,40}(?: -)? (?:%s|\(%s\))\n(?:[\x20-\x7e\t\r\n]|[\xc2-\xf4][\x80-\xbf]{1,3}){0,8000}(?=\x00)")
+_LONG_HEAD_FORMAT = re.compile(rb"(?<=\x00)\n*[A-Za-z][\w.+-]{1,40}(?:(?: -)? (?:%s|\(%s\))"
+                               rb"|(?::|\s+-)\s[\x20-\x24\x26-\x7e]{0,80}\b[Vv](?:ersion:?\s*)?%s\.?)\n(?:[\x20-\x7e\t\r\n]|[\xc2-\xf4][\x80-\xbf]{1,3}){0,8000}(?=\x00)")
 # ... and a UTF-16 one (Qt 6's QStringLiteral data: printable ASCII code points, two NUL bytes on each side)
 _WIDE_C_STRING = re.compile(rb"(?<=\x00\x00)(?:[\x20-\x7e\t\r\n]\x00){3,200}(?=\x00)")
 MAX_OWN_FORMAT_READ = 64 << 20
