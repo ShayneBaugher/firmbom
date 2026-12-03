@@ -686,3 +686,13 @@ def test_language_runtime_source_tree_names_no_program(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert got["acmeredir"][1] is None, got
     assert got["libHSacmehtml-1.0.1.2-2ECuZcBgbxfLZZSDI80aad-ghc9.6.7.so"] == ("acmehtml", "1.0.1.2"), got
+
+def test_lua_c_module_takes_no_c_library_cpe(tmp_path: Path):
+    """A Lua C module is named by its require name (".../lualib/cjson.so" is lua-cjson): no C library's CPE."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/nginx/lualib/cjson.so": ELF + b"\x00luaopen_cjson\x00" + bytes(400),
+               "/usr/lib/lua/5.4/zlib.so": ELF + b"\x00luaopen_zlib\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    mods = [c for c in r.components if any(f.endswith(("/cjson.so", "/zlib.so")) for f in c.files)]
+    assert mods, [(c.name, c.files) for c in r.components]
+    assert all(not c.cpe for c in mods), [(c.name, c.cpe) for c in mods]

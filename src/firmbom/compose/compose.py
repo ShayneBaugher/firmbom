@@ -3084,6 +3084,7 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 
 
 _PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
+_LUA_MODULE_FILE = re.compile(r"/(?:lua/\d+\.\d+|lualib|luajit[\w.-]*/lib)/(?:[\w.-]+/)*[\w.-]+\.so$")
 _LANG_RUNTIME_SRCS = frozenset({"rust", "rustc", "go", "golang", "ghc", "ocaml", "swift", "dmd", "ldc"})
 _PLATFORM_DIRS = frozenset({"linux", "darwin", "macos", "windows", "win32", "win64", "freebsd", "netbsd", "openbsd",
                             "android", "ios", "fuchsia", "wasi", "baremetal", "solaris", "aix", "haiku"})
@@ -3833,6 +3834,11 @@ def _oss_signature_names() -> frozenset[str]:
 def _cpe_by_name(c: _Comp) -> str | None:
     """The CPE vendor:product of a package-database component, by its source recipe or package name."""
     exact, base, prefixes = _cpe_index()
+    # a Lua C module is named by what it is required as ("cjson", "yaml", "zlib"): lua-cjson is not cJSON
+    files = getattr(c, "files", None)
+    if files and not c.properties.get("firmbom:source_package") and "lua" not in c.name.lower() \
+            and all(_LUA_MODULE_FILE.search(f) for f in files):
+        return None
     names = []
     src = c.properties.get("firmbom:source_package")
     if src:
