@@ -82,6 +82,8 @@ def build_paths(buf) -> set[tuple[str, str, str, str]]:
 _SRC_ENDS = (b".c\x00", b".cc\x00", b".cpp\x00", b".cxx\x00", b".rs\x00", b".go\x00", b".S\x00")
 _VENDORED_SEG = re.compile(r"^([A-Za-z][A-Za-z0-9+_.-]{0,40}?)([-_])v?(\d{1,4}(?:[._]\d{1,5}){1,3}[a-z]?)$")
 MAX_SRC_HITS = 20000
+_CARGO_REGISTRY = re.compile(rb"/registry/src/[\w.-]+-[0-9a-f]{16}/")
+_CARGO_INDEX_DIR = re.compile(r"^(?:index\.crates\.io|github\.com|[\w.-]+\.(?:com|io|org|net))-[0-9a-f]{16}$")
 
 
 _PREFIX_MAPPED = re.compile(r"^([A-Za-z][A-Za-z0-9_.+-]{0,63}?)-(\d[A-Za-z0-9_.+~-]{0,80})$")
@@ -123,6 +125,11 @@ def vendored_dirs(buf, names, kernels=KERNEL_NAMES) -> set[tuple[str, str, str, 
                 if "include" in segs[:i]:
                     # an installed header directory ("/usr/include/glib-2.0/gobject/gobjectnotifyqueue.c" is a
                     # source file glib installs for inclusion): an API series, not an unpacked release
+                    continue
+                if i > 0 and _CARGO_INDEX_DIR.match(segs[i - 1]):
+                    # a crate in Cargo's registry (".../registry/src/index.crates.io-<hash>/bzip2-0.5.0/"): the
+                    # Rust crate of that name, which the crate-path detector reports, not the C project
+                    # (a C tree inside the crate, "bzip2-sys-0.1.11+1.0.8/bzip2-1.0.8/", still is)
                     continue
                 version = m.group(3).replace("_", ".") if m.group(2) == "_" else m.group(3)
                 out.add(("vendored", m.group(1), version, text[:200]))
@@ -177,6 +184,10 @@ def detect_build_paths(view, facts) -> list[Candidate]:
         try:
             with open(view.blob_path(node), "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
                 hits = build_paths(mm) | vendored_dirs(mm, vnames)
+                # a Rust program's relative C paths ("xz-5.2/src/liblzma/common/common.c") are a -sys crate's
+                # bundled sources, compiled relative to the crate: vendored, not the program's own package
+                if any(h[0] == "prefix-map" for h in hits) and _CARGO_REGISTRY.search(mm):
+                    hits = {("vendored", *h[1:]) if h[0] == "prefix-map" else h for h in hits}
         except (OSError, ValueError):
             continue
         hits = {h for h in hits if h[1].lower() not in TOOLCHAIN_RUNTIME}

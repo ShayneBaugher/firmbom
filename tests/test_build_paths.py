@@ -207,3 +207,16 @@ def test_alpine_build_directory_in_another_programs_file_is_embedded(tmp_path: P
     r = scan(img, tmp_path / "w", isolate=False)
     bp = [c for c in r.components if "alpine" in c.properties.get("firmbom:build_system", "")]
     assert bp and all(c.properties.get("firmbom:embedded") == "true" for c in bp), [(c.name, c.properties) for c in bp]
+
+def test_rust_crate_paths_are_no_c_projects(tmp_path: Path):
+    """A crate's registry directory ("bzip2-0.5.0") is the Rust crate, not bzip2; a -sys crate's relative C path
+    ("xz-5.2/src/liblzma/...") is vendored xz, not the program's own package."""
+    img = tmp_path / "img.tar"
+    reg = b"/build/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/"
+    _tar(img, {"/usr/bin/acmedot": _elf(b"acmedot_main", reg + b"bzip2-0.5.0/src/bufread.rs",
+                                        reg + b"xz2-0.1.7/src/stream.rs", b"xz-5.2/src/liblzma/common/common.c")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    cpes = {(c.name, c.version, c.cpe) for c in r.components if c.cpe}
+    assert not any("bzip" in cpe for _, _, cpe in cpes), cpes
+    assert not any(n == "xz" and v != "5.2" for n, v, _ in cpes), cpes
+    assert any(c.name == "acmedot" for c in r.components), [(c.name, c.version) for c in r.components]

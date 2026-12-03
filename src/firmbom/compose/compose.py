@@ -904,8 +904,11 @@ class Composer:
                 continue  # OpenSSL's API names inside BoringSSL's libcrypto are BoringSSL
             # an image identified by its container header (MCUboot) is the whole application: a library or
             # RTOS sighted inside it stays a component of its own even when the image file shares its name
+            # (a Rust/Go/Python package is never the same as a C project of a similar name: the xz2 crate is
+            # not xz)
             if (names_match(c.name, pkg) or self._binding_recipe_of(c, pkg, files)) \
-                    and pkg.properties.get("firmbom:identity_basis") != "image-header":
+                    and pkg.properties.get("firmbom:identity_basis") != "image-header" \
+                    and not (c.purl_type in LANG_PURLS and pkg.purl_type != c.purl_type):
                 pkg.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, supplier=None,
                                      origin=c.origin, cpe=c.cpe, files=[], evidence=c.evidence,
                                      properties=_facts(c), type=c.type, namespace=c.namespace,
