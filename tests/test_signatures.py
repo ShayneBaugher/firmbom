@@ -1347,3 +1347,17 @@ def test_release_before_its_version_format_or_after_an_error():
     assert ver("masscan", ["https://github.com/robertdavidgraham/masscan", "1.3.2",
                            "Masscan version %s ( %s )\n", "13:54:52"]) == {"1.3.2"}
     assert ver("glpk", ["GLPK initialization failed\n", "Invalid GLPK environment\n", "5.0", "_Thread_local"]) == {"5.0"}
+
+
+def test_lone_release_printed_by_a_program_version_format():
+    """passwdqc's "pwqcheck version %s", mle's "mle version %s", mhddfs's "mhddfs version: %s" print the file's
+    one standalone release; grpcio's "gRPC C-core " user agent follows " 1.67.1" and " Python"."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("passwdqc", ["--help", "--version", "2.1.0", "pwqcheck version %s\n", "--multi"]) == {"2.1.0"}
+    assert ver("mle", ["C-/", "1.8.1", "mle version %s\n\n", "    -h           Show help\n"]) == {"1.8.1"}
+    assert ver("mhddfs", ["mhdd_listxattr: path = %s\n", "0.1.39", "mhddfs version: %s\n"]) == {"0.1.39"}
+    assert ver("grpc", ["DumpAllClientConfigs", " 1.67.1", " Python", "gRPC C-core "]) == {"1.67.1"}
