@@ -2379,6 +2379,11 @@ class Composer:
                 # typelib namespace version in libgirepository) is that series, not the file's release
                 if v and re.fullmatch(r"\d+\.0", v) and any(f"-{v}." in so for so in needed):
                     return None
+                # a Qt program that prints the Qt it was compiled with ("Compiled with Qt %1 (using %2)") stores
+                # QT_VERSION_STR ("5.15.7") among its about-box literals: a release of the linked Qt's major is Qt's
+                if v and any(so.startswith(f"libqt{v.split('.', 1)[0]}core.so") for so in needed) \
+                        and _QT_VERSION_FORMAT.search(data):
+                    return None
                 if v:
                     return v
                 # a Qt 6 program's about data is QStringLiteral text, stored as UTF-16: kcalc keeps "25.04.2"
@@ -3196,6 +3201,7 @@ _RUST_RELEASE_AUTHOR = re.compile(rb"(?<=[A-Za-z)\n])(?<!IPv)(\d{1,4}\.\d{1,4}\.
 _BARE_RELEASE = re.compile(r"([1-9]?\d\.\d{1,3}\.\d{1,3})(?:\.dirty)?")
 _SO_SERIES = re.compile(r"(lib[\w+-]+)\.so\.(\d+)")
 _RELEASE_IN_DIR = re.compile(r"\d+(?:\.\d+)*")
+_QT_VERSION_FORMAT = re.compile(rb"\bQt (?:version )?%[1s\d]")
 
 
 def _so_series(path: str) -> tuple[str, str] | None:

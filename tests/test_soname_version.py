@@ -82,3 +82,15 @@ def test_one_soname_in_directories_of_two_releases_is_two_builds(tmp_path: Path)
     r = scan(img, tmp_path / "w", isolate=False)
     owners = {f.split("/")[-3]: id(c) for c in r.components for f in c.files}
     assert owners["acmephp8.2"] != owners["acmephp8.4"], owners
+
+
+def test_qt_version_among_a_qt_programs_about_literals_is_qts(tmp_path: Path):
+    """smtube stores QT_VERSION_STR "5.15.7" beside its about box's "Version: %1" and prints "Compiled with Qt %1
+    (using %2)": a release of the linked Qt's major is Qt's, not the program's."""
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/usr/bin/acmetube": elf_needing("libQt5Core.so.5", "libQt5Gui.so.5")
+               + b"\x00http://www.acmetube.org\x005.15.7\x00Version: %1\x00<p><b>\x00"
+               b"Compiled with Qt %1 (using %2)\x00"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got.get("acmetube") != "5.15.7", got
