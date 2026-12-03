@@ -828,3 +828,14 @@ def test_language_runtime_tree_names_its_own_tools(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert got["cargo"][1] == "1.100.0", got
     assert got["acmeredir"][1] is None, got
+
+def test_php_extension_module_entry_version(tmp_path: Path):
+    """A PHP extension's version sits before its build ID ("8.3.37", "API20230831,NTS"); named by its module
+    ("gd.so"), it takes no C library's CPE."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/php83/modules/acmegd.so": ELF + b"\x00zm_startup_acmegd\x008.3.37\x00API20230831,NTS\x00"
+               + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = [(c.name, c.version, c.cpe) for c in r.components if c.files]
+    assert any(v == "8.3.37" for _, v, _ in got), got
+    assert all(not cpe for *_, cpe in got), got

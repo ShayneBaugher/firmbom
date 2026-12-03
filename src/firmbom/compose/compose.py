@@ -1570,6 +1570,8 @@ class Composer:
                         if version is not None:
                             xs_version = (n.path, version)
                     if version is None:
+                        version = self._php_ext_version(n)
+                    if version is None:
                         version = self._real_name_release(n)
                     if version is None:
                         version = self._rust_author_release(n)
@@ -2548,6 +2550,19 @@ class Composer:
         found = {m.group(1).decode("ascii") for m in _PERL_XS_VERSION.finditer(data)}
         return found.pop() if len(found) == 1 else None
 
+    def _php_ext_version(self, n: Node) -> str | None:
+        """A PHP extension's zend_module_entry holds its version right before the build ID PHP checks at load
+        time ("8.3.37", "API20230831,NTS"): PHP's release for a bundled extension (gd.so), the extension's own
+        for a PECL one (imagick.so's "3.7.0")."""
+        if n.fmt != "elf" or not _PHP_EXT_PATH.search(n.path) or not 0 < (n.size or 0) <= MAX_OWN_FORMAT_READ:
+            return None
+        try:
+            data = self.view.blob_path(n).read_bytes()
+        except OSError:
+            return None
+        found = {m.group(1).decode("ascii") for m in _PHP_EXT_VERSION.finditer(data)}
+        return found.pop() if len(found) == 1 else None
+
     def _linked_releases(self) -> dict[str, set[str]]:
         """soname -> the releases its real names in the image carry (libz.so.1 -> {"1.2.13"} from
         libz.so.1.2.13). A program linking it carries that number as the library's header constant."""
@@ -3093,6 +3108,9 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 
 _PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
 _LUA_MODULE_FILE = re.compile(r"/(?:lua/\d+\.\d+|lualib|luajit[\w.-]*/lib)/(?:[\w.-]+/)*[\w.-]+\.so$")
+_PHP_EXT_PATH = re.compile(r"/lib(?:64)?/php[\w.-]*/(?:modules/|extensions/(?:[\w-]+-\d{8}/)?|\d{8}/)[^/]+\.so$")
+_PHP_EXT_VERSION = re.compile(rb"\x00(\d+\.\d+(?:\.\d+){0,2}(?:[-.]?(?:alpha|beta|RC|rc|dev)\d*)?)\x00{1,8}"
+                              rb"API\d{8},N?TS(?:,debug)?\x00")
 _LANG_RUNTIME_SRCS = frozenset({"rust", "rustc", "go", "golang", "ghc", "ocaml", "swift", "dmd", "ldc"})
 # ... whose own tools the toolchain's source tree builds (Ubuntu's cargo comes from the rustc source package)
 _LANG_RUNTIME_TOOLS = frozenset({"cargo", "rustdoc", "rustfmt", "cargo-fmt", "clippy-driver", "cargo-clippy",
@@ -3885,6 +3903,10 @@ def _cpe_by_name(c: _Comp) -> str | None:
     files = getattr(c, "files", None)
     if files and not c.properties.get("firmbom:source_package") and "lua" not in c.name.lower() \
             and all(_LUA_MODULE_FILE.search(f) for f in files):
+        return None
+    # ... and a PHP extension is named by its module ("gd.so", "tidy.so"): PHP's gd, not libgd
+    if files and not c.properties.get("firmbom:source_package") and "php" not in c.name.lower() \
+            and all(_PHP_EXT_PATH.search(f) for f in files):
         return None
     names = []
     src = c.properties.get("firmbom:source_package")
