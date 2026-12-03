@@ -596,3 +596,12 @@ def test_generic_release_named_stem_needs_its_exact_name():
     assert _release_named("libpanel", "6.4") and _release_named("libpanelw", "6.4")
     assert not _release_named("libpanel-1", "1.0.0")  # GNOME's libpanel, not ncurses'
     assert _release_named("libpcap", "1.10.5") and not _release_named("libhiredis", "1.4.0")
+def test_series_in_the_name_repeated_after_the_soversion(tmp_path: Path):
+    """libAcmeKit-3_3.so.32.3.3.11 names release 3.3.11; libAcmeMath-3_1.so.29.11.0 names none."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libAcmeKit-3_3.so.32.3.3.11": ELF + b"\x00acmekit_init\x00" + bytes(400),
+               "/usr/lib/libAcmeMath-3_1.so.29.11.0": ELF + b"\x00acmemath_init\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got["libAcmeKit-3_3.so.32.3.3.11"] == "3.3.11", got
+    assert got["libAcmeMath-3_1.so.29.11.0"] is None, got

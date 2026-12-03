@@ -3616,6 +3616,7 @@ def _major_in_name_stems() -> frozenset[str]:
 
 
 _MAJOR_IN_NAME = re.compile(r"^lib([a-z0-9]+)-(\d+)\.so\.0\.(\d+)\.(\d+)$")
+_SERIES_AFTER_SOVERSION = re.compile(r"^lib[a-z0-9+]+-(\d+)_(\d+)\.so\.\d+\.\1\.\2\.(\d+)$")
 
 
 @lru_cache(maxsize=1)
@@ -3642,6 +3643,11 @@ def _major_in_name_release(base: str) -> str | None:
     m = _MAJOR_IN_NAME.match(low)
     if m is not None and m.group(1) in _major_in_name_stems():
         return f"{m.group(2)}.{m.group(3)}.{m.group(4)}"
+    # the series in the name repeated after the soversion: libOpenEXR-3_3.so.32.3.3.11 is OpenEXR 3.3.11
+    # (libImath-3_1.so.29.11.0 does not repeat it: no release there)
+    m = _SERIES_AFTER_SOVERSION.match(low)
+    if m is not None:
+        return f"{m.group(1)}.{m.group(2)}.{m.group(3)}"
     packed, after, thousands, gear = _encoded_release_stems()
     m = _GEAR_IN_NAME.match(low)
     if m is not None and m.group(1) in gear:
