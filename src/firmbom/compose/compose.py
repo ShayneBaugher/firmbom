@@ -2374,6 +2374,9 @@ class Composer:
             return None
         rels = {m.group(1).decode() for m in _RUST_AUTHOR_RELEASE.finditer(data)}
         if not rels:
+            # (the version first, then the author: "...openapi-tui0.10.2Hamed Zaghaghi <hamed@...>")
+            rels = {m.group(1).decode() for m in _RUST_RELEASE_AUTHOR.finditer(data)}
+        if not rels:
             # (no author: the version runs straight into clap's about text, "...Cli0.20.4Static site generator")
             rels = {m.group(1).decode() for m in _RUST_ABOUT_RELEASE.finditer(data)}
         return rels.pop() if len(rels) == 1 else None
@@ -3138,6 +3141,9 @@ _GHC_LIBRARY = re.compile(r"^libHS(?P<pkg>[A-Za-z][\w-]*?)-(?P<version>\d+(?:\.\
 # "Name <user@host.org>" (the last of CARGO_PKG_AUTHORS) running straight into CARGO_PKG_VERSION
 _RUST_AUTHOR_RELEASE = re.compile(rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>"
                                   rb"(\d{1,4}\.\d{1,4}\.\d{1,5}(?:-(?:alpha|beta|rc)[.\d]*)?)(?![\d.])")
+_RUST_RELEASE_AUTHOR = re.compile(rb"(?<=[A-Za-z)\n])(\d{1,4}\.\d{1,4}\.\d{1,5})(?![\d.])[A-Z][\w.'\x80-\xff-]{0,30}"
+                                  rb"(?: [A-Za-z][\w.'\x80-\xff-]{0,30}){0,4} "
+                                  rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>")
 # (packed after an argument's name or help, never after a user agent's "/": "ureq/3.5.1Unexpected bytes ...")
 _RUST_ABOUT_RELEASE = re.compile(rb"(?<=[A-Za-z)\n])(\d{1,4}\.\d{1,4}\.\d{1,5})(?![\d.])"
                                  rb"[A-Z][a-z]{0,20}(?:,? [A-Za-z][\w'-]{0,30}){2,}")

@@ -894,3 +894,13 @@ def test_rust_clap_version_before_about_text(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got["acmesite"] == "0.4.2" and got.get("acmeget") is None, got
+
+def test_rust_clap_version_before_author(tmp_path: Path):
+    """clap's version packed straight before the author line ("acme-tui0.10.2Ann Acme <ann@acme.example>") is the
+    program's release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acme-tui": ELF + b"\x00rust_panic\x00(this is a bug)acme-tui0.10.2Ann Acme <ann@acme.example>"
+               b"\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got["acme-tui"] == "0.10.2", got
