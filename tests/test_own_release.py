@@ -730,3 +730,14 @@ def test_hyperscan_release_after_intel_is_vectorscan(tmp_path: Path):
     got = {f.split("/")[-4]: (c.name, c.version) for c in r.components for f in c.files if c.version}
     assert got.get("a") == ("hyperscan", "5.4.2"), got
     assert got.get("b") == ("vectorscan", "5.4.11"), got
+
+def test_gcc_runtime_library_states_gcc_release(tmp_path: Path):
+    """GCC's target libraries (libgfortran, libitm, libubsan...) are built by the GCC being built: their own
+    "GCC: (GNU) X.Y.Z" comment is GCC's release; libatomic_ops (another project) gets no GCC release from it."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libgfortran.so.5.0.0": ELF + b"\x00_gfortran_st_write\x00GCC: (GNU) 16.2.1 20260810\x00" + bytes(400),
+               "/usr/lib/libatomic_ops.so.1.2.0": ELF + b"\x00AO_pause\x00GCC: (GNU) 16.2.1 20260810\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert got["libgfortran.so.5.0.0"] == ("gcc", "16.2.1"), got
+    assert got.get("libatomic_ops.so.1.2.0", (None, None))[0] != "gcc", got
