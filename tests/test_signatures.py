@@ -1499,3 +1499,33 @@ def test_releases_beside_strings_of_arch_bench_programs():
     assert ver("fig2dev", ["#FIG 2.2", "#FIG 3.2", "3.2.9", "#FIG 1.4", "encoding: UTF-8\n"]) == {"3.2.9"}
     assert ver("aqbanking", ["  <none>\n", "Versions:\n", "6.9.2", " AqBanking-CLI: %s\n", " Gwen"]) == {"6.9.2"}
     assert ver("gthumb", ["Update Thumbnail", "win.update-thumbnail", "Thumbnails 4.0.3\n", "x"]) == {"4.0.3"}
+
+
+def test_releases_beside_strings_of_arch_bench_libraries():
+    """VTE, amsynth, KActivities, link-grammar, Yoshimi, NAXSI, NetworkManager-sstp, pgvector, python-ldap and
+    Tachyon store their release beside a fixed string, banner or source path; near rules for Valkey, VDE,
+    virt-what, bemenu, SoQt, gtk-vnc and spandsp."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("vte", ["Error parsing arguments: {}", "VTE_CJK_WIDTH", "0.84.2", "VTE Application {} {}"]) == {"0.84.2"}
+    assert ver("amsynth", ["amsynth 2.0.0\n\nAnalog Modelling SYNTHesizer\n\nCopyright "]) == {"2.0.0"}
+    assert ver("kactivities", ["KActivities service version: ", "KActivities library version: ", "5.116.0",
+                               "kf.activities"]) == {"5.116.0"}
+    assert ver("link_grammar", ["LEFT-WALL", "RIGHT-WALL", "link-grammar-5.13.2", "ERR_COST"]) == {"5.13.2"}
+    assert ver("yoshimi", ["yoshimi", "zynaddsubfx", "2.3.6.6", "newBank", "First Instrument"]) == {"2.3.6.6"}
+    assert ver("naxsi", ["Naxsi-Config : x", "../naxsi-1.7/naxsi_src/naxsi_skeleton.c", "whitelist"]) == {"1.7"}
+    assert ver("nm_sstp", ["nm-sstp[%ld] %-7s nm-sstp-service (version 1.3.2) starting..."]) == {"1.3.2"}
+    assert ver("pgvector", ["relaxed_order", "strict_order", "0.8.7", "different bit lengths %u and %u"]) == {"0.8.7"}
+    assert ver("python_ldap", ["Python style", "python-ldap project", "3.4.8", "GCC: (GNU) 16.2.1"]) == {"3.4.8"}
+    assert ver("tachyon", ["END_SCENE", "COORDS", "0.99.5", "Missing model file name!", "x"]) == {"0.99.5"}
+    assert ver("valkey", ["rdb-version-check", "repl-diskless-load", "9.2.1", "d1a55172", " (git:%s"]) == {"9.2.1"}
+    assert ver("vde2", ["%s: mgmt listen: %s", "mgmt accept %s", "2.3.3", "too many mgmt connections"]) == {"2.3.3"}
+    assert ver("virt_what", ["yes", "dvh", "1.27", "CPUID is hypervisor: %s\n", "AuthenticAMD"]) == {"1.27"}
+    assert ver("bemenu", ["could not get next buffer", "window->viewport_surface", "0.6.23-nogit", "destroy",
+                          "get_viewport"]) == {"0.6.23"}
+    assert ver("soqt", ["Qt RenderArea", "SoQtWidgetName", "1.6.4", "12SoGuiSlider2"]) == {"1.6.4"}
+    assert ver("gtk_vnc", ["clientkey%zu.pem", "clientcert%zu.pem", "1.6.0", "!to->caller", "!to->exited"]) == {"1.6.0"}
+    assert ver("spandsp", ["0,1,1.0", "%s%.*s", "3.1.1", "+GCAP:+FCLASS", "+GCI:"]) == {"3.1.1"}
