@@ -705,3 +705,11 @@ def test_minor_release_soname():
     assert _major_in_name_release("libdrm_intel.so.1.124.0") == "2.4.124"
     assert _major_in_name_release("libdrm.so.2.4.0") is None
     assert _major_in_name_release("libacmedrm.so.2.124.0") is None
+
+def test_sdl_binary_age_real_name():
+    """SDL's real name counts 100*minor plus the micro: libSDL2-2.0.so.0.3200.56 is 2.32.56 (sdl2-compat), whatever
+    SDL header release it was built against; libSDL2_image-2.0.so.0.800.8 is 2.8.8."""
+    from firmbom.compose.compose import _major_in_name_release
+    assert _major_in_name_release("libSDL2-2.0.so.0.3200.56") == "2.32.56"
+    assert _major_in_name_release("libSDL2_image-2.0.so.0.800.8") == "2.8.8"
+    assert _major_in_name_release("libacmegfx-2.0.so.0.800.8") is None

@@ -3760,15 +3760,22 @@ def _major_in_name_release(base: str) -> str | None:
     m = _MINOR_RELEASE.match(low)
     if m is not None and m.group(1) in _minor_release_series():
         return f"{_minor_release_series()[m.group(1)]}.{m.group(2)}"
+    # SDL's binary age: the major in the name, 100*minor and the micro in the real name
+    # (libSDL2_image-2.0.so.0.800.8 is SDL2_image 2.8.8)
+    m = _BINARY_AGE.match(low)
+    if m is not None and m.group(1) in _minor_release_series().get("binary_age", ()):
+        return f"{m.group(2)}.{int(m.group(3))}.{m.group(4)}"
     return None
 
 
 _MINOR_RELEASE = re.compile(r"^lib([a-z0-9_-]+)\.so\.\d+\.([1-9]\d{2})\.0$")
+_BINARY_AGE = re.compile(r"^lib([a-z0-9_]+)-(\d+)\.0\.so\.0\.([1-9]\d*)00\.(\d+)$")
 
 
 @lru_cache(maxsize=1)
-def _minor_release_series() -> dict[str, str]:
-    return dict(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("minor_release", {}))
+def _minor_release_series() -> dict:
+    d = json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))
+    return {**d.get("minor_release", {}), "binary_age": frozenset(d.get("binary_age", ()))}
 
 
 def _release_named(name: str, release: str | None = None) -> bool:

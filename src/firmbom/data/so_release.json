@@ -9,5 +9,6 @@
   "release_after_major": ["wrap", "tinyxml"],
   "major_thousands": ["virt-glib", "virt-gconfig", "virt-gobject"],
   "gear_compact": ["kdegames6", "kdegames6private", "kmahjongg6"],
-  "minor_release": {"drm": "2.4", "drm_amdgpu": "2.4", "drm_etnaviv": "2.4", "drm_exynos": "2.4", "drm_freedreno": "2.4", "drm_intel": "2.4", "drm_nouveau": "2.4", "drm_omap": "2.4", "drm_radeon": "2.4", "drm_tegra": "2.4"}
+  "minor_release": {"drm": "2.4", "drm_amdgpu": "2.4", "drm_etnaviv": "2.4", "drm_exynos": "2.4", "drm_freedreno": "2.4", "drm_intel": "2.4", "drm_nouveau": "2.4", "drm_omap": "2.4", "drm_radeon": "2.4", "drm_tegra": "2.4"},
+  "binary_age": ["sdl2", "sdl2_image", "sdl2_mixer", "sdl2_ttf", "sdl2_net"]
 }
