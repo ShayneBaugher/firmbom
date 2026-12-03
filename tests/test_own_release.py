@@ -1007,3 +1007,16 @@ def test_slot_named_tool_banner_naming_its_project(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got["acmebuzz"] == "15.2.0", got
+
+
+def test_plugin_modules_version_check_of_a_library_is_not_the_release(tmp_path: Path):
+    """Modules checking a library's release ("libgcrypt", a message, then "1.10.3": gcry_check_version) state that
+    library's release, not their host's."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/acmering/devel/acme-a.so": ELF + b"\x00libacmecrypt\x00out of memory\x00" + bytes(400),
+               "/usr/lib/acmering/devel/acme-b.so": ELF + b"\x00libacmecrypt\x001.10.3\x00padding\x00" + bytes(400),
+               "/usr/lib/acmering/devel/acme-c.so": ELF + b"\x00libacmecrypt\x00out of memory\x001.10.3\x00n_padded\x00"
+               + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got.get("acme-b.so") is None, got

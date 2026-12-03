@@ -1609,7 +1609,14 @@ class Composer:
                                 if into is build_srcs:
                                     src_files.setdefault(bm.group(1), set()).add(n.path)
                 if kind in ("directory", "project") and n.fmt == "elf" and n.path.endswith(".so"):
-                    bare_rels.append({m.group(1) for s in strs for m in [_BARE_RELEASE.fullmatch(s)] if m})
+                    # (not a library's release a module checks for, "libgcrypt", a message, then "1.10.3", nor
+                    # the release of another project's library it links, boca's "0.9.0" beside libsmooth-0.9.so.0)
+                    own = _norm(labels[0]) if labels else ""
+                    linked = [x for x in (self.facts.elf(n) or {}).get("needed") or () if own not in _norm(x)]
+                    bare_rels.append({m.group(1) for i, s in enumerate(strs) for m in [_BARE_RELEASE.fullmatch(s)]
+                                      if m and not any(_LIB_NAME.fullmatch(p) for p in strs[max(0, i - 2):i])
+                                      and not any(re.search(r"[-.]%s(?:\.|$)" % re.escape(
+                                          m.group(1).rsplit(".", 1)[0]), x) for x in linked)})
                 if n.fmt == "pe":
                     pf = self.facts.pe(n) or {}
                     org = (pf.get("signer") or {}).get("subject_o")
@@ -3166,6 +3173,7 @@ _RUST_RELEASE_AUTHOR = re.compile(rb"(?<=[A-Za-z)\n])(?<!IPv)(\d{1,4}\.\d{1,4}\.
                                   rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>")
 # (packed after an argument's name or help, never after a user agent's "/": "ureq/3.5.1Unexpected bytes ...")
 _BARE_RELEASE = re.compile(r"([1-9]?\d\.\d{1,3}\.\d{1,3})(?:\.dirty)?")
+_LIB_NAME = re.compile(r"lib[a-z][\w+-]{1,40}")
 # (not a help text ending in a number, "Defaults to IPv4" + "0.1.17", nor an error message after a constant:
 # "bwrap for version check0.3.0Failed to create base directory")
 _RUST_ABOUT_RELEASE = re.compile(rb"(?<=[A-Za-z)\n])(?<!IPv)(\d{1,4}\.\d{1,4}\.\d{1,5})(?![\d.])"
