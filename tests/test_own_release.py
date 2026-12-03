@@ -854,3 +854,9 @@ def test_release_named_families():
     assert _release_named("libboost_atomic") and _release_named("libthrift")
     assert not _release_named("libsane-hpaio")
     assert not _release_named("libacmething")
+
+def test_sdl3_zero_major_real_name():
+    """SDL3's libraries keep a zero major: libSDL3_mixer.so.0.2.4 is 3.2.4, libSDL3.so.0.2.10 is 3.2.10."""
+    from firmbom.compose.compose import _major_in_name_release
+    assert _major_in_name_release("libSDL3_mixer.so.0.2.4") == "3.2.4"
+    assert _major_in_name_release("libSDL3.so.0.2.10") == "3.2.10"
