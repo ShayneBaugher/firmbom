@@ -270,10 +270,11 @@ def test_feed28_members_and_real_names(tmp_path: Path):
 
 def test_more_libraries_named_by_release(tmp_path: Path):
     got = _versions(tmp_path, {
-        "/usr/lib/libhiredis.so.1.1.0": ELF + b"\x00redisConnect\x00" + bytes(400),
+        "/usr/lib/libhiredis.so.1.4.0": ELF + b"\x00redisConnect\x00" + bytes(400),
         "/usr/lib/x86_64-linux-gnu/libtalloc.so.2.4.3": ELF + b"\x00talloc_named\x00" + bytes(400),
         "/usr/lib/libtins.so.4.4": ELF + b"\x00x\x00" + bytes(400)})
-    assert got == {"libhiredis.so.1.1.0": "1.1.0", "libtalloc.so.2.4.3": "2.4.3", "libtins.so.4.4": "4.4"}, got
+    # (hiredis names its library by the series only, <major>.<minor>.0: hiredis 1.4.1 installs libhiredis.so.1.4.0)
+    assert got == {"libhiredis.so.1.4.0": None, "libtalloc.so.2.4.3": "2.4.3", "libtins.so.4.4": "4.4"}, got
 
 
 def test_feed29_variants_and_driver_modules(tmp_path: Path):
@@ -589,3 +590,9 @@ def test_community_copyright_holder_is_no_vendor(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: c.origin for c in r.components for f in c.files}
     assert got["acmeplay"] != "proprietary", got
     assert got["acmevend"] == "proprietary", got
+
+def test_generic_release_named_stem_needs_its_exact_name():
+    from firmbom.compose.compose import _release_named
+    assert _release_named("libpanel", "6.4") and _release_named("libpanelw", "6.4")
+    assert not _release_named("libpanel-1", "1.0.0")  # GNOME's libpanel, not ncurses'
+    assert _release_named("libpcap", "1.10.5") and not _release_named("libhiredis", "1.4.0")

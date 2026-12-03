@@ -3662,15 +3662,23 @@ def _release_named(name: str, release: str | None = None) -> bool:
     """Projects whose shared library real name carries the release (data/so_release.json). A family pattern
     naming the release series in the library name (libQt6Svg) holds only releases of that series: given the
     ``release``, libQt6Xdg.so.4.2.0 (libqtxdg) is not Qt 4.2.0."""
-    stem = re.sub(r"-(?:\d+|posix)$", "", re.sub(r"^lib(?=[a-z0-9])", "", name.lower()))
+    bare = re.sub(r"^lib(?=[a-z0-9])", "", name.lower())
+    stem = re.sub(r"-(?:\d+|posix)$", "", bare)
     if stem in _so_release_stems():
-        return True
+        # (a generic stem names that project only without an API suffix: ncurses' libpanel.so.6.4, not GNOME's
+        # libpanel-1.so.1.0.0)
+        return stem == bare or stem not in _so_release_exact_only()
     for rx in _so_release_family():
         m = rx.fullmatch(stem)
         if m:
             major = m.groupdict().get("major")
             return not (major and release and not release.startswith(major + "."))
     return False
+
+
+@lru_cache(maxsize=1)
+def _so_release_exact_only() -> frozenset[str]:
+    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("exact_only", ()))
 
 
 def _release_off_series(name: str, release: str) -> bool:
