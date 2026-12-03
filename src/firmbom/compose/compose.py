@@ -1568,6 +1568,8 @@ class Composer:
                     if version is None:
                         version = self._real_name_release(n)
                     if version is None:
+                        version = self._rust_author_release(n)
+                    if version is None:
                         version = self._version_function_release(n, labels)
                     # (not for a shared plugin directory's group: kf6/kio holds several projects' plugins)
                     if version is None and (kind != "directory" or len(nodes) == 1):
@@ -2291,6 +2293,21 @@ class Composer:
                 return gear.pop()
         return None
 
+    def _rust_author_release(self, n: Node) -> str | None:
+        """A Rust program's command-line metadata (clap's author and version, from CARGO_PKG_AUTHORS and
+        CARGO_PKG_VERSION) stored back to back in its read-only data: "... <orhun@archlinux.org>0.4.4get-..." -- the
+        package's release, when it is the only one so stored."""
+        if n.fmt != "elf" or not 0 < (n.size or 0) <= MAX_OWN_FORMAT_READ:
+            return None
+        try:
+            data = self.view.blob_path(n).read_bytes()
+        except OSError:
+            return None
+        if b"/.cargo/registry/" not in data and b"rust_panic" not in data:
+            return None
+        rels = {m.group(1).decode() for m in _RUST_AUTHOR_RELEASE.finditer(data)}
+        return rels.pop() if len(rels) == 1 else None
+
     def _real_name_release(self, n: Node) -> str | None:
         """A shared library whose real name carries a release (libGLEW.so.2.2.0) and which also stores that
         release as a string of its own: the two agree, so it is the library's release and not a libtool
@@ -2988,6 +3005,9 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 
 
 _PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
+# "Name <user@host.org>" (the last of CARGO_PKG_AUTHORS) running straight into CARGO_PKG_VERSION
+_RUST_AUTHOR_RELEASE = re.compile(rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>"
+                                  rb"(\d{1,4}\.\d{1,4}\.\d{1,5}(?:-(?:alpha|beta|rc)[.\d]*)?)(?![\d.])")
 _BUILT_WITH_FORMAT = re.compile(r"\s*(?:(?:[Bb]uilt|[Cc]ompiled|[Ll]inked)\s+(?:with|against)|[Ww]ith|[Uu]sing)\s+"
                                 r"([A-Za-z][\w .+-]{0,40}?)\s+(?:[Vv]ersion:?\s*)?v?%s")
 _POSITIONAL_ARG = re.compile(r"%\d{1,2}\$(?=[-+ #0-9.]*s)")
@@ -3057,8 +3077,8 @@ _ALPINE_BUILD_DIR = re.compile(r"/aports/(?:main|community|testing)/([a-z0-9][\w
 # "/usr/src/debug/linux-tools/linux-7.3.7/tools/"); a dotted number, so a build directory ("build-x86_64") is none,
 # and a named directory, so Yocto's "/usr/src/debug/openssl/3.5.9-r0/" (its own detector's) is not read here
 _ARCH_DEBUG_ARCHES = r"(?:x86_64|aarch64|i[3-6]86|armv7hl|ppc64le|s390x|riscv64|noarch)"
-_ARCH_BUILD_DIR = re.compile(r"/usr/src/debug/(?![^/]*\." + _ARCH_DEBUG_ARCHES + r"/)([a-z0-9][\w+.@-]*)/"
-                             r"[A-Za-z][^/]*?[-_]v?(\d+(?:\.\d+)+[\w.+~-]*?)(?=/)")
+_ARCH_BUILD_DIR = re.compile(r"(?:/usr/src/debug/(?![^/]*\." + _ARCH_DEBUG_ARCHES + r"/)|/build/(?=[^/]+/src/))"
+                             r"([a-z0-9][\w+.@-]*)/(?:src/)?[A-Za-z][^/]*?[-_]v?(\d+(?:\.\d+)+[\w.+~-]*?)(?=/)")
 # Fedora/RHEL debuginfo: /usr/src/debug/<name>-<version>-<release>.<arch>/
 _RPM_DEBUG_DIR = re.compile(r"/usr/src/debug/([a-z0-9][\w+.-]*?)-(\d[\w.+~^]*)-\d[\w.+~^]*\." + _ARCH_DEBUG_ARCHES
                             + r"(?=/)")

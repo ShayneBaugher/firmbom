@@ -539,3 +539,19 @@ def test_arch_and_rpm_debug_source_directories_name_the_release(tmp_path: Path):
     got = _versions(tmp_path, {"/usr/bin/acmekit": ELF + b"\x00acmekit_init\x00"
                                b"/usr/src/debug/acmekit/acmekit-0.7.0/src/core/Platform.cpp\x00" + bytes(400)})
     assert got == {"acmekit": "0.7.0"}, got
+
+def test_arch_build_tree_and_rust_author_metadata_name_the_release(tmp_path: Path):
+    """Arch's makepkg builds in /build/<pkgbase>/src/<name>-<version>/ (Go keeps it, and so does a program not
+    built with the prefix map); a Rust program stores clap's author and version back to back."""
+    from firmbom.compose import compose as C
+    arch = C._ARCH_BUILD_DIR
+    assert arch.search("/build/acme-tools/src/acme-7.3.7/tools/acme/x.c").groups() == ("acme-tools", "7.3.7")
+    assert arch.search("/build/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/acme-1.12.0/src/x.rs") is None
+    assert arch.search("/build/reproducible-path/acme-1.2.3/src/x.c") is None
+    rx = C._RUST_AUTHOR_RELEASE
+    assert [m.group(1) for m in rx.finditer(b"zz Ann Acme <ann@acme.example>0.4.4get-provisions")] == [b"0.4.4"]
+    assert not list(rx.finditer(b"<ann@acme.example>\x000.4.4\x00"))
+    rust = ELF + b"\x00/.cargo/registry/src/x.rs\x00rust_panic\x00" + b"usage text Ann Acme <ann@acme.example>2.1.5NOTE: in" \
+        + bytes(400)
+    got = _versions(tmp_path, {"/usr/bin/acmesort": rust})
+    assert got == {"acmesort": "2.1.5"}, got
