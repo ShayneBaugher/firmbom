@@ -487,6 +487,12 @@ class Database:
             versions.setdefault(h.sig, set()).add(h.version)
         # ... unless exactly one of them is the release the library's real name encodes
         named = {sid: [v for v in vs if v and realname_encodes(basename, v)] for sid, vs in versions.items()}
+        # ... or one of two is the real name's own number, the library's interface version stored beside the
+        # package's release (libjaylink.so.0.2.2 keeps "0.5.0" and "0.2.2"): the other one
+        rn = re.search(r"\.so\.(\d+(?:\.\d+)+)$", basename)
+        for sid, vs in versions.items():
+            if not named[sid] and rn and len(vs) == 2 and rn.group(1) in vs and None not in vs:
+                named[sid] = [v for v in vs if v != rn.group(1)]
         # ... or the one release a string states with context around it (gdb-multiarch's "(Ubuntu 15.1-1ubuntu1)
         # " beside the bare "10.0" and "8.4" of other targets): context says what the number is, a bare one not
         stated: dict[str, set] = {}

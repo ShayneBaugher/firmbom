@@ -807,3 +807,12 @@ def test_python_extension_dunder_version(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {(c.name, c.version) for c in r.components if c.files}
     assert any(v == "1.5.1" for _, v in got), got
+
+def test_hint_release_beside_real_name_number(tmp_path: Path):
+    """libjaylink.so.0.2.2 keeps the package's "0.5.0" beside its interface version "0.2.2": the release is the
+    one that is not the real name's number."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libjaylink.so.0.2.2": ELF + b"\x00jaylink_init\x000.5.0\x000.2.2\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {(c.name, c.version) for c in r.components if c.files}
+    assert ("libjaylink", "0.5.0") in got, got
