@@ -1879,3 +1879,22 @@ def test_version_function_release_beside_an_imported_header_checked_call(tmp_pat
     body = b"inflateInit_\x00acmeidx_get_version\x00Out of bounds\x001.3.2\x00Failed to initialize zlib"
     assert run(body, ["acmeidx_get_version"]) is None
     assert run(body, ["acmeidx_get_version", "inflateInit_"]) == "1.3.2"
+
+
+def test_core_perl_xs_module_under_vendor_perl_is_its_cpan_release(tmp_path: Path):
+    """auto/Text/Soundex/Soundex.so under vendor_perl is the CPAN distribution's, not perl's; the same module
+    in perl's own tree (core_perl, perl5/5.28) is a perl member."""
+    from firmbom.analyze.signatures import get_database
+    from firmbom.compose.compose import Composer
+    perl = get_database().signatures["perl"]
+    member = Composer._is_member_file
+    assert member(perl, "/usr/lib/perl5/5.40/core_perl/auto/List/Util/Util.so")
+    assert member(perl, "/usr/lib/perl5/5.28/auto/Fcntl/Fcntl.so")
+    assert not member(perl, "/usr/lib/perl5/5.40/vendor_perl/auto/List/Util/Util.so")
+    assert not member(perl, "/usr/local/lib/perl5/site_perl/auto/Fcntl/Fcntl.so")
+    img = tmp_path / "img.tar"
+    xs = b"\x00boot_Text__Soundex\x003.05\x00v5.40.0\x00" + bytes(400)
+    _tar(img, {"/usr/lib/perl5/5.40/vendor_perl/auto/Text/Soundex/Soundex.so": ELF + xs})
+    r = scan(img, tmp_path / "w", isolate=False)
+    (c,) = [c for c in r.components if c.files]
+    assert (c.name, c.version) == ("Text::Soundex", "3.05"), (c.name, c.version)
