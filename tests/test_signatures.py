@@ -1426,3 +1426,37 @@ def test_releases_beside_option_and_message_strings():
     assert ver("touchegg", ["Touch", "gg ", "v2.0.17", "Option\t\tMeaning", "stod"]) == {"2.0.17"}
     assert ver("muon", ["env.NINJA", "env.PKG_CONFIG", "0.6.0", "pkg-config", "gcc"]) == {"0.6.0"}
     assert ver("minipro", ["Out of memory!\n", "Unknown", "0.7.4", "%s*L%05u ", "\n*C%04X"]) == {"0.7.4"}
+
+
+def test_library_releases_beside_their_neighbouring_strings():
+    """Libraries and programs whose release sits between fixed strings (gnote, PDAL, libmirage, jbig2enc,
+    highlight, MLT, FIFE, llfuse, shiboken6, NeoChat, CoreCtrl, GoldenDict, apvlv, EmulationStation, mpc-qt,
+    baresip) or inside a banner or file name (collada-dom, Glade, DjView, sg3_utils)."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("gnote", ["Error updating lock: %s", "update_lock_file", "48.1", "Exception in method "]) == {"48.1"}
+    assert ver("pdal", ["Zsmooth Filter", "1.3.2", "2.10.2", "Release", "DIM"]) == {"2.10.2"}
+    assert ver("libmirage", ["../mirage/utils.c", "%02hhx", "3.3.2", "MirageWriter", "x"]) == {"3.3.2"}
+    assert ver("jbig2enc", ["t$`", "0.32", "jbig2ctx not given", "jbig2ctx not given\n"]) == {"0.32"}
+    assert ver("collada_dom", ["GCC: (GNU) 14.2.1", "libcollada-dom2.5-dp.so.2.5.0", ".shstrtab"]) == {"2.5.0"}
+    assert ver("glade", ["(%s of %s)", " Generated with glade 3.40.0 ", "interface-requires"]) == {"3.40.0"}
+    # a UI file another program embeds names the Glade that wrote it, not a shipped Glade
+    assert ver("glade", ['<?xml version="1.0"?>\n<!-- Generated with glade 3.38.2 -->\n<interface>']) == set()
+    assert ver("djview", ["nsdejavu+djview4 (x11)", "DjView-4.12", "read(delay_pipe[0], &ch, 1)"]) == {"4.12"}
+    assert ver("highlight", [" Plug-in theme injections: ", "4.5", "http://www.andre-simon.de/", "\t ^"]) == {"4.5"}
+    assert ver("mlt", ["LIBMLT_VERSION_REVISION", "LIBMLT_VERSION_INT", "7.40.0", "LIBMLT_VERSION"]) == {"7.40.0"}
+    assert ver("fifengine", ["getVersion", "surrogateescape", "0.4.2", "getVersionShort", "getHash"]) == {"0.4.2"}
+    assert ver("llfuse", ["__builtins__", "does not match", "1.5.2", "__orig_bases__", "init llfuse"]) == {"1.5.2"}
+    assert ver("shiboken6", ["General options:\n", "\nSource generator options:\n\n", "6.11.2",
+                             "No C++ classes found!"]) == {"6.11.2"}
+    assert ver("neochat", ["PollEndEvent", "KDE", "26.08.1", "Maintainer", "Acme Hacker"]) == {"26.08.1"}
+    assert ver("corectrl", [":/images/GlobalIcon", "_global_", "1.5.3", "\n==== ", " ====\n"]) == {"1.5.3"}
+    assert ver("goldendict", ["1checkForNewRelease()", "2timeout()", "1.5.1", "New Release Available"]) == {"1.5.1"}
+    assert ver("apvlv", ["Can't stat the PDF file: %s.", "main_menubar", "0.5.0", "GNU"]) == {"0.5.0"}
+    assert ver("emulationstation", ["ForceDisableFilters", "--help", "2.9.4rp", ", built ", "May 17 2021"]) == {"2.9.4"}
+    assert ver("mpc_qt", ["MpvWidgetInterface", "void", "26.07", "Jul 11 2026", "16:15:43"]) == {"26.07"}
+    assert ver("baresip", ["loaded module %s\n", "Quit\n", "4.11.0", "quit", "Quit"]) == {"4.11.0"}
+    assert ver("sg3_utils", ["unknown errno: ", "libsgutils2-1.45.so.2.0.0", ".shstrtab"]) == {"1.45"}
