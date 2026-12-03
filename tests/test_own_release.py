@@ -797,3 +797,13 @@ def test_usage_text_headed_by_name_and_version_slot(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert got["acmeprobe"][1] == "2.3", got
+
+def test_python_extension_dunder_version(tmp_path: Path):
+    """A CPython extension sets its module's __version__ (PyModule_AddStringConstant): the string beside it."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/python3.14/site-packages/_acmebind.cpython-314-x86_64-linux-gnu.so":
+               ELF + b"\x00PyInit__acmebind\x00restructuredtext\x00__docformat__\x001.5.1\x00__version__\x00"
+               b"_python_version\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {(c.name, c.version) for c in r.components if c.files}
+    assert any(v == "1.5.1" for _, v in got), got

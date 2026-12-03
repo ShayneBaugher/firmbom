@@ -2607,7 +2607,9 @@ class Composer:
             # (gtk_show_about_dialog (..., "version", VERSION, ...))
             # (the literals of one call are laid out in no fixed order: "copyright", "1.28.0", "program-name" -- any
             # about-dialog property beside a lone release, in a file that sets the dialog's "version")
-            if (s in _ABOUT_VERSION_PROPS and name_constant) or (s in _ABOUT_DIALOG_PROPS and about_dialog):
+            # (and a Python extension's module attribute: PyModule_AddStringConstant(m, "__version__", "1.5.1"))
+            if (s in _ABOUT_VERSION_PROPS and name_constant) or (s in _ABOUT_DIALOG_PROPS and about_dialog) \
+                    or (s == "__version__" and not tool):
                 for j in (i - 1, i + 1):
                     if 0 <= j < len(cstrs):
                         o = cstrs[j]
