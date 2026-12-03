@@ -846,3 +846,10 @@ def test_binary_age_without_api_minor():
     assert _major_in_name_release("libdecor-0.so.0.200.3") == "0.2.3"
     assert _major_in_name_release("libgweather-4.so.0.400.4") == "4.4.4"
     assert _major_in_name_release("libjsonrpc-glib-1.0.so.0.4400.2") is None
+
+def test_release_named_families():
+    """Boost's and SANE's per-library real names carry the release (libboost_atomic.so.1.82.0,
+    libsane-epson.so.1.0.32), as do CMake builds such as Thrift's."""
+    from firmbom.compose.compose import _release_named
+    assert _release_named("libboost_atomic") and _release_named("libsane-epson") and _release_named("libthrift")
+    assert not _release_named("libacmething")
