@@ -2313,6 +2313,10 @@ class Composer:
                             continue
                     if _not_a_release(m.group(1), s[m.end(1):m.end(1) + 1]):
                         continue  # "iaxmodem 127.0.0.1", "nbtscan 192.168.1.25-137": an address
+                    # an 8-byte immediate in x86-64 code ("butt 1.4" loaded by movabs) read on into the next
+                    # instruction's REX prefix (0x48 "H", 0x49 "I", 0x4c "L"): "butt 1.4H" is a split banner
+                    if m.group(1)[-1] in "HIL" and (m.end(1) - 1) % 8 == 0:
+                        continue
                     return m.group(1)
         # the program's own versioned install directory: "/usr/share/groff/1.23.0/font"
         # (or a Haskell package's, which Cabal's Paths module compiles in: "/usr/lib/x86_64-linux-ghc-9.8.2/

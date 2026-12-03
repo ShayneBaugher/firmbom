@@ -1088,3 +1088,13 @@ def test_version_line_commented_into_a_written_file_is_the_formats(tmp_path: Pat
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got.get("libAcmeGearCore.so.2024.1.3") != "0.4", got
+
+def test_banner_split_into_code_immediates_is_not_a_release(tmp_path: Path):
+    """x86-64 code loads "zorp 1.4" as an 8-byte immediate and the next instruction's REX prefix reads as "H":
+    "zorp 1.4H" is a fragment of the banner "zorp 1.47.0", stated whole in the program's data."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/zorp": ELF + b"\x00\x48\xb8zorp 1.4H\x89\x45\xd0\xc7\x45\xd847.0\x00" + bytes(64)
+               + b"\x00Showing GUI\x00zorp 1.47.0\x00Init GUI and audio\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got.get("zorp") == "1.47.0", got
