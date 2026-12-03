@@ -1369,3 +1369,31 @@ def test_openzfs_release_beside_module_mismatch_warning():
     hits = db.scan(list(enumerate(["failed to set xattr for %s: %s\n", "zfs-2.3.9-1",
                                    "Warning: The zfs module version (%s) and userspace\nversion (", "x"])))
     assert {h.version for h in hits if h.sig == "openzfs"} == {"2.3.9"}
+
+
+def test_releases_beside_program_banners_and_build_strings():
+    """testdisk, cmus, innoextract, GNU Go, Jam, thermald, TiMidity++, moe, dictd, Bloaty, SpatiaLite, SVT-AV1,
+    gavl, APSW and net-snmp store their release beside a fixed banner, format or neighbouring string."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("testdisk", ["--version", "February 2024", "7.2", "Version: %s\n", "Compiler: %s\n"]) == {"7.2"}
+    assert ver("cmus", ["Usage: %s [OPTION]...", "cmus v2.12.0\nCopyright 2004-2006 Acme Hacker\n"]) == {"2.12.0"}
+    assert ver("innoextract", ["\x1b[1;31m", "\x1b[1;34m", "1.9", "expected closing parenthesis", "x"]) == {"1.9"}
+    assert ver("gnugo", ["%4.4i-%2.2i-%2.2i", "GNU Go:3.8", "%c%c:%s"]) == {"3.8"}
+    assert ver("jam", ["UNIX=true", "JAMVERSION=2.5.2", "JAMBASEDATE = 2004.10.07 ;\n"]) == {"2.5.2"}
+    assert ver("thermald", ["UTF-8", "2.5.13\n", "/var/run/thermald", "x"]) == {"2.5.13"}
+    assert ver("timidity", ["freq-table", "pure-intonation", "2.15.0", "Output.mid", "RIFF"]) == {"2.15.0"}
+    assert ver("moe", ["moe", "%s: %s%s%s\n", "1.16", "GNU %s %s\n", "2026"]) == {"1.16"}
+    assert ver("dictd", ["sort", "dictfmt.c", "1.13.3", "dictfmt-%s\n", "sort"]) == {"1.13.3"}
+    assert ver("bloaty", ["--version", "Bloaty McBloatface 1.1", "Unknown option: $0"]) == {"1.1"}
+    assert ver("libspatialite", ["ff.", "x86_64-unknown-linux-gnu", "5.0.1", "ALTER", "AUTOINCREMENT"]) == {"5.0.1"}
+    assert ver("svt_av1", ["Invalid bitrate value: %s\n", "v4.3.1", "GCC 14.2.1 20250405\t",
+                           "SVT [build]  :\t%s %zu bit\n"]) == {"4.3.1"}
+    assert ver("gavl", ["?i%", "gavl-1.4.0 (c) 2002-2008 Acme Hacker", "Internal error."]) == {"1.4.0"}
+    assert ver("apsw", ["Unknown config option %d", "+- \n\t0123456789", "3.51.0.0", "Undocumented op %d"]) == {"3.51.0.0"}
+    assert ver("net_snmp", ["SHA-512", "SHA512", "5.9.5.2", "container.c", "lhs && rhs"]) == {"5.9.5.2"}
+    # SQLite's own keyword list carries no target triple and release before it
+    assert ver("libspatialite", ["ABORT", "ACTION", "3.45.1", "ALTER", "AUTOINCREMENT"]) == set()
