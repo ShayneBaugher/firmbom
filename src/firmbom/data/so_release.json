@@ -4,7 +4,7 @@
   "release_patterns": ["kf[56][a-z][a-z0-9]*", "k(?:chart|gantt)[56]?", "kml(?:base|convenience|dom|engine|regionator|xsd)", "skarnet|s6(?:auto|dns|net)?|execline", "qt[56]xdg[a-z0-9]*", "qt(?P<major>[56])[a-z0-9]+", "kdecorations3(?:private)?", "kglobalacceld", "kscreenlocker", "kwaylandclient", "layershellqtinterface", "ksysguard[a-z]+", "plasma(?:quick|activities(?:stats)?)?", "kaccounts6", "khealthcertificate", "kosm(?:indoormap|indoorrouting)?", "ksane(?:core|widgets)6", "kopeninghours", "quickcharts(?:controls)?"],
   "major_in_name": ["apr", "aprutil"],
   "packed_revision": ["acl", "attr"],
-  "release_after_major": ["wrap"],
+  "release_after_major": ["wrap", "tinyxml"],
   "major_thousands": ["virt-glib", "virt-gconfig", "virt-gobject"],
   "gear_compact": ["kdegames6", "kdegames6private", "kmahjongg6"]
 }
