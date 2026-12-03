@@ -1271,3 +1271,21 @@ def test_unanchored_prefilter_matches_the_per_string_trial():
     db._unanchored_la = None
     slow = sorted((h.sig, h.version, h.offset) for h in db.scan(strings))
     assert fast == slow and any(h[0] == "netpbm" for h in fast) and any(h[0] == "sqlite" for h in fast)
+
+def test_releases_stored_beside_a_neighbouring_string():
+    """Libraries whose release is a bare string next to a fixed one: libsmartcols's version.c path and
+    "ver_string", OpenZFS's "zfs-2.3.9-1" before "zfs-kmod-%s", MCPP's "MCPP V." and libotr's fragment
+    format; glslang's "<profile> glslang Khronos. 16.6.0"."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("util_linux", ["libsmartcols/src/version.c", "ver_string", "2.41.4", "noextrem "]) == {"2.41.4"}
+    assert ver("openzfs", ["no properties specified", "zfs-2.3.9-1", "zfs-kmod-%s\n", "userland"]) == {"2.3.9"}
+    assert ver("mcpp", ["-2          Enable digraphs.\n", "MCPP V.", "2.7.2", "2008/11"]) == {"2.7.2"}
+    assert ver("libotr", ["?OTR|%*x|%*x,%hu,%hu,%n%*[^,],%n", "?OTR|%08x|%08x,%05hu,%05hu,%s,", "4.1.1", "?OTR"]) == {"4.1.1"}
+    assert ver("glslang", ["version not supported", "4.60 glslang Khronos. 16.6.0", "\nLinked "]) == {"16.6.0"}
+    # a release that is not beside the fixed string is not taken
+    assert not ver("mcpp", ["MCPP V.", "2008/11", "2.7.2"]) - {None}
+    assert not ver("openzfs", ["zfs-kmod-%s\n", "zfs-2.3.9-1"]) - {None}
