@@ -1307,3 +1307,17 @@ def test_releases_beside_library_identity_strings():
     assert ver("libcpuid", ["stdout", "0.8.1", "version=%s\n", "arm_midr=%016lx\n"]) == {"0.8.1"}
     # libpng's "1.6.48" beside mGBA's name is not mGBA's
     assert not ver("mgba", ["1.6.48", "Could not read PNG", "mGBA", "mgba"]) - {None}
+
+
+def test_releases_beside_program_identity_strings():
+    """OpenSCAD's AMF producer metadata, Waybar's "Waybar v" + release, toybox's release before its first
+    command table entry."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("openscad", ["src/export_amf.cc", '<amf unit="millimeter">', "2021.01", "</metadata>"]) == {"2021.01"}
+    assert ver("waybar", ["Error in command line: {}", "Waybar v", "0.16.0", "fr.arouillard.waybar"]) == {"0.16.0"}
+    assert ver("toybox", ["sbin/", "--long", "0.8.15", "acpi", "abctV"]) == {"0.8.15"}
+    assert not ver("toybox", ["--long", "acpi", "abctV", "0.8.15"]) - {None}
