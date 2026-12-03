@@ -655,3 +655,12 @@ def test_lone_number_beside_a_name_and_numeric_version_format():
             b"acmeperf version %s\n\x00")
     cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(data)]
     assert C._distant_own_release("acmeperf", cs, data) is None
+
+def test_document_liberation_series_in_the_name():
+    """libvisio-0.1.so.1.0.8 is 0.1.8 for the listed stems only (libglib-2.0.so.0.8400.4 is not 2.0.4)."""
+    from firmbom.compose.compose import _major_in_name_release as rel
+    assert rel("libvisio-0.1.so.1.0.8") == "0.1.8"
+    assert rel("libwpd-0.10.so.10.0.3") == "0.10.3"
+    assert rel("libetonyek-0.1.so.1.0.11") == "0.1.11"
+    assert rel("libglib-2.0.so.0.8400.4") != "2.0.4"
+    assert rel("libsoup-2.4.so.1.11.2") is None

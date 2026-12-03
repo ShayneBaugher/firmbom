@@ -3681,6 +3681,12 @@ def _major_in_name_stems() -> frozenset[str]:
 
 _MAJOR_IN_NAME = re.compile(r"^lib([a-z0-9]+)-(\d+)\.so\.0\.(\d+)\.(\d+)$")
 _SERIES_AFTER_SOVERSION = re.compile(r"^lib[a-z0-9+]+-(\d+)_(\d+)\.so\.\d+\.\1\.\2\.(\d+)$")
+_SERIES_IN_NAME = re.compile(r"^lib([a-z0-9-]+?)-(\d+)\.(\d+)\.so\.\d+\.\d+\.(\d+)$")
+
+
+@lru_cache(maxsize=1)
+def _series_in_name_stems() -> frozenset[str]:
+    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("series_in_name", ()))
 
 
 @lru_cache(maxsize=1)
@@ -3712,6 +3718,11 @@ def _major_in_name_release(base: str) -> str | None:
     m = _SERIES_AFTER_SOVERSION.match(low)
     if m is not None:
         return f"{m.group(1)}.{m.group(2)}.{m.group(3)}"
+    # the Document Liberation Project's libraries: the series in the name, the patch level last in the real name
+    # (libvisio-0.1.so.1.0.8 is libvisio 0.1.8; not GNOME's libglib-2.0.so.0.8400.4, hence the list)
+    m = _SERIES_IN_NAME.match(low)
+    if m is not None and m.group(1) in _series_in_name_stems():
+        return f"{m.group(2)}.{m.group(3)}.{m.group(4)}"
     packed, after, thousands, gear = _encoded_release_stems()
     m = _GEAR_IN_NAME.match(low)
     if m is not None and m.group(1) in gear:
