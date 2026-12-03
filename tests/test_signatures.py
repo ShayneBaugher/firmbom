@@ -1321,3 +1321,17 @@ def test_releases_beside_program_identity_strings():
     assert ver("waybar", ["Error in command line: {}", "Waybar v", "0.16.0", "fr.arouillard.waybar"]) == {"0.16.0"}
     assert ver("toybox", ["sbin/", "--long", "0.8.15", "acpi", "abctV"]) == {"0.8.15"}
     assert not ver("toybox", ["--long", "acpi", "abctV", "0.8.15"]) - {None}
+
+
+def test_releases_beside_their_version_messages():
+    """libgtop's release before "server version is not %s", OpenSP's before "OpenSP", OpenJade's before
+    "openjade" and "%1 version %2"."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("libgtop", ["libgtop-server", "execl (%s)", "2.41.3", "server version is not %s", "close"]) == {"2.41.3"}
+    assert ver("opensp", ["version", "help", "1.5.2", "OpenSP", "invalid option %1"]) == {"1.5.2"}
+    assert ver("openjade", ["href", "OSFILE", "1.3.2", "openjade", "%1 version %2"]) == {"1.3.2"}
+    assert not ver("openjade", ["1.3.2", "OSFILE", "openjade", "%1 version %2"]) - {None}
