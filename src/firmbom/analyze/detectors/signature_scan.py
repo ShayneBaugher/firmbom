@@ -269,10 +269,22 @@ def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
     if any(h.version == release for h in hits):
         return []
     out = []
+    low = base.lower()
     for sid in sorted({h.sig for h in hits if not h.version} - versioned):
-        if _basename_hinted(db.signatures[sid], [base.lower()]):
-            out.append(Hit(sid, release, 0, f"release in the shared library real name: {base}"))
+        n = _hint_length(db.signatures[sid], low)
+        if not n:
+            continue
+        # a longer file hint of another project names this file more exactly (libminizip-ng.so.4.2.2 holds
+        # minizip's API, and "minizip" is in its name, but it is minizip-ng's): that project's release
+        best = max(db.signatures.values(), key=lambda s: (_hint_length(s, low), s.id == sid))
+        out.append(Hit(best.id if _hint_length(best, low) > n else sid, release, 0,
+                       f"release in the shared library real name: {base}"))
     return out
+
+
+def _hint_length(sig: Signature, base: str) -> int:
+    from ...compose.compose import hint_in_name
+    return max((len(h) for h in sig.file_hints if hint_in_name(h, base)), default=0)
 
 
 # an extension module of a language runtime: Python's site-packages and C-API suffixes, PHP's extension directory,

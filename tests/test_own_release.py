@@ -766,3 +766,23 @@ def test_gnome_binary_age_and_assimp_real_names():
     assert _major_in_name_release("libgdk_pixbuf-2.0.so.0.4400.8") == "2.44.8"
     assert _major_in_name_release("libacme-glib-1.0.so.0.1000.8") is None
     assert _release_named("libassimp")
+
+def test_real_name_release_goes_to_the_more_specific_project(tmp_path: Path):
+    """libminizip-ng.so.4.2.2 holds minizip's API and has "minizip" in its name, but minizip-ng's longer file hint
+    names it: minizip-ng 4.2.2, no minizip."""
+    img = tmp_path / "img.tar"
+    api = b"\x00".join([b"unzOpen", b"unzClose", b"unzReadCurrentFile", b"unzGoToFirstFile", b"zipOpen", b"zipClose"])
+    _tar(img, {"/usr/lib/libminizip-ng.so.4.2.2": ELF + b"\x00" + api + b"\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    names = {(c.name, c.version) for c in r.components if c.files}
+    assert ("minizip-ng", "4.2.2") in names, names
+    assert not any(n == "minizip" for n, _ in names), names
+
+
+def test_more_release_named_libraries():
+    """CMake/qmake projects whose real name is the release, and GNOME binary-age names (whose API series is the
+    release's major; template-glib's "-1.0" is not, so it is not listed)."""
+    from firmbom.compose.compose import _major_in_name_release, _release_named
+    assert _release_named("libcpptrace") and _release_named("libqwt-qt5") and _release_named("libfltk")
+    assert _major_in_name_release("libgraphene-1.0.so.0.1000.8") == "1.10.8"
+    assert _major_in_name_release("libtemplate_glib-1.0.so.0.4000.0") is None
