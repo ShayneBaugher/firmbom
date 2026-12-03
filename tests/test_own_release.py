@@ -926,3 +926,15 @@ def test_plugin_directory_modules_state_host_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got["libafplain.so"] == "4.12.0", got
+
+def test_rust_about_text_not_after_a_number_or_an_error(tmp_path: Path):
+    """A help text ending in a number runs into the version ("Defaults to IPv4" + "0.1.17"), and a constant may run
+    into an error message ("version check0.3.0Failed to create base directory"): neither is a release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmescan": ELF + b"\x00rust_panic\x00Defaults to IPv40.1.17A fast configurable acme scanner"
+               b"\x00" + bytes(400),
+               "/usr/bin/acmedist": ELF + b"\x00rust_panic\x00bwrap for version check0.3.0Failed to create base directory"
+               b"\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got.get("acmescan") is None and got.get("acmedist") is None, got

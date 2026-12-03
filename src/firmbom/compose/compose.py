@@ -3156,12 +3156,15 @@ _GHC_LIBRARY = re.compile(r"^libHS(?P<pkg>[A-Za-z][\w-]*?)-(?P<version>\d+(?:\.\
 _RUST_AUTHOR_RELEASE = re.compile(rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>"
                                   rb"(\d{1,4}\.\d{1,4}\.\d{1,5}(?:-(?:alpha|beta|rc)[.\d]*)?)(?![\d.])")
 _PYO3_VERSION = re.compile(rb"__version__(\d{1,4}\.\d{1,4}\.\d{1,5})(?![\d.])")
-_RUST_RELEASE_AUTHOR = re.compile(rb"(?<=[A-Za-z)\n])(\d{1,4}\.\d{1,4}\.\d{1,5})(?![\d.])[A-Z][\w.'\x80-\xff-]{0,30}"
+_RUST_RELEASE_AUTHOR = re.compile(rb"(?<=[A-Za-z)\n])(?<!IPv)(\d{1,4}\.\d{1,4}\.\d{1,5})(?![\d.])[A-Z][\w.'\x80-\xff-]{0,30}"
                                   rb"(?: [A-Za-z][\w.'\x80-\xff-]{0,30}){0,4} "
                                   rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>")
 # (packed after an argument's name or help, never after a user agent's "/": "ureq/3.5.1Unexpected bytes ...")
 _BARE_RELEASE = re.compile(r"([1-9]?\d\.\d{1,3}\.\d{1,3})(?:\.dirty)?")
-_RUST_ABOUT_RELEASE = re.compile(rb"(?<=[A-Za-z)\n])(\d{1,4}\.\d{1,4}\.\d{1,5})(?![\d.])"
+# (not a help text ending in a number, "Defaults to IPv4" + "0.1.17", nor an error message after a constant:
+# "bwrap for version check0.3.0Failed to create base directory")
+_RUST_ABOUT_RELEASE = re.compile(rb"(?<=[A-Za-z)\n])(?<!IPv)(\d{1,4}\.\d{1,4}\.\d{1,5})(?![\d.])"
+                                 rb"(?!Failed|Unable|Could|Cannot|Can't|Error|Invalid|Unexpected|Missing|No |Not )"
                                  rb"[A-Z][a-z]{0,20}(?:,? [A-Za-z][\w'-]{0,30}){2,}")
 _BUILT_WITH_FORMAT = re.compile(r"\s*(?:(?:[Bb]uilt|[Cc]ompiled|[Ll]inked)\s+(?:with|against)|[Ww]ith|[Uu]sing)\s+"
                                 r"([A-Za-z][\w .+-]{0,40}?)\s+(?:[Vv]ersion:?\s*)?v?%s")
