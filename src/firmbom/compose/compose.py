@@ -931,6 +931,12 @@ class Composer:
             # a language binding's extension module bundling a C library (YAML::XS's auto/.../LibYAML.so holds
             # libyaml, pycares' _cares.so c-ares) is the binding, not the library's own file, whatever its name
             binding = c.purl_type not in LANG_PURLS and bool(_BINDING_MODULE.search(f))
+            # a crate compiled in from the Cargo registry is a dependency: the C-API library named for it whose
+            # file name states another release (librustls.so.0.15.7 holding the rustls 0.23.46 crate) is the
+            # binding project's own library, not the crate's
+            fm = _FILE_RELEASE.search(f) if c.purl_type == "cargo" and c.version else None
+            if fm and fm.group(1) != c.version:
+                binding = True
             if (built_by or file_relates(c, f)) and not binding:
                 own_now.append(f)
             else:
@@ -3216,6 +3222,7 @@ _RUST_RELEASE_AUTHOR = re.compile(rb"(?<=[A-Za-z)\n])(?<!IPv)(\d{1,4}\.\d{1,4}\.
 # (packed after an argument's name or help, never after a user agent's "/": "ureq/3.5.1Unexpected bytes ...")
 _BARE_RELEASE = re.compile(r"([1-9]?\d\.\d{1,3}\.\d{1,3})(?:\.dirty)?")
 _SO_SERIES = re.compile(r"(lib[\w+-]+)\.so\.(\d+)")
+_FILE_RELEASE = re.compile(r"/lib[\w+-]+(?:\.so\.|-)(\d+\.\d+\.\d+)(?:\.so)?$")
 _RELEASE_IN_DIR = re.compile(r"\d+(?:\.\d+)*")
 _QT_VERSION_FORMAT = re.compile(rb"\bQt (?:version )?%[1s\d]")
 

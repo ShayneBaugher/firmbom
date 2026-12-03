@@ -94,3 +94,14 @@ def test_qt_version_among_a_qt_programs_about_literals_is_qts(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got.get("acmetube") != "5.15.7", got
+
+def test_c_api_library_named_for_a_bundled_crate_is_its_own(tmp_path: Path):
+    """librustls.so.0.15.7 (rustls-ffi) compiles in the rustls 0.23.46 crate from the Cargo registry: the library
+    is the binding project's own, listed by its name, and the crate a dependency inside it."""
+    img = tmp_path / "img.tar"
+    reg = b"/home/u/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/"
+    _tar(img, {"/usr/lib/libacmetls.so.0.15.7": elf_needing("libc.so.6", soname="libacmetls.so.0") + b"\x00" + reg + b"acmetls-0.23.46/src/conn.rs\x00"
+               + reg + b"untrusted-0.9.0/src/lib.rs\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    vers = {(c.name, c.version) for c in r.components if any(f.endswith("libacmetls.so.0.15.7") for f in c.files)}
+    assert ("acmetls", "0.23.46") in vers and any(n == "libacmetls" for n, _ in vers), vers
