@@ -882,3 +882,15 @@ def test_language_runtime_tree_not_a_name_prefix(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert got["rustacme"][1] is None and got["rust-acme"][1] is None, got
+
+def test_rust_clap_version_before_about_text(tmp_path: Path):
+    """A Rust program without an author line packs clap's version straight before its about text ("Cli0.4.2Acme
+    static site generator") -- its release; a user agent's "ureq/3.5.1Unexpected bytes ..." is not."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmesite": ELF + b"\x00rust_panic\x00verbose debuggingCli0.4.2Acme static site generator"
+               b"GenericPathNotFound\x00" + bytes(400),
+               "/usr/bin/acmeget": ELF + b"\x00rust_panic\x00refusedureq/3.5.1Unexpected bytes from server\x00"
+               + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got["acmesite"] == "0.4.2" and got.get("acmeget") is None, got
