@@ -938,3 +938,13 @@ def test_rust_about_text_not_after_a_number_or_an_error(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got.get("acmescan") is None and got.get("acmedist") is None, got
+
+def test_coloured_banner_after_tab_and_newline(tmp_path: Path):
+    """A coloured banner the strings split from its escape byte ("\n\t\x1b[1;36macmeslow version 1.10.0" gives
+    "[1;36macmeslow version 1.10.0"): the colour code's residue is not part of the name."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmeslow": ELF + b"\x00\x00\n\t\x1b[1;36macmeslow version 1.10.0\n - https://acme.example/ -\n"
+               b"\x1b[0;34mtest type:\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got["acmeslow"] == "1.10.0", got

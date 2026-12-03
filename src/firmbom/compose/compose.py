@@ -2235,6 +2235,8 @@ class Composer:
                     continue
                 if "\x1b" in s:  # a coloured banner: "\x1b[1;36macmetest version 1.10.0"
                     s = _ANSI_ESCAPE.sub("", s)
+                elif s.startswith("[") and _ANSI_RESIDUE.match(s):
+                    s = _ANSI_RESIDUE.sub("", s)  # ... whose escape byte the strings split off: "[1;36macmetest ..."
                 for m in pat.finditer(s):
                     # prose about other releases: "only supported in Python 3.6 and greater", "post GDB 6.8"
                     if _PROSE_BEFORE.search(s, 0, m.start()) or _PROSE_AFTER.match(s, m.end()):
@@ -3150,6 +3152,7 @@ _PLATFORM_DIRS = frozenset({"linux", "darwin", "macos", "windows", "win32", "win
                             "android", "ios", "fuchsia", "wasi", "baremetal", "solaris", "aix", "haiku"})
 _COMMUNITY_HOLDER = re.compile(r"(?i)\b(?:developers|contributors|authors|community)\b|^the [\w .+-]+ project$")
 _ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]{0,16}[A-Za-z]")
+_ANSI_RESIDUE = re.compile(r"\[\d{1,3}(?:;\d{1,3}){0,3}m")
 _GHC_LIBRARY = re.compile(r"^libHS(?P<pkg>[A-Za-z][\w-]*?)-(?P<version>\d+(?:\.\d+)*)-[A-Za-z0-9]{16,24}(?:-[\w-]+?)?"
                           r"-ghc\d+(?:\.\d+)*\.so$")
 # "Name <user@host.org>" (the last of CARGO_PKG_AUTHORS) running straight into CARGO_PKG_VERSION
