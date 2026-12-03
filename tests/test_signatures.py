@@ -1257,7 +1257,7 @@ def test_a_release_beside_a_dependency_check_is_no_lone_release():
     assert lone_release_bytes(b"\x00usage\x002.0.1\x00done\x00") == "2.0.1"
 
 def test_unanchored_prefilter_matches_the_per_string_trial():
-    """The lookahead pass that picks strings for anchorless entries finds exactly what trying every string does."""
+    """The per-pattern passes that pick strings for anchorless entries find exactly what trying every string does."""
     rng = random.Random(7)
     alphabet = string.ascii_letters + string.digits + " /-_.:()"
     texts = ["".join(rng.choices(alphabet, k=rng.randint(4, 40))) for _ in range(3000)]
@@ -1361,3 +1361,11 @@ def test_lone_release_printed_by_a_program_version_format():
     assert ver("mle", ["C-/", "1.8.1", "mle version %s\n\n", "    -h           Show help\n"]) == {"1.8.1"}
     assert ver("mhddfs", ["mhdd_listxattr: path = %s\n", "0.1.39", "mhddfs version: %s\n"]) == {"0.1.39"}
     assert ver("grpc", ["DumpAllClientConfigs", " 1.67.1", " Python", "gRPC C-core "]) == {"1.67.1"}
+
+
+def test_openzfs_release_beside_module_mismatch_warning():
+    """The zfs CLI stores "zfs-2.3.9-1" right before its kernel-module mismatch warning."""
+    db = S.get_database()
+    hits = db.scan(list(enumerate(["failed to set xattr for %s: %s\n", "zfs-2.3.9-1",
+                                   "Warning: The zfs module version (%s) and userspace\nversion (", "x"])))
+    assert {h.version for h in hits if h.sig == "openzfs"} == {"2.3.9"}
