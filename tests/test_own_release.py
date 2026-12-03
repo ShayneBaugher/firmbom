@@ -1047,3 +1047,12 @@ def test_plugin_modules_calling_a_version_check_state_no_host_release(tmp_path: 
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got.get("acme-c.so") is None, got
+
+def test_toolchain_runtime_library_is_its_newest_compilers(tmp_path: Path):
+    """libgphobos.so records "GCC: (GNU) 13.2.0" from prebuilt objects and "GCC: (GNU) 14.2.1" from the compiler
+    that built it: gcc's own runtime library is the newest release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libgphobos.so.5.0.0": ELF + b"\x00GCC: (GNU) 13.2.0\x00GCC: (GNU) 14.2.1\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files if c.name == "gcc"}
+    assert got.get("libgphobos.so.5.0.0") == "14.2.1", got

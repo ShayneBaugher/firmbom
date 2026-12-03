@@ -41,6 +41,7 @@ MEDIA_EXT = re.compile(
 Region = tuple[int, int]
 _SONAME_STR = re.compile(r"lib[\w+.-]+\.so(?:\.\d+)*")
 _COPYRIGHT = re.compile(r"(?i)copyright|\(c\)\s*\d{4}")
+_REL_TUPLE = re.compile(r"\d+(?:\.\d+)*")
 
 
 def _skipped_fmt(fmt: str) -> bool:
@@ -246,6 +247,14 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
             vers.setdefault(h.sig, set()).add(h.version)
     hits = [h for h in hits if not (h.version and any(
         w != h.version and w.startswith(h.version) and w[len(h.version)].isdigit() for w in vers[h.sig]))]
+    # a toolchain's own runtime library (libgphobos.so) records every compiler of the objects linked into it:
+    # the newest built it ("GCC: (GNU) 14.2.1"), older ones came with prebuilt objects ("GCC: (GNU) 13.2.0")
+    for sid, vs in vers.items():
+        sig = db.signatures[sid]
+        if len(vs) > 1 and sig.category == "toolchain" and _named_member(sig, node.path) \
+                and all(_REL_TUPLE.fullmatch(v) for v in vs):
+            top = max(vs, key=lambda v: tuple(int(x) for x in v.split(".")))
+            hits = [h for h in hits if h.sig != sid or not h.version or h.version == top]
     return [Hit(h.sig, h.version, h.offset, h.text, own=True) if db.signatures[h.sig].own_identity and h.version
             else h for h in hits]
 
