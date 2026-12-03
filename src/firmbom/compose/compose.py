@@ -2774,7 +2774,9 @@ class Composer:
             # (the program's name labelling the line, its release beside)
             # (and "fbgrab - takes screenshots using the framebuffer, v%s\n": headed by the name, a "v%s" slot)
             # (and a first line that is only the name and the slot: "head")
-            if name_constant and (re.fullmatch(r"[\w.+-]+ \((?:[\w.+-]+ )*%s\) %%s\n?" % re.escape(low), s, re.I)
+            # (the tool's name may be a slot too: harfbuzz's "%s (HarfBuzz) %s\n" beside "15.2.0")
+            if name_constant and (re.fullmatch(r"(?:[\w.+-]+|%%s) \((?:[\w.+-]+ )*%s\) %%s\n?" % re.escape(low), s,
+                                               re.I)
                                   or re.fullmatch(r"%s: %%s\n?" % re.escape(low), s, re.I) or head
                                   or (re.match(r"\W*%s(?::|,|\s+-)\s" % re.escape(low), s, re.I)
                                       and re.search(r"[\s,(]v%s(?![\w%])", s) and s.count("%") == 1)):

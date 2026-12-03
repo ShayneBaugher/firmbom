@@ -33,6 +33,7 @@ def test_a_stated_release_decides_among_bare_numbers(tmp_path: Path):
     got = _versions(tmp_path, {"/usr/bin/gdb-multiarch": banner, "/opt/x/bin/gdb": bare})
     assert got.get("gdb-multiarch") == "15.1" and got.get("gdb") is None, got
 
+
 def test_release_shapes_and_arch_statements(tmp_path: Path):
     """dpkg states "1.22.6 (amd64)"; libapt-pkg holds a bare "2.8.4" beside a "1.18.5" that is no apt release
     (apt's minors are single digits); the apt programs and dpkg tools join their project."""
@@ -378,10 +379,12 @@ def test_feed35_carved_byte_and_own_lone_releases(tmp_path: Path):
     assert got["libspeex.so.1.5.2"] == "1.2.1" and got["DBI.so"] == "1.643", got
     assert got["psqlodbcw.so"] == "11.00.0000", got
 
+
 def test_libclang_names_its_release_alone():
     from firmbom.analyze import signatures as S
     f = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
     assert ("llvm_clang", "18.1.3") in f("Clang 18.1.3")
+
 
 def test_lone_string_does_not_compete_with_the_release_format(tmp_path: Path):
     """iw prints "iw version %s" with 6.9; a stray lone "3.2" elsewhere in the file is not its release."""
@@ -390,11 +393,13 @@ def test_lone_string_does_not_compete_with_the_release_format(tmp_path: Path):
         + b"\x00iw version %s\x00\x006.9\x00" + bytes(400)})
     assert got["iw"] == "6.9", got
 
+
 def test_sudo_lone_release_is_a_modern_one():
     from firmbom.analyze import signatures as S
     db = S.get_database()
     assert [h.version for h in db.scan_hinted([(0, "1.4.1")], "sudoers.so") if h.sig == "sudo"] == []
     assert [h.version for h in db.scan_hinted([(0, "1.9.16p2")], "sudoers.so") if h.sig == "sudo"] == ["1.9.16p2"]
+
 
 def test_feed37_format_release_hfsprogs_and_libexslt(tmp_path: Path):
     """BottleRocket prints its release through a format; hfsprogs carries Apple's number; libexslt links
@@ -409,6 +414,7 @@ def test_feed37_format_release_hfsprogs_and_libexslt(tmp_path: Path):
     assert got["br"] == "0.04c" and got["fsck.hfsplus"] == "540.1.linux3", got
     assert got["libexslt.so.0.8.20"] == "1.1.37", got
 
+
 def test_feed38_python_extension_releases(tmp_path: Path):
     """Extension modules that state their package's release alone; a linked library's release is not it."""
     sp = "/usr/lib/python3.11/site-packages/"
@@ -422,6 +428,7 @@ def test_feed38_python_extension_releases(tmp_path: Path):
     assert got["_imaging.cpython-311-x86_64-linux-musl.so"] == "9.5.0", got
     assert got["netifaces.cpython-311-x86_64-linux-musl.so"] == "0.11.0", got
     assert got["_psycopg.cpython-311-x86_64-linux-musl.so"] == "2.9.7", got
+
 
 def test_zlib_ng_is_not_zlib(tmp_path: Path):
     """zlib-ng keeps zlib's deflate banner; its own " zlib-ng 2.2.4" names it."""
@@ -442,6 +449,7 @@ def test_luau_is_not_lua(tmp_path: Path):
     got = {(c.name, c.version) for c in r.components}
     assert ("lua", "5.1.4") not in got and any(n == "luau" for n, _ in got), got
 
+
 def test_gst_plugin_module_libraries_join_their_module(tmp_path: Path):
     """libgstvideo-1.0.so is gst-plugins-base's, stated by its plug-ins' release format."""
     img = tmp_path / "img.tar"
@@ -451,6 +459,7 @@ def test_gst_plugin_module_libraries_join_their_module(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     owner = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert owner.get("libgstvideo-1.0.so.0.2005.0") == ("gst-plugins-base", "1.20.5"), owner
+
 
 def test_python_extension_modules_named_by_project(tmp_path: Path):
     """_cffi_backend is cffi's (its lone release beside the interpreter's), pvectorc pyrsistent's."""
@@ -465,6 +474,7 @@ def test_python_extension_modules_named_by_project(tmp_path: Path):
     assert owner.get("_cffi_backend") == ("cffi", "1.16.0"), owner
     assert owner.get("pvectorc", ("",))[0] == "pyrsistent", owner
 
+
 def test_hint_files_match_mixed_case_names(tmp_path: Path):
     """libliveMedia.so's lone "2023.01.19" (hint_files are matched against the lowercased name); postfix's
     "3.10.15" beside a "2.0.0" default."""
@@ -475,6 +485,7 @@ def test_hint_files_match_mixed_case_names(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
     assert got.get("live555") == "2023.01.19" and got.get("postfix") == "3.10.15", got
+
 
 def test_compiler_comment_does_not_take_a_cpp_named_library(tmp_path: Path):
     """"GCC: (Acme 14.2.0) 14.2.0" in libacme-crt-cpp.so says what built it; /usr/bin/cpp is gcc's own."""
@@ -487,6 +498,7 @@ def test_compiler_comment_does_not_take_a_cpp_named_library(tmp_path: Path):
              if not c.properties.get("firmbom:embedded")}
     assert owner.get("libacme-crt-cpp.so") != "gcc", owner
     assert owner.get("cpp") == "gcc", owner
+
 
 def test_guess_skips_prose_about_other_releases_and_series_names():
     from firmbom.compose.compose import Composer
@@ -514,6 +526,7 @@ def test_release_beside_another_things_version_format():
     cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(own)]
     assert C.Composer._release_by_own_format("acmefig", cs, own) == "0.1.1"
 
+
 def test_release_beside_a_built_with_format():
     """a68g lists the libraries it was built with: "6.6" beside "With ncurses %s\n" is ncurses'."""
     from firmbom.compose import compose as C
@@ -524,6 +537,7 @@ def test_release_beside_a_built_with_format():
     own = data.replace(b"With ncurses %s\n", b"Input file: %s\n")
     cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(own)]
     assert C._distant_own_release("acmegol", cs, own) == "6.6"
+
 
 def test_arch_and_rpm_debug_source_directories_name_the_release(tmp_path: Path):
     """Arch's makepkg maps $srcdir to /usr/src/debug/<pkgbase>/ (the unpacked tarball directory below names the
@@ -543,6 +557,7 @@ def test_arch_and_rpm_debug_source_directories_name_the_release(tmp_path: Path):
                                b"/usr/src/debug/acmekit/acmekit-0.7.0/src/core/Platform.cpp\x00" + bytes(400)})
     assert got == {"acmekit": "0.7.0"}, got
 
+
 def test_arch_build_tree_and_rust_author_metadata_name_the_release(tmp_path: Path):
     """Arch's makepkg builds in /build/<pkgbase>/src/<name>-<version>/ (Go keeps it, and so does a program not
     built with the prefix map); a Rust program stores clap's author and version back to back."""
@@ -559,6 +574,7 @@ def test_arch_build_tree_and_rust_author_metadata_name_the_release(tmp_path: Pat
     got = _versions(tmp_path, {"/usr/bin/acmesort": rust})
     assert got == {"acmesort": "2.1.5"}, got
 
+
 def test_ghc_library_named_by_its_hackage_package(tmp_path: Path):
     """libHS<package>-<version>-<unit hash>[-<component>]-ghc<version>.so is that Hackage package."""
     img = tmp_path / "img.tar"
@@ -571,6 +587,7 @@ def test_ghc_library_named_by_its_hackage_package(tmp_path: Path):
     assert got["json"] == ("acme-json", "2.2.5.0", "pkg:hackage/acme-json@2.2.5.0"), got
     assert got["ci"] == ("acme-ci", "0.18.1", "pkg:hackage/acme-ci@0.18.1"), got
 
+
 def test_guess_reads_coloured_parenthesised_and_gnu_style_banners():
     from firmbom.compose.compose import Composer
     g = Composer._guess_version
@@ -580,6 +597,7 @@ def test_guess_reads_coloured_parenthesised_and_gnu_style_banners():
     assert g("acme_command", ["acme_command (ACME) 4.2.0\nLicense LGPLv3+"]) == "4.2.0"
     assert g("acmed", ["acmed (C) 2.0 Acme"]) is None  # a copyright mark is no project
     assert g("acmed", ["acmed (built 2026) 1.2.3"]) is None
+
 
 def test_community_copyright_holder_is_no_vendor(tmp_path: Path):
     """A copyright credited to a project's developers or contributors does not make a binary proprietary."""
@@ -592,6 +610,7 @@ def test_community_copyright_holder_is_no_vendor(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: c.origin for c in r.components for f in c.files}
     assert got["acmeplay"] != "proprietary", got
     assert got["acmevend"] == "proprietary", got
+
 
 def test_generic_release_named_stem_needs_its_exact_name():
     from firmbom.compose.compose import _release_named
@@ -656,6 +675,7 @@ def test_lone_number_beside_a_name_and_numeric_version_format():
     cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(data)]
     assert C._distant_own_release("acmeperf", cs, data) is None
 
+
 def test_document_liberation_series_in_the_name():
     """libvisio-0.1.so.1.0.8 is 0.1.8 for the listed stems only (libglib-2.0.so.0.8400.4 is not 2.0.4)."""
     from firmbom.compose.compose import _major_in_name_release as rel
@@ -665,6 +685,7 @@ def test_document_liberation_series_in_the_name():
     assert rel("libglib-2.0.so.0.8400.4") != "2.0.4"
     assert rel("libsoup-2.4.so.1.11.2") is None
 
+
 def test_guess_skips_a_file_format_header():
     """masscan writes "masscan/1.1" as its output file's header: the release is 1.3.2."""
     from firmbom.compose.compose import Composer
@@ -673,6 +694,7 @@ def test_guess_skips_a_file_format_header():
             "Starting acmescan 1.3.2 (http://acme.example) at %s\n"]
     assert g("acmescan", strs) == "1.3.2"
     assert g("acmescan", ["acmescan/1.1", "usage"]) == "1.1"
+
 
 def test_language_runtime_source_tree_names_no_program(tmp_path: Path):
     """Arch's Rust std ("/usr/src/debug/rust/rustc-1.100.0-src/library/...") is in every Rust program: no release
@@ -687,6 +709,7 @@ def test_language_runtime_source_tree_names_no_program(tmp_path: Path):
     assert got["acmeredir"][1] is None, got
     assert got["libHSacmehtml-1.0.1.2-2ECuZcBgbxfLZZSDI80aad-ghc9.6.7.so"] == ("acmehtml", "1.0.1.2"), got
 
+
 def test_lua_c_module_takes_no_c_library_cpe(tmp_path: Path):
     """A Lua C module is named by its require name (".../lualib/cjson.so" is lua-cjson): no C library's CPE."""
     img = tmp_path / "img.tar"
@@ -697,6 +720,7 @@ def test_lua_c_module_takes_no_c_library_cpe(tmp_path: Path):
     assert mods, [(c.name, c.files) for c in r.components]
     assert all(not c.cpe for c in mods), [(c.name, c.cpe) for c in mods]
 
+
 def test_minor_release_soname():
     """libdrm's meson real name carries the patch level as its minor: libdrm_intel.so.1.124.0 is 2.4.124; the old
     libtool name libdrm.so.2.4.0 says nothing."""
@@ -706,6 +730,7 @@ def test_minor_release_soname():
     assert _major_in_name_release("libdrm.so.2.4.0") is None
     assert _major_in_name_release("libacmedrm.so.2.124.0") is None
 
+
 def test_sdl_binary_age_real_name():
     """SDL's real name counts 100*minor plus the micro: libSDL2-2.0.so.0.3200.56 is 2.32.56 (sdl2-compat), whatever
     SDL header release it was built against; libSDL2_image-2.0.so.0.800.8 is 2.8.8."""
@@ -714,11 +739,13 @@ def test_sdl_binary_age_real_name():
     assert _major_in_name_release("libSDL2_image-2.0.so.0.800.8") == "2.8.8"
     assert _major_in_name_release("libacmegfx-2.0.so.0.800.8") is None
 
+
 def test_all_nines_is_a_placeholder():
     """gettext-tiny's msgfmt claims GNU gettext "99.9999.9999" so that build scripts accept it: no release."""
     from firmbom.compose.compose import _not_a_release
     assert _not_a_release("99.9999.9999") and _not_a_release("999.999")
     assert not _not_a_release("9.9.9") and not _not_a_release("1.99.9999")
+
 
 def test_hyperscan_release_after_intel_is_vectorscan(tmp_path: Path):
     """Intel's hyperscan ended at 5.4.2; libhs.so 5.4.8 and later is its fork vectorscan, whose real name is not
@@ -731,6 +758,7 @@ def test_hyperscan_release_after_intel_is_vectorscan(tmp_path: Path):
     assert got.get("a") == ("hyperscan", "5.4.2"), got
     assert got.get("b") == ("vectorscan", "5.4.11"), got
 
+
 def test_gcc_runtime_library_states_gcc_release(tmp_path: Path):
     """GCC's target libraries (libgfortran, libitm, libubsan...) are built by the GCC being built: their own
     "GCC: (GNU) X.Y.Z" comment is GCC's release; libatomic_ops (another project) gets no GCC release from it."""
@@ -742,6 +770,7 @@ def test_gcc_runtime_library_states_gcc_release(tmp_path: Path):
     assert got["libgfortran.so.5.0.0"] == ("gcc", "16.2.1"), got
     assert got.get("libatomic_ops.so.1.2.0", (None, None))[0] != "gcc", got
 
+
 def test_wayland_zero_major_real_name():
     """wayland's libraries carry a zero major and the release's minor and micro: libwayland-client.so.0.22.0 is
     1.22.0; waylandpp's libwayland-client++.so.1.0.0 is not wayland."""
@@ -751,12 +780,14 @@ def test_wayland_zero_major_real_name():
     assert _major_in_name_release("libwayland-client++.so.1.0.0") is None
     assert _major_in_name_release("libacme-client.so.0.22.0") is None
 
+
 def test_lcms2_revision_minor_real_name():
     """Little CMS puts the release's minor in the libtool revision: liblcms2.so.2.0.14 is lcms2 2.14."""
     from firmbom.compose.compose import _major_in_name_release
     assert _major_in_name_release("liblcms2.so.2.0.14") == "2.14"
     assert _major_in_name_release("liblcms2.so.2.0.0") is None
     assert _major_in_name_release("libacmecms.so.2.0.14") is None
+
 
 def test_gnome_binary_age_and_assimp_real_names():
     """GNOME libraries with a hyphenated stem count 100*minor plus micro (libjson-glib-1.0.so.0.1000.8 is 1.10.8);
@@ -766,6 +797,7 @@ def test_gnome_binary_age_and_assimp_real_names():
     assert _major_in_name_release("libgdk_pixbuf-2.0.so.0.4400.8") == "2.44.8"
     assert _major_in_name_release("libacme-glib-1.0.so.0.1000.8") is None
     assert _release_named("libassimp")
+
 
 def test_real_name_release_goes_to_the_more_specific_project(tmp_path: Path):
     """libminizip-ng.so.4.2.2 holds minizip's API and has "minizip" in its name, but minizip-ng's longer file hint
@@ -787,6 +819,7 @@ def test_more_release_named_libraries():
     assert _major_in_name_release("libgraphene-1.0.so.0.1000.8") == "1.10.8"
     assert _major_in_name_release("libtemplate_glib-1.0.so.0.4000.0") is None
 
+
 def test_usage_text_headed_by_name_and_version_slot(tmp_path: Path):
     """"acmeprobe: a NetFlow probe. Version %s\nUsage: ..." opens a long usage text; the release stored just before
     it is the program's."""
@@ -798,6 +831,7 @@ def test_usage_text_headed_by_name_and_version_slot(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert got["acmeprobe"][1] == "2.3", got
 
+
 def test_python_extension_dunder_version(tmp_path: Path):
     """A CPython extension sets its module's __version__ (PyModule_AddStringConstant): the string beside it."""
     img = tmp_path / "img.tar"
@@ -808,6 +842,7 @@ def test_python_extension_dunder_version(tmp_path: Path):
     got = {(c.name, c.version) for c in r.components if c.files}
     assert any(v == "1.5.1" for _, v in got), got
 
+
 def test_hint_release_beside_real_name_number(tmp_path: Path):
     """libjaylink.so.0.2.2 keeps the package's "0.5.0" beside its interface version "0.2.2": the release is the
     one that is not the real name's number."""
@@ -816,6 +851,7 @@ def test_hint_release_beside_real_name_number(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {(c.name, c.version) for c in r.components if c.files}
     assert ("libjaylink", "0.5.0") in got, got
+
 
 def test_language_runtime_tree_names_its_own_tools(tmp_path: Path):
     """The runtime's tree is the toolchain's own tools' source (Ubuntu builds cargo in the rustc source package),
@@ -829,6 +865,7 @@ def test_language_runtime_tree_names_its_own_tools(tmp_path: Path):
     assert got["cargo"][1] == "1.100.0", got
     assert got["acmeredir"][1] is None, got
 
+
 def test_php_extension_module_entry_version(tmp_path: Path):
     """A PHP extension's version sits before its build ID ("8.3.37", "API20230831,NTS"); named by its module
     ("gd.so"), it takes no C library's CPE."""
@@ -840,12 +877,14 @@ def test_php_extension_module_entry_version(tmp_path: Path):
     assert any(v == "8.3.37" for _, v, _ in got), got
     assert all(not cpe for *_, cpe in got), got
 
+
 def test_binary_age_without_api_minor():
     """"-N.so" as well as "-N.0.so": libdecor-0.so.0.200.3 is 0.2.3, libgweather-4.so.0.400.4 is 4.4.4."""
     from firmbom.compose.compose import _major_in_name_release
     assert _major_in_name_release("libdecor-0.so.0.200.3") == "0.2.3"
     assert _major_in_name_release("libgweather-4.so.0.400.4") == "4.4.4"
     assert _major_in_name_release("libjsonrpc-glib-1.0.so.0.4400.2") is None
+
 
 def test_release_named_families():
     """Boost's per-library real names carry the release (libboost_atomic.so.1.82.0), as do CMake builds such as
@@ -855,11 +894,13 @@ def test_release_named_families():
     assert not _release_named("libsane-hpaio")
     assert not _release_named("libacmething")
 
+
 def test_sdl3_zero_major_real_name():
     """SDL3's libraries keep a zero major: libSDL3_mixer.so.0.2.4 is 3.2.4, libSDL3.so.0.2.10 is 3.2.10."""
     from firmbom.compose.compose import _major_in_name_release
     assert _major_in_name_release("libSDL3_mixer.so.0.2.4") == "3.2.4"
     assert _major_in_name_release("libSDL3.so.0.2.10") == "3.2.10"
+
 
 def test_binding_module_bundling_a_library_stays_a_component(tmp_path: Path):
     """A Perl XS module bundling a C library (auto/Acme/XS/LibYAML/LibYAML.so holds libyaml) is the binding at its
@@ -873,6 +914,7 @@ def test_binding_module_bundling_a_library_stays_a_component(tmp_path: Path):
     got = {(c.name, c.version) for c in r.components if c.files}
     assert any(v == "0.910.0" for _, v in got), got
 
+
 def test_language_runtime_tree_not_a_name_prefix(tmp_path: Path):
     """A program whose name only starts with the language's ("rustypaste", "rust-kanban") is not the language's."""
     img = tmp_path / "img.tar"
@@ -882,6 +924,7 @@ def test_language_runtime_tree_not_a_name_prefix(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert got["rustacme"][1] is None and got["rust-acme"][1] is None, got
+
 
 def test_rust_clap_version_before_about_text(tmp_path: Path):
     """A Rust program without an author line packs clap's version straight before its about text ("Cli0.4.2Acme
@@ -895,6 +938,7 @@ def test_rust_clap_version_before_about_text(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got["acmesite"] == "0.4.2" and got.get("acmeget") is None, got
 
+
 def test_rust_clap_version_before_author(tmp_path: Path):
     """clap's version packed straight before the author line ("acme-tui0.10.2Ann Acme <ann@acme.example>") is the
     program's release."""
@@ -905,6 +949,7 @@ def test_rust_clap_version_before_author(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got["acme-tui"] == "0.10.2", got
 
+
 def test_pyo3_module_packed_version(tmp_path: Path):
     """A PyO3 extension module packs its __version__ attribute's name beside its value
     ("unpackb__version__1.13.1AcmeDecodeError"): the module's release."""
@@ -914,6 +959,7 @@ def test_pyo3_module_packed_version(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got["acmepack.cpython-314-x86_64-linux-gnu.so"] == "1.13.1", got
+
 
 def test_plugin_directory_modules_state_host_release(tmp_path: Path):
     """A host's plugin modules each stamped with its release as a bare string ("4.12.0.dirty", "2.0.31"): two or
@@ -927,6 +973,7 @@ def test_plugin_directory_modules_state_host_release(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got["libafplain.so"] == "4.12.0", got
 
+
 def test_rust_about_text_not_after_a_number_or_an_error(tmp_path: Path):
     """A help text ending in a number runs into the version ("Defaults to IPv4" + "0.1.17"), and a constant may run
     into an error message ("version check0.3.0Failed to create base directory"): neither is a release."""
@@ -939,6 +986,7 @@ def test_rust_about_text_not_after_a_number_or_an_error(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got.get("acmescan") is None and got.get("acmedist") is None, got
 
+
 def test_coloured_banner_after_tab_and_newline(tmp_path: Path):
     """A coloured banner the strings split from its escape byte ("\n\t\x1b[1;36macmeslow version 1.10.0" gives
     "[1;36macmeslow version 1.10.0"): the colour code's residue is not part of the name."""
@@ -948,3 +996,14 @@ def test_coloured_banner_after_tab_and_newline(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got["acmeslow"] == "1.10.0", got
+
+
+def test_slot_named_tool_banner_naming_its_project(tmp_path: Path):
+    """A tool prints "%s (AcmeBuzz) %s\n" (its own name as a slot, the project in parentheses) beside the release:
+    the project's release."""
+    img = tmp_path / "img.tar"
+    fmt = b"\x00upem\x00%s: %s\n\x0015.2.0\x00%s (AcmeBuzz) %s\n\x00, \x00"
+    _tar(img, {"/usr/bin/acmebuzz": ELF + b"\x00acmebuzz_shape\x00" + fmt + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got["acmebuzz"] == "15.2.0", got
