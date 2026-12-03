@@ -923,7 +923,10 @@ class Composer:
                 embedded_in.add(k)
         own_now: list[str] = []
         for f in unowned:
-            if built_by or file_relates(c, f):
+            # a language binding's extension module bundling a C library (YAML::XS's auto/.../LibYAML.so holds
+            # libyaml, pycares' _cares.so c-ares) is the binding, not the library's own file, whatever its name
+            binding = c.purl_type not in LANG_PURLS and bool(_BINDING_MODULE.search(f))
+            if (built_by or file_relates(c, f)) and not binding:
                 own_now.append(f)
             else:
                 separate_files.append(f)
@@ -1419,6 +1422,8 @@ class Composer:
                 sig = sigs.get(sid)
                 if sig is None:
                     continue
+                if sig.purl_type not in LANG_PURLS and _BINDING_MODULE.search(n.path):
+                    continue  # a binding's extension module is not the C library it bundles (YAML::XS, libyaml)
                 if any(rx.fullmatch(base) for rx in sig.hint_files) or (package and any(
                         hint_in_name(h, base) for h in sig.file_hints)):
                     found[c.key] = c
@@ -2547,7 +2552,8 @@ class Composer:
             data = self.view.blob_path(n).read_bytes()
         except OSError:
             return None
-        found = {m.group(1).decode("ascii") for m in _PERL_XS_VERSION.finditer(data)}
+        # (a dotted-decimal XS_VERSION is written with its "v": "v0.910.0" is release 0.910.0)
+        found = {m.group(1).decode("ascii").lstrip("v") for m in _PERL_XS_VERSION.finditer(data)}
         return found.pop() if len(found) == 1 else None
 
     def _php_ext_version(self, n: Node) -> str | None:
@@ -3108,6 +3114,8 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 
 _PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
 _LUA_MODULE_FILE = re.compile(r"/(?:lua/\d+\.\d+|lualib|luajit[\w.-]*/lib)/(?:[\w.-]+/)*[\w.-]+\.so$")
+_BINDING_MODULE = re.compile(r"/auto/(?:\w+/)*(\w+)/\1\.so$|\.cpython-\d+[^/]*\.so$|\.abi3\.so$"
+                             r"|/lib(?:64)?/php[\w.-]*/(?:modules/|extensions/(?:[\w-]+-\d{8}/)?|\d{8}/)[^/]+\.so$")
 _PHP_EXT_PATH = re.compile(r"/lib(?:64)?/php[\w.-]*/(?:modules/|extensions/(?:[\w-]+-\d{8}/)?|\d{8}/)[^/]+\.so$")
 _PHP_EXT_VERSION = re.compile(rb"\x00(\d+\.\d+(?:\.\d+){0,2}(?:[-.]?(?:alpha|beta|RC|rc|dev)\d*)?)\x00{1,8}"
                               rb"API\d{8},N?TS(?:,debug)?\x00")

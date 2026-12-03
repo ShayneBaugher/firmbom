@@ -860,3 +860,15 @@ def test_sdl3_zero_major_real_name():
     from firmbom.compose.compose import _major_in_name_release
     assert _major_in_name_release("libSDL3_mixer.so.0.2.4") == "3.2.4"
     assert _major_in_name_release("libSDL3.so.0.2.10") == "3.2.10"
+
+def test_binding_module_bundling_a_library_stays_a_component(tmp_path: Path):
+    """A Perl XS module bundling a C library (auto/Acme/XS/LibYAML/LibYAML.so holds libyaml) is the binding at its
+    XS_VERSION, beside the bundled library -- not the library's own file."""
+    img = tmp_path / "img.tar"
+    api = b"\x00".join([b"yaml_parser_initialize", b"yaml_emitter_emit", b"yaml_document_get_root_node",
+                        b"yaml_parser_parse", b"yaml_emitter_initialize"])
+    _tar(img, {"/usr/lib/perl5/vendor_perl/auto/Acme/XS/LibYAML/LibYAML.so":
+               ELF + b"\x00" + api + b"\x000.2.4\x00v0.910.0\x00v5.44.0\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {(c.name, c.version) for c in r.components if c.files}
+    assert any(v == "0.910.0" for _, v in got), got
