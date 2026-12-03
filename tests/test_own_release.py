@@ -839,3 +839,10 @@ def test_php_extension_module_entry_version(tmp_path: Path):
     got = [(c.name, c.version, c.cpe) for c in r.components if c.files]
     assert any(v == "8.3.37" for _, v, _ in got), got
     assert all(not cpe for *_, cpe in got), got
+
+def test_binary_age_without_api_minor():
+    """"-N.so" as well as "-N.0.so": libdecor-0.so.0.200.3 is 0.2.3, libgweather-4.so.0.400.4 is 4.4.4."""
+    from firmbom.compose.compose import _major_in_name_release
+    assert _major_in_name_release("libdecor-0.so.0.200.3") == "0.2.3"
+    assert _major_in_name_release("libgweather-4.so.0.400.4") == "4.4.4"
+    assert _major_in_name_release("libjsonrpc-glib-1.0.so.0.4400.2") is None
