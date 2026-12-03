@@ -741,3 +741,12 @@ def test_gcc_runtime_library_states_gcc_release(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert got["libgfortran.so.5.0.0"] == ("gcc", "16.2.1"), got
     assert got.get("libatomic_ops.so.1.2.0", (None, None))[0] != "gcc", got
+
+def test_wayland_zero_major_real_name():
+    """wayland's libraries carry a zero major and the release's minor and micro: libwayland-client.so.0.22.0 is
+    1.22.0; waylandpp's libwayland-client++.so.1.0.0 is not wayland."""
+    from firmbom.compose.compose import _major_in_name_release
+    assert _major_in_name_release("libwayland-client.so.0.22.0") == "1.22.0"
+    assert _major_in_name_release("libwayland-server.so.0.23.1") == "1.23.1"
+    assert _major_in_name_release("libwayland-client++.so.1.0.0") is None
+    assert _major_in_name_release("libacme-client.so.0.22.0") is None

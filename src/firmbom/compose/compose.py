@@ -3768,17 +3768,23 @@ def _major_in_name_release(base: str) -> str | None:
     m = _BINARY_AGE.match(low)
     if m is not None and m.group(1) in _minor_release_series().get("binary_age", ()):
         return f"{m.group(2)}.{int(m.group(3))}.{m.group(4)}"
+    # a zero major for the real one: libwayland-client.so.0.22.0 is wayland 1.22.0
+    m = _ZERO_MAJOR.match(low)
+    if m is not None and m.group(1) in _minor_release_series().get("zero_major", {}):
+        return f"{_minor_release_series()['zero_major'][m.group(1)]}.{m.group(2)}.{m.group(3)}"
     return None
 
 
 _MINOR_RELEASE = re.compile(r"^lib([a-z0-9_-]+)\.so\.\d+\.([1-9]\d{2})\.0$")
+_ZERO_MAJOR = re.compile(r"^lib([a-z0-9_-]+)\.so\.0\.(\d+)\.(\d+)$")
 _BINARY_AGE = re.compile(r"^lib([a-z0-9_]+)-(\d+)\.0\.so\.0\.([1-9]\d*)00\.(\d+)$")
 
 
 @lru_cache(maxsize=1)
 def _minor_release_series() -> dict:
     d = json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))
-    return {**d.get("minor_release", {}), "binary_age": frozenset(d.get("binary_age", ()))}
+    return {**d.get("minor_release", {}), "binary_age": frozenset(d.get("binary_age", ())),
+            "zero_major": dict(d.get("zero_major", {}))}
 
 
 def _release_named(name: str, release: str | None = None) -> bool:
