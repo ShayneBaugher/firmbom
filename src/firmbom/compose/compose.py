@@ -1620,7 +1620,11 @@ class Composer:
                     # the release of another project's library it links, boca's "0.9.0" beside libsmooth-0.9.so.0)
                     own = _norm(labels[0]) if labels else ""
                     linked = [x for x in (self.facts.elf(n) or {}).get("needed") or () if own not in _norm(x)]
-                    bare_rels.append({m.group(1) for i, s in enumerate(strs) for m in [_BARE_RELEASE.fullmatch(s)]
+                    # (a module calling a library's version check, gcry_check_version, stores the release it
+                    # requires: none of its bare releases is its host's)
+                    checks = any(s.endswith("_check_version") for s in strs)
+                    bare_rels.append(set() if checks else {
+                                      m.group(1) for i, s in enumerate(strs) for m in [_BARE_RELEASE.fullmatch(s)]
                                       if m and not any(_LIB_NAME.fullmatch(p) for p in strs[max(0, i - 2):i])
                                       and not any(re.search(r"[-.]%s(?:\.|$)" % re.escape(
                                           m.group(1).rsplit(".", 1)[0]), x) for x in linked)})
