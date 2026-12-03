@@ -541,8 +541,13 @@ class Composer:
             own_versions = {c.version for c in lst if c.version and _own_banner(c)} | owner_versions.get(g, set())
             if len(versions) != 1:
                 continue  # several releases of it in the image (gcc 12 and 13): which one is unknown
+            # (a library of another ABI series is another release line: libssl.so.3 beside the "OpenSSL 1.1.1w"
+            # of libssl.so.1.1)
+            versioned = [f for c in lst if c.version for f in c.files]
             for c in lst:
                 if not c.version and (own_versions == versions or not _own_banner(c)):
+                    if _other_series(c.files, versioned):
+                        continue
                     c.version = next(iter(versions))
         # 3. non-owning sightings; those that state a release first, so that an unversioned sighting of the
         #    same file folds into it instead of the release spreading to every unversioned file of the group
@@ -968,6 +973,8 @@ class Composer:
                 # project identified elsewhere in the image by other evidence (another toolchain's dated
                 # version string) is not known to be this program's
                 twin = None
+            if twin is not None and not c.version and twin.version and _other_series(own_now, twin.files):
+                twin = None  # libssl.so.3 is not the "OpenSSL 1.1.1w" of libssl.so.1.1 beside it
             if twin is not None:
                 twin.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, origin=c.origin,
                                       cpe=c.cpe, files=own_now, evidence=c.evidence, type=c.type,
@@ -3173,6 +3180,20 @@ _RUST_RELEASE_AUTHOR = re.compile(rb"(?<=[A-Za-z)\n])(?<!IPv)(\d{1,4}\.\d{1,4}\.
                                   rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>")
 # (packed after an argument's name or help, never after a user agent's "/": "ureq/3.5.1Unexpected bytes ...")
 _BARE_RELEASE = re.compile(r"([1-9]?\d\.\d{1,3}\.\d{1,3})(?:\.dirty)?")
+_SO_SERIES = re.compile(r"(lib[\w+-]+)\.so\.(\d+)")
+
+
+def _so_series(path: str) -> tuple[str, str] | None:
+    """A shared library's name and ABI major from its file name: "libssl.so.1.1" -> ("libssl", "1")."""
+    m = _SO_SERIES.match(path.rsplit("/", 1)[-1])
+    return (m.group(1), m.group(2)) if m else None
+
+
+def _other_series(files, versioned_files) -> bool:
+    """A library among ``files`` of another ABI series than a library of the same name among
+    ``versioned_files`` (libssl.so.3 against libssl.so.1.1): another release line of the project."""
+    theirs = {s for f in versioned_files for s in [_so_series(f)] if s}
+    return any(b == ob and v != ov for f in files for s in [_so_series(f)] if s for b, v in [s] for ob, ov in theirs)
 _LIB_NAME = re.compile(r"lib[a-z][\w+-]{1,40}")
 # (not a help text ending in a number, "Defaults to IPv4" + "0.1.17", nor an error message after a constant:
 # "bwrap for version check0.3.0Failed to create base directory")

@@ -1020,3 +1020,16 @@ def test_plugin_modules_version_check_of_a_library_is_not_the_release(tmp_path: 
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got.get("acme-b.so") is None, got
+
+def test_library_of_another_abi_series_does_not_take_a_siblings_release(tmp_path: Path):
+    """libssl.so.1.1 states "OpenSSL 1.1.1w"; libssl.so.3 beside it states no release: another ABI series is
+    another release line, so it does not take 1.1.1w."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libssl.so.1.1": ELF + b"\x00OpenSSL 1.1.1w  11 Sep 2023\x00SSL_CTX_new\x00ssl3_read\x00"
+               b"OPENSSL_init_ssl\x00" + bytes(400),
+               "/usr/lib/libssl.so.3": ELF + b"\x00SSL_CTX_new\x00ssl3_read\x00OPENSSL_init_ssl\x00OpenSSL\x00"
+               b"OPENSSL_3.0.0\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
+    assert got.get("libssl.so.1.1") == "1.1.1w", got
+    assert got.get("libssl.so.3") != "1.1.1w", got
