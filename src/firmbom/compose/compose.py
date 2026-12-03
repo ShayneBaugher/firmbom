@@ -2184,6 +2184,11 @@ class Composer:
                         continue
                     if re.fullmatch(r"\d+\.0", m.group(1)) and s[m.start(1) - 1:m.start(1)] != " ":
                         continue
+                    # a string that is only the name glued to a two-part number ("vte-2.91", the program
+                    # installed under its API series) names the series
+                    if re.fullmatch(r"\d+\.\d+", m.group(1)) and s[m.start(1) - 1:m.start(1)] == "-" \
+                            and m.start() == 0 and m.end() == len(s):
+                        continue
                     if _not_a_release(m.group(1), s[m.end(1):m.end(1) + 1]):
                         continue  # "iaxmodem 127.0.0.1", "nbtscan 192.168.1.25-137": an address
                     return m.group(1)
@@ -2297,7 +2302,15 @@ class Composer:
             data = self.view.blob_path(n).read_bytes()
         except OSError:
             return None
-        return m.group(1) if b"\x00" + m.group(1).encode() + b"\x00" in data else None
+        rel = re.escape(m.group(1).encode())
+        if b"\x00" + m.group(1).encode() + b"\x00" not in data:
+            return None
+        # stored beside another release ("0.5.0" "0.2.2" in libjaylink.so.0.2.2: the package's release, then
+        # the library's interface version that its real name also carries): the real name's number is the ABI's
+        if re.search(rb"\x00\d+\.\d+(?:\.\d+){0,2}\x00{1,8}" + rel + rb"\x00|\x00" + rel + rb"\x00{1,8}\d+\.\d+(?:\.\d+){0,2}\x00",
+                     data):
+            return None
+        return m.group(1)
 
     def _qt_plugin_release(self, n: Node) -> str | None:
         """A Qt 6 plugin's metadata (CBOR after the "QTMETADATA" marker) with the project's release under
@@ -2431,6 +2444,11 @@ class Composer:
         # libpng's header "1.6.47" to png_create_write_struct), whatever release the image itself holds
         if any(rel.startswith(s + ".") for so in needed for s in [_needed_series(so)] if s):
             return None
+        # the value of a named field the library writes ("ScriptType" "4.00" in libass, the subtitle format's
+        # script version), not the release
+        for fm in re.finditer(rb"([A-Z][a-z]+(?:[A-Z][a-z]+)+):?\x00{1,8}" + re.escape(rel.encode()) + rb"\x00", data):
+            if b"Version" not in fm.group(1) and b"Release" not in fm.group(1):
+                return None
         return rel
 
     def _perl_xs_version(self, n: Node) -> str | None:
@@ -2672,6 +2690,12 @@ class Composer:
                 # (an abuse report's "Version: 0.1"), not the program's banner
                 if not who and any(_HEADER_FORMAT.match(cstrs[k][2]) for k in range(max(0, i - 2), i + 3)
                                    if k != i and k < len(cstrs)):
+                    continue
+                # ... or beside a format printing another thing's version: fig2dev's Gerber driver writes
+                # "Version: %s" and "Driver version: %s" around its "0.1.1"
+                if not who and any((fv := re.match(r"\s*([A-Za-z][\w .+-]{0,40}?)\s+[Vv]ersion:?\s*%s", cstrs[k][2]))
+                                   and low not in fv.group(1).lower()
+                                   for k in range(max(0, i - 2), i + 3) if k != i and k < len(cstrs)):
                     continue
                 # "version: %s from %s (%s)": a helper's own number within another package's release
                 # (keyutils' key.dns_resolver says 1.0 "from keyutils-1.6.3")
@@ -2939,6 +2963,11 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
             vw = "%" not in o[2] and _VERSION_WORD.fullmatch(o[2].strip())
             if vw and vw.group(1) and not name.search(vw.group(1)):
                 return None
+            # ... or a format printing another thing's version: fig2dev's Gerber driver keeps "0.1.1" beside
+            # "Driver version: %s"
+            fv = "%" in o[2] and re.match(r"\s*([A-Za-z][\w .+-]{0,40}?)\s+[Vv]ersion:?\s*%s", o[2])
+            if fv and not name.search(o[2]):
+                return None
     # a pre-release elsewhere ("1.1pre18") makes it two; a call that passes a library's header version
     # (zlib's inflateInit_/deflateInit_ take ZLIB_VERSION, libpng's png_create_*_struct PNG_LIBPNG_VER_STRING)
     # puts that library's release among the program's strings (tincd's "1.2.13")
@@ -3103,7 +3132,12 @@ _SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.debug$")
 _SYMVER_NODE = re.compile(r"^(?:[A-Z][A-Z0-9_]*|[a-z][a-z0-9]*)_\d+(?:\.\d+)*$")  # GLIB_2.0, libnuma_1.1
 _PROSE_BEFORE = re.compile(r"(?i)\b(?:post|pre|since|before|after|prior\s+to|than|until|as\s+of|from|in|with|for|requires?|"
-                           r"needs?|(?:deprecated|removed|added|introduced)(?:\s+in)?)\s+$"  # "(Deprecated NumPy 1.23)"
+                           r"needs?|(?:deprecated|removed|added|introduced)(?:\s+in)?"  # "(Deprecated NumPy 1.23)"
+                           # another release the text is about: "Fixes building Merkaartor 0.14", "based on
+                           # Simutrans 84.22.1", "an appearance similar to SpeedCrunch 0.12"
+                           r"|building|based\s+on|similar\s+to|compatible\s+with|like)"
+                           # (a product word may stand between: "will be removed in Dart Sass 2.0.0")
+                           r"\s+(?-i:[A-Z][\w-]*\s+)?$"
                            r"|(?:>=?|<=?)\s*$"  # "devices >= MMC 4.5": a comparison names a spec level
                            r"|\d(?:\s*,|\s+(?:and|or|&))\s+$")  # "ElementTree 1.3 and lxml 2.0": a list of APIs
 _PROSE_AFTER = re.compile(r"(?i)\s*(?:and|or)\s+(?:greater|later|newer|higher|above|up|earlier|older|below|lower)\b|\s*\+(?!\w)"

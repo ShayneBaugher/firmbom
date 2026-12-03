@@ -486,3 +486,27 @@ def test_compiler_comment_does_not_take_a_cpp_named_library(tmp_path: Path):
              if not c.properties.get("firmbom:embedded")}
     assert owner.get("libacme-crt-cpp.so") != "gcc", owner
     assert owner.get("cpp") == "gcc", owner
+
+def test_guess_skips_prose_about_other_releases_and_series_names():
+    from firmbom.compose.compose import Composer
+    g = Composer._guess_version
+    assert g("acmeview", ["    * FIX : Fixes building Acmeview 0.14 with the -Werror flag"]) is None
+    assert g("acmeview", ["based on Acmeview 84.22.1"]) is None
+    assert g("acmeview", ["Use an appearance similar to Acmeview 0.12"]) is None
+    assert g("acmeview", ["This will be an error in Dart Acmeview 2.0.0."]) is None
+    assert g("acmeterm", ["acmeterm-2.91"]) is None  # the program installed under its API series
+    assert g("acmeview", ["Acmeview 1.2.3 ready"]) == "1.2.3"
+    assert g("acmeterm", ["acmeterm-2.91.4"]) == "2.91.4"
+
+
+def test_release_beside_another_things_version_format():
+    """fig2dev's Gerber driver: "Version: %s" "0.1.1" "Driver version: %s" print a driver's number."""
+    import re as _re
+    from firmbom.compose import compose as C
+    data = (b"\x00acmefig --help\x00Usage: acmefig [options]\x00Creator: %s\x00Version: %s\x000.1.1\x00"
+            b"Driver version: %s\x00Creation date: %s\x00")
+    cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(data)]
+    assert C.Composer._release_by_own_format("acmefig", cs, data) is None
+    own = data.replace(b"Driver version: %s", b"Creation host: %s")
+    cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(own)]
+    assert C.Composer._release_by_own_format("acmefig", cs, own) == "0.1.1"

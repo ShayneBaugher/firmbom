@@ -1854,3 +1854,13 @@ def test_project_modules_installed_under_its_name_and_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     v = {c.name: c.version for c in r.components}
     assert v.get("graphicsmagick") == "1.3.45", v
+
+def test_real_name_number_beside_the_package_release_is_the_abi(tmp_path: Path):
+    """libjaylink.so.0.2.2 stores "0.5.0" then "0.2.2": the package release, then the library interface number
+    its real name carries. The real name's number is not taken as the release."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libacmejay.so.0.2.2": _elf(b"plain\x000.5.0\x000.2.2\x00more"),
+               "/usr/lib/libacmeglw.so.2.2.0": _elf(b"plain\x002.2.0\x00more")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    v = {c.name: c.version for c in r.components}
+    assert v.get("libacmejay") is None and v.get("libacmeglw") == "2.2.0", v
