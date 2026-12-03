@@ -46,6 +46,7 @@ def test_a_project_the_signatures_know_is_left_to_them(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     assert not [c for c in r.components if c.name == "openssl" and c.version], [(c.name, c.version) for c in r.components]
 
+
 def test_a_dot_zero_series_beside_another_number_is_an_api_list(tmp_path: Path):
     """"Vulkan 1.0" and "Vulkan 1.1": the API versions spoken, even though "1.0" alone reads as a series."""
     assert _versions(tmp_path, b"\x00acmewidget 1.0\x00acmewidget 1.1\x00") == []
@@ -66,6 +67,18 @@ def test_apr_major_in_name_release():
     assert r("libacme-1.so.0.6.1") is None  # not an APR-scheme project
     assert r("libapr-1.so.0") is None
 
+
 def test_compatibility_prose_is_not_the_release(tmp_path: Path):
     """"relative to the startup directory since acmewidget 2.12.0_rc2" names an older release."""
     assert _versions(tmp_path, b"\x00NOTE: paths are relative since acmewidget 2.12.0_rc2\x00") == []
+
+
+def test_one_soname_in_directories_of_two_releases_is_two_builds(tmp_path: Path):
+    """php8.2/modules/intl.so and php8.4/modules/intl.so share their soname: directories named for two releases
+    hold two builds, not one component."""
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/usr/lib/acmephp8.2/modules/acmeintl.so": elf_needing(soname="acmeintl.so") + b"\x00one\x00",
+               "/usr/lib/acmephp8.4/modules/acmeintl.so": elf_needing(soname="acmeintl.so") + b"\x00two\x00"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owners = {f.split("/")[-3]: id(c) for c in r.components for f in c.files}
+    assert owners["acmephp8.2"] != owners["acmephp8.4"], owners

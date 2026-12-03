@@ -2002,6 +2002,16 @@ class Composer:
             for n in nodes:
                 by_so.setdefault((self.facts.elf(n) or {}).get("soname") or "", []).append(n)
             if len(by_so) < 2 or "" in by_so:
+                # one soname in directories named for different releases (php8.2/modules/intl.so and
+                # php8.4/modules/intl.so): a build per release
+                by_dir: dict[str, list[Node]] = {}
+                for n in nodes:
+                    by_dir.setdefault(n.path.rsplit("/", 1)[0], []).append(n)
+                if len(by_dir) >= 2 and len({_RELEASE_IN_DIR.sub("#", d) for d in by_dir}) == 1 \
+                        and all(_RELEASE_IN_DIR.search(d) for d in by_dir):
+                    for d, ns in sorted(by_dir.items()):
+                        out[(key[0], f"{key[1]}#{d}")] = ns
+                    continue
                 out[key] = nodes
                 continue
             for so, ns in sorted(by_so.items()):
@@ -3181,6 +3191,7 @@ _RUST_RELEASE_AUTHOR = re.compile(rb"(?<=[A-Za-z)\n])(?<!IPv)(\d{1,4}\.\d{1,4}\.
 # (packed after an argument's name or help, never after a user agent's "/": "ureq/3.5.1Unexpected bytes ...")
 _BARE_RELEASE = re.compile(r"([1-9]?\d\.\d{1,3}\.\d{1,3})(?:\.dirty)?")
 _SO_SERIES = re.compile(r"(lib[\w+-]+)\.so\.(\d+)")
+_RELEASE_IN_DIR = re.compile(r"\d+(?:\.\d+)*")
 
 
 def _so_series(path: str) -> tuple[str, str] | None:
