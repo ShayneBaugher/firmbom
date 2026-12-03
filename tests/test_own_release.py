@@ -872,3 +872,13 @@ def test_binding_module_bundling_a_library_stays_a_component(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {(c.name, c.version) for c in r.components if c.files}
     assert any(v == "0.910.0" for _, v in got), got
+
+def test_language_runtime_tree_not_a_name_prefix(tmp_path: Path):
+    """A program whose name only starts with the language's ("rustypaste", "rust-kanban") is not the language's."""
+    img = tmp_path / "img.tar"
+    path = b"/usr/src/debug/rust/rust-1.99.1-src/library/core/src/fmt/mod.rs\x00"
+    _tar(img, {"/usr/bin/rustacme": ELF + b"\x00rustacme_main\x00" + path + bytes(400),
+               "/usr/bin/rust-acme": ELF + b"\x00rust_acme_main\x00" + path + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert got["rustacme"][1] is None and got["rust-acme"][1] is None, got

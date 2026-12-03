@@ -1631,7 +1631,9 @@ class Composer:
             # ... and a language's standard library, in every program of that language (Arch's Rust std in
             # "/usr/src/debug/rust/rustc-1.100.0-src/library/"), unless the group is the language's own
             build_srcs = {b: v for b, v in build_srcs.items()
-                          if b.lower() not in _LANG_RUNTIME_SRCS or any(x.startswith(b.lower()) for x in stems)
+                          if b.lower() not in _LANG_RUNTIME_SRCS
+                          # (the language's own: "rust", "rustc", "rust-std" -- not rust-kanban or rustypaste)
+                          or any(x in (b.lower(), b.lower() + "c") or x.startswith(b.lower() + "-std") for x in stems)
                           or any(x in _LANG_RUNTIME_TOOLS for x in stems)}
             for b, v in hdr_srcs.items():  # a header path counts only for the group's own source
                 if b not in build_srcs and any(x == b or x.startswith(b + "-") or b.startswith(x + "-")
