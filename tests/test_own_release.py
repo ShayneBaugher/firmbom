@@ -713,3 +713,9 @@ def test_sdl_binary_age_real_name():
     assert _major_in_name_release("libSDL2-2.0.so.0.3200.56") == "2.32.56"
     assert _major_in_name_release("libSDL2_image-2.0.so.0.800.8") == "2.8.8"
     assert _major_in_name_release("libacmegfx-2.0.so.0.800.8") is None
+
+def test_all_nines_is_a_placeholder():
+    """gettext-tiny's msgfmt claims GNU gettext "99.9999.9999" so that build scripts accept it: no release."""
+    from firmbom.compose.compose import _not_a_release
+    assert _not_a_release("99.9999.9999") and _not_a_release("999.999")
+    assert not _not_a_release("9.9.9") and not _not_a_release("1.99.9999")

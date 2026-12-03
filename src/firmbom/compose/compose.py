@@ -3389,6 +3389,9 @@ def _not_a_release(v: str | None, after: str = "") -> bool:
     # an IEEE 802 standard ("802.1x" among iwlist's authentication suites, "802.11")
     if re.fullmatch(r"802\.\d{1,2}[a-zA-Z]{0,2}", v):
         return True
+    # an "always newer" placeholder (gettext-tiny's msgfmt claims GNU gettext "99.9999.9999")
+    if re.fullmatch(r"9+(?:\.9+)+", v) and v.count("9") >= 6:
+        return True
     return False
 
 
