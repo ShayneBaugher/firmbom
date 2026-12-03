@@ -757,3 +757,12 @@ def test_lcms2_revision_minor_real_name():
     assert _major_in_name_release("liblcms2.so.2.0.14") == "2.14"
     assert _major_in_name_release("liblcms2.so.2.0.0") is None
     assert _major_in_name_release("libacmecms.so.2.0.14") is None
+
+def test_gnome_binary_age_and_assimp_real_names():
+    """GNOME libraries with a hyphenated stem count 100*minor plus micro (libjson-glib-1.0.so.0.1000.8 is 1.10.8);
+    assimp's real name is its release."""
+    from firmbom.compose.compose import _major_in_name_release, _release_named
+    assert _major_in_name_release("libjson-glib-1.0.so.0.1000.8") == "1.10.8"
+    assert _major_in_name_release("libgdk_pixbuf-2.0.so.0.4400.8") == "2.44.8"
+    assert _major_in_name_release("libacme-glib-1.0.so.0.1000.8") is None
+    assert _release_named("libassimp")

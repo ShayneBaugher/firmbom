@@ -52,5 +52,7 @@
   "p11-kit": "p11-kit_project:p11-kit",
   "libp11-kit": "p11-kit_project:p11-kit",
   "lcms2": "littlecms:little_cms_color_engine",
-  "liblcms2": "littlecms:little_cms_color_engine"
+  "liblcms2": "littlecms:little_cms_color_engine",
+  "assimp": "assimp:assimp",
+  "libassimp": "assimp:assimp"
 }

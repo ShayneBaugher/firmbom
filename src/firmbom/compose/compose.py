@@ -3782,7 +3782,7 @@ def _major_in_name_release(base: str) -> str | None:
 _MINOR_RELEASE = re.compile(r"^lib([a-z0-9_-]+)\.so\.\d+\.([1-9]\d{2})\.0$")
 _REVISION_MINOR = re.compile(r"^lib([a-z0-9_-]+)\.so\.\d+\.0\.([1-9]\d*)$")
 _ZERO_MAJOR = re.compile(r"^lib([a-z0-9_-]+)\.so\.0\.(\d+)\.(\d+)$")
-_BINARY_AGE = re.compile(r"^lib([a-z0-9_]+)-(\d+)\.0\.so\.0\.([1-9]\d*)00\.(\d+)$")
+_BINARY_AGE = re.compile(r"^lib([a-z0-9_-]+?)-(\d+)\.0\.so\.0\.([1-9]\d*)00\.(\d+)$")
 
 
 @lru_cache(maxsize=1)
