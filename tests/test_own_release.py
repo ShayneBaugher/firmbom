@@ -664,3 +664,12 @@ def test_document_liberation_series_in_the_name():
     assert rel("libetonyek-0.1.so.1.0.11") == "0.1.11"
     assert rel("libglib-2.0.so.0.8400.4") != "2.0.4"
     assert rel("libsoup-2.4.so.1.11.2") is None
+
+def test_guess_skips_a_file_format_header():
+    """masscan writes "masscan/1.1" as its output file's header: the release is 1.3.2."""
+    from firmbom.compose.compose import Composer
+    g = Composer._guess_version
+    strs = ["acmescan/1.1", '%s: unknown file format (expected "acmescan/1.1")\n', "acmescan/1.1\ns:%u\n",
+            "Starting acmescan 1.3.2 (http://acme.example) at %s\n"]
+    assert g("acmescan", strs) == "1.3.2"
+    assert g("acmescan", ["acmescan/1.1", "usage"]) == "1.1"

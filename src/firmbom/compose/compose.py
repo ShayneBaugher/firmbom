@@ -2235,6 +2235,13 @@ class Composer:
                         glued = re.compile(re.escape(s) + r"[./_-]")
                         if any(glued.search(o) for o in strs[:200000] if s in o and o != s):
                             continue
+                    # "name/X.Y" that the program writes as a line or expects quoted is a file format's header
+                    # (masscan's 'expeced "masscan/1.1"' and "masscan/1.1\ns:%u\n"), not the release
+                    if re.fullmatch(r"\d+\.\d+", m.group(1)) and s[m.start(1) - 1:m.start(1)] == "/":
+                        tok = s[m.start():m.end()]
+                        if any(o != s and (f'"{tok}"' in o or (f"{tok}\n" in o and "%" in o)) for o in strs[:200000]
+                               if tok in o):
+                            continue
                     if _not_a_release(m.group(1), s[m.end(1):m.end(1) + 1]):
                         continue  # "iaxmodem 127.0.0.1", "nbtscan 192.168.1.25-137": an address
                     return m.group(1)
