@@ -521,3 +521,21 @@ def test_release_beside_a_built_with_format():
     own = data.replace(b"With ncurses %s\n", b"Input file: %s\n")
     cs = [(m.start(), m.end(), m.group().decode()) for m in C._C_STRING.finditer(own)]
     assert C._distant_own_release("acmegol", cs, own) == "6.6"
+
+def test_arch_and_rpm_debug_source_directories_name_the_release(tmp_path: Path):
+    """Arch's makepkg maps $srcdir to /usr/src/debug/<pkgbase>/ (the unpacked tarball directory below names the
+    release); Fedora's debuginfo uses /usr/src/debug/<name>-<version>-<release>.<arch>/."""
+    from firmbom.compose import compose as C
+    arch = C._ARCH_BUILD_DIR
+    assert arch.search("/usr/src/debug/acme-c-io/acme-c-io-1.0.0/source/channel.c").groups() == ("acme-c-io", "1.0.0")
+    assert arch.search("/usr/src/debug/llvm/llvm-project-23.1.5.src/libcxxabi/src/x.cpp").groups() \
+        == ("llvm", "23.1.5.src")
+    assert C._build_dir_version("23.1.5.src") == "23.1.5"
+    assert arch.search("/usr/src/debug/openssl/3.5.9-r0/ssl/s3_lib.c") is None  # Yocto's
+    assert arch.search("/usr/src/debug/acme/build-x86_64/x.c") is None
+    assert arch.search("/usr/src/debug/acme-5.2.26-3.fc40.x86_64/lib/acme-8.2/x.c") is None
+    rpm = C._RPM_DEBUG_DIR
+    assert rpm.search("/usr/src/debug/acme-5.2.26-3.fc40.x86_64/lib/x.c").groups() == ("acme", "5.2.26")
+    got = _versions(tmp_path, {"/usr/bin/acmekit": ELF + b"\x00acmekit_init\x00"
+                               b"/usr/src/debug/acmekit/acmekit-0.7.0/src/core/Platform.cpp\x00" + bytes(400)})
+    assert got == {"acmekit": "0.7.0"}, got

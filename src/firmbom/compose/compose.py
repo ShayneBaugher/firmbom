@@ -1582,9 +1582,10 @@ class Composer:
                 for st in strs:
                     # a header's path says what was included (dovecot's lib.h in a plugin built against it), not
                     # what was built
-                    if "/build/" in st or "build_dir/" in st or "/aports/" in st:
+                    if "/build/" in st or "build_dir/" in st or "/aports/" in st or "/usr/src/debug/" in st:
                         into = hdr_srcs if st.endswith((".h", ".hh", ".hpp", ".hxx", ".inl")) else build_srcs
-                        for rx in (*_DEB_BUILD_DIRS, _OWRT_BUILD_DIR, _ALPINE_BUILD_DIR):
+                        for rx in (*_DEB_BUILD_DIRS, _OWRT_BUILD_DIR, _ALPINE_BUILD_DIR, _ARCH_BUILD_DIR,
+                                   _RPM_DEBUG_DIR):
                             for bm in rx.finditer(st):
                                 into.setdefault(bm.group(1), bm.group(2))
                                 if into is build_srcs:
@@ -3051,6 +3052,16 @@ _OWRT_BUILD_DIR = re.compile(r"build_dir/target-[\w.-]+/([a-z0-9][a-z0-9+._-]*?)
 # (the aport's own name is stripped first: "rtl_433-25.02" is 25.02, not "433-25.02")
 _ALPINE_BUILD_DIR = re.compile(r"/aports/(?:main|community|testing)/([a-z0-9][\w+.-]*)/src/(?:\1[-_]|[^/]*?[-_])?v?"
                                r"(\d[\w.+~-]*(?=/)|\d+(?:\.\d+)+$)")
+# Arch makepkg maps $srcdir to /usr/src/debug/<pkgbase>/: the unpacked tarball directory below it names the release
+# ("/usr/src/debug/aws-c-common/aws-c-common-1.0.2/source/", "/usr/src/debug/llvm/llvm-project-23.1.5.src/",
+# "/usr/src/debug/linux-tools/linux-7.3.7/tools/"); a dotted number, so a build directory ("build-x86_64") is none,
+# and a named directory, so Yocto's "/usr/src/debug/openssl/3.5.9-r0/" (its own detector's) is not read here
+_ARCH_DEBUG_ARCHES = r"(?:x86_64|aarch64|i[3-6]86|armv7hl|ppc64le|s390x|riscv64|noarch)"
+_ARCH_BUILD_DIR = re.compile(r"/usr/src/debug/(?![^/]*\." + _ARCH_DEBUG_ARCHES + r"/)([a-z0-9][\w+.@-]*)/"
+                             r"[A-Za-z][^/]*?[-_]v?(\d+(?:\.\d+)+[\w.+~-]*?)(?=/)")
+# Fedora/RHEL debuginfo: /usr/src/debug/<name>-<version>-<release>.<arch>/
+_RPM_DEBUG_DIR = re.compile(r"/usr/src/debug/([a-z0-9][\w+.-]*?)-(\d[\w.+~^]*)-\d[\w.+~^]*\." + _ARCH_DEBUG_ARCHES
+                            + r"(?=/)")
 # where a printf format prints a program's own release: "<who> version %s", "<who> v%s", "%s-%s\n"
 _OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?|release)"
                                r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\.?(?:\s|$)|[,;)]|%s)|^%s[ -]v?%s\n?$"
