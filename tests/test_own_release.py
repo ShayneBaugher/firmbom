@@ -673,3 +673,16 @@ def test_guess_skips_a_file_format_header():
             "Starting acmescan 1.3.2 (http://acme.example) at %s\n"]
     assert g("acmescan", strs) == "1.3.2"
     assert g("acmescan", ["acmescan/1.1", "usage"]) == "1.1"
+
+def test_language_runtime_source_tree_names_no_program(tmp_path: Path):
+    """Arch's Rust std ("/usr/src/debug/rust/rustc-1.100.0-src/library/...") is in every Rust program: no release
+    of the program; a GHC library's file name beats text inside it."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmeredir": ELF + b"\x00acmeredir_main\x00/usr/src/debug/rust/rustc-1.100.0-src/library/"
+               b"core/src/fmt/mod.rs\x00" + bytes(400),
+               "/usr/lib/libHSacmehtml-1.0.1.2-2ECuZcBgbxfLZZSDI80aad-ghc9.6.7.so":
+               ELF + b"\x00acmehtml_init\x00acmehtml 3.2\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert got["acmeredir"][1] is None, got
+    assert got["libHSacmehtml-1.0.1.2-2ECuZcBgbxfLZZSDI80aad-ghc9.6.7.so"] == ("acmehtml", "1.0.1.2"), got

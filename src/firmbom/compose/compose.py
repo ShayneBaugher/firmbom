@@ -1621,6 +1621,10 @@ class Composer:
             from ..analyze.detectors.build_paths import TOOLCHAIN_RUNTIME
             build_srcs = {b: v for b, v in build_srcs.items() if b.lower() not in TOOLCHAIN_RUNTIME}
             stems = sorted({y for x in labels for y in (x.lower(), re.sub(r"^lib(?=[a-z0-9]{2})", "", x.lower()))})
+            # ... and a language's standard library, in every program of that language (Arch's Rust std in
+            # "/usr/src/debug/rust/rustc-1.100.0-src/library/"), unless the group is the language's own
+            build_srcs = {b: v for b, v in build_srcs.items()
+                          if b.lower() not in _LANG_RUNTIME_SRCS or any(x.startswith(b.lower()) for x in stems)}
             for b, v in hdr_srcs.items():  # a header path counts only for the group's own source
                 if b not in build_srcs and any(x == b or x.startswith(b + "-") or b.startswith(x + "-")
                                                or _deb_stem(b) == x for x in stems):
@@ -1660,6 +1664,12 @@ class Composer:
                 mv = {v for b, vs in meson_srcs.items() if set(re.split(r"[-.]", b)) & set(stems) for v in vs}
                 if len(mv) == 1:
                     version = mv.pop()
+            # a GHC library's file name states its Hackage package's release (libHShtml-1.0.1.2-<hash>-ghc9.6.7.so):
+            # text inside it is not (html's "-//W3C//DTD HTML 3.2 FINAL//EN")
+            ghc = {g.group("version") for n in nodes for g in [_GHC_LIBRARY.match(n.path.rsplit("/", 1)[-1])] if g}
+            ghc_rel = next(iter(ghc)) if len(ghc) == 1 and xs_version is None else None
+            if ghc_rel:
+                version, guessed = None, None  # (stated again below, with the file name as its evidence)
             orgs = {h: k for h, k in holders.items() if is_organization is not None and is_organization(h)}
             supplier = max(orgs, key=orgs.get) if orgs else None
             fw_vendor = firmware_vendor(label) if kind == "firmware-directory" else None
@@ -3074,6 +3084,7 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 
 
 _PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
+_LANG_RUNTIME_SRCS = frozenset({"rust", "rustc", "go", "golang", "ghc", "ocaml", "swift", "dmd", "ldc"})
 _PLATFORM_DIRS = frozenset({"linux", "darwin", "macos", "windows", "win32", "win64", "freebsd", "netbsd", "openbsd",
                             "android", "ios", "fuchsia", "wasi", "baremetal", "solaris", "aix", "haiku"})
 _COMMUNITY_HOLDER = re.compile(r"(?i)\b(?:developers|contributors|authors|community)\b|^the [\w .+-]+ project$")
