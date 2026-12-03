@@ -1505,6 +1505,7 @@ class Composer:
                     if alt and alt not in labels:
                         labels.append(alt)
             build_srcs: dict[str, str] = {}
+            meson_srcs: dict[str, set[str]] = {}
             hdr_srcs: dict[str, str] = {}
             src_files: dict[str, set[str]] = {}  # build directory -> the group's files that name it
             holders: dict[str, int] = {}
@@ -1584,6 +1585,10 @@ class Composer:
                 for st in strs:
                     # a header's path says what was included (dovecot's lib.h in a plugin built against it), not
                     # what was built
+                    if st.startswith("../"):
+                        bm = _MESON_SOURCE_DIR.match(st)
+                        if bm:
+                            meson_srcs.setdefault(bm.group(1).lower(), set()).add(bm.group(2))
                     if "/build/" in st or "build_dir/" in st or "/aports/" in st or "/usr/src/debug/" in st:
                         into = hdr_srcs if st.endswith((".h", ".hh", ".hpp", ".hxx", ".inl")) else build_srcs
                         for rx in (*_DEB_BUILD_DIRS, _OWRT_BUILD_DIR, _ALPINE_BUILD_DIR, _ARCH_BUILD_DIR,
@@ -1645,6 +1650,13 @@ class Composer:
                         # ("/aports/main/kleopatra/src/kleopatra-25.04.2/"); a number read beside the
                         # program's name is weaker (kleopatra's "4.0.0.250402" component version)
                         version, guessed = bv, None
+            if version is None and meson_srcs:
+                # a meson source directory names no distribution package: it counts only when the group's own
+                # name is one of its words ("../openAV-Luppp-release-1.2.1/" for luppp, not naxsi's
+                # "../naxsi-1.7/" for the nginx module it builds or "../pycairo-1.29.2/" for _cairo)
+                mv = {v for b, vs in meson_srcs.items() if set(re.split(r"[-.]", b)) & set(stems) for v in vs}
+                if len(mv) == 1:
+                    version = mv.pop()
             orgs = {h: k for h, k in holders.items() if is_organization is not None and is_organization(h)}
             supplier = max(orgs, key=orgs.get) if orgs else None
             fw_vendor = firmware_vendor(label) if kind == "firmware-directory" else None
@@ -1980,6 +1992,8 @@ class Composer:
                         if _LANG_MODULE_DIR.search("/" + "/".join(parts[:k]))), None)
             if pkg == "auto":
                 pkg = None
+            if pkg and "-packages/" in d + "/":
+                pkg = _py_imports().get(pkg, pkg)  # site-packages/cairo is pycairo's, not the C library's
             if not pkg and (len(keys) < 3 or (last in _BIN_DIRS and not own_modules) or not last
                             or _MULTIARCH_DIR.match(last)):
                 continue
@@ -2110,8 +2124,10 @@ class Composer:
             # (netifaces.cpython-311-...so, _cffi_backend.abi3.so) is named by its module, without the ABI tag
             top = py.group(1)
             if "/" not in py.group(0)[1:].split("-packages/", 1)[1]:
-                top = _PY_ABI_TAG.sub("", top).lstrip("_") or top
-            return ("file", top)
+                raw = _PY_ABI_TAG.sub("", top)
+                top = _py_imports().get(raw) or raw.lstrip("_") or top
+            # an import name that is another project's (cairo, the C library) names the distribution (pycairo)
+            return ("file", _py_imports().get(top, top))
         if n.fmt == "elf":
             ef = self.facts.elf(n) or {}
             # Debian-family builds: dwz's shared debug file is named after the binary package
@@ -3098,6 +3114,10 @@ _ARCH_BUILD_DIR = re.compile(r"(?:/usr/src/debug/(?![^/]*\." + _ARCH_DEBUG_ARCHE
 # Fedora/RHEL debuginfo: /usr/src/debug/<name>-<version>-<release>.<arch>/
 _RPM_DEBUG_DIR = re.compile(r"/usr/src/debug/([a-z0-9][\w+.-]*?)-(\d[\w.+~^]*)-\d[\w.+~^]*\." + _ARCH_DEBUG_ARCHES
                             + r"(?=/)")
+# meson's build directory sits beside the unpacked tarball, so __FILE__ is relative to it:
+# "../pycairo-1.29.2/cairo/context.c", "../openAV-Luppp-release-1.2.1/src/..." (a subproject's is
+# "../subprojects/<name>/...", no release)
+_MESON_SOURCE_DIR = re.compile(r"^\.\./([A-Za-z][\w+.]*(?:-[A-Za-z][\w+.]*)*?)-(?:release-)?v?(\d+(?:\.\d+)+)(?=/)")
 # where a printf format prints a program's own release: "<who> version %s", "<who> v%s", "%s-%s\n"
 _OWN_VERSION_SLOT = re.compile(r"(?i)(?:^|[\s(\[])(?P<who>%s|[a-z][\w.+-]*)?(?:\s*\([^)]*\))?[ :]*(?:version|ver\.?|release)"
                                r"\s*:?\s*%s|(?:^|[\s(\[])(?P<who2>%s|[a-z][\w.+-]*)[ -]v?%s(?:\.?(?:\s|$)|[,;)]|%s)|^%s[ -]v?%s\n?$"
@@ -3608,6 +3628,13 @@ def _cpe_index() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]
 @lru_cache(maxsize=1)
 def _so_release_stems() -> frozenset[str]:
     return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))["release"])
+
+
+@lru_cache(maxsize=1)
+def _py_imports() -> dict[str, str]:
+    """Python import name -> distribution name, where they differ (data/py_imports.json)."""
+    return {k: v for k, v in json.loads((DATA / "py_imports.json").read_text(encoding="utf-8")).items()
+            if not k.startswith("_comment")}
 
 
 @lru_cache(maxsize=1)

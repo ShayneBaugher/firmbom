@@ -605,3 +605,26 @@ def test_series_in_the_name_repeated_after_the_soversion(tmp_path: Path):
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got["libAcmeKit-3_3.so.32.3.3.11"] == "3.3.11", got
     assert got["libAcmeMath-3_1.so.29.11.0"] is None, got
+def test_meson_source_directory_names_the_groups_own_release(tmp_path: Path):
+    """meson's "../<tarball dir>/src/x.c" names the release when the group's name is one of its words."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmeloop": ELF + b"\x00acmeloop_main\x00../acmeAV-Acmeloop-release-1.2.1/src/engine.cxx\x00"
+               + bytes(400),
+               "/usr/lib/acmed/modules/ngx_acme_shield_module.so":
+               ELF + b"\x00shield_init\x00../shieldx-1.7/shield_src/runtime.c\x00" + bytes(400),
+               "/usr/bin/acmesub": ELF + b"\x00acmesub_main\x00../subprojects/acmesub-2.0/x.c\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert got["acmeloop"] == ("acmeloop", "1.2.1"), got
+    assert got["ngx_acme_shield_module.so"][1] is None, got
+    assert got["acmesub"][1] is None, got
+
+
+def test_python_import_name_of_another_project_names_the_distribution(tmp_path: Path):
+    """site-packages/cairo/_cairo.*.so is pycairo, not the cairo C library (no cairo CPE)."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/python3.12/site-packages/cairo/_cairo.cpython-312-x86_64-linux-gnu.so":
+               ELF + b"\x00PyInit__cairo\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    (c,) = [c for c in r.components if c.files]
+    assert c.name == "pycairo" and not c.cpe, (c.name, c.cpe)
