@@ -1558,7 +1558,10 @@ class Composer:
                     if version is None:
                         version = self._own_format_release(n, labels, own_project=own_project,
                                                            tool_labels=tool_labels)
-                    if version is None:
+                    # (one module's XS_VERSION is no release of a group holding several: List::Util's "1.70"
+                    # beside Text::Soundex in a perl project group)
+                    if version is None and len({m.group(1) for x in nodes
+                                                for m in [_PERL_AUTO_DIR.search(x.path)] if m}) <= 1:
                         version = self._perl_xs_version(n)
                         if version is not None:
                             xs_version = (n.path, version)
@@ -2983,6 +2986,7 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     return rel
 
 
+_PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
 _BUILT_WITH_FORMAT = re.compile(r"\s*(?:(?:[Bb]uilt|[Cc]ompiled|[Ll]inked)\s+(?:with|against)|[Ww]ith|[Uu]sing)\s+"
                                 r"([A-Za-z][\w .+-]{0,40}?)\s+(?:[Vv]ersion:?\s*)?v?%s")
 _POSITIONAL_ARG = re.compile(r"%\d{1,2}\$(?=[-+ #0-9.]*s)")
