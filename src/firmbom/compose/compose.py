@@ -1761,8 +1761,9 @@ class Composer:
                 # "libfoo-2.0.so" is an API series, not a release. A known project's group (its libraries and
                 # the programs linking them) takes its libraries' release.
                 libs = [n for n in nodes if LIB_EXT.search(n.path.rsplit("/", 1)[-1])] if psig is not None else nodes
-                nv = {m.group(1) if m else None for n in libs
-                      for m in [_SO_NAME_RELEASE.match(n.path.rsplit("/", 1)[-1])]} or {None}
+                nv = {(g.group("version") if g else m.group(1)) if g or m else None for n in libs
+                      for b in [n.path.rsplit("/", 1)[-1]]
+                      for g, m in [(_GHC_LIBRARY.match(b), _SO_NAME_RELEASE.match(b))]} or {None}
                 if len(nv) == 1 and None not in nv and not re.fullmatch(r"\d+\.0", next(iter(nv))):
                     version = nv.pop()
                     props["firmbom:version_basis"] = "library file name"
@@ -1823,8 +1824,12 @@ class Composer:
                                        location=nodes[0].path, quote=nodes[0].path.rsplit("/", 1)[-1], confidence=0.5))
             if holders:
                 props["firmbom:copyright_holders"] = ", ".join(sorted(holders, key=lambda h: -holders[h])[:10])
+            # a group named by its GHC library (libHSaeson-2.2.5.0-<hash>-ghc9.6.7.so) is that Hackage package
+            hackage = any(g and g.group("pkg") == name for n in nodes
+                          for g in [_GHC_LIBRARY.match(n.path.rsplit("/", 1)[-1])])
             comp = self._new(Candidate(name=name, version=version, type=typ, supplier=supplier, origin=origin,
-                                       licenses=oss_lic, purl_type="generic", files=[n.path for n in nodes],
+                                       licenses=oss_lic, purl_type="hackage" if hackage else "generic",
+                                       files=[n.path for n in nodes],
                                        evidence=ev, group_key=f"unattributed:{kind}:{gk_label}",
                                        properties=props), owner=True)
             for n in nodes:
@@ -3005,6 +3010,8 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 
 
 _PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
+_GHC_LIBRARY = re.compile(r"^libHS(?P<pkg>[A-Za-z][\w-]*?)-(?P<version>\d+(?:\.\d+)*)-[A-Za-z0-9]{16,24}(?:-[\w-]+?)?"
+                          r"-ghc\d+(?:\.\d+)*\.so$")
 # "Name <user@host.org>" (the last of CARGO_PKG_AUTHORS) running straight into CARGO_PKG_VERSION
 _RUST_AUTHOR_RELEASE = re.compile(rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>"
                                   rb"(\d{1,4}\.\d{1,4}\.\d{1,5}(?:-(?:alpha|beta|rc)[.\d]*)?)(?![\d.])")
@@ -3200,6 +3207,10 @@ def _deb_stem(package: str) -> str:
 
 
 def _stem(base: str) -> str:
+    # a GHC-built Haskell library: libHS<package>-<version>-<unit hash>[-<component>]-ghc<ghc version>.so
+    m = _GHC_LIBRARY.match(base)
+    if m:
+        return m.group("pkg")
     s = LIB_EXT.sub("", base)
     s = re.sub(r"[-_.]?\d+(\.\d+)+$", "", s)
     return s or base
@@ -3536,7 +3547,7 @@ def make_purl(c: _Comp) -> str | None:
 
 # Ecosystems whose vulnerability databases key on the purl, not a CPE.
 _PURL_KEYED = frozenset({"npm", "pypi", "gem", "cargo", "golang", "nuget", "maven", "composer", "luarocks", "hex",
-                         "pub", "cocoapods", "swift", "conan", "cpan"})
+                         "pub", "cocoapods", "swift", "conan", "cpan", "hackage"})
 # Packaging splits of one upstream project (Yocto/Debian/OpenWrt): "curl-dev", "hostapd-common", "openssh-client"
 _SPLIT_SUFFIX = re.compile(r"-(?:dev|dbg|doc|staticdev|src|ptest|lic|locale(?:-[\w.@-]+)?|common|bin|data|client|server|"
                            r"daemon|libs?)$")

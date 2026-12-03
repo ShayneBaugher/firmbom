@@ -555,3 +555,15 @@ def test_arch_build_tree_and_rust_author_metadata_name_the_release(tmp_path: Pat
         + bytes(400)
     got = _versions(tmp_path, {"/usr/bin/acmesort": rust})
     assert got == {"acmesort": "2.1.5"}, got
+
+def test_ghc_library_named_by_its_hackage_package(tmp_path: Path):
+    """libHS<package>-<version>-<unit hash>[-<component>]-ghc<version>.so is that Hackage package."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib/libHSacme-json-2.2.5.0-LALWdffZwruKqSgs7dBHMT-ghc9.6.7.so":
+               ELF + b"\x00acmejson_init\x00" + bytes(400),
+               "/usr/lib/libHSacme-ci-0.18.1-4e0YquzFIosByKTzKuVLSy-acme-ci-internal-ghc9.6.7.so":
+               ELF + b"\x00acmeci_init\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1].split("-", 2)[1]: (c.name, c.version, c.purl) for c in r.components for f in c.files}
+    assert got["json"] == ("acme-json", "2.2.5.0", "pkg:hackage/acme-json@2.2.5.0"), got
+    assert got["ci"] == ("acme-ci", "0.18.1", "pkg:hackage/acme-ci@0.18.1"), got
