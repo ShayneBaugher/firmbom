@@ -1656,7 +1656,9 @@ class Composer:
             oss_lic = [lic for lic in lic_found if not lic.lower().startswith("licenseref")]
             if oss_lic:
                 origin = ORIGIN_OSS
-            elif supplier or kind in ("vendor-directory", "image"):
+            # (a community holder, "the VideoLAN VLC media player developers", "PowerDNS.COM B.V. and its
+            # contributors", is no vendor: open-source projects credit their developers so)
+            elif (supplier and not _COMMUNITY_HOLDER.search(supplier)) or kind in ("vendor-directory", "image"):
                 origin = ORIGIN_PROPRIETARY
             else:
                 origin = ORIGIN_UNKNOWN
@@ -3015,6 +3017,7 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 
 
 _PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
+_COMMUNITY_HOLDER = re.compile(r"(?i)\b(?:developers|contributors|authors|community)\b|^the [\w .+-]+ project$")
 _ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]{0,16}[A-Za-z]")
 _GHC_LIBRARY = re.compile(r"^libHS(?P<pkg>[A-Za-z][\w-]*?)-(?P<version>\d+(?:\.\d+)*)-[A-Za-z0-9]{16,24}(?:-[\w-]+?)?"
                           r"-ghc\d+(?:\.\d+)*\.so$")

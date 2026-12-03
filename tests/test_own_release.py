@@ -577,3 +577,15 @@ def test_guess_reads_coloured_parenthesised_and_gnu_style_banners():
     assert g("acme_command", ["acme_command (ACME) 4.2.0\nLicense LGPLv3+"]) == "4.2.0"
     assert g("acmed", ["acmed (C) 2.0 Acme"]) is None  # a copyright mark is no project
     assert g("acmed", ["acmed (built 2026) 1.2.3"]) is None
+
+def test_community_copyright_holder_is_no_vendor(tmp_path: Path):
+    """A copyright credited to a project's developers or contributors does not make a binary proprietary."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/acmeplay": ELF + b"\x00acmeplay_main\x00Copyright (C) 1996-2024 the Acme Player developers\x00"
+               + bytes(400),
+               "/usr/bin/acmevend": ELF + b"\x00acmevend_main\x00Copyright (C) 2024 Acme Widgets Corporation\x00"
+               + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c.origin for c in r.components for f in c.files}
+    assert got["acmeplay"] != "proprietary", got
+    assert got["acmevend"] == "proprietary", got
