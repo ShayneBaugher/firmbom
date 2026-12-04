@@ -1646,3 +1646,10 @@ def test_near_patterns_need_only_items_the_scanner_reports():
                     if len(lit) < 4:
                         bad.append((sg["id"], repr(lit), p))
     assert not bad, bad
+
+
+def test_lshw_release_keeps_its_letter_prefix():
+    """lshw's releases are "B.02.20": the letter is part of the release, not a prefix to drop."""
+    db = S.get_database()
+    got = [(h.sig, h.version) for h in db.scan_hinted([(0, "lshw"), (8, "B.02.20")], "lshw")]
+    assert ("lshw", "B.02.20") in got, got
