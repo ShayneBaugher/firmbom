@@ -246,6 +246,14 @@ depending on a GPL library, GPL-2.0-only code depending on an Apache-2.0, (L)GPL
 The scan writes the same analysis to `scan.json` (`license_compliance`) and the HTML report; `--notices` writes
 an attribution file of the open-source components.
 
+## Binary hardening
+
+Every ELF program and library is checked for exploit mitigations (checksec semantics: NX, PIE, RELRO, stack
+canary, FORTIFY, TEXTREL, insecure RPATH; CET/BTI/PAC where the architecture has them). Components carry their
+counts (`firmbom:binary_hardening`); `scan.json` (`hardening`) and the report give the image totals for programs
+and libraries and list the programs missing mitigations with their component. ELF images for a co-processor (a
+GPU or DSP firmware in another architecture) are left out.
+
 ## Release diff
 
 ```
