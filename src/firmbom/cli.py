@@ -369,6 +369,33 @@ def _cmd_licenses(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_quality(a: argparse.Namespace) -> int:
+    import json
+
+    from .quality import assess
+
+    try:
+        r = assess(Path(a.sbom), list_limit=a.limit)
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    if a.json:
+        Path(a.json).write_text(json.dumps(r, indent=1), encoding="utf-8")
+    d = r["document"]
+    print(f"{r['format']}: {r['components']} components; score {r['score']} / 100; NTIA minimum elements "
+          f"{'met' if r['meets_ntia_minimum'] else 'not met'} ({r['components_meeting_minimum']} components complete; "
+          f"author {'yes' if d['author'] else 'no'}, timestamp {'yes' if d['timestamp'] else 'no'})")
+    for k, e in r["elements"].items():
+        print(f"  {k:13} {e['percent']:5}%  {e['present']}/{r['components']}{'' if e['minimum'] else '  (beyond the minimum)'}")
+    for k, names in r["missing"].items():
+        if r["elements"][k]["minimum"]:
+            print(f"  missing {k}: " + ", ".join(names[:8]) + (" ..." if len(names) > 8 else ""))
+    if a.min_score is not None and r["score"] < a.min_score:
+        print(f"firmbom: SBOM quality {r['score']} is below {a.min_score}", file=sys.stderr)
+        return 3
+    return 0
+
+
 def _cmd_diff(a: argparse.Namespace) -> int:
     import json
 
@@ -522,6 +549,13 @@ def main(argv: list[str] | None = None) -> int:
                     help="exit with status 3 when a component's licence expression cannot avoid one of these SPDX "
                          "ids (\"*\" wildcard, e.g. GPL-3.0* AGPL-*); an OR with a permitted choice passes")
     lc.set_defaults(fn=_cmd_licenses)
+    qa = sub.add_parser("quality", help="how completely an SBOM (CycloneDX or SPDX JSON, firmbom's or a vendor's) "
+                                        "states the NTIA minimum elements")
+    qa.add_argument("sbom")
+    qa.add_argument("--json", metavar="FILE", help="write the assessment as JSON")
+    qa.add_argument("--limit", type=int, default=50, help="components listed per missing element in the JSON")
+    qa.add_argument("--min-score", type=float, metavar="N", help="exit with status 3 when the score is below N")
+    qa.set_defaults(fn=_cmd_quality)
     df = sub.add_parser("diff", help="what changed between two releases: components added, removed, upgraded or "
                                      "downgraded, and vulnerabilities introduced or fixed (scan.json or CycloneDX)")
     df.add_argument("old")

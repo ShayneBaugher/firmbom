@@ -256,6 +256,18 @@ status 3 and list the components that break it. A denied licence counts only whe
 (`MIT OR GPL-3.0-only` passes), and a licence with a runtime or linking exception (libgcc's
 `GPL-3.0-or-later WITH GCC-exception-3.1`) matches only a pattern that names an exception (`"GPL-3.0* WITH *"`).
 
+## SBOM quality
+
+```
+firmbom quality out/sbom.cdx.json --json quality.json --min-score 90
+```
+
+Scores a CycloneDX or SPDX JSON document, firmbom's or one a supplier delivered, against the NTIA minimum
+elements: supplier, name, version, a unique identifier (purl, CPE or SWID) and dependency relationships per
+component, author and timestamp per document. It prints the coverage of each element (plus licence and hash,
+beyond the minimum), the components missing them, and whether the document meets the minimum; `--min-score`
+exits with status 3 below the given score (the mean coverage of the five component elements).
+
 ## Binary hardening
 
 Every ELF program and library is checked for exploit mitigations (checksec semantics: NX, PIE, RELRO, stack

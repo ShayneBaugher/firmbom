@@ -302,7 +302,10 @@ def _python(view, node: Node, index: dict[str, Node], dist_info: bool) -> Candid
         lic = _classifier_license(raw) or ""
     if not lic:
         lic = _license_files(view, node, index, raw)
-    supplier = head.get("Author", "") or _email_names(head.get("Author-email", "")) or None
+    supplier = (head.get("Author", "") or _email_names(head.get("Author-email", "")) or head.get("Maintainer", "")
+                or _email_names(head.get("Maintainer-email", "")) or None)
+    if supplier and supplier.strip().upper() in ("UNKNOWN", "NONE"):
+        supplier = None
     files: list[str] = []
     owns = False
     if dist_info:
@@ -443,6 +446,14 @@ def _dir_license(view, directory: str, index: dict[str, Node], named: str | None
     return []
 
 
+def _npm_person(p) -> str | None:
+    """A package.json person: {"name": ...} or the "Name <email> (url)" shorthand (kept whole: the supplier's
+    contact is read from it later)."""
+    if isinstance(p, dict):
+        p = p.get("name")
+    return p.strip() or None if isinstance(p, str) else None
+
+
 def _npm(view, node: Node, index: dict[str, Node] | None = None) -> Candidate | None:
     in_modules = "/node_modules/" in node.path
     if in_modules:
@@ -469,8 +480,11 @@ def _npm(view, node: Node, index: dict[str, Node] | None = None) -> Candidate | 
         found = _dir_license(view, posixpath.dirname(node.path), index, see.group(1) if see else None)
         if found:
             lic = [" AND ".join(found)]
-    author = data.get("author")
-    supplier = author.get("name") if isinstance(author, dict) else author if isinstance(author, str) else None
+    supplier = _npm_person(data.get("author"))
+    for key in ("contributors", "maintainers"):  # Node-RED's @node-red/* name contributors, no author
+        people = data.get(key)
+        if not supplier and isinstance(people, list) and people:
+            supplier = _npm_person(people[0])
     c = _candidate(
         name=name.strip(), version=version if isinstance(version, str) else None, purl_type="npm", namespace=None,
         supplier=supplier if isinstance(supplier, str) else None, licenses=lic,
