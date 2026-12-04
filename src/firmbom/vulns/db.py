@@ -202,16 +202,18 @@ def _nvd_rows(item: dict):
                      if d.get("vendor") == "Linux" and d.get("product") == "Linux"
                      for p in d.get("programFiles") or [] if isinstance(p, str) and p})
     # and the releases it affects, stable branches included (often before the NVD has analysed the CVE)
-    kver = []
+    # (one block says where the bug is from mainline on, another lists stable releases a backport broke)
+    blocks = []
     for a in item.get("affected") or []:
         for d in a.get("affectedData") or []:
             if d.get("vendor") != "Linux" or d.get("product") != "Linux":
                 continue
             vs = [{k: e[k] for k in ("version", "lessThan", "lessThanOrEqual", "status") if e.get(k)}
                   for e in d.get("versions") or [] if e.get("versionType") != "git" and e.get("version")]
-            if vs and not kver:
-                kver.append((cid, json.dumps({"default": d.get("defaultStatus") or "unaffected", "versions": vs},
-                                             sort_keys=True, separators=(",", ":"))))
+            block = {"default": d.get("defaultStatus") or "unaffected", "versions": vs}
+            if vs and block not in blocks:
+                blocks.append(block)
+    kver = [(cid, json.dumps({"blocks": blocks}, sort_keys=True, separators=(",", ":")))] if blocks else []
     return cve, cpes, kfiles, kver
 
 

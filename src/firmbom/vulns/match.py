@@ -169,9 +169,13 @@ class Matcher:
         if (vendor, product) == ("linux", "linux_kernel") and self._has("kver"):
             # the kernel CNA's own record decides: it lists the stable-branch fixes and is there before the NVD
             # has analysed the CVE
-            cna = dict(self.con.execute("SELECT cve, data FROM kver"))
-            for cid, data in sorted(cna.items()):
-                hit, fixed, basis = _kernel_cna_affected(version, json.loads(data))
+            cna = {}
+            for cid, data in self.con.execute("SELECT cve, data FROM kver"):
+                rec = json.loads(data)
+                if _cna_usable(rec):  # else the NVD's criteria decide
+                    cna[cid] = rec
+            for cid, rec in sorted(cna.items()):
+                hit, fixed, basis = _kernel_cna_affected(version, rec)
                 if hit:
                     found[cid] = self._enrich(Finding(cid, subj.ref, subj.name, version, "nvd",
                                                       fixed=fixed, basis=f"Linux kernel CNA: {basis}"))
@@ -307,9 +311,28 @@ def _osv_affected(version: str, ranges: list[dict], versions: list[str], cmp) ->
     return False, None
 
 
+def _block_usable(b: dict) -> bool:
+    return b.get("default") in ("affected", "unaffected") and any(
+        re.match(r"\d", str(e.get("version") or "")) for e in b.get("versions") or [])
+
+
+def _cna_usable(rec: dict) -> bool:
+    """A CNA record states versions: a block with a known default and at least one numbered release."""
+    return any(_block_usable(b) for b in rec.get("blocks") or [rec])
+
+
 def _kernel_cna_affected(version: str, rec: dict) -> tuple[bool, str | None, str]:
-    """Whether a kernel release is affected under the Linux kernel CNA's version entries, the release that fixes
-    it on its branch (or in mainline), and how. Entries: ``{"version": "0", "lessThan": "6.8", "status":
+    """Whether a kernel release is affected under the Linux kernel CNA's record: affected when any of its blocks
+    says so (one block follows the bug from mainline on, another lists stable releases a backport broke)."""
+    hits = [r for b in (rec.get("blocks") or [rec]) if _block_usable(b) for r in [_cna_block(version, b)] if r[0]]
+    if not hits:
+        return False, None, ""
+    return next((h for h in hits if h[1]), hits[0])
+
+
+def _cna_block(version: str, rec: dict) -> tuple[bool, str | None, str]:
+    """One block of version entries: affected or not, the release that fixes it on its branch (or in mainline),
+    and how. Entries: ``{"version": "0", "lessThan": "6.8", "status":
     "unaffected"}`` (before the bug), ``{"version": "6.9.6", "lessThanOrEqual": "6.9.*", ...}`` (fixed on the
     6.9 branch from 6.9.6), ``{"version": "6.10", "lessThanOrEqual": "*", ...}`` (fixed in mainline 6.10)."""
     m = re.match(r"\d+\.\d+(?:\.\d+)?", version or "")
@@ -322,6 +345,8 @@ def _kernel_cna_affected(version: str, rec: dict) -> tuple[bool, str | None, str
 
     def within(e: dict) -> bool:
         lo, lt, le = e.get("version", "0"), e.get("lessThan"), e.get("lessThanOrEqual")
+        if lt and lt.endswith("*"):  # older records put the branch wildcard in lessThan ("4.9.*")
+            lt, le = None, lt
         if lo != "0" and cmp_generic(v, lo) < 0:
             return False
         if lt:
@@ -340,7 +365,7 @@ def _kernel_cna_affected(version: str, rec: dict) -> tuple[bool, str | None, str
             continue
         if within(e):
             return False, None, ""
-        le = e.get("lessThanOrEqual") or ""
+        le = e.get("lessThanOrEqual") or (e.get("lessThan") if (e.get("lessThan") or "").endswith("*") else "")
         if le.endswith(".*") and le[:-2] == branch:
             fixed = e.get("version")
         elif le == "*":

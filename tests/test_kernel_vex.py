@@ -186,3 +186,31 @@ def test_cna_record_decides_over_cpe(tmp_path: Path):
     subs = [Subject("k", "linux_kernel", "6.1.55", None, "cpe:2.3:o:linux:linux_kernel:6.1.55:*:*:*:*:*:*:*")]
     got = {f["id"]: f.get("fixed") for f in match_all(con, subs)["findings"]}
     assert got == {"CVE-2099-2002": "6.1.70", "CVE-2099-2003": "6.6"}, got
+
+def test_kernel_cna_wildcard_in_less_than():
+    from firmbom.vulns.match import _kernel_cna_affected
+    rec = {"default": "affected", "versions": [
+        {"version": "4.9.115", "lessThan": "4.9.*", "status": "unaffected"},
+        {"version": "4.18", "lessThan": "*", "status": "unaffected"}]}
+    assert _kernel_cna_affected("4.9.152", rec)[0] is False
+    assert _kernel_cna_affected("4.9.100", rec)[:2] == (True, "4.9.115")
+    assert _kernel_cna_affected("5.4.1", rec)[0] is False
+
+def test_kernel_cna_without_versions_defers_to_nvd():
+    from firmbom.vulns.match import _cna_usable
+    assert not _cna_usable({"default": "unknown", "versions": [{"status": "unknown", "version": "consult XSA-1"}]})
+    assert not _cna_usable({"default": "affected", "versions": [{"status": "affected", "version": "abc123"}]})
+    assert _cna_usable({"default": "affected", "versions": [{"status": "affected", "version": "5.8"}]})
+
+def test_kernel_cna_blocks_combine():
+    from firmbom.vulns.match import _kernel_cna_affected
+    rec = {"blocks": [
+        {"default": "unaffected", "versions": [{"version": "3.0.45", "lessThan": "3.1", "status": "affected"}]},
+        {"default": "affected", "versions": [{"version": "3.7", "status": "affected"},
+                                             {"version": "0", "lessThan": "3.7", "status": "unaffected"},
+                                             {"version": "5.10.199", "lessThanOrEqual": "5.10.*", "status": "unaffected"},
+                                             {"version": "6.6", "lessThanOrEqual": "*", "status": "unaffected"}]}]}
+    assert _kernel_cna_affected("3.0.50", rec)[0] is True  # a backport broke it on 3.0
+    assert _kernel_cna_affected("3.2.1", rec)[0] is False
+    assert _kernel_cna_affected("5.10.110", rec)[:2] == (True, "5.10.199")
+    assert _kernel_cna_affected("6.6.1", rec)[0] is False
