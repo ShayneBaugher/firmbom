@@ -786,8 +786,14 @@ class Composer:
                         text = self.view.blob_path(n).read_bytes()[:MAX_LICENSE_TEXT].decode("utf-8", "replace")
                     except OSError:
                         text = ""
-                    cache[n.path] = (detect_licenses(text), copyright_statements(text))
-                lics, statements = cache[n.path]
+                    # Debian's machine-readable copyright file in the package's doc directory: packaging of a
+                    # Debian-family distribution, which built the package
+                    dep5 = bool(_DOC_COPYRIGHT.search(n.path)) and text.lstrip().startswith("Format:") and \
+                        "copyright-format" in text[:300]
+                    cache[n.path] = (detect_licenses(text), copyright_statements(text), dep5)
+                lics, statements, dep5 = cache[n.path]
+                if dep5:
+                    comp.properties.setdefault("firmbom:distro_copyright", n.path)
                 for s in statements:
                     if s not in comp.copyright and len(comp.copyright) < MAX_STATEMENTS:
                         comp.copyright.append(s)
@@ -3485,6 +3491,8 @@ def _stem(base: str) -> str:
 
 
 _DISTRO_PURLS = {"opkg", "deb", "rpm", "apk", "alpm", "ebuild"}
+_DOC_COPYRIGHT = re.compile(r"/usr/share/doc/[^/]+/copyright$")
+_DEBIAN_FAMILY = {"debian", "ubuntu", "raspbian", "devuan", "kali", "linuxmint", "pop", "pureos", "trisquel"}
 # purl namespace of distribution packages -> the organisation that distributes them
 DISTRIBUTORS = {"openwrt": "OpenWrt", "lede": "OpenWrt", "debian": "Debian", "ubuntu": "Canonical Ltd.",
                 "raspbian": "Raspberry Pi Ltd", "alpine": "Alpine Linux", "fedora": "Fedora Project",
@@ -3589,6 +3597,8 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
     refs: dict[tuple[str, str], str] = {}
     out: list[Component] = []
     used: set[str] = set()
+    os_ids = {c.properties["firmbom:os_id"].lower() for c in raw
+              if c.type == "operating-system" and c.properties.get("firmbom:os_id")}
     for c in sorted(raw, key=lambda c: (c.name.lower(), c.version or "", c.key)):
         if c.type == "cryptographic-asset":  # certificates and keys: no package identity
             purl = None
@@ -3604,6 +3614,7 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         refs[c.key] = ref
         props = dict(c.properties)
         props.pop("firmbom:file_hints", None)
+        dep5_doc = props.pop("firmbom:distro_copyright", None)
         for k in _DECLARED_PROPS:
             props.pop(k, None)
         hard = _hardening_summary(comp, c.files) if c.type != "cryptographic-asset" else None
@@ -3616,6 +3627,15 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
             # a distribution package whose metadata names no maintainer: the distribution supplies it
             supplier = DISTRIBUTORS[(c.namespace or "").lower()]
             props["firmbom:supplier_basis"] = "distribution"
+        elif not supplier and len(os_ids) == 1 and next(iter(os_ids)) in DISTRIBUTORS and (
+                props.get("firmbom:distro_package")
+                or (dep5_doc and next(iter(os_ids)) in _DEBIAN_FAMILY)):
+            # no package database, but the debug link names the distribution's binary package (coreutils.debug
+            # in Debian's .dwz directory), or the package's doc directory holds Debian's machine-readable
+            # copyright file: the image's one distribution built and supplies it
+            supplier = DISTRIBUTORS[next(iter(os_ids))]
+            props["firmbom:supplier_basis"] = "distribution package (" + (
+                "debug link)" if props.get("firmbom:distro_package") else "packaging copyright file)")
         if supplier:
             supplier, email, url = split_contact(supplier)
             if email:

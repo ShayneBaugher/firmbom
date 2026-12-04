@@ -252,3 +252,17 @@ def test_yocto_opkg_namespace_from_licence_manifest(tmp_path: Path):
     res = scan(img, tmp_path / "w", isolate=False)
     c = next(c for c in res.components if c.name == "acmed")
     assert c.purl.startswith("pkg:opkg/yocto/acmed@")
+
+def test_debian_packaging_copyright_names_the_supplier(tmp_path: Path):
+    dep5 = (b"Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\nUpstream-Name: acmetool\n\n"
+            b"Files: *\nCopyright: 2020 Acme Developers\nLicense: MIT\n Permission is hereby granted, free of charge, "
+            b"to any person obtaining a copy of this software\n")
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/etc/os-release": b'NAME="Debian GNU/Linux"\nID=debian\nVERSION_ID="13"\n',
+               "/usr/bin/acmetool": _elf(b"acmetool helper"),
+               "/usr/share/doc/acmetool/copyright": dep5})
+    res = scan(img, tmp_path / "w", isolate=False)
+    c = next(c for c in res.components if c.name == "acmetool")
+    assert c.supplier == "Debian"
+    assert c.properties["firmbom:supplier_basis"] == "distribution package (packaging copyright file)"
+    assert "firmbom:distro_copyright" not in c.properties
