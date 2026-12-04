@@ -1653,3 +1653,34 @@ def test_lshw_release_keeps_its_letter_prefix():
     db = S.get_database()
     got = [(h.sig, h.version) for h in db.scan_hinted([(0, "lshw"), (8, "B.02.20")], "lshw")]
     assert ("lshw", "B.02.20") in got, got
+
+def test_rust_programs_releases_fused_to_fixed_text():
+    """Rust lays its string constants end to end with no terminator: the release sits inside one long item,
+    fused to the program's fixed text (rk-expose's "Expose Linux rootkits0.3.3")."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("rk_expose", ["rk-exposeOutput results as JSON (experimental)Expose Linux rootkits0.3.3pslsps"]) \
+        == {"0.3.3"}
+    assert ver("proximity_sort", ["Sort inputs by proximity to the given path1.3.1capacity overflow"]) == {"1.3.1"}
+    assert ver("vortix", ["empty internal nodevortix0.4.3IO: Initializing VPN backend.."]) == {"0.4.3"}
+    assert ver("rucola", ["Acme Hacker <acme@example.org>0.10.0Terminal-based markdown note manager"]) == {"0.10.0"}
+    assert ver("share_preview", ["https://apps.gnome.org/SharePreview/1.0.0application-id"]) == {"1.0.0"}
+    assert ver("switcheroo", ["gitlab.adhami3310.Converterswitcheroo::application2.6.0/usr/share/switcheroo"]) \
+        == {"2.6.0"}
+    assert ver("video_trimmer", ["VideoTrimmerorg.gnome.gitlab.YaLTeR.VideoTrimmer26.03.1/usr/share/locale"]) \
+        == {"26.03.1"}
+    assert ver("xcolor", ["0.5.1Samuel Laur"]) == {"0.5.1"}
+    assert ver("svgcleaner", ["0.9.5in-filesrc/cli.rsfalseVALUENUM"]) == {"0.9.5"}
+    assert ver("taplo", ["Enable logging spanslog-spans0.10.0configcache_path"]) == {"0.10.0"}
+    assert ver("numa", [" re-enabling UDP/usr/local/var/numa/var/lib/numa0.25.2blocklistsnuma::"]) == {"0.25.2"}
+    assert ver("acme_redirect", ["ACME_EMAILacme-email0.8.2TryFromIntErrorcompletions"]) == {"0.8.2"}
+    assert ver("bustle", ["win.save-dotorg.freedesktop.Bustle0.14.0/usr/share/bustleMethod Call"]) == {"0.14.0"}
+    assert ver("dump1090_rs", ["QUIETdon't display hex output of messages0.8.1wcampbell0x2aADS-B Demodulator"]) \
+        == {"0.8.1"}
+    assert ver("pngquant", ["pngquant, 3.0.3 (Rust), by Kornel Lesinski, Greg Roelofs."]) == {"3.0.3"}
+    assert ver("starship", ["Starship Contributors", "1.27.0", "tag:v1.27.0", "commit_hash:f8e4e2155"]) == {"1.27.0"}
+    assert ver("linuxwave", ["0,2,3,5,7,8,10,12", "0.3.0", "-s, --scale       <SCALE>   Sets the musical scale"]) \
+        == {"0.3.0"}
