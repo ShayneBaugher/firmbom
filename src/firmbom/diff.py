@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .vulns.versions import cmp_generic
+from .vulns.vex import suppressed
 
 
 def _key(c: dict) -> str:
@@ -38,7 +39,7 @@ def load(path: Path) -> tuple[list[dict], list[dict]]:
         for v in doc.get("vulnerabilities") or []:
             sev = next((r.get("severity") for r in v.get("ratings") or [] if r.get("severity")), None)
             score = next((r.get("score") for r in v.get("ratings") or [] if r.get("score") is not None), None)
-            na = (v.get("analysis") or {}).get("state") == "not_affected"
+            na = bool((v.get("analysis") or {}).get("state"))
             for a in v.get("affects") or []:
                 c = by_ref.get(a.get("ref"))
                 if c is not None:
@@ -88,7 +89,7 @@ def diff(old_path: Path, new_path: Path) -> dict[str, Any]:
     def vset(finds, keys):
         out: dict[tuple[str, str], dict] = {}
         for f in finds:
-            if f.get("analysis"):
+            if suppressed(f):
                 continue  # not affected
             k = keys.get(f.get("component"), f"name/{(f.get('name') or '').lower()}")
             out.setdefault((f["id"], k), f)

@@ -1,0 +1,57 @@
+"""Triage decisions from a VEX document, and the --fail-on policy exit codes."""
+
+import json
+from pathlib import Path
+
+from firmbom.cli import main
+from test_vulns import _feeds
+
+
+def _setup(tmp_path: Path):
+    nvd, osv = _feeds(tmp_path)
+    db = tmp_path / "v.sqlite"
+    assert main(["vulndb", "build", "-o", str(db), "--nvd", str(nvd), "--osv", str(osv)]) == 0
+    scan = tmp_path / "scan.json"
+    scan.write_text(json.dumps({"components": [
+        {"bom_ref": "k", "name": "acmelib", "version": "1.3", "purl": "pkg:generic/acmelib@1.3",
+         "cpe": "cpe:2.3:a:acme:acmelib:1.3:*:*:*:*:*:*:*", "type": "library", "properties": {}}]}))
+    return db, scan
+
+
+def _vex(path: Path, state: str, ref: str = "k", name: str | None = None):
+    doc = {"bomFormat": "CycloneDX", "specVersion": "1.6",
+           "vulnerabilities": [{"id": "CVE-2099-0001", "analysis": {"state": state, "justification": "code_not_reachable",
+                                                                    "detail": "Acme review 42"},
+                                "affects": [{"ref": ref}]}]}
+    if name:
+        doc["components"] = [{"bom-ref": ref, "name": name, "type": "library"}]
+    path.write_text(json.dumps(doc))
+    return path
+
+
+def test_policy_and_vex(tmp_path: Path, capsys):
+    db, scan = _setup(tmp_path)
+    base = ["vulns", str(scan), "--vulndb", str(db)]
+    assert main(base) == 0
+    assert main(base + ["--fail-on", "high"]) == 3
+    assert main(base + ["--fail-on", "critical"]) == 3
+    assert main(base + ["--fail-on-kev"]) == 0  # nothing known exploited
+    capsys.readouterr()
+    # a reviewed false alarm: out of the counts, and the policy passes
+    out = tmp_path / "r.json"
+    assert main(base + ["--fail-on", "high", "--vex", str(_vex(tmp_path / "na.json", "not_affected")), "-o", str(out)]) == 0
+    r = json.loads(out.read_text())
+    assert r["summary"]["not_affected"] == 1 and r["summary"]["vulnerabilities"] == 0 and r["summary"]["triaged"] == 1
+    an = r["findings"][0]["analysis"]
+    assert an["state"] == "not_affected" and an["detail"] == "Acme review 42" and an["source"] == "vex:na.json"
+    # matched by name when the earlier SBOM's refs differ
+    assert main(base + ["--fail-on", "high", "--vex", str(_vex(tmp_path / "nm.json", "false_positive", "old-ref",
+                                                                 "acmelib"))]) == 0
+    # under triage: recorded, still counted
+    cdx = tmp_path / "t.cdx.json"
+    assert main(base + ["--fail-on", "high", "--vex", str(_vex(tmp_path / "t.json", "in_triage")),
+                        "--cyclonedx", str(cdx)]) == 3
+    (v,) = json.loads(cdx.read_text())["vulnerabilities"]
+    assert v["analysis"]["state"] == "in_triage" and v["affects"][0]["versions"][0]["status"] == "affected"
+    # another component's decision does not apply
+    assert main(base + ["--fail-on", "high", "--vex", str(_vex(tmp_path / "o.json", "not_affected", "zz", "otherlib"))]) == 3

@@ -213,6 +213,19 @@ firmbom vulns out/scan.json --vulndb vulndb.sqlite --cyclonedx vex.cdx.json   # 
   architecture (`arch/x86/...` on an ARM kernel) is not present either. `firmbom vulns --kernel-config FILE`
   applies a configuration to an SBOM from elsewhere.
 
+Triage carries over and gates builds:
+
+```
+firmbom scan fw-1.1.bin -o out/ --vulndb vulndb.sqlite --vex reviewed-1.0.cdx.json --fail-on high --fail-on-kev
+```
+
+`--vex` applies the `analysis` of a CycloneDX VEX document (an earlier `sbom.cdx.json` after review, or any
+CycloneDX `vulnerabilities` list) to the findings of the same vulnerability and component (by bom-ref, or by name
+through the document's components). `not_affected`, `false_positive` and `resolved` take a finding out of the
+counts; `in_triage` and `exploitable` are kept with the note. `--fail-on SEVERITY` and `--fail-on-kev` make the
+command exit with status 3 when an affected finding is at or above the threshold, for CI pipelines; `firmbom vulns`
+takes the same options.
+
 Each finding carries the CVSS rating, CWEs, the advisories that state it, the release that fixes it, CISA KEV
 status and the EPSS score. They are written to CycloneDX 1.6 `vulnerabilities` (with `affects` and
 `recommendation`), `scan.json` and the HTML report (sortable, filterable by severity and known exploitation).

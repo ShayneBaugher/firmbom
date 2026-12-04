@@ -58,7 +58,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
-                match_vulnerabilities(res, Path(a.vulndb))
+                match_vulnerabilities(res, Path(a.vulndb), vex=_load_vex(a.vex))
             except (OSError, ValueError) as exc:
                 print(f"firmbom: {exc}", file=sys.stderr)
                 return 2
@@ -80,6 +80,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     if res.errors and a.verbose:
         for e in res.errors[:50]:
             print(f"  error: {e}", file=sys.stderr)
+    if res.vulnerabilities:
+        return _policy(a, res.vulnerabilities["findings"])
     return 0
 
 
@@ -89,7 +91,38 @@ def _vuln_line(s: dict) -> str:
     return (f"vulnerabilities: {s['vulnerabilities']} ({', '.join(parts) or 'none'}); {s['known_exploited']} known "
             f"exploited; {s['matched_osv'] + s['matched_nvd']} components assessed, {s['unversioned']} without a "
             f"version not assessed"
-            + (f"; {s['not_affected']} not affected (kernel configuration)" if s.get("not_affected") else ""))
+            + (f"; {s['not_affected']} not affected (VEX)" if s.get("not_affected") else ""))
+
+
+_SEV_ORDER = ["low", "medium", "high", "critical"]
+
+
+def _load_vex(paths) -> list[dict] | None:
+    if not paths:
+        return None
+    from .vulns.vex import load_vex
+    rules = []
+    for p in paths:
+        rules.extend(load_vex(Path(p)))
+    return rules
+
+
+def _policy(a: argparse.Namespace, findings: list[dict]) -> int:
+    """Exit code 3 when an affected finding breaks the --fail-on / --fail-on-kev policy, else 0."""
+    from .vulns.vex import suppressed
+    live = [f for f in findings if not suppressed(f)]
+    bad = []
+    if getattr(a, "fail_on", None):
+        floor = _SEV_ORDER.index(a.fail_on)
+        bad += [f for f in live if f.get("severity") in _SEV_ORDER and _SEV_ORDER.index(f["severity"]) >= floor]
+    if getattr(a, "fail_on_kev", False):
+        bad += [f for f in live if f.get("kev")]
+    if not bad:
+        return 0
+    ids = sorted({f["id"] for f in bad})
+    print(f"firmbom: policy failed: {len(ids)} vulnerabilities at or above the threshold ("
+          + ", ".join(ids[:10]) + (" ..." if len(ids) > 10 else "") + ")", file=sys.stderr)
+    return 3
 
 
 def _cmd_vulndb(a: argparse.Namespace) -> int:
@@ -186,7 +219,12 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     subs, osinfo = subjects_from_components(comps)
     if a.distro:
         osinfo = {"os_id": a.distro.split(":")[0], "os_version": a.distro.split(":", 1)[1] if ":" in a.distro else None}
-    r = match_all(con, subs, kernel_configs=kconfigs, **osinfo)
+    try:
+        vex = _load_vex(a.vex)
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    r = match_all(con, subs, kernel_configs=kconfigs, vex=vex, **osinfo)
     r["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
     if a.output:
         Path(a.output).write_text(json.dumps(r, indent=1), encoding="utf-8")
@@ -196,10 +234,11 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
                                                   "vulnerabilities": cdx_vulnerabilities(r["findings"])}, indent=1),
                                      encoding="utf-8")
     print(_vuln_line(r["summary"]))
-    for f in [f for f in r["findings"] if not f.get("analysis")][: a.limit]:
+    from .vulns.vex import suppressed
+    for f in [f for f in r["findings"] if not suppressed(f)][: a.limit]:
         print(f"  {f['id']:18} {str(f.get('severity') or '?'):8} {str(f.get('score') or ''):4} {f['name']} {f['version']}"
               + (f" -> fixed {f['fixed']}" if f.get("fixed") else "") + ("  [KEV]" if f.get("kev") else ""))
-    return 0
+    return _policy(a, r["findings"])
 
 
 def _cmd_kb(a: argparse.Namespace) -> int:
@@ -340,6 +379,16 @@ def _cmd_compare(a: argparse.Namespace) -> int:
     return 0
 
 
+def _policy_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--vex", nargs="+", metavar="FILE", help="CycloneDX VEX documents whose triage decisions (analysis "
+                                                           "state) apply to the matching findings")
+    p.add_argument("--fail-on", choices=_SEV_ORDER, metavar="SEVERITY",
+                   help="exit with status 3 when an affected vulnerability has this severity or higher "
+                        "(low, medium, high, critical)")
+    p.add_argument("--fail-on-kev", action="store_true",
+                   help="exit with status 3 when an affected vulnerability is known to be exploited (CISA KEV)")
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="firmbom", description="Firmware binary composition analysis: SBOM of open-source and proprietary components.")
     p.add_argument("--version", action="version", version=f"firmbom {__version__}")
@@ -367,6 +416,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--debuginfod-cache", metavar="FILE", help="JSON cache of debuginfod answers (reused by later scans)")
     s.add_argument("--vulndb", metavar="FILE",
                    help="match the components against this vulnerability database (firmbom vulndb build); offline")
+    _policy_args(s)
 
     vd = sub.add_parser("vulndb", help="local vulnerability database: NVD, OSV (distribution trackers, language "
                                        "ecosystems), CISA KEV, EPSS")
@@ -403,6 +453,7 @@ def main(argv: list[str] | None = None) -> int:
     vm.add_argument("--distro", metavar="ID:VERSION", help="the image's distribution when the SBOM does not say "
                                                            "(debian:12, ubuntu:24.04, alpine:3.20)")
     vm.add_argument("--limit", type=int, default=25, help="findings to print")
+    _policy_args(vm)
     vm.add_argument("--kernel-config", nargs="+", metavar="FILE", help="the image's kernel .config (when the SBOM is "
                                                                      "not a firmbom scan.json that recorded it)")
     vm.set_defaults(fn=_cmd_vulns)

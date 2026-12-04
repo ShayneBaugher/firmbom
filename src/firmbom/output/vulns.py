@@ -66,15 +66,18 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             by_id[f["id"]] = v
             order.append(f["id"])
         an = f.get("analysis")
-        status = "unaffected" if an else "affected"
+        off = bool(an) and an.get("state") in ("not_affected", "false_positive", "resolved", "resolved_with_pedigree")
+        status = "unaffected" if off else "affected"
         seen = {a["ref"] for a in v["affects"]}
         for ref in f.get("affects") or [f["component"]]:
             if ref not in seen:
                 seen.add(ref)
                 v["affects"].append({"ref": ref, "versions": [{"version": f["version"], "status": status}]})
         # the analysis holds only while no finding of this vulnerability is affected
-        if an and not v.get("_affected"):
-            v["analysis"] = {"state": an["state"], "justification": an["justification"], "detail": an["detail"]}
+        if an and (not v.get("_affected") or not off):
+            v["analysis"] = {k: an[k] for k in ("state", "justification", "response", "detail") if an.get(k)}
+            if not off:
+                v["_affected"] = True
         elif not an:
             v["_affected"] = True
             v.pop("analysis", None)

@@ -400,7 +400,10 @@ def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[
 
 
 def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | None = None,
-              os_version: str | None = None, kernel_configs: list[dict] | None = None) -> dict[str, Any]:
+              os_version: str | None = None, kernel_configs: list[dict] | None = None,
+              vex: list[dict] | None = None) -> dict[str, Any]:
+    from .vex import apply_vex, suppressed
+
     m = Matcher(con)
     eco = m.distro_ecosystem(os_id, os_version)
     findings: list[Finding] = []
@@ -430,8 +433,10 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             findings.append(f)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
     stats["kernel_configs"] = len(kernel_configs or [])
-    stats["not_affected"] = kernel_vex(con, findings, kernel_configs or [])
-    affected = [f for f in findings if not f.analysis]
+    kernel_vex(con, findings, kernel_configs or [])
+    stats["triaged"] = apply_vex(findings, vex) if vex else 0  # the user's decisions override firmbom's
+    stats["not_affected"] = sum(1 for f in findings if suppressed(f))
+    affected = [f for f in findings if not suppressed(f)]
     sev = {}
     for f in affected:
         sev[f.severity or "unknown"] = sev.get(f.severity or "unknown", 0) + 1

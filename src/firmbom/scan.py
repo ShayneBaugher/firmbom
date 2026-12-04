@@ -44,7 +44,7 @@ class ScanResult:
     kernel_configs: list[dict[str, Any]] = field(default_factory=list)
 
 
-def match_vulnerabilities(res: ScanResult, vulndb: Path) -> dict[str, Any]:
+def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None) -> dict[str, Any]:
     """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
     from .vulns.db import meta, open_db
     from .vulns.match import match_all, subjects_from_components
@@ -52,7 +52,7 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path) -> dict[str, Any]:
     con = open_db(vulndb)
     try:
         subs, osinfo = subjects_from_components(res.components)
-        out = match_all(con, subs, kernel_configs=res.kernel_configs, **osinfo)
+        out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, **osinfo)
         out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
     finally:
         con.close()
