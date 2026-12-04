@@ -49,6 +49,9 @@ class Finding:
     # every component that ships the same vulnerable code (a kernel and its module packages, the binary
     # packages of one source package), the reported one first
     affects: list[str] = field(default_factory=list)
+    # the vulnerable project as the source names it: the NVD product, the tracker's source package ("glibc"
+    # for Yocto's ldd and libc6 packages)
+    project: str | None = None
     # VEX analysis when firmbom can show the component is not affected: {"state": "not_affected",
     # "justification": "code_not_present", "detail": ...} (a kernel CVE in code the kernel configuration leaves out)
     analysis: dict[str, str] | None = None
@@ -511,6 +514,7 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
                                            len(s.name), s.name, s.ref))
         for f in m.lookup(key, subs[0]):
             f.affects = [s.ref for s in subs]
+            f.project = key[2]
             findings.append(f)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
     stats["kernel_configs"] = len(kernel_configs or [])
@@ -558,7 +562,15 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
         m = re.match(r"v?(\d+\.\d+)[.\-+~_a-z]", (fs[0].version or "") + ".")
         branch = [x for x in fixes if m and x.startswith(m.group(1) + ".")]
         sev = {s: len({f.id for f in fs if f.severity == s}) for s in rank}
-        row = {"component": ref, "name": fs[0].name, "version": fs[0].version, "vulnerabilities": len(ids),
+        # named after the project when no component of that name carries it: "glibc (ldd and 14 more)", not "ldd"
+        label = fs[0].name
+        proj = next((f.project for f in fs if f.project), None)
+        shared = {a for f in fs for a in (f.affects or [f.component])}
+        pn, ln = (re.sub(r"[^a-z0-9]", "", (x or "").lower()) for x in (proj, label))
+        if pn and ln and pn not in ln and ln not in pn:  # "linux" for linux_kernel stays
+            label = f"{proj} ({label}" + (f" and {len(shared) - 1} more" if len(shared) > 1 else "") + ")"
+        row = {"component": ref, "name": fs[0].name, "label": label, "version": fs[0].version,
+               "vulnerabilities": len(ids),
                **{k: v for k, v in sev.items() if v}, "known_exploited": len({f.id for f in fs if f.kev}),
                "upgrade_to": (branch or fixes or [None])[-1], "without_fix": unfixed}
         if branch:

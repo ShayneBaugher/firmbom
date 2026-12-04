@@ -197,3 +197,6 @@ def test_other_tools_sbom_source_and_release_from_purl_qualifiers(tmp_path: Path
     assert got == {("CVE-2099-0001", "Debian:12")}, got
     f = res["findings"][0]
     assert sorted(f["affects"]) == ["SPDXRef-p1", "SPDXRef-p2"]  # both binary packages of the source
+    # the remediation row names the source project, which no component is called
+    row = res["remediation"][0]
+    assert row["label"] in ("acmelib (libacme1 and 1 more)", "acmelib (acme-tools and 1 more)"), row
