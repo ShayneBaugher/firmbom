@@ -476,7 +476,41 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     stats["by_severity"] = sev
     stats["known_exploited"] = len({f.id for f in affected if f.kev})
     stats["distribution_tracker"] = eco
-    return {"summary": stats, "findings": [f.to_dict() for f in findings]}
+    return {"summary": stats, "findings": [f.to_dict() for f in findings], "remediation": remediation(affected)}
+
+
+def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
+    """Per component: its open vulnerabilities and the lowest version that fixes all of them that have a fix
+    (the highest of their fixed-in versions), worst first. A fix on another release branch (a kernel CVE fixed
+    only in mainline) makes that the upgrade target: staying on the branch does not fix it."""
+    from functools import cmp_to_key
+
+    from .versions import comparator
+
+    rank = {"critical": 4, "high": 3, "medium": 2, "low": 1}
+    by: dict[str, list[Finding]] = {}
+    for f in findings:
+        by.setdefault(f.component, []).append(f)
+    out = []
+    for ref, fs in by.items():
+        ids = {f.id for f in fs}
+        key = cmp_to_key(comparator(fs[0].source))
+        fixes = sorted({f.fixed for f in fs if f.fixed}, key=key)
+        unfixed = len(ids - {f.id for f in fs if f.fixed})
+        # the release branch the component is on (5.10 for 5.10.110): its newest listed fix is the upgrade that
+        # stays on the branch; CVEs fixed only on a later branch are counted apart
+        m = re.match(r"v?(\d+\.\d+)[.\-+~_a-z]", (fs[0].version or "") + ".")
+        branch = [x for x in fixes if m and x.startswith(m.group(1) + ".")]
+        sev = {s: len({f.id for f in fs if f.severity == s}) for s in rank}
+        row = {"component": ref, "name": fs[0].name, "version": fs[0].version, "vulnerabilities": len(ids),
+               **{k: v for k, v in sev.items() if v}, "known_exploited": len({f.id for f in fs if f.kev}),
+               "upgrade_to": (branch or fixes or [None])[-1], "without_fix": unfixed}
+        if branch:
+            row["newer_branch_only"] = len({f.id for f in fs if f.fixed and not f.fixed.startswith(m.group(1) + ".")})
+        out.append(row)
+    out.sort(key=lambda r: (-r["known_exploited"], -max((rank[s] for s in rank if r.get(s)), default=0),
+                            -r["vulnerabilities"], r["name"], r["component"]))
+    return out
 
 
 def kernel_vex(con: sqlite3.Connection, findings: list[Finding], configs: list[dict]) -> int:

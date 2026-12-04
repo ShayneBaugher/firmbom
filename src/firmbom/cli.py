@@ -247,6 +247,15 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     for f in [f for f in r["findings"] if not suppressed(f)][: a.limit]:
         print(f"  {f['id']:18} {str(f.get('severity') or '?'):8} {str(f.get('score') or ''):4} {f['name']} {f['version']}"
               + (f" -> fixed {f['fixed']}" if f.get("fixed") else "") + ("  [KEV]" if f.get("kev") else ""))
+    rem = r.get("remediation") or []
+    if rem:
+        print("remediation (worst first):")
+    for x in rem[: a.limit]:
+        print(f"  {x['name']} {x['version']}: {x['vulnerabilities']} open"
+              + (f", {x['known_exploited']} KEV" if x["known_exploited"] else "")
+              + (f"; upgrade to {x['upgrade_to']}" if x["upgrade_to"] else "")
+              + (f" ({x['newer_branch_only']} fixed only on a newer branch)" if x.get("newer_branch_only") else "")
+              + (f"; {x['without_fix']} without a fix" if x["without_fix"] else ""))
     return _policy(a, r["findings"])
 
 

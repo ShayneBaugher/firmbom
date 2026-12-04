@@ -129,7 +129,9 @@ def vendored_dirs(buf, names, kernels=KERNEL_NAMES) -> set[tuple[str, str, str, 
                     # an installed header directory ("/usr/include/glib-2.0/gobject/gobjectnotifyqueue.c" is a
                     # source file glib installs for inclusion): an API series, not an unpacked release
                     continue
-                if i > 0 and _CARGO_INDEX_DIR.match(segs[i - 1]):
+                if (i > 0 and _CARGO_INDEX_DIR.match(segs[i - 1])) or text.endswith(".rs") or "cargo_home" in segs[:i]:
+                    # (or a Rust source file, or Yocto's vendored crates "cargo_home/bitbake/openssl-0.10.63/":
+                    # the openssl crate, not OpenSSL)
                     # a crate in Cargo's registry (".../registry/src/index.crates.io-<hash>/bzip2-0.5.0/"): the
                     # Rust crate of that name, which the crate-path detector reports, not the C project
                     # (a C tree inside the crate, "bzip2-sys-0.1.11+1.0.8/bzip2-1.0.8/", still is)

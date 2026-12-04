@@ -54,6 +54,9 @@ def _wanted(node: Node) -> bool:
     if node.fmt not in ("elf", "pe", "mz", "macho", "macho-fat") and MEDIA_EXT.search(node.path):
         # Encoder tags in media ("Lavf57.73.100", "LAME3.100") say what produced the file, not what ships.
         return False
+    if node.path.endswith((".pyc", ".pyo")) and node.fmt not in ("elf", "pe", "mz", "macho", "macho-fat"):
+        # Python bytecode holds its script's strings ("OpenSSL 1.1.1d" in a version check), like the script
+        return False
     fmt = node.fmt
     if fmt is None or fmt in BINARY_FMTS:
         return True

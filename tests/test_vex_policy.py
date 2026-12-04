@@ -68,3 +68,16 @@ def test_severity_breakdown_counts_each_cve_once(tmp_path: Path):
     s = json.loads(out.read_text())["summary"]
     assert s["findings"] == 2 and s["vulnerabilities"] == 1  # two copies, one CVE
     assert sum(s["by_severity"].values()) == s["vulnerabilities"] and s["by_severity"] == {"critical": 1}
+
+def test_remediation_per_component(tmp_path: Path, capsys):
+    db, scan = _setup(tmp_path)
+    out = tmp_path / "r.json"
+    assert main(["vulns", str(scan), "--vulndb", str(db), "-o", str(out)]) == 0
+    (r,) = json.loads(out.read_text())["remediation"]
+    assert r["name"] == "acmelib" and r["vulnerabilities"] == 1 and r["critical"] == 1
+    assert r["upgrade_to"] == "1.4.2" and r["without_fix"] == 0
+    assert "acmelib 1.3: 1 open; upgrade to 1.4.2" in capsys.readouterr().out
+    # a reviewed finding leaves the plan
+    vex = _vex(tmp_path / "na.json", "not_affected")
+    assert main(["vulns", str(scan), "--vulndb", str(db), "-o", str(out), "--vex", str(vex)]) == 0
+    assert json.loads(out.read_text())["remediation"] == []

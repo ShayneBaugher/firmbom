@@ -33,7 +33,7 @@ a{color:var(--acc)}
 <div class="bar"><input id="vq" placeholder="Filter by CVE, component, CWE…"><select id="vsev"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>unknown</option></select>
 <select id="vkev"><option value="">All</option><option value="1">Known exploited only</option></select>
 <select id="vst"><option value="a">Affected</option><option value="n">Not affected (VEX)</option><option value="">All findings</option></select></div>
-<div class="wrap"><table id="vt"><thead><tr><th data-k="severity">Severity</th><th data-k="id">ID</th><th data-k="name">Component</th><th data-k="version">Version</th><th data-k="score">CVSS</th><th data-k="epss">EPSS</th><th data-k="fixed">Fixed in</th><th data-k="n">Affects</th></tr></thead><tbody></tbody></table></div><p class="mut" id="vmore"></p></div>
+<div class="wrap"><table id="vt"><thead><tr><th data-k="severity">Severity</th><th data-k="id">ID</th><th data-k="name">Component</th><th data-k="version">Version</th><th data-k="score">CVSS</th><th data-k="epss">EPSS</th><th data-k="fixed">Fixed in</th><th data-k="n">Affects</th></tr></thead><tbody></tbody></table></div><p class="mut" id="vmore"></p><div id="vrem"></div></div>
 <div id="lsec" style="display:none"><h2>Licences</h2><div class="cards" id="lcards"></div><div id="lbody"></div></div>
 <div id="hsec" style="display:none"><h2>Binary hardening</h2><div class="cards" id="hcards"></div><div id="hbody"></div></div>
 <div id="csec" style="display:none"><h2>Accounts and credentials</h2><div class="cards" id="ccards"></div><div id="cbody"></div></div>
@@ -83,7 +83,8 @@ document.querySelector('#vt tbody').innerHTML=rows.slice(0,R).map(f=>`<tr class=
 document.getElementById('vmore').textContent=rows.length>R?`${rows.length-R} more not shown: narrow the filter.`:'';
 document.querySelectorAll('#vt tr.c').forEach(r=>r.onclick=()=>r.nextElementSibling.classList.toggle('on'));}
 document.querySelectorAll('#vt th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;vd=(vk===k)?-vd:-1;vk=k;vrender()});
-['vq','vsev','vkev','vst'].forEach(i=>{const e=document.getElementById(i);e.oninput=vrender;e.onchange=vrender});vrender();}
+['vq','vsev','vkev','vst'].forEach(i=>{const e=document.getElementById(i);e.oninput=vrender;e.onchange=vrender});vrender();
+const RM=(D.vulns.remediation||[]).slice(0,200);if(RM.length)document.getElementById('vrem').innerHTML=`<h3>Remediation by component</h3><div class="wrap"><table><thead><tr><th>Component</th><th>Version</th><th>Vulnerabilities</th><th>Critical</th><th>High</th><th>KEV</th><th>Upgrade to</th><th>No fix yet</th></tr></thead><tbody>${RM.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.version)}</td><td>${esc(r.vulnerabilities)}</td><td>${esc(r.critical||'')}</td><td>${esc(r.high||'')}</td><td>${esc(r.known_exploited||'')}</td><td>${esc(r.upgrade_to||'')}${r.newer_branch_only?' <span class="mut">('+esc(r.newer_branch_only)+' only on a newer branch)</span>':''}</td><td>${esc(r.without_fix||'')}</td></tr>`).join('')}</tbody></table></div>`;}
 if(D.lic){const L=D.lic,S=L.summary;document.getElementById('lsec').style.display='';
 document.getElementById('lcards').innerHTML=[["Permissive",S.permissive],["Weak copyleft",S['weak-copyleft']],["Strong copyleft",S['strong-copyleft']],["Network copyleft",S['network-copyleft']],["Proprietary",S.proprietary],["Unknown / not stated",S.unknown],["Potential conflicts",S.potential_conflicts]].map(([k,v])=>`<div class="card"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
 const ob=Object.entries(L.obligations).filter(([k])=>S[k]).map(([k,v])=>`<li><b>${esc(k)}</b> (${esc(S[k])}): ${esc(v)}</li>`).join('');

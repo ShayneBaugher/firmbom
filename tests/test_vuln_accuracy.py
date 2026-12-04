@@ -1,0 +1,61 @@
+"""Identity rules whose mistakes surface as false vulnerability matches."""
+
+from types import SimpleNamespace
+
+from firmbom.analyze.detectors.build_paths import vendored_dirs
+from firmbom.analyze.detectors.signature_scan import _wanted
+from firmbom.compose.compose import _cpe_by_name, _note_upstream, names_match
+from firmbom.vulns.match import Finding, remediation
+
+
+def _pkg(name, src=None, version=None, **props):
+    p = {"firmbom:source_package": src} if src else {}
+    p.update(props)
+    return SimpleNamespace(name=name, other_names=set(), properties=p, version=version, files=set())
+
+
+def test_language_module_package_is_not_the_interpreter():
+    assert not names_match("python", _pkg("python3-acmeclient", "python3-acmeclient_2.32.4.bb"))
+    assert not names_match("perl", _pkg("perl-acme", "perl-acme_1.0.bb"))
+    assert names_match("python", _pkg("python3-core", "python3_3.12.4.bb"))  # the interpreter's own split
+    assert names_match("sudo", _pkg("sudo-lib", "sudo_1.9.17p2.bb"))
+
+
+def test_disagreeing_sighting_does_not_set_the_upstream_release():
+    p = _pkg("libacme-2.0-0", version="1:2.78.6-r0")
+    _note_upstream(p, "2.0")
+    assert "firmbom:upstream_version" not in p.properties
+    _note_upstream(p, "2.78.6")
+    assert p.properties["firmbom:upstream_version"] == "2.78.6"
+    q = _pkg("acmetool")
+    _note_upstream(q, "1.4")
+    assert q.properties["firmbom:upstream_version"] == "1.4"
+
+
+def test_out_of_tree_module_is_not_the_kernel():
+    oot = _pkg("kmod-acme8192", version="v5.6.4_35685.20191108", **{"firmbom:vermagic": "5.10.110 SMP mod_unload"})
+    assert _cpe_by_name(oot) is None
+    intree = _pkg("kmod-acme-nf", version="5.10.110-1", **{"firmbom:vermagic": "5.10.110 SMP mod_unload"})
+    assert _cpe_by_name(intree) == "linux:linux_kernel"
+
+
+def test_rust_crate_paths_are_not_c_projects():
+    crate = b"\x00/usr/src/debug/python3-acme/42.0.5/cargo_home/bitbake/openssl-0.10.63/src/asn1.rs\x00"
+    assert not vendored_dirs(crate, {"openssl"})
+    c_tree = b"\x00/build/acme/third_party/openssl-1.1.1w/crypto/mem.c\x00"
+    assert {h[1:3] for h in vendored_dirs(c_tree, {"openssl"})} == {("openssl", "1.1.1w")}
+
+
+def test_python_bytecode_is_not_scanned_for_signatures():
+    assert not _wanted(SimpleNamespace(fmt=None, path="rootfs/usr/lib/acme/backend.cpython-312.pyc", size=9000))
+    assert _wanted(SimpleNamespace(fmt="elf", path="rootfs/usr/lib/libacme.so", size=9000))
+
+
+def test_remediation_stays_on_the_release_branch():
+    def f(i, fixed, sev="high"):
+        return Finding(id=i, component="k", name="linux_kernel", version="5.10.110", source="nvd", fixed=fixed,
+                       severity=sev)
+    (r,) = remediation([f("CVE-1", "5.10.200"), f("CVE-2", "5.10.261", "critical"), f("CVE-3", "7.4-rc4"),
+                        f("CVE-4", None)])
+    assert r["upgrade_to"] == "5.10.261" and r["newer_branch_only"] == 1 and r["without_fix"] == 1
+    assert r["vulnerabilities"] == 4 and r["critical"] == 1 and r["high"] == 3

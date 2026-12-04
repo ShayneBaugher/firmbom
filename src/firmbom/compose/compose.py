@@ -333,6 +333,15 @@ def upstream_version(v: str) -> str:
     return m.group("up") if m else v
 
 
+def _note_upstream(comp, version: str) -> None:
+    """The upstream release a merged sighting states, for the CPE: only when it agrees with the package's own
+    version (libglib-2.0-0 1:2.78.6-r0 is not release "2.0"; a disagreeing sighting is another copy or noise)."""
+    own = getattr(comp, "version", None)
+    if own and not versions_agree(upstream_version(own), version):
+        return
+    comp.properties.setdefault("firmbom:upstream_version", version)
+
+
 def _older(have: tuple, need: tuple) -> bool:
     """have < need on their common prefix only ("1.2" is not older than "1.2.12": it may be abbreviated);
     a letter against a number ends the comparison."""
@@ -379,11 +388,14 @@ def names_match(sig_name: str, pkg: _Comp) -> bool:
     names = {pkg.name, *pkg.other_names}
     src = pkg.properties.get("firmbom:source_package")
     if src:
-        names.add(src)
+        names.add(_recipe_of(src) or src)
     for n in names:
         b = _base(n)
         if not b:
             continue
+        lang = _RECIPE_PREFIX.match(n.lower())
+        if lang and _base(n.split("-", 1)[0]) == s:
+            continue  # python3-requests is a Python module, not Python (python3-core's recipe "python3" is)
         if (b == s or (len(s) >= 4 and (b.startswith(s) or s.startswith(b) and len(b) >= 4))) and not \
                 _two_projects(sig_name, n):
             return True
@@ -921,7 +933,7 @@ class Composer:
                 if c.cpe and not pkg.cpe:
                     pkg.cpe = c.cpe
                 if c.version:
-                    pkg.properties.setdefault("firmbom:upstream_version", c.version)
+                    _note_upstream(pkg, c.version)
                 merged_somewhere = True
             else:
                 separate_files.extend(files)
@@ -966,7 +978,7 @@ class Composer:
                                       cpe=c.cpe, files=[], evidence=c.evidence, type=c.type,
                                       properties=_facts(c)))
                 if c.version:
-                    twin.properties.setdefault("firmbom:upstream_version", c.version)
+                    _note_upstream(twin, c.version)
                 for f in separate_files:
                     n = self.nodes_by_path.get(f)
                     if n is not None and n.id != 0:  # never let the kernel claim the whole input image
@@ -990,7 +1002,7 @@ class Composer:
                                       cpe=c.cpe, files=own_now, evidence=c.evidence, type=c.type,
                                       properties=_facts(c)))
                 if c.version:
-                    twin.properties.setdefault("firmbom:upstream_version", c.version)
+                    _note_upstream(twin, c.version)
                 for f in own_now:
                     self.file_owner.setdefault(f, twin.key)
                 own_now = []
@@ -1049,7 +1061,7 @@ class Composer:
             if c.cpe and not p.cpe:
                 p.cpe = c.cpe
             if c.version:
-                p.properties.setdefault("firmbom:upstream_version", c.version)
+                _note_upstream(p, c.version)
         return rest
 
     @staticmethod
@@ -4061,6 +4073,9 @@ def _cpe_by_name(c: _Comp) -> str | None:
             n = stripped
     if src:
         return None  # "kernel-module-8192eu" from the rtl8192eu recipe is not the kernel: the recipe decides
+    vm = c.properties.get("firmbom:vermagic")
+    if vm and c.version and not versions_agree(vm.split(" ")[0], c.version):
+        return None  # an out-of-tree module with its own release (8192eu v5.6.4_...) is not the kernel
     for p, cpe in prefixes:
         if c.name.lower().startswith(p):
             return cpe
