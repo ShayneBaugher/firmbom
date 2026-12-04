@@ -1472,6 +1472,14 @@ class Composer:
                 else:
                     continue
                 stated.setdefault(c.key, set()).add(n.path)
+        if not found and package:
+            # the project's own files elsewhere carry the same debug link (coreutils.debug for both /usr/bin/ls,
+            # which states "GNU coreutils 9.7", and /usr/bin/test, which states nothing) and it is named as the
+            # package: one binary package, so the rest of its files are that project's too
+            for c in self._dwz_projects().get(label, ()):
+                if _base(c.name) == _base(label):
+                    found[c.key] = c
+                    named.add(c.key)
         if len(found) != 1:
             return False
         comp = next(iter(found.values()))
@@ -1486,6 +1494,28 @@ class Composer:
                                           f"state {comp.name} {comp.version}", location=nodes[0].path, quote=label,
                                           confidence=0.6))
         return True
+
+    def _dwz_projects(self) -> dict[str, list]:
+        """Distribution binary package (dwz debug link) -> the versioned, signature-identified components with a
+        file of that package."""
+        idx = getattr(self, "_dwz_idx", None)
+        if idx is None:
+            idx = {}
+            for c in sorted(self.comps.values(), key=lambda c: c.key):
+                if not c.version or c.type == "cryptographic-asset" or \
+                        not any(e.method.startswith("signature:") for e in c.evidence):
+                    continue
+                labels = set()
+                for f in c.files:
+                    n = self.nodes_by_path.get(f)
+                    if n is not None and n.fmt == "elf":
+                        m = _DWZ_PACKAGE.match((self.facts.elf(n) or {}).get("debugaltlink") or "")
+                        if m:
+                            labels.add(m.group(1))
+                for lab in labels:
+                    idx.setdefault(lab, []).append(c)
+            self._dwz_idx = idx
+        return idx
 
     def _join_unreadable(self, n: Node) -> bool:
         """A file whose content could not be read, named exactly as one identified component (aircrack-ng's

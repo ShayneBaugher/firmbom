@@ -75,3 +75,14 @@ def test_sbuild_reproducible_path_gives_source_and_version(tmp_path: Path):
     c = {c.name: c for c in scan(img, tmp_path / "w", isolate=False).components}["acme-get"]
     assert c.version == "1.25.0" and c.properties["firmbom:source_package"] == "acme-get", c.properties
     assert c.properties.get("firmbom:version_basis") == "build directory", c.properties
+
+def test_unstated_files_of_an_identified_package_join_it(tmp_path: Path):
+    """lsusb states usbutils 018; usbhid-dump, from the same binary package (same debug link), states nothing."""
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/lsusb": _elf_with_altlink("usbutils", b"\x00lsusb (usbutils) 018\x00"),
+               "/usr/bin/usbhid-dump": _elf_with_altlink("usbutils", b"\x00dump hid\x00"),
+               "/usr/bin/acme-x": _elf_with_altlink("acme-x", b"\x00lsusb (usbutils) 018\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    us = [c for c in r.components if c.name == "usbutils"]
+    assert len(us) == 1, [(c.name, c.version, c.files) for c in us]
+    assert us[0].version == "018" and any(f.endswith("/usbhid-dump") for f in us[0].files), us[0].files
