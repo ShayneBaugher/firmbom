@@ -1702,9 +1702,11 @@ class Composer:
                     # objects built in aports' sdl3): that project's release, not this group's -- unless the
                     # group's name grows from it (moc's program mocp)
                     pick = None
-                if pick and pick not in own and len(nodes) > 1 and len(src_files.get(pick, ())) < len(nodes):
+                exact = pick is not None and any(x == pick.lower() or _deb_stem(pick) == x for x in stems)
+                if pick and not exact and len(nodes) > 1 and len(src_files.get(pick, ())) < len(nodes):
                     # one file's build directory does not name a group of several (a plugin directory holding
-                    # kamoso's gstkamosoqt5videosink.so beside GStreamer's own elements)
+                    # kamoso's gstkamosoqt5videosink.so beside GStreamer's own elements; fcitx5-rime's addon among
+                    # the other fcitx5 addons of lib/fcitx5)
                     pick = None
                 if pick:
                     build_src = (pick, build_srcs[pick])
