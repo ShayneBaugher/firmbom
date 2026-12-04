@@ -1579,3 +1579,40 @@ def test_releases_beside_strings_of_void_bench_programs():
         == {"65.0"}
     # an unrelated program's lgames link beside its own release is not LTris
     assert ver("ltris", ["http://lgames.sf.net", "1.2.3", "Initializing SDL"]) == set()
+
+
+def test_releases_beside_strings_of_arch_bench_programs_batch_three():
+    """Asymptote, boinctui, Budgie, Converseen, Errands, GNOME Software, Hana, KMidimon, Quassel, Sieve Editor,
+    pvoc's stretch, vokoscreenNG, libIDL, Geonkick and master_me store their release beside fixed strings (the
+    scanner's items); near rules for pixz, libexttextcat, cyberJack and Shairport Sync."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("asymptote", ["Gray", "CMYK", "3.16", "\\kern ", "\\special{", "\\ASYraw{"]) == {"3.16"}
+    assert ver("boinctui", ["workunit", "app_name", "2.7.2", "version", "2.6.0", "column_view_mask"]) == {"2.7.2"}
+    assert ver("budgie_desktop", ["10.10.2 (git-4ef101b1cdde814317d3ded1d22361b6faa239ea)",
+                                  "BUDGIE_DIALOG_TYPE_UPDATE_RESTART"]) == {"10.10.2"}
+    assert ver("converseen", ["No image checked!", "0.15.2.9", "Ui::MainWindow"]) == {"0.15.2.9"}
+    assert ver("errands", ["Sidebar: Deleting list %s", "not ", "47d7f1df", "51.2.8", "UTF-8"]) == {"51.2.8"}
+    assert ver("gnome_software", ["Money", "Nudity", "Social", "51.1+", "51.1", "custom", "plain"]) == {"51.1"}
+    assert ver("hana", ["QRunnable", "1.0.0", "Video thumbnails generator"]) == {"1.0.0"}
+    assert ver("kmidimon", ["About", "PlayerState", "1.4.1", "Oct 20 2026", "21:52:32"]) == {"1.4.1"}
+    assert ver("quassel", ["quasselclient", "Quassel Project", "0.14.0", "1641052531", "v%1 (dist-%2)"]) == {"0.14.0"}
+    assert ver("pim_sieve_editor", ["org.kde.sieveeditor", "sieveeditor", "kde.org", "6.8.3 (26.08.3)",
+                                    "Maintainer"]) == {"26.08.3"}
+    assert ver("pvoc", ["error opening '%s'", "stretch 0.1.12", "<stdin>", "<stdout>", "a:f:t:o:c:r:b:lqvh"]) \
+        == {"0.1.12"}
+    assert ver("vokoscreen_ng", ["PgUp", "PgDown", "4.11.1", ":/pictures/screencast/monitor.png"]) == {"4.11.1"}
+    assert ver("libidl", ["IDL_NS (ns).current != NULL", "0.8.14", "%s:%d: Error: %s"]) == {"0.8.14"}
+    assert ver("geonkick", ["21RkContainerWidgetItem", "15RkContainerItem", "3.9.0", "geonkick"]) == {"3.9.0"}
+    assert ver("master_me", ["Supported by the Prototype Fund / German Federal Ministry of Education", "v1.3.1",
+                             "N11MasterMeDGL20QuantumThemeCallbackE"]) == {"1.3.1"}
+    assert ver("pixz", ["G L)", "1.0.7", "Unknown msg type %d"]) == {"1.0.7"}
+    assert ver("libexttextcat", ["t}E1", "3.4.9", "UNKNOWN", "SHORT", "Failed to open fingerprint file '%s'"]) \
+        == {"3.4.9"}
+    assert ver("pcsc_cyberjack", ["[vars]", "%s=%s", "3.99.5", "PackageVersion"]) == {"3.99.5"}
+    assert ver("shairport_sync", ["366.0", "15.0", "5.0.4", "general.name", "general.mdns_backend"]) == {"5.0.4"}
+    # "PlayerState" beside a number without KMidimon's build date after it is no release
+    assert ver("kmidimon", ["PlayerState", "1.4.1", "Paused"]) == set()
