@@ -33,10 +33,13 @@ CREATE TABLE cpe(vendor TEXT, product TEXT, cve TEXT, part TEXT, version TEXT, u
 CREATE TABLE osv(ecosystem TEXT, name TEXT, id TEXT, ranges TEXT, versions TEXT);
 CREATE TABLE advisory(id TEXT PRIMARY KEY, aliases TEXT, summary TEXT, severity TEXT, published TEXT,
                       modified TEXT);
+CREATE TABLE kfile(cve TEXT, path TEXT);
+CREATE TABLE kver(cve TEXT PRIMARY KEY, data TEXT);
 """
 INDEXES = """
 CREATE INDEX cpe_pv ON cpe(product, vendor);
 CREATE INDEX osv_en ON osv(ecosystem, name);
+CREATE INDEX kfile_cve ON kfile(cve);
 """
 
 NVD_URL = "https://github.com/fkie-cad/nvd-json-data-feeds/releases/latest/download/CVE-all.json.xz"
@@ -194,7 +197,22 @@ def _nvd_rows(item: dict):
                 if row not in seen:
                     seen.add(row)
                     cpes.append(row)
-    return cve, cpes
+    # the Linux kernel CNA names the source files a fix touches (kernel configuration VEX needs them)
+    kfiles = sorted({(cid, p) for a in item.get("affected") or [] for d in a.get("affectedData") or []
+                     if d.get("vendor") == "Linux" and d.get("product") == "Linux"
+                     for p in d.get("programFiles") or [] if isinstance(p, str) and p})
+    # and the releases it affects, stable branches included (often before the NVD has analysed the CVE)
+    kver = []
+    for a in item.get("affected") or []:
+        for d in a.get("affectedData") or []:
+            if d.get("vendor") != "Linux" or d.get("product") != "Linux":
+                continue
+            vs = [{k: e[k] for k in ("version", "lessThan", "lessThanOrEqual", "status") if e.get(k)}
+                  for e in d.get("versions") or [] if e.get("versionType") != "git" and e.get("version")]
+            if vs and not kver:
+                kver.append((cid, json.dumps({"default": d.get("defaultStatus") or "unaffected", "versions": vs},
+                                             sort_keys=True, separators=(",", ":"))))
+    return cve, cpes, kfiles, kver
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -238,7 +256,7 @@ def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | Non
         tmp.unlink()
     con = sqlite3.connect(tmp)
     con.executescript(SCHEMA)
-    counts = {"cve": 0, "cpe": 0, "osv": 0, "kev": 0, "epss": 0}
+    counts = {"cve": 0, "cpe": 0, "kfile": 0, "osv": 0, "kev": 0, "epss": 0}
     meta = {"schema": SCHEMA_VERSION}
     for path in nvd:
         with _open_text(Path(path)) as f:
@@ -251,29 +269,37 @@ def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | Non
             if ts:
                 meta[f"nvd:{Path(path).name}"] = ts
         with _open_text(Path(path)) as f:
-            batch_c, batch_p = [], []
+            batch_c, batch_p, batch_k, batch_v = [], [], [], []
             for item in _iter_json_array(f, "cve_items"):
                 if (item.get("vulnStatus") or "").lower() == "rejected":
                     continue
-                c, p = _nvd_rows(item)
+                c, p, k, kv = _nvd_rows(item)
+                batch_v.extend(kv)
                 batch_c.append(c)
                 batch_p.extend(p)
+                batch_k.extend(k)
                 if len(batch_c) >= 5000:
                     con.executemany("INSERT OR REPLACE INTO cve(id,published,modified,status,description,cvss3_score,"
                                     "cvss3_vector,cvss3_severity,cvss2_score,cvss2_vector,cwes) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                                     batch_c)
                     con.executemany("INSERT INTO cpe VALUES (?,?,?,?,?,?,?,?,?,?,?)", batch_p)
+                    con.executemany("INSERT INTO kfile VALUES (?,?)", batch_k)
+                    con.executemany("INSERT OR REPLACE INTO kver VALUES (?,?)", batch_v)
                     counts["cve"] += len(batch_c)
                     counts["cpe"] += len(batch_p)
-                    batch_c, batch_p = [], []
+                    counts["kfile"] += len(batch_k)
+                    batch_c, batch_p, batch_k, batch_v = [], [], [], []
                     if progress:
                         progress(f"nvd {counts['cve']} CVEs")
             con.executemany("INSERT OR REPLACE INTO cve(id,published,modified,status,description,cvss3_score,"
                             "cvss3_vector,cvss3_severity,cvss2_score,cvss2_vector,cwes) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
                             batch_c)
             con.executemany("INSERT INTO cpe VALUES (?,?,?,?,?,?,?,?,?,?,?)", batch_p)
+            con.executemany("INSERT INTO kfile VALUES (?,?)", batch_k)
+            con.executemany("INSERT OR REPLACE INTO kver VALUES (?,?)", batch_v)
             counts["cve"] += len(batch_c)
             counts["cpe"] += len(batch_p)
+            counts["kfile"] += len(batch_k)
     for path in osv:
         path = Path(path)
         n = 0

@@ -88,7 +88,8 @@ def _vuln_line(s: dict) -> str:
     parts = [f"{sev[k]} {k}" for k in ("critical", "high", "medium", "low", "unknown") if sev.get(k)]
     return (f"vulnerabilities: {s['vulnerabilities']} ({', '.join(parts) or 'none'}); {s['known_exploited']} known "
             f"exploited; {s['matched_osv'] + s['matched_nvd']} components assessed, {s['unversioned']} without a "
-            f"version not assessed")
+            f"version not assessed"
+            + (f"; {s['not_affected']} not affected (kernel configuration)" if s.get("not_affected") else ""))
 
 
 def _cmd_vulndb(a: argparse.Namespace) -> int:
@@ -122,8 +123,16 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
             return 2
         counts = vdb.build(Path(a.output), nvd=nvd, osv=osv, kev=kev, epss=epss,
                            progress=(lambda m: print("  " + m, file=sys.stderr)) if a.verbose else None)
-        print(f"{a.output}: {counts['cve']} CVEs, {counts['cpe']} CPE criteria, {counts['osv']} OSV entries, "
+        print(f"{a.output}: {counts['cve']} CVEs, {counts['cpe']} CPE criteria, {counts['kfile']} kernel source "
+              f"files, {counts['osv']} OSV entries, "
               f"{counts['kev']} known exploited, {counts['epss']} EPSS scores")
+        return 0
+    if a.vulndb_cmd == "kernel-gates":
+        from .vulns import kbuild
+        out = Path(a.output) if a.output else kbuild._DATA
+        for series, n in kbuild.write_data([Path(p) for p in a.tarballs], out).items():
+            print(f"  {series}: {n} gated objects and directories")
+        print(out)
         return 0
     try:
         con = vdb.open_db(Path(a.db))
@@ -138,13 +147,14 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
     return 0
 
 
-def _sbom_components(path: Path) -> list[dict]:
-    """Components of a firmbom scan.json or a CycloneDX JSON document, in scan.json's shape."""
+def _sbom_components(path: Path) -> tuple[list[dict], list[dict]]:
+    """Components of a firmbom scan.json or a CycloneDX JSON document, in scan.json's shape, and the kernel
+    configurations a scan.json recorded."""
     import json
 
     doc = json.loads(path.read_text(encoding="utf-8"))
     if "components" in doc and doc.get("bomFormat") != "CycloneDX":
-        return doc["components"]
+        return doc["components"], doc.get("kernel_configs") or []
     out = []
 
     def walk(cs):
@@ -154,7 +164,7 @@ def _sbom_components(path: Path) -> list[dict]:
                         "purl": c.get("purl"), "cpe": c.get("cpe"), "type": c.get("type"), "properties": props})
             walk(c.get("components"))
     walk(doc.get("components"))
-    return out
+    return out, []
 
 
 def _cmd_vulns(a: argparse.Namespace) -> int:
@@ -164,7 +174,11 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     from .vulns.match import match_all, subjects_from_components
 
     try:
-        comps = _sbom_components(Path(a.sbom))
+        comps, kconfigs = _sbom_components(Path(a.sbom))
+        if a.kernel_config:
+            from .analyze.detectors.kernel_config import config_record
+            kconfigs = [r for p in a.kernel_config
+                        for r in [config_record(Path(p).read_bytes(), Path(p).name)] if r is not None]
         con = open_db(Path(a.vulndb))
     except (OSError, ValueError, KeyError) as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
@@ -172,7 +186,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     subs, osinfo = subjects_from_components(comps)
     if a.distro:
         osinfo = {"os_id": a.distro.split(":")[0], "os_version": a.distro.split(":", 1)[1] if ":" in a.distro else None}
-    r = match_all(con, subs, **osinfo)
+    r = match_all(con, subs, kernel_configs=kconfigs, **osinfo)
     r["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
     if a.output:
         Path(a.output).write_text(json.dumps(r, indent=1), encoding="utf-8")
@@ -182,7 +196,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
                                                   "vulnerabilities": cdx_vulnerabilities(r["findings"])}, indent=1),
                                      encoding="utf-8")
     print(_vuln_line(r["summary"]))
-    for f in r["findings"][: a.limit]:
+    for f in [f for f in r["findings"] if not f.get("analysis")][: a.limit]:
         print(f"  {f['id']:18} {str(f.get('severity') or '?'):8} {str(f.get('score') or ''):4} {f['name']} {f['version']}"
               + (f" -> fixed {f['fixed']}" if f.get("fixed") else "") + ("  [KEV]" if f.get("kev") else ""))
     return 0
@@ -326,6 +340,10 @@ def main(argv: list[str] | None = None) -> int:
     vb.add_argument("-v", "--verbose", action="store_true")
     vi = vsub.add_parser("info", help="what a database holds")
     vi.add_argument("db")
+    vk = vsub.add_parser("kernel-gates", help="regenerate the kernel Makefile option map (kernel configuration VEX) "
+                                              "from kernel source tarballs (linux-6.1.tar.xz ...)")
+    vk.add_argument("tarballs", nargs="+")
+    vk.add_argument("-o", "--output", help="output file (default: the packaged data file)")
     vd.set_defaults(fn=_cmd_vulndb)
 
     vm = sub.add_parser("vulns", help="match an existing SBOM (firmbom scan.json or CycloneDX JSON) against the "
@@ -337,6 +355,8 @@ def main(argv: list[str] | None = None) -> int:
     vm.add_argument("--distro", metavar="ID:VERSION", help="the image's distribution when the SBOM does not say "
                                                            "(debian:12, ubuntu:24.04, alpine:3.20)")
     vm.add_argument("--limit", type=int, default=25, help="findings to print")
+    vm.add_argument("--kernel-config", nargs="+", metavar="FILE", help="the image's kernel .config (when the SBOM is "
+                                                                     "not a firmbom scan.json that recorded it)")
     vm.set_defaults(fn=_cmd_vulns)
 
     k = sub.add_parser("kb", help="known-file database: learn file hash -> package from images with a package database")

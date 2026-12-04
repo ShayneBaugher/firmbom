@@ -65,11 +65,19 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             v["affects"] = []
             by_id[f["id"]] = v
             order.append(f["id"])
+        an = f.get("analysis")
+        status = "unaffected" if an else "affected"
         seen = {a["ref"] for a in v["affects"]}
         for ref in f.get("affects") or [f["component"]]:
             if ref not in seen:
                 seen.add(ref)
-                v["affects"].append({"ref": ref, "versions": [{"version": f["version"], "status": "affected"}]})
+                v["affects"].append({"ref": ref, "versions": [{"version": f["version"], "status": status}]})
+        # the analysis holds only while no finding of this vulnerability is affected
+        if an and not v.get("_affected"):
+            v["analysis"] = {"state": an["state"], "justification": an["justification"], "detail": an["detail"]}
+        elif not an:
+            v["_affected"] = True
+            v.pop("analysis", None)
         basis = f.get("basis")
         if basis:
             v.setdefault("properties", [])
@@ -80,4 +88,6 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             rec = f"{f['name']}: fixed in {f['fixed']}"
             v["recommendation"] = rec if not v.get("recommendation") else (
                 v["recommendation"] if rec in v["recommendation"] else v["recommendation"] + "; " + rec)
+    for v in by_id.values():
+        v.pop("_affected", None)
     return [by_id[i] for i in order]

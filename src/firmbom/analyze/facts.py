@@ -24,6 +24,8 @@ class FactCache:
         self._cache: dict[tuple[str, str], Any] = {}
         self._strings: dict[tuple, list[tuple[int, str]]] = {}
         self.errors: list[dict[str, str]] = []
+        # kernel configurations found in the image (detectors.kernel_config), for kernel configuration VEX
+        self.kernel_configs: list[dict] = []
 
     def _guard(self, kind: str, node: Node, *call: Any) -> Any:
         try:

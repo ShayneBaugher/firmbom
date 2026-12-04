@@ -40,6 +40,8 @@ class ScanResult:
     timings: dict[str, Any] = field(default_factory=dict)
     # {"summary": ..., "findings": [...], "database": ...} when matched against a vulnerability database
     vulnerabilities: dict[str, Any] | None = None
+    # kernel configurations found in the image (enabled and not-set options), for kernel configuration VEX
+    kernel_configs: list[dict[str, Any]] = field(default_factory=list)
 
 
 def match_vulnerabilities(res: ScanResult, vulndb: Path) -> dict[str, Any]:
@@ -50,7 +52,7 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path) -> dict[str, Any]:
     con = open_db(vulndb)
     try:
         subs, osinfo = subjects_from_components(res.components)
-        out = match_all(con, subs, **osinfo)
+        out = match_all(con, subs, kernel_configs=res.kernel_configs, **osinfo)
         out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
     finally:
         con.close()
@@ -253,7 +255,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         info["raw_architectures"] = "; ".join(f"{p.rsplit('/', 1)[-1]}: {i['architecture']}"
                                               for p, i in plat["raw_images"][:16])
     res = ScanResult(root=root, components=comps, dependencies=extra["dependencies"], file_owner=extra["file_owner"],
-                     tree=tree, info=info, coverage=cov, errors=errors)
+                     tree=tree, info=info, coverage=cov, errors=errors, kernel_configs=list(facts.kernel_configs))
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
     res.timings = {"seconds_extract": round(t_extract, 1), "seconds_total": round(time.monotonic() - t0, 1),
                    "detector_seconds": timings}
@@ -286,6 +288,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             "root": _comp_dict(res.root), "components": [_comp_dict(c) for c in res.components],
             "dependencies": res.dependencies, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
+            **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),
         }, indent=1, default=str), encoding="utf-8")

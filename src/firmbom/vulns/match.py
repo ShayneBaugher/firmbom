@@ -48,6 +48,9 @@ class Finding:
     # every component that ships the same vulnerable code (a kernel and its module packages, the binary
     # packages of one source package), the reported one first
     affects: list[str] = field(default_factory=list)
+    # VEX analysis when firmbom can show the component is not affected: {"state": "not_affected",
+    # "justification": "code_not_present", "detail": ...} (a kernel CVE in code the kernel configuration leaves out)
+    analysis: dict[str, str] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d = {k: v for k, v in self.__dict__.items() if v not in (None, "", [], False)}
@@ -162,9 +165,21 @@ class Matcher:
 
     def nvd(self, subj: Subject, vendor: str, product: str, version: str) -> list[Finding]:
         found: dict[str, Finding] = {}
+        cna: dict[str, str] = {}
+        if (vendor, product) == ("linux", "linux_kernel") and self._has("kver"):
+            # the kernel CNA's own record decides: it lists the stable-branch fixes and is there before the NVD
+            # has analysed the CVE
+            cna = dict(self.con.execute("SELECT cve, data FROM kver"))
+            for cid, data in sorted(cna.items()):
+                hit, fixed, basis = _kernel_cna_affected(version, json.loads(data))
+                if hit:
+                    found[cid] = self._enrich(Finding(cid, subj.ref, subj.name, version, "nvd",
+                                                      fixed=fixed, basis=f"Linux kernel CNA: {basis}"))
         rows = self.con.execute("SELECT cve, version, upd, vsi, vse, vei, vee FROM cpe WHERE product=? AND vendor=?",
                                 (product, vendor)).fetchall()
         for cid, cv, upd, vsi, vse, vei, vee in rows:
+            if cid in cna:
+                continue
             ok, basis, fixed = _cpe_affected(version, cv, upd, vsi, vse, vei, vee)
             if not ok:
                 continue
@@ -175,6 +190,10 @@ class Matcher:
             if fixed and (f.fixed is None or cmp_generic(fixed, f.fixed) < 0):
                 f.fixed = fixed
         return list(found.values())
+
+    def _has(self, table: str) -> bool:
+        return self.con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (table,)).fetchone() \
+            is not None
 
     # ---- a component ---------------------------------------------------------------------------------------
     def plan(self, subj: Subject, distro_eco: str | None) -> tuple[str, tuple | None]:
@@ -288,6 +307,53 @@ def _osv_affected(version: str, ranges: list[dict], versions: list[str], cmp) ->
     return False, None
 
 
+def _kernel_cna_affected(version: str, rec: dict) -> tuple[bool, str | None, str]:
+    """Whether a kernel release is affected under the Linux kernel CNA's version entries, the release that fixes
+    it on its branch (or in mainline), and how. Entries: ``{"version": "0", "lessThan": "6.8", "status":
+    "unaffected"}`` (before the bug), ``{"version": "6.9.6", "lessThanOrEqual": "6.9.*", ...}`` (fixed on the
+    6.9 branch from 6.9.6), ``{"version": "6.10", "lessThanOrEqual": "*", ...}`` (fixed in mainline 6.10)."""
+    m = re.match(r"\d+\.\d+(?:\.\d+)?", version or "")
+    if not m:
+        return False, None, ""
+    v = m.group(0)
+    branch = ".".join(v.split(".")[:2])
+    fixed = None
+    mainline_fix = None
+
+    def within(e: dict) -> bool:
+        lo, lt, le = e.get("version", "0"), e.get("lessThan"), e.get("lessThanOrEqual")
+        if lo != "0" and cmp_generic(v, lo) < 0:
+            return False
+        if lt:
+            return cmp_generic(v, lt) < 0
+        if le == "*":
+            return True
+        if le and le.endswith(".*"):
+            pre = le[:-2]
+            return v == pre or v.startswith(pre + ".")
+        if le:
+            return cmp_generic(v, le) <= 0
+        return cmp_generic(v, lo) == 0
+
+    for e in rec.get("versions") or []:
+        if e.get("status") != "unaffected":
+            continue
+        if within(e):
+            return False, None, ""
+        le = e.get("lessThanOrEqual") or ""
+        if le.endswith(".*") and le[:-2] == branch:
+            fixed = e.get("version")
+        elif le == "*":
+            mainline_fix = e.get("version") if mainline_fix is None or cmp_generic(e["version"], mainline_fix) < 0 \
+                else mainline_fix
+    if rec.get("default") != "affected":
+        if not any(e.get("status") == "affected" and (e.get("lessThan") or e.get("lessThanOrEqual")) and within(e)
+                   for e in rec.get("versions") or []):
+            return False, None, ""
+    fixed = fixed or mainline_fix
+    return True, fixed, (f"{v} affected, fixed in {fixed}" if fixed else f"{v} affected, no fixed release listed")
+
+
 def _cpe_affected(version: str, cv: str, upd: str, vsi, vse, vei, vee) -> tuple[bool, str, str | None]:
     """Whether ``version`` matches one NVD CPE criterion; how; and the fix it implies (versionEndExcluding)."""
     cv = (cv or "").replace("\\", "")
@@ -334,7 +400,7 @@ def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[
 
 
 def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | None = None,
-              os_version: str | None = None) -> dict[str, Any]:
+              os_version: str | None = None, kernel_configs: list[dict] | None = None) -> dict[str, Any]:
     m = Matcher(con)
     eco = m.distro_ecosystem(os_id, os_version)
     findings: list[Finding] = []
@@ -363,12 +429,49 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             f.affects = [s.ref for s in subs]
             findings.append(f)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
+    stats["kernel_configs"] = len(kernel_configs or [])
+    stats["not_affected"] = kernel_vex(con, findings, kernel_configs or [])
+    affected = [f for f in findings if not f.analysis]
     sev = {}
-    for f in findings:
+    for f in affected:
         sev[f.severity or "unknown"] = sev.get(f.severity or "unknown", 0) + 1
     stats["findings"] = len(findings)
-    stats["vulnerabilities"] = len({f.id for f in findings})
+    stats["vulnerabilities"] = len({f.id for f in affected})
     stats["by_severity"] = sev
-    stats["known_exploited"] = len({f.id for f in findings if f.kev})
+    stats["known_exploited"] = len({f.id for f in affected if f.kev})
     stats["distribution_tracker"] = eco
     return {"summary": stats, "findings": [f.to_dict() for f in findings]}
+
+
+def kernel_vex(con: sqlite3.Connection, findings: list[Finding], configs: list[dict]) -> int:
+    """Mark kernel CVEs whose code the image's kernel configuration does not build as not affected
+    (CycloneDX analysis state not_affected, justification code_not_present). Returns how many were marked.
+
+    The Linux kernel CNA names the source files each fix touches; the kernel's Makefiles say which options
+    build them (firmbom.vulns.kbuild). A finding is marked only when every configuration that could belong to
+    its kernel leaves every named source file out."""
+    if not configs or not findings:
+        return 0
+    if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kfile'").fetchone():
+        return 0
+    from .kbuild import KernelConfig, cve_not_built
+
+    cfgs = [KernelConfig.from_dict(c) for c in configs]
+    n = 0
+    cache: dict[tuple[str, str], str | None] = {}
+    for f in findings:
+        if not f.id.startswith("CVE-"):
+            continue
+        files = [r[0] for r in con.execute("SELECT path FROM kfile WHERE cve=?", (f.id,))]
+        if not files:
+            continue
+        ver = re.match(r"\d+\.\d+(?:\.\d+)?", f.version or "")
+        mine = [c for c in cfgs if ver and c.version and c.version.startswith(ver.group(0))] or cfgs
+        key = (f.id, ",".join(c.location for c in mine))
+        if key not in cache:
+            reasons = [cve_not_built(files, c) for c in mine]
+            cache[key] = reasons[0] if all(reasons) else None
+        if cache[key]:
+            f.analysis = {"state": "not_affected", "justification": "code_not_present", "detail": cache[key]}
+            n += 1
+    return n

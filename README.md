@@ -202,6 +202,16 @@ firmbom vulns out/scan.json --vulndb vulndb.sqlite --cyclonedx vex.cdx.json   # 
 - One vulnerable code base is one finding: a kernel's CVEs are reported on the kernel, with its module packages
   listed under `affects`, not repeated per module.
 - A component without a version is not matched: its exposure is unknown, not none. The summary counts them.
+- Kernel configuration VEX: when the image carries its kernel configuration (`CONFIG_IKCONFIG` inside the
+  kernel or `configs.ko`, `/boot/config-*`, a `.config`), kernel CVEs whose code that configuration does not build
+  are marked `not_affected` (justification `code_not_present`) with the reason, for example
+  `net/bluetooth/hci_core.c: built only with CONFIG_BT, which the kernel configuration leaves off`. The Linux
+  kernel CNA names the source files each fix touches; which options build each file comes from the kernel's
+  Kbuild Makefiles (a map of twelve kernel series, 3.10 to 6.12, shipped with firmbom; `firmbom vulndb
+  kernel-gates linux-*.tar.xz` regenerates it). A CVE is marked only when every compiled file it names is left
+  out; conditionals in the Makefiles are ignored, which can only keep a finding, never drop one. Code for another
+  architecture (`arch/x86/...` on an ARM kernel) is not present either. `firmbom vulns --kernel-config FILE`
+  applies a configuration to an SBOM from elsewhere.
 
 Each finding carries the CVSS rating, CWEs, the advisories that state it, the release that fixes it, CISA KEV
 status and the EPSS score. They are written to CycloneDX 1.6 `vulnerabilities` (with `affects` and

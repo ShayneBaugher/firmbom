@@ -91,6 +91,21 @@ def find_ikconfig(path) -> list[tuple[int, bytes]]:
     return out
 
 
+def config_record(text: bytes, location: str) -> dict | None:
+    """What vulnerability matching needs of a configuration: the options it builds (y/m) and the ones it says
+    are not set (kernel configuration VEX: firmbom.vulns.kbuild)."""
+    cfg = parse_config(text.decode("utf-8", "replace"))
+    if len(cfg["options"]) < 20:
+        return None
+    return {"location": location, "sha256": hashlib.sha256(text).hexdigest(), "version": cfg["version"],
+            "arch": cfg["arch"],
+            # a generated configuration lists every option it builds (an absent one is off); a defconfig only
+            # the ones that differ from the defaults
+            "complete": cfg["version"] is not None,
+            "enabled": sorted(k[7:] for k, v in cfg["options"].items() if v not in ("n", "")),
+            "disabled": sorted(k[7:] for k in cfg["unset"])}
+
+
 def _candidate(text: bytes, location: str, files: list[str], how: str) -> Candidate | None:
     s = text.decode("utf-8", "replace")
     cfg = parse_config(s)
@@ -151,6 +166,7 @@ def detect_kernel_config(view, facts) -> list[Candidate]:
                     if c is not None:
                         seen.add(key)
                         out.append(c)
+                        _keep(facts, data, node.path)
                 continue
         if node.fmt not in (None, "data", "elf") or not MIN_KERNEL <= size <= MAX_KERNEL:
             continue
@@ -162,7 +178,15 @@ def detect_kernel_config(view, facts) -> list[Candidate]:
             c = _candidate(text, f"{node.path}#0x{off:x}", paths, "configuration embedded in the kernel (IKCONFIG)")
             if c is not None:
                 out.append(c)
+                _keep(facts, text, f"{node.path}#0x{off:x}")
     return out
+
+
+def _keep(facts, text: bytes, location: str) -> None:
+    rec = config_record(text, location)
+    store = getattr(facts, "kernel_configs", None)
+    if rec is not None and store is not None:
+        store.append(rec)
 
 
 DETECTORS = [detect_kernel_config]
