@@ -34,6 +34,7 @@ a{color:var(--acc)}
 <select id="vkev"><option value="">All</option><option value="1">Known exploited only</option></select>
 <select id="vst"><option value="a">Affected</option><option value="n">Not affected (VEX)</option><option value="">All findings</option></select></div>
 <div class="wrap"><table id="vt"><thead><tr><th data-k="severity">Severity</th><th data-k="id">ID</th><th data-k="name">Component</th><th data-k="version">Version</th><th data-k="score">CVSS</th><th data-k="epss">EPSS</th><th data-k="fixed">Fixed in</th><th data-k="n">Affects</th></tr></thead><tbody></tbody></table></div><p class="mut" id="vmore"></p></div>
+<div id="lsec" style="display:none"><h2>Licences</h2><div class="cards" id="lcards"></div><div id="lbody"></div></div>
 <h2>Components</h2>
 <div class="bar"><input id="q" placeholder="Filter by name, version, supplier, file…"><select id="origin"><option value="">All origins</option><option>open-source</option><option>proprietary</option><option>unknown</option></select></div>
 <div class="wrap"><table id="t"><thead><tr><th data-k="name">Name</th><th data-k="version">Version</th><th data-k="origin">Origin</th><th data-k="type">Type</th><th data-k="supplier">Supplier</th><th data-k="lic">Licenses</th><th data-k="confidence">Conf.</th><th data-k="nf">Files</th></tr></thead><tbody></tbody></table></div>
@@ -80,6 +81,14 @@ document.getElementById('vmore').textContent=rows.length>R?`${rows.length-R} mor
 document.querySelectorAll('#vt tr.c').forEach(r=>r.onclick=()=>r.nextElementSibling.classList.toggle('on'));}
 document.querySelectorAll('#vt th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;vd=(vk===k)?-vd:-1;vk=k;vrender()});
 ['vq','vsev','vkev','vst'].forEach(i=>{const e=document.getElementById(i);e.oninput=vrender;e.onchange=vrender});vrender();}
+if(D.lic){const L=D.lic,S=L.summary;document.getElementById('lsec').style.display='';
+document.getElementById('lcards').innerHTML=[["Permissive",S.permissive],["Weak copyleft",S['weak-copyleft']],["Strong copyleft",S['strong-copyleft']],["Network copyleft",S['network-copyleft']],["Proprietary",S.proprietary],["Unknown / not stated",S.unknown],["Potential conflicts",S.potential_conflicts]].map(([k,v])=>`<div class="card"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+const ob=Object.entries(L.obligations).filter(([k])=>S[k]).map(([k,v])=>`<li><b>${esc(k)}</b> (${esc(S[k])}): ${esc(v)}</li>`).join('');
+const cf=L.conflicts.map(c=>`<li><b>${esc(c.component)}</b> (${esc(c.license)}) → <b>${esc(c.library)}</b> (${esc(c.library_license)}): ${esc(c.reason)}</li>`).join('');
+const fl=L.flagged.map(c=>`<li><b>${esc(c.name)}</b> ${esc(c.version)} (${esc(c.license)}): ${esc(c.flags.join('; '))}</li>`).join('');
+const rv=L.review.map(c=>`<li><b>${esc(c.name)}</b> ${esc(c.version)}: ${esc(c.license||'not stated')} (${esc(c.category)})</li>`).join('');
+const bl=Object.entries(L.by_license).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
+document.getElementById('lbody').innerHTML=`<h3>Obligations</h3><ul>${ob}</ul>`+(cf?`<h3>Potential conflicts</h3><ul>${cf}</ul>`:'')+(fl?`<h3>Flagged</h3><ul>${fl}</ul>`:'')+(rv?`<h3>Needs review</h3><ul>${rv}</ul>`:'')+`<h3>By licence</h3><div class="wrap"><table><thead><tr><th>Licence</th><th>Components</th></tr></thead><tbody>${bl}</tbody></table></div>`;}
 </script></body></html>"""
 
 
@@ -94,6 +103,17 @@ def to_html(res: Any) -> str:
         "errors": res.errors[:500],
         "vulns": getattr(res, "vulnerabilities", None),
     }
+    try:
+        from ..scan import license_compliance
+        lic = license_compliance(res)
+        data["lic"] = {k: lic[k] for k in ("summary", "by_license", "obligations", "conflicts")}
+        data["lic"]["flagged"] = [{"name": c["name"], "version": c["version"], "license": c["license"],
+                                   "flags": c["flags"]} for c in lic["components"] if c.get("flags")]
+        data["lic"]["review"] = [{"name": c["name"], "version": c["version"], "license": c["license"],
+                                  "category": c["category"]} for c in lic["components"]
+                                 if c["category"] in ("unknown", "proprietary", "network-copyleft")]
+    except Exception:  # noqa: BLE001 - the report never fails over the licence summary
+        pass
     for c in data["components"]:
         c["files"] = c["files"][:200]
     blob = json.dumps(data, default=str).replace("</", "<\\/")

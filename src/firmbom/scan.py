@@ -60,6 +60,14 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path) -> dict[str, Any]:
     return out
 
 
+def license_compliance(res: ScanResult) -> dict[str, Any]:
+    """Licence categories, obligations and potential conflicts of the scan's components (firmbom.compliance)."""
+    from .compliance import analyze
+    comps = [{"bom_ref": c.bom_ref, "name": c.name, "version": c.version, "type": c.type, "origin": c.origin,
+              "licenses": list(c.licenses or [])} for c in res.components]
+    return analyze(comps, res.dependencies)
+
+
 def _sha256(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -288,6 +296,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             "root": _comp_dict(res.root), "components": [_comp_dict(c) for c in res.components],
             "dependencies": res.dependencies, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
+            "license_compliance": license_compliance(res),
             **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),

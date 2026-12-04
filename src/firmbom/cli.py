@@ -273,6 +273,32 @@ def _cmd_formats(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_licenses(a: argparse.Namespace) -> int:
+    import json
+
+    from .compliance import analyze, load, notices
+
+    try:
+        comps, deps, title = load(Path(a.sbom))
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    r = analyze(comps, deps)
+    if a.json:
+        Path(a.json).write_text(json.dumps(r, indent=1), encoding="utf-8")
+    if a.notices:
+        Path(a.notices).write_text(notices(comps, title), encoding="utf-8")
+    s = r["summary"]
+    print(f"{s['components']} components: {s['permissive']} permissive, {s['weak-copyleft']} weak copyleft, "
+          f"{s['strong-copyleft']} strong copyleft, {s['network-copyleft']} network copyleft, {s['proprietary']} "
+          f"proprietary, {s['unknown']} unknown; {s['potential_conflicts']} potential conflicts, {s['flagged']} flagged")
+    for c in r["conflicts"][: a.limit]:
+        print(f"  conflict: {c['component']} ({c['license']}) -> {c['library']} ({c['library_license']}): {c['reason']}")
+    for c in [c for c in r["components"] if c["category"] in ("unknown", "network-copyleft")][: a.limit]:
+        print(f"  review: {c['name']} {c['version'] or ''}: {c['license'] or 'not stated'} ({c['category']})")
+    return 0
+
+
 def _cmd_diff(a: argparse.Namespace) -> int:
     import json
 
@@ -397,6 +423,13 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--json", action="store_true")
     c.add_argument("--limit", type=int, default=60)
     c.set_defaults(fn=_cmd_compare)
+    lc = sub.add_parser("licenses", help="licence compliance of an SBOM (scan.json or CycloneDX): categories, "
+                                         "obligations, potential conflicts, third-party notices")
+    lc.add_argument("sbom")
+    lc.add_argument("--json", metavar="FILE", help="write the analysis as JSON")
+    lc.add_argument("--notices", metavar="FILE", help="write a third-party notices file (Markdown)")
+    lc.add_argument("--limit", type=int, default=25, help="conflicts and review items to print")
+    lc.set_defaults(fn=_cmd_licenses)
     df = sub.add_parser("diff", help="what changed between two releases: components added, removed, upgraded or "
                                      "downgraded, and vulnerabilities introduced or fixed (scan.json or CycloneDX)")
     df.add_argument("old")

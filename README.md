@@ -218,6 +218,21 @@ status and the EPSS score. They are written to CycloneDX 1.6 `vulnerabilities` (
 `recommendation`), `scan.json` and the HTML report (sortable, filterable by severity and known exploitation).
 The database is a single SQLite file (`firmbom-vulndb/1`); building it from all feeds takes about ten minutes.
 
+## Licence compliance
+
+```
+firmbom licenses out/scan.json --json licenses.json --notices THIRD-PARTY-NOTICES.md
+```
+
+Each component's declared licences become one SPDX expression and a category: permissive, weak copyleft (LGPL,
+MPL, EPL; GPL with a linking exception), strong copyleft (GPL), network copyleft (AGPL), proprietary or unknown.
+`OR` lets the distributor choose the least demanding licence, `AND` adds them up. The analysis lists the
+obligations per category, flags GPL-3.0-family code (installation information for user products), Apache-2.0
+NOTICE files and advertising clauses, and reports potential conflicts along the dependency graph: proprietary code
+depending on a GPL library, GPL-2.0-only code depending on an Apache-2.0, (L)GPL-3.0 or OpenSSL-licensed library.
+The scan writes the same analysis to `scan.json` (`license_compliance`) and the HTML report; `--notices` writes
+an attribution file of the open-source components.
+
 ## Release diff
 
 ```
