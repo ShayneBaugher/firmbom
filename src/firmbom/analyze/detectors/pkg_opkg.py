@@ -51,9 +51,12 @@ def _scan_root(root) -> list[Candidate]:
 
 def _scan_status(root, sp: str, pre: str, text: str) -> list[Candidate]:
     info_dir = posixpath.dirname(sp) + "/info"
-    ns = os_namespace(root, default="openwrt")
+    paras = parse_paragraphs(text)
+    # with no os-release: OpenEmbedded records the recipe ("Source: openssh_9.6p1.bb"), OpenWrt a feed path
+    yocto = any(p.get("Source", "").strip().endswith(".bb") for p in paras)
+    ns = os_namespace(root, default="yocto" if yocto else "openwrt")
     out: list[Candidate] = []
-    for para in parse_paragraphs(text):
+    for para in paras:
         name = para.get("Package", "").strip()
         if not name or "not-installed" in para.get("Status", ""):
             continue

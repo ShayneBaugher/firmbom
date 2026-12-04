@@ -337,8 +337,12 @@ def _note_upstream(comp, version: str) -> None:
     """The upstream release a merged sighting states, for the CPE: only when it agrees with the package's own
     version (libglib-2.0-0 1:2.78.6-r0 is not release "2.0"; a disagreeing sighting is another copy or noise)."""
     own = getattr(comp, "version", None)
-    if own and not versions_agree(upstream_version(own), version):
-        return
+    if own:
+        up = upstream_version(own)
+        if not versions_agree(up, version):
+            return
+        if up.startswith(version) and re.match(r"(?:\.\d|p\d|[a-z]\b|[a-z]\d)", up[len(version):]):
+            return  # the package states the release more precisely (9.6p1-r0 against a sighting "OpenSSH_9.6")
     comp.properties.setdefault("firmbom:upstream_version", version)
 
 

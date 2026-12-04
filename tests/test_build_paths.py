@@ -224,3 +224,12 @@ def test_rust_crate_paths_are_no_c_projects(tmp_path: Path):
     assert not any("bzip" in cpe for _, _, cpe in cpes), cpes
     assert not any(n == "xz" and v != "5.2" for n, v, _ in cpes), cpes
     assert any(c.name == "acmedot" for c in r.components), [(c.name, c.version) for c in r.components]
+
+def test_yocto_opkg_namespace_without_os_release(tmp_path: Path):
+    status = (b"Package: acmed\nVersion: 2.1-r0\nSource: acmed_2.1.bb\nStatus: install ok installed\n"
+              b"Architecture: cortexa7hf\n\n")
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/etc/hostname": b"dev\n", "/usr/lib/opkg/status": status})
+    res = scan(img, tmp_path / "w", isolate=False)
+    c = next(c for c in res.components if c.name == "acmed")
+    assert c.purl.startswith("pkg:opkg/yocto/acmed@")

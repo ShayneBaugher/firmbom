@@ -91,3 +91,13 @@ def test_one_binary_from_two_products():
     from firmbom.vulns.match import _also_cpes
     assert _also_cpes("wpad-mini") == [("w1.fi", "wpa_supplicant")] and _also_cpes("wpad") == _also_cpes("wpad-mini")
     assert _also_cpes("hostapd-common") == [] and _also_cpes("wpadmin") == []
+
+def test_package_release_outranks_a_shorter_sighting():
+    p = _pkg("acmessh-client", version="9.6p1-r0")
+    _note_upstream(p, "9.6")
+    assert "firmbom:upstream_version" not in p.properties
+    _note_upstream(p, "9.6p1")
+    assert p.properties["firmbom:upstream_version"] == "9.6p1"
+    q = _pkg("acmelib", version="2.39+git0+be1e627cd7-r1")
+    _note_upstream(q, "2.39")
+    assert q.properties["firmbom:upstream_version"] == "2.39"
