@@ -1304,7 +1304,7 @@ def test_releases_beside_library_identity_strings():
     assert ver("coin3d", ["set_", "SIM Coin 4.0.10", "(coin_atexit_f *)cleanup_func"]) == {"4.0.10"}
     assert ver("cheese", ["device-model", "datetime", "cheese 44.1", "application-name"]) == {"44.1"}
     assert ver("mgba", ["Could not read PNG", "1.6.48", "0.10.5", "mGBA", "mgba"]) == {"0.10.5"}
-    assert ver("libcpuid", ["stdout", "0.8.1", "version=%s\n", "arm_midr=%016lx\n"]) == {"0.8.1"}
+    assert ver("libcpuid", ["stdout", "0.8.1", "version=%s", "arm_midr=%016lx"]) == {"0.8.1"}
     # libpng's "1.6.48" beside mGBA's name is not mGBA's
     assert not ver("mgba", ["1.6.48", "Could not read PNG", "mGBA", "mgba"]) - {None}
 
@@ -1616,3 +1616,33 @@ def test_releases_beside_strings_of_arch_bench_programs_batch_three():
     assert ver("shairport_sync", ["366.0", "15.0", "5.0.4", "general.name", "general.mdns_backend"]) == {"5.0.4"}
     # "PlayerState" beside a number without KMidimon's build date after it is no release
     assert ver("kmidimon", ["PlayerState", "1.4.1", "Paused"]) == set()
+
+
+def test_near_patterns_need_only_items_the_scanner_reports():
+    """The scanner's string items never hold a newline and are at least four characters long: a near pattern
+    whose line between two items is empty, or a fixed literal shorter than four characters, can never match a
+    real binary (only a unit test that hands it such an item)."""
+    import json
+    import re
+    from importlib.resources import files
+    data = json.loads(files("firmbom.data").joinpath("signatures.json").read_text(encoding="utf-8"))
+    sigs = data["signatures"] if isinstance(data, dict) else data
+    meta = re.compile(r"(?<!\\)[\[\](){}?*+|.^$]|\\[dDwWsSbB]")
+    bad = []
+    for sg in sigs:
+        for p in sg.get("near_patterns") or []:
+            segs = re.split(r"\\n", p)
+            for k, seg in enumerate(segs):
+                inner = 0 < k < len(segs) - 1
+                s = seg[1:] if seg.startswith("^") else seg
+                if s.endswith("$") and not s.endswith("\\$"):
+                    s = s[:-1]
+                if inner and s == "":
+                    bad.append((sg["id"], "empty item", p))
+                    continue
+                whole = inner or (k == 0 and seg.startswith("^")) or (k == len(segs) - 1 and seg.endswith("$"))
+                if len(segs) > 1 and whole and not meta.search(s):
+                    lit = re.sub(r"\\(.)", r"\1", s)
+                    if len(lit) < 4:
+                        bad.append((sg["id"], repr(lit), p))
+    assert not bad, bad
