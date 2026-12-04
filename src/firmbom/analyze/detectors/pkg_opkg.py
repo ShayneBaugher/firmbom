@@ -11,7 +11,8 @@ import logging
 import posixpath
 
 from ...model import Candidate
-from ._util import build_package, deb_relations, detection_roots, node_at, os_namespace, parse_paragraphs, read_text
+from ._util import (build_package, deb_relations, detection_roots, is_file, node_at, os_namespace, parse_paragraphs,
+                    read_text)
 
 log = logging.getLogger("firmbom.detect.opkg")
 
@@ -53,7 +54,11 @@ def _scan_status(root, sp: str, pre: str, text: str) -> list[Candidate]:
     info_dir = posixpath.dirname(sp) + "/info"
     paras = parse_paragraphs(text)
     # with no os-release: OpenEmbedded records the recipe ("Source: openssh_9.6p1.bb"), OpenWrt a feed path
-    yocto = any(p.get("Source", "").strip().endswith(".bb") for p in paras)
+    # (the status may leave Source to info/<pkg>.control: the first few packages' control files decide)
+    yocto = any(p.get("Source", "").strip().endswith(".bb") for p in paras) or any(
+        _control(root, info_dir, p.get("Package", "").strip()).get("Source", "").strip().endswith(".bb")
+        for p in paras[:5] if p.get("Package", "").strip() and not p.get("Source")) \
+        or is_file(root, "/usr/share/common-licenses/license.manifest")  # Yocto's image licence manifest
     ns = os_namespace(root, default="yocto" if yocto else "openwrt")
     out: list[Candidate] = []
     for para in paras:

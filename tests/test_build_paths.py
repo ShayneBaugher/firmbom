@@ -233,3 +233,22 @@ def test_yocto_opkg_namespace_without_os_release(tmp_path: Path):
     res = scan(img, tmp_path / "w", isolate=False)
     c = next(c for c in res.components if c.name == "acmed")
     assert c.purl.startswith("pkg:opkg/yocto/acmed@")
+
+def test_yocto_opkg_namespace_from_control_file(tmp_path: Path):
+    status = b"Package: acmed\nVersion: 2.1-r0\nStatus: install ok installed\nArchitecture: cortexa7hf\n\n"
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/etc/hostname": b"dev\n", "/var/lib/opkg/status": status,
+               "/var/lib/opkg/info/acmed.control": b"Package: acmed\nVersion: 2.1-r0\nSource: acmed_2.1.bb\n"})
+    res = scan(img, tmp_path / "w", isolate=False)
+    c = next(c for c in res.components if c.name == "acmed")
+    assert c.purl.startswith("pkg:opkg/yocto/acmed@")
+
+def test_yocto_opkg_namespace_from_licence_manifest(tmp_path: Path):
+    status = b"Package: acmed\nVersion: 2.1-r0\nStatus: install ok installed\nArchitecture: cortexa7hf\n\n"
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/etc/hostname": b"dev\n", "/usr/lib/opkg/status": status,
+               "/usr/share/common-licenses/license.manifest": b"PACKAGE NAME: acmed\nPACKAGE VERSION: 2.1\n"
+                                                              b"RECIPE NAME: acmed\nLICENSE: MIT\n\n"})
+    res = scan(img, tmp_path / "w", isolate=False)
+    c = next(c for c in res.components if c.name == "acmed")
+    assert c.purl.startswith("pkg:opkg/yocto/acmed@")
