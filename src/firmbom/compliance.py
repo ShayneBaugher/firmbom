@@ -18,8 +18,10 @@ licence its own cannot be combined with, the way commercial tools flag them for 
 
 from __future__ import annotations
 
+import fnmatch
 import json
 import re
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Any
 
@@ -119,6 +121,76 @@ def classify(expr: str) -> tuple[str, list[str]]:
         return "unknown", []
     rank = parse_or()
     return next(k for k, v in RANK.items() if v == rank), ids
+
+
+def forced(expr: str, denied: Callable[[str], bool]) -> list[str]:
+    """The denied licence ids an SPDX expression cannot avoid: "MIT OR GPL-3.0-only" offers MIT, so denying GPL-3.0
+    forces nothing; "MIT AND GPL-3.0-only" forces GPL-3.0-only. Empty when a permitted choice exists."""
+    toks = [t for t in _TOK.findall(expr or "") if t.strip()]
+    pos = 0
+
+    def parse_or() -> list[str] | None:  # None: satisfiable without a denied id, else the ids it forces
+        nonlocal pos
+        r = parse_and()
+        while pos < len(toks) and toks[pos] == "OR":
+            pos += 1
+            o = parse_and()
+            r = None if r is None or o is None else r + o
+        return r
+
+    def parse_and() -> list[str] | None:
+        nonlocal pos
+        r = parse_atom()
+        while pos < len(toks) and toks[pos] == "AND":
+            pos += 1
+            a = parse_atom()
+            r = a if r is None else (r if a is None else r + a)
+        return r
+
+    def parse_atom() -> list[str] | None:
+        nonlocal pos
+        if pos >= len(toks):
+            return None
+        t = toks[pos]
+        pos += 1
+        if t == "(":
+            r = parse_or()
+            if pos < len(toks) and toks[pos] == ")":
+                pos += 1
+            return r
+        return [t] if denied(t) else None
+
+    return list(dict.fromkeys(parse_or() or [])) if toks else []
+
+
+def policy(rows: list[dict], categories: Iterable[str] = (), deny: Iterable[str] = ()) -> list[dict]:
+    """Components that break a licence policy: a category in ``categories`` (the expression's least demanding
+    choice, as classify() ranks it) or a licence the expression cannot avoid matching a ``deny`` pattern (SPDX
+    id, case-insensitive, "*" as a wildcard: "GPL-3.0*", "AGPL-*"). A licence with a linking or runtime exception
+    ("GPL-3.0-or-later WITH GCC-exception-3.1", libgcc) does not bind the code it is linked into, so only a pattern
+    that names an exception ("GPL-3.0* WITH *") matches it; other exceptions match on the licence."""
+    cats = set(categories)
+    pats = [p.lower() for p in deny]
+
+    def denied(t: str) -> bool:
+        low = t.lower()
+        if " WITH " in t and _LINK_EXC.search(t):
+            return any(" with " in p and fnmatch.fnmatchcase(low, p) for p in pats)
+        base = low.split(" with ")[0]
+        return any(fnmatch.fnmatchcase(base, p) or (" with " in p and fnmatch.fnmatchcase(low, p)) for p in pats)
+
+    out = []
+    for r in rows:
+        why = []
+        if r["category"] in cats:
+            why.append(f"category {r['category']}")
+        hit = forced(r["license"] or "", denied) if pats else []
+        if hit:
+            why.append("denied licence " + ", ".join(hit))
+        if why:
+            out.append({"name": r["name"], "version": r["version"], "ref": r["ref"], "license": r["license"],
+                        "reasons": why})
+    return out
 
 
 def _gpl2_only(ids: list[str]) -> bool:

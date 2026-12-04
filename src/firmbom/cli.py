@@ -356,6 +356,16 @@ def _cmd_licenses(a: argparse.Namespace) -> int:
         print(f"  conflict: {c['component']} ({c['license']}) -> {c['library']} ({c['library_license']}): {c['reason']}")
     for c in [c for c in r["components"] if c["category"] in ("unknown", "network-copyleft")][: a.limit]:
         print(f"  review: {c['name']} {c['version'] or ''}: {c['license'] or 'not stated'} ({c['category']})")
+    if a.fail_on_category or a.deny:
+        from .compliance import policy
+
+        bad = policy(r["components"], a.fail_on_category or (), a.deny or ())
+        if bad:
+            for b in bad[: a.limit]:
+                print(f"  policy: {b['name']} {b['version'] or ''}: {b['license'] or 'not stated'}: "
+                      + "; ".join(b["reasons"]))
+            print(f"firmbom: licence policy failed: {len(bad)} components", file=sys.stderr)
+            return 3
     return 0
 
 
@@ -505,6 +515,12 @@ def main(argv: list[str] | None = None) -> int:
     lc.add_argument("--json", metavar="FILE", help="write the analysis as JSON")
     lc.add_argument("--notices", metavar="FILE", help="write a third-party notices file (Markdown)")
     lc.add_argument("--limit", type=int, default=25, help="conflicts and review items to print")
+    lc.add_argument("--fail-on-category", nargs="+", metavar="CAT",
+                    choices=["weak-copyleft", "strong-copyleft", "network-copyleft", "proprietary", "unknown"],
+                    help="exit with status 3 when a component's licence falls in one of these categories")
+    lc.add_argument("--deny", nargs="+", metavar="LICENSE",
+                    help="exit with status 3 when a component's licence expression cannot avoid one of these SPDX "
+                         "ids (\"*\" wildcard, e.g. GPL-3.0* AGPL-*); an OR with a permitted choice passes")
     lc.set_defaults(fn=_cmd_licenses)
     df = sub.add_parser("diff", help="what changed between two releases: components added, removed, upgraded or "
                                      "downgraded, and vulnerabilities introduced or fixed (scan.json or CycloneDX)")

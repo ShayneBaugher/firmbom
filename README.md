@@ -251,6 +251,11 @@ depending on a GPL library, GPL-2.0-only code depending on an Apache-2.0, (L)GPL
 The scan writes the same analysis to `scan.json` (`license_compliance`) and the HTML report; `--notices` writes
 an attribution file of the open-source components.
 
+A licence policy for CI: `--fail-on-category network-copyleft unknown` and `--deny "GPL-3.0*" "AGPL-*"` exit with
+status 3 and list the components that break it. A denied licence counts only when the expression cannot avoid it
+(`MIT OR GPL-3.0-only` passes), and a licence with a runtime or linking exception (libgcc's
+`GPL-3.0-or-later WITH GCC-exception-3.1`) matches only a pattern that names an exception (`"GPL-3.0* WITH *"`).
+
 ## Binary hardening
 
 Every ELF program and library is checked for exploit mitigations (checksec semantics: NX, PIE, RELRO, stack

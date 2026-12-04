@@ -68,3 +68,29 @@ def test_notices_and_cli(tmp_path: Path, capsys):
     assert "1 potential conflicts" in capsys.readouterr().out
     assert json.loads(out.read_text())["conflicts"][0]["library"] == "libacmegpl"
     assert nt.read_text(encoding="utf-8").startswith("# Third-party software in AcmeBox")
+
+
+def test_licence_policy_deny_respects_or_choice():
+    from firmbom.compliance import forced, policy
+    deny = lambda t: t.startswith("GPL-3.0")
+    assert forced("MIT OR GPL-3.0-only", deny) == []
+    assert forced("MIT AND GPL-3.0-only", deny) == ["GPL-3.0-only"]
+    assert forced("(MIT OR GPL-3.0-only) AND GPL-3.0-or-later", deny) == ["GPL-3.0-or-later"]
+    rows = analyze([
+        {"bom_ref": "a", "name": "acme-dual", "version": "1", "type": "library", "licenses": ["MIT OR GPL-3.0-only"]},
+        {"bom_ref": "b", "name": "acme-gpl3", "version": "2", "type": "application", "licenses": ["GPL-3.0-or-later"]},
+        {"bom_ref": "c", "name": "acme-agpl", "version": "3", "type": "application", "licenses": ["AGPL-3.0-only"]},
+        {"bom_ref": "d", "name": "acme-none", "version": "4", "type": "application"},
+    ], {})["components"]
+    bad = {b["name"]: b["reasons"] for b in policy(rows, ["network-copyleft"], ["gpl-3.0*"])}
+    assert set(bad) == {"acme-gpl3", "acme-agpl"}
+    assert bad["acme-agpl"] == ["category network-copyleft"]
+    assert bad["acme-gpl3"] == ["denied licence GPL-3.0-or-later"]
+    assert {b["name"] for b in policy(rows, ["unknown"])} == {"acme-none"}
+
+def test_licence_policy_runtime_exception_needs_explicit_pattern():
+    from firmbom.compliance import policy
+    rows = analyze([{"bom_ref": "a", "name": "acme-rt", "version": "1", "type": "library",
+                     "licenses": ["GPL-3.0-or-later WITH GCC-exception-3.1"]}], {})["components"]
+    assert policy(rows, deny=["GPL-3.0*"]) == []
+    assert len(policy(rows, deny=["GPL-3.0* WITH *"])) == 1
