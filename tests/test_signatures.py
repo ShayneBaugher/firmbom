@@ -1684,3 +1684,16 @@ def test_rust_programs_releases_fused_to_fixed_text():
     assert ver("starship", ["Starship Contributors", "1.27.0", "tag:v1.27.0", "commit_hash:f8e4e2155"]) == {"1.27.0"}
     assert ver("linuxwave", ["0,2,3,5,7,8,10,12", "0.3.0", "-s, --scale       <SCALE>   Sets the musical scale"]) \
         == {"0.3.0"}
+
+
+def test_more_rust_programs_releases_fused_to_fixed_text():
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("wireman", ["server negotiated protocol version 2026-07-28 or newer0.4.0"]) == {"0.4.0"}
+    assert ver("gnome_2048", ["SIZEZero", "Game2048code50.2", ":for<u128mut boolKindQuit/"]) == {"50.2"}
+    assert ver("wluma", ["Did not receive initial value in time4.11.1wluma"]) == {"4.11.1"}
+    assert ver("cargo_bundle_licenses", ["cargo bundle-licensesSeth Stadickcargo:5.0.0cargo-bundle-licenses"]) \
+        == {"5.0.0"}
