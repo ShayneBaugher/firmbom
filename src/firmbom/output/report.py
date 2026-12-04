@@ -35,6 +35,7 @@ a{color:var(--acc)}
 <select id="vst"><option value="a">Affected</option><option value="n">Not affected (VEX)</option><option value="">All findings</option></select></div>
 <div class="wrap"><table id="vt"><thead><tr><th data-k="severity">Severity</th><th data-k="id">ID</th><th data-k="name">Component</th><th data-k="version">Version</th><th data-k="score">CVSS</th><th data-k="epss">EPSS</th><th data-k="fixed">Fixed in</th><th data-k="n">Affects</th></tr></thead><tbody></tbody></table></div><p class="mut" id="vmore"></p></div>
 <div id="lsec" style="display:none"><h2>Licences</h2><div class="cards" id="lcards"></div><div id="lbody"></div></div>
+<div id="hsec" style="display:none"><h2>Binary hardening</h2><div class="cards" id="hcards"></div><div id="hbody"></div></div>
 <h2>Components</h2>
 <div class="bar"><input id="q" placeholder="Filter by name, version, supplier, file…"><select id="origin"><option value="">All origins</option><option>open-source</option><option>proprietary</option><option>unknown</option></select></div>
 <div class="wrap"><table id="t"><thead><tr><th data-k="name">Name</th><th data-k="version">Version</th><th data-k="origin">Origin</th><th data-k="type">Type</th><th data-k="supplier">Supplier</th><th data-k="lic">Licenses</th><th data-k="confidence">Conf.</th><th data-k="nf">Files</th></tr></thead><tbody></tbody></table></div>
@@ -90,6 +91,11 @@ const fl=L.flagged.map(c=>`<li><b>${esc(c.name)}</b> ${esc(c.version)} (${esc(c.
 const rv=L.review.map(c=>`<li><b>${esc(c.name)}</b> ${esc(c.version)}: ${esc(c.license||'not stated')} (${esc(c.category)})</li>`).join('');
 const bl=Object.entries(L.by_license).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join('');
 document.getElementById('lbody').innerHTML=`<h3>Obligations</h3><ul>${ob}</ul>`+(cf?`<h3>Potential conflicts</h3><ul>${cf}</ul>`:'')+(fl?`<h3>Flagged</h3><ul>${fl}</ul>`:'')+(rv?`<h3>Needs review</h3><ul>${rv}</ul>`:'')+`<h3>By licence</h3><div class="wrap"><table><thead><tr><th>Licence</th><th>Components</th></tr></thead><tbody>${bl}</tbody></table></div>`;}
+
+if(D.hard&&D.hard.programs){const H=D.hard,P=H.programs,pc=(n,t)=>`${n}/${t}`;document.getElementById('hsec').style.display='';
+document.getElementById('hcards').innerHTML=[["Programs",P.total],["NX",pc(P.nx,P.total)],["PIE",pc(P.pie,P.total)],["Full RELRO",pc(P.relro_full,P.total)],["Stack canary",pc(P.canary,P.total)],["FORTIFY",pc(P.fortify,P.total)],["Weak programs",H.weak_programs]].map(([k,v])=>`<div class="card"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+const L=H.libraries;document.getElementById('hbody').innerHTML=(L?`<p class="mut">Libraries: ${L.total}; NX ${L.nx}, full RELRO ${L.relro_full}, canary ${L.canary}, FORTIFY ${L.fortify}${L.textrel?', TEXTREL '+L.textrel:''}.</p>`:'')+
+(H.weakest_programs.length?`<h3>Programs missing mitigations</h3><div class="wrap"><table><thead><tr><th>File</th><th>Component</th><th>Missing</th></tr></thead><tbody>${H.weakest_programs.map(w=>`<tr><td><code>${esc(w.path)}</code></td><td>${esc(w.component)}</td><td>${esc(w.missing.join(', '))}</td></tr>`).join('')}</tbody></table></div>`:'');}
 </script></body></html>"""
 
 
@@ -104,6 +110,9 @@ def to_html(res: Any) -> str:
         "errors": res.errors[:500],
         "vulns": getattr(res, "vulnerabilities", None),
     }
+    hard = getattr(res, "hardening", None)
+    if hard:
+        data["hard"] = {**hard, "weakest_programs": hard.get("weakest_programs", [])[:300]}
     try:
         from ..scan import license_compliance
         lic = license_compliance(res)

@@ -42,6 +42,8 @@ class ScanResult:
     vulnerabilities: dict[str, Any] | None = None
     # kernel configurations found in the image (enabled and not-set options), for kernel configuration VEX
     kernel_configs: list[dict[str, Any]] = field(default_factory=list)
+    # exploit mitigations over the image's ELF files (hardening_overview)
+    hardening: dict[str, Any] = field(default_factory=dict)
 
 
 def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None) -> dict[str, Any]:
@@ -57,6 +59,55 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
     finally:
         con.close()
     res.vulnerabilities = out
+    return out
+
+
+def hardening_overview(tree: Tree, facts: FactCache, file_owner: dict[str, str], names: dict[str, str]) -> dict[str, Any]:
+    """Exploit mitigations over the image's ELF programs and libraries (checksec semantics), and the programs
+    missing the basic ones, with the component that owns each."""
+    rows = []
+    for n in tree.nodes:
+        if n.kind != "file" or n.fmt != "elf" or n.extracted:
+            continue
+        ef = facts.elf(n) or {}
+        h = ef.get("hardening")
+        if h:
+            rows.append((n.path, ef.get("type") == "exec" or bool(ef.get("interp")), h, ef.get("arch")))
+    # the image's own architectures: a co-processor's firmware ELF (a GPU or DSP image) is not a program
+    arches = Counter(r[3] for r in rows)
+    top = max(arches.values()) if arches else 0
+    rows = [(p, prog, h) for p, prog, h, a in rows if arches[a] * 10 >= top]
+    if not rows:
+        return {}
+    out: dict[str, Any] = {}
+    for label, pick in (("programs", True), ("libraries", False)):
+        sel = [h for _p, prog, h in rows if prog == pick]
+        if not sel:
+            continue
+        t = {"total": len(sel), "nx": sum(1 for h in sel if h.get("nx")),
+             "relro_full": sum(1 for h in sel if h.get("relro") == "full"),
+             "relro_partial": sum(1 for h in sel if h.get("relro") == "partial"),
+             "canary": sum(1 for h in sel if h.get("canary")), "fortify": sum(1 for h in sel if h.get("fortify")),
+             "textrel": sum(1 for h in sel if h.get("textrel")),
+             "insecure_rpath": sum(1 for h in sel if h.get("insecure_rpath"))}
+        if pick:
+            t["pie"] = sum(1 for h in sel if h.get("pie"))
+            t["static"] = sum(1 for h in sel if h.get("static"))
+        out[label] = t
+    weak = []
+    for path, prog, h in sorted(rows):
+        if not prog:
+            continue
+        missing = [k for k, bad in (("NX", h.get("nx") is False), ("PIE", h.get("pie") is False),
+                                    ("RELRO", h.get("relro") == "none"), ("canary", not h.get("canary")))
+                   if bad]
+        if h.get("insecure_rpath"):
+            missing.append("insecure RPATH")
+        if len(missing) >= 2 or "NX" in missing or "insecure RPATH" in missing:
+            ref = file_owner.get(path)
+            weak.append({"path": path, "component": names.get(ref) if ref else None, "missing": missing})
+    out["weakest_programs"] = weak[:500]
+    out["weak_programs"] = len(weak)
     return out
 
 
@@ -265,6 +316,10 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     res = ScanResult(root=root, components=comps, dependencies=extra["dependencies"], file_owner=extra["file_owner"],
                      tree=tree, info=info, coverage=cov, errors=errors, kernel_configs=list(facts.kernel_configs))
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
+    try:
+        res.hardening = hardening_overview(tree, facts, extra["file_owner"], {c.bom_ref: c.name for c in comps})
+    except Exception:  # noqa: BLE001 - an overview never stops the scan
+        log.exception("hardening overview failed")
     res.timings = {"seconds_extract": round(t_extract, 1), "seconds_total": round(time.monotonic() - t0, 1),
                    "detector_seconds": timings}
     if not keep_work:
@@ -297,6 +352,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             "dependencies": res.dependencies, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
             "license_compliance": license_compliance(res),
+            **({"hardening": res.hardening} if res.hardening else {}),
             **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),
