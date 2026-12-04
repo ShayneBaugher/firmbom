@@ -1383,7 +1383,9 @@ def test_releases_beside_program_banners_and_build_strings():
     assert ver("cmus", ["Usage: %s [OPTION]...", "cmus v2.12.0", "Copyright 2004-2006 Acme Hacker"]) == {"2.12.0"}
     assert ver("innoextract", ["\x1b[1;31m", "\x1b[1;34m", "1.9", "expected closing parenthesis", "x"]) == {"1.9"}
     assert ver("gnugo", ["%4.4i-%2.2i-%2.2i", "GNU Go:3.8", "%c%c:%s"]) == {"3.8"}
-    assert ver("jam", ["UNIX=true", "JAMVERSION=2.5.2", "JAMBASEDATE = 2004.10.07 ;\n"]) == {"2.5.2"}
+    assert ver("jam", ["UNIX=true", "JAMVERSION=2.5.2", "JAMBASEDATE = 2004.10.07 ;"]) == {"2.5.2"}
+    # Boost.Jam inside b2 states a JAMVERSION of its own, with no Jambase date after it
+    assert ver("jam", ["UNIX=true", "OSPLAT=X86_64", "JAMVERSION=4.10", "memory exhausted"]) == set()
     assert ver("thermald", ["UTF-8", "2.5.13\n", "/var/run/thermald", "x"]) == {"2.5.13"}
     assert ver("timidity", ["freq-table", "pure-intonation", "2.15.0", "Output.mid", "RIFF"]) == {"2.15.0"}
     assert ver("moe", ["Wrapped", "Not found", "%s: %s%s%s", "1.16", "GNU %s %s", "2026"]) == {"1.16"}
@@ -1516,6 +1518,8 @@ def test_releases_beside_strings_of_arch_bench_libraries():
                               "Copyright "]) == {"2.0.0"}
     assert ver("kactivities", ["KActivities service version: ", "KActivities library version: ", "5.116.0",
                                "kf.activities"]) == {"5.116.0"}
+    # KF6 renamed it Plasma Activities, with its own release line
+    assert ver("kactivities", ["KActivities library version: ", "6.8.4", "kf.activities"]) == set()
     assert ver("link_grammar", ["LEFT-WALL", "RIGHT-WALL", "link-grammar-5.13.2", "ERR_COST"]) == {"5.13.2"}
     assert ver("yoshimi", ["yoshimi", "zynaddsubfx", "2.3.6.6", "newBank", "First Instrument"]) == {"2.3.6.6"}
     assert ver("naxsi", ["Naxsi-Config : x", "../naxsi-1.7/naxsi_src/naxsi_skeleton.c", "whitelist"]) == {"1.7"}

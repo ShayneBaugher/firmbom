@@ -174,9 +174,10 @@ def test_alpine_aports_build_directory():
     found = {(s, n, v) for s, n, v, _ in build_paths(b"\0".join([
         b"/home/buildozer/aports/community/acmelog/src/acmelog-1.15.3/include/acmelog/details/x.h",
         b"/home/buildozer/aports/community/acmebox/src/acmebox-2024.03.29~eb9bcb64/avl.c",
-        b"/home/buildozer/aports/testing/rtl_433/src/rtl_433-25.02/src/rtl_433.c"]))}
+        b"/home/buildozer/aports/testing/rtl_433/src/rtl_433-25.02/src/rtl_433.c",
+        b"/home/buildozer/aports/community/acmecloud/src/ACMECLOUD-2.8.4-src/io/x.cpp"]))}
     assert found == {("alpine", "acmelog", "1.15.3"), ("alpine", "acmebox", "2024.03.29"),
-                     ("alpine", "rtl_433", "25.02")}, found
+                     ("alpine", "rtl_433", "25.02"), ("alpine", "acmecloud", "2.8.4")}, found
 
 
 def test_alpine_build_directory_versions_a_known_project_only(tmp_path: Path):

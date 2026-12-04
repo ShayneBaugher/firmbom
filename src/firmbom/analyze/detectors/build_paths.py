@@ -71,6 +71,8 @@ def build_paths(buf) -> set[tuple[str, str, str, str]]:
                 name, version = "libstd-rs", re.sub(r"-src$", "", version)
             if system in _SIG_ONLY:
                 version = _TRIM.sub("", re.split(r"[+~]", version)[0])
+                # a source tarball's directory says so ("PDAL-2.8.4-src"): the release is 2.8.4
+                version = re.sub(r"[-_.](?:src|source)$", "", version, flags=re.IGNORECASE)
                 if re.fullmatch(r"[0-9a-f]{7,64}", version) and not version.isdigit():
                     continue  # a commit snapshot ("apk-polkit-rs-6bc6b972..."), not a release
             if _TOOL.search(name) or not version:
