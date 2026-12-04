@@ -981,13 +981,13 @@ def test_same_series_module_number_is_no_second_build(tmp_path: Path):
     assert ("qt", "5.0.0") not in got, got
 
 def test_a_known_projects_build_directory_is_the_release_of_its_own_program(tmp_path: Path):
-    # moc's program is mocp: the only build directory names the project the program's name grows from
+    # moc's program is mocp: the OpenWrt build directory in its recorded prefix-map flag names the project
     img = tmp_path / "img.tar"
     _tar(img, {"/usr/bin/mocp": _elf(b"music player\x00-ffile-prefix-map=/builder/shared-workdir/build/sdk/"
                                      b"build_dir/target-x86_64_musl/moc-2.5.2=moc-2.5.2")})
     r = scan(img, tmp_path / "w", isolate=False)
     got = {c.name: c.version for c in r.components}
-    assert got.get("mocp") == "2.5.2", got
+    assert got.get("moc") == "2.5.2", got
 
 def test_cargo_registry_sources_are_no_build_root():
     from firmbom.compose.compose import build_root

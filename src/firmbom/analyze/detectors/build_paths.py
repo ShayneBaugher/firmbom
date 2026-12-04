@@ -33,7 +33,8 @@ PATTERNS = (
     ("yocto", b"/work/", re.compile(rb"/tmp(?:-[\w-]{1,40})?/work/[\w.+-]{1,80}/" + _NAME + rb"/" + _PV + _PR)),
     ("yocto", b"/work-shared/", re.compile(rb"/work-shared/" + _NAME + rb"-" + _PV + _PR)),
     ("buildroot", b"/output/build/", re.compile(rb"/output/build/" + _NAME + rb"-" + _PVD + rb"/")),
-    ("openwrt", b"/build_dir/target-", re.compile(rb"/build_dir/target-[\w.-]{1,80}/(?:[\w.+-]{1,80}/)?" + _NAME + rb"-" + _PVD + rb"/")),
+    # (a -ffile-prefix-map flag ends the directory with "=": "target-x86_64_musl/chicken-5.2.0=chicken-5.2.0")
+    ("openwrt", b"/build_dir/target-", re.compile(rb"/build_dir/target-[\w.-]{1,80}/(?:[\w.+-]{1,80}/)?" + _NAME + rb"-" + _PVD + rb"[/=]")),
     # Alpine abuild: /home/buildozer/aports/<repo>/<aport>/src/<unpacked tarball dir>/ ("spdlog-1.15.3",
     # "libubox-2024.03.29~eb9bcb64"; the aport's own name is stripped first: "rtl_433-25.02" is 25.02, "SDL3-3.2.16"
     # 3.2.16; any other directory is an extra source the aport unpacks: nginx's "array-var-nginx-module-0.06")

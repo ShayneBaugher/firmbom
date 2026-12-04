@@ -16,6 +16,8 @@ STRINGS = [
     b"/home/b/owrt/build_dir/target-mips_24kc_musl/busybox-default/busybox-1.36.1/libbb/xfuncs.c",
     b"/home/b/owrt/build_dir/target-mips_24kc_musl/ustream-ssl-2023-02-25-498f6e26/ustream-io-fd.c",
     b"/usr/src/debug/zlib-native/1.3-r0/adler32.c",  # native: ignored
+    # a -ffile-prefix-map flag the program records: its build directory ends at "="
+    b"-ffile-prefix-map=/b/sdk/build_dir/target-x86_64_musl/acmescheme-5.2.0=acmescheme-5.2.0 -Wformat",
 ]
 
 
@@ -28,6 +30,7 @@ def test_build_paths():
         ("buildroot", "linux-headers", "5.10.7"),
         ("openwrt", "busybox", "1.36.1"),
         ("openwrt", "ustream-ssl", "2023-02-25-498f6e26"),
+        ("openwrt", "acmescheme", "5.2.0"),
     }, found
 
 
