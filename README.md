@@ -218,6 +218,17 @@ status and the EPSS score. They are written to CycloneDX 1.6 `vulnerabilities` (
 `recommendation`), `scan.json` and the HTML report (sortable, filterable by severity and known exploitation).
 The database is a single SQLite file (`firmbom-vulndb/1`); building it from all feeds takes about ten minutes.
 
+## Release diff
+
+```
+firmbom diff out-1.0/scan.json out-1.1/scan.json --markdown changes.md --json changes.json
+```
+
+Lists the components a release added, removed, upgraded and downgraded (a component is its package type and
+name across releases), and, when both scans were matched against the vulnerability database, the
+vulnerabilities each change introduced or fixed; findings marked not affected do not count. CycloneDX documents
+(with their `vulnerabilities`) work as inputs too.
+
 ## Limits
 
 - Some proprietary container formats (encrypted or vendor-signed update packages) and Brotli-compressed UEFI

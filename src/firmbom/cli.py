@@ -273,6 +273,28 @@ def _cmd_formats(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_diff(a: argparse.Namespace) -> int:
+    import json
+
+    from .diff import diff, to_markdown
+
+    try:
+        r = diff(Path(a.old), Path(a.new))
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    def label(p: Path) -> str:  # a scan's output directory names it better than its fixed file name
+        return p.parent.name if p.name in ("scan.json", "sbom.cdx.json") and p.parent.name else p.name
+
+    md = to_markdown(r, label(Path(a.old)), label(Path(a.new)))
+    if a.json:
+        Path(a.json).write_text(json.dumps(r, indent=1), encoding="utf-8")
+    if a.markdown:
+        Path(a.markdown).write_text(md, encoding="utf-8")
+    print(md if not (a.json or a.markdown) else md.split("\n\n## ", 1)[0])
+    return 0
+
+
 def _cmd_compare(a: argparse.Namespace) -> int:
     import json
 
@@ -375,6 +397,13 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--json", action="store_true")
     c.add_argument("--limit", type=int, default=60)
     c.set_defaults(fn=_cmd_compare)
+    df = sub.add_parser("diff", help="what changed between two releases: components added, removed, upgraded or "
+                                     "downgraded, and vulnerabilities introduced or fixed (scan.json or CycloneDX)")
+    df.add_argument("old")
+    df.add_argument("new")
+    df.add_argument("--json", metavar="FILE", help="write the differences as JSON")
+    df.add_argument("--markdown", metavar="FILE", help="write the differences as Markdown")
+    df.set_defaults(fn=_cmd_diff)
     f = sub.add_parser("formats", help="list supported container formats")
     f.set_defaults(fn=_cmd_formats)
     a = p.parse_args(argv)
