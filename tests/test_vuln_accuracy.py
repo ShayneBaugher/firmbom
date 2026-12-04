@@ -86,3 +86,8 @@ def test_other_nvd_vendor_names_of_the_same_project(tmp_path):
     r = match_all(con, [Subject(ref="j", name="libjson-c", version="0.12.1", purl=None,
                                 cpe="cpe:2.3:a:json-c_project:json-c:0.12.1:*:*:*:*:*:*:*")])
     assert sorted(f["id"] for f in r["findings"]) == ["CVE-2099-1", "CVE-2099-2"]  # not acme's json-c
+
+def test_one_binary_from_two_products():
+    from firmbom.vulns.match import _also_cpes
+    assert _also_cpes("wpad-mini") == [("w1.fi", "wpa_supplicant")] and _also_cpes("wpad") == _also_cpes("wpad-mini")
+    assert _also_cpes("hostapd-common") == [] and _also_cpes("wpadmin") == []

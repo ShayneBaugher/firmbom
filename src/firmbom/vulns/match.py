@@ -247,6 +247,19 @@ def _vendor_aliases() -> dict[tuple[str, str], list[tuple[str, str]]]:
     return {tuple(k.split(":", 1)): [tuple(a.split(":", 1)) for a in v] for k, v in raw.items() if not k.startswith("_")}
 
 
+@lru_cache(maxsize=1)
+def _also_table() -> list[tuple[str, list[tuple[str, str]]]]:
+    from pathlib import Path
+    raw = json.loads((Path(__file__).resolve().parent.parent / "data" / "cpe_also.json").read_text(encoding="utf-8"))
+    return [(k.lower(), [tuple(a.split(":", 1)) for a in v]) for k, v in raw.items() if not k.startswith("_")]
+
+
+def _also_cpes(name: str) -> list[tuple[str, str]]:
+    """Further NVD products a package's one binary is built from (data/cpe_also.json, by name prefix)."""
+    n = (name or "").lower()
+    return [c for pre, cs in _also_table() if n == pre or n.startswith(pre + "-") for c in cs]
+
+
 def _severity(score: float | None) -> str | None:
     if score is None:
         return None
@@ -458,6 +471,10 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             stats["not_covered"] += 1
         if key is not None:
             groups.setdefault(key, []).append(s)
+            if key[0] == "nvd":
+                for v, p in _also_cpes(s.name):
+                    if (v, p) != (key[1], key[2]):
+                        groups.setdefault(("nvd", v, p, key[3]), []).append(s)
     for key, subs in groups.items():
         # reported on the component named like the matched project (the kernel, not kmod-nf-nat; the source
         # package's own binary when the image has it), then the shortest name

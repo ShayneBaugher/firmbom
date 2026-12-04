@@ -1,0 +1,4 @@
+{
+ "_comment": "Packages that build one binary from two NVD products: package-name prefix -> the additional vendor:product, matched at the package's upstream version. OpenWrt's wpad* is hostapd and wpa_supplicant in one program (hostap tree, same release).",
+ "wpad": ["w1.fi:wpa_supplicant"]
+}
