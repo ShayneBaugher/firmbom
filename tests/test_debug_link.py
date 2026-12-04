@@ -86,3 +86,15 @@ def test_unstated_files_of_an_identified_package_join_it(tmp_path: Path):
     us = [c for c in r.components if c.name == "usbutils"]
     assert len(us) == 1, [(c.name, c.version, c.files) for c in us]
     assert us[0].version == "018" and any(f.endswith("/usbhid-dump") for f in us[0].files), us[0].files
+
+def test_package_programs_dwz_left_out_join_the_namesake_program(tmp_path: Path):
+    """dwz links lessecho and lesskey to less.debug; less itself, which states "less 668", has no link."""
+    plain = b"\x7fELF\x02\x01\x01" + bytes(9) + b"\x03\x00\x3e\x00" + bytes(200)
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/bin/less": plain + b"\x00less 668 (PCRE2 regular expressions)\x00" + bytes(300),
+               "/usr/bin/lessecho": _elf_with_altlink("less", b"\x00echo helper\x00"),
+               "/usr/bin/lesskey": _elf_with_altlink("less", b"\x00key helper\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    ls = [c for c in r.components if c.name == "less"]
+    assert len(ls) == 1, [(c.name, c.version, c.files) for c in ls]
+    assert ls[0].version == "668" and any(f.endswith("/lessecho") for f in ls[0].files), ls[0].files

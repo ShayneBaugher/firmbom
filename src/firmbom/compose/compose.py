@@ -1563,6 +1563,17 @@ class Composer:
                 if _base(c.name) == _base(label):
                     found[c.key] = c
                     named.add(c.key)
+        if not found and package:
+            # dwz factored out only some of the package's programs (lessecho and lesskey link less.debug, less
+            # itself does not): the package's namesake program, identified by its own strings as the project of
+            # the package's name, is the rest of it
+            root = nodes[0].path[: len(nodes[0].path) - len(nodes[0].rel or "")] if nodes[0].rel else None
+            for c in sorted(self.comps.values(), key=lambda c: c.key):
+                if c.version and c.type != "cryptographic-asset" and _norm(c.name) == _norm(label) and root and any(
+                        f.startswith(root) and f.rsplit("/", 1)[-1] == label and (e.location or "").split("#", 1)[0] == f
+                        for f in c.files for e in c.evidence if e.method.startswith("signature:")):
+                    found[c.key] = c
+                    named.add(c.key)
         if len(found) != 1:
             return False
         comp = next(iter(found.values()))
