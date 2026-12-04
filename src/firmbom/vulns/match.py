@@ -462,9 +462,15 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     stats["triaged"] = apply_vex(findings, vex) if vex else 0  # the user's decisions override firmbom's
     stats["not_affected"] = sum(1 for f in findings if suppressed(f))
     affected = [f for f in findings if not suppressed(f)]
-    sev = {}
+    rank = {"critical": 4, "high": 3, "medium": 2, "low": 1}
+    worst: dict[str, str] = {}  # one count per CVE (its worst severity), so the breakdown sums to the total
     for f in affected:
-        sev[f.severity or "unknown"] = sev.get(f.severity or "unknown", 0) + 1
+        s = f.severity or "unknown"
+        if f.id not in worst or rank.get(s, 0) > rank.get(worst[f.id], 0):
+            worst[f.id] = s
+    sev: dict[str, int] = {}
+    for s in worst.values():
+        sev[s] = sev.get(s, 0) + 1
     stats["findings"] = len(findings)
     stats["vulnerabilities"] = len({f.id for f in affected})
     stats["by_severity"] = sev

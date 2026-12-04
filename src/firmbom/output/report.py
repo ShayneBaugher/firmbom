@@ -36,6 +36,7 @@ a{color:var(--acc)}
 <div class="wrap"><table id="vt"><thead><tr><th data-k="severity">Severity</th><th data-k="id">ID</th><th data-k="name">Component</th><th data-k="version">Version</th><th data-k="score">CVSS</th><th data-k="epss">EPSS</th><th data-k="fixed">Fixed in</th><th data-k="n">Affects</th></tr></thead><tbody></tbody></table></div><p class="mut" id="vmore"></p></div>
 <div id="lsec" style="display:none"><h2>Licences</h2><div class="cards" id="lcards"></div><div id="lbody"></div></div>
 <div id="hsec" style="display:none"><h2>Binary hardening</h2><div class="cards" id="hcards"></div><div id="hbody"></div></div>
+<div id="csec" style="display:none"><h2>Accounts and credentials</h2><div class="cards" id="ccards"></div><div id="cbody"></div></div>
 <h2>Components</h2>
 <div class="bar"><input id="q" placeholder="Filter by name, version, supplier, file…"><select id="origin"><option value="">All origins</option><option>open-source</option><option>proprietary</option><option>unknown</option></select></div>
 <div class="wrap"><table id="t"><thead><tr><th data-k="name">Name</th><th data-k="version">Version</th><th data-k="origin">Origin</th><th data-k="type">Type</th><th data-k="supplier">Supplier</th><th data-k="lic">Licenses</th><th data-k="confidence">Conf.</th><th data-k="nf">Files</th></tr></thead><tbody></tbody></table></div>
@@ -96,6 +97,11 @@ if(D.hard&&D.hard.programs){const H=D.hard,P=H.programs,pc=(n,t)=>`${n}/${t}`;do
 document.getElementById('hcards').innerHTML=[["Programs",P.total],["NX",pc(P.nx,P.total)],["PIE",pc(P.pie,P.total)],["Full RELRO",pc(P.relro_full,P.total)],["Stack canary",pc(P.canary,P.total)],["FORTIFY",pc(P.fortify,P.total)],["Weak programs",H.weak_programs]].map(([k,v])=>`<div class="card"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
 const L=H.libraries;document.getElementById('hbody').innerHTML=(L?`<p class="mut">Libraries: ${L.total}; NX ${L.nx}, full RELRO ${L.relro_full}, canary ${L.canary}, FORTIFY ${L.fortify}${L.textrel?', TEXTREL '+L.textrel:''}.</p>`:'')+
 (H.weakest_programs.length?`<h3>Programs missing mitigations</h3><div class="wrap"><table><thead><tr><th>File</th><th>Component</th><th>Missing</th></tr></thead><tbody>${H.weakest_programs.map(w=>`<tr><td><code>${esc(w.path)}</code></td><td>${esc(w.component)}</td><td>${esc(w.missing.join(', '))}</td></tr>`).join('')}</tbody></table></div>`:'');}
+if(D.cred&&D.cred.summary){const K=D.cred,S=K.summary;document.getElementById('csec').style.display='';
+document.getElementById('ccards').innerHTML=[["Root filesystems",S.filesystems],["Login accounts",S.login_accounts],["High",S.high],["Medium",S.medium],["Authorized-key files",K.authorized_keys.length]].map(([k,v])=>`<div class="card"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+const fr=K.findings.map(f=>`<tr><td><span class="sev ${esc(f.severity)}">${esc(f.severity)}</span></td><td><code>${esc(f.root)}</code></td><td>${esc(f.user)}</td><td>${esc(f.issue)}</td><td>${esc(f.cwe)}</td></tr>`).join('');
+const ac=K.filesystems.map(r=>`<h3><code>${esc(r.root)}</code></h3><div class="wrap"><table><thead><tr><th>User</th><th>UID</th><th>Shell</th><th>Password</th></tr></thead><tbody>${r.accounts.filter(a=>a.login||a.uid===0).map(a=>`<tr><td>${esc(a.user)}</td><td>${esc(a.uid)}</td><td>${esc(a.shell)}</td><td>${esc(a.password)}</td></tr>`).join('')}</tbody></table></div>`).join('');
+document.getElementById('cbody').innerHTML=(fr?`<h3>Findings</h3><div class="wrap"><table><thead><tr><th>Severity</th><th>Where</th><th>User</th><th>Issue</th><th>CWE</th></tr></thead><tbody>${fr}</tbody></table></div>`:'<p class="mut">No preset passwords or keys found.</p>')+`<h3>Login and UID-0 accounts</h3>`+ac;}
 </script></body></html>"""
 
 
@@ -113,6 +119,9 @@ def to_html(res: Any) -> str:
     hard = getattr(res, "hardening", None)
     if hard:
         data["hard"] = {**hard, "weakest_programs": hard.get("weakest_programs", [])[:300]}
+    cred = getattr(res, "credentials", None)
+    if cred:
+        data["cred"] = {**cred, "findings": cred["findings"][:500]}
     try:
         from ..scan import license_compliance
         lic = license_compliance(res)

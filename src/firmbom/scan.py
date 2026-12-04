@@ -44,6 +44,8 @@ class ScanResult:
     kernel_configs: list[dict[str, Any]] = field(default_factory=list)
     # exploit mitigations over the image's ELF files (hardening_overview)
     hardening: dict[str, Any] = field(default_factory=dict)
+    # preset accounts, password hash schemes and SSH keys (firmbom.credentials)
+    credentials: dict[str, Any] = field(default_factory=dict)
 
 
 def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None) -> dict[str, Any]:
@@ -320,6 +322,11 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         res.hardening = hardening_overview(tree, facts, extra["file_owner"], {c.bom_ref: c.name for c in comps})
     except Exception:  # noqa: BLE001 - an overview never stops the scan
         log.exception("hardening overview failed")
+    try:
+        from .credentials import overview as credentials_overview
+        res.credentials = credentials_overview(view)
+    except Exception:  # noqa: BLE001
+        log.exception("credentials overview failed")
     res.timings = {"seconds_extract": round(t_extract, 1), "seconds_total": round(time.monotonic() - t0, 1),
                    "detector_seconds": timings}
     if not keep_work:
@@ -353,6 +360,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
             "license_compliance": license_compliance(res),
             **({"hardening": res.hardening} if res.hardening else {}),
+            **({"credentials": res.credentials} if res.credentials else {}),
             **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),

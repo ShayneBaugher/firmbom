@@ -55,3 +55,16 @@ def test_policy_and_vex(tmp_path: Path, capsys):
     assert v["analysis"]["state"] == "in_triage" and v["affects"][0]["versions"][0]["status"] == "affected"
     # another component's decision does not apply
     assert main(base + ["--fail-on", "high", "--vex", str(_vex(tmp_path / "o.json", "not_affected", "zz", "otherlib"))]) == 3
+
+
+def test_severity_breakdown_counts_each_cve_once(tmp_path: Path):
+    db, scan = _setup(tmp_path)
+    comps = json.loads(scan.read_text())["components"]
+    comps.append({"bom_ref": "k2", "name": "acmelib", "version": "1.2", "purl": "pkg:generic/acmelib@1.2",
+                  "cpe": "cpe:2.3:a:acme:acmelib:1.2:*:*:*:*:*:*:*", "type": "library", "properties": {}})
+    scan.write_text(json.dumps({"components": comps}))
+    out = tmp_path / "r.json"
+    assert main(["vulns", str(scan), "--vulndb", str(db), "-o", str(out)]) == 0
+    s = json.loads(out.read_text())["summary"]
+    assert s["findings"] == 2 and s["vulnerabilities"] == 1  # two copies, one CVE
+    assert sum(s["by_severity"].values()) == s["vulnerabilities"] and s["by_severity"] == {"critical": 1}
