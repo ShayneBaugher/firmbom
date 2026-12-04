@@ -822,8 +822,8 @@ class Composer:
         """No package database, but a Debian-family package's doc directory keeps its changelog: the first entry
         of ``/usr/share/doc/<pkg>/changelog.Debian.gz`` ("dash (0.5.12-12) unstable; ...") names the source
         package and the exact version of the binary package (a binNMU's ``changelog.Debian.<arch>.gz`` the
-        rebuilt one). An unversioned component tied to that directory by its copyright file, whose names agree
-        with the source package, is that distribution package."""
+        rebuilt one). A component tied to that directory by its copyright file, whose names agree with the source
+        package and whose stated release (if any) is the one packaged, is that distribution package."""
         if not self._doc_dirs or not self._changelogs:
             return
         os_ids = {c.properties["firmbom:os_id"].lower() for c in self.comps.values()
@@ -834,7 +834,7 @@ class Composer:
         entries: dict[str, tuple[str, str, str, str] | None] = {}
         for key, dirs in sorted(self._doc_dirs.items()):
             comp = self.comps.get(key)
-            if comp is None or comp.version or (comp.purl_type or "generic") != "generic" or \
+            if comp is None or (comp.purl_type or "generic") != "generic" or \
                     comp.type in ("cryptographic-asset", "operating-system", "firmware"):
                 continue
             found = {}
@@ -850,6 +850,13 @@ class Composer:
                                         comp.properties.get("firmbom:source_package") or "") if x}
             if _base(src) not in names | ALIASES.get(comp.name, set()):
                 continue
+            if comp.version:
+                # the binaries state a release: the package is theirs only when it packages that release
+                # (OpenSSH_10.0p2 is no build of 1:10.0p1-7); then its version carries the distribution's
+                # backported fixes, which the tracker knows and the NVD's upstream ranges do not
+                if not versions_agree(comp.version, upstream_version(version)):
+                    continue
+                comp.properties.setdefault("firmbom:binary_version", comp.version)
             pkgs = sorted(posixpath.basename(d) for d in found)
             pkg = next((p for p in pkgs if _base(p) in names), pkgs[0])
             comp.version = version

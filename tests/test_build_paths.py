@@ -292,3 +292,22 @@ def test_debian_changelog_versions_a_package_without_a_database(tmp_path: Path):
     # the changelog of another source package says nothing about this component
     u = next(c for c in res.components if c.name == "acmeutil")
     assert u.version is None
+
+def test_debian_changelog_takes_over_only_the_release_the_binary_states(tmp_path: Path):
+    import gzip
+    cr = (b"Copyright 2020 Acme\nLicense: MIT\n Permission is hereby granted, free of charge, to any person "
+          b"obtaining a copy of this software\n")
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/etc/os-release": b'ID=debian\nVERSION_ID="13"\n',
+               "/usr/bin/acmetool": _elf(b"Usage: acmetool [options]\x00acmetool 2.4.1\x00"),
+               "/usr/share/doc/acmetool/copyright": cr,
+               "/usr/share/doc/acmetool/changelog.Debian.gz": gzip.compress(b"acmetool (2.4.1-3) unstable; urgency=low\n"),
+               "/usr/bin/acmeold": _elf(b"Usage: acmeold [options]\x00acmeold 2.4.2\x00"),
+               "/usr/share/doc/acmeold/copyright": cr,
+               "/usr/share/doc/acmeold/changelog.Debian.gz": gzip.compress(b"acmeold (2.4.1-3) unstable; urgency=low\n")})
+    res = scan(img, tmp_path / "w", isolate=False)
+    by = {c.name: c for c in res.components}
+    assert by["acmetool"].version == "2.4.1-3" and by["acmetool"].purl == "pkg:deb/debian/acmetool@2.4.1-3"
+    assert by["acmetool"].properties["firmbom:binary_version"] == "2.4.1"
+    # the binary states another release than the package: not a build of it, its own version stays
+    assert by["acmeold"].version == "2.4.2" and by["acmeold"].purl == "pkg:generic/acmeold@2.4.2"
