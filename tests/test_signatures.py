@@ -1380,13 +1380,13 @@ def test_releases_beside_program_banners_and_build_strings():
         return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
 
     assert ver("testdisk", ["--version", "February 2024", "7.2", "Version: %s\n", "Compiler: %s\n"]) == {"7.2"}
-    assert ver("cmus", ["Usage: %s [OPTION]...", "cmus v2.12.0\nCopyright 2004-2006 Acme Hacker\n"]) == {"2.12.0"}
+    assert ver("cmus", ["Usage: %s [OPTION]...", "cmus v2.12.0", "Copyright 2004-2006 Acme Hacker"]) == {"2.12.0"}
     assert ver("innoextract", ["\x1b[1;31m", "\x1b[1;34m", "1.9", "expected closing parenthesis", "x"]) == {"1.9"}
     assert ver("gnugo", ["%4.4i-%2.2i-%2.2i", "GNU Go:3.8", "%c%c:%s"]) == {"3.8"}
     assert ver("jam", ["UNIX=true", "JAMVERSION=2.5.2", "JAMBASEDATE = 2004.10.07 ;\n"]) == {"2.5.2"}
     assert ver("thermald", ["UTF-8", "2.5.13\n", "/var/run/thermald", "x"]) == {"2.5.13"}
     assert ver("timidity", ["freq-table", "pure-intonation", "2.15.0", "Output.mid", "RIFF"]) == {"2.15.0"}
-    assert ver("moe", ["moe", "%s: %s%s%s\n", "1.16", "GNU %s %s\n", "2026"]) == {"1.16"}
+    assert ver("moe", ["Wrapped", "Not found", "%s: %s%s%s", "1.16", "GNU %s %s", "2026"]) == {"1.16"}
     assert ver("dictd", ["sort", "dictfmt.c", "1.13.3", "dictfmt-%s\n", "sort"]) == {"1.13.3"}
     assert ver("bloaty", ["--version", "Bloaty McBloatface 1.1", "Unknown option: $0"]) == {"1.1"}
     assert ver("libspatialite", ["ff.", "x86_64-unknown-linux-gnu", "5.0.1", "ALTER", "AUTOINCREMENT"]) == {"5.0.1"}
@@ -1423,7 +1423,7 @@ def test_releases_beside_option_and_message_strings():
     assert ver("pamixer", ["print the default sink", "get-default-sink", "1.6", "Connection error\n"]) == {"1.6"}
     assert ver("rmilter", ["%s:%s:<>", "reload_thread: starting...", "1.10.0", "reload_thread: malloc, %s"]) == {"1.10.0"}
     assert ver("opencv", ["help", "verbose", "4.12.0", "opencl", "OpenCL is disabled"]) == {"4.12.0"}
-    assert ver("touchegg", ["Touch", "gg ", "v2.0.17", "Option\t\tMeaning", "stod"]) == {"2.0.17"}
+    assert ver("touchegg", ["client mode", "Touch", "v2.0.17", "Option\t\tMeaning", "stod"]) == {"2.0.17"}
     assert ver("muon", ["env.NINJA", "env.PKG_CONFIG", "0.6.0", "pkg-config", "gcc"]) == {"0.6.0"}
     assert ver("minipro", ["Out of memory!\n", "Unknown", "0.7.4", "%s*L%05u ", "\n*C%04X"]) == {"0.7.4"}
 
@@ -1452,8 +1452,9 @@ def test_library_releases_beside_their_neighbouring_strings():
     assert ver("llfuse", ["__builtins__", "does not match", "1.5.2", "__orig_bases__", "init llfuse"]) == {"1.5.2"}
     assert ver("shiboken6", ["General options:\n", "\nSource generator options:\n\n", "6.11.2",
                              "No C++ classes found!"]) == {"6.11.2"}
-    assert ver("neochat", ["PollEndEvent", "KDE", "26.08.1", "Maintainer", "Acme Hacker"]) == {"26.08.1"}
+    assert ver("neochat", ["PollEndEvent", "26.08.1", "Maintainer", "Acme Hacker"]) == {"26.08.1"}
     assert ver("corectrl", [":/images/GlobalIcon", "_global_", "1.5.3", "\n==== ", " ====\n"]) == {"1.5.3"}
+    assert ver("corectrl", ["QT_STYLE_OVERRIDE", "createApplication", "1.5.3", "org.corectrl.CoreCtrl"]) == {"1.5.3"}
     assert ver("goldendict", ["1checkForNewRelease()", "2timeout()", "1.5.1", "New Release Available"]) == {"1.5.1"}
     assert ver("apvlv", ["Can't stat the PDF file: %s.", "main_menubar", "0.5.0", "GNU"]) == {"0.5.0"}
     assert ver("emulationstation", ["ForceDisableFilters", "--help", "2.9.4rp", ", built ", "May 17 2021"]) == {"2.9.4"}
@@ -1493,7 +1494,7 @@ def test_releases_beside_strings_of_arch_bench_programs():
     assert ver("ocrad", ["Invalid cut rectangle in", "0.29", "GNU %s %s\n", "2024"]) == {"0.29"}
     assert ver("ostree", ["libostree", " Version: '%s'\n", "v2026.6", " Git: %s\n", " Features:\n"]) == {"2026.6"}
     assert ver("plantri", ["--help", "5.8 - March 4, 2026", "Plantri version %s\n", "%s "]) == {"5.8"}
-    assert ver("rofi", ["%*s}\n", "2.1.2", "Failed to parse theme:\n%s", "Parser"]) == {"2.1.2"}
+    assert ver("rofi", ["%*s}", "2.1.2", "Failed to parse theme:", "Parser"]) == {"2.1.2"}
     assert ver("sdparm", ["read/write", "Available vendors:", "1.12 20210421 [svn: r347]", "version: %s\n"]) == {"1.12"}
     assert ver("thc_hydra", ["[DEBUG] memcmp: %d\n", "hydra_restore_write()", "v9.7", "Error: malloc"]) == {"9.7"}
     assert ver("fig2dev", ["#FIG 2.2", "#FIG 3.2", "3.2.9", "#FIG 1.4", "encoding: UTF-8\n"]) == {"3.2.9"}
@@ -1511,7 +1512,8 @@ def test_releases_beside_strings_of_arch_bench_libraries():
         return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
 
     assert ver("vte", ["Error parsing arguments: {}", "VTE_CJK_WIDTH", "0.84.2", "VTE Application {} {}"]) == {"0.84.2"}
-    assert ver("amsynth", ["amsynth 2.0.0\n\nAnalog Modelling SYNTHesizer\n\nCopyright "]) == {"2.0.0"}
+    assert ver("amsynth", ["Open Scala (.scl) alternate tuning file", "amsynth 2.0.0", "Analog Modelling SYNTHesizer",
+                              "Copyright "]) == {"2.0.0"}
     assert ver("kactivities", ["KActivities service version: ", "KActivities library version: ", "5.116.0",
                                "kf.activities"]) == {"5.116.0"}
     assert ver("link_grammar", ["LEFT-WALL", "RIGHT-WALL", "link-grammar-5.13.2", "ERR_COST"]) == {"5.13.2"}
@@ -1523,9 +1525,53 @@ def test_releases_beside_strings_of_arch_bench_libraries():
     assert ver("tachyon", ["END_SCENE", "COORDS", "0.99.5", "Missing model file name!", "x"]) == {"0.99.5"}
     assert ver("valkey", ["rdb-version-check", "repl-diskless-load", "9.2.1", "d1a55172", " (git:%s"]) == {"9.2.1"}
     assert ver("vde2", ["%s: mgmt listen: %s", "mgmt accept %s", "2.3.3", "too many mgmt connections"]) == {"2.3.3"}
-    assert ver("virt_what", ["yes", "dvh", "1.27", "CPUID is hypervisor: %s\n", "AuthenticAMD"]) == {"1.27"}
+    assert ver("virt_what", ["Microsoft Hv", "CPUID is on hyperv", "1.27", "CPUID is hypervisor: %s",
+                               "AuthenticAMD"]) == {"1.27"}
     assert ver("bemenu", ["could not get next buffer", "window->viewport_surface", "0.6.23-nogit", "destroy",
                           "get_viewport"]) == {"0.6.23"}
     assert ver("soqt", ["Qt RenderArea", "SoQtWidgetName", "1.6.4", "12SoGuiSlider2"]) == {"1.6.4"}
     assert ver("gtk_vnc", ["clientkey%zu.pem", "clientcert%zu.pem", "1.6.0", "!to->caller", "!to->exited"]) == {"1.6.0"}
     assert ver("spandsp", ["0,1,1.0", "%s%.*s", "3.1.1", "+GCAP:+FCLASS", "+GCI:"]) == {"3.1.1"}
+
+
+def test_releases_beside_strings_of_void_bench_programs():
+    """IMSProg, OSCAR, SciTE, YACReader, ahoviewer, Armagetron, Giada, Planify, jellyfin-desktop, kwebapp, pdftag,
+    Rclone Browser, SMTube, transmission-remote-gtk, XShogi, the YubiKey personalization GUI, hexter, fcitx5-rime,
+    LiteIDE and LTris store their release beside a fixed string, as the scanner's items show it (no newline
+    inside an item, nothing under four characters); near rules for libcpuid, libratbag and rdma-core."""
+    db = S.get_database()
+
+    def ver(sid, strings):
+        return {h.version for h in db.scan(list(enumerate(strings))) if h.sig == sid}
+
+    assert ver("imsprog", [":/res/img/ch341_black150.png", ":/res/img/ch341v1_7.png", "V1.9.2", "11CharCommand"]) \
+        == {"1.9.2"}
+    assert ver("oscar", ["prerelease", "buildmetadata", "1.7.1", "Jul 11 2026 15:26:42", "(last night)"]) == {"1.7.1"}
+    assert ver("scite", ["utf-8", "   Scintilla:", "5.6.9", "   Lexilla:", "5.5.5"]) == {"5.6.9"}
+    assert ver("yacreader", ["opacity", "Arial", "9.15.0", "comicid:%1", "hash:%1"]) == {"9.15.0"}
+    assert ver("ahoviewer", ["ThumbnailBar::VAdjust", "Thumbnail", "1.6.5", "g_mkdir_with_parents"]) == {"1.6.5"}
+    assert ver("armagetronad", ["$network_login_done", "*.*.*.*:*", "0.2.9.1.1", "Unnamed Server"]) == {"0.2.9.1.1"}
+    assert ver("giada", ["FviE", "PFviE", "0.17.0", "Quit Giada: are you sure?", "Warning"]) == {"0.17.0"}
+    assert ver("planify", ["development", "default", "4.5.12", "Alain", "res != NULL"]) == {"4.5.12"}
+    assert ver("jellyfin_desktop", ["/index.html", "Listening to socket:", "2.0.0", "2026-11-16"]) == {"2.0.0"}
+    assert ver("kwebapp", ["#ifndef %s", "#define %s", "0.6.14", "enum\tkwbp_role {", "enum\t%s {"]) == {"0.6.14"}
+    assert ver("pdftag", ["Quit", "document-properties", "2.0.0", "Adri", " Arrufat"]) == {"2.0.0"}
+    assert ver("rclone_browser", ["<h3>GUI for rclone, v1.8.0</h3><p>Copyright &copy; 2019</p><"]) == {"1.8.0"}
+    assert ver("smtube", ["DesktopInfo::isInsideScreen: virtual geometry:", "21.10.0", "XDG_CONFIG_HOME",
+                          "/.config/smtube"]) == {"21.10.0"}
+    assert ver("transmission_remote_gtk", ["profile-name", "1.7.1", "(C) 2011-2013 Alan Fitton"]) == {"1.7.1"}
+    assert ver("xshogi", ["fromVert", "2.0/2.1", "1.4.2", "rblack time:", "rwhite time:"]) == {"1.4.2"}
+    assert ver("ykpers_gui", ["color: rgb(5, 67, 168);", ":/res/images/right.png", "3.1.25", "libVersionLbl"]) \
+        == {"3.1.25"}
+    assert ver("hexter", ["DSSI:PROJECT_DIRECTORY", "hexter", "hexter DX7 emulation (v1.1.1)", "Output"]) == {"1.1.1"}
+    assert ver("fcitx5_rime", ["Rime data directory: ", "Rime", "5.1.14", "rime.fcitx-rime", "Rime Deploy"]) \
+        == {"5.1.14"}
+    assert ver("liteide", ["LiteApi.IPluginFactory.X37", "plugin/Terminal", "X37.4", "visualfc"]) == {"37.4"}
+    assert ver("ltris", ["motion.wav", "http://lgames.sf.net", "1.3.2", "Menu", "Graphics"]) == {"1.3.2"}
+    assert ver("libcpuid", ["cpu_clock_measure=%dMHz", "stdout", "0.8.1", "version=%s", "arm_midr=%016lx"]) \
+        == {"0.8.1"}
+    assert ver("libratbag", ["v != 0", "--version", "0.18", "--quiet", "--verbose"]) == {"0.18"}
+    assert ver("rdma_core", ["%d,0x%lx,0x%lx,%d,%d", "%d,0x%lx,0x%lx", "65.0", "%d,0x%lx,%u,%s,%d", "icmp_dw0"]) \
+        == {"65.0"}
+    # an unrelated program's lgames link beside its own release is not LTris
+    assert ver("ltris", ["http://lgames.sf.net", "1.2.3", "Initializing SDL"]) == set()
