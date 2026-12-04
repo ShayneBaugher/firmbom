@@ -23,9 +23,16 @@ tr.c:hover{background:color-mix(in srgb,var(--acc) 7%,transparent);cursor:pointe
 .det{display:none}.det.on{display:table-row}.det td{background:var(--bg);font-size:12.5px}.det pre{white-space:pre-wrap;word-break:break-all;margin:4px 0}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}input,select{background:var(--card);color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:6px 8px;font:inherit}
 input{flex:1;min-width:200px}.wrap{overflow-x:auto}code{font-size:12px}
+.sev{font-size:12px;padding:1px 6px;border-radius:10px;border:1px solid;white-space:nowrap}.sev.critical{color:#b3261e}.sev.high{color:#c2410c}
+.sev.medium{color:#a16207}.sev.low{color:var(--oss)}.sev.unknown,.sev.none{color:var(--mut)}.kev{color:#b3261e;font-weight:600;font-size:12px}
+a{color:var(--acc)}
 </style></head><body><main>
 <h1>__TITLE__</h1><div class="mut">__SUB__</div>
 <div class="cards" id="cards"></div>
+<div id="vsec" style="display:none"><h2>Vulnerabilities</h2><div class="cards" id="vcards"></div><p class="mut" id="vnote"></p>
+<div class="bar"><input id="vq" placeholder="Filter by CVE, component, CWE…"><select id="vsev"><option value="">All severities</option><option>critical</option><option>high</option><option>medium</option><option>low</option><option>unknown</option></select>
+<select id="vkev"><option value="">All</option><option value="1">Known exploited only</option></select></div>
+<div class="wrap"><table id="vt"><thead><tr><th data-k="severity">Severity</th><th data-k="id">ID</th><th data-k="name">Component</th><th data-k="version">Version</th><th data-k="score">CVSS</th><th data-k="epss">EPSS</th><th data-k="fixed">Fixed in</th><th data-k="n">Affects</th></tr></thead><tbody></tbody></table></div><p class="mut" id="vmore"></p></div>
 <h2>Components</h2>
 <div class="bar"><input id="q" placeholder="Filter by name, version, supplier, file…"><select id="origin"><option value="">All origins</option><option>open-source</option><option>proprietary</option><option>unknown</option></select></div>
 <div class="wrap"><table id="t"><thead><tr><th data-k="name">Name</th><th data-k="version">Version</th><th data-k="origin">Origin</th><th data-k="type">Type</th><th data-k="supplier">Supplier</th><th data-k="lic">Licenses</th><th data-k="confidence">Conf.</th><th data-k="nf">Files</th></tr></thead><tbody></tbody></table></div>
@@ -56,6 +63,22 @@ const ex=D.unextracted.map(u=>`<li><code>${esc(u.path)}</code> (${esc(u.format)}
 const er=D.errors.slice(0,200).map(u=>`<li><code>${esc(u.where)}</code>: ${esc(u.error)}</li>`).join('');
 document.getElementById('ext').innerHTML=`<p class="mut">${esc(D.info.nodes)} nodes, ${esc(D.info.containers_extracted)} containers extracted;${esc(D.coverage.unexplained_bytes)} bytes not explained by any format.</p>`+
 (ex?`<h3>Not extracted</h3><ul>${ex}</ul>`:'')+(er?`<h3>Errors</h3><ul>${er}</ul>`:'');
+if(D.vulns){const V=D.vulns.findings.map(f=>({...f,severity:f.severity||'unknown',n:(f.affects||[f.component]).length}));const S=D.vulns.summary;
+document.getElementById('vsec').style.display='';
+const sv=k=>S.by_severity[k]||0;
+document.getElementById('vcards').innerHTML=[["Vulnerabilities",S.vulnerabilities],["Critical",sv('critical')],["High",sv('high')],["Medium",sv('medium')],["Low",sv('low')],["Known exploited (KEV)",S.known_exploited],["Components assessed",S.matched_osv+S.matched_nvd],["Not assessed: no version",S.unversioned]].map(([k,v])=>`<div class="card"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+document.getElementById('vnote').textContent=(S.distribution_tracker?`Distribution packages matched against the ${S.distribution_tracker} security tracker (backported fixes included); `:'')+'other components against NVD CPE ranges by their upstream version. Database: '+Object.entries(D.vulns.database||{}).map(([k,v])=>k+' '+v).join(', ');
+let vk='score',vd=-1;const R=1500;
+function vrender(){const q=document.getElementById('vq').value.toLowerCase(),s=document.getElementById('vsev').value,k=document.getElementById('vkev').value;
+const rows=V.filter(f=>(!s||f.severity===s)&&(!k||f.kev)&&(!q||[f.id,f.name,f.version,(f.cwes||[]).join(' '),f.description,(f.advisories||[]).join(' ')].join(' ').toLowerCase().includes(q)))
+.sort((a,b)=>{const x=a[vk]??'',y=b[vk]??'';return (typeof x==='number'||typeof y==='number'?(Number(x)||0)-(Number(y)||0):String(x).localeCompare(String(y)))*vd});
+const url=id=>id.startsWith('CVE-')?'https://nvd.nist.gov/vuln/detail/'+id:'https://osv.dev/vulnerability/'+id;
+document.querySelector('#vt tbody').innerHTML=rows.slice(0,R).map(f=>`<tr class="c"><td><span class="sev ${esc(f.severity)}">${esc(f.severity)}</span>${f.kev?' <span class="kev">KEV</span>':''}</td><td><a href="${esc(url(f.id))}" target="_blank" rel="noopener">${esc(f.id)}</a></td><td>${esc(f.name)}</td><td>${esc(f.version)}</td><td>${esc(f.score)}</td><td>${f.epss!=null?esc((f.epss*100).toFixed(1))+'%':''}</td><td>${esc(f.fixed)}</td><td>${f.n}</td></tr>
+<tr class="det"><td colspan="8"><div>${esc(f.description)}</div><div class="mut">${esc(f.basis)}${(f.cwes||[]).length?' · '+esc(f.cwes.join(', ')):''}${f.vector?' · '+esc(f.vector):''}${(f.advisories||[]).length?' · '+esc(f.advisories.join(', ')):''}</div></td></tr>`).join('');
+document.getElementById('vmore').textContent=rows.length>R?`${rows.length-R} more not shown: narrow the filter.`:'';
+document.querySelectorAll('#vt tr.c').forEach(r=>r.onclick=()=>r.nextElementSibling.classList.toggle('on'));}
+document.querySelectorAll('#vt th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;vd=(vk===k)?-vd:-1;vk=k;vrender()});
+['vq','vsev','vkev'].forEach(i=>{const e=document.getElementById(i);e.oninput=vrender;e.onchange=vrender});vrender();}
 </script></body></html>"""
 
 
@@ -68,6 +91,7 @@ def to_html(res: Any) -> str:
         "coverage": res.coverage,
         "unextracted": res.tree.stats.unextracted_containers[:500],
         "errors": res.errors[:500],
+        "vulns": getattr(res, "vulnerabilities", None),
     }
     for c in data["components"]:
         c["files"] = c["files"][:200]

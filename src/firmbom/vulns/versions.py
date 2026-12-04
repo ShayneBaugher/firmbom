@@ -1,0 +1,181 @@
+"""Version ordering: Debian (dpkg), Alpine (apk) and the generic upstream order NVD ranges are written in.
+
+Each ``cmp_*`` returns -1, 0 or 1. They never raise: a version that does not follow the scheme is still ordered
+by the same rules, character by character, so a malformed input gives an answer instead of an exception.
+"""
+
+from __future__ import annotations
+
+import re
+
+# ---------------------------------------------------------------------------------------------------------------
+# dpkg (deb-version(7)): [epoch:]upstream[-revision]; "~" sorts before everything, even the end of the string;
+# letters sort before non-letters
+
+
+def _dpkg_order(c: str) -> int:
+    if c == "~":
+        return -1
+    if c.isdigit():
+        return 0
+    if c.isalpha():
+        return ord(c)
+    return ord(c) + 256
+
+
+def _dpkg_part(a: str, b: str) -> int:
+    i = j = 0
+    while i < len(a) or j < len(b):
+        first_diff = 0
+        while (i < len(a) and not a[i].isdigit()) or (j < len(b) and not b[j].isdigit()):
+            ac = _dpkg_order(a[i]) if i < len(a) else 0
+            bc = _dpkg_order(b[j]) if j < len(b) else 0
+            if ac != bc:
+                return -1 if ac < bc else 1
+            i += 1
+            j += 1
+        while i < len(a) and a[i] == "0":
+            i += 1
+        while j < len(b) and b[j] == "0":
+            j += 1
+        while i < len(a) and a[i].isdigit() and j < len(b) and b[j].isdigit():
+            if not first_diff:
+                first_diff = (a[i] > b[j]) - (a[i] < b[j])
+            i += 1
+            j += 1
+        if i < len(a) and a[i].isdigit():
+            return 1
+        if j < len(b) and b[j].isdigit():
+            return -1
+        if first_diff:
+            return first_diff
+    return 0
+
+
+def _dpkg_split(v: str) -> tuple[int, str, str]:
+    v = v.strip()
+    epoch = 0
+    if ":" in v:
+        e, rest = v.split(":", 1)
+        if e.isdigit():
+            epoch, v = int(e), rest
+    if "-" in v:
+        up, rev = v.rsplit("-", 1)
+    else:
+        up, rev = v, ""
+    return epoch, up, rev
+
+
+def cmp_dpkg(a: str, b: str) -> int:
+    ea, ua, ra = _dpkg_split(a)
+    eb, ub, rb = _dpkg_split(b)
+    if ea != eb:
+        return -1 if ea < eb else 1
+    return _dpkg_part(ua, ub) or _dpkg_part(ra, rb)
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# apk (apk-tools): digits.digits...[letter][_suffix[N]...][-rN]; _alpha < _beta < _pre < _rc < (none) < _cvs <
+# _svn < _git < _hg < _p
+
+_APK_SUFFIX = {"alpha": -4, "beta": -3, "pre": -2, "rc": -1, "cvs": 1, "svn": 2, "git": 3, "hg": 4, "p": 5}
+_APK_RE = re.compile(r"^(?P<nums>\d+(?:\.\d+)*)(?P<letter>[a-z])?(?P<suffixes>(?:_[a-z]+\d*)*)(?:~[0-9a-f]+)?"
+                     r"(?:-r(?P<rel>\d+))?$")
+
+
+def _apk_key(v: str):
+    m = _APK_RE.match(v.strip())
+    if not m:
+        return None
+    nums = [int(x) for x in m.group("nums").split(".")]
+    letter = ord(m.group("letter")) if m.group("letter") else 0
+    suffixes = []
+    for s in re.findall(r"_([a-z]+)(\d*)", m.group("suffixes") or ""):
+        suffixes.append((_APK_SUFFIX.get(s[0], 0), int(s[1]) if s[1] else 0))
+    return nums, letter, suffixes, int(m.group("rel") or 0)
+
+
+def cmp_apk(a: str, b: str) -> int:
+    ka, kb = _apk_key(a), _apk_key(b)
+    if ka is None or kb is None:
+        return cmp_generic(a, b)
+    na, nb = ka[0], kb[0]
+    for x, y in zip(na, nb):
+        if x != y:
+            return -1 if x < y else 1
+    if len(na) != len(nb):
+        return -1 if len(na) < len(nb) else 1
+    if ka[1] != kb[1]:
+        return -1 if ka[1] < kb[1] else 1
+    sa, sb = ka[2], kb[2]
+    for x, y in zip(sa, sb):
+        if x != y:
+            return -1 if x < y else 1
+    if len(sa) != len(sb):
+        # the side with an extra suffix: a pre-release suffix is older than none, a post-release one newer
+        extra = (sa if len(sa) > len(sb) else sb)[min(len(sa), len(sb))]
+        older = extra[0] < 0
+        longer_is_a = len(sa) > len(sb)
+        return (-1 if older else 1) if longer_is_a else (1 if older else -1)
+    if ka[3] != kb[3]:
+        return -1 if ka[3] < kb[3] else 1
+    return 0
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# generic upstream order (NVD ranges, OSV SEMVER, PyPI and the other language ecosystems): numbers compare as
+# numbers; a pre-release word (alpha, beta, rc, pre, dev) after the last number is older than the release, any
+# other trailing word or letter ("9.2p1", "1.0.2k", "1.2.3.post1") is newer
+
+_PRE = {"dev": -5, "a": -4, "alpha": -4, "b": -3, "beta": -3, "pre": -2, "preview": -2, "c": -1, "rc": -1, "cr": -1}
+_TOKEN = re.compile(r"\d+|[a-z]+")
+
+
+def _tokens(v: str) -> list:
+    v = v.strip().lower()
+    v = re.sub(r"^v(?=\d)", "", v)
+    v = v.split("+", 1)[0]  # semver build metadata does not order
+    out: list = []
+    for t in _TOKEN.findall(v):
+        out.append(int(t) if t.isdigit() else t)
+    return out
+
+
+def _word_rank(t: str) -> int:
+    return _PRE.get(t, 1)
+
+
+def cmp_generic(a: str, b: str) -> int:
+    ta, tb = _tokens(a), _tokens(b)
+    for x, y in zip(ta, tb):
+        if x == y:
+            continue
+        if isinstance(x, int) and isinstance(y, int):
+            return -1 if x < y else 1
+        if isinstance(x, str) and isinstance(y, str):
+            rx, ry = _word_rank(x), _word_rank(y)
+            if rx != ry:
+                return -1 if rx < ry else 1
+            return -1 if x < y else 1
+        # a number against a word: the number continues the release further ("1.0.1" > "1.0rc1", and
+        # "9.2.1" > "9.2p1": a patch letter sits below the next number)
+        return -1 if isinstance(x, str) else 1
+    if len(ta) == len(tb):
+        return 0
+    longer, sign = (ta, 1) if len(ta) > len(tb) else (tb, -1)
+    nxt = longer[min(len(ta), len(tb))]
+    if isinstance(nxt, str) and _word_rank(nxt) < 0:
+        return -sign  # "1.0rc1" < "1.0"
+    if isinstance(nxt, int) and nxt == 0 and all(t == 0 for t in longer[min(len(ta), len(tb)):]):
+        return 0  # "1.0" == "1.0.0"
+    return sign
+
+
+def comparator(scheme: str):
+    """The comparison function for an OSV ecosystem or "nvd"."""
+    s = scheme.split(":", 1)[0].lower()
+    if s in ("debian", "ubuntu"):
+        return cmp_dpkg
+    if s == "alpine":
+        return cmp_apk
+    return cmp_generic

@@ -38,6 +38,24 @@ class ScanResult:
     coverage: dict[str, Any] = field(default_factory=dict)
     errors: list[dict[str, Any]] = field(default_factory=list)
     timings: dict[str, Any] = field(default_factory=dict)
+    # {"summary": ..., "findings": [...], "database": ...} when matched against a vulnerability database
+    vulnerabilities: dict[str, Any] | None = None
+
+
+def match_vulnerabilities(res: ScanResult, vulndb: Path) -> dict[str, Any]:
+    """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
+    from .vulns.db import meta, open_db
+    from .vulns.match import match_all, subjects_from_components
+
+    con = open_db(vulndb)
+    try:
+        subs, osinfo = subjects_from_components(res.components)
+        out = match_all(con, subs, **osinfo)
+        out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
+    finally:
+        con.close()
+    res.vulnerabilities = out
+    return out
 
 
 def _sha256(path: Path) -> str:
@@ -254,7 +272,9 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
     scan_info = {**{k: v for k, v in res.info.items() if not isinstance(v, dict)}, **{f"coverage.{k}": v for k, v in res.coverage.items()}}
     if "cyclonedx" in formats:
         p = outdir / "sbom.cdx.json"
-        p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info), indent=1), encoding="utf-8")
+        vulns = res.vulnerabilities["findings"] if res.vulnerabilities else None
+        p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns), indent=1),
+                     encoding="utf-8")
         written["cyclonedx"] = p
     if "spdx" in formats:
         p = outdir / "sbom.spdx.json"
@@ -266,6 +286,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             "root": _comp_dict(res.root), "components": [_comp_dict(c) for c in res.components],
             "dependencies": res.dependencies, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
+            **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),
         }, indent=1, default=str), encoding="utf-8")
         written["json"] = p

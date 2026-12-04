@@ -49,9 +49,19 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     else:
         tmp = tempfile.mkdtemp(prefix="firmbom-", dir=str(out.parent if out.parent.exists() else Path.cwd()))
         work = Path(tmp)
+    if a.vulndb and not Path(a.vulndb).is_file():
+        print(f"firmbom: {a.vulndb}: no such vulnerability database (firmbom vulndb build)", file=sys.stderr)
+        return 2
     try:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known,
                    debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None)
+        if a.vulndb:
+            from .scan import match_vulnerabilities
+            try:
+                match_vulnerabilities(res, Path(a.vulndb))
+            except (OSError, ValueError) as exc:
+                print(f"firmbom: {exc}", file=sys.stderr)
+                return 2
         written = write_outputs(res, out, formats, timings=a.timings)
     finally:
         if tmp and not a.keep_work:
@@ -63,11 +73,118 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     print(f"{src.name}: {len(res.components)} components ({oss} open source, {prop} proprietary, {unk} unknown origin); "
           f"platform {res.info['platforms']}; executables identified {cov['executables_identified']}/{cov['executables']}; "
           f"{cov['unextracted_containers']} containers not extracted; {res.timings.get('seconds_total')} s")
+    if res.vulnerabilities:
+        print("  " + _vuln_line(res.vulnerabilities["summary"]))
     for k, p in written.items():
         print(f"  {k}: {p}")
     if res.errors and a.verbose:
         for e in res.errors[:50]:
             print(f"  error: {e}", file=sys.stderr)
+    return 0
+
+
+def _vuln_line(s: dict) -> str:
+    sev = s.get("by_severity") or {}
+    parts = [f"{sev[k]} {k}" for k in ("critical", "high", "medium", "low", "unknown") if sev.get(k)]
+    return (f"vulnerabilities: {s['vulnerabilities']} ({', '.join(parts) or 'none'}); {s['known_exploited']} known "
+            f"exploited; {s['matched_osv'] + s['matched_nvd']} components assessed, {s['unversioned']} without a "
+            f"version not assessed")
+
+
+def _cmd_vulndb(a: argparse.Namespace) -> int:
+    from .vulns import db as vdb
+
+    if a.vulndb_cmd == "fetch":
+        eco = a.ecosystems or list(vdb.DEFAULT_ECOSYSTEMS)
+        try:
+            got = vdb.fetch(Path(a.dir), ecosystems=eco, nvd=not a.no_nvd, kev=not a.no_kev, epss=not a.no_epss)
+        except OSError as exc:
+            print(f"firmbom: download failed: {exc}", file=sys.stderr)
+            return 2
+        for p in got:
+            print(f"  {p} ({p.stat().st_size // (1 << 20)} MiB)")
+        return 0
+    if a.vulndb_cmd == "build":
+        nvd = [Path(p) for p in a.nvd or []]
+        osv = [Path(p) for p in a.osv or []]
+        kev = Path(a.kev) if a.kev else None
+        epss = Path(a.epss) if a.epss else None
+        if a.feeds:  # the files `vulndb fetch` wrote
+            d = Path(a.feeds)
+            nvd += sorted(d.glob("nvd-*.json.xz"))
+            osv += sorted(d.glob("osv-*-all.zip"))
+            kev = kev or (d / "kev.json" if (d / "kev.json").exists() else None)
+            epss = epss or (d / "epss.csv.gz" if (d / "epss.csv.gz").exists() else None)
+        missing = [p for p in [*nvd, *osv, kev, epss] if p is not None and not p.exists()]
+        if missing or not (nvd or osv):
+            print(f"firmbom: {'missing feed files: ' + ', '.join(map(str, missing)) if missing else 'no feeds given'}",
+                  file=sys.stderr)
+            return 2
+        counts = vdb.build(Path(a.output), nvd=nvd, osv=osv, kev=kev, epss=epss,
+                           progress=(lambda m: print("  " + m, file=sys.stderr)) if a.verbose else None)
+        print(f"{a.output}: {counts['cve']} CVEs, {counts['cpe']} CPE criteria, {counts['osv']} OSV entries, "
+              f"{counts['kev']} known exploited, {counts['epss']} EPSS scores")
+        return 0
+    try:
+        con = vdb.open_db(Path(a.db))
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    for k, v in vdb.meta(con).items():
+        print(f"{k}: {v}")
+    for (eco, n) in con.execute("SELECT substr(ecosystem, 1, instr(ecosystem || ':', ':') - 1) e, count(*) "
+                                "FROM osv GROUP BY e ORDER BY e"):
+        print(f"  osv {eco}: {n}")
+    return 0
+
+
+def _sbom_components(path: Path) -> list[dict]:
+    """Components of a firmbom scan.json or a CycloneDX JSON document, in scan.json's shape."""
+    import json
+
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if "components" in doc and doc.get("bomFormat") != "CycloneDX":
+        return doc["components"]
+    out = []
+
+    def walk(cs):
+        for c in cs or []:
+            props = {p.get("name"): p.get("value") for p in c.get("properties") or []}
+            out.append({"bom_ref": c.get("bom-ref") or c.get("name"), "name": c.get("name"), "version": c.get("version"),
+                        "purl": c.get("purl"), "cpe": c.get("cpe"), "type": c.get("type"), "properties": props})
+            walk(c.get("components"))
+    walk(doc.get("components"))
+    return out
+
+
+def _cmd_vulns(a: argparse.Namespace) -> int:
+    import json
+
+    from .vulns.db import meta, open_db
+    from .vulns.match import match_all, subjects_from_components
+
+    try:
+        comps = _sbom_components(Path(a.sbom))
+        con = open_db(Path(a.vulndb))
+    except (OSError, ValueError, KeyError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    subs, osinfo = subjects_from_components(comps)
+    if a.distro:
+        osinfo = {"os_id": a.distro.split(":")[0], "os_version": a.distro.split(":", 1)[1] if ":" in a.distro else None}
+    r = match_all(con, subs, **osinfo)
+    r["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
+    if a.output:
+        Path(a.output).write_text(json.dumps(r, indent=1), encoding="utf-8")
+    if a.cyclonedx:
+        from .output.vulns import cdx_vulnerabilities
+        Path(a.cyclonedx).write_text(json.dumps({"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+                                                  "vulnerabilities": cdx_vulnerabilities(r["findings"])}, indent=1),
+                                     encoding="utf-8")
+    print(_vuln_line(r["summary"]))
+    for f in r["findings"][: a.limit]:
+        print(f"  {f['id']:18} {str(f.get('severity') or '?'):8} {str(f.get('score') or ''):4} {f['name']} {f['version']}"
+              + (f" -> fixed {f['fixed']}" if f.get("fixed") else "") + ("  [KEV]" if f.get("kev") else ""))
     return 0
 
 
@@ -186,6 +303,41 @@ def main(argv: list[str] | None = None) -> int:
                    help="identify ELF files by build ID through these debuginfod servers (e.g. "
                         "https://debuginfod.ubuntu.com). Sends the build IDs to the servers: public builds only")
     s.add_argument("--debuginfod-cache", metavar="FILE", help="JSON cache of debuginfod answers (reused by later scans)")
+    s.add_argument("--vulndb", metavar="FILE",
+                   help="match the components against this vulnerability database (firmbom vulndb build); offline")
+
+    vd = sub.add_parser("vulndb", help="local vulnerability database: NVD, OSV (distribution trackers, language "
+                                       "ecosystems), CISA KEV, EPSS")
+    vsub = vd.add_subparsers(dest="vulndb_cmd", required=True)
+    vf = vsub.add_parser("fetch", help="download the public feeds into a directory (nothing about any image is sent)")
+    vf.add_argument("dir")
+    vf.add_argument("--ecosystems", nargs="+", metavar="ECO", help="OSV ecosystems (default: distributions and "
+                                                                    "language package managers)")
+    vf.add_argument("--no-nvd", action="store_true")
+    vf.add_argument("--no-kev", action="store_true")
+    vf.add_argument("--no-epss", action="store_true")
+    vb = vsub.add_parser("build", help="build the database file from downloaded feeds")
+    vb.add_argument("-o", "--output", default="vulndb.sqlite")
+    vb.add_argument("--feeds", metavar="DIR", help="a directory filled by `firmbom vulndb fetch`")
+    vb.add_argument("--nvd", nargs="+", metavar="FILE", help="NVD CVE JSON 2.0 dumps (.json, .json.xz, .json.gz)")
+    vb.add_argument("--osv", nargs="+", metavar="ZIP", help="OSV ecosystem dumps (<ecosystem>/all.zip)")
+    vb.add_argument("--kev", metavar="FILE", help="CISA known_exploited_vulnerabilities.json")
+    vb.add_argument("--epss", metavar="FILE", help="FIRST EPSS scores CSV (.csv or .csv.gz)")
+    vb.add_argument("-v", "--verbose", action="store_true")
+    vi = vsub.add_parser("info", help="what a database holds")
+    vi.add_argument("db")
+    vd.set_defaults(fn=_cmd_vulndb)
+
+    vm = sub.add_parser("vulns", help="match an existing SBOM (firmbom scan.json or CycloneDX JSON) against the "
+                                      "vulnerability database")
+    vm.add_argument("sbom")
+    vm.add_argument("--vulndb", required=True, metavar="FILE")
+    vm.add_argument("-o", "--output", metavar="FILE", help="write the findings as JSON")
+    vm.add_argument("--cyclonedx", metavar="FILE", help="write the findings as a CycloneDX vulnerability document (VEX)")
+    vm.add_argument("--distro", metavar="ID:VERSION", help="the image's distribution when the SBOM does not say "
+                                                           "(debian:12, ubuntu:24.04, alpine:3.20)")
+    vm.add_argument("--limit", type=int, default=25, help="findings to print")
+    vm.set_defaults(fn=_cmd_vulns)
 
     k = sub.add_parser("kb", help="known-file database: learn file hash -> package from images with a package database")
     ksub = k.add_subparsers(dest="kb_cmd", required=True)

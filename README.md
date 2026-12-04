@@ -178,6 +178,36 @@ binary package and its exact release (without the epoch, which archive file name
 known-file database already names are not asked about). Only response headers are read. **This sends the
 image's build IDs to the server**: use it for public distribution builds only, never for confidential firmware.
 
+## Vulnerabilities
+
+`firmbom` matches the SBOM against a local vulnerability database, offline:
+
+```
+firmbom vulndb fetch feeds/                     # download NVD, OSV, CISA KEV, EPSS (public feeds only)
+firmbom vulndb build --feeds feeds/ -o vulndb.sqlite
+firmbom scan firmware.bin -o out/ --vulndb vulndb.sqlite
+firmbom vulns out/scan.json --vulndb vulndb.sqlite --cyclonedx vex.cdx.json   # an existing SBOM (or CycloneDX)
+```
+
+- Packages a distribution installed (`pkg:deb`, `pkg:apk`) are looked up in that release's security tracker
+  (OSV `Debian:12`, `Ubuntu:24.04:LTS`, `Alpine:v3.20`) by source package and full version, with dpkg/apk version
+  ordering. The tracker knows the distribution's backported fixes, so the NVD's upstream ranges are not applied
+  to them.
+- Language packages (`pypi`, `npm`, `golang`, `cargo`, `maven`, `gem`, `composer`, `nuget`, `hex`, `pub`) are
+  looked up in their ecosystem's OSV advisories.
+- Everything else with a CPE and a version (binaries identified by their own strings, OpenWrt/Yocto/Buildroot
+  packages, kernels, RTOSes, boot firmware) is matched against the NVD's CPE criteria and version ranges with the
+  upstream version. Criteria that name every version of a product are not reported (the NVD's way of saying it
+  does not know), and a snapshot version with no number cannot fall into a range.
+- One vulnerable code base is one finding: a kernel's CVEs are reported on the kernel, with its module packages
+  listed under `affects`, not repeated per module.
+- A component without a version is not matched: its exposure is unknown, not none. The summary counts them.
+
+Each finding carries the CVSS rating, CWEs, the advisories that state it, the release that fixes it, CISA KEV
+status and the EPSS score. They are written to CycloneDX 1.6 `vulnerabilities` (with `affects` and
+`recommendation`), `scan.json` and the HTML report (sortable, filterable by severity and known exploitation).
+The database is a single SQLite file (`firmbom-vulndb/1`); building it from all feeds takes about ten minutes.
+
 ## Limits
 
 - Some proprietary container formats (encrypted or vendor-signed update packages) and Brotli-compressed UEFI

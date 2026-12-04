@@ -1,0 +1,374 @@
+"""Match SBOM components against the local vulnerability database.
+
+- A package a distribution installed (``pkg:deb``, ``pkg:apk``) is looked up in that distribution's security
+  tracker (OSV ``Debian:12``, ``Ubuntu:24.04:LTS``, ``Alpine:v3.20``) by its *source* package and full version.
+  The tracker knows the distribution's backported fixes, so the NVD's upstream ranges are not used for it: a
+  package the tracker lists no advisory for has no known vulnerability in that release.
+- A language package (``pkg:pypi``, ``npm``, ``golang``, ``cargo``, ``maven``, ``gem``, ``composer``, ``nuget``,
+  ``hex``, ``pub``) is looked up in its ecosystem's OSV advisories.
+- Everything else with a CPE and a version (binaries identified by their own strings, OpenWrt and Yocto packages,
+  kernels, RTOSes) is matched against the NVD's CPE criteria and version ranges with the upstream version.
+
+A component without a version is not matched (its exposure is unknown, not none); the summary counts them.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import sqlite3
+from dataclasses import dataclass, field
+from typing import Any, Iterable
+
+from .versions import cmp_generic, comparator
+
+_LANG_ECO = {"pypi": "PyPI", "npm": "npm", "golang": "Go", "cargo": "crates.io", "maven": "Maven",
+             "gem": "RubyGems", "composer": "Packagist", "nuget": "NuGet", "hex": "Hex", "pub": "Pub"}
+_ANY = ("*", "")
+
+
+@dataclass
+class Finding:
+    id: str  # CVE id, or the advisory id when it has none (GHSA-..., PYSEC-...)
+    component: str  # bom-ref of the component the finding is reported on
+    name: str
+    version: str
+    source: str  # "nvd" or the OSV ecosystem ("Debian:12")
+    advisories: list[str] = field(default_factory=list)  # OSV ids that state it (DEBIAN-CVE-..., DSA-..., GHSA-...)
+    fixed: str | None = None  # the first release that fixes it, when the source says
+    basis: str = ""  # how the match was made, for the reader
+    severity: str | None = None
+    score: float | None = None
+    vector: str | None = None
+    cwes: list[str] = field(default_factory=list)
+    description: str = ""
+    kev: bool = False
+    epss: float | None = None
+    published: str | None = None
+    # every component that ships the same vulnerable code (a kernel and its module packages, the binary
+    # packages of one source package), the reported one first
+    affects: list[str] = field(default_factory=list)
+
+    def to_dict(self) -> dict[str, Any]:
+        d = {k: v for k, v in self.__dict__.items() if v not in (None, "", [], False)}
+        return d
+
+
+@dataclass
+class Subject:
+    """What the matcher needs of a component."""
+    ref: str
+    name: str
+    version: str | None
+    purl: str | None
+    cpe: str | None
+    source_package: str | None = None
+    upstream_version: str | None = None
+
+
+def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] | None:
+    m = re.match(r"^pkg:([a-z0-9.+-]+)/(.+?)(?:@([^?#]+))?(?:\?([^#]*))?(?:#.*)?$", purl or "")
+    if not m:
+        return None
+    from urllib.parse import unquote
+    t, path, ver, q = m.group(1), m.group(2), m.group(3), m.group(4)
+    segs = [unquote(s) for s in path.split("/")]
+    name = segs[-1]
+    ns = "/".join(segs[:-1])
+    quals = {}
+    for kv in (q or "").split("&"):
+        if "=" in kv:
+            k, v = kv.split("=", 1)
+            quals[k] = unquote(v)
+    return t, ns, name, unquote(ver) if ver else None, quals
+
+
+class Matcher:
+    def __init__(self, con: sqlite3.Connection):
+        self.con = con
+        self.ecosystems = {r[0] for r in con.execute("SELECT DISTINCT ecosystem FROM osv")}
+        self._cve_cache: dict[str, tuple] = {}
+
+    # ---- distribution context ----------------------------------------------------------------------------
+    def distro_ecosystem(self, os_id: str | None, os_version: str | None) -> str | None:
+        """The OSV ecosystem of a distribution release, when the database has it."""
+        if not os_id or not os_version:
+            return None
+        os_id = os_id.lower()
+        cands = []
+        if os_id == "debian":
+            m = re.match(r"(\d+)", os_version)
+            if m:
+                cands.append(f"Debian:{m.group(1)}")
+        elif os_id == "ubuntu":
+            m = re.match(r"(\d+\.\d+)", os_version)
+            if m:
+                cands += [f"Ubuntu:{m.group(1)}:LTS", f"Ubuntu:{m.group(1)}"]
+        elif os_id == "alpine":
+            m = re.match(r"(\d+\.\d+)", os_version)
+            if m:
+                cands.append(f"Alpine:v{m.group(1)}")
+        return next((c for c in cands if c in self.ecosystems), None)
+
+    # ---- lookups -------------------------------------------------------------------------------------------
+    def _cve(self, cid: str) -> tuple | None:
+        if cid not in self._cve_cache:
+            self._cve_cache[cid] = self.con.execute(
+                "SELECT description, cvss3_score, cvss3_vector, cvss3_severity, cvss2_score, cwes, kev, epss, "
+                "published, status FROM cve WHERE id=?", (cid,)).fetchone()
+        return self._cve_cache[cid]
+
+    def _enrich(self, f: Finding, osv_severity: str | None = None, osv_summary: str = "") -> Finding:
+        row = self._cve(f.id) if f.id.startswith("CVE-") else None
+        if row:
+            desc, s3, v3, sev3, s2, cwes, kev, epss, pub, _status = row
+            f.description = desc or osv_summary
+            f.score = s3 if s3 is not None else s2
+            f.vector = v3
+            f.severity = (sev3 or "").lower() or _severity(f.score)
+            f.cwes = [c for c in (cwes or "").split(",") if c]
+            f.kev = bool(kev)
+            f.epss = epss
+            f.published = pub
+        else:
+            f.description = osv_summary
+            f.vector = osv_severity
+        if f.score is None and osv_severity:
+            f.vector = f.vector or osv_severity
+        return f
+
+    def osv(self, subj: Subject, ecosystem: str, name: str, version: str) -> list[Finding]:
+        cmp = comparator(ecosystem)
+        found: dict[str, Finding] = {}
+        rows = self.con.execute("SELECT o.id, a.aliases, o.ranges, o.versions, a.summary, a.severity FROM osv o "
+                                "JOIN advisory a ON a.id = o.id WHERE o.ecosystem=? AND o.name=?",
+                                (ecosystem, name)).fetchall()
+        for rid, aliases, ranges, versions, summary, sev in rows:
+            hit, fixed = _osv_affected(version, json.loads(ranges), json.loads(versions) if versions else [], cmp)
+            if not hit:
+                continue
+            ids = [a for a in aliases.split(",") if a] or [rid]
+            for cid in ids:
+                f = found.get(cid)
+                if f is None:
+                    f = Finding(cid, subj.ref, subj.name, version, ecosystem,
+                                basis=f"{ecosystem} advisory for {name} {version}")
+                    found[cid] = self._enrich(f, sev, summary)
+                if rid not in f.advisories:
+                    f.advisories.append(rid)
+                if fixed and (f.fixed is None or cmp(fixed, f.fixed) < 0):
+                    f.fixed = fixed
+        return list(found.values())
+
+    def nvd(self, subj: Subject, vendor: str, product: str, version: str) -> list[Finding]:
+        found: dict[str, Finding] = {}
+        rows = self.con.execute("SELECT cve, version, upd, vsi, vse, vei, vee FROM cpe WHERE product=? AND vendor=?",
+                                (product, vendor)).fetchall()
+        for cid, cv, upd, vsi, vse, vei, vee in rows:
+            ok, basis, fixed = _cpe_affected(version, cv, upd, vsi, vse, vei, vee)
+            if not ok:
+                continue
+            f = found.get(cid)
+            if f is None:
+                found[cid] = f = self._enrich(Finding(cid, subj.ref, subj.name, version, "nvd",
+                                                      basis=f"cpe:2.3:*:{vendor}:{product} {basis}"))
+            if fixed and (f.fixed is None or cmp_generic(fixed, f.fixed) < 0):
+                f.fixed = fixed
+        return list(found.values())
+
+    # ---- a component ---------------------------------------------------------------------------------------
+    def plan(self, subj: Subject, distro_eco: str | None) -> tuple[str, tuple | None]:
+        """How a component is matched: ("osv"|"nvd", lookup key) or ("unversioned"|"unmatched", None).
+        Components with the same key ship the same code and share their findings."""
+        p = _purl_parts(subj.purl) if subj.purl else None
+        if p:
+            t, ns, name, pver, quals = p
+            version = pver or subj.version
+            if t in ("deb", "apk") and distro_eco and version and distro_eco.split(":")[0].lower() == \
+                    ("alpine" if t == "apk" else ns.lower()):
+                return "osv", ("osv", distro_eco, subj.source_package or name, version)
+            eco = _LANG_ECO.get(t)
+            if eco and eco in self.ecosystems:
+                if not version:
+                    return "unversioned", None
+                full = name
+                if t == "maven" and ns:
+                    full = f"{ns}:{name}"
+                elif t in ("golang", "npm", "composer") and ns:
+                    full = f"{ns}/{name}"
+                return "osv", ("osv", eco, full, version)
+        if subj.cpe:
+            parts = subj.cpe.split(":")
+            if len(parts) >= 6:
+                vendor, product, cver = parts[3], parts[4], parts[5]
+                version = subj.upstream_version or (cver if cver not in ("*", "-", "") else None)
+                if not version:
+                    return "unversioned", None
+                return "nvd", ("nvd", vendor, product, version.replace("\\", ""))
+        return ("unversioned" if not subj.version else "unmatched"), None
+
+    def lookup(self, key: tuple, subj: Subject) -> list[Finding]:
+        if key[0] == "osv":
+            return self.osv(subj, key[1], key[2], key[3])
+        return self.nvd(subj, key[1], key[2], key[3])
+
+
+def _severity(score: float | None) -> str | None:
+    if score is None:
+        return None
+    if score >= 9.0:
+        return "critical"
+    if score >= 7.0:
+        return "high"
+    if score >= 4.0:
+        return "medium"
+    if score > 0:
+        return "low"
+    return "none"
+
+
+def _osv_affected(version: str, ranges: list[dict], versions: list[str], cmp) -> tuple[bool, str | None]:
+    """Whether ``version`` is affected under OSV's range semantics, and the fix that ends its range."""
+    if version in versions:
+        fixed = None
+        for r in ranges:
+            for ev in r.get("events") or []:
+                if "fixed" in ev and cmp(ev["fixed"], version) > 0 and (fixed is None or cmp(ev["fixed"], fixed) < 0):
+                    fixed = ev["fixed"]
+        return True, fixed
+    for r in ranges:
+        rc = cmp if r.get("type") == "ECOSYSTEM" else cmp_generic
+        events = []
+        for ev in r.get("events") or []:
+            for k in ("introduced", "fixed", "last_affected", "limit"):
+                if k in ev:
+                    events.append((k, str(ev[k])))
+        # walk the events in version order ("0" is before everything)
+        import functools
+
+        def order(a, b):
+            if a[1] == "0" and b[1] != "0":
+                return -1
+            if b[1] == "0" and a[1] != "0":
+                return 1
+            c = rc(a[1], b[1])
+            if c:
+                return c
+            # at the same version an introduction comes before the fix
+            rank = {"introduced": 0, "last_affected": 1, "fixed": 2, "limit": 3}
+            return rank[a[0]] - rank[b[0]]
+        events.sort(key=functools.cmp_to_key(order))
+        affected = False
+        fixed_at = None
+        for kind, ev in events:
+            c = 1 if ev == "0" else rc(version, ev)
+            if kind == "introduced":
+                if c >= 0:
+                    affected = True
+                    fixed_at = None
+                else:
+                    break
+            elif kind == "fixed":
+                if c >= 0:
+                    affected = False
+                else:
+                    fixed_at = ev
+                    break
+            elif kind == "last_affected":
+                if c > 0:
+                    affected = False
+                else:
+                    break
+            elif kind == "limit":
+                if c >= 0:
+                    affected = False
+                break
+        if affected:
+            return True, fixed_at
+    return False, None
+
+
+def _cpe_affected(version: str, cv: str, upd: str, vsi, vse, vei, vee) -> tuple[bool, str, str | None]:
+    """Whether ``version`` matches one NVD CPE criterion; how; and the fix it implies (versionEndExcluding)."""
+    cv = (cv or "").replace("\\", "")
+    upd = (upd or "").replace("\\", "")
+    if cv == "-":
+        return False, "", None
+    if cv not in _ANY:
+        stated = cv + (upd if upd not in _ANY and upd != "-" else "")
+        if cmp_generic(version, stated) == 0 or version.lower() == stated.lower():
+            return True, f"= {stated}", None
+        return False, "", None
+    if not (vsi or vse or vei or vee):
+        return False, "", None  # every version: NVD's way of saying "unknown", too broad to report
+    if not re.match(r"(?i)v?\d", version):
+        return False, "", None  # a snapshot or code name ("git-19.020.41695-6f6641d") has no place in a range
+    if vsi and cmp_generic(version, vsi) < 0:
+        return False, "", None
+    if vse and cmp_generic(version, vse) <= 0:
+        return False, "", None
+    if vei and cmp_generic(version, vei) > 0:
+        return False, "", None
+    if vee and cmp_generic(version, vee) >= 0:
+        return False, "", None
+    lo = f">= {vsi}" if vsi else (f"> {vse}" if vse else "")
+    hi = f"<= {vei}" if vei else (f"< {vee}" if vee else "")
+    return True, " ".join(x for x in (lo, hi) if x), vee
+
+
+def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[str, str | None]]:
+    """Subjects from firmbom components (model objects or scan.json dicts), and the image's distribution."""
+    subs = []
+    os_id = os_ver = None
+    for c in components:
+        get = c.get if isinstance(c, dict) else (lambda k, _c=c: getattr(_c, k, None))
+        props = get("properties") or {}
+        if get("type") == "operating-system" and props.get("firmbom:os_id") and os_id is None:
+            os_id, os_ver = props.get("firmbom:os_id"), get("version")
+        if get("type") == "cryptographic-asset":
+            continue
+        subs.append(Subject(ref=get("bom_ref"), name=get("name"), version=get("version"), purl=get("purl"),
+                            cpe=get("cpe"), source_package=props.get("firmbom:source_package"),
+                            upstream_version=props.get("firmbom:upstream_version")))
+    return subs, {"os_id": os_id, "os_version": os_ver}
+
+
+def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | None = None,
+              os_version: str | None = None) -> dict[str, Any]:
+    m = Matcher(con)
+    eco = m.distro_ecosystem(os_id, os_version)
+    findings: list[Finding] = []
+    stats = {"components": 0, "matched_osv": 0, "matched_nvd": 0, "unversioned": 0, "not_covered": 0}
+    groups: dict[tuple, list[Subject]] = {}
+    for s in subjects:
+        stats["components"] += 1
+        how, key = m.plan(s, eco)
+        if how == "osv":
+            stats["matched_osv"] += 1
+        elif how == "nvd":
+            stats["matched_nvd"] += 1
+        elif how == "unversioned":
+            stats["unversioned"] += 1
+        else:
+            stats["not_covered"] += 1
+        if key is not None:
+            groups.setdefault(key, []).append(s)
+    for key, subs in groups.items():
+        # reported on the component named like the matched project (the kernel, not kmod-nf-nat; the source
+        # package's own binary when the image has it), then the shortest name
+        target = key[2].lower()
+        subs = sorted(subs, key=lambda s: (s.name.lower() != target, not target.startswith(s.name.lower()),
+                                           len(s.name), s.name, s.ref))
+        for f in m.lookup(key, subs[0]):
+            f.affects = [s.ref for s in subs]
+            findings.append(f)
+    findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
+    sev = {}
+    for f in findings:
+        sev[f.severity or "unknown"] = sev.get(f.severity or "unknown", 0) + 1
+    stats["findings"] = len(findings)
+    stats["vulnerabilities"] = len({f.id for f in findings})
+    stats["by_severity"] = sev
+    stats["known_exploited"] = len({f.id for f in findings if f.kev})
+    stats["distribution_tracker"] = eco
+    return {"summary": stats, "findings": [f.to_dict() for f in findings]}

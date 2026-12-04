@@ -167,7 +167,7 @@ def component_json(c: Component, max_occurrences: int = 200) -> dict[str, Any]:
 
 
 def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, list[str]],
-                 scan_info: dict[str, Any]) -> dict[str, Any]:
+                 scan_info: dict[str, Any], vulnerabilities: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     now = document_time(root)
     comps_json = [component_json(c) for c in components]
     by_ref = {c.bom_ref: c for c in components}
@@ -178,7 +178,7 @@ def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, l
         dep_list.append({"ref": c.bom_ref, "dependsOn": sorted(d)} if d else {"ref": c.bom_ref})
     root_json = component_json(root)
     root_json.pop("evidence", None)
-    return {
+    doc = {
         "bomFormat": "CycloneDX",
         "specVersion": "1.6",
         "serialNumber": f"urn:uuid:{document_uuid(root, 'cyclonedx')}",
@@ -195,3 +195,7 @@ def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, l
         # Binary analysis can't prove nothing was missed: say so rather than imply a complete inventory.
         "compositions": [{"aggregate": "incomplete", "assemblies": [root.bom_ref]}],
     }
+    if vulnerabilities is not None:
+        from .vulns import cdx_vulnerabilities
+        doc["vulnerabilities"] = cdx_vulnerabilities(vulnerabilities)
+    return doc
