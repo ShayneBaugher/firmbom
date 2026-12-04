@@ -183,10 +183,10 @@ image's build IDs to the server**: use it for public distribution builds only, n
 `firmbom` matches the SBOM against a local vulnerability database, offline:
 
 ```
-firmbom vulndb fetch feeds/                     # download NVD, OSV, CISA KEV, EPSS (public feeds only)
-firmbom vulndb build --feeds feeds/ -o vulndb.sqlite
-firmbom scan firmware.bin -o out/ --vulndb vulndb.sqlite
-firmbom vulns out/scan.json --vulndb vulndb.sqlite --cyclonedx vex.cdx.json   # an existing SBOM (or CycloneDX)
+firmbom vulndb update vdb/                      # download NVD, OSV, CISA KEV, EPSS (public feeds only)
+                                                # into vdb/feeds and build vdb/vulndb.sqlite (or: fetch, build)
+firmbom scan firmware.bin -o out/ --vulndb vdb/vulndb.sqlite
+firmbom vulns out/scan.json --vulndb vdb/vulndb.sqlite --cyclonedx vex.cdx.json   # an existing SBOM (or CycloneDX)
 ```
 
 - Packages a distribution installed (`pkg:deb`, `pkg:apk`) are looked up in that release's security tracker

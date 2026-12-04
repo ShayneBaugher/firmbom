@@ -128,6 +128,15 @@ def _policy(a: argparse.Namespace, findings: list[dict]) -> int:
 def _cmd_vulndb(a: argparse.Namespace) -> int:
     from .vulns import db as vdb
 
+    if a.vulndb_cmd == "update":  # fetch, then build DIR/vulndb.sqlite from DIR/feeds
+        d = Path(a.dir)
+        try:
+            vdb.fetch(d / "feeds")
+        except OSError as exc:
+            print(f"firmbom: download failed: {exc}", file=sys.stderr)
+            return 2
+        a.vulndb_cmd, a.feeds, a.output = "build", str(d / "feeds"), str(d / "vulndb.sqlite")
+        a.nvd = a.osv = a.kev = a.epss = None
     if a.vulndb_cmd == "fetch":
         eco = a.ecosystems or list(vdb.DEFAULT_ECOSYSTEMS)
         try:
@@ -436,6 +445,9 @@ def main(argv: list[str] | None = None) -> int:
     vb.add_argument("--kev", metavar="FILE", help="CISA known_exploited_vulnerabilities.json")
     vb.add_argument("--epss", metavar="FILE", help="FIRST EPSS scores CSV (.csv or .csv.gz)")
     vb.add_argument("-v", "--verbose", action="store_true")
+    vu = vsub.add_parser("update", help="download the feeds into DIR/feeds and build DIR/vulndb.sqlite")
+    vu.add_argument("dir")
+    vu.add_argument("-v", "--verbose", action="store_true")
     vi = vsub.add_parser("info", help="what a database holds")
     vi.add_argument("db")
     vk = vsub.add_parser("kernel-gates", help="regenerate the kernel Makefile option map (kernel configuration VEX) "
