@@ -94,3 +94,32 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     for v in by_id.values():
         v.pop("_affected", None)
     return [by_id[i] for i in order]
+
+
+CSV_COLUMNS = ("id", "state", "severity", "score", "epss", "kev", "name", "version", "fixed", "component", "affects",
+               "cwes", "advisories", "justification", "detail", "basis", "description")
+
+
+def _cell(v: Any) -> str:
+    if v is None:
+        return ""
+    if isinstance(v, (list, tuple)):
+        v = " ".join(str(x) for x in v)
+    s = str(v)
+    # a cell a spreadsheet would run as a formula (descriptions are third-party text)
+    return "'" + s if s[:1] in ("=", "+", "-", "@", "\t", "\r") else s
+
+
+def findings_csv(findings: list[dict[str, Any]]) -> str:
+    """One row per finding; ``state`` is the VEX analysis state, "affected" when there is none."""
+    import csv
+    import io
+    out = io.StringIO()
+    w = csv.writer(out, lineterminator="\r\n")
+    w.writerow(CSV_COLUMNS)
+    for f in findings:
+        an = f.get("analysis") or {}
+        row = {**f, "state": an.get("state") or "affected", "justification": an.get("justification"),
+               "detail": an.get("detail"), "kev": "yes" if f.get("kev") else ""}
+        w.writerow([_cell(row.get(k)) for k in CSV_COLUMNS])
+    return out.getvalue()

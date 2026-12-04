@@ -228,7 +228,12 @@ takes the same options.
 
 Each finding carries the CVSS rating, CWEs, the advisories that state it, the release that fixes it, CISA KEV
 status and the EPSS score. They are written to CycloneDX 1.6 `vulnerabilities` (with `affects` and
-`recommendation`), `scan.json` and the HTML report (sortable, filterable by severity and known exploitation).
+`recommendation`), `scan.json`, `vulnerabilities.csv` (`firmbom vulns --csv FILE`) and the HTML report
+(sortable, filterable by severity and known exploitation). A remediation list per component gives its open
+vulnerabilities, the newest fix on its release branch (a 5.10 kernel's 5.10.x fix, with the CVEs fixed only on a
+newer branch counted apart) and the CVEs that have no fix yet. NVD files many projects under several vendor names
+(`json-c` and `json-c_project`, `kernel:util-linux`, `samba:ppp`); a reviewed list of those
+(`data/cpe_vendor_aliases.json`) is matched as one project.
 The database is a single SQLite file (`firmbom-vulndb/1`); building it from all feeds takes about ten minutes.
 
 ## Licence compliance

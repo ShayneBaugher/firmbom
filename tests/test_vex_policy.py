@@ -81,3 +81,16 @@ def test_remediation_per_component(tmp_path: Path, capsys):
     vex = _vex(tmp_path / "na.json", "not_affected")
     assert main(["vulns", str(scan), "--vulndb", str(db), "-o", str(out), "--vex", str(vex)]) == 0
     assert json.loads(out.read_text())["remediation"] == []
+
+def test_findings_csv(tmp_path: Path):
+    import csv
+    db, scan = _setup(tmp_path)
+    out = tmp_path / "f.csv"
+    assert main(["vulns", str(scan), "--vulndb", str(db), "--csv", str(out),
+                 "--vex", str(_vex(tmp_path / "na.json", "not_affected"))]) == 0
+    rows = list(csv.DictReader(out.open(encoding="utf-8", newline="")))
+    assert len(rows) == 1 and rows[0]["id"] == "CVE-2099-0001" and rows[0]["state"] == "not_affected"
+    assert rows[0]["severity"] == "critical" and rows[0]["name"] == "acmelib" and rows[0]["fixed"] == "1.4.2"
+    from firmbom.output.vulns import findings_csv
+    text = findings_csv([{"id": "CVE-1", "description": "=HYPERLINK(1)", "cwes": ["CWE-1", "CWE-2"]}])
+    assert "'=HYPERLINK(1)" in text and "CWE-1 CWE-2" in text and ",affected," in text

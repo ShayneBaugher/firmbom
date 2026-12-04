@@ -242,6 +242,9 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
         Path(a.cyclonedx).write_text(json.dumps({"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
                                                   "vulnerabilities": cdx_vulnerabilities(r["findings"])}, indent=1),
                                      encoding="utf-8")
+    if a.csv:
+        from .output.vulns import findings_csv
+        Path(a.csv).write_text(findings_csv(r["findings"]), encoding="utf-8", newline="")
     print(_vuln_line(r["summary"]))
     from .vulns.vex import suppressed
     for f in [f for f in r["findings"] if not suppressed(f)][: a.limit]:
@@ -471,6 +474,7 @@ def main(argv: list[str] | None = None) -> int:
     vm.add_argument("--vulndb", required=True, metavar="FILE")
     vm.add_argument("-o", "--output", metavar="FILE", help="write the findings as JSON")
     vm.add_argument("--cyclonedx", metavar="FILE", help="write the findings as a CycloneDX vulnerability document (VEX)")
+    vm.add_argument("--csv", metavar="FILE", help="write the findings as CSV (one row per vulnerability and component)")
     vm.add_argument("--distro", metavar="ID:VERSION", help="the image's distribution when the SBOM does not say "
                                                            "(debian:12, ubuntu:24.04, alpine:3.20)")
     vm.add_argument("--limit", type=int, default=25, help="findings to print")

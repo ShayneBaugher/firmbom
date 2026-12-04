@@ -366,6 +366,11 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             **({"timings": res.timings} if timings else {}),
         }, indent=1, default=str), encoding="utf-8")
         written["json"] = p
+    if res.vulnerabilities:
+        from .output.vulns import findings_csv
+        p = outdir / "vulnerabilities.csv"
+        p.write_text(findings_csv(res.vulnerabilities["findings"]), encoding="utf-8", newline="")
+        written["csv"] = p
     if "tree" in formats:
         p = outdir / "tree.jsonl"
         with open(p, "w", encoding="utf-8") as f:
