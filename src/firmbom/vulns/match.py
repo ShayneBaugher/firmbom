@@ -18,6 +18,7 @@ import json
 import re
 import sqlite3
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import Any, Iterable
 
 from .versions import cmp_generic, comparator
@@ -179,8 +180,10 @@ class Matcher:
                 if hit:
                     found[cid] = self._enrich(Finding(cid, subj.ref, subj.name, version, "nvd",
                                                       fixed=fixed, basis=f"Linux kernel CNA: {basis}"))
-        rows = self.con.execute("SELECT cve, version, upd, vsi, vse, vei, vee FROM cpe WHERE product=? AND vendor=?",
-                                (product, vendor)).fetchall()
+        rows = []
+        for v, p in [(vendor, product), *_vendor_aliases().get((vendor, product), ())]:
+            rows += self.con.execute("SELECT cve, version, upd, vsi, vse, vei, vee FROM cpe WHERE product=? AND vendor=?",
+                                     (p, v)).fetchall()
         for cid, cv, upd, vsi, vse, vei, vee in rows:
             if cid in cna:
                 continue
@@ -234,6 +237,14 @@ class Matcher:
         if key[0] == "osv":
             return self.osv(subj, key[1], key[2], key[3])
         return self.nvd(subj, key[1], key[2], key[3])
+
+
+@lru_cache(maxsize=1)
+def _vendor_aliases() -> dict[tuple[str, str], list[tuple[str, str]]]:
+    """vendor:product -> the other NVD names of the same project (data/cpe_vendor_aliases.json)."""
+    from pathlib import Path
+    raw = json.loads((Path(__file__).resolve().parent.parent / "data" / "cpe_vendor_aliases.json").read_text(encoding="utf-8"))
+    return {tuple(k.split(":", 1)): [tuple(a.split(":", 1)) for a in v] for k, v in raw.items() if not k.startswith("_")}
 
 
 def _severity(score: float | None) -> str | None:

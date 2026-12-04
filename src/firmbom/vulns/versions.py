@@ -127,7 +127,7 @@ def cmp_apk(a: str, b: str) -> int:
 # numbers; a pre-release word (alpha, beta, rc, pre, dev) after the last number is older than the release, any
 # other trailing word or letter ("9.2p1", "1.0.2k", "1.2.3.post1") is newer
 
-_PRE = {"dev": -5, "a": -4, "alpha": -4, "b": -3, "beta": -3, "pre": -2, "preview": -2, "c": -1, "rc": -1, "cr": -1}
+_PRE = {"dev": -5, "devel": -5,"a": -4, "alpha": -4, "b": -3, "beta": -3, "pre": -2, "preview": -2, "c": -1, "rc": -1, "cr": -1}
 _TOKEN = re.compile(r"\d+|[a-z]+")
 
 

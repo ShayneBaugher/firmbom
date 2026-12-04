@@ -59,3 +59,30 @@ def test_remediation_stays_on_the_release_branch():
                         f("CVE-4", None)])
     assert r["upgrade_to"] == "5.10.261" and r["newer_branch_only"] == 1 and r["without_fix"] == 1
     assert r["vulnerabilities"] == 4 and r["critical"] == 1 and r["high"] == 3
+
+
+def test_devel_snapshot_is_before_the_release():
+    from firmbom.vulns.versions import cmp_generic
+    assert cmp_generic("2.7-devel", "2.7") < 0 and cmp_generic("2.7-devel", "2.6") > 0
+
+
+def test_other_nvd_vendor_names_of_the_same_project(tmp_path):
+    import json
+    import lzma
+
+    from firmbom.vulns.db import build, open_db
+    from firmbom.vulns.match import Subject, match_all
+    items = [{"id": f"CVE-2099-{i}", "published": "2099-01-01", "lastModified": "2099-01-02",
+              "vulnStatus": "Analyzed", "descriptions": [{"lang": "en", "value": "x"}],
+              "configurations": [{"nodes": [{"operator": "OR", "cpeMatch": [
+                  {"vulnerable": True, "criteria": f"cpe:2.3:a:{vp}:*:*:*:*:*:*:*:*", "versionEndExcluding": "0.13"}]}]}]}
+             for i, vp in ((1, "json-c:json-c"), (2, "json-c_project:json-c"), (3, "acme:json-c"))]
+    nvd = tmp_path / "nvd.json.xz"
+    with lzma.open(nvd, "wt", encoding="utf-8") as f:
+        json.dump({"timestamp": "2099-01-03T00:00:00", "cve_items": items}, f)
+    db = tmp_path / "v.sqlite"
+    build(db, nvd=[nvd])
+    con = open_db(db)
+    r = match_all(con, [Subject(ref="j", name="libjson-c", version="0.12.1", purl=None,
+                                cpe="cpe:2.3:a:json-c_project:json-c:0.12.1:*:*:*:*:*:*:*")])
+    assert sorted(f["id"] for f in r["findings"]) == ["CVE-2099-1", "CVE-2099-2"]  # not acme's json-c

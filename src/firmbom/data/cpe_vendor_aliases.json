@@ -1,0 +1,616 @@
+{
+ "_comment": "Other NVD vendor:product names of the same project (NVD re-filed vendors over the years; samba:ppp is the Point-to-Point Protocol daemon). Reviewed against the NVD descriptions: same-named Rust crates, npm packages, gems, CI plugins and forks are not listed.",
+ "7-zip:7-zip": [
+  "igor_pavlov:7-zip"
+ ],
+ "acme:thttpd": [
+  "acme_labs:thttpd"
+ ],
+ "adamdunkels:uip": [
+  "uip_project:uip"
+ ],
+ "apache:nuttx": [
+  "nuttx:nuttx"
+ ],
+ "apache:subversion": [
+  "collabnet:subversion",
+  "subversion:subversion"
+ ],
+ "apache:thrift": [
+  "facebook:thrift"
+ ],
+ "apache:traffic_server": [
+  "inktomi:traffic_server"
+ ],
+ "apple:cups": [
+  "cups:cups",
+  "easy_software_products:cups",
+  "openprinting:cups"
+ ],
+ "aria2_project:aria2": [
+  "tatsuhiro_tsujikawa:aria2"
+ ],
+ "arj_software:unarj": [
+  "arj_software_inc.:unarj",
+  "arjsoftware:unarj"
+ ],
+ "arm:arm_trusted_firmware": [
+  "arm_trusted_firmware_project:arm_trusted_firmware"
+ ],
+ "arm:mbed_tls": [
+  "trustedfirmware:mbed_tls"
+ ],
+ "arm:trusted_firmware-m": [
+  "trustedfirmware:trusted_firmware-m"
+ ],
+ "artifex:ghostscript": [
+  "aladdin_enterprises:ghostscript",
+  "ghostscript:ghostscript"
+ ],
+ "audiocoding:faad2": [
+  "faad2_project:faad2"
+ ],
+ "audiocoding:freeware_advanced_audio_coder": [
+  "freeware_advanced_audio_coder_project:freeware_advanced_audio_coder"
+ ],
+ "barebox:barebox": [
+  "pengutronix:barebox"
+ ],
+ "beasts:vsftpd": [
+  "vsftpd_project:vsftpd"
+ ],
+ "bellard:quickjs": [
+  "quickjs_project:quickjs"
+ ],
+ "bluez:bluez": [
+  "bluez_project:bluez"
+ ],
+ "bogofilter_project:bogofilter": [
+  "bogofilter:bogofilter"
+ ],
+ "busybox:busybox": [
+  "rob_landley:busybox"
+ ],
+ "c-ares:c-ares": [
+  "c-ares_project:c-ares",
+  "daniel_stenberg:c-ares"
+ ],
+ "cesanta:mongoose": [
+  "sergey_lyubka:mongoose",
+  "valenok:mongoose"
+ ],
+ "cfengine:cfengine": [
+  "gnu:cfengine",
+  "northern.tech:cfengine",
+  "northern:cfengine"
+ ],
+ "cherokee-project:cherokee": [
+  "cherokee:cherokee"
+ ],
+ "chrony_project:chrony": [
+  "tuxfamily:chrony"
+ ],
+ "cjson_project:cjson": [
+  "davegamble:cjson"
+ ],
+ "clamav:clamav": [
+  "clam_anti-virus:clamav",
+  "clamavs:clamav"
+ ],
+ "contiki:contiki": [
+  "contiki-os:contiki"
+ ],
+ "cronie_project:cronie": [
+  "fedorahosted:cronie"
+ ],
+ "cyrusimap:cyrus-sasl": [
+  "carnegie_mellon_university:cyrus-sasl",
+  "cmu:cyrus-sasl"
+ ],
+ "debian:advanced_package_tool": [
+  "advanced_package_tool:advanced_package_tool"
+ ],
+ "dest-unreach:socat": [
+  "socat:socat"
+ ],
+ "digip:jansson": [
+  "jansson_project:jansson"
+ ],
+ "digium:asterisk": [
+  "asterisk:asterisk",
+  "sangoma:asterisk"
+ ],
+ "dovecot:dovecot": [
+  "open-xchange:dovecot",
+  "timo_sirainen:dovecot"
+ ],
+ "duktape:duktape": [
+  "duktape_project:duktape"
+ ],
+ "e2fsprogs_project:e2fsprogs": [
+  "ext2_filesystems_utilities:e2fsprogs"
+ ],
+ "eclipse:tinydtls": [
+  "contiki-ng:tinydtls"
+ ],
+ "electronjs:electron": [
+  "atom:electron",
+  "electron:electron"
+ ],
+ "es.net:iperf3": [
+  "es:iperf3"
+ ],
+ "eurid:yadifa": [
+  "yadifa:yadifa"
+ ],
+ "exim:exim": [
+  "university_of_cambridge:exim"
+ ],
+ "exiv2:exiv2": [
+  "andreas_huggel:exiv2"
+ ],
+ "expect_project:expect": [
+  "don_libes:expect"
+ ],
+ "expresslogic:threadx": [
+  "eclipse:threadx"
+ ],
+ "ez-ipupdate:ez-ipupdate": [
+  "angus_mackay:ez-ipupdate"
+ ],
+ "f5:nginx": [
+  "nginx:nginx"
+ ],
+ "f5:njs": [
+  "nginx:njs"
+ ],
+ "file_project:file": [
+  "christos_zoulas:file",
+  "file:file"
+ ],
+ "flex_project:flex": [
+  "westes:flex",
+  "will_estes:flex"
+ ],
+ "freedesktop:poppler": [
+  "poppler:poppler"
+ ],
+ "freertos:freertos": [
+  "amazon:freertos"
+ ],
+ "gentoo:openrc": [
+  "openrc_project:openrc"
+ ],
+ "git-scm:git": [
+  "git:git",
+  "git_project:git"
+ ],
+ "gnome:evolution-data-server": [
+  "go-evolution:evolution-data-server"
+ ],
+ "gnome:geary": [
+  "yorba:geary"
+ ],
+ "gnome:gupnp": [
+  "gupnp:gupnp"
+ ],
+ "gnome:libsoup": [
+  "joe_shaw:libsoup",
+  "libsoup:libsoup"
+ ],
+ "gnome:pango": [
+  "pango:pango"
+ ],
+ "gnu:cvs": [
+  "cvs:cvs",
+  "nongnu:cvs"
+ ],
+ "gnu:gcc": [
+  "gcc:gcc"
+ ],
+ "gnu:gzip": [
+  "gzip:gzip"
+ ],
+ "gnu:less": [
+  "greenwoodsoftware:less"
+ ],
+ "gnu:libextractor": [
+  "libextractor:libextractor"
+ ],
+ "gnu:libtasn1": [
+  "free_software_foundation_inc.:libtasn1"
+ ],
+ "gnu:ncurses": [
+  "invisible-island:ncurses"
+ ],
+ "gnu:unrtf": [
+  "unrtf_project:unrtf",
+  "zack_smith:unrtf"
+ ],
+ "gnu:wget": [
+  "wget:wget"
+ ],
+ "google:libwebp": [
+  "webmproject:libwebp"
+ ],
+ "gstreamer_project:gstreamer": [
+  "gstreamer:gstreamer"
+ ],
+ "gstreamer_project:orc": [
+  "gstreamer:orc"
+ ],
+ "haxx:curl": [
+  "curl:curl",
+  "daniel_stenberg:curl"
+ ],
+ "heimdal_project:heimdal": [
+  "heimdal:heimdal",
+  "kth:heimdal"
+ ],
+ "icu-project:international_components_for_unicode": [
+  "unicode:international_components_for_unicode"
+ ],
+ "id3lib_project:id3lib": [
+  "id3lib:id3lib"
+ ],
+ "info-zip:unzip": [
+  "unzip_project:unzip"
+ ],
+ "info-zip:zip": [
+  "info-zip_project:zip"
+ ],
+ "iniparser_project:iniparser": [
+  "ndevilla:iniparser"
+ ],
+ "insidesecure:matrixssl": [
+  "matrixssl:matrixssl",
+  "peersec_networks:matrixssl"
+ ],
+ "intel:connman": [
+  "connman:connman"
+ ],
+ "iputils:iputils": [
+  "iputils_project:iputils",
+  "skbuff:iputils"
+ ],
+ "iputils_project:iputils": [
+  "iputils:iputils",
+  "skbuff:iputils"
+ ],
+ "json-c_project:json-c": [
+  "json-c:json-c"
+ ],
+ "kde:krusader": [
+  "krusader:krusader"
+ ],
+ "landley:toybox": [
+  "toybox_project:toybox"
+ ],
+ "libcap_project:libcap": [
+  "libcap:libcap"
+ ],
+ "libcgroup_project:libcgroup": [
+  "balbir_singh:libcgroup"
+ ],
+ "libevent_project:libevent": [
+  "niels_provos:libevent"
+ ],
+ "libexif_project:libexif": [
+  "libexif:libexif"
+ ],
+ "libjpeg-turbo:libjpeg-turbo": [
+  "d.r.commander:libjpeg-turbo"
+ ],
+ "liblouis_project:liblouis": [
+  "liblouis:liblouis"
+ ],
+ "libpng:libpng": [
+  "greg_roelofs:libpng",
+  "png_reference_library:libpng"
+ ],
+ "libressl_project:libressl": [
+  "openbsd:libressl"
+ ],
+ "libsndfile_project:libsndfile": [
+  "mega-nerd:libsndfile"
+ ],
+ "libtiff:libtiff": [
+  "remotesensing:libtiff",
+  "simplesystems:libtiff"
+ ],
+ "libtom:libtomcrypt": [
+  "libtomcrypt:libtomcrypt"
+ ],
+ "libuser_project:libuser": [
+  "miloslav_trmac:libuser"
+ ],
+ "libuv:libuv": [
+  "libuv_project:libuv"
+ ],
+ "libvnc_project:x11vnc": [
+  "x11vnc_project:x11vnc"
+ ],
+ "libvncserver_project:libvncserver": [
+  "libvnc_project:libvncserver",
+  "libvncserver:libvncserver"
+ ],
+ "linux-nfs:nfs-utils": [
+  "nfs:nfs-utils"
+ ],
+ "lloyd:yajl": [
+  "yajl_project:yajl"
+ ],
+ "lysator:nettle": [
+  "nettle_project:nettle"
+ ],
+ "mesa:mesa": [
+  "brian_paul:mesa",
+  "mesa3d:mesa"
+ ],
+ "midnight_commander:midnight_commander": [
+  "midnight-commander:midnight_commander"
+ ],
+ "mini-xml_project:mini-xml": [
+  "msweet:mini-xml"
+ ],
+ "miniupnp_project:miniupnpd": [
+  "miniupnp.free:miniupnpd"
+ ],
+ "mono-project:mono": [
+  "mono:mono",
+  "mono_project:mono"
+ ],
+ "musl-libc:musl": [
+  "etalabs:musl"
+ ],
+ "neil_brown:mdadm": [
+  "mdadm_project:mdadm"
+ ],
+ "netatalk_project:netatalk": [
+  "netatalk:netatalk"
+ ],
+ "netdata:netdata": [
+  "my-netdata:netdata"
+ ],
+ "netpbm_project:netpbm": [
+  "netpbm:netpbm"
+ ],
+ "neutrinolabs:xrdp": [
+  "xrdp:xrdp"
+ ],
+ "nic:bird": [
+  "bird_project:bird"
+ ],
+ "nih:libzip": [
+  "libzip:libzip"
+ ],
+ "nlnetlabs:unbound": [
+  "unbound:unbound"
+ ],
+ "nxp:fnet": [
+  "butok:fnet"
+ ],
+ "ocaml:ocaml": [
+  "inria:ocaml"
+ ],
+ "openbsd:openntpd": [
+  "openntpd:openntpd"
+ ],
+ "openbsd:opensmtpd": [
+  "opensmtpd:opensmtpd"
+ ],
+ "openexr:openexr": [
+  "ilm:openexr"
+ ],
+ "perl:perl": [
+  "larry_wall:perl"
+ ],
+ "php:php": [
+  "php_group:php"
+ ],
+ "point-to-point_protocol_project:point-to-point_protocol": [
+  "samba:ppp"
+ ],
+ "polkit_project:polkit": [
+  "freedesktop:polkit"
+ ],
+ "postfix:postfix": [
+  "wietse_venema:postfix"
+ ],
+ "proftpd:proftpd": [
+  "proftpd_project:proftpd"
+ ],
+ "projectatomic:bubblewrap": [
+  "bubblewrap_project:bubblewrap"
+ ],
+ "pulseaudio:pulseaudio": [
+  "pulseaudio_project:pulseaudio"
+ ],
+ "python:python": [
+  "python_software_foundation:python"
+ ],
+ "qt:qt": [
+  "digia:qt",
+  "trolltech:qt"
+ ],
+ "randombit:botan": [
+  "botan_project:botan"
+ ],
+ "redhat:libvirt": [
+  "libvirt:libvirt"
+ ],
+ "redis:redis": [
+  "redislabs:redis"
+ ],
+ "riot-os:riot": [
+  "riot_project:riot"
+ ],
+ "roy_marples:dhcpcd": [
+  "dhcpcd_project:dhcpcd",
+  "phystech:dhcpcd"
+ ],
+ "rtmpdump:rtmpdump": [
+  "rtmpdump_project:rtmpdump"
+ ],
+ "ruby-lang:ruby": [
+  "yukihiro_matsumoto:ruby"
+ ],
+ "rxvt-unicode_project:rxvt-unicode": [
+  "marc_lehmann:rxvt-unicode",
+  "rxvt-unicode:rxvt-unicode"
+ ],
+ "samba:rsync": [
+  "andrew_tridgell:rsync",
+  "rsync:rsync"
+ ],
+ "shadow-maint_project:shadow": [
+  "debian:shadow",
+  "shadow_project:shadow"
+ ],
+ "sleuthkit:the_sleuth_kit": [
+  "the_sleuth_kit:the_sleuth_kit"
+ ],
+ "snort:snort": [
+  "cisco:snort",
+  "martin_roesch:snort",
+  "sourcefire:snort"
+ ],
+ "sourceware:newlib": [
+  "newlib_project:newlib"
+ ],
+ "spice_project:spice-gtk": [
+  "spice-gtk_project:spice-gtk"
+ ],
+ "squid-cache:squid": [
+  "squid:squid"
+ ],
+ "stedolan:jq": [
+  "jq_project:jq",
+  "jqlang:jq"
+ ],
+ "strace_project:strace": [
+  "paul_kranenburg:strace"
+ ],
+ "sudo_project:sudo": [
+  "gratisoft:sudo",
+  "sudo:sudo",
+  "todd_miller:sudo"
+ ],
+ "sysstat_project:sysstat": [
+  "sysstat:sysstat"
+ ],
+ "systemd_project:udev": [
+  "udev_project:udev"
+ ],
+ "taglib:taglib": [
+  "scott_wheeler:taglib"
+ ],
+ "tass_belgium:picotcp": [
+  "altran:picotcp",
+  "capgemini:picotcp",
+  "virtualsquare:picotcp"
+ ],
+ "tcpdump:tcpdump": [
+  "lbl:tcpdump"
+ ],
+ "teluu:pjsip": [
+  "pjsip:pjsip"
+ ],
+ "thekelleys:dnsmasq": [
+  "dnsmasq:dnsmasq",
+  "the_kelleys:dnsmasq"
+ ],
+ "tinc-vpn:tinc": [
+  "tinc:tinc"
+ ],
+ "tmux:tmux": [
+  "nicholas_marriott:tmux",
+  "tmux_project:tmux"
+ ],
+ "torproject:tor": [
+  "tor:tor",
+  "tor_project:tor"
+ ],
+ "tuxera:ntfs-3g": [
+  "ntfs-3g:ntfs-3g"
+ ],
+ "underbit:libid3tag": [
+  "libid3tag_project:libid3tag",
+  "media-libs:libid3tag"
+ ],
+ "util-linux_project:util-linux": [
+  "andries_brouwer:util-linux",
+  "kernel:util-linux",
+  "linux:util-linux"
+ ],
+ "varnish-software:varnish_cache": [
+  "varnish-cache:varnish_cache",
+  "varnish_cache_project:varnish_cache"
+ ],
+ "vim:vim": [
+  "vim_development_group:vim"
+ ],
+ "vincentbernat:lldpd": [
+  "lldpd_project:lldpd"
+ ],
+ "w1.fi:hostapd": [
+  "hostapd:hostapd"
+ ],
+ "w1.fi:wpa_supplicant": [
+  "wpa_supplicant:wpa_supplicant"
+ ],
+ "wavpack:wavpack": [
+  "wavpack_project:wavpack"
+ ],
+ "weechat:weechat": [
+  "flashtux:weechat"
+ ],
+ "werner_baumann:davfs2": [
+  "davfs2:davfs2"
+ ],
+ "wireless_tools_project:wireless_tools": [
+  "wireless_tools:wireless_tools"
+ ],
+ "wolfssl:wolfssh": [
+  "wolfssh:wolfssh"
+ ],
+ "x.org:libx11": [
+  "x:libx11"
+ ],
+ "x.org:libxcb": [
+  "x:libxcb"
+ ],
+ "xen:xen": [
+  "citrix:xen",
+  "xensource:xen",
+  "xensource_inc:xen"
+ ],
+ "xfig_project:fig2dev": [
+  "fig2dev_project:fig2dev"
+ ],
+ "xiph:flac": [
+  "flac_project:flac"
+ ],
+ "xiph:libvorbis": [
+  "libvorbis:libvorbis",
+  "xiph.org:libvorbis"
+ ],
+ "xpdfreader:xpdf": [
+  "foolabs:xpdf",
+  "glyphandcog:xpdf",
+  "xpdf:xpdf",
+  "xpdf_project:xpdf"
+ ],
+ "yann_collet:lz4": [
+  "lz4_project:lz4"
+ ],
+ "yhirose:cpp-httplib": [
+  "cpp-httplib_project:cpp-httplib"
+ ],
+ "zsh:zsh": [
+  "zsh_project:zsh"
+ ],
+ "zytor:klibc": [
+  "klibc_project:klibc"
+ ]
+}
