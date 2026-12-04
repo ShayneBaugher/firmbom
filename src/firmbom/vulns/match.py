@@ -212,7 +212,15 @@ class Matcher:
             version = pver or subj.version
             if t in ("deb", "apk") and distro_eco and version and distro_eco.split(":")[0].lower() == \
                     ("alpine" if t == "apk" else ns.lower()):
-                return "osv", ("osv", distro_eco, subj.source_package or name, version)
+                # the tracker keys on the source package: firmbom's property, else the purl's "upstream"
+                # qualifier other SBOM tools write ("upstream=pam", "upstream=shadow@1:4.13+dfsg1-1": a source
+                # version of its own after "@")
+                src, sver = subj.source_package, None
+                if not src and quals.get("upstream"):
+                    src, _, sver = quals["upstream"].strip().partition("@")
+                    src = src.split()[0] if src.split() else ""
+                    sver = sver.strip() or None
+                return "osv", ("osv", distro_eco, src or name, sver or version)
             eco = _LANG_ECO.get(t)
             if eco and eco in self.ecosystems:
                 if not version:
@@ -448,12 +456,32 @@ def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[
     return subs, {"os_id": os_id, "os_version": os_ver}
 
 
+def _purl_distro(subjects: Iterable[Subject]) -> tuple[str | None, str | None]:
+    """The distribution release the SBOM's distribution packages name in their purls' "distro" qualifier
+    ("debian-12", "ubuntu-24.04", "alpine-3.20.3"), when it does not list the operating system itself: the most
+    frequent one."""
+    from collections import Counter
+
+    seen: Counter = Counter()
+    for s in subjects:
+        p = _purl_parts(s.purl) if s.purl else None
+        if p and p[0] in ("deb", "apk"):
+            dm = re.match(r"^([a-z][a-z0-9]*)-(\d[\w.]*)$", (p[4].get("distro") or "").strip().lower())
+            if dm:
+                seen[(dm.group(1), dm.group(2))] += 1
+    if not seen:
+        return None, None
+    return min(seen.items(), key=lambda kv: (-kv[1], kv[0]))[0]
+
+
 def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | None = None,
               os_version: str | None = None, kernel_configs: list[dict] | None = None,
               vex: list[dict] | None = None) -> dict[str, Any]:
     from .vex import apply_vex, suppressed
 
     m = Matcher(con)
+    if not os_id:
+        os_id, os_version = _purl_distro(subjects)
     eco = m.distro_ecosystem(os_id, os_version)
     findings: list[Finding] = []
     stats = {"components": 0, "matched_osv": 0, "matched_nvd": 0, "unversioned": 0, "not_covered": 0}

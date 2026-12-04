@@ -19,7 +19,6 @@ licence its own cannot be combined with, the way commercial tools flag them for 
 from __future__ import annotations
 
 import fnmatch
-import json
 import re
 from collections.abc import Callable, Iterable
 from pathlib import Path
@@ -291,24 +290,8 @@ def notices(components: list[dict], title: str) -> str:
 
 
 def load(path: Path) -> tuple[list[dict], dict[str, list[str]], str]:
-    doc = json.loads(Path(path).read_text(encoding="utf-8"))
-    if doc.get("bomFormat") == "CycloneDX":
-        comps = []
+    """(components, dependencies, title) of a scan.json, CycloneDX JSON or SPDX 2 JSON document."""
+    from .sbomio import read
 
-        def walk(cs):
-            for c in cs or []:
-                lics = []
-                for item in c.get("licenses") or []:
-                    if item.get("expression"):
-                        lics.append(item["expression"])
-                    elif item.get("license"):
-                        lics.append(item["license"].get("id") or item["license"].get("name") or "")
-                comps.append({"bom_ref": c.get("bom-ref"), "name": c.get("name"), "version": c.get("version"),
-                              "type": c.get("type"), "licenses": [x for x in lics if x],
-                              "supplier": (c.get("supplier") or {}).get("name")})
-                walk(c.get("components"))
-        walk(doc.get("components"))
-        deps = {d["ref"]: list(d.get("dependsOn") or []) for d in doc.get("dependencies") or [] if d.get("ref")}
-        title = ((doc.get("metadata") or {}).get("component") or {}).get("name") or Path(path).stem
-        return comps, deps, title
-    return doc.get("components") or [], doc.get("dependencies") or {}, (doc.get("root") or {}).get("name") or "firmware"
+    r = read(Path(path))
+    return r["components"], r["dependencies"], r["title"]
