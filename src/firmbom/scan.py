@@ -63,6 +63,7 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
     try:
         subs, osinfo = subjects_from_components(res.components)
         facts = from_doc({"kernel_configs": res.kernel_configs, "applicability_facts": res.applicability_facts,
+                          "root": {"properties": dict(res.root.properties)},
                           "components": [{"bom_ref": c.bom_ref, "files": list(c.files)} for c in res.components]})
         out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, applicability=applicability,
                         facts=facts, trust_configured=trust_configured, **osinfo)

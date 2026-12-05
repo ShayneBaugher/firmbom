@@ -22,6 +22,12 @@ def from_doc(doc: dict[str, Any] | None) -> Facts:
     f.kernel_module_files = km if isinstance(km, dict) else {}
     plat = af.get("platform") if isinstance(af.get("platform"), dict) else {}
     f.platform = {k: {str(x).lower() for x in v} for k, v in plat.items() if isinstance(v, list)}
+    if "os" not in f.platform:  # what the scan called the image: "linux, rtos", "android", "bare-metal", "unknown"
+        root = doc.get("root") if isinstance(doc.get("root"), dict) else {}
+        named = str((root.get("properties") or {}).get("firmbom:platforms") or "")
+        kinds = {x.strip().lower() for x in named.split(",") if x.strip()}
+        if kinds:
+            f.platform["os"] = kinds
     f.elf = {str(k): v for k, v in (af.get("elf") or {}).items() if isinstance(v, dict)}
     f.services = [s for s in af.get("services") or [] if isinstance(s, dict)]
     f.configs = [c for c in af.get("configs") or [] if isinstance(c, dict)]

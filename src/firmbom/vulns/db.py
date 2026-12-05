@@ -35,11 +35,15 @@ CREATE TABLE advisory(id TEXT PRIMARY KEY, aliases TEXT, summary TEXT, severity 
                       modified TEXT);
 CREATE TABLE kfile(cve TEXT, path TEXT);
 CREATE TABLE kver(cve TEXT PRIMARY KEY, data TEXT);
+-- platforms a CVE is conditional on, per vulnerable product, for the CVEs that have such a condition:
+-- one row per NVD configuration; platforms '' = that configuration has none (the product is affected anywhere)
+CREATE TABLE env(cve TEXT, vendor TEXT, product TEXT, platforms TEXT);
 """
 INDEXES = """
 CREATE INDEX cpe_pv ON cpe(product, vendor);
 CREATE INDEX osv_en ON osv(ecosystem, name);
 CREATE INDEX kfile_cve ON kfile(cve);
+CREATE INDEX env_cve ON env(cve);
 """
 
 NVD_URL = "https://github.com/fkie-cad/nvd-json-data-feeds/releases/latest/download/CVE-all.json.xz"
@@ -257,6 +261,38 @@ def _nvd_rows(item: dict):
     return cve, cpes, kfiles, kver
 
 
+def _nvd_env(item: dict) -> list[tuple]:
+    """(cve, vendor, product, platforms) rows: what each vulnerable product must be running on, per NVD
+    configuration ("cpe:... vulnerable" AND "cpe:... not vulnerable": the second is the platform). Only for a
+    CVE with at least one such condition; its unconditional configurations are kept too (platforms ''), so a
+    product with one of those is known to be affected anywhere."""
+    cid = item.get("id")
+    rows: set[tuple] = set()
+    conditional = False
+    for conf in item.get("configurations") or []:
+        vuln: set[tuple[str, str]] = set()
+        plat: set[str] = set()
+        clean = True
+        for node in conf.get("nodes") or []:
+            if node.get("negate"):
+                clean = False  # "not running on X": not modelled, so this configuration conditions nothing
+                continue
+            for m in node.get("cpeMatch") or []:
+                p = _split_cpe(m.get("criteria") or "")
+                if p is None:
+                    continue
+                if m.get("vulnerable"):
+                    if p[2] != "h":
+                        vuln.add((p[3], p[4]))
+                else:
+                    plat.add(f"{p[2]}:{p[3]}:{p[4]}")
+        cond = clean and plat and str(conf.get("operator") or "").upper() == "AND"
+        conditional = conditional or bool(cond and vuln)
+        for v, pr in vuln:
+            rows.add((cid, v, pr, ",".join(sorted(plat)) if cond else ""))
+    return sorted(rows) if conditional else []
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # OSV
 
@@ -298,7 +334,7 @@ def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | Non
         tmp.unlink()
     con = sqlite3.connect(tmp)
     con.executescript(SCHEMA)
-    counts = {"cve": 0, "cpe": 0, "kfile": 0, "osv": 0, "kev": 0, "epss": 0}
+    counts = {"cve": 0, "cpe": 0, "kfile": 0, "env": 0, "osv": 0, "kev": 0, "epss": 0}
     meta = {"schema": SCHEMA_VERSION}
     for path in nvd:
         with _open_text(Path(path)) as f:
@@ -316,6 +352,10 @@ def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | Non
                 if (item.get("vulnStatus") or "").lower() == "rejected":
                     continue
                 c, p, k, kv = _nvd_rows(item)
+                e = _nvd_env(item)
+                if e:
+                    con.executemany("INSERT INTO env VALUES (?,?,?,?)", e)
+                    counts["env"] += len(e)
                 batch_v.extend(kv)
                 batch_c.append(c)
                 batch_p.extend(p)

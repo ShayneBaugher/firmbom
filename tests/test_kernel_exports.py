@@ -110,36 +110,61 @@ def test_rules():
     k = _kernel(BASE)
     # file: its own unconditional exports are nowhere
     assert "none of its 2 exported symbols" in k.absent("lib/acmecrc.c")
-    assert k.absent("lib/core.c") is None and k.present("lib/core.c") == "core_a"
-    # composite: otherfs always includes api.c, whose exports are nowhere
-    assert "is built only as part of fs/otherfs/otherfs always includes fs/otherfs/api.c" in k.absent("fs/otherfs/main.c")
-    # option: acmefs needs ACME_CRC, whose only object is missing from a built directory; no acmefs module shipped
-    why = k.absent("fs/acmefs/inode.c")
-    assert "built only with CONFIG_ACME_FS (as acmefs)" in why and "it needs CONFIG_ACME_CRC" in why
-    assert "lib/acmecrc.c: none of its 2 exported symbols" in why and "ships no module acmefs" in why
-    assert k.absent("fs/acmefs/xattr.c")  # a conditional member of the same composite
-    # ... but the module may be shipped: then nothing is shown
-    assert _kernel(BASE, stems={"acmefs"}).absent("fs/acmefs/inode.c") is None
-    assert _kernel(BASE, stems={"acmefs_core"}).absent("fs/acmefs/inode.c") is None  # a related name is enough
-    # a module that exports the witness's names: the option may be a module, and the file rule sees them
-    k2 = _kernel(BASE, mod_names=["acmecrc_a"])
-    assert k2.absent("lib/acmecrc.c") is None
-    assert k2.absent("fs/acmefs/inode.c")  # ACME_CRC is still not built in; acmefs is still not shipped
-    # the option rule on a plain object
-    assert "CONFIG_ACME_PROTO" in k.absent("net/acmeproto.c")
-    # nothing known about pci.c: its option has no witness
-    assert k.absent("drivers/acmebus/pci.c") is None
+    assert k.absent("lib/core.c") is None and k.proves("lib/core.c") == "core_a"
+    # composite: otherfs always includes api.c, whose exports are nowhere, and no part of otherfs shows one
+    why = k.absent("fs/otherfs/main.c")
+    assert "is built only as part of fs/otherfs/otherfs always includes fs/otherfs/api.c" in why
+    assert "no part of it shows an export" in why
+    # nothing shown about pci.c or acmefs: no witness of their own
+    assert k.absent("drivers/acmebus/pci.c") is None and k.absent("fs/acmefs/inode.c") is None
     # computed Makefile lines: undecided
-    assert k.absent("drivers/acmenet/main.c") is None
+    assert k.absent("drivers/acmenet/main.c") is None and k.hint("drivers/acmenet/main.c") is None
+    # a shipped module with a related name: built outside the tree, perhaps composed differently
+    assert _kernel(BASE, stems={"otherfs_ng"}).absent("fs/otherfs/main.c") is None
 
 
-def test_directory_rule_and_tail_merged_names():
-    # bus.o is always built in drivers/acmebus/; when its exports are missing the directory was not entered
+def test_option_reasoning_is_a_hint_never_a_verdict():
+    k = _kernel(BASE)
+    # acmefs needs ACME_CRC, whose only object is missing from a built directory; no acmefs module shipped
+    assert k.absent("fs/acmefs/inode.c") is None
+    why = k.hint("fs/acmefs/inode.c")
+    assert "built only with CONFIG_ACME_FS" in why and "needs CONFIG_ACME_CRC" in why
+    assert "lib/acmecrc.c: none of its 2 exported symbols" in why and "ships no module acmefs" in why
+    assert k.hint("fs/acmefs/xattr.c") and "CONFIG_ACME_PROTO" in k.hint("net/acmeproto.c")
+    # the module may be shipped, under its own or a related name: then there is no hint either
+    assert _kernel(BASE, stems={"acmefs"}).hint("fs/acmefs/inode.c") is None
+    assert _kernel(BASE, stems={"acmefs_core"}).hint("fs/acmefs/inode.c") is None
+    # pci.c's option has no witness
+    assert k.hint("drivers/acmebus/pci.c") is None
+
+
+def test_directory_rule_needs_the_whole_directory_silent():
+    # bus.o is always built in drivers/acmebus/; with its exports missing and nothing else of the directory
+    # showing, the directory was not entered
     k = _kernel(["core_a", "core_b", "sock_a", "sock_b"])
-    assert "drivers/acmebus/ is not built, since it always builds drivers/acmebus/bus.c" in k.absent("drivers/acmebus/pci.c")
-    # a linker stores "sock_a" only as the tail of "acme_sock_a": still present
+    assert "drivers/acmebus/ is not built: it always builds drivers/acmebus/bus.c" in k.absent("drivers/acmebus/pci.c")
+    # a vendor patch made bus.o optional: extra.c of the same directory shows an export, so the directory is built
+    k = _kernel(["core_a", "core_b", "sock_a", "sock_b", "acmeextra_a"])
+    assert k.absent("drivers/acmebus/pci.c") is None
+    # the same for a composite: a member that shows an export means the composite is there
+    t = _tree()
+    t["exports"]["fs/otherfs/main.c"] = {"top": [], "more": ["otherfs_main_dbg"]}
+    from firmbom.applic.checks.kernel_exports import Kernel as K
+    assert K(BASE + ["otherfs_main_dbg"], [], set(), t).absent("fs/otherfs/main.c") is None
+    assert K(BASE, [], set(), t).absent("fs/otherfs/main.c")
+
+
+def test_shared_names_prove_nothing_and_tail_merged_names_count():
+    t = _tree()
+    t["exports"]["arch/other/core.c"] = {"top": ["core_a", "other_only"]}  # another port exports core_a too
+    from firmbom.applic.checks.kernel_exports import Kernel as K
+    k = K(BASE, [], set(), t)
+    assert k.proves("lib/core.c") == "core_b"  # core_a has two definers; core_b is lib/core.c's alone
+    assert k.proves("arch/other/core.c") is None and k.shows("arch/other/core.c") == "core_a"
+    assert k.absent("arch/other/core.c") is None  # it shows a name, so it is not ruled out either
+    # a linker stores "acmebus_a" only as the tail of "xx_acmebus_a": still present
     k = _kernel(["core_a", "core_b", "xx_acmebus_a", "acmebus_b", "sock_a", "sock_b"])
-    assert k.present("drivers/acmebus/bus.c") == "acmebus_a" and k.absent("drivers/acmebus/pci.c") is None
+    assert k.proves("drivers/acmebus/bus.c") == "acmebus_a" and k.absent("drivers/acmebus/pci.c") is None
 
 
 def test_whole_table_measure():
@@ -179,6 +204,10 @@ def test_reading_tables_out_of_an_image():
     # no section table left: every identifier counts as possibly exported (never fewer names than the truth)
     assert "acme_export_one" in module_record(_elf_module(b"acme_export_one\x00", with_sections=False))["names"]
     assert module_record(b"\x7fELF" + b"\x00" * 100) is None
+    # a build that strips the vermagic: still a module, its release then comes from where it is installed
+    bare = module_record(mod.replace(b"vermagic=", b"vermagiX="))
+    assert bare["version"] is None and bare["names"] == {"acme_export_one", "acme_export_two"}
+    assert module_record(mod[:16] + b"\x02\x00" + mod[18:]) is None  # an executable, not a relocatable object
     assert stem("/lib/modules/6.1.55/acme-mod.ko") == "acme_mod" and stem("x/acme.ko.xz") == "acme"
 
 
@@ -199,7 +228,8 @@ def _db(tmp_path: Path):
         json.dump({"cve_items": [item("CVE-2099-2001", ["fs/acmefs/inode.c", "fs/acmefs/acmefs.h"]),
                                  item("CVE-2099-2002", ["lib/core.c"]),
                                  item("CVE-2099-2003", ["drivers/acmebus/pci.c"]),
-                                 item("CVE-2099-2004", ["include/linux/acme.h"])]}, f)
+                                 item("CVE-2099-2004", ["include/linux/acme.h"]),
+                                 item("CVE-2099-2005", ["lib/acmezip.c"])]}, f)
     db = tmp_path / "v.sqlite"
     build(db, nvd=[nvd])
     return open_db(db)
@@ -229,10 +259,14 @@ def test_check_end_to_end(tmp_path: Path, monkeypatch):
                 for f in r["findings"]}, r
 
     st, r = run(_facts(BASE))
-    assert st["CVE-2099-2001"]["result"] == "does_not_apply" and st["CVE-2099-2001"]["justification"] == "code_not_present"
-    assert ["kernel", "img/vmlinux"] in st["CVE-2099-2001"]["evidence"]
+    # the option reasoning: reported, marked as a hint, and the finding stands
+    assert st["CVE-2099-2001"]["result"] == "unknown" and st["CVE-2099-2001"]["detail"].startswith("probably not built")
+    assert ["hint", "kernel-option-off"] in st["CVE-2099-2001"]["evidence"]
     assert st["CVE-2099-2002"]["result"] == "applies" and "core_a" in st["CVE-2099-2002"]["detail"]
-    assert st["CVE-2099-2003"]["result"] == "unknown"
+    assert st["CVE-2099-2003"]["result"] == "unknown" and "hint" not in str(st["CVE-2099-2003"]["evidence"])
+    assert ["kernel", "img/vmlinux"] in st["CVE-2099-2003"]["evidence"]
+    # the file rule rules out
+    assert st["CVE-2099-2005"]["result"] == "does_not_apply" and st["CVE-2099-2005"]["justification"] == "code_not_present"
     assert st["CVE-2099-2004"]["result"] == "unknown" and "header files only" in st["CVE-2099-2004"]["detail"]
     assert r["summary"]["applicability"]["ruled_out"] == {"kernel-exports": 1} and r["summary"]["not_affected"] == 1
     # the default mode does not run it

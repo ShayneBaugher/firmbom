@@ -1,22 +1,31 @@
 """Built layer, kernel, without a configuration: the names the kernel and its modules export show which source
-files were built (data and reasoning: ``firmbom.vulns.kexports``).
+files were built (data: ``firmbom.vulns.kexports``).
 
-A source file is absent when one of these holds, each exact Kbuild behaviour:
+A source file is absent when one of these holds:
 
-  file       its unconditional exports (two or more) are in neither the kernel's export table nor any module;
-  composite  it is linked into exactly one composite object, and a member that composite always has is absent;
-  directory  its directory (or one only reachable through it) always builds an object that is absent;
-  option     its object is built only with one option; that option is not built in, because an object only it
-             builds is missing from the kernel although its directory is built, or because it needs such an
-             option; and the image ships no module of that object's name.
+  file       its unconditional exports (two or more) are in neither the kernel's export table nor any module.
+             This is evidence about the file itself and holds on any tree.
+  composite  it is linked into exactly one composite object; a member that composite always has is absent by
+             the file rule; and no member of the composite shows an export anywhere.
+  directory  its directory always builds an object that is absent, and no object of the directory shows an
+             export anywhere.
 
-A finding is ruled out when every compiled source file its fix touches is absent. A file with an export that is
-present is positive evidence the code is there.
+The last two reason from how the upstream tree builds the file, and vendors patch that (OpenWrt makes
+net/core/sock_diag.o optional: upstream it is always built). So they only hold when the whole unit is silent:
+one present export of any member or neighbour and the unit is taken as built.
+
+What upstream structure alone suggests is not a verdict. An object built only with an option that looks off
+(an object only that option builds is missing, or it needs such an option), with no module of its name shipped,
+is reported as "unknown" with that reasoning and the evidence kind "hint": it may rank the finding lower, it
+never rules it out. A vendor patch that makes one witness optional would otherwise rule out code that is there.
+
+A finding is ruled out when every compiled source file its fix touches is absent. An export that only this
+file defines, found in the kernel or a module, is positive evidence the code is there.
 
 Preconditions, else "unknown" for every finding:
   * an export table of this very kernel (same major.minor.patch) with at least 1,000 names;
   * the table is whole: of the unconditional exports of files that have one export present, 95% are present
-    (a kernel built with CONFIG_TRIM_UNUSED_KSYMS drops unused names, and absence would prove nothing);
+    (CONFIG_TRIM_UNUSED_KSYMS and OpenWrt's export stripping drop unused names; absence would prove nothing);
   * the image holds the kernel's modules: at least one module built for this kernel (a kernel image alone
     cannot say which modules sit beside it).
 """
@@ -40,11 +49,14 @@ def _stem(obj: str) -> str:
     return obj.rsplit("/", 1)[-1][:-2].lower().replace("-", "_")
 
 
+def _dir(path: str) -> str:
+    return path.rsplit("/", 1)[0] + "/" if "/" in path else ""
+
+
 class Kernel:
     """One kernel's export evidence against one series' build structure."""
 
     def __init__(self, names: list[str], module_names: list[str], module_stems: set[str], data: dict):
-        self.d = data
         self.exports = data.get("exports") or {}
         self.members = data.get("members") or {}
         self.always = data.get("always") or {}
@@ -62,51 +74,71 @@ class Kernel:
         self.vm = vm
         self.anywhere = vm | set(module_names)
         self.module_stems = module_stems
+        # how many source files define each exported name: architectures and alternative implementations
+        # share names, and only a name with one definer says which file is there
+        count: dict[str, int] = {}
+        for e in self.exports.values():
+            for n in set(e.get("top") or ()) | set(e.get("more") or ()):
+                count[n] = count.get(n, 0) + 1
+        self.definers = count
+        parts: dict[str, list[str]] = {}
+        for obj, comps in self.members.items():
+            for c in comps:
+                parts.setdefault(c, []).append(obj)
+        self.parts = parts
+        in_dir: dict[str, set[str]] = {}
+        for obj in list(self.listed) + list(self.members):
+            in_dir.setdefault(_dir(obj), set()).add(obj)
+        self.in_dir = in_dir
         self._absent: dict[str, str | None] = {}
-        self._noty: dict[str, str] | None = None
-        self._dir_objs: dict[str, list[str]] | None = None
+        self._off: dict[str, str] | None = None
 
-    # ---- sources and objects --------------------------------------------------------------------------
+    # ---- files --------------------------------------------------------------------------------------
     def src(self, obj: str) -> str | None:
         for ext in (".c", ".S"):
             if obj[:-2] + ext in self.exports:
                 return obj[:-2] + ext
         return None
 
-    def _ex(self, src: str) -> tuple[list[str], list[str]]:
+    def _ex(self, src: str) -> list[str]:
         e = self.exports.get(src) or {}
-        return e.get("top") or [], e.get("more") or []
+        return (e.get("top") or []) + (e.get("more") or [])
 
-    def present(self, src: str, where: set[str] | None = None) -> str | None:
-        """An export of the file that is in the kernel or a module (``where``: only there), or None."""
-        top, more = self._ex(src)
+    def shows(self, src: str, where: set[str] | None = None) -> str | None:
+        """An export of the file found in the kernel or a module (``where``: only there). The name may also be
+        another file's: this is the cautious question "could it be built?"."""
         where = self.anywhere if where is None else where
-        for e in top + more:
+        for e in self._ex(src):
             if e in where:
                 return e
         return None
 
+    def proves(self, src: str, where: set[str] | None = None) -> str | None:
+        """An export only this file defines, found in the kernel or a module: the file is built."""
+        where = self.anywhere if where is None else where
+        for e in self._ex(src):
+            if e in where and self.definers.get(e) == 1:
+                return e
+        return None
+
     def file_absent(self, src: str, where: set[str] | None = None) -> str | None:
-        top, _ = self._ex(src)
-        if len(top) < MIN_EXPORTS or self.present(src, where):
+        top = (self.exports.get(src) or {}).get("top") or []
+        if len(top) < MIN_EXPORTS or self.shows(src, where):
             return None
         some = ", ".join(top[:3]) + (", ..." if len(top) > 3 else "")
         place = "the kernel's export table or any shipped module" if where is None else "the kernel's export table"
         return f"{src}: none of its {len(top)} exported symbols ({some}) is in {place}"
 
-    def object_absent(self, obj: str, where: set[str] | None = None) -> str | None:
-        """Why the object is not built: a plain object by its own file, a composite by a member it always has."""
-        if obj in self.opaque:
-            return None
-        s = self.src(obj)
-        if s:
-            return self.file_absent(s, where)
-        for m in self.always.get(obj, ()):
-            ms = self.src(m)
-            r = self.file_absent(ms, where) if ms else None
-            if r:
-                return f"{obj[:-2]} always includes {r}"
-        return None
+    def _silent(self, objs) -> bool:
+        for o in objs:
+            s = self.src(o)
+            if s and self.shows(s):
+                return False
+            for m in self.parts.get(o, ()):
+                ms = self.src(m)
+                if ms and self.shows(ms):
+                    return False
+        return True
 
     def whole(self) -> tuple[float, int]:
         tot = pres = files = 0
@@ -121,57 +153,26 @@ class Kernel:
                 pres += k
         return (pres / tot if tot else 0.0), files
 
-    # ---- options --------------------------------------------------------------------------------------
-    def _dir_built(self, d: str) -> bool:
-        if self._dir_objs is None:
-            idx: dict[str, list[str]] = {}
-            for obj, ls in self.listed.items():
-                for _, dd in ls:
-                    idx.setdefault(dd, []).append(obj)
-            for comp, ms in self.always.items():
-                idx.setdefault(comp.rsplit("/", 1)[0] + "/" if "/" in comp else "", []).extend(ms)
-            self._dir_objs = idx
-        for obj in self._dir_objs.get(d, ()):
-            s = self.src(obj)
-            if s and self.present(s, self.vm):
-                return True
-        return False
+    # ---- units --------------------------------------------------------------------------------------
+    def composite_absent(self, comp: str) -> str | None:
+        if comp in self.opaque or not self._silent(self.parts.get(comp, ())):
+            return None
+        for m in self.always.get(comp, ()):
+            ms = self.src(m)
+            r = self.file_absent(ms) if ms and m not in self.opaque else None
+            if r:
+                return f"{comp[:-2]} always includes {r}, and no part of it shows an export"
+        return None
 
-    def not_built_in(self) -> dict[str, str]:
-        """option -> why it is not built in (it may still be a module)."""
-        if self._noty is not None:
-            return self._noty
-        noty: dict[str, str] = {}
-        for obj in sorted(self.listed):
-            ls = self.listed[obj]
-            if len(ls) != 1 or obj in self.members or obj in self.opaque:
-                continue
-            opt, d = ls[0]
-            if opt in ("y", "m", "objs") or opt.startswith("lib:") or opt in noty:
-                continue
-            why = self.object_absent(obj, self.vm)
-            if why and self._dir_built(d):
-                noty[opt] = f"CONFIG_{opt} is not built in ({why}, while {d or 'the top directory'} is built)"
-        changed = True
-        while changed:  # an option that needs one that is not built in is not built in either
-            changed = False
-            for opt in sorted(self.needs):
-                if opt in noty:
-                    continue
-                for n in self.needs[opt]:
-                    if n in noty:
-                        noty[opt] = f"CONFIG_{opt} is not built in: it needs CONFIG_{n}; {noty[n]}"
-                        changed = True
-                        break
-        self._noty = noty
-        return noty
-
-    # ---- one source file ------------------------------------------------------------------------------
-    def absent(self, src: str) -> str | None:
-        """Why the source file is in neither the kernel nor a shipped module, or None when that is not shown."""
-        if src not in self._absent:
-            self._absent[src] = self._why_absent(src)
-        return self._absent[src]
+    def directory_absent(self, d: str) -> str | None:
+        if d in self.direct or not self._silent(self.in_dir.get(d, ())):
+            return None
+        for o in self.objy.get(d, ()):
+            s = self.src(o)
+            r = (self.file_absent(s) if s else self.composite_absent(o)) if o not in self.opaque else None
+            if r:
+                return f"{d} is not built: it always builds {r}, and nothing in it shows an export"
+        return None
 
     def _related_module(self, src: str, comps: list[str]) -> bool:
         parts = src.split("/")
@@ -184,8 +185,14 @@ class Kernel:
                     return True
         return False
 
+    def absent(self, src: str) -> str | None:
+        """Why the source file is in neither the kernel nor a shipped module, or None when that is not shown."""
+        if src not in self._absent:
+            self._absent[src] = self._why_absent(src)
+        return self._absent[src]
+
     def _why_absent(self, src: str) -> str | None:
-        if src in self.exports and self.present(src):
+        if self.shows(src):
             return None
         obj = src[:-2] + ".o"
         if obj in self.opaque:
@@ -194,45 +201,79 @@ class Kernel:
         if r:
             return r
         comps = self.members.get(obj, [])
-        # the rules below reason from how the kernel tree builds the file. A module built outside the tree
-        # (backports, a vendor fork) may be composed differently, so a shipped module whose name is related
-        # to the file's object, composite or directory leaves it undecided.
+        # a module built outside the tree (backports, a vendor fork) may be composed differently: a shipped
+        # module whose name is related to the file's object, composite or directory leaves it undecided
         if self._related_module(src, comps):
             return None
         if len(comps) == 1 and obj not in self.listed:
-            r = self.object_absent(comps[0])
+            r = self.composite_absent(comps[0])
             if r:
                 return f"{src} is built only as part of {r}"
-        d = src.rsplit("/", 1)[0] + "/" if "/" in src else ""
+        d = _dir(src)
         while True:
-            if d in self.direct:
-                break
-            for o in self.objy.get(d, ()):
-                r = self.object_absent(o)
-                if r:
-                    return f"{src}: {d} is not built, since it always builds {r}"
+            r = self.directory_absent(d)
+            if r:
+                return f"{src}: {r}"
             parent = d.rstrip("/").rsplit("/", 1)[0] + "/" if d.count("/") > 1 else None
-            if parent is None or self.dirs.get(d) != [parent]:
-                break
+            if parent is None or self.dirs.get(d) != [parent] or d in self.direct:
+                return None
             d = parent
-        # the object's one option is not built in, and no module of its name is shipped
+
+    # ---- hints: what upstream structure suggests, never a verdict ------------------------------------
+    def options_off(self) -> dict[str, str]:
+        """option -> why it looks not built in. Upstream structure only: a vendor patch can make it wrong."""
+        if self._off is not None:
+            return self._off
+        off: dict[str, str] = {}
+        for obj in sorted(self.listed):
+            ls = self.listed[obj]
+            if len(ls) != 1 or obj in self.members or obj in self.opaque or obj.startswith("arch/"):
+                continue
+            opt, d = ls[0]
+            if opt in ("y", "m", "objs") or opt.startswith("lib:") or opt in off:
+                continue
+            s = self.src(obj)
+            why = self.file_absent(s, self.vm) if s else None
+            if why is None and not s:
+                for m in self.always.get(obj, ()):
+                    ms = self.src(m)
+                    why = self.file_absent(ms, self.vm) if ms else None
+                    if why:
+                        break
+            if why and any(self.src(o) and self.proves(self.src(o), self.vm) for o in self.in_dir.get(d, ())):
+                off[opt] = f"CONFIG_{opt} looks off ({why}, while {d or 'the top directory'} is built)"
+        changed = True
+        while changed:
+            changed = False
+            for opt in sorted(self.needs):
+                if opt not in off:
+                    n = next((n for n in self.needs[opt] if n in off), None)
+                    if n:
+                        off[opt] = f"CONFIG_{opt} needs CONFIG_{n}; {off[n]}"
+                        changed = True
+        self._off = off
+        return off
+
+    def hint(self, src: str) -> str | None:
+        obj = src[:-2] + ".o"
+        comps = self.members.get(obj, [])
         target = obj if obj in self.listed else (comps[0] if len(comps) == 1 else None)
-        if target and target not in self.members and target not in self.opaque:
-            ls = self.listed.get(target, [])
-            if len(ls) == 1 and ls[0][0] not in ("y", "m", "objs") and not ls[0][0].startswith("lib:"):
-                why = self.not_built_in().get(ls[0][0])
-                if why and _stem(target) not in self.module_stems:
-                    return (f"{src} is built only with CONFIG_{ls[0][0]} (as {target[:-2].rsplit('/', 1)[-1]}); {why}; "
-                            f"and the image ships no module {_stem(target)}")
+        if not target or target in self.members or target in self.opaque or obj in self.opaque:
+            return None
+        ls = self.listed.get(target, [])
+        if len(ls) != 1 or ls[0][0] in ("y", "m", "objs") or ls[0][0].startswith("lib:"):
+            return None
+        why = self.options_off().get(ls[0][0])
+        if why and _stem(target) not in self.module_stems and not self._related_module(src, comps):
+            return f"{src} is built only with CONFIG_{ls[0][0]}; {why}; and the image ships no module {_stem(target)}"
         return None
 
 
 def _kernel_for(facts: Facts, version: str | None, data: dict, cache: dict) -> tuple[Kernel | None, str, str]:
     """(evaluator, location, why not) for a finding's kernel version."""
     want = kver3(version)
-    key = want
-    if key in cache:
-        return cache[key]
+    if want in cache:
+        return cache[want]
     from ...vulns.kbuild import series_for
     out: tuple[Kernel | None, str, str] = (None, "", "")
     mine = [k for k in facts.kernel_symbols if want and kver3(k.get("version")) == want]
@@ -257,7 +298,7 @@ def _kernel_for(facts: Facts, version: str | None, data: dict, cache: dict) -> t
                                   f"of {files} built files are present")
             else:
                 out = (ev, loc, "")
-    cache[key] = out
+    cache[want] = out
     return out
 
 
@@ -292,16 +333,21 @@ def check(con: sqlite3.Connection, findings: list, facts: Facts) -> dict[int, St
             out[i] = Step("built", NAME, "applies", f"the image ships the kernel module {mod}, built from this code",
                           evidence=(("module", mod),) + evid)
             continue
-        there = [(p, ev.present(p)) for p in srcs if p in ev.exports]
-        there = [(p, e) for p, e in there if e]
-        if there:
-            p, e = there[0]
-            out[i] = Step("built", NAME, "applies", f"{p} is built: its exported symbol {e} is in the kernel or a module",
-                          evidence=evid + (("symbol", e),))
+        proof = next(((p, e) for p in srcs for e in [ev.proves(p)] if e), None)
+        if proof:
+            out[i] = Step("built", NAME, "applies",
+                          f"{proof[0]} is built: {proof[1]}, which only it exports, is in the kernel or a module",
+                          evidence=evid + (("symbol", proof[1]),))
             continue
         reasons = [ev.absent(p) for p in srcs]
         if all(reasons):
             out[i] = Step("built", NAME, "does_not_apply", "; ".join(reasons), "code_not_present", evid)
+            continue
+        hints = [ev.absent(p) or ev.hint(p) for p in srcs]
+        if all(hints):
+            out[i] = Step("built", NAME, "unknown", "probably not built, by the upstream build rules (a vendor "
+                          "patch could change them, so this does not rule the finding out): " + "; ".join(hints),
+                          evidence=evid + (("hint", "kernel-option-off"),))
         else:
             out[i] = Step("built", NAME, "unknown",
                           "the export tables do not show whether the source files the fix touches are built",
