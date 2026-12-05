@@ -569,6 +569,10 @@ class Composer:
                     if _other_series(c.files, versioned):
                         continue
                     c.version = next(iter(versions))
+                    if not set(c.files) & set(versioned):
+                        # the release was seen in other files only: a statically linked copy can be another
+                        # release than the shared library next to it, so say how this version was reached
+                        c.properties["firmbom:version_basis"] = "inferred-from-sibling-file"
         # 3. non-owning sightings; those that state a release first, so that an unversioned sighting of the
         #    same file folds into it instead of the release spreading to every unversioned file of the group
         for c in sorted(others, key=lambda c: not c.version):
