@@ -19,6 +19,7 @@ import struct
 import zlib
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence, Node
+from .. import protowire
 from ..textscan import blocks
 from ._util import TEXT_LIMIT, detection_roots, node_at
 
@@ -55,6 +56,8 @@ def detect_android_meta(view, facts) -> list[Candidate]:
         try:
             if path.endswith("/AndroidManifest.xml") and ".apk/" in path:
                 c = _apk(view, node, signing)
+            elif AAB_MANIFEST.search(path):
+                c = _aab(view, node)
             elif path.endswith("/apex_manifest.json") or path.endswith("/apex_manifest.pb"):
                 c = _apex(view, node)
             else:
@@ -247,6 +250,49 @@ def _apk_signer(view, apk: str, signing: dict[str, Node]) -> dict[str, str]:
     return props
 
 
+MAX_LIST_CHARS = 4000  # a permission or component list in a property stops growing here
+COMPONENT_TAGS = ("activity", "activity-alias", "service", "receiver", "provider")
+PERMISSION_TAGS = ("uses-permission", "uses-permission-sdk-23")
+
+
+def _joined(items: list[str]) -> str:
+    """Comma-separated items in order, stopping before the list would pass MAX_LIST_CHARS."""
+    out: list[str] = []
+    size = 0
+    for item in items:
+        if size + len(item) + 1 > MAX_LIST_CHARS:
+            break
+        out.append(item)
+        size += len(item) + 1
+    return ",".join(out)
+
+
+def _manifest_props(elements) -> dict[str, str]:
+    """Properties from a decoded manifest: SDK levels (numbers or codenames), requested permissions and the
+    components that declare exported="true". Each is absent when the manifest does not carry it."""
+    out: dict[str, str] = {}
+    sdk: dict[str, object] = next((a for n, a in elements if n == "uses-sdk"), {})
+    for prop, attr in (("firmbom:android_min_sdk", "minSdkVersion"), ("firmbom:android_target_sdk", "targetSdkVersion")):
+        v = sdk.get(attr)
+        if isinstance(v, bool):
+            continue
+        if (isinstance(v, int) and v > 0) or (isinstance(v, str) and v.strip()):
+            out[prop] = str(v).strip()
+    perms: list[str] = []
+    exported: list[str] = []
+    for n, a in elements:
+        name = a.get("name")
+        if n in PERMISSION_TAGS and isinstance(name, str) and name and name not in perms:
+            perms.append(name)
+        elif n in COMPONENT_TAGS and a.get("exported") is True and isinstance(name, str) and name:
+            exported.append(f"{n}:{name}")
+    if perms:
+        out["firmbom:android_permissions"] = _joined(perms)
+    if exported:
+        out["firmbom:android_exported_components"] = _joined(exported)
+    return out
+
+
 def _apk(view, node: Node, signing: dict[str, Node] | None = None) -> Candidate | None:
     elements = parse_axml(view.read(node, 8 << 20))
     manifest = next((a for n, a in elements if n == "manifest"), None)
@@ -276,10 +322,72 @@ def _apk(view, node: Node, signing: dict[str, Node] | None = None) -> Candidate 
                            + (f" versionCode={vcode}" if vcode is not None else ""),
                            confidence=0.9)],
         properties={**({"firmbom:label": label} if isinstance(label, str) and label else {}),
+                    **_manifest_props(elements),
                     **(_apk_signer(view, apk, signing) if signing else {})},
         # package "android" is framework-res.apk, the platform itself: it joins the OS component (with the
         # platform signing key facts) instead of listing a second "android 14"
         group_key="os:android" if package == "android" else f"apk:{package}",
+        owns_files=True,
+    )
+
+
+# --- AAB (protobuf manifests) ---------------------------------------------------------
+# An App Bundle keeps one protobuf manifest per module (base/manifest/AndroidManifest.xml). The XmlNode tree
+# (aapt2 Resources.proto): XmlNode.element = 1; XmlElement.name = 3, .attribute = 4, .child = 5;
+# XmlAttribute.name = 2, .value = 3. Attributes given as compiled items (no string value) are not read.
+AAB_MANIFEST = re.compile(r"\.aab/[^/]+/manifest/AndroidManifest\.xml$")
+MAX_AAB_ELEMENTS = 20000
+MAX_AAB_DEPTH = 64
+
+
+def _proto_elements(data: bytes) -> list[tuple[str, dict[str, object]]]:
+    """(element name, {attribute: value}) in document order from a protobuf XmlNode tree; "true"/"false" string
+    values read as booleans, as the binary manifest's boolean attributes do."""
+    out: list[tuple[str, dict[str, object]]] = []
+
+    def walk(node: bytes, depth: int) -> None:
+        if depth > MAX_AAB_DEPTH:
+            raise ValueError("manifest nested too deeply")
+        for el in protowire.message_fields(node, 1):
+            if len(out) >= MAX_AAB_ELEMENTS:
+                raise ValueError("manifest has too many elements")
+            attrs: dict[str, object] = {}
+            for a in protowire.message_fields(el, 4):
+                name = (protowire.text_fields(a, 2) or [""])[0]
+                values = protowire.text_fields(a, 3)
+                value = values[0] if values else None
+                if name and value is not None:
+                    attrs[name] = {"true": True, "false": False}.get(value, value)
+            out.append(((protowire.text_fields(el, 3) or [""])[0], attrs))
+            for child in protowire.message_fields(el, 5):
+                walk(child, depth + 1)
+
+    walk(data, 0)
+    return out
+
+
+def _aab(view, node: Node) -> Candidate | None:
+    elements = _proto_elements(view.read(node, 8 << 20))
+    manifest = next((a for n, a in elements if n == "manifest"), None)
+    if not manifest:
+        return None
+    package = manifest.get("package")
+    if not isinstance(package, str) or not package:
+        return None
+    vname = manifest.get("versionName")
+    bundle = node.path[: node.path.find(".aab/") + 4]
+    return Candidate(
+        name=package,
+        version=vname if isinstance(vname, str) and vname else None,
+        type="application",
+        origin="unknown",
+        purl_type="generic",
+        namespace="android",
+        files=[bundle],
+        evidence=[Evidence(method="package-metadata:aab-manifest", detail="protobuf manifest of an app bundle module",
+                           location=node.path, quote=f"package={package}", confidence=0.85)],
+        properties=_manifest_props(elements),
+        group_key=f"apk:{package}",
         owns_files=True,
     )
 

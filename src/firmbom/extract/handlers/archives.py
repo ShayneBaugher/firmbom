@@ -43,6 +43,12 @@ class Zip(Handler):
                 kind = "jar"
             elif any(n.startswith("Payload/") and ".app/" in n for n in names):
                 kind = "ipa"  # an iOS app archive: Payload/<name>.app/ holds the bundle and its frameworks
+            elif "BundleConfig.pb" in names or any(n.endswith("/manifest/AndroidManifest.xml") for n in names):
+                kind = "aab"  # an Android App Bundle: per-module protobuf manifests, no root AndroidManifest.xml
+            elif "toc.pb" in names and any(n.endswith(".apk") for n in names):
+                kind = "apks"  # a split APK set (bundletool output): the splits are ordinary APKs
+            elif "manifest.json" in names and any(n.endswith(".apk") for n in names):
+                kind = "xapk"  # an XAPK bundle: APKs plus a manifest.json naming the package and version
             elif ("payload.bin" in names and "META-INF/com/android/metadata" in names) or any(
                     n.endswith(".transfer.list") for n in names):
                 kind = "android-ota"
