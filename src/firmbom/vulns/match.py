@@ -233,6 +233,25 @@ class Matcher:
                 return "nvd", ("nvd", vendor, product, version.replace("\\", ""))
         return ("unversioned" if not subj.version else "unmatched"), None
 
+    def nvd_key(self, subj: Subject) -> tuple | None:
+        """The NVD lookup of a component's CPE and upstream version, whatever else plan() chose for it."""
+        if not subj.cpe:
+            return None
+        parts = subj.cpe.split(":")
+        if len(parts) < 6:
+            return None
+        version = subj.upstream_version or (parts[5] if parts[5] not in ("*", "-", "") else None)
+        return ("nvd", parts[3], parts[4], version.replace("\\", "")) if version else None
+
+    def tracker_ids(self, ecosystem: str, name: str) -> set[str]:
+        """Every CVE a distribution's tracker states for a package, whether its fix reaches a version or not."""
+        ids: set[str] = set()
+        for aliases, rid in self.con.execute("SELECT a.aliases, o.id FROM osv o JOIN advisory a ON a.id = o.id "
+                                             "WHERE o.ecosystem=? AND o.name=?", (ecosystem, name)):
+            ids.update(a for a in (aliases or "").split(",") if a)
+            ids.add(rid)
+        return ids
+
     def lookup(self, key: tuple, subj: Subject) -> list[Finding]:
         if key[0] == "osv":
             return self.osv(subj, key[1], key[2], key[3])
@@ -458,6 +477,7 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     findings: list[Finding] = []
     stats = {"components": 0, "matched_osv": 0, "matched_nvd": 0, "unversioned": 0, "not_covered": 0}
     groups: dict[tuple, list[Subject]] = {}
+    alpine_gap: dict[tuple, dict[str, tuple[str, str]]] = {}  # nvd key -> {subject ref: (ecosystem, package)}
     for s in subjects:
         stats["components"] += 1
         how, key = m.plan(s, eco)
@@ -469,6 +489,13 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             stats["unversioned"] += 1
         else:
             stats["not_covered"] += 1
+        if key is not None and key[0] == "osv" and str(key[1]).startswith("Alpine:"):
+            # Alpine's secdb lists only the CVEs it has fixed: what it does not mention (unfixed, never tracked)
+            # is looked up in the NVD at the upstream version, minus every CVE the tracker states for the package
+            nk = m.nvd_key(s)
+            if nk is not None:
+                groups.setdefault(nk, []).append(s)
+                alpine_gap.setdefault(nk, {})[s.ref] = (key[1], key[2])
         if key is not None:
             groups.setdefault(key, []).append(s)
             if key[0] == "nvd":
@@ -481,7 +508,16 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
         target = key[2].lower()
         subs = sorted(subs, key=lambda s: (s.name.lower() != target, not target.startswith(s.name.lower()),
                                            len(s.name), s.name, s.ref))
+        gap = alpine_gap.get(key) if key[0] == "nvd" else None
+        known: set[str] = set()
+        if gap and all(s.ref in gap for s in subs):  # only Alpine packages reach this lookup
+            for eco_, pkg_ in {gap[s.ref] for s in subs}:
+                known |= m.tracker_ids(eco_, pkg_)
         for f in m.lookup(key, subs[0]):
+            if gap and all(s.ref in gap for s in subs):
+                if f.id in known:
+                    continue  # the tracker decides CVEs it states
+                f.basis = f"{f.basis}; not stated by the Alpine security database"
             f.affects = [s.ref for s in subs]
             findings.append(f)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
