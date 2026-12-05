@@ -30,7 +30,7 @@ log = logging.getLogger("firmbom.extract")
 
 MIN_GAP = 256  # gaps smaller than this are not worth scanning separately
 # Formats that are leaves for structure but may hide whole payloads inside (kernels, firmware).
-CARVE_LEAVES = {None, "mz", "data"}
+CARVE_LEAVES = {None, "mz", "data", "vdex"}  # (vdex: the pre-optimised app's dex files sit inside it)
 
 
 class Tree:
