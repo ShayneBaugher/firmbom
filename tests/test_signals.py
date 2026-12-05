@@ -77,7 +77,8 @@ def _image():
 def test_services_of_a_filesystem():
     by = {s["name"]: s for s in root_services(_image())}
     assert by["acmed"] == {"name": "acmed", "kind": "procd", "unit": "/etc/init.d/acmed", "enabled": True,
-                          "files": ["img/root/usr/sbin/acmed"], "listen": []}
+                          "files": ["img/root/usr/sbin/acmed"], "listen": [], "options": []}
+    assert by["logd"]["options"] == ["--exec", "--quiet", "--start", "--stop"]  # long options the script mentions
     assert by["logd"]["enabled"] is False and by["logd"]["kind"] == "sysv"  # a kill link only
     assert by["logd"]["files"] == ["img/root/usr/bin/acme-helper", "img/root/usr/sbin/acme-logd"]
     assert by["acme-ssh"]["enabled"] is True and by["acme-ssh"]["listen"] == ["tcp/22", "udp/5353"]  # socket-activated

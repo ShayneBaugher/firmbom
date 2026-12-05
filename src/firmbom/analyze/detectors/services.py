@@ -33,6 +33,15 @@ _DAEMON_LINES = re.compile(
 _SYSTEMD_DIRS = ("/etc/systemd/system", "/usr/lib/systemd/system", "/lib/systemd/system")
 _EXEC = re.compile(r"^\s*ExecStart\s*=\s*[-@+!:]*\s*(\S+)", re.M)
 _LISTEN = re.compile(r"^\s*Listen(Stream|Datagram|SequentialPacket)\s*=\s*(\S+)", re.M)
+_OPTION = re.compile(r"(?<![\w-])--[a-z][a-z0-9-]{1,40}")
+MAX_OPTIONS = 200
+
+
+def options(text: str) -> list[str]:
+    """The long command-line options a unit, script or command line mentions (for the configuration check)."""
+    return sorted(set(_OPTION.findall(text)))[:MAX_OPTIONS]
+
+
 _SOCK_SERVICE = re.compile(r"^\s*Service\s*=\s*(\S+)", re.M)
 
 
@@ -128,7 +137,8 @@ def root_services(root) -> list[dict]:
         if files:
             kind = "procd" if "USE_PROCD" in text or "/etc/rc.common" in text[:200] else "sysv"
             out.append({"name": name, "kind": kind, "unit": f"/etc/init.d/{name}",
-                        "enabled": None if starts is None else name in starts, "files": files, "listen": []})
+                        "enabled": None if starts is None else name in starts, "files": files, "listen": [],
+                        "options": options(text)})
     # ---- systemd ----
     wanted: set[str] = set()
     units: dict[str, str] = {}
@@ -152,26 +162,32 @@ def root_services(root) -> list[dict]:
     for name in sorted(units)[:MAX_UNITS]:
         if not name.endswith(".service"):
             continue
-        files = _files(root, [m for m in _EXEC.findall(_text(root, units[name])) if m.startswith("/")])
+        utext = _text(root, units[name])
+        files = _files(root, [m for m in _EXEC.findall(utext) if m.startswith("/")])
         if files:
             base = name.split("@", 1)[0] + ("@.service" if "@" in name else "")
             out.append({"name": name[:-8], "kind": "systemd", "unit": units[name],
                         "enabled": name in wanted or base in wanted or any(w.split("@", 1)[0] + "@.service" == name
                                                                           for w in wanted if "@" in w),
-                        "files": files, "listen": sorted(set(sockets.get(name, [])))})
+                        "files": files, "listen": sorted(set(sockets.get(name, []))),
+                        "options": options("\n".join(l for l in utext.splitlines() if l.lstrip().startswith("Exec")))})
     # ---- inetd ----
-    for svc, proto, prog in inetd_entries(_text(root, "/etc/inetd.conf")):
+    inetd = _text(root, "/etc/inetd.conf")
+    for svc, proto, prog in inetd_entries(inetd):
         files = _files(root, [prog])
         if files:
             port = f"{proto}/{svc}"
+            line = "\n".join(l for l in inetd.splitlines() if prog in l)
             out.append({"name": posixpath.basename(prog), "kind": "inetd", "unit": "/etc/inetd.conf", "enabled": True,
-                        "files": files, "listen": [port]})
+                        "files": files, "listen": [port], "options": options(line)})
     # ---- inittab ----
-    for prog in inittab_programs(_text(root, "/etc/inittab")):
+    inittab = _text(root, "/etc/inittab")
+    for prog in inittab_programs(inittab):
         files = _files(root, [prog])
         if files:
+            line = "\n".join(l for l in inittab.splitlines() if prog in l)
             out.append({"name": posixpath.basename(prog), "kind": "inittab", "unit": "/etc/inittab", "enabled": True,
-                        "files": files, "listen": []})
+                        "files": files, "listen": [], "options": options(line)})
     return out
 
 

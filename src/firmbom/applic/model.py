@@ -64,4 +64,5 @@ class Facts:
     # services the image starts and what it configures: filled by the scan's detectors
     services: list[dict] = field(default_factory=list)
     configs: list[dict] = field(default_factory=list)
+    # compiled-in feature lists by component and family: {bom-ref: {"busybox": {"awk", "ash", ...}}}
     features: dict[str, dict] = field(default_factory=dict)

@@ -31,10 +31,17 @@ def from_doc(doc: dict[str, Any] | None) -> Facts:
     f.elf = {str(k): v for k, v in (af.get("elf") or {}).items() if isinstance(v, dict)}
     f.services = [s for s in af.get("services") or [] if isinstance(s, dict)]
     f.configs = [c for c in af.get("configs") or [] if isinstance(c, dict)]
-    f.features = {str(k): v for k, v in (af.get("features") or {}).items() if isinstance(v, dict)}
     deps = doc.get("dependencies")
     f.dependencies = deps if isinstance(deps, dict) else {}
+    from .checks.build_features import load as feature_families
+    families = {fam: str(spec.get("property") or "") for fam, spec in feature_families().items()}
     for c in doc.get("components") or []:
-        if isinstance(c, dict) and c.get("bom_ref") and c.get("files"):
+        if not isinstance(c, dict) or not c.get("bom_ref"):
+            continue
+        if c.get("files"):
             f.component_files[str(c["bom_ref"])] = [str(p) for p in c["files"]]
+        props = c.get("properties") if isinstance(c.get("properties"), dict) else {}
+        for fam, prop in families.items():  # feature lists the detectors left on the component
+            if prop and isinstance(props.get(prop), str):
+                f.features.setdefault(str(c["bom_ref"]), {})[fam] = set(props[prop].split())
     return f
