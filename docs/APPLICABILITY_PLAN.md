@@ -1,6 +1,7 @@
 # Plan: deterministic CVE applicability and reachability signals
 
-Status: proposal, 2026-12-05. Nothing in this plan is built yet.
+Status: phases 0 to 2 built on branch `applicability` (2026-12-05); results in `APPLICABILITY_RESULTS.md`.
+Phase 1 uses a different mechanism from the one first planned; see that phase.
 
 ## 1. Goal
 
@@ -194,6 +195,18 @@ pass; the Venus scan shows the same 8,880 not-affected findings, each with a ste
 
 The largest expected win: 8,253 undecided kernel findings on Archer alone.
 
+**As built.** Release kernels of the main target family (OpenWrt) carry no kallsyms table, so the mechanism
+below could not work there. The check uses the names the kernel and its modules export instead
+(`__ksymtab_strings`), which every kernel that loads modules keeps: a source file whose unconditional exports
+are in neither the kernel nor any shipped module was not built. Kbuild structure extends that to the other
+files of the same composite or directory, but only when that whole unit shows no export, because vendors
+patch build files (the first oracle run found OpenWrt doing so). Reasoning from an option that looks off is
+reported as a hint and never rules a finding out. Data: `data/kernel_exports.json.xz`, written by
+`vulndb kernel-gates` from the same tarballs. Oracle: zero contradictions on two images. Yield on an image
+without a configuration: 22%, under the 30% gate, so the check is not in the default set.
+
+The original design, kept for the record:
+
 - Detector: recover the kernel's symbol names from the kallsyms tables in the kernel image.
 - Builder: `kfunc`, the functions each source file defines, per kernel series.
 - Check: a source file is not built when the symbol table is complete and holds none of the functions
@@ -219,6 +232,8 @@ Soundness guards:
 cannot be explained by a precondition.
 
 ### Phase 2 – Environment
+
+Built as planned: `applic/checks/environment.py` (checks `platform` and `kernel-arch`).
 
 - Database: keep NVD's "running on" platforms instead of dropping them (`db.py:227`), as `env`.
 - Check: rule out when every configuration of the CVE requires a platform the image is known not to be

@@ -117,7 +117,8 @@ def check_platform(con: sqlite3.Connection, findings: list, facts: Facts) -> dic
         need = set(fams.values())
         if need & mine:
             out[i] = Step("environment", PLATFORM, "applies",
-                          f"the NVD lists this for {f.project} running on {shown}, and this is such an image", evidence=ev)
+                          f"the NVD lists this for {f.project} running on {shown}; this image is of that family "
+                          f"({', '.join(sorted(need & mine))})", evidence=ev)
             continue
         files = [p for ref in f.affects or [f.component] for p in facts.component_files.get(ref, ())]
         carried = sorted(fam for fam in need if fam in _FOREIGN_FILES and any(_FOREIGN_FILES[fam].search(p) for p in files))
