@@ -149,6 +149,9 @@ class Extractor:
         """Find embedded formats at any offset. Returns non-overlapping matches sorted by offset."""
         cands: dict[int, list[Any]] = {}
         scan_len = min(size, self.limits.max_carve_scan_bytes)
+        if scan_len < size:
+            self.tree.stats.limits_hit.append(
+                f"carve scan covers the first {scan_len} of {size} bytes of {path.name}")
         overlap = 64
         window = 16 << 20
         carvable = [(m, o, h) for (m, o, h) in self._magic_index if h.carvable]
@@ -172,6 +175,8 @@ class Extractor:
                                     cands[start].append(h)
                         i = buf.find(magic, i + 1)
                     if len(cands) > 200_000:
+                        if "carve candidate limit" not in " ".join(self.tree.stats.limits_hit[-3:]):
+                            self.tree.stats.limits_hit.append(f"carve candidate limit (200000) reached in {path.name}")
                         break
                 pos += window
             matches: list[Match] = []
@@ -187,6 +192,7 @@ class Extractor:
                 if best is not None:
                     matches.append(best)
                 if probes > 50_000:
+                    self.tree.stats.limits_hit.append(f"carve probe limit (50000) reached in {path.name}")
                     break
             # Greedy non-overlapping selection, earliest first, known lengths respected.
             chosen: list[Match] = []
