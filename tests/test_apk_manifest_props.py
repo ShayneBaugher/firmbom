@@ -7,7 +7,7 @@ import io
 import zipfile
 
 from firmbom.analyze.detectors import android_meta as am
-from test_android_meta_more import _doc, _element, _pool
+from axml_build import _doc, _element, _pool
 from test_pkgdb import run, scan_dir
 
 TYPE_STRING, TYPE_INT_DEC, TYPE_INT_BOOLEAN = 0x03, 0x10, 0x12

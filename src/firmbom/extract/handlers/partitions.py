@@ -727,6 +727,7 @@ class SuperImage(Handler):
                 segs: list[tuple[str, int, int]] = []
                 total = 0
                 ok = True
+                retrofit: int | None = None  # the block device an extent names when it is not this super
                 for ns, ttype, tdata, tsrc in extents[p["first"]:p["first"] + p["num"]]:
                     n = ns * SECTOR
                     if ttype == 1:
@@ -735,8 +736,16 @@ class SuperImage(Handler):
                         segs.append(("data", offset + tdata * SECTOR, n))
                     else:
                         ok = False
+                        if ttype == 0 and tsrc != 0:
+                            retrofit = tsrc
                         break
                     total += n
+                if not ok and retrofit is not None:
+                    # retrofit devices: the extent is on another block device, a separate partition of the disk
+                    devices = md["devices"]
+                    dev = (devices[retrofit].get("name") if retrofit < len(devices) else None) or f"#{retrofit}"
+                    ctx.warn(f"LP partition {p['name']!r} is on block device {dev!r} (retrofit), not in this super")
+                    continue
                 if not ok:
                     ctx.warn(f"LP partition {p['name']!r} uses an unsupported or out-of-range extent")
                     continue
