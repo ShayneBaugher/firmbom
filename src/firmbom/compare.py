@@ -88,11 +88,14 @@ def _cpe_vp(c: dict[str, Any]) -> tuple[str, str] | None:
     if not cpe:
         return None
     parts = cpe.split(":")
+    vp = None
     if cpe.startswith("cpe:2.3:") and len(parts) > 4:
-        return parts[3].lower(), parts[4].lower()
-    if cpe.startswith("cpe:/") and len(parts) > 3:
-        return parts[2].lower(), parts[3].lower()
-    return None
+        vp = parts[3].lower(), parts[4].lower()
+    elif cpe.startswith("cpe:/") and len(parts) > 3:
+        vp = parts[2].lower(), parts[3].lower()
+    # a reference CPE with a wildcard vendor ("cpe:2.3:a:*:kmod-foo:...", scanners that cannot name one) states
+    # no vendor to compare against
+    return vp if vp and vp[0] not in ("*", "-", "") else None
 
 
 def _purl_np(c: dict[str, Any]) -> tuple[str, str] | None:
@@ -139,7 +142,8 @@ def in_heldout(name: str) -> bool:
 
 def compare(truth_path: Path, ours_path: Path, partition: str = "all") -> dict[str, Any]:
     truth = [c for c in load_components(truth_path) if (c.get("type") or "").lower() not in ("file", "data")]
-    ours = load_components(ours_path)
+    # certificates, keys and algorithm inventories are findings about the image, not software a reference lists
+    ours = [c for c in load_components(ours_path) if (c.get("type") or "").lower() != "cryptographic-asset"]
     if partition in ("tune", "heldout"):
         want = partition == "heldout"
         truth = [c for c in truth if in_heldout(c["name"]) == want]
