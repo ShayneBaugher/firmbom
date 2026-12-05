@@ -717,6 +717,7 @@ class SuperImage(Handler):
                 raise NotThisFormat("no valid LP geometry and slot-0 metadata")
             extents = md["extents"]
             done = []
+            snapshots: list[dict[str, Any]] = []  # virtual partitions: copy-on-write snapshots, contents not here
             for idx, p in enumerate(md["partitions"], 1):
                 ctx.check()
                 if not p["name"] or p["num"] == 0:
@@ -728,6 +729,7 @@ class SuperImage(Handler):
                 total = 0
                 ok = True
                 retrofit: int | None = None  # the block device an extent names when it is not this super
+                virtual = False  # a virtual extent: a snapshot's data lives in the copy-on-write area
                 for ns, ttype, tdata, tsrc in extents[p["first"]:p["first"] + p["num"]]:
                     n = ns * SECTOR
                     if ttype == 1:
@@ -738,6 +740,8 @@ class SuperImage(Handler):
                         ok = False
                         if ttype == 0 and tsrc != 0:
                             retrofit = tsrc
+                        if ttype == 2:
+                            virtual = True
                         break
                     total += n
                 if not ok and retrofit is not None:
@@ -745,6 +749,13 @@ class SuperImage(Handler):
                     devices = md["devices"]
                     dev = (devices[retrofit].get("name") if retrofit < len(devices) else None) or f"#{retrofit}"
                     ctx.warn(f"LP partition {p['name']!r} is on block device {dev!r} (retrofit), not in this super")
+                    continue
+                if not ok and virtual:
+                    # listed by name and size, never read: during an update the partition's data is a snapshot
+                    size = sum(ns for ns, _t, _d, _s in extents[p["first"]:p["first"] + p["num"]]) * SECTOR
+                    snapshots.append({"name": p["name"], "bytes": size})
+                    ctx.warn(f"LP partition {p['name']!r} ({size} bytes) is a virtual snapshot (copy-on-write during "
+                             f"an update): its contents are not in this image")
                     continue
                 if not ok:
                     ctx.warn(f"LP partition {p['name']!r} uses an unsupported or out-of-range extent")
@@ -758,6 +769,8 @@ class SuperImage(Handler):
                 ctx.add_file(f"{label}.img", GenReader(_lp_segments(f, segs)))
                 done.append({"name": p["name"], "bytes": total, "group": p["group"]})
             ctx.meta["partitions"] = done
+            if snapshots:
+                ctx.meta["snapshot_partitions"] = snapshots
             ctx.meta["groups"] = md["groups"]
             ctx.meta["block_devices"] = md["devices"]
             if md["copy"] != "primary":

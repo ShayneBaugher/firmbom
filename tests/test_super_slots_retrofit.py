@@ -50,9 +50,11 @@ def test_retrofit_extent_on_a_second_block_device_is_named_not_read(tmp_path):
     assert ctx.warnings == ["LP partition 'vendor_a' is on block device '#1' (retrofit), not in this super"]
 
 
-def test_virtual_extent_drops_only_its_partition(tmp_path):
+def test_virtual_extent_lists_a_snapshot_and_keeps_the_rest(tmp_path):
     def virtual(img: bytearray) -> None:
         img[EXT0 + 24 + 8:EXT0 + 24 + 12] = struct.pack("<I", 2)   # system_a's zero extent: virtual type
     ctx = _run(tmp_path, pt.SuperImage(), _edited(virtual))
-    assert ctx.files == {"vendor_a.img": b"V" * 2048}
-    assert ctx.warnings == ["LP partition 'system_a' uses an unsupported or out-of-range extent"]
+    assert ctx.files == {"vendor_a.img": b"V" * 2048}          # the snapshot's bytes are not read
+    assert ctx.warnings == ["LP partition 'system_a' (6144 bytes) is a virtual snapshot (copy-on-write during an "
+                            "update): its contents are not in this image"]
+    assert ctx.meta["snapshot_partitions"] == [{"name": "system_a", "bytes": 6144}]
