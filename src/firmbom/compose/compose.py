@@ -229,6 +229,9 @@ def _app_dir(rel: str) -> str | None:
     return None
 
 
+VERSION_CONF_MARGIN = 0.25  # how much stronger a sighting's evidence must be to replace a version already held
+
+
 @dataclass
 class _Comp:
     key: tuple[str, str]
@@ -252,8 +255,13 @@ class _Comp:
     other_names: set[str] = field(default_factory=set)
     cpe_part: str | None = None
     copyright: list[str] = field(default_factory=list)
+    version_conf: float = 0.0  # the evidence confidence that set ``version`` (0: not recorded)
 
     def absorb(self, c: Candidate) -> None:
+        # how strongly each side backs its own release (the best evidence it carries): decides a disagreement
+        # that arrival order would otherwise settle
+        mine = self.version_conf or max((e.confidence for e in self.evidence), default=0.0)
+        theirs = max((e.confidence for e in c.evidence), default=0.0)
         self.files.update(c.files)
         self.evidence.extend(c.evidence)
         for lic in c.licenses:
@@ -267,9 +275,15 @@ class _Comp:
         if self.origin == ORIGIN_UNKNOWN and c.origin != ORIGIN_UNKNOWN:
             self.origin = c.origin
         if c.version and self.version and not versions_agree(self.version, c.version):
-            self.conflicts.add(c.version)
+            if not self.owner and theirs >= mine + VERSION_CONF_MARGIN:
+                # a release backed by clearly stronger evidence (a build path against a soname guess) wins; the
+                # displaced one stays visible as a conflict
+                self.conflicts.add(self.version)
+                self.version, self.version_conf = c.version, theirs
+            else:
+                self.conflicts.add(c.version)
         elif c.version and not self.version:
-            self.version = c.version
+            self.version, self.version_conf = c.version, theirs
         elif (c.version and len(c.version) > len(self.version or "") and c.version.startswith(self.version or "")
               and self.properties.get("firmbom:signature")
               and any(e.method == f"signature:{self.properties['firmbom:signature']}" for e in c.evidence)):
