@@ -73,6 +73,12 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     print(f"{src.name}: {len(res.components)} components ({oss} open source, {prop} proprietary, {unk} unknown origin); "
           f"platform {res.info['platforms']}; executables identified {cov['executables_identified']}/{cov['executables']}; "
           f"{cov['unextracted_containers']} containers not extracted; {res.timings.get('seconds_total')} s")
+    from .scan import completeness
+    comp = completeness(res)
+    if not comp["complete"]:
+        print(f"  incomplete: {comp['containers_not_extracted']} containers not extracted, "
+              f"{comp['carved_containers_failed']} carved containers failed to unpack, "
+              f"{comp['limits_hit']} limits hit; components inside them are not in the SBOM (see scan.json)")
     if res.vulnerabilities:
         print("  " + _vuln_line(res.vulnerabilities["summary"]))
     for k, p in written.items():

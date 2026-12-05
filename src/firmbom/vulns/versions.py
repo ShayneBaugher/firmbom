@@ -136,8 +136,17 @@ def _tokens(v: str) -> list:
     v = re.sub(r"^v(?=\d)", "", v)
     v = v.split("+", 1)[0]  # semver build metadata does not order
     out: list = []
-    for t in _TOKEN.findall(v):
-        out.append(int(t) if t.isdigit() else t)
+    for m in _TOKEN.finditer(v):
+        t = m.group(0)
+        if t.isdigit():
+            out.append(int(t))
+            continue
+        # A single a/b/c glued to the number before it and not followed by one ("1.1.1b", "9c") is a patch
+        # letter that follows the release (OpenSSL, libjpeg), not alpha/beta/rc; "1.0a1" and "1.0-b2" are.
+        if (t in ("a", "b", "c") and m.start() > 0 and v[m.start() - 1].isdigit()
+                and not v[m.end():m.end() + 1].isdigit()):
+            t = "patch-" + t
+        out.append(t)
     return out
 
 
@@ -156,6 +165,7 @@ def cmp_generic(a: str, b: str) -> int:
             rx, ry = _word_rank(x), _word_rank(y)
             if rx != ry:
                 return -1 if rx < ry else 1
+            x, y = x.removeprefix("patch-"), y.removeprefix("patch-")
             return -1 if x < y else 1
         # a number against a word: the number continues the release further ("1.0.1" > "1.0rc1", and
         # "9.2.1" > "9.2p1": a patch letter sits below the next number)

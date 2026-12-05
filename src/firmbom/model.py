@@ -116,6 +116,8 @@ class ScanStats:
     errors: list[dict[str, Any]] = field(default_factory=list)
     limits_hit: list[str] = field(default_factory=list)
     carve_rejects: int = 0
+    # carved containers whose handler accepted the header and then failed: content that may be hidden
+    carve_failures: list[dict[str, Any]] = field(default_factory=list)
     attributed_files: int = 0
     executable_files: int = 0
     attributed_executables: int = 0

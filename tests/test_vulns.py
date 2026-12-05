@@ -34,6 +34,15 @@ def test_generic_order():
     assert cmp_generic("9.3", "9.2p1") == 1
     assert cmp_generic("1.0.2k", "1.0.2") == 1
     assert cmp_generic("1.0.2k", "1.0.2l") == -1
+    # patch letters a/b/c follow the release; a/b/c before a number are pre-releases
+    assert cmp_generic("1.1.1b", "1.1.1") == 1
+    assert cmp_generic("1.1.1a", "1.1.1b") == -1
+    assert cmp_generic("1.0.2c", "1.0.2d") == -1
+    assert cmp_generic("9c", "9") == 1
+    assert cmp_generic("1.0a1", "1.0") == -1
+    assert cmp_generic("1.0-b2", "1.0") == -1
+    assert cmp_generic("1.0b1", "1.0a2") == 1
+    assert _cpe_affected("1.1.1c", "*", "*", "1.1.1", None, None, "1.1.1d")[0] is True
     assert cmp_generic("3.0.0-rc1", "3.0.0") == -1
     assert cmp_generic("3.0.0-alpha", "3.0.0-beta") == -1
     assert cmp_generic("1.10", "1.9") == 1

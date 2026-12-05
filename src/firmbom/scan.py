@@ -334,6 +334,19 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     return res
 
 
+def completeness(res: "ScanResult") -> dict[str, Any]:
+    """What the scan could not look at: components missing from an SBOM are only as trustworthy as this is empty."""
+    st = res.tree.stats
+    cov = res.coverage
+    return {
+        "complete": not (st.limits_hit or st.unextracted_containers or st.carve_failures),
+        "unexplained_bytes": cov.get("unexplained_bytes", 0),
+        "containers_not_extracted": len(st.unextracted_containers),
+        "carved_containers_failed": len(st.carve_failures),
+        "limits_hit": len(st.limits_hit),
+    }
+
+
 def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bool = False) -> dict[str, Path]:
     from .output.cyclonedx import to_cyclonedx
     from .output.report import to_html
@@ -341,6 +354,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
 
     outdir.mkdir(parents=True, exist_ok=True)
     written: dict[str, Path] = {}
+    # content the scan could not see must be visible next to the components it did find
     scan_info = {**{k: v for k, v in res.info.items() if not isinstance(v, dict)}, **{f"coverage.{k}": v for k, v in res.coverage.items()}}
     if "cyclonedx" in formats:
         p = outdir / "sbom.cdx.json"
@@ -358,6 +372,8 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             "root": _comp_dict(res.root), "components": [_comp_dict(c) for c in res.components],
             "dependencies": res.dependencies, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
+            "carve_failures": res.tree.stats.carve_failures[:500],
+            "completeness": completeness(res),
             "license_compliance": license_compliance(res),
             **({"hardening": res.hardening} if res.hardening else {}),
             **({"credentials": res.credentials} if res.credentials else {}),

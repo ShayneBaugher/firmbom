@@ -322,6 +322,10 @@ _PKG_REV = re.compile(r"^(?P<up>\d[\w.~]*?)(?:[-+](?:r?\d+[\w.~+-]*|[a-z0-9.]*(?
 def upstream_version(v: str) -> str:
     """Strip epoch and distribution revision: '1:1.28.4-2' -> '1.28.4', '4.9.152-1-7887' -> '4.9.152'."""
     v = _strip_epoch_rev(v)
+    # a distribution's repack markers are not part of the upstream release: "2.58.0+dfsg-1", "1.2.3+ds2-1",
+    # "1.0.2k-fips"
+    v = re.sub(r"[+~.](?:dfsg|ds|repack|debian)\d*(?=$|[-+~.])", "", v)
+    v = re.sub(r"(?<=\d|[a-z])-fips$", "", v)
     if re.match(r"^\d{4}-\d{2}-\d{2}", v):  # date-based snapshot versions stay as they are,
         snap = re.match(r"^(\d{4}-\d{2}-\d{2}-[0-9a-f]{7,40})-\d+$", v)
         return snap.group(1) if snap else v  # less a package release after the commit (OpenWrt "-1")

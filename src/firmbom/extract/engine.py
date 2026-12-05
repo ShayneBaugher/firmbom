@@ -228,6 +228,7 @@ class Extractor:
         ctx = ExtractContext(self.store, self.limits, self.workdir / "tmp", deadline=deadline, budget_bytes=budget)
         (self.workdir / "tmp").mkdir(exist_ok=True)
         err: str | None = None
+        weak = False  # the handler said "this is not my format" (as opposed to failing on what it accepted)
         try:
             h.extract(src, m.offset, m.length if m.length is not None else m.info.get("region_len"), ctx, m)
         except LimitExceeded as e:
@@ -235,6 +236,7 @@ class Extractor:
             self.tree.stats.limits_hit.append(f"{h.name}: {e}")
         except NotThisFormat as e:
             err = f"not {h.name}: {e}"
+            weak = True
         except RecursionError:
             err = "recursion limit"
         except MemoryError:
@@ -246,7 +248,7 @@ class Extractor:
         if err:
             ctx.warn(err)
             if not ctx.entries:
-                raise ExtractionFailed(err)
+                raise ExtractionFailed(err, weak=weak)
         return [ctx.entries[r] for r in ctx.order], ctx.meta, ctx.warnings, ctx.consumed
 
     def _run_isolated(self, h: Any, src: Path, m: Match, budget: int) -> tuple[list[Entry], dict[str, Any], list[str], int | None]:
@@ -279,7 +281,7 @@ class Extractor:
         if data.get("limit"):
             self.tree.stats.limits_hit.append(f"{h.name}: {data['limit']}")
         if data.get("error") and not entries:
-            raise ExtractionFailed(data["error"])
+            raise ExtractionFailed(data["error"], weak=str(data["error"]).startswith(f"not {h.name}"))
         warnings = data.get("warnings", [])
         if data.get("error"):
             warnings.append(data["error"])
@@ -494,6 +496,11 @@ class Extractor:
                     node.fmt = leaf_format(self._head(path)) or "data"
                     node.meta["false_carve"] = msg[:200]
                     self.tree.stats.carve_rejects += 1
+                    if not e.weak and node.size >= 4096 and len(self.tree.stats.carve_failures) < 500:
+                        # the handler accepted the header and then failed (corrupt data, timeout, crashed worker,
+                        # missing tool): content may be hidden here, so it is reported, not silently dropped
+                        self.tree.stats.carve_failures.append(
+                            {"path": node.path, "format": m.fmt, "size": node.size, "reason": msg[:300]})
                     parent = self.tree.nodes[node.parent] if node.parent is not None else None
                     if parent is not None and isinstance(node.meta.get("offset"), int):
                         gaps = [tuple(g) for g in parent.meta.get("gaps", [])] + [(node.meta["offset"], node.size)]
@@ -552,7 +559,9 @@ class Extractor:
 
 
 class ExtractionFailed(Exception):
-    pass
+    def __init__(self, msg: str = "", weak: bool = False):
+        super().__init__(msg)
+        self.weak = weak  # True: the handler rejected the data as not its format (a false carve)
 
 
 def _avb_image_size(path: Path, size: int) -> int | None:
