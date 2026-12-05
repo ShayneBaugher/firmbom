@@ -72,10 +72,59 @@ both platform rule-outs (judged from the NVD condition each step quotes, not re-
 kernel-arch verdicts covering every architecture directory seen on images A and B. None was wrong. No yield
 target was set for this phase.
 
+## Phase 3: userland code presence
+
+Check A (vulnerable functions against a binary's symbols) was not built. The advisories that publish
+function names are the Go and RustSec ones, and none of the three images has a finding in those ecosystems
+(sources of their non-kernel findings: NVD on A and B; npm, NVD and PyPI on C). For C libraries no feed
+publishes functions. By the plan's stop rule this is recorded as a miss; the fact detectors it would need
+(imported symbols per ELF) were not added either.
+
+Check B (compiled-in features) is built for the one family whose feature list firmbom already reads:
+BusyBox applets, with 19 reviewed rules.
+
+| Image | BusyBox findings | Ruled out | Shown present | No rule |
+|---|---|---|---|---|
+| A | 7 | 1 (wget applet absent) | 5 | 1 |
+| B | 18 | 4 (wget x3, hush) | 12 | 2 |
+| C | 7 | 2 (wget and tar applets absent) | 4 | 1 |
+
+Gate (zero contradictions against build records; 5% of userland findings): the yield is 2% and 3% of
+non-kernel findings on A and B and well under 1% on C, under the gate. No image carries Yocto or Buildroot CVE records for BusyBox
+to compare against, so the oracle part was not run; each verdict rests on the applet table of the binary and
+a reviewed rule that quotes the advisory. The check stays out of the default set.
+
+## Phase 4: shipped configuration
+
+Readers for sshd_config, dnsmasq.conf and OpenWrt UCI; 7 reviewed rules (3 OpenSSH, 4 dnsmasq). Verdicts of
+this layer are "not affected as configured": recorded, and counted only with `--trust-configured`.
+
+| Image | Configuration files read | Marked off as configured | Shown on | Unknown |
+|---|---|---|---|---|
+| A | dnsmasq.conf, 7 UCI files | 0 (its dnsmasq 2.90 has none of the CVEs) | 0 | 0 |
+| B | dnsmasq.conf, 14 UCI files | 4 (dnsmasq DNSSEC CVEs; DNSSEC is not set) | 0 | 0 |
+| C | sshd_config, dnsmasq.conf | 0 | 1 (CVE-2024-6387: sshd's grace timer is at its default) | 0 |
+
+Gate: every rule has a reviewer and a test fixture: met (the reviewer is the author of the rules file; each
+rule quotes the advisory text it rests on; `test_rules_file_is_well_formed` enforces the fields).
+
+## Phase 5: reachability signals
+
+| Image | Services found | Non-kernel findings with a signal | In a component started at boot |
+|---|---|---|---|
+| A | 12 (procd) | 41 of 51 (80%) | 10 |
+| B | 11 (procd, inittab) | 130 of 151 (86%) | 54 |
+| C | 15 (SysV, inittab) | 710 of 965 (73%) | 36 |
+
+Gate (signals for at least 80% of findings in packaged components): met on A and B, not on C. Half of
+image C's non-kernel findings are in npm packages, which nothing links and no service runs directly; and its
+operating system is known to start services through daemontools run directories, which the detector does not
+read (not checked on this image).
+
 ## Totals with every check
 
 | Image | Not affected before | Not affected with all checks |
 |---|---|---|
-| A | 0 | 2,008 |
-| B | 4,038 | 4,059 |
-| C | 4,283 (configuration) | 4,319 |
+| A | 0 | 2,009 |
+| B | 4,038 | 4,063 |
+| C | 4,283 (configuration) | 4,321 |

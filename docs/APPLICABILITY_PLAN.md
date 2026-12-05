@@ -1,7 +1,9 @@
 # Plan: deterministic CVE applicability and reachability signals
 
-Status: phases 0 to 2 built on branch `applicability` (2026-12-05); results in `APPLICABILITY_RESULTS.md`.
-Phase 1 uses a different mechanism from the one first planned; see that phase.
+Status: all phases built on branch `applicability` (2026-12-05), except the symbol half of phase 3, which
+is recorded as a miss. Results, gate by gate, are in `APPLICABILITY_RESULTS.md`. Phase 1 uses a different
+mechanism from the one first planned; see that phase. Only the kernel configuration check is in the default
+set; everything else runs with `--applicability=all` until its gate is met or the owner decides otherwise.
 
 ## 1. Goal
 
@@ -245,6 +247,9 @@ reported, with no minimum, because this phase is cheap.
 
 ### Phase 3 – Userland code presence
 
+As built: check B only (`applic/checks/build_features.py`, rules in `data/feature_rules.json`). Check A was
+not built: see the results.
+
 - Facts: imported symbols and the completeness flag per ELF.
 - Data: `fixsym`, starting with advisories that publish vulnerable functions, then fix commits for the
   libraries with the most findings in the corpus.
@@ -261,6 +266,9 @@ patched or ignored: zero contradictions. Yield at least 5% of userland findings.
 
 ### Phase 4 – Runtime configuration
 
+As built: `analyze/detectors/runtime_config.py` (sshd, dnsmasq, UCI), `applic/checks/runtime_config.py`,
+rules in `data/config_rules.json`, switch `--trust-configured`.
+
 - Facts: one reader per config family, producing normalised keys and values.
 - Data: `cfgrule`, reviewed entries only.
 - Check: rule out when the shipped configuration disables the vulnerable feature.
@@ -276,6 +284,9 @@ A device owner can change configuration later. So these verdicts are a separate 
 ### Phase 5 – Reachability signals
 
 Signals only. They feed prioritisation and never set a verdict.
+
+As built: `analyze/detectors/services.py` and `applic/signals.py`. `imports_symbol` was not built (it needs
+the phase 3 symbol data); `used_by_boot_service` and `probably_not_built` were added.
 
 - `linked_by`: how many shipped binaries need the library (the `needed` data exists).
 - `imports_symbol`: whether any binary imports the vulnerable function (phase 3 data).
