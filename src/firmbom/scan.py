@@ -46,6 +46,8 @@ class ScanResult:
     hardening: dict[str, Any] = field(default_factory=dict)
     # preset accounts, password hash schemes and SSH keys (firmbom.credentials)
     credentials: dict[str, Any] = field(default_factory=dict)
+    # executables packed with a runtime packer (UPX): their contents were not inspected
+    packed: list[dict[str, Any]] = field(default_factory=list)
 
 
 def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None) -> dict[str, Any]:
@@ -257,6 +259,9 @@ def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]
         "executables_identified": sum(1 for n in execs if identified(n.path)),
         "executables_unattributed_grouped": sum(1 for n in execs if n.path in file_owner and not identified(n.path)),
         "unexplained_bytes": gap_bytes,
+        # of those, the bytes that look encrypted or compressed with a scheme no handler knows
+        "unexplained_high_entropy_bytes": sum(n.meta.get("gap_high_entropy_bytes", 0) for n in tree.nodes
+                                              if not identified(n.path)),
         "unextracted_containers": len(tree.stats.unextracted_containers),
         # files whose content could not be read back (an antivirus blocking a security tool): listed, not analysed
         "unreadable_files": sum(1 for n in leafs if n.fmt == "unreadable"),
@@ -304,6 +309,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
             if first.get(k):
                 root.properties[f"firmbom:{k}"] = first[k]
     cov = coverage(tree, comps, extra["file_owner"])
+    cov["packed_executables"] = len(facts.packed)
     info = {
         "firmbom_version": __version__,
         "nodes": tree.stats.nodes,
@@ -316,7 +322,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         info["raw_architectures"] = "; ".join(f"{p.rsplit('/', 1)[-1]}: {i['architecture']}"
                                               for p, i in plat["raw_images"][:16])
     res = ScanResult(root=root, components=comps, dependencies=extra["dependencies"], file_owner=extra["file_owner"],
-                     tree=tree, info=info, coverage=cov, errors=errors, kernel_configs=list(facts.kernel_configs))
+                     tree=tree, info=info, coverage=cov, errors=errors, kernel_configs=list(facts.kernel_configs),
+                     packed=list(facts.packed))
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
     try:
         res.hardening = hardening_overview(tree, facts, extra["file_owner"], {c.bom_ref: c.name for c in comps})
@@ -339,8 +346,10 @@ def completeness(res: "ScanResult") -> dict[str, Any]:
     st = res.tree.stats
     cov = res.coverage
     return {
-        "complete": not (st.limits_hit or st.unextracted_containers or st.carve_failures),
+        "complete": not (st.limits_hit or st.unextracted_containers or st.carve_failures or res.packed),
+        "packed_executables": len(res.packed),
         "unexplained_bytes": cov.get("unexplained_bytes", 0),
+        "probably_encrypted_or_compressed_bytes": cov.get("unexplained_high_entropy_bytes", 0),
         "containers_not_extracted": len(st.unextracted_containers),
         "carved_containers_failed": len(st.carve_failures),
         "limits_hit": len(st.limits_hit),
@@ -373,6 +382,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             "dependencies": res.dependencies, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
             "carve_failures": res.tree.stats.carve_failures[:500],
+            "packed_executables": res.packed[:500],
             "completeness": completeness(res),
             "license_compliance": license_compliance(res),
             **({"hardening": res.hardening} if res.hardening else {}),

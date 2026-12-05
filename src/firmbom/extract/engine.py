@@ -468,6 +468,12 @@ class Extractor:
         if gaps:
             node.meta["gaps"] = gaps[:4096]
             node.meta["gap_bytes"] = sum(ln for _, ln in gaps)
+            if node.sha256:
+                # unexplained bytes that look encrypted or compressed with an unknown scheme: no component can
+                # be found inside them, and the report should say so rather than imply they were checked
+                hi = _high_entropy_bytes(self.tree.blob_path(node), gaps)
+                if hi:
+                    node.meta["gap_high_entropy_bytes"] = hi
 
     def _unextracted(self, node: Node, fmt: str, why: str) -> None:
         node.meta["unextracted"] = why
@@ -556,6 +562,34 @@ class Extractor:
             by_rel[e.rel] = child.id
             if e.kind == "file":
                 queue.append((child.id, depth + 1))
+
+
+HIGH_ENTROPY_BITS = 7.6  # per byte; encrypted and compressed data sit above 7.9, code and text far below
+
+
+def shannon_entropy(data: bytes) -> float:
+    if not data:
+        return 0.0
+    import math
+    from collections import Counter
+    n = len(data)
+    return -sum(c / n * math.log2(c / n) for c in Counter(data).values())
+
+
+def _high_entropy_bytes(path: Path, gaps: list[tuple[int, int]], sample: int = 1 << 16, max_gaps: int = 256) -> int:
+    """Total length of the gaps (4 KiB and longer) whose sampled bytes look encrypted or compressed."""
+    total = 0
+    try:
+        with open(path, "rb") as f:
+            for off, ln in gaps[:max_gaps]:
+                if ln < 4096:
+                    continue
+                f.seek(off + max(0, (ln - sample) // 2))  # the middle: headers and padding sit at the ends
+                if shannon_entropy(f.read(min(ln, sample))) >= HIGH_ENTROPY_BITS:
+                    total += ln
+    except OSError:
+        return 0
+    return total
 
 
 class ExtractionFailed(Exception):

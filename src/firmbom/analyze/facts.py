@@ -26,6 +26,8 @@ class FactCache:
         self.errors: list[dict[str, str]] = []
         # kernel configurations found in the image (detectors.kernel_config), for kernel configuration VEX
         self.kernel_configs: list[dict] = []
+        # executables packed with a runtime packer (detectors.packers): their contents cannot be inspected
+        self.packed: list[dict] = []
 
     def _guard(self, kind: str, node: Node, *call: Any) -> Any:
         try:
