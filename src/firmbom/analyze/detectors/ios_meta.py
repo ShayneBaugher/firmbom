@@ -99,9 +99,12 @@ def _bundle(view, node, facts, by_path: dict) -> Candidate | None:
         props["firmbom:build"] = build
     if min_os:
         props["firmbom:minimum_os"] = min_os
+    files = [node.path]  # the plist, and the bundle's own executable: it is this component's code
     exe = _text(doc.get("CFBundleExecutable"))
     if exe and "/" not in exe:
         binary = by_path.get(f"{node.path[: -len('/Info.plist')]}/{exe}")
+        if binary is not None and kind != "framework":
+            files.append(binary.path)
         mf = facts.macho(binary) if binary is not None else None
         if _fairplay(mf):
             # the code is encrypted: its components and symbols cannot be read from this image
@@ -115,6 +118,8 @@ def _bundle(view, node, facts, by_path: dict) -> Candidate | None:
         # no version in the plist: the framework binary's install name carries the library's current version
         binary = by_path.get(f"{node.path[: -len('/Info.plist')]}/{stem}")
         mf = facts.macho(binary) if binary is not None else None
+        if binary is not None:
+            files.append(binary.path)
         dylib = mf.get("dylib_id") if isinstance(mf, dict) else None
         if version is None and isinstance(dylib, dict) and isinstance(dylib.get("current_version"), str):
             version = dylib["current_version"]
@@ -125,7 +130,7 @@ def _bundle(view, node, facts, by_path: dict) -> Candidate | None:
             return None
         return Candidate(
             name=stem, version=version, type="library", origin=ORIGIN_UNKNOWN, purl_type="generic",
-            namespace="ios", files=[node.path], owns_files=True, group_key=f"ios-framework:{node.path}",
+            namespace="ios", files=files, owns_files=True, group_key=f"ios-framework:{node.path}",
             evidence=[Evidence(method="package-metadata:ios-plist",
                                detail="Info.plist of an embedded framework",
                                location=node.path, quote=f"{stem}.framework "
@@ -138,7 +143,7 @@ def _bundle(view, node, facts, by_path: dict) -> Candidate | None:
         props["firmbom:label"] = label
     return Candidate(
         name=bundle_id, version=version, type="application",
-        origin=ORIGIN_UNKNOWN, purl_type="generic", namespace="ios", files=[node.path], owns_files=True,
+        origin=ORIGIN_UNKNOWN, purl_type="generic", namespace="ios", files=files, owns_files=True,
         group_key=f"ios-app:{bundle_id}",
         evidence=[Evidence(method="package-metadata:ios-plist",
                            detail=f"Info.plist of {stem}.{kind}", location=node.path,

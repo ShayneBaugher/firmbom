@@ -135,6 +135,19 @@ def test_clear_or_absent_encryption_is_not_marked(tmp_path):
         assert "firmbom:fairplay_encrypted" not in c.properties
 
 
+def test_app_and_framework_own_their_executables(tmp_path):
+    app = _xml_plist({"CFBundleIdentifier": "com.acme.own", "CFBundleShortVersionString": "1.0",
+                      "CFBundleExecutable": "Own"})
+    fw = _xml_plist({"CFBundleIdentifier": "org.acme.Zeta", "CFBundleShortVersionString": "2.0"})
+    tree = scan_dir(tmp_path, {"Own.app/Info.plist": app, "Own.app/Own": _macho64(0),
+                               "Own.app/Frameworks/Zeta.framework/Info.plist": fw,
+                               "Own.app/Frameworks/Zeta.framework/Zeta": _macho64(None),
+                               "Own.app/other.bin": b"x"})
+    by = {c.name: sorted(p.rsplit("/", 2)[-2] + "/" + p.rsplit("/", 1)[-1] for p in c.files) for c in run(ios_meta, tree)}
+    assert by == {"com.acme.own": ["Own.app/Info.plist", "Own.app/Own"],
+                  "Zeta": ["Zeta.framework/Info.plist", "Zeta.framework/Zeta"]}
+
+
 def test_executable_named_by_a_path_or_missing_is_not_read(tmp_path):
     data = _xml_plist({"CFBundleIdentifier": "com.acme.nobin", "CFBundleShortVersionString": "1",
                        "CFBundleExecutable": "../Other"})
