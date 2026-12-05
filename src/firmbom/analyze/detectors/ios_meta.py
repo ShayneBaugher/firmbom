@@ -46,6 +46,23 @@ def _fairplay(mf: dict | None) -> bool:
     return False
 
 
+MAX_ENTITLEMENT_TEXT = 4000
+
+
+def _entitlements_of(mf: dict | None) -> dict | None:
+    """The entitlements of a thin Mach-O file or of its first fat slice that has a signature with entitlements."""
+    if not isinstance(mf, dict):
+        return None
+    slices = mf.get("archs") if mf.get("fat") else [mf]
+    if not isinstance(slices, list):
+        return None
+    for s in slices:
+        ents = s.get("entitlements") if isinstance(s, dict) else None
+        if isinstance(ents, dict):
+            return ents
+    return None
+
+
 def _bundle(view, node, facts, by_path: dict) -> Candidate | None:
     m = BUNDLE_PLIST.search(node.path)
     if m is None:
@@ -70,9 +87,15 @@ def _bundle(view, node, facts, by_path: dict) -> Candidate | None:
     exe = _text(doc.get("CFBundleExecutable"))
     if exe and "/" not in exe:
         binary = by_path.get(f"{node.path[: -len('/Info.plist')]}/{exe}")
-        if binary is not None and _fairplay(facts.macho(binary)):
+        mf = facts.macho(binary) if binary is not None else None
+        if _fairplay(mf):
             # the code is encrypted: its components and symbols cannot be read from this image
             props["firmbom:fairplay_encrypted"] = "true"
+        ents = _entitlements_of(mf)
+        if ents:
+            props["firmbom:entitlements"] = ",".join(sorted(ents))[:MAX_ENTITLEMENT_TEXT]
+            if ents.get("get-task-allow") is True:
+                props["firmbom:get_task_allow"] = "true"  # a debug build: the process accepts debuggers
     if kind == "framework":
         if not bundle_id and not version:
             return None

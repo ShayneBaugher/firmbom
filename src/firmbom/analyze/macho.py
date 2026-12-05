@@ -11,6 +11,8 @@ import os
 import struct
 from typing import Any, BinaryIO
 
+from .plist import parse_plist
+
 MAX_CMDS_READ = 4 << 20
 MAX_NCMDS = 10000
 MAX_FAT_ARCHS = 64
@@ -48,6 +50,13 @@ LC_UUID = 0x1B
 LC_ID_DYLIB = 0x0D
 LC_ENCRYPTION_INFO = 0x21
 LC_ENCRYPTION_INFO_64 = 0x2C
+LC_CODE_SIGNATURE = 0x1D
+CSMAGIC_EMBEDDED_SIGNATURE = 0xFADE0CC0  # SuperBlob: the code signature's blobs, big-endian
+CSMAGIC_EMBEDDED_ENTITLEMENTS = 0xFADE7171  # the XML entitlements blob
+CSSLOT_ENTITLEMENTS = 5
+MAX_SIGNATURE = 1 << 20
+MAX_ENTITLEMENTS = 256 << 10
+MAX_ENTITLEMENT_KEYS = 200
 LC_LOAD_DYLIB = 0x0C
 LC_LOAD_WEAK_DYLIB = 0x80000018
 LC_REEXPORT_DYLIB = 0x8000001F
@@ -190,6 +199,11 @@ def _thin(f: BinaryIO, base: int, length: int, out: dict[str, Any]) -> None:
         body = cmds[pos:pos + cmdsize]
         try:
             _command(endian, cmd, body, out)
+            if cmd == LC_CODE_SIGNATURE and len(body) >= 16:
+                dataoff, datasize = struct.unpack_from(endian + "II", body, 8)
+                ents = _entitlements(win, dataoff, datasize)
+                if ents is not None:
+                    out["entitlements"] = ents
         except Exception as e:  # noqa: BLE001
             _err(out, f"load command 0x{cmd:x}: {type(e).__name__}: {e}")
         pos += cmdsize
@@ -229,6 +243,51 @@ def _command(endian: str, cmd: int, body: bytes, out: dict[str, Any]) -> None:
         # The field is recorded only when the command is present, so binaries without it keep the same facts.
         cryptoff, cryptsize, cryptid = struct.unpack_from(endian + "III", body, 8)
         out["encryption"] = {"cryptid": cryptid, "cryptoff": cryptoff, "cryptsize": cryptsize}
+
+
+def _plain(v: Any) -> Any:
+    """An entitlement value the facts can hold (text, number, boolean, list of text); anything else is dropped."""
+    if isinstance(v, (bool, int, str)):
+        return v
+    if isinstance(v, list) and all(isinstance(x, str) for x in v):
+        return v
+    return None
+
+
+def _entitlements(win: _Window, dataoff: int, datasize: int) -> dict[str, Any] | None:
+    """The entitlements of a code signature (the XML blob in the SuperBlob), or None when there is none or it does
+    not parse. Bounded: the signature, the blob and the key count are capped."""
+    if datasize < 12 or datasize > MAX_SIGNATURE:
+        return None
+    blob = win.read(dataoff, datasize)
+    if len(blob) < 12 or struct.unpack_from(">I", blob, 0)[0] != CSMAGIC_EMBEDDED_SIGNATURE:
+        return None
+    count = struct.unpack_from(">I", blob, 8)[0]
+    for i in range(min(count, 64)):
+        pos = 12 + 8 * i
+        if pos + 8 > len(blob):
+            break
+        slot, off = struct.unpack_from(">II", blob, pos)
+        if slot != CSSLOT_ENTITLEMENTS:
+            continue
+        if off + 8 > len(blob):
+            return None
+        magic, length = struct.unpack_from(">II", blob, off)
+        if magic != CSMAGIC_EMBEDDED_ENTITLEMENTS or length < 8 or length > MAX_ENTITLEMENTS or off + length > len(blob):
+            return None
+        try:
+            doc = parse_plist(blob[off + 8:off + length])
+        except ValueError:
+            return None
+        if not isinstance(doc, dict):
+            return None
+        out: dict[str, Any] = {}
+        for key in sorted(doc)[:MAX_ENTITLEMENT_KEYS]:
+            value = _plain(doc[key])
+            if value is not None:
+                out[key] = value
+        return out
+    return None
 
 
 def _cstr(buf: bytes, off: int) -> str:
