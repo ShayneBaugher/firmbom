@@ -43,6 +43,10 @@ pip install -e .            # pip install -e .[dev] for the tests
      `pom.properties` and jar manifests (version from the jar name as a last resort), Ruby gemspecs, PHP Composer,
      .NET `deps.json`, LuaRocks, ISO/IEC 19770-2 SWID tags, and pkg-config modules on images without a package
      database;
+   - dependency lockfiles (declared, not installed): Cargo.lock, poetry.lock, Pipfile.lock, yarn.lock, pnpm-lock.yaml,
+     composer.lock, Gemfile.lock and Go's `vendor/modules.txt`, merging with the same package found installed;
+   - front-end libraries bundled into JS/CSS: by licence banner, by a versioned file name (`jquery-1.8.3.min.js`) or
+     by the release constant the library defines (`data/js_libs.json`, ~20 libraries);
    - binary metadata: ELF (`DT_NEEDED`, soname, build-id, `.note.package`, `.note.android.ident` NDK release,
      kernel `.modinfo`, QNX `QNX_info`),
      Go build info, Rust `cargo auditable`, PE version resources and Authenticode signers, .NET assembly
@@ -219,6 +223,12 @@ Triage carries over and gates builds:
 firmbom scan fw-1.1.bin -o out/ --vulndb vulndb.sqlite --vex reviewed-1.0.cdx.json --fail-on high --fail-on-kev
 ```
 
+A CVE the NVD has not analysed yet is matched through the CNA's own CPEs and version ranges (`affected` data in the
+feed); NVD criteria for another runtime (`target_sw` node.js, windows, ...) are not matched against native code. A
+Yocto build's `cve-summary.json` (cve-check) is accepted by `--vex`: CVEs its recipes patch (backports) are resolved,
+those it ignores are not affected. On Alpine, CVEs the secdb never mentions are looked up in the NVD at the upstream
+version and the ones it states stay with the tracker.
+
 `--fail-on-unrated` also fails the gate on findings with no severity (advisories the NVD has not scored).
 `--vex` applies the `analysis` of a CycloneDX VEX document (an earlier `sbom.cdx.json` after review, or any
 CycloneDX `vulnerabilities` list) to the findings of the same vulnerability and component (by bom-ref, or by name
@@ -316,9 +326,12 @@ reference. The `--min-*` options exit with status 3 below a floor, for CI. A pac
 parsing, not detection: use a reference whose truth is independent of what the scan reads (a package list for an
 image whose database was removed, a build manifest, a hand-assessed set).
 
+`--partition tune|heldout` scores a stable hash split of the component names: tune signatures and rules against the
+four fifths, and check the held-out fifth to see whether a gain carries over to names nobody looked at.
+
 A scan states what it could not look at: `scan.json` has `completeness` (containers not extracted, carved containers
-that failed to unpack, limits hit, unexplained bytes) and `carve_failures`, and the command prints an `incomplete:`
-line. Components inside those containers are not in the SBOM.
+that failed to unpack, limits hit, UPX-packed executables, unexplained bytes and how many of them look encrypted or
+compressed) and `carve_failures`, and the command prints an `incomplete:` line. Components inside those containers are not in the SBOM.
 
 ## Limits
 
