@@ -58,6 +58,8 @@ def detect_android_meta(view, facts) -> list[Candidate]:
                 c = _apk(view, node, signing)
             elif AAB_MANIFEST.search(path):
                 c = _aab(view, node)
+            elif path.endswith("/manifest.json") and ".xapk/" in path:
+                c = _xapk(view, node)
             elif path.endswith("/apex_manifest.json") or path.endswith("/apex_manifest.pb"):
                 c = _apex(view, node)
             else:
@@ -389,6 +391,45 @@ def _aab(view, node: Node) -> Candidate | None:
         properties=_manifest_props(elements),
         group_key=f"apk:{package}",
         owns_files=True,
+    )
+
+
+# --- XAPK (manifest.json beside the APKs) ---------------------------------------------
+# The de facto XAPK layout: manifest.json at the root names package_name, version_name, version_code and
+# split_apks ({"id", "file"}). It is not a published standard, so only these fields are read.
+MAX_XAPK_SPLITS = 64
+
+
+def _xapk(view, node: Node) -> Candidate | None:
+    doc = json.loads(view.read(node, 1 << 20).decode("utf-8", "replace"))
+    if not isinstance(doc, dict):
+        return None
+    package = doc.get("package_name")
+    if not isinstance(package, str) or not package.strip():
+        return None
+    package = package.strip()
+    vname = doc.get("version_name")
+    vcode = doc.get("version_code")
+    code = str(vcode).strip() if isinstance(vcode, (int, str)) and not isinstance(vcode, bool) else ""
+    version = vname.strip() if isinstance(vname, str) and vname.strip() else (code or None)
+    splits: list[str] = []
+    for s in doc.get("split_apks") or []:
+        if len(splits) >= MAX_XAPK_SPLITS:
+            break
+        sid = s.get("id") if isinstance(s, dict) else None
+        if isinstance(sid, str) and sid.strip():
+            splits.append(sid.strip())
+    props: dict[str, str] = {}
+    if code:
+        props["firmbom:android_version_code"] = code
+    if splits:
+        props["firmbom:android_splits"] = _joined(splits)
+    xapk = node.path[: node.path.find(".xapk/") + 5]
+    return Candidate(
+        name=package, version=version, type="application", origin="unknown", purl_type="generic",
+        namespace="android", files=[xapk], owns_files=True, group_key=f"apk:{package}", properties=props,
+        evidence=[Evidence(method="package-metadata:xapk-manifest", detail="manifest.json of an XAPK bundle",
+                           location=node.path, quote=f"package_name={package}", confidence=0.85)],
     )
 
 
