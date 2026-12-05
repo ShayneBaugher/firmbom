@@ -194,3 +194,21 @@ def test_npm_lock_entry_with_package_json_reported_once(tmp_path: Path):
     res = scan(_image(tmp_path), tmp_path / "w", isolate=False)
     matches = [c for c in res.components if c.name == "shared" and c.version == "4.0.0"]
     assert len(matches) == 1, [(c.name, c.version, c.purl) for c in matches]
+
+
+def test_pkg_config_module_owns_its_own_libraries(tmp_path: Path):
+    from test_build_paths import _elf
+    pc = (b"prefix=/usr\nexec_prefix=${prefix}\nlibdir=${exec_prefix}/lib\nName: libacmex\nVersion: 4.4.38\n"
+          b"Libs: -L${libdir} -lacmex -lm -lacmezip\n")
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/usr/lib/pkgconfig/libacmex.pc": pc,
+               "/usr/lib/libacmex.so.1.1.0": _elf(b"acme extended helper"),
+               "/usr/lib/libacmex.a": b"!<arch>\n",
+               "/usr/lib/libacmezip.so.1": _elf(b"acme zip helper"),
+               "/usr/lib/libm.so.6": _elf(b"math helper")})
+    res = scan(img, tmp_path / "w", isolate=False)
+    c = next(c for c in res.components if c.name == "libacmex")
+    assert c.version == "4.4.38"
+    assert any(f.endswith("/usr/lib/libacmex.so.1.1.0") for f in c.files), c.files
+    # what the module links with is another project's (libm), or not named by the module (libacmezip)
+    assert not any(f.endswith(("/libm.so.6", "/libacmezip.so.1")) for f in c.files), c.files

@@ -510,6 +510,8 @@ class Composer:
         self.nodes_by_path: dict[str, Node] = {n.path: n for n in view.tree.nodes}
         self.file_compilers: dict[str, set[str]] = {}
         self.declared: list[Candidate] = []  # packages listed by SBOMs shipped in the image
+        self._doc_dirs: dict[tuple[str, str], set[str]] = {}  # component -> /usr/share/doc/<pkg> it was linked to
+        self._changelogs: dict[str, list[Node]] = {}  # /usr/share/doc/<pkg> -> its changelog.Debian[.<arch>].gz
 
     # --------------------------------------------------------------- helpers
     def _key(self, c: Candidate) -> tuple[str, str]:
@@ -608,6 +610,7 @@ class Composer:
                     self.file_owner.setdefault(f, comp.key)
         # 6. licence texts shipped in the image (/usr/share/licenses/<pkg>/COPYING ...)
         self._license_files()
+        self._doc_changelogs()
         # 7. SBOMs shipped in the image: corroborate what was detected, report what was not
         self._reconcile_declared()
         # 8. a version below the release its own symbol versions require cannot be right
@@ -801,6 +804,10 @@ class Composer:
             m = _LICENSE_FILE.search(n.rel or "")
             if m and 0 < (n.size or 0) <= MAX_LICENSE_TEXT:
                 index.setdefault(_base(m.group("pkg")), []).append(n)
+            elif 0 < (n.size or 0) <= MAX_LICENSE_TEXT:
+                cm = _DOC_CHANGELOG.search(n.path)  # the .gz, or the file unpacked from it
+                if cm:
+                    self._changelogs.setdefault(n.path[:cm.start("log")].rstrip("/"), []).append(n)
         if not index:
             return
         cache: dict[str, tuple[list[str], list[str]]] = {}
@@ -824,6 +831,8 @@ class Composer:
                         "copyright-format" in text[:300]
                     cache[n.path] = (detect_licenses(text), copyright_statements(text), dep5)
                 lics, statements, dep5 = cache[n.path]
+                if _DOC_COPYRIGHT.search(n.path):
+                    self._doc_dirs.setdefault(comp.key, set()).add(posixpath.dirname(n.path))
                 if dep5:
                     comp.properties.setdefault("firmbom:distro_copyright", n.path)
                 for s in statements:
@@ -840,6 +849,80 @@ class Composer:
                         comp.licenses.append(lic)
                 comp.evidence.append(Evidence("license:file", "licence text shipped in the image", n.path,
                                               ", ".join(lics)[:200], 0.6))
+
+    def _doc_changelogs(self) -> None:
+        """No package database, but a Debian-family package's doc directory keeps its changelog: the first entry
+        of ``/usr/share/doc/<pkg>/changelog.Debian.gz`` ("dash (0.5.12-12) unstable; ...") names the source
+        package and the exact version of the binary package (a binNMU's ``changelog.Debian.<arch>.gz`` the
+        rebuilt one). A component tied to that directory by its copyright file, whose names agree with the source
+        package and whose stated release (if any) is the one packaged, is that distribution package."""
+        if not self._doc_dirs or not self._changelogs:
+            return
+        os_ids = {c.properties["firmbom:os_id"].lower() for c in self.comps.values()
+                  if c.type == "operating-system" and c.properties.get("firmbom:os_id")}
+        if len(os_ids) != 1 or next(iter(os_ids)) not in _DEBIAN_FAMILY:
+            return
+        ns = next(iter(os_ids))
+        entries: dict[str, tuple[str, str, str, str] | None] = {}
+        for key, dirs in sorted(self._doc_dirs.items()):
+            comp = self.comps.get(key)
+            if comp is None or (comp.purl_type or "generic") != "generic" or \
+                    comp.type in ("cryptographic-asset", "operating-system", "firmware"):
+                continue
+            found = {}
+            for d in sorted(dirs):
+                if d not in entries:
+                    entries[d] = self._changelog_entry(d)
+                if entries[d]:
+                    found[d] = entries[d]
+            if len({(e[0], e[1]) for e in found.values()}) != 1:
+                continue  # none, or directories of two source packages: which one is unknown
+            src, version, where, line = next(iter(found.values()))
+            names = {_base(x) for x in (comp.name, *comp.other_names,
+                                        comp.properties.get("firmbom:source_package") or "") if x}
+            if _base(src) not in names | ALIASES.get(comp.name, set()):
+                continue
+            if comp.version:
+                # the binaries state a release: the package is theirs only when it packages that release
+                # (OpenSSH_10.0p2 is no build of 1:10.0p1-7); then its version carries the distribution's
+                # backported fixes, which the tracker knows and the NVD's upstream ranges do not
+                if not versions_agree(comp.version, upstream_version(version)):
+                    continue
+                comp.properties.setdefault("firmbom:binary_version", comp.version)
+            pkgs = sorted(posixpath.basename(d) for d in found)
+            pkg = next((p for p in pkgs if _base(p) in names), pkgs[0])
+            comp.version = version
+            comp.purl_type, comp.namespace = "deb", ns
+            comp.properties.setdefault("firmbom:source_package", src)
+            comp.properties["firmbom:upstream_version"] = upstream_version(version)
+            comp.properties["firmbom:version_basis"] = "distribution package changelog"
+            comp.properties["firmbom:purl"] = f"pkg:deb/{_pq(ns)}/{_pq(pkg)}@{_pq(version)}"
+            comp.evidence.append(Evidence("package-doc:debian-changelog", "first entry of the distribution "
+                                          "package's changelog: source package and package version", where,
+                                          line[:200], 0.85))
+
+    def _changelog_entry(self, doc_dir: str) -> tuple[str, str, str, str] | None:
+        import gzip
+        import zlib
+        # the binNMU changelog first: it carries the version of the rebuilt package
+        nodes = sorted(self._changelogs.get(doc_dir, ()),
+                       key=lambda n: (_DOC_CHANGELOG.search(n.path).group("log") == "changelog.Debian.gz", n.path))
+        for n in nodes[:1]:
+            try:
+                with self.view.blob_path(n).open("rb") as fh:
+                    if n.path.endswith(".gz"):  # not unpacked
+                        with gzip.GzipFile(fileobj=fh) as gz:
+                            head = gz.read(4096)
+                    else:
+                        head = fh.read(4096)
+            except (OSError, EOFError, zlib.error):
+                return None
+            head = head.decode("utf-8", "replace")
+            line = head.split("\n", 1)[0].strip()
+            m = _CHANGELOG_HEAD.match(line)
+            if m:
+                return m.group("src"), m.group("ver"), n.path, line
+        return None
 
     def _derived_ownership(self, listed: bool = False) -> None:
         """Files compiled on the device image from another shipped file belong to that file's owner:
@@ -1510,6 +1593,17 @@ class Composer:
             # package: one binary package, so the rest of its files are that project's too
             for c in self._dwz_projects().get(label, ()):
                 if _base(c.name) == _base(label):
+                    found[c.key] = c
+                    named.add(c.key)
+        if not found and package:
+            # dwz factored out only some of the package's programs (lessecho and lesskey link less.debug, less
+            # itself does not): the package's namesake program, identified by its own strings as the project of
+            # the package's name, is the rest of it
+            root = nodes[0].path[: len(nodes[0].path) - len(nodes[0].rel or "")] if nodes[0].rel else None
+            for c in sorted(self.comps.values(), key=lambda c: c.key):
+                if c.version and c.type != "cryptographic-asset" and _norm(c.name) == _norm(label) and root and any(
+                        f.startswith(root) and f.rsplit("/", 1)[-1] == label and (e.location or "").split("#", 1)[0] == f
+                        for f in c.files for e in c.evidence if e.method.startswith("signature:")):
                     found[c.key] = c
                     named.add(c.key)
         if len(found) != 1:
@@ -3554,6 +3648,10 @@ def _stem(base: str) -> str:
 
 _DISTRO_PURLS = {"opkg", "deb", "rpm", "apk", "alpm", "ebuild"}
 _DOC_COPYRIGHT = re.compile(r"/usr/share/doc/[^/]+/copyright$")
+_DOC_CHANGELOG = re.compile(r"/usr/share/doc/[^/]+/(?P<log>changelog\.Debian(?:\.[a-z0-9-]+)?\.gz)(?:/[^/]+)?$")
+# Debian policy 4.4: "package (version) distribution(s); urgency=urgency"
+_CHANGELOG_HEAD = re.compile(r"^(?P<src>[a-z0-9][a-z0-9+.-]+) \((?P<ver>(?:\d+:)?\d[A-Za-z0-9.+~-]*)\) "
+                             r"[A-Za-z0-9 .-]+;")
 _DEBIAN_FAMILY = {"debian", "ubuntu", "raspbian", "devuan", "kali", "linuxmint", "pop", "pureos", "trisquel"}
 # purl namespace of distribution packages -> the organisation that distributes them
 DISTRIBUTORS = {"openwrt": "OpenWrt", "lede": "OpenWrt", "debian": "Debian", "ubuntu": "Canonical Ltd.",

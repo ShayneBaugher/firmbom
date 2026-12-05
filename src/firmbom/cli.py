@@ -206,23 +206,14 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
 
 
 def _sbom_components(path: Path) -> tuple[list[dict], list[dict]]:
-    """Components of a firmbom scan.json or a CycloneDX JSON document, in scan.json's shape, and the kernel
-    configurations a scan.json recorded."""
-    import json
+    """Components of a firmbom scan.json, CycloneDX JSON or SPDX 2 JSON document, in scan.json's shape, and the
+    kernel configurations a scan.json recorded."""
+    from .sbomio import read
 
-    doc = json.loads(path.read_text(encoding="utf-8"))
-    if "components" in doc and doc.get("bomFormat") != "CycloneDX":
-        return doc["components"], doc.get("kernel_configs") or []
-    out = []
-
-    def walk(cs):
-        for c in cs or []:
-            props = {p.get("name"): p.get("value") for p in c.get("properties") or []}
-            out.append({"bom_ref": c.get("bom-ref") or c.get("name"), "name": c.get("name"), "version": c.get("version"),
-                        "purl": c.get("purl"), "cpe": c.get("cpe"), "type": c.get("type"), "properties": props})
-            walk(c.get("components"))
-    walk(doc.get("components"))
-    return out, []
+    r = read(path)
+    if r["format"] == "firmbom":
+        return r["components"], r["doc"].get("kernel_configs") or []
+    return r["components"], []
 
 
 def _cmd_vulns(a: argparse.Namespace) -> int:
@@ -270,7 +261,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     if rem:
         print("remediation (worst first):")
     for x in rem[: a.limit]:
-        print(f"  {x['name']} {x['version']}: {x['vulnerabilities']} open"
+        print(f"  {x.get('label') or x['name']} {x['version']}: {x['vulnerabilities']} open"
               + (f", {x['known_exploited']} KEV" if x["known_exploited"] else "")
               + (f"; upgrade to {x['upgrade_to']}" if x["upgrade_to"] else "")
               + (f" ({x['newer_branch_only']} fixed only on a newer branch)" if x.get("newer_branch_only") else "")
@@ -533,7 +524,7 @@ def main(argv: list[str] | None = None) -> int:
     vk.add_argument("-o", "--output", help="output file (default: the packaged data file)")
     vd.set_defaults(fn=_cmd_vulndb)
 
-    vm = sub.add_parser("vulns", help="match an existing SBOM (firmbom scan.json or CycloneDX JSON) against the "
+    vm = sub.add_parser("vulns", help="match an existing SBOM (firmbom scan.json, CycloneDX or SPDX JSON) against the "
                                       "vulnerability database")
     vm.add_argument("sbom")
     vm.add_argument("--vulndb", required=True, metavar="FILE")
@@ -570,7 +561,7 @@ def main(argv: list[str] | None = None) -> int:
                        ("min-version-exact", "exact-version share of matched components")):
         c.add_argument(f"--{flag}", type=float, metavar="X", help=f"exit with status 3 when the {what} is below X")
     c.set_defaults(fn=_cmd_compare)
-    lc = sub.add_parser("licenses", help="licence compliance of an SBOM (scan.json or CycloneDX): categories, "
+    lc = sub.add_parser("licenses", help="licence compliance of an SBOM (scan.json, CycloneDX or SPDX): categories, "
                                          "obligations, potential conflicts, third-party notices")
     lc.add_argument("sbom")
     lc.add_argument("--json", metavar="FILE", help="write the analysis as JSON")
@@ -591,7 +582,7 @@ def main(argv: list[str] | None = None) -> int:
     qa.add_argument("--min-score", type=float, metavar="N", help="exit with status 3 when the score is below N")
     qa.set_defaults(fn=_cmd_quality)
     df = sub.add_parser("diff", help="what changed between two releases: components added, removed, upgraded or "
-                                     "downgraded, and vulnerabilities introduced or fixed (scan.json or CycloneDX)")
+                                     "downgraded, and vulnerabilities introduced or fixed (scan.json, CycloneDX or SPDX)")
     df.add_argument("old")
     df.add_argument("new")
     df.add_argument("--json", metavar="FILE", help="write the differences as JSON")

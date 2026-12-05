@@ -166,3 +166,46 @@ def test_cyclonedx_vulnerabilities_and_cli(tmp_path: Path, capsys):
     # one finding for the shared code, reported on the component named like the project, affecting both
     assert [a["ref"] for a in v["affects"]] == ["k", "m"]
     assert v["recommendation"] == "acmelib: fixed in 1.4.2"
+
+def test_other_tools_sbom_source_and_release_from_purl_qualifiers(tmp_path: Path):
+    """An SPDX document another tool wrote: no operating-system package, the deb purls name the source package
+    ("upstream") and the release ("distro"); the distribution tracker is still the one consulted."""
+    from firmbom.sbomio import read
+    from firmbom.vulns.match import subjects_from_components
+
+    nvd, osv = _feeds(tmp_path)
+    db = tmp_path / "v.sqlite"
+    build(db, nvd=[nvd], osv=[osv])
+    doc = {"spdxVersion": "SPDX-2.3", "SPDXID": "SPDXRef-DOCUMENT", "name": "acme-image",
+           "packages": [
+               {"SPDXID": "SPDXRef-root", "name": "acme-image", "primaryPackagePurpose": "CONTAINER"},
+               {"SPDXID": "SPDXRef-p1", "name": "libacme1", "versionInfo": "1.3-2", "supplier": "Organization: Acme",
+                "licenseDeclared": "MIT", "externalRefs": [{"referenceType": "purl", "referenceLocator":
+                    "pkg:deb/debian/libacme1@1.3-2?arch=amd64&upstream=acmelib&distro=debian-12"}]},
+               {"SPDXID": "SPDXRef-p2", "name": "acme-tools", "versionInfo": "1.3-2+b1", "licenseDeclared": "NOASSERTION",
+                "licenseConcluded": "Apache-2.0", "externalRefs": [{"referenceType": "purl", "referenceLocator":
+                    "pkg:deb/debian/acme-tools@1.3-2%2Bb1?upstream=acmelib%401.3-2&distro=debian-12"}]}],
+           "relationships": [{"spdxElementId": "SPDXRef-DOCUMENT", "relationshipType": "DESCRIBES",
+                              "relatedSpdxElement": "SPDXRef-root"},
+                             {"spdxElementId": "SPDXRef-p2", "relationshipType": "DEPENDS_ON",
+                              "relatedSpdxElement": "SPDXRef-p1"},
+                             {"spdxElementId": "SPDXRef-p1", "relationshipType": "DEPENDENCY_OF",
+                              "relatedSpdxElement": "SPDXRef-p2"}]}
+    p = tmp_path / "other.spdx.json"
+    p.write_text(json.dumps(doc), encoding="utf-8")
+    r = read(p)
+    assert r["format"] == "spdx" and r["title"] == "acme-image"
+    assert [c["name"] for c in r["components"]] == ["libacme1", "acme-tools"]  # the described image is no part
+    assert r["components"][0]["supplier"] == "Acme" and r["components"][0]["licenses"] == ["MIT"]
+    assert r["components"][1]["licenses"] == ["Apache-2.0"]
+    assert r["dependencies"] == {"SPDXRef-p2": ["SPDXRef-p1"]}
+    subs, osinfo = subjects_from_components(r["components"])
+    assert osinfo["os_id"] is None
+    res = match_all(open_db(db), subs, **osinfo)
+    got = {(f["id"], f["source"]) for f in res["findings"]}
+    assert got == {("CVE-2099-0001", "Debian:12")}, got
+    f = res["findings"][0]
+    assert sorted(f["affects"]) == ["SPDXRef-p1", "SPDXRef-p2"]  # both binary packages of the source
+    # the remediation row names the source project, which no component is called
+    row = res["remediation"][0]
+    assert row["label"] in ("acmelib (libacme1 and 1 more)", "acmelib (acme-tools and 1 more)"), row

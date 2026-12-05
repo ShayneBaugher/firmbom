@@ -190,13 +190,20 @@ image's build IDs to the server**: use it for public distribution builds only, n
 firmbom vulndb update vdb/                      # download NVD, OSV, CISA KEV, EPSS (public feeds only)
                                                 # into vdb/feeds and build vdb/vulndb.sqlite (or: fetch, build)
 firmbom scan firmware.bin -o out/ --vulndb vdb/vulndb.sqlite
-firmbom vulns out/scan.json --vulndb vdb/vulndb.sqlite --cyclonedx vex.cdx.json   # an existing SBOM (or CycloneDX)
+firmbom vulns out/scan.json --vulndb vdb/vulndb.sqlite --cyclonedx vex.cdx.json   # an existing SBOM
 ```
+
+`firmbom vulns`, `licenses` and `diff` also take CycloneDX and SPDX 2 JSON documents other tools wrote (a
+supplier's SBOM, a container scanner's).
 
 - Packages a distribution installed (`pkg:deb`, `pkg:apk`) are looked up in that release's security tracker
   (OSV `Debian:12`, `Ubuntu:24.04:LTS`, `Alpine:v3.20`) by source package and full version, with dpkg/apk version
   ordering. The tracker knows the distribution's backported fixes, so the NVD's upstream ranges are not applied
-  to them.
+  to them. In another tool's SBOM the source package is the purl's `upstream` qualifier, and when the document
+  lists no operating system the release is the purls' `distro` qualifier (`distro=debian-12`), or `--distro`.
+- An image without a package database still keeps Debian's `/usr/share/doc/<pkg>/changelog.Debian.gz`: its first
+  entry gives the source package and exact package version of the binaries it belongs to, which makes them
+  distribution packages for this lookup.
 - Language packages (`pypi`, `npm`, `golang`, `cargo`, `maven`, `gem`, `composer`, `nuget`, `hex`, `pub`) are
   looked up in their ecosystem's OSV advisories.
 - Everything else with a CPE and a version (binaries identified by their own strings, OpenWrt/Yocto/Buildroot
