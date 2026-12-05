@@ -279,7 +279,7 @@ def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]
     gap_bytes = sum(n.meta.get("gap_bytes", 0) for n in tree.nodes if not identified(n.path))
     # unrecognised data files that look compressed or encrypted, whoever claims them: a kernel's decompressed image
     # holding tens of megabytes of an unknown packed payload is not "the kernel's own content"
-    opaque = _opaque_bytes(tree, leafs)
+    opaque = _opaque_bytes(tree, leafs) + sum(n.meta.get("gap_high_entropy_bytes", 0) for n in tree.nodes)
     return {
         "opaque_high_entropy_bytes": opaque,
         "leaf_files": len(leafs),

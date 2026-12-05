@@ -525,6 +525,12 @@ class Extractor:
                                 merged.append([o, ln])
                         parent.meta["gaps"] = merged[:4096]
                         parent.meta["gap_bytes"] = sum(ln for _, ln in merged)
+                        if parent.sha256:  # the folded-back region changes what is packed data and what is not
+                            hi = _high_entropy_bytes(self.tree.blob_path(parent), [tuple(g) for g in merged])
+                            if hi:
+                                parent.meta["gap_high_entropy_bytes"] = hi
+                            else:
+                                parent.meta.pop("gap_high_entropy_bytes", None)
                     return False
                 self.tree.stats.errors.append({"where": node.path, "handler": h.name, "error": msg[:500]})
                 self._unextracted(node, m.fmt, str(e)[:300])
@@ -570,7 +576,8 @@ class Extractor:
                 queue.append((child.id, depth + 1))
 
 
-HIGH_ENTROPY_BITS = 7.6  # per byte; encrypted and compressed data sit above 7.9, code and text far below
+HIGH_ENTROPY_BITS = 7.2  # per byte: LZ-family streams (lz4, lzo) sit near 7.4, xz and encrypted data above 7.9;
+# machine code stays near 6, text and tables lower
 
 
 def shannon_entropy(data: bytes) -> float:
@@ -590,9 +597,18 @@ def _high_entropy_bytes(path: Path, gaps: list[tuple[int, int]], sample: int = 1
             for off, ln in gaps[:max_gaps]:
                 if ln < 4096:
                     continue
-                f.seek(off + max(0, (ln - sample) // 2))  # the middle: headers and padding sit at the ends
-                if shannon_entropy(f.read(min(ln, sample))) >= HIGH_ENTROPY_BITS:
-                    total += ln
+                # up to 16 windows spread over the gap (a big gap mixes code, tables and packed data); the gap
+                # counts for the share of windows that look encrypted or compressed
+                n = max(1, min(16, ln // sample))
+                step = max(sample, ln // n)
+                hi = taken = 0
+                for k in range(n):
+                    pos = off + min(k * step, max(0, ln - sample))
+                    f.seek(pos)
+                    chunk = f.read(min(sample, ln))
+                    taken += 1
+                    hi += shannon_entropy(chunk) >= HIGH_ENTROPY_BITS
+                total += ln * hi // taken
     except OSError:
         return 0
     return total
