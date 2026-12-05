@@ -54,6 +54,19 @@ def test_one_of_ours_answers_one_reference_row(tmp_path: Path):
     assert r["matched_strict"] == 1
 
 
+def test_partitions_split_names_stably_and_disjointly(tmp_path: Path):
+    from firmbom.compare import in_heldout
+    names = [f"pkg{chr(97 + i)}{chr(97 + j)}x" for i in range(26) for j in range(10)]
+    truth = _cdx(tmp_path / "t.json", [_c(n, "1.0") for n in names])
+    ours = _cdx(tmp_path / "o.json", [_c(n, "1.0") for n in names])
+    tune, held = compare(truth, ours, "tune"), compare(truth, ours, "heldout")
+    assert tune["truth_components"] + held["truth_components"] == len(names)
+    assert tune["truth_components"] == sum(not in_heldout(n) for n in names)
+    assert 0.1 < held["truth_components"] / len(names) < 0.3
+    assert tune["recall_strict"] == held["recall_strict"] == 1.0
+    assert in_heldout("zlib") == in_heldout("libzlib")  # by base name: lib prefix does not move a name
+
+
 def test_cli_gate_exit_status(tmp_path: Path):
     from firmbom.cli import main
     truth = _cdx(tmp_path / "t.json", [_c("zlib", "1.2.13"), _c("curl", "7.88.1")])

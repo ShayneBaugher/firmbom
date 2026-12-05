@@ -126,9 +126,24 @@ def _label(c: dict[str, Any]) -> str:
     return f"{c['name']} {c.get('version') or ''}".strip()
 
 
-def compare(truth_path: Path, ours_path: Path) -> dict[str, Any]:
+HELDOUT_PERCENT = 20
+
+
+def in_heldout(name: str) -> bool:
+    """Whether a component name belongs to the held-out fifth. Stable (a hash of the base name), so the split
+    never moves between runs: signatures and rules are tuned against the other four fifths (--partition tune)
+    and the held-out part (--partition heldout) shows whether the gains carry over to names nobody looked at."""
+    import hashlib
+    return int(hashlib.sha1(_base(name).encode()).hexdigest(), 16) % 100 < HELDOUT_PERCENT
+
+
+def compare(truth_path: Path, ours_path: Path, partition: str = "all") -> dict[str, Any]:
     truth = [c for c in load_components(truth_path) if (c.get("type") or "").lower() not in ("file", "data")]
     ours = load_components(ours_path)
+    if partition in ("tune", "heldout"):
+        want = partition == "heldout"
+        truth = [c for c in truth if in_heldout(c["name"]) == want]
+        ours = [c for c in ours if in_heldout(c["name"]) == want]
     index: dict[str, list[int]] = {}
     for i, c in enumerate(ours):
         for k in keys(c):

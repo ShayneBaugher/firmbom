@@ -435,7 +435,7 @@ def _cmd_compare(a: argparse.Namespace) -> int:
 
     from .compare import compare
 
-    r = compare(Path(a.reference), Path(a.sbom))
+    r = compare(Path(a.reference), Path(a.sbom), partition=a.partition)
     # accuracy gates for CI: each names a metric of the strict view that must not fall below the given floor
     floors = {"recall_strict": a.min_recall, "precision": a.min_precision, "f1": a.min_f1,
               "version_exact_of_matched": a.min_version_exact}
@@ -559,6 +559,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("sbom")
     c.add_argument("--json", action="store_true")
     c.add_argument("--limit", type=int, default=60)
+    c.add_argument("--partition", choices=("all", "tune", "heldout"), default="all",
+                   help="score only the names tuned against (tune, four fifths) or the held-out fifth, split by a "
+                        "stable hash of the component name")
     for flag, what in (("min-recall", "strict recall"), ("min-precision", "precision"), ("min-f1", "F1"),
                        ("min-version-exact", "exact-version share of matched components")):
         c.add_argument(f"--{flag}", type=float, metavar="X", help=f"exit with status 3 when the {what} is below X")
