@@ -115,6 +115,10 @@ class Matcher:
             m = re.match(r"(\d+\.\d+)", os_version)
             if m:
                 cands.append(f"Alpine:v{m.group(1)}")
+        elif os_id in ("almalinux", "rocky"):
+            m = re.match(r"(\d+)", os_version)
+            if m:
+                cands.append(f"{'AlmaLinux' if os_id == 'almalinux' else 'Rocky Linux'}:{m.group(1)}")
         return next((c for c in cands if c in self.ecosystems), None)
 
     # ---- lookups -------------------------------------------------------------------------------------------
@@ -216,8 +220,8 @@ class Matcher:
         if p:
             t, ns, name, pver, quals = p
             version = pver or subj.version
-            if t in ("deb", "apk") and distro_eco and version and distro_eco.split(":")[0].lower() == \
-                    ("alpine" if t == "apk" else ns.lower()):
+            if t in ("deb", "apk", "rpm") and distro_eco and version and distro_eco.split(":")[0].lower() == \
+                    ("alpine" if t == "apk" else {"rocky": "rocky linux"}.get(ns.lower(), ns.lower())):
                 # the tracker keys on the source package: firmbom's property, else the purl's "upstream"
                 # qualifier other SBOM tools write ("upstream=pam", "upstream=shadow@1:4.13+dfsg1-1": a source
                 # version of its own after "@")

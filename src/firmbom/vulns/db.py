@@ -47,7 +47,7 @@ OSV_URL = "https://osv-vulnerabilities.storage.googleapis.com/{eco}/all.zip"
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
 EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
 # the ecosystems a firmware image's components come from (distributions and language package managers)
-DEFAULT_ECOSYSTEMS = ("Debian", "Ubuntu", "Alpine", "PyPI", "npm", "Go", "crates.io", "Maven", "RubyGems",
+DEFAULT_ECOSYSTEMS = ("Debian", "Ubuntu", "Alpine", "AlmaLinux", "Rocky Linux", "PyPI", "npm", "Go", "crates.io", "Maven", "RubyGems",
                       "Packagist", "NuGet", "Hex", "Pub", "OSS-Fuzz")
 
 
