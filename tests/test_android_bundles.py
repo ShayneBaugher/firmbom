@@ -146,3 +146,13 @@ def test_apks_split_set_yields_the_package_from_each_split(tmp_path):
         zf.writestr("splits/base-arm64_v8a.apk", _apk(_manifest_bytes()))
     cands = run(am, scan_dir(tmp_path, {"Acme.apks": buf.getvalue()}))
     assert [c.name for c in cands].count("acme.app") == 2  # one candidate per split; composition merges them
+
+
+def test_attribute_fields_beyond_name_and_value_are_skipped():
+    # aapt2 Resources.proto: XmlAttribute.name = 2, .value = 3, .source = 4, .resource_id = 5, .compiled_item = 6.
+    # A compiled item (here an invented Item body) carries no string value, so the attribute reads as absent.
+    attr = _text(2, "minSdkVersion") + _ld(4, _varint(1 << 3) + _varint(3)) + _varint(5 << 3) + _varint(0x0101020C) \
+        + _ld(6, _varint(1 << 3) + _varint(24))
+    el = _text(3, "uses-sdk") + _ld(4, attr)
+    root = _text(3, "manifest") + _ld(4, _text(2, "package") + _text(3, "acme.ids")) + _ld(5, _ld(1, el))
+    assert am._proto_elements(_ld(1, root)) == [("manifest", {"package": "acme.ids"}), ("uses-sdk", {})]
