@@ -9,7 +9,7 @@ result unless it says so.
 |---|---|---|
 | Distro images with the package database removed (Debian, Ubuntu, Alpine, Arch, Void, OpenWrt feed) | strings-only detection and versions | Debian 334/360 ok, Ubuntu 314/435, x86 feed 1920/2528, Alpine 2708/4156, Arch 857/1325, Void 647/1093 |
 | Liteon Series 2 image vs Cybellum SBOM (326 components) | real vendor firmware, components and CVEs | strict recall 0.887, precision 0.81 (understated), F1 0.846; userland CVEs match (openssl 19/19, curl 16/17, mbedtls 25/26) |
-| Closed-source bench, 13 vendor images (hand-built truth) | closed firmware | EdgeRouter X 0.979 recall / 0.864 precision; ASUS 0.782 / 0.32; Netgear 0.757 / 0.27; DIR-859 0.02 (encrypted) |
+| Closed-source bench, 13 vendor images (hand-built truth) | closed firmware | EdgeRouter X 0.979 recall / 0.864 precision; ASUS 0.782 / 0.32; Netgear 0.757 / 0.27; DIR-859 0.60 (was 0.02: LZMA squashfs after an LZMA kernel stream, both now read) |
 
 `firmbom compare` scores one-to-one (precision, recall, F1, exact and prefix versions, CPE/purl agreement) with CI floors
 (`--min-*`) and a stable `--partition tune|heldout` split. `tests/test_accuracy_gate.py` gates a known image in CI.
@@ -18,6 +18,9 @@ result unless it says so.
 
 - Silent losses: patch-letter versions (1.1.1b), failed carves reported, carved zip/tar/cpio measured, gzip members and bad
   trailers, lzop validated and measured (the Liteon rootfs), small-dictionary LZMA, legacy squashfs recognised and reported.
+- Vendor squashfs: LZMA1 blocks (compression 2, both the 13-byte and the 5-byte-plus-raw framing; PySquashfsImage has no
+  LZMA decoder) and formats that follow a compressed stream in the same file are found; found by unpacking the DIR-859
+  image the bench scored at 0.02.
 - Completeness: `completeness` and `carve_failures` in `scan.json`, packed (UPX) and high-entropy data reported, an image
   that is mostly opaque is not "complete".
 - Identification: lockfiles (Cargo, poetry, Pipfile, yarn, pnpm, composer, Gemfile, go vendor), JS libraries by file name
