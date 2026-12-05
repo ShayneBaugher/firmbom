@@ -18,6 +18,8 @@ def from_doc(doc: dict[str, Any] | None) -> Facts:
     af = af if isinstance(af, dict) else {}
     f = Facts(kernel_configs=[c for c in doc.get("kernel_configs") or [] if isinstance(c, dict)])
     f.kernel_symbols = [k for k in af.get("kernel_symbols") or [] if isinstance(k, dict)]
+    km = af.get("kernel_modules")
+    f.kernel_module_files = km if isinstance(km, dict) else {}
     plat = af.get("platform") if isinstance(af.get("platform"), dict) else {}
     f.platform = {k: {str(x).lower() for x in v} for k, v in plat.items() if isinstance(v, list)}
     f.elf = {str(k): v for k, v in (af.get("elf") or {}).items() if isinstance(v, dict)}

@@ -49,8 +49,10 @@ class Facts:
     kernel_configs: list[dict] = field(default_factory=list)
     # names of the kernel modules the image ships, as stems (mac80211, nf_nat)
     kernel_modules: set[str] = field(default_factory=set)
-    # the kernel's own symbol tables: [{"location", "version", "arch", "complete", "functions": [...]}]
+    # the names each kernel image exports: [{"location", "version", "names": [...]}]
     kernel_symbols: list[dict] = field(default_factory=list)
+    # the module files the image ships: {"count", "versions", "stems", "names"} (their exported names)
+    kernel_module_files: dict = field(default_factory=dict)
     # what the image is: {"os": {"linux", ...}, "arch": {"mips", ...}}; an empty set means not known
     platform: dict[str, set[str]] = field(default_factory=dict)
     # ELF files by path: {"exports": [...], "imports": [...], "needed": [...], "symbols_complete": bool, ...}

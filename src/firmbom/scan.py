@@ -329,7 +329,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         info["raw_architectures"] = "; ".join(f"{p.rsplit('/', 1)[-1]}: {i['architecture']}"
                                               for p, i in plat["raw_images"][:16])
     res = ScanResult(root=root, components=comps, dependencies=extra["dependencies"], file_owner=extra["file_owner"],
-                     tree=tree, info=info, coverage=cov, errors=errors, kernel_configs=list(facts.kernel_configs),
+                     tree=tree, info=info, coverage=cov, errors=errors, kernel_configs=list(facts.kernel_configs), applicability_facts=dict(facts.applicability),
                      packed=list(facts.packed))
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
     try:

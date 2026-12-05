@@ -192,6 +192,12 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
         for series, n in kbuild.write_data([Path(p) for p in a.tarballs], out).items():
             print(f"  {series}: {n} gated objects and directories")
         print(out)
+        # the same tarballs give the export and build-structure data of the kernel export check
+        from .vulns import kexports
+        xout = out.with_name("kernel_exports.json.xz")
+        for series, n in kexports.write_data([Path(p) for p in a.tarballs], xout).items():
+            print(f"  {series}: {n} source files with exports")
+        print(xout)
         return 0
     try:
         con = vdb.open_db(Path(a.db))

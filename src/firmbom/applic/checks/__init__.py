@@ -3,4 +3,6 @@ until each has passed its gate (docs/APPLICABILITY_PLAN.md) and joins the defaul
 
 from __future__ import annotations
 
-EXTRA: list = []
+from . import kernel_exports
+
+EXTRA: list = [kernel_exports.check]
