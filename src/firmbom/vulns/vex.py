@@ -26,6 +26,8 @@ def suppressed(f: Any) -> bool:
 def load_vex(path: Path) -> list[dict[str, Any]]:
     """Rules {"id", "names", "refs", "analysis"} of a CycloneDX document."""
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(doc, dict) and isinstance(doc.get("package"), list) and "bomFormat" not in doc:
+        return _yocto_rules(doc, Path(path).name)
     names: dict[str, str] = {}
 
     def walk(cs):
@@ -47,6 +49,30 @@ def load_vex(path: Path) -> list[dict[str, Any]]:
     return rules
 
 
+def _yocto_rules(doc: dict[str, Any], fname: str) -> list[dict[str, Any]]:
+    """Rules from a Yocto ``cve-summary.json`` / ``<image>.json`` (cve-check class): the build knows which CVEs
+    its recipes patch (backports) or ignore (CVE_STATUS), which an upstream version range cannot show.
+    Patched -> resolved, Ignored -> not_affected; Unpatched says nothing. A rule applies to the component of
+    that recipe name only."""
+    rules = []
+    for pkg in doc.get("package") or []:
+        name = str(pkg.get("name") or "").lower()
+        if not name:
+            continue
+        for iss in pkg.get("issue") or []:
+            cid, status = iss.get("id"), str(iss.get("status") or "")
+            if not cid or status not in ("Patched", "Ignored"):
+                continue
+            detail = str(iss.get("detail") or ("backported patch" if status == "Patched" else "ignored"))
+            rules.append({"id": cid, "refs": set(), "names": {name}, "names_only": True,
+                          "analysis": {"state": "resolved" if status == "Patched" else "not_affected",
+                                       "detail": f"Yocto cve-check: {status.lower()} in recipe {name} ({detail})"
+                                       + (f": {iss['description']}" if iss.get("description") else ""),
+                                       "source": f"vex:{fname}",
+                                       **({"justification": "code_not_present"} if status == "Ignored" else {})}})
+    return rules
+
+
 def apply_vex(findings: list, rules: list[dict[str, Any]]) -> int:
     """Set the analysis of every finding a rule matches (a rule overrides firmbom's own analysis). Returns how
     many findings were matched."""
@@ -57,6 +83,12 @@ def apply_vex(findings: list, rules: list[dict[str, Any]]) -> int:
     for f in findings:
         for r in by_id.get(f.id, ()):
             targets = set(f.affects or [f.component])
+            if r.get("names_only"):
+                if (f.name or "").lower() in r["names"]:
+                    f.analysis = dict(r["analysis"])
+                    n += 1
+                    break
+                continue
             if not r["refs"] or targets & r["refs"] or (f.name or "").lower() in r["names"]:
                 f.analysis = dict(r["analysis"])
                 n += 1
