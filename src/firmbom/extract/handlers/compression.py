@@ -269,7 +269,11 @@ class LzmaAlone(Handler):
     """Legacy .lzma (LZMA-alone) streams, common in kernels and router firmware."""
 
     name = "lzma"
-    magics = [(0, b"\x5d\x00\x00"), (0, b"\x6d\x00\x00"), (0, b"\x6c\x00\x00"), (0, b"\x5e\x00\x00")]
+    # properties byte + a dictionary size: the usual 64 KiB multiples start "00 00", the small ones some SDKs use
+    # (16, 32, 48 KiB ...) start "00 40/80/c0 00"; every hit is validated by decoding, so a short magic costs little
+    magics = [(0, b"\x5d\x00\x00"), (0, b"\x6d\x00\x00"), (0, b"\x6c\x00\x00"), (0, b"\x5e\x00\x00"),
+              (0, b"\x5d\x00\x80\x00"), (0, b"\x5d\x00\x40\x00"), (0, b"\x5d\x00\xc0\x00"),
+              (0, b"\x5d\x00\x20\x00"), (0, b"\x5d\x00\x10\x00")]
     priority = 20
 
     def probe(self, f, offset, size):
