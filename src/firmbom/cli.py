@@ -340,6 +340,18 @@ def _cmd_formats(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_vex_patches(a: argparse.Namespace) -> int:
+    from .vulns.patches import write
+
+    tree = Path(a.tree)
+    if not tree.is_dir():
+        print(f"firmbom: {tree} is not a directory", file=sys.stderr)
+        return 2
+    n = write(tree, Path(a.output))
+    print(f"{n} patched CVEs written to {a.output}")
+    return 0
+
+
 def _cmd_licenses(a: argparse.Namespace) -> int:
     import json
 
@@ -561,6 +573,11 @@ def main(argv: list[str] | None = None) -> int:
                        ("min-version-exact", "exact-version share of matched components")):
         c.add_argument(f"--{flag}", type=float, metavar="X", help=f"exit with status 3 when the {what} is below X")
     c.set_defaults(fn=_cmd_compare)
+    vp = sub.add_parser("vex-patches", help="CVE fixes a build tree carries as patches (OpenWrt, Buildroot, Yocto "
+                                            "layers) as a document --vex accepts")
+    vp.add_argument("tree", help="the source or build tree to search for patches that name a CVE")
+    vp.add_argument("-o", "--output", required=True, metavar="FILE")
+    vp.set_defaults(fn=_cmd_vex_patches)
     lc = sub.add_parser("licenses", help="licence compliance of an SBOM (scan.json, CycloneDX or SPDX): categories, "
                                          "obligations, potential conflicts, third-party notices")
     lc.add_argument("sbom")
