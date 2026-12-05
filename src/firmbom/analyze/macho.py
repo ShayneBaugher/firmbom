@@ -11,6 +11,7 @@ import os
 import struct
 from typing import Any, BinaryIO
 
+from .der import parse_entitlements_der
 from .plist import parse_plist
 
 MAX_CMDS_READ = 4 << 20
@@ -54,6 +55,8 @@ LC_CODE_SIGNATURE = 0x1D
 CSMAGIC_EMBEDDED_SIGNATURE = 0xFADE0CC0  # SuperBlob: the code signature's blobs, big-endian
 CSMAGIC_EMBEDDED_ENTITLEMENTS = 0xFADE7171  # the XML entitlements blob
 CSSLOT_ENTITLEMENTS = 5
+CSSLOT_DER_ENTITLEMENTS = 7  # verified against apple-codesign's CodeSigningSlot (EntitlementsDer = 7)
+CSMAGIC_EMBEDDED_DER_ENTITLEMENTS = 0xFADE7172  # and its blob magic (EntitlementsDer = 0xfade7172)
 MAX_SIGNATURE = 1 << 20
 MAX_ENTITLEMENTS = 256 << 10
 MAX_ENTITLEMENT_KEYS = 200
@@ -263,20 +266,27 @@ def _entitlements(win: _Window, dataoff: int, datasize: int) -> dict[str, Any] |
     if len(blob) < 12 or struct.unpack_from(">I", blob, 0)[0] != CSMAGIC_EMBEDDED_SIGNATURE:
         return None
     count = struct.unpack_from(">I", blob, 8)[0]
+    slots: dict[int, int] = {}
     for i in range(min(count, 64)):
         pos = 12 + 8 * i
         if pos + 8 > len(blob):
             break
         slot, off = struct.unpack_from(">II", blob, pos)
-        if slot != CSSLOT_ENTITLEMENTS:
+        if slot in (CSSLOT_ENTITLEMENTS, CSSLOT_DER_ENTITLEMENTS):
+            slots.setdefault(slot, off)
+    # the XML slot first; the DER slot (iOS 15 and later signatures) carries the same entitlements
+    for slot, magic, parse in ((CSSLOT_ENTITLEMENTS, CSMAGIC_EMBEDDED_ENTITLEMENTS, parse_plist),
+                               (CSSLOT_DER_ENTITLEMENTS, CSMAGIC_EMBEDDED_DER_ENTITLEMENTS, parse_entitlements_der)):
+        if slot not in slots:
             continue
+        off = slots[slot]
         if off + 8 > len(blob):
             return None
-        magic, length = struct.unpack_from(">II", blob, off)
-        if magic != CSMAGIC_EMBEDDED_ENTITLEMENTS or length < 8 or length > MAX_ENTITLEMENTS or off + length > len(blob):
+        got, length = struct.unpack_from(">II", blob, off)
+        if got != magic or length < 8 or length > MAX_ENTITLEMENTS or off + length > len(blob):
             return None
         try:
-            doc = parse_plist(blob[off + 8:off + length])
+            doc = parse(blob[off + 8:off + length])
         except ValueError:
             return None
         if not isinstance(doc, dict):
