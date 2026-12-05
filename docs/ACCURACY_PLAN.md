@@ -1,0 +1,39 @@
+# firmbom: detection and accuracy plan (status)
+
+Measured against independent truth where one exists. Numbers are from the runs listed in each row; none is a held-out
+result unless it says so.
+
+## Measurement
+
+| Truth | What it measures | Latest |
+|---|---|---|
+| Distro images with the package database removed (Debian, Ubuntu, Alpine, Arch, Void, OpenWrt feed) | strings-only detection and versions | Debian 334/360 ok, Ubuntu 314/435, x86 feed 1920/2528, Alpine 2708/4156, Arch 857/1325, Void 647/1093 |
+| Liteon Series 2 image vs Cybellum SBOM (326 components) | real vendor firmware, components and CVEs | strict recall 0.887, precision 0.81 (understated), F1 0.846; userland CVEs match (openssl 19/19, curl 16/17, mbedtls 25/26) |
+| Closed-source bench, 13 vendor images (hand-built truth) | closed firmware | EdgeRouter X 0.979 recall / 0.864 precision; ASUS 0.782 / 0.32; Netgear 0.757 / 0.27; DIR-859 0.02 (encrypted) |
+
+`firmbom compare` scores one-to-one (precision, recall, F1, exact and prefix versions, CPE/purl agreement) with CI floors
+(`--min-*`) and a stable `--partition tune|heldout` split. `tests/test_accuracy_gate.py` gates a known image in CI.
+
+## Done
+
+- Silent losses: patch-letter versions (1.1.1b), failed carves reported, carved zip/tar/cpio measured, gzip members and bad
+  trailers, lzop validated and measured (the Liteon rootfs), small-dictionary LZMA, legacy squashfs recognised and reported.
+- Completeness: `completeness` and `carve_failures` in `scan.json`, packed (UPX) and high-entropy data reported, an image
+  that is mostly opaque is not "complete".
+- Identification: lockfiles (Cargo, poetry, Pipfile, yarn, pnpm, composer, Gemfile, go vendor), JS libraries by file name
+  and version constant, vdex dex files, NAND dumps with OOB (UBI), SPDX 3, PolarSSL and udhcp, sentence-valued modinfo
+  versions dropped, evidence-ordered merging with a confidence margin, CPE fixes (SQLite numeric, `_p2`, five sibling
+  projects).
+- Vulnerabilities: CNA criteria for unanalysed CVEs, `target_sw` filter, kernel VEX only from the same kernel and never over
+  a shipped module, Alpine gap lookup, AlmaLinux and Rocky trackers with rpmvercmp, Yocto cve-check and Buildroot
+  `IGNORE_CVES` and patch files (`vex-patches`), `--fail-on-unrated`.
+
+## Open, and what each needs
+
+| Item | Needs |
+|---|---|
+| Pure-Python squashfs v1-3 reader | a real v1-3 image to test against; no corpus here has one |
+| Symbol-set identification | measured: 62% of shared libraries export identical symbols across releases, so it would help a minority and yield ranges, not versions |
+| Per-file pooled evidence merge | a specific change, gated on Liteon, ASUS and Debian |
+| Patch inventory from a finished image | patches are not in finished images; `vex-patches` needs a build tree |
+| Libraries linked into vendor binaries | version strings exist only for some (PolarSSL, udhcp added); the rest need signatures built from image strings |
