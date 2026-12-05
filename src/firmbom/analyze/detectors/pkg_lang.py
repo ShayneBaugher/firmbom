@@ -111,7 +111,7 @@ def detect_lang(view, facts) -> list[Candidate]:
         try:
             if path.endswith("/METADATA") and ".dist-info/" in path:
                 c = _python(view, node, paths(), dist_info=True)
-            elif path.endswith("/PKG-INFO") and ".egg-info/" in path:
+            elif path.endswith("/PKG-INFO") and (".egg-info/" in path or path.endswith(".egg/EGG-INFO/PKG-INFO")):
                 c = _python(view, node, paths(), dist_info=False)
             elif path.endswith(".egg-info") and _PY_LIB_DIR.search(path):
                 c = _python(view, node, paths(), dist_info=False)  # setuptools/distutils: a single file
@@ -249,7 +249,8 @@ def _gms_properties(view, node: Node) -> Candidate | None:
 
 
 def _jar_of(path: str) -> str | None:
-    i = path.find(".jar/")
+    # the innermost jar: a nested jar (Spring Boot's BOOT-INF/lib/x.jar) is its own component, not its outer jar
+    i = path.rfind(".jar/")
     return path[: i + 4] if i >= 0 else None
 
 
