@@ -45,6 +45,41 @@ def test_parsers():
     assert sbom_packages({**SPDX, "creationInfo": {"creators": ["Tool: firmbom-0.9"]}}) is None
 
 
+SPDX3 = {
+    "@context": "https://spdx.org/rdf/3.0.1/spdx-context.jsonld",
+    "@graph": [
+        {"type": "software_Sbom", "spdxId": "urn:sbom", "rootElement": ["urn:image"]},
+        {"type": "software_Package", "spdxId": "urn:image", "name": "acme-image", "software_packageVersion": "4.2"},
+        {"type": "software_Package", "spdxId": "urn:curl", "name": "curl", "software_packageVersion": "8.5.0",
+         "software_packageUrl": "pkg:generic/curl@8.5.0",
+         "externalIdentifier": [{"type": "ExternalIdentifier", "externalIdentifierType": "cpe23",
+                                 "identifier": "cpe:2.3:a:haxx:curl:8.5.0:*:*:*:*:*:*:*"}]},
+        {"type": "Relationship", "spdxId": "urn:rel"},
+    ],
+}
+
+
+def test_spdx3_json_ld():
+    fmt, pkgs = sbom_packages(SPDX3)
+    assert fmt == "spdx"
+    by = {p["name"]: p for p in pkgs}
+    assert by["acme-image"]["root"] is True and by["curl"]["root"] is False
+    assert by["curl"]["version"] == "8.5.0" and by["curl"]["purl"] == "pkg:generic/curl@8.5.0"
+    assert by["curl"]["cpe"].startswith("cpe:2.3:a:haxx:curl:8.5.0")
+
+
+def test_declared_version_that_disagrees_is_flagged_on_the_detected_component(tmp_path: Path):
+    status = (b"Package: busybox\nVersion: 1.35.0-r0\nSource: busybox_1.35.0.bb\nStatus: install ok installed\n"
+              b"Architecture: arm\n\n")
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/etc/hostname": b"x\n", "/usr/lib/opkg/status": status,
+               "/usr/share/sbom/acme-image.spdx.json": json.dumps(SPDX).encode()})  # declares busybox 1.36.1
+    by = {c.version: c for c in scan(img, tmp_path / "w", isolate=False).components if c.name == "busybox"}
+    bb = by["1.35.0-r0"]  # what is installed stands; the declaration is a separate declared-only entry
+    assert "1.36.1" in bb.properties["firmbom:declared_version_conflict"]
+    assert by["1.36.1"].properties["firmbom:declared_only"] == "true"
+
+
 def test_declared_packages_are_reconciled(tmp_path: Path):
     status = (b"Package: busybox\nVersion: 1.36.1-r0\nSource: busybox_1.36.1.bb\nStatus: install ok installed\n"
               b"Architecture: arm\n\nPackage: busybox-syslog\nVersion: 1.36.1-r0\nSource: busybox_1.36.1.bb\n"

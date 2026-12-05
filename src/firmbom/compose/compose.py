@@ -773,7 +773,17 @@ class Composer:
                     _add_prop(m, "firmbom:declared_in", where)
                     if c.cpe and not m.cpe:
                         m.cpe = c.cpe
+                if len(matches) == 1 and c.version and not matches[0].version:
+                    # one detected component of that name that states no release: the vendor's declaration gives it
+                    matches[0].version = c.version
+                    matches[0].properties["firmbom:version_basis"] = f"declared in {where}"
                 continue
+            if c.version:
+                # the same package detected with another release than the one declared: the two disagree, and a
+                # reader must see both, not a declared-only entry beside a detected one that look unrelated
+                for m in index.get(_base(c.name), []):
+                    if m.type != "cryptographic-asset" and names_match(c.name, m) and m.version:
+                        _add_prop(m, "firmbom:declared_version_conflict", f"{c.version} (declared in {where})")
             k = self._key(c)
             if k in self.comps:
                 self.comps[k].absorb(c)
