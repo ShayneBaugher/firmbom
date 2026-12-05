@@ -41,6 +41,8 @@ class Zip(Handler):
                 kind = "apex" if "apex_payload.img" in names else "apk"
             elif "META-INF/MANIFEST.MF" in names:
                 kind = "jar"
+            elif any(n.startswith("Payload/") and ".app/" in n for n in names):
+                kind = "ipa"  # an iOS app archive: Payload/<name>.app/ holds the bundle and its frameworks
             elif ("payload.bin" in names and "META-INF/com/android/metadata" in names) or any(
                     n.endswith(".transfer.list") for n in names):
                 kind = "android-ota"

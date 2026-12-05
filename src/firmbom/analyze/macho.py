@@ -46,6 +46,8 @@ PLATFORMS = {
 
 LC_UUID = 0x1B
 LC_ID_DYLIB = 0x0D
+LC_ENCRYPTION_INFO = 0x21
+LC_ENCRYPTION_INFO_64 = 0x2C
 LC_LOAD_DYLIB = 0x0C
 LC_LOAD_WEAK_DYLIB = 0x80000018
 LC_REEXPORT_DYLIB = 0x8000001F
@@ -222,6 +224,11 @@ def _command(endian: str, cmd: int, body: bytes, out: dict[str, Any]) -> None:
         })
     elif cmd == LC_UUID and len(body) >= 24:
         out["uuid"] = body[8:24].hex()
+    elif cmd in (LC_ENCRYPTION_INFO, LC_ENCRYPTION_INFO_64) and len(body) >= 20:
+        # cryptid 1: the code is encrypted (FairPlay, as App Store builds ship it); its bytes are not analysable.
+        # The field is recorded only when the command is present, so binaries without it keep the same facts.
+        cryptoff, cryptsize, cryptid = struct.unpack_from(endian + "III", body, 8)
+        out["encryption"] = {"cryptid": cryptid, "cryptoff": cryptoff, "cryptsize": cryptsize}
 
 
 def _cstr(buf: bytes, off: int) -> str:

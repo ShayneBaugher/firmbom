@@ -94,6 +94,8 @@ pip install -e .            # pip install -e .[dev] for the tests
      Insyde, Phoenix), and every other module listed with its FFS GUID, UI name and version;
    - APK signing (v1/v2/v3/v3.1 signer certificates; AOSP sample keys are findings), Linux kernel module
      signatures, U-Boot environment blocks, USB DFU suffixes;
+   - iOS apps and frameworks: `Info.plist` (XML or binary) of `.app`, `.appex` and `.framework` bundles, with
+     FairPlay-encrypted executables flagged (LC_ENCRYPTION_INFO);
    - BusyBox applet inventory (the links to the busybox binary), so applet-specific CVEs can be triaged;
    - device firmware blobs under the firmware load paths, grouped per device directory or image; Wi-Fi,
      Bluetooth and GPU firmware versions read from the loader formats (ath10k/ath11k/ath12k, iwlwifi, Realtek
