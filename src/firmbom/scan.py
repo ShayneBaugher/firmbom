@@ -374,8 +374,12 @@ def completeness(res: "ScanResult") -> dict[str, Any]:
     """What the scan could not look at: components missing from an SBOM are only as trustworthy as this is empty."""
     st = res.tree.stats
     cov = res.coverage
+    packed_data = max(cov.get("unexplained_high_entropy_bytes", 0), cov.get("opaque_high_entropy_bytes", 0))
+    # an image that is mostly encrypted or packed data is not "complete" however cleanly its parts unpacked
+    mostly_opaque = packed_data >= (1 << 20) or (st.input_bytes and packed_data * 20 >= st.input_bytes)
     return {
-        "complete": not (st.limits_hit or st.unextracted_containers or st.carve_failures or res.packed),
+        "complete": not (st.limits_hit or st.unextracted_containers or st.carve_failures or res.packed
+                         or mostly_opaque),
         "packed_executables": len(res.packed),
         "unexplained_bytes": cov.get("unexplained_bytes", 0),
         "probably_encrypted_or_compressed_bytes": max(cov.get("unexplained_high_entropy_bytes", 0),
