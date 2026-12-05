@@ -48,6 +48,21 @@ def _fairplay(mf: dict | None) -> bool:
 
 MAX_ENTITLEMENT_TEXT = 4000
 
+# Where a framework came from: the dependency manager's build layout, checked after the bundle identifier
+_ECOSYSTEM_PATHS = (("carthage", "/Carthage/Build/"), ("spm", "/checkouts/"), ("spm", "/.build/"),
+                    ("spm", "/SourcePackages/"), ("cocoapods", "/Pods/"))
+
+
+def _ecosystem(path: str, bundle_id: str | None) -> str | None:
+    """cocoapods for the org.cocoapods.* identifiers CocoaPods writes; otherwise the build layout names the
+    manager (Carthage/Build, SwiftPM checkouts and .build, Xcode SourcePackages, Pods). None when neither says."""
+    if bundle_id and bundle_id.startswith("org.cocoapods."):
+        return "cocoapods"
+    for eco, marker in _ECOSYSTEM_PATHS:
+        if marker in path:
+            return eco
+    return None
+
 
 def _entitlements_of(mf: dict | None) -> dict | None:
     """The entitlements of a thin Mach-O file or of its first fat slice that has a signature with entitlements."""
@@ -97,6 +112,15 @@ def _bundle(view, node, facts, by_path: dict) -> Candidate | None:
             if ents.get("get-task-allow") is True:
                 props["firmbom:get_task_allow"] = "true"  # a debug build: the process accepts debuggers
     if kind == "framework":
+        # no version in the plist: the framework binary's install name carries the library's current version
+        binary = by_path.get(f"{node.path[: -len('/Info.plist')]}/{stem}")
+        mf = facts.macho(binary) if binary is not None else None
+        dylib = mf.get("dylib_id") if isinstance(mf, dict) else None
+        if version is None and isinstance(dylib, dict) and isinstance(dylib.get("current_version"), str):
+            version = dylib["current_version"]
+        eco = _ecosystem(node.path, bundle_id)
+        if eco:
+            props["firmbom:ecosystem"] = eco
         if not bundle_id and not version:
             return None
         return Candidate(
