@@ -47,15 +47,39 @@ def scan_patches(tree: Path) -> dict[str, dict[str, str]]:
     return out
 
 
-def to_cve_check(found: dict[str, dict[str, str]]) -> dict:
-    """The patch inventory as a cve-check style document (loadable by ``--vex``)."""
-    return {"version": "1", "package": [
-        {"name": pkg, "issue": [{"id": cid, "status": "Patched", "detail": f"patch {f}"}
-                                for cid, f in sorted(ids.items())]}
-        for pkg, ids in sorted(found.items())]}
+_IGNORE = re.compile(r"^\s*([A-Z0-9_]+?)_IGNORE_CVES\s*[+:]?=\s*(.*)$", re.M)
+
+
+def scan_ignored(tree: Path) -> dict[str, dict[str, str]]:
+    """{package: {CVE id: file}} from Buildroot's ``<PKG>_IGNORE_CVES += CVE-...`` lines in package ``.mk`` files:
+    the maintainers' statement that the CVE is fixed (by a patch they carry) or does not apply to the package."""
+    out: dict[str, dict[str, str]] = {}
+    for p in sorted(Path(tree).rglob("*.mk")):
+        try:
+            text = p.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        for m in _IGNORE.finditer(text):
+            ids = {x.upper() for x in _CVE.findall(m.group(2))}
+            pkg = m.group(1).lower().replace("_", "-")
+            for cid in ids:
+                out.setdefault(pkg, {}).setdefault(cid, str(p.relative_to(tree)).replace("\\", "/"))
+    return out
+
+
+def to_cve_check(found: dict[str, dict[str, str]], ignored: dict[str, dict[str, str]] | None = None) -> dict:
+    """The inventory as a cve-check style document (loadable by ``--vex``)."""
+    pkgs: dict[str, list[dict]] = {}
+    for pkg, ids in sorted(found.items()):
+        pkgs.setdefault(pkg, []).extend({"id": cid, "status": "Patched", "detail": f"patch {f}"}
+                                        for cid, f in sorted(ids.items()))
+    for pkg, ids in sorted((ignored or {}).items()):
+        pkgs.setdefault(pkg, []).extend({"id": cid, "status": "Ignored", "detail": f"IGNORE_CVES in {f}"}
+                                        for cid, f in sorted(ids.items()))
+    return {"version": "1", "package": [{"name": k, "issue": v} for k, v in sorted(pkgs.items())]}
 
 
 def write(tree: Path, out: Path) -> int:
-    found = scan_patches(tree)
-    Path(out).write_text(json.dumps(to_cve_check(found), indent=1), encoding="utf-8")
-    return sum(len(v) for v in found.values())
+    found, ignored = scan_patches(tree), scan_ignored(tree)
+    Path(out).write_text(json.dumps(to_cve_check(found, ignored), indent=1), encoding="utf-8")
+    return sum(len(v) for v in found.values()) + sum(len(v) for v in ignored.values())
