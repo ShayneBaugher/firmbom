@@ -38,6 +38,10 @@ class _Bad(Exception):
     """Internal: a structure inside the image is inconsistent. Never escapes extract()."""
 
 
+class Unreadable(Exception):
+    """A validated image no available reader can open (not a false carve: the engine reports it)."""
+
+
 class _Fallback(Exception):
     """Internal: the squashfs library cannot read this image; try the external tool."""
 
@@ -178,7 +182,7 @@ class Squashfs(Handler):
                 _squashfs_library(Path(src), offset, ctx)
             except _Fallback as ex:
                 _squashfs_external(Path(src), offset, length, ctx, f"library could not read it ({ex})")
-        except (LimitExceeded, NotThisFormat):
+        except (LimitExceeded, NotThisFormat, Unreadable):
             raise
         except Exception as ex:  # noqa: BLE001 - never let a library crash escape as anything else
             raise NotThisFormat(f"squashfs: {type(ex).__name__}: {ex}") from ex
@@ -272,11 +276,51 @@ def _repair_truncated_squashfs(path: Path, avail: int, info: dict, ctx: ExtractC
         f.write(sb)
 
 
+def _register_lzma_compressor() -> None:
+    """PySquashfsImage reads gzip, lzo, xz, lz4 and zstd but not LZMA1 (compression id 2), the compressor of D-Link,
+    TP-Link, OpenWrt-era and many other vendor images (a block is a complete .lzma stream, header included). Python's
+    lzma module reads it, so register it with the library."""
+    try:
+        from PySquashfsImage import compressor as comp
+    except ImportError:
+        return
+    if 2 in comp.compressors:
+        return
+    import lzma
+
+    class LzmaCompressor(comp.Compressor):
+        name = "lzma"
+
+        def uncompress(self, src, size, outsize):
+            data = bytes(src)
+            # a complete .lzma stream (13-byte header with the size) ...
+            try:
+                d = lzma.LZMADecompressor(lzma.FORMAT_ALONE)
+                out = d.decompress(data)
+                if d.eof or len(out) >= (outsize or 0):
+                    return out
+            except lzma.LZMAError:
+                pass
+            # ... or, as sasquatch/OpenWrt-era mksquashfs write it, props and dictionary size (5 bytes) and then a
+            # raw stream whose length is the block's known size
+            props = data[0]
+            if props >= 225 or len(data) < 6:
+                raise ValueError("not an lzma block")
+            dict_size = max(int.from_bytes(data[1:5], "little"), 4096)
+            filt = [{"id": lzma.FILTER_LZMA1, "dict_size": dict_size, "lc": props % 9, "lp": (props // 9) % 5,
+                     "pb": props // 45}]
+            d = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=filt)
+            return d.decompress(data[5:], max_length=outsize) if outsize else d.decompress(data[5:])
+
+    comp.compressors[2] = LzmaCompressor
+
+
 def _squashfs_library(src: Path, offset: int, ctx: ExtractContext) -> None:
     try:
         from PySquashfsImage import SquashFsImage
     except ImportError as ex:
         raise _Fallback(f"PySquashfsImage not importable: {ex}") from ex
+    _register_lzma_compressor()
     with open(src, "rb") as fh:
         try:
             img = SquashFsImage(fh, offset=offset, closefd=False)
@@ -351,7 +395,8 @@ def _copy_region(src: Path, offset: int, length: int | None, dst: Path, limit: i
 def _squashfs_external(src: Path, offset: int, length: int | None, ctx: ExtractContext, why: str) -> None:
     tool = shutil.which("unsquashfs") or shutil.which("sasquatch")
     if tool is None:
-        raise NotThisFormat(f"{why}; no unsquashfs or sasquatch on PATH")
+        # a superblock that validated is a real image: say so (a carved one is reported as failed, not dropped)
+        raise Unreadable(f"{why}; no unsquashfs or sasquatch on PATH")
     tool_name = Path(tool).name
     work = ctx.tempdir()
     image = work / "image.sqsh"

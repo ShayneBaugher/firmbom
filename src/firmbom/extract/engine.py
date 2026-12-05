@@ -387,6 +387,7 @@ class Extractor:
             if ok:
                 if m0.length is not None and node.size - m0.length >= MIN_GAP:
                     self._record_gaps(node, [(m0.length, node.size - m0.length)])
+                self._carve_tail(node, path, depth, queue, m0)
                 return
         if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
             return
@@ -434,6 +435,36 @@ class Extractor:
             return b"Linux version " in data
         except OSError:
             return False
+
+    def _carve_tail(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]], m0: Match) -> None:
+        """What follows a compressed stream inside the same file: a vendor image often holds a compressed kernel and
+        then, back to back, its root filesystem (D-Link and SEAMA firmware: an LZMA kernel, then a squashfs). The
+        stream's own bytes end where the decoder stopped; formats found after that point become children."""
+        h = by_name(m0.handler)
+        start = node.meta.get("gaps", [[None]])[0][0] if node.meta.get("gaps") else None
+        if h.is_filesystem or not isinstance(start, int) or node.size - start < 4096 or depth >= self.limits.max_depth:
+            return
+        matches = [m for m in self.carve(path, node.size) if m.offset >= start]
+        covered: list[tuple[int, int]] = [(0, start)]
+        added = 0
+        for m in matches:
+            end = min(m.offset + m.length if m.length is not None else m.info.get("region_end", node.size), node.size)
+            if end <= m.offset:
+                continue
+            try:
+                sha, n = self.store.put_region(path, m.offset, end - m.offset, limit=self.limits.max_file_bytes)
+            except LimitExceeded:
+                self.tree.stats.limits_hit.append(f"carved region too large in {node.path}")
+                continue
+            child = self.tree.add(path=f"{node.path}/@{m.offset:#x}.{m.fmt}", kind="file", parent=node.id,
+                                  size=n, sha256=sha, root=None,
+                                  meta={"carved_from": node.path, "offset": m.offset, "format_hint": m.fmt})
+            covered.append((m.offset, end))
+            queue.append((child.id, depth + 1))
+            added += 1
+        if added:
+            node.meta["carved_after_stream"] = added
+            self._record_gaps(node, _gaps(covered, node.size))
 
     def _carve_children(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> None:
         matches = self.carve(path, node.size)
