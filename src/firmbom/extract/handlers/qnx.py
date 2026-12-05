@@ -154,6 +154,22 @@ def _lzo_block(chunk: bytes) -> bytes:
     raise _Bad("LZO block did not decode")
 
 
+MAX_BLOCK_OUT = 1 << 20  # one imagefs block's output (the UCL path uses the same cap)
+
+
+def _inflate_block(chunk: bytes) -> bytes:
+    """zlib.decompress(chunk), but a block that inflates past MAX_BLOCK_OUT is an error instead of an allocation of
+    up to ~64 MiB per 64 KiB block."""
+    d = zlib.decompressobj()
+    data = d.decompress(chunk, MAX_BLOCK_OUT)
+    if d.unconsumed_tail:
+        raise ValueError(f"zlib block inflates past {MAX_BLOCK_OUT} bytes")
+    data += d.flush()
+    if not d.eof:
+        raise zlib.error("incomplete or truncated stream")
+    return data
+
+
 def _decompress_image(ctx: ExtractContext, rg: _Region, start: int, comp: int) -> tuple[Path, int]:
     """Decode the length-prefixed (big-endian u16) blocks of a compressed imagefs into a temp file."""
     out = ctx.tempdir() / "imagefs.bin"
@@ -177,7 +193,7 @@ def _decompress_image(ctx: ExtractContext, rg: _Region, start: int, comp: int) -
             pos += blen
             try:
                 if comp == COMP_ZLIB:
-                    data = zlib.decompress(chunk)
+                    data = _inflate_block(chunk)
                 elif comp == COMP_UCL:
                     data = nrv2b_decompress(chunk, max_out=1 << 20)
                 else:

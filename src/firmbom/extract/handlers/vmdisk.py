@@ -251,10 +251,17 @@ class Vmdk(Handler):
             clen = struct.unpack_from("<I", hdr, 8)[0]
             if clen > grain_bytes * 2 + 1024:
                 return b""
+            # decode at most one grain: a whole-buffer zlib.decompress() of a hostile 2 MiB grain inflates to ~2 GiB
+            d = zlib.decompressobj()
             try:
-                return zlib.decompress(read_at(f, pos + 12, clen))[:grain_bytes]
+                out = d.decompress(read_at(f, pos + 12, clen), grain_bytes)
+                if len(out) < grain_bytes:
+                    out += d.flush()
+                    if not d.eof:  # truncated stream: zlib.decompress() raised here before
+                        return b""
             except zlib.error:
                 return b""
+            return out[:grain_bytes]
 
         def gen() -> Iterator[bytes]:
             try:

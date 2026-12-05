@@ -19,6 +19,7 @@ import stat
 import struct
 import zlib
 from dataclasses import dataclass, field
+from typing import Callable, Iterator
 
 from ..base import Handler, LimitExceeded, NotThisFormat, read_at
 
@@ -287,26 +288,44 @@ def _lzma_filters(folder: _Folder) -> list[dict] | None:
     return filters
 
 
+OUT_STEP = 4 << 20  # most output one decompress() call may produce: 1 MiB of input can inflate to gigabytes
+
+
+def _stepped(d) -> Callable[[bytes], Iterator[bytes]]:
+    """feed(chunk) for a bz2/lzma decompressor: yields the output in pieces of at most OUT_STEP."""
+    def feed(b: bytes) -> Iterator[bytes]:
+        if d.eof:
+            return
+        yield d.decompress(b, OUT_STEP)
+        while not d.eof and not d.needs_input:
+            yield d.decompress(b"", OUT_STEP)
+    return feed
+
+
 def _decoder(folder: _Folder):
-    """A callable(chunk) -> bytes plus a flush callable for the folder's coder chain."""
+    """feed(chunk) -> iterator of output pieces (each at most OUT_STEP), plus a flush callable, for the folder's
+    coder chain."""
     coders = folder.coders
     if len(coders) == 1 and coders[0].n_in == 1:
         cid = coders[0].cid
         if cid == COPY:
-            return (lambda b: b), (lambda: b"")
+            return (lambda b: iter((b,))), (lambda: b"")
         if cid == DEFLATE:
-            d = zlib.decompressobj(-15)
-            return d.decompress, d.flush
+            z = zlib.decompressobj(-15)
+
+            def inflate(b: bytes) -> Iterator[bytes]:
+                yield z.decompress(b, OUT_STEP)
+                while z.unconsumed_tail:
+                    yield z.decompress(z.unconsumed_tail, OUT_STEP)
+            return inflate, (lambda: z.flush(OUT_STEP))
         if cid == BZIP2:
-            d = bz2.BZ2Decompressor()
-            return (lambda b: b"" if d.eof else d.decompress(b)), (lambda: b"")
+            return _stepped(bz2.BZ2Decompressor()), (lambda: b"")
     if any(c.cid == AES for c in coders):
         raise _Bad("encrypted")
     filters = _lzma_filters(folder)
     if filters is None:
         raise _Bad("unsupported coder " + ",".join(c.cid.hex() for c in coders))
-    d = lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=filters)
-    return (lambda b: b"" if d.eof else d.decompress(b)), (lambda: b"")
+    return _stepped(lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=filters)), (lambda: b"")
 
 
 def _decode_folder(f, base: int, folder: _Folder, pack_off: int, pack_size: int, out, limit: int) -> int:
@@ -322,11 +341,13 @@ def _decode_folder(f, base: int, folder: _Folder, pack_off: int, pack_size: int,
         if not chunk:
             break
         left -= len(chunk)
-        data = dec(chunk)
-        if written + len(data) > size:
-            data = data[:size - written]
-        out.write(data)
-        written += len(data)
+        for data in dec(chunk):
+            if written + len(data) > size:
+                data = data[:size - written]
+            out.write(data)
+            written += len(data)
+            if written >= size:
+                break
     if written < size:
         data = flush()[:size - written]
         out.write(data)

@@ -12,10 +12,12 @@ the archive members as its children.
 
 from __future__ import annotations
 
+import io
 import struct
 import zlib
 
-from ..base import Handler, NotThisFormat, read_at
+from ..base import Handler, NotThisFormat, Window, read_at
+from .compression import _ended, _Stream
 
 MAGIC = b"MEI\x0c\x0b\x0a\x0b\x0e"
 TAIL = 64 << 10  # the cookie ends the file; a PE may append an Authenticode signature after it
@@ -129,10 +131,14 @@ def read_marshal(data: bytes, max_items: int = 200000):
     return obj()
 
 
-def pyz_modules(data: bytes) -> list[tuple[str, bool, bytes]]:
+PYZ_MAX_OUT = 256 << 20  # decoded modules are held in memory: their total is capped (a large app's PYZ is ~50 MB)
+
+
+def pyz_modules(data: bytes, max_out: int = PYZ_MAX_OUT) -> list[tuple[str, bool, bytes]]:
     """(module name, is package, marshalled code) of a PYZ archive: b'PYZ\\0', 4-byte pyc magic, big-endian
     TOC offset, then zlib-compressed modules; the TOC is a marshalled list (or dict) of
-    name -> (typecode, offset, length)."""
+    name -> (typecode, offset, length). Decoding stops once ``max_out`` bytes of modules are decoded: TOC
+    entries may overlap, so many entries can point at one small zlib bomb."""
     if data[:4] != b"PYZ\0" or len(data) < 12:
         return []
     toc_off = struct.unpack("!i", data[8:12])[0]
@@ -152,10 +158,18 @@ def pyz_modules(data: bytes) -> list[tuple[str, bool, bytes]]:
         name = name.decode("utf-8", "replace") if isinstance(name, bytes) else str(name)
         if not isinstance(pos, int) or not isinstance(length, int) or pos < 0 or pos + length > len(data):
             continue
+        d = zlib.decompressobj()
         try:
-            code = zlib.decompress(data[pos:pos + length])
+            code = d.decompress(data[pos:pos + length], max_out + 1)
+            if len(code) <= max_out:
+                code += d.flush()
         except zlib.error:
             continue
+        if len(code) > max_out:
+            break
+        if not d.eof:  # truncated (zlib.decompress raised here before)
+            continue
+        max_out -= len(code)
         out.append((name, typ in (1, 3), code))  # 1 = package, 3 = namespace package (PyInstaller PYZ_ITEM_*)
     return out
 
@@ -201,12 +215,15 @@ class PyInstaller(Handler):
                     if size > ctx.limits.max_file_bytes:
                         ctx.warn(f"{rel}: too large")
                         continue
+                    # streamed, so the budget and ratio guards act as it inflates; never more than the declared size
+                    s = _Stream(io.BufferedReader(Window(f, c["start"] + dpos, stored), 1 << 18), zlib.decompressobj)
                     try:
-                        data = zlib.decompress(read_at(f, c["start"] + dpos, stored))
+                        ctx.add_file(rel, io.BufferedReader(s, 1 << 20), length=size)
                     except zlib.error as e:
                         ctx.warn(f"{rel}: {e}")
                         continue
-                    ctx.add_file(rel, data)
+                    if not _ended(s) and s.eof:
+                        ctx.warn(f"{rel}: truncated zlib stream, kept what decoded")
                 else:
                     f.seek(c["start"] + dpos)
                     ctx.add_file(rel, f, length=stored)
