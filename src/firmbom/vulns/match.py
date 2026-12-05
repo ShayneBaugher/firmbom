@@ -55,6 +55,10 @@ class Finding:
     # VEX analysis when firmbom can show the component is not affected: {"state": "not_affected",
     # "justification": "code_not_present", "detail": ...} (a kernel CVE in code the kernel configuration leaves out)
     analysis: dict[str, str] | None = None
+    # what each applicability check said (firmbom.applic): [{"layer", "check", "result", "detail", ...}]
+    applicability: list[dict[str, Any]] = field(default_factory=list)
+    # reachability signals: they rank a finding, they never decide it
+    signals: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d = {k: v for k, v in self.__dict__.items() if v not in (None, "", [], False)}
@@ -511,7 +515,11 @@ def _purl_distro(subjects: Iterable[Subject]) -> tuple[str | None, str | None]:
 
 def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | None = None,
               os_version: str | None = None, kernel_configs: list[dict] | None = None,
-              vex: list[dict] | None = None) -> dict[str, Any]:
+              vex: list[dict] | None = None, applicability: str = "config",
+              facts: Any = None, trust_configured: bool = False) -> dict[str, Any]:
+    """``applicability`` picks the checks that may rule a finding out (firmbom.applic.MODES); ``facts`` is what
+    the scan recorded for them (firmbom.applic.Facts; built from the subjects and ``kernel_configs`` when absent)."""
+    from .. import applic
     from .vex import apply_vex, suppressed
 
     m = Matcher(con)
@@ -567,9 +575,17 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             findings.append(f)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
     stats["kernel_configs"] = len(kernel_configs or [])
-    shipped = {_module_stem(s.name) for s in subjects
-               if s.name.lower().startswith(("kmod-", "kernel-module-")) or s.name.lower().endswith(".ko")}
-    kernel_vex(con, findings, kernel_configs or [], shipped)
+    if facts is None:
+        facts = applic.Facts()
+    if not facts.kernel_configs:
+        facts.kernel_configs = list(kernel_configs or [])
+    from ..applic.checks.kernel_config import module_stem
+    facts.kernel_modules |= {module_stem(s.name) for s in subjects
+                             if s.name.lower().startswith(("kmod-", "kernel-module-"))
+                             or s.name.lower().endswith(".ko")}
+    done = applic.run(con, findings, facts, applicability, trust_configured)
+    if done["mode"] != "config" or len(done["ruled_out"]) > 1:
+        stats["applicability"] = done
     stats["triaged"] = apply_vex(findings, vex) if vex else 0  # the user's decisions override firmbom's
     stats["not_affected"] = sum(1 for f in findings if suppressed(f))
     affected = [f for f in findings if not suppressed(f)]
@@ -630,73 +646,3 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
     out.sort(key=lambda r: (-r["known_exploited"], -max((rank[s] for s in rank if r.get(s)), default=0),
                             -r["vulnerabilities"], r["name"], r["component"]))
     return out
-
-
-def _kver3(v: str | None) -> tuple[int, ...] | None:
-    m = re.match(r"(\d+)\.(\d+)(?:\.(\d+))?", v or "")
-    return tuple(int(x or 0) for x in m.groups()) if m else None
-
-
-_KDIR_GENERIC = frozenset({"net", "drivers", "fs", "kernel", "arch", "sound", "crypto", "lib", "block", "mm",
-                           "security", "include", "common", "core", "wireless", "net", "usb", "misc"})
-
-
-def _module_stem(name: str) -> str:
-    n = name.lower()
-    n = re.sub(r"\.ko(?:\.[a-z0-9]+)?$", "", n)
-    n = re.sub(r"^(?:kmod-|kernel-module-)", "", n)
-    return n.replace("-", "_")
-
-
-def _ships_module(files: list[str], modules: set[str]) -> bool:
-    """A source file of the CVE belongs to a module the image ships: a directory of its path or the file's own
-    name is the module's name (net/mac80211/rx.c, mac80211.ko)."""
-    for p in files:
-        parts = [x.replace("-", "_").lower() for x in p.split("/")]
-        parts[-1] = re.sub(r"\.[a-z]+$", "", parts[-1])
-        if any(x in modules for x in parts if x not in _KDIR_GENERIC):
-            return True
-    return False
-
-
-def kernel_vex(con: sqlite3.Connection, findings: list[Finding], configs: list[dict],
-               modules: set[str] | None = None) -> int:
-    """Mark kernel CVEs whose code the image's kernel configuration does not build as not affected
-    (CycloneDX analysis state not_affected, justification code_not_present). Returns how many were marked.
-
-    The Linux kernel CNA names the source files each fix touches; the kernel's Makefiles say which options
-    build them (firmbom.vulns.kbuild). A finding is marked only when every configuration that could belong to
-    its kernel leaves every named source file out."""
-    if not configs or not findings:
-        return 0
-    if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kfile'").fetchone():
-        return 0
-    from .kbuild import KernelConfig, cve_not_built
-
-    cfgs = [KernelConfig.from_dict(c) for c in configs]
-    n = 0
-    cache: dict[tuple[str, str], str | None] = {}
-    for f in findings:
-        if not f.id.startswith("CVE-"):
-            continue
-        files = [r[0] for r in con.execute("SELECT path FROM kfile WHERE cve=?", (f.id,))]
-        if not files:
-            continue
-        # only a configuration of this very kernel counts: the same major.minor.patch, compared as numbers
-        # (6.1.5 is not 6.1.55), never "whatever configuration the image has"
-        want = _kver3(f.version)
-        mine = [c for c in cfgs if want and _kver3(c.version) == want]
-        if not mine:
-            continue
-        # an out-of-tree build of in-tree code (OpenWrt builds mac80211 from backports with the option off in
-        # the kernel's own configuration) ships as a module: shipping the module is shipping the code
-        if modules and _ships_module(files, modules):
-            continue
-        key = (f.id, ",".join(c.location for c in mine))
-        if key not in cache:
-            reasons = [cve_not_built(files, c) for c in mine]
-            cache[key] = reasons[0] if all(reasons) else None
-        if cache[key]:
-            f.analysis = {"state": "not_affected", "justification": "code_not_present", "detail": cache[key]}
-            n += 1
-    return n

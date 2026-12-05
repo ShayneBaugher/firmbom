@@ -42,6 +42,8 @@ class ScanResult:
     vulnerabilities: dict[str, Any] | None = None
     # kernel configurations found in the image (enabled and not-set options), for kernel configuration VEX
     kernel_configs: list[dict[str, Any]] = field(default_factory=list)
+    # what the applicability checks read (firmbom.applic.facts): kernel symbols, platform, imports, services
+    applicability_facts: dict[str, Any] = field(default_factory=dict)
     # exploit mitigations over the image's ELF files (hardening_overview)
     hardening: dict[str, Any] = field(default_factory=dict)
     # preset accounts, password hash schemes and SSH keys (firmbom.credentials)
@@ -50,15 +52,20 @@ class ScanResult:
     packed: list[dict[str, Any]] = field(default_factory=list)
 
 
-def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None) -> dict[str, Any]:
+def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None,
+                          applicability: str = "config", trust_configured: bool = False) -> dict[str, Any]:
     """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
+    from .applic.facts import from_doc
     from .vulns.db import meta, open_db
     from .vulns.match import match_all, subjects_from_components
 
     con = open_db(vulndb)
     try:
         subs, osinfo = subjects_from_components(res.components)
-        out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, **osinfo)
+        facts = from_doc({"kernel_configs": res.kernel_configs, "applicability_facts": res.applicability_facts,
+                          "components": [{"bom_ref": c.bom_ref, "files": list(c.files)} for c in res.components]})
+        out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, applicability=applicability,
+                        facts=facts, trust_configured=trust_configured, **osinfo)
         out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
     finally:
         con.close()
@@ -388,6 +395,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             **({"hardening": res.hardening} if res.hardening else {}),
             **({"credentials": res.credentials} if res.credentials else {}),
             **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
+        **({"applicability_facts": res.applicability_facts} if res.applicability_facts else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),
         }, indent=1, default=str), encoding="utf-8")
