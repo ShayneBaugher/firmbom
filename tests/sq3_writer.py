@@ -1,24 +1,30 @@
-﻿"""Writer of squashfs 3 little-endian images, for tests. Its layout is the one an independent reader (sasquatch\nunsquashfs) lists and extracts byte for byte; see firmbom.extract.handlers.squashfs3."""
-import struct, zlib
+﻿"""Writer of squashfs 3 images (little- and big-endian), for tests.
+
+The layout is the one an independent reader (sasquatch unsquashfs) lists and extracts byte for byte; see
+firmbom.extract.handlers.squashfs3 for the description. Big-endian images swap every field and count the bit fields
+from the most significant end."""
+import struct
+import zlib
 
 MTIME = 1700000000
 BS = 4096
 
 
-def meta(data):
+def meta(data, E="<"):
     out = b""
     for i in range(0, len(data), 8192):
         c = data[i:i + 8192]
         z = zlib.compress(c)
-        out += struct.pack("<H", len(z)) + z
+        out += struct.pack(E + "H", len(z)) + z
     return out
 
 
-def base(t, mode, ino):
-    return struct.pack("<I", (t & 0xf) | ((mode & 0xfff) << 4)) + struct.pack("<II", MTIME, ino)
+def base(t, mode, ino, E="<"):
+    w = (t & 0xf) | ((mode & 0xfff) << 4) if E == "<" else ((t & 0xf) << 28) | ((mode & 0xfff) << 16)
+    return struct.pack(E + "I", w) + struct.pack(E + "II", MTIME, ino)
 
 
-def build(path, tree):
+def build(path, tree, E="<"):
     SB = 119
     data = bytearray()
     frag_blocks = [bytearray()]
@@ -102,9 +108,10 @@ def build(path, tree):
         n["doff"] = len(dtab)
         body = bytearray()
         first = kids[0]["ino"] if kids else 0
-        body += struct.pack("<BII", len(kids) - 1, 0, first)
+        body += struct.pack(E + "BII", len(kids) - 1, 0, first)
         for k in kids:
-            body += struct.pack("<HBh", k["ioff"] | (k["t"] << 13), len(k["name"].encode()) - 1, k["ino"] - first)
+            w = (k["ioff"] | (k["t"] << 13)) if E == "<" else ((k["ioff"] << 3) | k["t"])
+            body += struct.pack(E + "HBh", w, len(k["name"].encode()) - 1, k["ino"] - first)
             body += k["name"].encode()
         n["dsize"] = len(body) + 3
         dtab.extend(body)
@@ -115,41 +122,42 @@ def build(path, tree):
     itab = bytearray()
     for n in order:
         if n["t"] == 1:
-            itab += base(1, 0o755, n["ino"]) + struct.pack("<III", 2, n["dsize"] | (n["doff"] << 19), 0)
+            w2 = (n["dsize"] | (n["doff"] << 19)) if E == "<" else ((n["dsize"] << 13) | n["doff"])
+            itab += base(1, 0o755, n["ino"], E) + struct.pack(E + "III", 2, w2, 0)
         elif n["t"] == 2:
-            itab += base(2, 0o644, n["ino"]) + struct.pack("<QIII", n["start"], n["frag"], n["foff"], n["size"])
-            itab += b"".join(struct.pack("<I", b) for b in n["blocks"])
+            itab += base(2, 0o644, n["ino"], E) + struct.pack(E + "QIII", n["start"], n["frag"], n["foff"], n["size"])
+            itab += b"".join(struct.pack(E + "I", b) for b in n["blocks"])
         else:
-            itab += base(3, 0o777, n["ino"]) + struct.pack("<IH", 1, len(n["target"])) + n["target"]
-    itm = meta(bytes(itab))
-    dtm = meta(bytes(dtab))
+            itab += base(3, 0o777, n["ino"], E) + struct.pack(E + "IH", 1, len(n["target"])) + n["target"]
+    itm = meta(bytes(itab), E)
+    dtm = meta(bytes(dtab), E)
     it = SB + len(data)
     dt = it + len(itm)
     fm_off = dt + len(dtm)
     fmeta = b""
     fidx = b""
-    raw = b"".join(struct.pack("<QII", s, z, 0) for s, z in frag_entries)
+    raw = b"".join(struct.pack(E + "QII", s, z, 0) for s, z in frag_entries)
     for i in range(0, max(len(raw), 1), 8192):
-        fidx += struct.pack("<Q", fm_off + len(fmeta))
-        fmeta += meta(raw[i:i + 8192] if raw else struct.pack("<QII", 0, 0, 0))
+        fidx += struct.pack(E + "Q", fm_off + len(fmeta))
+        fmeta += meta(raw[i:i + 8192] if raw else struct.pack(E + "QII", 0, 0, 0), E)
     fidx_off = fm_off + len(fmeta)
     us = fidx_off + len(fidx)
     gs = us + 4
     used = gs + 4
     sb = bytearray(SB)
-    sb[0:4] = b"hsqs"
-    struct.pack_into("<IIIII", sb, 4, inode_no[0], used, us, gs, it)
-    struct.pack_into("<I", sb, 24, dt)
-    struct.pack_into("<HHHH", sb, 28, 3, 0, BS, BS.bit_length() - 1)
+    sb[0:4] = b"hsqs" if E == "<" else b"sqsh"
+    struct.pack_into(E + "IIIII", sb, 4, inode_no[0], used, us, gs, it)
+    struct.pack_into(E + "I", sb, 24, dt)
+    struct.pack_into(E + "HHHH", sb, 28, 3, 0, BS, BS.bit_length() - 1)
     sb[36] = 0
     sb[37] = 1
     sb[38] = 1
-    struct.pack_into("<I", sb, 39, MTIME)
-    struct.pack_into("<Q", sb, 43, root["ioff"])
-    struct.pack_into("<II", sb, 51, BS, max(len(frag_entries), 1) if frag_entries else 1)
-    struct.pack_into("<I", sb, 59, fidx_off)
-    struct.pack_into("<QQQQQQQ", sb, 63, used, us, gs, it, dt, fidx_off, 0xFFFFFFFFFFFFFFFF)
-    open(path, "wb").write(bytes(sb) + bytes(data) + itm + dtm + fmeta + fidx + struct.pack("<I", 0) * 2)
+    struct.pack_into(E + "I", sb, 39, MTIME)
+    struct.pack_into(E + "Q", sb, 43, root["ioff"])
+    struct.pack_into(E + "II", sb, 51, BS, max(len(frag_entries), 1))
+    struct.pack_into(E + "I", sb, 59, fidx_off)
+    struct.pack_into(E + "QQQQQQQ", sb, 63, used, us, gs, it, dt, fidx_off, 0xFFFFFFFFFFFFFFFF)
+    open(path, "wb").write(bytes(sb) + bytes(data) + itm + dtm + fmeta + fidx + struct.pack(E + "I", 0) * 2)
     return frag_entries
 
 
@@ -159,12 +167,9 @@ def sample_tree():
         "b": b"small file in a fragment\n" * 4,
         "ln": ("lnk", "sub/a.txt"),
         "sub": {
-            "a.txt": (b"0123456789abcdef" * 625),
+            "a.txt": b"0123456789abcdef" * 625,
             "big.bin": bytes((i * 2654435761 >> 7) & 0xFF for i in range(8192)),
             "sparse": bytes(4096) + b"after the hole\n" * 10,
             "deep": {"x.txt": rnd[:3000]},
         },
     }
-
-
-

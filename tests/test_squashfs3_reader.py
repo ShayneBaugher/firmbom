@@ -1,9 +1,11 @@
-﻿"""squashfs 3 (little-endian) read in pure Python; the image layout was verified with an independent reader."""
+﻿"""squashfs 3 (both byte orders) read in pure Python; the image layout was verified with an independent reader."""
 
 from __future__ import annotations
 
 import hashlib
 from pathlib import Path
+
+import pytest
 
 from firmbom.extract.engine import Extractor
 from sq3_writer import build, sample_tree
@@ -19,9 +21,9 @@ def _files(tree, prefix=""):
             yield prefix + k, ("f", v)
 
 
-def _scan(tmp_path: Path, data_prefix: bytes = b""):
+def _scan(tmp_path: Path, E: str, data_prefix: bytes = b""):
     img = tmp_path / "fs.sqfs"
-    build(str(img), sample_tree())
+    build(str(img), sample_tree(), E)
     if data_prefix:
         raw = img.read_bytes()
         img = tmp_path / "fw.bin"
@@ -29,8 +31,9 @@ def _scan(tmp_path: Path, data_prefix: bytes = b""):
     return Extractor(tmp_path / "w").scan(img), img.name
 
 
-def test_every_file_symlink_and_directory_is_read(tmp_path: Path):
-    tree, name = _scan(tmp_path)
+@pytest.mark.parametrize("E", ["<", ">"])
+def test_every_file_symlink_and_directory_is_read(tmp_path: Path, E):
+    tree, name = _scan(tmp_path, E)
     assert tree.stats.errors == [] and tree.stats.unextracted_containers == []
     got = {}
     for n in tree.nodes:
@@ -44,17 +47,17 @@ def test_every_file_symlink_and_directory_is_read(tmp_path: Path):
         assert got.get(rel) == want, rel
 
 
-def test_image_carved_from_a_vendor_blob(tmp_path: Path):
-    tree, _ = _scan(tmp_path, b"VENDOR-HEADER" * 64)
+@pytest.mark.parametrize("E", ["<", ">"])
+def test_image_carved_from_a_vendor_blob(tmp_path: Path, E):
+    tree, _ = _scan(tmp_path, E, b"VENDOR-HEADER" * 64)
     paths = [n.path for n in tree.nodes if n.kind == "file"]
     assert any(p.endswith("sub/deep/x.txt") for p in paths), paths
     assert tree.stats.carve_failures == []
 
 
-def test_truncated_image_keeps_what_it_can(tmp_path: Path):
+def test_truncated_image_does_not_raise(tmp_path: Path):
     img = tmp_path / "t.sqfs"
     build(str(img), sample_tree())
     raw = img.read_bytes()
-    img.write_bytes(raw[:len(raw) - 40])  # the uid/gid tables and the end of the fragment index are gone
-    tree = Extractor(tmp_path / "w").scan(img)  # must not raise
-    assert tree.nodes
+    img.write_bytes(raw[:len(raw) - 40])
+    assert Extractor(tmp_path / "w").scan(img).nodes

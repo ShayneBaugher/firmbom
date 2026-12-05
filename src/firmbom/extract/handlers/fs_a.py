@@ -226,8 +226,8 @@ class SquashfsLegacy(Handler):
         ctx.meta["squashfs"] = {"version": info["version"], "bytes_used": info["bytes_used"],
                                 "vendor_magic": info["vendor_magic"]}
         why = f"squashfs v{info['version']} ({info['vendor_magic']}, {'little' if info['endian'] == '<' else 'big'}-endian)"
-        if info["version"] == 3 and info["endian"] == "<":
-            # version 3, little-endian: read it here (firmbom.extract.handlers.squashfs3)
+        if info["version"] == 3:
+            # version 3, either byte order: read it here (firmbom.extract.handlers.squashfs3)
             from .squashfs3 import _Bad as _Bad3
             from .squashfs3 import read_squashfs3
             try:

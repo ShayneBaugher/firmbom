@@ -17,7 +17,7 @@ The format was checked against an independent reader (sasquatch/unsquashfs) on i
 - fragments: an index of u64 offsets of metadata blocks of {start_block u64, size u32, unused u32}.
 
 Blocks are zlib; images from vendor tool chains (``sqlz``, ``shsq`` ... magics) use LZMA with either framing, which
-is tried when zlib fails. Big-endian images and the "large" inode types are not read here (reported by the caller).
+is tried when zlib fails. Big-endian images are read too (every field swapped, bit fields counted from the high end); the "large" inode\ntypes are not read here (reported by the caller).
 """
 
 from __future__ import annotations
@@ -65,8 +65,8 @@ def _decompress(data: bytes, want: int) -> bytes:
 
 
 class _Image:
-    def __init__(self, f, base: int, limit: int):
-        self.f, self.base, self.limit = f, base, limit
+    def __init__(self, f, base: int, limit: int, E: str = "<"):
+        self.f, self.base, self.limit, self.E = f, base, limit, E
 
     def read(self, pos: int, n: int) -> bytes:
         if pos < 0 or n < 0 or pos + n > self.limit:
@@ -83,7 +83,7 @@ class _Image:
         index: dict[int, int] = {}
         pos = start
         while pos < end:
-            (hdr,) = struct.unpack("<H", self.read(pos, 2))
+            (hdr,) = struct.unpack(self.E + "H", self.read(pos, 2))
             n = hdr & 0x7FFF
             if n == 0 or n > 8192 + 64:
                 raise _Bad("bad metadata block length")
@@ -97,18 +97,23 @@ class _Image:
 
 
 def read_squashfs3(f, offset: int, length: int, ctx: ExtractContext) -> None:
-    img = _Image(f, offset, length)
+    head = f.read(4) if f.seek(offset) is not None else b""
+    if head in (b"hsqs", b"shsq", b"hsqt", b"sqlz"):
+        E = "<"
+    elif head in (b"sqsh", b"qshs", b"tqsh"):
+        E = ">"
+    else:
+        raise NotThisFormat("not a squashfs 3 magic")
+    img = _Image(f, offset, length, E)
     sb = img.read(0, 119)
-    if sb[:4] not in (b"hsqs", b"shsq", b"hsqt", b"sqlz"):
-        raise NotThisFormat("not a little-endian squashfs 3")
-    major, minor = struct.unpack_from("<HH", sb, 28)
+    major, minor = struct.unpack_from(E + "HH", sb, 28)
     if major != 3:
         raise NotThisFormat(f"squashfs version {major}")
-    (inodes,) = struct.unpack_from("<I", sb, 4)
+    (inodes,) = struct.unpack_from(E + "I", sb, 4)
     flags = sb[36]
-    (root_inode,) = struct.unpack_from("<Q", sb, 43)
-    block_size, fragments = struct.unpack_from("<II", sb, 51)
-    used, uid_start, gid_start, it_start, dt_start, frag_start, _lookup = struct.unpack_from("<QQQQQQQ", sb, 63)
+    (root_inode,) = struct.unpack_from(E + "Q", sb, 43)
+    block_size, fragments = struct.unpack_from(E + "II", sb, 51)
+    used, uid_start, gid_start, it_start, dt_start, frag_start, _lookup = struct.unpack_from(E + "QQQQQQQ", sb, 63)
     if not 512 <= block_size <= 1 << 20 or block_size & (block_size - 1):
         raise _Bad("block size")
     if not it_start < dt_start <= length:
@@ -124,13 +129,13 @@ def read_squashfs3(f, offset: int, length: int, ctx: ExtractContext) -> None:
     if fragments and frag_start < length:
         nblocks = (fragments * 16 + 8191) // 8192
         for i in range(nblocks):
-            (mpos,) = struct.unpack("<Q", img.read(frag_start + 8 * i, 8))
-            (hdr,) = struct.unpack("<H", img.read(mpos, 2))
+            (mpos,) = struct.unpack(E + "Q", img.read(frag_start + 8 * i, 8))
+            (hdr,) = struct.unpack(E + "H", img.read(mpos, 2))
             n = hdr & 0x7FFF
             raw = img.read(mpos + 2, n)
             blk = raw if hdr & 0x8000 else _decompress(raw, 8192)
             for j in range(0, len(blk) - 15, 16):
-                start, size, _ = struct.unpack_from("<QII", blk, j)
+                start, size, _ = struct.unpack_from(E + "QII", blk, j)
                 frag_entries.append((start, size))
     frag_cache: dict[int, bytes] = {}
 
@@ -149,20 +154,22 @@ def read_squashfs3(f, offset: int, length: int, ctx: ExtractContext) -> None:
         if blk not in iidx:
             raise _Bad("inode block")
         p = iidx[blk] + off
-        w, mtime, ino = struct.unpack_from("<III", itab, p)
-        t, mode = w & 0xF, (w >> 4) & 0xFFF
+        w, mtime, ino = struct.unpack_from(E + "III", itab, p)
+        # type:4 | mode:12 | uid:8 | gid:8, counted from the low bit (little-endian) or the high bit (big-endian)
+        t, mode = (w & 0xF, (w >> 4) & 0xFFF) if E == "<" else (w >> 28, (w >> 16) & 0xFFF)
         body = p + 12
         if t == DIR_T:
-            nlink, w2, start = struct.unpack_from("<III", itab, body)
-            return {"t": t, "mode": mode, "mtime": mtime, "size": w2 & 0x7FFFF, "off": w2 >> 19, "start": start}
+            nlink, w2, start = struct.unpack_from(E + "III", itab, body)
+            size, off = (w2 & 0x7FFFF, w2 >> 19) if E == "<" else (w2 >> 13, w2 & 0x1FFF)
+            return {"t": t, "mode": mode, "mtime": mtime, "size": size, "off": off, "start": start}
         if t == REG_T:
-            start, frag, off2, size = struct.unpack_from("<QIII", itab, body)
+            start, frag, off2, size = struct.unpack_from(E + "QIII", itab, body)
             nb = size // block_size if frag != INVALID_FRAG else (size + block_size - 1) // block_size
-            blocks = struct.unpack_from(f"<{nb}I", itab, body + 20) if nb else ()
+            blocks = struct.unpack_from(f"{E}{nb}I", itab, body + 20) if nb else ()
             return {"t": t, "mode": mode, "mtime": mtime, "start": start, "frag": frag, "off": off2, "size": size,
                     "blocks": blocks}
         if t == LNK_T:
-            _nlink, n = struct.unpack_from("<IH", itab, body)
+            _nlink, n = struct.unpack_from(E + "IH", itab, body)
             return {"t": t, "mode": mode, "mtime": mtime, "target": itab[body + 6:body + 6 + n]}
         return {"t": t, "mode": mode, "mtime": mtime}
 
@@ -197,12 +204,12 @@ def read_squashfs3(f, offset: int, length: int, ctx: ExtractContext) -> None:
         p = didx[blk] + dir_ino["off"]
         end = p + dir_ino["size"] - 3
         while p + 9 <= end:
-            cnt, start, _ino = struct.unpack_from("<BII", dtab, p)
+            cnt, start, _ino = struct.unpack_from(E + "BII", dtab, p)
             p += 9
             for _ in range(cnt + 1):
                 if p + 5 > len(dtab):
                     raise _Bad("directory entry")
-                w, size, _delta = struct.unpack_from("<HBh", dtab, p)
+                w, size, _delta = struct.unpack_from(E + "HBh", dtab, p)
                 p += 5
                 name = dtab[p:p + size + 1].decode("utf-8", "replace")
                 p += size + 1
@@ -211,7 +218,7 @@ def read_squashfs3(f, offset: int, length: int, ctx: ExtractContext) -> None:
                     raise _Bad("too many entries")
                 ctx.check()
                 child = f"{rel}/{name}" if rel else name
-                ino = inode_at((start << 16) | (w & 0x1FFF))
+                ino = inode_at((start << 16) | ((w & 0x1FFF) if E == "<" else (w >> 3)))
                 t = ino["t"]
                 if t == DIR_T:
                     ctx.add_dir(child, mode=ino["mode"])
