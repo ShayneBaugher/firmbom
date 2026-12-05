@@ -28,6 +28,26 @@ class Zip(Handler):
             return None
         return self.match(offset, None)
 
+    def measure(self, f, offset, size):
+        """Length of a zip starting at ``offset``: up to the end-of-central-directory record that is consistent
+        with the start (central directory offset + size == its own position), so that a carved zip is one
+        archive and not one match per local file header."""
+        pos, chunk = offset, 1 << 20
+        limit = min(size, offset + (1 << 31))
+        while pos < limit:
+            buf = read_at(f, pos, chunk + 22)
+            if len(buf) < 22:
+                return None
+            i = buf.find(b"PK\x05\x06")
+            while i != -1 and i + 22 <= len(buf):
+                cd_size, cd_off, clen = struct.unpack_from("<IIH", buf, i + 12)
+                at = pos + i
+                if cd_off != 0xFFFFFFFF and at - offset == cd_off + cd_size and at + 22 + clen <= size:
+                    return at + 22 + clen - offset
+                i = buf.find(b"PK\x05\x06", i + 1)
+            pos += chunk
+        return None
+
     def extract(self, src, offset, length, ctx: ExtractContext, m: Match):
         with open(src, "rb") as f:
             w = io.BufferedReader(Window(f, offset, length), 1 << 16)
@@ -96,6 +116,38 @@ class Tar(Handler):
         if chk != calc:
             return None
         return self.match(offset, None)
+
+    def measure(self, f, offset, size):
+        """Length of a tar starting at ``offset``: walk the headers (checksummed) to the end-of-archive blocks."""
+        pos, steps = offset, 0
+        while pos + 512 <= size and steps < 2_000_000:
+            hdr = read_at(f, pos, 512)
+            if len(hdr) < 512:
+                return None
+            if not any(hdr):
+                # end of archive: this and the following zero block
+                end = pos + 512
+                if end + 512 <= size and not any(read_at(f, end, 512)):
+                    end += 512
+                return end - offset
+            try:
+                chk = int(hdr[148:156].split(b"\x00")[0].strip() or b"0", 8)
+            except ValueError:
+                return (pos - offset) or None
+            if chk != sum(hdr[:148]) + 8 * 32 + sum(hdr[156:]):
+                return (pos - offset) or None
+            raw = hdr[124:136]
+            try:
+                if raw[0] & 0x80:  # GNU base-256 size
+                    n = int.from_bytes(bytes([raw[0] & 0x7F]) + raw[1:], "big")
+                else:
+                    n = int(raw.split(b"\x00")[0].strip() or b"0", 8)
+            except ValueError:
+                return (pos - offset) or None
+            data = 0 if hdr[156:157] in (b"1", b"2", b"3", b"4", b"5", b"6") else (n + 511) // 512 * 512
+            pos += 512 + data
+            steps += 1
+        return min(pos, size) - offset or None
 
     def extract(self, src, offset, length, ctx, m):
         with open(src, "rb") as f:
@@ -191,6 +243,32 @@ class Cpio(Handler):
             return None
         return self.match(offset, None)
 
+    def measure(self, f, offset, size):
+        """Length of a newc/crc/odc cpio: walk the entries to the TRAILER!!! record. (Binary cpio: unknown.)"""
+        pos, steps = offset, 0
+        while pos + 76 <= size and steps < 2_000_000:
+            hdr = read_at(f, pos, 110)
+            try:
+                if hdr[:6] in (b"070701", b"070702"):
+                    fsz, nsz = int(hdr[54:62], 16), int(hdr[94:102], 16)
+                    name = read_at(f, pos + 110, nsz)[:-1]
+                    # padding is relative to the start of the archive, which need not be 4-aligned in a blob
+                    nxt = offset + _align(_align(pos - offset + 110 + nsz, 4) + fsz, 4)
+                elif hdr[:6] == b"070707":
+                    nsz, fsz = int(hdr[59:65], 8), int(hdr[65:76], 8)
+                    name = read_at(f, pos + 76, nsz)[:-1]
+                    nxt = pos + 76 + nsz + fsz
+                else:
+                    return (pos - offset) or None
+            except ValueError:
+                return (pos - offset) or None
+            if name == b"TRAILER!!!":
+                return min(nxt, size) - offset
+            if nxt <= pos:
+                return None
+            pos, steps = nxt, steps + 1
+        return (pos - offset) or None
+
     def extract(self, src, offset, length, ctx, m):
         with open(src, "rb") as f:
             f.seek(0, 2)
@@ -206,8 +284,8 @@ class Cpio(Handler):
                     fields = [int(hdr[6 + i * 8: 14 + i * 8], 16) for i in range(13)]
                     mode, filesize, namesize = fields[1], fields[6], fields[11]
                     name = f.read(namesize)[:-1]
-                    data_off = _align(pos + 110 + namesize, 4)
-                    nxt = _align(data_off + filesize, 4)
+                    data_off = offset + _align(pos - offset + 110 + namesize, 4)
+                    nxt = offset + _align(data_off - offset + filesize, 4)
                 elif magic == b"070707":
                     hdr = magic + f.read(70)
                     mode = int(hdr[18:24], 8)
@@ -224,8 +302,8 @@ class Cpio(Handler):
                     hi, lo = struct.unpack_from(e + "HH", hdr, 22)
                     filesize = (hi << 16) | lo
                     name = f.read(namesize)[:-1]
-                    data_off = _align(pos + 26 + namesize, 2)
-                    nxt = _align(data_off + filesize, 2)
+                    data_off = offset + _align(pos - offset + 26 + namesize, 2)
+                    nxt = offset + _align(data_off - offset + filesize, 2)
                 else:
                     # Kernel initramfs images pad with zeros between concatenated archives.
                     f.seek(pos)

@@ -28,6 +28,7 @@ class _Stream(io.RawIOBase):
         self.consumed = 0
         self.unused_attr = unused_attr
         self.members = 1
+        self.error: str | None = None
 
     def readable(self) -> bool:
         return True
@@ -47,31 +48,68 @@ class _Stream(io.RawIOBase):
                 self.buf += tail
                 break
             self.consumed += len(chunk)
+            snap = self.d.copy() if hasattr(self.d, "copy") else None
             try:
                 out = self.d.decompress(chunk)
             except EOFError:
                 out = b""
+            except Exception as e:  # noqa: BLE001
+                # corrupt data or a bad trailer checksum: keep what decodes before the error (the chunk is
+                # replayed in small pieces on the saved state) and say so, instead of dropping the file
+                self.error = f"{type(e).__name__}: {e}"
+                self.buf += _salvage(snap, chunk)
+                self.eof = True
+                break
             self.buf += out
             if self._eof_of(self.d):
                 unused = getattr(self.d, self.unused_attr, b"") or b""
                 self.consumed -= len(unused)
-                if self.multi and unused.lstrip(b"\x00")[:2] == b"\x1f\x8b":
-                    # concatenated gzip members
+                # concatenated gzip members, possibly separated by zero padding; any number of them in the
+                # bytes already read
+                while True:
+                    rest = unused.lstrip(b"\x00")
+                    if not (self.multi and rest[:3] == b"\x1f\x8b\x08"):
+                        self.eof = True
+                        break
                     self.d = self.make()
                     self.members += 1
                     self.consumed += len(unused)
                     try:
-                        self.buf += self.d.decompress(unused)
-                    except Exception:  # noqa: BLE001
+                        self.buf += self.d.decompress(rest)
+                    except Exception as e:  # noqa: BLE001
+                        self.error = f"{type(e).__name__}: {e}"
                         self.eof = True
-                    if self._eof_of(self.d):
-                        self.eof = True
-                else:
-                    self.eof = True
+                        break
+                    if not self._eof_of(self.d):
+                        break  # the member continues in the next chunk
+                    unused = getattr(self.d, self.unused_attr, b"") or b""
+                    self.consumed -= len(unused)
         n = min(len(b), len(self.buf))
         b[:n] = self.buf[:n]
         self.buf = self.buf[n:]
         return n
+
+
+def _salvage(snap: Any, chunk: bytes, step: int = 1024) -> bytes:
+    """Output a decompressor yields before it fails on ``chunk``: replay the chunk in small pieces on the state
+    saved before it (None when the decompressor cannot be copied)."""
+    if snap is None:
+        return b""
+    out = b""
+    for i in range(0, len(chunk), step):
+        piece = chunk[i:i + step]
+        try:
+            ahead = snap.copy()
+            out += snap.decompress(piece)
+        except Exception:  # noqa: BLE001
+            # the failing piece: byte by byte on the state before it, to keep everything decoded ahead of the error
+            for j in range(len(piece)):
+                try:
+                    out += ahead.decompress(piece[j:j + 1])
+                except Exception:  # noqa: BLE001
+                    break
+            break
+    return out
 
 
 def _out_name(m: Match, exts: tuple[str, ...], default_suffix: str = "") -> str:
@@ -92,10 +130,13 @@ def _out_name(m: Match, exts: tuple[str, ...], default_suffix: str = "") -> str:
 def _probe_decompress(f: BinaryIO, offset: int, make: Callable[[], Any], need: int = 64) -> bytes | None:
     data = read_at(f, offset, PROBE_IN)
     d = make()
+    snap = d.copy() if hasattr(d, "copy") else None
     try:
         out = d.decompress(data)
     except Exception:  # noqa: BLE001
-        return None
+        # damaged after a good start (a bad trailer checksum): what decodes first still proves the format
+        out = _salvage(snap, data)
+        return out if len(out) >= max(need, 64) else None
     if len(out) >= need or getattr(d, "eof", False):
         return out
     return None
@@ -133,6 +174,10 @@ def _stream_extract(src: Path, offset: int, length: int | None, ctx: ExtractCont
         s = _Stream(io.BufferedReader(w, 1 << 18), make, multi=multi)
         ctx.add_file(_out_name(m, exts), io.BufferedReader(s, 1 << 20))
         ctx.consumed = s.consumed if s.eof else None
+        if s.error:
+            ctx.warn(f"{m.handler}: stream damaged, output kept up to the error ({s.error})")
+        elif not _ended(s):
+            ctx.warn(f"{m.handler}: stream truncated, output is partial")
         if s.eof and s.consumed == 0:
             raise NotThisFormat("empty stream")
 
