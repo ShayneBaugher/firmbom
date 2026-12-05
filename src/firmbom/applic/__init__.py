@@ -57,7 +57,11 @@ def run(con: sqlite3.Connection, findings: list, facts: Facts, mode: str = "conf
                 stats[st.check] = stats.get(st.check, 0) + 1
     for f in findings:
         decide(f, trust_configured)
-    return {"mode": mode, "ruled_out": dict(sorted(stats.items()))}
+    out: dict[str, Any] = {"mode": mode, "ruled_out": dict(sorted(stats.items()))}
+    if mode == "all":
+        from .signals import attach
+        out["with_signals"] = attach(findings, facts)
+    return out
 
 
 __all__ = ["Facts", "Step", "run", "MODES"]

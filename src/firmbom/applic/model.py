@@ -59,6 +59,8 @@ class Facts:
     elf: dict[str, dict] = field(default_factory=dict)
     # the files of each component, by bom-ref
     component_files: dict[str, list[str]] = field(default_factory=dict)
+    # component -> the components it depends on (linked libraries, declared package dependencies)
+    dependencies: dict = field(default_factory=dict)
     # services the image starts and what it configures: filled by the scan's detectors
     services: list[dict] = field(default_factory=list)
     configs: list[dict] = field(default_factory=list)

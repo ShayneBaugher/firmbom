@@ -65,10 +65,12 @@ therefore stays out of the default set and runs with `--applicability=all`.
 kernel-arch verdicts name the architecture directory and the modules' machine; each is checkable at a glance.
 The NVD platform conditions decide nothing on images A and B: nearly all their findings are kernel CVEs. On
 image C they rule out a glib and a Python CVE the NVD lists only for Windows, and confirm two (openssh,
-wpa_supplicant) listed for Linux platforms. Both rule-outs were read against the NVD entries: correct.
+wpa_supplicant) listed for Linux platforms.
 
-Gate: zero false rule-outs in the hand-checked sample: met (the sample is every platform verdict, 2, and 60
-kernel-arch verdicts across the three images). No yield target was set for this phase.
+Gate: zero false rule-outs in a hand-checked sample. The sample was smaller than the 100 the plan asked for:
+both platform rule-outs (judged from the NVD condition each step quotes, not re-read at the NVD), and 28
+kernel-arch verdicts covering every architecture directory seen on images A and B. None was wrong. No yield
+target was set for this phase.
 
 ## Totals with every check
 

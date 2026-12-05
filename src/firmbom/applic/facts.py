@@ -32,6 +32,8 @@ def from_doc(doc: dict[str, Any] | None) -> Facts:
     f.services = [s for s in af.get("services") or [] if isinstance(s, dict)]
     f.configs = [c for c in af.get("configs") or [] if isinstance(c, dict)]
     f.features = {str(k): v for k, v in (af.get("features") or {}).items() if isinstance(v, dict)}
+    deps = doc.get("dependencies")
+    f.dependencies = deps if isinstance(deps, dict) else {}
     for c in doc.get("components") or []:
         if isinstance(c, dict) and c.get("bom_ref") and c.get("files"):
             f.component_files[str(c["bom_ref"])] = [str(p) for p in c["files"]]
