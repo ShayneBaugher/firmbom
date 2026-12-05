@@ -2,8 +2,9 @@
 
 squashfs: little-endian v4 images are read with PySquashfsImage (pure Python). Big-endian v4 images, and
 images the library cannot read (unsupported or vendor-modified compressors), fall back to an external
-``unsquashfs`` or ``sasquatch`` when one is on PATH; otherwise the handler declines. squashfs v3 is not
-recognised: the library is v4-only and the v3 superblock layout differs.
+``unsquashfs`` or ``sasquatch`` when one is on PATH; otherwise the handler declines. squashfs v1-3 and the
+vendor-magic variants are recognised (SquashfsLegacy) and read by those tools only: without one the image is
+reported as not extracted, never dropped; a pure-Python v3 reader does not exist yet.
 
 ext2/3/4: inodes that use extents or inline data are read through the ``ext4`` library. Inodes that use
 the classic indirect block map are read here: the library maps only extents and would silently return
@@ -181,6 +182,51 @@ class Squashfs(Handler):
             raise
         except Exception as ex:  # noqa: BLE001 - never let a library crash escape as anything else
             raise NotThisFormat(f"squashfs: {type(ex).__name__}: {ex}") from ex
+
+
+class SquashfsLegacy(Handler):
+    """squashfs 1-3 and vendor-magic variants (``shsq``, ``qshs``, ``tqsh``, ``hsqt``, ``sqlz``): found, validated
+    by their version field, and handed to ``unsquashfs``/``sasquatch`` when one is on PATH. Without a tool they are
+    reported as an image that could not be read (a router's old rootfs, with every package in it), never dropped
+    as plain data. The superblock puts the major version at byte 28 in every release."""
+
+    name = "squashfs-legacy"
+    fmt = "squashfs"
+    magics = [(0, b"hsqs"), (0, b"sqsh"), (0, b"shsq"), (0, b"qshs"), (0, b"tqsh"), (0, b"hsqt"), (0, b"sqlz")]
+    is_filesystem = True
+    isolate = True
+    priority = 55  # below the v4 reader, which takes every image it can read
+
+    def probe(self, f, offset, size):
+        sb = read_at(f, offset, 64)
+        if len(sb) < 64:
+            return None
+        magic = sb[:4]
+        little = magic in (b"hsqs", b"shsq", b"hsqt", b"sqlz")
+        e = "<" if little else ">"
+        inodes, bytes_used = struct.unpack_from(e + "II", sb, 4)
+        major, minor = struct.unpack_from(e + "HH", sb, 28)
+        if magic in (b"hsqs", b"sqsh"):
+            if not 1 <= major <= 3:  # version 4 is the main handler's
+                return None
+        elif not 1 <= major <= 4:
+            return None
+        if minor > 9 or not 0 < inodes < (1 << 24) or not 0x30 < bytes_used <= size - offset + (1 << 20):
+            return None
+        return self.match(offset, min(bytes_used, size - offset), endian=e, version=major,
+                          bytes_used=bytes_used, vendor_magic=magic.decode("latin-1"))
+
+    def extract(self, src, offset, length, ctx, m):
+        info = m.info
+        ctx.consumed = info.get("bytes_used")
+        ctx.meta["squashfs"] = {"version": info["version"], "bytes_used": info["bytes_used"],
+                                "vendor_magic": info["vendor_magic"]}
+        why = f"squashfs v{info['version']} ({info['vendor_magic']}, {'little' if info['endian'] == '<' else 'big'}-endian)"
+        try:
+            _squashfs_external(Path(src), offset, length, ctx, why)
+        except NotThisFormat as ex:
+            # a real, validated image that could not be read: not a false carve
+            raise RuntimeError(f"{ex}") from ex
 
 
 def _repair_truncated_squashfs(path: Path, avail: int, info: dict, ctx: ExtractContext) -> None:
@@ -880,4 +926,4 @@ def _romfs_chunks(R: _Region, start: int, size: int) -> Iterator[bytes]:
         pos += n
 
 
-HANDLERS = [Squashfs, Ext, Cramfs, Romfs]
+HANDLERS = [Squashfs, SquashfsLegacy, Ext, Cramfs, Romfs]

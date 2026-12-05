@@ -591,7 +591,9 @@ class Composer:
                         c.properties["firmbom:version_basis"] = "inferred-from-sibling-file"
         # 3. non-owning sightings; those that state a release first, so that an unversioned sighting of the
         #    same file folds into it instead of the release spreading to every unversioned file of the group
-        for c in sorted(others, key=lambda c: not c.version):
+        #    (among those, the better-evidenced first: a tie used to fall to detector module order, so a soname
+        #    guess could win over a build path; the sort is stable, so equal evidence keeps its order)
+        for c in sorted(others, key=lambda c: (not c.version, -max((e.confidence for e in c.evidence), default=0.0))):
             self._place(c)
         self._merge_module_twins()
         self._merge_same_package()
