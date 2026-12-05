@@ -63,3 +63,18 @@ def test_scan_reports_bundled_libraries(tmp_path):
     assert ("react-dom", "17.0.2") in found
     assert found[("regenerator-runtime", None)].licenses == ["MIT"]
     assert ("jquery", "9.9.9") not in found
+
+
+def test_closed_corpus_web_libraries():
+    """Libraries the vendor corpus ships whose banners the generic forms miss (bench/closed-source)."""
+    from firmbom.analyze.detectors.web_assets import library_constants as lc
+    got = lambda rel, text="": {(n, v) for n, v, _b, _o, _q in lc(rel, text)}  # noqa: E731
+    assert _names("/*! jsTree - v3.0.0 - 2014-04-16 - (MIT) */")[0][:2] == ("jstree", "3.0.0")
+    assert ("fancybox", "1.3.4") in got("www/js/jquery.fancybox.pack.js",
+                                        "/*\n * FancyBox - jQuery Plugin\n * Simple and fancy lightbox alternative\n"
+                                        " *\n * Copyright (c) 2008 - 2010 Janis Skarnelis\n *\n * Version: 1.3.4 (11/11/2010)\n */")
+    # both banner forms of jquery-validation: "Plugin - v1.13.1" and the older "Plugin 1.9.0"
+    assert ("jquery-validation", "1.13.1") in got("a/v.js", "/*! jQuery Validation Plugin - v1.13.1 - 10/14/2014 */")
+    assert ("jquery-validation", "1.9.0") in got("a/v.js", "/**\n * jQuery Validation Plugin 1.9.0\n */")
+    # a packed build's file name ("jquery-1.4.2.pack.js") still names its release
+    assert ("jquery", "1.4.2") in got("www/js/jquery-1.4.2.pack.js")

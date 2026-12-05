@@ -1,0 +1,534 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:40a280ad-6dfb-54c8-a35d-f827ded7318e",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/objdump/python)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "esp-at-c3:image",
+      "name": "ESP32-C3-MINI-1 ESP-AT factory image (factory_MINI-1.bin)",
+      "version": "3.3.0.0",
+      "supplier": {
+        "name": "Espressif Systems"
+      },
+      "description": "Full 4 MB flash image: 2nd-stage bootloader @0x0, partition table @0x8000, otadata @0xd000, at_customize @0x1e000, mfg_nvs @0x1f000, ESP-AT app @0x60000 (ota_0); ota_1 empty"
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "esp-at-c3:0:esp-at",
+      "name": "esp-at",
+      "supplier": {
+        "name": "Espressif Systems"
+      },
+      "version": "3.3.0.0",
+      "purl": "pkg:generic/esp-at@3.3.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "AT+GMR handler at_exe_cmd_gmr formats \"AT version:%d.%d.%d.%d%s(%s%s - %s - %s %s)\" with immediates 3,3,0,0 and core commit string \"3b13d04\" (app 0x650c8); \"release-v3.3.0.0\" (libat at_user_cmd.c, app 0x64bc0); esp_app_desc project version \"v2.4.0.0-649-gbe332568-dirty\", project \"esp-at\", built \"May  8 2024 08:51:24\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:at_core_commit",
+          "value": "3b13d04"
+        },
+        {
+          "name": "truth:app_desc_version",
+          "value": "v2.4.0.0-649-gbe332568-dirty"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:1:esp-idf",
+      "name": "esp-idf",
+      "supplier": {
+        "name": "Espressif Systems"
+      },
+      "version": "5.0.6",
+      "cpe": "cpe:2.3:a:espressif:esp-idf:5.0.6:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/esp-idf@5.0.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x0 (bootloader.bin); factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): libesp_system, esp_hw_support, hal, soc, riscv, esp_rom(glue), heap, log, newlib(IDF glue), pthread, cxx, driver, efuse, esp_timer, esp_event, esp_ringbuf, esp_pm, esp_phy(glue), esp_wifi(glue), esp_netif, esp_eth, esp-tls, tcp_transport, esp_http_client, esp_https_ota, app_update, bootloader_support, esp_partition, spi_flash, nvs_flash, vfs, esp_app_format, esp_common, mqtt (esp-mqtt), bt (BlueDroid host + controller glue)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "esp_app_desc.idf_ver \"v5.0.6-dirty\" (factory 0x60090) and bootloader \"v5.0.6-dirty\" + \"ESP-IDF %s 2nd stage bootloader\" (factory 0x1580/0x15a3); sdkconfig header \"Espressif IoT Development Framework (ESP-IDF) Project Configuration\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_note",
+          "value": "tree is -dirty (ESP-AT patches IDF)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:2:freertos",
+      "name": "freertos",
+      "purl": "pkg:generic/freertos",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): esp-idf/freertos/libfreertos.a (components/freertos/FreeRTOS-Kernel, IDF SMP fork)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:external_version",
+          "value": "10.4.3 (FreeRTOS-Kernel bundled by ESP-IDF v5.0.x; not stated in image)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:3:lwip",
+      "name": "lwip",
+      "cpe": "cpe:2.3:a:lwip_project:lwip:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/lwip",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): esp-idf/lwip/liblwip.a (components/lwip/lwip = espressif/esp-lwip)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:external_version",
+          "value": "2.1.3 esp fork (bundled by ESP-IDF v5.0.x; not stated in image)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:4:mbedtls",
+      "name": "mbedtls",
+      "cpe": "cpe:2.3:a:arm:mbed_tls:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/mbedtls",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): esp-idf/mbedtls/mbedtls/library/libmbedcrypto.a, libmbedtls.a, libmbedx509.a"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (no version string linked); map lists psa_crypto_driver_wrappers_no_static.c.obj => mbedTLS >= 3.5.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:external_version",
+          "value": ">=3.5.0 inferred from object set; exact 3.5.x not stated"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:5:wpa_supplicant",
+      "name": "wpa_supplicant",
+      "cpe": "cpe:2.3:a:w1.fi:wpa_supplicant:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/wpa_supplicant",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): esp-idf/wpa_supplicant/libwpa_supplicant.a (hostap src/ + esp_supplicant port)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:6:cjson",
+      "name": "cjson",
+      "cpe": "cpe:2.3:a:cjson_project:cjson:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/cjson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): esp-idf/json/libjson.a(cJSON.c.obj)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (cJSON_Version discarded by --gc-sections)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:7:http_parser",
+      "name": "http_parser",
+      "purl": "pkg:generic/http_parser",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): esp-idf/http_parser/libhttp_parser.a(http_parser.c.obj) (nodejs/http-parser copy)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:8:tlsf",
+      "name": "tlsf",
+      "purl": "pkg:generic/tlsf",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): esp-idf/heap/libheap.a(tlsf.c.obj) (components/heap/tlsf)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:9:espressif-mdns",
+      "name": "espressif-mdns",
+      "supplier": {
+        "name": "Espressif Systems"
+      },
+      "purl": "pkg:generic/espressif-mdns",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): esp-idf/espressif__mdns/libespressif__mdns.a (managed_components/espressif__mdns)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:10:newlib",
+      "name": "newlib",
+      "cpe": "cpe:2.3:a:newlib_project:newlib:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/newlib",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): toolchain libc_nano.a, libm_nano.a (riscv32-esp-elf esp-2022r1)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (toolchain id esp-2022r1 in map path; newlib source paths /builds/idf/crosstool-NG/.build/riscv32-esp-elf/src/newlib/...)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:11:gcc",
+      "name": "gcc",
+      "version": "11.2.0",
+      "cpe": "cpe:2.3:a:gnu:gcc:11.2.0:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/gcc@11.2.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): toolchain libgcc.a, libstdc++.a (runtime support code)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "esp-at.map: .../esp-2022r1-11.2.0/.../lib/gcc/riscv32-esp-elf/11.2.0/libgcc.a; esp-at.elf .comment \"GCC: (crosstool-NG esp-2022r1) 11.2.0\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:12:esp32-wifi-lib",
+      "name": "esp32-wifi-lib",
+      "supplier": {
+        "name": "Espressif Systems"
+      },
+      "purl": "pkg:generic/esp32-wifi-lib",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): esp_wifi/lib/esp32c3/libnet80211.a, libpp.a, libcore.a, libcoexist.a, libmesh.a, libsmartconfig.a (binary-only)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "no release version; embedded commit ids \"3e50827\",\"d6292e0\",\"639c8f9\",\"9b99702\" (libnet80211 ieee80211_api.o, app 0x2add0..) and \"dbb7b72\" (wifi_lmac_init); smartconfig SC_VERSION \"V3.0.1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:embedded_commits",
+          "value": "3e50827,d6292e0,639c8f9,9b99702,dbb7b72"
+        },
+        {
+          "name": "truth:smartconfig_version",
+          "value": "V3.0.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:13:esp-phy-lib",
+      "name": "esp-phy-lib",
+      "supplier": {
+        "name": "Espressif Systems"
+      },
+      "version": "1150",
+      "purl": "pkg:generic/esp-phy-lib@1150",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): esp_phy/lib/esp32c3/libphy.a, libbtbb.a (binary-only)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "get_phy_version_str: \"%d,%s,%s,%s\" with phy_get_rf_cal_version() = li a0,1150 and \"7c3c08f\",\"Jan 24 2024\",\"17:32:21\" (libphy phy_debug.o); libbtbb \"libbtbb version: %s, %s, %s\" = \"5cf6ebc\",\"Jan 24 2024\",\"17:32:36\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:phy_commit",
+          "value": "7c3c08f"
+        },
+        {
+          "name": "truth:btbb_commit",
+          "value": "5cf6ebc"
+        },
+        {
+          "name": "truth:detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "esp-at-c3:14:esp32c3-bt-lib",
+      "name": "esp32-bt-lib",
+      "supplier": {
+        "name": "Espressif Systems"
+      },
+      "purl": "pkg:generic/esp32c3-bt-lib",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "factory_MINI-1.bin@0x60000 (ota_0, esp-at.bin): bt/controller/lib_esp32c3_family/esp32c3/libbtdm_app.a (BLE controller, binary-only; rest of controller in chip ROM)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (btdm_controller_get_compile_version_impl resolves to ROM 0x400008e8)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "esp32c3-bt-lib"
+        }
+      ]
+    }
+  ]
+}

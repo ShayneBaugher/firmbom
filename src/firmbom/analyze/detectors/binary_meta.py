@@ -46,6 +46,41 @@ def _first(d: dict[str, Any], key: str) -> str | None:
     return v
 
 
+def _module_name(ef: dict, path: str) -> str:
+    return _first(ef.get("modinfo") or {}, "name") or path.rsplit("/", 1)[-1].removesuffix(".ko")
+
+
+def module_kind(ef: dict, path: str) -> str:
+    """How a kernel module is reported: "kernel" (built from the Linux tree: modinfo says ``intree=Y`` of a
+    module the kernel's Makefiles build, or, for a kernel too old to say so, that series' Makefiles build a
+    module of that name; or, on such a kernel, a GPL module that names neither author nor version),
+    "versioned" (an out-of-tree module stating its own release: a component of its own), or "other" (an
+    out-of-tree module with nothing naming its project: grouped with the image's other unattributed code)."""
+    from ...vulns.kbuild import INTREE_FLAG_SINCE, _release_key, in_kernel_tree
+    mi = ef.get("modinfo") or {}
+    name = _module_name(ef, path)
+    lic = _first(mi, "license")
+    lic_l = (lic or "").strip().lower()
+    release = (_first(mi, "vermagic") or "").split(" ")[0] or None
+    flagged = (_first(mi, "intree") or "").upper() == "Y"
+    # a module under a proprietary licence is no kernel module, whatever its name (a vendor's gpio.ko); nor is
+    # one with no licence at all (every module of the kernel's own declares one) unless it is installed where
+    # the kernel's ``modules_install`` puts its own (MikroTik's lcd.ko and nf_conntrack_ipv4.ko on 5.6 sit
+    # beside lib/modules/<release>/kernel/, unlicensed; its fat.ko, licence stripped, sits under it)
+    owned = _origin_from_license(lic) != ORIGIN_PROPRIETARY and (
+        bool(lic_l) or _KERNEL_INSTALL_DIR.search(path) is not None)
+    if owned and in_kernel_tree(name, release, flagged):
+        return "kernel"
+    # a kernel too old to mark its own modules: a GPL module naming neither author nor version is the kernel's
+    flag_era = release is not None and _release_key(release) >= INTREE_FLAG_SINCE
+    if not flag_era and lic_l in GPL_COMPAT and not _first(mi, "version") and not _first(mi, "author"):
+        return "kernel"
+    return "versioned" if _first(mi, "version") else "other"
+
+
+_KERNEL_INSTALL_DIR = re.compile(r"(?:^|/)lib/modules/[^/]+/kernel/")
+
+
 def detect_kernel_modules(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
@@ -57,7 +92,7 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
             continue
         mi = ef.get("modinfo") or {}
         lic = _first(mi, "license")
-        name = _first(mi, "name") or node.path.rsplit("/", 1)[-1].removesuffix(".ko")
+        name = _module_name(ef, node.path)
         version = _first(mi, "version")
         vermagic = _first(mi, "vermagic") or ""
         kver = vermagic.split(" ")[0] if vermagic else None
@@ -67,7 +102,10 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
                       location=node.path, quote="; ".join(f"{k}={_first(mi, k)}" for k in ("license", "version", "author", "vermagic") if _first(mi, k))[:300],
                       confidence=0.9)
         lic_l = (lic or "").strip().lower()
-        if intree or (lic_l in GPL_COMPAT and not version and not _first(mi, "author")):
+        kind = module_kind(ef, node.path)
+        if kind == "other":
+            continue  # nothing names its project: the unattributed grouping reports it
+        if kind == "kernel":
             # Part of the kernel tree: attribute to the Linux kernel.
             out.append(Candidate(name="linux_kernel", version=kver, type="operating-system", supplier="kernel.org",
                                  origin=ORIGIN_OSS, licenses=["GPL-2.0-only"], purl_type="generic", cpe="linux:linux_kernel",

@@ -1,0 +1,778 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:ddbd9e60-5e48-529b-ba00-c4ea93ee7eff",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T00:00:00Z",
+    "component": {
+      "type": "firmware",
+      "bom-ref": "dlink-dcs932l",
+      "name": "DCS-932L Rev B1",
+      "version": "2.18.01",
+      "supplier": {
+        "name": "D-Link"
+      },
+      "description": "4 MiB flash image: uImage@0x0 \"SPI Flash Image\" (standalone, U-Boot), uImage@0x50000 \"Linux Kernel Image\" (LZMA, embeds LZMA-compressed initramfs cpio at vmlinux+0x3ac000). ODM: Alpha Networks; SoC Ralink RT5350.",
+      "properties": [
+        {
+          "name": "truth:image_file",
+          "value": "DCS-932L_B1_v2.18.01.bin"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "truth:method",
+        "value": "hand assessment (strings/readelf/objdump/modinfo/debug-info), blind to firmbom"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "operating-system",
+      "bom-ref": "dlink-dcs932l-0-linux",
+      "name": "linux",
+      "version": "2.6.21",
+      "cpe": "cpe:2.3:o:linux:linux_kernel:2.6.21:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/linux@2.6.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel"
+        },
+        {
+          "name": "truth:files",
+          "value": "@image:0x50040 (LZMA vmlinux)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Linux version 2.6.21 (andy@ipcam-linux.alphanetworks.com) (gcc version 3.4.2) #545 Mon Jan 28 16:41:40 CST 2019\" in decompressed kernel"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "firmware",
+      "bom-ref": "dlink-dcs932l-1-u-boot",
+      "name": "u-boot",
+      "version": "1.1.3",
+      "cpe": "cpe:2.3:a:denx:u-boot:1.1.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/u-boot@1.1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "@image:0x0 (uImage \"SPI Flash Image\", 0x1b20c bytes)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"U-Boot 1.1.3\" and \"Ralink UBoot Version: %s\" followed by \"4.1.2.0\" in the uImage payload at 0x40"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:sdk_version",
+          "value": "Ralink UBoot Version 4.1.2.0"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-2-busybox",
+      "name": "busybox",
+      "version": "1.12.1",
+      "cpe": "cpe:2.3:a:busybox:busybox:1.12.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/busybox@1.12.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"BusyBox v1.12.1 (2019-01-28 16:36:42 CST)\" in bin/busybox"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dcs932l-3-uclibc",
+      "name": "uclibc",
+      "version": "0.9.28",
+      "cpe": "cpe:2.3:a:uclibc:uclibc:0.9.28:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/uclibc@0.9.28",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/ld-uClibc-0.9.28.so,lib/libuClibc-0.9.28.so,lib/libcrypt-0.9.28.so,lib/libdl-0.9.28.so,lib/libintl-0.9.28.so,lib/libm-0.9.28.so,lib/libnsl-0.9.28.so,lib/libpthread-0.9.28.so,lib/librt-0.9.28.so,lib/libutil-0.9.28.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names lib*-0.9.28.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dcs932l-4-openssl",
+      "name": "openssl",
+      "version": "0.9.8o",
+      "cpe": "cpe:2.3:a:openssl:openssl:0.9.8o:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/openssl@0.9.8o",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libcrypto.so.0.9.8,lib/libssl.so.0.9.8,bin/openssl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"OpenSSL 0.9.8o 01 Jun 2010\" in libcrypto.so.0.9.8, libssl.so.0.9.8 and bin/openssl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dcs932l-5-openssl",
+      "name": "openssl",
+      "version": "0.9.6",
+      "cpe": "cpe:2.3:a:openssl:openssl:0.9.6:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/openssl@0.9.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/pppoecd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"SHA1 part of OpenSSL 0.9.6 24 Sep 2000\" in bin/pppoecd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-6-ppp",
+      "name": "ppp",
+      "version": "2.4.1",
+      "cpe": "cpe:2.3:a:samba:ppp:2.4.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/ppp@2.4.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/pppoecd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"pppd %s started by %s, uid %d\" followed by \"2.4.1\" in bin/pppoecd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dcs932l-7-speex",
+      "name": "speex",
+      "version": "1.2rc1",
+      "cpe": "cpe:2.3:a:xiph:speex:1.2rc1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/speex@1.2rc1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libspeexdsp.so.1.5.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "DWARF path \"/home/andy/ipcam5350/RT288x_SDK/source/lib/speex-1.2rc1/libspeex\" in lib/libspeexdsp.so.1.5.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dcs932l-8-salsa-lib",
+      "name": "salsa-lib",
+      "version": "0.0.26",
+      "purl": "pkg:generic/salsa-lib@0.0.26",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libsalsa.so.0.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "DWARF path \".../RT288x_SDK/source/lib/salsa-lib-0.0.26/src\" in lib/libsalsa.so.0.0.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-9-msmtp",
+      "name": "msmtp",
+      "version": "1.4.12",
+      "purl": "pkg:generic/msmtp@1.4.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/msmtp"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"%s version %s\" with \"1.4.12\" and \"Copyright (C) 2007 Martin Lambers and others.\" in bin/msmtp"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-10-iperf",
+      "name": "iperf",
+      "version": "2.0.5",
+      "purl": "pkg:generic/iperf@2.0.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/iperf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"iperf version 2.0.5 (08 Jul 2010) pthreads\" in bin/iperf"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-11-inadyn",
+      "name": "inadyn",
+      "purl": "pkg:generic/inadyn",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/inadyn"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-12-ntpclient",
+      "name": "ntpclient",
+      "purl": "pkg:generic/ntpclient",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/ntpclient"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-13-lld2d",
+      "name": "lld2d",
+      "version": "1.2",
+      "purl": "pkg:generic/lld2d@1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/lld2d"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"RELEASE 1.2\" in bin/lld2d"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-14-wireless_tools",
+      "name": "wireless_tools",
+      "version": "29",
+      "purl": "pkg:generic/wireless_tools@29",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/iwpriv"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "code loading \"Wireless-Tools version %d\" passes constant 29 (\"li a2,29\") in bin/iwpriv"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dcs932l-15-ez-ipupdate",
+      "name": "ez-ipupdate",
+      "version": "3.0.10",
+      "cpe": "cpe:2.3:a:ez-ipupdate:ez-ipupdate:3.0.10:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/ez-ipupdate@3.0.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "mydlink/upnpc-ddns"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"3.0.10\" adjacent to \"by Angus Mackay\", \"ez-update\", \"/dyn/ez-ipupdate.php\" in mydlink/upnpc-ddns"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dcs932l-16-miniupnpc",
+      "name": "miniupnpc",
+      "cpe": "cpe:2.3:a:miniupnp_project:miniupnpc:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/miniupnpc",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "mydlink/upnpc-ddns"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-17-uvc_stream",
+      "name": "uvc_stream",
+      "version": "1.0",
+      "purl": "pkg:generic/uvc_stream@1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/uvc_stream"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"UVC Streamer Version: %s\" followed by \"Compilation Date....: %s\" and \"1.0\" in bin/uvc_stream"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dcs932l-18-linux-uvc",
+      "name": "linux-uvc",
+      "version": "r209",
+      "purl": "pkg:generic/linux-uvc@r209",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "@image:0x50040 (LZMA vmlinux)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"<6>USB Video Class driver (SVN r209)\" in the decompressed kernel"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dcs932l-19-ralink-rt2860v2-wifi-driver",
+      "name": "ralink-rt2860v2-wifi-driver",
+      "supplier": {
+        "name": "MediaTek (Ralink)"
+      },
+      "purl": "pkg:generic/ralink-rt2860v2-wifi-driver",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "@image:0x50040 (LZMA vmlinux)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dcs932l-20-ralink-raeth",
+      "name": "ralink-raeth",
+      "supplier": {
+        "name": "MediaTek (Ralink)"
+      },
+      "purl": "pkg:generic/ralink-raeth",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "@image:0x50040 (LZMA vmlinux)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-21-ralink-sdk-tools",
+      "name": "ralink-sdk-tools",
+      "supplier": {
+        "name": "MediaTek (Ralink)"
+      },
+      "purl": "pkg:generic/ralink-sdk-tools",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/ated,bin/mii_mgr,bin/switch,bin/reg,bin/i2c,bin/gpio,bin/mtd_write,bin/ralink_init,bin/nvram_daemon,lib/libnvram-0.9.28.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-22-alpha_networks_camera_applications",
+      "name": "alpha networks camera applications",
+      "supplier": {
+        "name": "D-Link (ODM Alpha Networks / Cellvision)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/alphapd,bin/audiopush,bin/htmlunpack,bin/imagetp,bin/ipush,bin/lanconfig,bin/mail,bin/mdb,bin/mydlinkevent,bin/notifystream,bin/ov7740,bin/pcmcmd,bin/schedule,bin/sounddb,bin/upgradefw,sbin/ucp,sbin/udev"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-23-d-link_mydlink_agent",
+      "name": "d-link mydlink agent",
+      "supplier": {
+        "name": "D-Link"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "mydlink/dcp,mydlink/factoryReset,mydlink/httpd_check,mydlink/signalc,mydlink/tdb,mydlink/tsa,mydlink/upnpc-ddns"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dcs932l-24-d-link_browser_plug-ins",
+      "name": "d-link browser plug-ins",
+      "supplier": {
+        "name": "D-Link"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "etc_ro/web/api/aplugLiteDL.cab,etc_ro/web/api/aplug.jar,etc_ro/web/api/sounddb.jar"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    }
+  ]
+}

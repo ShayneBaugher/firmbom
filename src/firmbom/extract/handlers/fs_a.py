@@ -226,11 +226,71 @@ def _repair_truncated_squashfs(path: Path, avail: int, info: dict, ctx: ExtractC
         f.write(sb)
 
 
+def _lzma1_raw(src: bytes, start: int, outsize: int) -> bytes:
+    """An LZMA1 stream of 5 property bytes at ``start`` followed by the compressed data (no size field)."""
+    import lzma
+    props = src[start]
+    if props >= 9 * 5 * 5:
+        raise ValueError("bad LZMA properties")
+    lc, rest = props % 9, props // 9
+    lp, pb = rest % 5, rest // 5
+    dict_size = max(int.from_bytes(src[start + 1:start + 5], "little"), 4096)
+    d = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=[
+        {"id": lzma.FILTER_LZMA1, "lc": lc, "lp": lp, "pb": pb, "dict_size": dict_size}])
+    return d.decompress(src[start + 5:], max_length=outsize)
+
+
+class _SquashLZMA:
+    """squashfs compression 2: each block is an LZMA-alone stream (5 property bytes, 8-byte size, data), as
+    squashfs-tools writes it. Vendor kernels (sqlzma and its descendants) leave the size out."""
+    name = "lzma"
+
+    def uncompress(self, src, size, outsize):
+        import lzma
+        src = bytes(src)
+        try:
+            return lzma.decompress(src, format=lzma.FORMAT_ALONE)[:outsize]
+        except lzma.LZMAError:
+            pass
+        out = b""
+        for start in (0, 13):  # without the size field; or with it, but a stream end the decoder disputes
+            try:
+                out = _lzma1_raw(src, start, outsize)
+            except (lzma.LZMAError, ValueError, IndexError):
+                continue
+            if out:
+                return out
+        raise ValueError("squashfs LZMA block could not be decoded")
+
+
+class _SquashLZO:
+    """squashfs compression 3 through lzallright (PySquashfsImage expects the python-lzo module)."""
+    name = "lzo"
+
+    def uncompress(self, src, size, outsize):
+        from lzallright import LZOCompressor
+        return LZOCompressor.decompress(bytes(src), output_size_hint=outsize)[:outsize]
+
+
+def _register_squashfs_compressors() -> None:
+    try:
+        from PySquashfsImage import compressor
+        from PySquashfsImage.const import Compression
+    except ImportError:
+        return
+    import importlib.util
+    compressor.compressors[Compression.LZMA] = _SquashLZMA
+    # the library's own LZO class needs python-lzo; lzallright (a firmbom dependency) stands in for it
+    if importlib.util.find_spec("lzo") is None and importlib.util.find_spec("lzallright") is not None:
+        compressor.compressors[Compression.LZO] = _SquashLZO
+
+
 def _squashfs_library(src: Path, offset: int, ctx: ExtractContext) -> None:
     try:
         from PySquashfsImage import SquashFsImage
     except ImportError as ex:
         raise _Fallback(f"PySquashfsImage not importable: {ex}") from ex
+    _register_squashfs_compressors()
     with open(src, "rb") as fh:
         try:
             img = SquashFsImage(fh, offset=offset, closefd=False)

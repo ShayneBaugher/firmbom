@@ -512,6 +512,7 @@ class Composer:
         self.declared: list[Candidate] = []  # packages listed by SBOMs shipped in the image
         self._doc_dirs: dict[tuple[str, str], set[str]] = {}  # component -> /usr/share/doc/<pkg> it was linked to
         self._changelogs: dict[str, list[Node]] = {}  # /usr/share/doc/<pkg> -> its changelog.Debian[.<arch>].gz
+        self._listers: dict[str, list[tuple[str, str]]] | None = None  # path -> the packages listing it
 
     # --------------------------------------------------------------- helpers
     def _key(self, c: Candidate) -> tuple[str, str]:
@@ -595,6 +596,9 @@ class Composer:
             self._place(c)
         self._merge_module_twins()
         self._merge_same_package()
+        self._merge_renamed_packages()
+        self._merge_distro_language_twins()
+        self._merge_archive_members()
         self._derived_ownership(listed=True)  # again: sources placed in step 3 (a jar named by its own manifest)
         # 4. unattributed executables
         self._proprietary()
@@ -723,6 +727,92 @@ class Composer:
                     if twin.key in self.comps:
                         self._fold(members[0], twin)
                         moved[twin.key] = members[0].key
+        self._redirect(moved)
+
+    def _merge_renamed_packages(self) -> None:
+        """A shipped package a vendor renamed (ASUS's ipk "asuslibcurl" 7.24.0-1 holding curl 7.24.0's program
+        and library) is the project its files identify: one component, the project's, with the package's name and
+        version kept as properties. Only when the package name contains the project's, exactly one project
+        identified in its files has a release, and that release is the package's upstream version."""
+        sigs = [c for c in self.comps.values() if c.group_key.startswith("sig:") and c.version and c.files]
+        moved: dict = {}
+        for pkg in list(self.comps.values()):
+            if not pkg.group_key.startswith("pkgfile:") or not pkg.version or not pkg.files:
+                continue
+            pname, up = _norm(pkg.name), upstream_version(pkg.version)
+            inside = [s for s in sigs if s.key in self.comps and s.files <= pkg.files]
+            hits = [s for s in inside if _norm(s.name) != pname and _norm(s.name) in pname
+                    and (s.version == up or up.startswith(s.version + "."))]
+            if len(hits) != 1 or len({s.version for s in inside if _norm(s.name) in pname}) != 1:
+                continue
+            sig = hits[0]
+            purl = (sig.purl_type, sig.namespace)
+            self._fold(sig, pkg)
+            sig.purl_type, sig.namespace = purl
+            sig.properties["firmbom:package_name"] = pkg.name
+            sig.properties["firmbom:package_version"] = pkg.version
+            moved[pkg.key] = sig.key
+        self._redirect(moved)
+
+    def _merge_distro_language_twins(self) -> None:
+        """A distribution package of a language library (Debian's python-beaker 1.8.1-1) and the library's own
+        metadata inside it (Beaker-1.8.1.egg-info) are one component: the distribution's, which says how it was
+        built and patched, with the ecosystem's name and version kept as properties. Only when the package's
+        name is the library's under the ecosystem prefix, the package lists the metadata, and the versions
+        agree."""
+        listers: dict[str, list[_Comp]] = {}
+        for comp in self.comps.values():
+            if comp.owner and comp.group_key.startswith("pkg:") and comp.purl_type not in LANG_PURLS:
+                for f in comp.files:
+                    listers.setdefault(f, []).append(comp)
+        moved: dict = {}
+        for lang in list(self.comps.values()):
+            if lang.purl_type not in LANG_PURLS or not lang.files or lang.key not in self.comps:
+                continue
+            found = {id(p): p for f in lang.files for p in listers.get(f, ())
+                     if p.key in self.comps and (m := _RECIPE_PREFIX.match(p.name.lower()))
+                     and _norm(m.group(1)) == _norm(lang.name)
+                     and (not lang.version or not p.version or versions_agree(p.version, lang.version))}
+            if len(found) != 1:
+                continue
+            pkg = next(iter(found.values()))
+            purl = (pkg.purl_type, pkg.namespace)
+            name, version = lang.name, lang.version
+            self._fold(pkg, lang)
+            pkg.purl_type, pkg.namespace = purl
+            pkg.properties["firmbom:ecosystem_package"] = f"{lang.purl_type}:{name}@{version or ''}".rstrip("@")
+            moved[lang.key] = pkg.key
+        self._redirect(moved)
+
+    _ARCHIVE_MEMBER = re.compile(r"^(?P<archive>.*?\.a)/[^/]+$")
+
+    def _merge_archive_members(self) -> None:
+        """The members of one static library archive are one build of one project: a project found without a
+        release in some members (libcurl.a's url.o, strerror.o) is the release another member of the same archive
+        states (version.o's "libcurl/7.36.0"), when exactly one is stated there."""
+        versioned: dict[tuple[str, str], set] = {}
+        for c in self.comps.values():
+            if c.group_key.startswith("sig:") and c.version:
+                for f in c.files:
+                    m = self._ARCHIVE_MEMBER.match(f)
+                    if m:
+                        versioned.setdefault((c.group_key, m.group("archive")), set()).add(c.key)
+        moved: dict = {}
+        for c in list(self.comps.values()):
+            if not c.group_key.startswith("sig:") or c.version or not c.files:
+                continue
+            found = [self._ARCHIVE_MEMBER.match(f) for f in c.files]
+            if not all(found):
+                continue  # some file is not an archive member
+            archives = {m.group("archive") for m in found}
+            if not all(versioned.get((c.group_key, a)) for a in archives):
+                continue
+            targets = set().union(*(versioned[(c.group_key, a)] for a in archives))
+            if len(targets) == 1:
+                target = self.comps.get(next(iter(targets)))
+                if target is not None and target.key != c.key:
+                    self._fold(target, c)
+                    moved[c.key] = target.key
         self._redirect(moved)
 
     def _redirect(self, moved: dict) -> None:
@@ -1040,6 +1130,8 @@ class Composer:
         separate_files: list[str] = []
         embedded_in: set[tuple[str, str]] = set()
         variants = _variant_names(c.properties.get("firmbom:signature"))
+        if not variants:
+            owned = self._to_named_lister(c, owned)
         for k, files in owned.items():
             pkg = self.comps[k]
             if variants and any(names_match(v, pkg) for v in variants):
@@ -1148,6 +1240,35 @@ class Composer:
                 self.file_owner.setdefault(f, comp.key)
         if merged_somewhere and not own_now and not separate_files:
             self.comps.pop(k, None)
+
+    def _to_named_lister(self, c: Candidate, owned: dict[tuple[str, str], list[str]]) -> dict[tuple[str, str], list[str]]:
+        """Two installed packages may list one path (Ubiquiti's busybox package lists /bin/sed as an applet link,
+        Debian's sed lists /bin/sed): the file on disk is one of them, and a signature naming the file's project
+        says which. Files whose first lister is another project move to the package of that project's name that
+        lists them too; the other package keeps no claim on them."""
+        if not any(not names_match(c.name, self.comps[k]) for k in owned):
+            return owned
+        if self._listers is None:
+            self._listers = {}
+            for comp in self.comps.values():
+                if comp.owner and comp.group_key.startswith(("pkg:", "pkgfile:")):
+                    for f in comp.files:
+                        self._listers.setdefault(f, []).append(comp.key)
+        out: dict[tuple[str, str], list[str]] = {}
+        for k, files in owned.items():
+            for f in files:
+                dest = k
+                if not names_match(c.name, self.comps[k]):
+                    named = [o for o in self._listers.get(f, ()) if o != k and o in self.comps
+                             and names_match(c.name, self.comps[o])
+                             and (not c.version or not self.comps[o].version
+                                  or versions_agree(self.comps[o].version, c.version))]
+                    if len(named) == 1:
+                        dest = named[0]
+                        self.file_owner[f] = dest
+                        self.comps[k].files.discard(f)
+                out.setdefault(dest, []).append(f)
+        return out
 
     def _place_by_recipe(self, c: Candidate, recipe: str) -> list[str]:
         """A binary whose build path names source recipe R was built by R: installed packages built from R
@@ -2172,8 +2293,15 @@ class Composer:
         return n.fmt in (None, "data") and (n.size or 0) >= 4096 and n.id == 0
 
     def _is_kernel(self, n: Node) -> bool:
+        """The kernel, or a module reported with it or as a component of its own; an out-of-tree module that
+        names no project is grouped like any other unattributed code."""
         ef = self.facts.elf(n) or {}
-        return bool(ef.get("kernel_banner")) or bool(ef.get("is_kernel_module"))
+        if ef.get("kernel_banner"):
+            return True
+        if not ef.get("is_kernel_module"):
+            return False
+        from ..analyze.detectors.binary_meta import module_kind
+        return module_kind(ef, n.path) != "other"
 
     @staticmethod
     def _split_programs_from_modules(groups: dict[tuple[str, str], list[Node]]) -> dict[tuple[str, str], list[Node]]:
@@ -4176,6 +4304,21 @@ def _so_release_exact_only() -> frozenset[str]:
     return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("exact_only", ()))
 
 
+_SO_SINGLE = re.compile(r"^lib(?P<stem>[\w+-]+)\.so\.(?P<n>\d+)$")
+
+
+@lru_cache(maxsize=1)
+def _soname_release_stems() -> frozenset[str]:
+    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("soname_release", ()))
+
+
+def _soname_is_release(base: str) -> str | None:
+    """The release of a project whose library's single soname number is its release (data/so_release.json
+    "soname_release": Wireless Tools builds libiw.so.$(WT_VERSION), libiw.so.29 for release 29)."""
+    m = _SO_SINGLE.match(base.lower())
+    return m.group("n") if m and m.group("stem") in _soname_release_stems() else None
+
+
 def _release_off_series(name: str, release: str) -> bool:
     """A library named by a release-series family (libQt5Usb) whose real name states a release of another
     series (0.7.0): the name only borrows the family's prefix."""
@@ -4327,7 +4470,8 @@ def _owner_file_signature(files: Iterable[str]):
     return next(iter(hit.values())) if len(hit) == 1 else None
 
 
-_KVER = re.compile(r"^(?P<up>\d+\.\d+(?:\.\d+)?(?:-rc\d+)?)(?P<local>[-+_~][\w.+~-]*)$")
+# (a localversion may follow the release directly: Broadcom's "2.6.36.4brcmarm+")
+_KVER = re.compile(r"^(?P<up>\d+\.\d+(?:\.\d+){0,2}(?:-rc\d+)?)(?P<local>(?:[-+_~]|[a-z])[\w.+~-]*)$")
 _GKI = re.compile(r"-android(?P<rel>\d+)-(?P<kmi>\d+)(?:-|$)")
 
 

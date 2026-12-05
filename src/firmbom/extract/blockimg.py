@@ -85,6 +85,9 @@ def _unbrotli(ctx: ExtractContext, path: Path) -> Path | None:
                     ctx.warn("Brotli block image exceeds the output budget")
                     return None
                 out.write(data)
+        finished = getattr(dec, "is_finished", None)
+        if finished is not None and not finished():
+            return None  # a truncated stream decodes without error but never reaches its last block
     except Exception:  # noqa: BLE001 - brotli.error / brotlicffi.error: a damaged stream
         return None
     return out_path

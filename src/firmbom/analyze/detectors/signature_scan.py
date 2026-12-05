@@ -18,7 +18,7 @@ from pathlib import PurePosixPath
 from typing import Iterable
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence, Node
-from ..signatures import RELEASE_FORMAT, Hit, Signature, _reference, get_database, lone_release_bytes
+from ..signatures import RELEASE_FORMAT, Hit, Signature, _reference, get_database, lone_release_bytes, shaped_release
 
 MAX_EVIDENCE = 5
 MAX_QUOTE = 200
@@ -166,14 +166,22 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         # a program printing its release from a separate string: the release may be a 3-character string
         # ("9.4") below the usual minimum, and only NUL-terminated strings count
         version = None
+        shaped: dict[str, str | None] = {}
         if regions is None and (node.size or 0) <= MAX_RELEASE_READ:
             try:
                 near = min((h.offset for h in hits if h.text.startswith(RELEASE_FORMAT)), default=None)
-                version = lone_release_bytes(facts.view.blob_path(node).read_bytes(), near)
+                data = facts.view.blob_path(node).read_bytes()
+                version = lone_release_bytes(data, near)
+                for h in hits:
+                    if h.text.startswith(RELEASE_FORMAT):
+                        shape = db.signatures[h.sig].release_shape(h.text[len(RELEASE_FORMAT):])
+                        if shape is not None:
+                            shaped[h.sig] = shaped_release(data, shape)
             except OSError:
                 version = None
         # a program that prints its own release through its own format is that program
-        hits = [Hit(h.sig, version, h.offset, h.text + (f" | {version}" if version else ""), own=True)
+        hits = [Hit(h.sig, shaped.get(h.sig, version), h.offset,
+                    h.text + (f" | {shaped.get(h.sig, version)}" if shaped.get(h.sig, version) else ""), own=True)
                 if h.text.startswith(RELEASE_FORMAT) else h for h in hits]
         # a format that is only the program's name and the release ("hostname %s") is also a line other
         # programs print (frr's "hostname %s" configuration line): it is the program's own only in a file
@@ -236,6 +244,11 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
             if h.version and db.signatures[v].parent_release:
                 base_rel.setdefault(v, set()).add(h.version)
     hits = [h for h in hits if not found.intersection(db.variants.get(h.sig, ()))]
+    # a part's own numbering beside the whole project's release (libavformat's Lavf next to FFmpeg's)
+    hits = [h for h in hits if not found.intersection(db.signatures[h.sig].superseded_by)]
+    # the kernel image's own copies of compression libraries (lib/zlib_inflate ...) are the kernel's code
+    if any(h.sig == "linux_kernel" and h.version for h in hits):
+        hits = [h for h in hits if h.version or not db.signatures[h.sig].in_kernel_tree]
     # ... and the release its parent's banner states there is the fork's (Redict keeps Redis's server strings)
     if base_rel:
         import dataclasses
@@ -266,15 +279,21 @@ def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
     """A signature known only without a release, in a shared library that is one of its own files by name and
     whose real name carries the project's release (data/so_release.json: libmbedcrypto.so.3.6.6 is Mbed TLS
     3.6.6, unlike the ABI numbers most projects put there): that release."""
-    from ...compose.compose import _SO_RELEASE, _major_in_name_release, _release_named
+    from ...compose.compose import _SO_RELEASE, _major_in_name_release, _release_named, _soname_is_release
     base = PurePosixPath(node.path).name
     m = _SO_RELEASE.search(base)
-    if node.fmt != "elf" or m is None:
+    if node.fmt != "elf":
         return []
-    release = _major_in_name_release(base)
-    if release is None and not _release_named(base.split(".so", 1)[0], m.group(1)):
-        return []
-    release = release or m.group(1)
+    if m is None:
+        # a project numbering its library by its own release (Wireless Tools' libiw.so.29 is release 29)
+        release = _soname_is_release(base)
+        if release is None:
+            return []
+    else:
+        release = _major_in_name_release(base)
+        if release is None and not _release_named(base.split(".so", 1)[0], m.group(1)):
+            return []
+        release = release or m.group(1)
     versioned = {h.sig for h in hits if h.version}
     # another project's own string states that very release (vectorscan's "5.4.11 2025-02-08" in libhs.so.5.4.11,
     # whose exports are hyperscan's): the real name is that project's

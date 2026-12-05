@@ -145,9 +145,10 @@ class Extractor:
                     best, best_prio = m, h.priority
         return best
 
-    def carve(self, path: Path, size: int) -> list[Match]:
-        """Find embedded formats at any offset. Returns non-overlapping matches sorted by offset."""
+    def carve(self, path: Path, size: int, start: int = 0) -> list[Match]:
+        """Find embedded formats at any offset from ``start``. Returns non-overlapping matches sorted by offset."""
         cands: dict[int, list[Any]] = {}
+        first = start
         scan_len = min(size, self.limits.max_carve_scan_bytes)
         if scan_len < size:
             self.tree.stats.limits_hit.append(
@@ -158,7 +159,7 @@ class Extractor:
         if not carvable:
             return []
         with open(path, "rb") as f:
-            pos = 0
+            pos = first
             while pos < scan_len:
                 f.seek(pos)
                 buf = f.read(min(window + overlap, scan_len - pos + overlap))
@@ -169,7 +170,7 @@ class Extractor:
                     while i != -1:
                         if i < window or pos + window >= scan_len:
                             start = pos + i - moff
-                            if 0 <= start < size:
+                            if first <= start < size:
                                 cands.setdefault(start, [])
                                 if h not in cands[start]:
                                     cands[start].append(h)
@@ -196,7 +197,7 @@ class Extractor:
                     break
             # Greedy non-overlapping selection, earliest first, known lengths respected.
             chosen: list[Match] = []
-            cursor = 0
+            cursor = first
             ordered = sorted(matches, key=lambda m: (m.offset, -by_name(m.handler).priority))
             measures = 0
             for idx, m in enumerate(ordered):
@@ -387,6 +388,10 @@ class Extractor:
             if ok:
                 if m0.length is not None and node.size - m0.length >= MIN_GAP:
                     self._record_gaps(node, [(m0.length, node.size - m0.length)])
+                consumed = node.meta.get("consumed")
+                if isinstance(consumed, int) and 0 < consumed and node.size - consumed >= MIN_GAP:
+                    # the stream ended before the file did: what follows it is unexplained, so carve it
+                    self._carve_children(node, path, depth, queue, start=consumed)
                 return
         if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
             return
@@ -435,12 +440,15 @@ class Extractor:
         except OSError:
             return False
 
-    def _carve_children(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> None:
-        matches = self.carve(path, node.size)
+    def _carve_children(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]],
+                        start: int = 0) -> None:
+        """Carve the file from ``start``: 0 for an unknown blob, or the end of what the container at offset 0
+        consumed (a compressed kernel followed by the root filesystem, in one vendor partition)."""
+        matches = self.carve(path, node.size, start)
         # A match covering the whole file at 0 was already tried above; skip it.
         matches = [m for m in matches if not (m.offset == 0 and (m.length or node.size) >= node.size - 4096)]
         if not matches:
-            if node.fmt is None or node.fmt in ("data", "mz"):
+            if start == 0 and (node.fmt is None or node.fmt in ("data", "mz")):
                 node.fmt = node.fmt or "data"
             return
         covered: list[tuple[int, int]] = []
@@ -459,9 +467,9 @@ class Extractor:
                                   meta={"carved_from": node.path, "offset": m.offset, "format_hint": m.fmt})
             covered.append((m.offset, end))
             queue.append((child.id, depth + 1))
-        node.extracted = bool(covered)
+        node.extracted = node.extracted or bool(covered)
         node.meta["carved"] = len(covered)
-        self._record_gaps(node, _gaps(covered, node.size))
+        self._record_gaps(node, _gaps(covered + ([(0, start)] if start else []), node.size))
 
     def _record_gaps(self, node: Node, gaps: list[tuple[int, int]]) -> None:
         avb = _avb_image_size(self.tree.blob_path(node), node.size or 0) if gaps and node.sha256 else None
@@ -538,6 +546,7 @@ class Extractor:
             self.total_bytes += sum(e.size for e in entries if e.kind == "file")
             if consumed and node.size - consumed >= MIN_GAP:
                 self._record_gaps(node, [(consumed, node.size - consumed)])
+                node.meta["consumed"] = consumed
         node.extracted = True
         node.fmt = m.fmt
         if meta:
