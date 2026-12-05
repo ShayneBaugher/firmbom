@@ -32,6 +32,104 @@ def _ar(members: dict[str, bytes]) -> bytes:
     return out
 
 
+_FIXMOD = Path(__file__).parent / "fixtures" / "binfmt" / "fixmod.ko"
+
+
+def test_out_of_tree_module_and_its_project_signature_are_one(tmp_path: Path):
+    """Netgear's lctserial.ko: modinfo "version=v0.03" (kmod-lctserial) and the Longcheer driver banner
+    "v0.03: Longcheer usb modem driver" are one component, the project's, at release 0.03."""
+    ko = _FIXMOD.read_bytes()
+    author = b"author=firmbom fixture"
+    ko = ko.replace(author, b"version=v0.03".ljust(len(author), b"\0"))
+    ko += b"\0v0.03: Longcheer usb modem driver\0" + bytes(32)
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/lib/modules/lctserial.ko": ko})
+    r = scan(img, tmp_path / "w", isolate=False)
+    named = sorted((c.name, c.version) for c in r.components if "lctserial" in c.name or "fixmod" in c.name)
+    assert named == [("longcheer-lctserial", "0.03")], [(c.name, c.version) for c in r.components]
+
+
+def test_driver_signature_in_a_module_the_kernel_tree_builds_is_the_kernel(tmp_path: Path):
+    """WireGuard is mainline since 5.6: an intree=Y wireguard.ko printing "WireGuard 1.0.0 loaded" is the
+    kernel's, not the out-of-tree wireguard-linux-compat module."""
+    ko = _FIXMOD.read_bytes()
+    for old, new in ((b"author=firmbom fixture", b"intree=Y"), (b"description=fixture module", b"name=wireguard"),
+                     (b"name=fixmod", b"zzzz=fixmod")):
+        ko = ko.replace(old, new.ljust(len(old), b"\0"))
+    ko += b"\0wireguard: WireGuard 1.0.0 loaded. See www.wireguard.com for information.\0" + bytes(32)
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/lib/modules/6.1.0/kernel/drivers/net/wireguard/wireguard.ko": ko})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert not [c for c in r.components if "wireguard" in c.name], [(c.name, c.version) for c in r.components]
+
+
+def test_release_file_beside_the_programs(tmp_path: Path):
+    """Netgear's Bitdefender bundle states its vulnerability-assessment release only in va/bin/version.txt."""
+    main = _ELF + b"\0./cveclq.so\0Failed to initialize cveclq\0Unitializing cveclq\0" + bytes(64)
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/opt/bitdefender/va/bin/main": main, "/opt/bitdefender/va/bin/version.txt": b"1.0.0.15\n"})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert [(c.name, c.version) for c in r.components if c.name == "bitdefender-va"] == [("bitdefender-va", "1.0.0.15")]
+    # without the program the file is nobody's release
+    img2 = tmp_path / "fw2.tar"
+    _tar(img2, {"/opt/x/va/bin/version.txt": b"1.0.0.15\n"})
+    r2 = scan(img2, tmp_path / "w2", isolate=False)
+    assert not [c for c in r2.components if c.name == "bitdefender-va"]
+
+
+def test_two_builds_of_a_c_library_by_loader_series(tmp_path: Path):
+    """Netgear: the router's uClibc (ld-uClibc.so.0) beside Bitdefender's uClibc-ng 1.0.22 (ld-uClibc.so.1):
+    the router's loader and libc are not files of the 1.0.22 build."""
+    from test_unresolved_needed import elf_needing
+    img = tmp_path / "fw.tar"
+    _tar(img, {
+        "/opt/bd/lib/ld-uClibc-1.0.22.so": elf_needing(soname="ld-uClibc.so.1") + b"\0uClibc-1.0.22\0",
+        "/opt/bd/lib/libuClibc-1.0.22.so": elf_needing("ld-uClibc.so.1", soname="libc.so.0"),
+        "/lib/ld-uClibc.so.0": elf_needing(soname="ld-uClibc.so.0"),
+        "/lib/libc.so.0": elf_needing("ld-uClibc.so.0", soname="libc.so.0"),
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    ng = [c for c in r.components if c.name == "uclibc" and c.version == "1.0.22"]
+    assert len(ng) == 1, [(c.name, c.version, c.files) for c in r.components]
+    names = {f.rsplit("/", 1)[-1] for f in ng[0].files}
+    assert {"ld-uClibc-1.0.22.so", "libuClibc-1.0.22.so"} <= names
+    assert not names & {"ld-uClibc.so.0", "libc.so.0"}
+
+
+def test_release_named_libraries_are_their_own_build(tmp_path: Path):
+    """ASUS: the system's uClibc (lib/libc.so.0, no release anywhere) and an add-on package's uClibc installed as
+    libuClibc-0.9.28.so, ld-uClibc-0.9.28.so ...: two builds of the same loader series, the second at 0.9.28;
+    each loader joins the build in its own directory."""
+    from test_autosar_bsw import _elf
+    from test_unresolved_needed import elf_needing
+    api = ["__uClibc_main", "__uClibc_init", "__uClibc_fini", "__uclibc_progname"]
+    img = tmp_path / "fw.tar"
+    _tar(img, {
+        "/lib/libc.so.0": _elf(api) + b"system",
+        "/lib/ld-uClibc.so.0": elf_needing(soname="ld-uClibc.so.0") + b"system",
+        "/opt/lib/libuClibc-0.9.28.so": _elf(api) + b"addon",
+        "/opt/lib/ld-uClibc-0.9.28.so": elf_needing(soname="ld-uClibc.so.0") + b"addon",
+        "/opt/lib/libm-0.9.28.so": elf_needing("libc.so.0", soname="libm.so.0") + b"addon",
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    builds = {c.version: {f.rsplit("/", 1)[-1] for f in c.files} for c in r.components if c.name == "uclibc"}
+    assert set(builds) == {None, "0.9.28"}, [(c.name, c.version, c.files) for c in r.components]
+    assert builds["0.9.28"] == {"libuClibc-0.9.28.so", "ld-uClibc-0.9.28.so", "libm-0.9.28.so"}
+    assert builds[None] == {"libc.so.0", "ld-uClibc.so.0"}
+
+
+def test_toolchain_release_suffix_is_not_the_projects_release(tmp_path: Path):
+    """DCS-932L: the Ralink SDK installs its libnvram as libnvram-0.9.28.so (its uClibc's release), beside the
+    SDK's programs: no ralink-sdk-tools 0.9.28."""
+    marks = b"\0%s %d: --> nvram_init %d\0nvram_env.c\0nvram_daemon_loop_time = %d\0ralink_init clear\0"
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/bin/ralink_init": _ELF + marks + b"init" + bytes(64),
+               "/lib/libnvram-0.9.28.so": _ELF + marks + b"lib" + bytes(64)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    sdk = [(c.name, c.version) for c in r.components if c.name == "ralink-sdk-tools"]
+    assert sdk == [("ralink-sdk-tools", None)], [(c.name, c.version, c.files) for c in r.components]
+
+
 def test_renamed_vendor_package_is_the_project_it_holds(tmp_path: Path):
     """ASUS ships curl 7.24.0 as the ipk "asuslibcurl" 7.24.0-1: one component, curl's, naming the package."""
     lib = _ELF + b"\0libcurl/7.24.0\0curl_easy_init\0CURLOPT_URL\0" + bytes(256)
@@ -91,3 +189,14 @@ def test_distro_package_of_a_language_library_is_one_component(tmp_path: Path):
     assert named == [("python-beaker", "1.8.1-1")], named
     pkg = next(c for c in r.components if c.name == "python-beaker")
     assert pkg.properties["firmbom:ecosystem_package"] == "pypi:Beaker@1.8.1"
+
+
+def test_static_library_member_takes_the_archive_hint_and_siblings_join(tmp_path: Path):
+    """liblzo2.a: lzo_util.o holds the bare "2.06" (lzo_version_string), lzo1x_1.o nothing: one lzo 2.06."""
+    a = _ar({"lzo_util.o": _ELF + b"\0lzo_util.c\0" + b"2.06\0" + b"Aug 12 2011\0" + bytes(64),
+             "lzo1x_1.o": _ELF + b"\0lzo1x_1.c\0" + bytes(64)})
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/usr/local/lib/liblzo2.a": a})
+    r = scan(img, tmp_path / "w", isolate=False)
+    named = [(c.name, c.version) for c in r.components if "lzo" in c.name]
+    assert named == [("lzo", "2.06")], [(c.name, c.version, c.files) for c in r.components]

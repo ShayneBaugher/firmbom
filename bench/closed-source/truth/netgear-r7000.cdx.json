@@ -1029,7 +1029,7 @@
       "bom-ref": "unzip-4b9ce88d0a0198c7",
       "name": "unzip",
       "cpe": "cpe:2.3:a:info-zip:unzip:*:*:*:*:*:*:*:*",
-      "purl": "pkg:generic/unzip",
+      "purl": "pkg:generic/unzip@6.0",
       "properties": [
         {
           "name": "truth:class",
@@ -1045,7 +1045,7 @@
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image"
+          "value": "release date \"20 April 2009\" printed by the \"UnZip %d.%d%d%s of %s\" banner (UnZip's UZ_VERSION_DATE, unique to 6.0)"
         },
         {
           "name": "truth:confidence",
@@ -1055,7 +1055,8 @@
           "name": "truth:external_version",
           "value": "6.0 (20 April 2009 release date)"
         }
-      ]
+      ],
+      "version": "6.0"
     },
     {
       "type": "application",
@@ -1546,11 +1547,11 @@
         },
         {
           "name": "truth:files",
-          "value": "lib/libmnl.so.0.2.0,opt/bit/bitdefender.tar!/bitdefender/lib/libmnl.so.0"
+          "value": "lib/libmnl.so.0.2.0"
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image"
+          "value": "not stated in image (exports LIBMNL_1.2: mnl_socket_open2, mnl_socket_fdopen, so 1.0.4 or later)"
         },
         {
           "name": "truth:confidence",
@@ -1558,7 +1559,7 @@
         },
         {
           "name": "truth:external_version",
-          "value": "1.0.3 (ipset build path only)"
+          "value": "1.0.4 or later (LIBMNL_1.2 exports); the 1.0.3 path is ipset's static copy"
         }
       ]
     },
@@ -2036,7 +2037,7 @@
       "bom-ref": "boost-62bb111f83fe4f2c",
       "name": "boost",
       "cpe": "cpe:2.3:a:boost:boost:*:*:*:*:*:*:*:*",
-      "purl": "pkg:generic/boost",
+      "purl": "pkg:generic/boost@1.54.0",
       "properties": [
         {
           "name": "truth:class",
@@ -2048,17 +2049,18 @@
         },
         {
           "name": "truth:files",
-          "value": "usr/lib/rclibrary.so,usr/lib/libreadycloud.so"
+          "value": "usr/lib/rclibrary.so"
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image"
+          "value": "header paths /mnt/netgear/ReadyCLOUD/ReadyCloud_agent/trunk/boost_1_54_0/boost/... compiled into usr/lib/rclibrary.so (assert file names)"
         },
         {
           "name": "truth:confidence",
           "value": "high"
         }
-      ]
+      ],
+      "version": "1.54.0"
     },
     {
       "type": "library",
@@ -3926,7 +3928,7 @@
         },
         {
           "name": "truth:files",
-          "value": "opt/rcagent/cgi/rccommand.cgi,opt/rcagent/cgi_processor"
+          "value": "opt/rcagent/cgi/rccommand.cgi,opt/rcagent/cgi_processor,usr/lib/libreadycloud.so"
         },
         {
           "name": "truth:version_basis",
@@ -4098,6 +4100,61 @@
         {
           "name": "truth:version_basis",
           "value": "build path \"ipset-6.30/kernel/net/netfilter/ipset/ip_set_core.c\" in ip_set.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmnl",
+      "purl": "pkg:generic/libmnl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "opt/bit/bitdefender.tar!/bitdefender/lib/libmnl.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (LIBMNL_1.0/1.1 symbol versions only)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libmnl",
+      "version": "1.0.3",
+      "purl": "pkg:generic/libmnl@1.0.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/ipset"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "source tree path /home/tzhang/circle/libmnl-1.0.3 in bin/ipset debug info"
         },
         {
           "name": "truth:confidence",

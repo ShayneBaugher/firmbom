@@ -780,6 +780,10 @@
         {
           "name": "truth:confidence",
           "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ralink-sdk-tools"
         }
       ]
     },
@@ -965,6 +969,33 @@
         {
           "name": "truth:confidence",
           "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cjson",
+      "purl": "pkg:generic/cjson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/tmpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (defined cJSON_* API)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
         }
       ]
     }

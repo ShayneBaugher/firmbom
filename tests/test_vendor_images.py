@@ -58,6 +58,38 @@ def test_amlogic_upgrade_package(tmp_path: Path):
         assert ("amlos", "9") in {(c.name, c.version) for c in r.components}
 
 
+def _npk(files: dict[str, bytes], rootfs: bytes) -> bytes:
+    """A RouterOS package: SquashFS part (21) and a zlib FileContainer part (4) of 30-byte-header records."""
+    import zlib
+    recs = b""
+    for name, data in files.items():
+        recs += struct.pack("<HH20xIH", 0o100755, 0, len(data), len(name)) + name.encode() + data
+    parts = b""
+    for typ, data in ((21, rootfs), (4, zlib.compress(recs))):
+        parts += struct.pack("<HI", typ, len(data)) + data
+    return struct.pack("<II", 0xBAD0F11E, len(parts)) + parts
+
+
+def test_routeros_package_files_outside_the_squashfs(tmp_path: Path):
+    """RouterOS 7 keeps boot/kernel and bin/bash in the package's FileContainer: each is scanned under its own
+    name, and the kernel (a loader stub carrying its image xz-compressed, no plain banner) is unpacked."""
+    import lzma
+    rootfs = tmp_path / "rootfs.tar"
+    _tar(rootfs, {"/etc/os-release": b"ID=routeros\nVERSION_ID=7.16.2\n"})
+    elf = b"\x7fELF\x01\x02\x01" + bytes(57)
+    kernel = elf + bytes(0x2000) + lzma.compress(b"\0Linux version 5.6.3 (agent@ci) (gcc version 11.1.0 (GCC)) #2 "
+                                                  b"Tue Nov 26 12:44:39 UTC 2024\0" + bytes(4096), format=lzma.FORMAT_XZ)
+    kernel += bytes((1 << 20) - len(kernel) + 16)
+    tool = elf + b"\0OpenSSL 1.1.1w  11 Sep 2023\0" + bytes(256)
+    p = tmp_path / "routeros-7.16.2-mipsbe.npk"
+    p.write_bytes(_npk({"boot/kernel": kernel, "bin/tool": tool}, rootfs.read_bytes()))
+    r = scan(p, tmp_path / "w", isolate=False)
+    found = {(c.name, c.version): c.files for c in r.components}
+    assert ("routeros", "7.16.2") in found, sorted(found)
+    assert any(f.endswith("FileContainer/bin/tool") for f in found[("openssl", "1.1.1w")])
+    assert any("FileContainer/boot/kernel/" in f for f in found[("linux_kernel", "5.6.3")])
+
+
 def test_rockchip_update_img(tmp_path: Path):
     rootfs_tar = tmp_path / "inner.tar"
     _tar(rootfs_tar, {"/etc/os-release": b"ID=acmeos\nVERSION_ID=4.2\n", "/usr/bin/tool": b"#!/bin/sh\n"})

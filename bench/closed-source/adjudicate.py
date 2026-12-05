@@ -44,7 +44,9 @@ def main(argv=None) -> int:
         doc.setdefault("components", []).append(c)
         changes.append(f"added `{c.get('name')}@{c.get('version') or '-'}`")
     else:
-        hits = [c for c in _walk(doc.get("components")) if c.get("name") == name and (not ver or c.get("version") == ver)]
+        # name@version picks one build; name@- picks the build without a version
+        hits = [c for c in _walk(doc.get("components")) if c.get("name") == name
+                and (not ver or c.get("version") == ver or (ver == "-" and not c.get("version")))]
         if len(hits) != 1:
             raise SystemExit(f"{len(hits)} components named {a.component} in {path.name}")
         c = hits[0]

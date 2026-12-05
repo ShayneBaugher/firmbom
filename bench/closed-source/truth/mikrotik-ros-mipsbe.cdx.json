@@ -827,6 +827,34 @@
         }
       ],
       "bom-ref": "c023-mikrotik-peripheral-mcu-firmware"
+    },
+    {
+      "type": "library",
+      "name": "nf_conntrack_rtsp",
+      "version": "0.7",
+      "purl": "pkg:generic/nf_conntrack_rtsp@0.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/5.6.3/kernel/net/netfilter/nf_conntrack_rtsp.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_nat_rtsp.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"nf_conntrack_rtsp v0.7 loading\" / \"nf_nat_rtsp v0.7 loading\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
     }
   ]
 }

@@ -364,6 +364,16 @@ def _note_upstream(comp, version: str) -> None:
     comp.properties.setdefault("firmbom:upstream_version", version)
 
 
+def _below_floor(version: str, c: Candidate) -> bool:
+    """``version`` is older than the release the sighting's own symbol versions require
+    (``firmbom:version_floor``): it cannot be this copy's release."""
+    floor = c.properties.get("firmbom:version_floor")
+    if not floor or not version:
+        return False
+    from ..analyze.detectors.symbol_versions import vkey
+    return _older(vkey(upstream_version(version)), vkey(floor))
+
+
 def _older(have: tuple, need: tuple) -> bool:
     """have < need on their common prefix only ("1.2" is not older than "1.2.12": it may be abbreviated);
     a letter against a number ends the comparison."""
@@ -583,7 +593,11 @@ class Composer:
             versioned = [f for c in lst if c.version for f in c.files]
             for c in lst:
                 if not c.version and (own_versions == versions or not _own_banner(c)):
-                    if _other_series(c.files, versioned):
+                    if _other_series(self._with_sonames(c.files), self._with_sonames(versioned)):
+                        continue
+                    if _below_floor(next(iter(versions)), c):
+                        # its own symbol versions need a later release (Bitdefender's bundled libgcc_s defines
+                        # GCC_7.0.0 beside the system's gcc 4.5.3): another build of the project
                         continue
                     c.version = next(iter(versions))
                     if not set(c.files) & set(versioned):
@@ -595,6 +609,8 @@ class Composer:
         for c in sorted(others, key=lambda c: not c.version):
             self._place(c)
         self._merge_module_twins()
+        self._merge_kernel_module_signatures()
+        self._releases_in_member_names()
         self._merge_same_package()
         self._merge_renamed_packages()
         self._merge_distro_language_twins()
@@ -680,6 +696,115 @@ class Composer:
                     self._fold(target, m)
                     moved[m.key] = target.key
         self._redirect(moved)
+
+    def _merge_kernel_module_signatures(self) -> None:
+        """An out-of-tree module reported from its modinfo (kmod-tfat 3015.1.29.5_1) and the signature of the
+        project that names that module file among its members (Tuxera FAT: tfat.ko) are one component under
+        the project's name. The modinfo release may carry a "v" the project's banner does not (lctserial's
+        "v0.03"); a release that disagrees keeps them apart. A library compiled into a module (zlib inside a
+        vendor driver) does not list the module as its member and stays a component of its own."""
+        from ..analyze.signatures import get_database
+        db = get_database()
+        by_file: dict[str, list[_Comp]] = {}
+        for comp in self.comps.values():
+            if comp.group_key.startswith("sig:") and comp.group_key != "sig:linux_kernel":
+                for f in comp.files:
+                    by_file.setdefault(f, []).append(comp)
+        moved: dict[str, str] = {}
+        for comp in list(self.comps.values()):
+            if not comp.group_key.startswith("kmod:") or comp.key in moved or not comp.files:
+                continue
+            twins = {t.key: t for f in comp.files for t in by_file.get(f, ())
+                     if t.key in self.comps and t.key not in moved}
+            owners = []
+            for t in twins.values():
+                sig = db.signatures.get(t.group_key[4:])
+                if sig is not None and sig.members and all(self._is_member_file(sig, f) for f in comp.files):
+                    owners.append(t)
+            if len(owners) != 1:
+                continue
+            target = owners[0]
+            mine, theirs = (comp.version or "").lstrip("vV"), (target.version or "").lstrip("vV")
+            if mine and theirs and mine != theirs and not versions_agree(mine, theirs):
+                continue
+            if not target.version and comp.version:
+                target.version = mine
+            self._fold(target, comp)
+            moved[comp.key] = target.key
+        self._redirect(moved)
+
+    def _releases_in_member_names(self) -> None:
+        """A project that installs its libraries under their release (uClibc's libuClibc-0.9.33.2.so,
+        ld-uClibc-0.9.33.2.so, libm-0.9.33.2.so) states the release in the file names its signature lists as
+        members. An unversioned component whose release-named members all name one release is that release.
+        Files of other content without a release name beside them (the system's libc.so.0 next to an add-on
+        package's libuClibc-0.9.28.so) are another build: the release-named ones become a component of their
+        own. Several releases among the names say nothing."""
+        from ..analyze.signatures import get_database
+        db = get_database()
+        for comp in list(self.comps.values()):
+            if comp.version or not comp.group_key.startswith("sig:") or comp.key not in self.comps:
+                continue
+            sig = db.signatures.get(comp.group_key[4:])
+            if sig is None or not sig.members:
+                continue
+            named: dict[str, str] = {}
+            for f in comp.files:
+                m = _MEMBER_RELEASE_SO.search(f.rsplit("/", 1)[-1])
+                if m and self._is_member_file(sig, f):
+                    named[f] = m.group(1)
+            # the project's own library must be among them (libuClibc-0.9.28.so): a vendor SDK that suffixes its
+            # libraries with its toolchain's C library release (Ralink's libnvram-0.9.28.so) states no release
+            # of its own
+            if len(set(named.values())) != 1 or not any(
+                    rx.fullmatch(f.rsplit("/", 1)[-1]) for f in named for rx in sig.owner_files):
+                continue
+            release = next(iter(named.values()))
+            sha = {f: getattr(self.nodes_by_path.get(f), "sha256", None) for f in comp.files}
+            named_sha = {sha[f] for f in named} - {None}
+            rest = [f for f in comp.files if f not in named and not (sha[f] and sha[f] in named_sha)]
+            ev = Evidence("filename-version", "release in the file names of the project's libraries",
+                          location=min(named), quote=min(named).rsplit("/", 1)[-1], confidence=0.6)
+            if not rest:
+                comp.version = release
+                comp.properties["firmbom:version_basis"] = "library file name"
+                comp.evidence.append(ev)
+                continue
+            moved = set(named) | {f for f in comp.files if sha[f] and sha[f] in named_sha}
+            key = (comp.group_key, release)
+            twin = self.comps.get(key)
+            if twin is None:
+                twin = _Comp(key=key, name=comp.name, version=release, type=comp.type, origin=comp.origin,
+                             supplier=comp.supplier, licenses=list(comp.licenses), purl_type=comp.purl_type,
+                             namespace=comp.namespace, cpe=comp.cpe, owner=comp.owner, group_key=comp.group_key,
+                             description=comp.description, cpe_part=comp.cpe_part,
+                             properties={k: v for k, v in comp.properties.items()
+                                         if k in ("firmbom:signature", "firmbom:category", "firmbom:origin")})
+                self.comps[key] = twin
+            twin.files |= moved
+            twin.evidence += [e for e in comp.evidence if (e.location or "").split("#", 1)[0] in moved] + [ev]
+            twin.properties["firmbom:version_basis"] = "library file name"
+            comp.files -= moved
+            comp.evidence = [e for e in comp.evidence if (e.location or "").split("#", 1)[0] not in moved]
+            for f in moved:
+                if self.file_owner.get(f) == comp.key:
+                    self.file_owner[f] = key
+
+    def _with_sonames(self, files: Iterable[str]) -> list[str]:
+        """The paths plus the ELF sonames of the libraries among them and the libraries they link: a
+        release-named file states its ABI series only in its soname (ld-uClibc-1.0.22.so is ld-uClibc.so.1),
+        and a library of one build links that build's own loader (uClibc 0.9's libc.so.0 needs ld-uClibc.so.0,
+        uClibc-ng's libc.so.0 needs ld-uClibc.so.1)."""
+        out = list(files)
+        for f in out[:]:
+            n = self.nodes_by_path.get(f)
+            if n is not None and n.fmt == "elf":
+                ef = self.facts.elf(n) or {}
+                so = ef.get("soname")
+                if so and so != f.rsplit("/", 1)[-1]:
+                    out.append(str(so))
+                out.extend(str(x) for x in ef.get("needed") or () if x)
+        return out
 
     def _fold(self, comp: "_Comp", twin: "_Comp") -> None:
         """``twin`` is another listing of ``comp``: its occurrences and facts join ``comp``."""
@@ -1212,8 +1337,11 @@ class Composer:
                 # project identified elsewhere in the image by other evidence (another toolchain's dated
                 # version string) is not known to be this program's
                 twin = None
-            if twin is not None and not c.version and twin.version and _other_series(own_now, twin.files):
+            if twin is not None and not c.version and twin.version and _other_series(
+                    self._with_sonames(own_now), self._with_sonames(twin.files)):
                 twin = None  # libssl.so.3 is not the "OpenSSL 1.1.1w" of libssl.so.1.1 beside it
+            if twin is not None and not c.version and twin.version and _below_floor(twin.version, c):
+                twin = None  # a libgcc_s defining GCC_7.0.0 is not the gcc 4.5.3 build beside it
             if twin is not None:
                 twin.absorb(Candidate(name=c.name, version=c.version, licenses=c.licenses, origin=c.origin,
                                       cpe=c.cpe, files=own_now, evidence=c.evidence, type=c.type,
@@ -1354,6 +1482,38 @@ class Composer:
         if best and not c.version and len(tied) > 1:
             return None  # several releases of it are installed (gcc-12, gcc-13): which one is unknown
         return best[1] if best else None
+
+    def _join_archive_siblings(self, groups: dict[tuple[str, str], list[Node]]) -> dict[tuple[str, str], list[Node]]:
+        """The members of one static library are one build of one project: the unidentified members of an
+        archive whose other members exactly one identified component lists (liblzo2.a: lzo_util.o states "2.06",
+        lzo1x_1.o states nothing) join that component."""
+        out: dict[tuple[str, str], list[Node]] = {}
+        by_dir: dict[str, set] | None = None
+        for (kind, label), nodes in groups.items():
+            archives = {n.path.rsplit("/", 1)[0] for n in nodes}
+            if kind != "static-library" or len(archives) != 1:
+                out[(kind, label)] = nodes
+                continue
+            if by_dir is None:
+                by_dir = {}
+                for f, k in self.file_owner.items():
+                    by_dir.setdefault(f.rsplit("/", 1)[0], set()).add(k)
+                for c in self.comps.values():
+                    if c.version and c.group_key.startswith("sig:"):
+                        for f in c.files:
+                            by_dir.setdefault(f.rsplit("/", 1)[0], set()).add(c.key)
+            owners = {k for k in by_dir.get(next(iter(archives)), ()) if k in self.comps}
+            if len(owners) != 1:
+                out[(kind, label)] = nodes
+                continue
+            comp = self.comps[next(iter(owners))]
+            for n in nodes:
+                comp.files.add(n.path)
+                self.file_owner.setdefault(n.path, comp.key)
+            comp.evidence.append(Evidence("archive-member", "another member of the static library this component "
+                                          "was identified in", location=next(iter(archives)),
+                                          quote=f"{len(nodes)} further member(s)", confidence=0.6))
+        return out
 
     def _join_identified_copies(self, groups: dict[tuple[str, str], list[Node]]) -> dict[tuple[str, str], list[Node]]:
         """Another copy of an identified module (an Android vendor partition building the same library as
@@ -1537,7 +1697,8 @@ class Composer:
                     r"\.so" in m.pattern and m.fullmatch(x) for m in h[0].members for x in needed)]
                 if linking:
                     hits = linking
-                elif any(r"\.so" in m.pattern for h in hits for m in h[0].members):
+                elif any(r"\.so" in m.pattern and m.pattern.startswith("lib") for h in hits for m in h[0].members):
+                    # (a plugin a project ships, pptpd's pptpd-logwtmp.so, is no library its programs link)
                     return None
         if len(hits) > 1:
             # projects that ship the same program names (Quagga and its fork FRRouting both have ripngd): the
@@ -1648,6 +1809,10 @@ class Composer:
                 # another release of the same series (libQt5Contacts.so.5.0.0 of a qtpim snapshot beside Qt
                 # 5.15.10) is a module's own number, not a second build of the project
                 return None
+        named = _DASH_RELEASE_SO.search(parts[-1])
+        if named and len(comps) > 1 and any(c.version == named.group(1) for c in comps):
+            # a library whose file name states the release (libthread_db-1.0.22.so) joins that build
+            comps = [c for c in comps if c.version == named.group(1)]
         if len(comps) > 1 and n.fmt == "elf":
             # several builds of the project in the image (cross binutils next to the native one): the one
             # whose library this file links (libctf needs libbfd-2.42-system.so) is the file's build
@@ -1658,6 +1823,18 @@ class Composer:
                 # inside other programs (a server banner in domoticz): the file is the installed build's
                 linked = [c for c in comps if any(self._is_member_file(sig, f) for f in c.files)]
             comps = linked
+        if comps and n.fmt == "elf":
+            # a library of another ABI series than the identified build's (uClibc 0.9's ld-uClibc.so.0 beside
+            # uClibc-ng 1.0.22, whose loader is ld-uClibc.so.1) is another build of the project
+            mine = self._with_sonames([n.path])
+            comps = [c for c in comps if not _other_series(mine, self._with_sonames(c.files))]
+        if len(comps) > 1:
+            # two builds of one series (the system's uClibc in lib/, an add-on package's uClibc 0.9.28 in its
+            # own lib/): the file joins the build installed in its own directory
+            here = n.path.rsplit("/", 1)[0]
+            near = [c for c in comps if any(f.rsplit("/", 1)[0] == here for f in c.files)]
+            if len(near) == 1:
+                comps = near
         if len(comps) != 1:
             return None
         comp = comps[0]
@@ -1813,6 +1990,7 @@ class Composer:
         groups = self._group_plugin_dirs(groups)
         groups, roots = self._group_build_roots(groups)
         groups = self._join_identified_copies(groups)
+        groups = self._join_archive_siblings(groups)
         for (kind, label), nodes in groups.items():
             gk_label = label
             if kind == "soname":
@@ -3538,7 +3716,10 @@ _RUST_RELEASE_AUTHOR = re.compile(rb"(?<=[A-Za-z)\n])(?<!IPv)(\d{1,4}\.\d{1,4}\.
                                   rb"<[\w.+-]{1,64}@[\w-]{1,63}(?:\.[\w-]{1,63})+>")
 # (packed after an argument's name or help, never after a user agent's "/": "ureq/3.5.1Unexpected bytes ...")
 _BARE_RELEASE = re.compile(r"([1-9]?\d\.\d{1,3}\.\d{1,3})(?:\.dirty)?")
-_SO_SERIES = re.compile(r"(lib[\w+-]+)\.so\.(\d+)")
+_SO_SERIES = re.compile(r"((?:lib|ld-)[\w+-]+)\.so\.(\d+)")
+_DASH_RELEASE_SO = re.compile(r"-(\d+(?:\.\d+)+)\.so$")
+# a release of three or more numbers in a library's file name (libm-0.9.33.2.so); "libfoo-2.0.so" is an API series
+_MEMBER_RELEASE_SO = re.compile(r"-(\d+\.\d+\.\d+(?:\.\d+)?)\.so$")
 _FILE_RELEASE = re.compile(r"/lib[\w+-]+(?:\.so\.|-)(\d+\.\d+\.\d+)(?:\.so)?$")
 _RELEASE_IN_DIR = re.compile(r"\d+(?:\.\d+)*")
 _QT_VERSION_FORMAT = re.compile(rb"\bQt (?:version )?%[1s\d]")

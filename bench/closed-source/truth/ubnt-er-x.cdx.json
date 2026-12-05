@@ -14872,7 +14872,7 @@
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image (modinfo: description=RTSP connection tracking module / RTSP network address translation module, author=Tom Marshall)"
+          "value": "\"nf_conntrack_rtsp v0.7 loading\" in nf_conntrack_rtsp.ko and \"nf_nat_rtsp v0.7 loading\" in nf_nat_rtsp.ko"
         },
         {
           "name": "truth:confidence",
@@ -14891,7 +14891,8 @@
           "value": "nf_conntrack_rtsp"
         }
       ],
-      "bom-ref": "c368-rtsp-conntrack"
+      "bom-ref": "c368-rtsp-conntrack",
+      "version": "0.7"
     },
     {
       "type": "application",
@@ -14961,6 +14962,10 @@
         {
           "name": "truth:note",
           "value": "Trend Micro DPI engine (TDTS) - vendor attribution inferred from tm_ symbol prefix; in dpkg package ubnt-platform-priv"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "trend-micro-dpi"
         }
       ],
       "bom-ref": "c370-tdts"
@@ -15022,7 +15027,7 @@
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image (\"Copyright (C) 2011 Darell Tan\")"
+          "value": "\"mDNS repeater (version 1.10)\" in usr/sbin/mdns-repeater"
         },
         {
           "name": "truth:confidence",
@@ -15037,7 +15042,8 @@
           "value": "in dpkg package ubnt-debian"
         }
       ],
-      "bom-ref": "c372-mdns-repeater"
+      "bom-ref": "c372-mdns-repeater",
+      "version": "1.10"
     },
     {
       "type": "application",
@@ -15301,6 +15307,33 @@
         {
           "name": "truth:version_basis",
           "value": "VERSION_ID=\"9\" (os-release); \"9.13\" (debian_version)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cjson",
+      "purl": "pkg:generic/cjson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/mipsel-linux-gnu/libiperf.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (defined cJSON_* API, iperf3's bundled cjson.c)"
         },
         {
           "name": "truth:confidence",

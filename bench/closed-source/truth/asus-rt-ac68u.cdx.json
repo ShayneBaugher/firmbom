@@ -258,6 +258,10 @@
         {
           "name": "truth:confidence",
           "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tntfs"
         }
       ]
     },
@@ -290,6 +294,10 @@
         {
           "name": "truth:confidence",
           "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tfat"
         }
       ]
     },
@@ -4377,6 +4385,61 @@
         {
           "name": "truth:confidence",
           "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cjson",
+      "purl": "pkg:generic/cjson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsmartsync_api.so,usr/sbin/google_client"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (defined cJSON_* API in both files)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "udhcp",
+      "version": "0.9.8-pre",
+      "purl": "pkg:generic/udhcp@0.9.8-pre",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libshared.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"udhcp 0.9.8-pre\" in usr/lib/libshared.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
         }
       ]
     }

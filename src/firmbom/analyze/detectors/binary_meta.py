@@ -56,20 +56,11 @@ def module_kind(ef: dict, path: str) -> str:
     module of that name; or, on such a kernel, a GPL module that names neither author nor version),
     "versioned" (an out-of-tree module stating its own release: a component of its own), or "other" (an
     out-of-tree module with nothing naming its project: grouped with the image's other unattributed code)."""
-    from ...vulns.kbuild import INTREE_FLAG_SINCE, _release_key, in_kernel_tree
+    from ...vulns.kbuild import INTREE_FLAG_SINCE, _release_key
     mi = ef.get("modinfo") or {}
-    name = _module_name(ef, path)
-    lic = _first(mi, "license")
-    lic_l = (lic or "").strip().lower()
+    lic_l = (_first(mi, "license") or "").strip().lower()
     release = (_first(mi, "vermagic") or "").split(" ")[0] or None
-    flagged = (_first(mi, "intree") or "").upper() == "Y"
-    # a module under a proprietary licence is no kernel module, whatever its name (a vendor's gpio.ko); nor is
-    # one with no licence at all (every module of the kernel's own declares one) unless it is installed where
-    # the kernel's ``modules_install`` puts its own (MikroTik's lcd.ko and nf_conntrack_ipv4.ko on 5.6 sit
-    # beside lib/modules/<release>/kernel/, unlicensed; its fat.ko, licence stripped, sits under it)
-    owned = _origin_from_license(lic) != ORIGIN_PROPRIETARY and (
-        bool(lic_l) or _KERNEL_INSTALL_DIR.search(path) is not None)
-    if owned and in_kernel_tree(name, release, flagged):
+    if built_by_kernel_tree(ef, path):
         return "kernel"
     # a kernel too old to mark its own modules: a GPL module naming neither author nor version is the kernel's
     flag_era = release is not None and _release_key(release) >= INTREE_FLAG_SINCE
@@ -78,7 +69,47 @@ def module_kind(ef: dict, path: str) -> str:
     return "versioned" if _first(mi, "version") else "other"
 
 
+def built_by_kernel_tree(ef: dict, path: str) -> bool:
+    """A module the Linux tree's Makefiles build under this name (or a vendor's renamed copy of one), as
+    opposed to one only presumed the kernel's for lack of an author or version on an old kernel."""
+    from ...vulns.kbuild import in_kernel_tree
+    mi = ef.get("modinfo") or {}
+    name = _module_name(ef, path)
+    lic = _first(mi, "license")
+    release = (_first(mi, "vermagic") or "").split(" ")[0] or None
+    flagged = (_first(mi, "intree") or "").upper() == "Y"
+    # a module under a proprietary licence is no kernel module, whatever its name (a vendor's gpio.ko); nor is
+    # one with no licence at all (every module of the kernel's own declares one) unless it is installed where
+    # the kernel's ``modules_install`` puts its own (MikroTik's lcd.ko and nf_conntrack_ipv4.ko on 5.6 sit
+    # beside lib/modules/<release>/kernel/, unlicensed; its fat.ko, licence stripped, sits under it)
+    owned = _origin_from_license(lic) != ORIGIN_PROPRIETARY and (
+        bool((lic or "").strip()) or _KERNEL_INSTALL_DIR.search(path) is not None)
+    if owned and in_kernel_tree(name, release, flagged):
+        return True
+    # a vendor's renamed copy of a mainline driver, built in its kernel tree (MikroTik's bridge2.ko, vxlan2.ko and
+    # fp_usbnet.ko: intree=Y, mainline's BR_VERSION "2.3", VXLAN_VERSION "0.1" and usbnet's "22-Dec-2011")
+    return owned and flagged and any(in_kernel_tree(n, release, True) for n in _renamed_from(name))
+
+
 _KERNEL_INSTALL_DIR = re.compile(r"(?:^|/)lib/modules/[^/]+/kernel/")
+
+
+def _renamed_from(name: str) -> list[str]:
+    """Mainline names a renamed module copy may come from: a number appended (bridge2 -> bridge) or a short
+    vendor prefix put in front (fp_usbnet -> usbnet)."""
+    out = []
+    m = re.fullmatch(r"([a-z][a-z_]*[a-z])\d+", name)
+    if m and len(m.group(1)) >= 3:
+        out.append(m.group(1))
+    m = re.fullmatch(r"([a-z]{1,3})_([a-z][a-z0-9_]{2,})", name)
+    if m and m.group(1) not in _KERNEL_PREFIXES:
+        out.append(m.group(2))
+    return out
+
+
+# the kernel's own naming prefixes, not a vendor's (xt_tls is an xtables match, not a copy of net/tls's tls.ko)
+_KERNEL_PREFIXES = {"xt", "nf", "ipt", "ebt", "br", "ip", "sch", "cls", "act", "em", "nft", "snd", "hid", "usb",
+                    "dvb", "rc", "drm", "fb", "mtd", "nls", "ppp", "tcp", "udp", "af", "dm", "md", "zr"}
 
 
 def detect_kernel_modules(view, facts) -> list[Candidate]:

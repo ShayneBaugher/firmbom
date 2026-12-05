@@ -129,6 +129,10 @@
         {
           "name": "truth:mt_release",
           "value": "2.7.1"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ti-zstack,zstack"
         }
       ]
     },

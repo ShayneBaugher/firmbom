@@ -45,6 +45,27 @@ def test_gpl_without_author_is_kernel_only_before_the_flag():
                        "lib/modules/5.6.3/misc/btest.ko") == "other"
     assert module_kind(_ef(name="acme_led", license="GPL", vermagic="2.6.21 mod_unload"),
                        "lib/modules/2.6.21/acme_led.ko") == "kernel"
+    # ... a presumption only: the kernel tree builds no such module, so a project's banner inside it (Ralink's
+    # "Raeth %s" v3.1 in raeth.ko on 2.6.36) still names that project
+    from firmbom.analyze.detectors.binary_meta import built_by_kernel_tree
+    raeth = _ef(name="raeth", license="GPL", vermagic="2.6.36 mod_unload MIPS32_R2 32BIT ")
+    assert module_kind(raeth, "lib/modules/kmdir/kernel/drivers/net/raeth/raeth.ko") == "kernel"
+    assert not built_by_kernel_tree(raeth, "lib/modules/kmdir/kernel/drivers/net/raeth/raeth.ko")
+
+
+def test_renamed_copy_of_a_mainline_module_is_the_kernels():
+    """MikroTik builds bridge2.ko, vxlan2.ko and fp_usbnet.ko in its tree (intree=Y): mainline's bridge, vxlan and
+    usbnet with their own version constants ("2.3", "0.1", "22-Dec-2011")."""
+    vm = "5.6.3 mod_unload MIPS32_R2 32BIT "
+    for name, version in (("bridge2", "2.3"), ("vxlan2", "0.1"), ("fp_usbnet", "22-Dec-2011")):
+        assert module_kind(_ef(intree="Y", name=name, license="GPL", version=version, vermagic=vm),
+                           f"lib/modules/5.6.3/net/{name}.ko") == "kernel", name
+    # a kernel naming prefix is no vendor's: the xtables TLS match is not net/tls's tls.ko
+    assert module_kind(_ef(intree="Y", name="xt_tls", license="GPL", author="Nils Andreas Svee", vermagic=vm),
+                       "lib/modules/5.6.3/net/netfilter/xt_tls.ko") == "other"
+    # unflagged, a renamed module is out-of-tree code like any other
+    assert module_kind(_ef(name="bridge2", license="GPL", version="2.3", vermagic=vm),
+                       "lib/modules/5.6.3/net/bridge2.ko") == "versioned"
 
 
 def test_proprietary_and_versioned_modules():

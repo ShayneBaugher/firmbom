@@ -12,6 +12,7 @@ import hashlib
 import json
 import logging
 import os
+import re
 import subprocess
 import sys
 import time
@@ -25,6 +26,10 @@ from .identify import HEAD, leaf_format
 from .registry import IMPORT_ERRORS, by_name, handlers
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
+# a file named as a kernel image (boot/kernel, vmlinuz, zImage-4.14, Image.gz) and the compressed streams a
+# kernel boot wrapper carries its image in (xz, gzip, lzma with the kernel's default properties)
+_KERNEL_FILE_NAME = re.compile(r"(?:^|/)(?:kernel|vmlinu[xz]|[zbu]?Image)(?:[.-][\w.-]*)?$")
+_KERNEL_PAYLOAD_MAGICS = (b"\xfd7zXZ\x00", b"\x1f\x8b\x08\x00", b"\x5d\x00\x00\x80\x00")
 
 log = logging.getLogger("firmbom.extract")
 
@@ -397,7 +402,7 @@ class Extractor:
             return
         if m0 is not None and m0.length is not None and m0.length < node.size - 4096:
             pass  # a format at 0 followed by more data: treat as a raw flash dump and carve
-        elif lf not in CARVE_LEAVES and not (lf == "elf" and self._is_kernel_elf(path)):
+        elif lf not in CARVE_LEAVES and not (lf == "elf" and self._is_kernel_elf(path, node.path)):
             return
         self._carve_children(node, path, depth, queue)
 
@@ -430,13 +435,18 @@ class Extractor:
         with open(path, "rb") as f:
             return f.read(HEAD)
 
-    def _is_kernel_elf(self, path: Path) -> bool:
+    def _is_kernel_elf(self, path: Path, name: str = "") -> bool:
+        """A kernel ELF (its payload is carved: initramfs, built-in firmware). Either it states the Linux banner,
+        or it is a boot wrapper named as a kernel whose image is compressed inside it (RouterOS 7's boot/kernel:
+        a loader stub with the xz-compressed kernel and initramfs, no plain banner)."""
         try:
             if path.stat().st_size < (1 << 20):
                 return False
             with open(path, "rb") as f:
                 data = f.read(64 << 20)
-            return b"Linux version " in data
+            if b"Linux version " in data:
+                return True
+            return bool(_KERNEL_FILE_NAME.search(name)) and any(m in data for m in _KERNEL_PAYLOAD_MAGICS)
         except OSError:
             return False
 

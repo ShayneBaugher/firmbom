@@ -192,6 +192,10 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                                         and not _file_of(db.signatures[h.sig], node.path, name))]
     found_versions = {(h.sig, h.version) for h in hits}
     base_name = PurePosixPath(node.path).name
+    # a member of a static library (liblzo2.a/lzo_util.o) is a file of the library the archive is named for
+    am = _ARCHIVE_MEMBER.search(node.path)
+    if am and not db.has_hinted(base_name) and db.has_hinted(am.group(1)):
+        base_name = am.group(1)
     if db.has_hinted(base_name):
         # the component's own file: its release may be a 3-character string (zlibVersion()'s "1.3")
         hinted_strings = list(facts.strings(node, min_len=3) if regions is None else strings)
@@ -246,9 +250,14 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
     hits = [h for h in hits if not found.intersection(db.variants.get(h.sig, ()))]
     # a part's own numbering beside the whole project's release (libavformat's Lavf next to FFmpeg's)
     hits = [h for h in hits if not found.intersection(db.signatures[h.sig].superseded_by)]
-    # the kernel image's own copies of compression libraries (lib/zlib_inflate ...) are the kernel's code
-    if any(h.sig == "linux_kernel" and h.version for h in hits):
+    # the kernel image's own copies of compression libraries (lib/zlib_inflate ...) are the kernel's code, and a
+    # boot loader's (U-Boot's lib_generic/zlib.c, lib/lzo) the boot loader's
+    if any(h.sig in ("linux_kernel", "u_boot") and h.version for h in hits):
         hits = [h for h in hits if h.version or not db.signatures[h.sig].in_kernel_tree]
+    # a module the kernel tree itself builds (wireguard.ko on 5.6+, where WireGuard is mainline) is the kernel's:
+    # the signature of the out-of-tree build of that driver ("WireGuard 1.0.0 loaded") names no other project
+    if regions is None and node.fmt == "elf" and hits and _kernel_tree_module(facts, node):
+        hits = [h for h in hits if not _module_signature(db.signatures[h.sig])]
     # ... and the release its parent's banner states there is the fork's (Redict keeps Redis's server strings)
     if base_rel:
         import dataclasses
@@ -273,6 +282,25 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
             hits = [h for h in hits if h.sig != sid or not h.version or h.version == top]
     return [Hit(h.sig, h.version, h.offset, h.text, own=True) if db.signatures[h.sig].own_identity and h.version
             else h for h in hits]
+
+
+_ARCHIVE_MEMBER = re.compile(r"(?:^|/)([^/]+\.a)/[^/]+\.o$")
+
+
+def _kernel_tree_module(facts, node) -> bool:
+    """A loadable module the kernel tree builds (see binary_meta.built_by_kernel_tree). One only presumed the
+    kernel's on an old kernel for naming no author or version (Ralink's raeth.ko on 2.6.36) keeps the project
+    its banner names."""
+    ef = facts.elf(node) or {}
+    if not ef.get("is_kernel_module"):
+        return False
+    from .binary_meta import built_by_kernel_tree
+    return built_by_kernel_tree(ef, node.path)
+
+
+def _module_signature(sig: Signature) -> bool:
+    """A signature that names a kernel module's project (its own files are modules: wireguard.ko, tfat.ko)."""
+    return any(h.endswith(".ko") for h in sig.file_hints) or any(r"\.ko" in rx.pattern for rx in sig.members)
 
 
 def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
@@ -563,4 +591,46 @@ def detect_signatures(view, facts) -> list[Candidate]:
     return out
 
 
-DETECTORS = [detect_signatures]
+def detect_version_files(view, facts) -> list[Candidate]:
+    """Release files a project installs beside its programs (Bitdefender's va/bin/version.txt "1.0.0.15"): a
+    sighting of the project at that release, which its unversioned sightings then take (one release only).
+    Only in an image that holds a file the project ships (its member list), so a stray file of that name is
+    nobody's release."""
+    db = get_database()
+    sigs = [s for _, s in sorted(db.signatures.items()) if s.version_files]
+    if not sigs:
+        return []
+    nodes = [n for ns in view.unique_leaf_files().values() for n in ns]
+    out: list[Candidate] = []
+    for sig in sigs:
+        if sig.members and not any(_member_path(sig, n.path) for n in nodes):
+            continue
+        for path_rx, content_rx in sig.version_files:
+            depth = path_rx.pattern.count("/") + 1
+            for n in nodes:
+                if not path_rx.fullmatch("/".join(n.path.split("/")[-depth:])) or (n.size or 0) > 4096:
+                    continue
+                try:
+                    text = view.read(n, 4096).decode("utf-8", "replace")
+                except OSError:
+                    continue
+                m = content_rx.search(text)
+                if not m or not m.group("version"):
+                    continue
+                out.append(Candidate(
+                    name=sig.name, version=m.group("version"), type=sig.type, supplier=sig.supplier,
+                    origin=sig.origin, licenses=[sig.license] if sig.license else [], purl_type=sig.purl_type,
+                    cpe=sig.cpe, files=[n.path],
+                    evidence=[Evidence(method=f"signature:{sig.id}", detail="release file the project installs",
+                                       location=n.path, quote=m.group(0)[:MAX_QUOTE], confidence=0.8)],
+                    properties={"firmbom:signature": sig.id, "firmbom:version_basis": "release file"},
+                    group_key=f"sig:{sig.id}", description=sig.title, owns_files=False))
+    return out
+
+
+def _member_path(sig: Signature, path: str) -> bool:
+    parts = path.split("/")
+    return any(rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):])) for rx in sig.members)
+
+
+DETECTORS = [detect_signatures, detect_version_files]

@@ -143,6 +143,14 @@ class Signature:
     # The Linux kernel tree carries its own copy (lib/zlib_inflate, lib/xz, lib/lz4, lib/zstd, lib/lzo): in the
     # kernel image itself the project's version-less markers are the kernel's code, reported with the kernel
     in_kernel_tree: bool = False
+    # Patterns too plain to stand alone ("U-Boot 1.1.3", which tools that write U-Boot images also print) that
+    # count in a file holding at least ``markers_min`` of the signature's markers (the boot loader's own console
+    # messages)
+    marker_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
+    # Small text files the project installs that state its release (Bitdefender's guster/sav/sav.version holds
+    # "1.0.1.396"): path pattern (full match on the path's last components) -> content pattern with a
+    # ``version`` group. The release is the project's in the image when its own files are identified there.
+    version_files: list[tuple[re.Pattern, re.Pattern]] = field(default_factory=list, repr=False)
 
     def release_shape(self, format_text: str) -> re.Pattern | None:
         return next((shape for fmt, shape in self.shaped_formats if fmt.fullmatch(format_text)), None)
@@ -290,6 +298,9 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         shaped_formats=shaped,
         superseded_by=_str_list(entry.get("superseded_by"), "superseded_by"),
         in_kernel_tree=bool(entry.get("in_kernel_tree", False)),
+        marker_patterns=[re.compile(p) for p in _str_list(entry.get("marker_patterns"), "marker_patterns")],
+        version_files=[(re.compile(p), re.compile(c, re.M))
+                       for p, c in _str_map(entry.get("version_files"), "version_files").items()],
     )
 
 
@@ -550,6 +561,7 @@ class Database:
 
     def scan(self, strings: Iterable[tuple[int, str]]) -> list[Hit]:
         hits: list[Hit] = []
+        pending: dict[str, Hit] = {}  # marker_patterns hits, kept when the file holds the markers too
         seen_markers: dict[str, dict[str, int]] = {}
         marker_re = self._marker_re
         marker_ids = self._marker_ids
@@ -626,6 +638,11 @@ class Database:
                     hits.append(Hit(sid, version, offset, m.group(0)[:MAX_TEXT]))
                     break
                 else:
+                    for pat in sig.marker_patterns:
+                        m = pat.search(text)
+                        if m is not None and _version(m):
+                            pending.setdefault(sid, Hit(sid, _version(m), offset, m.group(0)[:MAX_TEXT]))
+                            break
                     if sig.near_patterns:
                         lo, hi = max(0, i - sig.near_window), min(len(items), i + sig.near_window + 1)
                         window = "\n".join(t for _, t in items[lo:hi])
@@ -639,6 +656,10 @@ class Database:
                             hits.append(Hit(sid, version, offset, m.group(0).replace("\n", " | ")[:MAX_TEXT]))
                             break
         hits.extend(self._package_hits(items, {h.sig for h in hits if h.version}))
+        versioned = {h.sig for h in hits if h.version}
+        for sid, h in pending.items():
+            if sid not in versioned and len(seen_markers.get(sid, ())) >= signatures[sid].markers_min:
+                hits.append(h)
         found = {h.sig for h in hits}
         for sid, mk in seen_markers.items():
             sig = signatures[sid]

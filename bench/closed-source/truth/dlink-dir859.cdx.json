@@ -276,7 +276,7 @@
     {
       "type": "library",
       "bom-ref": "dlink-dir859-8-e2fsprogs",
-      "name": "e2fsprogs",
+      "name": "util-linux",
       "purl": "pkg:generic/e2fsprogs",
       "properties": [
         {
@@ -293,11 +293,15 @@
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image"
+          "value": "not stated in image (libuuid.so.1.0.0 exports random_get_bytes/random_get_fd and __uuid_generate_time/__uuid_generate_random)"
         },
         {
           "name": "truth:confidence",
           "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libuuid"
         }
       ]
     },

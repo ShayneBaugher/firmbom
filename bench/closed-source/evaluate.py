@@ -97,6 +97,20 @@ def _norm_path(p: str) -> str:
 def _covered(truth_file: str, our_files: set[str]) -> bool:
     """A vendor file is covered when a component of ours lists it, or (a whole-image blob) anything inside it."""
     t = _norm_path(truth_file)
+    if t.startswith("npk:"):
+        # a file of a RouterOS package outside its SquashFS ("npk:FileContainer/boot/kernel"): ours runs through
+        # the package ("routeros-7.16.2-mipsbe.npk/FileContainer/boot/kernel")
+        t = t[4:]
+    if "#" in t:
+        # a region of a file: "boot/kernel#initrd.cpio.xz(@0x169ea4)/init" is a file inside the stream at that
+        # offset of the kernel file; "boot/kernel#loader-stub(.text ...)" is code of the file itself (covered
+        # when the file or anything unpacked from it is)
+        base, region = t.split("#", 1)
+        at = re.search(r"\(@(0x[0-9a-f]+)\)(?:/(.+))?$", region)
+        if at and at.group(2):
+            return any(("/" + base + "/@" + at.group(1)) in ("/" + f) and f.endswith("/" + at.group(2))
+                       for f in our_files)
+        t = base
     if "!" in t:
         # a file inside an archive ("rom/x.ipk!/opt/bin/y"): our path runs through the unpacked archive
         # (".../rom/x.ipk/x.ipk.out/data.tar.gz/data.tar/opt/bin/y")

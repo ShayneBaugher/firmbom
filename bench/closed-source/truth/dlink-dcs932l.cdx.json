@@ -270,6 +270,10 @@
         {
           "name": "truth:confidence",
           "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "speexdsp"
         }
       ]
     },
@@ -471,6 +475,10 @@
         {
           "name": "truth:confidence",
           "value": "high"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
         }
       ]
     },
@@ -614,13 +622,14 @@
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image"
+          "value": "\"STA Driver version-%s\" followed by \"2.7.0.0_rev2\" in the LZMA vmlinux"
         },
         {
           "name": "truth:confidence",
           "value": "high"
         }
-      ]
+      ],
+      "version": "2.7.0.0_rev2"
     },
     {
       "type": "library",
@@ -645,13 +654,18 @@
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image"
+          "value": "\"Raeth %s (\" format with \"v3.0\" beside it in the LZMA vmlinux"
         },
         {
           "name": "truth:confidence",
           "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "v3.0"
         }
-      ]
+      ],
+      "version": "3.0"
     },
     {
       "type": "application",
@@ -771,6 +785,10 @@
         {
           "name": "truth:confidence",
           "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "Video device ActiveX Control +Audio,aplug,xplugLite"
         }
       ]
     }
