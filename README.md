@@ -219,6 +219,7 @@ Triage carries over and gates builds:
 firmbom scan fw-1.1.bin -o out/ --vulndb vulndb.sqlite --vex reviewed-1.0.cdx.json --fail-on high --fail-on-kev
 ```
 
+`--fail-on-unrated` also fails the gate on findings with no severity (advisories the NVD has not scored).
 `--vex` applies the `analysis` of a CycloneDX VEX document (an earlier `sbom.cdx.json` after review, or any
 CycloneDX `vulnerabilities` list) to the findings of the same vulnerability and component (by bom-ref, or by name
 through the document's components). `not_affected`, `false_positive` and `resolved` take a finding out of the
@@ -300,6 +301,24 @@ Lists the components a release added, removed, upgraded and downgraded (a compon
 name across releases), and, when both scans were matched against the vulnerability database, the
 vulnerabilities each change introduced or fixed; findings marked not affected do not count. CycloneDX documents
 (with their `vulnerabilities`) work as inputs too.
+
+## Measuring accuracy
+
+```
+firmbom compare reference.cdx.json out/sbom.cdx.json --min-recall 0.9 --min-precision 0.8 --min-version-exact 0.9
+```
+
+`compare` reports two views. The lenient one (`recall`, `version_accuracy_of_found`) lets one of our components
+answer several reference rows and counts a version prefix as agreement. The strict one is a one-to-one assignment,
+best pairs first: `recall_strict`, `precision` (every component of ours that no reference row claims counts against
+it), `f1`, the exact and the prefix share of versions, and whether CPE vendor:product and purl names agree with the
+reference. The `--min-*` options exit with status 3 below a floor, for CI. A package database's own SBOM measures
+parsing, not detection: use a reference whose truth is independent of what the scan reads (a package list for an
+image whose database was removed, a build manifest, a hand-assessed set).
+
+A scan states what it could not look at: `scan.json` has `completeness` (containers not extracted, carved containers
+that failed to unpack, limits hit, unexplained bytes) and `carve_failures`, and the command prints an `incomplete:`
+line. Components inside those containers are not in the SBOM.
 
 ## Limits
 

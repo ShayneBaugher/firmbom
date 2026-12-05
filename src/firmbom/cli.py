@@ -97,6 +97,8 @@ def _vuln_line(s: dict) -> str:
     return (f"vulnerabilities: {s['vulnerabilities']} ({', '.join(parts) or 'none'}); {s['known_exploited']} known "
             f"exploited; {s['matched_osv'] + s['matched_nvd']} components assessed, {s['unversioned']} without a "
             f"version not assessed"
+            + (f", {s['not_covered']} versioned but with no CPE or ecosystem to look up (not assessed)"
+               if s.get("not_covered") else "")
             + (f"; {s['not_affected']} not affected (VEX)" if s.get("not_affected") else ""))
 
 
@@ -434,9 +436,13 @@ def _cmd_compare(a: argparse.Namespace) -> int:
     from .compare import compare
 
     r = compare(Path(a.reference), Path(a.sbom))
+    # accuracy gates for CI: each names a metric of the strict view that must not fall below the given floor
+    floors = {"recall_strict": a.min_recall, "precision": a.min_precision, "f1": a.min_f1,
+              "version_exact_of_matched": a.min_version_exact}
+    failed = {k: (r.get(k), v) for k, v in floors.items() if v is not None and (r.get(k) is None or r[k] < v)}
     if a.json:
-        print(json.dumps(r, indent=1))
-        return 0
+        print(json.dumps({**r, "gate_failed": {k: {"value": x, "floor": y} for k, (x, y) in failed.items()}}, indent=1))
+        return 3 if failed else 0
     print(f"reference {r['truth_components']} components, ours {r['our_components']}")
     print(f"recall {r['recall']}, version accuracy (of found, versioned) {r['version_accuracy_of_found']}")
     print(f"strict (one-to-one): precision {r['precision']}, recall {r['recall_strict']}, F1 {r['f1']}; "
@@ -448,7 +454,9 @@ def _cmd_compare(a: argparse.Namespace) -> int:
         for x in r[k][: a.limit]:
             print(f"  {x}")
     print(f"extras: {len(r['extras'])}")
-    return 0
+    for k, (x, y) in failed.items():
+        print(f"firmbom: accuracy gate failed: {k} {x} is below {y}", file=sys.stderr)
+    return 3 if failed else 0
 
 
 def _policy_args(p: argparse.ArgumentParser) -> None:
@@ -551,6 +559,9 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("sbom")
     c.add_argument("--json", action="store_true")
     c.add_argument("--limit", type=int, default=60)
+    for flag, what in (("min-recall", "strict recall"), ("min-precision", "precision"), ("min-f1", "F1"),
+                       ("min-version-exact", "exact-version share of matched components")):
+        c.add_argument(f"--{flag}", type=float, metavar="X", help=f"exit with status 3 when the {what} is below X")
     c.set_defaults(fn=_cmd_compare)
     lc = sub.add_parser("licenses", help="licence compliance of an SBOM (scan.json or CycloneDX): categories, "
                                          "obligations, potential conflicts, third-party notices")

@@ -54,6 +54,15 @@ def test_one_of_ours_answers_one_reference_row(tmp_path: Path):
     assert r["matched_strict"] == 1
 
 
+def test_cli_gate_exit_status(tmp_path: Path):
+    from firmbom.cli import main
+    truth = _cdx(tmp_path / "t.json", [_c("zlib", "1.2.13"), _c("curl", "7.88.1")])
+    ours = _cdx(tmp_path / "o.json", [_c("zlib", "1.2.13"), _c("curl", "8.0.0")])
+    assert main(["compare", str(truth), str(ours), "--min-recall", "0.9"]) == 0
+    assert main(["compare", str(truth), str(ours), "--min-version-exact", "0.9"]) == 3
+    assert main(["compare", str(truth), str(ours), "--min-precision", "1.0", "--json"]) == 0
+
+
 def test_cpe_and_purl_correctness(tmp_path: Path):
     truth = _cdx(tmp_path / "t.json", [
         _c("openssl", "3.0.2", purl="pkg:deb/ubuntu/openssl@3.0.2", cpe="cpe:2.3:a:openssl:openssl:3.0.2:*:*:*:*:*:*:*"),
