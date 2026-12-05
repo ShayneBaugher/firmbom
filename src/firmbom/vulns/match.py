@@ -182,11 +182,14 @@ class Matcher:
                                                       fixed=fixed, basis=f"Linux kernel CNA: {basis}"))
         rows = []
         for v, p in [(vendor, product), *_vendor_aliases().get((vendor, product), ())]:
-            rows += self.con.execute("SELECT cve, version, upd, vsi, vse, vei, vee FROM cpe WHERE product=? AND vendor=?",
-                                     (p, v)).fetchall()
-        for cid, cv, upd, vsi, vse, vei, vee in rows:
+            rows += self.con.execute("SELECT cve, version, upd, vsi, vse, vei, vee, target_sw FROM cpe "
+                                     "WHERE product=? AND vendor=?", (p, v)).fetchall()
+        for cid, cv, upd, vsi, vse, vei, vee, tsw in rows:
             if cid in cna:
                 continue
+            if (tsw or "").lower() in _FOREIGN_TARGET_SW:
+                continue  # the criterion is for another runtime or platform (a Node.js or WordPress product of this
+                # name, a Windows build), not the native code a firmware image carries
             ok, basis, fixed = _cpe_affected(version, cv, upd, vsi, vse, vei, vee)
             if not ok:
                 continue
@@ -277,6 +280,12 @@ def _also_cpes(name: str) -> list[tuple[str, str]]:
     """Further NVD products a package's one binary is built from (data/cpe_also.json, by name prefix)."""
     n = (name or "").lower()
     return [c for pre, cs in _also_table() if n == pre or n.startswith(pre + "-") for c in cs]
+
+
+_FOREIGN_TARGET_SW = frozenset({
+    "node.js", "nodejs", "wordpress", "joomla\\!", "joomla!", "drupal", "moodle", "magento", "jenkins",
+    "windows", "microsoft_windows", "macos", "mac_os_x", "mac_os", "ios", "iphone_os", "ipados", "tvos", "watchos",
+    "chrome", "firefox", "safari", "edge", "internet_explorer"})
 
 
 def _severity(score: float | None) -> str | None:

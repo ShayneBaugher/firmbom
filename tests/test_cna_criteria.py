@@ -16,6 +16,21 @@ def _item(cid, affected, configurations=None):
             "configurations": configurations or [], "affected": [{"source": "cna", "affectedData": affected}]}
 
 
+def test_criteria_for_another_runtime_are_not_matched(tmp_path: Path):
+    item = {"id": "CVE-2099-0401", "published": "2099-01-01", "lastModified": "2099-01-02", "vulnStatus": "Analyzed",
+            "descriptions": [{"lang": "en", "value": "x"}],
+            "configurations": [{"nodes": [{"operator": "OR", "cpeMatch": [
+                {"vulnerable": True, "criteria": "cpe:2.3:a:acme:acmelib:*:*:*:*:*:node.js:*:*",
+                 "versionEndExcluding": "9.0"}]}]}]}
+    nvd = tmp_path / "nvd.json.xz"
+    with lzma.open(nvd, "wt", encoding="utf-8") as f:
+        json.dump({"timestamp": "2099-01-03T00:00:00", "cve_items": [item]}, f)
+    db = tmp_path / "v.sqlite"
+    build(db, nvd=[nvd])
+    subs = [Subject("a", "acmelib", "1.0", "pkg:generic/acmelib@1.0", "cpe:2.3:a:acme:acmelib:1.0:*:*:*:*:*:*:*")]
+    assert match_all(open_db(db), subs)["findings"] == []
+
+
 def test_cna_ranges_stand_in_for_missing_nvd_criteria(tmp_path: Path):
     items = [
         _item("CVE-2099-0301", [{"vendor": "acme", "product": "acmelib", "defaultStatus": "unaffected",
