@@ -15,6 +15,8 @@ from __future__ import annotations
 import json
 import logging
 import posixpath
+from collections import deque
+from typing import Any
 from urllib.parse import quote
 
 from ...model import Candidate, Evidence, Node
@@ -61,11 +63,12 @@ def _purl(repo: str, tag: str | None, digest: str | None, arch: str | None) -> s
 
 
 def _image(view, *, ref: str | None, digest: str | None, config: dict | None, location: str, quote_: str,
-           method: str, files: list[str]) -> Candidate:
+           method: str, files: list[str], tag_only: str | None = None) -> Candidate:
+    """``tag_only``: a reference that names only the tag (an OCI layout's bare ``ref.name``)."""
     labels = ((config or {}).get("config") or {}).get("Labels") or {}
     if not isinstance(labels, dict):
         labels = {}
-    repo, tag = _split_ref(ref) if ref else (labels.get(LABEL + "title") or "container-image", None)
+    repo, tag = _split_ref(ref) if ref else (labels.get(LABEL + "title") or "container-image", tag_only)
     version = tag or labels.get(LABEL + "version") or None
     arch = (config or {}).get("architecture") if isinstance((config or {}).get("architecture"), str) else None
     variant = (config or {}).get("variant")
@@ -88,7 +91,9 @@ def _image(view, *, ref: str | None, digest: str | None, config: dict | None, lo
         name=repo, version=version, type="container", supplier=vendor if isinstance(vendor, str) else None,
         origin=classify_origin(lic), licenses=lic, purl_type="oci", files=files,
         evidence=[Evidence(method, f"container image {repo}{':' + tag if tag else ''}", location, quote_, 0.9)],
-        properties=props, group_key=f"oci:{location}:{repo}:{tag}", description=labels.get(LABEL + "description")
+        # the digest too: the platform images of one multi-arch index share its location, repository and tag
+        properties=props, group_key=f"oci:{location}:{repo}:{tag}:{digest or ''}",
+        description=labels.get(LABEL + "description")
         if isinstance(labels.get(LABEL + "description"), str) else None)
 
 
@@ -129,20 +134,29 @@ def _oci_layout(view, d: str, index: dict[str, Node], done: set[str]) -> list[Ca
     idx = _json(view, index.get(f"{d}/index.json"))
     if not isinstance(idx, dict):
         return []
-    out = []
-    todo = [(m, None) for m in idx.get("manifests") or [] if isinstance(m, dict)]
+    out: list[Candidate] = []
+    todo = deque((m, None) for m in idx.get("manifests") or [] if isinstance(m, dict))
+    # each blob is walked once: an index that lists itself (or two that list each other) was queued again on
+    # every pass, a scan that never ended (and a queue that doubled per pass with two self-references)
+    seen: set[str] = set()
     while todo and len(out) < MAX_IMAGES:
-        m, parent_ref = todo.pop(0)
+        m, parent_ref = todo.popleft()
         digest = m.get("digest")
-        if not isinstance(digest, str):
+        if not isinstance(digest, str) or digest in seen:
             continue
-        ann = m.get("annotations") if isinstance(m.get("annotations"), dict) else {}
-        ref = ann.get(LABEL + "ref.name") or ann.get("io.containerd.image.name") or parent_ref
+        seen.add(digest)
+        raw_ann = m.get("annotations")
+        ann: dict[str, Any] = raw_ann if isinstance(raw_ann, dict) else {}
+        # containerd and docker save (25+) write the full name beside a ref.name that is only the tag ("3.19");
+        # the image-layout spec's example ref.name is a tag too ("v1.0"): a bare one names no repository
+        ref = ann.get("io.containerd.image.name") or ann.get(LABEL + "ref.name") or parent_ref
+        if isinstance(ref, str) and ref == ann.get(LABEL + "ref.name") and "/" not in ref and ":" not in ref:
+            ref = ("", ref)  # (no repository, tag): passed on to a multi-arch index's platform manifests too
         doc = _json(view, index.get(_blob(d, digest)))
         if not isinstance(doc, dict):
             continue
         if isinstance(doc.get("manifests"), list):  # an index (multi-arch): one image per platform
-            todo += [(x, ref) for x in doc["manifests"] if isinstance(x, dict)]
+            todo.extend((x, ref) for x in doc["manifests"] if isinstance(x, dict))
             continue
         cfg_desc = doc.get("config") if isinstance(doc.get("config"), dict) else {}
         cfg = _json(view, index.get(_blob(d, cfg_desc.get("digest", ""))) if cfg_desc.get("digest") else None)
@@ -153,9 +167,11 @@ def _oci_layout(view, d: str, index: dict[str, Node], done: set[str]) -> list[Ca
             continue
         done.add(key)
         done.add(f"layout:{d}")
+        tag_only = ref[1] if isinstance(ref, tuple) else None
         out.append(_image(view, ref=ref if isinstance(ref, str) else None, digest=digest,
                           config=cfg if isinstance(cfg, dict) else None, location=f"{d}/index.json",
-                          quote_=f"{ref or ''} {digest}".strip(), method="manifest:oci",
+                          quote_=f"{tag_only or ref or ''} {digest}".strip(), method="manifest:oci",
+                          tag_only=tag_only,
                           files=[p for p in [_blob(d, digest)] + layers if p in index]))
     return out
 
