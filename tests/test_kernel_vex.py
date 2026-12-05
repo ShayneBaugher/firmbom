@@ -123,6 +123,16 @@ def test_matcher_marks_kernel_cves(tmp_path: Path, monkeypatch):
     assert s["findings"] == 3 and s["not_affected"] == 2 and s["vulnerabilities"] == 1 and s["by_severity"] == {"high": 1}
     # without a configuration every finding stands
     assert match_all(con, subs)["summary"]["vulnerabilities"] == 3
+    # a configuration of another kernel (6.1.5 is not 6.1.55) decides nothing
+    other = dict(cfg, version="6.1.5")
+    assert match_all(con, subs, kernel_configs=[other])["summary"]["vulnerabilities"] == 3
+    # a shipped module that is the code (fs/acmefs -> acmefs.ko) keeps the finding: its option is off in the
+    # kernel configuration only because it was built out of tree
+    withmod = subs + [Subject("m", "kmod-acmefs", "6.1.55", None, None)]
+    r2 = match_all(con, withmod, kernel_configs=[cfg])
+    st2 = {f["id"]: (f.get("analysis") or {}).get("justification") for f in r2["findings"]}
+    assert st2["CVE-2099-1001"] is None and st2["CVE-2099-1002"] is None
+    assert st2["CVE-2099-1003"] == "code_not_present"
 
     from firmbom.output.vulns import cdx_vulnerabilities
     v = {x["id"]: x for x in cdx_vulnerabilities(r["findings"])}

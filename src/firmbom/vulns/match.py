@@ -486,7 +486,9 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             findings.append(f)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
     stats["kernel_configs"] = len(kernel_configs or [])
-    kernel_vex(con, findings, kernel_configs or [])
+    shipped = {_module_stem(s.name) for s in subjects
+               if s.name.lower().startswith(("kmod-", "kernel-module-")) or s.name.lower().endswith(".ko")}
+    kernel_vex(con, findings, kernel_configs or [], shipped)
     stats["triaged"] = apply_vex(findings, vex) if vex else 0  # the user's decisions override firmbom's
     stats["not_affected"] = sum(1 for f in findings if suppressed(f))
     affected = [f for f in findings if not suppressed(f)]
@@ -541,7 +543,35 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
     return out
 
 
-def kernel_vex(con: sqlite3.Connection, findings: list[Finding], configs: list[dict]) -> int:
+def _kver3(v: str | None) -> tuple[int, ...] | None:
+    m = re.match(r"(\d+)\.(\d+)(?:\.(\d+))?", v or "")
+    return tuple(int(x or 0) for x in m.groups()) if m else None
+
+
+_KDIR_GENERIC = frozenset({"net", "drivers", "fs", "kernel", "arch", "sound", "crypto", "lib", "block", "mm",
+                           "security", "include", "common", "core", "wireless", "net", "usb", "misc"})
+
+
+def _module_stem(name: str) -> str:
+    n = name.lower()
+    n = re.sub(r"\.ko(?:\.[a-z0-9]+)?$", "", n)
+    n = re.sub(r"^(?:kmod-|kernel-module-)", "", n)
+    return n.replace("-", "_")
+
+
+def _ships_module(files: list[str], modules: set[str]) -> bool:
+    """A source file of the CVE belongs to a module the image ships: a directory of its path or the file's own
+    name is the module's name (net/mac80211/rx.c, mac80211.ko)."""
+    for p in files:
+        parts = [x.replace("-", "_").lower() for x in p.split("/")]
+        parts[-1] = re.sub(r"\.[a-z]+$", "", parts[-1])
+        if any(x in modules for x in parts if x not in _KDIR_GENERIC):
+            return True
+    return False
+
+
+def kernel_vex(con: sqlite3.Connection, findings: list[Finding], configs: list[dict],
+               modules: set[str] | None = None) -> int:
     """Mark kernel CVEs whose code the image's kernel configuration does not build as not affected
     (CycloneDX analysis state not_affected, justification code_not_present). Returns how many were marked.
 
@@ -563,8 +593,16 @@ def kernel_vex(con: sqlite3.Connection, findings: list[Finding], configs: list[d
         files = [r[0] for r in con.execute("SELECT path FROM kfile WHERE cve=?", (f.id,))]
         if not files:
             continue
-        ver = re.match(r"\d+\.\d+(?:\.\d+)?", f.version or "")
-        mine = [c for c in cfgs if ver and c.version and c.version.startswith(ver.group(0))] or cfgs
+        # only a configuration of this very kernel counts: the same major.minor.patch, compared as numbers
+        # (6.1.5 is not 6.1.55), never "whatever configuration the image has"
+        want = _kver3(f.version)
+        mine = [c for c in cfgs if want and _kver3(c.version) == want]
+        if not mine:
+            continue
+        # an out-of-tree build of in-tree code (OpenWrt builds mac80211 from backports with the option off in
+        # the kernel's own configuration) ships as a module: shipping the module is shipping the code
+        if modules and _ships_module(files, modules):
+            continue
         key = (f.id, ",".join(c.location for c in mine))
         if key not in cache:
             reasons = [cve_not_built(files, c) for c in mine]

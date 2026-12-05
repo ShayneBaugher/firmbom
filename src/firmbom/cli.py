@@ -123,6 +123,10 @@ def _policy(a: argparse.Namespace, findings: list[dict]) -> int:
         bad += [f for f in live if f.get("severity") in _SEV_ORDER and _SEV_ORDER.index(f["severity"]) >= floor]
     if getattr(a, "fail_on_kev", False):
         bad += [f for f in live if f.get("kev")]
+    if getattr(a, "fail_on_unrated", False):
+        # advisories the NVD has not scored (or that only a distribution or GHSA states) never reach a severity
+        # threshold; this makes them fail the gate instead of passing it silently
+        bad += [f for f in live if f.get("severity") not in _SEV_ORDER]
     if not bad:
         return 0
     ids = sorted({f["id"] for f in bad})
@@ -453,6 +457,8 @@ def _policy_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--fail-on", choices=_SEV_ORDER, metavar="SEVERITY",
                    help="exit with status 3 when an affected vulnerability has this severity or higher "
                         "(low, medium, high, critical)")
+    p.add_argument("--fail-on-unrated", action="store_true",
+                   help="exit with status 3 when an affected vulnerability has no severity (not scored by the NVD)")
     p.add_argument("--fail-on-kev", action="store_true",
                    help="exit with status 3 when an affected vulnerability is known to be exploited (CISA KEV)")
 
