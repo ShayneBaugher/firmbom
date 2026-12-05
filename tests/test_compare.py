@@ -1,0 +1,66 @@
+"""firmbom compare: lenient and strict (one-to-one) scoring."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+from firmbom.compare import compare
+
+
+def _cdx(path: Path, comps: list[dict]) -> Path:
+    path.write_text(json.dumps({"bomFormat": "CycloneDX", "specVersion": "1.6", "components": comps}))
+    return path
+
+
+def _c(name, version, purl=None, cpe=None):
+    d = {"type": "library", "name": name, "version": version}
+    if purl:
+        d["purl"] = purl
+    if cpe:
+        d["cpe"] = cpe
+    return d
+
+
+def test_exact_prefix_and_wrong_versions(tmp_path: Path):
+    truth = _cdx(tmp_path / "t.json", [_c("zlib", "1.2.13"), _c("openssl", "1.1.1"), _c("curl", "7.88.1"),
+                                       _c("busybox", "1.36.1")])
+    ours = _cdx(tmp_path / "o.json", [_c("zlib", "1.2.13"), _c("openssl", "1.1.1w"), _c("curl", "8.0.0"),
+                                      _c("dropbear", "2022.83")])
+    r = compare(truth, ours)
+    assert r["truth_components"] == 4 and r["our_components"] == 4
+    assert r["matched_strict"] == 3
+    assert r["recall_strict"] == 0.75
+    assert r["precision"] == 0.75
+    assert r["version_exact_of_matched"] == round(1 / 3, 3)  # only zlib is exact
+    assert r["version_prefix_of_matched"] == round(2 / 3, 3)  # openssl 1.1.1 vs 1.1.1w agrees as a prefix
+    assert r["wrong_version_count"] == 1 and "curl" in r["wrong_version_pairs"][0]
+    assert r["missed"] == ["busybox 1.36.1"]
+
+
+def test_duplicates_do_not_inflate_precision(tmp_path: Path):
+    truth = _cdx(tmp_path / "t.json", [_c("zlib", "1.2.13")])
+    ours = _cdx(tmp_path / "o.json", [_c("zlib", "1.2.13"), _c("zlib", "1.2.11"), _c("zlib", "1.2.8")])
+    r = compare(truth, ours)
+    assert r["recall_strict"] == 1.0
+    assert r["precision"] == round(1 / 3, 3)
+    assert r["unclaimed_with_version"] == 2
+
+
+def test_one_of_ours_answers_one_reference_row(tmp_path: Path):
+    truth = _cdx(tmp_path / "t.json", [_c("libfoo", "1.0"), _c("libfoo-dev", "1.0")])
+    ours = _cdx(tmp_path / "o.json", [_c("libfoo", "1.0")])
+    r = compare(truth, ours)
+    assert r["matched_strict"] == 1
+
+
+def test_cpe_and_purl_correctness(tmp_path: Path):
+    truth = _cdx(tmp_path / "t.json", [
+        _c("openssl", "3.0.2", purl="pkg:deb/ubuntu/openssl@3.0.2", cpe="cpe:2.3:a:openssl:openssl:3.0.2:*:*:*:*:*:*:*"),
+        _c("wget", "1.21", purl="pkg:deb/ubuntu/wget@1.21", cpe="cpe:2.3:a:gnu:wget:1.21:*:*:*:*:*:*:*")])
+    ours = _cdx(tmp_path / "o.json", [
+        _c("openssl", "3.0.2", purl="pkg:deb/ubuntu/openssl@3.0.2", cpe="cpe:2.3:a:openssl:openssl:3.0.2:*:*:*:*:*:*:*"),
+        _c("wget", "1.21", purl="pkg:deb/ubuntu/wget@1.21", cpe="cpe:2.3:a:wget_project:wget:1.21:*:*:*:*:*:*:*")])
+    r = compare(truth, ours)
+    assert r["cpe_comparable"] == 2 and r["cpe_correct_of_comparable"] == 0.5
+    assert r["purl_comparable"] == 2 and r["purl_correct_of_comparable"] == 1.0

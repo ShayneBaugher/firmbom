@@ -435,7 +435,11 @@ def _cmd_compare(a: argparse.Namespace) -> int:
         return 0
     print(f"reference {r['truth_components']} components, ours {r['our_components']}")
     print(f"recall {r['recall']}, version accuracy (of found, versioned) {r['version_accuracy_of_found']}")
-    for k in ("missed", "version_mismatch"):
+    print(f"strict (one-to-one): precision {r['precision']}, recall {r['recall_strict']}, F1 {r['f1']}; "
+          f"version exact {r['version_exact_of_matched']}, prefix {r['version_prefix_of_matched']}; "
+          f"CPE correct {r['cpe_correct_of_comparable']} of {r['cpe_comparable']}, "
+          f"purl correct {r['purl_correct_of_comparable']} of {r['purl_comparable']}")
+    for k in ("missed", "version_mismatch", "wrong_version_pairs"):
         print(f"{k} ({len(r[k])}):")
         for x in r[k][: a.limit]:
             print(f"  {x}")

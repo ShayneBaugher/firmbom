@@ -1,4 +1,14 @@
-"""Compare an SBOM against a reference SBOM (CycloneDX or SPDX JSON): recall, version agreement, extras."""
+"""Compare an SBOM against a reference SBOM (CycloneDX or SPDX JSON).
+
+Two views of the same comparison:
+
+* the lenient one (``recall``, ``version_accuracy_of_found``): a reference component is found when any of our
+  components shares a name key with it; one of ours may answer several reference rows. It is the historical
+  measure and stays comparable with earlier runs.
+* the strict one (``*_strict``, ``precision``, ``f1``): a one-to-one assignment, best pairs first (exact version
+  before a version prefix before a name only), so a duplicate or wrong component earns nothing and every
+  component of ours that no reference row claims counts against precision.
+"""
 
 from __future__ import annotations
 
@@ -72,6 +82,50 @@ def _cpe_version(c: dict[str, Any]) -> str | None:
     return None
 
 
+def _cpe_vp(c: dict[str, Any]) -> tuple[str, str] | None:
+    """(vendor, product) of a CPE 2.3 string or of the "vendor:product" hint, lower-cased."""
+    cpe = c.get("cpe")
+    if not cpe:
+        return None
+    parts = cpe.split(":")
+    if cpe.startswith("cpe:2.3:") and len(parts) > 4:
+        return parts[3].lower(), parts[4].lower()
+    if cpe.startswith("cpe:/") and len(parts) > 3:
+        return parts[2].lower(), parts[3].lower()
+    return None
+
+
+def _purl_np(c: dict[str, Any]) -> tuple[str, str] | None:
+    """('', name) of a purl. The type is left out: generic, opkg or deb for the same package is a choice of
+    style, the name is what must agree."""
+    m = re.match(r"pkg:([^/]+)/(?:[^@?#]*/)?([^@?#/]+)", c.get("purl") or "")
+    return ("", m.group(2).lower()) if m else None
+
+
+def _norm(v: str | None) -> str:
+    return upstream_version(v).lower().lstrip("v") if v else ""
+
+
+def _version_tier(tv: str | None, o: dict[str, Any]) -> int:
+    """2 = same upstream version, 1 = one is a prefix of the other (2.4 against 2.4.58), 0 = differ or unknown."""
+    if not tv:
+        return 0
+    best = 0
+    for v in (o.get("version"), _cpe_version(o)):
+        if not v:
+            continue
+        a, b = _norm(tv), _norm(v)
+        if a == b:
+            return 2
+        if versions_agree(a, b):
+            best = 1
+    return best
+
+
+def _label(c: dict[str, Any]) -> str:
+    return f"{c['name']} {c.get('version') or ''}".strip()
+
+
 def compare(truth_path: Path, ours_path: Path) -> dict[str, Any]:
     truth = [c for c in load_components(truth_path) if (c.get("type") or "").lower() not in ("file", "data")]
     ours = load_components(ours_path)
@@ -79,27 +133,64 @@ def compare(truth_path: Path, ours_path: Path) -> dict[str, Any]:
     for i, c in enumerate(ours):
         for k in keys(c):
             index.setdefault(k, []).append(i)
+
+    # --- lenient view: best candidate per reference row, ours may be reused
     rows = []
     used: set[int] = set()
+    cands_of: list[list[int]] = []
     for t in truth:
         cand = sorted({i for k in keys(t) for i in index.get(k, [])})
+        cands_of.append(cand)
         tv = t.get("version")
         best = None
         for i in cand:
-            o = ours[i]
-            ov = [v for v in (o.get("version"), _cpe_version(o)) if v]
-            vmatch = bool(tv) and any(versions_agree(upstream_version(tv), upstream_version(v)) for v in ov)
-            score = 2 if vmatch else 1
+            tier = _version_tier(tv, ours[i])
+            score = 2 if tier else 1
             if best is None or score > best[0]:
-                best = (score, i, vmatch)
+                best = (score, i, bool(tier), tier)
         if best:
             used.add(best[1])
-        rows.append({"truth": f"{t['name']} {tv or ''}".strip(), "found": bool(best),
-                     "version_match": bool(best and best[2]), "version_known": bool(tv),
-                     "ours": (f"{ours[best[1]]['name']} {ours[best[1]].get('version') or ''}".strip() if best else None)})
+        rows.append({"truth": _label(t), "found": bool(best), "version_match": bool(best and best[2]),
+                     "version_known": bool(tv), "ours": (_label(ours[best[1]]) if best else None)})
     found = sum(r["found"] for r in rows)
     vk = [r for r in rows if r["version_known"] and r["found"]]
-    extras = [f"{ours[i]['name']} {ours[i].get('version') or ''}".strip() for i in range(len(ours)) if i not in used]
+    extras = [_label(ours[i]) for i in range(len(ours)) if i not in used]
+
+    # --- strict view: one-to-one, best pairs first
+    pairs = []
+    for ti, cand in enumerate(cands_of):
+        tname = _base(truth[ti]["name"])
+        for i in cand:
+            tier = _version_tier(truth[ti].get("version"), ours[i])
+            same_name = _base(ours[i]["name"]) == tname
+            pairs.append((tier, same_name, ti, i))
+    pairs.sort(key=lambda p: (-p[0], not p[1], p[2], p[3]))
+    t_taken: dict[int, tuple[int, int, bool]] = {}
+    o_taken: set[int] = set()
+    for tier, same_name, ti, i in pairs:
+        if ti in t_taken or i in o_taken:
+            continue
+        t_taken[ti] = (i, tier, same_name)
+        o_taken.add(i)
+    matched = len(t_taken)
+    with_version = [ti for ti in t_taken if truth[ti].get("version")]
+    exact = sum(1 for ti in with_version if t_taken[ti][1] == 2)
+    prefix = sum(1 for ti in with_version if t_taken[ti][1] >= 1)
+
+    cpe_rows = [(truth[ti], ours[i]) for ti, (i, _, _) in t_taken.items() if _cpe_vp(truth[ti]) and _cpe_vp(ours[i])]
+    purl_rows = [(truth[ti], ours[i]) for ti, (i, _, _) in t_taken.items() if _purl_np(truth[ti]) and _purl_np(ours[i])]
+    cpe_ok = sum(1 for t, o in cpe_rows if _cpe_vp(t) == _cpe_vp(o))
+    purl_ok = sum(1 for t, o in purl_rows if _purl_np(t) == _purl_np(o))
+    precision = matched / len(ours) if ours else None
+    recall_strict = matched / len(truth) if truth else None
+    f1 = (2 * precision * recall_strict / (precision + recall_strict)
+          if precision and recall_strict else (0.0 if truth and ours else None))
+    ours_versioned = [i for i, o in enumerate(ours) if o.get("version")]
+    wrong_versioned = [i for ti, (i, tier, _) in t_taken.items() if truth[ti].get("version") and not tier]
+
+    def r3(x):
+        return None if x is None else round(x, 3)
+
     return {
         "truth_components": len(truth), "our_components": len(ours),
         "recall": round(found / len(truth), 3) if truth else None,
@@ -107,4 +198,19 @@ def compare(truth_path: Path, ours_path: Path) -> dict[str, Any]:
         "missed": [r["truth"] for r in rows if not r["found"]],
         "version_mismatch": [f"{r['truth']} -> {r['ours']}" for r in vk if not r["version_match"]],
         "extras": extras,
+        # strict, one-to-one
+        "matched_strict": matched,
+        "recall_strict": r3(recall_strict),
+        "precision": r3(precision),
+        "f1": r3(f1),
+        "version_exact_of_matched": r3(exact / len(with_version)) if with_version else None,
+        "version_prefix_of_matched": r3(prefix / len(with_version)) if with_version else None,
+        "cpe_correct_of_comparable": r3(cpe_ok / len(cpe_rows)) if cpe_rows else None,
+        "cpe_comparable": len(cpe_rows),
+        "purl_correct_of_comparable": r3(purl_ok / len(purl_rows)) if purl_rows else None,
+        "purl_comparable": len(purl_rows),
+        "unclaimed_with_version": len([i for i in ours_versioned if i not in o_taken]),
+        "wrong_version_pairs": [f"{_label(truth[ti])} -> {_label(ours[i])}"
+                                for ti, (i, tier, _) in t_taken.items() if truth[ti].get("version") and not tier],
+        "wrong_version_count": len(wrong_versioned),
     }
