@@ -226,6 +226,19 @@ class SquashfsLegacy(Handler):
         ctx.meta["squashfs"] = {"version": info["version"], "bytes_used": info["bytes_used"],
                                 "vendor_magic": info["vendor_magic"]}
         why = f"squashfs v{info['version']} ({info['vendor_magic']}, {'little' if info['endian'] == '<' else 'big'}-endian)"
+        if info["version"] == 3 and info["endian"] == "<":
+            # version 3, little-endian: read it here (firmbom.extract.handlers.squashfs3)
+            from .squashfs3 import _Bad as _Bad3
+            from .squashfs3 import read_squashfs3
+            try:
+                with open(src, "rb") as fh:
+                    read_squashfs3(fh, offset, length if length else Path(src).stat().st_size - offset, ctx)
+                return
+            except (_Bad3, struct.error, OSError, ValueError, IndexError, zlib.error) as ex:
+                if ctx.entries:
+                    ctx.warn(f"{why} read only in part: {ex}")
+                    return
+                why = f"{why}; the built-in reader failed ({ex})"
         try:
             _squashfs_external(Path(src), offset, length, ctx, why)
         except NotThisFormat as ex:

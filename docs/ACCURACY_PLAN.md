@@ -21,6 +21,11 @@ result unless it says so.
 - Vendor squashfs: LZMA1 blocks (compression 2, both the 13-byte and the 5-byte-plus-raw framing; PySquashfsImage has no
   LZMA decoder) and formats that follow a compressed stream in the same file are found; found by unpacking the DIR-859
   image the bench scored at 0.02.
+- squashfs 3 (little-endian) in pure Python (`extract/handlers/squashfs3.py`). No v3 image existed in any corpus, so the
+  format was derived against an independent reader: images written to the layout were accepted by WSL's `sasquatch`,
+  which listed and extracted them byte for byte (regular files with fragments, stored and sparse blocks, subdirectories,
+  symlinks); firmbom's reader matches its checksums. Directory table end, 9-byte directory header, 5-byte entry,
+  64-bit file start block and 16-bit symlink size were all pinned down that way.
 - Completeness: `completeness` and `carve_failures` in `scan.json`, packed (UPX) and high-entropy data reported, an image
   that is mostly opaque is not "complete".
 - Identification: lockfiles (Cargo, poetry, Pipfile, yarn, pnpm, composer, Gemfile, go vendor), JS libraries by file name
@@ -35,7 +40,7 @@ result unless it says so.
 
 | Item | Needs |
 |---|---|
-| Pure-Python squashfs v1-3 reader | a real v1-3 image to test against; no corpus here has one |
+| squashfs v1-2 and big-endian v3 | v3 little-endian is now read in pure Python (below); v1-2 and big-endian v3 still go to `unsquashfs`/`sasquatch` or are reported |
 | Symbol-set identification | measured: 62% of shared libraries export identical symbols across releases, so it would help a minority and yield ranges, not versions |
 | Per-file pooled evidence merge | a specific change, gated on Liteon, ASUS and Debian |
 | Patch inventory from a finished image | patches are not in finished images; `vex-patches` needs a build tree |
