@@ -339,7 +339,8 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
 
     images = []
     visible = {n.id for n in nodes if n.parent is None or n.extracted or n.meta.get("is_root") or n.path in roots
-               or any(k in n.meta for k in ("unextracted", "unprocessed", "partial", "appended_archive"))}
+               or any(k in n.meta for k in ("unextracted", "unprocessed", "partial", "appended_archive",
+                                             "deep_extraction"))}
     visible_parent = {}
     for node in nodes:
         parent = visible_parent.get(node.parent)
@@ -348,12 +349,20 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
             continue
         reason = next((node.meta[k] for k in ("unextracted", "unprocessed", "partial") if k in node.meta), None)
         warnings = node.meta.get("warnings", [])
+        attempts = node.meta.get("deep_extraction")
+        tool = node.meta.get("deep_tool")
+        has_gap = (attempts or tool) and node.meta.get("gap_bytes")
         images.append({
             "id": node.id, "parent": parent, "path": node.path, "format": node.fmt,
-            "sha256": node.sha256, "status": "partial" if warnings or node.meta.get("partial")
-            else "unprocessed" if node.meta.get("unprocessed") else "unextracted" if reason else "complete",
+            "sha256": node.sha256, "status": "partial" if warnings or node.meta.get("partial") or (has_gap and node.extracted)
+            else "unprocessed" if node.meta.get("unprocessed") else "unextracted" if reason
+            else "unresolved" if has_gap else "complete",
             "reason": reason, "warnings": warnings, "reused": bool(node.meta.get("reused_extraction")),
             "components": sorted(refs[node.path]),
+            **({"deep_extraction": attempts} if attempts else {}),
+            **({"extraction_tool": tool, "offset": node.meta["offset"], "source_length": node.meta["source_length"]}
+               if tool else {}),
+            **({"unexplained_bytes": node.meta["gap_bytes"], "gaps": node.meta["gaps"]} if has_gap else {}),
             **({"executables": executable_counts[node.path], "executables_attributed": attributed_counts[node.path]}
                if node.path in roots else {}),
         })
@@ -363,10 +372,10 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
 def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
          isolate: bool = True, known_files: dict[str, Any] | None = None,
          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
-         exclude: tuple[Path, ...] = ()) -> ScanResult:
+         exclude: tuple[Path, ...] = (), *, deep_extract: bool = False) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
-    ex = Extractor(workdir, limits=limits, isolate=isolate)
+    ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
     tree = ex.scan_dir(input_path, exclude=exclude) if input_path.is_dir() else ex.scan(input_path)
     t_extract = time.monotonic() - t0
     view = ScanView(tree)
@@ -410,6 +419,30 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         "platforms": ", ".join(plat["platforms"]),
         "elf_architectures": ", ".join(f"{k}:{v}" for k, v in plat["elf_architectures"].items()),
     }
+    if deep_extract:
+        recovered = set()
+        payloads = 0
+        for node in tree.nodes:
+            if node.extracted and node.meta.get("deep_tool"):
+                payloads += 1
+                recovered.add(node.id)
+            elif node.parent in recovered:
+                recovered.add(node.id)
+        roots = [r for r in view.fs_roots if r.container.id in recovered and any(r.lget(p) for p in SYSTEM_METADATA)]
+        root_labels = {r.label for r in roots}
+        recovered_refs = {ref for img in images if img["path"] in root_labels for ref in img["components"]}
+        packages = {(c.purl or c.name, c.version) for c in comps if c.bom_ref in recovered_refs and c.version
+                    and any(e.method.startswith("package-db:") for e in c.evidence)}
+        info["deep_extraction"] = {
+            "tools": {name: tool.version for name, tool in ex.external_tools.items()},
+            "unavailable": ex.unavailable_tools,
+            "payloads_recovered": payloads,
+            "filesystems_recovered": len(root_labels),
+            "package_versions_recovered": len(packages),
+            "unverified_signatures": sum(hit["status"] != "recovered" for image in images
+                                         for attempt in image.get("deep_extraction", [])
+                                         for hit in attempt.get("observations", [])),
+        }
     if plat["raw_images"]:
         info["raw_architectures"] = "; ".join(f"{p.rsplit('/', 1)[-1]}: {i['architecture']}"
                                               for p, i in plat["raw_images"][:16])

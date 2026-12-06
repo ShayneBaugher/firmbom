@@ -14,12 +14,14 @@ import logging
 import os
 import subprocess
 import sys
+import tempfile
 import time
 from collections import deque
 from pathlib import Path
 from typing import Any, Iterable
 
 from ..model import Node, ScanStats
+from . import external
 from .base import BlobStore, Entry, ExtractContext, LimitExceeded, Limits, Match, NotThisFormat
 from .identify import HEAD, leaf_format
 from .registry import IMPORT_ERRORS, by_name, handlers
@@ -99,7 +101,8 @@ def _sha256_file(path: Path) -> str:
 
 
 class Extractor:
-    def __init__(self, workdir: Path, limits: Limits | None = None, isolate: bool = True):
+    def __init__(self, workdir: Path, limits: Limits | None = None, isolate: bool = True, *,
+                 deep_extract: bool = False):
         # absolute: isolated workers run in another working directory and open job files by this path
         self.workdir = Path(workdir).resolve()
         self.workdir.mkdir(parents=True, exist_ok=True)
@@ -111,6 +114,9 @@ class Extractor:
         self._done_blobs: dict[tuple, tuple[list[Entry], dict, list[str], int | None]] = {}
         self._handlers = handlers()
         self._magic_index = self._build_magic_index()
+        self.external_tools, self.unavailable_tools = external.discover() if deep_extract else ({}, {})
+        self._external_results: dict[tuple, tuple[Any, str | None]] = {}
+        self._binwalk_candidates: dict[int, dict] = {}
 
     # ------------------------------------------------------------------ magics
     def _build_magic_index(self) -> list[tuple[bytes, int, Any]]:
@@ -131,15 +137,19 @@ class Extractor:
         return m
 
     def identify_at_zero(self, path: Path, size: int) -> Match | None:
+        return self._identify_at(path, 0, size)
+
+    def _identify_at(self, path: Path, offset: int, end: int) -> Match | None:
         best: Match | None = None
         best_prio = -1
         with open(path, "rb") as f:
-            head = f.read(max(HEAD, 0x10000))
+            f.seek(offset)
+            head = f.read(min(end - offset, max(HEAD, 0x10000)))
             for magic, moff, h in self._magic_index:
                 if head[moff:moff + len(magic)] != magic:
                     continue
-                m = self._probe(h, f, 0, size)
-                if m is None or m.offset != 0:
+                m = self._probe(h, f, offset, end)
+                if m is None or m.offset != offset:
                     continue
                 if h.priority > best_prio:
                     best, best_prio = m, h.priority
@@ -267,7 +277,7 @@ class Extractor:
                                   cwd=str(self.workdir))
         except subprocess.TimeoutExpired:
             self._read_partial(res)
-            raise ExtractionFailed(f"{h.name}: timed out after {self.limits.container_timeout_s:.0f}s")
+            raise ExtractionFailed(f"{h.name}: timed out after {self.limits.container_timeout_s:.0f}s", limited=True)
         finally:
             job.unlink(missing_ok=True)
         if not res.exists():
@@ -356,6 +366,25 @@ class Extractor:
                 for pending, _ in queue:
                     self.tree.nodes[pending].meta["unprocessed"] = "maximum scan node count reached"
                 break
+        for nid, hit in self._binwalk_candidates.items():
+            node = self.tree.nodes[nid]
+            hit["status"] = "recovered" if node.extracted else "unverified"
+            parent = self.tree.nodes[node.parent]
+            if node.extracted:
+                parent.extracted = True
+            else:
+                self._merge_gap(parent, node.meta["offset"], node.size)
+        if self.external_tools:
+            for node in self.tree.nodes:
+                if not node.meta.get("false_carve") or not node.meta.get("deep_extraction") or node.parent is None:
+                    continue
+                if not node.extracted:
+                    # The failed native carve already returned the entire range to its parent.
+                    node.meta.pop("gaps", None)
+                    node.meta.pop("gap_bytes", None)
+                    continue
+                node.meta.pop("false_carve")
+                self._subtract_gap(self.tree.nodes[node.parent], node.meta["offset"], node.size)
 
     def _process(self, node: Node, depth: int, queue: deque[tuple[int, int]]) -> None:
         if node.kind != "file" or not node.sha256 or node.size == 0:
@@ -374,6 +403,11 @@ class Extractor:
                                            f"antivirus or removed during the scan): {type(e).__name__}: {e}"[:500]})
             return
         m0 = self.identify_at_zero(path, node.size)
+        if node.id in self._binwalk_candidates:
+            if m0 is not None and depth < self.limits.max_depth and self.total_bytes < self.limits.max_total_bytes:
+                if self._extract_into(node, m0, path, depth, queue):
+                    self._deep_extract(node, path, depth, queue)
+            return
         lf = leaf_format(head)
         if m0 is not None:
             node.fmt = m0.fmt
@@ -394,14 +428,18 @@ class Extractor:
             if ok:
                 if m0.length is not None and node.size - m0.length >= MIN_GAP:
                     self._record_gaps(node, [(m0.length, node.size - m0.length)])
+                self._deep_extract(node, path, depth, queue)
                 return
         if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
             return
         if m0 is not None and m0.length is not None and m0.length < node.size - 4096:
             pass  # a format at 0 followed by more data: treat as a raw flash dump and carve
         elif lf not in CARVE_LEAVES and not (lf == "elf" and self._is_kernel_elf(path)):
+            if m0 is not None:
+                self._deep_extract(node, path, depth, queue)
             return
         self._carve_children(node, path, depth, queue)
+        self._deep_extract(node, path, depth, queue, opaque=True)
 
     def _appended_archive(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> bool:
         """An archive appended to an executable (PyInstaller one-file apps): its members become children,
@@ -475,6 +513,164 @@ class Extractor:
         node.meta["carved"] = len(covered)
         self._record_gaps(node, _gaps(covered, node.size))
 
+    def _deep_extract(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]],
+                      *, opaque: bool = False) -> None:
+        if (not self.external_tools or self.total_bytes >= self.limits.max_total_bytes
+                or len(self.tree.nodes) >= self.limits.max_total_nodes or node.meta.get("partial")
+                or any(w.startswith("limit:") for w in node.meta.get("warnings", []))):
+            return
+        regions = list(node.meta.get("gaps", ()))
+        if not node.extracted and (opaque or node.meta.get("unextracted")):
+            regions = [(0, node.size)]
+        if not regions:
+            return
+        ancestor = node
+        while ancestor.parent is not None:
+            ancestor = self.tree.nodes[ancestor.parent]
+            if ancestor.sha256 == node.sha256:
+                return
+        remaining = []
+        recovered_any = False
+        for offset, size in regions[:self.limits.max_carves_per_file]:
+            if size < MIN_GAP and not node.meta.get("unextracted"):
+                remaining.append((offset, size))
+                continue
+            covered = []
+            if "unblob" in self.external_tools:
+                results, report = self._external_pass("unblob", node, path, offset, size)
+                for recovery in results:
+                    if len(self.tree.nodes) + len(recovery.entries) + 1 > self.limits.max_total_nodes:
+                        report["reason"] = "maximum scan node count reached"
+                        report["status"] = "limited"
+                        break
+                    start, end = offset + recovery.start, offset + recovery.end
+                    group = self.tree.add(path=f"{node.path}/@{start:#x}.unblob.{recovery.format}", kind="dir",
+                                          parent=node.id, size=0, fmt=recovery.format, extracted=True,
+                                          meta={"deep_tool": "unblob", "offset": start, "source_length": end - start})
+                    self.tree.stats.extracted_containers += 1
+                    self._attach(group, recovery.entries, True, queue, depth)
+                    covered.append((recovery.start, recovery.end))
+                if covered:
+                    node.extracted = True
+                    recovered_any = True
+                    report["recovered"] = len(covered)
+                    if report["status"] == "complete":
+                        report["status"] = "recovered"
+            for start, length in _gaps(sorted(covered), size):
+                start += offset
+                if "binwalk" in self.external_tools and length >= MIN_GAP:
+                    remaining.extend(self._binwalk_region(node, path, start, length, depth, queue))
+                else:
+                    remaining.append((start, length))
+        remaining.extend(regions[self.limits.max_carves_per_file:])
+        node.meta.pop("gaps", None)
+        node.meta.pop("gap_bytes", None)
+        # Binwalk candidates are provisional until the native parser opens them.
+        self._record_gaps(node, remaining)
+        if recovered_any and not remaining and node.meta.pop("unextracted", None) is not None:
+            self.tree.stats.unextracted_containers[:] = [
+                failure for failure in self.tree.stats.unextracted_containers if failure["path"] != node.path
+            ]
+
+    def _external_pass(self, name: str, node: Node, path: Path, offset: int, size: int) -> tuple[list, dict]:
+        tool = self.external_tools[name]
+        report = {"tool": name, "version": tool.version, "offset": offset, "size": size, "status": "complete"}
+        node.meta.setdefault("deep_extraction", []).append(report)
+        key = (name, node.sha256, offset, size)
+        budget = min(self.limits.max_container_bytes, self.limits.max_total_bytes - self.total_bytes,
+                     int(size * self.limits.max_ratio))
+        try:
+            if budget <= 0 or size > min(self.limits.max_carve_scan_bytes, self.limits.max_file_bytes):
+                raise LimitExceeded("region exceeds the remaining extraction limits")
+            if key in self._external_results:
+                results, reason = self._external_results[key]
+                report["reused"] = True
+            else:
+                deadline = time.monotonic() + self.limits.container_timeout_s
+                with tempfile.TemporaryDirectory(prefix="deep-", dir=self.workdir) as tmp:
+                    source = Path(tmp) / "input.bin"
+                    digest = external.stage(path, source, offset, size, deadline)
+                    ctx = ExtractContext(self.store, self.limits, Path(tmp), deadline, budget)
+                    if name == "unblob":
+                        results, reason = external.unblob(tool, source, size, digest, ctx, deadline)
+                        self.total_bytes += sum(e.size for recovery in results for e in recovery.entries)
+                    else:
+                        results, reason = external.binwalk(tool, source, ctx, deadline), None
+                self._external_results[key] = results, reason
+            if reason:
+                report.update(status="partial" if results else "failed", reason=reason)
+            elif not results:
+                report["status"] = "no results"
+            return results, report
+        except (OSError, ValueError, LimitExceeded) as exc:
+            report.update(status="limited" if isinstance(exc, LimitExceeded) else "failed", reason=str(exc)[:300])
+            if isinstance(exc, LimitExceeded):
+                self.tree.stats.limits_hit.append(f"{node.path}: {name}: {exc}")
+            return [], report
+
+    def _binwalk_region(self, node: Node, path: Path, start: int, size: int, depth: int,
+                        queue: deque[tuple[int, int]]) -> list[tuple[int, int]]:
+        hits, report = self._external_pass("binwalk", node, path, start, size)
+        candidates = []
+        covered = []
+        visited = set()
+        for hit in hits[:self.limits.max_carves_per_file]:
+            offset = hit.get("offset")
+            if type(offset) is not int or not 0 <= offset < size or offset in visited:
+                continue
+            visited.add(offset)
+            absolute = start + offset
+            observation = {"offset": absolute, "signature": str(hit.get("name", ""))[:100], "status": "unverified"}
+            candidates.append(observation)
+            if hit.get("extraction_declined") is True:
+                continue
+            match = self._identify_at(path, absolute, start + size)
+            if match is None:
+                continue
+            length = match.length if match.length is not None else hit.get("size")
+            if (type(length) is not int or not 0 < length <= size - offset
+                    or (absolute == 0 and (length == node.size or node.meta.get("unextracted")))
+                    or any(lo < offset + length and offset < hi for lo, hi in covered)
+                    or depth + 1 >= self.limits.max_depth or len(self.tree.nodes) >= self.limits.max_total_nodes):
+                continue
+            try:
+                budget = min(self.limits.max_file_bytes, self.limits.max_total_bytes - self.total_bytes)
+                sha, n = self.store.put_region(path, absolute, length, limit=budget)
+            except LimitExceeded as exc:
+                self.tree.stats.limits_hit.append(f"{node.path}: Binwalk: {exc}")
+                break
+            self.total_bytes += n
+            child = self.tree.add(path=f"{node.path}/@{absolute:#x}.{match.fmt}", kind="file", parent=node.id,
+                                  size=n, sha256=sha, meta={"carved_from": node.path, "offset": absolute,
+                                                          "deep_tool": "binwalk", "source_length": n})
+            self._binwalk_candidates[child.id] = observation
+            covered.append((offset, offset + n))
+            queue.append((child.id, depth + 1))
+        if candidates:
+            report["observations"] = candidates
+        return [(start + offset, length) for offset, length in _gaps(sorted(covered), size)]
+
+    def _merge_gap(self, node: Node, offset: int, length: int) -> None:
+        merged: list[list[int]] = []
+        for off, size in sorted([*map(tuple, node.meta.get("gaps", [])), (offset, length)]):
+            if merged and off <= merged[-1][0] + merged[-1][1]:
+                merged[-1][1] = max(merged[-1][1], off + size - merged[-1][0])
+            else:
+                merged.append([off, size])
+        node.meta["gaps"] = merged[:4096]
+        node.meta["gap_bytes"] = sum(size for _, size in merged)
+
+    def _subtract_gap(self, node: Node, start: int, length: int) -> None:
+        gaps = []
+        for offset, size in node.meta.pop("gaps", []):
+            lo, hi = max(0, start - offset), min(size, start + length - offset)
+            if lo < hi:
+                gaps.extend((offset + gap, n) for gap, n in _gaps([(lo, hi)], size))
+            else:
+                gaps.append((offset, size))
+        node.meta.pop("gap_bytes", None)
+        self._record_gaps(node, gaps)
+
     def _record_gaps(self, node: Node, gaps: list[tuple[int, int]]) -> None:
         avb = _avb_image_size(self.tree.blob_path(node), node.size or 0) if gaps and node.sha256 else None
         if avb is not None:
@@ -509,6 +705,8 @@ class Extractor:
                 entries, meta, warnings, consumed = self._run_handler(h, path, m, budget)
             except ExtractionFailed as e:
                 msg = str(e)
+                if e.limited and self.external_tools:
+                    node.meta["warnings"] = [f"limit: {msg}"[:300]]
                 if node.meta.get("carved_from"):
                     # Carving found a magic that does not decode: data, not a broken container. (A genuine
                     # container found at offset 0 that fails is still reported as an error below.)
@@ -519,16 +717,7 @@ class Extractor:
                     self.tree.stats.carve_rejects += 1
                     parent = self.tree.nodes[node.parent] if node.parent is not None else None
                     if parent is not None and isinstance(node.meta.get("offset"), int):
-                        gaps = [tuple(g) for g in parent.meta.get("gaps", [])] + [(node.meta["offset"], node.size)]
-                        gaps.sort()
-                        merged: list[list[int]] = []
-                        for o, ln in gaps:
-                            if merged and o <= merged[-1][0] + merged[-1][1]:
-                                merged[-1][1] = max(merged[-1][1], o + ln - merged[-1][0])
-                            else:
-                                merged.append([o, ln])
-                        parent.meta["gaps"] = merged[:4096]
-                        parent.meta["gap_bytes"] = sum(ln for _, ln in merged)
+                        self._merge_gap(parent, node.meta["offset"], node.size)
                     return False
                 self.tree.stats.errors.append({"where": node.path, "handler": h.name, "error": msg[:500]})
                 self._unextracted(node, m.fmt, str(e)[:300])
@@ -576,7 +765,9 @@ class Extractor:
 
 
 class ExtractionFailed(Exception):
-    pass
+    def __init__(self, message: str, *, limited: bool = False):
+        super().__init__(message)
+        self.limited = limited
 
 
 def _avb_image_size(path: Path, size: int) -> int | None:

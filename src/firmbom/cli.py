@@ -65,7 +65,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     try:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known,
                    debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None,
-                   exclude=(out,))
+                   exclude=(out,), deep_extract=a.deep_extract)
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
@@ -84,6 +84,14 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     print(f"{src.name}: {len(res.components)} components ({oss} open source, {prop} proprietary, {unk} unknown origin); "
           f"platform {res.info['platforms']}; executables identified {cov['executables_identified']}/{cov['executables']}; "
           f"{cov['unextracted_containers']} containers not extracted; {res.timings.get('seconds_total')} s")
+    if a.deep_extract:
+        deep = res.info["deep_extraction"]
+        print(f"  Deep extraction: {deep['payloads_recovered']} payloads recovered, "
+              f"{deep['filesystems_recovered']} system filesystems recovered, "
+              f"{deep['package_versions_recovered']} package versions recovered, "
+              f"{deep['unverified_signatures']} unverified signatures")
+        if deep["unavailable"]:
+            print("  Unavailable: " + ", ".join(f"{n} ({why})" for n, why in deep["unavailable"].items()))
     if res.vulnerabilities:
         print("  " + _vuln_line(res.vulnerabilities["summary"]))
     for k, p in written.items():
@@ -482,6 +490,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--keep-work", action="store_true", help="keep the extraction work directory")
     s.add_argument("--timeout", type=float, help="per-container extraction timeout in seconds (default 1800)")
     s.add_argument("--max-depth", type=int, help="maximum nesting depth (default 16)")
+    s.add_argument("--deep-extract", action="store_true", help="try optional unblob and Binwalk v3 on unresolved firmware")
     s.add_argument("--max-bytes", type=float, help="maximum total extracted size in GiB (default 64)")
     s.add_argument("--no-isolate", action="store_true", help="run all parsers in-process (faster, less robust)")
     s.add_argument("--timings", action="store_true",

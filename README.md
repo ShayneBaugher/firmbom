@@ -307,6 +307,25 @@ name across releases), and compares vulnerability results when both inputs inclu
 without evidence of removal or an applicable fixed version are listed as no longer reported.
 CycloneDX documents with a `vulnerabilities` list work as inputs too.
 
+## Deep extraction
+
+```sh
+firmbom scan vendor-release.tar.gz --deep-extract -o report
+```
+
+Install [unblob](https://github.com/onekey-sec/unblob#installation) and/or
+[Binwalk v3](https://github.com/ReFirmLabs/binwalk#installation) on the same system as firmbom and put their
+executables on `PATH`. On Windows, run firmbom and unblob together in a Linux environment such as WSL.
+unblob uses its own format-specific extractor dependencies.
+
+firmbom opens supported formats first. unblob can recover files from unresolved containers and byte ranges.
+Binwalk scans the remaining bytes for signatures, and firmbom validates supported hits with its own parsers.
+firmbom queues recovered files for further unpacking, including nested archives and multiple images inside a release.
+Tool failures are reported for the affected image and the scan continues.
+
+`scan.json` and the HTML report show each recovery's image path, tool, and offset within its parent image.
+They also show remaining gaps and unverified Binwalk signatures. Package versions still require component evidence.
+
 ## Limits
 
 - Some proprietary container formats (encrypted or vendor-signed update packages) and Brotli-compressed UEFI
