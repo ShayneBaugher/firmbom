@@ -108,7 +108,7 @@ class Extractor:
         self.tree = Tree(self.store)
         self.isolate = isolate
         self.total_bytes = 0
-        self._done_blobs: dict[str, list[tuple[str, Entry]]] = {}  # sha -> extraction (dedupe A/B copies)
+        self._done_blobs: dict[tuple, tuple[list[Entry], dict, list[str], int | None]] = {}
         self._handlers = handlers()
         self._magic_index = self._build_magic_index()
 
@@ -281,6 +281,8 @@ class Extractor:
         if data.get("error") and not entries:
             raise ExtractionFailed(data["error"])
         warnings = data.get("warnings", [])
+        if data.get("limit"):
+            warnings.append(f"limit: {data['limit']}")
         if data.get("error"):
             warnings.append(data["error"])
         return entries, data.get("meta", {}), warnings, data.get("consumed")
@@ -304,18 +306,29 @@ class Extractor:
         self._finish(t0)
         return self.tree
 
-    def scan_dir(self, input_dir: Path) -> Tree:
+    def scan_dir(self, input_dir: Path, *, exclude: tuple[Path, ...] = ()) -> Tree:
         """Scan an already-extracted root filesystem directory."""
         t0 = time.monotonic()
         input_dir = Path(input_dir).resolve()
         root = self.tree.add(path=input_dir.name, kind="dir", parent=None, meta={"is_root": True})
         root.root = root.id
         root.rel = "/"
-        ctx = ExtractContext(self.store, self.limits, self.workdir)
-        ctx.ingest_tree(input_dir)
+        ctx = ExtractContext(self.store, self.limits, self.workdir, budget_bytes=self.limits.max_total_bytes)
+        try:
+            ctx.ingest_tree(input_dir, exclude=(*exclude, self.workdir))
+        except LimitExceeded as exc:
+            self.tree.stats.limits_hit.append(f"{root.path}: {exc}")
+            root.meta["partial"] = str(exc)
+        for warning in ctx.warnings:
+            self.tree.stats.errors.append({"where": root.path, "error": warning})
+        manifest = [
+            (e.rel, e.kind, e.sha256, e.target, e.mode)
+            for e in sorted(ctx.entries.values(), key=lambda e: e.rel)
+        ]
+        root.sha256 = hashlib.sha256(json.dumps(manifest, ensure_ascii=True).encode("ascii")).hexdigest()
         queue: deque[tuple[int, int]] = deque()
-        self._attach(root, [ctx.entries[r] for r in ctx.order], True, queue, 0)
-        self.tree.stats.input_bytes = sum(e.size for e in ctx.entries.values())
+        self._attach(root, [ctx.entries[r] for r in ctx.order], True, queue, -1)
+        self.tree.stats.input_bytes = self.total_bytes = ctx.bytes_written
         self._drain(queue)
         self._finish(t0)
         return self.tree
@@ -340,6 +353,8 @@ class Extractor:
                 self.tree.stats.errors.append({"where": node.path, "error": f"{type(e).__name__}: {e}"})
             if len(self.tree.nodes) > self.limits.max_total_nodes:
                 self.tree.stats.limits_hit.append("max_total_nodes")
+                for pending, _ in queue:
+                    self.tree.nodes[pending].meta["unprocessed"] = "maximum scan node count reached"
                 break
 
     def _process(self, node: Node, depth: int, queue: deque[tuple[int, int]]) -> None:
@@ -369,7 +384,7 @@ class Extractor:
                 self.tree.stats.limits_hit.append(f"max_depth at {node.path}")
                 self._unextracted(node, m0.fmt, "maximum nesting depth reached")
             return
-        if self.total_bytes > self.limits.max_total_bytes:
+        if self.total_bytes >= self.limits.max_total_bytes:
             if m0 is not None:
                 self._unextracted(node, m0.fmt, "total extraction budget exhausted")
             return
@@ -442,10 +457,15 @@ class Extractor:
             if end <= m.offset:
                 continue
             try:
-                sha, n = self.store.put_region(path, m.offset, end - m.offset, limit=self.limits.max_file_bytes)
+                budget = max(0, self.limits.max_total_bytes - self.total_bytes)
+                sha, n = self.store.put_region(path, m.offset, end - m.offset,
+                                               limit=min(self.limits.max_file_bytes, budget))
             except LimitExceeded:
-                self.tree.stats.limits_hit.append(f"carved region too large in {node.path}")
+                reason = f"carved region at {m.offset:#x} exceeds the extraction budget"
+                self.tree.stats.limits_hit.append(f"{node.path}: {reason}")
+                node.meta["partial"] = reason
                 continue
+            self.total_bytes += n
             child = self.tree.add(path=f"{node.path}/@{m.offset:#x}.{m.fmt}", kind="file", parent=node.id,
                                   size=n, sha256=sha, root=None,
                                   meta={"carved_from": node.path, "offset": m.offset, "format_hint": m.fmt})
@@ -473,15 +493,18 @@ class Extractor:
 
     def _extract_into(self, node: Node, m: Match, path: Path, depth: int, queue: deque[tuple[int, int]]) -> bool:
         h = by_name(m.handler)
-        cached = self._done_blobs.get(node.sha256 or "")
+        src_name = node.path.rsplit("/", 1)[-1]
+        # Some handlers derive names from the input filename.
+        cache_key = (node.sha256, m.handler, m.offset, m.length, src_name if h.uses_source_name else None)
+        cached = self._done_blobs.get(cache_key)
         if cached is not None:
-            entries, meta = cached  # type: ignore[misc]
-            warnings: list[str] = []
+            entries, meta, warnings, consumed = cached
+            node.meta["reused_extraction"] = True
         else:
             budget = max(0, min(self.limits.max_container_bytes, self.limits.max_total_bytes - self.total_bytes))
             if m.length is None and "region_len" not in m.info:
                 m.info["region_len"] = node.size - m.offset
-            m.info.setdefault("src_name", node.path.rsplit("/", 1)[-1])
+            m.info.setdefault("src_name", src_name)
             try:
                 entries, meta, warnings, consumed = self._run_handler(h, path, m, budget)
             except ExtractionFailed as e:
@@ -510,15 +533,16 @@ class Extractor:
                 self.tree.stats.errors.append({"where": node.path, "handler": h.name, "error": msg[:500]})
                 self._unextracted(node, m.fmt, str(e)[:300])
                 return False
-            if not entries:
+            if not entries and warnings:
                 if warnings:
                     node.meta["warnings"] = warnings[:20]
                 self._unextracted(node, m.fmt, "handler produced no entries")
                 return False
-            self._done_blobs[node.sha256 or ""] = (entries, meta)  # type: ignore[assignment]
+            if not any(w.startswith("limit:") for w in warnings):
+                self._done_blobs[cache_key] = (entries, meta, warnings, consumed)
             self.total_bytes += sum(e.size for e in entries if e.kind == "file")
-            if consumed and node.size - consumed >= MIN_GAP:
-                self._record_gaps(node, [(consumed, node.size - consumed)])
+        if consumed and node.size - consumed >= MIN_GAP:
+            self._record_gaps(node, [(consumed, node.size - consumed)])
         node.extracted = True
         node.fmt = m.fmt
         if meta:

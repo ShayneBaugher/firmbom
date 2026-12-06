@@ -8,8 +8,8 @@ import logging
 import re
 import shutil
 import time
-from collections import Counter
-from dataclasses import asdict, dataclass, field
+from collections import Counter, defaultdict
+from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -17,12 +17,12 @@ from . import __version__
 from .analyze.detectors import run_all
 from .analyze.facts import FactCache
 from .analyze.raw_arch import identify_raw, msp430_vectors
-from .analyze.view import ScanView
+from .analyze.view import SYSTEM_METADATA, ScanView
 from .compose.compose import build_components
 from .extract.base import Limits
 from .extract.engine import Extractor, Tree
 from .extract.identify import EXECUTABLE_FORMATS
-from .model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Component, Evidence
+from .model import Candidate, ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Component, Evidence
 
 log = logging.getLogger("firmbom")
 
@@ -38,6 +38,7 @@ class ScanResult:
     coverage: dict[str, Any] = field(default_factory=dict)
     errors: list[dict[str, Any]] = field(default_factory=list)
     timings: dict[str, Any] = field(default_factory=dict)
+    images: list[dict[str, Any]] = field(default_factory=list)
     # {"summary": ..., "findings": [...], "database": ...} when matched against a vulnerability database
     vulnerabilities: dict[str, Any] | None = None
     # kernel configurations found in the image (enabled and not-set options), for kernel configuration VEX
@@ -147,7 +148,8 @@ def _root_component(input_path: Path, tree: Tree, components: list[Component]) -
     supplier = next((c.supplier for c in components if c.type == "device" and c.supplier), None)
     props = {"firmbom:input_file": input_path.name}
     try:
-        props["firmbom:input_mtime"] = str(int(input_path.stat().st_mtime))
+        if input_path.is_file():
+            props["firmbom:input_mtime"] = str(int(input_path.stat().st_mtime))
     except OSError:
         pass
     if os_comps:
@@ -263,13 +265,109 @@ def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]
     }
 
 
+def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate]):
+    nodes = view.tree.nodes
+    by_path = {n.path: n for n in nodes}
+    prefix = nodes[0].path + "/"
+    roots = {r.label: r for r in view.fs_roots if any(r.lget(p) for p in SYSTEM_METADATA)}
+    independent = len(roots) > 1
+    labels: dict[int, str] = {}
+    scoped_nodes = defaultdict(list)
+    for node in nodes:
+        inherited = labels.get(node.parent, "")
+        image = node.path if node.path in roots else inherited
+        labels[node.id] = image
+        scoped_nodes[image].append(node)
+
+    def scope(path: str | None) -> str:
+        if not path:
+            return ""
+        node = by_path.get(path) or by_path.get(path.rsplit("#", 1)[0])
+        return labels[node.id] if node else ""
+
+    if independent:
+        scoped_candidates = defaultdict(list)
+        for candidate in candidates:
+            files = defaultdict(list)
+            evidence = defaultdict(list)
+            for path in candidate.files:
+                files[scope(path)].append(path)
+            for ev in candidate.evidence:
+                evidence[scope(ev.location)].append(ev)
+            for image in files.keys() | evidence.keys() or {""}:
+                if not image and not files[image] and any(files):
+                    continue
+                scoped_candidates[image].append(replace(candidate, files=files[image],
+                                                         evidence=evidence[image] or evidence[""],
+                                                         properties=dict(candidate.properties)))
+
+        components = []
+        extra = {"file_owner": {}, "dependencies": {}}
+        for image, members in sorted(scoped_nodes.items()):
+            image_roots = [r for r in view.fs_roots if r.label in by_path
+                           if labels.get(by_path[r.label].id) == image]
+            key = image.removeprefix(prefix) if image else "."
+            found, relations = build_components(view.for_image(members, image_roots), facts,
+                                                 scoped_candidates[image], image=key)
+            components.extend(found)
+            for k, values in relations.items():
+                extra[k].update(values)
+    else:
+        components, extra = build_components(view, facts, candidates)
+
+    refs = defaultdict(set)
+    executable_counts = Counter()
+    attributed_counts = Counter()
+    for node in nodes:
+        if node.fmt in EXECUTABLE_FORMATS and not node.extracted and not node.meta.get("false_carve"):
+            image = labels[node.id]
+            executable_counts[image] += 1
+            if node.path in extra["file_owner"]:
+                attributed_counts[image] += 1
+
+    for component in components:
+        for path in component.files + [e.location for e in component.evidence if e.location]:
+            node = by_path.get(path) or by_path.get(path.rsplit("#", 1)[0])
+            if node is not None:
+                refs[labels[node.id]].add(component.bom_ref)
+                # A payload without a system manifest still has a visible container occurrence.
+                current = node
+                while not labels[node.id] and current.parent is not None and not current.extracted:
+                    current = nodes[current.parent]
+                if not labels[node.id]:
+                    refs[current.path].add(component.bom_ref)
+
+    images = []
+    visible = {n.id for n in nodes if n.parent is None or n.extracted or n.meta.get("is_root") or n.path in roots
+               or any(k in n.meta for k in ("unextracted", "unprocessed", "partial", "appended_archive"))}
+    visible_parent = {}
+    for node in nodes:
+        parent = visible_parent.get(node.parent)
+        visible_parent[node.id] = node.id if node.id in visible else parent
+        if node.id not in visible:
+            continue
+        reason = next((node.meta[k] for k in ("unextracted", "unprocessed", "partial") if k in node.meta), None)
+        warnings = node.meta.get("warnings", [])
+        images.append({
+            "id": node.id, "parent": parent, "path": node.path, "format": node.fmt,
+            "sha256": node.sha256, "status": "partial" if warnings or node.meta.get("partial")
+            else "unprocessed" if node.meta.get("unprocessed") else "unextracted" if reason else "complete",
+            "reason": reason, "warnings": warnings, "reused": bool(node.meta.get("reused_extraction")),
+            "components": sorted(refs[node.path]),
+            **({"executables": executable_counts[node.path], "executables_attributed": attributed_counts[node.path]}
+               if node.path in roots else {}),
+        })
+    return components, extra, images
+
+
 def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
          isolate: bool = True, known_files: dict[str, Any] | None = None,
-         debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None) -> ScanResult:
+         debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
+         exclude: tuple[Path, ...] = ()) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate)
-    tree = ex.scan_dir(input_path) if input_path.is_dir() else ex.scan(input_path)
+    tree = ex.scan_dir(input_path, exclude=exclude) if input_path.is_dir() else ex.scan(input_path)
     t_extract = time.monotonic() - t0
     view = ScanView(tree)
     facts = FactCache(view)
@@ -291,7 +389,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         # that debuginfod's archive names leave out)
         named = {f for c in (known_c if known_files else []) if c.version for f in c.files}
         cands.extend(debuginfod_candidates(view, facts, debuginfod, debuginfod_cache, errors, skip=named))
-    comps, extra = build_components(view, facts, cands)
+    comps, extra, images = _compose_images(view, facts, cands)
     root = _root_component(input_path, tree, comps)
     errors.extend(facts.errors)
     plat = platform_summary(tree, facts, comps)
@@ -316,7 +414,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         info["raw_architectures"] = "; ".join(f"{p.rsplit('/', 1)[-1]}: {i['architecture']}"
                                               for p, i in plat["raw_images"][:16])
     res = ScanResult(root=root, components=comps, dependencies=extra["dependencies"], file_owner=extra["file_owner"],
-                     tree=tree, info=info, coverage=cov, errors=errors, kernel_configs=list(facts.kernel_configs))
+                     tree=tree, info=info, coverage=cov, errors=errors, images=images,
+                     kernel_configs=list(facts.kernel_configs))
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
     try:
         res.hardening = hardening_overview(tree, facts, extra["file_owner"], {c.bom_ref: c.name for c in comps})
@@ -342,6 +441,8 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
     outdir.mkdir(parents=True, exist_ok=True)
     written: dict[str, Path] = {}
     scan_info = {**{k: v for k, v in res.info.items() if not isinstance(v, dict)}, **{f"coverage.{k}": v for k, v in res.coverage.items()}}
+    if res.vulnerabilities and res.vulnerabilities.get("database"):
+        scan_info["vulnerability_database"] = json.dumps(res.vulnerabilities["database"], sort_keys=True)
     if "cyclonedx" in formats:
         p = outdir / "sbom.cdx.json"
         vulns = res.vulnerabilities["findings"] if res.vulnerabilities else None
@@ -356,7 +457,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
         p = outdir / "scan.json"
         p.write_text(json.dumps({
             "root": _comp_dict(res.root), "components": [_comp_dict(c) for c in res.components],
-            "dependencies": res.dependencies, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
+            "dependencies": res.dependencies, "images": res.images, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
             "license_compliance": license_compliance(res),
             **({"hardening": res.hardening} if res.hardening else {}),

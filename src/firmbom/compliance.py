@@ -292,6 +292,8 @@ def notices(components: list[dict], title: str) -> str:
 
 def load(path: Path) -> tuple[list[dict], dict[str, list[str]], str]:
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(doc, dict):
+        raise ValueError("expected a JSON SBOM object")
     if doc.get("bomFormat") == "CycloneDX":
         comps = []
 
@@ -311,4 +313,6 @@ def load(path: Path) -> tuple[list[dict], dict[str, list[str]], str]:
         deps = {d["ref"]: list(d.get("dependsOn") or []) for d in doc.get("dependencies") or [] if d.get("ref")}
         title = ((doc.get("metadata") or {}).get("component") or {}).get("name") or Path(path).stem
         return comps, deps, title
-    return doc.get("components") or [], doc.get("dependencies") or {}, (doc.get("root") or {}).get("name") or "firmware"
+    if doc.get("bomFormat") or doc.get("spdxVersion") or not isinstance(doc.get("components"), list):
+        raise ValueError("expected firmbom scan.json or CycloneDX JSON")
+    return doc["components"], doc.get("dependencies") or {}, (doc.get("root") or {}).get("name") or "firmware"

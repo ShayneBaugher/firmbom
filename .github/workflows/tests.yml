@@ -1,0 +1,31 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            python: "3.10"
+            extras: dev
+          - os: ubuntu-latest
+            python: "3.12"
+            extras: "dev,brotli"
+          - os: windows-latest
+            python: "3.12"
+            extras: "dev,brotli"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install ".[${{ matrix.extras }}]"
+      - run: firmbom formats
+      - run: firmbom scan tests/fixtures/fs_a/squashfs-gzip.sqsh -o smoke-output
+      - run: python -m pytest

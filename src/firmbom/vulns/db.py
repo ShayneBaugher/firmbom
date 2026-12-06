@@ -13,6 +13,9 @@ import gzip
 import io
 import json
 import logging
+import re
+import tempfile
+from contextlib import closing
 import lzma
 import sqlite3
 import urllib.request
@@ -83,49 +86,59 @@ def fetch(outdir: Path, ecosystems=DEFAULT_ECOSYSTEMS, nvd: bool = True, kev: bo
 # NVD
 
 
-def _iter_json_array(stream, key: str, chunk: int = 1 << 22) -> Iterator[dict]:
-    """The objects of the array under ``key`` in a large JSON document, decoded one at a time."""
-    dec = json.JSONDecoder()
-    buf = ""
-    marker = f'"{key}"'
-    # find the array's opening bracket
-    while True:
-        part = stream.read(chunk)
-        if not part:
-            return
-        buf += part
-        i = buf.find(marker)
-        if i >= 0:
-            j = buf.find("[", i + len(marker))
-            if j >= 0:
-                buf = buf[j + 1:]
-                break
-            buf = buf[i:]  # the key is here, its array starts in the next chunk
-        else:
-            buf = buf[-len(marker):]
+def _iter_json_array(stream, chunk: int = 1 << 22) -> Iterator[dict]:
+    """Stream records from either of the supported NVD feed envelopes."""
+    decoder = json.JSONDecoder()
+    header = stream.read(chunk)
+    marker = re.search(r'"(cve_items|vulnerabilities)"\s*:\s*\[', header)
+    if not marker:
+        raise ValueError("unrecognized NVD feed envelope")
+    official = marker.group(1) == "vulnerabilities"
+    buf = header[marker.end():]
     pos = 0
-    eof = False
+    separator = False
+    after_comma = False
     while True:
-        while pos < len(buf) and buf[pos] in " \t\r\n,":
+        while pos < len(buf) and buf[pos].isspace():
             pos += 1
-        if pos < len(buf) and buf[pos] == "]":
+        if pos == len(buf):
+            buf = stream.read(chunk)
+            pos = 0
+            if not buf:
+                raise ValueError("incomplete NVD array")
+            continue
+        if buf[pos] == "]":
+            if after_comma:
+                raise ValueError("trailing comma in NVD array")
+            tail = buf[pos + 1:] + stream.read(chunk)
+            if stream.read(1):
+                raise ValueError("oversized NVD feed trailer")
+            decoder.decode(header[:marker.end()] + "]" + tail)
             return
+        if separator:
+            if buf[pos] != ",":
+                raise ValueError("missing NVD record separator")
+            separator = False
+            after_comma = True
+            pos += 1
+            continue
         try:
-            obj, end = dec.raw_decode(buf, pos)
-        except json.JSONDecodeError:
-            if eof:
-                return
-            part = stream.read(chunk)
-            if not part:
-                eof = True
-            buf = buf[pos:] + part
+            obj, end = decoder.raw_decode(buf, pos)
+        except json.JSONDecodeError as exc:
+            more = stream.read(chunk)
+            if not more:
+                raise ValueError("incomplete or invalid NVD record") from exc
+            buf = buf[pos:] + more
             pos = 0
             continue
+        if official and isinstance(obj, dict):
+            obj = obj.get("cve")
+        if not isinstance(obj, dict) or not isinstance(obj.get("id"), str) or not obj["id"]:
+            raise ValueError("NVD record has no CVE identifier")
         yield obj
         pos = end
-        if pos > chunk:
-            buf = buf[pos:]
-            pos = 0
+        separator = True
+        after_comma = False
 
 
 def _open_text(path: Path):
@@ -253,26 +266,34 @@ def _osv_rows(rec: dict):
 def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | None = None,
           epss: Path | None = None, progress=None) -> dict[str, int]:
     """Write the database to ``out`` (replaced) from the given feed files."""
-    tmp = out.with_suffix(out.suffix + ".part")
-    if tmp.exists():
-        tmp.unlink()
-    con = sqlite3.connect(tmp)
+    out = Path(out)
+    # Build next to the destination for atomic replacement, with independent paths for concurrent builds.
+    with tempfile.TemporaryDirectory(prefix=".firmbom-vulndb-", dir=out.absolute().parent) as scratch:
+        tmp = Path(scratch) / "vulndb.sqlite"
+        with closing(sqlite3.connect(tmp)) as con:
+            counts = _populate(con, nvd, osv, kev, epss, progress)
+        tmp.replace(out)
+    return counts
+
+
+def _populate(con, nvd, osv, kev, epss, progress) -> dict[str, int]:
     con.executescript(SCHEMA)
     counts = {"cve": 0, "cpe": 0, "kfile": 0, "osv": 0, "kev": 0, "epss": 0}
     meta = {"schema": SCHEMA_VERSION}
     for path in nvd:
+        before = counts["cve"]
         with _open_text(Path(path)) as f:
             head = f.read(600)
             ts = None
             try:
-                ts = json.loads(head.split('"cve_items"')[0].rstrip().rstrip(",") + "}").get("timestamp")
+                ts = json.loads(re.split(r'"(?:cve_items|vulnerabilities)"', head, maxsplit=1)[0].rstrip().rstrip(",") + "}").get("timestamp")
             except (ValueError, IndexError):
                 pass
             if ts:
                 meta[f"nvd:{Path(path).name}"] = ts
         with _open_text(Path(path)) as f:
             batch_c, batch_p, batch_k, batch_v = [], [], [], []
-            for item in _iter_json_array(f, "cve_items"):
+            for item in _iter_json_array(f):
                 if (item.get("vulnStatus") or "").lower() == "rejected":
                     continue
                 c, p, k, kv = _nvd_rows(item)
@@ -302,6 +323,8 @@ def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | Non
             counts["cve"] += len(batch_c)
             counts["cpe"] += len(batch_p)
             counts["kfile"] += len(batch_k)
+        if counts["cve"] == before:
+            raise ValueError(f"{path}: no usable CVE records")
     for path in osv:
         path = Path(path)
         n = 0
@@ -322,6 +345,8 @@ def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | Non
         meta[f"osv:{path.name}"] = str(n)
         if progress:
             progress(f"osv {path.name}: {n}")
+    if not (counts["cve"] or counts["osv"]):
+        raise ValueError("no usable NVD or OSV records")
     if kev:
         data = json.loads(Path(kev).read_text(encoding="utf-8"))
         rows = [(v.get("dateAdded"), v.get("cveID")) for v in data.get("vulnerabilities") or [] if v.get("cveID")]
@@ -348,8 +373,6 @@ def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | Non
     con.executescript(INDEXES)
     con.executemany("INSERT OR REPLACE INTO meta VALUES (?,?)", sorted(meta.items()))
     con.commit()
-    con.close()
-    tmp.replace(out)
     return counts
 
 

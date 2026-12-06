@@ -36,7 +36,7 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if f.get("advisories"):
                 v["references"] = [{"id": a, "source": {"name": "OSV", "url": f"https://osv.dev/vulnerability/{a}"}}
                                    for a in sorted(set(f["advisories"])) if a != f["id"]]
-            rating: dict[str, Any] = {"source": {"name": "NVD" if f.get("score") is not None else f.get("source", "")}}
+            rating: dict[str, Any] = {"source": {"name": f.get("rating_source") or f.get("source", "")}}
             if f.get("score") is not None:
                 rating["score"] = f["score"]
             if f.get("severity"):

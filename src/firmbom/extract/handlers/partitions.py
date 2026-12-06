@@ -349,6 +349,7 @@ def _sparse_header(f: BinaryIO, offset: int) -> dict[str, int] | None:
 
 
 class SparseImage(Handler):
+    uses_source_name = True
     name = "android-sparse"
     magics = [(0, struct.pack("<I", SPARSE_MAGIC))]
     priority = 60

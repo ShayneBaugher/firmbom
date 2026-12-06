@@ -2,15 +2,14 @@
 ``sbom.cdx.json``/``vulns --cyclonedx`` output after review, or any CycloneDX 1.4+ ``vulnerabilities`` list)
 whose entries hold an ``analysis`` is applied to the new findings of the same vulnerability and component.
 
-A rule matches a finding by vulnerability id and by the component it names: its name (resolved through the
-document's components when the VEX is a full SBOM) or its bom-ref. A rule whose ``affects`` is empty applies to
-every component. ``not_affected``, ``false_positive`` and ``resolved`` take the finding out of the affected
-counts; ``in_triage`` and ``exploitable`` are recorded and keep it counted.
+Each rule targets explicit affected references and any versions provided for them.
+A decision about one reference applies only to that part of a grouped finding.
 """
 
 from __future__ import annotations
 
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -24,14 +23,14 @@ def suppressed(f: Any) -> bool:
 
 
 def load_vex(path: Path) -> list[dict[str, Any]]:
-    """Rules {"id", "names", "refs", "analysis"} of a CycloneDX document."""
+    """Read analyses and their explicit target references from a CycloneDX document."""
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
-    names: dict[str, str] = {}
+    components: dict[str, dict] = {}
 
     def walk(cs):
         for c in cs or []:
-            if c.get("bom-ref") and c.get("name"):
-                names[c["bom-ref"]] = c["name"].lower()
+            if c.get("bom-ref"):
+                components[c["bom-ref"]] = c
             walk(c.get("components"))
     walk(doc.get("components"))
     rules = []
@@ -39,26 +38,62 @@ def load_vex(path: Path) -> list[dict[str, Any]]:
         an = v.get("analysis") or {}
         if not v.get("id") or an.get("state") not in STATES:
             continue
-        refs = [a.get("ref") for a in v.get("affects") or [] if a.get("ref")]
+        targets = {}
+        for affected in v.get("affects") or []:
+            ref = affected.get("ref")
+            if not ref:
+                continue
+            component = components.get(ref, {})
+            versions = affected.get("versions") or []
+            applicable = {x["version"] for x in versions if x.get("version")
+                          and (an["state"] not in SUPPRESS or x.get("status") != "affected")}
+            if versions and not applicable:
+                continue
+            if component.get("version") and not versions:
+                applicable.add(component["version"])
+            targets[ref] = (component.get("purl"), applicable)
         analysis = {k: an[k] for k in ("state", "justification", "detail", "response") if an.get(k)}
         analysis["source"] = f"vex:{Path(path).name}"
-        rules.append({"id": v["id"], "refs": set(refs), "names": {names[r] for r in refs if r in names},
-                      "analysis": analysis})
+        if targets:
+            rules.append({"id": v["id"], "targets": targets, "analysis": analysis})
     return rules
 
 
-def apply_vex(findings: list, rules: list[dict[str, Any]]) -> int:
-    """Set the analysis of every finding a rule matches (a rule overrides firmbom's own analysis). Returns how
-    many findings were matched."""
+def apply_vex(findings: list, rules: list[dict[str, Any]], subjects: dict | None = None) -> int:
+    """Apply the first matching decision to each affected reference."""
     by_id: dict[str, list[dict]] = {}
-    for r in rules:
-        by_id.setdefault(r["id"], []).append(r)
-    n = 0
-    for f in findings:
-        for r in by_id.get(f.id, ()):
-            targets = set(f.affects or [f.component])
-            if not r["refs"] or targets & r["refs"] or (f.name or "").lower() in r["names"]:
-                f.analysis = dict(r["analysis"])
-                n += 1
+    for rule in rules:
+        by_id.setdefault(rule["id"], []).append(rule)
+    result = []
+    matched = 0
+    subjects = subjects or {}
+    for finding in findings:
+        active = []
+        for ref in finding.affects or [finding.component]:
+            subject = subjects.get(ref)
+            version = (subject.version if subject else None) or finding.version
+            for rule in by_id.get(finding.id, ()):
+                target = rule["targets"].get(ref)
+                if target is None:
+                    continue
+                purl, versions = target
+                if (purl and (not subject or purl != subject.purl)) or (versions and version not in versions):
+                    continue
+                result.append(replace(finding, component=ref, affects=[ref],
+                                      name=subject.name if subject else finding.name, version=version,
+                                      analysis=dict(rule["analysis"])))
+                matched += 1
                 break
-    return n
+            else:
+                active.append(ref)
+        if active:
+            if finding.component in active:
+                result.append(replace(finding, affects=active) if finding.affects else finding)
+            else:
+                ref = active[0]
+                subject = subjects.get(ref)
+                result.append(replace(finding, component=ref, affects=active,
+                                      name=subject.name if subject else finding.name,
+                                      version=(subject.version if subject else None) or finding.version))
+    findings[:] = result
+    return matched

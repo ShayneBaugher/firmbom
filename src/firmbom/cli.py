@@ -22,7 +22,17 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     if not src.exists():
         print(f"firmbom: {src}: no such file or directory", file=sys.stderr)
         return 2
-    out = Path(a.output)
+    if (a.fail_on or a.fail_on_kev or a.vex) and not a.vulndb:
+        print("firmbom: vulnerability policy and VEX require --vulndb", file=sys.stderr)
+        return 2
+    if a.vulndb and not Path(a.vulndb).is_file():
+        print(f"firmbom: {a.vulndb}: no such vulnerability database", file=sys.stderr)
+        return 2
+    out = Path(a.output).resolve()
+    src = src.resolve()
+    if out == src or (a.workdir and Path(a.workdir).resolve() == src):
+        print("firmbom: input, output and work directories must be distinct", file=sys.stderr)
+        return 2
     formats = FORMATS if a.format == ["all"] else a.format
     limits = Limits()
     if a.timeout:
@@ -47,14 +57,15 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     if a.workdir:
         work = Path(a.workdir)
     else:
-        tmp = tempfile.mkdtemp(prefix="firmbom-", dir=str(out.parent if out.parent.exists() else Path.cwd()))
+        scratch = out.parent if out.parent.exists() else Path.cwd()
+        if src.is_dir() and scratch.is_relative_to(src):
+            scratch = src.parent
+        tmp = tempfile.mkdtemp(prefix="firmbom-", dir=scratch)
         work = Path(tmp)
-    if a.vulndb and not Path(a.vulndb).is_file():
-        print(f"firmbom: {a.vulndb}: no such vulnerability database (firmbom vulndb build)", file=sys.stderr)
-        return 2
     try:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known,
-                   debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None)
+                   debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None,
+                   exclude=(out,))
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
@@ -163,8 +174,12 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
             print(f"firmbom: {'missing feed files: ' + ', '.join(map(str, missing)) if missing else 'no feeds given'}",
                   file=sys.stderr)
             return 2
-        counts = vdb.build(Path(a.output), nvd=nvd, osv=osv, kev=kev, epss=epss,
-                           progress=(lambda m: print("  " + m, file=sys.stderr)) if a.verbose else None)
+        try:
+            counts = vdb.build(Path(a.output), nvd=nvd, osv=osv, kev=kev, epss=epss,
+                               progress=(lambda m: print("  " + m, file=sys.stderr)) if a.verbose else None)
+        except (OSError, ValueError) as exc:
+            print(f"firmbom: {exc}", file=sys.stderr)
+            return 2
         print(f"{a.output}: {counts['cve']} CVEs, {counts['cpe']} CPE criteria, {counts['kfile']} kernel source "
               f"files, {counts['osv']} OSV entries, "
               f"{counts['kev']} known exploited, {counts['epss']} EPSS scores")
@@ -195,7 +210,11 @@ def _sbom_components(path: Path) -> tuple[list[dict], list[dict]]:
     import json
 
     doc = json.loads(path.read_text(encoding="utf-8"))
-    if "components" in doc and doc.get("bomFormat") != "CycloneDX":
+    if not isinstance(doc, dict):
+        raise ValueError("expected a JSON SBOM object")
+    if doc.get("bomFormat") != "CycloneDX":
+        if doc.get("bomFormat") or doc.get("spdxVersion") or not isinstance(doc.get("components"), list):
+            raise ValueError("expected firmbom scan.json or CycloneDX JSON")
         return doc["components"], doc.get("kernel_configs") or []
     out = []
 
@@ -423,7 +442,11 @@ def _cmd_compare(a: argparse.Namespace) -> int:
 
     from .compare import compare
 
-    r = compare(Path(a.reference), Path(a.sbom))
+    try:
+        r = compare(Path(a.reference), Path(a.sbom))
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
     if a.json:
         print(json.dumps(r, indent=1))
         return 0
@@ -454,7 +477,7 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("scan", help="scan a firmware image (file) or an extracted root filesystem (directory)")
     s.add_argument("image")
     s.add_argument("-o", "--output", default="firmbom-out", help="output directory")
-    s.add_argument("-f", "--format", nargs="+", default=["cyclonedx", "spdx", "json", "html"], choices=FORMATS + ["all"])
+    s.add_argument("-f", "--format", nargs="+", default=FORMATS, choices=FORMATS + ["all"])
     s.add_argument("-w", "--workdir", help="extraction work directory (default: temporary, deleted afterwards)")
     s.add_argument("--keep-work", action="store_true", help="keep the extraction work directory")
     s.add_argument("--timeout", type=float, help="per-container extraction timeout in seconds (default 1800)")

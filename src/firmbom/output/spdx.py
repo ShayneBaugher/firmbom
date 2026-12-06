@@ -60,6 +60,8 @@ def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
     if refs:
         p["externalRefs"] = refs
     note = [f"origin={c.origin}", f"confidence={c.confidence}"]
+    if c.properties.get("firmbom:image"):
+        note.append(f"image={c.properties['firmbom:image']}")
     if c.evidence:
         note.append("evidence: " + "; ".join(f"{e.method} @ {e.location or '-'}: {e.quote or e.detail}" for e in c.evidence[:5]))
     if c.files:

@@ -16,27 +16,30 @@ from typing import BinaryIO, Iterable, Iterator
 from ..extract.engine import Tree
 from ..model import Node
 
+SYSTEM_METADATA = (
+    "/etc/os-release", "/usr/lib/os-release", "/usr/lib/opkg/status", "/var/lib/opkg/status",
+    "/var/lib/dpkg/status", "/lib/apk/db/installed", "/var/lib/apk/db/installed",
+    "/var/lib/rpm/rpmdb.sqlite", "/usr/lib/sysimage/rpm/rpmdb.sqlite",
+)
 ROOT_MARKERS = {"etc", "bin", "sbin", "usr", "lib", "lib64", "var", "system", "vendor", "proc", "dev", "sys",
                 "app", "framework", "priv-app", "boot", "opt", "mnt", "tmp", "root", "home", "data"}
 
 
 class FsRoot:
-    def __init__(self, tree: Tree, container: Node, prefix: str = ""):
+    def __init__(self, tree: Tree, container: Node, prefix: str = "", *, exclude: tuple[str, ...] = (),
+                 index: dict[str, Node] | None = None):
         self.tree = tree
         self.container = container
         self.prefix = prefix.rstrip("/")  # e.g. "/rootfs" when a tar wraps the real root
         self._index: dict[str, Node] = {}
-        for n in tree.under_root(container.id):
-            if n.rel is None:
+        if index is None:
+            index = {n.rel: n for n in tree.under_root(container.id) if n.rel is not None}
+        for rel, n in index.items():
+            if self.prefix and not rel.startswith(self.prefix + "/"):
                 continue
-            rel = n.rel
-            if self.prefix:
-                if rel == self.prefix:
-                    continue
-                if not rel.startswith(self.prefix + "/"):
-                    continue
-                rel = rel[len(self.prefix):]
-            self._index.setdefault(rel, n)
+            if any(rel == path or rel.startswith(path + "/") for path in exclude):
+                continue
+            self._index.setdefault(rel[len(self.prefix):], n)
 
     @property
     def label(self) -> str:
@@ -140,6 +143,13 @@ def _clean(path: str) -> str:
 class ScanView:
     def __init__(self, tree: Tree):
         self.tree = tree
+        self.nodes = tree.nodes
+
+    def for_image(self, nodes: list[Node], roots: list[FsRoot]) -> ScanView:
+        view = ScanView(self.tree)
+        view.nodes = nodes
+        view.fs_roots = roots
+        return view
 
     def open(self, node: Node) -> BinaryIO:
         return open(self.tree.blob_path(node), "rb")
@@ -153,7 +163,7 @@ class ScanView:
         return self.tree.blob_path(node)
 
     def files(self) -> Iterator[Node]:
-        for n in self.tree.nodes:
+        for n in self.nodes:
             if n.kind == "file" and n.sha256:
                 yield n
 
@@ -177,9 +187,28 @@ class ScanView:
         roots: list[FsRoot] = []
         for c in self.tree.roots():
             base = FsRoot(self.tree, c)
-            prefix = _effective_prefix(base)
-            roots.append(FsRoot(self.tree, c, prefix) if prefix else base)
+            direct = _system_prefixes(base)
+            prefixes = direct or [_effective_prefix(base)]
+            for prefix in prefixes:
+                nested = tuple(p for p in direct if p != prefix and p.startswith(prefix + "/"))
+                roots.append(FsRoot(self.tree, c, prefix, exclude=nested, index=base._index)
+                             if prefix or nested else base)
         return roots
+
+
+def _system_prefixes(root: FsRoot) -> list[str]:
+    prefixes = set()
+    for path, node in root.nodes():
+        if node.kind not in ("file", "symlink"):
+            continue
+        for suffix in SYSTEM_METADATA:
+            if path.endswith(suffix):
+                prefix = path[:-len(suffix)]
+                # /usr/lib/os-release also matches inside a normal system root.
+                entry = root.lget(prefix) if prefix else root.container
+                if entry is not None and (not prefix or entry.kind == "dir"):
+                    prefixes.add(prefix)
+    return sorted(prefixes)
 
 
 def _effective_prefix(root: FsRoot, max_depth: int = 3) -> str:

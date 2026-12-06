@@ -87,7 +87,7 @@ def _unbrotli(ctx: ExtractContext, path: Path) -> Path | None:
                 out.write(data)
     except Exception:  # noqa: BLE001 - brotli.error / brotlicffi.error: a damaged stream
         return None
-    return out_path
+    return out_path if dec.is_finished() else None
 
 
 def synthesize(ctx: ExtractContext) -> None:
