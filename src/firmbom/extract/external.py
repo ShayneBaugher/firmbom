@@ -49,6 +49,12 @@ def discover() -> tuple[dict[str, Tool], dict[str, str]]:
                 unavailable[name] = "requires Binwalk v3"
                 continue
             tools[name] = Tool((exe,), version)
+        except subprocess.TimeoutExpired:
+            if name == "unblob":
+                # A slow Python startup does not rule out the CLI's report protocol.
+                tools[name] = Tool((exe,), "version unavailable")
+            else:
+                unavailable[name] = "version check timed out"
         except (OSError, subprocess.SubprocessError, IndexError):
             unavailable[name] = "version check failed"
     return tools, unavailable

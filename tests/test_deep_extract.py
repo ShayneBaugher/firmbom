@@ -3,6 +3,7 @@
 import gzip
 import io
 import json
+import subprocess
 import sys
 import zipfile
 from pathlib import Path
@@ -148,3 +149,15 @@ def test_missing_helpers_keep_native_results(tmp_path, monkeypatch):
     assert deep.images == native.images
     assert deep.components == native.components
     assert deep.info["deep_extraction"]["unavailable"] == {"unblob": "not on PATH", "binwalk": "not on PATH"}
+
+
+def test_slow_unblob_version_probe_does_not_disable_extraction(monkeypatch):
+    monkeypatch.setattr(external.shutil, "which", lambda name: name)
+
+    def timeout(args, **kwargs):
+        raise subprocess.TimeoutExpired(args, kwargs["timeout"])
+
+    monkeypatch.setattr(external.subprocess, "run", timeout)
+    tools, unavailable = external.discover()
+    assert tools["unblob"].version == "version unavailable"
+    assert unavailable == {"binwalk": "version check timed out"}
