@@ -515,7 +515,7 @@ def _purl_distro(subjects: Iterable[Subject]) -> tuple[str | None, str | None]:
 
 def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | None = None,
               os_version: str | None = None, kernel_configs: list[dict] | None = None,
-              vex: list[dict] | None = None, applicability: str = "config",
+              vex: list[dict] | None = None, applicability: str = "standard",
               facts: Any = None, trust_configured: bool = False) -> dict[str, Any]:
     """``applicability`` picks the checks that may rule a finding out (firmbom.applic.MODES); ``facts`` is what
     the scan recorded for them (firmbom.applic.Facts; built from the subjects and ``kernel_configs`` when absent)."""
@@ -584,7 +584,7 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
                              if s.name.lower().startswith(("kmod-", "kernel-module-"))
                              or s.name.lower().endswith(".ko")}
     done = applic.run(con, findings, facts, applicability, trust_configured)
-    if done["mode"] != "config" or len(done["ruled_out"]) > 1:
+    if done["mode"] not in ("config", "standard") or set(done["ruled_out"]) - {"kernel-config"}:
         stats["applicability"] = done
     stats["triaged"] = apply_vex(findings, vex) if vex else 0  # the user's decisions override firmbom's
     stats["not_affected"] = sum(1 for f in findings if suppressed(f))

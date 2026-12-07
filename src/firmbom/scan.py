@@ -53,7 +53,7 @@ class ScanResult:
 
 
 def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None,
-                          applicability: str = "config", trust_configured: bool = False) -> dict[str, Any]:
+                          applicability: str = "standard", trust_configured: bool = False) -> dict[str, Any]:
     """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
     from .applic.facts import from_doc
     from .vulns.db import meta, open_db

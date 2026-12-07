@@ -25,7 +25,11 @@ from typing import Any, Callable
 from .decide import decide
 from .model import Facts, Step
 
-MODES = ("off", "config", "all")
+# off       no check runs
+# config    the kernel configuration check only (what firmbom did before this package)
+# standard  the checks whose verdicts rest on direct evidence in the image: the default
+# all       every check, and the reachability signals
+MODES = ("off", "config", "standard", "all")
 
 Check = Callable[[sqlite3.Connection, list, Facts], dict[int, Step]]
 
@@ -35,13 +39,16 @@ def _checks(mode: str) -> list[Check]:
     if mode == "off":
         return []
     checks: list[Check] = [kernel_config.check]
+    if mode in ("standard", "all"):
+        from .checks import STANDARD
+        checks += STANDARD
     if mode == "all":
         from .checks import EXTRA
         checks += EXTRA
     return checks
 
 
-def run(con: sqlite3.Connection, findings: list, facts: Facts, mode: str = "config",
+def run(con: sqlite3.Connection, findings: list, facts: Facts, mode: str = "standard",
         trust_configured: bool = False) -> dict[str, Any]:
     """Run the checks of ``mode`` over ``findings``: each finding gains its steps (``applicability``) and, when a
     trusted step rules it out, its VEX ``analysis``. Returns counts per check for the summary."""

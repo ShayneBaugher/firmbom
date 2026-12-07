@@ -2,8 +2,11 @@
 
 Status: all phases built on branch `applicability` (2026-12-05), except the symbol half of phase 3, which
 is recorded as a miss. Results, gate by gate, are in `APPLICABILITY_RESULTS.md`. Phase 1 uses a different
-mechanism from the one first planned; see that phase. Only the kernel configuration check is in the default
-set; everything else runs with `--applicability=all` until its gate is met or the owner decides otherwise.
+mechanism from the one first planned; see that phase. The default set (`--applicability=standard`,
+owner's decision of 2026-12-05) is the checks whose verdicts rest on direct evidence in the image: kernel
+configuration, kernel export tables, kernel architecture and compiled-in features. The NVD platform conditions,
+the shipped configuration and the reachability signals run with `--applicability=all`; `config` is the
+behaviour before this work.
 
 ## 1. Goal
 

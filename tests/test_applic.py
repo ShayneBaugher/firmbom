@@ -100,7 +100,7 @@ def test_kernel_config_steps_and_modes(tmp_path: Path, monkeypatch):
                                               "detail": st[0]["detail"]}
     # evaluated but not ruled out: said so, and the finding stands
     assert by["CVE-2099-1002"]["applicability"][0]["result"] == "unknown" and "analysis" not in by["CVE-2099-1002"]
-    assert "applicability" not in r["summary"]  # the default mode adds nothing to the summary
+    assert "applicability" not in r["summary"]  # only the configuration check ruled out: the summary is as before
 
     # the shipped module is positive evidence the code is there
     r2 = match_all(con, SUBS + [Subject("m", "kmod-acmefs", "6.1.55", None, None)], kernel_configs=[CFG])
@@ -141,7 +141,8 @@ def test_run_is_deterministic_and_checks_are_data_free(tmp_path: Path, monkeypat
     con = open_db(tmp_path / "v.sqlite")
     r = match_all(con, SUBS, kernel_configs=[CFG])
     assert all("applicability" not in f for f in r["findings"])
-    assert applic.run(con, [], Facts()) == {"mode": "config", "ruled_out": {}}
+    assert applic.run(con, [], Facts()) == {"mode": "standard", "ruled_out": {}}
+    assert applic.MODES == ("off", "config", "standard", "all")
 
 
 def test_facts_from_scan_document():

@@ -478,9 +478,12 @@ def _cmd_compare(a: argparse.Namespace) -> int:
 
 
 def _policy_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("--applicability", choices=("off", "config", "all"), default="config",
-                   help="which checks may show a vulnerability does not apply to this image: config = the kernel "
-                        "configuration (default), all = every check, off = none")
+    p.add_argument("--applicability", choices=("off", "config", "standard", "all"), default="standard",
+                   help="which checks may show a vulnerability does not apply to this image: standard = those "
+                        "resting on direct evidence in the image (kernel configuration, kernel export tables, "
+                        "kernel architecture, compiled-in features; the default), config = the kernel "
+                        "configuration only, all = also the NVD's platform conditions, the shipped configuration "
+                        "and the reachability signals, off = none")
     p.add_argument("--trust-configured", action="store_true",
                    help="count a vulnerability the shipped configuration switches off as not affected (a device "
                         "owner can change configuration, so by default it is only noted on the finding)")

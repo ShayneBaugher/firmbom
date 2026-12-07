@@ -1,6 +1,8 @@
 # Applicability: measured results
 
-Measured 2026-12-05 on branch `applicability`, with `--applicability=all`. Images are public test images. The
+Measured 2026-12-05 on branch `applicability`, with `--applicability=all`. After these measurements the owner
+put kernel-exports, kernel-arch and build-features in the default set (`standard`) although their yield
+gates were missed: none made a false rule-out in the comparisons below. Images are public test images. The
 vulnerability database is the full local build of 2026-12-04 plus the `env` table.
 
 ## Images
@@ -51,8 +53,8 @@ What the first oracle run caught, and what changed because of it:
   silent; reasoning from an option that looks off is a hint, never a verdict.
 
 Gate: zero contradictions: met. Yield of at least 30% of kernel findings on an image without a
-configuration: **not met** (image A: 1,825 of 8,253 = 22%; 25% with the kernel-arch check). The check
-therefore stays out of the default set and runs with `--applicability=all`.
+configuration: **not met** (image A: 1,825 of 8,253 = 22%; 25% with the kernel-arch check). By the plan's rule the check
+would stay out of the default set; the owner decided to include it (see the top of this file).
 
 ## Phase 2: environment
 
@@ -92,7 +94,7 @@ BusyBox applets, with 19 reviewed rules.
 Gate (zero contradictions against build records; 5% of userland findings): the yield is 2% and 3% of
 non-kernel findings on A and B and well under 1% on C, under the gate. No image carries Yocto or Buildroot CVE records for BusyBox
 to compare against, so the oracle part was not run; each verdict rests on the applet table of the binary and
-a reviewed rule that quotes the advisory. The check stays out of the default set.
+a reviewed rule that quotes the advisory. The owner decided to include it in the default set all the same.
 
 ## Phase 4: shipped configuration
 
