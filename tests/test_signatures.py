@@ -965,7 +965,6 @@ def test_release_beside_its_format_among_several():
     head = b"\x00" * 64 + b"1.20.5\x00Acme plugin library\x00Acme Good Plug-ins source release\x00"
     data = head + b"\x00" * 400 + b"1.6.39\x00" + b"\x00" * 64
     near = data.find(b"Acme Good")
-    from firmbom.analyze.signatures import lone_release_bytes
     assert lone_release_bytes(data) is None
     assert lone_release_bytes(data, near) == "1.20.5"
     close = head + b"\x00" * 40 + b"1.6.39\x00"  # both beside it: undecided
@@ -1124,7 +1123,8 @@ def test_jupp_banner_composes_its_release():
 def test_member_patterns_have_a_fixed_directory_depth():
     """members match the last N path parts, N counted from the pattern's slashes: an optional directory
     ("posix/(?:sys/)?x.so") would count one part too many for the shorter paths."""
-    import json as _json, re as _re
+    import json as _json
+    import re as _re
     from pathlib import Path as _P
     pack = _json.loads((_P(S.__file__).parent.parent / "data" / "signatures.json").read_text(encoding="utf-8"))
     bad = [(e["id"], m) for e in pack for m in e.get("members") or ()
@@ -1177,38 +1177,44 @@ def test_feed17_releases():
     db = S.get_database()
     hits = {(h.sig, h.version) for h in S.scan_strings([(0, "0000111122223333444455556666777788889999::::;;;;<<<<====>>>>0.40.0")])}
     assert ("pixman", "0.40.0") in hits
-    got = lambda s, name: {(h.sig, h.version) for h in db.scan_hinted([(0, s)], name)}
+    def got(s, name):
+        return {(h.sig, h.version) for h in db.scan_hinted([(0, s)], name)}
     assert ("rsyslog", "8.2110.0") in got("8.2110.0", "fmhash.so")
     assert ("auc", "0.3.2") in got("0.3.2-1", "auc")
     assert ("ap51_flash", "2022.0") in got("2022.0", "ap51-flash")
 
 
 def test_feed18_banners_of_libraries_identified_by_exports():
-    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    def hits(s):
+        return {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
     assert ("libvorbis", "1.3.7") in hits("Xiph.Org libVorbis 1.3.7")
     assert ("libvorbis", "20200704") not in hits("Xiph.Org libVorbis I 20200704 (Reducing Environment)")
     assert ("libtheora", "1.1") in hits("Xiph.Org libtheora 1.1 20090822 (Thusnelda)")
     assert ("gpgme", "1.18.0") in hits("This is GPGME 1.18.0-unknown - The GnuPG Made Easy library")
-    got = lambda s, name: {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
+    def got(s, name):
+        return {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
     assert ("libgpg_error", "1.47") in got("1.47-unknown", "libgpg-error.so.0.34.0")
     assert ("c_ares", "1.27.0") in got("ABCDEFabcdef01231.27.0", "libcares.so.2.12.0")
 
 
 def test_feed19_openocd_banner():
-    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    def hits(s):
+        return {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
     assert ("openocd", "0.12.0") in hits("Open On-Chip Debugger 0.12.0-v0.12.0-2-AcmeOS")
     assert ("openocd", "0.11.0") in hits("Open On-Chip Debugger 0.11.0+dev-00434-g1234abc")
     assert not {s for s, _ in hits("Open On-Chip Debugger")} & {"openocd"}
 
 
 def test_feed20_multi_program_projects():
-    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    def hits(s):
+        return {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
     assert ("alsa_utils", "1.2.9") in hits("amixer version 1.2.9")
     assert ("alsa_utils", "1.2.9") in hits(" AlsaMixer v1.2.9 ")
     assert ("alsa_utils", "1.2.9") in hits("%s: version 1.2.9 by Jaroslav Kysela <perex@perex.cz>")
     assert ("alsa_utils", "1.2.9") in hits("alsactl 1.2.9 daemon started")
     assert not {s for s, _ in hits("acmetool version 1.2.9")} & {"alsa_utils"}
-    got = lambda s, name: {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
+    def got(s, name):
+        return {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
     assert ("linuxptp", "3.1.1") in got("3.1.1", "ptp4l")
     assert ("ovn", "22.03.5") in got("22.03.5", "ovn-northd")
     assert ("xfsprogs", "6.2.0") in got("6.2.0", "mkfs.xfs")
@@ -1218,11 +1224,13 @@ def test_feed20_multi_program_projects():
 
 
 def test_feed21_multi_program_projects():
-    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    def hits(s):
+        return {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
     assert ("freeradius", "3.0.26") in hits("FreeRADIUS Version 3.0.26, for host x86_64-acme-linux-gnu, built on X")
     assert ("freeradius", "3.0.26") in hits("radclient version 3.0.26, built on Nov  4 2025 at 14:13:50")
     assert not {s for s, _ in hits("acmetool version 3.0.26, built on Nov  4 2025")} & {"freeradius"}
-    got = lambda s, name: {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
+    def got(s, name):
+        return {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
     assert ("netatalk", "4.0.7") in got("4.0.7", "afppasswd")
     assert ("ntfs_3g", "2022.5.17") in got("2022.5.17", "ntfscat")
     assert ("libimobiledevice", "1.3.0") in got("1.3.0", "idevice_id")
@@ -1232,20 +1240,22 @@ def test_feed21_multi_program_projects():
 
 
 def test_feed22_releases_and_pam_members():
-    import re as _re
     db = S.get_database()
-    got = lambda s, name: {(h.sig, h.version) for h in db.scan_hinted([(0, s)], name)}
+    def got(s, name):
+        return {(h.sig, h.version) for h in db.scan_hinted([(0, s)], name)}
     assert ("samba", "4.18.8") in got("SAMBA_4.18.8_SAMBA4", "libdcerpc-binding.so.0.0.1")
     assert ("samba", "4.18.8") in got("talloc_named_const@SAMBA_4.18.8_SAMBA4", "smbd")
     assert ("subversion", "1.14.1") in got("@(#)1.14.1 (r1886195)", "libsvn_client-1.so.0.0.0")
     assert ("sysstat", "12.4.5") in got("12.4.5", "iostat")
-    hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
+    def hits(s):
+        return {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
     assert ("libqmi", "1.32.4") in hits("qmicli 1.32.4")
     assert ("rng_tools", "6.15") in hits("rngd 6.15")
     assert ("sumo", "1.12.0") in hits("Eclipse SUMO duarouter Version 1.12.0")
     assert ("triggerhappy", "0.5.0") in hits("Triggerhappy event daemon 0.5.0")
     pam = db.signatures["linux_pam"]
-    member = lambda f: any(rx.fullmatch(f) for rx in pam.members)
+    def member(f):
+        return any(rx.fullmatch(f) for rx in pam.members)
     assert member("pam_unix.so") and member("pam_succeed_if.so")
     assert not member("pam_yubico.so") and not member("pam_oath.so")
 

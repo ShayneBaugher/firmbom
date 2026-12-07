@@ -736,7 +736,7 @@ def detect_qnx_images(view, facts) -> list[Candidate]:
             continue
         strs = [s for _o, s in facts.strings(n)]
         prog = next((s for s in strs if _QNX_STARTUP_PROG.match(s)), None)
-        bsp = next((m for s in strs for m in [_QNX_BSP_PATH.search(s)] if m), None)
+        bsp_src, bsp = next(((s, m) for s in strs for m in [_QNX_BSP_PATH.search(s)] if m), (None, None))
         if not (prog or bsp) and (n.size or 0) < _QNX_STARTUP_MIN:
             continue  # a stub ahead of a nested image (a few hundred bytes): no board code to name
         props: dict[str, str] = {}
@@ -745,12 +745,15 @@ def detect_qnx_images(view, facts) -> list[Candidate]:
             props["firmbom:bsp_soc"], props["firmbom:bsp_board"] = bsp.group(1), bsp.group(2)
             quote = quote or bsp.group(0)
         name = prog or (f"startup-{bsp.group(2)}" if bsp else "qnx-startup")
+        ev = [Evidence("container:qnx-ifs", "startup code at the front of a bootable QNX IFS", n.path,
+                       quote, 0.85 if (prog or bsp) else 0.6)]
+        if bsp_src and bsp_src != quote:
+            ev.append(Evidence("container:qnx-ifs", "the board support package's source path in the startup code",
+                               n.path, bsp_src[:300], 0.85))
         out.append(Candidate(
             name=name, version=None, type="firmware", origin=ORIGIN_PROPRIETARY,
             description="QNX startup program (board support package) of a bootable IFS", files=[n.path],
-            group_key=f"qnx-startup:{name}", owns_files=True, properties=props,
-            evidence=[Evidence("container:qnx-ifs", "startup code at the front of a bootable QNX IFS", n.path,
-                               quote, 0.85 if (prog or bsp) else 0.6)]))
+            group_key=f"qnx-startup:{name}", owns_files=True, properties=props, evidence=ev))
     return out
 
 

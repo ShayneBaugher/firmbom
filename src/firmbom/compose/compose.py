@@ -1504,7 +1504,7 @@ class Composer:
             sighted = [h for h in hits if any(c in here for c in h[1])]
             if len(sighted) == 1:
                 hits = sighted
-        if len(hits) > 1 and n.fmt == "elf" and not r"\.so" in hits[0][2].pattern:
+        if len(hits) > 1 and n.fmt == "elf" and r"\.so" not in hits[0][2].pattern:
             # a dynamically linked program whose name several projects ship (bgpd: FRRouting, Quagga, and
             # OpenBGPD, which lists none) is one of theirs only when it links that project's library
             # (FRRouting's daemons need libfrr.so.0, Quagga's libzebra.so); the standalone babeld links neither
@@ -4441,7 +4441,7 @@ def _enrich_cpes(comps: Iterable[_Comp]) -> None:
             if cpe in _OS_CPES:
                 c.cpe_part = "o"
             c.properties["firmbom:cpe_basis"] = "package-name"
-        elif c.owner and c.files and not _norm(c.name) in _NO_CPE:
+        elif c.owner and c.files and _norm(c.name) not in _NO_CPE:
             sig = _owner_file_signature(c.files)
             if sig is not None:
                 c.cpe = sig.cpe.lower()

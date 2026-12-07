@@ -22,7 +22,7 @@ from .compose.compose import build_components
 from .extract.base import Limits
 from .extract.engine import Extractor, Tree
 from .extract.identify import EXECUTABLE_FORMATS
-from .model import Candidate, ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Component, Evidence
+from .model import Candidate, ORIGIN_PROPRIETARY, Component, Evidence
 
 log = logging.getLogger("firmbom")
 
