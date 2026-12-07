@@ -16,6 +16,13 @@ Install (Python 3.10+, pure Python, Windows/Linux/macOS):
 pip install -e .            # pip install -e .[dev] for the tests
 ```
 
+Scan a whole vendor release with the same command, including a ZIP or tarball that contains folders
+and several firmware images. firmbom opens supported payloads recursively using content signatures.
+The HTML report and the `images` array in `scan.json` show the container paths, reuse, extraction status
+and associated component references. When the bundle contains independent filesystems with OS or
+package-manager metadata, their inventories carry distinct image paths. `tree.jsonl` lists the full
+virtual tree with file hashes and ownership. Directory scans exclude the work and output paths.
+
 ## What it does
 
 1. **Unpack everything, recursively.** Each format has a handler (identified at offset 0, or *carved* out of
@@ -67,7 +74,7 @@ pip install -e .            # pip install -e .[dev] for the tests
      MPC55xx/56xx RCHW;
    - VxWorks images: WIND kernel version, network stack (IPnet as a component), network services and the WDB
      debug agent (findings for WDB and clear-text login services);
-   - a signature data pack (`data/signatures.json`, ~530 entries) for open-source and commercial libraries,
+   - a signature data pack (`data/signatures.json`) for open-source and commercial libraries,
      daemons, userland tools, runtimes, RTOSes, vendor SDKs, AUTOSAR and automotive middleware, toolchains and
      boot firmware. An entry can identify its component by
      - version strings (`patterns`), or a version split over adjacent strings (`near_patterns`, e.g. GNU tools,
@@ -221,12 +228,11 @@ Triage carries over and gates builds:
 firmbom scan fw-1.1.bin -o out/ --vulndb vulndb.sqlite --vex reviewed-1.0.cdx.json --fail-on high --fail-on-kev
 ```
 
-`--vex` applies the `analysis` of a CycloneDX VEX document (an earlier `sbom.cdx.json` after review, or any
-CycloneDX `vulnerabilities` list) to the findings of the same vulnerability and component (by bom-ref, or by name
-through the document's components). `not_affected`, `false_positive` and `resolved` take a finding out of the
-counts; `in_triage` and `exploitable` are kept with the note. `--fail-on SEVERITY` and `--fail-on-kev` make the
-command exit with status 3 when an affected finding is at or above the threshold, for CI pipelines; `firmbom vulns`
-takes the same options.
+`--vex` applies decisions from CycloneDX to explicit affected component references and supplied
+versions. Each decision applies to the matching reference, including when an advisory affects
+several packages. `--fail-on` and `--fail-on-kev` exit with status 3 when an affected finding meets
+the policy. A scan using these options or `--vex` requires `--vulndb`. The `vulns` and `licenses`
+commands accept firmbom scan JSON and CycloneDX JSON.
 
 Each finding carries the CVSS rating, CWEs, the advisories that state it, the release that fixes it, CISA KEV
 status and the EPSS score. They are written to CycloneDX 1.6 `vulnerabilities` (with `affects` and
@@ -299,9 +305,28 @@ firmbom diff out-1.0/scan.json out-1.1/scan.json --markdown changes.md --json ch
 ```
 
 Lists the components a release added, removed, upgraded and downgraded (a component is its package type and
-name across releases), and, when both scans were matched against the vulnerability database, the
-vulnerabilities each change introduced or fixed; findings marked not affected do not count. CycloneDX documents
-(with their `vulnerabilities`) work as inputs too.
+name across releases), and compares vulnerability results when both inputs include assessments. Findings that disappear
+without evidence of removal or an applicable fixed version are listed as no longer reported.
+CycloneDX documents with a `vulnerabilities` list work as inputs too.
+
+## Deep extraction
+
+```sh
+firmbom scan vendor-release.tar.gz --deep-extract -o report
+```
+
+Install [unblob](https://github.com/onekey-sec/unblob#installation) and/or
+[Binwalk v3](https://github.com/ReFirmLabs/binwalk#installation) on the same system as firmbom and put their
+executables on `PATH`. On Windows, run firmbom and unblob together in a Linux environment such as WSL.
+unblob uses its own format-specific extractor dependencies.
+
+firmbom opens supported formats first. unblob can recover files from unresolved containers and byte ranges.
+Binwalk scans the remaining bytes for signatures, and firmbom validates supported hits with its own parsers.
+firmbom queues recovered files for further unpacking, including nested archives and multiple images inside a release.
+Tool failures are reported for the affected image and the scan continues.
+
+`scan.json` and the HTML report show each recovery's image path, tool, and offset within its parent image.
+They also show remaining gaps and unverified Binwalk signatures. Package versions still require component evidence.
 
 ## Limits
 

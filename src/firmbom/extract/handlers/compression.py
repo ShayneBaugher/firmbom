@@ -132,12 +132,15 @@ def _stream_extract(src: Path, offset: int, length: int | None, ctx: ExtractCont
         w = Window(f, offset, length)
         s = _Stream(io.BufferedReader(w, 1 << 18), make, multi=multi)
         ctx.add_file(_out_name(m, exts), io.BufferedReader(s, 1 << 20))
+        if not _ended(s):
+            ctx.warn("compressed stream ended before its trailer")
         ctx.consumed = s.consumed if s.eof else None
         if s.eof and s.consumed == 0:
             raise NotThisFormat("empty stream")
 
 
 class Gzip(Handler):
+    uses_source_name = True
     name = "gzip"
     magics = [(0, b"\x1f\x8b\x08")]
     priority = 60
@@ -168,6 +171,7 @@ class Gzip(Handler):
 
 
 class Zlib(Handler):
+    uses_source_name = True
     name = "zlib"
     magics = [(0, b"\x78\x9c"), (0, b"\x78\xda"), (0, b"\x78\x5e"), (0, b"\x78\x01")]
     priority = 10
@@ -186,6 +190,7 @@ class Zlib(Handler):
 
 
 class Bzip2(Handler):
+    uses_source_name = True
     name = "bzip2"
     magics = [(0, b"BZh")]
     priority = 60
@@ -204,6 +209,7 @@ class Bzip2(Handler):
 
 
 class Xz(Handler):
+    uses_source_name = True
     name = "xz"
     magics = [(0, b"\xfd7zXZ\x00")]
     priority = 60
@@ -221,6 +227,7 @@ class Xz(Handler):
 
 
 class LzmaAlone(Handler):
+    uses_source_name = True
     """Legacy .lzma (LZMA-alone) streams, common in kernels and router firmware."""
 
     name = "lzma"
@@ -250,6 +257,7 @@ class LzmaAlone(Handler):
 
 
 class Zstd(Handler):
+    uses_source_name = True
     name = "zstd"
     magics = [(0, b"\x28\xb5\x2f\xfd")]
     priority = 60
@@ -273,6 +281,7 @@ class Zstd(Handler):
 
 
 class Lz4Frame(Handler):
+    uses_source_name = True
     name = "lz4"
     magics = [(0, b"\x04\x22\x4d\x18")]
     priority = 60
@@ -293,6 +302,7 @@ class Lz4Frame(Handler):
 
 
 class Lz4Legacy(Handler):
+    uses_source_name = True
     """LZ4 legacy frame (Linux kernel / initramfs lz4 -l)."""
 
     name = "lz4-legacy"
@@ -343,6 +353,7 @@ class Lz4Legacy(Handler):
 
 
 class Lzop(Handler):
+    uses_source_name = True
     name = "lzop"
     magics = [(0, b"\x89LZO\x00\r\n\x1a\n")]
     priority = 60

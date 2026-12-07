@@ -51,9 +51,9 @@ const cnt=o=>C.filter(c=>c.origin===o).length;
 const cards=[["Components",C.length],["Open source",cnt('open-source')],["Proprietary",cnt('proprietary')],["Unknown origin",cnt('unknown')],
 ["Platforms",D.info.platforms],["Executables identified",D.coverage.executables_identified+" / "+D.coverage.executables],["Files",D.coverage.leaf_files],["Unextracted containers",D.coverage.unextracted_containers]];
 document.getElementById('cards').innerHTML=cards.map(([k,v])=>`<div class="card"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
-let sortK='name',dir=1;
+let sortK='name',dir=1,imageRefs=null;
 function render(){const q=document.getElementById('q').value.toLowerCase(),o=document.getElementById('origin').value;
-const rows=C.filter(c=>(!o||c.origin===o)&&(!q||[c.name,c.version,c.supplier,c.lic,c.purl,...(c.files||[])].join(' ').toLowerCase().includes(q)))
+const rows=C.filter(c=>(!imageRefs||imageRefs.has(c.bom_ref))&&(!o||c.origin===o)&&(!q||[c.name,c.version,c.supplier,c.lic,c.purl,...(c.files||[])].join(' ').toLowerCase().includes(q)))
 .sort((a,b)=>{const x=a[sortK]??'',y=b[sortK]??'';return (typeof x==='number'?x-y:String(x).localeCompare(String(y)))*dir});
 document.querySelector('#t tbody').innerHTML=rows.map((c,i)=>`<tr class="c" data-i="${i}"><td>${esc(c.name)}</td><td>${esc(c.version)}${c.version_conflicts.length?' <span class="mut">≠ '+esc(c.version_conflicts.join(', '))+'</span>':''}</td><td><span class="o ${esc(c.origin)}">${esc(c.origin)}</span></td><td>${esc(c.type)}</td><td>${esc(c.supplier)}</td><td>${esc(c.lic)}</td><td>${c.confidence}</td><td>${c.nf}</td></tr>
 <tr class="det"><td colspan="8"><div><b>purl</b> <code>${esc(c.purl)}</code> ${c.cpe?'<b>cpe</b> <code>'+esc(c.cpe)+'</code>':''}</div>
@@ -63,10 +63,27 @@ ${Object.keys(c.properties||{}).length?'<div><b>properties</b><pre>'+esc(Object.
 document.querySelectorAll('tr.c').forEach(r=>r.onclick=()=>r.nextElementSibling.classList.toggle('on'));}
 document.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;dir=(sortK===k)?-dir:1;sortK=k;render()});
 document.getElementById('q').oninput=render;document.getElementById('origin').onchange=render;render();
+const images=D.images.map((i,index)=>`<li><code>${esc(i.path)}</code> (${esc(i.format || 'directory')}, ${esc(i.status)})
+    ${i.reason ? ' — ' + esc(i.reason) : ''}${i.components.length ? ` <button type="button" data-image="${index}">${i.components.length} components</button>` : ''}
+    ${i.extraction_tool ? ` <span class="mut">Recovered by ${esc(i.extraction_tool)} at 0x${Number(i.offset).toString(16)}</span>` : ''}
+    ${i.unexplained_bytes ? ` <span class="mut">${esc(i.unexplained_bytes)} unexplained bytes</span>` : ''}
+    ${i.deep_extraction ? '<ul>' + i.deep_extraction.map(a=>`<li>${esc(a.tool)} ${esc(a.version)} at 0x${Number(a.offset).toString(16)} (${esc(a.size)} bytes): ${esc(a.status)}${a.reason ? ' — ' + esc(a.reason) : ''}
+    ${a.observations && a.observations.length ? '<ul>' + a.observations.map(h=>`<li>0x${Number(h.offset).toString(16)} ${esc(h.signature)} (${esc(h.status)})</li>`).join('') + '</ul>' : ''}</li>`).join('') + '</ul>' : ''}
+    ${i.warnings.length ? '<ul>' + i.warnings.map(w=>'<li>' + esc(w) + '</li>').join('') + '</ul>' : ''}</li>`).join('');
+const deep=D.info.deep_extraction;
 const ex=D.unextracted.map(u=>`<li><code>${esc(u.path)}</code> (${esc(u.format)}): ${esc(u.reason)}</li>`).join('');
 const er=D.errors.slice(0,200).map(u=>`<li><code>${esc(u.where)}</code>: ${esc(u.error)}</li>`).join('');
 document.getElementById('ext').innerHTML=`<p class="mut">${esc(D.info.nodes)} nodes, ${esc(D.info.containers_extracted)} containers extracted;${esc(D.coverage.unexplained_bytes)} bytes not explained by any format.</p>`+
+  (deep ? `<p>Deep extraction recovered ${esc(deep.payloads_recovered)} payloads, ${esc(deep.filesystems_recovered)} system filesystems, and ${esc(deep.package_versions_recovered)} package versions from package databases. ${esc(deep.unverified_signatures)} unverified signatures.</p>` +
+    Object.entries(deep.unavailable).map(([name,reason])=>`<p class="mut">${esc(name)} unavailable (${esc(reason)})</p>`).join('') : '') +
+  (images ? '<h3>Images and containers</h3><button type="button" id="all-images">Show all components</button><ul>' + images + '</ul>' : '') +
 (ex?`<h3>Not extracted</h3><ul>${ex}</ul>`:'')+(er?`<h3>Errors</h3><ul>${er}</ul>`:'');
+document.querySelectorAll('[data-image]').forEach(button=>button.onclick=()=>{
+  imageRefs=new Set(D.images[Number(button.dataset.image)].components);render();
+  document.getElementById('q').scrollIntoView();
+});
+const allImages=document.getElementById('all-images');
+if(allImages)allImages.onclick=()=>{imageRefs=null;render();document.getElementById('q').scrollIntoView();};
 if(D.vulns){const V=D.vulns.findings.map(f=>({...f,severity:f.severity||'unknown',n:(f.affects||[f.component]).length}));const S=D.vulns.summary;
 document.getElementById('vsec').style.display='';
 const sv=k=>S.by_severity[k]||0;
@@ -111,8 +128,9 @@ def to_html(res: Any) -> str:
 
     data = {
         "components": [_comp_dict(c) for c in res.components],
-        "info": {k: v for k, v in res.info.items() if not isinstance(v, dict)},
+        "info": {k: v for k, v in res.info.items() if not isinstance(v, dict) or k == "deep_extraction"},
         "coverage": res.coverage,
+        "images": res.images,
         "unextracted": res.tree.stats.unextracted_containers[:500],
         "errors": res.errors[:500],
         "vulns": getattr(res, "vulnerabilities", None),

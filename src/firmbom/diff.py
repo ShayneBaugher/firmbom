@@ -5,33 +5,35 @@ vulnerabilities) or CycloneDX JSON documents."""
 from __future__ import annotations
 
 import json
-import re
 from pathlib import Path
 from typing import Any
 
+from .package_identity import package_identity
 from .vulns.versions import cmp_generic
 from .vulns.vex import suppressed
 
 
 def _key(c: dict) -> str:
     """A component's identity across releases: its package type and name (purl without version), else its name."""
-    purl = c.get("purl") or ""
-    m = re.match(r"^pkg:([^/]+)/([^@?#]+)", purl)
-    if m:
-        return f"{m.group(1)}/{m.group(2).lower()}"
-    return f"name/{(c.get('name') or '').lower()}"
+    identity = package_identity(c.get("purl"))
+    key = identity[0] + "/" + "/".join(identity[1]) if identity else f"name/{(c.get('name') or '').lower()}"
+    return f"{c['image']}/{key}" if c.get("image") else key
 
 
-def load(path: Path) -> tuple[list[dict], list[dict]]:
-    """(components, vulnerability findings) of a scan.json or CycloneDX document, in scan.json's shape."""
+def load(path: Path) -> tuple[list[dict], list[dict], dict | None]:
+    """Load components, findings, and any assessment provenance from a release report."""
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(doc, dict):
+        raise ValueError(f"{path}: expected an SBOM object")
     if doc.get("bomFormat") == "CycloneDX":
         comps: list[dict] = []
 
         def walk(cs):
             for c in cs or []:
+                props = {p.get("name"): p.get("value") for p in c.get("properties") or []}
                 comps.append({"bom_ref": c.get("bom-ref"), "name": c.get("name"), "version": c.get("version"),
-                              "purl": c.get("purl"), "type": c.get("type")})
+                              "purl": c.get("purl"), "type": c.get("type"),
+                              "image": props.get("firmbom:image")})
                 walk(c.get("components"))
         walk(doc.get("components"))
         by_ref = {c["bom_ref"]: c for c in comps}
@@ -43,21 +45,37 @@ def load(path: Path) -> tuple[list[dict], list[dict]]:
             for a in v.get("affects") or []:
                 c = by_ref.get(a.get("ref"))
                 if c is not None:
+                    status = {x.get("status") for x in a.get("versions") or []}
+                    if status == {"unaffected"}:
+                        continue
                     finds.append({"id": v.get("id"), "component": c["bom_ref"], "name": c["name"],
                                   "version": c.get("version"), "severity": sev, "score": score,
                                   **({"analysis": v["analysis"]} if na else {})})
-        return comps, finds
-    comps = doc.get("components") or []
+        assessment = None
+        if isinstance(doc.get("vulnerabilities"), list):
+            props = {p.get("name"): p.get("value") for p in (doc.get("metadata") or {}).get("properties", [])}
+            provenance = props.get("firmbom:scan:vulnerability_database")
+            assessment = {"database": json.loads(provenance)} if provenance else {}
+            if int(props.get("firmbom:scan:coverage.unextracted_containers", "0")):
+                assessment["partial"] = True
+        return comps, finds, assessment
+    if doc.get("bomFormat") or doc.get("spdxVersion") or not isinstance(doc.get("components"), list):
+        raise ValueError(f"{path}: expected firmbom scan.json or CycloneDX JSON")
+    comps = [{**c, "image": (c.get("properties") or {}).get("firmbom:image")} for c in doc["components"]]
     finds = []
     for f in (doc.get("vulnerabilities") or {}).get("findings") or []:
         for ref in f.get("affects") or [f.get("component")]:
             finds.append({**f, "component": ref})
-    return comps, finds
+    assessment = doc.get("vulnerabilities")
+    return comps, finds, ({"database": assessment.get("database", {}),
+                           "partial": bool(doc.get("unextracted") or doc.get("limits_hit")
+                                           or any(i.get("status") != "complete" for i in doc.get("images", [])))}
+                          if isinstance(assessment, dict) else None)
 
 
 def diff(old_path: Path, new_path: Path) -> dict[str, Any]:
-    old_c, old_f = load(old_path)
-    new_c, new_f = load(new_path)
+    old_c, old_f, old_assessment = load(old_path)
+    new_c, new_f, new_assessment = load(new_path)
 
     def group(cs):
         out: dict[str, dict] = {}
@@ -100,18 +118,36 @@ def diff(old_path: Path, new_path: Path) -> dict[str, Any]:
     introduced = sorted(({"id": i, "key": k, "name": f.get("name"), "version": f.get("version"),
                           "severity": f.get("severity"), "score": f.get("score"), "kev": f.get("kev", False)}
                          for (i, k), f in vb_.items() if (i, k) not in va_), key=sevkey)
-    fixed = sorted(({"id": i, "key": k, "name": f.get("name"), "version": f.get("version"),
-                     "severity": f.get("severity"), "score": f.get("score")}
+    no_longer_reported = sorted(({"id": i, "key": k, "name": f.get("name"), "version": f.get("version"),
+                     "severity": f.get("severity"), "score": f.get("score"), "fixed_in": f.get("fixed")}
                     for (i, k), f in va_.items() if (i, k) not in vb_), key=sevkey)
-    with_vulns = bool(old_f or new_f)
+    with_vulns = old_assessment is not None and new_assessment is not None
     summary = {"components_old": len(a), "components_new": len(b), "added": len(added), "removed": len(removed),
                "changed": len(changed), "upgraded": sum(1 for c in changed if c["direction"] == "upgraded"),
                "downgraded": sum(1 for c in changed if c["direction"] == "downgraded")}
+    comparable = with_vulns and not (old_assessment.get("partial") or new_assessment.get("partial"))
+    comparable = comparable and old_assessment.get("database") == new_assessment.get("database")
+
+    def confirmed(f):
+        if not comparable:
+            return False
+        key = f["key"]
+        if key not in b:
+            return True
+        versions = b[key]["versions"]
+        return bool(f["fixed_in"] and len(versions) == 1
+                    and cmp_generic(next(iter(versions)), f["fixed_in"]) >= 0
+                    and versions.isdisjoint(a[key]["versions"]))
+
+    fixed = [f for f in no_longer_reported if confirmed(f)]
+    disappeared = [f for f in no_longer_reported if f not in fixed]
     if with_vulns:
         summary.update({"vulnerabilities_old": len({i for i, _k in va_}), "vulnerabilities_new": len({i for i, _k in vb_}),
-                        "introduced": len(introduced), "fixed": len(fixed)})
+                        "introduced": len(introduced), "fixed": len(fixed), "no_longer_reported": len(disappeared)})
     return {"summary": summary, "added": added, "removed": removed, "changed": changed,
-            **({"vulnerabilities_introduced": introduced, "vulnerabilities_fixed": fixed} if with_vulns else {})}
+            "vulnerability_assessments": {"old": old_assessment, "new": new_assessment},
+            **({"vulnerabilities_introduced": introduced, "vulnerabilities_fixed": fixed,
+                "vulnerabilities_no_longer_reported": disappeared} if with_vulns else {})}
 
 
 def to_markdown(r: dict[str, Any], old_name: str, new_name: str, limit: int = 200) -> str:
@@ -121,7 +157,7 @@ def to_markdown(r: dict[str, Any], old_name: str, new_name: str, limit: int = 20
              f"{s['changed']} changed: {s['upgraded']} upgraded, {s['downgraded']} downgraded)"]
     if "introduced" in s:
         lines.append(f"Vulnerabilities: {s['vulnerabilities_old']} → {s['vulnerabilities_new']} "
-                     f"({s['introduced']} introduced, {s['fixed']} fixed)")
+                     f"({s['introduced']} introduced, {s['fixed']} fixed, {s['no_longer_reported']} no longer reported)")
 
     def section(title, rows, fmt):
         if rows:
@@ -135,6 +171,8 @@ def to_markdown(r: dict[str, Any], old_name: str, new_name: str, limit: int = 20
             lambda v: f"- {v['id']} ({v.get('severity') or '?'}{', KEV' if v.get('kev') else ''}) in {v['name']} {v.get('version') or ''}")
     section("Vulnerabilities fixed", r.get("vulnerabilities_fixed") or [],
             lambda v: f"- {v['id']} ({v.get('severity') or '?'}) in {v['name']} {v.get('version') or ''}")
+    section("Vulnerabilities no longer reported", r.get("vulnerabilities_no_longer_reported") or [],
+            lambda v: f"- {v['id']} in {v['name']} {v.get('version') or ''}")
     section("Added", r["added"], lambda c: f"- {c['name']} {', '.join(c['versions'])}".rstrip())
     section("Removed", r["removed"], lambda c: f"- {c['name']} {', '.join(c['versions'])}".rstrip())
     section("Changed version", [c for c in r["changed"] if c["direction"] != "downgraded"],

@@ -272,10 +272,14 @@ class ExtractContext:
             shutil.rmtree(d, ignore_errors=True)
         self._tmpdirs.clear()
 
-    def ingest_tree(self, root: Path, prefix: str = "") -> None:
+    def ingest_tree(self, root: Path, prefix: str = "", *, exclude: tuple[Path, ...] = ()) -> None:
         """Import a directory tree written by an external tool (symlinks preserved as entries)."""
         root = Path(root)
-        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+        excluded = {p.resolve() for p in exclude}
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False,
+                                                   onerror=lambda exc: self.warn(str(exc))):
+            dirnames[:] = sorted(d for d in dirnames if Path(dirpath, d) not in excluded)
+            filenames = sorted(fn for fn in filenames if Path(dirpath, fn) not in excluded)
             rel_dir = os.path.relpath(dirpath, root).replace(os.sep, "/")
             rel_dir = "" if rel_dir == "." else rel_dir
             for d in list(dirnames):
@@ -310,6 +314,7 @@ class Handler:
     """
 
     name: str = ""
+    uses_source_name: bool = False
     fmt: str = ""  # format label for nodes; defaults to name
     magics: list[tuple[int, bytes]] = []
     is_filesystem: bool = False  # children form a rooted tree (rel paths start at "/")

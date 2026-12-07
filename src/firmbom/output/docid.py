@@ -1,7 +1,7 @@
 """Reproducible document identity: the same input and tool version give the same serial number,
 namespace and timestamp, so two scans of one image are byte-identical.
 
-- serial / namespace: UUIDv5 of (input SHA-256, firmbom version, document kind);
+- serial / namespace: UUIDv5 of (input file or directory manifest SHA-256, firmbom version, document kind);
 - timestamp: ``SOURCE_DATE_EPOCH`` when set (the reproducible-builds convention), else the time
   recorded for the input (``root.properties["firmbom:input_mtime"]``), else the Unix epoch.
 """

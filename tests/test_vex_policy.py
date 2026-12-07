@@ -44,9 +44,9 @@ def test_policy_and_vex(tmp_path: Path, capsys):
     assert r["summary"]["not_affected"] == 1 and r["summary"]["vulnerabilities"] == 0 and r["summary"]["triaged"] == 1
     an = r["findings"][0]["analysis"]
     assert an["state"] == "not_affected" and an["detail"] == "Acme review 42" and an["source"] == "vex:na.json"
-    # matched by name when the earlier SBOM's refs differ
+    # A display name cannot carry a suppression to a different reference.
     assert main(base + ["--fail-on", "high", "--vex", str(_vex(tmp_path / "nm.json", "false_positive", "old-ref",
-                                                                 "acmelib"))]) == 0
+                                                                 "acmelib"))]) == 3
     # under triage: recorded, still counted
     cdx = tmp_path / "t.cdx.json"
     assert main(base + ["--fail-on", "high", "--vex", str(_vex(tmp_path / "t.json", "in_triage")),
@@ -94,3 +94,22 @@ def test_findings_csv(tmp_path: Path):
     from firmbom.output.vulns import findings_csv
     text = findings_csv([{"id": "CVE-1", "description": "=HYPERLINK(1)", "cwes": ["CWE-1", "CWE-2"]}])
     assert "'=HYPERLINK(1)" in text and "CWE-1 CWE-2" in text and ",affected," in text
+
+def test_vex_scopes_grouped_and_same_name_findings(tmp_path):
+    from firmbom.vulns.match import Finding, Subject
+    from firmbom.vulns.vex import apply_vex, load_vex, suppressed
+
+    purl = "pkg:pypi/acmelib@1.3"
+    doc = {"components": [{"bom-ref": "main", "name": "acmelib", "version": "1.3", "purl": purl}],
+           "vulnerabilities": [{"id": "TEST", "affects": [{"ref": "main"}],
+                                "analysis": {"state": "not_affected"}}]}
+    path = tmp_path / "scoped.cdx.json"
+    path.write_text(json.dumps(doc))
+    rules = load_vex(path)
+    subjects = {ref: Subject(ref, "acmelib", "1.3", package, None) for ref, package in
+                (("main", purl), ("recovery", purl), ("npm", "pkg:npm/acmelib@1.3"))}
+    findings = [Finding("TEST", "main", "acmelib", "1.3", "test", affects=["main", "recovery"]),
+                Finding("TEST", "npm", "acmelib", "1.3", "test")]
+    assert apply_vex(findings, rules, subjects) == 1
+    assert [f.component for f in findings if suppressed(f)] == ["main"]
+    assert {f.component for f in findings if not suppressed(f)} == {"recovery", "npm"}

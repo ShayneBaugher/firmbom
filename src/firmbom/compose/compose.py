@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import posixpath
 import re
@@ -489,7 +490,7 @@ class Composer:
         self.opts = options or {}
         self.comps: dict[tuple[str, str], _Comp] = {}
         self.file_owner: dict[str, tuple[str, str]] = {}
-        self.nodes_by_path: dict[str, Node] = {n.path: n for n in view.tree.nodes}
+        self.nodes_by_path: dict[str, Node] = {n.path: n for n in view.nodes}
         self.file_compilers: dict[str, set[str]] = {}
         self.declared: list[Candidate] = []  # packages listed by SBOMs shipped in the image
 
@@ -3615,7 +3616,7 @@ def _not_a_release(v: str | None, after: str = "") -> bool:
 
 
 def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
-                     options: dict[str, Any] | None = None) -> tuple[list[Component], dict[str, Any]]:
+                     options: dict[str, Any] | None = None, *, image: str = "") -> tuple[list[Component], dict[str, Any]]:
     comp = Composer(view, facts, options)
     raw = comp.run(cands)
     for c in raw:
@@ -3636,6 +3637,8 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         else:
             purl = c.properties.pop("firmbom:purl", None) or make_purl(c)
             ref = purl or f"{c.name}@{c.version or 'unknown'}"
+        if image:
+            ref += "#image-" + hashlib.sha256(image.encode("utf-8", "surrogatepass")).hexdigest()[:16]
         base_ref, i = ref, 2
         while ref in used:
             ref = f"{base_ref}#{i}"
@@ -3643,6 +3646,8 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         used.add(ref)
         refs[c.key] = ref
         props = dict(c.properties)
+        if image:
+            props["firmbom:image"] = image
         props.pop("firmbom:file_hints", None)
         dep5_doc = props.pop("firmbom:distro_copyright", None)
         for k in _DECLARED_PROPS:
@@ -3732,7 +3737,7 @@ def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[t
     deps: dict[str, set[str]] = {}
     unresolved: dict[str, set[str]] = {}
     # a library another partition of the same image ships (vendor -> system) is not missing
-    anywhere = {posixpath.basename(n.path) for n in view.tree.nodes if n.kind in ("file", "symlink")}
+    anywhere = {posixpath.basename(n.path) for n in view.nodes if n.kind in ("file", "symlink")}
     # ELF libraries of every filesystem: a vendor partition links system libraries, /system links the bionic
     # libraries inside the runtime APEX. Used when the library is not in the binary's own filesystem, and
     # only a library of the same ELF class and machine counts.

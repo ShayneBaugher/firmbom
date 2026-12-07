@@ -21,7 +21,7 @@ def test_diff_scans(tmp_path: Path):
         ("c", "acme-gone", "1.0", None),
         ("d", "acmed", "2.0", "pkg:generic/acmed@2.0"),
         ("e", "acmefw", "1.0", "pkg:generic/acmefw@1.0")],
-        [{"id": "CVE-2099-0001", "component": "a", "name": "acmelib", "version": "1.2", "severity": "high", "score": 7.5},
+        [{"id": "CVE-2099-0001", "component": "a", "name": "acmelib", "version": "1.2", "severity": "high", "score": 7.5, "fixed": "1.3"},
          {"id": "CVE-2099-0002", "component": "d", "name": "acmed", "version": "2.0", "severity": "low", "score": 2.0}])
     new = _scan(tmp_path / "new.json", [
         ("a", "acmelib", "1.3", "pkg:generic/acmelib@1.3"),

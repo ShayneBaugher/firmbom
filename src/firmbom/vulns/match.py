@@ -41,6 +41,7 @@ class Finding:
     severity: str | None = None
     score: float | None = None
     vector: str | None = None
+    rating_source: str | None = None
     cwes: list[str] = field(default_factory=list)
     description: str = ""
     kev: bool = False
@@ -68,6 +69,7 @@ class Subject:
     cpe: str | None
     source_package: str | None = None
     upstream_version: str | None = None
+    image: str | None = None
 
 
 def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] | None:
@@ -129,6 +131,8 @@ class Matcher:
             f.description = desc or osv_summary
             f.score = s3 if s3 is not None else s2
             f.vector = v3
+            if f.score is not None:
+                f.rating_source = "NVD"
             f.severity = (sev3 or "").lower() or _severity(f.score)
             f.cwes = [c for c in (cwes or "").split(",") if c]
             f.kev = bool(kev)
@@ -138,7 +142,23 @@ class Matcher:
             f.description = osv_summary
             f.vector = osv_severity
         if f.score is None and osv_severity:
-            f.vector = f.vector or osv_severity
+            from cvss import CVSS2, CVSS3, CVSS4
+            from cvss.exceptions import CVSSError
+
+            f.vector = osv_severity
+            if osv_severity.startswith("CVSS:4.0/"):
+                calculator = CVSS4
+            elif osv_severity.startswith(("CVSS:3.0/", "CVSS:3.1/")):
+                calculator = CVSS3
+            else:
+                calculator = CVSS2
+            try:
+                rating = calculator(osv_severity)
+                f.score = rating.scores()[0]
+                f.severity = rating.severities()[0].lower()
+                f.rating_source = "OSV"
+            except CVSSError:
+                pass
         return f
 
     def osv(self, subj: Subject, ecosystem: str, name: str, version: str) -> list[Finding]:
@@ -431,36 +451,43 @@ def _cpe_affected(version: str, cv: str, upd: str, vsi, vse, vei, vee) -> tuple[
     return True, " ".join(x for x in (lo, hi) if x), vee
 
 
-def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[str, str | None]]:
+def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[str, Any]]:
     """Subjects from firmbom components (model objects or scan.json dicts), and the image's distribution."""
     subs = []
     os_id = os_ver = None
+    distributions = {}
     for c in components:
         get = c.get if isinstance(c, dict) else (lambda k, _c=c: getattr(_c, k, None))
         props = get("properties") or {}
-        if get("type") == "operating-system" and props.get("firmbom:os_id") and os_id is None:
-            os_id, os_ver = props.get("firmbom:os_id"), get("version")
+        image = props.get("firmbom:image")
+        if get("type") == "operating-system" and props.get("firmbom:os_id"):
+            distro = (props["firmbom:os_id"], get("version"))
+            if image:
+                distributions.setdefault(image, distro)
+            elif os_id is None:
+                os_id, os_ver = distro
         if get("type") == "cryptographic-asset":
             continue
         subs.append(Subject(ref=get("bom_ref"), name=get("name"), version=get("version"), purl=get("purl"),
                             cpe=get("cpe"), source_package=props.get("firmbom:source_package"),
-                            upstream_version=props.get("firmbom:upstream_version")))
-    return subs, {"os_id": os_id, "os_version": os_ver}
+                            upstream_version=props.get("firmbom:upstream_version"), image=image))
+    return subs, {"os_id": os_id, "os_version": os_ver, "distributions": distributions}
 
 
 def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | None = None,
               os_version: str | None = None, kernel_configs: list[dict] | None = None,
-              vex: list[dict] | None = None) -> dict[str, Any]:
+              vex: list[dict] | None = None, distributions: dict | None = None) -> dict[str, Any]:
     from .vex import apply_vex, suppressed
 
     m = Matcher(con)
     eco = m.distro_ecosystem(os_id, os_version)
+    image_ecosystems = {k: m.distro_ecosystem(*v) for k, v in (distributions or {}).items()}
     findings: list[Finding] = []
     stats = {"components": 0, "matched_osv": 0, "matched_nvd": 0, "unversioned": 0, "not_covered": 0}
     groups: dict[tuple, list[Subject]] = {}
     for s in subjects:
         stats["components"] += 1
-        how, key = m.plan(s, eco)
+        how, key = m.plan(s, image_ecosystems.get(s.image, eco))
         if how == "osv":
             stats["matched_osv"] += 1
         elif how == "nvd":
@@ -470,12 +497,12 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
         else:
             stats["not_covered"] += 1
         if key is not None:
-            groups.setdefault(key, []).append(s)
+            groups.setdefault((s.image, key), []).append(s)
             if key[0] == "nvd":
                 for v, p in _also_cpes(s.name):
                     if (v, p) != (key[1], key[2]):
-                        groups.setdefault(("nvd", v, p, key[3]), []).append(s)
-    for key, subs in groups.items():
+                        groups.setdefault((s.image, ("nvd", v, p, key[3])), []).append(s)
+    for (_image, key), subs in groups.items():
         # reported on the component named like the matched project (the kernel, not kmod-nf-nat; the source
         # package's own binary when the image has it), then the shortest name
         target = key[2].lower()
@@ -486,8 +513,10 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             findings.append(f)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
     stats["kernel_configs"] = len(kernel_configs or [])
-    kernel_vex(con, findings, kernel_configs or [])
-    stats["triaged"] = apply_vex(findings, vex) if vex else 0  # the user's decisions override firmbom's
+    # An unscoped kernel config cannot establish that code is absent from another image.
+    if not any(s.image for s in subjects):
+        kernel_vex(con, findings, kernel_configs or [])
+    stats["triaged"] = apply_vex(findings, vex, {s.ref: s for s in subjects}) if vex else 0  # the user's decisions override firmbom's
     stats["not_affected"] = sum(1 for f in findings if suppressed(f))
     affected = [f for f in findings if not suppressed(f)]
     rank = {"critical": 4, "high": 3, "medium": 2, "low": 1}
@@ -504,6 +533,8 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     stats["by_severity"] = sev
     stats["known_exploited"] = len({f.id for f in affected if f.kev})
     stats["distribution_tracker"] = eco
+    if image_ecosystems:
+        stats["distribution_trackers_by_image"] = image_ecosystems
     return {"summary": stats, "findings": [f.to_dict() for f in findings], "remediation": remediation(affected)}
 
 
