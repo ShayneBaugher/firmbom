@@ -21,5 +21,6 @@
   "modernizr": {"file": ["modernizr"], "content": ["\\b_version\\s*:\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"']", "\\bModernizr\\s+(?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []},
   "dompurify": {"file": ["purify", "dompurify"], "content": ["\\bDOMPurify\\.version\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"']"], "requires": []},
   "marked": {"file": ["marked"], "content": ["\\bmarked\\s+v(?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []},
-  "axios": {"file": ["axios"], "content": ["\\bVERSION\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"'];?[^;]{0,80}\\bAxios\\b", "\\bAxios\\s+v(?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []}
+  "axios": {"file": ["axios"], "content": ["\\bVERSION\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"'];?[^;]{0,80}\\bAxios\\b", "\\bAxios\\s+v(?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []},
+  "fancybox": {"file": ["jquery.fancybox", "fancybox"], "content": [], "requires": []}
 }

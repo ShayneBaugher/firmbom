@@ -50,8 +50,10 @@ result unless it says so.
   component and flags a version below it; it never sets one. Leave-one-distribution-out: 12 bounds, none false, with the
   rule chosen after seeing 1 false bound in 67 under a looser one. Low reach: no bound on the EdgeRouter X image.
 
-## Ongoing (no end state)
+## Known limits (every plan item is built; these are what remains imperfect)
 
-Detection misses on individual images: many are vendor groupings with no name in the image; the others need a signature
-built from that image's strings. Old-squashfs reading is checked against an independent reader but has not yet met a
-vendor-built image.
+- Each low-scoring closed-source image has had one pass from its own strings (strict recall: ASUS 0.79, Netgear 0.76,
+  DIR-859 0.67, ESP-AT 0.67, DCS-932L 0.56, TP-Link 0.53, MikroTik 0.24). Much of what is left is vendor groupings with
+  no name in the image, or components with no version string.
+- Those benchmarks guided the signatures added, so their scores are tuning results, not held-out ones.
+- Old squashfs (1.x-3.x) and RPM changelog parsing have not met a vendor-built image or a real RPM database.
