@@ -138,6 +138,24 @@ def test_application_image_names_its_unattributed_binaries(tmp_path):
     assert "acme-tool" in by and "acme-agent" in by
 
 
+def test_board_graphics_drivers_are_their_own_package(tmp_path):
+    scr = {"VERSION": "Screen-service-acme--QNX6.5.0-SP1", "TAGID": "B7"}
+    files = {
+        "/proc/boot/libc.so.3": _qnx_elf({"NAME": "libc.so", "VERSION": "6.5.0", "TAGID": "650SP1-166"}),
+        "/usr/lib/libscreen.so.1": _qnx_elf({"NAME": "libscreen.so", **scr}),
+        "/usr/lib/graphics/acmeboard/libWFDacme.so": _qnx_elf(
+            {"NAME": "libWFDacme.so", "DESCRIPTION": "OpenWF Display for Acme", **scr}),
+        "/usr/lib/graphics/acmeboard/libwfdcfg-generic.so": _qnx_elf({"NAME": "libwfdcfg-generic.so", **scr}),
+    }
+    img = tmp_path / "gfx.tar"
+    _tar(img, files)
+    by = {c.name: c for c in _scan(tmp_path, img).components}
+    board = by["qnx-graphics-acmeboard"]
+    assert sorted(f.rsplit("/", 1)[-1] for f in board.files) == ["libWFDacme.so", "libwfdcfg-generic.so"]
+    assert [f.rsplit("/", 1)[-1] for f in by["qnx-screen"].files] == ["libscreen.so.1"]
+    assert board.supplier == "BlackBerry QNX"
+
+
 def test_root_component_is_the_verified_package(tmp_path):
     import hashlib
 

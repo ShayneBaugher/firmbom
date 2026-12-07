@@ -595,6 +595,10 @@ _QNX_LINES = (
 )
 
 
+# Screen's per-board driver directory: /usr/lib/graphics/<board>/
+_QNX_BOARD_GRAPHICS = re.compile(r"/usr/lib/graphics/([A-Za-z0-9][\w.+-]{1,40})/[^/]+$")
+
+
 def _qnx_line(qi: dict[str, str]) -> tuple[str, str, str | None] | None:
     """(component, description, own release) of the QNX product line a TAGID binary belongs to; None for the core."""
     tag, ver = qi.get("TAGID") or "", (qi.get("VERSION") or "").strip()
@@ -648,6 +652,11 @@ def detect_qnx_info(view, facts) -> list[Candidate]:
             line = _qnx_line(qi)
             if line is not None:
                 name, desc, rel = line
+                board = next((m.group(1) for m in (_QNX_BOARD_GRAPHICS.search(n.path) for n in nodes) if m), None)
+                if name == "qnx-screen" and board:
+                    # a board's graphics driver set, installed where graphics.conf loads it (display drivers, the
+                    # GPU vendor's libraries): shipped per board, apart from the Screen subsystem itself
+                    name, desc = f"qnx-graphics-{board.lower()}", f"QNX Screen board graphics drivers for {board}"
                 g = lines.setdefault(name, {"desc": desc, "files": [], "releases": {}, "ev": []})
                 g["files"].extend(n.path for n in nodes)
                 if rel:

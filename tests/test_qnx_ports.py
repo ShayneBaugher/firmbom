@@ -65,7 +65,7 @@ def test_library_family_joins_the_release_its_soname_states(tmp_path):
     assert icu.version == "61" and sorted(f.rsplit("/", 1)[-1] for f in icu.files) == [
         "libicudata.so.61", "libicui18n.so.61"]
     assert icu.properties["firmbom:built_by"] == "qnx-neutrino"
-    assert by["powervr-perfserver"].version == "4.2"
+    assert by["powervr-perfserver"].version == "4.2@1234567"
     assert [f.rsplit("/", 1)[-1] for f in by["qnx-neutrino"].files] == ["libc.so.3"]
 
 
