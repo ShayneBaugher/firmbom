@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .analyze.symbol_floors import annotate as annotate_symbol_floors
 from .analyze.detectors import run_all
 from .analyze.facts import FactCache
 from .analyze.raw_arch import identify_raw, msp430_vectors
@@ -326,6 +327,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         named = {f for c in (known_c if known_files else []) if c.version for f in c.files}
         cands.extend(debuginfod_candidates(view, facts, debuginfod, debuginfod_cache, errors, skip=named))
     comps, extra = build_components(view, facts, cands)
+    annotate_symbol_floors(comps, view, facts)
     root = _root_component(input_path, tree, comps)
     errors.extend(facts.errors)
     plat = platform_summary(tree, facts, comps)

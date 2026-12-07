@@ -43,12 +43,12 @@ result unless it says so.
   tracker; RPM changelogs are covered by code but not yet checked on a real image). Patches no changelog names still need
   `vex-patches` and a build tree.
 
-## Closed without building, with the measurement behind it
-
-| Item | Why |
-|---|---|
-| Per-file pooled evidence merge | upper bound measured on Liteon, ASUS, Netgear, EdgeRouter X, DIR-859: the right version was among the rejected ones 3 times, all the git-snapshot case fixed above |
-| Symbol-set identification | 62% of shared libraries Debian and Ubuntu both ship export identical symbols, so it would narrow a minority to ranges, not versions |
+- Pooled-evidence merge: independent detectors that agree on a release add up; a package database's version never
+  changes. Gate: Liteon, ASUS, Netgear and Debian (334/360) show no regression. Measured headroom was small: on five
+  images the right version had been rejected only 3 times.
+- Symbol-set lower bounds (`data/symbol_floors.json`, `tools/build_symbol_floors.py`): 32 libraries. A bound annotates a
+  component and flags a version below it; it never sets one. Leave-one-distribution-out: 12 bounds, none false, with the
+  rule chosen after seeing 1 false bound in 67 under a looser one. Low reach: no bound on the EdgeRouter X image.
 
 ## Ongoing (no end state)
 
