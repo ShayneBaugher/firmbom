@@ -2245,6 +2245,12 @@ class Composer:
             if unread:
                 # listed by name and hash only: the content could not be read, so nothing in it was identified
                 props["firmbom:unreadable_files"] = str(unread)
+            code = [(n, self._code_blob(n)) for n in nodes if n.fmt in (None, "data")]
+            if any(info for _, info in code):
+                # firmware for other processors: which CPU each image's own boot structure names
+                props["firmbom:code_architectures"] = ", ".join(sorted({i["architecture"] for _, i in code if i}))
+                ev += [Evidence("raw-code", f"{info['boot_structure']} ({info['architecture']})", location=n.path,
+                                confidence=0.6) for n, info in code if info][:5]
             psig = getattr(self, "_project_sigs", {}).get(label) if kind == "project" else None
             if psig is not None:
                 # the libraries of a known project, by their file names: its licence and supplier
@@ -2468,7 +2474,27 @@ class Composer:
         return ("firmware-directory", first) if first else None
 
     def _is_firmware_blob(self, n: Node) -> bool:
-        return n.fmt in (None, "data") and (n.size or 0) >= 4096 and n.id == 0
+        if n.fmt not in (None, "data"):
+            return False
+        return ((n.size or 0) >= 4096 and n.id == 0) or self._code_blob(n) is not None
+
+    def _code_blob(self, n: Node) -> dict | None:
+        """A data file inside a file system that is code for some CPU (see raw_arch.identify_code): firmware a
+        device loads into another processor (MikroTik's /etc RouterBOOT .fwf images and PoE/fan controller
+        .stm32, .samd20, .atflash). Only a leaf: a file something was unpacked from (a CFE image and its LZMA
+        body) is described by what is inside it."""
+        cache = self.__dict__.setdefault("_code_blobs", {})
+        if n.path in cache:
+            return cache[n.path]
+        info = None
+        if (n.size or 0) >= 2048 and n.rel is not None and not self.view.tree.children.get(n.id):
+            from ..analyze.raw_arch import identify_code
+            try:
+                info = identify_code(self.view.read(n, 1 << 20), n.size)
+            except OSError:
+                info = None
+        cache[n.path] = info
+        return info
 
     def _is_kernel(self, n: Node) -> bool:
         """The kernel, or a module reported with it or as a component of its own; an out-of-tree module that

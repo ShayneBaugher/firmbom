@@ -56,10 +56,11 @@ unattributed groups, not as named components; naming it is a false identity.
 
 ## Current result
 
-All 13 images: 735 of 735 third-party components found, every stated release exact, no false identities.
-Vendor-file coverage is complete except for 22 MikroTik files: the co-processor firmware blobs in `/etc`
-(RouterBOOT `.fwf` images, PoE/fan controller `.stm32`, `.samd20`, `.atflash`, `stm8_hw_monitor.bin`) in
-MikroTik's own container format, which no component lists. rpi-bootcode has no third-party component.
+All 13 images: 735 of 735 third-party components found, every stated release exact, no false identities,
+and every vendor file listed by some component. MikroTik's co-processor firmware in `/etc` (RouterBOOT `.fwf`
+images, PoE/fan controller `.stm32`, `.samd20`, `.atflash`, `stm8_hw_monitor.bin`) is reported as an
+unattributed firmware group, each file recognised as code for its CPU (MIPS, Cortex-M behind a 64-byte header,
+AVR, STM8). rpi-bootcode has no third-party component.
 
 Caveat: the truth was built by the same agent that tuned firmbom against it (with every post-scan change
 justified by image evidence in `ADJUDICATION.md`), so these scores measure agreement with a careful manual
