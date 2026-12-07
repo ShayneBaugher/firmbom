@@ -58,6 +58,11 @@ ORIGIN_OSS = "open-source"
 ORIGIN_PROPRIETARY = "proprietary"
 ORIGIN_UNKNOWN = "unknown"
 
+# Candidate property of an owning group that a build system formed rather than an identity (every binary QNX's
+# build system stamped): a file of it that a sighting names as its project's own file goes to that project.
+# Compose drops the property from the output.
+YIELDS_TO_IDENTIFIED = "firmbom:yields_to_identified"
+
 
 @dataclass
 class Candidate:

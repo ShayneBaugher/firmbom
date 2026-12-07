@@ -13,7 +13,7 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ...model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, Evidence
+from ...model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_TO_IDENTIFIED, Candidate, Evidence
 
 GPL_COMPAT = {"gpl", "gpl v2", "gpl and additional rights", "dual bsd/gpl", "dual mit/gpl", "dual mpl/gpl",
               "gplv2", "gpl-2.0", "gpl-2.0-only", "gpl-2.0+"}
@@ -580,15 +580,59 @@ def detect_macho(view, facts) -> list[Candidate]:
 
 QNX_CPE = "blackberry:qnx_neutrino_rtos"
 _QNX_RELEASE = re.compile(r"^\d+\.\d+(?:\.\d+)?(?:\s*SP\d+)?$", re.I)
+# A service pack as QNX's build labels write it: "650SP1-166" (VERSION or TAGID), "QNX6.5.0-SP1" (a product's VERSION)
+_QNX_SP = re.compile(r"(?<![\d.])(\d)\.?(\d)\.?(\d)-?SP(\d+)\b", re.I)
+# QNX product lines inside the platform, told apart by the build system's TAGID ("PSP_<line>_br<branch>...") or
+# by the release label the line stamps into VERSION ("Media 1.0.72", "Screen-service-<target>--QNX6.5.0-SP1").
+# (TAGID pattern, VERSION pattern, component, description); a VERSION group 1 is the line's own release.
+_QNX_LINES = (
+    (re.compile(r"^PSP_networking", re.I), None, "qnx-io-pkt", "QNX io-pkt networking stack and utilities"),
+    (re.compile(r"^PSP_qdb", re.I), None, "qnx-qdb", "QNX QDB database server and client libraries"),
+    (re.compile(r"^PSP_[\w-]*audio", re.I), None, "qnx-io-audio", "QNX io-audio sound architecture"),
+    (None, re.compile(r"^Media\s+(\d+(?:\.\d+)+)$", re.I), "qnx-multimedia", "QNX multimedia framework"),
+    (None, re.compile(r"^Screen\b", re.I), "qnx-screen", "QNX Screen graphics subsystem"),
+)
+
+
+def _qnx_line(qi: dict[str, str]) -> tuple[str, str, str | None] | None:
+    """(component, description, own release) of the QNX product line a TAGID binary belongs to; None for the core."""
+    tag, ver = qi.get("TAGID") or "", (qi.get("VERSION") or "").strip()
+    for tag_re, ver_re, name, desc in _QNX_LINES:
+        if tag_re is not None and tag_re.search(tag):
+            return name, desc, None
+        m = ver_re.search(ver) if ver_re is not None else None
+        if m:
+            return name, desc, m.group(1) if m.groups() else None
+    return None
+
+
+def _qnx_platform_release(versions: dict[str, int], labels: list[str]) -> str | None:
+    """The platform release: the most common plain release among the core's VERSIONs, with the service pack
+    every SP label of that release agrees on ("6.5.0" + "650SP1-166" -> "6.5.0SP1")."""
+    ranked = sorted(versions.items(), key=lambda kv: (-kv[1], kv[0]))
+    releases = [v for v, _ in ranked if _QNX_RELEASE.match(v)]
+    if not releases:
+        return None
+    rel = releases[0]
+    if "sp" in rel.lower():
+        return rel
+    digits = re.sub(r"\D", "", rel)
+    sps = {m.group(4) for s in labels for m in _QNX_SP.finditer(s) if "".join(m.group(1, 2, 3)) == digits}
+    return f"{rel}SP{sps.pop()}" if len(sps) == 1 else rel
 
 
 def detect_qnx_info(view, facts) -> list[Candidate]:
     """QNX ``QNX_info`` sections. Binaries built by QNX's own build system carry a TAGID; together they
-    are the QNX Neutrino platform (one OS component, version = most common VERSION). Binaries without
-    one were built elsewhere (the integrator, a supplier) and are listed under their own NAME."""
+    are the QNX Neutrino platform (one OS component, version = most common VERSION), apart from QNX's product
+    lines (io-pkt, QDB, io-audio, multimedia, Screen), which are components of their own. The build system also
+    builds third-party ports (libcurl, OpenSSL): the platform group yields those files to the project a signature
+    names. Binaries without a TAGID were built elsewhere (the integrator, a supplier) and are listed under their
+    own NAME."""
     platform_files: list[str] = []
     versions: dict[str, int] = {}
+    labels: list[str] = []
     platform_ev: list[Evidence] = []
+    lines: dict[str, dict[str, Any]] = {}
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
         node = nodes[0]
@@ -599,6 +643,18 @@ def detect_qnx_info(view, facts) -> list[Candidate]:
             continue
         quote = "; ".join(f"{k}={v}" for k, v in qi.items())[:300]
         if qi.get("TAGID"):
+            labels.extend(x for x in (qi.get("VERSION"), qi.get("TAGID")) if x)
+            line = _qnx_line(qi)
+            if line is not None:
+                name, desc, rel = line
+                g = lines.setdefault(name, {"desc": desc, "files": [], "releases": {}, "ev": []})
+                g["files"].extend(n.path for n in nodes)
+                if rel:
+                    g["releases"][rel] = g["releases"].get(rel, 0) + 1
+                if len(g["ev"]) < 10:
+                    g["ev"].append(Evidence("elf:QNX_info", f"QNX build-system metadata (TAGID), {desc}", node.path,
+                                            quote, 0.9))
+                continue
             platform_files.extend(n.path for n in nodes)
             if qi.get("VERSION"):
                 versions[qi["VERSION"]] = versions.get(qi["VERSION"], 0) + 1
@@ -613,20 +669,77 @@ def detect_qnx_info(view, facts) -> list[Candidate]:
                              group_key=f"qnxinfo:{name}", owns_files=True, properties=props,
                              evidence=[Evidence("elf:QNX_info", "QNX usage/info metadata (not a QNX build: no TAGID)",
                                                 node.path, quote, 0.7)]))
-    if platform_files:
+    # The platform release is the most common plain release number ("6.5.0", "6.5.0SP1", "7.1"); sub-product
+    # versions ("Media 1.0.72", "650SP1-3960") stay in the property.
+    release = _qnx_platform_release(versions, labels)
+    if platform_files or lines:
         ranked = sorted(versions.items(), key=lambda kv: (-kv[1], kv[0]))
-        # The platform release is the most common plain release number ("6.5.0", "6.5.0SP1", "7.1");
-        # sub-product versions ("Media 1.0.72", "650SP1-3960") stay in the property.
-        releases = [v for v, _ in ranked if _QNX_RELEASE.match(v)]
-        props = {"firmbom:category": "rtos"}
+        props = {"firmbom:category": "rtos", YIELDS_TO_IDENTIFIED: "true"}
         if len(ranked) > 1:
             props["firmbom:qnx_component_versions"] = ", ".join(f"{v} ({n})" for v, n in ranked[:20])
-        out.append(Candidate(name="qnx-neutrino", version=releases[0] if releases else None, type="operating-system",
+        out.append(Candidate(name="qnx-neutrino", version=release, type="operating-system",
                              supplier="BlackBerry QNX", origin=ORIGIN_PROPRIETARY, cpe=QNX_CPE,
                              licenses=["LicenseRef-QNX-commercial"], files=platform_files,
                              group_key="os:qnx-neutrino", owns_files=True, evidence=platform_ev, properties=props))
+    for name, g in sorted(lines.items()):
+        own = sorted(g["releases"].items(), key=lambda kv: (-kv[1], kv[0]))
+        version = own[0][0] if own else release
+        props = {YIELDS_TO_IDENTIFIED: "true", "firmbom:version_basis": "product-line release (QNX_info VERSION)"
+                 if own else "QNX platform release"}
+        out.append(Candidate(name=name, version=version, type="framework", supplier="BlackBerry QNX",
+                             origin=ORIGIN_PROPRIETARY, licenses=["LicenseRef-QNX-commercial"], files=g["files"],
+                             description=g["desc"], group_key=f"qnx-line:{name}", owns_files=True,
+                             evidence=g["ev"], properties=props))
+    return out
+
+
+# A QNX startup program names itself "startup-<board>"; its BSP source tree is .../hardware/startup/boards/<soc>/<board>/
+_QNX_STARTUP_PROG = re.compile(r"^startup-[a-z0-9][a-z0-9._+-]{1,60}$")
+_QNX_BSP_PATH = re.compile(r"/hardware/startup/boards/([\w.+-]{1,40})/([\w.+-]{1,60})/")
+_QNX_STARTUP_MIN = 4096
+
+
+def detect_qnx_images(view, facts) -> list[Candidate]:
+    """What QNX boot images carry outside their files: the partition boot loader in a QNX6 filesystem's boot area
+    ("QNX v1.2b Boot Loader") and the startup program (the board support code) at the front of a bootable IFS,
+    named by itself ("startup-<board>") or by its BSP source path."""
+    out: list[Candidate] = []
+    by_id = {n.id: n for n in view.tree.nodes}
+    for n in view.tree.nodes:
+        fi = (n.meta or {}).get("format_info") or {}
+        if n.fmt == "qnx6" and isinstance(fi, dict) and fi.get("boot_loader_version"):
+            out.append(Candidate(
+                name="qnx-boot-loader", version=str(fi["boot_loader_version"]), type="firmware",
+                supplier="BlackBerry QNX", origin=ORIGIN_PROPRIETARY, licenses=["LicenseRef-QNX-commercial"],
+                description="QNX partition boot loader (boot area of a QNX6 filesystem)", group_key="qnx:boot-loader",
+                evidence=[Evidence("container:qnx6", "boot loader text in the boot area before the QNX6 superblock",
+                                   n.path, str(fi.get("boot_loader")), 0.9)]))
+            continue
+        if n.kind != "file" or not n.path.endswith("/startup.bin"):
+            continue
+        parent = by_id.get(n.parent) if n.parent is not None else None
+        pfi = ((parent.meta or {}).get("format_info") or {}) if parent is not None else {}
+        if parent is None or parent.fmt != "qnx-ifs" or not (isinstance(pfi, dict) and pfi.get("startup")):
+            continue
+        strs = [s for _o, s in facts.strings(n)]
+        prog = next((s for s in strs if _QNX_STARTUP_PROG.match(s)), None)
+        bsp = next((m for s in strs for m in [_QNX_BSP_PATH.search(s)] if m), None)
+        if not (prog or bsp) and (n.size or 0) < _QNX_STARTUP_MIN:
+            continue  # a stub ahead of a nested image (a few hundred bytes): no board code to name
+        props: dict[str, str] = {}
+        quote = prog
+        if bsp:
+            props["firmbom:bsp_soc"], props["firmbom:bsp_board"] = bsp.group(1), bsp.group(2)
+            quote = quote or bsp.group(0)
+        name = prog or (f"startup-{bsp.group(2)}" if bsp else "qnx-startup")
+        out.append(Candidate(
+            name=name, version=None, type="firmware", origin=ORIGIN_PROPRIETARY,
+            description="QNX startup program (board support package) of a bootable IFS", files=[n.path],
+            group_key=f"qnx-startup:{name}", owns_files=True, properties=props,
+            evidence=[Evidence("container:qnx-ifs", "startup code at the front of a bootable QNX IFS", n.path,
+                               quote, 0.85 if (prog or bsp) else 0.6)]))
     return out
 
 
 DETECTORS = [detect_kernel_modules, detect_go_rust, detect_php_extensions, detect_gst_plugins, detect_package_notes, detect_android_ident, detect_pe_versioninfo, detect_dotnet,
-             detect_macho, detect_qnx_info]
+             detect_macho, detect_qnx_info, detect_qnx_images]

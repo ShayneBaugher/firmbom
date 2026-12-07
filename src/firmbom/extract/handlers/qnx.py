@@ -15,6 +15,7 @@ Layout as in the Linux qnx6 driver; checked against a real QNX 6.5 image.
 from __future__ import annotations
 
 import functools
+import re
 import stat
 import struct
 import zlib
@@ -46,6 +47,7 @@ QNX6_LE = b"\x22\x11\x19\x68"  # 0x68191122 stored little endian
 QNX6_BE = b"\x68\x19\x11\x22"  # 0x68191122 stored big endian
 QNX6_SB_OFF = 0x2000
 QNX6_INODE_SIZE = 128
+QNX_BOOT_LOADER = re.compile(rb"QNX v?(\d+(?:\.\d+)+[a-z]?) Boot ?Loader")
 QNX6_ROOT_INO = 1
 QNX6_INODE_TREE_OFF = 72  # superblock: Inodes root node (then Bitmap, Longfile, Unknown; 80 bytes each)
 QNX6_LONGFILE_TREE_OFF = 72 + 2 * 80
@@ -627,6 +629,12 @@ class Qnx6(Handler):
                 raise NotThisFormat(str(ex))
             ctx.meta.update({"block_size": fs.bs, "endianness": "big" if fs.e == ">" else "little",
                              "superblock_offset": rel, "num_blocks": fs.num_blocks})
+            if rel:
+                # the boot area before the superblock holds QNX's partition boot loader ("QNX v1.2b Boot Loader")
+                bm = QNX_BOOT_LOADER.search(read_at(f, offset, min(rel, QNX6_SB_OFF)))
+                if bm:
+                    ctx.meta["boot_loader"] = bm.group(0).decode("ascii")
+                    ctx.meta["boot_loader_version"] = bm.group(1).decode("ascii")
             _qnx6_emit(ctx, fs)
 
 

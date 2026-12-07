@@ -23,7 +23,8 @@ from typing import Any, Iterable
 from ..analyze.facts import FactCache
 from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
-from ..model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, Component, Evidence, Node
+from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_TO_IDENTIFIED, Candidate, Component,
+                     Evidence, Node)
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -305,6 +306,18 @@ def _facts(c: Candidate) -> dict[str, str]:
     return {k: v for k, v in c.properties.items() if k.startswith(FACT_PROPS)}
 
 
+def _series_only(c: Candidate) -> bool:
+    """The candidate's version is a release series, not a release (firmbom:version_basis says "series")."""
+    return "series" in str(c.properties.get("firmbom:version_basis", ""))
+
+
+def _note_series(c: Candidate) -> None:
+    """Drop a series version in favour of the full release; the series stays as a property."""
+    c.properties["firmbom:release_series"] = str(c.version)
+    c.properties.pop("firmbom:version_basis", None)
+    c.version = None
+
+
 def _add_prop(comp: "_Comp", key: str, value: str) -> None:
     vals = [v for v in comp.properties.get(key, "").split(", ") if v]
     if value not in vals:
@@ -463,6 +476,65 @@ def file_relates(sig: Candidate, path: str) -> bool:
     return any(hint_in_name(h, base) for h in hints.split(","))
 
 
+_SO_NUMBER = re.compile(r"(lib[\w+-]+?)\.so\.(\d+)(?:\.[\d.]+)?$")
+
+
+def _soname_release_line(files: Iterable[str], lst: list[Candidate]) -> "str | bool | None":
+    """The release of a versionless sighting's libraries read off a sibling build whose soname number is its
+    release major (ICU: libicudata.so.58 is ICU 58, so libicuuc.so.58 is 58 and libicuuc.so.49 is not): that
+    release when exactly one sibling line matches, False when the family is there but on other lines only,
+    None when nothing says."""
+    mine = [m for f in files for m in [_SO_NUMBER.search(f.rsplit("/", 1)[-1])] if m]
+    if not mine:
+        return None
+    family = False
+    found: set[str] = set()
+    for o in lst:
+        if not o.version:
+            continue
+        major = o.version.split(".", 1)[0]
+        if len(major) < 2 or not major.isdigit():
+            continue
+        for f in o.files:
+            m = _SO_NUMBER.search(f.rsplit("/", 1)[-1])
+            if not m or m.group(2) != major:
+                continue
+            for x in mine:
+                if len(posixpath.commonprefix([x.group(1), m.group(1)])) >= 6:
+                    family = True
+                    if x.group(2) == major:
+                        found.add(o.version)
+    if len(found) == 1:
+        return found.pop()
+    return False if family and not found else None
+
+
+def _other_soname(files: Iterable[str], path: str) -> bool:
+    """``path`` is a shared library whose name another of ``files`` has with a different soname number."""
+    m = re.fullmatch(r"(.+?\.so)\.(\d+)(?:\.[\d.]+)?", path.rsplit("/", 1)[-1])
+    if not m:
+        return False
+    for f in files:
+        o = re.fullmatch(r"(.+?\.so)\.(\d+)(?:\.[\d.]+)?", f.rsplit("/", 1)[-1])
+        if o and o.group(1) == m.group(1) and o.group(2) != m.group(2):
+            return True
+    return False
+
+
+def _signature_lists(c: Candidate, path: str) -> bool:
+    """The sighting's signature names the file as one of the project's own (a member or hint file: pfctl for
+    pf, awk for gawk), however unlike the project's name the file name is."""
+    sid = c.properties.get("firmbom:signature")
+    if not sid:
+        return False
+    from ..analyze.signatures import get_database
+    sig = get_database().signatures.get(sid)
+    if sig is None:
+        return False
+    base = path.rsplit("/", 1)[-1]
+    return Composer._is_member_file(sig, path) or any(rx.fullmatch(base.lower()) for rx in sig.hint_files)
+
+
 def hint_in_name(hint: str, base: str) -> bool:
     """Long hints match as substrings; short ones ("tx", "ip", "ff") only as a whole name token
     (optionally followed by digits), so "context.so" is not ThreadX."""
@@ -551,6 +623,20 @@ class Composer:
             if c.version:
                 owner_versions.setdefault(c.group_key or f"name:{_norm(c.name)}", set()).add(c.version)
         for g, lst in by_group.items():
+            full = {c.version for c in lst if c.version and not _series_only(c)} | owner_versions.get(g, set())
+            for c in lst:
+                if c.version and _series_only(c) and any(v.startswith(c.version + ".") for v in full):
+                    # a release series read off an ABI marker ("6" from QNX's libc.so.3) beside the full release
+                    # of the same series stated elsewhere: one component, the full release
+                    _note_series(c)
+            line_blocked: set[int] = set()
+            for c in lst:
+                if not c.version:
+                    line = _soname_release_line(c.files, lst)
+                    if isinstance(line, str):
+                        c.version = line
+                    elif line is False:
+                        line_blocked.add(id(c))
             versions = {c.version for c in lst if c.version} | owner_versions.get(g, set())
             # a program identified by its own version format takes a sibling's release only from the same
             # kind of evidence: "GCC: (...) 12.4.0" in some file says what compiled that file, not which
@@ -563,7 +649,7 @@ class Composer:
             versioned = [f for c in lst if c.version for f in c.files]
             for c in lst:
                 if not c.version and (own_versions == versions or not _own_banner(c)):
-                    if _other_series(c.files, versioned):
+                    if _other_series(c.files, versioned) or id(c) in line_blocked:
                         continue
                     c.version = next(iter(versions))
         # 3. non-owning sightings; those that state a release first, so that an unversioned sighting of the
@@ -573,6 +659,7 @@ class Composer:
         self._merge_module_twins()
         self._merge_same_package()
         self._derived_ownership(listed=True)  # again: sources placed in step 3 (a jar named by its own manifest)
+        self._members_leave_build_groups()
         # 4. unattributed executables
         self._proprietary()
         for f, labels in self.file_compilers.items():
@@ -925,11 +1012,28 @@ class Composer:
         merged_somewhere = False
         separate_files: list[str] = []
         embedded_in: set[tuple[str, str]] = set()
+        yielded_by: set[str] = set()
+        yielded: set[str] = set()
         variants = _variant_names(c.properties.get("firmbom:signature"))
         for k, files in owned.items():
             pkg = self.comps[k]
             if variants and any(names_match(v, pkg) for v in variants):
                 continue  # OpenSSL's API names inside BoringSSL's libcrypto are BoringSSL
+            if pkg.properties.get(YIELDS_TO_IDENTIFIED) and not names_match(c.name, pkg):
+                # an aggregate build-system group (every binary a platform vendor's build system stamped, QNX's
+                # TAGID) lists third-party ports it built too: a file the sighting names as the project's own
+                # library or program (libcurl.so for curl) is that project's, not the platform's
+                mine = [f for f in files if file_relates(c, f) or _signature_lists(c, f)]
+                for f in mine:
+                    pkg.files.discard(f)
+                    self.file_owner.pop(f, None)
+                if mine:
+                    unowned.extend(mine)
+                    yielded_by.add(pkg.name)
+                    yielded.update(mine)
+                    files = [f for f in files if f not in mine]
+                    if not files:
+                        continue
             # an image identified by its container header (MCUboot) is the whole application: a library or
             # RTOS sighted inside it stays a component of its own even when the image file shares its name
             # (a Rust/Go/Python package is never the same as a C project of a similar name: the xz2 crate is
@@ -964,7 +1068,7 @@ class Composer:
             # crate) is the Python binding: maturin builds the module's own crate from its source tree
             if c.purl_type == "cargo" and c.properties.get("firmbom:embedded") and _BINDING_MODULE.search(f):
                 binding = True
-            if (built_by or file_relates(c, f)) and not binding:
+            if (built_by or file_relates(c, f) or f in yielded) and not binding:
                 own_now.append(f)
             else:
                 separate_files.append(f)
@@ -1028,6 +1132,9 @@ class Composer:
         comp.files.update(own_now)
         comp.files.update(separate_files)
         comp.embedded_in.update(embedded_in)
+        if yielded_by and own_now:
+            # the port keeps who built it: the platform's build system stamped these files
+            _add_prop(comp, "firmbom:built_by", ", ".join(sorted(yielded_by)))
         if own_now:
             comp.owner = True
             for f in own_now:
@@ -1260,6 +1367,60 @@ class Composer:
         if not sig.members:
             return sig.type != "library"
         return any(r"\.so" not in rx.pattern for rx in sig.members)
+
+    def _members_leave_build_groups(self) -> None:
+        """A file of a platform's aggregate build group (every binary its build system stamped, QNX's TAGID) that
+        an identified project lists among its own files (omshell beside the isc-dhcp identified in dhclient) is
+        that project's: it leaves the platform group, which is kept as the build that made it. A library of the
+        project's name with another soname (libexpat.so.2 beside an identified libexpat.so.7) is another build: the
+        project at an unknown release, not the identified one."""
+        groups = sorted((c for c in self.comps.values() if c.properties.get(YIELDS_TO_IDENTIFIED)),
+                        key=lambda c: c.key)
+        for g in groups:
+            for f in sorted(g.files):
+                n = self.nodes_by_path.get(f)
+                if n is None or self.file_owner.get(f) != g.key:
+                    continue
+                del self.file_owner[f]
+                if self._join_project_member(n) is True:
+                    comp = self.comps.get(self.file_owner.get(f, ""))
+                    if comp is not None and comp is not g and not names_match(comp.name, g):
+                        g.files.discard(f)
+                        if _other_soname(comp.files - {f}, f):
+                            # another build of the project's library: the project, release unknown
+                            comp.files.discard(f)
+                            ev = comp.evidence.pop() if comp.evidence and \
+                                comp.evidence[-1].method == "project-member" else None
+                            comp = self._unversioned_twin(comp)
+                            comp.files.add(f)
+                            if ev is not None:
+                                comp.evidence.append(ev)
+                            self.file_owner[f] = comp.key
+                        _add_prop(comp, "firmbom:built_by", g.name)
+                        continue
+                    if comp is not None and comp is not g:  # undo the join
+                        comp.files.discard(f)
+                        if comp.evidence and comp.evidence[-1].method == "project-member":
+                            comp.evidence.pop()
+                self.file_owner[f] = g.key
+        for g in groups:
+            if not g.files and g.type != "operating-system":
+                # a product line whose every file was a port (a database line made only of an ICU build) is
+                # not in the image; the platform itself stays
+                self.comps.pop(g.key, None)
+
+    def _unversioned_twin(self, comp: "_Comp") -> "_Comp":
+        """The component of ``comp``'s project with no known release (created when absent)."""
+        k = (comp.key[0], "")
+        twin = self.comps.get(k)
+        if twin is None:
+            props = {p: comp.properties[p] for p in ("firmbom:signature", "firmbom:category")
+                     if p in comp.properties}
+            twin = self._new(Candidate(name=comp.name, type=comp.type, supplier=comp.supplier, origin=comp.origin,
+                                       licenses=list(comp.licenses), purl_type=comp.purl_type,
+                                       namespace=comp.namespace, cpe=comp.cpe, group_key=comp.key[0],
+                                       properties=props), owner=True)
+        return twin
 
     def _join_project_member(self, n: Node) -> "bool | tuple[str, str] | None":
         """An unowned file that one project ships (its member file list names it): True when it joined that
@@ -3649,6 +3810,7 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         if image:
             props["firmbom:image"] = image
         props.pop("firmbom:file_hints", None)
+        props.pop(YIELDS_TO_IDENTIFIED, None)
         dep5_doc = props.pop("firmbom:distro_copyright", None)
         for k in _DECLARED_PROPS:
             props.pop(k, None)
@@ -4237,4 +4399,12 @@ def make_cpe(c: _Comp) -> str | None:
     part = c.cpe_part or ("o" if c.type == "operating-system" else ("h" if c.type == "device" else "a"))
     v = c.properties.get("firmbom:upstream_version") or (upstream_version(c.version) if c.version else None)
     ver = re.sub(r"[^A-Za-z0-9._\-]", "_", v) if v else "*"
-    return f"cpe:2.3:{part}:{vendor}:{product}:{ver}:*:*:*:*:*:*:*"
+    update = "*"
+    sp = _SERVICE_PACK.match(ver)
+    if sp:
+        # NVD keeps a service pack in the update field (qnx_neutrino_rtos:6.5.0:sp1), not in the version
+        ver, update = sp.group(1), sp.group(2).lower()
+    return f"cpe:2.3:{part}:{vendor}:{product}:{ver}:{update}:*:*:*:*:*:*"
+
+
+_SERVICE_PACK = re.compile(r"^(\d+(?:\.\d+)+)[-_.]?(sp\d+)$", re.I)

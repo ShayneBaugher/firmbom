@@ -107,12 +107,58 @@ def test_qnx_info_platform_and_vendor_binaries(tmp_path):
     res = _scan(tmp_path, img)
     names = {c.name: c for c in res.components}
     os_c = names["qnx-neutrino"]
-    assert os_c.version == "6.5.0" and os_c.type == "operating-system" and len(os_c.files) == 3
-    assert os_c.cpe.startswith("cpe:2.3:o:blackberry:qnx_neutrino_rtos:6.5.0")
+    # "650SP1-3960" names the service pack of the 6.5.0 release: NVD keeps it in the CPE update field
+    assert os_c.version == "6.5.0SP1" and os_c.type == "operating-system" and len(os_c.files) == 3
+    assert os_c.cpe.startswith("cpe:2.3:o:blackberry:qnx_neutrino_rtos:6.5.0:sp1:")
     assert "650SP1-3960" in os_c.properties["firmbom:qnx_component_versions"]
     acme = names["acme-ctl"]
     assert acme.description == "Acme board control" and acme.properties["firmbom:qnx_host"] == "acmebuild7"
     assert res.coverage["executables_identified"] == 4
+
+
+def test_qnx_product_lines_and_ports_leave_the_platform(tmp_path):
+    """TAGID binaries of QNX's product lines are components of their own (multimedia with its "Media X.Y.Z"
+    release, io-pkt with the platform's); a third-party port QNX built (a ksh stating "PD KSH v5.2.14") belongs to
+    its project, which records that the platform's build system built it."""
+    core = {"NAME": "libc.so", "DESCRIPTION": "C library", "VERSION": "6.5.0", "TAGID": "650SP1-166"}
+    files = {
+        "/proc/boot/libc.so.3": _qnx_elf(core),
+        "/usr/lib/libmm.so.1": _qnx_elf({"NAME": "libmm.so", "VERSION": "Media 1.0.72", "TAGID": "9999@846801"}),
+        "/usr/lib/libmmx.so.1": _qnx_elf({"NAME": "libmmx.so", "VERSION": "Media 1.0.72", "TAGID": "9999@846801"}),
+        "/sbin/io-pkt-v4": _qnx_elf({"NAME": "io-pkt-v4", "VERSION": "1935", "TAGID": "PSP_networking_br650"}),
+        "/bin/ksh": _qnx_elf({**core, "NAME": "ksh", "VERSION": "650-316", "TAGID": "5015"})
+        + b"\0@(#)PD KSH v5.2.14 99/07/13.2\0",
+    }
+    img = tmp_path / "qnx.tar"
+    _tar(img, files)
+    res = _scan(tmp_path, img)
+    by = {c.name: c for c in res.components}
+    assert [c.name for c in res.components].count("qnx-neutrino") == 1
+    os_c = by["qnx-neutrino"]
+    assert os_c.version == "6.5.0SP1" and [f.rsplit("/", 1)[-1] for f in os_c.files] == ["libc.so.3"]
+    assert "firmbom:yields_to_identified" not in os_c.properties
+    mm = by["qnx-multimedia"]
+    assert mm.version == "1.0.72" and len(mm.files) == 2 and mm.supplier == "BlackBerry QNX"
+    assert by["qnx-io-pkt"].version == "6.5.0SP1" and by["qnx-io-pkt"].files[0].endswith("/sbin/io-pkt-v4")
+    ksh = by["pdksh"]
+    assert ksh.version == "5.2.14" and ksh.files[0].endswith("/bin/ksh")
+    assert ksh.properties["firmbom:built_by"] == "qnx-neutrino" and "firmbom:embedded_in" not in ksh.properties
+
+
+def test_series_version_folds_into_the_full_release():
+    from firmbom.compose.compose import _note_series, _series_only
+    from firmbom.model import Candidate
+    c = Candidate(name="qnx-neutrino", version="6", properties={"firmbom:version_basis": "C library soname (SDP 6 series)"})
+    assert _series_only(c) and not _series_only(Candidate(name="x", version="6"))
+    _note_series(c)
+    assert c.version is None and c.properties == {"firmbom:release_series": "6"}
+
+
+def test_service_pack_goes_to_the_cpe_update_field():
+    from firmbom.compose.compose import _SERVICE_PACK
+    assert _SERVICE_PACK.match("6.5.0SP1").groups() == ("6.5.0", "SP1")
+    assert _SERVICE_PACK.match("6.5.0-sp2").groups() == ("6.5.0", "sp2")
+    assert _SERVICE_PACK.match("6.5.0") is None and _SERVICE_PACK.match("SP1") is None
 
 
 def test_outputs_are_byte_reproducible(tmp_path):
