@@ -115,6 +115,24 @@ def test_header_statement_of_a_data_file_folds_into_the_code_release(tmp_path):
     assert comps[0].version_conflicts == ["8.1.0.7"] and len(comps[0].files) == 2
 
 
+def test_package_descriptor_names_the_firmware_package(tmp_path):
+    import hashlib
+    app = b"acme application archive" * 40
+    desc = (b"Acme Part Number = AB12-34567-XY\r\nVersion Number = AcmeHU2.0_1.2.345_PRODUCT\r\nType = Application\r\n"
+            b"File1 = app.bin\r\nFile1 Hash Value = " + hashlib.sha256(app).hexdigest().encode() + b"\r\n"
+            b"File1 Size = 960\r\nFile2 = boot.bin\r\nFile2 Hash Value = " + b"0" * 64 + b"\r\n")
+    signed = b"0\x82\x08\x01\x06\t*\x86H\x86\xf7\r\x01\x07\x02" + desc + b"\x00\x30\x82\x01\x0a"  # CMS-wrapped copy
+    img = tmp_path / "pkg.tar"
+    _tar(img, {"/Version.inf": desc, "/Version.der": signed, "/app.bin": app})
+    by = {c.name: c for c in _scan(tmp_path, img).components}
+    pkg = by["AcmeHU2.0"]
+    assert pkg.version == "1.2.345" and pkg.type == "firmware" and len(pkg.files) == 2
+    assert pkg.properties["firmbom:part_number"] == "AB12-34567-XY"
+    assert pkg.properties["firmbom:release_label"] == "PRODUCT"
+    assert pkg.properties["firmbom:listed_files_confirmed"] == "app.bin"
+    assert pkg.properties["firmbom:lists_files"] == "app.bin, boot.bin"
+
+
 def test_vendor_binary_named_only_by_qnx_info_gives_way_to_its_project(tmp_path):
     files = {
         "/proc/boot/libc.so.3": _qnx_elf({"NAME": "libc.so", "VERSION": "6.5.0", "TAGID": "650SP1-166"}),

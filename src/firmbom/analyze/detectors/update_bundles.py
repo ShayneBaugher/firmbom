@@ -166,12 +166,67 @@ def snap(view, node, index) -> list[Candidate]:
     return out
 
 
+_DESC_NAME = re.compile(r"(?i)^version\.(?:inf|der|p7m|txt)$")
+_DESC_LINE = re.compile(r"([A-Za-z][A-Za-z0-9 ]{0,40}?)\s*=\s*([\x21-\x7e][\x20-\x7e]{0,200}?)\s*$")
+_DESC_VERSION = re.compile(r"^(?P<product>[A-Za-z][\w.-]*?)_(?P<version>\d+(?:\.\d+){1,3})(?:_(?P<label>[A-Za-z]+))?$")
+MAX_DESC = 64 << 10
+
+
+def descriptor(data: bytes, path: str, by_sha: dict[str, list[str]]) -> Candidate | None:
+    """A package descriptor of "key = value" lines, plain or inside its CMS signature: "Version Number =
+    <product>_<release>[_<label>]", a "... Part Number", a "Type", and the files it installs ("File<N>",
+    "File<N> Hash Value" (SHA-256), "File<N> Size"). The package is a component; a listed file whose content
+    has that hash is confirmed."""
+    kv: dict[str, str] = {}
+    for raw in data.decode("latin-1").replace("\r", "").split("\n"):
+        m = _DESC_LINE.search(raw)
+        if m:
+            kv.setdefault(m.group(1).strip().lower(), m.group(2))
+    m = _DESC_VERSION.match(kv.get("version number", ""))
+    if not m:
+        return None
+    part = next((v for k, v in kv.items() if k.endswith("part number")), None)
+    listed, confirmed = [], []
+    for i in range(1, 65):
+        name = kv.get(f"file{i}")
+        if not name:
+            break
+        listed.append(name)
+        digest = (kv.get(f"file{i} hash value") or "").lower()
+        if any(posixpath.basename(p) == name for p in by_sha.get(digest, ())):
+            confirmed.append(name)
+    props = {"firmbom:part_number": part, "firmbom:release_label": m.group("label"),
+             "firmbom:package_type": kv.get("type"), "firmbom:lists_files": ", ".join(listed),
+             "firmbom:listed_files_confirmed": ", ".join(confirmed)}
+    detail = "package descriptor" + (f"; {len(confirmed)} of {len(listed)} listed files match their SHA-256"
+                                     if listed else "")
+    return _cand(m.group("product"), m.group("version"), path, "update:descriptor", detail,
+                 f"Version Number = {kv['version number']}", props, files=[path], owns=True,
+                 group=f"update-descriptor:{m.group('product').lower()}:{m.group('version')}",
+                 confidence=0.95 if confirmed else 0.85)
+
+
 def detect_update_bundles(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     index = None
+    by_sha: dict[str, list[str]] | None = None
     for node in view.leaf_files():
         path = node.path
         base = posixpath.basename(path)
+        if _DESC_NAME.match(base) and 0 < (node.size or 0) <= MAX_DESC:
+            if by_sha is None:
+                by_sha = {}
+                for n in view.files():
+                    if n.sha256:
+                        by_sha.setdefault(n.sha256, []).append(n.path)
+            try:
+                c = descriptor(view.read(node, MAX_DESC), path, by_sha)
+            except OSError:
+                continue
+            if c is not None:
+                c.properties["firmbom:only_if_unowned"] = "true"
+                out.append(c)
+            continue
         if base not in ("sw-description", "manifest.raucm", "header-info", "snap.yaml", "meta.conf"):
             continue
         try:
