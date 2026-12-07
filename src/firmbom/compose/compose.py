@@ -3811,6 +3811,10 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
             n = comp.nodes_by_path.get(next(iter(c.files)))
             if n is not None and n.sha256:
                 hashes["SHA-256"] = n.sha256
+        release = _snapshot_release(c) if c.cpe else None
+        if release:
+            props["firmbom:upstream_version"] = release
+            props["firmbom:cpe_version_basis"] = "release stated by the files; the package version is a git snapshot"
         out.append(Component(bom_ref=ref, name=c.name, version=c.version or None, type=c.type, origin=c.origin,
                              supplier=supplier, licenses=c.licenses, purl=purl, cpe=make_cpe(c), files=sorted(c.files),
                              hashes=hashes, evidence=_dedupe_evidence(c.evidence), confidence=_combine_conf(c.evidence),
@@ -4354,6 +4358,19 @@ def _kernel_versions(comps: Iterable[_Comp]) -> None:
             c.properties.setdefault("firmbom:android_kmi_generation", g.group("kmi"))
 
 
+_GIT_SNAPSHOT = re.compile(r"\d{4}-\d{2}-\d{2}[-~][0-9a-f]{7,}")
+_NUMBERED_RELEASE = re.compile(r"\d{1,3}(?:\.\d{1,4}){1,3}[a-z]?")
+
+
+def _snapshot_release(c: "_Comp") -> str | None:
+    """The numbered release behind a package's git-snapshot version: OpenWrt packages hostapd as
+    "2022-01-16-cff80b4f-3" while the binary states "2.10". The package version stays the component's; NVD's ranges are
+    in upstream releases, so the CPE takes the one release the files state (none when they state several)."""
+    if not c.version or not _GIT_SNAPSHOT.match(c.version):
+        return None
+    releases = {v for v in c.conflicts if _NUMBERED_RELEASE.fullmatch(v)}
+    return releases.pop() if len(releases) == 1 else None
+
 def make_cpe(c: _Comp) -> str | None:
     if not c.cpe:
         return None
@@ -4364,7 +4381,8 @@ def make_cpe(c: _Comp) -> str | None:
     # escaped character stays, anything else outside the unreserved set becomes "_"
     vendor, product = (re.sub(r"(\\[^a-z0-9])|[^a-z0-9_.\-]", lambda m: m.group(1) or "_", p.lower()) for p in parts)
     part = c.cpe_part or ("o" if c.type == "operating-system" else ("h" if c.type == "device" else "a"))
-    v = c.properties.get("firmbom:upstream_version") or (upstream_version(c.version) if c.version else None)
+    v = (_snapshot_release(c) or c.properties.get("firmbom:upstream_version")
+         or (upstream_version(c.version) if c.version else None))
     if v and product == "sqlite" and re.fullmatch(r"3\d{6}", v):
         # SQLite packages carry its numeric release (3410200 = 3.41.2.0); NVD lists 3.41.2
         major, minor, patch, build = v[0], int(v[1:3]), int(v[3:5]), int(v[5:7])

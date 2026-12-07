@@ -35,11 +35,19 @@ result unless it says so.
   a shipped module, Alpine gap lookup, AlmaLinux and Rocky trackers with rpmvercmp, Yocto cve-check and Buildroot
   `IGNORE_CVES` and patch files (`vex-patches`), `--fail-on-unrated`.
 
-## Open, and what each needs
+- Git-snapshot package versions (OpenWrt "2022-01-16-cff80b4f-3") keep their identity; the CPE takes the one release the
+  files state, so NVD ranges apply (Liteon: hostapd/wpa_supplicant CVEs 0 -> 4).
 
-| Item | Needs |
+## Closed without building, with the measurement behind it
+
+| Item | Why |
 |---|---|
-| Symbol-set identification | measured: 62% of shared libraries export identical symbols across releases, so it would help a minority and yield ranges, not versions |
-| Per-file pooled evidence merge | a specific change, gated on Liteon, ASUS and Debian |
-| Patch inventory from a finished image | patches are not in finished images; `vex-patches` needs a build tree |
-| Libraries linked into vendor binaries | version strings exist only for some (PolarSSL, udhcp added); the rest need signatures built from image strings |
+| Per-file pooled evidence merge | upper bound measured on Liteon, ASUS, Netgear, EdgeRouter X, DIR-859: the right version was among the rejected ones 3 times, all the git-snapshot case fixed above |
+| Symbol-set identification | 62% of shared libraries Debian and Ubuntu both ship export identical symbols, so it would narrow a minority to ranges, not versions |
+| Patch inventory from a finished image | a finished image does not carry its patches; `vex-patches` reads them from the build tree |
+
+## Ongoing (no end state)
+
+Detection misses on individual images: many are vendor groupings with no name in the image; the others need a signature
+built from that image's strings. Old-squashfs reading is checked against an independent reader but has not yet met a
+vendor-built image.
