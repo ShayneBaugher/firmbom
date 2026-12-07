@@ -2,9 +2,8 @@
 
 squashfs: little-endian v4 images are read with PySquashfsImage (pure Python). Big-endian v4 images, and
 images the library cannot read (unsupported or vendor-modified compressors), fall back to an external
-``unsquashfs`` or ``sasquatch`` when one is on PATH; otherwise the handler declines. squashfs v1-3 and the
-vendor-magic variants are recognised (SquashfsLegacy) and read by those tools only: without one the image is
-reported as not extracted, never dropped; a pure-Python v3 reader does not exist yet.
+``unsquashfs`` or ``sasquatch`` when one is on PATH; otherwise the handler declines. squashfs 1-3 and the
+vendor-magic variants are recognised by SquashfsLegacy and read in pure Python (squashfs_legacy).
 
 ext2/3/4: inodes that use extents or inline data are read through the ``ext4`` library. Inodes that use
 the classic indirect block map are read here: the library maps only extents and would silently return
@@ -189,10 +188,11 @@ class Squashfs(Handler):
 
 
 class SquashfsLegacy(Handler):
-    """squashfs 1-3 and vendor-magic variants (``shsq``, ``qshs``, ``tqsh``, ``hsqt``, ``sqlz``): found, validated
-    by their version field, and handed to ``unsquashfs``/``sasquatch`` when one is on PATH. Without a tool they are
-    reported as an image that could not be read (a router's old rootfs, with every package in it), never dropped
-    as plain data. The superblock puts the major version at byte 28 in every release."""
+    """squashfs 1-3 and vendor-magic variants (``shsq``, ``qshs``, ``tqsh``, ``hsqt``, ``sqlz``), validated by their
+    version field. Versions 1-3 are read here (firmbom.extract.handlers.squashfs_legacy); what that cannot read goes to
+    ``unsquashfs``/``sasquatch`` when one is on PATH, and otherwise is reported as an image that could not be read (a
+    router's old rootfs, with every package in it), never dropped as plain data. The superblock puts the major version
+    at byte 28 in every release."""
 
     name = "squashfs-legacy"
     fmt = "squashfs"
@@ -202,7 +202,7 @@ class SquashfsLegacy(Handler):
     priority = 55  # below the v4 reader, which takes every image it can read
 
     def probe(self, f, offset, size):
-        sb = read_at(f, offset, 64)
+        sb = read_at(f, offset, 119)
         if len(sb) < 64:
             return None
         magic = sb[:4]
@@ -215,6 +215,8 @@ class SquashfsLegacy(Handler):
                 return None
         elif not 1 <= major <= 4:
             return None
+        if major == 3 and len(sb) >= 71:
+            (bytes_used,) = struct.unpack_from(e + "Q", sb, 63)  # 3.x: the 64-bit field is the one that counts
         if minor > 9 or not 0 < inodes < (1 << 24) or not 0x30 < bytes_used <= size - offset + (1 << 20):
             return None
         return self.match(offset, min(bytes_used, size - offset), endian=e, version=major,
@@ -226,15 +228,13 @@ class SquashfsLegacy(Handler):
         ctx.meta["squashfs"] = {"version": info["version"], "bytes_used": info["bytes_used"],
                                 "vendor_magic": info["vendor_magic"]}
         why = f"squashfs v{info['version']} ({info['vendor_magic']}, {'little' if info['endian'] == '<' else 'big'}-endian)"
-        if info["version"] == 3:
-            # version 3, either byte order: read it here (firmbom.extract.handlers.squashfs3)
-            from .squashfs3 import _Bad as _Bad3
-            from .squashfs3 import read_squashfs3
+        if info["version"] <= 3:
+            from .squashfs_legacy import Corrupt, read_legacy
             try:
                 with open(src, "rb") as fh:
-                    read_squashfs3(fh, offset, length if length else Path(src).stat().st_size - offset, ctx)
+                    read_legacy(fh, offset, length if length else Path(src).stat().st_size - offset, ctx)
                 return
-            except (_Bad3, struct.error, OSError, ValueError, IndexError, zlib.error) as ex:
+            except (Corrupt, struct.error, OSError, ValueError, IndexError, zlib.error) as ex:
                 if ctx.entries:
                     ctx.warn(f"{why} read only in part: {ex}")
                     return
@@ -244,7 +244,6 @@ class SquashfsLegacy(Handler):
         except NotThisFormat as ex:
             # a real, validated image that could not be read: not a false carve
             raise RuntimeError(f"{ex}") from ex
-
 
 def _repair_truncated_squashfs(path: Path, avail: int, info: dict, ctx: ExtractContext) -> None:
     """Make a truncated (little-endian) squashfs mountable by the library.

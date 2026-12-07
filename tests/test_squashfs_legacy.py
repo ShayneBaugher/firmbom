@@ -12,10 +12,12 @@ from firmbom.extract.engine import Extractor
 
 
 def _sb(magic: bytes, major: int, endian: str = "<", size: int = 8192) -> bytes:
-    sb = bytearray(magic + bytes(60))
+    sb = bytearray(magic + bytes(115))
     struct.pack_into(endian + "II", sb, 4, 12, size)  # inodes, bytes_used
     struct.pack_into(endian + "HH", sb, 28, major, 0)
-    return bytes(sb) + bytes(size - 64)
+    if major == 3:
+        struct.pack_into(endian + "Q", sb, 63, size)  # 3.x states its size in the 64-bit field
+    return bytes(sb) + bytes(size - len(sb))
 
 
 @pytest.mark.skipif(shutil.which("unsquashfs") or shutil.which("sasquatch"), reason="a tool would try to read it")

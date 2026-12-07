@@ -21,11 +21,10 @@ result unless it says so.
 - Vendor squashfs: LZMA1 blocks (compression 2, both the 13-byte and the 5-byte-plus-raw framing; PySquashfsImage has no
   LZMA decoder) and formats that follow a compressed stream in the same file are found; found by unpacking the DIR-859
   image the bench scored at 0.02.
-- squashfs 3 (little- and big-endian) in pure Python (`extract/handlers/squashfs3.py`). No v3 image existed in any corpus, so the
-  format was derived against an independent reader: images written to the layout were accepted by WSL's `sasquatch`,
-  which listed and extracted them byte for byte (regular files with fragments, stored and sparse blocks, subdirectories,
-  symlinks); firmbom's reader matches its checksums. Directory table end, 9-byte directory header, 5-byte entry,
-  64-bit file start block and 16-bit symlink size were all pinned down that way.
+- squashfs 1.x, 2.x and 3.x, both byte orders, in pure Python (`extract/handlers/squashfs_legacy.py`). No such image
+  existed in any corpus, so the layouts were checked against an independent reader: images from `tests/sq_writer.py`
+  are extracted byte for byte by `sasquatch` in all 20 combinations of version, byte order, large inodes and
+  multi-block tables, and firmbom's reader returns the same content. Not yet seen on a vendor-built image.
 - Completeness: `completeness` and `carve_failures` in `scan.json`, packed (UPX) and high-entropy data reported, an image
   that is mostly opaque is not "complete".
 - Identification: lockfiles (Cargo, poetry, Pipfile, yarn, pnpm, composer, Gemfile, go vendor), JS libraries by file name
@@ -40,7 +39,6 @@ result unless it says so.
 
 | Item | Needs |
 |---|---|
-| squashfs v1-2 | v3 (both byte orders) is read in pure Python (below); v1-2 still go to `unsquashfs`/`sasquatch` or are reported; the same oracle method would derive them |
 | Symbol-set identification | measured: 62% of shared libraries export identical symbols across releases, so it would help a minority and yield ranges, not versions |
 | Per-file pooled evidence merge | a specific change, gated on Liteon, ASUS and Debian |
 | Patch inventory from a finished image | patches are not in finished images; `vex-patches` needs a build tree |
