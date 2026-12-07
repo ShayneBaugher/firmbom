@@ -23,8 +23,8 @@ from typing import Any, Iterable
 from ..analyze.facts import FactCache
 from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
-from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_TO_IDENTIFIED, Candidate, Component,
-                     Evidence, Node)
+from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
+                     Candidate, Component, Evidence, Node)
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -268,6 +268,8 @@ class _Comp:
             self.properties.setdefault(k, v)
         if self.origin == ORIGIN_UNKNOWN and c.origin != ORIGIN_UNKNOWN:
             self.origin = c.origin
+        if c.properties.get("firmbom:data_file_version"):
+            self.conflicts.add(c.properties["firmbom:data_file_version"])
         if c.version and self.version and not versions_agree(self.version, c.version):
             self.conflicts.add(c.version)
         elif c.version and not self.version:
@@ -477,6 +479,9 @@ def file_relates(sig: Candidate, path: str) -> bool:
 
 
 _SO_NUMBER = re.compile(r"(lib[\w+-]+?)\.so\.(\d+)(?:\.[\d.]+)?$")
+_MAJOR_ONLY = re.compile(r"\d{2,3}")
+_EXEC_FMTS = frozenset({"elf", "pe", "mz", "macho", "macho-fat", "coff"})
+_HEADER_BYTES = 64
 
 
 def _soname_release_line(files: Iterable[str], lst: list[Candidate]) -> "str | bool | None":
@@ -565,10 +570,26 @@ class Composer:
         self.nodes_by_path: dict[str, Node] = {n.path: n for n in view.nodes}
         self.file_compilers: dict[str, set[str]] = {}
         self.declared: list[Candidate] = []  # packages listed by SBOMs shipped in the image
+        # a build/name group that gave files to an identified project -> that project's component key
+        self._yielded_to: dict[tuple[str, str], tuple[str, str]] = {}
 
     # --------------------------------------------------------------- helpers
     def _key(self, c: Candidate) -> tuple[str, str]:
         return (c.group_key or f"name:{_norm(c.name)}", (c.version or "").strip())
+
+    def _in_code(self, c: Candidate) -> bool:
+        """Whether a sighting was made in an executable."""
+        return any((n := self.nodes_by_path.get(f)) is not None and n.fmt in _EXEC_FMTS for f in c.files)
+
+    def _header_statement(self, c: Candidate) -> bool:
+        """Whether a sighting is only a statement in the first bytes of non-executable files."""
+        if not c.evidence or self._in_code(c):
+            return False
+        for e in c.evidence:
+            off = (e.location or "").rpartition("#0x")[2]
+            if not off or not re.fullmatch(r"[0-9a-f]+", off) or int(off, 16) >= _HEADER_BYTES:
+                return False
+        return True
 
     def _new(self, c: Candidate, owner: bool) -> _Comp:
         k = self._key(c)
@@ -576,6 +597,8 @@ class Composer:
                      licenses=list(dict.fromkeys(x for x in c.licenses if x)), purl_type=c.purl_type,
                      namespace=c.namespace, cpe=c.cpe, files=set(c.files), evidence=list(c.evidence),
                      properties=dict(c.properties), owner=owner, group_key=k[0], description=c.description)
+        if c.properties.get("firmbom:data_file_version"):
+            comp.conflicts.add(c.properties["firmbom:data_file_version"])
         self.comps[k] = comp
         return comp
 
@@ -629,6 +652,24 @@ class Composer:
                     # a release series read off an ABI marker ("6" from QNX's libc.so.3) beside the full release
                     # of the same series stated elsewhere: one component, the full release
                     _note_series(c)
+            for c in lst:
+                if c.version and _MAJOR_ONLY.fullmatch(c.version):
+                    # a release major read off a data-file name or soname ("58" from icudt58l) beside the one
+                    # full release of that major stated elsewhere ("58.2"): the full release
+                    longer = {v for v in full if v.startswith(c.version + ".")}
+                    if len(longer) == 1:
+                        c.properties.setdefault("firmbom:release_series", c.version)
+                        c.version = longer.pop()
+            code = {c.version for c in lst if c.version and self._in_code(c)}
+            if len(code) == 1 and g.startswith("sig:"):
+                main = next(iter(code))
+                for c in lst:
+                    if c.version and c.version != main and self._header_statement(c):
+                        # a release in the header of a data file (a configuration image the project's tool
+                        # wrote) beside the one release the project's code states: the code's component, the
+                        # data file's statement kept as a version conflict
+                        c.properties["firmbom:data_file_version"] = c.version
+                        c.version = main
             line_blocked: set[int] = set()
             for c in lst:
                 if not c.version:
@@ -1029,8 +1070,10 @@ class Composer:
                     self.file_owner.pop(f, None)
                 if mine:
                     unowned.extend(mine)
-                    yielded_by.add(pkg.name)
+                    if pkg.properties[YIELDS_TO_IDENTIFIED] != YIELDS_NAME_ONLY:
+                        yielded_by.add(pkg.name)
                     yielded.update(mine)
+                    self._yielded_to.setdefault(pkg.key, self._key(c))
                     files = [f for f in files if f not in mine]
                     if not files:
                         continue
@@ -1396,18 +1439,29 @@ class Composer:
                             if ev is not None:
                                 comp.evidence.append(ev)
                             self.file_owner[f] = comp.key
-                        _add_prop(comp, "firmbom:built_by", g.name)
+                        if g.properties[YIELDS_TO_IDENTIFIED] != YIELDS_NAME_ONLY:
+                            _add_prop(comp, "firmbom:built_by", g.name)
+                        self._yielded_to.setdefault(g.key, comp.key)
                         continue
                     if comp is not None and comp is not g:  # undo the join
                         comp.files.discard(f)
                         if comp.evidence and comp.evidence[-1].method == "project-member":
                             comp.evidence.pop()
                 self.file_owner[f] = g.key
+        gone: dict[Any, Any] = {}
         for g in groups:
             if not g.files and g.type != "operating-system":
                 # a product line whose every file was a port (a database line made only of an ICU build) is
                 # not in the image; the platform itself stays
                 self.comps.pop(g.key, None)
+                gone[g.key] = self._yielded_to.get(g.key)
+        if gone:
+            # what was seen inside a group that gave all its files away is inside the component that took them
+            for c in self.comps.values():
+                hit = c.embedded_in & set(gone)
+                if hit:
+                    c.embedded_in -= hit
+                    c.embedded_in |= {gone[k] for k in hit if gone[k] in self.comps and gone[k] != c.key}
 
     def _unversioned_twin(self, comp: "_Comp") -> "_Comp":
         """The component of ``comp``'s project with no known release (created when absent)."""

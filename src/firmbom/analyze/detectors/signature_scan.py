@@ -196,9 +196,14 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                     others |= {t for _, t in hinted_strings if sig.header_release.fullmatch(t)}
         # a lone string is the weakest statement: a signature whose banner or release format already gave this
         # file a release keeps it (iw's "iw version %s" 6.9 over a stray "3.2")
-        stated = {s for s, v in found_versions if v}
+        stated: dict[str, set[str]] = {}
+        for s, v in found_versions:
+            if v:
+                stated.setdefault(s, set()).add(v)
+        # ... unless the lone string completes that release (ICU's "58.2" beside the "58" of its data name icudt58l)
         hits += [h for h in db.scan_hinted(hinted_strings, base_name, others)
-                 if (h.sig, h.version) not in found_versions and h.sig not in stated]
+                 if (h.sig, h.version) not in found_versions and (h.sig not in stated or (
+                     h.version and all(h.version.startswith(v + ".") for v in stated[h.sig])))]
     if regions is None and node.fmt == "elf":
         ef = facts.elf(node) or {}
         needed = [n.lower() for n in ef.get("needed") or ()]
@@ -324,7 +329,8 @@ def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -
     loaded with dlopen() the caller passes only unversioned hits: a soname string is weaker than DT_NEEDED.
     A copyright banner ("deflate 1.3.0.1 Copyright 1995-2024 Jean-loup Gailly") is compiled from the
     component's own sources, never from its headers: that hit is always a copy."""
-    if not sig.file_hints or h.text.startswith("exports") or _COPYRIGHT.search(h.text):
+    if not sig.file_hints or h.text.startswith("exports") or _COPYRIGHT.search(h.text) \
+            or any(rx.search(h.text) for rx in sig.copy_patterns):
         return False
     from ...compose.compose import hint_in_name
     own = [hint for hint in sig.file_hints if hint_in_name(hint, base)]
@@ -332,6 +338,8 @@ def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -
         # a shared library named after the component that links the component's own library under another
         # name is its consumer: libdbi's libdbdsqlite3.so driver needs libsqlite3.so.0
         stem = base.split(".so", 1)[0]
+        if ".so" in base and any(stem.lower() in (h.strip().lower(), "lib" + h.strip().lower()) for h in own):
+            return False  # the component's own main library (libairplay.so needs the project's libairplaysupport.so)
         if ".so" not in base:
             # a program whose name grows another word out of the component's (sqlitebrowser) and links the
             # component's library is its consumer; sqlite3, tclsh8.6 or gpgme-tool stay the project's own
@@ -372,7 +380,9 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
         hinted = _basename_hinted(sig, basenames)
         for version in sorted(versions, key=lambda v: (v is None, v or "")):
             kind = versions[version][0].text.split(":", 1)[0]
-            if version and kind == "exports":
+            if kind == "file name":
+                conf, detail = (0.6 if version else 0.5), "the vendor's naming scheme for the file (opaque content)"
+            elif version and kind == "exports":
                 conf, detail = 0.8, "version in the names of the component's exported symbols"
             elif version:
                 conf, detail = 0.8, "version string"
@@ -525,10 +535,21 @@ def detect_signatures(view, facts) -> list[Candidate]:
     for sha, regions in gap_regions.items():
         targets.setdefault(sha, (gap_node[sha], regions))
 
+    # blobs known only by their vendor's file naming (encrypted controller firmware, chip patches)
+    named: dict[str, list[Hit]] = {}
+    for sha, nodes in leaves.items():
+        if not sha or not nodes:
+            continue
+        hs: list[Hit] = []
+        for base in sorted({n.path.rsplit("/", 1)[-1] for n in by_sha.get(sha) or nodes}):
+            hs += [h for h in db.match_name(base) if all((x.sig, x.version) != (h.sig, h.version) for x in hs)]
+        if hs:
+            named[sha] = hs
+
     out: list[Candidate] = []
     matched: set[str] = set()
     for sha, (node, regions) in targets.items():
-        hits = _hits_for(facts, db, node, regions)
+        hits = _hits_for(facts, db, node, regions) + (named.pop(sha, []) if regions is None else [])
         if not hits:
             continue
         if regions is None:
@@ -539,6 +560,9 @@ def detect_signatures(view, facts) -> list[Candidate]:
                     hits += _realname_releases(db, other, hits)
         matched.add(sha)
         out.extend(_signature_candidates(db, sha, by_sha.get(sha) or [node], hits))
+    for sha, hs in sorted(named.items()):
+        matched.add(sha)
+        out.extend(_signature_candidates(db, sha, by_sha.get(sha) or leaves[sha], hs))
 
     out.extend(_soname_candidates(view, facts, leaves, matched, by_sha))
     return out

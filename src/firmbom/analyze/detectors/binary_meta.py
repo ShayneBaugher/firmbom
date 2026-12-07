@@ -13,7 +13,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
-from ...model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_TO_IDENTIFIED, Candidate, Evidence
+from ...model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
+                      Candidate, Evidence)
 
 GPL_COMPAT = {"gpl", "gpl v2", "gpl and additional rights", "dual bsd/gpl", "dual mit/gpl", "dual mpl/gpl",
               "gplv2", "gpl-2.0", "gpl-2.0-only", "gpl-2.0+"}
@@ -663,6 +664,9 @@ def detect_qnx_info(view, facts) -> list[Candidate]:
             continue
         name = re.sub(r"\.so(\.\d+)*$", "", qi["NAME"].strip()) or node.path.rsplit("/", 1)[-1]
         props = {f"firmbom:qnx_{k.lower()}": v for k, v in qi.items() if k in ("DATE", "HOST", "USER", "STATE") and v}
+        # the NAME is only the file's own name: a project a signature identifies in the file as its own (an SDK's
+        # library, a vendor's daemon stating its product release) names it better
+        props[YIELDS_TO_IDENTIFIED] = YIELDS_NAME_ONLY
         out.append(Candidate(name=name, version=(qi.get("VERSION") or "").strip().rstrip(".-_") or None,
                              type="library" if ".so" in qi["NAME"] else "application",
                              description=qi.get("DESCRIPTION") or None, files=[n.path for n in nodes],

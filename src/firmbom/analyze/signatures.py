@@ -113,6 +113,12 @@ class Signature:
     # plugin modules: e2fsprogs' badblocks, libxml2's xmllint): full match on the file name, or on the path's
     # tail when the pattern has a "/". An otherwise unattributed file joins the project when it was found.
     members: list[re.Pattern] = field(default_factory=list, repr=False)
+    # Strings compiled only from the project's own sources, never its headers (libvorbis's vendor string in
+    # info.c): a file holding one carries a copy even when it also links the project's shared library.
+    copy_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
+    # Regexes fully matching a file's own name, for opaque blobs (encrypted or packed controller firmware, chip
+    # patches) whose only identity is the vendor's naming scheme; an optional ``version`` group gives the release.
+    name_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
     # Whole strings that are the project's autoconf PACKAGE_NAME ("GNU coreutils"). GNU programs print
     # "<prog> (<PACKAGE_NAME>) <VERSION>" through gnulib's version_etc, keeping name and release as separate
     # strings far apart; in a file with that format string, the package name identifies the project and
@@ -214,6 +220,18 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             hint_files.append(re.compile(p, re.I))
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    copy_patterns: list[re.Pattern] = []
+    for p in _str_list(entry.get("copy_patterns"), "copy_patterns"):
+        try:
+            copy_patterns.append(re.compile(p))
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    name_patterns: list[re.Pattern] = []
+    for p in _str_list(entry.get("name_patterns"), "name_patterns"):
+        try:
+            name_patterns.append(re.compile(p))
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": p, "error": str(exc)})
     if hinted and not entry.get("file_hints"):
         raise ValueError("hint_patterns need file_hints")
     if near and not entry.get("anchors"):
@@ -226,7 +244,8 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         except re.error as exc:
             problems.append({"id": sid, "pattern": ev, "error": str(exc)})
     if not compiled and not (near or entry.get("markers") or entry.get("exports") or export_pattern
-                             or entry.get("package_strings") or vformats or hinted or entry.get("members")):
+                             or entry.get("package_strings") or vformats or hinted or entry.get("members")
+                             or name_patterns):
         # (a members-only entry names a project's files: KDE Frameworks' libKF6ConfigCore.so is kconfig's)
         raise ValueError("no valid patterns, markers or exports")
     return Signature(
@@ -259,6 +278,8 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         hint_files=hint_files,
         owner_files=owner_files,
         members=members,
+        copy_patterns=copy_patterns,
+        name_patterns=name_patterns,
         package_strings=_str_list(entry.get("package_strings"), "package_strings"),
         version_formats=vformats,
         own_banner=bool(entry.get("own_banner", False)),
@@ -457,6 +478,21 @@ class Database:
             names = seen[sid]
             if len(names) >= self.signatures[sid].exports_min:
                 hits.append(Hit(sid, None, 0, ("exports: " + ", ".join(sorted(names)))[:MAX_TEXT]))
+        return hits
+
+    def match_name(self, basename: str) -> list[Hit]:
+        """Signatures whose ``name_patterns`` fully match a file's name ("1_9_2" in a name reads "1.9.2")."""
+        hits = []
+        named = self.__dict__.get("_named")
+        if named is None:
+            named = self._named = tuple(s for s in self.signatures.values() if s.name_patterns)
+        for sig in named:
+            for rx in sig.name_patterns:
+                m = rx.fullmatch(basename)
+                if m:
+                    v = (m.groupdict().get("version") or "").replace("_", ".")
+                    hits.append(Hit(sig.id, v or None, 0, f"file name: {basename}"[:MAX_TEXT]))
+                    break
         return hits
 
     def has_hinted(self, basename: str) -> bool:

@@ -62,6 +62,9 @@ ORIGIN_UNKNOWN = "unknown"
 # build system stamped): a file of it that a sighting names as its project's own file goes to that project.
 # Compose drops the property from the output.
 YIELDS_TO_IDENTIFIED = "firmbom:yields_to_identified"
+# ... its value for a group named only by its file's own metadata (a QNX_info NAME without TAGID): it yields too,
+# but is no build system that built the project ("true" otherwise)
+YIELDS_NAME_ONLY = "name-only"
 
 
 @dataclass

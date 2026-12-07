@@ -39,7 +39,8 @@ TECHNIQUE = {
     "kernel": "binary-analysis",
     "crypto": "binary-analysis",
     "secure-boot": "binary-analysis",
-    "container": "binary-analysis",  # a filesystem/image header's own fields (a QNX boot loader, IFS startup)
+    "container": "binary-analysis",
+    "font": "binary-analysis",  # the family and version a font's name table states  # a filesystem/image header's own fields (a QNX boot loader, IFS startup)
     "device-tree": "binary-analysis",
     "microcode": "binary-analysis",
     "intel-me": "binary-analysis",
