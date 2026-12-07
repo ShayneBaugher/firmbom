@@ -138,6 +138,22 @@ def test_application_image_names_its_unattributed_binaries(tmp_path):
     assert "acme-tool" in by and "acme-agent" in by
 
 
+def test_header_only_use_borrows_no_release(tmp_path):
+    """A program built with Boost's headers (a shared_ptr control block's type name) does not take the release
+    another file states: each build used its own headers."""
+    files = {
+        "/usr/lib/libacmenav.so": _elf(b"/src/boost_1_61_0/boost/exception/detail/exception_ptr.hpp"),
+        "/usr/bin/acme-svc": _elf(b"N5boost6detail17sp_counted_impl_pIN4Acme7ServiceEEE"),
+    }
+    img = tmp_path / "b.tar"
+    _tar(img, files)
+    comps = [c for c in _scan(tmp_path, img).components if c.name == "boost"]
+    by_file = {c.files[0].rsplit("/", 1)[-1]: c for c in comps}
+    assert by_file["libacmenav.so"].version == "1.61.0"
+    assert by_file["acme-svc"].version is None
+    assert by_file["acme-svc"].properties["firmbom:identity_basis"] == "header-instantiation"
+
+
 def test_board_graphics_drivers_are_their_own_package(tmp_path):
     scr = {"VERSION": "Screen-service-acme--QNX6.5.0-SP1", "TAGID": "B7"}
     files = {

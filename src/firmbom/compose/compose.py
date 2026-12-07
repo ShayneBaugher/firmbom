@@ -686,6 +686,8 @@ class Composer:
             # of libssl.so.1.1)
             versioned = [f for c in lst if c.version for f in c.files]
             for c in lst:
+                if c.properties.get("firmbom:identity_basis") == "header-instantiation":
+                    continue  # headers compiled into this program: another file's release is not this one's
                 if not c.version and (own_versions == versions or not _own_banner(c)):
                     if _other_series(c.files, versioned) or id(c) in line_blocked:
                         continue

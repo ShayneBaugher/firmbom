@@ -425,6 +425,10 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
                                            for h in versions[version]):
                 # strings only the project's own sources compile in: a copy of that source code (not its API)
                 props["firmbom:identity_basis"] = "source-copy"
+            elif not version and sig.instantiation_patterns and all(
+                    any(rx.search(h.text) for rx in sig.instantiation_patterns) for h in versions[version]):
+                # the project's headers compiled into this program: which release's headers is unknown
+                props["firmbom:identity_basis"] = "header-instantiation"
             out.append(Candidate(
                 name=sig.name,
                 version=version,

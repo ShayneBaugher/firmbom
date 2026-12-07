@@ -119,6 +119,9 @@ class Signature:
     # Regexes fully matching a file's own name, for opaque blobs (encrypted or packed controller firmware, chip
     # patches) whose only identity is the vendor's naming scheme; an optional ``version`` group gives the release.
     name_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
+    # Strings the project's headers compile into each program that includes them (a template's type name):
+    # matched like ``patterns``; such a sighting says nothing of which release's headers the program used.
+    instantiation_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
     # Whole strings that are the project's autoconf PACKAGE_NAME ("GNU coreutils"). GNU programs print
     # "<prog> (<PACKAGE_NAME>) <VERSION>" through gnulib's version_etc, keeping name and release as separate
     # strings far apart; in a file with that format string, the package name identifies the project and
@@ -232,6 +235,12 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             name_patterns.append(re.compile(p))
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    instantiation_patterns: list[re.Pattern] = []
+    for p in _str_list(entry.get("instantiation_patterns"), "instantiation_patterns"):
+        try:
+            instantiation_patterns.append(re.compile(p))
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": p, "error": str(exc)})
     if hinted and not entry.get("file_hints"):
         raise ValueError("hint_patterns need file_hints")
     if near and not entry.get("anchors"):
@@ -280,6 +289,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         members=members,
         copy_patterns=copy_patterns,
         name_patterns=name_patterns,
+        instantiation_patterns=instantiation_patterns,
         package_strings=_str_list(entry.get("package_strings"), "package_strings"),
         version_formats=vformats,
         own_banner=bool(entry.get("own_banner", False)),
