@@ -22,6 +22,7 @@ from typing import Any, Iterable
 from ..analyze.facts import FactCache
 from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
+from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, fixed_cves
 from ..model import ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, Component, Evidence, Node
 
 DATA = Path(__file__).resolve().parent.parent / "data"
@@ -615,6 +616,7 @@ class Composer:
         # 6. licence texts shipped in the image (/usr/share/licenses/<pkg>/COPYING ...)
         self._license_files()
         self._doc_changelogs()
+        self._changelog_fixes()
         # 7. SBOMs shipped in the image: corroborate what was detected, report what was not
         self._reconcile_declared()
         # 8. a version below the release its own symbol versions require cannot be right
@@ -904,6 +906,34 @@ class Composer:
             comp.evidence.append(Evidence("package-doc:debian-changelog", "first entry of the distribution "
                                           "package's changelog: source package and package version", where,
                                           line[:200], 0.85))
+
+    def _changelog_fixes(self) -> None:
+        """The CVEs each Debian-family package's own changelog says it fixed (firmbom.analyze.changelog)."""
+        import gzip
+        import zlib
+        if not self._changelogs:
+            return
+        by_pkg: dict[str, list[Node]] = {}
+        for doc_dir, nodes in self._changelogs.items():
+            by_pkg.setdefault(posixpath.basename(doc_dir), []).extend(nodes)
+        for comp in self.comps.values():
+            if comp.purl_type != "deb":
+                continue
+            text = []
+            for n in by_pkg.get(comp.name, [])[:3]:
+                try:
+                    with self.view.blob_path(n).open("rb") as fh:
+                        if n.path.endswith(".gz"):
+                            with gzip.GzipFile(fileobj=fh) as gz:
+                                raw = gz.read(MAX_CHANGELOG)
+                        else:
+                            raw = fh.read(MAX_CHANGELOG)
+                except (OSError, EOFError, zlib.error):
+                    continue
+                text.append(raw.decode("utf-8", "replace"))
+            ids = fixed_cves("\n".join(text))
+            if ids:
+                comp.properties[CHANGELOG_CVES] = " ".join(ids)
 
     def _changelog_entry(self, doc_dir: str) -> tuple[str, str, str, str] | None:
         import gzip
@@ -4358,6 +4388,7 @@ def _kernel_versions(comps: Iterable[_Comp]) -> None:
             c.properties.setdefault("firmbom:android_kmi_generation", g.group("kmi"))
 
 
+MAX_CHANGELOG = 4 << 20
 _GIT_SNAPSHOT = re.compile(r"\d{4}-\d{2}-\d{2}[-~][0-9a-f]{7,}")
 _NUMBERED_RELEASE = re.compile(r"\d{1,3}(?:\.\d{1,4}){1,3}[a-z]?")
 

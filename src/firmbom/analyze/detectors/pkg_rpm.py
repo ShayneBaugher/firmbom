@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from ...model import Candidate
+from ..changelog import PROPERTY as CHANGELOG_CVES, fixed_cves
 from ._util import build_package, detection_roots, node_at, os_id, token_relations, verify_digests
 
 log = logging.getLogger("firmbom.detect.rpm")
@@ -37,6 +38,7 @@ TAG_VENDOR, TAG_LICENSE, TAG_PACKAGER, TAG_ARCH = 1011, 1014, 1015, 1022
 TAG_SOURCERPM, TAG_DIRINDEXES, TAG_BASENAMES, TAG_DIRNAMES = 1044, 1116, 1117, 1118
 TAG_PROVIDENAME, TAG_REQUIRENAME = 1047, 1049
 TAG_FILEDIGESTS, TAG_FILEDIGESTALGO = 1035, 5011
+TAG_CHANGELOGTEXT = 1082
 
 BDB_HASH_MAGIC = 0x00061561
 BDB_P_HASH_UNSORTED, BDB_P_OVERFLOW, BDB_P_HASH = 2, 7, 13
@@ -148,6 +150,9 @@ def _record(root, db_path: str, hdr: dict[int, Any], ns: str | None) -> Candidat
         provides=[n for g in token_relations(_str_list(hdr.get(TAG_PROVIDENAME))) for n in g],
     )
     verify_digests(root, c, _file_digests(hdr))
+    fixes = fixed_cves("\n".join(_str_list(hdr.get(TAG_CHANGELOGTEXT))))
+    if fixes:
+        c.properties[CHANGELOG_CVES] = " ".join(fixes)
     return c
 
 

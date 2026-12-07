@@ -38,13 +38,17 @@ result unless it says so.
 - Git-snapshot package versions (OpenWrt "2022-01-16-cff80b4f-3") keep their identity; the CPE takes the one release the
   files state, so NVD ranges apply (Liteon: hostapd/wpa_supplicant CVEs 0 -> 4).
 
+- Backports stated inside a finished image: CVEs named in `changelog.Debian.gz` and RPM changelogs resolve
+  upstream-version findings where no distribution tracker decides (Debian check: 2824 of 2828 claims agree with the
+  tracker; RPM changelogs are covered by code but not yet checked on a real image). Patches no changelog names still need
+  `vex-patches` and a build tree.
+
 ## Closed without building, with the measurement behind it
 
 | Item | Why |
 |---|---|
 | Per-file pooled evidence merge | upper bound measured on Liteon, ASUS, Netgear, EdgeRouter X, DIR-859: the right version was among the rejected ones 3 times, all the git-snapshot case fixed above |
 | Symbol-set identification | 62% of shared libraries Debian and Ubuntu both ship export identical symbols, so it would narrow a minority to ranges, not versions |
-| Patch inventory from a finished image | a finished image does not carry its patches; `vex-patches` reads them from the build tree |
 
 ## Ongoing (no end state)
 

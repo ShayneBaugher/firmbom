@@ -71,6 +71,7 @@ class Subject:
     cpe: str | None
     source_package: str | None = None
     upstream_version: str | None = None
+    changelog_cves: frozenset[str] = frozenset()  # CVEs the package's own changelog says it fixed
 
 
 def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] | None:
@@ -487,7 +488,8 @@ def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[
             continue
         subs.append(Subject(ref=get("bom_ref"), name=get("name"), version=get("version"), purl=get("purl"),
                             cpe=get("cpe"), source_package=props.get("firmbom:source_package"),
-                            upstream_version=props.get("firmbom:upstream_version")))
+                            upstream_version=props.get("firmbom:upstream_version"),
+                            changelog_cves=frozenset((props.get("firmbom:changelog_cves") or "").split())))
     return subs, {"os_id": os_id, "os_version": os_ver}
 
 
@@ -570,6 +572,7 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     shipped = {_module_stem(s.name) for s in subjects
                if s.name.lower().startswith(("kmod-", "kernel-module-")) or s.name.lower().endswith(".ko")}
     kernel_vex(con, findings, kernel_configs or [], shipped)
+    stats["changelog_fixed"] = changelog_vex(findings, subjects)
     stats["triaged"] = apply_vex(findings, vex) if vex else 0  # the user's decisions override firmbom's
     stats["not_affected"] = sum(1 for f in findings if suppressed(f))
     affected = [f for f in findings if not suppressed(f)]
@@ -657,6 +660,22 @@ def _ships_module(files: list[str], modules: set[str]) -> bool:
         if any(x in modules for x in parts if x not in _KDIR_GENERIC):
             return True
     return False
+
+
+def changelog_vex(findings: list[Finding], subjects: list[Subject]) -> int:
+    """Resolve upstream-version findings that every affected package's own changelog says it fixed (a backport).
+    Findings a distribution tracker decided are left to the tracker."""
+    fixes = {s.ref: s.changelog_cves for s in subjects if s.changelog_cves}
+    if not fixes:
+        return 0
+    n = 0
+    for f in findings:
+        refs = f.affects or [f.component]
+        if f.analysis is None and str(f.basis).startswith("cpe:") and all(f.id in fixes.get(r, ()) for r in refs):
+            f.analysis = {"state": "resolved", "detail": "the package changelog states a fix for this CVE",
+                          "source": "package-changelog"}
+            n += 1
+    return n
 
 
 def kernel_vex(con: sqlite3.Connection, findings: list[Finding], configs: list[dict],
