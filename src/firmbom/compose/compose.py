@@ -340,6 +340,8 @@ def upstream_version(v: str) -> str:
     # "1.0.2k-fips"
     v = re.sub(r"[+~.](?:dfsg|ds|repack|debian)\d*(?=$|[-+~.])", "", v)
     v = re.sub(r"(?<=\d|[a-z])-fips$", "", v)
+    # Alpine/OpenWrt write a patch level with an underscore: OpenSSH "9.9_p2" is upstream's "9.9p2"
+    v = re.sub(r"(?<=\d)_(p\d+)(?=$|[-+~.])", r"\1", v)
     if re.match(r"^\d{4}-\d{2}-\d{2}", v):  # date-based snapshot versions stay as they are,
         snap = re.match(r"^(\d{4}-\d{2}-\d{2}-[0-9a-f]{7,40})-\d+$", v)
         return snap.group(1) if snap else v  # less a package release after the commit (OpenWrt "-1")
@@ -4363,5 +4365,9 @@ def make_cpe(c: _Comp) -> str | None:
     vendor, product = (re.sub(r"(\\[^a-z0-9])|[^a-z0-9_.\-]", lambda m: m.group(1) or "_", p.lower()) for p in parts)
     part = c.cpe_part or ("o" if c.type == "operating-system" else ("h" if c.type == "device" else "a"))
     v = c.properties.get("firmbom:upstream_version") or (upstream_version(c.version) if c.version else None)
+    if v and product == "sqlite" and re.fullmatch(r"3\d{6}", v):
+        # SQLite packages carry its numeric release (3410200 = 3.41.2.0); NVD lists 3.41.2
+        major, minor, patch, build = v[0], int(v[1:3]), int(v[3:5]), int(v[5:7])
+        v = f"{major}.{minor}.{patch}" + (f".{build}" if build else "")
     ver = re.sub(r"[^A-Za-z0-9._\-]", "_", v) if v else "*"
     return f"cpe:2.3:{part}:{vendor}:{product}:{ver}:*:*:*:*:*:*:*"

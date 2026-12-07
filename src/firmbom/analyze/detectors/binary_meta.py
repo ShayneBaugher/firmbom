@@ -59,6 +59,10 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
         lic = _first(mi, "license")
         name = _first(mi, "name") or node.path.rsplit("/", 1)[-1].removesuffix(".ko")
         version = _first(mi, "version")
+        if version and not _RELEASE_LIKE.fullmatch(version.strip()):
+            # a modinfo "version" that is a sentence ("backported from Linux (v5.5.19...) using backports ...") is
+            # a note about the build, not this module's release
+            version = None
         vermagic = _first(mi, "vermagic") or ""
         kver = vermagic.split(" ")[0] if vermagic else None
         intree = (_first(mi, "intree") or "").upper() == "Y"
@@ -84,6 +88,9 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
                              description=_first(mi, "description"),
                              properties={"firmbom:kernel_module": name, **({"firmbom:vermagic": vermagic} if vermagic else {})}))
     return out
+
+
+_RELEASE_LIKE = re.compile(r"v?\d[\w.+~:-]{0,40}|[A-Za-z]{0,6}\d[\w.+~:-]{0,40}")
 
 
 def _clean_author(a: str | None) -> str | None:

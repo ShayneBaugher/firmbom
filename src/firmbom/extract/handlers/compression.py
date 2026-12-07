@@ -391,6 +391,43 @@ class Lz4Legacy(Handler):
         ctx.add_file(_out_name(m, (".lz4",)), _GenReader(gen()))
 
 
+def _lzop_header(f, offset: int, size: int) -> tuple[int, int]:
+    """(flags, offset of the first block) of the lzop file at ``offset``; ValueError when it is not one."""
+    f.seek(offset + 9)
+    version, _lib = struct.unpack(">HH", f.read(4))
+    if not 0x0900 <= version <= 0x1040:
+        raise ValueError("lzop version")
+    if version >= 0x0940:
+        f.read(2)  # version needed to extract
+    method = f.read(1)[0]
+    if not 1 <= method <= 3:
+        raise ValueError("lzop method")
+    if version >= 0x0940:
+        f.read(1)  # level
+    flags = struct.unpack(">I", f.read(4))[0]
+    if flags & 0x800:  # F_H_FILTER
+        f.read(4)
+    f.read(4)  # mode
+    f.read(4)  # mtime low
+    if version >= 0x0940:
+        f.read(4)  # mtime high
+    nlen = f.read(1)[0]
+    f.read(nlen)
+    f.read(4)  # header checksum
+    if flags & 0x40:  # F_H_EXTRA_FIELD
+        xl = struct.unpack(">I", f.read(4))[0]
+        if xl > 1 << 20:
+            raise ValueError("lzop extra field")
+        f.read(xl + 4)
+    pos = f.tell()
+    if pos + 8 > size:
+        raise ValueError("lzop truncated")
+    ulen, clen = struct.unpack(">II", f.read(8))
+    if ulen == 0 or ulen > (64 << 20) or clen > ulen + (ulen >> 4) + 1024:
+        raise ValueError("lzop first block")
+    return flags, pos
+
+
 class Lzop(Handler):
     name = "lzop"
     magics = [(0, b"\x89LZO\x00\r\n\x1a\n")]
@@ -401,7 +438,41 @@ class Lzop(Handler):
             import lzallright  # noqa: F401
         except ImportError:
             return None
+        # a real header (version, method, flags, name, first block sizes): the magic alone also appears as a
+        # constant in kernels' decompressor tables, and used to be carved there as a stream of its own
+        try:
+            _lzop_header(f, offset, size)
+        except (ValueError, struct.error, OSError):
+            return None
         return self.match(offset, None)
+
+    def measure(self, f, offset, size):
+        """Compressed length of the stream: the block headers are walked to the end marker (no decoding), so
+        magics inside the stream cannot cut it short."""
+        try:
+            flags, pos = _lzop_header(f, offset, size)
+            blocks = 0
+            while blocks < 50_000_000:
+                f.seek(pos)
+                hd = f.read(4)
+                if len(hd) < 4:
+                    return None
+                ulen = struct.unpack(">I", hd)[0]
+                if ulen == 0:
+                    return pos + 4 - offset
+                clen = struct.unpack(">I", f.read(4))[0]
+                if ulen > (64 << 20) or clen > ulen + (ulen >> 4) + 1024:
+                    return None
+                skip = (4 if flags & 0x1 else 0) + (4 if flags & 0x100 else 0)
+                if clen < ulen:
+                    skip += (4 if flags & 0x2 else 0) + (4 if flags & 0x200 else 0)
+                pos += 8 + skip + clen
+                if pos > size:
+                    return None
+                blocks += 1
+        except (ValueError, struct.error, OSError):
+            return None
+        return None
 
     def extract(self, src, offset, length, ctx, m):
         from lzallright import LZOCompressor
@@ -410,24 +481,11 @@ class Lzop(Handler):
 
         def gen():
             with open(src, "rb") as f:
-                f.seek(offset + 9)
-                hdr = f.read(16)
-                if len(hdr) < 16:
-                    raise NotThisFormat("short lzop header")
-                version = struct.unpack(">H", hdr[0:2])[0]
-                flags_off = 2 + 2 + (2 if version >= 0x0940 else 0) + 1 + (1 if version >= 0x0940 else 0)
-                f.seek(offset + 9 + flags_off)
-                flags = struct.unpack(">I", f.read(4))[0]
-                f.read(4)  # mode
-                f.read(4)  # mtime low
-                if version >= 0x0940:
-                    f.read(4)  # mtime high
-                nlen = f.read(1)[0]
-                f.read(nlen)
-                f.read(4)  # header checksum
-                if flags & 0x800:  # F_H_EXTRA_FIELD
-                    xl = struct.unpack(">I", f.read(4))[0]
-                    f.read(xl + 4)
+                try:
+                    flags, pos = _lzop_header(f, offset, offset + (length or (1 << 62)))
+                except (ValueError, struct.error) as ex:
+                    raise NotThisFormat(f"lzop: {ex}") from ex
+                f.seek(pos)
                 while True:
                     hd = f.read(4)
                     if len(hd) < 4:

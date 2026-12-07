@@ -248,6 +248,31 @@ def raw_images(tree: Tree, facts: FactCache) -> list[tuple[str, dict[str, str]]]
     return out
 
 
+def _opaque_bytes(tree: Tree, leafs: list, min_size: int = 1 << 20, samples: int = 24, win: int = 1 << 16) -> int:
+    """Bytes of leaf files with no recognised format (and at least 1 MiB) estimated to be high-entropy: the share of
+    evenly spread 64 KiB windows at or above the entropy threshold, times the file size."""
+    from .extract.engine import HIGH_ENTROPY_BITS, shannon_entropy
+
+    total = 0
+    for n in leafs:
+        if n.fmt not in (None, "data") or (n.size or 0) < min_size or not n.sha256:
+            continue
+        try:
+            with open(tree.blob_path(n), "rb") as f:
+                hi = 0
+                step = max(win, n.size // samples)
+                taken = 0
+                for off in range(0, n.size - win + 1, step):
+                    f.seek(off)
+                    taken += 1
+                    hi += shannon_entropy(f.read(win)) >= HIGH_ENTROPY_BITS
+        except OSError:
+            continue
+        if taken:
+            total += n.size * hi // taken
+    return total
+
+
 def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]) -> dict[str, Any]:
     leafs = [n for n in tree.nodes if n.kind == "file" and not n.extracted and not n.meta.get("false_carve")]
     execs = [n for n in leafs if n.fmt in EXECUTABLE_FORMATS]
@@ -261,7 +286,11 @@ def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]
     # bytes of a carved container that no carve explains; when the container itself belongs to an identified
     # component (a kernel image with an embedded initramfs), the rest of it is that component's own content
     gap_bytes = sum(n.meta.get("gap_bytes", 0) for n in tree.nodes if not identified(n.path))
+    # unrecognised data files that look compressed or encrypted, whoever claims them: a kernel's decompressed image
+    # holding tens of megabytes of an unknown packed payload is not "the kernel's own content"
+    opaque = _opaque_bytes(tree, leafs) + sum(n.meta.get("gap_high_entropy_bytes", 0) for n in tree.nodes)
     return {
+        "opaque_high_entropy_bytes": opaque,
         "leaf_files": len(leafs),
         "leaf_files_attributed": sum(1 for n in leafs if n.path in file_owner),
         "executables": len(execs),
@@ -354,11 +383,16 @@ def completeness(res: "ScanResult") -> dict[str, Any]:
     """What the scan could not look at: components missing from an SBOM are only as trustworthy as this is empty."""
     st = res.tree.stats
     cov = res.coverage
+    packed_data = max(cov.get("unexplained_high_entropy_bytes", 0), cov.get("opaque_high_entropy_bytes", 0))
+    # an image that is mostly encrypted or packed data is not "complete" however cleanly its parts unpacked
+    mostly_opaque = packed_data >= (1 << 20) or (st.input_bytes and packed_data * 20 >= st.input_bytes)
     return {
-        "complete": not (st.limits_hit or st.unextracted_containers or st.carve_failures or res.packed),
+        "complete": not (st.limits_hit or st.unextracted_containers or st.carve_failures or res.packed
+                         or mostly_opaque),
         "packed_executables": len(res.packed),
         "unexplained_bytes": cov.get("unexplained_bytes", 0),
-        "probably_encrypted_or_compressed_bytes": cov.get("unexplained_high_entropy_bytes", 0),
+        "probably_encrypted_or_compressed_bytes": max(cov.get("unexplained_high_entropy_bytes", 0),
+                                                      cov.get("opaque_high_entropy_bytes", 0)),
         "containers_not_extracted": len(st.unextracted_containers),
         "carved_containers_failed": len(st.carve_failures),
         "limits_hit": len(st.limits_hit),
