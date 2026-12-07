@@ -154,6 +154,18 @@ def _root_component(input_path: Path, tree: Tree, components: list[Component]) -
         pass
     if os_comps:
         props["firmbom:operating_systems"] = ", ".join(sorted({f"{c.name} {c.version or ''}".strip() for c in os_comps}))
+    # a package descriptor whose listed files are in the image with the hashes it states names the package the
+    # image is: its product, release, part number and supplier
+    descs = [c for c in components if any(e.method == "update:descriptor" for e in c.evidence)
+             and c.properties.get("firmbom:listed_files_confirmed")]
+    if descs:
+        d = max(descs, key=lambda c: (len(c.properties["firmbom:listed_files_confirmed"].split(", ")),
+                                      -min(f.count("/") for f in c.files)))
+        name, version, supplier = d.name, d.version, d.supplier or supplier
+        props["firmbom:identity_basis"] = "package descriptor " + min(d.files, key=lambda f: f.count("/"))
+        for k in ("firmbom:part_number", "firmbom:release_label", "firmbom:package_type"):
+            if d.properties.get(k):
+                props[k] = d.properties[k]
     return Component(bom_ref="firmware-image", name=name or input_path.name, version=version, type="firmware",
                      origin=ORIGIN_PROPRIETARY, supplier=supplier, hashes={"SHA-256": sha} if sha else {},
                      properties=props, confidence=1.0,

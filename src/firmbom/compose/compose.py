@@ -268,8 +268,6 @@ class _Comp:
             self.properties.setdefault(k, v)
         if self.origin == ORIGIN_UNKNOWN and c.origin != ORIGIN_UNKNOWN:
             self.origin = c.origin
-        if c.properties.get("firmbom:data_file_version"):
-            self.conflicts.add(c.properties["firmbom:data_file_version"])
         if c.version and self.version and not versions_agree(self.version, c.version):
             self.conflicts.add(c.version)
         elif c.version and not self.version:
@@ -597,8 +595,6 @@ class Composer:
                      licenses=list(dict.fromkeys(x for x in c.licenses if x)), purl_type=c.purl_type,
                      namespace=c.namespace, cpe=c.cpe, files=set(c.files), evidence=list(c.evidence),
                      properties=dict(c.properties), owner=owner, group_key=k[0], description=c.description)
-        if c.properties.get("firmbom:data_file_version"):
-            comp.conflicts.add(c.properties["firmbom:data_file_version"])
         self.comps[k] = comp
         return comp
 
@@ -666,9 +662,10 @@ class Composer:
                 for c in lst:
                     if c.version and c.version != main and self._header_statement(c):
                         # a release in the header of a data file (a configuration image the project's tool
-                        # wrote) beside the one release the project's code states: the code's component, the
-                        # data file's statement kept as a version conflict
-                        c.properties["firmbom:data_file_version"] = c.version
+                        # wrote) beside the one release the project's code states: the code's component; the
+                        # data file's statement says which tool release wrote it, not a second release of the
+                        # project, and is kept as a property
+                        c.properties["firmbom:data_file_version"] = f"{c.version} (header of {c.files[0]})"
                         c.version = main
             line_blocked: set[int] = set()
             for c in lst:
@@ -1781,6 +1778,7 @@ class Composer:
         groups = self._split_soname_series(groups)
         groups = self._group_plugin_dirs(groups)
         groups, roots = self._group_build_roots(groups)
+        groups = self._group_application_images(groups)
         groups = self._join_identified_copies(groups)
         for (kind, label), nodes in groups.items():
             gk_label = label
@@ -2438,6 +2436,54 @@ class Composer:
             out[new] = sorted((n for k in keys for n in out.pop(k)), key=lambda n: n.path)
             roots[new] = r
         return out, roots
+
+    def _application_image(self, n: Node) -> str | None:
+        """The application an unattributed file belongs to when it lies in an application image: an image file
+        named for its main program, holding that program in a top-level folder of the same name (hmi.ifs with
+        /hmi/bin/hmi). Images named otherwise (apps.img holding /apps/...) name no single application."""
+        if n.root is None or not n.rel:
+            return None
+        parts = n.rel.strip("/").split("/")
+        if len(parts) < 2:
+            return None
+        cache = self.__dict__.setdefault("_app_images", {})
+        if n.root not in cache:
+            app = None
+            root = self.view.tree.nodes[n.root]
+            segs = [s for s in root.path.split("/") if s and not s.startswith("@")]
+            stem = segs[-1].split(".", 1)[0] if segs else ""
+            mains = self.__dict__.get("_exec_mains")
+            if mains is None:  # (root, top folder) of every executable named like its top-level folder
+                mains = self._exec_mains = set()
+                for x in self.view.leaf_files():
+                    if x.root is not None and x.fmt in _EXEC_FMTS and x.rel:
+                        xp = x.rel.strip("/").split("/")
+                        if len(xp) >= 2 and xp[-1] == xp[0]:
+                            mains.add((x.root, xp[0]))
+            if len(stem) >= 3 and (n.root, stem) in mains:
+                app = stem
+            cache[n.root] = app
+        app = cache[n.root]
+        return app if app and parts[0] == app else None
+
+    def _group_application_images(self, groups: dict[tuple[str, str], list[Node]]) -> dict[tuple[str, str], list[Node]]:
+        """Unattributed binaries of an application image are one application, named for the image."""
+        out: dict[tuple[str, str], list[Node]] = {}
+        apps: dict[str, list[Node]] = {}
+        for key, nodes in groups.items():
+            if key[0] in ("firmware-directory", "release-directory", "distro-package", "project"):
+                out[key] = nodes
+                continue
+            keep = []
+            for n in nodes:
+                app = self._application_image(n)
+                (apps.setdefault(app, []) if app else keep).append(n)
+            if keep:
+                out[key] = keep
+        for app, ns in sorted(apps.items()):
+            k = ("application-image", app)
+            out[k] = sorted([*out.get(k, []), *ns], key=lambda n: n.path)
+        return out
 
     def _group_for(self, n: Node) -> tuple[str, str]:
         rel = n.rel or ""

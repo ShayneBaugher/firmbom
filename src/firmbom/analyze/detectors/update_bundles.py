@@ -170,6 +170,7 @@ _DESC_NAME = re.compile(r"(?i)^version\.(?:inf|der|p7m|txt)$")
 _DESC_LINE = re.compile(r"([A-Za-z][A-Za-z0-9 ]{0,40}?)\s*=\s*([\x21-\x7e][\x20-\x7e]{0,200}?)\s*$")
 _DESC_VERSION = re.compile(r"^(?P<product>[A-Za-z][\w.-]*?)_(?P<version>\d+(?:\.\d+){1,3})(?:_(?P<label>[A-Za-z]+))?$")
 MAX_DESC = 64 << 10
+_ORG = re.compile(r"[A-Z][A-Za-z0-9&.-]{1,30}(?: [A-Z][A-Za-z0-9&.-]{1,30}){0,2}")
 
 
 def descriptor(data: bytes, path: str, by_sha: dict[str, list[str]]) -> Candidate | None:
@@ -178,14 +179,21 @@ def descriptor(data: bytes, path: str, by_sha: dict[str, list[str]]) -> Candidat
     "File<N> Hash Value" (SHA-256), "File<N> Size"). The package is a component; a listed file whose content
     has that hash is confirmed."""
     kv: dict[str, str] = {}
+    keys: dict[str, str] = {}
     for raw in data.decode("latin-1").replace("\r", "").split("\n"):
         m = _DESC_LINE.search(raw)
         if m:
-            kv.setdefault(m.group(1).strip().lower(), m.group(2))
+            k = m.group(1).strip()
+            kv.setdefault(k.lower(), m.group(2))
+            keys.setdefault(k.lower(), k)
     m = _DESC_VERSION.match(kv.get("version number", ""))
     if not m:
         return None
-    part = next((v for k, v in kv.items() if k.endswith("part number")), None)
+    part_key = next((k for k in kv if k.endswith("part number")), None)
+    part = kv.get(part_key) if part_key else None
+    # "<Organisation> Part Number": the organisation whose part numbering names the package supplies it
+    org = keys[part_key][: -len("part number")].strip() if part_key else ""
+    supplier = org if _ORG.fullmatch(org) else None
     listed, confirmed = [], []
     for i in range(1, 65):
         name = kv.get(f"file{i}")
@@ -200,10 +208,12 @@ def descriptor(data: bytes, path: str, by_sha: dict[str, list[str]]) -> Candidat
              "firmbom:listed_files_confirmed": ", ".join(confirmed)}
     detail = "package descriptor" + (f"; {len(confirmed)} of {len(listed)} listed files match their SHA-256"
                                      if listed else "")
-    return _cand(m.group("product"), m.group("version"), path, "update:descriptor", detail,
-                 f"Version Number = {kv['version number']}", props, files=[path], owns=True,
-                 group=f"update-descriptor:{m.group('product').lower()}:{m.group('version')}",
-                 confidence=0.95 if confirmed else 0.85)
+    c = _cand(m.group("product"), m.group("version"), path, "update:descriptor", detail,
+              f"Version Number = {kv['version number']}", props, files=[path], owns=True,
+              group=f"update-descriptor:{m.group('product').lower()}:{m.group('version')}",
+              confidence=0.95 if confirmed else 0.85)
+    c.supplier = supplier
+    return c
 
 
 def detect_update_bundles(view, facts) -> list[Candidate]:

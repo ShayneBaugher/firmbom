@@ -112,7 +112,44 @@ def test_header_statement_of_a_data_file_folds_into_the_code_release(tmp_path):
     _tar(img, files)
     comps = [c for c in _scan(tmp_path, img).components if c.name == sig.name]
     assert [c.version for c in comps] == ["8.1.0.12"]
-    assert comps[0].version_conflicts == ["8.1.0.7"] and len(comps[0].files) == 2
+    assert comps[0].version_conflicts == [] and len(comps[0].files) == 2
+    assert comps[0].properties["firmbom:data_file_version"].startswith("8.1.0.7 (header of ")
+
+
+def test_application_image_names_its_unattributed_binaries(tmp_path):
+    """An image named for its main program (acmehmi.ifs with /acmehmi/bin/acmehmi) is one application; an image
+    named otherwise (apps.img with /apps/...) leaves its programs apart."""
+    import io
+    import tarfile
+    inner = io.BytesIO()
+    with tarfile.open(fileobj=inner, mode="w") as t:
+        for name, data in {"acmehmi/bin/acmehmi": _elf(b"acme hmi main"),
+                           "acmehmi/lib/libAcmeCore.so.1": _elf(b"acme hmi core"),
+                           "acmehmi/plugins/libclimate.so": _elf(b"acme climate plugin")}.items():
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            t.addfile(ti, io.BytesIO(data))
+    img = tmp_path / "pkg.tar"
+    _tar(img, {"/images/acmehmi.tar": inner.getvalue(), "/apps/bin/acme-tool": _elf(b"acme tool"),
+               "/apps/bin/acme-agent": _elf(b"acme agent")})
+    by = {c.name: c for c in _scan(tmp_path, img).components}
+    hmi = by["acmehmi"]
+    assert len(hmi.files) == 3 and hmi.properties.get("firmbom:grouping") == "application-image"
+    assert "acme-tool" in by and "acme-agent" in by
+
+
+def test_root_component_is_the_verified_package(tmp_path):
+    import hashlib
+
+    from firmbom.scan import scan
+    app = b"acme application archive" * 40
+    desc = (b"Acme Part Number = AB12-34567-XY\nVersion Number = AcmeHU2.0_1.2.345_PRODUCT\nType = Application\n"
+            b"File1 = app.bin\nFile1 Hash Value = " + hashlib.sha256(app).hexdigest().encode() + b"\n")
+    img = tmp_path / "pkg.tar"
+    _tar(img, {"/Version.inf": desc, "/app.bin": app})
+    r = scan(img, tmp_path / "w", isolate=False)
+    assert (r.root.name, r.root.version, r.root.supplier) == ("AcmeHU2.0", "1.2.345", "Acme")
+    assert r.root.properties["firmbom:part_number"] == "AB12-34567-XY"
 
 
 def test_package_descriptor_names_the_firmware_package(tmp_path):
