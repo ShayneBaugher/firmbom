@@ -69,3 +69,38 @@ def test_classify_unversioned_name_match():
     # OpenWrt libc is musl: the feed source basename gives the second name
     assert classify(["libc", "musl"], "1.2.5", [("libc", "")]) == UNVERSIONED
     assert classify(["libc", "musl"], "1.2.5-r4", [("musl", "1.2.5")]) == OK
+
+from bench.scorers._b_match import KERNEL_NAMES, kernel_version_of, truth_identity
+
+
+def test_kernel_version_of_kmod_version():
+    assert kernel_version_of("6.6.144-r1") == "6.6.144"
+    assert kernel_version_of("4.14.171-1") == "4.14.171"
+    assert kernel_version_of("") == ""
+
+
+def test_in_tree_kmod_identity_is_the_kernel():
+    names, ver = truth_identity("kmod-nft-core", "6.6.144-r1", "", "", True, "6.6.144")
+    assert names == KERNEL_NAMES and ver == "6.6.144"
+    # a firmbom linux component at the same version is ok, a different kernel version is wrong_version
+    assert classify(names, ver, [("linux", "6.6.144")]) == OK
+    assert classify(names, ver, [("kernel", "5.15.0")]) == WRONG_VERSION
+    assert classify(names, ver, [("linux_kernel", "")]) == UNVERSIONED
+    assert classify(names, ver, [("nftables", "1.0.0")]) == MISNAMED
+
+
+def test_out_of_tree_kmod_uses_source_package_name():
+    names, ver = truth_identity("kmod-wireguard", "1.0.20210606-r1", "wireguard", "", False, "6.6.144")
+    assert names == ["kmod-wireguard", "wireguard"] and ver == "1.0.20210606-r1"
+    assert classify(names, ver, [("wireguard", "1.0.20210606")]) == OK
+    assert classify(names, ver, [("linux", "6.6.144")]) == MISNAMED
+
+
+def test_binary_identity_uses_makefile_source_and_upstream_name():
+    names, ver = truth_identity("libc", "1.2.5-r4", "musl", "musl", False, "")
+    assert names == ["libc", "musl"] and ver == "1.2.5-r4"
+    assert classify(names, ver, [("musl", "1.2.5")]) == OK
+    names, _ = truth_identity("libuuid1", "2.40.2-r1", "util-linux", "", False, "")
+    assert classify(names, "2.40.2-r1", [("util-linux", "2.40.2")]) == OK
+    # a missing source gives the binary name only, and a duplicate name is not repeated
+    assert truth_identity("busybox", "1.36.1-r3", "", "busybox", False, "") == (["busybox"], "1.36.1-r3")

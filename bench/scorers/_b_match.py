@@ -15,6 +15,15 @@ Version rule (``upstream_version``)
   4. drop a trailing ``-<YYYY-MM-DD>-<hex>`` git date-and-hash (keeps the date only if the version is nothing else).
   Versions equal after this rule are the same upstream version.
 
+Truth identity (``truth_identity``)
+  A binary package's identity is its binary name, its source directory basename (from the OpenWrt Makefile map,
+  ``_b_srcmap.py``; the ipk control ``Source`` is the cross-check) and the Makefile's upstream PKG_NAME.
+  Kernel modules are special. A kmod-* package whose source directory is under package/kernel/linux is built
+  from the Linux kernel tree, so its identity is the Linux kernel at the image's kernel version (the upstream
+  part of the kmod version, e.g. 6.6.144-r1 -> 6.6.144). Such a package is matched by a firmbom component named
+  linux, linux_kernel or kernel with that version. A kmod-* package from package/kernel/<name> (out of tree) is
+  identified by that source-package name, like any other package.
+
 Classification of a truth package with at least one ELF file (``classify``)
   ok            an owning component (owner of one of its ELF files) has a matching name and the same upstream version
   unversioned   an owner has a matching name and firmbom reports no version
@@ -76,6 +85,26 @@ def versions_match(firmbom_version: str | None, truth_version: str | None) -> bo
     fv = upstream_version(firmbom_version)
     tv = upstream_version(truth_version)
     return bool(fv) and fv == tv
+
+
+KERNEL_NAMES = ["linux", "linux_kernel", "kernel"]
+
+
+def kernel_version_of(kmod_version: str | None) -> str:
+    """Upstream kernel version from a kmod version: '6.6.144-r1' -> '6.6.144', '4.14.171-1' -> '4.14.171'."""
+    return upstream_version(kmod_version)
+
+
+def truth_identity(name: str, version: str, src_basename: str, src_pkg_name: str, in_tree_kernel: bool,
+                   kernel_version: str) -> tuple[list[str], str]:
+    """(names, version) that a firmbom component must match for a truth package (see the docstring)."""
+    if in_tree_kernel and kernel_version:
+        return list(KERNEL_NAMES), kernel_version
+    names = [name]
+    for extra in (src_basename, src_pkg_name):
+        if extra and extra not in names:
+            names.append(extra)
+    return names, version
 
 
 def classify(truth_names: list[str], truth_version: str, owners: list[tuple[str, str]]) -> str:

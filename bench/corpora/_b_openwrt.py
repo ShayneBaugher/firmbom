@@ -104,7 +104,18 @@ def discover(rel: str, target: str) -> dict[str, Any] | None:
         if cand in names:
             manifest = cand
             break
-    return {"rootfs": rootfs[0], "manifest": manifest, "stem": stem, "listing_url": listing_url}
+    return {"rootfs": rootfs[0], "manifest": manifest, "stem": stem, "listing_url": listing_url,
+            "toolchain": toolchain_of(names)}
+
+
+def toolchain_of(names: list[str]) -> dict[str, str]:
+    """C library and GCC version of the target's toolchain, from the SDK/toolchain file names of its directory
+    (e.g. openwrt-sdk-24.10.8-x86-64_gcc-13.3.0_musl.Linux-x86_64.tar.zst). {} when not named there."""
+    for n in names:
+        m = re.search(r"_gcc-([\d.]+)_([A-Za-z]+)", n)
+        if m:
+            return {"libc": m.group(2).lower(), "gcc": m.group(1)}
+    return {}
 
 
 def item_id(rel: str, target: str) -> str:
@@ -410,4 +421,5 @@ def fetch_release_target(rel: str, target: str, src_root: Path) -> dict[str, Any
     meta_path.write_text(json.dumps(meta, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return {"rootfs_path": tar_path, "manifest_path": manifest_path, "sums_url": meta.get("sums_url"),
             "sha256": digest, "rootfs_name": found["rootfs"], "dir": d,
-            "rootfs_url": meta.get("rootfs_url"), "manifest_url": meta.get("manifest_url")}
+            "rootfs_url": meta.get("rootfs_url"), "manifest_url": meta.get("manifest_url"),
+            "toolchain": found["toolchain"]}

@@ -1,22 +1,30 @@
 """Scorer for corpus B (OpenWrt and Buildroot build-system truth). Does not import firmbom.
 
+Policy. Corpus B measures identification "when no distribution binary matches". firmbom is run with its
+default options only: no --debuginfod, no knowledge-base (--known-files) flags, no --vex, and no vulnerability
+database (--vulndb is not needed to identify components). The only arguments passed are ``-w`` (a work
+directory on D:, because firmbom's default temporary directory is on C:) and the item image.
+
 For each item of the split, every truth package that owns at least one ELF file is classified by the firmbom
 components that own those files (``tree.jsonl``: a file row's ``component`` names a ``bom_ref`` of ``scan.json``).
-The outcome rules are in ``bench/scorers/_b_match.py``:
+Truth identity (``_b_match.truth_identity``): the binary name, the source directory basename from the OpenWrt
+Makefile map (ipk ``Source`` as fallback), and the Makefile's PKG_NAME. An in-tree kernel module (kmod-* under
+package/kernel/linux) is identified by the Linux kernel at the image's kernel version. Outcome rules:
 
-  ok, unversioned, wrong_version, misnamed, missing
+  ok, unversioned, wrong_version, misnamed, missing   (see ``_b_match.py``)
+
+Kernel modules stay in the denominator and are also reported separately in ``by_category``.
 
 Metrics (per split, OpenWrt and Buildroot combined):
   B.name_version_recall  = ok / truth packages with an ELF file
   B.wrong_rate           = (wrong_version + misnamed) / (ok + unversioned + wrong_version + misnamed)
-                           (the share of the packages firmbom attributed to a component that are wrong)
 
 The detail keeps, besides the metrics:
   by_kind      the same counts for ``openwrt-rootfs`` and ``buildroot-rootfs``
   by_category  the same counts for kernel modules (``kmod-*``) and userland packages
+  source       how each OpenWrt truth package's source identity was found (makefile / ipk / none) and the
+               Makefile-vs-ipk disagreements
   per_item     counts, run status and the wrong examples of each item
-  alt_cpe      the same counts when the truth name also includes the feed's CPE product. Not a metric: the
-               OpenWrt feeds carry no source path, so the CPE product is the only other name the feed gives.
 """
 
 from __future__ import annotations
@@ -31,13 +39,12 @@ from ..scorecard import save_result
 from . import _b_match as m
 
 CORPUS = "B"
-VULNDB = Path(r"D:\firmbom-work\tmp\vulndb-all.sqlite")
 OUTCOMES = (m.OK, m.UNVERSIONED, m.WRONG_VERSION, m.MISNAMED, m.MISSING)
 
 
 def _run_args(item: str, commit: str) -> list[str]:
     work = common.data_root() / "tmp" / f"work-{commit}-{item}"
-    return ["--vulndb", str(VULNDB), "-w", str(work)]
+    return ["-w", str(work)]
 
 
 def _ensure_run(item: str, image: Path, commit: str, tool: str) -> Path:
@@ -84,18 +91,21 @@ def _category(name: str) -> str:
     return "kernel_module" if name.startswith("kmod-") else "userland"
 
 
-def _classify_all(packages: list[dict[str, Any]], owners: dict[str, list[tuple[str, str]]],
-                  alt: bool) -> list[dict[str, Any]]:
+def _classify_all(truth: dict[str, Any], packages: list[dict[str, Any]],
+                  owners: dict[str, list[tuple[str, str]]]) -> list[dict[str, Any]]:
+    kernel_version = truth.get("kernel_version", "")
     out = []
     for p in packages:
-        names = [p["name"]] + ([p["source_basename"]] if p.get("source_basename") else [])
-        if alt and p.get("cpe_product"):
-            names.append(p["cpe_product"])
+        names, version = m.truth_identity(
+            p["name"], p.get("version", ""), p.get("source_basename", ""), p.get("src_pkg_name", ""),
+            bool(p.get("in_tree_kernel")), kernel_version)
         pair: list[tuple[str, str]] = []
         for e in p["elf_files"]:
             pair.extend(owners.get(e, []))
         out.append({"name": p["name"], "version": p.get("version", ""), "category": _category(p["name"]),
-                    "outcome": m.classify(names, p.get("version", ""), pair),
+                    "source_method": p.get("source_method", "none"),
+                    "identity_names": names, "identity_version": version,
+                    "outcome": m.classify(names, version, pair),
                     "elf_files": p["elf_files"][:5],
                     "owners": sorted({f"{n}@{v}" for n, v in pair})[:6]})
     return out
@@ -105,22 +115,19 @@ def _score_item(truth: dict[str, Any], run: Path) -> dict[str, Any]:
     run_rec: dict[str, Any] = {}
     if (run / "run.json").exists():
         run_rec = json.loads((run / "run.json").read_text(encoding="utf-8"))
-    res: dict[str, Any] = {"kind": truth.get("kind", ""), "run_exit": run_rec.get("exit"), "packages": [],
-                           "alt_packages": []}
+    res: dict[str, Any] = {"kind": truth.get("kind", ""), "run_exit": run_rec.get("exit"), "packages": []}
     elf_pkgs = [p for p in truth["packages"] if p.get("elf_files")]
     if not (run / "scan.json").exists():
         res["error"] = f"no scan.json (exit {run_rec.get('exit')})"
         res["packages"] = [{"name": p["name"], "version": p.get("version", ""), "category": _category(p["name"]),
-                            "outcome": m.MISSING, "elf_files": p["elf_files"][:5], "owners": []}
-                           for p in elf_pkgs]
-        res["alt_packages"] = res["packages"]
+                            "source_method": p.get("source_method", "none"), "outcome": m.MISSING,
+                            "elf_files": p["elf_files"][:5], "owners": []} for p in elf_pkgs]
         return res
     scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
     comps = _load_components(scan)
     wanted = {e for p in elf_pkgs for e in p["elf_files"]}
     owners = _file_owners(run, comps, wanted)
-    res["packages"] = _classify_all(elf_pkgs, owners, alt=False)
-    res["alt_packages"] = _classify_all(elf_pkgs, owners, alt=True)
+    res["packages"] = _classify_all(truth, elf_pkgs, owners)
     return res
 
 
@@ -145,22 +152,21 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     items = [(i, img, tp) for i, img, tp in corpus_b.items() if common.split_of(CORPUS, i) == split]
     per_item: dict[str, Any] = {}
     all_main: list[dict[str, Any]] = []
-    all_alt: list[dict[str, Any]] = []
     by_kind: dict[str, list[dict[str, Any]]] = {}
     by_cat: dict[str, list[dict[str, Any]]] = {}
-    alt_by_kind: dict[str, list[dict[str, Any]]] = {}
+    methods: dict[str, int] = {}
     for item, img, tp in items:
         truth = json.loads(tp.read_text(encoding="utf-8"))
         run = _ensure_run(item, img, commit, tool)
         res = _score_item(truth, run)
         kind = res["kind"] or "unknown"
         all_main += res["packages"]
-        all_alt += res["alt_packages"]
         by_kind.setdefault(kind, []).extend(res["packages"])
-        alt_by_kind.setdefault(kind, []).extend(res["alt_packages"])
         for r in res["packages"]:
             by_cat.setdefault(r["category"], []).append(r)
+            methods[r["source_method"]] = methods.get(r["source_method"], 0) + 1
         per_item[item] = {"kind": kind, "run_exit": res["run_exit"], "error": res.get("error", ""),
+                          "kernel_version": truth.get("kernel_version", ""),
                           "counts": _counts(res["packages"]),
                           "wrong_examples": [r for r in res["packages"]
                                              if r["outcome"] in (m.WRONG_VERSION, m.MISNAMED)][:25]}
@@ -172,19 +178,19 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         metrics["B.wrong_rate"] = overall["wrong_rate"]
     detail = {
         "split": split, "commit": commit, "tool": tool, "items": sorted(i for i, _, _ in items),
+        "firmbom_args": "default options (-w work dir only)",
         "combined": overall,
         "by_kind": {k: _rates(_counts(v)) for k, v in by_kind.items()},
         "by_category": {k: _rates(_counts(v)) for k, v in by_cat.items()},
-        "alt_cpe": {"combined": _rates(_counts(all_alt)),
-                    "by_kind": {k: _rates(_counts(v)) for k, v in alt_by_kind.items()}},
+        "source_method_counts": methods,
         "per_item": per_item,
-        "rules": {"ok": "owner name matches and same upstream version",
-                  "unversioned": "owner name matches, firmbom gives no version",
-                  "wrong_version": "owner name matches, different upstream version",
+        "rules": {"ok": "identity name matches and same upstream version",
+                  "unversioned": "identity name matches, firmbom gives no version",
+                  "wrong_version": "identity name matches, different upstream version",
                   "misnamed": "owners exist, none name-matches",
                   "missing": "no owner for any ELF file",
-                  "name": "package name (lower case, _ and . as -, lib prefix optional); OpenWrt source basename "
-                          "when the truth has one (none: the published feeds carry no Source field)"},
+                  "identity": "binary name; source dir basename (Makefile map, ipk Source fallback); PKG_NAME; "
+                              "in-tree kmod -> linux/linux_kernel/kernel at the image kernel version"},
     }
     save_result(split, commit, "B", metrics, detail)
     return metrics

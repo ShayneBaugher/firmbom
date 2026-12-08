@@ -1,4 +1,5 @@
 # Driver for corpus B Buildroot builds (runs in background; logs under D:\firmbom-bench\corpora\B\br\logs).
+param([switch]$SkipSource)
 $ErrorActionPreference = 'Continue'
 $root = 'D:\firmbom-bench\corpora\B\br'
 $logs = Join-Path $root 'logs'
@@ -14,7 +15,7 @@ if ($LASTEXITCODE -ne 0) { "image build failed" | Out-File -Append (Join-Path $l
 function Run-Cfg([string]$cfg, [string]$mode) {
   $log = Join-Path $logs "$cfg.$mode.log"
   "$(Get-Date -Format s) start $cfg $mode" | Out-File -Append (Join-Path $logs 'driver.log') -Encoding utf8
-  docker run --rm -v firmbom-b-work:/work -v "${root}\dl:/dl" -v "${root}\ccache:/ccache" -v "${root}\out:/out" `
+  docker run --rm -e BR_JOBS=3 -v firmbom-b-work:/work -v "${root}\dl:/dl" -v "${root}\ccache:/ccache" -v "${root}\out:/out" `
     firmbom-b-builder $cfg $mode *> $log
   $rc = $LASTEXITCODE
   "$(Get-Date -Format s) end $cfg $mode rc=$rc" | Out-File -Append (Join-Path $logs 'driver.log') -Encoding utf8
@@ -22,13 +23,14 @@ function Run-Cfg([string]$cfg, [string]$mode) {
 }
 
 # 1. serial source pre-fetch so the two build lanes never race on the download cache
-foreach ($c in $cfgs) { Run-Cfg $c 'source' | Out-Null }
+#    (skipped with -SkipSource once the sources are in the cache; the build trees in volume firmbom-b-work resume)
+if (-not $SkipSource) { foreach ($c in $cfgs) { Run-Cfg $c 'source' | Out-Null } }
 
 # 2. two lanes, four configs each
 $laneA = { param($list, $root, $logs)
   foreach ($c in $list) {
     $log = Join-Path $logs "$c.build.log"
-    docker run --rm -v firmbom-b-work:/work -v "${root}\dl:/dl" -v "${root}\ccache:/ccache" -v "${root}\out:/out" `
+    docker run --rm -e BR_JOBS=3 -v firmbom-b-work:/work -v "${root}\dl:/dl" -v "${root}\ccache:/ccache" -v "${root}\out:/out" `
       firmbom-b-builder $c build *> $log
     "$(Get-Date -Format s) end $c build rc=$LASTEXITCODE" | Out-File -Append (Join-Path $logs 'driver.log') -Encoding utf8
   }

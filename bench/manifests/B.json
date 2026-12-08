@@ -5,7 +5,7 @@
    "files": {
     "items/owrt-19.07.10-armvirt-32/openwrt.manifest": "070d937b8e3c299df2f8ca4f01a077df5b86b428a38361c30e736f9a88b24ec0",
     "items/owrt-19.07.10-armvirt-32/rootfs-nodb.tar": "b83fd791011d99ab9c3736740fbdaab8685f2e5035551f5b04b236410a1441cc",
-    "items/owrt-19.07.10-armvirt-32/truth.json": "5addbfb0b9d90685409fdba21ac8ca6e0c58f165d5faf84ecdf70c0e431953be"
+    "items/owrt-19.07.10-armvirt-32/truth.json": "e00c02ef31b4c04fcea6558698c16df456e1441788c98affb452e28a84bf3b2d"
    },
    "source": {
     "feed_indexes": [
@@ -51,7 +51,7 @@
    "files": {
     "items/owrt-19.07.10-x86-64/openwrt.manifest": "00a1c1d06e0c5f57105286ff503769c926d242719678cb56e66ef1fa75c74f17",
     "items/owrt-19.07.10-x86-64/rootfs-nodb.tar": "fd1f9bcc53bfb73ef4962b0e66fb68bf5b351f13a1cd14687d2cd32b524e6326",
-    "items/owrt-19.07.10-x86-64/truth.json": "45c14a36f670aeb601aad9ded2eceb12e7b9539a9a86dbba4cae8ef5e4ba9405"
+    "items/owrt-19.07.10-x86-64/truth.json": "368ac0a9c3828fc61f43b410137f691599776aca7fa618ecdb58a142c61cce88"
    },
    "source": {
     "feed_indexes": [
@@ -97,7 +97,7 @@
    "files": {
     "items/owrt-21.02.7-armvirt-32/openwrt.manifest": "d5ff14af471fc675e2a096f6b295ae4a2573eb896f22d141007cdb5deae9d929",
     "items/owrt-21.02.7-armvirt-32/rootfs-nodb.tar": "50885264eb007b4b881b4547b8ff38de2ab1df305fa9a80aa7ada32ac23c60c4",
-    "items/owrt-21.02.7-armvirt-32/truth.json": "7086e5c983034163db30ec8fe816ad13e2477a43d39eb6dc11af590802a5e7cd"
+    "items/owrt-21.02.7-armvirt-32/truth.json": "2d5d7ba1690d8ba0192c9695dbde50c257514eb39a81c68c6c9b574f6321b13e"
    },
    "source": {
     "feed_indexes": [
@@ -143,7 +143,7 @@
    "files": {
     "items/owrt-21.02.7-malta-be/openwrt.manifest": "d1cd767e1b9a763e9df683a33f013ac63fe3cbd020a0f910bc695340eb2f2e23",
     "items/owrt-21.02.7-malta-be/rootfs-nodb.tar": "495db602d489b4faf813b0b6dc5f5df8d4d686cff05908d8562d4b834ae8b17d",
-    "items/owrt-21.02.7-malta-be/truth.json": "454a94e17e44ab10d01c41e68b4289d007c16ec088a7da3eaa8cfca48f15de52"
+    "items/owrt-21.02.7-malta-be/truth.json": "f044b3ad4401233ebe5810cdb4e7a16813b462fd20b13e86097445661aa42fe0"
    },
    "source": {
     "feed_indexes": [
@@ -189,7 +189,7 @@
    "files": {
     "items/owrt-21.02.7-x86-64/openwrt.manifest": "27d900f6145c053f39169b4bafd33c0d8cfdca74dd20796ef6600f25202a4790",
     "items/owrt-21.02.7-x86-64/rootfs-nodb.tar": "15967eb476c2241d48d6cc6bc7333033dc2927cf93b1ee182a15822fa8f5697f",
-    "items/owrt-21.02.7-x86-64/truth.json": "672326f37bce192d28e2afcda5d94b2879f86010490d8ad780f087114d05bf5d"
+    "items/owrt-21.02.7-x86-64/truth.json": "2656d133558184a778bbe7ffb8db41d60ef0ab2a6072bce0792ed946801c5219"
    },
    "source": {
     "feed_indexes": [
@@ -235,7 +235,7 @@
    "files": {
     "items/owrt-22.03.7-armvirt-32/openwrt.manifest": "cf180526e56e21037ae582167958e5e7cf68dd57a82096fb633c2eed0807df0a",
     "items/owrt-22.03.7-armvirt-32/rootfs-nodb.tar": "5a59ec8d3a8bedf90a05fe321977e14d121fef2a53e2fa99a0d116786fa13dc0",
-    "items/owrt-22.03.7-armvirt-32/truth.json": "88d980583f5f2f5fb339308b8f414c981fa67256390ab88dd744be709c5160a1"
+    "items/owrt-22.03.7-armvirt-32/truth.json": "1ef6c68a1874241c10ba9787cf60b72034b65ea1d06a98273744728a4ba1ff0b"
    },
    "source": {
     "feed_indexes": [
@@ -281,7 +281,7 @@
    "files": {
     "items/owrt-22.03.7-malta-be/openwrt.manifest": "7fccbde5d5fbf53b8c84decee764577428fe83289cdf533d897bc8d3fd0d7b41",
     "items/owrt-22.03.7-malta-be/rootfs-nodb.tar": "2e3a83181d79817e057082277c84c530af86dcaea74bf050b1f79fb80d11d260",
-    "items/owrt-22.03.7-malta-be/truth.json": "a6aa35d44dbb6362471c3b3f073c4c8e4624c0fca482c30e59ef94c210dfb9e1"
+    "items/owrt-22.03.7-malta-be/truth.json": "5d23cf3190ffc6d8c34f8b94d935c5bd197b76868b158893aebe9797b7a409ba"
    },
    "source": {
     "feed_indexes": [
@@ -327,7 +327,7 @@
    "files": {
     "items/owrt-22.03.7-x86-64/openwrt.manifest": "77b2e92bdc633ddf851c19cb0682ebefcb1c6ce1960fb506e7463b83cdb82c54",
     "items/owrt-22.03.7-x86-64/rootfs-nodb.tar": "f258266f2a71477bb41a720ff229b95c88a2e117c22d1cd7e02e771040ec16c6",
-    "items/owrt-22.03.7-x86-64/truth.json": "555f5d45689653234a905e918b766758b91c66961f1524f06cff786622a23d2f"
+    "items/owrt-22.03.7-x86-64/truth.json": "e038ac5a7869b057cf9b4d5169e3ca36fac20aba733d6242899741e2774b2731"
    },
    "source": {
     "feed_indexes": [
@@ -373,7 +373,7 @@
    "files": {
     "items/owrt-23.05.5-armsr-armv7/openwrt.manifest": "df0c964bea29d51bea0c9e14618485c9ad509070d006b00c9f1b1de4ef217372",
     "items/owrt-23.05.5-armsr-armv7/rootfs-nodb.tar": "f2a2fee970e96a4de4bc87add12b37b6a095bb9dc271698d4abfd4ab030090ef",
-    "items/owrt-23.05.5-armsr-armv7/truth.json": "294c6f2a0d02b53421dcfb90346ac7269c3620fb4d41989bd85bcbe5f8b16e75"
+    "items/owrt-23.05.5-armsr-armv7/truth.json": "0d9f1ff32ecc6571b58d861e4aa017bf657aefdb9d28aaa999af25e917239757"
    },
    "source": {
     "feed_indexes": [
@@ -419,7 +419,7 @@
    "files": {
     "items/owrt-23.05.5-armsr-armv8/openwrt.manifest": "7bb06fb74762d18c468c64f31e10beca1fb446812fc7f62468b625619ad793c2",
     "items/owrt-23.05.5-armsr-armv8/rootfs-nodb.tar": "624a5578c5ced121e9a36c8c249de5488647cf90cebb28b33d735f84eb74eab6",
-    "items/owrt-23.05.5-armsr-armv8/truth.json": "a18901d6f6d52d6c765aa2de17f8aa48fa33944d101544c9b4dbd2e60503a40c"
+    "items/owrt-23.05.5-armsr-armv8/truth.json": "36048baad039cfeae14bd4c778da2ff5a343ee4c090fadb4461b8c6aa62c2a70"
    },
    "source": {
     "feed_indexes": [
@@ -465,7 +465,7 @@
    "files": {
     "items/owrt-23.05.5-malta-be/openwrt.manifest": "d8a83900105d6e89e98f02cf056cd25d70700ca769bf80753c5d933d1a3bbc69",
     "items/owrt-23.05.5-malta-be/rootfs-nodb.tar": "fae743a94145a840f579d915771d899e7557f47a4c85a37d74b8037f1955739f",
-    "items/owrt-23.05.5-malta-be/truth.json": "01b74e1ead92d649dc6c3896943f394eaf8c6777650c2fa63c7e934263190257"
+    "items/owrt-23.05.5-malta-be/truth.json": "d43ff5b576bd378af8685b5be67ca12f7c3a0f91c5898d79efa39d5d6121fe66"
    },
    "source": {
     "feed_indexes": [
@@ -511,7 +511,7 @@
    "files": {
     "items/owrt-23.05.5-x86-64/openwrt.manifest": "dd40f52bc073870ebafe260463683419b2bb36e226c34d4c0002e6b62195b8d6",
     "items/owrt-23.05.5-x86-64/rootfs-nodb.tar": "c7db210b2650f66e6c3053b201c7f5ec7f92ef421c42771036be97bf0d03a113",
-    "items/owrt-23.05.5-x86-64/truth.json": "4d27550c36e99a4d2f75664e89b0b90c2bf9d305f19185587b28bf4aacf1193a"
+    "items/owrt-23.05.5-x86-64/truth.json": "c32b94d11066e934b19be09633508d328a9e0c6e0a5aa5236a84203edeef1fb1"
    },
    "source": {
     "feed_indexes": [
@@ -557,7 +557,7 @@
    "files": {
     "items/owrt-24.10.8-armsr-armv7/openwrt.manifest": "ca57c0c827abe95b3339f3b0c9b6588a5570c86f7ed79598d2d44a0f72fcf4aa",
     "items/owrt-24.10.8-armsr-armv7/rootfs-nodb.tar": "d5ebf50e2f99d061dca42ef7a0f2c2f143d4f32607740ca4df5b50cb205ac077",
-    "items/owrt-24.10.8-armsr-armv7/truth.json": "aae9fcbc3113ae11853aa17ddeec84a980869ed42b32ec057d000c23cc0a47d9"
+    "items/owrt-24.10.8-armsr-armv7/truth.json": "b420ea5d2ea69abab67f98cbb272c5751db4412fcfbd2850abe2cc559c9a9f36"
    },
    "source": {
     "feed_indexes": [
@@ -598,7 +598,7 @@
    "files": {
     "items/owrt-24.10.8-armsr-armv8/openwrt.manifest": "aace51c357bcd1c31873ff14ec8bc338f3d7477b8f920fdf9e62447bf46d24a4",
     "items/owrt-24.10.8-armsr-armv8/rootfs-nodb.tar": "44785f6eb273228954bba64136cd7adbf61740ea4e64799288488021e01abbce",
-    "items/owrt-24.10.8-armsr-armv8/truth.json": "c4da0a232853d220b949d9b3343ecc7b2a7e96e9b0e6abfae03ceb903d02a6e0"
+    "items/owrt-24.10.8-armsr-armv8/truth.json": "09d2617e84d35d351b07b53e2acaf0d05a8f91c5e61cabc7776f8bcfcbee8ec9"
    },
    "source": {
     "feed_indexes": [
@@ -639,7 +639,7 @@
    "files": {
     "items/owrt-24.10.8-malta-be/openwrt.manifest": "b8cb477af3a80db5f9c70b75f52dec0c1c50eade7389be4e39e6724db4fdc253",
     "items/owrt-24.10.8-malta-be/rootfs-nodb.tar": "030b1b42ae8ad1ff90e8f027dd132b2c081807eb5541bf1da5c27de442d4d14d",
-    "items/owrt-24.10.8-malta-be/truth.json": "5a00e84d72c65e2055b7cf119977785e58b5328e2923b792ab3f29c6d7ef4428"
+    "items/owrt-24.10.8-malta-be/truth.json": "fe7d735f9827591436d8e3d95ea510dedeee4e03ddf9eca70d29d4996d23db5f"
    },
    "source": {
     "feed_indexes": [
@@ -680,7 +680,7 @@
    "files": {
     "items/owrt-24.10.8-x86-64/openwrt.manifest": "2d06010de7b737f752f0550f0ef793ef7848cc10bc08308072ef00d08c5c350b",
     "items/owrt-24.10.8-x86-64/rootfs-nodb.tar": "7e57284bc60113b9cfacb9a9404d63adee6743eb251657cd463fd60391106e92",
-    "items/owrt-24.10.8-x86-64/truth.json": "e85e2e2f1fe76ef0a2fd5864281c10ee5419789b488943ea044df012d0c10a87"
+    "items/owrt-24.10.8-x86-64/truth.json": "189b8a503c7d27e4751ddfea01ddc052aae703c384c133f61124767354435285"
    },
    "source": {
     "feed_indexes": [
