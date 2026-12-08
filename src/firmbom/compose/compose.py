@@ -4443,6 +4443,10 @@ def _cpe_by_name(c: _Comp) -> str | None:
     vm = c.properties.get("firmbom:vermagic")
     if vm and c.version and not versions_agree(vm.split(" ")[0], c.version):
         return None  # an out-of-tree module with its own release (8192eu v5.6.4_...) is not the kernel
+    if vm and not c.version:
+        # a module found in the binaries (no package) that is not in-tree: in-tree modules are attributed to
+        # the linux_kernel component itself; this one would only carry a versionless kernel CPE
+        return None
     for p, cpe in prefixes:
         if c.name.lower().startswith(p):
             return cpe

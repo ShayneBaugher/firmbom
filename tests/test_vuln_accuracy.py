@@ -37,6 +37,10 @@ def test_out_of_tree_module_is_not_the_kernel():
     assert _cpe_by_name(oot) is None
     intree = _pkg("kmod-acme-nf", version="5.10.110-1", **{"firmbom:vermagic": "5.10.110 SMP mod_unload"})
     assert _cpe_by_name(intree) == "linux:linux_kernel"
+    # found in the binaries, out of tree, no release of its own: not a versionless copy of the kernel
+    bare = _pkg("kmod-acmewifi", **{"firmbom:vermagic": "5.10.110 SMP mod_unload"})
+    assert _cpe_by_name(bare) is None
+    assert _cpe_by_name(_pkg("kmod-acme-usb", version="5.10.110-1")) == "linux:linux_kernel"  # a kmod package
 
 
 def test_rust_crate_paths_are_not_c_projects():
