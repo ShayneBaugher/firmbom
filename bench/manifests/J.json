@@ -1,0 +1,2405 @@
+{
+ "builder": {
+  "dockerfile_sha256": "14fbe6faa456ab49ddea07aa1a7261388dff52126332be4e426b79ef826f424f",
+  "image": "firmbom-bench-j:1",
+  "image_id": "sha256:65997189ef1ea235d281283f2a0b637744a355c70683cd6d48730109c38ba81d",
+  "orchestrators_sha256": {
+   "_j_flaws.py": "a12778f93e8a097ac3f355fd2439efa646dacb97bc5b394e0491b502d593a881",
+   "_j_juliet.py": "258511682d98791e6e6a8f6eb74216676c267779d9ed65a9b7411237bd0bbd0b",
+   "_j_unpack.py": "6f7ef0544da5ce8fc888645610d9f9b07a65d5c2ede0601b3a30823c8b5c73cd"
+  }
+ },
+ "corpus": "J",
+ "hardening_build": {
+  "execstack": [
+   "-O2",
+   "-fno-stack-protector",
+   "-fno-pie",
+   "-no-pie",
+   "-Wl,-z,execstack",
+   "-Wl,-z,norelro"
+  ],
+  "full": [
+   "-O2",
+   "-fstack-protector-strong",
+   "-D_FORTIFY_SOURCE=2",
+   "-fPIE",
+   "-pie",
+   "-Wl,-z,relro,-z,now"
+  ],
+  "none": [
+   "-O2",
+   "-fno-stack-protector",
+   "-U_FORTIFY_SOURCE",
+   "-fno-pie",
+   "-no-pie",
+   "-Wl,-z,norelro"
+  ],
+  "partial": [
+   "-O2",
+   "-fno-stack-protector",
+   "-fPIE",
+   "-pie",
+   "-Wl,-z,relro"
+  ],
+  "static": [
+   "-O2",
+   "-fno-stack-protector",
+   "-static",
+   "-fno-pie",
+   "-no-pie"
+  ]
+ },
+ "items": {
+  "CWE121-aarch64-g1": {
+   "files": {
+    "items/CWE121-aarch64-g1/rootfs.tar": "f3c1624f2671de87fb92f53060a0f40a6c75f385fd81794bafb0ed2add540c9a",
+    "items/CWE121-aarch64-g1/truth.json": "8495212ea07ac99bbaf2693c6cd1f6dc6ef0e5042e1713ba2ea96604ecd1760d"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-aarch64-g2": {
+   "files": {
+    "items/CWE121-aarch64-g2/rootfs.tar": "b0d666cae0f97b11479c9eab7cb5f2e5971dad70977bb1670982c96d43fcfe9b",
+    "items/CWE121-aarch64-g2/truth.json": "529c3d903eaafebeaa497787704cbacd0e5aaa048b549a5aaf66b8ab7d1f1760"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-aarch64-g3": {
+   "files": {
+    "items/CWE121-aarch64-g3/rootfs.tar": "395b166fd7520c7329d6475f6f120789b54a65df75fb6d0d31b87162334a58a4",
+    "items/CWE121-aarch64-g3/truth.json": "9b504171ef0be8856b781b866026f0be63d557914575aa6e9debe64c21d50786"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-aarch64-g4": {
+   "files": {
+    "items/CWE121-aarch64-g4/rootfs.tar": "ca216be53b6afb4af104a6b7710ec2fb2c8a7551b07067c1c9fbec833e637300",
+    "items/CWE121-aarch64-g4/truth.json": "42d57d387a7b4ef4860d986670030e00a82683b95e20d2cddefc9fef536e7c63"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-aarch64-g5": {
+   "files": {
+    "items/CWE121-aarch64-g5/rootfs.tar": "3c1724911698c889b8772ae4947ca484643434d776b77b83fc0435c8036ebecc",
+    "items/CWE121-aarch64-g5/truth.json": "27457a76255c3132ac7e5f316920e5dac18d66939ea8e677aab996da2869de51"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-aarch64-g6": {
+   "files": {
+    "items/CWE121-aarch64-g6/rootfs.tar": "6c24bc14ec3c7f2363acacac31b803b6b72057ecbc25e32b6ac1e5362666826a",
+    "items/CWE121-aarch64-g6/truth.json": "a4f862588ac0adb81aedb78f6e41d951bbb9ad9fb4e7b4da6604fee555d8e7ca"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-aarch64-g7": {
+   "files": {
+    "items/CWE121-aarch64-g7/rootfs.tar": "33d49df18f5654193e9ac67a48150e1a59848db2e4432ecc9687fb1bf8cf8136",
+    "items/CWE121-aarch64-g7/truth.json": "a48af6ab4e2b110df28fcc38cf46c5ac28d084ae54d324203e2ded4b25caaaf6"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-aarch64-g8": {
+   "files": {
+    "items/CWE121-aarch64-g8/rootfs.tar": "f3c822e7f12f939f06af80f25a1d9c45cd30f8f24afa238c956c32a5484cc253",
+    "items/CWE121-aarch64-g8/truth.json": "932370b5ee3023c8a210438d6e4e53f8c747649e16e424465714d2bedcccc121"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-armv7hf-g1": {
+   "files": {
+    "items/CWE121-armv7hf-g1/rootfs.tar": "65889ef64a45683548fb6af4b8f2c8bb9bf8acafe26364eda5b599948c8ad6af",
+    "items/CWE121-armv7hf-g1/truth.json": "85f5a9f4a1e3e58078745f17586123dd4efcfcd2b9741774b376cd964f59983b"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-armv7hf-g2": {
+   "files": {
+    "items/CWE121-armv7hf-g2/rootfs.tar": "f0524d149471db9063ce6517149022b314c208f4089595ca1b39668205de5f1d",
+    "items/CWE121-armv7hf-g2/truth.json": "7659863bdb0185adb8cb3eb3b7d3f874542bb20f3c2a3d977b6b37d122b7721b"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-armv7hf-g3": {
+   "files": {
+    "items/CWE121-armv7hf-g3/rootfs.tar": "443981977cd85e9896026ede1915ce874a5d6fa8fba6b1d95d87313ac1f63c10",
+    "items/CWE121-armv7hf-g3/truth.json": "4f2de88a371c3d7dfac87b3e8877b48ad51d0138de1d389be8c667c9019fb546"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-armv7hf-g4": {
+   "files": {
+    "items/CWE121-armv7hf-g4/rootfs.tar": "46a967b2cf32ba416c2dbd9116fcffff6ee341ba734cc7365823bd2d09ed19c7",
+    "items/CWE121-armv7hf-g4/truth.json": "285b6f2b7df91cc149e1c4022045e5df6cb494de9f3b55df1e67cfd70d5e6461"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-armv7hf-g5": {
+   "files": {
+    "items/CWE121-armv7hf-g5/rootfs.tar": "5d394683c45f1f61d191f96af0bde4b4e32bd2001268a9bfe446547ce4ee3c88",
+    "items/CWE121-armv7hf-g5/truth.json": "9360fa2237259a3f555d5caec8c063445a65a103487875cc1e263e14e223e90c"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-armv7hf-g6": {
+   "files": {
+    "items/CWE121-armv7hf-g6/rootfs.tar": "ff61e59a0fedde7b4d9355a974c2ccf4e99bade9192958cbefd9201e5c01c364",
+    "items/CWE121-armv7hf-g6/truth.json": "ea2bc78154902dbe3f840b42d1e839434bf2e8b72cab613e29c68b6953e21445"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-armv7hf-g7": {
+   "files": {
+    "items/CWE121-armv7hf-g7/rootfs.tar": "201fd27724b3ce6f6555b39c22356e4411ac3f626d9ca49faba289004a5da7fa",
+    "items/CWE121-armv7hf-g7/truth.json": "5cde37f6064cc19c0ba0c40f3dcf2ae16f7d807cb73e6c4d7d5ae1624c5e8fdc"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-armv7hf-g8": {
+   "files": {
+    "items/CWE121-armv7hf-g8/rootfs.tar": "9f6515d56fd13430897e868f79af854d5449e786a1cb986f169084a45eb735da",
+    "items/CWE121-armv7hf-g8/truth.json": "7f49006a44c0fda812037f71c2ed9dea9fc40d952999bc6544e05443f705133a"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-mipsel-g1": {
+   "files": {
+    "items/CWE121-mipsel-g1/rootfs.tar": "444cc014f8087e513597c7e74f72ce506eaa245122e952a36619656acec2a7e5",
+    "items/CWE121-mipsel-g1/truth.json": "3abeb8b6a089fa29e91ab9795b0ffc00d4dec2628ebf0c4ad6c34f65f6860c04"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-mipsel-g2": {
+   "files": {
+    "items/CWE121-mipsel-g2/rootfs.tar": "f413ae63c6e2e798d1443c3ca37c4741a364186df642f1394c65c01ed1e268e4",
+    "items/CWE121-mipsel-g2/truth.json": "d6d586c773ae2961b44f9f1b88fe3437ca7c744dfeb1f0f53157152374ed6f5e"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-mipsel-g3": {
+   "files": {
+    "items/CWE121-mipsel-g3/rootfs.tar": "06c193bcdb1de3336ec8b4017f12e887d92ea1882aa89b70d7a0e122a6b9e380",
+    "items/CWE121-mipsel-g3/truth.json": "1d42c3c4a86b0cca7cd9242f3057f520f9236229c10d76f973d3a754032b2c63"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-mipsel-g4": {
+   "files": {
+    "items/CWE121-mipsel-g4/rootfs.tar": "afa6a62b5b03156fec4e4d6c3e018027a930322e73d64fbd31b451a5ee296dbf",
+    "items/CWE121-mipsel-g4/truth.json": "3d375dfa628e4a4bf6b15856bd70eabdf9e4281c86ddf7de163327e0927944ff"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-mipsel-g5": {
+   "files": {
+    "items/CWE121-mipsel-g5/rootfs.tar": "17391e0def15a7bd2d53953a7c303afdb0f7686d60afc4183ec160db03591c4d",
+    "items/CWE121-mipsel-g5/truth.json": "0274c8cebc8f2745f14f73e27b7598788da5ca3a95b7b287308db696a85b30a9"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-mipsel-g6": {
+   "files": {
+    "items/CWE121-mipsel-g6/rootfs.tar": "abddd4c61bb8b802066a620340d676134458274a5d58790c6a091a890b6b9ac1",
+    "items/CWE121-mipsel-g6/truth.json": "947e63a36aa6b09506dc89a9c276fde20e659ed9306acdb249598b3559fb99d1"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-mipsel-g7": {
+   "files": {
+    "items/CWE121-mipsel-g7/rootfs.tar": "73074f46df43e630514df81bee099d60b5fe798b45b47c7018803a81d5c5f3eb",
+    "items/CWE121-mipsel-g7/truth.json": "64d3f11d5515d0b927a496319272097ccb27c5c90110d705ca056c1aa3839eec"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-mipsel-g8": {
+   "files": {
+    "items/CWE121-mipsel-g8/rootfs.tar": "22afb765c7e821d542a81ea796c78b8432aa1cb79c0e3cdba45f777cea92f585",
+    "items/CWE121-mipsel-g8/truth.json": "4544f4b54ea234f5b37b734c7cdba075eb24ba8f3ed2a4852e6f280976ef51c5"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-x86_64-g1": {
+   "files": {
+    "items/CWE121-x86_64-g1/rootfs.tar": "ab9ee3eef4054b0ed6f94e289ed9b05fac024a02bf018233a81d4f4c9bf1e5dc",
+    "items/CWE121-x86_64-g1/truth.json": "0f7994e19a557f0325334b41b7e529d1024e1c3347e7cb32efa482b69e0679a2"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-x86_64-g2": {
+   "files": {
+    "items/CWE121-x86_64-g2/rootfs.tar": "79bd740a0bb47d9ca8ef4d998a9871c193f11ce174e36241c297a35dee6c808e",
+    "items/CWE121-x86_64-g2/truth.json": "2224de12fd87311a6d7d4199ef62f057bdf8f0af778b211a3f22127312da32c3"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-x86_64-g3": {
+   "files": {
+    "items/CWE121-x86_64-g3/rootfs.tar": "c594808269c4635553084fa6739cc9787152f98b4d409388b9280aa014453889",
+    "items/CWE121-x86_64-g3/truth.json": "4ff00079f0303cf286239dc16969555b823cc1da179ebc6a8b1020ea3503f63c"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-x86_64-g4": {
+   "files": {
+    "items/CWE121-x86_64-g4/rootfs.tar": "498c5b22a015a40e198739ec6a6177d49c535610f83b2d64489275bf8571deb5",
+    "items/CWE121-x86_64-g4/truth.json": "44768044a86e8f5f8d2d8f3642087c5ecc51a83045b575e0171d8da7955af8ac"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-x86_64-g5": {
+   "files": {
+    "items/CWE121-x86_64-g5/rootfs.tar": "ef83f45114bd59d1b32a29181b77bb77b4d43877bb74eddd0b39384bfc3e71a7",
+    "items/CWE121-x86_64-g5/truth.json": "d4fd6f88db71d6464c0c18670156fe623e749d61f629e7d47411fa6741dd55f1"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-x86_64-g6": {
+   "files": {
+    "items/CWE121-x86_64-g6/rootfs.tar": "74bd78bd74ed6d37641cb03e1ff9df64dbd869fd1fdd316954ce78128e0ad5ed",
+    "items/CWE121-x86_64-g6/truth.json": "e19f3e3a7f425bf621db00b6e61a05c18676be4810720f09260c6020b5339ce9"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-x86_64-g7": {
+   "files": {
+    "items/CWE121-x86_64-g7/rootfs.tar": "da3c3dc6905b7349f6dc01db76785c5e114316dd802141426a184a12c1b24265",
+    "items/CWE121-x86_64-g7/truth.json": "df7734e15cb441133588f89da462125d8437a1906e1be1b13974925badfe55cf"
+   },
+   "kind": "juliet"
+  },
+  "CWE121-x86_64-g8": {
+   "files": {
+    "items/CWE121-x86_64-g8/rootfs.tar": "a1b3fb702311e6f3056ab78d3ae27266114b94995d87e50047b7ca081b15ee5e",
+    "items/CWE121-x86_64-g8/truth.json": "29177fe655a7173e021f6cdfbab985c526de33c8fef2219b46ea9e15d0d8a008"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-aarch64-g1": {
+   "files": {
+    "items/CWE122-aarch64-g1/rootfs.tar": "4f627a6696ebfed05c7e6b6fe4a29c2325c1771fd0eac3dd24472226b9d43ee1",
+    "items/CWE122-aarch64-g1/truth.json": "31c4baa80726d1f5bfb72c8406571b67fea3f8dec7443b7d909c440bee2a164c"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-aarch64-g2": {
+   "files": {
+    "items/CWE122-aarch64-g2/rootfs.tar": "dc4370d243ff6dedd69bc7e753bbc88e5538ce5d8498b7473a30553657791331",
+    "items/CWE122-aarch64-g2/truth.json": "42a8f9b5b9e2255d6495c573b332dd20b05e713c31d76002600c0bd424a88aa4"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-aarch64-g3": {
+   "files": {
+    "items/CWE122-aarch64-g3/rootfs.tar": "1c193578869a24c99dacc6f8524e4d5b8f95237a34160733df0f24d38e1e389c",
+    "items/CWE122-aarch64-g3/truth.json": "244862927113fb475ad39b55be3de3ab6d8813885a550831c9fbda89be85dfb0"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-aarch64-g4": {
+   "files": {
+    "items/CWE122-aarch64-g4/rootfs.tar": "7ab0d04289877e844013395169ebcfa5c88e09aa3f198409b2bc54e386da69aa",
+    "items/CWE122-aarch64-g4/truth.json": "5ed7d2a9fe6d93b3b851ff2c828bfc3eea116411b8c3a259ba4a186c762bdf45"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-aarch64-g5": {
+   "files": {
+    "items/CWE122-aarch64-g5/rootfs.tar": "d1bf01520d2407dbb2f464962a0d1de0da4886748f9ffb7d0dc1eb824a0d5892",
+    "items/CWE122-aarch64-g5/truth.json": "80ff1080f58acefefb985f82a200262d7fbc3ae091fa4846f767a03f67ea7d3b"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-aarch64-g6": {
+   "files": {
+    "items/CWE122-aarch64-g6/rootfs.tar": "b6623db2f5f05151744fa78549c878c1f94bd47401a9a2597a1141ecd8fb7a7c",
+    "items/CWE122-aarch64-g6/truth.json": "05f05be203ebcea156452b20652d6c71dc58f22174532ff7b41f9236acc541e8"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-aarch64-g7": {
+   "files": {
+    "items/CWE122-aarch64-g7/rootfs.tar": "fd1602e5d3ca79526ca61b6993e950d48baae11bc79c08a8405dddd7d60ac5f4",
+    "items/CWE122-aarch64-g7/truth.json": "97e3e7bd9db62dff28f7b341ee9479cac2e5da9283def524e0027b5b26c00fc0"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-aarch64-g8": {
+   "files": {
+    "items/CWE122-aarch64-g8/rootfs.tar": "9bfa7ab2a402b515908c3c8048ddb0411d348ffc6f9234c88969b73902114d67",
+    "items/CWE122-aarch64-g8/truth.json": "11b3096ff79923dfb9633ff30c6917aa6bae2e430f1dc7f8bca50ffdcbbda180"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-armv7hf-g1": {
+   "files": {
+    "items/CWE122-armv7hf-g1/rootfs.tar": "5923c3b7d35a14671751963d7066b52af622aea59758e5e315c0d705c6b0cf1a",
+    "items/CWE122-armv7hf-g1/truth.json": "03ba659e2ccb593d76745b5954d90bd96f0dea6a5cca9813f6fa2571c97bc151"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-armv7hf-g2": {
+   "files": {
+    "items/CWE122-armv7hf-g2/rootfs.tar": "6b72ca5af88bd08af87230bb3cee069398b734ae49d4ca077694497fc5f60a9a",
+    "items/CWE122-armv7hf-g2/truth.json": "60f95b0cb950c77c82b9227042a7e3fdf2b4452e36a0e8115df8ca481b7daa2c"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-armv7hf-g3": {
+   "files": {
+    "items/CWE122-armv7hf-g3/rootfs.tar": "d6c6d4d399c7fb5a5ad45dae911fce9d7abd613fc1dc7a997981ceda65ddd073",
+    "items/CWE122-armv7hf-g3/truth.json": "fc8a46a383fed73123f4c247d286eb37c158a57438251d92fd88bb3f7a6363f5"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-armv7hf-g4": {
+   "files": {
+    "items/CWE122-armv7hf-g4/rootfs.tar": "125f3fa2904e31118210920df4cdb432ee10860283b42dc955380cb23a75a4be",
+    "items/CWE122-armv7hf-g4/truth.json": "d168a4474dcddc72e169d8fe243d61c13ceeb8ea9744127f77540b969d5e6570"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-armv7hf-g5": {
+   "files": {
+    "items/CWE122-armv7hf-g5/rootfs.tar": "06def7a8ed1b4cc12530cb1e00ce0a9a0b238b0c527ad989dcfcbdcc866896b1",
+    "items/CWE122-armv7hf-g5/truth.json": "7012fe880fd5a05e76b463861e41b5bd9f6d5b9e7902eca5c8ce8423ce6e67a5"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-armv7hf-g6": {
+   "files": {
+    "items/CWE122-armv7hf-g6/rootfs.tar": "3e67d18364f30e65f4f8da68d2d8b21cefd3e4dd522a46d554820c56fea74094",
+    "items/CWE122-armv7hf-g6/truth.json": "c482251d7f62bc2bb9daaea6b7d1fe8e917331382b68d4bdd1425de98287aaec"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-armv7hf-g7": {
+   "files": {
+    "items/CWE122-armv7hf-g7/rootfs.tar": "2cd166e51ddb9a492318081083d96de3bcd7cde1e9a723e16a3cc977351a3e9f",
+    "items/CWE122-armv7hf-g7/truth.json": "8547e566a14fd3a9573ebb35d2026acf37ebab4bd0912e6f24b6ad616e4e3533"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-armv7hf-g8": {
+   "files": {
+    "items/CWE122-armv7hf-g8/rootfs.tar": "6da90f1968cb01931562d0a3a68b7e170271df35fd04e917cda1b6788badcfe0",
+    "items/CWE122-armv7hf-g8/truth.json": "0a9201aeef99bab06a4c89b4deac3ca4ab0c1ec734b74c3d0f6864d75005056d"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-mipsel-g1": {
+   "files": {
+    "items/CWE122-mipsel-g1/rootfs.tar": "5abb2ab0ee11d100a9f234e22018feaca4f8b306ac0bd08338a8cddb9ea03782",
+    "items/CWE122-mipsel-g1/truth.json": "22fe5d52ff58b71e1a8b63b5e942b8b26664d567a7fc7415e38224010c40cb88"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-mipsel-g2": {
+   "files": {
+    "items/CWE122-mipsel-g2/rootfs.tar": "09680bb9cd166ca99eab327e141ea40e8563e87372547404c53fae04879c7c53",
+    "items/CWE122-mipsel-g2/truth.json": "4c3b95adb4bb6af3f537145b41e8a2eb7763fae10c7aa56b5cfb6e702aa2f7d6"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-mipsel-g3": {
+   "files": {
+    "items/CWE122-mipsel-g3/rootfs.tar": "20263d7db9e7db0043ee12bd22a033b9808b2303ce2deaa5f127c6f82175fc6e",
+    "items/CWE122-mipsel-g3/truth.json": "35b744c6d0cec7bfe0fc5a3c32c1225a7dd17ca72a4cc84e0197fdd143115bd5"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-mipsel-g4": {
+   "files": {
+    "items/CWE122-mipsel-g4/rootfs.tar": "5f7f8fc9885550f911b6ec9a44e65e8454493b1475accdd661abd6dac1a3e3ba",
+    "items/CWE122-mipsel-g4/truth.json": "f3d95108eff4dc69635fce9d870fd6ef4ebfc4c192554173a8ae63330f442406"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-mipsel-g5": {
+   "files": {
+    "items/CWE122-mipsel-g5/rootfs.tar": "9301cffeab9c2981252a0f4abd1e4ec6cd69ebbb31fecf5d8a73833ff671e570",
+    "items/CWE122-mipsel-g5/truth.json": "34a073d6dce61dd597bfee422e5c2f20ad2d7777bb33122fd2fe830449ced4ed"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-mipsel-g6": {
+   "files": {
+    "items/CWE122-mipsel-g6/rootfs.tar": "884236c7342a7e49c48d38b2b84fd5b2eeb85c4cd9224f979778b0591c6e2fc2",
+    "items/CWE122-mipsel-g6/truth.json": "673f6a6deaf6265ab8b81e025b2d985b6e54e0c26aee208abf88ab6d6d16902b"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-mipsel-g7": {
+   "files": {
+    "items/CWE122-mipsel-g7/rootfs.tar": "591ba1ce2c48ae8d695b02976a0cbaa7ee4f712e7fa1a9bc45c25084e69f7d38",
+    "items/CWE122-mipsel-g7/truth.json": "98f7ac3d90cd8a3850e2b901af0b78649e313186f4426cf86e707bf6f6a84928"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-mipsel-g8": {
+   "files": {
+    "items/CWE122-mipsel-g8/rootfs.tar": "447a31b66380ab7c6a6072941cd9fa642755a71f34d3bd7c3e988a8583cf8ff8",
+    "items/CWE122-mipsel-g8/truth.json": "b44a8a416380d6bca0bdcc160e4a1a3865b7d6b87110fcd3eac467e6a3742aa3"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-x86_64-g1": {
+   "files": {
+    "items/CWE122-x86_64-g1/rootfs.tar": "a3d544f2567dc9ccf9ad63bcbe4415ebad13315c2e5d27460e36ad09d2742cfe",
+    "items/CWE122-x86_64-g1/truth.json": "dd378fb2f4b0c6f54ef7430371411190caef76adb8ab0c658cf68ec07e763959"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-x86_64-g2": {
+   "files": {
+    "items/CWE122-x86_64-g2/rootfs.tar": "e7137cfa27af2a4e436bc10b549ff4a9a53ef0b20f3d39a16e6b6a3c8517f67f",
+    "items/CWE122-x86_64-g2/truth.json": "46f1a81627dd5d12101333495f62accc3889cdc7f7451efb917714fb49466dc2"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-x86_64-g3": {
+   "files": {
+    "items/CWE122-x86_64-g3/rootfs.tar": "507a8e5a1db89d552400830d3ceec71817ed8e43ea714fcbf3882f6380e4e7e2",
+    "items/CWE122-x86_64-g3/truth.json": "ee4793e51ec935ceb517ab90ceb23620583de8baa30211e4e21222ffdd82169e"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-x86_64-g4": {
+   "files": {
+    "items/CWE122-x86_64-g4/rootfs.tar": "82dcf1cfda3b661db4a8ed6ddaa70ed1a8945f0a02931f771138b946c64caa63",
+    "items/CWE122-x86_64-g4/truth.json": "7e371927e085959f329e65ca1b3a476658a3c7e18d6830d6cb49f989fbcba3d0"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-x86_64-g5": {
+   "files": {
+    "items/CWE122-x86_64-g5/rootfs.tar": "c64994492dbdd13885eb5784f2693b1f9b713ed96f96a776901d6840599fa870",
+    "items/CWE122-x86_64-g5/truth.json": "47708c248c50c58408c4a7abe641b43970ed7cfd3c98970e9e7c85d5bd5ba271"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-x86_64-g6": {
+   "files": {
+    "items/CWE122-x86_64-g6/rootfs.tar": "9889c3267af4e64f433c1bfc20dc4ba2a6130b07f113a83aebc7d2db77b7039a",
+    "items/CWE122-x86_64-g6/truth.json": "1a457f319c71adeaeeb558a23ef83e99cb404ed3999ac566d12683402c39f7c0"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-x86_64-g7": {
+   "files": {
+    "items/CWE122-x86_64-g7/rootfs.tar": "915c8f72e50d341d18f725328a88c7e1cd2168c2d0272898da5da8d3590d7c95",
+    "items/CWE122-x86_64-g7/truth.json": "b851c29d20d49aec7ca58c159951edc42132b9bff62381262925f74167d97a4b"
+   },
+   "kind": "juliet"
+  },
+  "CWE122-x86_64-g8": {
+   "files": {
+    "items/CWE122-x86_64-g8/rootfs.tar": "f4a67d646335b910ee56b4d4367eaa2aa516eb9d6af6b05e3a20d422375c13dd",
+    "items/CWE122-x86_64-g8/truth.json": "979e54201cbf3c9c0963d32d802bb9cd5ac08ede94ca893a8557460b274903fa"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-aarch64-g1": {
+   "files": {
+    "items/CWE134-aarch64-g1/rootfs.tar": "ce3e5d281449d6cbb8e7e7ccd4472130aa338de6bab7be5e2ea632b89fd6ab19",
+    "items/CWE134-aarch64-g1/truth.json": "5320f96eddf399477073fa0ba92b3eb1e98c61ea80764b53f719e410ae513b96"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-aarch64-g2": {
+   "files": {
+    "items/CWE134-aarch64-g2/rootfs.tar": "8df7399ae8c5db30c41528615059e12e676485e2648f62a454ff3810588032db",
+    "items/CWE134-aarch64-g2/truth.json": "1dff905af5c85f02dc46a084075c7f04592af51c49dd820f60f85a40c503c92a"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-aarch64-g3": {
+   "files": {
+    "items/CWE134-aarch64-g3/rootfs.tar": "c71b3ab738dfe8216939a3b2058d0fe62951138c8ca9ffafa8a67ffe53a1dd09",
+    "items/CWE134-aarch64-g3/truth.json": "634a2963d7dd9a1b89fa86fb27a19cffe229051cfb1b1835d9c5fe23a8743d66"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-aarch64-g4": {
+   "files": {
+    "items/CWE134-aarch64-g4/rootfs.tar": "b6a5c8a309c8a4eb0feff339b26262d852d069eb453fd9229f94dbb6b1196de6",
+    "items/CWE134-aarch64-g4/truth.json": "2bebf6d7c3ea385e035b77e8439fa7b0658bfeda8c70515a10afb08633829fa8"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-aarch64-g5": {
+   "files": {
+    "items/CWE134-aarch64-g5/rootfs.tar": "7214500b4c024967355e6f38af74fe755f1c274bc81f8ead59091cd7f98214a1",
+    "items/CWE134-aarch64-g5/truth.json": "af20cd32d8d47e141facc035d3fa76ef495b583b2514c64f032a0f55f708617e"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-aarch64-g6": {
+   "files": {
+    "items/CWE134-aarch64-g6/rootfs.tar": "117e4c77567a29f4400a6c60268f24fea5e9779aeb7422114e97ee7c0960ce5e",
+    "items/CWE134-aarch64-g6/truth.json": "05c2ffac8829bc53f39787e82788993934744b1bcb8c2a9d283a956fb9e6c1e8"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-aarch64-g7": {
+   "files": {
+    "items/CWE134-aarch64-g7/rootfs.tar": "98d70aaee5eea3e2b90d98b8a457d3ab15494e29be26c5d0fbf61c505176a6a9",
+    "items/CWE134-aarch64-g7/truth.json": "7f2271ba963951dac850986a448bd1356044a2885357e76d2ae4641e1bc0c71d"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-aarch64-g8": {
+   "files": {
+    "items/CWE134-aarch64-g8/rootfs.tar": "9787fea52cbfaaced09fec7be4e1ada0ba654c5da4809a82794f0f85d4948375",
+    "items/CWE134-aarch64-g8/truth.json": "ec59e802114cdc5bcf55f188b645f44ceabb0b026a626f97d5100a1c97b313bb"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-armv7hf-g1": {
+   "files": {
+    "items/CWE134-armv7hf-g1/rootfs.tar": "6dc420bb183538a4721e0979003397496cccf6b9a48e0265f05eaf4072521f70",
+    "items/CWE134-armv7hf-g1/truth.json": "1bf6d6bd9edc7d395026355fe1b43174de2548f0e329db994d13a4a3bdbf41d5"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-armv7hf-g2": {
+   "files": {
+    "items/CWE134-armv7hf-g2/rootfs.tar": "cded6e3ae3f404dbde1687bfefd1e48f5579872f5d1efe4cd724f36bf775b1de",
+    "items/CWE134-armv7hf-g2/truth.json": "65b634ef39267c7ce7cc8283a27bbe255020eb6211fdb4c5c050db8fdd0659fd"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-armv7hf-g3": {
+   "files": {
+    "items/CWE134-armv7hf-g3/rootfs.tar": "6daf3b86f4d8c3cadcf33c47777a2005d6d80711deb1aed3b266359fb7fbfecf",
+    "items/CWE134-armv7hf-g3/truth.json": "4133334e08896ec8a67a964745741a9f3142b1916e7b9e105c65811783044669"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-armv7hf-g4": {
+   "files": {
+    "items/CWE134-armv7hf-g4/rootfs.tar": "96a038ce132b4917c5278917b5af5621b2140311c38f6d2a01fa8eb7af22ca7f",
+    "items/CWE134-armv7hf-g4/truth.json": "1b5ed1b46e5c4589ddf4244304df470e109756d7f33b6fd5cc8672c27bf1dcc0"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-armv7hf-g5": {
+   "files": {
+    "items/CWE134-armv7hf-g5/rootfs.tar": "205a2986948dd34e9d14a45fc28240491816c5184664676df35f95ffa8d100e1",
+    "items/CWE134-armv7hf-g5/truth.json": "23776343defcd32b85a94bae792ee147d0dea40aaba10d4a69e7bde6349ac6e0"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-armv7hf-g6": {
+   "files": {
+    "items/CWE134-armv7hf-g6/rootfs.tar": "9680ed95cef774864b02ab1d2b6e3ceedc3dcab464138367184c3128ea3d5bda",
+    "items/CWE134-armv7hf-g6/truth.json": "c99fe525782662aa5ba56832797861da7e381da94e37752cb30404de72dc472e"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-armv7hf-g7": {
+   "files": {
+    "items/CWE134-armv7hf-g7/rootfs.tar": "fff4d6d7edcb6f0ff8471d55657108269b16b06953601a4e81a1d595eedbda25",
+    "items/CWE134-armv7hf-g7/truth.json": "b6df8e18dd3909884117a994cc2a9bba4a1cd4878f3841a96dce16716a77e1ce"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-armv7hf-g8": {
+   "files": {
+    "items/CWE134-armv7hf-g8/rootfs.tar": "27ecf0da1ec08bde549c1edc75d964425e8cafcea77904fe4410f50ff9058cf0",
+    "items/CWE134-armv7hf-g8/truth.json": "10a767e97883d2253af8fd73db4a935023df0f7d795a3369f8b51117f8133fcf"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-mipsel-g1": {
+   "files": {
+    "items/CWE134-mipsel-g1/rootfs.tar": "fbbc44ddfbb9e8fe0e13622537a8087fb34439ed49a4edb9ba2190a0847a9c9d",
+    "items/CWE134-mipsel-g1/truth.json": "841f368897006f202df4a2619cbbdda9c510ea1c296ec0638f2d483716f810d0"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-mipsel-g2": {
+   "files": {
+    "items/CWE134-mipsel-g2/rootfs.tar": "0304bf5291048b725733f8c53f932775a1e77a349e3b33a685289664066fa196",
+    "items/CWE134-mipsel-g2/truth.json": "c054cc59b9d2560059c7dcb85bcc2c5e5191ee9fb20f7fc45eef9a66f0bb2cb0"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-mipsel-g3": {
+   "files": {
+    "items/CWE134-mipsel-g3/rootfs.tar": "2e318562f1ddcc9b672c46d15d33977109e5bd9d58bc69f4ed4dbf2d2edc10aa",
+    "items/CWE134-mipsel-g3/truth.json": "7501c85ab29a95967dd1209ecf24d65bfc567f583abf11a77e14beeecf9a85b5"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-mipsel-g4": {
+   "files": {
+    "items/CWE134-mipsel-g4/rootfs.tar": "9ad7030318c372d063bd5e49353fb62b0bb53c07d645ebdffcaf49265ae16f4a",
+    "items/CWE134-mipsel-g4/truth.json": "719ffe196e13c61051335984977dddab02567d16ab6d7375220100fb823cae70"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-mipsel-g5": {
+   "files": {
+    "items/CWE134-mipsel-g5/rootfs.tar": "9acb1f272fe942b4adca2d267951ab75ccf779b0be716b19b9aca4b063b36efb",
+    "items/CWE134-mipsel-g5/truth.json": "1f91d0acaab86d211ff1bfa004c296fb3443a5d04629f50072d3e12d0ba8d798"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-mipsel-g6": {
+   "files": {
+    "items/CWE134-mipsel-g6/rootfs.tar": "4daad287829329aa3cc4a3ded08255bdab43b30e064ef547404af0275769a110",
+    "items/CWE134-mipsel-g6/truth.json": "e4c2ea7dd9fa429853a067e6545c1324d35a80e72c9c6a386c676397412c50e7"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-mipsel-g7": {
+   "files": {
+    "items/CWE134-mipsel-g7/rootfs.tar": "82e1e143a5e4584792a698f6ed2fed4cf721787b5b4ad2aa5a090ae03f30aecf",
+    "items/CWE134-mipsel-g7/truth.json": "6871c4b2ed1fc3d27d6b5a0991ad3fd6240ca49e5e63de5a2cbaff043c14f89a"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-mipsel-g8": {
+   "files": {
+    "items/CWE134-mipsel-g8/rootfs.tar": "250ac40563e54257005914a25d91f8bc51e66f10581ec9ebb98ad87bfd77c2a6",
+    "items/CWE134-mipsel-g8/truth.json": "bc0f94fe4ade0bacdfe5a572fa231d885b36cad0de0df1635f18a6dcb2c33330"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-x86_64-g1": {
+   "files": {
+    "items/CWE134-x86_64-g1/rootfs.tar": "e705b3b5d07dc7de86ae4afbcd10b073d420e864fe1c80b48c3b8321a0aad055",
+    "items/CWE134-x86_64-g1/truth.json": "0ed079ebb7bb4c2bf76d1ab92279a603622edfcf17bccd5ebbe2a46be87b40bd"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-x86_64-g2": {
+   "files": {
+    "items/CWE134-x86_64-g2/rootfs.tar": "84ea939c39245223213a9795ab6f5e58d5227fa74a14bda4e74ff3bd53aad577",
+    "items/CWE134-x86_64-g2/truth.json": "8b4e794e1f2d4d376807fdc82dce869b90eff7e05b9fc6122b40b9297754b109"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-x86_64-g3": {
+   "files": {
+    "items/CWE134-x86_64-g3/rootfs.tar": "2151581442487760f719034cfc8dbdccd06c84be89f5dbc8c261c094bf1d1085",
+    "items/CWE134-x86_64-g3/truth.json": "300c8c18c1debf1e3e58ed6dd5e6a8adbd2da26aa26a4423969de35faf01bbd7"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-x86_64-g4": {
+   "files": {
+    "items/CWE134-x86_64-g4/rootfs.tar": "f64ae41e3c6bb483d2e098fd943365e98cc84376c0531ccfcce4ee126cdb6086",
+    "items/CWE134-x86_64-g4/truth.json": "51ee9dc8b863de1054e943033583383b81d3361e74b3b2d5fee2e948425349fb"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-x86_64-g5": {
+   "files": {
+    "items/CWE134-x86_64-g5/rootfs.tar": "5924539f7483672ff56ad5eecebb19d932aba585d6c55de55197ad300db97509",
+    "items/CWE134-x86_64-g5/truth.json": "d7c2737b198244fc7ca19689da211a722f6028ab1493a7168d2b7609e8044805"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-x86_64-g6": {
+   "files": {
+    "items/CWE134-x86_64-g6/rootfs.tar": "df922f5330ade454cfe7386d296a2f8bdbc3f0e9e764be20fa2da32b3173582b",
+    "items/CWE134-x86_64-g6/truth.json": "f845951377d852284cea62d60f1cc0610daad3729abab967b7543d18c3c5bd08"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-x86_64-g7": {
+   "files": {
+    "items/CWE134-x86_64-g7/rootfs.tar": "edf1be37a841ed49654db27ac78258a9ee3a1554a236691bec9e0a033ac39dd0",
+    "items/CWE134-x86_64-g7/truth.json": "86321c7c04f6da1d05a5595b149a8ce24e9427a273aec76e9ebaa06366949320"
+   },
+   "kind": "juliet"
+  },
+  "CWE134-x86_64-g8": {
+   "files": {
+    "items/CWE134-x86_64-g8/rootfs.tar": "d7199cdada5a55cb6885cb9ac291d6eb4c61f07d9c6c49c795b6bec6d1544c1d",
+    "items/CWE134-x86_64-g8/truth.json": "08a8083389063582d245a4f69f671de482fc55d8cf924bddc671b570fced9ae2"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-aarch64-g1": {
+   "files": {
+    "items/CWE190-aarch64-g1/rootfs.tar": "d6926a744015d1c4acadf3ee9b6b6f336a178532aeecc05cd1f934f214b3b904",
+    "items/CWE190-aarch64-g1/truth.json": "3bd087ca701dd84432da73ca331408a45017b53b46edc61ec5cef7e644e17aab"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-aarch64-g2": {
+   "files": {
+    "items/CWE190-aarch64-g2/rootfs.tar": "188282b42ea0030c544530893ce8441f790d07327bf0100fc72748ad23c35ba1",
+    "items/CWE190-aarch64-g2/truth.json": "1ddc79ac28e793c7becf089818b23e0308c215b22b1cd4bc4a61f651a794a1ce"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-aarch64-g3": {
+   "files": {
+    "items/CWE190-aarch64-g3/rootfs.tar": "ce270a5d02fbfc876a5f5908ea453dc5801f69507e36cb83f0ff35604d68511c",
+    "items/CWE190-aarch64-g3/truth.json": "a61356060359e2a576b010301384eedcef5861c0d0f3eef99cc2932293490753"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-aarch64-g4": {
+   "files": {
+    "items/CWE190-aarch64-g4/rootfs.tar": "738fef2843c9591dfc93f0caedb31090f3179b99aa5913923358b717bc9e8385",
+    "items/CWE190-aarch64-g4/truth.json": "3ba5a7f4a0cec637b5abccdd5b81f055ed4668defa4ae8d7bf8284bc7c60ed39"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-aarch64-g5": {
+   "files": {
+    "items/CWE190-aarch64-g5/rootfs.tar": "a6681c1df2405d3eb1582bf7c00f5eebaa0188836165596febfc6eff34484eab",
+    "items/CWE190-aarch64-g5/truth.json": "92f44e31f7b7bc0be5923d6aba3baa4a31eef42626e4b0627f0c20bc8a262c72"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-aarch64-g6": {
+   "files": {
+    "items/CWE190-aarch64-g6/rootfs.tar": "f4213193e55395133e90ca9061da9af7b17612f9e09c752fecfbd6b0a6771255",
+    "items/CWE190-aarch64-g6/truth.json": "4db9318cbf0ccac46b07b7fa7951e72e6b472373474a0cd04eaf3ad30b7a7375"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-aarch64-g7": {
+   "files": {
+    "items/CWE190-aarch64-g7/rootfs.tar": "19638ce452cf5f4efba1756ce5fa7a105033a60dacf5ca419197f4b51f4b88a9",
+    "items/CWE190-aarch64-g7/truth.json": "24c6699cdb6e213c7387f0d2768bc9b5f9fa01b1bf54013e96fc3503568e7096"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-aarch64-g8": {
+   "files": {
+    "items/CWE190-aarch64-g8/rootfs.tar": "d5cdd9ebd4e6efd39132a382308ba0c2f5fe551d70d04c854e6cf49998ad3e13",
+    "items/CWE190-aarch64-g8/truth.json": "3e1fb910535e59c994bea1ca3059320ef48cd59b11159518b1872f11adc34a23"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-armv7hf-g1": {
+   "files": {
+    "items/CWE190-armv7hf-g1/rootfs.tar": "a85bf3959d68a5c7878fa825c902db6bf03e3cd791ada9eb967871342ee6e6d8",
+    "items/CWE190-armv7hf-g1/truth.json": "b84adb0fbbc46f8253a31558841bdc095b0de082b4e416ea6d2e4fe4aa395776"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-armv7hf-g2": {
+   "files": {
+    "items/CWE190-armv7hf-g2/rootfs.tar": "d7f76ee91e18e332fd75fe0e31db27e0c0f42382df07283363d4c67b8a42d8e8",
+    "items/CWE190-armv7hf-g2/truth.json": "1dd6df150a1d28393af60768d31bde8e0b92c1c62cb54f6c0e51a4a250a94f09"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-armv7hf-g3": {
+   "files": {
+    "items/CWE190-armv7hf-g3/rootfs.tar": "e3b9c7b96fb4b70e382d335d0b930c28db61e4415b362ccde8336aa11ac611bb",
+    "items/CWE190-armv7hf-g3/truth.json": "3209667802a44ae2e1066619de3fa55ee63fa11b44237513f18f572e83471ff0"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-armv7hf-g4": {
+   "files": {
+    "items/CWE190-armv7hf-g4/rootfs.tar": "40184b4e20e297282eaff75da3ffeeacf49ac41674fb71da6746cccb6faeeb88",
+    "items/CWE190-armv7hf-g4/truth.json": "c3bffb7eaba802fd082ff90083db55be198e408380a6460c06dc7b4800d28cbe"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-armv7hf-g5": {
+   "files": {
+    "items/CWE190-armv7hf-g5/rootfs.tar": "dab07dfaf92458aaaf06ce24b032fa5fd15ca2abe092c6de841f7c989b5b1697",
+    "items/CWE190-armv7hf-g5/truth.json": "f1e49fe344c41b9727be1ef71eee87bc82a26a33e3eef729984bbcf7727fe43e"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-armv7hf-g6": {
+   "files": {
+    "items/CWE190-armv7hf-g6/rootfs.tar": "9e03ee95644b3024946830a4e4df65457174b82667aeec7dc5c61e2bd6ccc333",
+    "items/CWE190-armv7hf-g6/truth.json": "792d8de8ccb93055b3ca376d8f4cd365c68eadcc05e8175de76126466d325500"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-armv7hf-g7": {
+   "files": {
+    "items/CWE190-armv7hf-g7/rootfs.tar": "211df2a345072c89ab1234ef102757222a9d8647942829d4e89522f063dbba03",
+    "items/CWE190-armv7hf-g7/truth.json": "88ff1ff4ad5995cbc1159c6fc1dfacd4a22e3a25c1053f5b167ac51eade9ca68"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-armv7hf-g8": {
+   "files": {
+    "items/CWE190-armv7hf-g8/rootfs.tar": "0497367fac7d6ea8ca9ff627612c6b6c8ea8b16177d0b455e4b0bcdeda12fefe",
+    "items/CWE190-armv7hf-g8/truth.json": "ab63a2320739301b28a9b5d9561765df4bc183310462f3a48b72d7c02664e22c"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-mipsel-g1": {
+   "files": {
+    "items/CWE190-mipsel-g1/rootfs.tar": "27665aa36b422c8388da7062bf0f0d27979f232d8db40a4051b4830ded356c95",
+    "items/CWE190-mipsel-g1/truth.json": "ea40b2d49a2f1b3d1e0d4a986a92b9f57533662d61240ae8d5567ca640cdffa3"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-mipsel-g2": {
+   "files": {
+    "items/CWE190-mipsel-g2/rootfs.tar": "f171617059b88f02e4f3d27ce856b2db7715d26198971d956958e4a5eebe3c09",
+    "items/CWE190-mipsel-g2/truth.json": "e65908d7595d0adba65ab3052bc5b2d6cb095dce4958e9ae5b7a1bbd3350e540"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-mipsel-g3": {
+   "files": {
+    "items/CWE190-mipsel-g3/rootfs.tar": "8851797b7226789d946913f499c5dad92ad20ebc6aceaa81142fe7a53f858210",
+    "items/CWE190-mipsel-g3/truth.json": "7db84b854c8e0b6eb89249314cdb32ba10153f010621651b2991ac29cfc1dbaf"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-mipsel-g4": {
+   "files": {
+    "items/CWE190-mipsel-g4/rootfs.tar": "b744417005728de5612f5a7f427d6806433e6bcb7e11894e1cd6ea24f2e17d31",
+    "items/CWE190-mipsel-g4/truth.json": "bae25f894f8dc204940fca2d2bd667bd807dbbff3ae1dfe8eaf4ca960708e8f5"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-mipsel-g5": {
+   "files": {
+    "items/CWE190-mipsel-g5/rootfs.tar": "630c5d4c65df3811c988a6ddf90264797b01f48c20d6a69e7eebb2bd4514d046",
+    "items/CWE190-mipsel-g5/truth.json": "a3f5badb1439b50d403234a1ddccb88b5808269e22c03bd418891bbd8d237112"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-mipsel-g6": {
+   "files": {
+    "items/CWE190-mipsel-g6/rootfs.tar": "ee2e5742450989cec3f798119d7eeb8654a7a069e5e9f0ad49d52f3f8d53902b",
+    "items/CWE190-mipsel-g6/truth.json": "626f5bff28c7aa1678913137a04aba5249077f918042825fc5ec01d3f6093ca0"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-mipsel-g7": {
+   "files": {
+    "items/CWE190-mipsel-g7/rootfs.tar": "eefd42c12d24a7e923676566a67298b468a0e067e3fc8e43d99c3ed528a5ccc8",
+    "items/CWE190-mipsel-g7/truth.json": "681d558b2d387f295fdc03d50d0e91502b266dc86a806feb7ff0ecdbd80c231d"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-mipsel-g8": {
+   "files": {
+    "items/CWE190-mipsel-g8/rootfs.tar": "227306c4a909bb96591a2529ded54a442575db08afa57664d7b97a883d61a4af",
+    "items/CWE190-mipsel-g8/truth.json": "46368f2c6ed5707d04259bac1fccd840bc20320ac102be0e7a37ba4ccfec02b9"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-x86_64-g1": {
+   "files": {
+    "items/CWE190-x86_64-g1/rootfs.tar": "17ddb175feb4ff0482bb909391b5f8cce3e37d61766477fb38d4a5655ac89587",
+    "items/CWE190-x86_64-g1/truth.json": "7b535782b2fe2923d04139c8e1931ee779e4de963bb46f8a46c01c2de1071d16"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-x86_64-g2": {
+   "files": {
+    "items/CWE190-x86_64-g2/rootfs.tar": "f72cbfd98ff19e82bad1c55f9157e432e9cd81d481a69a40f5418ab282dfd69d",
+    "items/CWE190-x86_64-g2/truth.json": "aebae7c22762405ddc1a4df3497d4b24f916ccf5d4ba66bc3844bba4a6c4572b"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-x86_64-g3": {
+   "files": {
+    "items/CWE190-x86_64-g3/rootfs.tar": "1d5dac313076c0010912b746d8e309103fecbf68ed35766bcd14e8472bf83d98",
+    "items/CWE190-x86_64-g3/truth.json": "02e7bac1629b495cb666881b0b777b2548da78f1f1a769cef9ac208b5f2df3a9"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-x86_64-g4": {
+   "files": {
+    "items/CWE190-x86_64-g4/rootfs.tar": "be6d969f03b737bcb7b3944017e81526a4e99efad46d072d5ab3d4720c451aa9",
+    "items/CWE190-x86_64-g4/truth.json": "410e3509eb0a6c303bc9224c9d308bf158276de9f48c017e4ec0cc7ece4e1bfa"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-x86_64-g5": {
+   "files": {
+    "items/CWE190-x86_64-g5/rootfs.tar": "17c5e2442283d02c6719edd340ba501ba81cbd888d4d76322880f4a2b6e9d889",
+    "items/CWE190-x86_64-g5/truth.json": "e80e76c931613343df952a10e2384421b3166fee156e86703bc632a5371d6a6f"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-x86_64-g6": {
+   "files": {
+    "items/CWE190-x86_64-g6/rootfs.tar": "735c9e29a669d4be87b7a62aa52a4b6ec86b612e67136df0bc1b6e8bcc53bbff",
+    "items/CWE190-x86_64-g6/truth.json": "76731c513ad6043ed22511726571f2d6e230b5ee9786d05eb9ff4eb662d76c49"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-x86_64-g7": {
+   "files": {
+    "items/CWE190-x86_64-g7/rootfs.tar": "64a7db42744c28bd0fc75811cb56ece227aa83ade3e51687dcd46980b645de82",
+    "items/CWE190-x86_64-g7/truth.json": "72fcd683914a4c30eab9b4f8c5513c33e86be2e256a2fc0a05df63684e383554"
+   },
+   "kind": "juliet"
+  },
+  "CWE190-x86_64-g8": {
+   "files": {
+    "items/CWE190-x86_64-g8/rootfs.tar": "126eaee5e0f14a6374461546e40a1d4225fdfa0c86cd6c6e95c122b61d3d7b7a",
+    "items/CWE190-x86_64-g8/truth.json": "6826cc1a3c37a0c0bf1e1bdfbdeb2483c30d29fd65feb3f9d8c4cc21b7eadded"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-aarch64-g1": {
+   "files": {
+    "items/CWE377-aarch64-g1/rootfs.tar": "850102f801f5b18a26d4cc063c38962c8562268623cd41f7e48019eccd0bc036",
+    "items/CWE377-aarch64-g1/truth.json": "756bfd2ad732997fbbfb80bce245ef5c05bc76b843ef6beaa513aaee3fe61aab"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-aarch64-g2": {
+   "files": {
+    "items/CWE377-aarch64-g2/rootfs.tar": "301350a4bded5fc590123457767f9180b17326c43ba3d1388f3ed1c7a299b34c",
+    "items/CWE377-aarch64-g2/truth.json": "03044e8f9c8c406afe95804ab475ecdef9c6b1825ef742da83fec5e43d3e87ab"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-aarch64-g3": {
+   "files": {
+    "items/CWE377-aarch64-g3/rootfs.tar": "63d154a7592382c1d48f6eb16205564ea04acb449cd49b5d31fd36990e70e771",
+    "items/CWE377-aarch64-g3/truth.json": "2a0679031cfbace1938721bc9b756263aaa5908b03e57957422d332acd4ecfcb"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-aarch64-g4": {
+   "files": {
+    "items/CWE377-aarch64-g4/rootfs.tar": "e31faa3e5c7d5566b6fd5af222917349b2defcfca7f88a357ed35194dbdd2a3a",
+    "items/CWE377-aarch64-g4/truth.json": "efc842683c42ee6dee1d13f994492df4f92a490da0f1c701cbaafe524e410441"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-aarch64-g5": {
+   "files": {
+    "items/CWE377-aarch64-g5/rootfs.tar": "6ea36637d2610f975314ffaa6167ae81fa29452607ebd92a4c89288293f8353b",
+    "items/CWE377-aarch64-g5/truth.json": "04d07f759a58591fe59b1e596b7b38fd19ef9ee0f3ecc6c40147c2378c8f774e"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-aarch64-g6": {
+   "files": {
+    "items/CWE377-aarch64-g6/rootfs.tar": "72f12b8e539d322379e9a54d2c4e1e4cbe5181fd0f30817fd5133d435b53e383",
+    "items/CWE377-aarch64-g6/truth.json": "50ee41a9818cc794c214759bda07c20959e95f684bd727f0969329abd2b9651c"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-aarch64-g7": {
+   "files": {
+    "items/CWE377-aarch64-g7/rootfs.tar": "0e3035845527f1960899c8642099da912366a2f70ab718aa48de16035d44a2ce",
+    "items/CWE377-aarch64-g7/truth.json": "dceca2af7078320f355155ee9dd91fdf496536cf91a23903a8135307c2fe8695"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-armv7hf-g1": {
+   "files": {
+    "items/CWE377-armv7hf-g1/rootfs.tar": "749f95fd795c14b55ba1b382b520043edae5cd0217591f0a9ddab29f7e8638d8",
+    "items/CWE377-armv7hf-g1/truth.json": "808ced04d30e32a32e54f1b66458ddd62e28560c7732dd13c822e4d45168a879"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-armv7hf-g2": {
+   "files": {
+    "items/CWE377-armv7hf-g2/rootfs.tar": "60ad75cfffdbba1513fe912681363e959b9e9c9a63f3fca48b97b54a10bdfa52",
+    "items/CWE377-armv7hf-g2/truth.json": "81d814e5ea84c800494c1b97cc05dbde7baa81e151f59d1910128b5a124b35c4"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-armv7hf-g3": {
+   "files": {
+    "items/CWE377-armv7hf-g3/rootfs.tar": "07e43e3740c56b587a9e3be18541e7f73dd6be737a7eda19bb1b48fa24e70a8c",
+    "items/CWE377-armv7hf-g3/truth.json": "77d9ee270afd1919e283ffbccef892b5158b81f99cdb35470c7b6131f2afa089"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-armv7hf-g4": {
+   "files": {
+    "items/CWE377-armv7hf-g4/rootfs.tar": "cf131c90580bfd2b8937bc349412d072ebce226391dc7d64e74acba9b1f79013",
+    "items/CWE377-armv7hf-g4/truth.json": "2360c11487e3d513579a7d7940496d85b65ac555a51293c750700d97ba740e2d"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-armv7hf-g5": {
+   "files": {
+    "items/CWE377-armv7hf-g5/rootfs.tar": "b663d59fde5c027bac0f9eb98944fb578d5501dac4896035fc24660f329b8e5c",
+    "items/CWE377-armv7hf-g5/truth.json": "e2fcddc25c023626b3d2391e96bcabf7b9c641fa7e442e5e8b0046761698b582"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-armv7hf-g6": {
+   "files": {
+    "items/CWE377-armv7hf-g6/rootfs.tar": "59c33f76c9520adae1196b62d92e8be24e02adfca1e33f573bf8c10e94787a7f",
+    "items/CWE377-armv7hf-g6/truth.json": "bb721d218f21ab000ed0049415bcb9e03690733bd12d87c07d755dc4c65098aa"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-armv7hf-g7": {
+   "files": {
+    "items/CWE377-armv7hf-g7/rootfs.tar": "e3285d46faa19d57a86a49472955382a58c39796f57fc1fe3d604752163b5f11",
+    "items/CWE377-armv7hf-g7/truth.json": "f9ea4f8788673552a388fc0568377a8c67176d1dd7b84257c334d748b2e7ffb5"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-mipsel-g1": {
+   "files": {
+    "items/CWE377-mipsel-g1/rootfs.tar": "66e5c0e850e13050dad8052cb5d4a9aefe35fde75effe882ae0b5d6fc0ee27e4",
+    "items/CWE377-mipsel-g1/truth.json": "877f474b0695f1bc8880ab784e112033388a9c5717476391b1c98bb0c3adee24"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-mipsel-g2": {
+   "files": {
+    "items/CWE377-mipsel-g2/rootfs.tar": "fb519c8ae04d7b1a6c3d6c40d2e4689d683aa6b97d78fcc6260300a9ffc1d7ee",
+    "items/CWE377-mipsel-g2/truth.json": "412b7923899fb655611ca3325f63dcb103096fe476a603c3f705ef9e2116a560"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-mipsel-g3": {
+   "files": {
+    "items/CWE377-mipsel-g3/rootfs.tar": "0ae5d1afd1a9f23a148e7a40faaeb07836887f6e479d4cd09460bb2e619e5028",
+    "items/CWE377-mipsel-g3/truth.json": "e30bae6386b187f2d261d6fd3407de2eb0ecff199b52c5b0d7781301933f6a38"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-mipsel-g4": {
+   "files": {
+    "items/CWE377-mipsel-g4/rootfs.tar": "ad72bf410af39e0d638a63bd5d8df0a972e8d30f62989ec4f59300d7f76876a4",
+    "items/CWE377-mipsel-g4/truth.json": "f5d0c10451f6f50e96d1bba8d4965f43dd081a379be7fdd2c37bbaed574d7a02"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-mipsel-g5": {
+   "files": {
+    "items/CWE377-mipsel-g5/rootfs.tar": "858ef186c1718533ca8e599c777afcd00e027020cbf9cba103daa86bccaadeda",
+    "items/CWE377-mipsel-g5/truth.json": "99b79a3aa11841c24a84a5db44a6ddb68a02eadeee4506945b8c1845b0138f18"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-mipsel-g6": {
+   "files": {
+    "items/CWE377-mipsel-g6/rootfs.tar": "c8af6439dc6da74ec56a513ed7fba44652780d6c4fdcf3ae842eb93328a82882",
+    "items/CWE377-mipsel-g6/truth.json": "bedbcf18456cd1a580ef7d03ef3ac7a4fb22ccd44734c6b83b3c293a51714ba5"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-mipsel-g7": {
+   "files": {
+    "items/CWE377-mipsel-g7/rootfs.tar": "629f44f275ac8c3f0490952d0751c9221dd64829e5548b1a85e153b9e693dc1f",
+    "items/CWE377-mipsel-g7/truth.json": "f5023dd6c6a4ec32e2e986a3cda4d450c45ebe13ff0745f276e8140f7fe996dd"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-x86_64-g1": {
+   "files": {
+    "items/CWE377-x86_64-g1/rootfs.tar": "8c7b4a4bb4ae3f05e2dc5e11add070ec1ec93960efad19cb0c65d5eaff750dd7",
+    "items/CWE377-x86_64-g1/truth.json": "79ce685136e622045a50212c0d7796866bea2e81f9d3705eb58f9498b0a36756"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-x86_64-g2": {
+   "files": {
+    "items/CWE377-x86_64-g2/rootfs.tar": "a8ea1e64891225fe86d49607298f12cafb74bf62aab37d983b040ca66e9e8545",
+    "items/CWE377-x86_64-g2/truth.json": "2d3af0f598edc5c82b86c4784d1acbc6896e0f8a6bd928db2e58056265bb62bb"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-x86_64-g3": {
+   "files": {
+    "items/CWE377-x86_64-g3/rootfs.tar": "7becbae23d347364e0a9d1af48c8cc35e3bb90a3fec208573cc9c90528a761bd",
+    "items/CWE377-x86_64-g3/truth.json": "5f42472447210298038800ba0594248493a00b72323157700984fb3bea4e16f9"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-x86_64-g4": {
+   "files": {
+    "items/CWE377-x86_64-g4/rootfs.tar": "4c7c923e9c742ec2635a945cce9d3707439bbd50f2084b3dbfd7b9127b5b7294",
+    "items/CWE377-x86_64-g4/truth.json": "0858e670405e661f006b2c873ede738449b5be16f0538f72d60dd8b644c3060b"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-x86_64-g5": {
+   "files": {
+    "items/CWE377-x86_64-g5/rootfs.tar": "354949e8a5e50c521f2423f77833018e185b63a4d947098708b4ff32b5c47544",
+    "items/CWE377-x86_64-g5/truth.json": "f743cedcf929f15ff1a4d42d205232e9e7f56acd53451277f6f0e4be5579d459"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-x86_64-g6": {
+   "files": {
+    "items/CWE377-x86_64-g6/rootfs.tar": "d19673d67b921cdc2fac3ce5bed9e940f1683f4102f5a094b1bd6404297d1e9e",
+    "items/CWE377-x86_64-g6/truth.json": "ecc63863738c7a149b4b7856bb82132f16034cbfb80f2acd0bce77e3f82e2908"
+   },
+   "kind": "juliet"
+  },
+  "CWE377-x86_64-g7": {
+   "files": {
+    "items/CWE377-x86_64-g7/rootfs.tar": "103b6f98ef68b6e1031b5ccdf2a5cb498be0ea3413e175011e5895435657fdfd",
+    "items/CWE377-x86_64-g7/truth.json": "420c817f55224911a2aefc9a62a4499257d90c9f224a91e2625e282722211c7e"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-aarch64-g1": {
+   "files": {
+    "items/CWE401-aarch64-g1/rootfs.tar": "bc11c10d5fb190fedc2667fe8dec5d4e307c34a033f2fb76603373d4d9549de5",
+    "items/CWE401-aarch64-g1/truth.json": "ccbb16f9682e6188d672777921bc15f5376ba931dbc93a3653314be28b075a5b"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-aarch64-g2": {
+   "files": {
+    "items/CWE401-aarch64-g2/rootfs.tar": "73eee8f0f671c01a00552d1fb36027a44c500cd2159831c1f44011c1d2675620",
+    "items/CWE401-aarch64-g2/truth.json": "ed39f70be575d21d860867c0a92ea5fea3b3780a31e7a3510330d0d95bec8884"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-aarch64-g3": {
+   "files": {
+    "items/CWE401-aarch64-g3/rootfs.tar": "b10b2c442dd7f55f10b84c1a952d9d750ad2557cf66acbfaebe9ef61a87e61af",
+    "items/CWE401-aarch64-g3/truth.json": "e48ca9bcc363109b58bc2a0432f5d0428fd00183431b50f744fc21c992f09949"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-aarch64-g4": {
+   "files": {
+    "items/CWE401-aarch64-g4/rootfs.tar": "2956a42504302f6b7692a32380b688650501dff50c96208ae6b99ec02fb969d4",
+    "items/CWE401-aarch64-g4/truth.json": "4aead6204679a92a6936113c922a887a7da40cc10c0902f38a0488d75f214518"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-aarch64-g5": {
+   "files": {
+    "items/CWE401-aarch64-g5/rootfs.tar": "a67f3bc67636300d9144152a6ccecdaf1204387aa96e3f5c60a854b97a272bfc",
+    "items/CWE401-aarch64-g5/truth.json": "debf89bfc87ff18cdd2134a55c0d81c460cb4a2cb2b07fbab7ba4b9da911b32e"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-aarch64-g6": {
+   "files": {
+    "items/CWE401-aarch64-g6/rootfs.tar": "efa25127d7fa096053b22939d43ba63b63c26923503752641d67e47ea0c686d0",
+    "items/CWE401-aarch64-g6/truth.json": "b2c1082238b1b0111676fd4dfba90f9cf06ff38f8b8b21acfb7c18078346e9ad"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-aarch64-g7": {
+   "files": {
+    "items/CWE401-aarch64-g7/rootfs.tar": "6ae200a4ff6c6dc3e6f2150cf5e36f278b9465db73ae1c7c7c7c51c335df48b1",
+    "items/CWE401-aarch64-g7/truth.json": "b9fad30706810fa064db7c942272d2b2033d3120a2ce35516be9c63e40f792ad"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-aarch64-g8": {
+   "files": {
+    "items/CWE401-aarch64-g8/rootfs.tar": "fc56047d2de97b9437eb7151113e1744b236f881bf222b377fa31fbe9f24832f",
+    "items/CWE401-aarch64-g8/truth.json": "5711377bc81fff648d1b4142e863321a2c9fb0e935467a23c9380fb31881461f"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-armv7hf-g1": {
+   "files": {
+    "items/CWE401-armv7hf-g1/rootfs.tar": "063326af7cde96edc9117abdf354cf05ff1ea902884fc0ad5264b01c5940f725",
+    "items/CWE401-armv7hf-g1/truth.json": "34bcefab0cacc68684bf4c04f85cc43c0ef64aad4c69771fcf81be297f1a93bd"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-armv7hf-g2": {
+   "files": {
+    "items/CWE401-armv7hf-g2/rootfs.tar": "12a5480347ad29d0a293d618888250869ab9b1256e487b1d94bd9d7b26f80b36",
+    "items/CWE401-armv7hf-g2/truth.json": "0461a9e495003b61e971adf452a7ceaa1becb3e003b60b9b4a00857c13074596"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-armv7hf-g3": {
+   "files": {
+    "items/CWE401-armv7hf-g3/rootfs.tar": "84d2d79d80d4d82a5242fd0827d8e6ace3954c6388770dba62e856c1979deec9",
+    "items/CWE401-armv7hf-g3/truth.json": "7194936a1bf4d7bcd7ff195bafc3a96c4a34fe2fcbd567113ea97eff5479c154"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-armv7hf-g4": {
+   "files": {
+    "items/CWE401-armv7hf-g4/rootfs.tar": "2362f583971ab6c4eca1db0c3f23b1010e33c62250eaa17e1590d559ae8e2756",
+    "items/CWE401-armv7hf-g4/truth.json": "8406cc908d0c62b6f82f86e6d539e24db5cb59654ffd624a249fb7331e8123bd"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-armv7hf-g5": {
+   "files": {
+    "items/CWE401-armv7hf-g5/rootfs.tar": "6964e9e93688b868dc75dfa771cd5ee34dc8c9d3da06309c5e651bbf0eb51cfe",
+    "items/CWE401-armv7hf-g5/truth.json": "84537ec7e28d80c8388650ab8dd691b04cfb3eeeb4c2cd8947b8d2e14dd34657"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-armv7hf-g6": {
+   "files": {
+    "items/CWE401-armv7hf-g6/rootfs.tar": "8f5cbc7f079a36aac77a93c8d5d3484c2e801e04430d1596ec00b812817c0ea1",
+    "items/CWE401-armv7hf-g6/truth.json": "502626bf8853e1600114d9c557ed0ff34dcadcc485ce829939fe3452266314c6"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-armv7hf-g7": {
+   "files": {
+    "items/CWE401-armv7hf-g7/rootfs.tar": "50d26dd5424676babe10b790d7ca3e15f03c28325f043a0999734a3457a6d076",
+    "items/CWE401-armv7hf-g7/truth.json": "0027f0d7fab97b8ddb35c010bf7bdd9052c9e1443799a7e2f590f4e4b01eccae"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-armv7hf-g8": {
+   "files": {
+    "items/CWE401-armv7hf-g8/rootfs.tar": "aa65f097f40b621f7a9ebe8c91076a9c49e608bf3a6b2993d8e067a1ad8dd977",
+    "items/CWE401-armv7hf-g8/truth.json": "1a257a2e4111bd6f1a08ed3714de329ed04243762b6019b332f691d7d46fe4ee"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-mipsel-g1": {
+   "files": {
+    "items/CWE401-mipsel-g1/rootfs.tar": "c6348dbad2d0b37233104c6f16024bf30a70a2c01bc6b16ae140dc04f4a78c73",
+    "items/CWE401-mipsel-g1/truth.json": "aae852218a32ae31c970c8d62005b06a51f4a899fadd0633c7a67bfe0bc12728"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-mipsel-g2": {
+   "files": {
+    "items/CWE401-mipsel-g2/rootfs.tar": "4aaf4657837e238955c01065a2d37de4f05decf671afd0259733ad3fdfff2f84",
+    "items/CWE401-mipsel-g2/truth.json": "67593557e9bfc061588231414907314a2e102aef9007f192d02105eb593068f3"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-mipsel-g3": {
+   "files": {
+    "items/CWE401-mipsel-g3/rootfs.tar": "94b8c98c138541e41f54b40cbe451309ef41bc42d84d3546ab7c9c65478ed18d",
+    "items/CWE401-mipsel-g3/truth.json": "43e6a4b7c71e705b44b79ee66a805a54a1c392eebcc4bdee7c088c1206c822b2"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-mipsel-g4": {
+   "files": {
+    "items/CWE401-mipsel-g4/rootfs.tar": "6c555aaa4623664fe695cb7af23f9f8f51027ff12e0c84b433163dbdf4b8b24f",
+    "items/CWE401-mipsel-g4/truth.json": "b45ec4ea05ef4fe01687b6f741d71bf1a7773c0e5089bdf01d0f9e0631162bfe"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-mipsel-g5": {
+   "files": {
+    "items/CWE401-mipsel-g5/rootfs.tar": "b00a35f67112f9612d1eb6f59a90887b1e76bf2d5130256d067f8a1b975288fa",
+    "items/CWE401-mipsel-g5/truth.json": "20323f31095de4335179b9414f10877d9e171f8d3973994bfaf5266e561565ce"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-mipsel-g6": {
+   "files": {
+    "items/CWE401-mipsel-g6/rootfs.tar": "13155b8193883042a1e5eb20f297e4b6f2335fc1fa4e0993947a81036d0d37d5",
+    "items/CWE401-mipsel-g6/truth.json": "b2f9f417111c0c192ca20bf67d5eef5f8502379eb69c111c847c7005f55879a1"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-mipsel-g7": {
+   "files": {
+    "items/CWE401-mipsel-g7/rootfs.tar": "4f8c467f1eda855c5cc4b31fd3ea5a47a0d1b36c6ba9772087f6d44c030035d8",
+    "items/CWE401-mipsel-g7/truth.json": "c3c6597beddbca2fbf148eb6bd6af2c745271065f8cdcdfbd8c1c2475b123438"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-mipsel-g8": {
+   "files": {
+    "items/CWE401-mipsel-g8/rootfs.tar": "619d24a1911cf5eb7777a43318f5a06e6ba2664eacb57192dd93c22e86ebac4a",
+    "items/CWE401-mipsel-g8/truth.json": "cb50066e329c14e0b77ed00108048ed295ba44a50f987a264f6a57ac6c1d4633"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-x86_64-g1": {
+   "files": {
+    "items/CWE401-x86_64-g1/rootfs.tar": "cd550ba036825ba0b3711ca93919d4255709a6517865ed13a5ae53119b832661",
+    "items/CWE401-x86_64-g1/truth.json": "8dbb3c584a77639e015e907a02b8733c4438e7d05faeab37aa3b0acae80c5440"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-x86_64-g2": {
+   "files": {
+    "items/CWE401-x86_64-g2/rootfs.tar": "ad351526e6f770c0d4040f055b82e8d6b4af54eb91904c1aecdf271a02c3cc7c",
+    "items/CWE401-x86_64-g2/truth.json": "edbca4b952af3995bc678dd1f22d8c7310c9619bbe0c1d79e6698e38087451d1"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-x86_64-g3": {
+   "files": {
+    "items/CWE401-x86_64-g3/rootfs.tar": "c3f8533633acf173ad99e9f5ecd15644a923253da27c4e4264b48a59bd9e7e7f",
+    "items/CWE401-x86_64-g3/truth.json": "7c6d1ef10f98389f5cb7e15d928c2fa7bdda2bc13829acb5e1a623616e97ba01"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-x86_64-g4": {
+   "files": {
+    "items/CWE401-x86_64-g4/rootfs.tar": "9265694a2a68d9c262882321ccd3f3d6f6820c56c0d0bb27ed7bcec86b3ef75a",
+    "items/CWE401-x86_64-g4/truth.json": "7375d3607d5f7862f2fc269dba8bff110be31ebad3565ee4d0201fe7ba9d0eb4"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-x86_64-g5": {
+   "files": {
+    "items/CWE401-x86_64-g5/rootfs.tar": "66bda929c59b7427222f0aa5a859ff4e737f090a2cad5656729dd4afb276840c",
+    "items/CWE401-x86_64-g5/truth.json": "b447b30c27e7f8d06a2ba057ee63f5568b98ab4b22505bec2348526feb34e3bb"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-x86_64-g6": {
+   "files": {
+    "items/CWE401-x86_64-g6/rootfs.tar": "c6490bcc2bfa5c0080b336c94aae3c984e2193b2b0042fb1488e444e708de82a",
+    "items/CWE401-x86_64-g6/truth.json": "f39a8e86e1d08c0c14018ef28a3f0f897f82fd6b45c3325902a84d64cce463c2"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-x86_64-g7": {
+   "files": {
+    "items/CWE401-x86_64-g7/rootfs.tar": "bb243a6285ccd577c666797ba2241632402ac75204376ce8ada321715184b7c4",
+    "items/CWE401-x86_64-g7/truth.json": "4a61d2ea680ad4fa4acd87c918ecabcda9525e2175da54495e283555eabf2649"
+   },
+   "kind": "juliet"
+  },
+  "CWE401-x86_64-g8": {
+   "files": {
+    "items/CWE401-x86_64-g8/rootfs.tar": "f6163b42f6be105b5607b6f4655eabcbcad8016d490fe87a1d3ddb8a51eb6ee7",
+    "items/CWE401-x86_64-g8/truth.json": "485cc52267eb5d393d4c0c1d91e0002f60a1c9f35e2b1c85b6583af41c26a6fa"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-aarch64-g1": {
+   "files": {
+    "items/CWE416-aarch64-g1/rootfs.tar": "e17ef8ee3a578295c249a15976bb6c6edff2a0b5c1547250a6a7a661b0f4fbb9",
+    "items/CWE416-aarch64-g1/truth.json": "6e905b76af89749948b257da460707578ac2ddcd012fb130ef6c22988fb5a4ff"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-aarch64-g2": {
+   "files": {
+    "items/CWE416-aarch64-g2/rootfs.tar": "68d8b17134caf774ea2d67bcc89c1c4ba9ee74bae7f9c22de04f6b25881e96e3",
+    "items/CWE416-aarch64-g2/truth.json": "d3e09ba3e6edd8c77a9c57e7099f5c25a8e7831712bcd2b5c0e2c3d35d070099"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-aarch64-g3": {
+   "files": {
+    "items/CWE416-aarch64-g3/rootfs.tar": "289c6eabd3bab54e597cb3bb206825949b20dd575e992eac68b35417c9c87ef3",
+    "items/CWE416-aarch64-g3/truth.json": "0639095bec21152f21ec365f961ef6141f2731eff24c9d9d353c3751baac834b"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-aarch64-g4": {
+   "files": {
+    "items/CWE416-aarch64-g4/rootfs.tar": "c6cb80fafc9c6d323165f737a243e5a6f164b1ccbaa9f73cb4c5bd3a7bca526f",
+    "items/CWE416-aarch64-g4/truth.json": "13d418fd423d870abcb41d580e7082a5cd2253f6a88ddd846441e2cfba75eb63"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-aarch64-g5": {
+   "files": {
+    "items/CWE416-aarch64-g5/rootfs.tar": "e29720ff6f429b2ca9e1d8217067b649108b910401a7246e9820e89997c3f3d2",
+    "items/CWE416-aarch64-g5/truth.json": "ced55b3919d475cba02ef43bf06f324d6f603d74d97e7fd491668439bae177d7"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-aarch64-g6": {
+   "files": {
+    "items/CWE416-aarch64-g6/rootfs.tar": "d705655d3652ca2cc0ff571c4ba39097e8c333a3e92b73e57d1e30d58bfeeff1",
+    "items/CWE416-aarch64-g6/truth.json": "1f94674ee0d8268274b1f4711c0805e61b49b5c88aaf7e6fcd7ea03a2ce8008e"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-aarch64-g7": {
+   "files": {
+    "items/CWE416-aarch64-g7/rootfs.tar": "75e012a2cef29f9d9d9ac144460b451723a5e08323826d6a2cf79a2e63d23b5f",
+    "items/CWE416-aarch64-g7/truth.json": "cadb5d77306df9e421dcb8c445e296562849f7858d55055e0f984489102a7724"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-aarch64-g8": {
+   "files": {
+    "items/CWE416-aarch64-g8/rootfs.tar": "51c2306d718d6b56e380ba7fa2be0789105c0bc7b80da2da47e01b75a4fb656c",
+    "items/CWE416-aarch64-g8/truth.json": "7c3075155bd5ba065d62d63ce4213a5721bff4e9e3fa7171d42fe13cf8cd18d5"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-armv7hf-g1": {
+   "files": {
+    "items/CWE416-armv7hf-g1/rootfs.tar": "efeed41e7234d78321b012f4d44991820679439833e20162aff1b6e61fea39e0",
+    "items/CWE416-armv7hf-g1/truth.json": "f5676d0959c9a1ae39c28e99d7de5ddadb0ce33624a6966279a9cc39fb87def6"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-armv7hf-g2": {
+   "files": {
+    "items/CWE416-armv7hf-g2/rootfs.tar": "881c24c2a73b99dd0eddb95dcc9d2e3300279e8ecbdb0a48b541f8225fe8d6bb",
+    "items/CWE416-armv7hf-g2/truth.json": "d733b0718eb9669b2b7f80efe0400e5f0cae730ddfaf877645d3f7a5de278a08"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-armv7hf-g3": {
+   "files": {
+    "items/CWE416-armv7hf-g3/rootfs.tar": "e50af7d8b0eb40baffd914e833492e53b216f9a8a515bcd2f0cecd270b604514",
+    "items/CWE416-armv7hf-g3/truth.json": "7f113ee2793cb86e424204bec0552e2d80b3dd210f2a2472824015145ef0b6b8"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-armv7hf-g4": {
+   "files": {
+    "items/CWE416-armv7hf-g4/rootfs.tar": "d335e03c419e9af43678acec307b8213461104f98f7d20439b9d1da9d93188a3",
+    "items/CWE416-armv7hf-g4/truth.json": "da5f5782182c84c4fba7de1f00707f97b43563f6dddc6b00f9accd17507cbe5a"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-armv7hf-g5": {
+   "files": {
+    "items/CWE416-armv7hf-g5/rootfs.tar": "ca63c63a5e342250fc171a4319a9742d4767c2ed0c7e454dbf781cb2ad689e6c",
+    "items/CWE416-armv7hf-g5/truth.json": "3417b0041b3971f901e4b8663750707762b13bf0a16a8b6525cc170c85b2c14c"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-armv7hf-g6": {
+   "files": {
+    "items/CWE416-armv7hf-g6/rootfs.tar": "c318744a0d47a53ada20aef30bf54713fc0c2a9d0ee8e2f667ff27c0c2df0dd6",
+    "items/CWE416-armv7hf-g6/truth.json": "8787569064fabfa58700cba659349cb48aaa969286f1f27d641379631726df27"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-armv7hf-g7": {
+   "files": {
+    "items/CWE416-armv7hf-g7/rootfs.tar": "095b20a0986ff28392352fbd5ff122fb64c836cce68d441083cd663fff4e9a81",
+    "items/CWE416-armv7hf-g7/truth.json": "1f868d2b29902661553920ea2c1d67edcd235d94b055bdb9bc42d069d33573d2"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-armv7hf-g8": {
+   "files": {
+    "items/CWE416-armv7hf-g8/rootfs.tar": "2026911151fc3ae09b700f0161032822e138acfc509b4c70e32c5b2cc72a732a",
+    "items/CWE416-armv7hf-g8/truth.json": "007c5ae763f71a7752b19916280532a19c19b4f47f419be2753311833b0ad6b6"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-mipsel-g1": {
+   "files": {
+    "items/CWE416-mipsel-g1/rootfs.tar": "6fa58e0eb29aef8a8c43001f54968a773ee5f5a77b8bae5804a516f20208a4ef",
+    "items/CWE416-mipsel-g1/truth.json": "6ffb0073a9ac99f528f6a6acbef5daf78762b48743581556ad678f7f12979447"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-mipsel-g2": {
+   "files": {
+    "items/CWE416-mipsel-g2/rootfs.tar": "c444788f4f76a6a5960abef0ad638ee5ecba776423f3bf1c6f8ed8a7295ace11",
+    "items/CWE416-mipsel-g2/truth.json": "580bda7d60b3a8464083a670c2984ec3666d3384d48d7554647ebf31a21c536b"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-mipsel-g3": {
+   "files": {
+    "items/CWE416-mipsel-g3/rootfs.tar": "44dcf4533fd41381b70b144ffbf3ef29ecab424518fa6b099f96e476d8f7fa43",
+    "items/CWE416-mipsel-g3/truth.json": "c5e494242c0abb7232323953ed44c2412bed269820e8914a593508bf206034ee"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-mipsel-g4": {
+   "files": {
+    "items/CWE416-mipsel-g4/rootfs.tar": "436d145a30cbd11981286e149271199803e6c281c51ff7b45e8c7a58ebde4ccd",
+    "items/CWE416-mipsel-g4/truth.json": "71df8f792312867e1dfb78a2df75dd30799598476e96882036b15d35e438f767"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-mipsel-g5": {
+   "files": {
+    "items/CWE416-mipsel-g5/rootfs.tar": "24add7243cdc94d13535907f4bd4a5a4136c9a82a636caf7be4bf19e1ff975e1",
+    "items/CWE416-mipsel-g5/truth.json": "57c75a5afa1c5585a74cd8b64bae6c050be211b265ed14908fa9a153f2079821"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-mipsel-g6": {
+   "files": {
+    "items/CWE416-mipsel-g6/rootfs.tar": "f4c20be914a20accc1c937c1411cdf12ad28b407dc6c70256660316e04b7d7cd",
+    "items/CWE416-mipsel-g6/truth.json": "710bea51ff69c304e2e6f5fb21d405e2b10f6560b2f8967b5f7baa86e06587ca"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-mipsel-g7": {
+   "files": {
+    "items/CWE416-mipsel-g7/rootfs.tar": "7adc31d523cfedab192177ae64b3be7348dbe759e98bcd0280e6193c071e3216",
+    "items/CWE416-mipsel-g7/truth.json": "01b0ba1820b5fb0e83ac99892fbc2d1cad5c20e27961e400c12534975421ad6f"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-mipsel-g8": {
+   "files": {
+    "items/CWE416-mipsel-g8/rootfs.tar": "ac93bb9940e3133bb6697c13fe50c211ff63d51428542590f4892047e6a22031",
+    "items/CWE416-mipsel-g8/truth.json": "f28484d52b44e5e39e7baf9243c9494938d0183f351364c4ec6f2f131dcd2b98"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-x86_64-g1": {
+   "files": {
+    "items/CWE416-x86_64-g1/rootfs.tar": "22faf5801607451144c9808e5ca1acbd55f71946f5994fd41a0c74a887ab398b",
+    "items/CWE416-x86_64-g1/truth.json": "729e736ff33e2973bc2ab22852d423cb6fff859477c52933cadff529da0be8df"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-x86_64-g2": {
+   "files": {
+    "items/CWE416-x86_64-g2/rootfs.tar": "b7ed29bc07a95fbf77d4aca749a70ad29bca4e650cc85bc666e0a02bfeb961fc",
+    "items/CWE416-x86_64-g2/truth.json": "37392d65de1692d6318d4caa732921241a8d92129abaf2d9c2d61c7195db1d2c"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-x86_64-g3": {
+   "files": {
+    "items/CWE416-x86_64-g3/rootfs.tar": "c593e23cf7b276e7888b170b9c0a5e12b2cd4029a5923f53f8e06317aa0feb4f",
+    "items/CWE416-x86_64-g3/truth.json": "9aa53449084d4625938210498480a913cd686bff8da8fbc24ad219f135197e97"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-x86_64-g4": {
+   "files": {
+    "items/CWE416-x86_64-g4/rootfs.tar": "5b0aae1bb28fbdacfab1efb445a06f3955f5695eaa92fcac20a8e55fb9deab11",
+    "items/CWE416-x86_64-g4/truth.json": "cf6ebd1960d76083875de453c38025c93e780a125d523b6d4c4e9adee60e2ca9"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-x86_64-g5": {
+   "files": {
+    "items/CWE416-x86_64-g5/rootfs.tar": "b3a011e399f409282bdbec8a534d6602ebfcf60db17ca1a9e52ba476b2d7ee6f",
+    "items/CWE416-x86_64-g5/truth.json": "a3fcdc73ad165a413991ac6309989e25b17e046e70594ad2628bc7eec4f5b0cc"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-x86_64-g6": {
+   "files": {
+    "items/CWE416-x86_64-g6/rootfs.tar": "bb9647f34b95361c1ecafb7fc7f63b66f0d20b9941ae0918dcdd0be0fa3dbb2e",
+    "items/CWE416-x86_64-g6/truth.json": "9a58816de0fa9be2c3c0a4e4f404dead9063871cc82e556accbfc701ccd94d27"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-x86_64-g7": {
+   "files": {
+    "items/CWE416-x86_64-g7/rootfs.tar": "9140e106b8d7ad7650d1fc03060dc7f7e6a42c68c7c566ec8620f0ad3feda3cd",
+    "items/CWE416-x86_64-g7/truth.json": "d68b5acb83d5dc80595fd1c434c19df4542caa926efbca2b90d041587a984407"
+   },
+   "kind": "juliet"
+  },
+  "CWE416-x86_64-g8": {
+   "files": {
+    "items/CWE416-x86_64-g8/rootfs.tar": "3c953502b8edf630a05ee2683633b3f3ad896a5e060b69d0444205eddfaab526",
+    "items/CWE416-x86_64-g8/truth.json": "71226196726a01dbb0b319f3cedfe708924fdc5bb658386902c3c31b533a9989"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-aarch64-g1": {
+   "files": {
+    "items/CWE457-aarch64-g1/rootfs.tar": "2df841f8e3e3823d483970ef62e928216f07681ecb790c214bf2eecce490d808",
+    "items/CWE457-aarch64-g1/truth.json": "e74e95822d048c58cd9e9998bde31b13fddbb39fb1ba5a6e4446577f004dd37f"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-aarch64-g2": {
+   "files": {
+    "items/CWE457-aarch64-g2/rootfs.tar": "5a2572ca54d27e32faad85e0024e0942d3aeec00e4a44d937aeff9f605563ed6",
+    "items/CWE457-aarch64-g2/truth.json": "07e1bdbd2f428cec959db4b8efcc40a6f399afbf9fc56ccec90595b2816a3c56"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-aarch64-g3": {
+   "files": {
+    "items/CWE457-aarch64-g3/rootfs.tar": "713105d032e8dcd8576d41b4fc32a68e06acc36654b9f33619619cef19843432",
+    "items/CWE457-aarch64-g3/truth.json": "53d19618f5726bd6fd6de5c108bd219ddc21645076a130836b7bf1ec5d5828a6"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-aarch64-g4": {
+   "files": {
+    "items/CWE457-aarch64-g4/rootfs.tar": "152ae9989f083706c6568198b111236f140aabaafb239c500218c6e1fbdf6c9e",
+    "items/CWE457-aarch64-g4/truth.json": "614950a83ea81576256097d90c57e2045c6aa05c0deaa545dcf806f3f20ef3fe"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-aarch64-g5": {
+   "files": {
+    "items/CWE457-aarch64-g5/rootfs.tar": "53d4b6769f4b223ee42fe4238df32619175ffd4cdad2e7744fe112f3feb020e2",
+    "items/CWE457-aarch64-g5/truth.json": "1aee215f5ccdd11ce521d52f87cd7f27db67edee41cdae3c5f2c5013c6e817f5"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-aarch64-g6": {
+   "files": {
+    "items/CWE457-aarch64-g6/rootfs.tar": "86a49a36268868ce453bcedc8071ed4a39961957a06d471c9fe395c690a7136e",
+    "items/CWE457-aarch64-g6/truth.json": "6351e3a6ec2471abc26db76cde719436babc7657f30dcbd935edc01a8bf55906"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-aarch64-g7": {
+   "files": {
+    "items/CWE457-aarch64-g7/rootfs.tar": "041589f06f51c1fb00f3da5819ab5763d403cea2cc11d22904676e955acd2ead",
+    "items/CWE457-aarch64-g7/truth.json": "2ececf36d3e56ee4f97112ac371913e162251ac08860f1d9e497faea81c42fde"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-aarch64-g8": {
+   "files": {
+    "items/CWE457-aarch64-g8/rootfs.tar": "35a615e63b83755d5f1143db7f2ce7c7e2eb905b7592187c8c75a8b003464fc6",
+    "items/CWE457-aarch64-g8/truth.json": "0de5a0aa459f303c1a830a599bae80fdf3ebb1d452e302d219aeccc210e09f08"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-armv7hf-g1": {
+   "files": {
+    "items/CWE457-armv7hf-g1/rootfs.tar": "15b3c988566e0d962a6f70609d9b1fd4b6167258b1fe86d55f40b45eded9eeba",
+    "items/CWE457-armv7hf-g1/truth.json": "498eb6da3c8da1fda58ee1335f24799b8aeb434830838fb2ae4f41d906ceea92"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-armv7hf-g2": {
+   "files": {
+    "items/CWE457-armv7hf-g2/rootfs.tar": "6af4302bd29288ac5eba28f4fcf414e1bb82215e6a5bdd87c5b3a6d30bdbe25e",
+    "items/CWE457-armv7hf-g2/truth.json": "a7c71de4ed039399daa16535e4f9057f95e8a808a3b0d552c0d3f8771e9ec638"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-armv7hf-g3": {
+   "files": {
+    "items/CWE457-armv7hf-g3/rootfs.tar": "d4ec9eef7378cae1be015c71b683586b1b99833bb57d89e5a0a8d923be43cfd2",
+    "items/CWE457-armv7hf-g3/truth.json": "11f46658064b3f05c90921384e473521925cb6b21b9b6ce097180673c293d070"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-armv7hf-g4": {
+   "files": {
+    "items/CWE457-armv7hf-g4/rootfs.tar": "cda3b858923acc8ab3cdb2b8f95639c16ba097841dc680c5740000c36513f72a",
+    "items/CWE457-armv7hf-g4/truth.json": "73810069759a27db6711a541802efcedd6441b32e38865cebc415902bc76d9d9"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-armv7hf-g5": {
+   "files": {
+    "items/CWE457-armv7hf-g5/rootfs.tar": "2db1dd8f62a8e01a7787f664daa6161d8db8bb6f4fb997545ee70b4fea47d6ad",
+    "items/CWE457-armv7hf-g5/truth.json": "86606765285c798270534cfd5bc32fb04e88fd1bb1e36f0c8d130ea0dba0187d"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-armv7hf-g6": {
+   "files": {
+    "items/CWE457-armv7hf-g6/rootfs.tar": "1e0a2b5483355259352ad63e078d4d64a6766b12aff970a559e042aa23047421",
+    "items/CWE457-armv7hf-g6/truth.json": "aac7a7fa726c74abb853fd67dd84ccab97ccb5cefe23a001f30ad785b925d6a0"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-armv7hf-g7": {
+   "files": {
+    "items/CWE457-armv7hf-g7/rootfs.tar": "7e47618a8244644e631ec1af30d4c688852b8d91fcd5bb37d8dad3716070ff04",
+    "items/CWE457-armv7hf-g7/truth.json": "fd2b3a53f2a81f37b218c0e2050e3a333b3515fd42637ec4afdce8795955c2ba"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-armv7hf-g8": {
+   "files": {
+    "items/CWE457-armv7hf-g8/rootfs.tar": "c8a2daf122a6741206c1e0c0e3b224d1c8c1fe2a67794243a55ce2a637d4ca85",
+    "items/CWE457-armv7hf-g8/truth.json": "0be29857b3c1bac51c172b92e378b34a990fee05f025259ac23a1ad0c7a9f888"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-mipsel-g1": {
+   "files": {
+    "items/CWE457-mipsel-g1/rootfs.tar": "45a685be24189207131033ac604789c3f1fdd155d5c5ac11a68479b5786e5c28",
+    "items/CWE457-mipsel-g1/truth.json": "c92f7c5c8a409d2f772ced5d04bbe2e8e144a64d51338964ee09bc4e2ce3fc95"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-mipsel-g2": {
+   "files": {
+    "items/CWE457-mipsel-g2/rootfs.tar": "99be1d26beb9bc86d4ea89dfb6226d0b364a9aecc7cf8b4bf4a2c8d382a69fe8",
+    "items/CWE457-mipsel-g2/truth.json": "615ab0fd2074f95431a2f1d55ab468cbc510b94e36920faebd0b68fb0aef23ad"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-mipsel-g3": {
+   "files": {
+    "items/CWE457-mipsel-g3/rootfs.tar": "a597373d529d5533714b6725245e6a44f2d7f5f66d5bb08e9d0686f7cdca5683",
+    "items/CWE457-mipsel-g3/truth.json": "e5c5435ac38ae2c981fed637f8d76cbacc135c80139ca469ca3622e5f738056e"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-mipsel-g4": {
+   "files": {
+    "items/CWE457-mipsel-g4/rootfs.tar": "b2cf84787c00995f202e0266688c9456e0e9f9e1cb0aa0e77239894fce69c106",
+    "items/CWE457-mipsel-g4/truth.json": "3056ea4bc3c5a95851e8598f051c59236a15721b8c09883b49a96f8573f9d08b"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-mipsel-g5": {
+   "files": {
+    "items/CWE457-mipsel-g5/rootfs.tar": "f767a3db4a5b12e7a4fc6da6492446dd84c1049d87cbe8ce5a9746f80f6dade7",
+    "items/CWE457-mipsel-g5/truth.json": "befc28c4dfc181527394a92f7fdfc41802a4dbf51e88bab13fe4c14b69181cc2"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-mipsel-g6": {
+   "files": {
+    "items/CWE457-mipsel-g6/rootfs.tar": "c9d639456eebec3a3b3c458f573a779f51196dfa7f5c270058f99d7b6066ca3f",
+    "items/CWE457-mipsel-g6/truth.json": "60efd7f2484747d3b20b8802a4add63f3e63223c8947b34a2a137b88b19f000c"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-mipsel-g7": {
+   "files": {
+    "items/CWE457-mipsel-g7/rootfs.tar": "e6e36eda60e53763b61de63113114928e1d737879f433243e8cf8fd2409b3eff",
+    "items/CWE457-mipsel-g7/truth.json": "ca57d55eac5badd07db97d71dfab5a69e6ffc5764ff5c85d459128049fe252d8"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-mipsel-g8": {
+   "files": {
+    "items/CWE457-mipsel-g8/rootfs.tar": "52ee414b1cb69c50aa8f30ae48151cc920c03474ba8d61f79c105f818c70f220",
+    "items/CWE457-mipsel-g8/truth.json": "a5a06b120f3621eeaa7b9e7c0604eb1897c3ca6fd9f8a22bdf1889767192e1ae"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-x86_64-g1": {
+   "files": {
+    "items/CWE457-x86_64-g1/rootfs.tar": "b2a4b497f80f00749a7f1861abcc7541a72e89ba0d9ecfb282ef74ed2512cd79",
+    "items/CWE457-x86_64-g1/truth.json": "6399c359010d29c6ff8fb446a8ca5275e70689b30ffed1a450f6cae85f1a630e"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-x86_64-g2": {
+   "files": {
+    "items/CWE457-x86_64-g2/rootfs.tar": "c0a53ff6daf223e16f06cc6bf72c1fc130cd3bdc19b96eabd472b50a3531ad6e",
+    "items/CWE457-x86_64-g2/truth.json": "88c1f69284dd1b123c63853ccb3a533e1bb44e1ca2d021b023784eac01d00dc0"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-x86_64-g3": {
+   "files": {
+    "items/CWE457-x86_64-g3/rootfs.tar": "65b60095338b38089cf29630f664f3640f535ae7462715fedfff0340e415c2f3",
+    "items/CWE457-x86_64-g3/truth.json": "0f8ccef8ca6975138d1388a015ac73acd4520f7753d0d62df594ca27ebbca7a3"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-x86_64-g4": {
+   "files": {
+    "items/CWE457-x86_64-g4/rootfs.tar": "2dab4884fab2a5c49622baf4124bf30b3827952f3bec69e5bd2399589142a315",
+    "items/CWE457-x86_64-g4/truth.json": "ff674896726ac2ce88d5d157f81ebf7a0f687b03bafe48aa7c5801b22126fea9"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-x86_64-g5": {
+   "files": {
+    "items/CWE457-x86_64-g5/rootfs.tar": "e3cf7b09a953564c105ac898b6b5fd3bb7f86022a56ff1a2e6df09ca9d55ab5c",
+    "items/CWE457-x86_64-g5/truth.json": "f69b35fa463975a6276bb9222aaf8ef4e80bd7bc2749adc50739f862d88d7692"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-x86_64-g6": {
+   "files": {
+    "items/CWE457-x86_64-g6/rootfs.tar": "aa602e145e956a922d0588fc7e6009f879664495b2c08a00bee23e8b033bf504",
+    "items/CWE457-x86_64-g6/truth.json": "eda82791dacab70936f4867dd6bed38437036eb06d7c0d9ff7cfb2be1209bbfb"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-x86_64-g7": {
+   "files": {
+    "items/CWE457-x86_64-g7/rootfs.tar": "a50160ff0fa293d6620a9c72df15d34e557e65b1129467596ba7e06788d07c62",
+    "items/CWE457-x86_64-g7/truth.json": "79f0ad3bff20a14cd5ed439acb871925c9a26c63e8901fc45d9b50941d002c8b"
+   },
+   "kind": "juliet"
+  },
+  "CWE457-x86_64-g8": {
+   "files": {
+    "items/CWE457-x86_64-g8/rootfs.tar": "cce7d3bad2a65456124c59d2a27787f1dc5fda7900bb313cf950330f16b2ca0e",
+    "items/CWE457-x86_64-g8/truth.json": "7b54e419578f676bde836e254910ec8e50a7b4eb15da9b5411de1e0932c19e0d"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-aarch64-g1": {
+   "files": {
+    "items/CWE476-aarch64-g1/rootfs.tar": "49e6109722003b66485d2dd34fce80109fe2384ce67330915efd63605cb8e088",
+    "items/CWE476-aarch64-g1/truth.json": "9237405a3d0ecce524d4d8db1beaf3a064d4273c11dd6b4c353574da66b89a74"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-aarch64-g2": {
+   "files": {
+    "items/CWE476-aarch64-g2/rootfs.tar": "c3dfa6cccf3c5b1285132fa9a4f0563b2702418a96906b895bd1a492ef110562",
+    "items/CWE476-aarch64-g2/truth.json": "f2c03ab7ea4cf351fa2af038afa2d2c238c928be63765f0594fc8f6db6b38bb3"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-aarch64-g3": {
+   "files": {
+    "items/CWE476-aarch64-g3/rootfs.tar": "c3a1d6f2c970d1bd88fc211a593c3a26c9657a718e0bd049ff3afc0137102ad0",
+    "items/CWE476-aarch64-g3/truth.json": "5195f048e0b874dce2d35c58119f6488e06228b583a569190fb46d5d8fe258c0"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-aarch64-g4": {
+   "files": {
+    "items/CWE476-aarch64-g4/rootfs.tar": "312de5d0a1c0282eadf1174f86a0f77f37dcb9e7ffed7bc6ce911c26a67500fa",
+    "items/CWE476-aarch64-g4/truth.json": "0abd3870b030e64d78325bf67f7d19e40c560da6c8f67e0bfc8379b2e2e5456b"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-aarch64-g5": {
+   "files": {
+    "items/CWE476-aarch64-g5/rootfs.tar": "72b9d5ebf13df3e3c1202de6f1f2f6d13354139baef2aa62b8b4213bb3d3617e",
+    "items/CWE476-aarch64-g5/truth.json": "4d5dc12749490d64e703a614d568e8275b0f4e5f55e59f5a3a6c9e434e83cbef"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-aarch64-g6": {
+   "files": {
+    "items/CWE476-aarch64-g6/rootfs.tar": "5641b8d512aec2ce55b8ecf16db92da8322b9c8cfa8e0bc965c9cc77edc0c26e",
+    "items/CWE476-aarch64-g6/truth.json": "d5b1ec61e2bfe34826067ef1c390f268ae3fa34321a90184dc927aa4c6b92414"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-aarch64-g7": {
+   "files": {
+    "items/CWE476-aarch64-g7/rootfs.tar": "ea56946dfc55cd27660336ef210161d76a6ba587536e2b1648985d99f72110ef",
+    "items/CWE476-aarch64-g7/truth.json": "106d3f78cb22f809b8b00ecb792e6a6bdb117e8200fe18bb7e496c85c8a46e9d"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-aarch64-g8": {
+   "files": {
+    "items/CWE476-aarch64-g8/rootfs.tar": "427795e968127f175c84bb046db6c07b236a399a0d06c8253f972078c4c870e9",
+    "items/CWE476-aarch64-g8/truth.json": "405b18f5017790b36552765adaf862782941c83bc8a55c92881358dad3263f8b"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-armv7hf-g1": {
+   "files": {
+    "items/CWE476-armv7hf-g1/rootfs.tar": "e023f462882f7e50ab706e5c8c5664fb323df8868806e762f02ef5fb93c292bb",
+    "items/CWE476-armv7hf-g1/truth.json": "b798d6aa493023c75bcb6f3e29f886fc88278e3542d09cdfdb6f445c57c759e0"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-armv7hf-g2": {
+   "files": {
+    "items/CWE476-armv7hf-g2/rootfs.tar": "d65ea1b4522f4dfbe15c13c66d274894804722b6498f0d69d2e5a8fdc44e1575",
+    "items/CWE476-armv7hf-g2/truth.json": "3175e0afb4c884887a7e73e1136eb6791b7fe419dbedb02f7f4ed0c82f7a9600"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-armv7hf-g3": {
+   "files": {
+    "items/CWE476-armv7hf-g3/rootfs.tar": "883160f88876eccb5a286fb5b0ffdf6a13bc20620925da40b5418ec1d0cb80d9",
+    "items/CWE476-armv7hf-g3/truth.json": "8aba7a59129d39547253856a58c7a8fa31437117444617a149b30250313f818f"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-armv7hf-g4": {
+   "files": {
+    "items/CWE476-armv7hf-g4/rootfs.tar": "735059f8bd10d5969f00fc3c380dfbea49a7faebc3bbac38e124de96ae3e8026",
+    "items/CWE476-armv7hf-g4/truth.json": "f3fe352de65b19e7d42b0a3893402534d90b610aafb3ea361e4af0cc4ec24c14"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-armv7hf-g5": {
+   "files": {
+    "items/CWE476-armv7hf-g5/rootfs.tar": "ef9ee102a21969f6ce0930dd832ddfef5daa9ee002ba0eb003dac4c378664bff",
+    "items/CWE476-armv7hf-g5/truth.json": "67de25b1acaa6b878b8d218231eb0738a9924377c01c5a899ac07c322899943c"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-armv7hf-g6": {
+   "files": {
+    "items/CWE476-armv7hf-g6/rootfs.tar": "8dce5c4a0c9bbd4052d4f12ef51f91fcf4756635c3e4fe514ffb16cbd559389b",
+    "items/CWE476-armv7hf-g6/truth.json": "902f20f7736580a3bb451518847491dd74c90000c8de91af1ce4e189ddf4df2b"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-armv7hf-g7": {
+   "files": {
+    "items/CWE476-armv7hf-g7/rootfs.tar": "1f90298102c64a80117af083fd42b82e862fa908cd5b9e8d6a3e0fa9bf37e146",
+    "items/CWE476-armv7hf-g7/truth.json": "c9a1d3764ef260dbe3c390cce8d23d97aecf84a9b506feb85021514fc590c196"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-armv7hf-g8": {
+   "files": {
+    "items/CWE476-armv7hf-g8/rootfs.tar": "2460f552ce57f5447affcd09bb3222c56e97cfae7561d7455ef9ce39cb1b0c07",
+    "items/CWE476-armv7hf-g8/truth.json": "1969e12191d0781c637dc5a297e8e11576ae1d4815dce00e67f8fc7634fee141"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-mipsel-g1": {
+   "files": {
+    "items/CWE476-mipsel-g1/rootfs.tar": "832a3f0c2f31214870d5a55d4f285a6bf3204123fd89ecd8414e029701bb63fc",
+    "items/CWE476-mipsel-g1/truth.json": "468c949e0fa12e4f4c41f2d3c09d91173c424724b86f1ce705462f9bf171b996"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-mipsel-g2": {
+   "files": {
+    "items/CWE476-mipsel-g2/rootfs.tar": "a64b20993ba8b8ebe3c8cc3e750f0e5e41a96335367af0432a6345185512f2f7",
+    "items/CWE476-mipsel-g2/truth.json": "720c04a85fdb8e8a1650ac38062ccc20ecc1387091bbb31dbd1d192ee9d0d8a9"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-mipsel-g3": {
+   "files": {
+    "items/CWE476-mipsel-g3/rootfs.tar": "dc23fd84deebd7d4c28385dd638297e74e8428272dd6b5bd91cc4ed49c84745a",
+    "items/CWE476-mipsel-g3/truth.json": "23728c518c02e65b25942821bdabbcea856077a90ad347d5d6b3a5947fdfcfd6"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-mipsel-g4": {
+   "files": {
+    "items/CWE476-mipsel-g4/rootfs.tar": "21cba9075bc5ad369d0e38ec536203157263dc3fcbd7b958c7032f7674607256",
+    "items/CWE476-mipsel-g4/truth.json": "82a006df2bb95f5e0e529126f79233f7b27ec738e467e7a7197c91fe2f25d08d"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-mipsel-g5": {
+   "files": {
+    "items/CWE476-mipsel-g5/rootfs.tar": "fbc94b86b95421510408f37ac127c789c567feb2dc9939825efac54d52acb35c",
+    "items/CWE476-mipsel-g5/truth.json": "bced444a3afc589092651f148ed9cd43cad18e1a40cba967b9be24c6a8666723"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-mipsel-g6": {
+   "files": {
+    "items/CWE476-mipsel-g6/rootfs.tar": "b3486e73ac6c9e5619f8ed17549924225215c0a7dd4fcc4375ed088a5edfb1da",
+    "items/CWE476-mipsel-g6/truth.json": "d36a42f6367a3a37246a03417ed76cf59fbf23e47aa70a3a12b66ee10ace445f"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-mipsel-g7": {
+   "files": {
+    "items/CWE476-mipsel-g7/rootfs.tar": "034c398ba5b2cf4e12ecb9ae1df220448bd9e51aa46479321af29d4ec98420fb",
+    "items/CWE476-mipsel-g7/truth.json": "a28dd0d7d7e835dd0700712519831a01c9b49f73674ae98537edce9d5a7ccc8b"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-mipsel-g8": {
+   "files": {
+    "items/CWE476-mipsel-g8/rootfs.tar": "015e8bfbea4a998f8e3698f7591015979c477154f023dd253a1b62ebc0077cb7",
+    "items/CWE476-mipsel-g8/truth.json": "cba7b2e79249a8e64638ab7ef5de29e5e68914789c79418d0e9b45311db6ec5d"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-x86_64-g1": {
+   "files": {
+    "items/CWE476-x86_64-g1/rootfs.tar": "891915687f0746a819dfbe04524306ca38ca312a1796d7429a8caaa24d4a2f38",
+    "items/CWE476-x86_64-g1/truth.json": "9270f1912cd3e2556f0b330c2aa8b40fdc419400f7691aca795272e2e602b89b"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-x86_64-g2": {
+   "files": {
+    "items/CWE476-x86_64-g2/rootfs.tar": "5fe774b601792524a261c08a8238139333c02e4d8582d2cbe2dc308663e0770d",
+    "items/CWE476-x86_64-g2/truth.json": "a32c111a956f56c80555fbd444ad98f846de83f25701d855ba18a56a714d4694"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-x86_64-g3": {
+   "files": {
+    "items/CWE476-x86_64-g3/rootfs.tar": "4a99882bf57d6bcd3517a7ccab3e5c73b81415437d156fb761158bb49a0c83ee",
+    "items/CWE476-x86_64-g3/truth.json": "1a8d788b48992da23b90a9e083e5e26be1b97da24b540a002beb11a56838c65b"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-x86_64-g4": {
+   "files": {
+    "items/CWE476-x86_64-g4/rootfs.tar": "3fb30e8b47b8e2da9a5572cdb5ab239e62606a8afceadd656af16c561a493cc5",
+    "items/CWE476-x86_64-g4/truth.json": "380e03cf5cb9e9a2a97197ba2d3152276134cf0ac2360455033883ec23d85e5a"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-x86_64-g5": {
+   "files": {
+    "items/CWE476-x86_64-g5/rootfs.tar": "5fb23a4f1328e50a79f22c47981754201c422a8fbe222f5b112bb77ac51975c4",
+    "items/CWE476-x86_64-g5/truth.json": "3b953877fba2b5e01e2cf978a82c652042536227e602bf4a634a25263abe00fe"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-x86_64-g6": {
+   "files": {
+    "items/CWE476-x86_64-g6/rootfs.tar": "37f0fa314b79d77f4b566fd45ad775b7ead6ae37e2869825c18b21c7c22b4309",
+    "items/CWE476-x86_64-g6/truth.json": "f7e4e2f713625cf902385c74f380578b1804502cf3a8724def985b75ddcaeefb"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-x86_64-g7": {
+   "files": {
+    "items/CWE476-x86_64-g7/rootfs.tar": "a7714660e992ecb21c91973a03e43a275b49591859c401f855fd2c2e5c0b4ab5",
+    "items/CWE476-x86_64-g7/truth.json": "5fbb939cce24056e77149b6e8f80c2d1a99053f6b320054fedee2f54f936b04d"
+   },
+   "kind": "juliet"
+  },
+  "CWE476-x86_64-g8": {
+   "files": {
+    "items/CWE476-x86_64-g8/rootfs.tar": "c40830d09ad73cf37bd38b955abd97277e1fb9e649a1dd1064b22d464de06d05",
+    "items/CWE476-x86_64-g8/truth.json": "ba89fe94e00dd93cbd225fc68cc90a6b74e06e9785f7bae495db3fd932b24f89"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-aarch64-g1": {
+   "files": {
+    "items/CWE78-aarch64-g1/rootfs.tar": "20d7a53aac82376f1d69c8bfb1ce9e287e2e8f8e35ce04d5d60add4a7e48ce2c",
+    "items/CWE78-aarch64-g1/truth.json": "60706a88e64af4ac3e582a14948ff680ece7926fa25a6ef9b0451629cb5a5011"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-aarch64-g2": {
+   "files": {
+    "items/CWE78-aarch64-g2/rootfs.tar": "7e8b84c21040cd5da6725a0c47a401f0e5feb02ab6324c6b1cb8936dcaa2c4ae",
+    "items/CWE78-aarch64-g2/truth.json": "7f987e1f4223c7430efc4e28c6224dedc044e726b62b7d6a421c7a908f6f2a4b"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-aarch64-g3": {
+   "files": {
+    "items/CWE78-aarch64-g3/rootfs.tar": "41820c2b67f6a9fe68f1b731b0fe49a45faf86bb41ad61625c90f271eedfef13",
+    "items/CWE78-aarch64-g3/truth.json": "e620fa9590591f21a34ff9cf9fa04c993dcdc4d3930304e47d276b7e83c3761b"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-aarch64-g4": {
+   "files": {
+    "items/CWE78-aarch64-g4/rootfs.tar": "abdd15ab67fd398b12ca9516be0dd2d0e12afe98cd6660d33935bb705a253fc6",
+    "items/CWE78-aarch64-g4/truth.json": "60712b012567ae6917058626b9c94929baa82a049f76d81c808a5f3740839d07"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-armv7hf-g1": {
+   "files": {
+    "items/CWE78-armv7hf-g1/rootfs.tar": "70b354388c406aefb696ca3647bcf75eabf3be9877ec119cb4762f8e2e181400",
+    "items/CWE78-armv7hf-g1/truth.json": "6a6d62a74504ecacd5a6121f0459f8e4acd344ee60b755a11ef459509dd855e7"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-armv7hf-g2": {
+   "files": {
+    "items/CWE78-armv7hf-g2/rootfs.tar": "4b7c614223d20a7e667369b0dc88cc397e51deb4c8402ed242503ef6f34027dc",
+    "items/CWE78-armv7hf-g2/truth.json": "2c1d4e2d8590022a83b322b3e10719eea244464e8a383c2705fb83bb2f811db2"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-armv7hf-g3": {
+   "files": {
+    "items/CWE78-armv7hf-g3/rootfs.tar": "bd21877ea29bb61f50cadff4fdc25c737fd2d6f10bece67f1429a6d8d4aca0f9",
+    "items/CWE78-armv7hf-g3/truth.json": "0276974f0e7b5ff810c9551e93e7c913be2d2bdb6f95593619e73c17e8de3e4d"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-armv7hf-g4": {
+   "files": {
+    "items/CWE78-armv7hf-g4/rootfs.tar": "978c97924c2efd6b2bd391a1830c6f02fb880a9cc7a1527d33614c521b28d3d9",
+    "items/CWE78-armv7hf-g4/truth.json": "19a0e0880bff3c63802e80c505a34e79593ff8606c3bcd9404269683922c58a8"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-mipsel-g1": {
+   "files": {
+    "items/CWE78-mipsel-g1/rootfs.tar": "7677f50c7bb1162ca07e8038fac1c6ab670d80d43844e39f93b0e55546ca745a",
+    "items/CWE78-mipsel-g1/truth.json": "d84e7cd1c672a1b8fdb07179830af414345f06ccc9ae517be31a74a6b1cd2359"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-mipsel-g2": {
+   "files": {
+    "items/CWE78-mipsel-g2/rootfs.tar": "99ba4b2fba653e72f04af7d0767f6f94e7df59ca0cbf98a2e15bad8cc9f117ff",
+    "items/CWE78-mipsel-g2/truth.json": "eee1aeb6106ed394f2c31c25f8caa66e1a745616992a3265443eea45bb3fd9f3"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-mipsel-g3": {
+   "files": {
+    "items/CWE78-mipsel-g3/rootfs.tar": "83fab3d9f232a2252c16d8b30ebac853c3bbd8725a53ae216e50fbff5edba2db",
+    "items/CWE78-mipsel-g3/truth.json": "5171149bb66a2b05d96b8b4d86d2503c36d6252a0f371e91d47585b28f69c184"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-mipsel-g4": {
+   "files": {
+    "items/CWE78-mipsel-g4/rootfs.tar": "8398c571d40d86673c45d860ace13b042ccfadf5d504b2d94155ef4cd28f26e8",
+    "items/CWE78-mipsel-g4/truth.json": "256c9e06de68547a8e44f6cdcec9fb2aa4f7bcb3ca8b19da0ad163922ed92edb"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-x86_64-g1": {
+   "files": {
+    "items/CWE78-x86_64-g1/rootfs.tar": "c79b0417689a1cd609efbd63e84ca1301b2eee074b2617c176d75ef4595a7a43",
+    "items/CWE78-x86_64-g1/truth.json": "4b5dc3c05094b469e7afcbcbdc52b38f8233b5ba417e3cdb5faea87e3fc66b51"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-x86_64-g2": {
+   "files": {
+    "items/CWE78-x86_64-g2/rootfs.tar": "aa3f020430c3103fee615ddc2e175acf7bf2a61c7a864c0367523a225757fb92",
+    "items/CWE78-x86_64-g2/truth.json": "101e3b2e319b456a29dbe99cefa400cd9af62b2542b75adea5b638de407e43ef"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-x86_64-g3": {
+   "files": {
+    "items/CWE78-x86_64-g3/rootfs.tar": "6f2aeca2f3fa78f585242e190b9a8d40ed618aee8bf1f5c5abd9cadda7ded47d",
+    "items/CWE78-x86_64-g3/truth.json": "3f3bee0077ebcc5c9b90c9452965b5afe7b205e426b2aa27c33513e604b67e8c"
+   },
+   "kind": "juliet"
+  },
+  "CWE78-x86_64-g4": {
+   "files": {
+    "items/CWE78-x86_64-g4/rootfs.tar": "9f435edf6ef4d4592979353dbd8fb9329759ae6af5aa28dd45ecf004a2b38ace",
+    "items/CWE78-x86_64-g4/truth.json": "7ea34e5c8ff17a181a672f23520adb1dd77d3bdd2cd465a8cdf67e651e670e60"
+   },
+   "kind": "juliet"
+  },
+  "DVRF-0.3": {
+   "files": {
+    "items/DVRF-0.3/image.bin": "1a3442c85f589f85b922a2b7b22c46d2e3844a3f729cc4ed432138c0f7abc046",
+    "items/DVRF-0.3/truth.json": "7d07c8898c6a8bdd9cff984d1207ae29baade02515b4d9684916aeddc2d9cb8a"
+   },
+   "kind": "planted_flaws"
+  },
+  "HARD-aarch64-execstack-g1": {
+   "files": {
+    "items/HARD-aarch64-execstack-g1/rootfs.tar": "92dbe24ca2f79b253fc4fbb7f691a5d76e5dd644833c9cecdd097fd4361707e3",
+    "items/HARD-aarch64-execstack-g1/truth.json": "ffa55822f2d3100b48d473afb16ae39c8e6059af2b0f0e47d66d531d8bb4ff6c"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-aarch64-full-g1": {
+   "files": {
+    "items/HARD-aarch64-full-g1/rootfs.tar": "7d2e92b62f245f11bc43f94ff192c95ce711a3e5e3f8371b0f4620c1a14e2096",
+    "items/HARD-aarch64-full-g1/truth.json": "ddbee964975cf292f1d2ae514e0687361e5a5c3a35da76c99b2eead023af5fed"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-aarch64-none-g1": {
+   "files": {
+    "items/HARD-aarch64-none-g1/rootfs.tar": "e5747f5c03cf4dcc6ddcb9ecae6118df08f6e975b0305851129faf4f9d261de4",
+    "items/HARD-aarch64-none-g1/truth.json": "93b59ac21cdaf43ee6d49af23964ce418655b4b31390ac4a7a656190c0204eb8"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-aarch64-partial-g1": {
+   "files": {
+    "items/HARD-aarch64-partial-g1/rootfs.tar": "1c566b2fb16fc366172c5e509a9c0c7fd980de0f7cce3e99922fc086de50e600",
+    "items/HARD-aarch64-partial-g1/truth.json": "8c4f6f1abc6ec98366e4e326ccebe8f95ddebf306b587c42e30ba29806a91dd2"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-aarch64-static-g1": {
+   "files": {
+    "items/HARD-aarch64-static-g1/rootfs.tar": "64f884e9847f7d5c30cf03308395620e5943e9578d89160fa1dce437eeac41ed",
+    "items/HARD-aarch64-static-g1/truth.json": "b9ef53f3c776e159bebcba5bfc1e45ceb8dc2639f96bb0a637fc541fec073cf9"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-armv7hf-execstack-g1": {
+   "files": {
+    "items/HARD-armv7hf-execstack-g1/rootfs.tar": "f91b10f22bbdc6e391a429b1689bd25d3631d5c62252812af556a7330e697568",
+    "items/HARD-armv7hf-execstack-g1/truth.json": "1b5f26d2b68f3300c970e437888d9de51be25c0af729ae5a8b394043417af8f8"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-armv7hf-full-g1": {
+   "files": {
+    "items/HARD-armv7hf-full-g1/rootfs.tar": "634610081227428b3b65d513f962851741ebe22e4c8282bd04c2cc1d3f338f8d",
+    "items/HARD-armv7hf-full-g1/truth.json": "ee1a318c81188ae940be7b83f8271da294ec26079dca5de96240740307b58ee9"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-armv7hf-none-g1": {
+   "files": {
+    "items/HARD-armv7hf-none-g1/rootfs.tar": "6c349d838b823295bd96bb6b0445bbd093450d06dec3658f5c0e21123850b672",
+    "items/HARD-armv7hf-none-g1/truth.json": "efae06d34889b3fa2632414e63276f7a515e925ffb1e42dc917288bda8740a61"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-armv7hf-partial-g1": {
+   "files": {
+    "items/HARD-armv7hf-partial-g1/rootfs.tar": "ad7ef943a40ee7239e63e36765e1ab112f52567b8d0d3bb4dc0af28ce1cdf844",
+    "items/HARD-armv7hf-partial-g1/truth.json": "2cc10c962ff8b21e3693055b36986cdcc75f983656178fa9c5c8f873c59da4b0"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-armv7hf-static-g1": {
+   "files": {
+    "items/HARD-armv7hf-static-g1/rootfs.tar": "a0b5e8964b9e89dac13e21ae2ec0b1624a3b9f9a9fafd8ef383864f513b89ba6",
+    "items/HARD-armv7hf-static-g1/truth.json": "64a0ca47afff33c693b09dd1f7d9ba521ff738d8b79f07772f3630c1e82de478"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-mipsel-execstack-g1": {
+   "files": {
+    "items/HARD-mipsel-execstack-g1/rootfs.tar": "32620611415c4731b05bf42975e7872f5071592736b6e2b42ddd229fdcf7e395",
+    "items/HARD-mipsel-execstack-g1/truth.json": "df4751ea25107c5d23ad6309208764e8d2389e307dcad5c73cd7194f94511024"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-mipsel-full-g1": {
+   "files": {
+    "items/HARD-mipsel-full-g1/rootfs.tar": "06adc76ed8c9f331f2fba824a1d2b3da1eaae62a11671654b8241eb84fa75bce",
+    "items/HARD-mipsel-full-g1/truth.json": "f17669ad0145db2279b12222e6d7a8022f2e9c106c025d690fbc748343c7be94"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-mipsel-none-g1": {
+   "files": {
+    "items/HARD-mipsel-none-g1/rootfs.tar": "21df993fae40da80ec85805cc0b818f97bb35956f983c42388ea9268553e0be6",
+    "items/HARD-mipsel-none-g1/truth.json": "3ac744a82bf08a9c5ee90c531fb108abf4ac611aa583c2805eae63438fe149b8"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-mipsel-partial-g1": {
+   "files": {
+    "items/HARD-mipsel-partial-g1/rootfs.tar": "cdcac8f2bd5c92ec3fca9a940631d32981d3fc22fbc44573e56332e74ce2c06f",
+    "items/HARD-mipsel-partial-g1/truth.json": "cac58ca63df3c688d15a74ea2088c1603202900f8e924d0c0ff5ef8ad9ff706a"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-mipsel-static-g1": {
+   "files": {
+    "items/HARD-mipsel-static-g1/rootfs.tar": "f64036986e4016a2a0a2f74c3ffb35b95e572f46ce8afaa1324ac2c51b81c374",
+    "items/HARD-mipsel-static-g1/truth.json": "8b058bfb5fde8204d9b7ca700cd726006eb9a98c018166ad72970ceedde6d57c"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-x86_64-execstack-g1": {
+   "files": {
+    "items/HARD-x86_64-execstack-g1/rootfs.tar": "eb006ae1b5242b2bdc96ab45a3e0092a3d7956a03eb59c3ff7a24de37981758a",
+    "items/HARD-x86_64-execstack-g1/truth.json": "90e255123e88e938a79a6195ed32da819b5d77e6fe0f18035d554bc26ec4faca"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-x86_64-full-g1": {
+   "files": {
+    "items/HARD-x86_64-full-g1/rootfs.tar": "4b1a8b6b1f82f208d5f7c5f923b15470253117900208e94409712e0b387e16ba",
+    "items/HARD-x86_64-full-g1/truth.json": "a8b7c6d0de15a029bfe6ba4814e6aa2850a10f2241bf830d641e6899ba435af7"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-x86_64-none-g1": {
+   "files": {
+    "items/HARD-x86_64-none-g1/rootfs.tar": "32233d85ee2b8a3900d7b4035cb0dce4a98269405fd4fd3b7970271dc988631c",
+    "items/HARD-x86_64-none-g1/truth.json": "43e78b19526316b92d00ba590845e286e453477392e73271bea917156d7ea850"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-x86_64-partial-g1": {
+   "files": {
+    "items/HARD-x86_64-partial-g1/rootfs.tar": "3987061b505704c28f21584634fc6da4ac2a26515ecc8001aad7e840296eec34",
+    "items/HARD-x86_64-partial-g1/truth.json": "20c9f1b6b291a14ddc3fd9862c24e0997653c565b057616f6ceba49a5b332251"
+   },
+   "kind": "juliet_hardening"
+  },
+  "HARD-x86_64-static-g1": {
+   "files": {
+    "items/HARD-x86_64-static-g1/rootfs.tar": "5b147caa66aaa3c84f098f2fe1a72f71697d6ecaf92edf579e8bdc0a7104e59c",
+    "items/HARD-x86_64-static-g1/truth.json": "22c6c928bade1a4cfe949077cd0fc4ae77878ea406068d953e504b270ce62416"
+   },
+   "kind": "juliet_hardening"
+  },
+  "IOTGOAT-RPI2-1.0": {
+   "files": {
+    "items/IOTGOAT-RPI2-1.0/image.img": "320b88ec8bdd7cae9f99669275b3b0f48dfea5284af9d809fa5aa6ec6a792515",
+    "items/IOTGOAT-RPI2-1.0/truth.json": "96dc0799a5d4f344d78e44c9b8bcc490c21ca09536ac5ad5991222ae46fd4371"
+   },
+   "kind": "planted_flaws"
+  }
+ },
+ "juliet_build": {
+  "compiler": {
+   "aarch64": "aarch64-linux-gnu-gcc (Debian 14.2.0-19) 14.2.0",
+   "armv7hf": "arm-linux-gnueabihf-gcc (Debian 14.2.0-19) 14.2.0",
+   "mipsel": "mipsel-linux-gnu-gcc (Debian 14.2.0-13) 14.2.0",
+   "x86_64": "gcc (Debian 14.2.0-19) 14.2.0"
+  },
+  "cwes": {
+   "CWE121_Stack_Based_Buffer_Overflow": {
+    "candidates": 60,
+    "chosen": 38,
+    "compile_everywhere": 38
+   },
+   "CWE122_Heap_Based_Buffer_Overflow": {
+    "candidates": 60,
+    "chosen": 39,
+    "compile_everywhere": 39
+   },
+   "CWE134_Uncontrolled_Format_String": {
+    "candidates": 60,
+    "chosen": 37,
+    "compile_everywhere": 37
+   },
+   "CWE190_Integer_Overflow": {
+    "candidates": 60,
+    "chosen": 39,
+    "compile_everywhere": 39
+   },
+   "CWE377_Insecure_Temporary_File": {
+    "candidates": 60,
+    "chosen": 32,
+    "compile_everywhere": 32
+   },
+   "CWE401_Memory_Leak": {
+    "candidates": 60,
+    "chosen": 40,
+    "compile_everywhere": 46
+   },
+   "CWE416_Use_After_Free": {
+    "candidates": 60,
+    "chosen": 40,
+    "compile_everywhere": 56
+   },
+   "CWE457_Use_of_Uninitialized_Variable": {
+    "candidates": 60,
+    "chosen": 40,
+    "compile_everywhere": 53
+   },
+   "CWE476_NULL_Pointer_Dereference": {
+    "candidates": 60,
+    "chosen": 40,
+    "compile_everywhere": 40
+   },
+   "CWE78_OS_Command_Injection": {
+    "candidates": 60,
+    "chosen": 18,
+    "compile_everywhere": 18
+   }
+  }
+ },
+ "parameters": {
+  "candidates": 60,
+  "group": 5,
+  "per_cwe": 40,
+  "seed": 20261208
+ },
+ "sources": {
+  "dvrf": {
+   "bytes": 7754752,
+   "sha256": "1a3442c85f589f85b922a2b7b22c46d2e3844a3f729cc4ed432138c0f7abc046",
+   "url": "https://raw.githubusercontent.com/praetorian-inc/DVRF/master/Firmware/DVRF_v03.bin"
+  },
+  "iotgoat": {
+   "bytes": 33306530,
+   "sha256": "320b88ec8bdd7cae9f99669275b3b0f48dfea5284af9d809fa5aa6ec6a792515",
+   "url": "https://github.com/OWASP/IoTGoat/releases/download/v1.0/IoTGoat-raspberry-pi2.img"
+  },
+  "juliet": {
+   "bytes": 152957342,
+   "excluded_note": "CWE120, CWE798, CWE259, CWE321, CWE256, CWE327, CWE328, CWE338, CWE780 and CWE676 have no Linux-buildable C test cases in v1.3 (w32_ or C++ only)",
+   "sha256": "ada9d7e1c323d283446df3f55bdee0d00bda1fed786785fe98764d58688f38eb",
+   "subset": [
+    "CWE78_OS_Command_Injection",
+    "CWE121_Stack_Based_Buffer_Overflow",
+    "CWE122_Heap_Based_Buffer_Overflow",
+    "CWE134_Uncontrolled_Format_String",
+    "CWE190_Integer_Overflow",
+    "CWE377_Insecure_Temporary_File",
+    "CWE401_Memory_Leak",
+    "CWE416_Use_After_Free",
+    "CWE457_Use_of_Uninitialized_Variable",
+    "CWE476_NULL_Pointer_Dereference"
+   ],
+   "url": "https://samate.nist.gov/SARD/downloads/test-suites/2017-10-01-juliet-test-suite-for-c-cplusplus-v1-3.zip"
+  }
+ }
+}
