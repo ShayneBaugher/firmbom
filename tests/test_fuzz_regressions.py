@@ -39,6 +39,18 @@ def test_lzop_block_larger_than_the_format_is_refused_before_allocation(tmp_path
     assert time.monotonic() - t < 5
 
 
+def test_lzop_compressed_length_is_bounded_by_the_uncompressed_length(tmp_path):
+    # declared 1 GiB of compressed bytes for a 1000-byte block: the read would commit 1 GiB before any decoding
+    head = _lzop_stream_with_block(1000, clen=0)[:-8]  # the header only: ulen and clen are written below
+    src = tmp_path / "clen.lzo"
+    src.write_bytes(head + struct.pack(">II", 1000, 0x40000000) + bytes(64))
+    store = base.BlobStore(tmp_path / "store")
+    ctx = base.ExtractContext(store, base.Limits(), tmp_path / "work")
+    h = by_name("lzop")
+    with pytest.raises(ValueError, match="cannot hold"):
+        h.extract(src, 0, src.stat().st_size, ctx, h.match(0, None))
+
+
 def test_lzop_block_within_budget_still_reaches_the_budget_check(tmp_path):
     # a legal-size block that the container has no room for is stopped by the Budget, not by the decoder
     src = tmp_path / "big.lzo"

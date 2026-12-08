@@ -429,6 +429,7 @@ class Lzop(Handler):
                 if flags & 0x800:  # F_H_EXTRA_FIELD
                     xl = struct.unpack(">I", f.read(4))[0]
                     f.read(xl + 4)
+                produced = 0  # uncompressed bytes this stream has yielded so far
                 while True:
                     hd = f.read(4)
                     if len(hd) < 4:
@@ -439,11 +440,17 @@ class Lzop(Handler):
                         return
                     if ulen > LZOP_MAX_BLOCK:
                         raise ValueError(f"lzop block of {ulen} bytes is larger than the format's maximum")
-                    # the decoder sizes its output buffer from this header field: it is checked against what the
-                    # container may still produce before any memory is committed (a 580 KB input declared 4 GiB
-                    # and the decoder allocated 3.9 GB)
-                    ctx.budget.check("output", ulen)
+                    # the decoder sizes its output buffer from this header field: the stream's output so far plus this
+                    # block is checked against what the container may produce, before any memory is committed. The
+                    # container's bytes are charged only when the file completes, so the running total is kept here
+                    # (a 1.8 MB input of many 64 MiB-declared blocks reached 1.3 GB without it).
+                    ctx.budget.check("output", produced + ulen)
+                    produced += ulen
                     clen = struct.unpack(">I", f.read(4))[0]
+                    # f.read(clen) allocates clen bytes up front: a declared length of 1.3 GB committed 1.3 GB from a
+                    # 1.8 MB input. LZO's worst-case expansion bounds any valid compressed block by its output size.
+                    if clen > ulen + (ulen >> 4) + 67:
+                        raise ValueError(f"lzop block of {clen} compressed bytes cannot hold {ulen} bytes")
                     if flags & 0x1:  # F_ADLER32_D
                         f.read(4)
                     if flags & 0x100:  # F_CRC32_D
