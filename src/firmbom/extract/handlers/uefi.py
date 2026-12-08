@@ -310,13 +310,13 @@ class _Lzh:
         return bytes(out)
 
 
-def lzh_decompress(data: bytes, tiano: bool | None = None) -> bytes:
+def lzh_decompress(data: bytes, tiano: bool | None = None, cap: int = MAX_OUT) -> bytes:
     """EFI 1.1 (``tiano=False``) or Tiano (``True``) compressed buffer: CompSize u32, OrigSize u32, bits.
     ``None`` tries EFI first, then Tiano (vendors use both under the "standard" compression type)."""
     if len(data) < 8:
         raise UefiError("truncated compressed header")
     comp, orig = struct.unpack_from("<II", data, 0)
-    if orig > MAX_OUT or comp > len(data) - 8 + 8:
+    if orig > min(cap, MAX_OUT) or comp > len(data) - 8 + 8:
         raise UefiError("compressed sizes out of range")
     body = data[8:8 + comp]
     tries = (False, True) if tiano is None else (tiano,)
@@ -331,7 +331,7 @@ def lzh_decompress(data: bytes, tiano: bool | None = None) -> bytes:
 
 # ------------------------------------------------------------------ LZMA GUIDed sections
 
-def _lzma_alone(data: bytes, x86: bool) -> bytes:
+def _lzma_alone(data: bytes, x86: bool, cap: int = MAX_OUT) -> bytes:
     if len(data) < 13:
         raise UefiError("truncated LZMA header")
     props = data[0]
@@ -341,10 +341,13 @@ def _lzma_alone(data: bytes, x86: bool) -> bytes:
         raise UefiError("bad LZMA properties")
     lc, rest = props % 9, props // 9
     lp, pb = rest % 5, rest // 5
-    limit = MAX_OUT if size == 0xFFFFFFFFFFFFFFFF else size
-    if limit > MAX_OUT:
+    cap = min(cap, MAX_OUT)
+    limit = cap if size == 0xFFFFFFFFFFFFFFFF else size
+    if limit > cap:
         raise UefiError("LZMA output too large")
-    filters: list[dict[str, Any]] = [{"id": lzma.FILTER_LZMA1, "dict_size": max(4096, min(dict_size, 1 << 27)),
+    # the decoder allocates the whole dictionary up front: never more than the output can use
+    dict_size = max(4096, min(dict_size, 1 << 27, 1 << max(12, (limit - 1).bit_length())))
+    filters: list[dict[str, Any]] = [{"id": lzma.FILTER_LZMA1, "dict_size": dict_size,
                                       "lc": lc, "lp": lp, "pb": pb}]
     if x86:
         filters.insert(0, {"id": lzma.FILTER_X86})
@@ -355,17 +358,42 @@ def _lzma_alone(data: bytes, x86: bool) -> bytes:
         raise UefiError(f"LZMA: {ex}") from ex
     if size != 0xFFFFFFFFFFFFFFFF and len(out) != size:
         raise UefiError("LZMA stream shorter than its header says")
+    if size == 0xFFFFFFFFFFFFFFFF and len(out) >= limit and not d.eof:
+        raise UefiError("LZMA output exceeds the decompression budget")  # never a silently truncated stream
     return out
 
 
 # ------------------------------------------------------------------ sections
 
-def parse_sections(data: bytes, depth: int = 0, warn=None) -> list[dict[str, Any]]:
+MAX_SECTION_BYTES = 128 << 20  # all bytes one file's section tree may decompress or copy, at every depth
+
+
+class _Budget:
+    """Bytes a section tree may still decompress or copy: nested wrappers (each up to MAX_OUT) must not
+    multiply into gigabytes from a few hundred input bytes."""
+
+    def __init__(self, n: int = MAX_SECTION_BYTES):
+        self.left = n
+
+    def take(self, n: int) -> None:
+        if n > self.left:
+            raise UefiError("section tree exceeds its decompression budget")
+        self.left -= n
+
+
+def parse_sections(data: bytes, depth: int = 0, warn=None, budget: _Budget | None = None) -> list[dict[str, Any]]:
     """Leaf sections of a section stream, with compression and GUID-defined wrappers removed.
     Each item: {"type": int, "data": bytes, "guid": str | None}."""
     out: list[dict[str, Any]] = []
     if depth > MAX_DEPTH:
         raise UefiError("sections nested too deeply")
+    if budget is None:
+        budget = _Budget()
+
+    def sub(inner: bytes) -> list[dict[str, Any]]:
+        budget.take(len(inner))
+        return parse_sections(inner, depth + 1, warn, budget)
+
     pos = 0
     n = len(data)
     while pos + 4 <= n:
@@ -390,19 +418,23 @@ def parse_sections(data: bytes, depth: int = 0, warn=None) -> list[dict[str, Any
             if ctype == 0:
                 if len(inner) < ulen:
                     raise UefiError("compression section shorter than declared")
-                out += parse_sections(inner[:ulen], depth + 1, warn)
+                out += sub(inner[:ulen])
             elif ctype == 1:
                 # "standard" compression is EFI 1.1 per spec, but some vendors store Tiano here; a
                 # wrong-variant decode need not fail, so the result must also be a valid section stream
+                if ulen > budget.left:
+                    raise UefiError("section tree exceeds its decompression budget")
                 err: Exception | None = None
                 for variant in (False, True):
                     try:
-                        dec = lzh_decompress(inner, tiano=variant)
+                        dec = lzh_decompress(inner, tiano=variant, cap=budget.left)
                         if len(dec) != ulen:
                             raise UefiError("decompressed size differs from the section header")
-                        out += parse_sections(dec, depth + 1, warn)
+                        out += sub(dec)
                         break
                     except (UefiError, struct.error, IndexError) as ex:
+                        if "budget" in str(ex):
+                            raise
                         err = ex
                 else:
                     raise UefiError(f"standard compression: {err}")
@@ -417,18 +449,20 @@ def parse_sections(data: bytes, depth: int = 0, warn=None) -> list[dict[str, Any
                 raise UefiError("bad GUID-defined data offset")
             payload = data[pos + doff:pos + size]
             if g == GUID_LZMA:
-                out += parse_sections(_lzma_alone(payload, False), depth + 1, warn)
+                out += sub(_lzma_alone(payload, False, cap=budget.left))
             elif g == GUID_LZMA_X86:
-                out += parse_sections(_lzma_alone(payload, True), depth + 1, warn)
+                out += sub(_lzma_alone(payload, True, cap=budget.left))
             elif g == GUID_TIANO:
-                out += parse_sections(lzh_decompress(payload, tiano=True), depth + 1, warn)
+                out += sub(lzh_decompress(payload, tiano=True, cap=budget.left))
             elif g in (GUID_CRC32, GUID_SIGNED) or not attrs & GUIDED_PROCESSING_REQUIRED:
-                out += parse_sections(payload, depth + 1, warn)
+                out += sub(payload)
             else:
+                budget.take(len(payload))
                 out.append({"type": typ, "data": payload, "guid": g})
         elif typ == SEC_DISPOSABLE:
             pass
         else:
+            budget.take(len(body))
             out.append({"type": typ, "data": body, "guid": guid_str(body[:16]) if typ == SEC_FREEFORM_GUID else None})
         pos = (pos + size + 3) & ~3
     return out

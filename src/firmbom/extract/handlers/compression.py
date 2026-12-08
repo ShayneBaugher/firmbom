@@ -13,10 +13,39 @@ from typing import Any, BinaryIO, Callable
 from ..base import ExtractContext, Handler, Match, NotThisFormat, Window, read_at
 
 PROBE_IN = 1 << 16
+PROBE_OUT = 1 << 20  # a probe decodes at most this much: enough to judge, never a decompression bomb
+OUT_STEP = 1 << 20  # one decode call yields at most this much; the rest waits in the decoder
+LZMA_MEMLIMIT = 256 << 20  # the header of an .xz/.lzma stream chooses the dictionary: never allocate more than this
+ZSTD_MAX_WINDOW = 1 << 27  # zstd's own default limit (128 MiB)
+
+
+def _xz() -> Any:
+    return lzma.LZMADecompressor(lzma.FORMAT_XZ, memlimit=LZMA_MEMLIMIT)
+
+
+def _lzma_alone() -> Any:
+    return lzma.LZMADecompressor(lzma.FORMAT_ALONE, memlimit=LZMA_MEMLIMIT)
+
+
+def _bounded(d: Any, data: bytes, limit: int) -> tuple[bytes, bytes, bool]:
+    """Decode ``data`` yielding at most ``limit`` bytes: (output, input not yet taken, decoder holds more output).
+
+    zlib keeps the input it did not take in ``unconsumed_tail``; lzma and bz2 keep pending output inside the
+    decoder (``needs_input`` false). Decoders without a bound (none in use here) decode everything."""
+    if hasattr(d, "unconsumed_tail"):
+        out = d.decompress(data, limit)
+        return out, d.unconsumed_tail, False
+    if hasattr(d, "needs_input"):
+        out = d.decompress(data, limit)
+        return out, b"", not d.needs_input and not d.eof
+    return d.decompress(data), b"", False
 
 
 class _Stream(io.RawIOBase):
-    """Turns (raw reader, decompressor) into a readable stream; tracks consumed input."""
+    """Turns (raw reader, decompressor) into a readable stream; tracks consumed input.
+
+    Each decode call yields at most OUT_STEP bytes, so memory stays bounded whatever the compression ratio
+    (a 510 KB gzip bomb once inflated 512 MiB in two calls)."""
 
     def __init__(self, raw: BinaryIO, make: Callable[[], Any], multi: bool = False, unused_attr: str = "unused_data"):
         self.raw = raw
@@ -28,6 +57,8 @@ class _Stream(io.RawIOBase):
         self.consumed = 0
         self.unused_attr = unused_attr
         self.members = 1
+        self.pending = b""  # input the decoder has not taken yet (zlib)
+        self.more = False  # the decoder holds output not yet returned (lzma, bz2)
 
     def readable(self) -> bool:
         return True
@@ -37,20 +68,24 @@ class _Stream(io.RawIOBase):
 
     def readinto(self, b) -> int:  # type: ignore[override]
         while not self.buf and not self.eof:
-            chunk = self.raw.read(1 << 18)
-            if not chunk:
-                self.eof = True
-                try:
-                    tail = self.d.flush() if hasattr(self.d, "flush") else b""
-                except Exception:  # noqa: BLE001
-                    tail = b""
-                self.buf += tail
-                break
-            self.consumed += len(chunk)
+            if self.pending or self.more:
+                chunk, self.pending = self.pending, b""
+            else:
+                chunk = self.raw.read(1 << 18)
+                if not chunk:
+                    self.eof = True
+                    try:
+                        tail = self.d.flush(OUT_STEP) if hasattr(self.d, "unconsumed_tail") else (
+                            self.d.flush() if hasattr(self.d, "flush") else b"")
+                    except Exception:  # noqa: BLE001
+                        tail = b""
+                    self.buf += tail
+                    break
+                self.consumed += len(chunk)
             try:
-                out = self.d.decompress(chunk)
+                out, self.pending, self.more = _bounded(self.d, chunk, OUT_STEP)
             except EOFError:
-                out = b""
+                out, self.pending, self.more = b"", b"", False
             self.buf += out
             if self._eof_of(self.d):
                 unused = getattr(self.d, self.unused_attr, b"") or b""
@@ -60,12 +95,8 @@ class _Stream(io.RawIOBase):
                     self.d = self.make()
                     self.members += 1
                     self.consumed += len(unused)
-                    try:
-                        self.buf += self.d.decompress(unused)
-                    except Exception:  # noqa: BLE001
-                        self.eof = True
-                    if self._eof_of(self.d):
-                        self.eof = True
+                    # the next member starts in the rest of this chunk: decoded on the next turn, bounded
+                    self.pending, self.more = unused.lstrip(b"\x00"), False
                 else:
                     self.eof = True
         n = min(len(b), len(self.buf))
@@ -91,10 +122,10 @@ def _out_name(m: Match, exts: tuple[str, ...], default_suffix: str = "") -> str:
 
 def _probe_decompress(f: BinaryIO, offset: int, make: Callable[[], Any], need: int = 64) -> bytes | None:
     data = read_at(f, offset, PROBE_IN)
-    d = make()
     try:
-        out = d.decompress(data)
-    except Exception:  # noqa: BLE001
+        d = make()
+        out, _rest, _more = _bounded(d, data, max(need, PROBE_OUT))
+    except Exception:  # noqa: BLE001 - includes LZMA's memory-limit error for a hostile dictionary size
         return None
     if len(out) >= need or getattr(d, "eof", False):
         return out
@@ -215,15 +246,15 @@ class Xz(Handler):
     priority = 60
 
     def probe(self, f, offset, size):
-        if _probe_decompress(f, offset, lambda: lzma.LZMADecompressor(lzma.FORMAT_XZ), need=1) is None:
+        if _probe_decompress(f, offset, _xz, need=1) is None:
             return None
         return self.match(offset, None)
 
     def extract(self, src, offset, length, ctx, m):
-        _stream_extract(src, offset, length, ctx, m, lambda: lzma.LZMADecompressor(lzma.FORMAT_XZ), (".txz", ".xz"),)
+        _stream_extract(src, offset, length, ctx, m, _xz, (".txz", ".xz"),)
 
     def measure(self, f, offset, size):
-        return _measure(f, offset, size, lambda: lzma.LZMADecompressor(lzma.FORMAT_XZ))
+        return _measure(f, offset, size, _xz)
 
 
 class LzmaAlone(Handler):
@@ -244,16 +275,16 @@ class LzmaAlone(Handler):
         usize = struct.unpack_from("<Q", hdr, 5)[0]
         if usize != 0xFFFFFFFFFFFFFFFF and (usize == 0 or usize > (16 << 30)):
             return None
-        out = _probe_decompress(f, offset, lambda: lzma.LZMADecompressor(lzma.FORMAT_ALONE), need=4096)
+        out = _probe_decompress(f, offset, _lzma_alone, need=4096)
         if out is None:
             return None
         return self.match(offset, None)
 
     def extract(self, src, offset, length, ctx, m):
-        _stream_extract(src, offset, length, ctx, m, lambda: lzma.LZMADecompressor(lzma.FORMAT_ALONE), (".lzma", ".tlz"))
+        _stream_extract(src, offset, length, ctx, m, _lzma_alone, (".lzma", ".tlz"))
 
     def measure(self, f, offset, size):
-        return _measure(f, offset, size, lambda: lzma.LZMADecompressor(lzma.FORMAT_ALONE))
+        return _measure(f, offset, size, _lzma_alone)
 
 
 class Zstd(Handler):
@@ -267,7 +298,13 @@ class Zstd(Handler):
             import zstandard
         except ImportError:
             return None
-        if _probe_decompress(f, offset, lambda: zstandard.ZstdDecompressor().decompressobj(), need=1) is None:
+        try:  # a stream reader yields what is asked for: a bounded probe whatever the frame claims
+            data = read_at(f, offset, PROBE_IN)
+            out = zstandard.ZstdDecompressor(max_window_size=ZSTD_MAX_WINDOW).stream_reader(
+                io.BytesIO(data)).read(PROBE_OUT)
+        except Exception:  # noqa: BLE001
+            return None
+        if not out:
             return None
         return self.match(offset, None)
 
@@ -276,7 +313,8 @@ class Zstd(Handler):
 
         with open(src, "rb") as f:
             w = io.BufferedReader(Window(f, offset, length), 1 << 18)
-            reader = zstandard.ZstdDecompressor(max_window_size=1 << 31).stream_reader(w, read_across_frames=True)
+            reader = zstandard.ZstdDecompressor(max_window_size=ZSTD_MAX_WINDOW).stream_reader(
+                w, read_across_frames=True)
             ctx.add_file(_out_name(m, (".tzst", ".zst", ".zstd")), reader)
 
 

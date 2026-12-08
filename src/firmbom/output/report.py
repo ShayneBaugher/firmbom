@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import html
 import json
+import re
 from typing import Any
 
 PAGE = r"""<!doctype html>
@@ -156,5 +157,8 @@ def to_html(res: Any) -> str:
         c["files"] = c["files"][:200]
     blob = json.dumps(data, default=str).replace("</", "<\\/")
     sub = f"{res.root.properties.get('firmbom:platforms', '')} · sha256 {res.root.hashes.get('SHA-256', '')[:16]}…"
-    return (PAGE.replace("__TITLE__", html.escape(f"{res.root.name} {res.root.version or ''}".strip()))
-            .replace("__SUB__", html.escape(sub)).replace("__DATA__", blob))
+    # one pass over the template: a value that itself contains a placeholder (an image named "fw__DATA__.bin")
+    # is never substituted again, so the JSON can only land inside its <script> element
+    values = {"__TITLE__": html.escape(f"{res.root.name} {res.root.version or ''}".strip()),
+              "__SUB__": html.escape(sub), "__DATA__": blob}
+    return re.sub(r"__(?:TITLE|SUB|DATA)__", lambda m: values[m.group(0)], PAGE)

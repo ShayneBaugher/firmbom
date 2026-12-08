@@ -84,6 +84,85 @@ def test_snapshot_and_pseudo_versions_order_before_their_release():
     assert cmp_generic("2023c", "2023") > 0
 
 
+def _vulndb(tmp_path: Path, items: list[dict], osv: dict[str, dict] | None = None):
+    import lzma
+    import zipfile
+    from firmbom.vulns.db import build, open_db
+    nvd = tmp_path / "nvd.json.xz"
+    with lzma.open(nvd, "wt", encoding="utf-8") as f:
+        json.dump({"cve_items": items}, f)
+    osv_paths = []
+    if osv:
+        p = tmp_path / "osv.zip"
+        with zipfile.ZipFile(p, "w") as z:
+            for name, rec in osv.items():
+                z.writestr(name, json.dumps(rec))
+        osv_paths = [p]
+    db = tmp_path / "v.sqlite"
+    build(db, nvd=[nvd], osv=osv_paths)
+    return open_db(db)
+
+
+def _nvd_item(cid: str, nodes: list[dict], operator: str | None = None, v2: float | None = None,
+              v3: float | None = 7.5) -> dict:
+    metrics = {}
+    if v3 is not None:
+        metrics["cvssMetricV31"] = [{"type": "Primary", "cvssData": {"baseScore": v3, "vectorString": "CVSS:3.1/x"}}]
+    if v2 is not None:
+        metrics["cvssMetricV2"] = [{"type": "Primary", "cvssData": {"baseScore": v2, "vectorString": "AV:N/AC:L/Au:N/C:C/I:C/A:C"}}]
+    conf = {"nodes": nodes}
+    if operator:
+        conf["operator"] = operator
+    return {"id": cid, "vulnStatus": "Analyzed", "descriptions": [{"lang": "en", "value": "acme"}],
+            "metrics": metrics, "configurations": [conf]}
+
+
+def _acmelib(end: str = "2.0") -> dict:
+    return {"operator": "OR", "cpeMatch": [{"vulnerable": True, "criteria": "cpe:2.3:a:acme:acmelib:*:*:*:*:*:*:*:*",
+                                             "versionEndExcluding": end}]}
+
+
+def test_cvss_v2_only_rating_uses_v2_bands(tmp_path):
+    from firmbom.vulns.match import Subject, match_all
+    con = _vulndb(tmp_path, [_nvd_item("CVE-2099-2001", [_acmelib()], v2=9.3, v3=None)])
+    r = match_all(con, [Subject("a", "acmelib", "1.0", None, "cpe:2.3:a:acme:acmelib:1.0:*:*:*:*:*:*:*")])
+    f = r["findings"][0]
+    assert f["severity"] == "high" and f["score"] == 9.3, f  # v2 has no "critical"
+    assert f["vector"].startswith("AV:N") and "v2" in f["rating_source"]
+
+
+def test_and_configuration_platform_is_honoured(tmp_path):
+    from firmbom.vulns.match import Subject, match_all
+    windows = {"operator": "OR", "cpeMatch": [{"vulnerable": False,
+                                                "criteria": "cpe:2.3:o:microsoft:windows:-:*:*:*:*:*:*:*"}]}
+    con = _vulndb(tmp_path, [_nvd_item("CVE-2099-2002", [_acmelib(), windows], operator="AND"),
+                             _nvd_item("CVE-2099-2003", [_acmelib()])])
+    lib = Subject("a", "acmelib", "1.0", None, "cpe:2.3:a:acme:acmelib:1.0:*:*:*:*:*:*:*")
+    kernel = Subject("k", "linux_kernel", "6.1.1", None, "cpe:2.3:o:linux:linux_kernel:6.1.1:*:*:*:*:*:*:*")
+    r = match_all(con, [lib, kernel])
+    an = {f["id"]: (f.get("analysis") or {}) for f in r["findings"] if f["component"] == "a"}
+    assert an["CVE-2099-2002"].get("justification") == "requires_environment", an
+    assert "windows" in an["CVE-2099-2002"]["detail"]
+    assert not an["CVE-2099-2003"]
+    # an image whose operating system is unknown keeps the finding
+    r2 = match_all(con, [lib])
+    assert all(not f.get("analysis") for f in r2["findings"])
+
+
+def test_alpine_unlisted_cve_is_not_assumed_fixed(tmp_path):
+    from firmbom.vulns.match import Subject, match_all
+    rec = {"id": "ALPINE-CVE-2099-2004", "upstream": ["CVE-2099-2004"],
+           "affected": [{"package": {"name": "acmelib", "ecosystem": "Alpine:v3.19"},
+                         "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.0-r1"}]}]}]}
+    con = _vulndb(tmp_path, [_nvd_item("CVE-2099-2004", [_acmelib()]), _nvd_item("CVE-2099-2005", [_acmelib()])],
+                  {"ALPINE-CVE-2099-2004.json": rec})
+    s = Subject("p", "acmelib", "1.0-r1", "pkg:apk/alpine/acmelib@1.0-r1?arch=x86_64",
+                "cpe:2.3:a:acme:acmelib:1.0:*:*:*:*:*:*:*", upstream_version="1.0")
+    r = match_all(con, [s], os_id="alpine", os_version="3.19.1")
+    ids = {f["id"] for f in r["findings"]}
+    assert ids == {"CVE-2099-2005"}, ids  # 2004: Alpine fixed it in 1.0-r1; 2005: Alpine does not list it
+
+
 def test_range_end_with_update_field():
     # CVE-2015-3294: cpe dnsmasq:*:rc3 with versionEndIncluding 2.73 means "up to 2.73rc3"
     assert not _cpe_affected("2.73", "*", "rc3", None, None, "2.73", None)[0]
@@ -137,6 +216,86 @@ def test_package_database_and_binary_release_conflict_is_recorded(tmp_path):
 
 
 # ---- 6. hostile input ---------------------------------------------------------------------------------------
+
+def _uefi_section(typ: int, body: bytes) -> bytes:
+    if len(body) + 4 < 0xFFFFFF:
+        return struct.pack("<I", (len(body) + 4) | (typ << 24)) + body
+    return struct.pack("<II", 0xFFFFFF | (typ << 24), len(body) + 8) + body  # extended (large) section header
+
+
+def _uefi_lzma_wrap(stream: bytes) -> bytes:
+    import lzma
+    import uuid
+    from firmbom.extract.handlers import uefi
+    guid = uuid.UUID(uefi.GUID_LZMA).bytes_le
+    payload = lzma.compress(stream, format=lzma.FORMAT_ALONE)
+    body = guid + struct.pack("<HH", 24, uefi.GUIDED_PROCESSING_REQUIRED) + payload
+    return _uefi_section(uefi.SEC_GUID_DEFINED, body)
+
+
+def test_nested_uefi_sections_have_a_total_budget():
+    from firmbom.extract.handlers import uefi
+    level = _uefi_section(uefi.SEC_RAW, bytes(48 << 20))  # 48 MiB of zeros: a few KiB compressed
+    for _ in range(3):  # each level holds the one below three times: 27 x 48 MiB if nothing stops it
+        one = _uefi_lzma_wrap(level)
+        pad = (-len(one)) % 4
+        level = (one + b"\x00" * pad) * 3
+    t0 = time.time()
+    with pytest.raises(uefi.UefiError, match="budget"):
+        uefi.parse_sections(level)
+    assert time.time() - t0 < 30
+
+
+def test_gzip_bomb_decodes_in_bounded_steps():
+    import gzip
+    import tracemalloc
+    from firmbom.extract.handlers import compression as C
+    bomb = gzip.compress(bytes(256 << 20), compresslevel=9)  # ~250 KB that inflates to 256 MiB
+    tracemalloc.start()
+    try:
+        s = C._Stream(io.BufferedReader(io.BytesIO(bomb), 1 << 18), lambda: __import__("zlib").decompressobj(31),
+                      multi=True)
+        total, buf = 0, bytearray(1 << 20)
+        while n := s.readinto(buf):
+            total += n
+        _cur, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert total == 256 << 20 and s.eof
+    assert peak < 32 << 20, f"peak {peak >> 20} MiB"
+
+
+def test_concatenated_tiny_gzip_members_all_decode():
+    import gzip
+    from firmbom.extract.handlers import compression as C
+    data = b"".join(gzip.compress(f"acme-{i}\n".encode()) for i in range(5))
+    s = C._Stream(io.BufferedReader(io.BytesIO(data), 1 << 18), lambda: __import__("zlib").decompressobj(31),
+                  multi=True)
+    out = bytearray()
+    buf = bytearray(4096)
+    while n := s.readinto(buf):
+        out += buf[:n]
+    assert bytes(out) == b"".join(f"acme-{i}\n".encode() for i in range(5))
+    assert s.consumed == len(data)
+
+
+def test_lzma_header_cannot_choose_a_huge_dictionary():
+    import lzma
+    from firmbom.extract.handlers import compression as C
+    good = lzma.compress(b"acme" * 2000, format=lzma.FORMAT_ALONE)
+    hostile = good[:1] + struct.pack("<I", 0xFFFFFFFF) + good[5:]  # 4 GiB dictionary
+    with pytest.raises(lzma.LZMAError):
+        C._lzma_alone().decompress(hostile)
+    assert C._probe_decompress(io.BytesIO(hostile), 0, C._lzma_alone, need=16) is None
+    assert C._probe_decompress(io.BytesIO(good), 0, C._lzma_alone, need=16) is not None
+
+
+def test_uefi_lzma_dictionary_is_bounded_by_its_output():
+    import lzma
+    from firmbom.extract.handlers import uefi
+    data = lzma.compress(b"acme" * 100, format=lzma.FORMAT_ALONE, filters=[{"id": lzma.FILTER_LZMA1,
+                                                                             "dict_size": 1 << 30}])
+    assert uefi._lzma_alone(data, False) == b"acme" * 100
 
 def test_ar_member_with_negative_size_ends_quickly(tmp_path):
     hdr = b"evil.o/         0           0     0     100644  -60       `\n"
@@ -272,6 +431,15 @@ def test_spdx_operating_system_purpose_uses_the_schema_spelling(tmp_path):
 def test_spdx_has_no_empty_declared_comment(tmp_path):
     doc = _os_scan(tmp_path)
     assert not [p for p in doc["packages"] if p.get("licenseComments", "").strip() == "Declared:"]
+
+
+def test_html_report_placeholder_in_image_name_is_not_substituted(tmp_path):
+    from firmbom.output.report import to_html
+    res = _scan(tmp_path, {"/etc/os-release": b"ID=acme\n"}, name="fw__DATA____SUB__.tar")
+    page = to_html(res)
+    h1 = page[page.index("<h1>"):page.index("</h1>")]
+    assert "__DATA__" in h1 and "__SUB__" in h1 and "{" not in h1, h1
+    assert page.count('<script id="data"') == 1
 
 
 def test_cpe_version_special_characters_are_escaped(tmp_path):

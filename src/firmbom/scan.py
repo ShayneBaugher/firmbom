@@ -134,11 +134,14 @@ def _sha256(path: Path) -> str:
 _VER_IN_NAME = re.compile(r"(?i)(?:^|[-_.])v?(\d+(?:\.\d+){1,3}(?:[-_.]?(?:rc|beta|alpha|b|r)\d+)?)(?=$|[-_.])")
 
 
-def _newest_mtime(root: Path, cap: int = 500_000) -> int | None:
+def _newest_mtime(root: Path, cap: int = 500_000, exclude: tuple[Path, ...] = ()) -> int | None:
     """The newest modification time of the files under a directory input (bounded walk, links not followed):
-    the document's timestamp for a directory, like a file input's own modification time."""
+    the document's timestamp for a directory, like a file input's own modification time. Excluded
+    directories (the scan's own output folder inside the input) are not part of the input."""
+    skip = {os.path.normcase(os.path.abspath(e)) for e in exclude}
     newest, seen = 0, 0
-    for dirpath, _dirs, files in os.walk(root, followlinks=False):
+    for dirpath, dirs, files in os.walk(root, followlinks=False):
+        dirs[:] = sorted(d for d in dirs if os.path.normcase(os.path.abspath(os.path.join(dirpath, d))) not in skip)
         for f in files:
             seen += 1
             if seen > cap:
@@ -151,7 +154,8 @@ def _newest_mtime(root: Path, cap: int = 500_000) -> int | None:
     return newest or None
 
 
-def _root_component(input_path: Path, tree: Tree, components: list[Component]) -> Component:
+def _root_component(input_path: Path, tree: Tree, components: list[Component],
+                    exclude: tuple[Path, ...] = ()) -> Component:
     name = input_path.name
     for ext in (".gz", ".xz", ".bz2", ".zst", ".zip", ".img", ".bin", ".wic", ".tar", ".ifs", ".hex", ".srec", ".s19",
                 ".fw", ".trx", ".chk", ".ota", ".raw"):
@@ -169,7 +173,7 @@ def _root_component(input_path: Path, tree: Tree, components: list[Component]) -
         if input_path.is_file():
             props["firmbom:input_mtime"] = str(int(input_path.stat().st_mtime))
         elif input_path.is_dir():
-            newest = _newest_mtime(input_path)
+            newest = _newest_mtime(input_path, exclude=exclude)
             if newest:
                 props["firmbom:input_mtime"] = str(newest)
     except OSError:
@@ -433,7 +437,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         named = {f for c in (known_c if known_files else []) if c.version for f in c.files}
         cands.extend(debuginfod_candidates(view, facts, debuginfod, debuginfod_cache, errors, skip=named))
     comps, extra, images = _compose_images(view, facts, cands)
-    root = _root_component(input_path, tree, comps)
+    root = _root_component(input_path, tree, comps, exclude)
     errors.extend(facts.errors)
     plat = platform_summary(tree, facts, comps)
     root.properties["firmbom:platforms"] = ", ".join(plat["platforms"])

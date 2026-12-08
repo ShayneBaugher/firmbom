@@ -113,26 +113,33 @@ def test_iso9660_with_rock_ridge_symlink(tmp_path):
 
 
 # ----------------------------------------------------------------------- yaffs2 writer
-def make_yaffs(page: int = 2048, spare: int = 64, big_endian: bool = False) -> bytes:
+def make_yaffs(page: int = 2048, spare: int = 64, big_endian: bool = False, extra: bool = False, toff: int = 0,
+               file_first: bool = False) -> bytes:
     """A tiny yaffs2-layout image: chunk = page bytes of data + spare bytes of tags (seq, obj, chunk, n_bytes)."""
     e = ">" if big_endian else "<"
     stride = page + spare
     chunks: list[tuple[bytes, int, int, int]] = []  # (page bytes, obj_id, chunk_id, n_bytes)
 
-    def header(otype: int, parent: int, name: bytes, mode: int, size: int = 0, alias: bytes = b"") -> bytes:
+    def header(otype: int, parent: int, name: bytes, mode: int, size: int = 0, alias: bytes = b"",
+               equiv: int = 0) -> bytes:
+        # struct yaffs_obj_hdr as yaffs_guts.h lays it out (name[256] ends at 266; yst_mode is 4-aligned at 268)
         b = bytearray(b"\xff" * page)
         struct.pack_into(e + "IIH", b, 0, otype, parent, 0xFFFF)
         b[10:10 + len(name)] = name
         b[10 + len(name)] = 0
-        struct.pack_into(e + "I", b, 266, mode)
-        struct.pack_into(e + "I", b, 290, size)
-        b[298:298 + len(alias)] = alias
-        b[298 + len(alias)] = 0
+        struct.pack_into(e + "I", b, 268, mode)
+        struct.pack_into(e + "I", b, 292, size)
+        struct.pack_into(e + "I", b, 296, equiv)
+        b[300:300 + len(alias)] = alias
+        b[300 + len(alias)] = 0
         return bytes(b)
 
     def data(content: bytes) -> bytes:
         return content + b"\xff" * (page - len(content))
 
+    if file_first:  # mkyaffs2image writes no root header; the first object may be a file in the root
+        chunks.append((header(1, 1, b"first.txt", 0o100644, 3), 6, 0, 0))
+        chunks.append((data(b"one"), 6, 1, 3))
     chunks.append((header(3, 1, b"", 0o40755), 1, 0, 0))  # root directory, obj 1
     chunks.append((header(3, 1, b"etc", 0o40755), 2, 0, 0))
     chunks.append((header(1, 1, b"hello.txt", 0o100644, 17), 3, 0, 0))
@@ -140,17 +147,26 @@ def make_yaffs(page: int = 2048, spare: int = 64, big_endian: bool = False) -> b
     chunks.append((header(1, 2, b"inner.txt", 0o100644, 5), 4, 0, 0))
     chunks.append((data(b"inner"), 4, 1, 5))
     chunks.append((header(2, 1, b"link", 0o120777, 0, b"etc/inner.txt"), 5, 0, 0))
+    chunks.append((header(4, 1, b"hard.txt", 0o100644, 0, equiv=3), 7, 0, 0))
     out = bytearray()
     for seq, (pg, obj, cid, n) in enumerate(chunks, start=1):
         out += pg
-        out += struct.pack(e + "IIII", seq, obj, cid, n) + b"\xff" * (spare - 16)
+        if extra and cid == 0:  # packed tags2 with extra header info: flag + parent in chunk_id, type in obj_id
+            otype, parent = struct.unpack_from(e + "II", pg, 0)
+            tags = struct.pack(e + "IIII", seq, obj | (otype << 28), 0x80000000 | parent, n)
+        else:
+            tags = struct.pack(e + "IIII", seq, obj, cid, n)
+        oob = b"\xff" * toff + tags
+        out += oob + b"\xff" * (spare - len(oob))
     return bytes(out)
 
 
-@pytest.mark.parametrize("page,spare,big", [(2048, 64, False), (2048, 64, True), (4096, 128, False)])
-def test_yaffs2_generated_image(tmp_path, page, spare, big):
+@pytest.mark.parametrize("page,spare,big,extra,toff,file_first", [
+    (2048, 64, False, False, 0, False), (2048, 64, True, False, 0, False), (4096, 128, False, False, 0, False),
+    (2048, 64, False, True, 0, True), (2048, 64, True, True, 2, False), (512, 16, False, False, 0, False)])
+def test_yaffs2_generated_image(tmp_path, page, spare, big, extra, toff, file_first):
     img = tmp_path / "yaffs.img"
-    img.write_bytes(make_yaffs(page, spare, big))
+    img.write_bytes(make_yaffs(page, spare, big, extra=extra, toff=toff, file_first=file_first))
     tree = _scan(tmp_path, img)
     files = _fs_files(tree)
     assert "hello.txt" in files, [n.path for n in tree.nodes]
@@ -158,6 +174,9 @@ def test_yaffs2_generated_image(tmp_path, page, spare, big):
     assert _read(tree, files["etc/inner.txt"]) == b"inner"
     links = [n for n in tree.nodes if n.kind == "symlink"]
     assert links and links[0].link_target == "etc/inner.txt"
+    assert _read(tree, files["hard.txt"]) == b"hello from yaffs\n"
+    if file_first:
+        assert _read(tree, files["first.txt"]) == b"one"
 
 
 def test_yaffs2_is_not_carvable():

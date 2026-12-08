@@ -94,6 +94,7 @@ class Matcher:
         self.con = con
         self.ecosystems = {r[0] for r in con.execute("SELECT DISTINCT ecosystem FROM osv")}
         self._cve_cache: dict[str, tuple] = {}
+        self.os_families: dict[str | None, set[str]] = {}  # per image: the OS families it runs (platform checks)
 
     # ---- distribution context ----------------------------------------------------------------------------
     def distro_ecosystem(self, os_id: str | None, os_version: str | None) -> str | None:
@@ -121,19 +122,24 @@ class Matcher:
         if cid not in self._cve_cache:
             self._cve_cache[cid] = self.con.execute(
                 "SELECT description, cvss3_score, cvss3_vector, cvss3_severity, cvss2_score, cwes, kev, epss, "
-                "published, status FROM cve WHERE id=?", (cid,)).fetchone()
+                "published, status, cvss2_vector FROM cve WHERE id=?", (cid,)).fetchone()
         return self._cve_cache[cid]
 
     def _enrich(self, f: Finding, osv_severity: str | None = None, osv_summary: str = "") -> Finding:
         row = self._cve(f.id) if f.id.startswith("CVE-") else None
         if row:
-            desc, s3, v3, sev3, s2, cwes, kev, epss, pub, _status = row
+            desc, s3, v3, sev3, s2, cwes, kev, epss, pub, _status, v2 = row
             f.description = desc or osv_summary
-            f.score = s3 if s3 is not None else s2
-            f.vector = v3
-            if f.score is not None:
+            if s3 is not None:
+                f.score, f.vector = s3, v3
+                f.severity = (sev3 or "").lower() or _severity(s3)
                 f.rating_source = "NVD"
-            f.severity = (sev3 or "").lower() or _severity(f.score)
+            elif s2 is not None:
+                # only a CVSS v2 rating: v2 has its own bands (no "critical"; high from 7.0), and the vector
+                # reported is the v2 vector the score belongs to
+                f.score, f.vector = s2, v2
+                f.severity = _severity_v2(s2)
+                f.rating_source = "NVD (CVSS v2)"
             f.cwes = [c for c in (cwes or "").split(",") if c]
             f.kev = bool(kev)
             f.epss = epss
@@ -216,6 +222,17 @@ class Matcher:
                                                       basis=f"cpe:2.3:*:{vendor}:{product} {basis}"))
             if fixed and (f.fixed is None or cmp_generic(fixed, f.fixed) < 0):
                 f.fixed = fixed
+        fams = self.os_families.get(subj.image) if self.os_families else None
+        if fams and found and self._has("cpe_platform"):
+            names = [(vendor, product), *_vendor_aliases().get((vendor, product), ())]
+            for cid, f in found.items():
+                if f.analysis:
+                    continue
+                rows = [r[0] for v, p in names for r in self.con.execute(
+                    "SELECT platforms FROM cpe_platform WHERE cve=? AND vendor=? AND product=?", (cid, v, p))]
+                why = _platform_mismatch(rows, fams)
+                if why:
+                    f.analysis = {"state": "not_affected", "justification": "requires_environment", "detail": why}
         return list(found.values())
 
     def _has(self, table: str) -> bool:
@@ -243,20 +260,113 @@ class Matcher:
                 elif t in ("golang", "npm", "composer") and ns:
                     full = f"{ns}/{name}"
                 return "osv", ("osv", eco, full, version)
-        if subj.cpe:
-            parts = re.split(r"(?<!\\):", subj.cpe)  # a quoted ":" inside a field does not split it
-            if len(parts) >= 6:
-                vendor, product, cver = parts[3], parts[4], parts[5]
-                version = subj.upstream_version or (cver if cver not in ("*", "-", "") else None)
-                if not version:
-                    return "unversioned", None
-                return "nvd", ("nvd", vendor, product, version.replace("\\", ""))
+        nk = _nvd_key(subj)
+        if nk is not None:
+            return ("nvd", nk) if nk[3] else ("unversioned", None)
         return ("unversioned" if not subj.version else "unmatched"), None
 
     def lookup(self, key: tuple, subj: Subject) -> list[Finding]:
         if key[0] == "osv":
-            return self.osv(subj, key[1], key[2], key[3])
+            found = self.osv(subj, key[1], key[2], key[3])
+            if key[1].startswith("Alpine:"):
+                found += self._alpine_unlisted(subj, key[1], key[2], {f.id for f in found})
+            return found
         return self.nvd(subj, key[1], key[2], key[3])
+
+    def _alpine_unlisted(self, subj: Subject, ecosystem: str, name: str, have: set[str]) -> list[Finding]:
+        """Alpine's security database (secfixes) lists only the CVEs Alpine has fixed: a CVE it does not list for
+        the package is not known to be fixed. The NVD's verdict on the upstream release stands for those; a CVE
+        Alpine lists is decided by Alpine (fixed at or before this package revision, or reported above)."""
+        nk = _nvd_key(subj)
+        if nk is None or not nk[3]:
+            return []
+        listed: set[str] = set()
+        for rid, aliases in self.con.execute("SELECT o.id, a.aliases FROM osv o JOIN advisory a ON a.id = o.id "
+                                             "WHERE o.ecosystem=? AND o.name=?", (ecosystem, name)):
+            listed.add(rid)
+            listed.update(a for a in (aliases or "").split(",") if a)
+        out = []
+        for f in self.nvd(subj, nk[1], nk[2], nk[3]):
+            if f.id in listed or f.id in have:
+                continue
+            f.basis += f" (not in Alpine's security database for {name}: not known to be fixed)"
+            out.append(f)
+        return out
+
+
+_LINUX_VENDORS = {"linux", "openwrt", "debian", "canonical", "alpinelinux", "redhat", "fedoraproject", "suse",
+                  "opensuse", "yoctoproject", "archlinux", "gentoo", "buildroot", "centos", "rockylinux", "almalinux",
+                  "oracle", "amazon", "linuxfoundation"}
+
+
+def _os_family(part: str, vendor: str, product: str) -> str | None:
+    """The operating-system family a CPE names (for NVD platform conditions), or None when it names none."""
+    if part != "o":
+        return None
+    v, p = vendor.lower(), product.lower()
+    if v == "microsoft" and p.startswith("windows"):
+        return "windows"
+    if v == "apple" and p.startswith(("mac_os", "macos", "iphone_os", "ipados", "watchos", "tvos", "visionos")):
+        return "apple"
+    if v == "google" and p.startswith("android"):
+        return "android"
+    if p.startswith("qnx") or v == "qnx":
+        return "qnx"
+    if (v, p) == ("linux", "linux_kernel") or v in _LINUX_VENDORS:
+        return "linux"
+    if v == "freebsd" or p == "freebsd":
+        return "freebsd"
+    return None
+
+
+def image_os_families(subjects: Iterable[Subject], distro_ids: Iterable[str | None] = ()) -> set[str]:
+    """OS families an image's identified components show (a kernel, an operating-system CPE, an os-release)."""
+    fams: set[str] = set()
+    for s in subjects:
+        parts = re.split(r"(?<!\\):", s.cpe or "")
+        if len(parts) >= 5:
+            f = _os_family(parts[2], parts[3], parts[4])
+            if f:
+                fams.add(f)
+    for d in distro_ids:
+        if d:
+            fams.add("android" if d.lower() == "android" else "linux")
+    if "android" in fams:
+        fams.add("linux")
+    return fams
+
+
+def _platform_mismatch(rows: list[str], fams: set[str]) -> str | None:
+    """Why a CVE does not apply on this image's OS families, or None. ``rows``: the platform alternatives of
+    every NVD configuration naming the software (none recorded: any platform). Only operating systems of a
+    known family decide; any other platform (a hardware model, an unknown OS) keeps the finding."""
+    if not rows or not fams:
+        return None
+    alts = sorted({a for r in rows for a in r.split(",") if a})
+    pf = set()
+    for a in alts:
+        q = a.split(":")
+        f = _os_family(*q[:3]) if len(q) >= 3 else None
+        if f is None:
+            return None
+        pf.add(f)
+    if pf & fams:
+        return None
+    shown = ", ".join(alts[:4]) + (f" (+{len(alts) - 4} more)" if len(alts) > 4 else "")
+    return (f"the NVD lists it only when running on {shown} (AND configuration); the image runs "
+            f"{', '.join(sorted(fams))}")
+
+
+def _nvd_key(subj: Subject) -> tuple[str, str, str, str | None] | None:
+    """("nvd", vendor, product, version or None) from the component's CPE, or None without a usable CPE."""
+    if not subj.cpe:
+        return None
+    parts = re.split(r"(?<!\\):", subj.cpe)  # a quoted ":" inside a field does not split it
+    if len(parts) < 6:
+        return None
+    vendor, product, cver = parts[3], parts[4], parts[5]
+    version = subj.upstream_version or (cver if cver not in ("*", "-", "") else None)
+    return "nvd", vendor, product, version.replace("\\", "") if version else None
 
 
 @lru_cache(maxsize=1)
@@ -278,6 +388,11 @@ def _also_cpes(name: str) -> list[tuple[str, str]]:
     """Further NVD products a package's one binary is built from (data/cpe_also.json, by name prefix)."""
     n = (name or "").lower()
     return [c for pre, cs in _also_table() if n == pre or n.startswith(pre + "-") for c in cs]
+
+
+def _severity_v2(score: float) -> str:
+    """CVSS v2 qualitative bands (NVD): low 0.0-3.9, medium 4.0-6.9, high 7.0-10.0."""
+    return "high" if score >= 7.0 else ("medium" if score >= 4.0 else "low")
 
 
 def _severity(score: float | None) -> str | None:
@@ -487,6 +602,12 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     m = Matcher(con)
     eco = m.distro_ecosystem(os_id, os_version)
     image_ecosystems = {k: m.distro_ecosystem(*v) for k, v in (distributions or {}).items()}
+    by_image: dict[str | None, list[Subject]] = {}
+    for s in subjects:
+        by_image.setdefault(s.image, []).append(s)
+    for img, subs in by_image.items():
+        distro = (distributions or {}).get(img, (None, None))[0] if img else os_id
+        m.os_families[img] = image_os_families(subs, [distro])
     findings: list[Finding] = []
     stats = {"components": 0, "matched_osv": 0, "matched_nvd": 0, "unversioned": 0, "not_covered": 0}
     groups: dict[tuple, list[Subject]] = {}
@@ -600,7 +721,12 @@ def kernel_vex(con: sqlite3.Connection, findings: list[Finding], configs: list[d
         if not files:
             continue
         ver = re.match(r"\d+\.\d+(?:\.\d+)?", f.version or "")
-        mine = [c for c in cfgs if ver and c.version and c.version.startswith(ver.group(0))] or cfgs
+        # the configurations of this kernel release; failing those, only configurations that state no release:
+        # one of another kernel (a second image partition, a recovery kernel) says nothing about this one
+        mine = [c for c in cfgs if ver and c.version and c.version.startswith(ver.group(0))] or \
+            [c for c in cfgs if not c.version]
+        if not mine:
+            continue
         key = (f.id, ",".join(c.location for c in mine))
         if key not in cache:
             reasons = [cve_not_built(files, c) for c in mine]

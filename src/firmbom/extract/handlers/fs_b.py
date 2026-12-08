@@ -1005,13 +1005,23 @@ def _iso_symlink_target(child) -> str:
 # ================================================================================ yaffs2
 YAFFS_LE = b"\x03\x00\x00\x00\x01\x00\x00\x00\xff\xff"
 YAFFS_BE = b"\x00\x00\x00\x03\x00\x00\x00\x01\xff\xff"
+# the first object of an image built by mkyaffs2image may be a file or a symlink in the root directory
+_Y_FIRST = [YAFFS_LE, YAFFS_BE, b"\x01\x00\x00\x00\x01\x00\x00\x00\xff\xff", b"\x00\x00\x00\x01\x00\x00\x00\x01\xff\xff",
+            b"\x02\x00\x00\x00\x01\x00\x00\x00\xff\xff", b"\x00\x00\x00\x02\x00\x00\x00\x01\xff\xff"]
 _Y_TYPES = {1: "file", 2: "symlink", 3: "dir", 4: "hardlink", 5: "special"}
-_Y_LAYOUTS = [(2048, 64), (4096, 128)]
+_Y_LAYOUTS = [(2048, 64), (4096, 128), (512, 16)]
+_Y_TAG_OFFSETS = (0, 2)  # tags at the start of the spare area (mkyaffs2image) or after the bad-block marker (nanddump)
+# struct yaffs_obj_hdr: type u32 @0, parent u32 @4, checksum u16 @8, name[256] @10, (2 bytes padding),
+# yst_mode u32 @268, uid @272, gid @276, atime @280, mtime @284, ctime @288, file_size_low @292, equiv_id @296,
+# alias[160] @300
+_Y_MODE, _Y_SIZE, _Y_EQUIV, _Y_ALIAS, _Y_END = 268, 292, 296, 300, 460
+_Y_EXTRA_HEADER = 0x80000000  # packed tags2: a header chunk's chunk_id carries this flag and the parent id
+_Y_OBJ_MASK = 0x0FFFFFFF  # ... and its obj_id carries the object type in the top bits
 
 
 def _y_header(buf: bytes, e: str) -> dict[str, Any] | None:
     """Parse the leading object header of a yaffs2 chunk (type, parent, name, mode, size, alias)."""
-    if len(buf) < 458 + 4:
+    if len(buf) < _Y_END:
         return None
     otype, parent, chk = struct.unpack_from(e + "IIH", buf, 0)
     if otype not in _Y_TYPES or chk != 0xFFFF or not 0 <= parent < (1 << 20):
@@ -1021,29 +1031,42 @@ def _y_header(buf: bytes, e: str) -> dict[str, Any] | None:
     name = raw if nul < 0 else raw[:nul]
     if len(name) > 255:
         return None
-    mode, = struct.unpack_from(e + "I", buf, 266)
-    size = struct.unpack_from(e + "I", buf, 290)[0]
-    alias_raw = buf[298:458]
+    mode, = struct.unpack_from(e + "I", buf, _Y_MODE)
+    size = struct.unpack_from(e + "I", buf, _Y_SIZE)[0]
+    equiv = struct.unpack_from(e + "I", buf, _Y_EQUIV)[0]
+    alias_raw = buf[_Y_ALIAS:_Y_END]
     anul = alias_raw.find(b"\x00")
     alias = alias_raw if anul < 0 else alias_raw[:anul]
     return {"type": _Y_TYPES[otype], "parent": parent, "name": name, "mode": mode, "size": size,
-            "alias": alias}
+            "alias": alias, "equiv": equiv}
 
 
-def _y_layout(f: BinaryIO, offset: int, end: int) -> tuple[int, int, str] | None:
-    """Pick (page, spare, endian): the layout whose first 16 chunk strides start with the most valid object headers.
+def _y_tags(tags: bytes, e: str) -> tuple[int, int, int, int, bool]:
+    """(seq, obj_id, chunk_id, n_bytes, is_header) from packed tags2, with or without extra header info."""
+    seq, obj_id, chunk_id, n_bytes = struct.unpack_from(e + "IIII", tags, 0)
+    if chunk_id & _Y_EXTRA_HEADER:
+        return seq, obj_id & _Y_OBJ_MASK, 0, n_bytes, True
+    return seq, obj_id, chunk_id, n_bytes, chunk_id == 0
 
-    The root header magic must sit at ``offset``; at least two valid headers must be found. Ties keep the
-    first candidate, so the smaller page size wins when a larger one matches equally well.
+
+def _y_layout(f: BinaryIO, offset: int, end: int) -> tuple[int, int, str, int] | None:
+    """Pick (page, spare, endian, tag offset): the layout whose first 16 chunk strides start with the most valid
+    object headers.
+
+    An object header of the root directory must sit at ``offset``; at least two valid headers must be found.
+    Ties keep the first candidate, so the larger page size wins over the 512-byte layout, and tags at the
+    start of the spare area win over tags after the bad-block marker.
     """
-    best: tuple[int, int, str] | None = None
+    f.seek(offset)
+    first = f.read(10)
+    if first not in _Y_FIRST:
+        return None
+    e0 = "<" if first[0] else ">"
+    best: tuple[int, int, str, int] | None = None
     best_hits = 1
     for page, spare in _Y_LAYOUTS:
         stride = page + spare
-        for e, magic in (("<", YAFFS_LE), (">", YAFFS_BE)):
-            f.seek(offset)
-            if f.read(10) != magic:
-                continue
+        for toff in _Y_TAG_OFFSETS:
             hits = 0
             for i in range(0, 16):
                 pos = offset + i * stride
@@ -1051,14 +1074,14 @@ def _y_layout(f: BinaryIO, offset: int, end: int) -> tuple[int, int, str] | None
                     break
                 f.seek(pos)
                 pg = f.read(page)
-                tags = f.read(16)
-                if len(tags) < 16 or _y_header(pg, e) is None:
+                spare_b = f.read(spare)
+                if len(spare_b) < toff + 16 or _y_header(pg, e0) is None:
                     continue
-                _seq, obj_id, chunk_id, _n = struct.unpack_from(e + "IIII", tags, 0)
-                if chunk_id == 0 and 0 < obj_id < (1 << 20):  # header chunks carry chunk_id 0 in their tags
+                _seq, obj_id, _cid, _n, is_header = _y_tags(spare_b[toff:toff + 16], e0)
+                if is_header and 0 < obj_id < (1 << 20):
                     hits += 1
             if hits > best_hits:
-                best, best_hits = (page, spare, e), hits
+                best, best_hits = (page, spare, e0, toff), hits
     return best
 
 
@@ -1067,7 +1090,7 @@ class Yaffs2(Handler):
 
     name = "yaffs2"
     fmt = "yaffs2"
-    magics = [(0, YAFFS_LE), (0, YAFFS_BE)]
+    magics = [(0, m) for m in _Y_FIRST]
     is_filesystem = True
     isolate = False
     carvable = False
@@ -1086,9 +1109,10 @@ class Yaffs2(Handler):
             layout = _y_layout(f, offset, end)
             if layout is None:
                 raise NotThisFormat("no yaffs2 object headers")
-            page, spare, e = layout
+            page, spare, e, toff = layout
             stride = page + spare
-            ctx.meta.update({"page_size": page, "spare_size": spare, "endian": "little" if e == "<" else "big"})
+            ctx.meta.update({"page_size": page, "spare_size": spare, "endian": "little" if e == "<" else "big",
+                             "tag_offset": toff})
             objs: dict[int, dict[str, Any]] = {}
             # Object header: chunk_id 0 in the spare tags; data chunks carry (obj_id, chunk_id, n_bytes).
             datas: dict[int, dict[int, tuple[int, int, bytes]]] = {}
@@ -1098,13 +1122,13 @@ class Yaffs2(Handler):
                 pos = offset + i * stride
                 f.seek(pos)
                 chunk = f.read(page)
-                tags = f.read(16)
-                if len(tags) < 16:
+                spare_b = f.read(spare)
+                if len(spare_b) < toff + 16:
                     break
-                seq, obj_id, chunk_id, n_bytes = struct.unpack_from(e + "IIII", tags, 0)
+                seq, obj_id, chunk_id, n_bytes, is_header = _y_tags(spare_b[toff:toff + 16], e)
                 if obj_id == 0 or obj_id >= (1 << 20):
                     continue
-                if chunk_id == 0:
+                if is_header:
                     hdr = _y_header(chunk, e)
                     if hdr is None:
                         continue
@@ -1149,6 +1173,10 @@ class Yaffs2(Handler):
                             ctx.add_symlink(rel, hdr["alias"].decode("utf-8", "surrogateescape"))
                         elif hdr["type"] == "file":
                             self._write_file(ctx, rel, hdr, datas.get(oid, {}), page)
+                        elif hdr["type"] == "hardlink" and objs.get(hdr["equiv"], {}).get("type") == "file":
+                            # another name of a file: its content is the equivalent object's
+                            target = objs[hdr["equiv"]]
+                            self._write_file(ctx, rel, target, datas.get(hdr["equiv"], {}), page)
                         else:
                             ctx.add_other(rel, "special" if hdr["type"] == "special" else hdr["type"])
                     except LimitExceeded:

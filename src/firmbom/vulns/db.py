@@ -38,9 +38,11 @@ CREATE TABLE advisory(id TEXT PRIMARY KEY, aliases TEXT, summary TEXT, severity 
                       modified TEXT);
 CREATE TABLE kfile(cve TEXT, path TEXT);
 CREATE TABLE kver(cve TEXT PRIMARY KEY, data TEXT);
+CREATE TABLE cpe_platform(cve TEXT, vendor TEXT, product TEXT, platforms TEXT);
 """
 INDEXES = """
 CREATE INDEX cpe_pv ON cpe(product, vendor);
+CREATE INDEX cpe_platform_cve ON cpe_platform(cve);
 CREATE INDEX osv_en ON osv(ecosystem, name);
 CREATE INDEX kfile_cve ON kfile(cve);
 """
@@ -194,8 +196,15 @@ def _nvd_rows(item: dict):
            d2.get("baseScore"), d2.get("vectorString"), ",".join(cwes))
     cpes = []
     seen = set()
+    platforms: dict[tuple[str, str], set[str]] = {}  # (vendor, product) -> platform alternatives; "" = any
     for conf in item.get("configurations") or []:
-        for node in conf.get("nodes") or []:
+        nodes = conf.get("nodes") or []
+        # an AND configuration: the vulnerable software only when running on one of the platforms listed
+        # beside it ("curl on Windows"); the platform entries are the non-vulnerable criteria
+        plat = sorted({":".join(q[2:5]) for node in nodes if not node.get("negate") for m in node.get("cpeMatch") or []
+                       if not m.get("vulnerable") for q in [_split_cpe(m.get("criteria") or "")] if q is not None}) \
+            if (conf.get("operator") or "").upper() == "AND" and len(nodes) > 1 else []
+        for node in nodes:
             if node.get("negate"):
                 continue
             for m in node.get("cpeMatch") or []:
@@ -204,12 +213,15 @@ def _nvd_rows(item: dict):
                 p = _split_cpe(m.get("criteria") or "")
                 if p is None or p[2] == "h":
                     continue
+                platforms.setdefault((p[3], p[4]), set()).update(plat or [""])
                 row = (p[3], p[4], cid, p[2], p[5], p[6], m.get("versionStartIncluding"),
                        m.get("versionStartExcluding"), m.get("versionEndIncluding"), m.get("versionEndExcluding"),
                        p[10])
                 if row not in seen:
                     seen.add(row)
                     cpes.append(row)
+    # recorded only where every configuration naming the software restricts the platform
+    cplat = [(cid, v, p, ",".join(sorted(ps))) for (v, p), ps in sorted(platforms.items()) if "" not in ps]
     # the Linux kernel CNA names the source files a fix touches (kernel configuration VEX needs them)
     kfiles = sorted({(cid, p) for a in item.get("affected") or [] for d in a.get("affectedData") or []
                      if d.get("vendor") == "Linux" and d.get("product") == "Linux"
@@ -227,7 +239,7 @@ def _nvd_rows(item: dict):
             if vs and block not in blocks:
                 blocks.append(block)
     kver = [(cid, json.dumps({"blocks": blocks}, sort_keys=True, separators=(",", ":")))] if blocks else []
-    return cve, cpes, kfiles, kver
+    return cve, cpes, kfiles, kver, cplat
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -292,12 +304,13 @@ def _populate(con, nvd, osv, kev, epss, progress) -> dict[str, int]:
             if ts:
                 meta[f"nvd:{Path(path).name}"] = ts
         with _open_text(Path(path)) as f:
-            batch_c, batch_p, batch_k, batch_v = [], [], [], []
+            batch_c, batch_p, batch_k, batch_v, batch_pl = [], [], [], [], []
             for item in _iter_json_array(f):
                 if (item.get("vulnStatus") or "").lower() == "rejected":
                     continue
-                c, p, k, kv = _nvd_rows(item)
+                c, p, k, kv, pl = _nvd_rows(item)
                 batch_v.extend(kv)
+                batch_pl.extend(pl)
                 batch_c.append(c)
                 batch_p.extend(p)
                 batch_k.extend(k)
@@ -308,10 +321,11 @@ def _populate(con, nvd, osv, kev, epss, progress) -> dict[str, int]:
                     con.executemany("INSERT INTO cpe VALUES (?,?,?,?,?,?,?,?,?,?,?)", batch_p)
                     con.executemany("INSERT INTO kfile VALUES (?,?)", batch_k)
                     con.executemany("INSERT OR REPLACE INTO kver VALUES (?,?)", batch_v)
+                    con.executemany("INSERT INTO cpe_platform VALUES (?,?,?,?)", batch_pl)
                     counts["cve"] += len(batch_c)
                     counts["cpe"] += len(batch_p)
                     counts["kfile"] += len(batch_k)
-                    batch_c, batch_p, batch_k, batch_v = [], [], [], []
+                    batch_c, batch_p, batch_k, batch_v, batch_pl = [], [], [], [], []
                     if progress:
                         progress(f"nvd {counts['cve']} CVEs")
             con.executemany("INSERT OR REPLACE INTO cve(id,published,modified,status,description,cvss3_score,"
@@ -320,6 +334,7 @@ def _populate(con, nvd, osv, kev, epss, progress) -> dict[str, int]:
             con.executemany("INSERT INTO cpe VALUES (?,?,?,?,?,?,?,?,?,?,?)", batch_p)
             con.executemany("INSERT INTO kfile VALUES (?,?)", batch_k)
             con.executemany("INSERT OR REPLACE INTO kver VALUES (?,?)", batch_v)
+            con.executemany("INSERT INTO cpe_platform VALUES (?,?,?,?)", batch_pl)
             counts["cve"] += len(batch_c)
             counts["cpe"] += len(batch_p)
             counts["kfile"] += len(batch_k)

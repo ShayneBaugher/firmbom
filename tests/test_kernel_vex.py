@@ -124,6 +124,12 @@ def test_matcher_marks_kernel_cves(tmp_path: Path, monkeypatch):
     # without a configuration every finding stands
     assert match_all(con, subs)["summary"]["vulnerabilities"] == 3
 
+    # a configuration of another kernel release (a recovery kernel's) rules nothing out for this one
+    other = {**cfg, "version": "5.4.0"}
+    assert match_all(con, subs, kernel_configs=[other])["summary"]["not_affected"] == 0
+    # one that states no release still counts when it is the only kind there is
+    assert match_all(con, subs, kernel_configs=[{**cfg, "version": None}])["summary"]["not_affected"] == 2
+
     from firmbom.output.vulns import cdx_vulnerabilities
     v = {x["id"]: x for x in cdx_vulnerabilities(r["findings"])}
     assert v["CVE-2099-1001"]["analysis"]["state"] == "not_affected"
