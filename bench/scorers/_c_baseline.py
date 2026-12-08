@@ -94,5 +94,6 @@ def components(out: Path) -> list[dict[str, Any]]:
     if not sbom.exists():
         return []
     doc = json.loads(sbom.read_text(encoding="utf-8"))
+    # cve-bin-tool lists the scanned file itself as a component "CVEBINTOOL-<file name>": not a detection
     return [{"name": c.get("name"), "version": c.get("version"), "purl": c.get("purl"), "cpe": c.get("cpe")}
-            for c in doc.get("components") or []]
+            for c in doc.get("components") or [] if not str(c.get("name") or "").startswith("CVEBINTOOL-")]
