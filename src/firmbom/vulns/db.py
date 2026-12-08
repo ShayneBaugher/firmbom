@@ -9,7 +9,9 @@ scanned image ever leaves the machine.
 from __future__ import annotations
 
 import csv
+import datetime as dt
 import gzip
+import hashlib
 import io
 import json
 import logging
@@ -25,6 +27,8 @@ from typing import Any, Iterator
 
 log = logging.getLogger("firmbom.vulns")
 
+# Tables added after the first build of schema /1 are optional: a database without them still opens and matches
+# (the matcher checks for each one), so an older file keeps working until it is rebuilt.
 SCHEMA_VERSION = "firmbom-vulndb/1"
 SCHEMA = """
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT);
@@ -39,25 +43,51 @@ CREATE TABLE advisory(id TEXT PRIMARY KEY, aliases TEXT, summary TEXT, severity 
 CREATE TABLE kfile(cve TEXT, path TEXT);
 CREATE TABLE kver(cve TEXT PRIMARY KEY, data TEXT);
 CREATE TABLE cpe_platform(cve TEXT, vendor TEXT, product TEXT, platforms TEXT);
+CREATE TABLE kevx(cve TEXT PRIMARY KEY, due TEXT, ransomware TEXT);
+CREATE TABLE exploit(cve TEXT, source TEXT, ref TEXT, title TEXT);
+CREATE TABLE eol(product TEXT, cycle TEXT, eol_from TEXT, release_date TEXT, latest TEXT, PRIMARY KEY(product, cycle));
 """
 INDEXES = """
 CREATE INDEX cpe_pv ON cpe(product, vendor);
 CREATE INDEX cpe_platform_cve ON cpe_platform(cve);
 CREATE INDEX osv_en ON osv(ecosystem, name);
 CREATE INDEX kfile_cve ON kfile(cve);
+CREATE INDEX exploit_cve ON exploit(cve);
 """
 
 NVD_URL = "https://github.com/fkie-cad/nvd-json-data-feeds/releases/latest/download/CVE-all.json.xz"
 OSV_URL = "https://osv-vulnerabilities.storage.googleapis.com/{eco}/all.zip"
 KEV_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json"
-EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"
+EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"  # FIRST's EPSS daily scores (gzipped CSV)
+EXPLOITDB_URL = "https://gitlab.com/exploit-database/exploitdb/-/raw/main/files_exploits.csv"
+MSF_URL = "https://raw.githubusercontent.com/rapid7/metasploit-framework/master/db/modules_metadata_base.json"
+EOL_URL = "https://endoflife.date/api/v1/products/{product}"
 # the ecosystems a firmware image's components come from (distributions and language package managers)
 DEFAULT_ECOSYSTEMS = ("Debian", "Ubuntu", "Alpine", "PyPI", "npm", "Go", "crates.io", "Maven", "RubyGems",
                       "Packagist", "NuGet", "Hex", "Pub", "OSS-Fuzz")
+_DATA = Path(__file__).resolve().parent.parent / "data"
 
 
-def fetch(outdir: Path, ecosystems=DEFAULT_ECOSYSTEMS, nvd: bool = True, kev: bool = True, epss: bool = True) -> list[Path]:
-    """Download the public feeds into ``outdir`` (one file each). Only these public URLs are requested."""
+def eol_products() -> dict[str, str]:
+    """Component names (CPE product or package name) -> endoflife.date product id (data/eol_products.json)."""
+    raw = json.loads((_DATA / "eol_products.json").read_text(encoding="utf-8"))
+    return {k: v for k, v in raw.items() if not k.startswith("_")}
+
+
+def _today() -> str:
+    return dt.datetime.now(dt.timezone.utc).date().isoformat()
+
+
+def _get(url: str) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "firmbom-vulndb"})
+    with urllib.request.urlopen(req, timeout=300) as r:
+        return r.read()
+
+
+def fetch(outdir: Path, ecosystems=DEFAULT_ECOSYSTEMS, nvd: bool = True, kev: bool = True, epss: bool = True,
+          exploitdb: bool = True, msf: bool = True, eol: bool = True) -> list[Path]:
+    """Download the public feeds into ``outdir`` (one file each) and record each one's URL and retrieval date in
+    ``outdir/manifest.json``; the build copies them into the database with each file's sha256."""
     outdir.mkdir(parents=True, exist_ok=True)
     jobs = []
     if nvd:
@@ -68,7 +98,12 @@ def fetch(outdir: Path, ecosystems=DEFAULT_ECOSYSTEMS, nvd: bool = True, kev: bo
         jobs.append((KEV_URL, outdir / "kev.json"))
     if epss:
         jobs.append((EPSS_URL, outdir / "epss.csv.gz"))
+    if exploitdb:
+        jobs.append((EXPLOITDB_URL, outdir / "files_exploits.csv"))
+    if msf:
+        jobs.append((MSF_URL, outdir / "modules_metadata_base.json"))
     got = []
+    urls = {}
     for url, dest in jobs:
         tmp = dest.with_suffix(dest.suffix + ".part")
         req = urllib.request.Request(url, headers={"User-Agent": "firmbom-vulndb"})
@@ -80,8 +115,52 @@ def fetch(outdir: Path, ecosystems=DEFAULT_ECOSYSTEMS, nvd: bool = True, kev: bo
                 f.write(b)
         tmp.replace(dest)
         got.append(dest)
+        urls[dest.name] = url
         log.info("fetched %s", dest)
+    if eol:
+        # only the products the reviewed table maps components to (one small API document each)
+        products = {}
+        for product in sorted(set(eol_products().values())):
+            body = json.loads(_get(EOL_URL.format(product=urllib.request.quote(product))).decode("utf-8"))
+            res = body.get("result") or {}
+            products[product] = {"releases": [
+                {"name": r.get("name"), "releaseDate": r.get("releaseDate"), "eolFrom": r.get("eolFrom"),
+                 "latest": {"name": (r.get("latest") or {}).get("name")}}
+                for r in res.get("releases") or [] if r.get("name")]}
+        dest = outdir / "eol.json"
+        dest.write_text(json.dumps(products, sort_keys=True, indent=1), encoding="utf-8")
+        got.append(dest)
+        urls[dest.name] = " ".join(EOL_URL.format(product=p) for p in sorted(products))
+    _write_manifest(outdir, got, urls)
     return got
+
+
+def _write_manifest(outdir: Path, files: list[Path], urls: dict[str, str]) -> None:
+    mf = outdir / "manifest.json"
+    man = json.loads(mf.read_text(encoding="utf-8")) if mf.exists() else {}
+    today = _today()
+    for p in files:
+        man[p.name] = {"url": urls.get(p.name), "retrieved": today}
+    mf.write_text(json.dumps(man, sort_keys=True, indent=1), encoding="utf-8")
+
+
+def _provenance(path: Path, rows: int) -> str:
+    """The meta value recorded for one feed: its URL and retrieval date (from manifest.json beside it, when
+    fetched by firmbom), and its sha256 and size as built."""
+    p = Path(path)
+    h = hashlib.sha256()
+    with open(p, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    man: dict[str, Any] = {}
+    mf = p.parent / "manifest.json"
+    if mf.exists():
+        try:
+            man = json.loads(mf.read_text(encoding="utf-8")).get(p.name) or {}
+        except ValueError:
+            man = {}
+    return json.dumps({"url": man.get("url"), "retrieved": man.get("retrieved"), "sha256": h.hexdigest(),
+                       "bytes": p.stat().st_size, "rows": rows}, sort_keys=True, separators=(",", ":"))
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -276,22 +355,25 @@ def _osv_rows(rec: dict):
 
 
 def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | None = None,
-          epss: Path | None = None, progress=None) -> dict[str, int]:
+          epss: Path | None = None, progress=None, exploitdb: Path | None = None, msf: Path | None = None,
+          eol: Path | None = None) -> dict[str, int]:
     """Write the database to ``out`` (replaced) from the given feed files."""
     out = Path(out)
     # Build next to the destination for atomic replacement, with independent paths for concurrent builds.
     with tempfile.TemporaryDirectory(prefix=".firmbom-vulndb-", dir=out.absolute().parent) as scratch:
         tmp = Path(scratch) / "vulndb.sqlite"
         with closing(sqlite3.connect(tmp)) as con:
-            counts = _populate(con, nvd, osv, kev, epss, progress)
+            counts = _populate(con, nvd, osv, kev, epss, progress, exploitdb, msf, eol)
         tmp.replace(out)
     return counts
 
 
-def _populate(con, nvd, osv, kev, epss, progress) -> dict[str, int]:
+def _populate(con, nvd, osv, kev, epss, progress, exploitdb=None, msf=None, eol=None) -> dict[str, int]:
     con.executescript(SCHEMA)
-    counts = {"cve": 0, "cpe": 0, "kfile": 0, "osv": 0, "kev": 0, "epss": 0}
+    counts = {"cve": 0, "cpe": 0, "kfile": 0, "osv": 0, "kev": 0, "epss": 0, "exploit": 0, "eol": 0}
     meta = {"schema": SCHEMA_VERSION}
+    # the feed files' provenance (URL, retrieval date, sha256, size, rows), written once per feed
+    prov: dict[str, str] = {}
     for path in nvd:
         before = counts["cve"]
         with _open_text(Path(path)) as f:
@@ -340,6 +422,7 @@ def _populate(con, nvd, osv, kev, epss, progress) -> dict[str, int]:
             counts["kfile"] += len(batch_k)
         if counts["cve"] == before:
             raise ValueError(f"{path}: no usable CVE records")
+        prov[f"source:{Path(path).name}"] = _provenance(Path(path), counts["cve"] - before)
     for path in osv:
         path = Path(path)
         n = 0
@@ -358,18 +441,25 @@ def _populate(con, nvd, osv, kev, epss, progress) -> dict[str, int]:
                     n += len(rows)
         counts["osv"] += n
         meta[f"osv:{path.name}"] = str(n)
+        prov[f"source:{path.name}"] = _provenance(path, n)
         if progress:
             progress(f"osv {path.name}: {n}")
     if not (counts["cve"] or counts["osv"]):
         raise ValueError("no usable NVD or OSV records")
     if kev:
         data = json.loads(Path(kev).read_text(encoding="utf-8"))
-        rows = [(v.get("dateAdded"), v.get("cveID")) for v in data.get("vulnerabilities") or [] if v.get("cveID")]
+        vulns = [v for v in data.get("vulnerabilities") or [] if v.get("cveID")]
+        rows = [(v.get("dateAdded"), v.get("cveID")) for v in vulns]
         for added, cid in rows:
             con.execute("INSERT OR IGNORE INTO cve(id) VALUES (?)", (cid,))
         con.executemany("UPDATE cve SET kev=1, kev_added=? WHERE id=?", rows)
+        # the catalogue's due date and ransomware flag (the same entries, one row each)
+        con.executemany("INSERT OR REPLACE INTO kevx VALUES (?,?,?)",
+                        sorted({(v["cveID"], v.get("dueDate") or "", v.get("knownRansomwareCampaignUse") or "")
+                                for v in vulns}))
         counts["kev"] = len(rows)
         meta["kev"] = str(data.get("catalogVersion") or data.get("dateReleased") or "")
+        prov[f"source:{Path(kev).name}"] = _provenance(Path(kev), len(rows))
     if epss:
         with gzip.open(epss, "rt", encoding="utf-8") if str(epss).endswith(".gz") else open(epss, encoding="utf-8") as f:
             first = f.readline()
@@ -385,7 +475,46 @@ def _populate(con, nvd, osv, kev, epss, progress) -> dict[str, int]:
                     continue
         con.executemany("UPDATE cve SET epss=?, epss_percentile=? WHERE id=?", rows)
         counts["epss"] = len(rows)
+        prov[f"source:{Path(epss).name}"] = _provenance(Path(epss), len(rows))
+    if exploitdb:
+        # public exploit records naming a CVE (ExploitDB's files_exploits.csv: the "codes" column)
+        rows = set()
+        with open(exploitdb, encoding="utf-8", newline="") as f:
+            for r in csv.DictReader(f):
+                for code in (r.get("codes") or "").split(";"):
+                    code = code.strip()
+                    if code.startswith("CVE-"):
+                        rows.add((code, "exploitdb", str(r.get("id") or ""), (r.get("description") or "")[:200]))
+        con.executemany("INSERT INTO exploit VALUES (?,?,?,?)", sorted(rows))
+        counts["exploit"] += len(rows)
+        prov[f"source:{Path(exploitdb).name}"] = _provenance(Path(exploitdb), len(rows))
+    if msf:
+        # Metasploit modules: the CVE references of each module's metadata
+        data = json.loads(Path(msf).read_text(encoding="utf-8"))
+        rows = set()
+        for key, mod in data.items():
+            if not isinstance(mod, dict):
+                continue
+            name = mod.get("fullname") or key
+            for ref in mod.get("references") or []:
+                if isinstance(ref, str) and ref.startswith("CVE-"):
+                    rows.add((ref, "metasploit", name, str(mod.get("name") or "")[:200]))
+        con.executemany("INSERT INTO exploit VALUES (?,?,?,?)", sorted(rows))
+        counts["exploit"] += len(rows)
+        prov[f"source:{Path(msf).name}"] = _provenance(Path(msf), len(rows))
+    if eol:
+        data = json.loads(Path(eol).read_text(encoding="utf-8"))
+        rows = set()
+        for product, body in data.items():
+            for rel in (body or {}).get("releases") or []:
+                if rel.get("name"):
+                    rows.add((product, str(rel["name"]), rel.get("eolFrom") or "", rel.get("releaseDate") or "",
+                              (rel.get("latest") or {}).get("name") or ""))
+        con.executemany("INSERT INTO eol VALUES (?,?,?,?,?)", sorted(rows))
+        counts["eol"] = len(rows)
+        prov[f"source:{Path(eol).name}"] = _provenance(Path(eol), len(rows))
     con.executescript(INDEXES)
+    meta.update(prov)
     con.executemany("INSERT OR REPLACE INTO meta VALUES (?,?)", sorted(meta.items()))
     con.commit()
     return counts

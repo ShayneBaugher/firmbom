@@ -53,9 +53,22 @@ class Finding:
     # VEX analysis when firmbom can show the component is not affected: {"state": "not_affected",
     # "justification": "code_not_present", "detail": ...} (a kernel CVE in code the kernel configuration leaves out)
     analysis: dict[str, str] | None = None
+    # prioritisation (V6): EPSS percentile; CISA KEV due date and ransomware flag; public exploits ("exploitdb:<id>",
+    # "metasploit:<module>"); the upstream project's release cycle of this component (endoflife.date)
+    epss_percentile: float | None = None
+    kev_due: str | None = None
+    kev_ransomware: str | None = None
+    exploits: list[str] = field(default_factory=list)
+    eol: dict[str, Any] | None = None
+    # V5: the other sources' claims on this version that disagree with the one reported (see _disagreements)
+    range_disagreements: list[dict[str, Any]] = field(default_factory=list)
+    # 1 = first to act on among the findings not marked not affected (see _priority_key)
+    priority: int | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d = {k: v for k, v in self.__dict__.items() if v not in (None, "", [], False)}
+        if self.fixed:
+            d["fixed_in"] = self.fixed  # the same release as "fixed", under the name the outputs use
         return d
 
 
@@ -95,6 +108,62 @@ class Matcher:
         self.ecosystems = {r[0] for r in con.execute("SELECT DISTINCT ecosystem FROM osv")}
         self._cve_cache: dict[str, tuple] = {}
         self.os_families: dict[str | None, set[str]] = {}  # per image: the OS families it runs (platform checks)
+        self._tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        self._exploit_cache: dict[str, list[str]] = {}
+        self._eol_rows: dict[str, list[tuple]] = {}
+        # the day the endoflife.date document was retrieved: release status is judged as of that day, so a
+        # build and its matches are the same on every run
+        self._as_of = _feed_date(con, "source:eol.json")
+
+    def _kev_detail(self, cid: str) -> tuple[str | None, str | None]:
+        if "kevx" not in self._tables:
+            return None, None
+        row = self.con.execute("SELECT due, ransomware FROM kevx WHERE cve=?", (cid,)).fetchone()
+        return (row[0] or None, row[1] or None) if row else (None, None)
+
+    def _exploits(self, cid: str) -> list[str]:
+        if "exploit" not in self._tables:
+            return []
+        if cid not in self._exploit_cache:
+            self._exploit_cache[cid] = [f"{s}:{r}" for s, r in self.con.execute(
+                "SELECT DISTINCT source, ref FROM exploit WHERE cve=? ORDER BY source, ref", (cid,))]
+        return self._exploit_cache[cid]
+
+    def eol_status(self, subj: Subject, version: str | None) -> dict[str, Any] | None:
+        """The release cycle of the component's upstream project that its version belongs to, and whether that
+        cycle had reached end of life as of the feed's retrieval date (no "eol" key when that date is unknown)."""
+        if not version or "eol" not in self._tables:
+            return None
+        product = _eol_product(subj)
+        if product is None:
+            return None
+        if product not in self._eol_rows:
+            self._eol_rows[product] = self.con.execute(
+                "SELECT cycle, eol_from FROM eol WHERE product=?", (product,)).fetchall()
+        nums = [int(x) for x in re.findall(r"\d+", version)]
+        best = None
+        for cycle, eol_from in self._eol_rows[product]:
+            seg = [int(x) for x in re.findall(r"\d+", cycle or "")]
+            if seg and nums[:len(seg)] == seg and (best is None or len(seg) > len(best[0])):
+                best = (seg, cycle, eol_from)
+        if best is None:
+            return None
+        _seg, cycle, eol_from = best
+        out: dict[str, Any] = {"product": product, "cycle": cycle}
+        if eol_from:
+            out["eol_from"] = eol_from
+        if self._as_of:
+            out["eol"] = bool(eol_from) and eol_from <= self._as_of
+        return out
+
+    def annotate_eol(self, f: Finding, subj: Subject) -> None:
+        """A distribution's package is supported by its distribution's tracker: no upstream release status is
+        stated for it (only NVD- and language-ecosystem-matched components carry one)."""
+        if f.source.split(":")[0] in _DISTRO_SOURCES:
+            return
+        st = self.eol_status(subj, f.version)
+        if st:
+            f.eol = st
 
     # ---- distribution context ----------------------------------------------------------------------------
     def distro_ecosystem(self, os_id: str | None, os_version: str | None) -> str | None:
@@ -122,13 +191,18 @@ class Matcher:
         if cid not in self._cve_cache:
             self._cve_cache[cid] = self.con.execute(
                 "SELECT description, cvss3_score, cvss3_vector, cvss3_severity, cvss2_score, cwes, kev, epss, "
-                "published, status, cvss2_vector FROM cve WHERE id=?", (cid,)).fetchone()
+                "published, status, cvss2_vector, epss_percentile FROM cve WHERE id=?", (cid,)).fetchone()
         return self._cve_cache[cid]
 
     def _enrich(self, f: Finding, osv_severity: str | None = None, osv_summary: str = "") -> Finding:
         row = self._cve(f.id) if f.id.startswith("CVE-") else None
+        if f.id.startswith("CVE-"):
+            f.exploits = self._exploits(f.id)
         if row:
-            desc, s3, v3, sev3, s2, cwes, kev, epss, pub, _status, v2 = row
+            desc, s3, v3, sev3, s2, cwes, kev, epss, pub, _status, v2, pct = row
+            f.epss_percentile = pct
+            if kev:
+                f.kev_due, f.kev_ransomware = self._kev_detail(f.id)
             f.description = desc or osv_summary
             if s3 is not None:
                 f.score, f.vector = s3, v3
@@ -170,14 +244,21 @@ class Matcher:
     def osv(self, subj: Subject, ecosystem: str, name: str, version: str) -> list[Finding]:
         cmp = comparator(ecosystem)
         found: dict[str, Finding] = {}
+        # every advisory's own claim about this version, per CVE (V5: the sources' ranges may disagree)
+        claims: dict[str, list[dict[str, Any]]] = {}
         rows = self.con.execute("SELECT o.id, a.aliases, o.ranges, o.versions, a.summary, a.severity FROM osv o "
                                 "JOIN advisory a ON a.id = o.id WHERE o.ecosystem=? AND o.name=?",
                                 (ecosystem, name)).fetchall()
         for rid, aliases, ranges, versions, summary, sev in rows:
-            hit, fixed = _osv_affected(version, json.loads(ranges), json.loads(versions) if versions else [], cmp)
+            rng = json.loads(ranges)
+            vers = json.loads(versions) if versions else []
+            hit, fixed = _osv_affected(version, rng, vers, cmp)
+            ids = [a for a in aliases.split(",") if a] or [rid]
+            for cid in ids:
+                claims.setdefault(cid, []).append({"source": rid, "affected": hit, "fixed": fixed,
+                                                   "range": _range_text(rng, vers)})
             if not hit:
                 continue
-            ids = [a for a in aliases.split(",") if a] or [rid]
             for cid in ids:
                 f = found.get(cid)
                 if f is None:
@@ -188,6 +269,8 @@ class Matcher:
                     f.advisories.append(rid)
                 if fixed and (f.fixed is None or cmp(fixed, f.fixed) < 0):
                     f.fixed = fixed
+        for cid, f in found.items():
+            f.range_disagreements = _disagreements(claims.get(cid, []), f.fixed)
         return list(found.values())
 
     def nvd(self, subj: Subject, vendor: str, product: str, version: str) -> list[Finding]:
@@ -210,8 +293,14 @@ class Matcher:
         for v, p in [(vendor, product), *_vendor_aliases().get((vendor, product), ())]:
             rows += self.con.execute("SELECT cve, version, upd, vsi, vse, vei, vee FROM cpe WHERE product=? AND vendor=?",
                                      (p, v)).fetchall()
+        # the NVD's own criteria for the CVEs the kernel CNA decides (V5: kept as claims, the CNA's verdict stands)
+        nvd_claims: dict[str, list[dict[str, Any]]] = {}
         for cid, cv, upd, vsi, vse, vei, vee in rows:
             if cid in cna:
+                ok, _basis, fixed = _cpe_affected(version, cv, upd, vsi, vse, vei, vee)
+                nvd_claims.setdefault(cid, []).append({
+                    "source": "NVD", "affected": ok, "fixed": fixed if ok else None,
+                    "range": f"cpe:2.3:*:{vendor}:{product} {_cpe_range(cv, upd, vsi, vse, vei, vee)}"})
                 continue
             ok, basis, fixed = _cpe_affected(version, cv, upd, vsi, vse, vei, vee)
             if not ok:
@@ -222,6 +311,10 @@ class Matcher:
                                                       basis=f"cpe:2.3:*:{vendor}:{product} {basis}"))
             if fixed and (f.fixed is None or cmp_generic(fixed, f.fixed) < 0):
                 f.fixed = fixed
+        for cid, f in found.items():
+            if cid in cna and cid in nvd_claims:
+                cna_claim = {"source": "Linux kernel CNA", "affected": True, "fixed": f.fixed, "range": f.basis}
+                f.range_disagreements = _disagreements([cna_claim, *nvd_claims[cid]], f.fixed)
         fams = self.os_families.get(subj.image) if self.os_families else None
         if fams and found and self._has("cpe_platform"):
             names = [(vendor, product), *_vendor_aliases().get((vendor, product), ())]
@@ -407,6 +500,96 @@ def _severity(score: float | None) -> str | None:
     if score > 0:
         return "low"
     return "none"
+
+
+_DISTRO_SOURCES = ("Debian", "Ubuntu", "Alpine")
+
+
+def _feed_date(con: sqlite3.Connection, key: str) -> str | None:
+    """The retrieval date a database records for one feed (its meta ``source:<file>`` entry)."""
+    row = con.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+    if not row:
+        return None
+    try:
+        return json.loads(row[0]).get("retrieved") or None
+    except (ValueError, AttributeError):
+        return None
+
+
+@lru_cache(maxsize=1)
+def _eol_table() -> dict[str, str]:
+    from .db import eol_products
+    return {k.lower(): v for k, v in eol_products().items()}
+
+
+def _eol_product(subj: Subject) -> str | None:
+    """The endoflife.date product of a component: by its CPE product, its source package, then its name."""
+    table = _eol_table()
+    nk = _nvd_key(subj)
+    for cand in (nk[2] if nk else None, subj.source_package, subj.name):
+        if cand and cand.lower() in table:
+            return table[cand.lower()]
+    return None
+
+
+def _range_text(ranges: list[dict], versions: list[str]) -> str:
+    """An advisory's stated range as text for the reader (the events in the order the record lists them)."""
+    parts = []
+    for r in ranges:
+        start = None
+        for ev in r.get("events") or []:
+            if "introduced" in ev:
+                start = str(ev["introduced"])
+            elif "fixed" in ev:
+                parts.append(f"[{start or '0'}, {ev['fixed']})")
+                start = None
+            elif "last_affected" in ev:
+                parts.append(f"[{start or '0'}, {ev['last_affected']}]")
+                start = None
+            elif "limit" in ev:
+                parts.append(f"< {ev['limit']}")
+        if start is not None:
+            parts.append(f"[{start}, ...)")
+    if versions:
+        parts.append("versions " + ", ".join(str(v) for v in versions[:5]) + (" ..." if len(versions) > 5 else ""))
+    return "; ".join(parts) or "no range"
+
+
+def _cpe_range(cv: str, upd: str, vsi, vse, vei, vee) -> str:
+    cv = (cv or "").replace("\\", "")
+    upd = (upd or "").replace("\\", "")
+    if cv not in _ANY and cv != "-":
+        return f"= {cv}" + (upd if upd not in _ANY and upd != "-" else "")
+    lo = f">= {vsi}" if vsi else (f"> {vse}" if vse else "")
+    hi = f"<= {vei}" if vei else (f"< {vee}" if vee else "")
+    return " ".join(x for x in (lo, hi) if x) or "all versions"
+
+
+def _disagreements(claims: list[dict[str, Any]], reported: str | None) -> list[dict[str, Any]]:
+    """V5, one documented precedence: a version is affected when any source's range includes it, and the finding
+    reports the lowest fixed release any affected source names (the matching is unchanged by this). A source's claim
+    is listed as a disagreement when it says the version is not affected while another source says it is, or when it
+    names a different fixed release from the one reported. Each entry keeps the source's own range."""
+    if not claims:
+        return []
+    any_affected = any(c["affected"] for c in claims)
+    out = []
+    for c in claims:
+        differs = (not c["affected"] and any_affected) or (c["affected"] and c["fixed"] != reported)
+        if differs:
+            entry: dict[str, Any] = {"source": c["source"], "range": c["range"], "affected": c["affected"]}
+            if c.get("fixed"):
+                entry["fixed"] = c["fixed"]
+            out.append(entry)
+    return sorted(out, key=lambda d: (d["source"], d["range"]))
+
+
+def _priority_key(f: Finding) -> tuple:
+    """The order to act in (a plain sort, no score): known exploited first, then a public exploit, then the EPSS
+    percentile, then CVSS; ties by identifier, component and version."""
+    return (0 if f.kev else 1, 0 if f.exploits else 1,
+            -(f.epss_percentile if f.epss_percentile is not None else -1.0),
+            -(f.score if f.score is not None else -1.0), f.id, f.component, f.version or "")
 
 
 def _osv_affected(version: str, ranges: list[dict], versions: list[str], cmp) -> tuple[bool, str | None]:
@@ -636,6 +819,7 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
                                            len(s.name), s.name, s.ref))
         for f in m.lookup(key, subs[0]):
             f.affects = [s.ref for s in subs]
+            m.annotate_eol(f, subs[0])
             findings.append(f)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
     stats["kernel_configs"] = len(kernel_configs or [])
@@ -645,6 +829,9 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     stats["triaged"] = apply_vex(findings, vex, {s.ref: s for s in subjects}) if vex else 0  # the user's decisions override firmbom's
     stats["not_affected"] = sum(1 for f in findings if suppressed(f))
     affected = [f for f in findings if not suppressed(f)]
+    for i, f in enumerate(sorted(affected, key=_priority_key), 1):
+        f.priority = i
+    stats["range_disagreements"] = sum(1 for f in findings if f.range_disagreements)
     rank = {"critical": 4, "high": 3, "medium": 2, "low": 1}
     worst: dict[str, str] = {}  # one count per CVE (its worst severity), so the breakdown sums to the total
     for f in affected:
