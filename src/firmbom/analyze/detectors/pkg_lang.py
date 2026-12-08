@@ -737,11 +737,14 @@ def _npm_lock(view, node: Node, index: dict[str, Node]) -> list[Candidate]:
         # node_modules/<name>/package.json in the image is reported by the npm detector: no duplicate
         if index.get(posixpath.join(base, rel_key, "package.json")) is not None:
             return
-        out.append(_candidate(  # full "@scope/x" name, as the npm detector reports it
+        c = _candidate(  # full "@scope/x" name, as the npm detector reports it
             name=name, version=version.strip(), purl_type="npm", namespace=None, supplier=None,
             licenses=_npm_license(entry), method="package-lock:npm", location=node.path,
             quote=f'"{rel_key}": "version": "{version.strip()}"', files=[node.path],
-        ))
+        )
+        if entry.get("dev") is True:  # development-only: npm states it per entry
+            c.properties["firmbom:scope"] = "dev"
+        out.append(c)
 
     packages = data.get("packages")
     if isinstance(packages, dict):  # lockfileVersion 2 and 3; the "" root entry is not a package
