@@ -182,8 +182,8 @@ PROJECTS = [
      "cpe": ("freedesktop", "dbus"), "license": "AFL-2.1 OR GPL-2.0-or-later", "supplier": "freedesktop.org D-Bus project"},
     {"name": "glib", "src": ["glib2.0"], "so": r"libglib2\.0-0(t64)?", "dev": r"libglib2\.0-dev",
      "cpe": ("gnome", "glib"), "license": "LGPL-2.1-or-later", "supplier": "The GNOME Project"},
-    {"name": "avahi", "src": ["avahi"], "so": r"libavahi-(common|client)3(t64)?", "dev": r"libavahi-(common|client)-dev",
-     "cpe": ("avahi_project", "avahi"), "license": "LGPL-2.1-or-later", "supplier": "Lennart Poettering"},
+    # avahi is not in the pack: its common strings are the D-Bus error names that systemd's libsystemd carries too
+    # (29 features, coverage 0.07 on the tuning image debian12-amd64, a false component)
     {"name": "libconfig", "src": ["libconfig"], "so": r"libconfig\d+(t64)?", "dev": r"libconfig-dev",
      "cpe": ("hyperrealm", "libconfig"), "license": "LGPL-2.1-only", "supplier": "Mark Lindner"},
     {"name": "mosquitto", "src": ["mosquitto"], "so": r"libmosquitto1(t64)?", "dev": r"libmosquitto-dev",
@@ -386,7 +386,6 @@ APK_NAMES = {
     "libxtables": (r"iptables", r"iptables-dev"),
     "dbus": (r"dbus-libs", r"dbus-dev"),
     "glib": (r"glib", r"glib-dev"),
-    "avahi": (r"avahi-libs", r"avahi-dev"),
     "libconfig": (r"libconfig", r"libconfig-dev"),
     "mosquitto": (r"mosquitto-libs", r"mosquitto-dev"),
     "paho-mqtt-c": (r"paho-mqtt-c", r"paho-mqtt-c-dev"),
