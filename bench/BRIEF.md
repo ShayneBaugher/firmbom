@@ -26,6 +26,8 @@ Read `bench/README.md` and `bench/common.py` first. They define the contract; fo
   small item first.
 - The vulnerability database is `D:\firmbom-work\tmp\vulndb-all.sqlite` (pass `--vulndb` to the scan).
 - Do not commit, push, stash or switch branches. The coordinator reviews and commits.
+- Never delete anything under `D:\firmbom-bench\results` or `D:\firmbom-bench\runs` (other corpora's scores and
+  cached scans live there); clean only your own scratch under `D:\firmbom-bench\tmp\`.
 - Never kill a process you did not start. Keep any single foreground command under 9 minutes; run longer
   builds in the background and wait for them.
 - Write unit tests for your scorer's matching logic on hand-made cases (`bench/tests/test_<x>.py`, run with

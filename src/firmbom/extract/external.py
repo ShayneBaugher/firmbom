@@ -209,7 +209,8 @@ def unblob(tool: Tool, source: Path, size: int, digest: str, ctx: ExtractContext
         if directory is None or directory in used_paths:
             continue
         used_paths.add(directory)
-        payload = ExtractContext(ctx.store, ctx.limits, ctx.workdir, deadline, remaining)
+        payload = ExtractContext(ctx.store, ctx.limits, ctx.workdir, deadline, remaining,
+                                 source_length=ctx.source_length)
         payload.ingest_tree(directory)
         entries = [e for e in payload.entries.values() if e.sha256 != digest]
         remaining -= payload.bytes_written

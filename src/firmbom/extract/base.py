@@ -24,7 +24,13 @@ CHUNK = 1 << 20
 
 
 class LimitExceeded(Exception):
-    """Raised when an extraction exceeds a size, count or time limit."""
+    """Raised when an extraction exceeds a budget. ``budget`` names it (``ratio``, ``max_total_bytes``,
+    ``max_probes_per_file``, ...) and ``limit`` is its value, so the scan can say which budget stopped it."""
+
+    def __init__(self, message: str, *, budget: str = "", limit: int | float | None = None):
+        super().__init__(message)
+        self.budget = budget
+        self.limit = limit
 
 
 class NotThisFormat(Exception):
@@ -42,8 +48,143 @@ class Limits:
     container_timeout_s: float = 1800.0
     max_carve_scan_bytes: int = 8 << 30
     max_carves_per_file: int = 512
-    max_ratio: float = 2000.0  # decompressed/compressed ratio guard (zip bombs)
+    max_ratio: float = 2000.0  # a container's output may reach max(ratio_floor_bytes, max_ratio x its source length)
+    ratio_floor_bytes: int = 64 << 20  # so small, legitimately very compressible inputs (zero-filled images) extract
+    max_probes_per_file: int = 50_000  # magic probes spent identifying one file (carving); reaching it is recorded
+    max_probe_seconds: float = 600.0  # wall time spent probing one file
     worker_memory_bytes: int = 1536 << 20  # memory one isolated handler process may commit (0: no cap)
+
+
+class Budget:
+    """Every resource limit, checked in one place.
+
+    The scan owns one Budget (``Extractor.budget``): the bytes extracted across the scan, the node count, the
+    nesting depth and the probes spent on the file being identified. Each container extraction has its own
+    (``ExtractContext.budget``): the bytes it may output, capped by the container limit, by the bytes the scan
+    has left (``output_room``) and by the ratio guard. Every comparison goes through ``check`` (raises
+    ``LimitExceeded`` naming the budget and its value), ``within`` (the same test as a bool) or ``charge``
+    (check, then count), so no limit is compared anywhere else.
+    """
+
+    def __init__(self, limits: Limits, *, output_room: int | None = None, source_length: int | None = None,
+                 deadline: float | None = None):
+        self.limits = limits
+        self.output_room = limits.max_container_bytes if output_room is None else min(output_room,
+                                                                                    limits.max_container_bytes)
+        self.room_name = ("max_total_bytes" if output_room is not None and output_room < limits.max_container_bytes
+                          else "max_container_bytes")
+        self.source_length = source_length  # the compressed input the container is decoded from
+        self.deadline = deadline  # monotonic time at which the container times out
+        self.bytes_written = 0  # output of this container
+        self.scan_bytes = 0  # extracted file bytes across the scan (scan budget only)
+        self.probes = 0  # probes spent on the current file (scan budget only)
+        self.probe_started = time.monotonic()
+
+    # -- the limits -------------------------------------------------------------------------------
+    def ratio_cap(self, source_length: int | None) -> int | None:
+        """Most a container fed ``source_length`` bytes may output: max(ratio_floor_bytes, max_ratio x source)."""
+        if source_length is None:
+            return None
+        return max(self.limits.ratio_floor_bytes, int(source_length * self.limits.max_ratio))
+
+    def output_limit(self) -> tuple[int, str]:
+        """The total output this container may reach, and the budget that sets it."""
+        caps = [(self.output_room, self.room_name)]
+        ratio = self.ratio_cap(self.source_length)
+        if ratio is not None:
+            caps.append((ratio, "ratio"))
+        return min(caps)
+
+    def file_room(self) -> tuple[int, str, int]:
+        """How many bytes one more stored file may hold, the budget that caps it, and that budget's value."""
+        total, name = self.output_limit()
+        left = max(0, total - self.bytes_written)
+        if self.limits.max_file_bytes <= left:
+            return self.limits.max_file_bytes, "max_file_bytes", self.limits.max_file_bytes
+        return left, name, total
+
+    def _limit(self, kind: str) -> tuple[int, str]:
+        L = self.limits
+        if kind == "output":
+            return self.output_limit()
+        table = {"scan": (L.max_total_bytes, "max_total_bytes"), "nodes": (L.max_total_nodes, "max_total_nodes"),
+                 "entries": (L.max_entries_per_container, "max_entries_per_container"),
+                 "depth": (L.max_depth, "max_depth"), "probes": (L.max_probes_per_file, "max_probes_per_file")}
+        return table[kind]
+
+    def _used(self, kind: str) -> int:
+        return {"output": self.bytes_written, "scan": self.scan_bytes, "probes": self.probes}.get(kind, 0)
+
+    @staticmethod
+    def _message(name: str, limit: int, total: int | None) -> str:
+        if name == "ratio":
+            seen = f"{total} bytes" if total is not None else f"more than {limit} bytes"
+            return f"output of {seen} exceeds the ratio guard of {limit} bytes (ratio budget)"
+        if name == "max_file_bytes":
+            return f"file larger than {limit} bytes (max_file_bytes)"
+        if name in ("max_container_bytes", "max_total_bytes"):
+            what = "the scan's remaining extraction budget" if name == "max_total_bytes" else "the container output"
+            return f"{what} exhausted: output exceeds {name} of {limit} bytes"
+        if name == "max_entries_per_container":
+            return f"too many entries in one container (max_entries_per_container {limit})"
+        return f"{name} of {limit} exceeded" + (f" (reached {total})" if total is not None else "")
+
+    def overrun(self, name: str, limit: int, total: int | None = None) -> LimitExceeded:
+        """The LimitExceeded for a budget that a write has just run into (``name`` as ``file_room`` names it)."""
+        return LimitExceeded(self._message(name, limit, total), budget=name, limit=limit)
+
+    # -- the checks -------------------------------------------------------------------------------
+    def check(self, kind: str, amount: int = 0, *, used: int | None = None) -> None:
+        """Raise LimitExceeded when ``amount`` more of ``kind`` would pass its limit.
+
+        Kinds: ``output`` (this container's bytes), ``scan`` (extracted bytes, scan-wide), ``nodes``, ``depth``,
+        ``entries`` (pass the current count as ``used``), ``probes`` (count and elapsed time), ``time`` (the
+        container deadline)."""
+        if kind == "time":
+            if self.deadline is not None and time.monotonic() > self.deadline:
+                raise LimitExceeded(f"container extraction timed out (container_timeout_s "
+                                    f"{self.limits.container_timeout_s:g})", budget="container_timeout_s",
+                                    limit=self.limits.container_timeout_s)
+            return
+        if kind == "probes":
+            elapsed = time.monotonic() - self.probe_started
+            if elapsed > self.limits.max_probe_seconds:
+                raise LimitExceeded(f"probing one file took over {self.limits.max_probe_seconds:g}s "
+                                    f"(max_probe_seconds)", budget="max_probe_seconds",
+                                    limit=self.limits.max_probe_seconds)
+        limit, name = self._limit(kind)
+        total = (self._used(kind) if used is None else used) + amount
+        if total > limit:
+            raise LimitExceeded(self._message(name, limit, total), budget=name, limit=limit)
+
+    def within(self, kind: str, amount: int = 0, *, used: int | None = None) -> bool:
+        try:
+            self.check(kind, amount, used=used)
+        except LimitExceeded:
+            return False
+        return True
+
+    def room(self, kind: str, *, used: int | None = None) -> int:
+        """How much more of ``kind`` fits (0 when exhausted)."""
+        limit, _ = self._limit(kind)
+        return max(0, limit - (self._used(kind) if used is None else used))
+
+    def charge(self, kind: str, amount: int = 1) -> None:
+        """Check ``amount`` more of ``kind`` and count it."""
+        self.check(kind, amount)
+        if kind == "output":
+            self.bytes_written += amount
+        elif kind == "scan":
+            self.scan_bytes += amount
+        elif kind == "probes":
+            self.probes += amount
+        else:
+            raise ValueError(f"cannot charge {kind!r}")
+
+    def begin_probing(self) -> None:
+        """A new file is about to be identified: its probe count and clock start again."""
+        self.probes = 0
+        self.probe_started = time.monotonic()
 
 
 @dataclass
@@ -161,7 +302,7 @@ class ExtractContext:
     """Collects a container's entries. One context per container extraction."""
 
     def __init__(self, store: BlobStore, limits: Limits, workdir: Path, deadline: float | None = None,
-                 budget_bytes: int | None = None):
+                 budget_bytes: int | None = None, source_length: int | None = None):
         self.store = store
         self.limits = limits
         self.workdir = Path(workdir)
@@ -169,22 +310,33 @@ class ExtractContext:
         self.order: list[str] = []
         self.meta: dict[str, Any] = {}
         self.warnings: list[str] = []
-        self.bytes_written = 0
         self.deadline = deadline
-        self.budget_bytes = limits.max_container_bytes if budget_bytes is None else min(budget_bytes, limits.max_container_bytes)
+        # budget_bytes: what the scan has left for this container; source_length: the compressed input it decodes
+        self.budget = Budget(limits, output_room=budget_bytes, source_length=source_length, deadline=deadline)
         self.consumed: int | None = None  # bytes of the source the format actually used
         self._tmpdirs: list[Path] = []
         self._next_suffix: dict[str, int] = {}
 
+    @property
+    def bytes_written(self) -> int:
+        return self.budget.bytes_written
+
+    @property
+    def budget_bytes(self) -> int:
+        """The most this container may output in total (the tightest of container, scan and ratio budgets)."""
+        return self.budget.output_limit()[0]
+
+    @property
+    def source_length(self) -> int | None:
+        return self.budget.source_length
+
     # -- limits -----------------------------------------------------------------
     def check(self) -> None:
-        if self.deadline is not None and time.monotonic() > self.deadline:
-            raise LimitExceeded("container extraction timed out")
-        if len(self.entries) > self.limits.max_entries_per_container:
-            raise LimitExceeded("too many entries in one container")
+        self.budget.check("time")
+        self.budget.check("entries", used=len(self.entries))
 
     def _remaining(self) -> int:
-        return max(0, self.budget_bytes - self.bytes_written)
+        return self.budget.room("output")
 
     # -- entries ----------------------------------------------------------------
     def _unique(self, rel: str) -> str:
@@ -246,21 +398,28 @@ class ExtractContext:
                  length: int | None = None, meta: dict[str, Any] | None = None) -> str:
         """Add a regular file from bytes, a readable stream, or a path on disk."""
         self.check()
-        limit = min(self.limits.max_file_bytes, self._remaining())
+        room, name, ceiling = self.budget.file_room()
         if data is None:
             data = b""
         if isinstance(data, (bytes, bytearray, memoryview)):
             data = bytes(data)
-            if len(data) > limit:
-                raise LimitExceeded("container output budget exhausted")
+            if len(data) > room:
+                raise self.budget.overrun(name, ceiling, len(data))
             sha, n = self.store.put_bytes(data)
         elif isinstance(data, Path):
             with open(data, "rb") as f:
-                sha, n = self.store.put_stream(f, limit=limit, length=length)
+                sha, n = self._store_stream(f, room, name, ceiling, length)
         else:
-            sha, n = self.store.put_stream(data, limit=limit, length=length)
-        self.bytes_written += n
+            sha, n = self._store_stream(data, room, name, ceiling, length)
+        self.budget.charge("output", n)
         return self._add(Entry(norm_rel(rel), "file", sha256=sha, size=n, mode=mode, meta=dict(meta or {})))
+
+    def _store_stream(self, src: BinaryIO, room: int, name: str, ceiling: int,
+                      length: int | None) -> tuple[str, int]:
+        try:
+            return self.store.put_stream(src, limit=room, length=length)
+        except LimitExceeded:
+            raise self.budget.overrun(name, ceiling) from None
 
     def warn(self, msg: str) -> None:
         if len(self.warnings) < 200:

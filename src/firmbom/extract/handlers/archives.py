@@ -86,8 +86,9 @@ class Zip(Handler):
                     enc += 1
                     ctx.add_other(name, "encrypted")
                     continue
-                if zi.compress_size and zi.file_size / max(zi.compress_size, 1) > ctx.limits.max_ratio:
-                    ctx.warn(f"skipped {name}: compression ratio too high")
+                # the same ratio guard as every container (rejected here, before the member is read)
+                if zi.compress_size and zi.file_size > ctx.budget.ratio_cap(zi.compress_size):
+                    ctx.warn(f"skipped {name}: compression ratio too high (ratio budget)")
                     continue
                 try:
                     with zf.open(zi) as member:

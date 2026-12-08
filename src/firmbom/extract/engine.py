@@ -19,7 +19,7 @@ from typing import Any, Iterable
 
 from ..model import Node, ScanStats
 from . import external
-from .base import BlobStore, Entry, ExtractContext, LimitExceeded, Limits, Match, NotThisFormat
+from .base import BlobStore, Budget, Entry, ExtractContext, LimitExceeded, Limits, Match, NotThisFormat
 from .identify import HEAD, leaf_format
 from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
@@ -108,7 +108,8 @@ class Extractor:
         self.store = BlobStore(self.workdir / "blobs")
         self.tree = Tree(self.store)
         self.isolate = isolate
-        self.total_bytes = 0
+        self.budget = Budget(self.limits)  # the scan's budget: scan-wide bytes, nodes, depth, probes of one file
+        self._carve_cut: str | None = None  # set by carve() when probing stopped early
         self._done_blobs: dict[tuple, tuple[list[Entry], dict, list[str], int | None]] = {}
         self._handlers = handlers()
         self._magic_index = self._build_magic_index()
@@ -123,6 +124,15 @@ class Extractor:
             self._pool.close()
             self._pool = None
 
+    @property
+    def total_bytes(self) -> int:
+        """Extracted file bytes across the scan (the scan budget's count)."""
+        return self.budget.scan_bytes
+
+    @total_bytes.setter
+    def total_bytes(self, value: int) -> None:
+        self.budget.scan_bytes = value
+
     # ------------------------------------------------------------------ magics
     def _build_magic_index(self) -> list[tuple[bytes, int, Any]]:
         idx = []
@@ -132,6 +142,7 @@ class Extractor:
         return idx
 
     def _probe(self, h: Any, f: Any, offset: int, size: int) -> Match | None:
+        self.budget.charge("probes")  # LimitExceeded propagates: a probe budget is never read as "not this format"
         try:
             m = h.probe(f, offset, size)
         except Exception as e:  # noqa: BLE001 - a probe crash means "not this format"
@@ -167,6 +178,7 @@ class Extractor:
         overlap = 64
         window = 16 << 20
         carvable = [(m, o, h) for (m, o, h) in self._magic_index if h.carvable]
+        self._carve_cut = None
         if not carvable:
             return []
         with open(path, "rb") as f:
@@ -187,22 +199,24 @@ class Extractor:
                                     cands[start].append(h)
                         i = buf.find(magic, i + 1)
                     if len(cands) > 200_000:
+                        self._carve_cut = "carve candidates over 200000 (magic candidates per file)"
                         break
                 pos += window
             matches: list[Match] = []
-            probes = 0
             for start in sorted(cands):
                 best = None
-                for h in sorted(cands[start], key=lambda h: -h.priority):
-                    probes += 1
-                    m = self._probe(h, f, start, size)
-                    if m is not None:
-                        best = m
-                        break
+                try:
+                    for h in sorted(cands[start], key=lambda h: -h.priority):
+                        m = self._probe(h, f, start, size)
+                        if m is not None:
+                            best = m
+                            break
+                except LimitExceeded as e:
+                    # the probe budget is spent: keep what was found so far, and say the carve was cut short
+                    self._carve_cut = str(e)
+                    break
                 if best is not None:
                     matches.append(best)
-                if probes > 50_000:
-                    break
             # Greedy non-overlapping selection, earliest first, known lengths respected.
             chosen: list[Match] = []
             cursor = 0
@@ -236,11 +250,21 @@ class Extractor:
         return chosen
 
     # -------------------------------------------------------------- extraction
+    @staticmethod
+    def _source_length(src: Path, m: Match) -> int:
+        """The compressed input a container is decoded from: its length, or the rest of the file."""
+        if m.length is not None:
+            return m.length
+        if "region_len" in m.info:
+            return int(m.info["region_len"])
+        return max(1, src.stat().st_size - m.offset)
+
     def _run_handler(self, h: Any, src: Path, m: Match, budget: int) -> tuple[list[Entry], dict[str, Any], list[str], int | None]:
         deadline = time.monotonic() + self.limits.container_timeout_s
         if self.isolate and h.isolate:
             return self._run_isolated(h, src, m, budget)
-        ctx = ExtractContext(self.store, self.limits, self.workdir / "tmp", deadline=deadline, budget_bytes=budget)
+        ctx = ExtractContext(self.store, self.limits, self.workdir / "tmp", deadline=deadline, budget_bytes=budget,
+                             source_length=self._source_length(src, m))
         (self.workdir / "tmp").mkdir(exist_ok=True)
         err: str | None = None
         try:
@@ -267,7 +291,7 @@ class Extractor:
     def _run_isolated(self, h: Any, src: Path, m: Match, budget: int) -> tuple[list[Entry], dict[str, Any], list[str], int | None]:
         job = {"handler": h.name, "src": str(src), "offset": m.offset, "length": m.length,
                "info": m.info, "fmt": m.fmt, "store": str(self.store.root), "workdir": str(self.workdir / "tmp"),
-               "limits": self.limits.__dict__, "budget": budget}
+               "limits": self.limits.__dict__, "budget": budget, "source_length": self._source_length(src, m)}
         if self._pool is None:
             from .pool import WorkerPool
             self._pool = WorkerPool(self.workdir / "jobs", self.limits.worker_memory_bytes)
@@ -352,13 +376,16 @@ class Extractor:
         while queue:
             nid, depth = queue.popleft()
             node = self.tree.nodes[nid]
+            self.budget.begin_probing()
             try:
                 self._process(node, depth, queue)
+            except LimitExceeded as e:
+                self._record_limit(node, e)
             except Exception as e:  # noqa: BLE001 - never let one file kill the scan
                 log.exception("processing %s failed", node.path)
                 self.tree.stats.errors.append({"where": node.path, "error": f"{type(e).__name__}: {e}"})
-            if len(self.tree.nodes) > self.limits.max_total_nodes:
-                self.tree.stats.limits_hit.append("max_total_nodes")
+            if not self.budget.within("nodes", used=len(self.tree.nodes)):
+                self.tree.stats.limits_hit.append(f"max_total_nodes {self.limits.max_total_nodes} reached")
                 for pending, _ in queue:
                     self.tree.nodes[pending].meta["unprocessed"] = "maximum scan node count reached"
                 break
@@ -382,6 +409,11 @@ class Extractor:
                 node.meta.pop("false_carve")
                 self._subtract_gap(self.tree.nodes[node.parent], node.meta["offset"], node.size)
 
+    def _record_limit(self, node: Node, exc: LimitExceeded) -> None:
+        """A budget stopped the work on one node: it is recorded, and the node is marked partial."""
+        self.tree.stats.limits_hit.append(f"{node.path}: {exc}")
+        node.meta.setdefault("partial", str(exc)[:300])
+
     def _process(self, node: Node, depth: int, queue: deque[tuple[int, int]]) -> None:
         if node.kind != "file" or not node.sha256 or node.size == 0:
             return
@@ -400,7 +432,7 @@ class Extractor:
             return
         m0 = self.identify_at_zero(path, node.size)
         if node.id in self._binwalk_candidates:
-            if m0 is not None and depth < self.limits.max_depth and self.total_bytes < self.limits.max_total_bytes:
+            if m0 is not None and self.budget.within("depth", used=depth + 1) and self.budget.within("scan", 1):
                 if self._extract_into(node, m0, path, depth, queue):
                     self._deep_extract(node, path, depth, queue)
             return
@@ -409,14 +441,14 @@ class Extractor:
             node.fmt = m0.fmt
         elif lf:
             node.fmt = lf
-        if depth >= self.limits.max_depth:
+        if not self.budget.within("depth", used=depth + 1):
             if m0 is not None:
-                self.tree.stats.limits_hit.append(f"max_depth at {node.path}")
+                self.tree.stats.limits_hit.append(f"max_depth {self.limits.max_depth} reached at {node.path}")
                 self._unextracted(node, m0.fmt, "maximum nesting depth reached")
             return
-        if self.total_bytes >= self.limits.max_total_bytes:
+        if not self.budget.within("scan", 1):
             if m0 is not None:
-                self._unextracted(node, m0.fmt, "total extraction budget exhausted")
+                self._unextracted(node, m0.fmt, f"max_total_bytes {self.limits.max_total_bytes} exhausted")
             return
 
         if m0 is not None and (m0.length is None or m0.length >= node.size - 4096 or m0.info.get("whole")):
@@ -478,6 +510,10 @@ class Extractor:
 
     def _carve_children(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> None:
         matches = self.carve(path, node.size)
+        if self._carve_cut is not None:
+            self.tree.stats.limits_hit.append(f"{node.path}: carve stopped early: {self._carve_cut}")
+            node.meta.setdefault("partial", self._carve_cut[:300])
+            self._carve_cut = None
         # A match covering the whole file at 0 was already tried above; skip it.
         matches = [m for m in matches if not (m.offset == 0 and (m.length or node.size) >= node.size - 4096)]
         if not matches:
@@ -491,9 +527,8 @@ class Extractor:
             if end <= m.offset:
                 continue
             try:
-                budget = max(0, self.limits.max_total_bytes - self.total_bytes)
                 sha, n = self.store.put_region(path, m.offset, end - m.offset,
-                                               limit=min(self.limits.max_file_bytes, budget))
+                                               limit=min(self.limits.max_file_bytes, self.budget.room("scan")))
             except LimitExceeded:
                 reason = f"carved region at {m.offset:#x} exceeds the extraction budget"
                 self.tree.stats.limits_hit.append(f"{node.path}: {reason}")
@@ -511,8 +546,8 @@ class Extractor:
 
     def _deep_extract(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]],
                       *, opaque: bool = False) -> None:
-        if (not self.external_tools or self.total_bytes >= self.limits.max_total_bytes
-                or len(self.tree.nodes) >= self.limits.max_total_nodes or node.meta.get("partial")
+        if (not self.external_tools or not self.budget.within("scan", 1)
+                or not self.budget.within("nodes", 1, used=len(self.tree.nodes)) or node.meta.get("partial")
                 or any(w.startswith("limit:") for w in node.meta.get("warnings", []))):
             return
         regions = list(node.meta.get("gaps", ()))
@@ -535,7 +570,7 @@ class Extractor:
             if "unblob" in self.external_tools:
                 results, report = self._external_pass("unblob", node, path, offset, size)
                 for recovery in results:
-                    if len(self.tree.nodes) + len(recovery.entries) + 1 > self.limits.max_total_nodes:
+                    if not self.budget.within("nodes", len(recovery.entries) + 1, used=len(self.tree.nodes)):
                         report["reason"] = "maximum scan node count reached"
                         report["status"] = "limited"
                         break
@@ -573,11 +608,10 @@ class Extractor:
         report = {"tool": name, "version": tool.version, "offset": offset, "size": size, "status": "complete"}
         node.meta.setdefault("deep_extraction", []).append(report)
         key = (name, node.sha256, offset, size)
-        budget = min(self.limits.max_container_bytes, self.limits.max_total_bytes - self.total_bytes,
-                     int(size * self.limits.max_ratio))
+        budget = min(self.limits.max_container_bytes, self.budget.room("scan"))
         try:
             if budget <= 0 or size > min(self.limits.max_carve_scan_bytes, self.limits.max_file_bytes):
-                raise LimitExceeded("region exceeds the remaining extraction limits")
+                raise LimitExceeded("region exceeds the remaining extraction limits", budget="max_total_bytes")
             if key in self._external_results:
                 results, reason = self._external_results[key]
                 report["reused"] = True
@@ -586,7 +620,8 @@ class Extractor:
                 with tempfile.TemporaryDirectory(prefix="deep-", dir=self.workdir) as tmp:
                     source = Path(tmp) / "input.bin"
                     digest = external.stage(path, source, offset, size, deadline)
-                    ctx = ExtractContext(self.store, self.limits, Path(tmp), deadline, budget)
+                    # the ratio guard applies to the region's output like to any container's
+                    ctx = ExtractContext(self.store, self.limits, Path(tmp), deadline, budget, source_length=size)
                     if name == "unblob":
                         results, reason = external.unblob(tool, source, size, digest, ctx, deadline)
                         self.total_bytes += sum(e.size for recovery in results for e in recovery.entries)
@@ -627,11 +662,12 @@ class Extractor:
             if (type(length) is not int or not 0 < length <= size - offset
                     or (absolute == 0 and (length == node.size or node.meta.get("unextracted")))
                     or any(lo < offset + length and offset < hi for lo, hi in covered)
-                    or depth + 1 >= self.limits.max_depth or len(self.tree.nodes) >= self.limits.max_total_nodes):
+                    or not self.budget.within("depth", used=depth + 2)
+                    or not self.budget.within("nodes", 1, used=len(self.tree.nodes))):
                 continue
             try:
-                budget = min(self.limits.max_file_bytes, self.limits.max_total_bytes - self.total_bytes)
-                sha, n = self.store.put_region(path, absolute, length, limit=budget)
+                sha, n = self.store.put_region(path, absolute, length,
+                                               limit=min(self.limits.max_file_bytes, self.budget.room("scan")))
             except LimitExceeded as exc:
                 self.tree.stats.limits_hit.append(f"{node.path}: Binwalk: {exc}")
                 break
@@ -693,7 +729,7 @@ class Extractor:
             entries, meta, warnings, consumed = cached
             node.meta["reused_extraction"] = True
         else:
-            budget = max(0, min(self.limits.max_container_bytes, self.limits.max_total_bytes - self.total_bytes))
+            budget = min(self.limits.max_container_bytes, self.budget.room("scan"))
             if m.length is None and "region_len" not in m.info:
                 m.info["region_len"] = node.size - m.offset
             m.info.setdefault("src_name", src_name)

@@ -100,7 +100,7 @@ def run_job(job: dict) -> dict:
     workdir = Path(job["workdir"])
     workdir.mkdir(parents=True, exist_ok=True)
     ctx = ExtractContext(store, limits, workdir, deadline=time.monotonic() + limits.container_timeout_s,
-                         budget_bytes=job["budget"])
+                         budget_bytes=job["budget"], source_length=job.get("source_length"))
     h = by_name(job["handler"])
     m = Match(job["handler"], job["offset"], job["length"], job["fmt"], job.get("info") or {})
     out: dict = {"entries": [], "meta": {}, "warnings": [], "error": None, "limit": None, "consumed": None}
