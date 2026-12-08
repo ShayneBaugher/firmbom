@@ -26,7 +26,7 @@ import lzma
 import math
 import re
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
@@ -46,7 +46,7 @@ MAX_STRING = 200
 MIN_SCORE = 0.05
 MIN_WEIGHT = 8.0
 MIN_MARGIN = 0.02
-MIN_FEATURES = 20
+MIN_FEATURES = 18  # 20 before the pack grew: a small static copy's matched count falls as more projects share its strings
 PENALTY_TOLERANCE = 0.5
 MIN_FILE = 2048
 MAX_QUOTES = 3
@@ -95,7 +95,15 @@ class _Project:
     core: frozenset
     core_weight: float
     max_weight: float  # idf weight of the project's largest release
-    releases: list[_Release]
+    raw_releases: list  # the pack's release records; the sets are built on first use (matched projects only)
+    _rels: list | None = field(default=None, repr=False)
+
+    @property
+    def releases(self) -> list[_Release]:
+        if self._rels is None:
+            self._rels = [_Release(r["version"], frozenset(r["dist"]), frozenset(r["miss"]))
+                          for r in self.raw_releases]
+        return self._rels
 
 
 class Pack:
@@ -114,28 +122,25 @@ def load_pack(path: Path) -> Pack:
     doc = json.loads(lzma.decompress(path.read_bytes()).decode("utf-8"))
     raw = doc["projects"]
     n = len(raw)
-    df: dict[int, int] = defaultdict(int)
-    unions: list[set[int]] = []
-    for p in raw:
+    owners: dict[int, list[int]] = defaultdict(list)  # feature -> the projects carrying it (document frequency)
+    for pid, p in enumerate(raw):
         u = set(p["core"])
         for r in p["releases"]:
             u.update(r["dist"])
-        unions.append(u)
         for f in u:
-            df[f] += 1
-    idf = {f: math.log((n + 1) / c) for f, c in df.items()}
-    owners: dict[int, list[int]] = defaultdict(list)
+            owners[f].append(pid)
+    idf = {f: math.log((n + 1) / len(pids)) for f, pids in owners.items()}
     projects: list[_Project] = []
+    weight = idf.__getitem__
     for pid, p in enumerate(raw):
         core = frozenset(p["core"])
-        releases = [_Release(r["version"], frozenset(r["dist"]), frozenset(r["miss"])) for r in p["releases"]]
-        for f in unions[pid]:
-            owners[f].append(pid)
-        core_w = sum(idf[f] for f in sorted(core))
-        max_w = max((core_w - sum(idf[f] for f in sorted(r.miss)) + sum(idf[f] for f in sorted(r.dist))
-                     for r in releases), default=0.0)
-        projects.append(_Project(p["name"], p["cpe"], p["license"], p["supplier"], core, core_w, max_w, releases))
-    index = {f: (idf[f], tuple(pids)) for f, pids in owners.items()}
+        # the pack's lists are sorted (the build sorts them): summing in list order is the sorted sum, without sorting
+        core_w = sum(map(weight, p["core"]))
+        max_w = max((core_w - sum(map(weight, r["miss"])) + sum(map(weight, r["dist"])) for r in p["releases"]),
+                    default=0.0)
+        projects.append(_Project(p["name"], p["cpe"], p["license"], p["supplier"], core, core_w, max_w,
+                                 p["releases"]))
+    index = {f: (idf[f], tuple(pids)) for f, pids in owners.items()}  # tuple of owners: the same as before
     return Pack(projects, index)
 
 

@@ -4,6 +4,7 @@ Three steps, each re-runnable:
 
   resolve  query snapshot.debian.org for every (project, upstream release) and pin the amd64 runtime (.so)
            and development (.a) .deb of that release into ``tools/fingerprint_sources.json``
+  resolve-apk  pin the Alpine .apk of every upstream release Debian lacks (v3.12-v3.22, x86_64, aarch64, armv7)
   fetch    download the pinned .deb files into the cache directory and record their sha256 in the pins file;
            a file whose sha256 differs from the pin is refused
   build    extract the features of every pinned release and write the pack
@@ -113,8 +114,6 @@ PROJECTS = [
      "cpe": ("gnu", "libmicrohttpd"), "license": "LGPL-2.1-or-later", "supplier": "GNU libmicrohttpd project"},
     {"name": "tinycbor", "src": ["tinycbor"], "so": r"libtinycbor\d*(t64)?", "dev": r"libtinycbor-dev",
      "cpe": ("tinycbor_project", "tinycbor"), "license": "MIT", "supplier": "Intel Corporation"},
-    {"name": "libuv", "src": ["libuv1"], "so": r"libuv1(t64)?", "dev": r"libuv1-dev",
-     "cpe": ("libuv_project", "libuv"), "license": "MIT", "supplier": "libuv project"},
     {"name": "protobuf-c", "src": ["protobuf-c"], "so": r"libprotobuf-c1(t64)?", "dev": r"libprotobuf-c-dev",
      "cpe": ("protobuf-c_project", "protobuf-c"), "license": "BSD-3-Clause", "supplier": "Dave Benson"},
     {"name": "libpcap", "src": ["libpcap"], "so": r"libpcap0\.8(t64)?", "dev": r"libpcap-dev",
@@ -189,6 +188,8 @@ PROJECTS = [
      "cpe": ("hyperrealm", "libconfig"), "license": "LGPL-2.1-only", "supplier": "Mark Lindner"},
     {"name": "mosquitto", "src": ["mosquitto"], "so": r"libmosquitto1(t64)?", "dev": r"libmosquitto-dev",
      "cpe": ("eclipse", "mosquitto"), "license": "EPL-2.0 OR BSD-3-Clause", "supplier": "Eclipse Foundation"},
+    # libuv is not in the pack: its errno-name strings (ERANGE, ECONNRESET) also sit in libc, so a libuv score of
+    # ~0.06 on any C library took the runner-up slot from xz, zstd and c-ares copies (tuning C: 38 false components)
     # OpenWrt's libubox is not in Debian: its releases come from Alpine only (resolve-apk)
     {"name": "libubox", "src": [], "so": r"libubox\d+", "dev": None,
      "cpe": ("openwrt", "libubox"), "license": "ISC", "supplier": "OpenWrt project"},
@@ -353,7 +354,6 @@ APK_NAMES = {
     "wolfssl": (r"wolfssl", r"wolfssl-dev"),
     "libmicrohttpd": (r"libmicrohttpd", r"libmicrohttpd-dev"),
     "tinycbor": (r"tinycbor", r"tinycbor-dev"),
-    "libuv": (r"libuv", r"libuv-dev"),
     "protobuf-c": (r"protobuf-c", r"protobuf-c-dev"),
     "libpcap": (r"libpcap", r"libpcap-dev"),
     "libnl": (r"libnl3", r"libnl3-dev"),
