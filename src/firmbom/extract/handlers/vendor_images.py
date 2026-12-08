@@ -5,6 +5,7 @@
 - RKAF (afptool): "RKAF", total length, model[34], id[30], manufacturer[56], unknown, version, part
   count, then up to 16 part entries {name[32], filename[60], nand_size, pos, nand_addr, padded_size,
   size}. Each part (boot.img, system.img, parameter ...) is emitted under its file name.
+- EVA kernel image (``lzma2eva`` layout, AVM routers): magic 0xFEED1281 and a raw LZMA1 kernel; see EvaKernel.
 """
 
 from __future__ import annotations
@@ -147,4 +148,64 @@ class Amlogic(Handler):
                 ctx.add_file(name, f, length=sz, meta={"partition": sub})
 
 
-HANDLERS = [Rkfw, Rkaf, Amlogic]
+EVA_MAGIC = struct.pack("<I", 0xFEED1281)
+EVA_HEAD = 36  # header (12) + block header (16) + LZMA properties and dictionary (5) + 3 bytes of padding
+EVA_MAX_OUT = 256 << 20
+
+
+class EvaKernel(Handler):
+    """EVA boot-loader kernel image (the ``lzma2eva`` layout used by AVM routers): magic 0xFEED1281, the length of
+    what follows the load address, the load address; one block {flags, compressed size, uncompressed size,
+    checksum, LZMA properties byte, dictionary size (u32), 3 padding bytes} followed by a raw LZMA1 stream with
+    no end marker (it is decoded to exactly the uncompressed size); then the trailer {checksum, 0 (no further
+    block), entry address}. All fields little endian. The kernel is emitted as ``kernel.bin``."""
+
+    name = "eva-kernel"
+    magics = [(0, EVA_MAGIC)]
+    is_filesystem = False
+    priority = 60
+
+    @staticmethod
+    def _fields(hdr: bytes, avail: int) -> tuple[int, int, int, int] | None:
+        if len(hdr) < EVA_HEAD or hdr[:4] != EVA_MAGIC:
+            return None
+        ln, _load, _flags, csize, usize = struct.unpack_from("<5I", hdr, 4)
+        props, dic = hdr[28], struct.unpack_from("<I", hdr, 29)[0]
+        if props >= 9 * 5 * 5 or not (1 << 12) <= dic <= (1 << 27) or hdr[33:36] != b"\0\0\0":
+            return None
+        if not (0 < csize and 12 + ln == EVA_HEAD + csize and 0 < usize <= EVA_MAX_OUT):
+            return None
+        total = EVA_HEAD + csize + 12  # the trailer: checksum, terminating zero, entry address
+        if total > avail:
+            return None
+        return props, dic, csize, usize
+
+    def probe(self, f, offset, size):
+        fields = self._fields(read_at(f, offset, EVA_HEAD), size - offset)
+        if fields is None:
+            return None
+        _props, _dic, csize, _usize = fields
+        if read_at(f, offset + EVA_HEAD + csize + 4, 4) != b"\0\0\0\0":
+            return None
+        return self.match(offset, EVA_HEAD + csize + 12)
+
+    def extract(self, src, offset, length, ctx, m):
+        import lzma
+
+        from .compression import _Stream
+        from ..base import Window
+
+        with open(src, "rb") as f:
+            fields = self._fields(read_at(f, offset, EVA_HEAD), (length or 0) or (1 << 62))
+            if fields is None:
+                raise NotThisFormat("bad EVA header")
+            props, dic, csize, usize = fields
+            lc, rest = props % 9, props // 9
+            filt = [{"id": lzma.FILTER_LZMA1, "lc": lc, "lp": rest % 5, "pb": rest // 5, "dict_size": dic}]
+            stream = _Stream(Window(f, offset + EVA_HEAD, csize),
+                             lambda: lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=filt))  # dict_size capped above
+            ctx.add_file("kernel.bin", stream, length=usize)
+            ctx.consumed = EVA_HEAD + csize + 12
+
+
+HANDLERS = [Rkfw, Rkaf, Amlogic, EvaKernel]
