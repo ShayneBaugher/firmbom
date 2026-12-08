@@ -51,6 +51,10 @@ class ScanResult:
     credentials: dict[str, Any] = field(default_factory=dict)
     # secrets in file contents: fixed-format tokens, JWTs, signing secrets, passwords (firmbom.secrets)
     secrets: dict[str, Any] = field(default_factory=dict)
+    # insecure configuration by rule: services, SSH, package managers, Wi-Fi, web command flows (firmbom.config_audit)
+    configuration: dict[str, Any] = field(default_factory=dict)
+    # CWE-classed weaknesses found by the audit (the web command-execution flows)
+    weaknesses: dict[str, Any] = field(default_factory=dict)
     # toolchain facts stated by the binaries: compiler labels of .comment, ARM build attributes, rustc commits
     toolchain: dict[str, Any] = field(default_factory=dict)
 
@@ -593,9 +597,19 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
     from .credentials import overview as credentials_overview
     from .secrets import overview as secrets_overview
+    from .config_audit import audit as config_audit
+    audited: dict[str, dict[str, Any]] = {}  # one pass over the image serves both sections
+
+    def _audit_once() -> dict[str, dict[str, Any]]:
+        if not audited:
+            audited.update(config_audit(view))
+        return audited
+
     overviews = (("hardening", lambda: hardening_overview(tree, facts, extra["file_owner"],
                                                          {c.bom_ref: c.name for c in comps})),
                  ("credentials", lambda: credentials_overview(view)), ("secrets", lambda: secrets_overview(view)),
+                 ("configuration", lambda: _audit_once()["configuration"]),
+                 ("weaknesses", lambda: _audit_once()["weaknesses"]),
                  ("toolchain", lambda: toolchain_overview(view, facts)))
     for name, fn in overviews:
         try:
@@ -664,6 +678,8 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             **({"hardening": res.hardening} if res.hardening else {}),
             **({"credentials": res.credentials} if res.credentials else {}),
             **({"secrets": res.secrets} if res.secrets.get("findings") else {}),
+            **({"configuration": res.configuration} if res.configuration else {}),
+            **({"weaknesses": res.weaknesses} if res.weaknesses.get("findings") else {}),
             **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
             **({"toolchain": res.toolchain} if res.toolchain else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
