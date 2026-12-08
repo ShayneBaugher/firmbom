@@ -32,6 +32,7 @@ TECHNIQUE = {
     "frozen": "binary-analysis",
     "rust": "binary-analysis",
     "build-path": "binary-analysis",
+    "framework-layout": "binary-analysis",  # a framework's source layout (ESP-IDF components, Zephyr kernel and modules)
     "install-path": "filename",
     "version-string": "binary-analysis",
     "perl-xs-version": "binary-analysis",

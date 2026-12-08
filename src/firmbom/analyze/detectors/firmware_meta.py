@@ -44,6 +44,22 @@ def _esp_descs(data: bytes) -> list[tuple[int, dict[str, str]]]:
     return out
 
 
+# A compiled ESP-IDF source path names its component: "<IDF>/components/<name>/.../x.c" (the build maps the IDF
+# checkout to "IDF" or keeps its "esp-idf" directory). Only compiled sources count: headers say what was included.
+_IDF_COMPONENT = re.compile(rb"(?<![\w.-])(?:IDF|esp-idf[\w.-]*)/components/([A-Za-z][\w+-]{0,63})/"
+                            rb"[^\x00]{0,300}?\.(?:c|cc|cpp|cxx|S)\x00")
+
+
+def _idf_components(data: bytes) -> dict[str, str]:
+    """{component directory name: the path that names it}."""
+    out: dict[str, str] = {}
+    if b"components/" not in data:
+        return out
+    for m in _IDF_COMPONENT.finditer(data):
+        out.setdefault(m.group(1).decode("ascii"), m.group(0)[:200].decode("ascii", "replace"))
+    return out
+
+
 _SIGNED_SUFFIX = re.compile(r"(?i)(?:[._-](?:signed|confirmed|encrypted|update|app|image))+$")
 
 
@@ -169,10 +185,12 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
             data = view.read(node, SCAN_LIMIT)
         except OSError:
             continue
-        if ESP_MAGIC not in data:
+        comps = _idf_components(data)
+        if ESP_MAGIC not in data and not comps:
             continue
         files = [n.path for n in nodes]
-        for off, d in _esp_descs(data):
+        idf_release = None  # the dotted IDF release the app descriptor states ("v5.4.5-dirty" -> "5.4.5")
+        for off, d in (_esp_descs(data) if ESP_MAGIC in data else []):
             quote = f"project={d['project']} version={d['version']} idf={d['idf']} built={d['date']} {d['time']}".strip()
             loc = f"{node.path}#0x{off:x}"
             ver = d["version"].lstrip("v") if re.match(r"^v?\d", d["version"]) else d["version"]
@@ -180,15 +198,35 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
                                  purl_type="generic", files=files, group_key=f"esp-app:{d['project']}", owns_files=True,
                                  evidence=[Evidence("firmware:esp_app_desc", "ESP-IDF application descriptor", loc,
                                                     quote, 0.95)],
-                                 properties={"firmbom:build_date": f"{d['date']} {d['time']}".strip()}))
-            idf = re.match(r"^v?(\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)", d["idf"])
+                                 properties={"firmbom:build_date": f"{d['date']} {d['time']}".strip(),
+                                             "firmbom:idf_version": d["idf"]}))
+            idf = re.match(r"^v?(\d+\.\d+(?:\.\d+)?)", d["idf"])
+            idf_release = idf_release or (idf.group(1) if idf else None)
             out.append(Candidate(name="esp-idf", version=idf.group(1) if idf else d["idf"], type="framework",
                                  supplier="Espressif Systems", origin=ORIGIN_OSS, licenses=["Apache-2.0"],
                                  purl_type="generic", cpe="espressif:esp-idf", files=files, group_key="sig:esp_idf",
                                  owns_files=False,
                                  evidence=[Evidence("firmware:esp_app_desc", "IDF version in the application descriptor",
                                                     loc, d["idf"], 0.95)],
-                                 properties={"firmbom:embedded": "true"}))
+                                 properties={"firmbom:embedded": "true", "firmbom:idf_version": d["idf"]}))
+        if comps:
+            if idf_release is None:
+                # no descriptor: the framework is still named by its component directories, release unknown
+                out.append(Candidate(name="esp-idf", version=None, type="framework", supplier="Espressif Systems",
+                                     origin=ORIGIN_OSS, licenses=["Apache-2.0"], purl_type="generic",
+                                     cpe="espressif:esp-idf", files=files, group_key="sig:esp_idf", owns_files=False,
+                                     evidence=[Evidence("framework-layout:esp-idf-component",
+                                                        "ESP-IDF component directory of a compiled source",
+                                                        node.path, next(iter(comps.values())), 0.7)],
+                                     properties={"firmbom:embedded": "true"}))
+            for name, quote in sorted(comps.items()):
+                out.append(Candidate(name=name, version=idf_release, type="library", supplier="Espressif Systems",
+                                     origin=ORIGIN_OSS, licenses=["Apache-2.0"], purl_type="generic", files=files,
+                                     group_key=f"idf-component:{name}", owns_files=False,
+                                     properties={"firmbom:embedded": "true", "firmbom:build_system": "esp-idf"},
+                                     evidence=[Evidence("framework-layout:esp-idf-component",
+                                                        "ESP-IDF component directory of a compiled source",
+                                                        node.path, quote, 0.8)]))
     return out
 
 
