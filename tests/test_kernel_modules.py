@@ -80,3 +80,22 @@ def test_module_facts_land_on_kernel_package(tmp_path: Path):
     k = [c for c in r.components if "firmbom:kernel_module_unsigned" in c.properties]
     assert [c.name for c in k] == ["kernel"], [(c.name, c.version) for c in k]
     assert not any(c.name == "linux_kernel" for c in r.components)
+
+
+def test_listed_module_files_are_owned_by_the_kernel(tmp_path: Path):
+    """Every file a component lists has an owner in file_owner (tree.jsonl), the kernel's modules included.
+
+    In-tree modules are listed on the kernel by a sighting that does not claim them; with no other claimant the
+    listing component owns them (a rootfs without a package database, as OpenWrt images are scanned)."""
+    from test_i8_evidence import _ko as _modinfo_ko
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/lib/modules/6.1.0/acme_net.ko": _modinfo_ko("6.1.0 SMP mod_unload aarch64", "acme_net"),
+               "/lib/modules/6.1.0/acme_can.ko": _modinfo_ko("6.1.0 SMP mod_unload aarch64", "acme_can")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    k = [c for c in r.components if c.name == "linux_kernel"]
+    assert len(k) == 1
+    mods = [f for f in k[0].files if f.endswith(".ko")]
+    assert len(mods) == 2
+    assert all(r.file_owner.get(f) == k[0].bom_ref for f in mods), {f: r.file_owner.get(f) for f in mods}
+    for c in r.components:
+        assert all(f in r.file_owner for f in c.files), c.name

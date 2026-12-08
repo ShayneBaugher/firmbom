@@ -4023,6 +4023,12 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
     for src, dsts in _declared_dependencies(raw, refs).items():
         deps[src] = sorted(set(deps.get(src, [])) | dsts)
     file_owner = {f: refs[k] for f, k in comp.file_owner.items() if k in refs}
+    # a file a reported component lists is owned by it when no claim survived (the claimant was merged away or
+    # the file was added to the component's list without a claim): component files and ownership agree
+    for c in sorted(raw, key=lambda c: (bool(c.embedded_in), refs.get(c.key, ""))):
+        if c.key in refs:
+            for f in sorted(c.files):
+                file_owner.setdefault(f, refs[c.key])
     return out, {"dependencies": deps, "file_owner": file_owner}
 
 
