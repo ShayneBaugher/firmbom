@@ -126,9 +126,21 @@ _RAW_FILTERS = [{"id": lzma.FILTER_LZMA1, "lc": 3, "lp": 0, "pb": 2, "dict_size"
 
 
 def _lzma_v4_decode(payload: bytes, max_out: int, expected: int | None) -> bytes:
-    """SquashFS 4.0 compression id 2 ("lzma"): a 13-byte header (properties byte, 32-bit dictionary size,
-    64-bit uncompressed size) followed by a raw LZMA1 stream. The stream is not an LZMA-alone file, so
-    lzma.FORMAT_ALONE rejects it; the header is parsed here and the body is decoded as LZMA1."""
+    """SquashFS 4.0 compression id 2 ("lzma"). Two block layouts are seen on OpenWrt-era images:
+    the 13-byte header of the LZMA-alone format (properties byte, 32-bit dictionary size, 64-bit uncompressed size)
+    followed by a raw LZMA1 stream, and the 5-byte header of the squashfs-lzma patch (properties byte, 32-bit
+    dictionary size) followed by the raw stream with no size field. The 13-byte form is tried first; a block that
+    does not decode in it is decoded in the 5-byte form (a CPE510 v3 image: properties 0x6d, dictionary 16 MiB)."""
+    try:
+        return _lzma_v4_13(payload, max_out, expected)
+    except (_Bad, lzma.LZMAError) as first:
+        try:
+            return _lzma_hdr5_decode(payload, max_out, expected)
+        except (_Bad, lzma.LZMAError):
+            raise first from None
+
+
+def _lzma_v4_13(payload: bytes, max_out: int, expected: int | None) -> bytes:
     if len(payload) < 14:
         raise _Bad("lzma: block shorter than its header")
     props = payload[0]

@@ -201,6 +201,30 @@ def test_block_codec_chain_decodes_each_v3_codec(kind):
     assert rd.order[0] == kind or kind == "zlib"
 
 
+@pytest.mark.parametrize("layout", ["alone13", "hdr5"])
+def test_squashfs4_lzma_id2_blocks_in_both_layouts(layout):
+    """Compression id 2 (squashfs-lzma, 4.0 images on OpenWrt-era routers): a 13-byte header (LZMA-alone
+    properties, dictionary, uncompressed size) or a 5-byte header (properties, dictionary) before a raw LZMA1
+    stream. Both are made here with liblzma; the reader takes either."""
+    import lzma
+    from firmbom.extract.handlers import squashfs_legacy as sl
+    data = (b"Acme metadata record " * 500)[:8192]
+    props, dic = 0x6D, 1 << 24  # lc=1, lp=2, pb=2 as on the CPE510 image; a 16 MiB dictionary
+    filt = [{"id": lzma.FILTER_LZMA1, "lc": 1, "lp": 2, "pb": 2, "dict_size": dic}]
+    raw = lzma.compress(data, format=lzma.FORMAT_RAW, filters=filt)
+    if layout == "alone13":
+        payload = struct.pack("<BIQ", props, dic, len(data)) + raw
+    else:
+        payload = struct.pack("<BI", props, dic) + raw
+    fn = sl._v4_codec(2)
+    assert fn(payload, 131072, None) == data
+    assert fn(payload, 131072, len(data)) == data
+    rd = sl._Reader(None, 0, 0, sl.Super(major=4, minor=0, be=False, inodes=1, block_size=131072, block_log=17,
+                                         fragments=0, flags=0, root_block=0, root_off=0, bytes_used=0,
+                                         inode_table=0, dir_table=0, frag_table=0, compression=2))
+    assert rd._decode(payload, 131072, None) == data
+
+
 def test_lzo_is_unsupported_not_a_crash():
     """lzo has no decoder here: the reader refuses with Unsupported before it adds any entry."""
     from firmbom.extract.handlers import squashfs_legacy as sl
