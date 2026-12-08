@@ -585,7 +585,9 @@ class Fuzzer:
         # the frame that asked for the memory (the tracemalloc peak check below remains as the fallback)
         from firmbom.extract.worker import cap_memory
 
-        self.memory_capped = bool(cap_memory(cfg["mem"]))
+        # twice the per-input limit: the tracemalloc peak check decides at the limit itself, and the cap only has to
+        # stop an allocation that would exhaust the machine (a 1 GiB cap also tripped on the harness's own mutants)
+        self.memory_capped = bool(cap_memory(2 * cfg["mem"]))
         self.fscope = frame_scope(self.h)
         self.queue_dir = self.out / "queue"
         self.queue_dir.mkdir(parents=True, exist_ok=True)
@@ -651,11 +653,16 @@ class Fuzzer:
     def run(self) -> None:
         while time.time() < self.deadline:
             seed_run = bool(self.pending)
-            if seed_run:
-                data = self.pending.pop(0)
-            else:
-                parent = self.rng.choice(self.corpus) if self.corpus else b""
-                data = mutate(self.rng, parent, self.corpus)
+            try:
+                if seed_run:
+                    data = self.pending.pop(0)
+                else:
+                    parent = self.rng.choice(self.corpus) if self.corpus else b""
+                    data = mutate(self.rng, parent, self.corpus)
+            except MemoryError:
+                # the harness's own mutant (a splice of two large parents) did not fit: skip it, do not die
+                self.stats["harness_memory_errors"] += 1
+                continue
             if _sha(data) in self.quarantine:
                 continue
             new, _found, matched = self.execute(data)
