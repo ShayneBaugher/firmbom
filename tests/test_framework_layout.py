@@ -65,6 +65,18 @@ def test_idf_components_take_the_descriptor_release(tmp_path: Path):
     assert app.version == "1.2.0" and app.properties.get("firmbom:idf_version") == "v5.4.5-dirty"
 
 
+def test_vendored_upstream_component_keeps_its_own_release(tmp_path: Path):
+    desc = _app_desc(b"acme_app", b"1.0", b"v5.4.5")
+    blob = (b"\xff" * 0x100 + desc + b"\0".join([b"//IDF/components/acme_sensor/src/a.c",
+                                                  b"//IDF/components/wpa_supplicant/src/w.c"]) + b"\0" + b"\xff" * 64)
+    img = tmp_path / "vendored.bin"
+    img.write_bytes(blob)
+    res = scan(img, tmp_path / "w", isolate=False)
+    by = {(c.name, c.version) for c in res.components}
+    assert ("acme_sensor", "5.4.5") in by, sorted(by)
+    assert not any(n == "wpa_supplicant" and v == "5.4.5" for n, v in by), sorted(by)
+
+
 def test_idf_components_without_descriptor_have_no_release(tmp_path: Path):
     blob = b"\xff" * 0x100 + b"\0".join([b"//IDF/components/acme_sensor/src/acme_sensor.c"]) + b"\0" + b"\xff" * 64
     img = tmp_path / "bare.bin"
