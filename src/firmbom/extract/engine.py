@@ -12,8 +12,6 @@ import hashlib
 import json
 import logging
 import os
-import subprocess
-import sys
 import tempfile
 import time
 from collections import deque
@@ -24,6 +22,7 @@ from ..model import Node, ScanStats
 from . import external
 from .base import BlobStore, Entry, ExtractContext, LimitExceeded, Limits, Match, NotThisFormat
 from .identify import HEAD, leaf_format
+from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
@@ -117,6 +116,13 @@ class Extractor:
         self.external_tools, self.unavailable_tools = external.discover() if deep_extract else ({}, {})
         self._external_results: dict[tuple, tuple[Any, str | None]] = {}
         self._binwalk_candidates: dict[int, dict] = {}
+        self._pool: Any = None  # the long-lived isolated handler process (pool.WorkerPool), started on demand
+
+    def close(self) -> None:
+        """End the isolated handler process; scan() and scan_dir() do this when they return."""
+        if self._pool is not None:
+            self._pool.close()
+            self._pool = None
 
     # ------------------------------------------------------------------ magics
     def _build_magic_index(self) -> list[tuple[bytes, int, Any]]:
@@ -269,20 +275,21 @@ class Extractor:
             "info": m.info, "fmt": m.fmt, "store": str(self.store.root), "workdir": str(self.workdir / "tmp"),
             "limits": self.limits.__dict__, "budget": budget, "result": str(res),
         }))
-        env = dict(os.environ)
-        env["PYTHONPATH"] = os.pathsep.join([str(Path(__file__).resolve().parents[2])] + [p for p in [env.get("PYTHONPATH")] if p])
+        if self._pool is None:
+            from .pool import WorkerPool
+            self._pool = WorkerPool(jobdir, self.limits.worker_memory_bytes)
         try:
-            proc = subprocess.run([sys.executable, "-m", "firmbom.extract.worker", str(job)],
-                                  capture_output=True, timeout=self.limits.container_timeout_s + 30, env=env,
-                                  cwd=str(self.workdir))
-        except subprocess.TimeoutExpired:
+            self._pool.run(job, self.limits.container_timeout_s + 30)
+        except WorkerDied as e:
             self._read_partial(res)
-            raise ExtractionFailed(f"{h.name}: timed out after {self.limits.container_timeout_s:.0f}s", limited=True)
+            if e.timed_out:
+                raise ExtractionFailed(f"{h.name}: timed out after {self.limits.container_timeout_s:.0f}s",
+                                       limited=True) from None
+            raise ExtractionFailed(f"{h.name}: {e}") from None
         finally:
             job.unlink(missing_ok=True)
         if not res.exists():
-            tail = (proc.stderr or b"")[-600:].decode("utf-8", "replace")
-            raise ExtractionFailed(f"{h.name}: worker exited {proc.returncode}: {tail.strip()}")
+            raise ExtractionFailed(f"{h.name}: the worker wrote no result")
         data = json.loads(res.read_text())
         res.unlink(missing_ok=True)
         entries = [Entry(**e) for e in data["entries"]]
@@ -312,7 +319,10 @@ class Extractor:
         if input_path.is_dir():
             raise ValueError("input must be a file; use scan_dir for directories")
         queue: deque[tuple[int, int]] = deque([(root.id, 0)])
-        self._drain(queue)
+        try:
+            self._drain(queue)
+        finally:
+            self.close()
         self._finish(t0)
         return self.tree
 
@@ -339,7 +349,10 @@ class Extractor:
         queue: deque[tuple[int, int]] = deque()
         self._attach(root, [ctx.entries[r] for r in ctx.order], True, queue, -1)
         self.tree.stats.input_bytes = self.total_bytes = ctx.bytes_written
-        self._drain(queue)
+        try:
+            self._drain(queue)
+        finally:
+            self.close()
         self._finish(t0)
         return self.tree
 

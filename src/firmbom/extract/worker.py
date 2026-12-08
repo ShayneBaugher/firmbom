@@ -60,10 +60,34 @@ def cap_memory(limit: int) -> bool:
 
 
 def main(argv: list[str]) -> int:
+    if argv and argv[0] == "--serve":
+        return serve(int(argv[1]) if len(argv) > 1 else 0)
     job = json.loads(Path(argv[0]).read_text())
-    sys.setrecursionlimit(20000)
     limits = Limits(**job["limits"])
     cap_memory(limits.worker_memory_bytes)
+    return run_job(Path(argv[0]))
+
+
+def serve(memory: int) -> int:
+    """Long-lived worker: one job file path per stdin line, "ok" on stdout when its result file is written.
+    Exits at end of input. The parent restarts it when it dies, hangs or has run its share of jobs."""
+    cap_memory(memory)
+    proto = sys.stdout
+    sys.stdout = sys.stderr  # whatever a handler or library prints must not reach the protocol channel
+    for line in sys.stdin:
+        path = line.strip()
+        if not path:
+            continue
+        run_job(Path(path))
+        proto.write(f"done {path}\n")  # the parent skips any other line (a C library writing to fd 1)
+        proto.flush()
+    return 0
+
+
+def run_job(path: Path) -> int:
+    job = json.loads(path.read_text())
+    sys.setrecursionlimit(20000)
+    limits = Limits(**job["limits"])
     store = BlobStore(Path(job["store"]))
     workdir = Path(job["workdir"])
     workdir.mkdir(parents=True, exist_ok=True)
