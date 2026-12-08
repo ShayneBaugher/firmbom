@@ -20,8 +20,9 @@ Oracles. A finding is one file per distinct (kind, exception type, innermost fir
   memory    tracemalloc peak above --mem-mib for one input, or a MemoryError escaping the handler
   budget    output bytes over the container cap, or more entries than max_entries_per_container, with no
             LimitExceeded raised (the Budget should have stopped it)
-  path      an entry path that is absolute or contains NUL, a drive letter or "..", or a symlink target that
-            escapes the extraction root (checked for non-filesystem handlers; a filesystem root clamps "..")
+  path      an entry path that is absolute or contains NUL, a backslash or "..", or a symlink target that is
+            absolute, drive-lettered or escapes the extraction root (checked for non-filesystem handlers; a
+            filesystem root clamps "..")
   crash     the child process dies with a non-zero exit (a C-level fault); the faulthandler dump names the frame
   untyped   an exception other than NotThisFormat, LimitExceeded or a documented data error. UnicodeError is
             untyped even though it is a ValueError; a probe that raises is reported too, because the engine
@@ -417,9 +418,14 @@ def select_seeds(h: Any, scratch: Path, limit: int = SEEDS_PER_HANDLER) -> list[
     scratch.mkdir(parents=True, exist_ok=True)
     check = scratch / ".seedcheck.bin"
     found: dict[bytes, int] = {}
-    for region in getattr(h, "fuzz_seeds", ()):  # self-test handlers carry their own seeds
+    own = getattr(h, "fuzz_seeds", ())
+    for region in own:  # self-test handlers carry their own seeds
         if _probes_at_zero(h, region, check):
             found[region] = len(region)
+    if own:
+        # a self-test handler needs no corpus: rebuilding the G magic index (after any handler's magics change)
+        # takes minutes and made the harness's own tests depend on the bench data root
+        return sorted(found, key=lambda r: (len(r), r))[:limit]
     index = g_magic_index(data_root() / "fuzz")
     images = dict(_g_tuning_images())
     for name, per in sorted(index.items()):
@@ -509,7 +515,9 @@ def path_problems(entries: Any, is_filesystem: bool):
     """(rule, rel) for each entry whose path or symlink target is unsafe."""
     for e in entries:
         rel = e.rel
-        if rel.startswith("/") or DRIVE_RE.match(rel) or "\x00" in rel or "\\" in rel or ".." in rel.split("/"):
+        # no drive-letter rule for entry names: entries are logical POSIX paths whose content is stored by hash (no
+        # entry name is ever created on disk), and "n:x" is a legal POSIX and FAT-mutant name, not an escape
+        if rel.startswith("/") or "\x00" in rel or "\\" in rel or ".." in rel.split("/"):
             yield "entry-path", rel
         if e.kind != "symlink":
             continue

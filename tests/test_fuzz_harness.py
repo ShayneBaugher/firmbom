@@ -30,12 +30,14 @@ def test_classify_expected_untyped_and_memory():
 
 
 def test_path_oracle_flags_unsafe_entries_and_escaping_symlinks():
-    bad = [_entry("/etc/passwd"), _entry("C:/x"), _entry("a/\x00b"),
+    bad = [_entry("/etc/passwd"), _entry("a\\..\\x"), _entry("a/\x00b"),
            _entry("l", "symlink", "../../../etc/shadow"), _entry("d/l2", "symlink", "/etc/passwd")]
     rules = [r for r, _ in fuzz.path_problems(bad, is_filesystem=False)]
     assert rules.count("entry-path") == 3
     assert rules.count("symlink-escape") == 2
-    ok = [_entry("a/b.txt"), _entry("a/link", "symlink", "b.txt"), _entry("a/up", "symlink", "../a/b.txt")]
+    # a colon is a legal POSIX name character; entry names are logical paths, never created on disk
+    ok = [_entry("a/b.txt"), _entry("n:x"), _entry("C:/x"), _entry("a/link", "symlink", "b.txt"),
+          _entry("a/up", "symlink", "../a/b.txt")]
     assert list(fuzz.path_problems(ok, is_filesystem=False)) == []
     # on a filesystem an absolute link is inside the image, and ".." is clamped by the kernel at its root
     assert list(fuzz.path_problems([_entry("bin/sh", "symlink", "/bin/busybox"),
