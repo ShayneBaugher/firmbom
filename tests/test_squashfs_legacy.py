@@ -270,3 +270,48 @@ def test_hostile_huge_claimed_size_and_count(tmp_path):
     nodes = _fs_nodes(tree)
     assert "huge" not in nodes or nodes["huge"].kind != "file"
     assert "reg" not in nodes or nodes["reg"].kind != "file" or nodes["reg"].size < (1 << 32)
+
+
+def _swap_meta_headers(img: bytearray) -> int:
+    """Rewrite every metadata block header of a big-endian 4.0 image as little-endian (the layout some vendor
+    tools write); returns how many headers were swapped. Block starts come from the superblock and the
+    fragment, export and id indexes; each chain of blocks is walked until it reaches an index."""
+    sb = bytes(img[:96])
+    q = lambda off: struct.unpack_from(">Q", sb, off)[0]  # noqa: E731
+    inodes, frags = struct.unpack_from(">I", sb, 4)[0], struct.unpack_from(">I", sb, 16)[0]
+    no_ids = struct.unpack_from(">H", sb, 26)[0]
+    id_idx, inode_t, dir_t, frag_idx, export_idx = q(48), q(64), q(72), q(80), q(88)
+    stops, starts = set(), {inode_t, dir_t}
+    for idx, n in ((frag_idx, -(-frags // 512)), (export_idx, -(-inodes // 1024)), (id_idx, -(-no_ids // 2048))):
+        if idx != 0xFFFFFFFFFFFFFFFF and n:
+            stops.add(idx)
+            starts.update(struct.unpack_from(">Q", img, idx + 8 * i)[0] for i in range(n))
+    done = set()
+    for pos in sorted(starts):
+        while pos not in done and pos not in stops and pos < q(40):
+            done.add(pos)
+            (c,) = struct.unpack_from(">H", img, pos)
+            struct.pack_into("<H", img, pos, c)
+            pos += 2 + (c & 0x7FFF)
+    return len(done)
+
+
+def test_big_endian_image_with_little_endian_metadata_headers(tmp_path):
+    """Some vendor builds of a big-endian 4.0 image keep the 16-bit metadata block headers little-endian; the
+    header order is the one whose block chain lands exactly on the directory table (a decoder cannot tell: it
+    stops at its stream end and ignores the next block's bytes)."""
+    from firmbom.extract.base import BlobStore, ExtractContext, Limits
+    from firmbom.extract.handlers import squashfs_legacy as sl
+    name = "sq40-be-xz.sqsh"
+    if name not in MANIFEST["fixtures"]:
+        pytest.skip("fixture not built")
+    img = bytearray((FIX / name).read_bytes())
+    assert _swap_meta_headers(img) > 3
+    p = tmp_path / "acme-vendor.sqsh"
+    p.write_bytes(bytes(img))
+    ctx = ExtractContext(BlobStore(tmp_path / "blobs"), Limits(), tmp_path / "w")
+    sl.read_image(p, 0, None, ctx)
+    truth = {e["path"]: e for e in MANIFEST["fixtures"][name]["entries"]}
+    assert set(ctx.entries) == set(truth)
+    assert all(ctx.entries[r].sha256 == t["sha256"] for r, t in truth.items() if t["kind"] == "file")
+    assert not ctx.warnings, ctx.warnings[:3]

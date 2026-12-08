@@ -480,19 +480,65 @@ class _Reader:
         raise _Bad(f"no codec decodes the block ({last})")
 
     # -- metadata -------------------------------------------------------------
+    def _meta_order(self) -> str | None:
+        """The byte order of the 16-bit metadata block headers: the one under which the chain of block sizes,
+        walked from the start of the inode table, lands exactly on the start of the directory table. A decoder
+        cannot decide it (an XZ or LZMA decoder stops at its stream end and ignores the next block's bytes).
+        None when neither or both orders fit (the per-block trial in _meta then decides)."""
+        fits = []
+        for e in (self.e, "<" if self.e == ">" else ">"):
+            pos, end, steps = self.sb.inode_table, self.sb.dir_table, 0
+            try:
+                while pos < end and steps < 1 << 16:
+                    (c,) = struct.unpack(e + "H", self._read(pos, 2))
+                    size = c & 0x7FFF
+                    if size == 0 or size > MAX_META + 64:
+                        break
+                    pos += 2 + size
+                    steps += 1
+            except Exception:  # noqa: BLE001 - a read past the end: this order does not fit
+                continue
+            if pos == end and steps:
+                fits.append(e)
+        return fits[0] if len(fits) == 1 else None
+
     def _meta(self, pos: int) -> tuple[bytes, int]:
         """The decompressed metadata block at ``pos`` and the position of the block after it."""
         hit = self.meta_cache.get(pos)
         if hit is not None:
             return hit
         hdr = 3 if (self.sb.check and not self.v4) else 2
-        (c,) = struct.unpack(self.e + "H", self._read(pos, 2))
-        compressed = not (c & 0x8000)
-        size = c & 0x7FFF
-        if size == 0 or (not compressed and size > MAX_META):
-            raise _Bad(f"metadata block at {pos:#x} has size {size}")
-        payload = self._read(pos + hdr, size)
-        data = self._decode(payload, MAX_META, None) if compressed else payload
+        raw = self._read(pos, 2)
+        # Big-endian 4.0 images from some vendor tools keep the 16-bit metadata header little-endian: the first
+        # block decides which order this image uses (the superblock's order is tried first), and it then holds
+        meta_e = getattr(self, "meta_e", None)
+        if meta_e is None and self.v4:
+            meta_e = self.meta_e = self._meta_order()
+        orders = [meta_e] if meta_e else ([self.e, "<" if self.e == ">" else ">"] if self.v4 else [self.e])
+        last: Exception | None = None
+        found: list[tuple[str, bool, bytes, int]] = []
+        for e in orders:
+            (c,) = struct.unpack(e + "H", raw)
+            compressed = not (c & 0x8000)
+            size = c & 0x7FFF
+            try:
+                if size == 0 or (not compressed and size > MAX_META):
+                    raise _Bad(f"metadata block at {pos:#x} has size {size}")
+                payload = self._read(pos + hdr, size)
+                data = self._decode(payload, MAX_META, None) if compressed else payload
+            except (_Bad, lzma.LZMAError, zlib.error) as ex:
+                last = ex
+                continue
+            found.append((e, compressed, data, size))
+            if meta_e or compressed:
+                break  # a block that decodes compressed settles it; an "uncompressed" reading may be the wrong order
+        if not found:
+            raise last if isinstance(last, _Bad) else _Bad(f"metadata block at {pos:#x}: {last}")
+        # prefer the reading under which the block was compressed and decoded (mksquashfs compresses metadata
+        # unless told not to); otherwise the first order that gave a block
+        e, compressed, data, size = next((f for f in found if f[1]), found[0])
+        if meta_e is None and compressed:
+            self.meta_e = e  # only a decoded compressed block fixes the order for the rest of the image
         if len(data) > MAX_META:
             raise _Bad("metadata block larger than 8 KiB")
         out = (data, pos + hdr + size)
