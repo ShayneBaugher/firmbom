@@ -25,6 +25,32 @@ def _source(fid: str) -> dict[str, str]:
     return {"name": "OSV", "url": f"https://osv.dev/vulnerability/{fid}"}
 
 
+def _add_prop(v: dict[str, Any], name: str, value: str) -> None:
+    entry = {"name": name, "value": value}
+    props = v.setdefault("properties", [])
+    if entry not in props:
+        props.append(entry)
+
+
+def _min_prop(v: dict[str, Any], name: str, value: int) -> None:
+    """A property holding the lowest of several numbers (the priority across a vulnerability's components)."""
+    props = v.setdefault("properties", [])
+    for p in props:
+        if p["name"] == name:
+            p["value"] = str(min(int(p["value"]), value))
+            return
+    props.append({"name": name, "value": str(value)})
+
+
+def _eol_text(eol: dict[str, Any]) -> str:
+    cycle = f"{eol.get('product')} {eol.get('cycle')}"
+    if "eol" not in eol:
+        return f"{cycle} (release cycle)"
+    if not eol["eol"]:
+        return f"{cycle} supported"
+    return f"{cycle} end of life" + (f" from {eol['eol_from']}" if eol.get("eol_from") else "")
+
+
 def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """One entry per vulnerability id; every component a finding names is listed in ``affects``."""
     by_id: dict[str, dict[str, Any]] = {}
@@ -45,8 +71,16 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if m:
                 rating["method"] = m
                 rating["vector"] = f["vector"]
-            if len(rating) > 1:
-                v["ratings"] = [rating]
+            ratings = [rating] if len(rating) > 1 else []
+            if f.get("epss") is not None:
+                # EPSS is a probability, not a CVSS-style severity: a rating with method "other" that says so
+                ratings.append({"source": {"name": "FIRST EPSS", "url": "https://www.first.org/epss"},
+                                "score": f["epss"], "method": "other",
+                                "justification": "EPSS probability of exploitation within 30 days"
+                                + (f"; percentile {f['epss_percentile']}" if f.get("epss_percentile") is not None
+                                   else "")})
+            if ratings:
+                v["ratings"] = ratings
             cwes = [int(c[4:]) for c in f.get("cwes") or [] if c[4:].isdigit()]
             if cwes:
                 v["cwes"] = cwes
@@ -58,8 +92,14 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             props = []
             if f.get("kev"):
                 props.append({"name": "firmbom:vuln:known_exploited", "value": "true"})
+                if f.get("kev_due"):
+                    props.append({"name": "firmbom:vuln:kev_due_date", "value": f["kev_due"]})
+                if f.get("kev_ransomware"):
+                    props.append({"name": "firmbom:vuln:kev_ransomware_use", "value": f["kev_ransomware"]})
             if f.get("epss") is not None:
                 props.append({"name": "firmbom:vuln:epss", "value": str(f["epss"])})
+            for x in f.get("exploits") or []:
+                props.append({"name": "firmbom:vuln:exploit", "value": x})
             if props:
                 v["properties"] = props
             v["affects"] = []
@@ -83,10 +123,16 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             v.pop("analysis", None)
         basis = f.get("basis")
         if basis:
-            v.setdefault("properties", [])
-            entry = {"name": "firmbom:vuln:match", "value": f"{f['component']}: {basis}"}
-            if entry not in v["properties"]:
-                v["properties"].append(entry)
+            _add_prop(v, "firmbom:vuln:match", f"{f['component']}: {basis}")
+        if f.get("eol"):
+            _add_prop(v, "firmbom:vuln:component_release", f"{f['component']}: {_eol_text(f['eol'])}")
+        for d in f.get("range_disagreements") or []:
+            verdict = "affects" if d.get("affected") else "does not affect"
+            _add_prop(v, "firmbom:vuln:range_disagreement",
+                      f"{f['component']}: {d['source']} {verdict} this version, range {d['range']}"
+                      + (f", fixed {d['fixed']}" if d.get("fixed") else ""))
+        if f.get("priority") is not None:
+            _min_prop(v, "firmbom:vuln:priority", f["priority"])
         if f.get("fixed"):
             rec = f"{f['name']}: fixed in {f['fixed']}"
             v["recommendation"] = rec if not v.get("recommendation") else (
@@ -97,7 +143,10 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
 
 
 CSV_COLUMNS = ("id", "state", "severity", "score", "epss", "kev", "name", "version", "fixed", "component", "affects",
-               "cwes", "advisories", "justification", "detail", "basis", "description")
+               "cwes", "advisories", "justification", "detail", "basis", "description",
+               # prioritisation (appended: the earlier columns keep their places)
+               "priority", "epss_percentile", "kev_due", "kev_ransomware", "exploits", "eol", "fixed_in",
+               "range_disagreements")
 
 
 def _cell(v: Any) -> str:
@@ -119,7 +168,10 @@ def findings_csv(findings: list[dict[str, Any]]) -> str:
     w.writerow(CSV_COLUMNS)
     for f in findings:
         an = f.get("analysis") or {}
+        eol = f.get("eol") or {}
         row = {**f, "state": an.get("state") or "affected", "justification": an.get("justification"),
-               "detail": an.get("detail"), "kev": "yes" if f.get("kev") else ""}
+               "detail": an.get("detail"), "kev": "yes" if f.get("kev") else "",
+               "eol": _eol_text(eol) if eol else None, "fixed_in": f.get("fixed"),
+               "range_disagreements": [f"{d['source']}: {d['range']}" for d in f.get("range_disagreements") or []]}
         w.writerow([_cell(row.get(k)) for k in CSV_COLUMNS])
     return out.getvalue()

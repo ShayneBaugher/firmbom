@@ -202,11 +202,12 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
             print(f"firmbom: download failed: {exc}", file=sys.stderr)
             return 2
         a.vulndb_cmd, a.feeds, a.output = "build", str(d / "feeds"), str(d / "vulndb.sqlite")
-        a.nvd = a.osv = a.kev = a.epss = None
+        a.nvd = a.osv = a.kev = a.epss = a.exploitdb = a.msf = a.eol = None
     if a.vulndb_cmd == "fetch":
         eco = a.ecosystems or list(vdb.DEFAULT_ECOSYSTEMS)
         try:
-            got = vdb.fetch(Path(a.dir), ecosystems=eco, nvd=not a.no_nvd, kev=not a.no_kev, epss=not a.no_epss)
+            got = vdb.fetch(Path(a.dir), ecosystems=eco, nvd=not a.no_nvd, kev=not a.no_kev, epss=not a.no_epss,
+                            exploitdb=not a.no_exploitdb, msf=not a.no_msf, eol=not a.no_eol)
         except OSError as exc:
             print(f"firmbom: download failed: {exc}", file=sys.stderr)
             return 2
@@ -218,26 +219,33 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
         osv = [Path(p) for p in a.osv or []]
         kev = Path(a.kev) if a.kev else None
         epss = Path(a.epss) if a.epss else None
+        exploitdb = Path(a.exploitdb) if a.exploitdb else None
+        msf = Path(a.msf) if a.msf else None
+        eol = Path(a.eol) if a.eol else None
         if a.feeds:  # the files `vulndb fetch` wrote
             d = Path(a.feeds)
             nvd += sorted(d.glob("nvd-*.json.xz"))
             osv += sorted(d.glob("osv-*-all.zip"))
             kev = kev or (d / "kev.json" if (d / "kev.json").exists() else None)
             epss = epss or (d / "epss.csv.gz" if (d / "epss.csv.gz").exists() else None)
-        missing = [p for p in [*nvd, *osv, kev, epss] if p is not None and not p.exists()]
+            exploitdb = exploitdb or (d / "files_exploits.csv" if (d / "files_exploits.csv").exists() else None)
+            msf = msf or (d / "modules_metadata_base.json" if (d / "modules_metadata_base.json").exists() else None)
+            eol = eol or (d / "eol.json" if (d / "eol.json").exists() else None)
+        missing = [p for p in [*nvd, *osv, kev, epss, exploitdb, msf, eol] if p is not None and not p.exists()]
         if missing or not (nvd or osv):
             print(f"firmbom: {'missing feed files: ' + ', '.join(map(str, missing)) if missing else 'no feeds given'}",
                   file=sys.stderr)
             return 2
         try:
-            counts = vdb.build(Path(a.output), nvd=nvd, osv=osv, kev=kev, epss=epss,
-                               progress=(lambda m: print("  " + m, file=sys.stderr)) if a.verbose else None)
+            counts = vdb.build(Path(a.output), nvd=nvd, osv=osv, kev=kev, epss=epss, exploitdb=exploitdb, msf=msf,
+                               eol=eol, progress=(lambda m: print("  " + m, file=sys.stderr)) if a.verbose else None)
         except (OSError, ValueError) as exc:
             print(f"firmbom: {exc}", file=sys.stderr)
             return 2
         print(f"{a.output}: {counts['cve']} CVEs, {counts['cpe']} CPE criteria, {counts['kfile']} kernel source "
               f"files, {counts['osv']} OSV entries, "
-              f"{counts['kev']} known exploited, {counts['epss']} EPSS scores")
+              f"{counts['kev']} known exploited, {counts['epss']} EPSS scores, {counts['exploit']} exploit records, "
+              f"{counts['eol']} release cycles")
         return 0
     if a.vulndb_cmd == "kernel-gates":
         from .vulns import kbuild
@@ -570,6 +578,9 @@ def main(argv: list[str] | None = None) -> int:
     vf.add_argument("--no-nvd", action="store_true")
     vf.add_argument("--no-kev", action="store_true")
     vf.add_argument("--no-epss", action="store_true")
+    vf.add_argument("--no-exploitdb", action="store_true", help="skip ExploitDB's files_exploits.csv")
+    vf.add_argument("--no-msf", action="store_true", help="skip Metasploit's module metadata")
+    vf.add_argument("--no-eol", action="store_true", help="skip endoflife.date release cycles")
     vb = vsub.add_parser("build", help="build the database file from downloaded feeds")
     vb.add_argument("-o", "--output", default="vulndb.sqlite")
     vb.add_argument("--feeds", metavar="DIR", help="a directory filled by `firmbom vulndb fetch`")
@@ -577,6 +588,9 @@ def main(argv: list[str] | None = None) -> int:
     vb.add_argument("--osv", nargs="+", metavar="ZIP", help="OSV ecosystem dumps (<ecosystem>/all.zip)")
     vb.add_argument("--kev", metavar="FILE", help="CISA known_exploited_vulnerabilities.json")
     vb.add_argument("--epss", metavar="FILE", help="FIRST EPSS scores CSV (.csv or .csv.gz)")
+    vb.add_argument("--exploitdb", metavar="FILE", help="ExploitDB files_exploits.csv")
+    vb.add_argument("--msf", metavar="FILE", help="Metasploit modules_metadata_base.json")
+    vb.add_argument("--eol", metavar="FILE", help="endoflife.date release cycles (eol.json written by fetch)")
     vb.add_argument("-v", "--verbose", action="store_true")
     vu = vsub.add_parser("update", help="download the feeds into DIR/feeds and build DIR/vulndb.sqlite")
     vu.add_argument("dir")

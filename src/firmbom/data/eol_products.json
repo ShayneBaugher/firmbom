@@ -1,0 +1,16 @@
+{
+  "_comment": "Reviewed table: a component's CPE product (or package name) -> its endoflife.date product id. Only upstream projects whose release cycles are the component's own (a distribution package is supported by its distribution and is not mapped).",
+  "linux_kernel": "linux",
+  "linux": "linux",
+  "openssl": "openssl",
+  "nginx": "nginx",
+  "python": "python",
+  "php": "php",
+  "nodejs": "nodejs",
+  "sqlite": "sqlite",
+  "samba": "samba",
+  "openvpn": "openvpn",
+  "perl": "perl",
+  "ruby": "ruby",
+  "lua": "lua"
+}
