@@ -1,0 +1,721 @@
+{
+ "corpus": "B",
+ "items": {
+  "owrt-19.07.10-armvirt-32": {
+   "files": {
+    "items/owrt-19.07.10-armvirt-32/openwrt.manifest": "070d937b8e3c299df2f8ca4f01a077df5b86b428a38361c30e736f9a88b24ec0",
+    "items/owrt-19.07.10-armvirt-32/rootfs-nodb.tar": "b83fd791011d99ab9c3736740fbdaab8685f2e5035551f5b04b236410a1441cc",
+    "items/owrt-19.07.10-armvirt-32/truth.json": "5addbfb0b9d90685409fdba21ac8ca6e0c58f165d5faf84ecdf70c0e431953be"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "fd2d5d6c66c3975307101a68f0c991859effde48be16f9d1dfe396f1bf47ed03",
+      "url": "(cached) 19.07.10/packages/arm_cortex-a15_neon-vfpv4/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "2a6cf9f41269d52d5da4908d8415e377b05647d2ee60fdc9e73344135e6b887c",
+      "url": "(cached) 19.07.10/packages/arm_cortex-a15_neon-vfpv4/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "cec267ab0cf07df893818e78f21526054f59c01d3de7f3df8cf6adc3446d559c",
+      "url": "(cached) 19.07.10/packages/arm_cortex-a15_neon-vfpv4/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "c03dca19c6a88add6ddd3a76bc9b05dd64971591a5b9a7f3686de092e6359734",
+      "url": "(cached) 19.07.10/packages/arm_cortex-a15_neon-vfpv4/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "58dcdf6876ef240fe27c24fde68963031ca4cd2d3d7ab45a30c720d73c2f5510",
+      "url": "(cached) 19.07.10/packages/arm_cortex-a15_neon-vfpv4/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/19.07.10/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/19.07.10/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz; 404 http",
+      "feed": "management",
+      "url": "19.07.10/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/19.07.10/targets/armvirt/32/openwrt-19.07.10-armvirt-32-default.manifest",
+    "rootfs_name": "openwrt-19.07.10-armvirt-32-default-rootfs.tar.gz",
+    "rootfs_sha256": "8f127f4ad0a4ca2b797690ad3a58a48c9e5cf67e9a518764b2850eded95fe751",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/19.07.10/targets/armvirt/32/openwrt-19.07.10-armvirt-32-default-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/19.07.10/targets/armvirt/32/sha256sums"
+   }
+  },
+  "owrt-19.07.10-x86-64": {
+   "files": {
+    "items/owrt-19.07.10-x86-64/openwrt.manifest": "00a1c1d06e0c5f57105286ff503769c926d242719678cb56e66ef1fa75c74f17",
+    "items/owrt-19.07.10-x86-64/rootfs-nodb.tar": "fd1f9bcc53bfb73ef4962b0e66fb68bf5b351f13a1cd14687d2cd32b524e6326",
+    "items/owrt-19.07.10-x86-64/truth.json": "45c14a36f670aeb601aad9ded2eceb12e7b9539a9a86dbba4cae8ef5e4ba9405"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "f38858b759a3e9e044fd505afd7f24e62ca3dbae46fad3fe7b05d837509c6c84",
+      "url": "(cached) 19.07.10/packages/x86_64/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "d425c5f68be4708fc568a81571bfa4cefffddba53c175ed85a52c25a93fb46d8",
+      "url": "(cached) 19.07.10/packages/x86_64/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "58dc043dee454a77195ee23e95d7728f719c38c0d8e915e4abd3e4c84a7f9474",
+      "url": "(cached) 19.07.10/packages/x86_64/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "82426817a82398c98453cddc61c7977534805aa72cb61166cfd295f01a0cc5b8",
+      "url": "(cached) 19.07.10/packages/x86_64/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "761aa96efb9acf1b634dd02dbeefd3e80a7299de64cc940bfd88e28813459140",
+      "url": "(cached) 19.07.10/packages/x86_64/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/19.07.10/packages/x86_64/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/19.07.10/packages/x86_64/management/Packages.gz; 404 https://archive.openwrt.org/releases/19.07",
+      "feed": "management",
+      "url": "19.07.10/packages/x86_64/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/19.07.10/targets/x86/64/openwrt-19.07.10-x86-64-generic.manifest",
+    "rootfs_name": "openwrt-19.07.10-x86-64-generic-rootfs.tar.gz",
+    "rootfs_sha256": "12e7747f48d607eb782240c5c8c5fff6409d19f8fa853786e9642c86adb26287",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/19.07.10/targets/x86/64/openwrt-19.07.10-x86-64-generic-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/19.07.10/targets/x86/64/sha256sums"
+   }
+  },
+  "owrt-21.02.7-armvirt-32": {
+   "files": {
+    "items/owrt-21.02.7-armvirt-32/openwrt.manifest": "d5ff14af471fc675e2a096f6b295ae4a2573eb896f22d141007cdb5deae9d929",
+    "items/owrt-21.02.7-armvirt-32/rootfs-nodb.tar": "50885264eb007b4b881b4547b8ff38de2ab1df305fa9a80aa7ada32ac23c60c4",
+    "items/owrt-21.02.7-armvirt-32/truth.json": "7086e5c983034163db30ec8fe816ad13e2477a43d39eb6dc11af590802a5e7cd"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "0a04fde96b7c587e0f1fffe84f047959bc7155ddde18029e11f6f15d7b0eaaa8",
+      "url": "(cached) 21.02.7/packages/arm_cortex-a15_neon-vfpv4/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "c85f020063bcb0de39c1e0a3c0c2a1b2f558f767f1297d4df950513422c8400f",
+      "url": "(cached) 21.02.7/packages/arm_cortex-a15_neon-vfpv4/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "c95ec5a66d17a95781e9ef739964c4f67f5258e960da99bf239e7ce877e12dda",
+      "url": "(cached) 21.02.7/packages/arm_cortex-a15_neon-vfpv4/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "e0686fd172b176bc49ea90c6b7e8456c335dda752010854d2b03fcbf83b31fa2",
+      "url": "(cached) 21.02.7/packages/arm_cortex-a15_neon-vfpv4/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "be389821dba55ed6309c21b184c470bdbf4edf2f01d30036af2e9cf5b8136325",
+      "url": "(cached) 21.02.7/packages/arm_cortex-a15_neon-vfpv4/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/21.02.7/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/21.02.7/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz; 404 https:",
+      "feed": "management",
+      "url": "21.02.7/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/21.02.7/targets/armvirt/32/openwrt-21.02.7-armvirt-32-default.manifest",
+    "rootfs_name": "openwrt-21.02.7-armvirt-32-default-rootfs.tar.gz",
+    "rootfs_sha256": "6a12610c3e61150a7464ef89179392b38cabd2f2f1f9241e12cb910fdb03b68a",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/21.02.7/targets/armvirt/32/openwrt-21.02.7-armvirt-32-default-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/21.02.7/targets/armvirt/32/sha256sums"
+   }
+  },
+  "owrt-21.02.7-malta-be": {
+   "files": {
+    "items/owrt-21.02.7-malta-be/openwrt.manifest": "d1cd767e1b9a763e9df683a33f013ac63fe3cbd020a0f910bc695340eb2f2e23",
+    "items/owrt-21.02.7-malta-be/rootfs-nodb.tar": "495db602d489b4faf813b0b6dc5f5df8d4d686cff05908d8562d4b834ae8b17d",
+    "items/owrt-21.02.7-malta-be/truth.json": "454a94e17e44ab10d01c41e68b4289d007c16ec088a7da3eaa8cfca48f15de52"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "bc46b237f537a11bcde546860c6bee1a32afab034f242e06920f750cdb35d91a",
+      "url": "(cached) 21.02.7/packages/mips_24kc/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "11ed73b3df1ee125202f0d85cfab5f74baaa2c9e7b899321476fbba32ab61dc1",
+      "url": "(cached) 21.02.7/packages/mips_24kc/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "7d5adb7597c078aace2ce18369bb0b89b3f04b214e8e2d423ed147e5ba25599a",
+      "url": "(cached) 21.02.7/packages/mips_24kc/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "0978771790c805d249e9afe3b12ecebe5bb75b10fd32c3d8f571be2fe71eb979",
+      "url": "(cached) 21.02.7/packages/mips_24kc/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "8fff917e339767a16d28b198235788b6063f24eb97bf93e8e89c56e07a5e611e",
+      "url": "(cached) 21.02.7/packages/mips_24kc/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/21.02.7/packages/mips_24kc/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/21.02.7/packages/mips_24kc/management/Packages.gz; 404 https://archive.openwrt.org/releases/2",
+      "feed": "management",
+      "url": "21.02.7/packages/mips_24kc/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/21.02.7/targets/malta/be/openwrt-21.02.7-malta-be-default.manifest",
+    "rootfs_name": "openwrt-21.02.7-malta-be-default-rootfs.tar.gz",
+    "rootfs_sha256": "381ba7ef44bbcd0f86272d904947c9935627c73c727621b0ef404f396362d61f",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/21.02.7/targets/malta/be/openwrt-21.02.7-malta-be-default-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/21.02.7/targets/malta/be/sha256sums"
+   }
+  },
+  "owrt-21.02.7-x86-64": {
+   "files": {
+    "items/owrt-21.02.7-x86-64/openwrt.manifest": "27d900f6145c053f39169b4bafd33c0d8cfdca74dd20796ef6600f25202a4790",
+    "items/owrt-21.02.7-x86-64/rootfs-nodb.tar": "15967eb476c2241d48d6cc6bc7333033dc2927cf93b1ee182a15822fa8f5697f",
+    "items/owrt-21.02.7-x86-64/truth.json": "672326f37bce192d28e2afcda5d94b2879f86010490d8ad780f087114d05bf5d"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "5017f3f6c082b9d60fe8e2c9606dff30d80f61487c2540084d99594bdb2b1db3",
+      "url": "(cached) 21.02.7/packages/x86_64/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "0a11524240f4cf0d213b4942774586afa103aa23694f46ea43e28a7cdde9d2e9",
+      "url": "(cached) 21.02.7/packages/x86_64/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "f6e49b916b4058cb639d14331a8cc1deaaf5cc2508c267bf4c22ebb34046c1ac",
+      "url": "(cached) 21.02.7/packages/x86_64/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "99c5d56a594ae95d1a16e4904192e7a0b65d927384117e73068d92733c23709f",
+      "url": "(cached) 21.02.7/packages/x86_64/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "2eac6215e5c1666fbfdc31a9d8fd56c0e58c46c23ae244df3ab2643c33410fe2",
+      "url": "(cached) 21.02.7/packages/x86_64/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/21.02.7/packages/x86_64/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/21.02.7/packages/x86_64/management/Packages.gz; 404 https://archive.openwrt.org/releases/21.02.7",
+      "feed": "management",
+      "url": "21.02.7/packages/x86_64/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/21.02.7/targets/x86/64/openwrt-21.02.7-x86-64.manifest",
+    "rootfs_name": "openwrt-21.02.7-x86-64-rootfs.tar.gz",
+    "rootfs_sha256": "876f179f0bfde1f3e578814856a0e3518b1a7b6892090f7e855b94f61dbcd5e9",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/21.02.7/targets/x86/64/openwrt-21.02.7-x86-64-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/21.02.7/targets/x86/64/sha256sums"
+   }
+  },
+  "owrt-22.03.7-armvirt-32": {
+   "files": {
+    "items/owrt-22.03.7-armvirt-32/openwrt.manifest": "cf180526e56e21037ae582167958e5e7cf68dd57a82096fb633c2eed0807df0a",
+    "items/owrt-22.03.7-armvirt-32/rootfs-nodb.tar": "5a59ec8d3a8bedf90a05fe321977e14d121fef2a53e2fa99a0d116786fa13dc0",
+    "items/owrt-22.03.7-armvirt-32/truth.json": "88d980583f5f2f5fb339308b8f414c981fa67256390ab88dd744be709c5160a1"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "061db23ca23b46934cc97d0be135d88506e14004dc3df9472da8e781184ccd62",
+      "url": "(cached) 22.03.7/packages/arm_cortex-a15_neon-vfpv4/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "7ecc991eb4455a3800a367f37605f7678308aada513a6f37677ab03cb8dbe9a7",
+      "url": "(cached) 22.03.7/packages/arm_cortex-a15_neon-vfpv4/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "1ac45ba2c2a689f0e963ce63cef3da1f7ef3acee8ac2d1daf9f99204c96b6a91",
+      "url": "(cached) 22.03.7/packages/arm_cortex-a15_neon-vfpv4/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "184a5161e2eb7e9f8890b6d834dafe5d91db3466a2a118a9d29033c6ef1986bb",
+      "url": "(cached) 22.03.7/packages/arm_cortex-a15_neon-vfpv4/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "63a45d70aedf97a9e0a353cbb451e0df287d8ef29b91647aeaa71dfe3586532f",
+      "url": "(cached) 22.03.7/packages/arm_cortex-a15_neon-vfpv4/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/22.03.7/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/22.03.7/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz; 404 https:",
+      "feed": "management",
+      "url": "22.03.7/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/22.03.7/targets/armvirt/32/openwrt-22.03.7-armvirt-32-default.manifest",
+    "rootfs_name": "openwrt-22.03.7-armvirt-32-default-rootfs.tar.gz",
+    "rootfs_sha256": "8b128a688c4ee8dcbee6a0ff5e367d5f59a003af7fc496eb86c087d219e4c718",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/22.03.7/targets/armvirt/32/openwrt-22.03.7-armvirt-32-default-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/22.03.7/targets/armvirt/32/sha256sums"
+   }
+  },
+  "owrt-22.03.7-malta-be": {
+   "files": {
+    "items/owrt-22.03.7-malta-be/openwrt.manifest": "7fccbde5d5fbf53b8c84decee764577428fe83289cdf533d897bc8d3fd0d7b41",
+    "items/owrt-22.03.7-malta-be/rootfs-nodb.tar": "2e3a83181d79817e057082277c84c530af86dcaea74bf050b1f79fb80d11d260",
+    "items/owrt-22.03.7-malta-be/truth.json": "a6aa35d44dbb6362471c3b3f073c4c8e4624c0fca482c30e59ef94c210dfb9e1"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "a768be8b80533271777ab5db37de4393ea02f3484eaf60a427023983dd227ceb",
+      "url": "(cached) 22.03.7/packages/mips_24kc/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "3e44f894a2f9cc86ea08811db910a44258f017d77bc7e5f995f7ab3fae7ad462",
+      "url": "(cached) 22.03.7/packages/mips_24kc/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "124dc2ea969644e79c9830458f027ae274f199562b444aa6cdc1918fb1a78b41",
+      "url": "(cached) 22.03.7/packages/mips_24kc/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "ba2c8fe6593571e3dc2496400067d3155197e24ce8a1c2150c07fc109ecb0d70",
+      "url": "(cached) 22.03.7/packages/mips_24kc/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "8ad95a11708b411255000fee3a46f666b7e114899bdb4401f412efe2aee3b3b6",
+      "url": "(cached) 22.03.7/packages/mips_24kc/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/22.03.7/packages/mips_24kc/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/22.03.7/packages/mips_24kc/management/Packages.gz; 404 https://archive.openwrt.org/releases/2",
+      "feed": "management",
+      "url": "22.03.7/packages/mips_24kc/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/22.03.7/targets/malta/be/openwrt-22.03.7-malta-be-default.manifest",
+    "rootfs_name": "openwrt-22.03.7-malta-be-default-rootfs.tar.gz",
+    "rootfs_sha256": "78f3276178b0f6721b0c91f2a8f9b3be21e81c5bc976c69715eaad1ecd18f28a",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/22.03.7/targets/malta/be/openwrt-22.03.7-malta-be-default-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/22.03.7/targets/malta/be/sha256sums"
+   }
+  },
+  "owrt-22.03.7-x86-64": {
+   "files": {
+    "items/owrt-22.03.7-x86-64/openwrt.manifest": "77b2e92bdc633ddf851c19cb0682ebefcb1c6ce1960fb506e7463b83cdb82c54",
+    "items/owrt-22.03.7-x86-64/rootfs-nodb.tar": "f258266f2a71477bb41a720ff229b95c88a2e117c22d1cd7e02e771040ec16c6",
+    "items/owrt-22.03.7-x86-64/truth.json": "555f5d45689653234a905e918b766758b91c66961f1524f06cff786622a23d2f"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "efee9188c2e336e2be7690c3439d9a6a7b3acee3fa8a8a7abdf2902b8a2fdc3f",
+      "url": "(cached) 22.03.7/packages/x86_64/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "3679aa49c9c939e33c0a186a93f189797efc35251c81dc0bb0c0a7da6f225a09",
+      "url": "(cached) 22.03.7/packages/x86_64/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "b93bc72b9e380188fbe9e8117f5826b13ea35ecc92464c6149195aeef19e7f6b",
+      "url": "(cached) 22.03.7/packages/x86_64/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "ffca6d659f90e4543dab3066d8b99f4826f87e19be59f7a49fa9cf5a5e1ab8bb",
+      "url": "(cached) 22.03.7/packages/x86_64/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "003cd9ff37a586559ce697a1f16b3579328a64d0f360300cac82baf099a1d88d",
+      "url": "(cached) 22.03.7/packages/x86_64/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/22.03.7/packages/x86_64/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/22.03.7/packages/x86_64/management/Packages.gz; 404 https://archive.openwrt.org/releases/22.03.7",
+      "feed": "management",
+      "url": "22.03.7/packages/x86_64/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/22.03.7/targets/x86/64/openwrt-22.03.7-x86-64.manifest",
+    "rootfs_name": "openwrt-22.03.7-x86-64-rootfs.tar.gz",
+    "rootfs_sha256": "a5fb7e4b7d4c304fe83d29254030bf596ca042e8e9acdf7b29a6f40aefc8b1c1",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/22.03.7/targets/x86/64/openwrt-22.03.7-x86-64-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/22.03.7/targets/x86/64/sha256sums"
+   }
+  },
+  "owrt-23.05.5-armsr-armv7": {
+   "files": {
+    "items/owrt-23.05.5-armsr-armv7/openwrt.manifest": "df0c964bea29d51bea0c9e14618485c9ad509070d006b00c9f1b1de4ef217372",
+    "items/owrt-23.05.5-armsr-armv7/rootfs-nodb.tar": "f2a2fee970e96a4de4bc87add12b37b6a095bb9dc271698d4abfd4ab030090ef",
+    "items/owrt-23.05.5-armsr-armv7/truth.json": "294c6f2a0d02b53421dcfb90346ac7269c3620fb4d41989bd85bcbe5f8b16e75"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "245005d59db0998ca1d5e6c2cc96ee321b1b4b54199bff962cdf2c15cdd52163",
+      "url": "(cached) 23.05.5/packages/arm_cortex-a15_neon-vfpv4/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "86c6313d3ce3baa2a8820292c86c121883c4316d9e7cb9885cd64da56ce01f09",
+      "url": "(cached) 23.05.5/packages/arm_cortex-a15_neon-vfpv4/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "0ba0f3f798fd14d593d6bbbce3c70378d7709312a4b999de813abc5253f70edc",
+      "url": "(cached) 23.05.5/packages/arm_cortex-a15_neon-vfpv4/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "8c6b430a0077141aceb2d709ecd903a96b1a1162ac8655f9fa950165be043c54",
+      "url": "(cached) 23.05.5/packages/arm_cortex-a15_neon-vfpv4/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "eff03345e1dddb3dcc1de347d2ba486d37c7e4fe89212947f76a5c59fc217073",
+      "url": "(cached) 23.05.5/packages/arm_cortex-a15_neon-vfpv4/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/23.05.5/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/23.05.5/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz; 404 https:",
+      "feed": "management",
+      "url": "23.05.5/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/armsr/armv7/openwrt-23.05.5-armsr-armv7.manifest",
+    "rootfs_name": "openwrt-23.05.5-armsr-armv7-rootfs.tar.gz",
+    "rootfs_sha256": "74b3868e3078b500948c72d27ea10307de7fe1efa011161002bb0f9bffd372e7",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/armsr/armv7/openwrt-23.05.5-armsr-armv7-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/armsr/armv7/sha256sums"
+   }
+  },
+  "owrt-23.05.5-armsr-armv8": {
+   "files": {
+    "items/owrt-23.05.5-armsr-armv8/openwrt.manifest": "7bb06fb74762d18c468c64f31e10beca1fb446812fc7f62468b625619ad793c2",
+    "items/owrt-23.05.5-armsr-armv8/rootfs-nodb.tar": "624a5578c5ced121e9a36c8c249de5488647cf90cebb28b33d735f84eb74eab6",
+    "items/owrt-23.05.5-armsr-armv8/truth.json": "a18901d6f6d52d6c765aa2de17f8aa48fa33944d101544c9b4dbd2e60503a40c"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "4e41f6a6b46c80cf3a7677441b672e26ac0f26e9eeaf17ad15f7eff58c868562",
+      "url": "(cached) 23.05.5/packages/aarch64_generic/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "ecdf78e018fb6715bf27ffd9b8ac8df973f0f5ba61977c90a97482286f9a0e16",
+      "url": "(cached) 23.05.5/packages/aarch64_generic/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "8817299aed45e23d2b83533ffa936d320e0cb520f39c4a530ffd3db1dd5c7ed3",
+      "url": "(cached) 23.05.5/packages/aarch64_generic/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "16d9f376e9ccb70f8856d4fdfbaf1f4f7fb334972abfc37fdb2d5e6149f97f36",
+      "url": "(cached) 23.05.5/packages/aarch64_generic/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "0f15cdf2b16d0fdf21187f5749accde95eda67815ef49ac8840516e77367ef91",
+      "url": "(cached) 23.05.5/packages/aarch64_generic/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/23.05.5/packages/aarch64_generic/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/23.05.5/packages/aarch64_generic/management/Packages.gz; 404 https://archive.openwrt.or",
+      "feed": "management",
+      "url": "23.05.5/packages/aarch64_generic/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/armsr/armv8/openwrt-23.05.5-armsr-armv8.manifest",
+    "rootfs_name": "openwrt-23.05.5-armsr-armv8-rootfs.tar.gz",
+    "rootfs_sha256": "bfce31bd8c9806c953b07d968e19779884bc39255d639bfd52859cad0ce43e79",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/armsr/armv8/openwrt-23.05.5-armsr-armv8-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/armsr/armv8/sha256sums"
+   }
+  },
+  "owrt-23.05.5-malta-be": {
+   "files": {
+    "items/owrt-23.05.5-malta-be/openwrt.manifest": "d8a83900105d6e89e98f02cf056cd25d70700ca769bf80753c5d933d1a3bbc69",
+    "items/owrt-23.05.5-malta-be/rootfs-nodb.tar": "fae743a94145a840f579d915771d899e7557f47a4c85a37d74b8037f1955739f",
+    "items/owrt-23.05.5-malta-be/truth.json": "01b74e1ead92d649dc6c3896943f394eaf8c6777650c2fa63c7e934263190257"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "034c6f55d6df2373d2dc92e82d9a790725da32d56d02c2dd28492c5164b177e1",
+      "url": "(cached) 23.05.5/packages/mips_24kc/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "52f6a7a42b9fcd3e876cadf490bfd7f8e0c5a683e114f4adb3871c9177aee2df",
+      "url": "(cached) 23.05.5/packages/mips_24kc/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "8f48d31b38a03fd655dc2802a52990f0b7dda305ac8478f63cf6968f5d5e63be",
+      "url": "(cached) 23.05.5/packages/mips_24kc/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "ba4a379440702378f13e9185de615782ba80be7f9da428b7fa5f2c12b5ea0712",
+      "url": "(cached) 23.05.5/packages/mips_24kc/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "e51122140294d5790d4f002310c90177d3732121189589063c57cdb6a1622f1d",
+      "url": "(cached) 23.05.5/packages/mips_24kc/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/23.05.5/packages/mips_24kc/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/23.05.5/packages/mips_24kc/management/Packages.gz; 404 https://archive.openwrt.org/releases/2",
+      "feed": "management",
+      "url": "23.05.5/packages/mips_24kc/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/malta/be/openwrt-23.05.5-malta-be-default.manifest",
+    "rootfs_name": "openwrt-23.05.5-malta-be-default-rootfs.tar.gz",
+    "rootfs_sha256": "daa28ee0326df5d99993fa4f8c8bb844b8696d2a05f14f894c36e91799c0555c",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/malta/be/openwrt-23.05.5-malta-be-default-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/malta/be/sha256sums"
+   }
+  },
+  "owrt-23.05.5-x86-64": {
+   "files": {
+    "items/owrt-23.05.5-x86-64/openwrt.manifest": "dd40f52bc073870ebafe260463683419b2bb36e226c34d4c0002e6b62195b8d6",
+    "items/owrt-23.05.5-x86-64/rootfs-nodb.tar": "c7db210b2650f66e6c3053b201c7f5ec7f92ef421c42771036be97bf0d03a113",
+    "items/owrt-23.05.5-x86-64/truth.json": "4d27550c36e99a4d2f75664e89b0b90c2bf9d305f19185587b28bf4aacf1193a"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "2b725e7d092d94384f6535bcff832bafb53acd15bcc4052257ae244462c3b0e0",
+      "url": "(cached) 23.05.5/packages/x86_64/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "eefe9505e4206793e0f12afda1a12012e91cd399239c757db4c2f0ba2fc929bb",
+      "url": "(cached) 23.05.5/packages/x86_64/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "5237db278e1fdce1d91100c9f8acc91833bde5d1e2090e7a36e28a7f19ba5699",
+      "url": "(cached) 23.05.5/packages/x86_64/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "4141813b4ec3afe1f00e0e217e9ff7126a11946d7dce1c8882a6d6876004bf02",
+      "url": "(cached) 23.05.5/packages/x86_64/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "a78a5510264859df32fa0aa333175fdcd2f0bdf6fffb97e03ec0ad1b859106d6",
+      "url": "(cached) 23.05.5/packages/x86_64/luci/Packages.gz"
+     },
+     {
+      "error": "GET https://downloads.openwrt.org/releases/23.05.5/packages/x86_64/management/Packages.gz failed: HTTP Error 503: Backend unavailable, connection timeout; 404 https://mirror-03.infra.openwrt.org/releases/23.05.5/packages/x86_64/management/Packages.gz; 404 https://archive.openwrt.org/releases/23.05.5",
+      "feed": "management",
+      "url": "23.05.5/packages/x86_64/management/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/x86/64/openwrt-23.05.5-x86-64.manifest",
+    "rootfs_name": "openwrt-23.05.5-x86-64-rootfs.tar.gz",
+    "rootfs_sha256": "383311300e1fd796f5a39bf09ad87bcedec61a7f09263f79cd1352757a3573a9",
+    "rootfs_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/x86/64/openwrt-23.05.5-x86-64-rootfs.tar.gz",
+    "sums_url": "https://mirror-03.infra.openwrt.org/releases/23.05.5/targets/x86/64/sha256sums"
+   }
+  },
+  "owrt-24.10.8-armsr-armv7": {
+   "files": {
+    "items/owrt-24.10.8-armsr-armv7/openwrt.manifest": "ca57c0c827abe95b3339f3b0c9b6588a5570c86f7ed79598d2d44a0f72fcf4aa",
+    "items/owrt-24.10.8-armsr-armv7/rootfs-nodb.tar": "d5ebf50e2f99d061dca42ef7a0f2c2f143d4f32607740ca4df5b50cb205ac077",
+    "items/owrt-24.10.8-armsr-armv7/truth.json": "aae9fcbc3113ae11853aa17ddeec84a980869ed42b32ec057d000c23cc0a47d9"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "86aed8577803c43f62b8956fada0c3da7a275bb68fad055cc42131a509fd679c",
+      "url": "(cached) 24.10.8/packages/arm_cortex-a15_neon-vfpv4/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "a3ff4db366d88cd30ea10fb05c9bc03185984aea092f8cebbe827d66d3e3444f",
+      "url": "(cached) 24.10.8/packages/arm_cortex-a15_neon-vfpv4/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "704740438c45ab87dce94a21d137aa90c0691aa7326778d5be517fb86284dd5b",
+      "url": "(cached) 24.10.8/packages/arm_cortex-a15_neon-vfpv4/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "0411d64613e0ee9f002739dc3dcbbb5fb9ff18cf40e471ec77e7294bcdd2f8b7",
+      "url": "(cached) 24.10.8/packages/arm_cortex-a15_neon-vfpv4/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "b7e1ad36fd3f73664a5f2e20b58662c35ce67a44d0276cb44a08e7c48614cb1a",
+      "url": "(cached) 24.10.8/packages/arm_cortex-a15_neon-vfpv4/luci/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://downloads.openwrt.org/releases/24.10.8/targets/armsr/armv7/openwrt-24.10.8-armsr-armv7.manifest",
+    "rootfs_name": "openwrt-24.10.8-armsr-armv7-rootfs.tar.gz",
+    "rootfs_sha256": "8ea759dd925d530b2cc293e39658e92f9a4703635dcb79af3b3352f9cd0adf49",
+    "rootfs_url": "https://downloads.openwrt.org/releases/24.10.8/targets/armsr/armv7/openwrt-24.10.8-armsr-armv7-rootfs.tar.gz",
+    "sums_url": "https://downloads.openwrt.org/releases/24.10.8/targets/armsr/armv7/sha256sums"
+   }
+  },
+  "owrt-24.10.8-armsr-armv8": {
+   "files": {
+    "items/owrt-24.10.8-armsr-armv8/openwrt.manifest": "aace51c357bcd1c31873ff14ec8bc338f3d7477b8f920fdf9e62447bf46d24a4",
+    "items/owrt-24.10.8-armsr-armv8/rootfs-nodb.tar": "44785f6eb273228954bba64136cd7adbf61740ea4e64799288488021e01abbce",
+    "items/owrt-24.10.8-armsr-armv8/truth.json": "c4da0a232853d220b949d9b3343ecc7b2a7e96e9b0e6abfae03ceb903d02a6e0"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "b41c767e35bdc1dbcef40846a71533051437f964f8400872b65f2d956a5bc922",
+      "url": "(cached) 24.10.8/packages/aarch64_generic/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "be4b09bb2014ab6a5d1364f779f9a0106e91154b2377a7b0c983d3e4adc9dda3",
+      "url": "(cached) 24.10.8/packages/aarch64_generic/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "070bd03b703ce70cbea00a067c73c9fd6a2a88e33e43b4fbdab9b5d8e7ae08aa",
+      "url": "(cached) 24.10.8/packages/aarch64_generic/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "537b41b463d175aab42e0bf1a737711a24bf5321f431cf2286bd8aeb85b25341",
+      "url": "(cached) 24.10.8/packages/aarch64_generic/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "d1f6ee4eb2e01c6adbfc916a838a293f470ddff0d2a1a1a689c99797ec9a587f",
+      "url": "(cached) 24.10.8/packages/aarch64_generic/luci/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://downloads.openwrt.org/releases/24.10.8/targets/armsr/armv8/openwrt-24.10.8-armsr-armv8.manifest",
+    "rootfs_name": "openwrt-24.10.8-armsr-armv8-rootfs.tar.gz",
+    "rootfs_sha256": "eab7e31f508ff0af1d47afc779eb08f237bb0f1cec5014592afe4893a06318a3",
+    "rootfs_url": "https://downloads.openwrt.org/releases/24.10.8/targets/armsr/armv8/openwrt-24.10.8-armsr-armv8-rootfs.tar.gz",
+    "sums_url": "https://downloads.openwrt.org/releases/24.10.8/targets/armsr/armv8/sha256sums"
+   }
+  },
+  "owrt-24.10.8-malta-be": {
+   "files": {
+    "items/owrt-24.10.8-malta-be/openwrt.manifest": "b8cb477af3a80db5f9c70b75f52dec0c1c50eade7389be4e39e6724db4fdc253",
+    "items/owrt-24.10.8-malta-be/rootfs-nodb.tar": "030b1b42ae8ad1ff90e8f027dd132b2c081807eb5541bf1da5c27de442d4d14d",
+    "items/owrt-24.10.8-malta-be/truth.json": "5a00e84d72c65e2055b7cf119977785e58b5328e2923b792ab3f29c6d7ef4428"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "69f92d8f338b44e3a747b72f3fec8ec8f7c4b317b0b64bee01f0763fbbd34562",
+      "url": "(cached) 24.10.8/packages/mips_24kc/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "2bc5554b0024e21f4a4ca025c4163540e593a337d568c9f6a80cf0f089c5f612",
+      "url": "(cached) 24.10.8/packages/mips_24kc/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "451b33bbf4fe3c1626dee72de8df16f95f19036da5c9e89ee3cf0503a8b949d5",
+      "url": "(cached) 24.10.8/packages/mips_24kc/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "408b2652ca3249b6748400cbbccecd87afeee0778c2700afe59f092a004db29a",
+      "url": "(cached) 24.10.8/packages/mips_24kc/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "0cd62d2c1f360b820ff00642b77f3eb8ff26aff59ab8b6758a04da86d44c48ee",
+      "url": "(cached) 24.10.8/packages/mips_24kc/luci/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://downloads.openwrt.org/releases/24.10.8/targets/malta/be/openwrt-24.10.8-malta-be-default.manifest",
+    "rootfs_name": "openwrt-24.10.8-malta-be-default-rootfs.tar.gz",
+    "rootfs_sha256": "d57d9d9a2b57e97919f9ddcad7d165a949aad9e07ada25dea7c88653d5cbc634",
+    "rootfs_url": "https://downloads.openwrt.org/releases/24.10.8/targets/malta/be/openwrt-24.10.8-malta-be-default-rootfs.tar.gz",
+    "sums_url": "https://downloads.openwrt.org/releases/24.10.8/targets/malta/be/sha256sums"
+   }
+  },
+  "owrt-24.10.8-x86-64": {
+   "files": {
+    "items/owrt-24.10.8-x86-64/openwrt.manifest": "2d06010de7b737f752f0550f0ef793ef7848cc10bc08308072ef00d08c5c350b",
+    "items/owrt-24.10.8-x86-64/rootfs-nodb.tar": "7e57284bc60113b9cfacb9a9404d63adee6743eb251657cd463fd60391106e92",
+    "items/owrt-24.10.8-x86-64/truth.json": "e85e2e2f1fe76ef0a2fd5864281c10ee5419789b488943ea044df012d0c10a87"
+   },
+   "source": {
+    "feed_indexes": [
+     {
+      "feed": "base",
+      "sha256": "6edd4e235c4c1727a289d5455efcd6c370cf91005a707e3d995c03df84fcdf64",
+      "url": "(cached) 24.10.8/packages/x86_64/base/Packages.gz"
+     },
+     {
+      "feed": "packages",
+      "sha256": "f28796fa83c60a1ee127b5e192de85fc964ee27e8c3112eb44195e53cfd6d4e4",
+      "url": "(cached) 24.10.8/packages/x86_64/packages/Packages.gz"
+     },
+     {
+      "feed": "routing",
+      "sha256": "c1b24156efa24cf60597febe6e5869ff11a1a5bfa55dcce12c693666655c4046",
+      "url": "(cached) 24.10.8/packages/x86_64/routing/Packages.gz"
+     },
+     {
+      "feed": "telephony",
+      "sha256": "3e4ecb8dbc1ba56267049fe0d7c2b9961ba77849e3f448a6bbf5b59e28c021a2",
+      "url": "(cached) 24.10.8/packages/x86_64/telephony/Packages.gz"
+     },
+     {
+      "feed": "luci",
+      "sha256": "3ca16bc459382aa10a60c8830fbf23507bf4b33452d706ce51f3e4c674fcc294",
+      "url": "(cached) 24.10.8/packages/x86_64/luci/Packages.gz"
+     }
+    ],
+    "manifest_url": "https://downloads.openwrt.org/releases/24.10.8/targets/x86/64/openwrt-24.10.8-x86-64.manifest",
+    "rootfs_name": "openwrt-24.10.8-x86-64-rootfs.tar.gz",
+    "rootfs_sha256": "6c94190246a54088e3984fc0c4cbbb518972abb2b10a28e30a0c41554eea8b9d",
+    "rootfs_url": "https://downloads.openwrt.org/releases/24.10.8/targets/x86/64/openwrt-24.10.8-x86-64-rootfs.tar.gz",
+    "sums_url": "https://downloads.openwrt.org/releases/24.10.8/targets/x86/64/sha256sums"
+   }
+  }
+ }
+}

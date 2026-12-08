@@ -1,0 +1,23 @@
+{
+ "corpus": "B",
+ "heldout_share": 0.5,
+ "items": {
+  "owrt-19.07.10-armvirt-32": "tuning",
+  "owrt-19.07.10-x86-64": "heldout",
+  "owrt-21.02.7-armvirt-32": "heldout",
+  "owrt-21.02.7-malta-be": "tuning",
+  "owrt-21.02.7-x86-64": "tuning",
+  "owrt-22.03.7-armvirt-32": "tuning",
+  "owrt-22.03.7-malta-be": "heldout",
+  "owrt-22.03.7-x86-64": "heldout",
+  "owrt-23.05.5-armsr-armv7": "heldout",
+  "owrt-23.05.5-armsr-armv8": "heldout",
+  "owrt-23.05.5-malta-be": "tuning",
+  "owrt-23.05.5-x86-64": "tuning",
+  "owrt-24.10.8-armsr-armv7": "tuning",
+  "owrt-24.10.8-armsr-armv8": "heldout",
+  "owrt-24.10.8-malta-be": "heldout",
+  "owrt-24.10.8-x86-64": "tuning"
+ },
+ "salt": "f372ede2d04f0403"
+}
