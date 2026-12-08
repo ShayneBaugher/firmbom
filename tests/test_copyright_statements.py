@@ -17,6 +17,13 @@ def test_templates_and_bare_words_are_not_statements():
     assert binary_copyright_statements(strings) == []
 
 
+def test_company_suffix_keeps_its_period_and_a_code_tail_is_cut():
+    assert binary_copyright_statements(["Copyright 2001 Free Software Foundation, Inc."]) == \
+        ["Copyright (c) 2001 Free Software Foundation, Inc."]
+    assert binary_copyright_statements(["Copyright (C) 1994-2023 Lua.org, PUC-Rio $$LuaAuthors: R. Ierusalimschy $"]) \
+        == ["Copyright (c) 1994-2023 Lua.org, PUC-Rio"]
+
+
 def test_binary_holder_stops_at_a_control_byte():
     out = binary_copyright_statements(["Copyright 2001 Acme Systems\x00\x7fgarbage tail"])
     assert out == ["Copyright (c) 2001 Acme Systems"]
@@ -44,7 +51,7 @@ def test_licence_text_statement_is_normalised_and_order_is_stable():
 def test_normalise_reads_years_and_holder():
     assert normalise_statement("Copyright (C) 1995-2024, 2001 Jean-loup Gailly.") == \
         ("Jean-loup Gailly", "1995-2024", (1995, 2024, 2001))
-    assert normalise_statement("Copyright 2001 Acme Ltd.")[0] == "Acme Ltd"
+    assert normalise_statement("Copyright 2001 Acme Ltd.")[0] == "Acme Ltd."  # a company suffix keeps its period
     assert normalise_statement("Copyright (c) 2001 <acme@example.invalid>") is None
 
 

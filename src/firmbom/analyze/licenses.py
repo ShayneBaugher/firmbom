@@ -417,7 +417,7 @@ _COPYRIGHT = re.compile(
 )
 # "." ends the holder, except after an initial ("P.J. Plauger") or a company suffix ("Foo Inc. and ...")
 _CUT = re.compile(r"(?i)all rights reserved|\s*<|\s*\(|;|(?<!\b[A-Z])(?<!\bInc)(?<!\bLtd)(?<!\bCo)(?<!\bCorp)\.\s|"
-                  r"\.$|,?\s+e-?mail|\s+https?://")
+                  r"(?<!\bInc)(?<!\bLtd)(?<!\bCo)(?<!\bCorp)\.$|,?\s+e-?mail|\s+https?://|\s*\$|\s*\|")
 _ORG = re.compile(r"(?i)\b(inc|ltd|llc|gmbh|corp|corporation|company|co|ag|s\.?a|b\.?v|n\.?v|plc|limited|kg|oy|ab|"
                   r"systems?|software|technolog(?:y|ies)|foundation|project|group|universit(?:y|ät)|institute|"
                   r"association|consortium|labs?|laboratories|electronics|automotive|semiconductors?|"
@@ -433,9 +433,14 @@ _BAD_FIRST = {"notice", "notices", "holder", "holders", "owner", "owners", "auth
               "this", "and", "or", "in", "of", "to", "license", "licence", "terms", "the program"}
 
 
-def _clean_holder(raw: str) -> str | None:
+def _clean_holder(raw: str, keep_dot: bool = False) -> str | None:
+    """A holder name from the text after "Copyright ...". ``keep_dot`` keeps the period of a company suffix
+    ("Free Software Foundation, Inc."), for statements; supplier names drop it."""
     holder = _CUT.split(raw, maxsplit=1)[0]
+    dotted = bool(re.search(r"(?i)\b(?:inc|ltd|co|corp)\.$", holder.rstrip()))
     holder = holder.strip(" \t.,:;-\"'©")
+    if keep_dot and dotted:
+        holder += "."
     if not (2 <= len(holder) <= MAX_HOLDER_LEN):
         return None
     if not re.search(r"[A-Za-z]", holder):
@@ -519,7 +524,7 @@ def normalise_statement(s: str) -> tuple[str, str, tuple[int, ...]] | None:
     years = tuple(int(y) for y in _YEAR.findall(body))
     body = re.sub(r"(?i)^(?:\d{4}(?:\s*[-,]\s*\d{4})*)\s*", "", body)
     body = re.sub(r"(?i)^by\s+", "", body)
-    holder = _clean_holder(body)
+    holder = _clean_holder(body, keep_dot=True)
     if holder is None:
         return None
     return holder, _year_range(list(years)) if years else "", years
@@ -536,7 +541,7 @@ def merge_statements(statements: Iterable[str], limit: int = MAX_STATEMENTS) -> 
         if n is None:
             continue
         holder, _, years = n
-        key = holder.lower()
+        key = holder.lower().rstrip(".")  # "Acme Ltd" and "Acme Ltd." are one holder
         if key not in rec:
             rec[key] = (holder, set())
             order.append(key)

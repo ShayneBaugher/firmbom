@@ -138,7 +138,7 @@ def copyright_truth_holders(copyright_text: str) -> set[str]:
     for s in stmts:
         n = normalise_statement(s) if s and s.lower() not in ("none", "n/a") else None
         if n is not None:
-            out.add(n[0].lower())
+            out.add(n[0].lower().rstrip("."))
     return out
 
 
@@ -150,7 +150,7 @@ def copyright_holder_counts(truth: set[str], pred_statements: list[str]) -> tupl
     for s in pred_statements:
         n = normalise_statement(s)
         if n is not None:
-            pred.add(n[0].lower())
+            pred.add(n[0].lower().rstrip("."))
     return len(truth & pred), len(pred - truth), len(truth - pred)
 
 
