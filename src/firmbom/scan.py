@@ -18,6 +18,7 @@ from . import __version__
 from .analyze.detectors import run_all
 from .analyze.facts import FactCache
 from .analyze.raw_arch import identify_raw, msp430_vectors
+from .analyze.detectors.crypto_material import certificate_verdicts
 from .analyze.detectors.toolchain_meta import toolchain_overview
 from .analyze.view import SYSTEM_METADATA, ScanView
 from .compose.compose import build_components, cpe_unmapped
@@ -25,6 +26,7 @@ from .extract.base import Limits
 from .extract.engine import Extractor, Tree
 from .extract.identify import EXECUTABLE_FORMATS, HEAD as HEAD_BYTES, leaf_format
 from .model import Candidate, ORIGIN_PROPRIETARY, Component, Evidence
+from .output.docid import reference_epoch
 
 log = logging.getLogger("firmbom")
 
@@ -547,6 +549,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     errors.extend(facts.errors)
     plat = platform_summary(tree, facts, comps)
     root.properties["firmbom:platforms"] = ", ".join(plat["platforms"])
+    certificate_verdicts(comps, reference_epoch(root))  # expiry against the document time, never the wall clock
     if plat["raw_images"]:
         first = plat["raw_images"][0][1]
         root.properties["firmbom:cpu_architecture"] = ", ".join(sorted({i["architecture"] for _p, i in plat["raw_images"]}))

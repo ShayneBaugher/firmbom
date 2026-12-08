@@ -21,30 +21,88 @@ import bisect
 import hashlib
 import json
 import re
+import zlib
 from typing import Any
 
 SCAN_BYTES = 4 << 20
 MAX_FINDINGS = 5000
 SKIP_EXT = re.compile(r"\.(?:mp4|mkv|mov|mp3|ogg|jpe?g|png|gif|ttf|otf|woff2?|pdf)$", re.I)
 
-# (regex, kind, description). Matches are over latin-1 text, so the patterns are ASCII.
+# Token rules as data. Each rule: a published prefix and shape (``pattern``), the finding kind, a description and
+# its reference (the public rule source the shape is taken from; gitleaks' default ruleset ids, or the provider's
+# documentation). ``check`` is an optional validator over the matched value: it may return False (not a token of
+# that format: dropped) or True/None (kept; True means the format's own checksum verified).
+# Matches are over latin-1 text, so the patterns are ASCII.
+_B62 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+
+def _base62(n: int, width: int) -> str:
+    s = ""
+    while n:
+        n, r = divmod(n, 62)
+        s = _B62[r] + s
+    return s.rjust(width, "0")
+
+
+def _github_crc(value: str) -> bool | None:
+    """GitHub's new token format (2021): ``<prefix>_`` + 30 random characters + the base62 CRC32 of those 30,
+    left-padded to 6. The legacy format has the same length with no checksum, so a mismatch is not dropped:
+    the token is kept without the verified mark."""
+    body = value.split("_", 1)[1]
+    return _base62(zlib.crc32(body[:30].encode("latin-1")), 6) == body[30:] or None
+
+
+TOKEN_RULES: list[dict[str, Any]] = [
+    {"id": "github-token", "kind": "api_token", "description": "GitHub token",
+     "pattern": r"(?<![A-Za-z0-9_])gh[pousr]_[A-Za-z0-9]{36}(?![A-Za-z0-9])",
+     "source": "gitleaks github-pat / github-oauth; GitHub token format (2021 CRC32 checksum)",
+     "check": _github_crc},
+    {"id": "github-fine-grained", "kind": "api_token", "description": "GitHub fine-grained token",
+     "pattern": r"(?<![A-Za-z0-9_])github_pat_[A-Za-z0-9_]{82}(?![A-Za-z0-9_])",
+     "source": "gitleaks github-fine-grained-pat"},
+    {"id": "gitlab-pat", "kind": "api_token", "description": "GitLab personal access token",
+     "pattern": r"(?<![A-Za-z0-9_\-])glpat-[A-Za-z0-9_\-]{20}(?![A-Za-z0-9_\-])",
+     "source": "gitleaks gitlab-pat"},
+    {"id": "slack-token", "kind": "api_token", "description": "Slack token",
+     "pattern": r"(?<![A-Za-z0-9_\-])xox[abposr]-(?:[0-9]+-){1,4}[A-Za-z0-9]{10,64}(?![A-Za-z0-9])",
+     "source": "gitleaks slack-access-token"},
+    {"id": "slack-webhook", "kind": "api_token", "description": "Slack incoming webhook URL",
+     "pattern": r"https://hooks\.slack\.com/services/T[A-Z0-9]{8,12}/B[A-Z0-9]{8,12}/[A-Za-z0-9]{24}",
+     "source": "gitleaks slack-webhook-url; Slack incoming webhook URL format"},
+    {"id": "stripe-secret", "kind": "api_token", "description": "Stripe secret key",
+     "pattern": r"(?<![A-Za-z0-9_])(?:sk|rk)_(?:live|test)_[0-9A-Za-z]{24,99}(?![0-9A-Za-z])",
+     "source": "gitleaks stripe-access-token"},
+    {"id": "google-api-key", "kind": "api_token", "description": "Google API key",
+     "pattern": r"(?<![A-Za-z0-9_\-])AIza[0-9A-Za-z_\-]{35}(?![A-Za-z0-9_\-])",
+     "source": "gitleaks gcp-api-key"},
+    {"id": "npm-token", "kind": "api_token", "description": "npm access token",
+     "pattern": r"(?<![A-Za-z0-9_])npm_[A-Za-z0-9]{36}(?![A-Za-z0-9])",
+     "source": "gitleaks npm-access-token"},
+    {"id": "pypi-token", "kind": "api_token", "description": "PyPI API token",
+     "pattern": r"(?<![A-Za-z0-9_\-])pypi-AgEIcHlwaS5vcmc[A-Za-z0-9_\-]{50,1000}(?![A-Za-z0-9_\-])",
+     "source": "gitleaks pypi-upload-token; PyPI API token format (macaroon prefix)"},
+    {"id": "sendgrid-key", "kind": "api_token", "description": "SendGrid API key",
+     "pattern": r"(?<![A-Za-z0-9_])SG\.[A-Za-z0-9_\-]{22}\.[A-Za-z0-9_\-]{43}(?![A-Za-z0-9_\-])",
+     "source": "gitleaks sendgrid-api-token"},
+    {"id": "twilio-api-key", "kind": "api_token", "description": "Twilio API key SID",
+     "pattern": r"(?<![A-Za-z0-9])SK[0-9a-fA-F]{32}(?![A-Za-z0-9])",
+     "source": "gitleaks twilio-api-key"},
+    {"id": "digitalocean-token", "kind": "api_token", "description": "DigitalOcean personal access token",
+     "pattern": r"(?<![A-Za-z0-9_])dop_v1_[a-f0-9]{64}(?![a-f0-9])",
+     "source": "gitleaks digitalocean-pat; DigitalOcean API token format (dop_v1_)"},
+    {"id": "shopify-token", "kind": "api_token", "description": "Shopify access token",
+     "pattern": r"(?<![A-Za-z0-9_])shp(?:at|ca|pa|ss)_[a-fA-F0-9]{32}(?![A-Za-z0-9])",
+     "source": "gitleaks shopify-access-token; Shopify app token prefixes"},
+    {"id": "azure-storage-key", "kind": "api_token", "description": "Azure storage account key (connection string)",
+     "pattern": r"AccountKey=[A-Za-z0-9+/]{86}==",
+     "source": "trufflehog AzureStorage detector (88-character base64 account key)"},
+    {"id": "jwt", "kind": "api_token", "description": "JSON Web Token",
+     "pattern": r"(?<![A-Za-z0-9_\-])eyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}",
+     "source": "gitleaks jwt; JWT header decodes to a JSON object with alg"},
+]
+# (regex, kind, description) per rule, the shape the scanner loop reads
 TOKEN_FORMATS: list[tuple[re.Pattern[str], str, str]] = [
-    (re.compile(r"(?<![A-Za-z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])"), "api_token", "AWS access key id"),
-    (re.compile(r"(?<![A-Za-z0-9_])gh[pousr]_[A-Za-z0-9]{36}(?![A-Za-z0-9])"), "api_token", "GitHub token"),
-    (re.compile(r"(?<![A-Za-z0-9_])github_pat_[A-Za-z0-9_]{82}(?![A-Za-z0-9_])"), "api_token",
-     "GitHub fine-grained token"),
-    (re.compile(r"(?<![A-Za-z0-9_\-])glpat-[A-Za-z0-9_\-]{20}(?![A-Za-z0-9_\-])"), "api_token",
-     "GitLab personal access token"),
-    (re.compile(r"(?<![A-Za-z0-9_\-])xox[abposr]-(?:[0-9]+-){1,4}[A-Za-z0-9]{10,64}(?![A-Za-z0-9])"), "api_token",
-     "Slack token"),
-    (re.compile(r"(?<![A-Za-z0-9_])(?:sk|rk)_(?:live|test)_[0-9A-Za-z]{24,99}(?![0-9A-Za-z])"), "api_token",
-     "Stripe secret key"),
-    (re.compile(r"(?<![A-Za-z0-9_\-])AIza[0-9A-Za-z_\-]{35}(?![A-Za-z0-9_\-])"), "api_token", "Google API key"),
-    (re.compile(r"(?<![A-Za-z0-9_])npm_[A-Za-z0-9]{36}(?![A-Za-z0-9])"), "api_token", "npm access token"),
-    (re.compile(r"(?<![A-Za-z0-9_])SG\.[A-Za-z0-9_\-]{22}\.[A-Za-z0-9_\-]{43}(?![A-Za-z0-9_\-])"), "api_token",
-     "SendGrid API key"),
-    (re.compile(r"(?<![A-Za-z0-9_\-])eyJ[A-Za-z0-9_\-]{8,}\.eyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}"), "api_token",
-     "JSON Web Token"),
+    (re.compile(r["pattern"]), r["kind"], r["description"]) for r in TOKEN_RULES
 ]
 AWS_ID = re.compile(r"(?<![A-Za-z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])")
 AWS_SECRET_VALUE = re.compile(r"[A-Za-z0-9/+=]{40}")
@@ -189,18 +247,25 @@ def scan_content(data: bytes, name: str) -> list[dict[str, Any]]:
 
     # fixed-format tokens, any file
     aws_lines: list[int] = []
-    for rx, kind, desc in TOKEN_FORMATS:
+    for rule, (rx, kind, desc) in zip(TOKEN_RULES, TOKEN_FORMATS):
+        check = rule.get("check")
         for m in rx.finditer(text):
             value = m.group(0)
-            if "EXAMPLE" in value or desc == "AWS access key id":  # key ids: below, with their secret
+            if "EXAMPLE" in value:
                 continue
-            if desc == "JSON Web Token" and not _jwt_ok(value):
+            if rule["id"] == "jwt" and not _jwt_ok(value):
                 continue
             ln = line_of(m.start())
-            if desc == "JSON Web Token" and text[starts[ln - 1]:m.start()].lstrip().startswith(("#", "//", ";", "*")):
+            if rule["id"] == "jwt" and text[starts[ln - 1]:m.start()].lstrip().startswith(("#", "//", ";", "*")):
                 continue  # a token pasted in a comment is an example, not a bearer token in use
-            out.append({"kind": kind, "line": ln, "description": desc,
-                        "fingerprint": _fingerprint(value.encode("latin-1"))})
+            verified = check(value) if check else None
+            if verified is False:
+                continue
+            entry = {"kind": kind, "line": ln, "description": desc,
+                     "fingerprint": _fingerprint(value.encode("latin-1"))}
+            if verified:
+                entry["description"] = desc + " (format checksum verified)"
+            out.append(entry)
     # an access key id is a finding only with a secret access key in the same file; EXAMPLE ids are placeholders
     aws_ids = [(line_of(m.start()), m.group(0)) for m in AWS_ID.finditer(text) if "EXAMPLE" not in m.group(0)]
     aws_lines = [ln for ln, _ in aws_ids]

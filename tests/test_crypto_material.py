@@ -66,7 +66,9 @@ def test_certificates_and_keys(tmp_path, keys):
     assert "purl" not in cj
     keys_found = [c for c in crypto if c.properties.get("firmbom:key_encrypted")]
     assert len(keys_found) == 1 and keys_found[0].properties["firmbom:key_encrypted"] == "false"
-    assert keys_found[0].properties["firmbom:crypto_weakness"] == "unencrypted private key in image"
+    assert keys_found[0].properties["firmbom:crypto_weakness"] == (
+        "unencrypted private key in image; private key shipped beside its certificate")
+    assert keys_found[0].properties["firmbom:key_matches_certificate"] == "same directory"
     out = json.dumps([component_json(c) for c in crypto])
     body = pem_key.split(b"\n")[1:-2]
     assert body and not any(line.decode()[:40] in out for line in body)  # no key material is ever written

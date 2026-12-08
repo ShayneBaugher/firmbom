@@ -13,10 +13,12 @@ document time by consumers, the validity dates are reported as they are).
 from __future__ import annotations
 
 import base64
+import calendar
 import hashlib
 import json
 import mmap
 import re
+import time
 import warnings
 
 from ...model import Candidate, Evidence
@@ -38,7 +40,9 @@ PGP_ARMOR_RE = re.compile(rb"-----BEGIN PGP PRIVATE KEY BLOCK-----\r?\n(.{1,6553
                           re.S)
 DER_EXT = re.compile(r"\.(?:der|cer|crt|cert)$", re.I)
 KEY_LABELS = {"PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY", "DSA PRIVATE KEY", "ENCRYPTED PRIVATE KEY",
-              "OPENSSH PRIVATE KEY"}
+              "OPENSSH PRIVATE KEY", "TSS2 PRIVATE KEY"}
+EXPIRING_SOON = 90 * 86400  # seconds: a certificate that expires within this many days of the reference time
+SMALL_EC_BITS = 224  # EC keys below this size are not accepted by current guidance (NIST SP 800-57 / SP 800-186)
 SKIP_EXT = re.compile(r"\.(?:mp4|mkv|mov|mp3|ogg|jpe?g|png|gif|ttf|otf|woff2?|pdf)$", re.I)
 
 
@@ -85,8 +89,9 @@ def _cert_fields(der: bytes) -> dict | None:
         return None
     try:
         alg, size = _key_info(c.public_key())
+        pub_fp = _pub_fingerprint(c.public_key())  # SHA-256 of the SubjectPublicKeyInfo: stable across images
     except Exception:  # noqa: BLE001
-        alg, size = "unknown", None
+        alg, size, pub_fp = "unknown", None, None
     try:
         sig = c.signature_hash_algorithm.name if c.signature_hash_algorithm else None
     except Exception:  # noqa: BLE001
@@ -103,10 +108,12 @@ def _cert_fields(der: bytes) -> dict | None:
     return {"fingerprint": hashlib.sha256(der).hexdigest(), "subject": subject, "issuer": issuer,
             "not_before": nb.strftime("%Y-%m-%dT%H:%M:%SZ"), "not_after": na.strftime("%Y-%m-%dT%H:%M:%SZ"),
             "key_alg": alg, "key_size": size, "sig_hash": sig, "self_signed": subject == issuer, "ca": bc,
-            "serial": format(c.serial_number, "x")}
+            "serial": format(c.serial_number, "x"), "public_fingerprint": pub_fp}
 
 
 def _private_key(label: str, block: bytes) -> dict:
+    if label == "TSS2 PRIVATE KEY":  # a TPM-wrapped key (tpm2-tools / tpm2-pkcs11): usable only inside the TPM
+        return {"label": label, "encrypted": True, "key_alg": "TPM-protected", "key_size": None, "format": "TSS2"}
     info: dict = {"label": label, "encrypted": label == "ENCRYPTED PRIVATE KEY" or b"ENCRYPTED" in block[:200]}
     if label == "OPENSSH PRIVATE KEY" or info["encrypted"]:
         info["key_alg"] = "OpenSSH" if label == "OPENSSH PRIVATE KEY" else "encrypted"
@@ -190,11 +197,15 @@ def _cert_candidate(c: dict, files: list[str]) -> Candidate:
         props["firmbom:cert_signature_hash"] = c["sig_hash"]
     if c["ca"] is not None:
         props["firmbom:cert_ca"] = str(c["ca"]).lower()
+    if c.get("public_fingerprint"):  # the same key in two images is one fingerprint
+        props["firmbom:cert_public_key_sha256"] = c["public_fingerprint"]
     weak = []
     if c["sig_hash"] in ("md5", "sha1"):
         weak.append(f"{c['sig_hash']} signature")
     if c["key_alg"] in ("RSA", "DSA") and (c["key_size"] or 0) < 2048:
         weak.append(f"{c['key_alg']}-{c['key_size']} key")
+    if c["key_alg"].startswith("EC-") and (c["key_size"] or 0) < SMALL_EC_BITS:
+        weak.append(f"{c['key_alg']} key ({c['key_size']} bits, below {SMALL_EC_BITS})")
     if weak:
         props["firmbom:crypto_weakness"] = ", ".join(weak)
     return Candidate(name=name, version=None, type="cryptographic-asset", origin="unknown", files=files,
@@ -217,13 +228,61 @@ def _key_candidate(k: dict, files: list[str]) -> Candidate:
              "firmbom:key_encrypted": str(bool(k["encrypted"])).lower()}
     if k.get("public_fingerprint"):
         props["firmbom:key_public_fingerprint_sha256"] = k["public_fingerprint"]
+    weak: list[str] = []
     if not k["encrypted"]:
-        props["firmbom:crypto_weakness"] = "unencrypted private key in image"
+        weak.append("unencrypted private key in image")
+    if k.get("certificate_match"):  # the certificate of this key is in the image (same public key)
+        props["firmbom:key_matches_certificate"] = k["certificate_match"]
+        if k["certificate_match"] == "same directory":
+            weak.append("private key shipped beside its certificate")
+    if weak:
+        props["firmbom:crypto_weakness"] = "; ".join(weak)
     return Candidate(name=f"private-key-{ident[:12]}", version=None, type="cryptographic-asset", origin="unknown",
                      files=files, group_key=f"key:{ident}", owns_files=False, properties=props,
                      description=f"{k['label'].title()} ({props['firmbom:key_algorithm']})",
                      evidence=[Evidence("crypto:private-key", f"{k.get('format', 'PEM')} {k['label']}", files[0],
                                         None, 0.95)])
+
+
+def _dir(path: str) -> str:
+    return path.rsplit("/", 1)[0] if "/" in path else ""
+
+
+def _epoch(stamp: str) -> int | None:
+    try:
+        return calendar.timegm(time.strptime(stamp, "%Y-%m-%dT%H:%M:%SZ"))
+    except (TypeError, ValueError):
+        return None
+
+
+def certificate_verdicts(components, reference: int) -> None:
+    """Validity verdict of each certificate against the reference time (the document time: SOURCE_DATE_EPOCH or
+    the input's modification time, so the output is reproducible). Sets ``firmbom:cert_validity`` to ``expired``,
+    ``not-yet-valid``, ``expires-within-90-days`` or ``valid``; an expired certificate is also a weakness. Changes
+    the components' properties in place."""
+    for c in components:
+        props = c.properties
+        if c.type != "cryptographic-asset" or "firmbom:cert_fingerprint_sha256" not in props:
+            continue
+        try:
+            cp = json.loads(props.get("firmbom:crypto_properties") or "{}").get("certificateProperties") or {}
+        except (ValueError, AttributeError):
+            continue
+        nb, na = _epoch(cp.get("notValidBefore")), _epoch(cp.get("notValidAfter"))
+        if na is None or nb is None or not reference:
+            continue
+        if na < reference:
+            verdict = "expired"
+        elif nb > reference:
+            verdict = "not-yet-valid"
+        elif na - reference < EXPIRING_SOON:
+            verdict = "expires-within-90-days"
+        else:
+            verdict = "valid"
+        props["firmbom:cert_validity"] = verdict
+        if verdict == "expired":
+            props["firmbom:crypto_weakness"] = ", ".join(
+                x for x in (props.get("firmbom:crypto_weakness", ""), "expired certificate") if x)
 
 
 def detect_crypto_material(view, facts) -> list[Candidate]:
@@ -257,6 +316,16 @@ def detect_crypto_material(view, facts) -> list[Candidate]:
         for k in ks:
             ident = k.get("public_fingerprint") or f"{sha}:{k['label']}"
             keys.setdefault(ident, (k, set()))[1].update(paths)
+    # a private key whose public key is a certificate's in the image: shipped beside it (same directory) or elsewhere
+    cert_paths: dict[str, set[str]] = {}
+    for c, files in certs.values():
+        if c.get("public_fingerprint"):
+            cert_paths.setdefault(c["public_fingerprint"], set()).update(files)
+    for k, files in keys.values():
+        pf = k.get("public_fingerprint")
+        if pf and pf in cert_paths:
+            same = any(_dir(f) == _dir(p) for f in files for p in cert_paths[pf])
+            k["certificate_match"] = "same directory" if same else "elsewhere in image"
     out = bundles
     out += [_cert_candidate(c, sorted(files)) for _, (c, files) in sorted(certs.items())]
     out += [_key_candidate(k, sorted(files)) for _, (k, files) in sorted(keys.items())]
