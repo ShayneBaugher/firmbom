@@ -130,6 +130,10 @@ class NullStore(_base.BlobStore):
         return self.put_stream(io.BytesIO(data))
 
 
+DECOMPRESSOR_ROOTS = frozenset({"zlib", "lzma", "_lzma", "bz2", "_bz2", "zstandard", "zstd", "lz4", "lzallright",
+                                "lzo"})  # the third-party codecs' own data errors (ZstdError, LZOError, ...)
+
+
 def classify(exc: BaseException) -> str:
     """'expected' (a documented outcome), 'memory' or 'untyped'."""
     if isinstance(exc, (_base.NotThisFormat, _base.LimitExceeded)):
@@ -140,6 +144,8 @@ def classify(exc: BaseException) -> str:
         return "untyped"
     if isinstance(exc, DOCUMENTED):
         return "expected"
+    if type(exc).__module__.split(".")[0] in DECOMPRESSOR_ROOTS:
+        return "expected"  # a codec's data error: the decompressors are documented to raise these
     return "untyped"
 
 
@@ -456,7 +462,7 @@ def select_seeds(h: Any, scratch: Path, limit: int = SEEDS_PER_HANDLER) -> list[
             entry = _h_gen.python_seeds().get(h.name)
         except Exception:  # noqa: BLE001 - a generator problem leaves the handler without seeds, recorded in summary
             entry = None
-        if entry is not None and _probes_at_zero(h, entry[0], check):
+        if entry is not None and entry[0] is not None and _probes_at_zero(h, entry[0], check):
             found[entry[0]] = len(entry[0])
     ordered = sorted(found, key=lambda r: (len(r), r))
     return ordered[:limit]
@@ -575,6 +581,11 @@ class Fuzzer:
         self.gen = cfg["generation"]
         self.rng = random.Random(f"{cfg['seed']}:{self.h.name}:{self.gen}")
         self.limits = fuzz_limits()
+        # a hard cap on this process: an over-allocation raises MemoryError inside the handler, so the finding gets
+        # the frame that asked for the memory (the tracemalloc peak check below remains as the fallback)
+        from firmbom.extract.worker import cap_memory
+
+        self.memory_capped = bool(cap_memory(cfg["mem"]))
         self.fscope = frame_scope(self.h)
         self.queue_dir = self.out / "queue"
         self.queue_dir.mkdir(parents=True, exist_ok=True)
