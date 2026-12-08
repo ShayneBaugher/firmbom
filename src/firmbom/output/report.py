@@ -38,6 +38,7 @@ a{color:var(--acc)}
 <div id="lsec" style="display:none"><h2>Licences</h2><div class="cards" id="lcards"></div><div id="lbody"></div></div>
 <div id="hsec" style="display:none"><h2>Binary hardening</h2><div class="cards" id="hcards"></div><div id="hbody"></div></div>
 <div id="csec" style="display:none"><h2>Accounts and credentials</h2><div class="cards" id="ccards"></div><div id="cbody"></div></div>
+<div id="cfgsec" style="display:none"><h2>Insecure configuration</h2><div class="cards" id="cfgcards"></div><div id="cfgbody"></div></div>
 <h2>Components</h2>
 <div class="bar"><input id="q" placeholder="Filter by name, version, supplier, file…"><select id="origin"><option value="">All origins</option><option>open-source</option><option>proprietary</option><option>unknown</option></select></div>
 <div class="wrap"><table id="t"><thead><tr><th data-k="name">Name</th><th data-k="version">Version</th><th data-k="origin">Origin</th><th data-k="type">Type</th><th data-k="supplier">Supplier</th><th data-k="lic">Licenses</th><th data-k="confidence">Conf.</th><th data-k="nf">Files</th></tr></thead><tbody></tbody></table></div>
@@ -121,6 +122,9 @@ document.getElementById('ccards').innerHTML=[["Root filesystems",S.filesystems],
 const fr=K.findings.map(f=>`<tr><td><span class="sev ${esc(f.severity)}">${esc(f.severity)}</span></td><td><code>${esc(f.root)}</code></td><td>${esc(f.user)}</td><td>${esc(f.issue)}</td><td>${esc(f.cwe)}</td></tr>`).join('');
 const ac=K.filesystems.map(r=>`<h3><code>${esc(r.root)}</code></h3><div class="wrap"><table><thead><tr><th>User</th><th>UID</th><th>Shell</th><th>Password</th></tr></thead><tbody>${r.accounts.filter(a=>a.login||a.uid===0).map(a=>`<tr><td>${esc(a.user)}</td><td>${esc(a.uid)}</td><td>${esc(a.shell)}</td><td>${esc(a.password)}</td></tr>`).join('')}</tbody></table></div>`).join('');
 document.getElementById('cbody').innerHTML=(fr?`<h3>Findings</h3><div class="wrap"><table><thead><tr><th>Severity</th><th>Where</th><th>User</th><th>Issue</th><th>CWE</th></tr></thead><tbody>${fr}</tbody></table></div>`:'<p class="mut">No preset passwords or keys found.</p>')+`<h3>Login and UID-0 accounts</h3>`+ac;}
+if(D.cfg&&D.cfg.findings){const C=D.cfg;document.getElementById('cfgsec').style.display='';
+document.getElementById('cfgcards').innerHTML=[["Rules evaluated",C.rules],["Findings",C.total],["High",C.findings.filter(f=>f.severity==='high').length],["Web command flows (CWE-78)",D.weak?D.weak.total:0]].map(([k,v])=>`<div class="card"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+document.getElementById('cfgbody').innerHTML=`<div class="wrap"><table><thead><tr><th>Severity</th><th>Rule</th><th>File</th><th>Issue</th><th>Evidence</th></tr></thead><tbody>${C.findings.map(f=>`<tr><td><span class="sev ${esc(f.severity)}">${esc(f.severity)}</span></td><td><code>${esc(f.rule)}</code></td><td><code>${esc(f.path)}</code></td><td>${esc(f.title)}</td><td><code>${esc(f.evidence)}</code></td></tr>`).join('')}</tbody></table></div>`+(C.total>C.findings.length?`<p class="mut">First ${C.findings.length} of ${C.total}; the rest are in scan.json.</p>`:'');}
 </script></body></html>"""
 
 
@@ -144,6 +148,12 @@ def to_html(res: Any) -> str:
     cred = getattr(res, "credentials", None)
     if cred:
         data["cred"] = {**cred, "findings": cred["findings"][:500]}
+    cfg = getattr(res, "configuration", None) or {}
+    if cfg.get("findings"):
+        data["cfg"] = {"rules": cfg["rules"], "total": len(cfg["findings"]), "findings": cfg["findings"][:500]}
+    weak = (getattr(res, "weaknesses", None) or {}).get("findings") or []
+    if weak:
+        data["weak"] = {"total": len(weak)}
     try:
         from ..scan import license_compliance
         lic = license_compliance(res)
