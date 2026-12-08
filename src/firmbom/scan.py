@@ -20,7 +20,7 @@ from .analyze.facts import FactCache
 from .analyze.raw_arch import identify_raw, msp430_vectors
 from .analyze.detectors.toolchain_meta import toolchain_overview
 from .analyze.view import SYSTEM_METADATA, ScanView
-from .compose.compose import build_components
+from .compose.compose import build_components, cpe_unmapped
 from .extract.base import Limits
 from .extract.engine import Extractor, Tree
 from .extract.identify import EXECUTABLE_FORMATS
@@ -519,6 +519,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         "platforms": ", ".join(plat["platforms"]),
         "elf_architectures": ", ".join(f"{k}:{v}" for k, v in plat["elf_architectures"].items()),
     }
+    info["cpe_unmapped"] = cpe_unmapped(comps)  # open-source components with no CPE and no purl-keyed identity
     if deep_extract:
         recovered = set()
         payloads = 0

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import lzma
 import posixpath
 import re
 import struct
@@ -4185,6 +4186,7 @@ _SPLIT_SUFFIX = re.compile(r"-(?:dev|dbg|doc|staticdev|src|ptest|lic|locale(?:-[
 _CPE_INDEX: tuple[dict[str, str], dict[str, str], list[tuple[str, str]]] | None = None
 _NO_CPE: set[str] = set()  # names cpe_products.json maps to null
 _OS_CPES: set[str] = set()  # products NVD lists as operating systems (cpe part "o": the Linux kernel, QNX)
+_CLAIMED: set[str] = set()  # names the signatures or cpe_products.json map (the generated map never overrides them)
 
 
 def _cpe_index() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]:
@@ -4222,10 +4224,35 @@ def _cpe_index() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]
 
         def unique(d: dict[str, set[str]]) -> dict[str, str]:
             return {k: next(iter(v)) for k, v in d.items() if len(v) == 1}
+        _CLAIMED.update(exact)  # names the signatures or the curated list name, even ambiguously: the map leaves them
         # (a one-letter base names nothing: x265's "x" is not libX11's)
         _CPE_INDEX = (unique(exact), {k: v for k, v in unique(base).items() if len(k) >= 2},
                       sorted((p, next(iter(v))) for p, v in prefixes.items() if len(v) == 1))
     return _CPE_INDEX
+
+
+def _mapped(name: str) -> str | None:
+    """The generated map's CPE for a package name (exact, or without a "lib" prefix), unless the signatures or
+    the curated list already name it."""
+    _cpe_index()
+    m = _cpe_map_products()
+    for k in (_norm(name), _norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", name))):
+        if k and k not in _CLAIMED and k in m:
+            return m[k]
+    return None
+
+
+@lru_cache(maxsize=1)
+def _cpe_map_products() -> dict[str, str]:
+    """Reviewed public mappings (data/cpe_map.json.xz, built by tools/build_cpe_map.py): normalised name -> CPE, for
+    the names whose sources agree. Two names that normalise alike with different CPEs are left out."""
+    with lzma.open(DATA / "cpe_map.json.xz", "rt", encoding="utf-8") as f:
+        products = json.load(f)["products"]
+    seen: dict[str, set[str]] = {}
+    for name, entry in products.items():
+        if _norm(name):
+            seen.setdefault(_norm(name), set()).add(entry["cpe"].lower())
+    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1}
 
 
 @lru_cache(maxsize=1)
@@ -4426,12 +4453,16 @@ def _cpe_by_name(c: _Comp) -> str | None:
     if src:
         names.append(_recipe_of(src))
     names.append(c.name)
+    # the generated map (Debian source packages, Yocto recipes) names packages: it is used only for a component a
+    # package database declares, never for one named from a file ("builder", "mdns" are not those projects)
+    pkgdb = bool(src) or any(getattr(e, "method", "").startswith("package-db:") for e in getattr(c, "evidence", ()))
     for n in names:
         n = n.lower()
         if _norm(n) in _NO_CPE:
             return None
         for _ in range(3):
-            hit = exact.get(_norm(n)) or exact.get(_norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", n))) or base.get(_base(n))
+            hit = exact.get(_norm(n)) or exact.get(_norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", n))) \
+                or (pkgdb and _mapped(n)) or base.get(_base(n))
             if hit:
                 return hit
             stripped = _SPLIT_SUFFIX.sub("", n)
@@ -4501,6 +4532,20 @@ def _enrich_cpes(comps: Iterable[_Comp]) -> None:
                     # the package declares its own build's licence (OpenWrt "toolchain": libgcc's); the C
                     # library it ships is under its project's licence
                     c.properties.setdefault("firmbom:upstream_license", sig.license)
+
+
+def _purl_keyed(purl: str | None) -> bool:
+    return bool(purl) and purl.lower().startswith("pkg:") and purl[4:].split("/", 1)[0] in _PURL_KEYED
+
+
+def cpe_unmapped(comps: Iterable[Any]) -> dict[str, Any]:
+    """The open-source components with neither a CPE nor a purl-keyed identity (npm, PyPI, ...): the gaps in the
+    CPE data. ``count`` covers every such component; ``names`` lists the first 200 unique names, sorted."""
+    oss = [c for c in comps if c.origin == ORIGIN_OSS and c.type != "cryptographic-asset"]
+    gaps = [c for c in oss if not c.cpe and not _purl_keyed(c.purl)]
+    names = sorted({c.name for c in gaps})
+    return {"open_source": len(oss), "with_cpe": sum(1 for c in oss if c.cpe), "count": len(gaps),
+            "names": names[:200]}
 
 
 def _owner_file_signature(files: Iterable[str]):
