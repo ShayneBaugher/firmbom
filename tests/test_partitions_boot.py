@@ -218,12 +218,34 @@ def test_sparse_expands_raw_fill_dontcare(tmp_path):
 
 
 def test_sparse_absurd_expansion_is_refused(tmp_path):
+    """A header claiming ~8 TiB with 4 KiB of chunks: only the data is written, quickly."""
     data = make_sparse([("raw", b"A" * 4096)])
     data = data[:16] + struct.pack("<I", 0x7FFFFFFF) + data[20:]  # total_blks -> ~8 TiB
     t0 = time.monotonic()
     tree = run(tmp_path, data, "huge.img")
     assert time.monotonic() - t0 < 10
-    assert files(tree) == {}
+    assert content(tree, files(tree)["huge.raw"]) == b"A" * 4096
+
+
+def test_sparse_empty_tail_is_not_written(tmp_path):
+    """4 GiB of DONT_CARE after 8 KiB of data: the data is extracted, the empty tail is not written."""
+    data = make_sparse([("raw", b"A" * 8192), ("dc", 1 << 20)])
+    t0 = time.monotonic()
+    tree = run(tmp_path, data, "userdata.img")
+    assert time.monotonic() - t0 < 30
+    f = files(tree)
+    assert content(tree, f["userdata.raw"]) == b"A" * 8192
+
+
+def test_sparse_filler_between_data_is_bounded(tmp_path):
+    """16 GiB of DONT_CARE between two 4 KiB RAW chunks: expansion stops at the filler, with a warning."""
+    data = make_sparse([("raw", b"A" * 4096), ("dc", 1 << 22), ("raw", b"B" * 4096)])
+    t0 = time.monotonic()
+    tree = run(tmp_path, data, "acme.img")
+    assert time.monotonic() - t0 < 30
+    f = files(tree)
+    assert content(tree, f["acme.raw"]) == b"A" * 4096
+    assert any("expansion stopped" in w for n in tree.nodes for w in n.meta.get("warnings", []))
 
 
 # ---------------------------------------------------- Android boot / vendor_boot

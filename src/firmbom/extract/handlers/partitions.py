@@ -348,6 +348,39 @@ def _sparse_header(f: BinaryIO, offset: int) -> dict[str, int] | None:
     return {"fhs": fhs, "chs": chs, "blk": blk, "blocks": total_blks, "chunks": total_chunks}
 
 
+SPARSE_FILL_RATIO = 64  # filled bytes (FILL, DONT_CARE, the unclaimed tail): at most this many times the RAW data ...
+SPARSE_FILL_SLACK = 256 << 20  # ... or this much, whichever is larger
+
+
+def _cap_sparse_fill(plan: list[tuple[str, int, int, bytes]], out_size: int, ctx) -> int:
+    """Bound what a sparse image may write that is not in the file. A 60-byte image can claim terabytes of
+    DONT_CARE blocks; a real one stores its data and leaves the empty part of the partition out. The empty
+    tail after the last RAW chunk is dropped first (it holds nothing); filler between chunks is kept while it
+    stays within SPARSE_FILL_SLACK or SPARSE_FILL_RATIO times the RAW data, and expansion stops (with a
+    warning, so the scan is partial) where it would not. Returns the bytes to write; trims ``plan`` in place."""
+    raw = sum(n for kind, _p, n, _f in plan if kind == "raw")
+    allowed = max(SPARSE_FILL_SLACK, SPARSE_FILL_RATIO * raw)
+    total = sum(n for _k, _p, n, _f in plan)
+    if out_size - raw <= allowed:
+        return out_size
+    last = max((i for i, e in enumerate(plan) if e[0] == "raw"), default=-1)
+    tail = total - sum(n for _k, _p, n, _f in plan[:last + 1])
+    del plan[last + 1:]  # FILL / DONT_CARE after the last data, and the unclaimed blocks after the chunks
+    # no data is lost, so this is a note on the image, not a warning that makes the scan partial
+    ctx.meta["sparse_tail_not_written"] = out_size - total + tail
+    filled, written = 0, 0
+    for i, (kind, _p, n, _f) in enumerate(plan):
+        if kind != "raw":
+            if filled + n > allowed:
+                del plan[i:]
+                ctx.warn(f"sparse image: filler beyond {allowed} bytes at output offset {written}; expansion "
+                         f"stopped, later data not extracted")
+                break
+            filled += n
+        written += n
+    return sum(n for _k, _p, n, _f in plan)
+
+
 class SparseImage(Handler):
     uses_source_name = True
     name = "android-sparse"
@@ -371,8 +404,6 @@ class SparseImage(Handler):
                 raise NotThisFormat("bad sparse header")
             blk, chs = h["blk"], h["chs"]
             out_size = h["blocks"] * blk
-            if out_size > budget(ctx):
-                raise LimitExceeded(f"sparse image expands to {out_size} bytes, beyond the output budget")
             plan: list[tuple[str, int, int, bytes]] = []  # (kind, data position, bytes, fill word)
             pos = offset + h["fhs"]
             blocks = 0
@@ -414,6 +445,11 @@ class SparseImage(Handler):
             if not plan:
                 raise NotThisFormat("no usable sparse chunks")
             ctx.consumed = pos - offset
+            out_size = _cap_sparse_fill(plan, out_size, ctx)
+            if not plan:
+                raise NotThisFormat("no sparse data within the expansion bound")
+            if out_size > budget(ctx):
+                raise LimitExceeded(f"sparse image expands to {out_size} bytes, beyond the output budget")
             name = (m.info.get("src_name") or "").rsplit(".", 1)[0]
             stem = safe_name(name, "sparse")
 
