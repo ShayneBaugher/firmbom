@@ -307,16 +307,65 @@ def mutate(rng: random.Random, data: bytes, pool: list[bytes]) -> bytes:
 
 # ---- seeds -------------------------------------------------------------------------------------------------
 
-def _seed_files():
+def _g_tuning_images() -> list[tuple[str, Path]]:
+    """(item name, image path) for corpus G's tuning items. Held-out items are never opened."""
     items = data_root() / "corpora" / "G" / "items"
-    split = load_split("G")["items"]  # held-out items are never read: only tuning items are seed sources
+    split = load_split("G")["items"]
+    out: list[tuple[str, Path]] = []
     if items.exists():
         for d in sorted(items.iterdir()):
             if split.get(d.name) != "tuning":
                 continue
             img = next(d.glob("image.*"), None)
             if img is not None:
-                yield img
+                out.append((d.name, img))
+    return out
+
+
+def g_magic_index(root: Path) -> dict[str, dict[str, list[int]]]:
+    """item -> {magic hex: first 32 offsets} over corpus G's tuning images, for every handler magic.
+
+    Most G images are far larger than a seed (filesystems of 20 to 170 MB), so seeds are cut from indexed offsets
+    rather than found by reading whole images per handler. Built once (one mmap scan of the tuning images) and
+    cached in ``root``; the cache is rebuilt when the set of magics changes."""
+    from firmbom.extract.registry import handlers
+
+    magics = sorted({mg for h in handlers() for _, mg in h.magics})
+    sig = hashlib.sha256(b"\n".join(magics)).hexdigest()
+    cache = root / "seed-index.json"
+    if cache.exists():
+        try:
+            c = json.loads(cache.read_text(encoding="utf-8"))
+            if c.get("magics") == sig:
+                return c["items"]
+        except (OSError, ValueError, KeyError):
+            pass
+    import mmap
+
+    index: dict[str, dict[str, list[int]]] = {}
+    for name, path in _g_tuning_images():
+        per: dict[str, list[int]] = {}
+        if path.stat().st_size == 0:
+            index[name] = per
+            continue
+        with open(path, "rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+            for mg in magics:
+                pos: list[int] = []
+                i = mm.find(mg)
+                while i >= 0 and len(pos) < 32:
+                    pos.append(i)
+                    i = mm.find(mg, i + 1)
+                if pos:
+                    per[mg.hex()] = pos
+        index[name] = per
+    root.mkdir(parents=True, exist_ok=True)
+    tmp = cache.with_suffix(".tmp")
+    tmp.write_text(json.dumps({"magics": sig, "items": index}), encoding="utf-8")
+    os.replace(tmp, cache)
+    return index
+
+
+def _seed_files():
     if FIXTURES.exists():
         for i, p in enumerate(sorted(FIXTURES.rglob("*"))):
             if i >= FIXTURE_LIMIT:
@@ -354,13 +403,36 @@ def _probes_at_zero(h: Any, region: bytes, check: Path) -> bool:
 
 
 def select_seeds(h: Any, scratch: Path, limit: int = SEEDS_PER_HANDLER) -> list[bytes]:
-    """Up to ``limit`` regions (smallest first) that the handler's probe accepts at offset 0."""
+    """Up to ``limit`` regions (smallest first) that the handler's probe accepts at offset 0.
+
+    Candidates are offsets of the handler's magics in corpus G's tuning images (from the cached index) and in
+    tests/fixtures. A region is at most SEED_MAX bytes: a filesystem larger than that gives a truncated seed, which
+    the probe must still accept."""
     scratch.mkdir(parents=True, exist_ok=True)
     check = scratch / ".seedcheck.bin"
     found: dict[bytes, int] = {}
     for region in getattr(h, "fuzz_seeds", ()):  # self-test handlers carry their own seeds
         if _probes_at_zero(h, region, check):
             found[region] = len(region)
+    index = g_magic_index(data_root() / "fuzz")
+    images = dict(_g_tuning_images())
+    for name, per in sorted(index.items()):
+        path = images.get(name)
+        if path is None:
+            continue
+        starts = sorted({p - moff for moff, mg in h.magics for p in per.get(mg.hex(), [])
+                         if p - moff >= 0} if h.magics else {0})
+        for start in starts[:4]:
+            try:
+                with open(path, "rb") as f:
+                    f.seek(start)
+                    region = f.read(SEED_MAX)
+            except OSError:
+                continue
+            if not region or region in found:
+                continue
+            if _probes_at_zero(h, region, check):
+                found[region] = len(region)
     for path in _seed_files():
         try:
             size = path.stat().st_size
@@ -375,6 +447,17 @@ def select_seeds(h: Any, scratch: Path, limit: int = SEEDS_PER_HANDLER) -> list[
                 continue
             if _probes_at_zero(h, region, check):
                 found[region] = len(region)
+    if not found:
+        # no G item or fixture carries this format: the valid seed the H generator builds for it (a construction,
+        # not a corpus item; the H held-out split is not read)
+        try:
+            from .corpora import _h_gen
+
+            entry = _h_gen.python_seeds().get(h.name)
+        except Exception:  # noqa: BLE001 - a generator problem leaves the handler without seeds, recorded in summary
+            entry = None
+        if entry is not None and _probes_at_zero(h, entry[0], check):
+            found[entry[0]] = len(entry[0])
     ordered = sorted(found, key=lambda r: (len(r), r))
     return ordered[:limit]
 
