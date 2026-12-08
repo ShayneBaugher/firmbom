@@ -1,0 +1,309 @@
+"""Feature fingerprints: components identified by the string literals and symbol names a binary shares with a pack
+of open-source releases (``data/fingerprints.json.xz``, built by ``tools/build_fingerprints.py`` from Debian packages).
+
+A static or renamed copy keeps its strings and its exported or defined symbol names, so it is matched without
+disassembly. Features are hashed (``feature_hash``) so the pack and the scanner agree byte for byte; a feature
+weighs ``idf = ln((N + 1) / df)`` where ``df`` is the number of pack projects that carry it. Projects with generic
+features are not in the pack (a feature in more than MAX_PROJECTS_PER_FEATURE projects is dropped at build time).
+
+Per project the core features (present in nearly all its releases) give the score:
+
+    score = idf weight of the binary's core features / idf weight of the project's core features
+
+A project is reported only when the score reaches MIN_SCORE, the matched idf weight reaches MIN_WEIGHT, and the score
+beats the runner-up project's by MIN_MARGIN. The releases whose feature set explains the binary's features (a release
+is out when the binary has a feature it lacks, weighted penalty) are listed in ``firmbom:possible_versions``; the
+component carries no version from this evidence (see ``_candidate``: the pack's release set is one distribution's,
+and backports make a release look newer).
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import logging
+import lzma
+import math
+import re
+from collections import defaultdict
+from dataclasses import dataclass
+from functools import lru_cache
+from pathlib import Path
+
+from ...model import ORIGIN_OSS, Candidate, Evidence
+from ..signatures import get_database
+from .signature_scan import _wanted
+
+log = logging.getLogger("firmbom.fingerprints")
+
+PACK_FILE = Path(__file__).resolve().parents[2] / "data" / "fingerprints.json.xz"
+
+MIN_STRING = 6
+MAX_STRING = 200
+# A static copy links only the object files its program uses, so the evidence is compared with the whole release
+# (coverage), not with the core: a project is reported when the binary's matched weight is at least MIN_SCORE of
+# its best release's weight and at least MIN_MARGIN above the runner-up's coverage.
+MIN_SCORE = 0.05
+MIN_WEIGHT = 8.0
+MIN_MARGIN = 0.02
+MIN_FEATURES = 20
+PENALTY_TOLERANCE = 0.5
+MIN_FILE = 2048
+MAX_QUOTES = 3
+
+_BUILD_PATH = re.compile(r"(?:^|[\s'\"(=:,\[])(?:/home/|/tmp/|/var/tmp/|/build/|/usr/src/|/root/|/opt/build/)|[A-Za-z]:\\")
+_DISTRO = re.compile(r"\b(?:debian|ubuntu|fedora|alpine|gentoo|openwrt)\b", re.I)
+_COMPILER = re.compile(r"GCC: \(|clang version|GNU C\d*|GNU AS|-fstack-protector|__DATE__|__TIME__")
+_CLOCK = re.compile(r"\b\d{1,2}:\d{2}:\d{2}\b")
+_NON_TEXT = re.compile(r"[\x00-\x08\x0e-\x1f\x7f]")
+
+
+def normalize_string(text: str) -> str | None:
+    """A string literal as a fingerprint feature, or None when it is build-specific (build host paths, compiler
+    banners, distribution names, clock times) or too short to identify anything. The build script and the scanner
+    both use it."""
+    t = text.strip()
+    if len(t) < MIN_STRING:
+        return None
+    t = t[:MAX_STRING]
+    if sum(c.isalpha() for c in t) < 4 or _NON_TEXT.search(t):
+        return None
+    if _BUILD_PATH.search(t) or _DISTRO.search(t) or _COMPILER.search(t) or _CLOCK.search(t):
+        return None
+    return t
+
+
+def feature_hash(kind: str, text: str) -> int:
+    """64-bit feature key: kind "s" for a string literal, "y" for a symbol name."""
+    digest = hashlib.blake2b(f"{kind}\0{text}".encode("utf-8", "surrogateescape"), digest_size=8).digest()
+    return int.from_bytes(digest, "big")
+
+
+@dataclass
+class _Release:
+    version: str
+    dist: frozenset  # the release's features that are not core
+    miss: frozenset  # core features the release does not carry
+
+
+@dataclass
+class _Project:
+    name: str
+    cpe: str
+    license: str
+    supplier: str
+    core: frozenset
+    core_weight: float
+    max_weight: float  # idf weight of the project's largest release
+    releases: list[_Release]
+
+
+class Pack:
+    def __init__(self, projects: list[_Project], index: dict[int, tuple[float, tuple[int, ...]]]):
+        self.projects = projects
+        self.index = index
+
+
+@lru_cache(maxsize=1)
+def _pack() -> Pack | None:
+    return load_pack(PACK_FILE) if PACK_FILE.exists() else None
+
+
+def load_pack(path: Path) -> Pack:
+    """The pack file (xz-compressed JSON, format of tools/build_fingerprints.py) as matcher tables."""
+    doc = json.loads(lzma.decompress(path.read_bytes()).decode("utf-8"))
+    raw = doc["projects"]
+    n = len(raw)
+    df: dict[int, int] = defaultdict(int)
+    unions: list[set[int]] = []
+    for p in raw:
+        u = set(p["core"])
+        for r in p["releases"]:
+            u.update(r["dist"])
+        unions.append(u)
+        for f in u:
+            df[f] += 1
+    idf = {f: math.log((n + 1) / c) for f, c in df.items()}
+    owners: dict[int, list[int]] = defaultdict(list)
+    projects: list[_Project] = []
+    for pid, p in enumerate(raw):
+        core = frozenset(p["core"])
+        releases = [_Release(r["version"], frozenset(r["dist"]), frozenset(r["miss"])) for r in p["releases"]]
+        for f in unions[pid]:
+            owners[f].append(pid)
+        core_w = sum(idf[f] for f in sorted(core))
+        max_w = max((core_w - sum(idf[f] for f in sorted(r.miss)) + sum(idf[f] for f in sorted(r.dist))
+                     for r in releases), default=0.0)
+        projects.append(_Project(p["name"], p["cpe"], p["license"], p["supplier"], core, core_w, max_w, releases))
+    index = {f: (idf[f], tuple(pids)) for f, pids in owners.items()}
+    return Pack(projects, index)
+
+
+def _version_key(v: str) -> tuple:
+    return tuple((0, int(x)) if x.isdigit() else (1, x) for x in re.findall(r"\d+|[A-Za-z]+", v))
+
+
+def _minor(v: str) -> str:
+    parts = re.findall(r"\d+|[A-Za-z]+", v)
+    return ".".join(parts[:2]) if len(parts) >= 2 else v
+
+
+def _features(view, facts, node, index: dict | None = None) -> dict[int, str]:
+    """feature key -> text for one blob: normalised string literals and the defined symbols of an ELF.
+
+    With ``index`` (the pack's feature keys) only features the pack knows are kept, and the normaliser's filters
+    are skipped: the pack was built with the same normaliser, so a string they reject has no key in the pack and
+    a string whose key is in the pack passed them. Hashing first is several times cheaper than the regex filters."""
+    feats: dict[int, str] = {}
+    for _off, text in facts.strings(node):
+        if index is None:
+            n = normalize_string(text)
+            if n is not None:
+                feats.setdefault(feature_hash("s", n), n)
+            continue
+        t = text.strip()
+        if len(t) < MIN_STRING:
+            continue
+        t = t[:MAX_STRING]
+        h = feature_hash("s", t)
+        if h in index:
+            feats.setdefault(h, t)
+    if node.fmt == "elf":
+        ef = facts.elf(node) or {}
+        for name in ef.get("defined_symbols") or []:
+            h = feature_hash("y", name)
+            if index is None or h in index:
+                feats.setdefault(h, name)
+    return feats
+
+
+def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float, float, list[_Release], list[int]] | None:
+    hits: dict[int, list[int]] = defaultdict(list)
+    for f in sorted(feats):
+        e = pack.index.get(f)
+        if e is not None:
+            for pid in e[1]:
+                hits[pid].append(f)
+    if not hits:
+        return None
+    scored = []
+    for pid, fs in hits.items():
+        p = pack.projects[pid]
+        total = sum(pack.index[f][0] for f in sorted(fs))
+        score = total / p.max_weight if p.max_weight > 0 else 0.0
+        scored.append((score, total, pid))
+    scored.sort(key=lambda t: (-t[0], -t[1], pack.projects[t[2]].name))
+    best_score, best_total, best = scored[0]
+    runner = scored[1][0] if len(scored) > 1 else 0.0
+    margin = best_score - runner
+    if best_score < MIN_SCORE or best_total < MIN_WEIGHT or margin < MIN_MARGIN:
+        return None
+    p = pack.projects[best]
+    matched = sorted(hits[best])
+    if len(matched) < MIN_FEATURES:
+        return None
+    # version: releases whose feature set does not lack what the binary has
+    matched_core = [f for f in matched if f in p.core]
+    matched_other = [f for f in matched if f not in p.core]
+    pens = []
+    for r in p.releases:
+        pen = sum(pack.index[f][0] for f in matched_core if f in r.miss)
+        pen += sum(pack.index[f][0] for f in matched_other if f not in r.dist)
+        pens.append(pen)
+    lowest = min(pens)
+    survivors = [i for i, pen in enumerate(pens) if pen <= lowest + PENALTY_TOLERANCE]
+    versions = sorted((p.releases[i].version for i in survivors), key=_version_key)
+    return p, best_score, margin, best_total, versions, matched
+
+
+def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str], found) -> Candidate:
+    p, score, margin, total, versions, matched = found
+    # The feature sets name the project well, but not its release: the pack holds only the releases one
+    # distribution shipped (a release it lacks is matched to a neighbour: Alpine's openssl 3.3.7 read as 3.6.2), and
+    # vendor security backports add a later release's strings and symbols (Debian's expat 2.5.0 read as 2.8). A
+    # release claimed too new hides vulnerabilities, so the candidates are kept as a property and the component's
+    # version is left to version-string evidence.
+    version = None
+    if len(versions) == 1:
+        basis = "fingerprint-single-candidate"
+    elif len({_minor(v) for v in versions}) == 1:
+        basis = "fingerprint-one-minor-line"
+    else:
+        basis = "fingerprint-ambiguous"
+    core_matched = sum(1 for f in matched if f in p.core)
+    quotes = [feats[f] for f in matched[:MAX_QUOTES] if f in feats]
+    conf = round(min(0.85, 0.45 + 0.4 * score), 3)
+    detail = (f"{len(matched)} of the project's features occur in the binary, {core_matched} of them core features "
+              f"(coverage {score:.2f} of its largest release, margin {margin:.2f} over the runner-up)")
+    # the "binary" prefix: the identity is read from the file's own strings and symbols (CycloneDX technique)
+    ev = [Evidence(method=f"binary:fingerprint:{p.name}", detail=detail, location=f"{rep}",
+                   quote=q[:200], confidence=conf) for q in quotes] or [
+        Evidence(method=f"binary:fingerprint:{p.name}", detail=detail, location=rep, confidence=conf)]
+    props = {"firmbom:fingerprint": "true",
+             "firmbom:fingerprint_score": f"{score:.3f}",
+             "firmbom:fingerprint_margin": f"{margin:.3f}",
+             "firmbom:fingerprint_matched": str(len(matched)),
+             "firmbom:version_basis": basis}
+    if versions:
+        props["firmbom:possible_versions"] = ",".join(versions)
+    # a project the signature database knows merges with its signature sightings (compose keys by group and version)
+    group = f"sig:{p.name}" if p.name in get_database().signatures else f"fp:{p.name}"
+    return Candidate(name=p.name, version=version, type="library", supplier=p.supplier, origin=ORIGIN_OSS,
+                     licenses=[p.license] if p.license else [], purl_type="generic", cpe=p.cpe,
+                     files=node_paths, evidence=ev, properties=props, group_key=group, description=None)
+
+
+def _head(view, node) -> bytes:
+    try:
+        with open(view.blob_path(node), "rb") as f:
+            return f.read(8192)
+    except OSError:
+        return b""
+
+
+def detect_fingerprints(view, facts) -> list[Candidate]:
+    pack = _pack()
+    if pack is None:
+        return []
+    entries: list[tuple[Candidate, float]] = []
+    for sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if not sha or node.size < MIN_FILE or not _wanted(node):
+            continue
+        if node.fmt not in (None, "elf", "pe", "mz", "macho", "macho-fat"):
+            continue
+        if node.fmt is None and b"\0" not in _head(view, node):
+            continue  # raw blobs are binary only: a text file's words are not a component's identity
+        feats = _features(view, facts, node, pack.index)
+        if len(feats) < MIN_FEATURES:
+            continue
+        found = _identify(pack, feats)
+        if found is None:
+            continue
+        paths = sorted({n.path for n in nodes})
+        entries.append((_candidate(pack, paths, paths[0], feats, found), found[1]))
+    return _one_per_project(entries)
+
+
+def _one_per_project(entries: list[tuple[Candidate, float]]) -> list[Candidate]:
+    """One sighting per project in the image: the best-supported one (an explicit release beats an ambiguous one,
+    then the coverage). The files of copies that name the same release, or no release, join it; a copy that names
+    another release is dropped, since one image states one version of a project it does not ship twice."""
+    by_name: dict[str, list[tuple[Candidate, float]]] = {}
+    for cand, score in entries:
+        by_name.setdefault(cand.name, []).append((cand, score))
+    out: list[Candidate] = []
+    for name in sorted(by_name):
+        lst = sorted(by_name[name], key=lambda t: (t[0].version is not None, t[1], t[0].files[0]), reverse=True)
+        best = lst[0][0]
+        files = set(best.files)
+        for cand, _score in lst[1:]:
+            if cand.version is None or cand.version == best.version:
+                files |= set(cand.files)
+                best.evidence.extend(cand.evidence[:1])
+        best.files = sorted(files)
+        out.append(best)
+    return out
+
+
+DETECTORS = [detect_fingerprints]
