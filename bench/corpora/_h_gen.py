@@ -384,7 +384,19 @@ def _known_repros() -> list[dict]:
               "TRX header HDR0 repeated throughout a 64 MiB blob (code review)"),
         _item("generic", "magic-soup-50m", soup,
               "50 MB random bytes with magic numbers of the seed formats planted at random offsets"),
+        _item("lzop", "repro-block-declares-4gib", _lzop_block(0xF0000000),
+              "lzop v0x0940 stream whose one block declares about 4 GiB of output from a 50-byte input (fuzzing "
+              "finding: the decoder committed 3.9 GB before the block bound)"),
     ]
+
+
+def _lzop_block(ulen: int, clen: int = 16) -> bytes:
+    """An lzop stream: a v0x0940 header without checksums or name, then one block of ``clen`` bytes declared
+    ``ulen`` bytes uncompressed."""
+    head = b"\x89LZO\x00\r\n\x1a\n" + struct.pack(">H", 0x0940) + struct.pack(">HH", 0x2060, 0x0940)
+    head += bytes([1, 3]) + struct.pack(">I", 0) + struct.pack(">III", 0o100644, 0, 0) + bytes([0])
+    head += struct.pack(">I", 0)
+    return head + struct.pack(">II", ulen, clen) + bytes(clen)
 
 
 def _zip_symlink_blob(blob: bytes) -> bytes:
