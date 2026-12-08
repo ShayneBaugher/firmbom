@@ -1,6 +1,9 @@
 """Structured identity records that bare-metal / RTOS build systems compile into firmware.
 
 - ESP-IDF ``esp_app_desc_t`` (magic 0xABCD5432): project name, app version, IDF version, build date.
+  The IDF release is the dotted part of the descriptor's ``idf_ver`` (the raw string is kept as a property).
+- ESP-IDF components named by their compiled source paths (``<IDF>/components/<name>/...``), at the descriptor's
+  release unless a signature identifies the directory as a separate upstream project.
 - Zephyr ``"Booting Zephyr OS build"`` banners are handled by the signature pack.
 """
 

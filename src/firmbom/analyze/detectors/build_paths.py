@@ -8,6 +8,9 @@ package into, which names the package and its exact version:
 * Buildroot: ``output/build/<package>-<version>/...``;
 * OpenWrt: ``build_dir/target-<arch>_<libc>/<package>-<version>/...``.
 
+Framework layouts (Zephyr's kernel and west modules, ESP-IDF components in ``firmware_meta``) name a component
+by where a compiled source sits in the framework's tree; see ``zephyr_layout``.
+
 A package that matches a signature entry merges into that component (same group); others are reported
 under their build name with unknown origin. Native/host tool directories are ignored.
 """
