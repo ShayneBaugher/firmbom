@@ -75,6 +75,10 @@ def test_vendored_upstream_component_keeps_its_own_release(tmp_path: Path):
     by = {(c.name, c.version) for c in res.components}
     assert ("acme_sensor", "5.4.5") in by, sorted(by)
     assert not any(n == "wpa_supplicant" and v == "5.4.5" for n, v in by), sorted(by)
+    # the upstream project keeps its own identity: not Espressif's supplier or the IDF licence
+    wpa = [c for c in res.components if "wpa" in c.name.lower()]
+    assert wpa and all(c.supplier != "Espressif Systems" and c.licenses != ["Apache-2.0"] for c in wpa), \
+        [(c.name, c.supplier, c.licenses) for c in wpa]
 
 
 def test_idf_components_without_descriptor_have_no_release(tmp_path: Path):

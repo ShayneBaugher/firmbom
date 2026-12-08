@@ -63,18 +63,18 @@ def _idf_components(data: bytes) -> dict[str, str]:
     return out
 
 
-_UPSTREAM: frozenset[str] | None = None
+_SIGS: dict | None = None  # the signature index by name, built once per process
 
 
-def _upstream_project(name: str) -> bool:
-    """A component directory that a signature identifies as a separate upstream project (wpa_supplicant, lwip):
-    it carries that project's own release, not the IDF release it is built in."""
-    global _UPSTREAM
-    if _UPSTREAM is None:
+def _upstream_project(name: str):
+    """The signature entry of a component directory that is a separate upstream project (wpa_supplicant, lwip,
+    mbedtls), or None: such a component carries that project's own release, supplier and licence, not the IDF's."""
+    global _SIGS
+    if _SIGS is None:
         from .build_paths import _sig_index
-        _UPSTREAM = frozenset(_sig_index())
+        _SIGS = _sig_index()
     low = name.lower()
-    return low in _UPSTREAM or low.replace("_", "-") in _UPSTREAM
+    return _SIGS.get(low) or _SIGS.get(low.replace("_", "-"))
 
 
 _SIGNED_SUFFIX = re.compile(r"(?i)(?:[._-](?:signed|confirmed|encrypted|update|app|image))+$")
@@ -237,15 +237,22 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
                                                         node.path, next(iter(comps.values())), 0.7)],
                                      properties={"firmbom:embedded": "true"}))
             for name, quote in sorted(comps.items()):
-                # IDF's own components share its release; a vendored upstream project keeps its own version
-                version = None if _upstream_project(name) else idf_release
-                out.append(Candidate(name=name, version=version, type="library", supplier="Espressif Systems",
+                ev = [Evidence("framework-layout:esp-idf-component", "ESP-IDF component directory of a compiled source",
+                               node.path, quote, 0.8)]
+                props = {"firmbom:embedded": "true", "firmbom:build_system": "esp-idf"}
+                sig = _upstream_project(name)
+                if sig is not None:
+                    # a vendored upstream project: its own identity, release unknown here (its signature may find it)
+                    out.append(Candidate(name=sig.name, version=None, type=sig.type, supplier=sig.supplier,
+                                         origin=sig.origin, licenses=[sig.license] if sig.license else [],
+                                         purl_type=sig.purl_type, cpe=sig.cpe, files=files, group_key=f"sig:{sig.id}",
+                                         owns_files=False, properties=props, description=sig.title, evidence=ev))
+                    continue
+                # IDF's own components share its release, supplier and licence
+                out.append(Candidate(name=name, version=idf_release, type="library", supplier="Espressif Systems",
                                      origin=ORIGIN_OSS, licenses=["Apache-2.0"], purl_type="generic", files=files,
-                                     group_key=f"idf-component:{name}", owns_files=False,
-                                     properties={"firmbom:embedded": "true", "firmbom:build_system": "esp-idf"},
-                                     evidence=[Evidence("framework-layout:esp-idf-component",
-                                                        "ESP-IDF component directory of a compiled source",
-                                                        node.path, quote, 0.8)]))
+                                     group_key=f"idf-component:{name}", owns_files=False, properties=props,
+                                     evidence=ev))
     return out
 
 
