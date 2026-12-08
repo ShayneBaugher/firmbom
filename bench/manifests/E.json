@@ -1,0 +1,2807 @@
+{
+ "build_failed": {},
+ "corpus": "E",
+ "items": {
+  "avm-fritz-box-3272.126.06.89.image-fritz.box-3272.126.06.89.image": {
+   "bytes": 22302720,
+   "files": {
+    "items/avm-fritz-box-3272.126.06.89.image-fritz.box-3272.126.06.89.image/image.image": "5744b4a6933e5ca0f09ff74c4b1f2ee1cf22f0a3c2b7dcd340993edb5567c04b",
+    "items/avm-fritz-box-3272.126.06.89.image-fritz.box-3272.126.06.89.image/truth.json": "ad8e83182a154188d15e1ec6c42c0613e39f995b23646f7a18b1542f983e4cdc"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 3272",
+   "release_date": "2023-09-07",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-3272/deutschland/fritz.os/FRITZ.Box_3272.126.06.89.image",
+   "vendor": "AVM",
+   "version": "126.06.89"
+  },
+  "avm-fritz-box-3490-07.31": {
+   "bytes": 32020480,
+   "files": {
+    "items/avm-fritz-box-3490-07.31/image.image": "81e519c7a423347aa97111a07124880e0fe495bf66a9056ba8b1f9115d83edf6",
+    "items/avm-fritz-box-3490-07.31/truth.json": "9b6ef4490e666e3cabcfae1cc4ba481568e795f2c862ef0f862fa21ff31dd9dd"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 3490",
+   "release_date": "2023-09-04",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-3490/deutschland/fritz.os/FRITZ.Box_3490-07.31.image",
+   "vendor": "AVM",
+   "version": "07.31"
+  },
+  "avm-fritz-box-4020.07.04.image-fritz.box-4020.07.04.image": {
+   "bytes": 17582080,
+   "files": {
+    "items/avm-fritz-box-4020.07.04.image-fritz.box-4020.07.04.image/image.image": "452035ba494b97d71f562ec1a0678f3cc64df8e253be756229c7acdc3b609b3b",
+    "items/avm-fritz-box-4020.07.04.image-fritz.box-4020.07.04.image/truth.json": "a619bf43999f8118c20d6fdc9a034ad6a69fdd590db52cca8a51ab28fd47f751"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 4020",
+   "release_date": "2024-08-19",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-4020/deutschland/fritz.os/FRITZ.Box_4020.07.04.image",
+   "vendor": "AVM",
+   "version": "07.04"
+  },
+  "avm-fritz-box-4040-08.03": {
+   "bytes": 31139840,
+   "files": {
+    "items/avm-fritz-box-4040-08.03/image.image": "14e63b861de665bda3904578181b7f2874f5b1986181f30fbd8d0a0aba966b73",
+    "items/avm-fritz-box-4040-08.03/truth.json": "b8ab0a881dc7d03ffd220d7ff9c7a376f999b911bff336af06cff9915dd65996"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 4040",
+   "release_date": "2025-11-12",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-4040/deutschland/fritz.os/FRITZ.Box_4040-08.03.image",
+   "vendor": "AVM",
+   "version": "08.03"
+  },
+  "avm-fritz-box-4050-08.51": {
+   "bytes": 44830720,
+   "files": {
+    "items/avm-fritz-box-4050-08.51/image.image": "cf77e09c15eaf53b1f561c86b17b6d73ec00c167ae70b713a6300e6c53afca77",
+    "items/avm-fritz-box-4050-08.51/truth.json": "517335e88c7910c08c4ad1d5501d19e056ff65f3c24ba326cff59a9bf0919f38"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 4050",
+   "release_date": "2026-11-05",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-4050/deutschland/fritz.os/FRITZ.Box_4050-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-4060-08.25": {
+   "bytes": 41861120,
+   "files": {
+    "items/avm-fritz-box-4060-08.25/image.image": "3de11d927d29bcc0f64e1dd34855ebf6691d7ec40aca7a1506bdfa50334dd7ab",
+    "items/avm-fritz-box-4060-08.25/truth.json": "993f70cb648cc2f2583792cd320f860811fc8a21ffcbfa13fe844dac0a24c871"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 4060",
+   "release_date": "2026-07-02",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-4060/deutschland/fritz.os/FRITZ.Box_4060-08.25.image",
+   "vendor": "AVM",
+   "version": "08.25"
+  },
+  "avm-fritz-box-4630-08.51": {
+   "bytes": 47308800,
+   "files": {
+    "items/avm-fritz-box-4630-08.51/image.image": "827b354c8caa7b7125108d426413c648b8fc319d28a67eb916fe6a582616f6aa",
+    "items/avm-fritz-box-4630-08.51/truth.json": "d27ec07a725823c2ffa07c42ffa6da3bb6a86fc2e81f9d6b9fc2f5796052f000"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 4630",
+   "release_date": "2026-11-05",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-4630/deutschland/fritz.os/FRITZ.Box_4630-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-4690-08.51": {
+   "bytes": 46632960,
+   "files": {
+    "items/avm-fritz-box-4690-08.51/image.image": "d30a312fe50edb8d2b010860740dca23ff558f0db93e69fe48e112ef38e42910",
+    "items/avm-fritz-box-4690-08.51/truth.json": "4fc30a9a01708bb2307c421f81922e6cea8d2556a39ea80c860b8d488c502441"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 4690",
+   "release_date": "2026-11-05",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-4690/deutschland/fritz.os/FRITZ.Box_4690-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-5490-07.31": {
+   "bytes": 33269760,
+   "files": {
+    "items/avm-fritz-box-5490-07.31/image.image": "770efb4e368a58104bf362c990114db8b70a5060932ce8bcec7ef1bc75045ab7",
+    "items/avm-fritz-box-5490-07.31/truth.json": "123151d4b50afc0be5eadfadb0ce50b8dc6a49039ca972383622ca39bba8df6f"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 5490",
+   "release_date": "2023-09-04",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-5490/deutschland/fritz.os/FRITZ.Box_5490-07.31.image",
+   "vendor": "AVM",
+   "version": "07.31"
+  },
+  "avm-fritz-box-5491-07.31": {
+   "bytes": 36392960,
+   "files": {
+    "items/avm-fritz-box-5491-07.31/image.image": "a5a3a763a615c2dab226d15463bc05fbc74e844736687fa5cc87a91d2f35f661",
+    "items/avm-fritz-box-5491-07.31/truth.json": "82da5f4b6319908242c5627fde57e8014f058330062f7345c16d25bf22053bf5"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 5491",
+   "release_date": "2023-09-04",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-5491/deutschland/fritz.os/FRITZ.Box_5491-07.31.image",
+   "vendor": "AVM",
+   "version": "07.31"
+  },
+  "avm-fritz-box-5530-fiber-08.25": {
+   "bytes": 40151040,
+   "files": {
+    "items/avm-fritz-box-5530-fiber-08.25/image.image": "43817d5e4400083e5fe9cb66c8e8cfee5d9cc97a6c38b37dc1b5e64f0901d943",
+    "items/avm-fritz-box-5530-fiber-08.25/truth.json": "e20f69247a52ffb74f0ca06f5cd63c45b56e91dcb8036510403bc1776acf6cda"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 5530 Fiber",
+   "release_date": "2026-06-18",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-5530-fiber/deutschland/fritz.os/FRITZ.Box_5530_Fiber-08.25.image",
+   "vendor": "AVM",
+   "version": "08.25"
+  },
+  "avm-fritz-box-5590-fiber-08.51": {
+   "bytes": 57169920,
+   "files": {
+    "items/avm-fritz-box-5590-fiber-08.51/image.image": "8943d36b0d695e2674d53af2f557822741c1009e48df6d123e6d37c07dea0494",
+    "items/avm-fritz-box-5590-fiber-08.51/truth.json": "649ad37dd352b7df097967eadbb7821c7f1be178af7242a7ea3233b9c8501ca2"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 5590 Fiber",
+   "release_date": "2026-11-17",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-5590-fiber/deutschland/fritz.os/FRITZ.Box_5590_Fiber-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-5630-08.50": {
+   "bytes": 48107520,
+   "files": {
+    "items/avm-fritz-box-5630-08.50/image.image": "6eedc5f1e2db1e29dd2dc12fe3cdd344ee7f685839a986d0aa2788cd32d8f041",
+    "items/avm-fritz-box-5630-08.50/truth.json": "5622d05bd2dfa900a52e2ca49c98e850256257b2ee35d677464781ed7e53b23a"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 5630",
+   "release_date": "2026-10-08",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-5630/deutschland/fritz.os/FRITZ.Box_5630-08.50.image",
+   "vendor": "AVM",
+   "version": "08.50"
+  },
+  "avm-fritz-box-5690-08.51": {
+   "bytes": 56145920,
+   "files": {
+    "items/avm-fritz-box-5690-08.51/image.image": "bd42703ee47fe7e2fcaac0fc03c27356da9676f05f99ef694cd512293c050f84",
+    "items/avm-fritz-box-5690-08.51/truth.json": "021d028586b34ca2451bdc1e1a9399eed1d4e4631c3ef0a385346df50b94061b"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 5690",
+   "release_date": "2026-11-12",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-5690/deutschland/fritz.os/FRITZ.Box_5690-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-5690-pro-08.51": {
+   "bytes": 59596800,
+   "files": {
+    "items/avm-fritz-box-5690-pro-08.51/image.image": "86952d64ca179442d017289205b841bc5deabadb93ff41a1a3527eb89b9fdc54",
+    "items/avm-fritz-box-5690-pro-08.51/truth.json": "474b1cb1364583a45ab0df604ffea8115a39b90fc25fdf020a4fe75484852475"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 5690 Pro",
+   "release_date": "2026-11-10",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-5690-pro/deutschland/fritz.os/FRITZ.Box_5690_Pro-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-5690-xgs-08.51": {
+   "bytes": 49756160,
+   "files": {
+    "items/avm-fritz-box-5690-xgs-08.51/image.image": "404d1131bb93fc413193e5a459307a8cac9ce52a6609c3bdfda1a21d44912256",
+    "items/avm-fritz-box-5690-xgs-08.51/truth.json": "abb3ffe04961b4aaf9661559b18a4f05aef77eb358a2d431c35be86c90f0ed43"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 5690 XGS",
+   "release_date": "2026-11-03",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-5690-xgs/deutschland/fritz.os/FRITZ.Box_5690_XGS-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6430-cable-07.30": {
+   "bytes": 35911680,
+   "files": {
+    "items/avm-fritz-box-6430-cable-07.30/image.image": "52e3687d7363301453aa4fe0c712126874c90d3c138dee0792213dab11f5d815",
+    "items/avm-fritz-box-6430-cable-07.30/truth.json": "53e0e24e62bc56643d03345e675d748bf6b46227da0dcf86ddcda396fb1bb840"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6430 Cable",
+   "release_date": "2023-09-05",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6430-cable/deutschland/fritz.os/FRITZ.Box_6430_Cable-07.30.image",
+   "vendor": "AVM",
+   "version": "07.30"
+  },
+  "avm-fritz-box-6490-cable-07.57": {
+   "bytes": 39741440,
+   "files": {
+    "items/avm-fritz-box-6490-cable-07.57/image.image": "f518ce6baa05b30d84264d9349cca9bf0b9402986d4112bda8ad73a04f9ede6d",
+    "items/avm-fritz-box-6490-cable-07.57/truth.json": "82a18ed47b55c1e3df67026e1876d904d421b9f6506373719d1c0e73f6369e0b"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6490 Cable",
+   "release_date": "2023-09-04",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6490-cable/deutschland/fritz.os/FRITZ.Box_6490_Cable-07.57.image",
+   "vendor": "AVM",
+   "version": "07.57"
+  },
+  "avm-fritz-box-6590-cable-07.57": {
+   "bytes": 39290880,
+   "files": {
+    "items/avm-fritz-box-6590-cable-07.57/image.image": "0c539499044a807c2dfa3ffdf5eafe6016096912fa6e13374f48afa46cd0abae",
+    "items/avm-fritz-box-6590-cable-07.57/truth.json": "81e87f9d9dbff47d389500380fce360805269fa977374082a2f1d0e1946cc14b"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6590 Cable",
+   "release_date": "2023-09-04",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6590-cable/deutschland/fritz.os/FRITZ.Box_6590_Cable-07.57.image",
+   "vendor": "AVM",
+   "version": "07.57"
+  },
+  "avm-fritz-box-6591-cable-08.26": {
+   "bytes": 61501440,
+   "files": {
+    "items/avm-fritz-box-6591-cable-08.26/image.image": "5323d875b22ae562434bb11e40d359c7484882d95db8d9176ccd38469c38bade",
+    "items/avm-fritz-box-6591-cable-08.26/truth.json": "ce960f719e8720b8b111f648f1634755c611be11065b20d69e326ae181b5d2fa"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6591 Cable",
+   "release_date": "2026-12-03",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6591-cable/deutschland/fritz.os/FRITZ.Box_6591_Cable-08.26.image",
+   "vendor": "AVM",
+   "version": "08.26"
+  },
+  "avm-fritz-box-6660-cable-08.51": {
+   "bytes": 62187520,
+   "files": {
+    "items/avm-fritz-box-6660-cable-08.51/image.image": "fc34bd2af992ce2a81e9d606bad7e5826b03bdb86de8ffd4a6f781ed15c54f5a",
+    "items/avm-fritz-box-6660-cable-08.51/truth.json": "856f8ba43f4279dc6eaf6f5788fdc52d32bfd8edda8d43bcc92332bbe52c542b"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6660 Cable",
+   "release_date": "2026-11-12",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6660-cable/deutschland/fritz.os/FRITZ.Box_6660_Cable-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6670-cable-08.51": {
+   "bytes": 73594880,
+   "files": {
+    "items/avm-fritz-box-6670-cable-08.51/image.image": "0f90c2eec3990c77c8c9bb9d94403daf0808483b6e24f7293719d1595d96bf33",
+    "items/avm-fritz-box-6670-cable-08.51/truth.json": "ff3d2204752469266314c09c2cfb4218079cf99e9c1371cb8604d0c7a3d7363b"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6670 Cable",
+   "release_date": "2026-11-05",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6670-cable/deutschland/fritz.os/FRITZ.Box_6670_Cable-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6690-cable-08.51": {
+   "bytes": 67706880,
+   "files": {
+    "items/avm-fritz-box-6690-cable-08.51/image.image": "491cbc065149a4bf970e766ce59c77504faf9862ab88e03b62c5ab64d69b7014",
+    "items/avm-fritz-box-6690-cable-08.51/truth.json": "80b63c53535b2a3dab8ccd2ff20b3ec0306a0d35974f620774a0794c2bed8e44"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6690 Cable",
+   "release_date": "2026-11-05",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6690-cable/deutschland/fritz.os/FRITZ.Box_6690_Cable-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6690-pro-08.51": {
+   "bytes": 73717760,
+   "files": {
+    "items/avm-fritz-box-6690-pro-08.51/image.image": "9b4f4dfaba33f57fe16f427bff98fdb1413494c8be5bc01a39c0105f05ac85bb",
+    "items/avm-fritz-box-6690-pro-08.51/truth.json": "d82023b74c6d9c9e2374653f878b0d16174a0e950e97eddcdf5d3370441b4fb7"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6690 Pro",
+   "release_date": "2026-11-12",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6690-pro/deutschland/fritz.os/FRITZ.Box_6690_Pro-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6810-lte.108.06.35.image-fritz.box-6810-lte.108.06.35.image": {
+   "bytes": 14602240,
+   "files": {
+    "items/avm-fritz-box-6810-lte.108.06.35.image-fritz.box-6810-lte.108.06.35.image/image.image": "ed3398695c394adf191ca6720091adba5ce53a651496176ee892f9d6108064d5",
+    "items/avm-fritz-box-6810-lte.108.06.35.image-fritz.box-6810-lte.108.06.35.image/truth.json": "c80661121caa5b5c86905e89c176792d99feb566fd6e08a08a3e06bf18999ca6"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6810 LTE",
+   "release_date": "2023-09-07",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6810-lte/deutschland/fritz.os/FRITZ.Box_6810_LTE.108.06.35.image",
+   "vendor": "AVM",
+   "version": "108.06.35"
+  },
+  "avm-fritz-box-6820v1-lte-07.30": {
+   "bytes": 28334080,
+   "files": {
+    "items/avm-fritz-box-6820v1-lte-07.30/image.image": "3948449d89708589cde05e8495a34cb7ed1efeb880d1ed4539b07d4594069450",
+    "items/avm-fritz-box-6820v1-lte-07.30/truth.json": "58fdd5e8c252f0af7118d71c440387d563f91b2df3264b801417c7cf9f3e7bc8"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6820v1 LTE",
+   "release_date": "2023-09-07",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6820-lte/deutschland/fritz.os/FRITZ.Box_6820v1_LTE-07.30.image",
+   "vendor": "AVM",
+   "version": "07.30"
+  },
+  "avm-fritz-box-6820v2-lte-07.59": {
+   "bytes": 32788480,
+   "files": {
+    "items/avm-fritz-box-6820v2-lte-07.59/image.image": "d7cd9564e0e36a6cec7417bda9abf2ef19025cab2f553d3a291880792f21f732",
+    "items/avm-fritz-box-6820v2-lte-07.59/truth.json": "60eaee32b6f5df5216ebd973772dccf628d3021f742a73c5183be751e7c033e5"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6820v2 LTE",
+   "release_date": "2024-11-29",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6820-lte-v2/deutschland/fritz.os/FRITZ.Box_6820v2_LTE-07.59.image",
+   "vendor": "AVM",
+   "version": "07.59"
+  },
+  "avm-fritz-box-6820v3-lte-07.59": {
+   "bytes": 78510080,
+   "files": {
+    "items/avm-fritz-box-6820v3-lte-07.59/image.image": "0b1b3120c084ff9715cfa690b62e96258439c98780996a85db7887296df69044",
+    "items/avm-fritz-box-6820v3-lte-07.59/truth.json": "1028193d2558faee743f295a51cbb57fd7bfee897b24d658cf082e5fa589a662"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6820v3 LTE",
+   "release_date": "2024-11-28",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6820-lte-v3/deutschland/fritz.os/FRITZ.Box_6820v3_LTE-07.59.image",
+   "vendor": "AVM",
+   "version": "07.59"
+  },
+  "avm-fritz-box-6820v4-lte-07.59": {
+   "bytes": 32788480,
+   "files": {
+    "items/avm-fritz-box-6820v4-lte-07.59/image.image": "d7cd9564e0e36a6cec7417bda9abf2ef19025cab2f553d3a291880792f21f732",
+    "items/avm-fritz-box-6820v4-lte-07.59/truth.json": "af79e8ffd741e65932c66c6bdcf4e908c26d814d591f5570800a0738fae55e4c"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6820v4 LTE",
+   "release_date": "2024-12-03",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6820-lte-v4/deutschland/fritz.os/FRITZ.Box_6820v4_LTE-07.59.image",
+   "vendor": "AVM",
+   "version": "07.59"
+  },
+  "avm-fritz-box-6825-4g-08.51": {
+   "bytes": 119971840,
+   "files": {
+    "items/avm-fritz-box-6825-4g-08.51/image.image": "05fd30c538a1cc273e29c95e424613a95a23dc576d82fa35e76000030ba2f48c",
+    "items/avm-fritz-box-6825-4g-08.51/truth.json": "4fd3043a70446796651d7fab0bd1fff4454cdf0eb326e1dc4a847a26d7acb9ac"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6825 4G",
+   "release_date": "2026-11-26",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6825-4g/deutschland/fritz.os/FRITZ.Box_6825_4G-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6840-lte.105.06.88.image-fritz.box-6840-lte.105.06.88.image": {
+   "bytes": 24401920,
+   "files": {
+    "items/avm-fritz-box-6840-lte.105.06.88.image-fritz.box-6840-lte.105.06.88.image/image.image": "9d0f4e3b104a81884b7faf85ad80f0756f964c00910b0e498ed42145efa84607",
+    "items/avm-fritz-box-6840-lte.105.06.88.image-fritz.box-6840-lte.105.06.88.image/truth.json": "011481c44282b412c0b195b6149c78b621aa27937b601abbb0d114fd07270198"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6840 LTE",
+   "release_date": "2023-09-07",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6840-lte/deutschland/fritz.os/FRITZ.Box_6840_LTE.105.06.88.image",
+   "vendor": "AVM",
+   "version": "105.06.88"
+  },
+  "avm-fritz-box-6842-lte.123.06.35.image-fritz.box-6842-lte.123.06.35.image": {
+   "bytes": 16455680,
+   "files": {
+    "items/avm-fritz-box-6842-lte.123.06.35.image-fritz.box-6842-lte.123.06.35.image/image.image": "eafd4f18202dcb8aa93cf5acf749bde4aa5aeaac4cc8855effe78ce570580a7d",
+    "items/avm-fritz-box-6842-lte.123.06.35.image-fritz.box-6842-lte.123.06.35.image/truth.json": "628c17f9a72169bc9e8df72e201610239e6e7b30661b9f17f7d1f56242d67b6d"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6842 LTE",
+   "release_date": "2023-09-07",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6842-lte/deutschland/fritz.os/FRITZ.Box_6842_LTE.123.06.35.image",
+   "vendor": "AVM",
+   "version": "123.06.35"
+  },
+  "avm-fritz-box-6850-4g-08.51": {
+   "bytes": 122050560,
+   "files": {
+    "items/avm-fritz-box-6850-4g-08.51/image.image": "c460e162a1262fd7f04e4e281c40bc266ba96d6a4083a639e567217148e9bebf",
+    "items/avm-fritz-box-6850-4g-08.51/truth.json": "96928065f30676fa45d2f14eae93891bad52771ae548844b4e609a46ad1f4a14"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6850 4G",
+   "release_date": "2026-12-01",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6850-4g/deutschland/fritz.os/FRITZ.Box_6850_4G-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6850-5g-08.51": {
+   "bytes": 189409280,
+   "files": {
+    "items/avm-fritz-box-6850-5g-08.51/image.image": "70ff84d385e8ce8d83559a934e94eaf57891c345aab48595d90acbfebd0f749e",
+    "items/avm-fritz-box-6850-5g-08.51/truth.json": "9ee4050eefda78d88b363f4b2a6dd49c7ef1f61adcdb686d6c1e98d0dbbdced4"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6850 5G",
+   "release_date": "2026-12-01",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6850-5g/deutschland/fritz.os/FRITZ.Box_6850_5G-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6850-5g-v2-08.51": {
+   "bytes": 127037440,
+   "files": {
+    "items/avm-fritz-box-6850-5g-v2-08.51/image.image": "febb339cc6064cf398b459cd0dffa70bc85789ff17634f6562a2fbd724010903",
+    "items/avm-fritz-box-6850-5g-v2-08.51/truth.json": "29beaf1753424e58682936774c54081d083b34682fdb796a497a69a76345c7e5"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6850 5G v2",
+   "release_date": "2026-12-01",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6850-5g-v2/deutschland/fritz.os/FRITZ.Box_6850_5G_v2-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6850-lte-08.51": {
+   "bytes": 93921280,
+   "files": {
+    "items/avm-fritz-box-6850-lte-08.51/image.image": "74d34f9e1a7f5f1e569ae8e615e571fee3a63bdb124bfa6daa39cc9b49c5f033",
+    "items/avm-fritz-box-6850-lte-08.51/truth.json": "a2f37580543eed8886b4bf1d4fe9a8a3119390a6fe0616acc70d28b2a2738d04"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6850 LTE",
+   "release_date": "2026-12-01",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6850-lte/deutschland/fritz.os/FRITZ.Box_6850_LTE-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6860-5g-08.51": {
+   "bytes": 173885440,
+   "files": {
+    "items/avm-fritz-box-6860-5g-08.51/image.image": "b106b8d3f4b4098c479fbdeb8a56a3db7d44e7ba60018a94c5bbfe7c1425c96c",
+    "items/avm-fritz-box-6860-5g-08.51/truth.json": "09c97cb4860ffb38b48d2ab8dfea4ee1fdb9efb5c0ae581aa7ff5d208b384083"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6860 5G",
+   "release_date": "2026-11-26",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6860-5g/deutschland/fritz.os/FRITZ.Box_6860_5G-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6860-5g-v2-08.51": {
+   "bytes": 174868480,
+   "files": {
+    "items/avm-fritz-box-6860-5g-v2-08.51/image.image": "fcc122815927dd709c319d024db476ca5c7aa52a7f92c3d3f26193b1b0b4b61e",
+    "items/avm-fritz-box-6860-5g-v2-08.51/truth.json": "869291b966f5ebde2b39951c16231f9726ddeadbc6811353ae083ec726ee999c"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6860 5G v2",
+   "release_date": "2026-11-26",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6860-5g-v2/deutschland/fritz.os/FRITZ.Box_6860_5G_v2-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-6890-lte-07.57": {
+   "bytes": 51384320,
+   "files": {
+    "items/avm-fritz-box-6890-lte-07.57/image.image": "8363cbbeb15f35f5a6342b98d267423a74fe0d2573650205eb14dfdc32d99424",
+    "items/avm-fritz-box-6890-lte-07.57/truth.json": "b0eaeae88fc5d42fb351440ee1ab53de9cae501ffed6399509b8c34dbf0a615c"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 6890 LTE",
+   "release_date": "2023-09-04",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-6890-lte/deutschland/fritz.os/FRITZ.Box_6890_LTE-07.57.image",
+   "vendor": "AVM",
+   "version": "07.57"
+  },
+  "avm-fritz-box-7272-06.89": {
+   "bytes": 24514560,
+   "files": {
+    "items/avm-fritz-box-7272-06.89/image.image": "ec7f3d73a954193e2e18cbedc8b400cccab57887695e2b8f4599c2211cd591ea",
+    "items/avm-fritz-box-7272-06.89/truth.json": "3681ec4e27ecacd00ac3770d2ee640d75f75bf3ee776f00a81c289c942c4e534"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7272",
+   "release_date": "2023-09-07",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7272/deutschland/fritz.os/FRITZ.Box_7272-06.89.image",
+   "vendor": "AVM",
+   "version": "06.89"
+  },
+  "avm-fritz-box-7312.annexb.117.06.56.image-fritz.box-7312.annexb.117.06.56.image": {
+   "bytes": 14264320,
+   "files": {
+    "items/avm-fritz-box-7312.annexb.117.06.56.image-fritz.box-7312.annexb.117.06.56.image/image.image": "85b36f23d12e4302982bcf5403dd83ffe2c50c96c1417bc07709b280d7426453",
+    "items/avm-fritz-box-7312.annexb.117.06.56.image-fritz.box-7312.annexb.117.06.56.image/truth.json": "de01f183718a8d1464392399ac5f5bd58fa0efdf96a0b3c33574632c1a6af418"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7312.AnnexB",
+   "release_date": "2023-09-07",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7312/deutschland/fritz.os/FRITZ.Box_7312.AnnexB.117.06.56.image",
+   "vendor": "AVM",
+   "version": "117.06.56"
+  },
+  "avm-fritz-box-7362-sl-07.18": {
+   "bytes": 27709440,
+   "files": {
+    "items/avm-fritz-box-7362-sl-07.18/image.image": "f1333b1b74e397f4f36e1bc26b768f20274e082e73afb7363445277ddc1f9b32",
+    "items/avm-fritz-box-7362-sl-07.18/truth.json": "d3700d7f3d9f8ad9d5254db4db595b347ee46bc09b72e64692f2aa177f35d070"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7362 SL",
+   "release_date": "2024-08-21",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7362-sl/deutschland/fritz.os/FRITZ.Box_7362_SL-07.18.image",
+   "vendor": "AVM",
+   "version": "07.18"
+  },
+  "avm-fritz-box-7369.en-fritz.box-7369.en-de-es-it-fr-pl.119.06.34.image": {
+   "bytes": 22149120,
+   "files": {
+    "items/avm-fritz-box-7369.en-fritz.box-7369.en-de-es-it-fr-pl.119.06.34.image/image.image": "cae1e26d1b7fe0a5e218b86de5bb4d6660c13271013b203fe6fa81a352c2a197",
+    "items/avm-fritz-box-7369.en-fritz.box-7369.en-de-es-it-fr-pl.119.06.34.image/truth.json": "09761a17c4f9456a9810d5aadf0bba579f176e960de17a92f6efe132ad38d8ec"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7369.en-de-es-it-fr-pl",
+   "release_date": "2023-09-07",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7369/other/fritz.os/FRITZ.Box_7369.en-de-es-it-fr-pl.119.06.34.image",
+   "vendor": "AVM",
+   "version": "119.06.34"
+  },
+  "avm-fritz-box-7412.137.06.88.image-fritz.box-7412.137.06.88.image": {
+   "bytes": 20981760,
+   "files": {
+    "items/avm-fritz-box-7412.137.06.88.image-fritz.box-7412.137.06.88.image/image.image": "ae50404f6e4352344d7518ad663cf12cf6ac171191a5553f88199750dd5dc66b",
+    "items/avm-fritz-box-7412.137.06.88.image-fritz.box-7412.137.06.88.image/truth.json": "cd294377f280aa3f2620f83a3871e5dcf447e3c826f968219f82cdb15e9a11ec"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7412",
+   "release_date": "2023-09-05",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7412/deutschland/fritz.os/FRITZ.Box_7412.137.06.88.image",
+   "vendor": "AVM",
+   "version": "137.06.88"
+  },
+  "avm-fritz-box-7430-07.31": {
+   "bytes": 28856320,
+   "files": {
+    "items/avm-fritz-box-7430-07.31/image.image": "3dd6940c3aea429944d41508cc6c5a4e3573dae8ad9bf92e293e5bf945a6ecf4",
+    "items/avm-fritz-box-7430-07.31/truth.json": "e570c9b4346f709a17ecee8f65dd2d3c648b849acb16c109ef58a891541a3f20"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7430",
+   "release_date": "2023-09-04",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7430/deutschland/fritz.os/FRITZ.Box_7430-07.31.image",
+   "vendor": "AVM",
+   "version": "07.31"
+  },
+  "avm-fritz-box-7490-07.63": {
+   "bytes": 38123520,
+   "files": {
+    "items/avm-fritz-box-7490-07.63/image.image": "66942ff092f1c75502feefd3062907cd52b7f0474567aac87012c3d750fc81f8",
+    "items/avm-fritz-box-7490-07.63/truth.json": "4b24c49fa60a9fc98453f53375729c0485ebeb90bf92e9dd3fc59c734acde0db"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7490",
+   "release_date": "2026-12-03",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7490/deutschland/fritz.os/FRITZ.Box_7490-07.63.image",
+   "vendor": "AVM",
+   "version": "07.63"
+  },
+  "avm-fritz-box-7510-08.51": {
+   "bytes": 45455360,
+   "files": {
+    "items/avm-fritz-box-7510-08.51/image.image": "f07f01ae476941da501f010581281647384d45e017cf287086457d9d96d630be",
+    "items/avm-fritz-box-7510-08.51/truth.json": "455ca4aa5181642da9bdf76900e8d257d7b505070b06c247c2a16b5b412ad26a"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7510",
+   "release_date": "2026-11-19",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7510/deutschland/fritz.os/FRITZ.Box_7510-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-7520-08.26": {
+   "bytes": 41881600,
+   "files": {
+    "items/avm-fritz-box-7520-08.26/image.image": "3fa12e5255703ea93987825a270da83336be0abad47b12099456c16994a61f15",
+    "items/avm-fritz-box-7520-08.26/truth.json": "35872e1cd3d9971534f84907c184836266668d5e873a04aefe5aad719d06d0cc"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7520",
+   "release_date": "2026-12-03",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7520/deutschland/fritz.os/FRITZ.Box_7520-08.26.image",
+   "vendor": "AVM",
+   "version": "08.26"
+  },
+  "avm-fritz-box-7520-b-08.26": {
+   "bytes": 44759040,
+   "files": {
+    "items/avm-fritz-box-7520-b-08.26/image.image": "6a4fb69b7d5dd936ed5fdc3195dbf3f4adf15fcd7102ad4191b132ce6d0ceda2",
+    "items/avm-fritz-box-7520-b-08.26/truth.json": "9b95c57462baa96da0e85b6f357a8547dbed68c56b3cff7506c449a19d3759c4"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7520 B",
+   "release_date": "2026-12-03",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7520-B/deutschland/fritz.os/FRITZ.Box_7520_B-08.26.image",
+   "vendor": "AVM",
+   "version": "08.26"
+  },
+  "avm-fritz-box-7530-08.26": {
+   "bytes": 41881600,
+   "files": {
+    "items/avm-fritz-box-7530-08.26/image.image": "b5b842ddc8e66db97b32756d108f3fb92a6dc7ed8bbbbbc964a5cb11d0528038",
+    "items/avm-fritz-box-7530-08.26/truth.json": "5df12daaa0fd18422c46c91cf29823f3c8cba2babff2c9eac5430e018f5d2903"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7530",
+   "release_date": "2026-11-26",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7530/deutschland/fritz.os/FRITZ.Box_7530-08.26.image",
+   "vendor": "AVM",
+   "version": "08.26"
+  },
+  "avm-fritz-box-7530-ax-08.50": {
+   "bytes": 41963520,
+   "files": {
+    "items/avm-fritz-box-7530-ax-08.50/image.image": "0bc4f7a57572abe130b7585673792b41ba290685c4a11ce85ac84601ed0c729f",
+    "items/avm-fritz-box-7530-ax-08.50/truth.json": "3313c51544ae78bd1d85b584a76c7f59af9a54ffcdc2ada96ec0ea86f03984ea"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7530 AX",
+   "release_date": "2026-10-22",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7530-ax/deutschland/fritz.os/FRITZ.Box_7530_AX-08.50.image",
+   "vendor": "AVM",
+   "version": "08.50"
+  },
+  "avm-fritz-box-7560-07.30": {
+   "bytes": 33095680,
+   "files": {
+    "items/avm-fritz-box-7560-07.30/image.image": "69b4ed39b7fce9ab0f66acf371370ecb1c35b655bf0ffc4d2062bf7a9e239f49",
+    "items/avm-fritz-box-7560-07.30/truth.json": "cf7540b21f4795d46a34e8b40ecf919faaf8682f3c72c6dfed29ad3883c1fe70"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7560",
+   "release_date": "2023-09-04",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7560/deutschland/fritz.os/FRITZ.Box_7560-07.30.image",
+   "vendor": "AVM",
+   "version": "07.30"
+  },
+  "avm-fritz-box-7580-07.30": {
+   "bytes": 32686080,
+   "files": {
+    "items/avm-fritz-box-7580-07.30/image.image": "77d26d7903906aa07debcd2f2a8eafff05290d65ff175a224e559e2255e668e4",
+    "items/avm-fritz-box-7580-07.30/truth.json": "ac8b0264f9761e2833a770e9f59aa5cf02ffbe48e74945f1b312b2fdef1a27b2"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7580",
+   "release_date": "2023-09-04",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7580/deutschland/fritz.os/FRITZ.Box_7580-07.30.image",
+   "vendor": "AVM",
+   "version": "07.30"
+  },
+  "avm-fritz-box-7581-07.18": {
+   "bytes": 32010240,
+   "files": {
+    "items/avm-fritz-box-7581-07.18/image.image": "42f1dea02e80cd8543250e08c23498b77a7ba3e445d71b62f2e280e93db6b779",
+    "items/avm-fritz-box-7581-07.18/truth.json": "21c77314b36e575d9bd438090af31625a428f28c6f9e0950eb57ef1f95db5ac8"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7581",
+   "release_date": "2024-08-19",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7581/other/fritz.os/FRITZ.Box_7581-07.18.image",
+   "vendor": "AVM",
+   "version": "07.18"
+  },
+  "avm-fritz-box-7582-07.18": {
+   "bytes": 32256000,
+   "files": {
+    "items/avm-fritz-box-7582-07.18/image.image": "468f8f4a61e542986bb8e361837efc763dd7c3ba03bb52ebbc42739221bc6659",
+    "items/avm-fritz-box-7582-07.18/truth.json": "bb99d5c198020e359d59b3b64f4794b01ae3c7a79715fb21c714fa7e175e1d68"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7582",
+   "release_date": "2024-08-19",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7582/other/fritz.os/FRITZ.Box_7582-07.18.image",
+   "vendor": "AVM",
+   "version": "07.18"
+  },
+  "avm-fritz-box-7583-08.26": {
+   "bytes": 42332160,
+   "files": {
+    "items/avm-fritz-box-7583-08.26/image.image": "0ec166d81ad7966f5eac4d062f06c6d7a915aca233f8c82967ce3352e50076eb",
+    "items/avm-fritz-box-7583-08.26/truth.json": "9354b85815e48a3ab1a42aa2e6bd004821479faf90665f85c2f59489060cef35"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7583",
+   "release_date": "2026-07-01",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7583/deutschland/fritz.os/FRITZ.Box_7583-08.26.image",
+   "vendor": "AVM",
+   "version": "08.26"
+  },
+  "avm-fritz-box-7583-vdsl-08.26": {
+   "bytes": 42332160,
+   "files": {
+    "items/avm-fritz-box-7583-vdsl-08.26/image.image": "1a262f6f4684e4ebd206af1bc3e765bb0e1badbe1df1d616da0494acc68ddf33",
+    "items/avm-fritz-box-7583-vdsl-08.26/truth.json": "4362828054c00628c8560c724ecec40c59e81a1099fe36c68c878f5ae2872a99"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7583 VDSL",
+   "release_date": "2026-07-01",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7583-vdsl/deutschland/fritz.os/FRITZ.Box_7583_VDSL-08.26.image",
+   "vendor": "AVM",
+   "version": "08.26"
+  },
+  "avm-fritz-box-7590-08.51": {
+   "bytes": 43601920,
+   "files": {
+    "items/avm-fritz-box-7590-08.51/image.image": "1bb51caed5f252de64df2e506df0e3e8d969ed7f525d5481c4636d48332db0df",
+    "items/avm-fritz-box-7590-08.51/truth.json": "f2f50593d5372d43a1a7d12d86ae8ae45a4a795dedbb32e8f5fecf60155540cc"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7590",
+   "release_date": "2026-11-10",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7590/deutschland/fritz.os/FRITZ.Box_7590-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-7590-ax-08.51": {
+   "bytes": 43704320,
+   "files": {
+    "items/avm-fritz-box-7590-ax-08.51/image.image": "6f5601225b3fc8952cb3e62a58db1ea6908fa5c9f5ce2a090260cb1d6de4084e",
+    "items/avm-fritz-box-7590-ax-08.51/truth.json": "e3294715c48bfe6efeba84c11cece28506eb77fee0a56f7252bfbd51883af99c"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7590 AX",
+   "release_date": "2026-11-10",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7590-ax/deutschland/fritz.os/FRITZ.Box_7590_AX-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-7620-08.51": {
+   "bytes": 49571840,
+   "files": {
+    "items/avm-fritz-box-7620-08.51/image.image": "14556ed8dc810d8a5329badf5e3c275ae489f4e10fdb6a4bf6a58769edb49551",
+    "items/avm-fritz-box-7620-08.51/truth.json": "568c5ecdfb5694c133b13470fb236a889eef3a1858c71b6b600f6e458b5af7dc"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7620",
+   "release_date": "2026-12-03",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7620/deutschland/fritz.os/FRITZ.Box_7620-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-7630-08.51": {
+   "bytes": 49571840,
+   "files": {
+    "items/avm-fritz-box-7630-08.51/image.image": "0a03e50390b936afe9c10e9536c8f458b07afec1718edcafda85c7f64828fd7f",
+    "items/avm-fritz-box-7630-08.51/truth.json": "00d379a28ebfe26b4e42f3a058d32f7222d1c2848047467db27c3f0f14da563b"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7630",
+   "release_date": "2026-11-05",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7630/deutschland/fritz.os/FRITZ.Box_7630-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-7630-b-08.51": {
+   "bytes": 49571840,
+   "files": {
+    "items/avm-fritz-box-7630-b-08.51/image.image": "cebb72605bb82df138394c3d8a5c045339a10233f86e3de1a35f5c03f26a933e",
+    "items/avm-fritz-box-7630-b-08.51/truth.json": "4763c8d002bc0e381029fa3d8a130246362a5955167295c914352c790da4c0b7"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7630 B",
+   "release_date": "2026-11-05",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7630-b/deutschland/fritz.os/FRITZ.Box_7630_B-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-7632-08.51": {
+   "bytes": 49592320,
+   "files": {
+    "items/avm-fritz-box-7632-08.51/image.image": "655b59a00137cd8f2fcec385fa107b60cfd0c36b2ae0213ce057115b02b92c14",
+    "items/avm-fritz-box-7632-08.51/truth.json": "bcb62db9ddc9168c25f97c2af741a1133d1e6d21144db7c8073ee2183e8c4bc6"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7632",
+   "release_date": "2026-11-04",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7632/deutschland/fritz.os/FRITZ.Box_7632-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-7682-08.51": {
+   "bytes": 48875520,
+   "files": {
+    "items/avm-fritz-box-7682-08.51/image.image": "10b1e200240b08f29b10f2ded6446cf6a6a95dffe47b64170b37a9cb5aa8a96d",
+    "items/avm-fritz-box-7682-08.51/truth.json": "6bfbfc926c1b9c7c9737c25db062f0b7e59f4a0cf9162bceaa2ba4ae1cf1304c"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7682",
+   "release_date": "2026-11-12",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7682/deutschland/fritz.os/FRITZ.Box_7682-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-7690-08.51": {
+   "bytes": 47800320,
+   "files": {
+    "items/avm-fritz-box-7690-08.51/image.image": "461176ffc1b3d9aecb23568304dc5f0b3c7bab3507b489b9d9fe0528d3353a7f",
+    "items/avm-fritz-box-7690-08.51/truth.json": "a6a08e6e61b0a4f7f7b5a520462f94524b0ab58dd53865c013304b577a8c8e97"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box 7690",
+   "release_date": "2026-11-12",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7690/deutschland/fritz.os/FRITZ.Box_7690-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-dsl-fiber-7-08.51": {
+   "bytes": 62197760,
+   "files": {
+    "items/avm-fritz-box-dsl-fiber-7-08.51/image.image": "25d6c0a2b2335fa2a6f3e4fb2b209d97e52754b8d9baeb6143f6488df5ffaa31",
+    "items/avm-fritz-box-dsl-fiber-7-08.51/truth.json": "64d2f46186168558ca9a5ae4e6d8f58706ba8761a584c5b5c82017b715ea0d55"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box DSL Fiber 7-90",
+   "release_date": "2026-11-25",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-dsl-fiber-7-90/deutschland/fritz.os/FRITZ.Box_DSL_Fiber_7-90-08.51.image",
+   "vendor": "AVM",
+   "version": "08.51"
+  },
+  "avm-fritz-box-fon-wlan-7360-06.36": {
+   "bytes": 16619520,
+   "files": {
+    "items/avm-fritz-box-fon-wlan-7360-06.36/image.image": "16f6e136a32db51c1e20f66813d4b119de51de3174a06ee0c17de8f07d576af3",
+    "items/avm-fritz-box-fon-wlan-7360-06.36/truth.json": "303483b269af63b8bb85572d80156941575f6b284acdc8e6ef115f9ef4274f48"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box Fon WLAN 7360",
+   "release_date": "2023-09-06",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7360-v1/deutschland/fritz.os/FRITZ.Box_Fon_WLAN_7360-06.36.image",
+   "vendor": "AVM",
+   "version": "06.36"
+  },
+  "avm-fritz-box-fon-wlan-7360-06.88": {
+   "bytes": 20613120,
+   "files": {
+    "items/avm-fritz-box-fon-wlan-7360-06.88/image.image": "c680fb3cfc55559a57ad0aab35602766dd3de6eead1b3a796563398e129bda7e",
+    "items/avm-fritz-box-fon-wlan-7360-06.88/truth.json": "efd73a3d9e05004d7f54ee48278d86603d7daaa420590e13a20cc86ba79f6316"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box Fon WLAN 7360",
+   "release_date": "2023-09-05",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7360-v2/deutschland/fritz.os/FRITZ.Box_Fon_WLAN_7360-06.88.image",
+   "vendor": "AVM",
+   "version": "06.88"
+  },
+  "avm-fritz-box-fon-wlan-7360-sl.annexb.109.06.35.image-fritz.box-fon-wlan-7360-sl.annexb.109.06.35.image": {
+   "bytes": 16609280,
+   "files": {
+    "items/avm-fritz-box-fon-wlan-7360-sl.annexb.109.06.35.image-fritz.box-fon-wlan-7360-sl.annexb.109.06.35.image/image.image": "3cbcb2d9755b1bd5adcb3a76c64c9a28b51056589c80806a95e28b7d5b3a4082",
+    "items/avm-fritz-box-fon-wlan-7360-sl.annexb.109.06.35.image-fritz.box-fon-wlan-7360-sl.annexb.109.06.35.image/truth.json": "815b6710d2d192ea1638aba91153d08e756fd3bcb883e79d00b8196bd8795e89"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box Fon WLAN 7360 SL.AnnexB",
+   "release_date": "2023-09-07",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7360-sl/deutschland/fritz.os/FRITZ.Box_Fon_WLAN_7360_SL.AnnexB.109.06.35.image",
+   "vendor": "AVM",
+   "version": "109.06.35"
+  },
+  "avm-fritz-box-fon-wlan-7390-06.88": {
+   "bytes": 17725440,
+   "files": {
+    "items/avm-fritz-box-fon-wlan-7390-06.88/image.image": "35cf96b6d9417c46bdf227a7b2beb0d9c39df0c9dc6eff6c39c30c9c27819ae5",
+    "items/avm-fritz-box-fon-wlan-7390-06.88/truth.json": "5d4007512de7f086e9c72197e9487ed64a8222e99572e43a723683c5cdd331f9"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "FRITZ!Box Fon WLAN 7390",
+   "release_date": "2023-09-04",
+   "source_url": "https://download.avm.de/fritzbox/fritzbox-7390/deutschland/fritz.os/FRITZ.Box_Fon_WLAN_7390-06.88.image",
+   "vendor": "AVM",
+   "version": "06.88"
+  },
+  "mikrotik-chr-x86-disk-7.16.2": {
+   "bytes": 40316292,
+   "files": {
+    "items/mikrotik-chr-x86-disk-7.16.2/image.img.zip": "32d8066f05855fb70de6e8b6a591bcc28d94b2342beca4bca06fcd967821f860",
+    "items/mikrotik-chr-x86-disk-7.16.2/truth.json": "695eee6d6d9c71a91d88a1cecbf52ceaf53c8a1446aa3033a1b4f4a149d82ae4"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "CHR x86 disk",
+   "release_date": "2024-11-27",
+   "source_url": "https://download.mikrotik.com/routeros/7.16.2/chr-7.16.2.img.zip",
+   "vendor": "MikroTik",
+   "version": "7.16.2"
+  },
+  "mikrotik-routeros-arm-6.49.17": {
+   "bytes": 12698077,
+   "files": {
+    "items/mikrotik-routeros-arm-6.49.17/image.npk": "16c0922c076b53d824ce984eae23b023fef2c2302b368c404f6dbc31a7b3f9f6",
+    "items/mikrotik-routeros-arm-6.49.17/truth.json": "6ec550c11f68671ec896c87a9ea76f476659abaeb86995bfa90793f3b59834e4"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS arm",
+   "release_date": "2024-08-08",
+   "source_url": "https://download.mikrotik.com/routeros/6.49.17/routeros-arm-6.49.17.npk",
+   "vendor": "MikroTik",
+   "version": "6.49.17"
+  },
+  "mikrotik-routeros-arm-7.15.3": {
+   "bytes": 11557064,
+   "files": {
+    "items/mikrotik-routeros-arm-7.15.3/image.npk": "54fb6f291d3fe246beb5a491e1ca5c975758d6cf04248adb71865a2bd965b66a",
+    "items/mikrotik-routeros-arm-7.15.3/truth.json": "e4fbf5d7fcebf6381d856549d625fcb3ba6e7f898af63a45db94bbbfc685798b"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS arm",
+   "release_date": "2024-07-25",
+   "source_url": "https://download.mikrotik.com/routeros/7.15.3/routeros-7.15.3-arm.npk",
+   "vendor": "MikroTik",
+   "version": "7.15.3"
+  },
+  "mikrotik-routeros-arm-7.16.2": {
+   "bytes": 11608772,
+   "files": {
+    "items/mikrotik-routeros-arm-7.16.2/image.npk": "01e4a50092aa5e4fe4ab28ca54e165bfd5a2511c7e0c2d390425ec5e224cf0d2",
+    "items/mikrotik-routeros-arm-7.16.2/truth.json": "f75dad4dbcad26722d2fa253534bc7559c9be04cc2ed0ca58845e9a0edcba0f6"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS arm",
+   "release_date": "2024-11-27",
+   "source_url": "https://download.mikrotik.com/routeros/7.16.2/routeros-7.16.2-arm.npk",
+   "vendor": "MikroTik",
+   "version": "7.16.2"
+  },
+  "mikrotik-routeros-arm64-6.49.17": {
+   "bytes": 12325359,
+   "files": {
+    "items/mikrotik-routeros-arm64-6.49.17/image.npk": "d362ccd87d2fe391cec3659cc218f6769b0fa637d5a7e983f2dc035494e59f60",
+    "items/mikrotik-routeros-arm64-6.49.17/truth.json": "20e17a8b0b52b386ff971d954ac28756b7886854620f61d8a1960ebabe138a8f"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS arm64",
+   "release_date": "2024-08-08",
+   "source_url": "https://download.mikrotik.com/routeros/6.49.17/routeros-arm64-6.49.17.npk",
+   "vendor": "MikroTik",
+   "version": "6.49.17"
+  },
+  "mikrotik-routeros-arm64-7.15.3": {
+   "bytes": 12194066,
+   "files": {
+    "items/mikrotik-routeros-arm64-7.15.3/image.npk": "284970b3954cfb4f7039b060f8c60e0679cf3150dfe005b000b60dc6c50b4021",
+    "items/mikrotik-routeros-arm64-7.15.3/truth.json": "036a489ab665fd4576758d4492c9094b138f10ae0f92c786ecbe17fb0e8cf664"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS arm64",
+   "release_date": "2024-07-25",
+   "source_url": "https://download.mikrotik.com/routeros/7.15.3/routeros-7.15.3-arm64.npk",
+   "vendor": "MikroTik",
+   "version": "7.15.3"
+  },
+  "mikrotik-routeros-arm64-7.16.2": {
+   "bytes": 12315119,
+   "files": {
+    "items/mikrotik-routeros-arm64-7.16.2/image.npk": "2eeaf719876eca363506c9a3bf61b2d4ba07508b138d83f5feb07e3afefaafd7",
+    "items/mikrotik-routeros-arm64-7.16.2/truth.json": "04f0e5d7e552b56151099bc2e819f0b1e991da144cfb8069a436f39c65d68bb5"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS arm64",
+   "release_date": "2024-11-27",
+   "source_url": "https://download.mikrotik.com/routeros/7.16.2/routeros-7.16.2-arm64.npk",
+   "vendor": "MikroTik",
+   "version": "7.16.2"
+  },
+  "mikrotik-routeros-mipsbe-6.49.17": {
+   "bytes": 12391262,
+   "files": {
+    "items/mikrotik-routeros-mipsbe-6.49.17/image.npk": "b55183368dbe5aeac6ffe590453404cf75695098efc86dbc032833706d5c4fa7",
+    "items/mikrotik-routeros-mipsbe-6.49.17/truth.json": "2a29eae3d176846e26f23ed2372406b0a7ca66de1e692a8ef7e65edf7bd7898e"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS mipsbe",
+   "release_date": "2024-08-08",
+   "source_url": "https://download.mikrotik.com/routeros/6.49.17/routeros-mipsbe-6.49.17.npk",
+   "vendor": "MikroTik",
+   "version": "6.49.17"
+  },
+  "mikrotik-routeros-mipsbe-7.15.3": {
+   "bytes": 10553143,
+   "files": {
+    "items/mikrotik-routeros-mipsbe-7.15.3/image.npk": "29823ee2727a6e3d21843505de22853bf388fffa5410d14489aadd3533de0ebd",
+    "items/mikrotik-routeros-mipsbe-7.15.3/truth.json": "a5f650a4359fa7bd2652079a76e2bde9afb212f45e86e784761cd658fbb38b76"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS mipsbe",
+   "release_date": "2024-07-25",
+   "source_url": "https://download.mikrotik.com/routeros/7.15.3/routeros-7.15.3-mipsbe.npk",
+   "vendor": "MikroTik",
+   "version": "7.15.3"
+  },
+  "mikrotik-routeros-mipsbe-7.16.2": {
+   "bytes": 10611907,
+   "files": {
+    "items/mikrotik-routeros-mipsbe-7.16.2/image.npk": "1e533778527192c371c5eedf57d7b6b6585ae69dc747dc5dbb2079b093c3f731",
+    "items/mikrotik-routeros-mipsbe-7.16.2/truth.json": "34f8cabe2f3d81c66c3c323f0edd6a230d5bb9b7deab45dd8a30df11c5a35ea2"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS mipsbe",
+   "release_date": "2024-11-27",
+   "source_url": "https://download.mikrotik.com/routeros/7.16.2/routeros-7.16.2-mipsbe.npk",
+   "vendor": "MikroTik",
+   "version": "7.16.2"
+  },
+  "mikrotik-routeros-mmips-6.49.17": {
+   "bytes": 10575856,
+   "files": {
+    "items/mikrotik-routeros-mmips-6.49.17/image.npk": "2290d39320b48357c083cc9a2dd2110ae0cc5fcdb86572f9dc66172294f4817a",
+    "items/mikrotik-routeros-mmips-6.49.17/truth.json": "c69da097ab8bf66c090fa6eb4e9c46230693b8b4cc884640105380a660699a08"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS mmips",
+   "release_date": "2024-08-08",
+   "source_url": "https://download.mikrotik.com/routeros/6.49.17/routeros-mmips-6.49.17.npk",
+   "vendor": "MikroTik",
+   "version": "6.49.17"
+  },
+  "mikrotik-routeros-mmips-7.15.3": {
+   "bytes": 9962802,
+   "files": {
+    "items/mikrotik-routeros-mmips-7.15.3/image.npk": "604664b6c1218094e36d238010cc56d8fdbcaf4b7612d3482f56a77dde21bbc3",
+    "items/mikrotik-routeros-mmips-7.15.3/truth.json": "9b996ae1d567e7f63264d1850cd55d1036ae5d9af8befadb28f149d155bfae7d"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS mmips",
+   "release_date": "2024-07-25",
+   "source_url": "https://download.mikrotik.com/routeros/7.15.3/routeros-7.15.3-mmips.npk",
+   "vendor": "MikroTik",
+   "version": "7.15.3"
+  },
+  "mikrotik-routeros-mmips-7.16.2": {
+   "bytes": 10033918,
+   "files": {
+    "items/mikrotik-routeros-mmips-7.16.2/image.npk": "97846f208274f9d9ad2ca2c0d1c8fd9e6a017a904adf82bff06d30ba71143a27",
+    "items/mikrotik-routeros-mmips-7.16.2/truth.json": "b33259e04da451ecf5069a357df2ae9850205efc935ea89d7422598fb8999e8c"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS mmips",
+   "release_date": "2024-11-27",
+   "source_url": "https://download.mikrotik.com/routeros/7.16.2/routeros-7.16.2-mmips.npk",
+   "vendor": "MikroTik",
+   "version": "7.16.2"
+  },
+  "mikrotik-routeros-ppc-7.15.3": {
+   "bytes": 21128762,
+   "files": {
+    "items/mikrotik-routeros-ppc-7.15.3/image.npk": "07f979f9ffe28393c5a7207d13da9a247792d1856ee1d964dc566a651c596faa",
+    "items/mikrotik-routeros-ppc-7.15.3/truth.json": "bbfd53b8d9ada5c3ccaf2f28de712d613eafac666b77ba603f01d8c80d31962a"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS ppc",
+   "release_date": "2024-07-25",
+   "source_url": "https://download.mikrotik.com/routeros/7.15.3/routeros-7.15.3-ppc.npk",
+   "vendor": "MikroTik",
+   "version": "7.15.3"
+  },
+  "mikrotik-routeros-ppc-7.16.2": {
+   "bytes": 21239583,
+   "files": {
+    "items/mikrotik-routeros-ppc-7.16.2/image.npk": "d85614c387ab0498b53aed0f682e77c75280ccfa5ab2dc348ce0c939b130776d",
+    "items/mikrotik-routeros-ppc-7.16.2/truth.json": "e9d87cb7baca64ba4f2eff4023c7f3e5e931c6478fff4f5b0753383deaf4a9be"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS ppc",
+   "release_date": "2024-11-27",
+   "source_url": "https://download.mikrotik.com/routeros/7.16.2/routeros-7.16.2-ppc.npk",
+   "vendor": "MikroTik",
+   "version": "7.16.2"
+  },
+  "mikrotik-routeros-smips-6.49.17": {
+   "bytes": 7545703,
+   "files": {
+    "items/mikrotik-routeros-smips-6.49.17/image.npk": "3df22759fa3fbef9947607b79401fdd49f03bd885e3b7777dbd602c2b1cff0a4",
+    "items/mikrotik-routeros-smips-6.49.17/truth.json": "fdf06c6cc622451bf872b5056b261d81824d7f6717d2dfc6fb281554fd3bc24d"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS smips",
+   "release_date": "2024-08-08",
+   "source_url": "https://download.mikrotik.com/routeros/6.49.17/routeros-smips-6.49.17.npk",
+   "vendor": "MikroTik",
+   "version": "6.49.17"
+  },
+  "mikrotik-routeros-smips-7.15.3": {
+   "bytes": 7034664,
+   "files": {
+    "items/mikrotik-routeros-smips-7.15.3/image.npk": "2fa85e872fb50375c4806c1dc457bf5864cc92fd35b13b3d53cfef4cef074eb1",
+    "items/mikrotik-routeros-smips-7.15.3/truth.json": "85125c556016a50dcc29fedc6a0900d575c9e2b735a71d44eba24b04df53a571"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS smips",
+   "release_date": "2024-07-25",
+   "source_url": "https://download.mikrotik.com/routeros/7.15.3/routeros-7.15.3-smips.npk",
+   "vendor": "MikroTik",
+   "version": "7.15.3"
+  },
+  "mikrotik-routeros-smips-7.16.2": {
+   "bytes": 7089332,
+   "files": {
+    "items/mikrotik-routeros-smips-7.16.2/image.npk": "17a71239b5aaa923a1384edbffd7575b2646c266982521506124363091ecb20b",
+    "items/mikrotik-routeros-smips-7.16.2/truth.json": "8805916163cee198f13198ab3a2cb4263bcbf096c16c40572c62252b5e46b7c8"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS smips",
+   "release_date": "2024-11-27",
+   "source_url": "https://download.mikrotik.com/routeros/7.16.2/routeros-7.16.2-smips.npk",
+   "vendor": "MikroTik",
+   "version": "7.16.2"
+  },
+  "mikrotik-routeros-tile-6.49.17": {
+   "bytes": 17589252,
+   "files": {
+    "items/mikrotik-routeros-tile-6.49.17/image.npk": "9b89b3baf75425aa7df13b55d9fad562c678a16af60f5f621c9d3caafc967f82",
+    "items/mikrotik-routeros-tile-6.49.17/truth.json": "038f3fa3b2d35eeacb35b81ec6719a731be72e1efc5e091a927332fb2df0cb3e"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS tile",
+   "release_date": "2024-08-08",
+   "source_url": "https://download.mikrotik.com/routeros/6.49.17/routeros-tile-6.49.17.npk",
+   "vendor": "MikroTik",
+   "version": "6.49.17"
+  },
+  "mikrotik-routeros-tile-7.15.3": {
+   "bytes": 15456556,
+   "files": {
+    "items/mikrotik-routeros-tile-7.15.3/image.npk": "3580321ea0cbba070ccec9b52c7466090a83cec66b9a7edb06929d230081f4cc",
+    "items/mikrotik-routeros-tile-7.15.3/truth.json": "9e520a94a79a4796da506bea42b5cda9a20cf0f2576cc031ce07082bcf38fd9a"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS tile",
+   "release_date": "2024-07-25",
+   "source_url": "https://download.mikrotik.com/routeros/7.15.3/routeros-7.15.3-tile.npk",
+   "vendor": "MikroTik",
+   "version": "7.15.3"
+  },
+  "mikrotik-routeros-tile-7.16.2": {
+   "bytes": 15617328,
+   "files": {
+    "items/mikrotik-routeros-tile-7.16.2/image.npk": "17ce6c8dc6a18c938c8c2034ec70de6dc27c6434e1b93dc2dfd571527e0303d1",
+    "items/mikrotik-routeros-tile-7.16.2/truth.json": "052a136fce1c33689bf9eea317a657320bf7291e17be4e39fcd1b93ec0596a1f"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS tile",
+   "release_date": "2024-11-27",
+   "source_url": "https://download.mikrotik.com/routeros/7.16.2/routeros-7.16.2-tile.npk",
+   "vendor": "MikroTik",
+   "version": "7.16.2"
+  },
+  "mikrotik-routeros-x86-6.49.17": {
+   "bytes": 20994965,
+   "files": {
+    "items/mikrotik-routeros-x86-6.49.17/image.npk": "6311de7d1f6688e5b47dc392507ef0d7b6ea7b5c8a39d0a5c9c067dd19472145",
+    "items/mikrotik-routeros-x86-6.49.17/truth.json": "459d75e51a167148e202a74065bb0559f24c22b77cdbc1a3c0e7a68a505408ea"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "RouterOS x86",
+   "release_date": "2024-08-08",
+   "source_url": "https://download.mikrotik.com/routeros/6.49.17/routeros-x86-6.49.17.npk",
+   "vendor": "MikroTik",
+   "version": "6.49.17"
+  },
+  "synology-ds1019+-dsm-7.2.2-72806": {
+   "bytes": 386742106,
+   "files": {
+    "items/synology-ds1019+-dsm-7.2.2-72806/image.pat": "2346911159d2747006cf099b0cc670d4b209848d09569dcef2ed5f8950e1e6cf",
+    "items/synology-ds1019+-dsm-7.2.2-72806/truth.json": "31aa6d61e5a06421ad5e58540864bc2806d4efb96c48ba9587a1cb1c42972070"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1019+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS1019%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds1019+-dsm-7.3.2-86009": {
+   "bytes": 411828159,
+   "files": {
+    "items/synology-ds1019+-dsm-7.3.2-86009/image.pat": "6223211e7d1d307d2bbd24fb446fbd268e6cb142b8554fecee729eba5f368ea0",
+    "items/synology-ds1019+-dsm-7.3.2-86009/truth.json": "ee089b25aba384585cef83bef3ef9394bbcc042fb43384f676e1937ccc78f81c"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1019+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS1019%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds1019+-dsm-7.4.1-90080": {
+   "bytes": 423698442,
+   "files": {
+    "items/synology-ds1019+-dsm-7.4.1-90080/image.pat": "b6ac47c6762c192959c68e7f1145fc2ff84d32dc6eadd2fbd12ec6245b7787ab",
+    "items/synology-ds1019+-dsm-7.4.1-90080/truth.json": "b2b9a4a131e17f9df98236d4f799164e3b53471ea6ca1bb033ffe47ab60ed3ee"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1019+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS1019%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds1522+-dsm-7.2.2-72806": {
+   "bytes": 385420140,
+   "files": {
+    "items/synology-ds1522+-dsm-7.2.2-72806/image.pat": "428a896511849bc0971b9d3e4fcdcbb29c48dae65ae46e7c757a9f585412e2dd",
+    "items/synology-ds1522+-dsm-7.2.2-72806/truth.json": "e4f84f142d8a8e406560ab90ae18a10d5d8d0b0acca08a8c415754ec4da55544"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1522+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS1522%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds1522+-dsm-7.3.2-86009": {
+   "bytes": 413460131,
+   "files": {
+    "items/synology-ds1522+-dsm-7.3.2-86009/image.pat": "6ab7d1e3606a3ac91d3f542e3a1aa3aef7ee2acacb13af5b7933d310e08d81ac",
+    "items/synology-ds1522+-dsm-7.3.2-86009/truth.json": "e1c9c5968173b34fcdb40f6fd515c6ae6abb0b085a5c82a3fa1b0423c8790711"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1522+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS1522%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds1522+-dsm-7.4.1-90080": {
+   "bytes": 425844519,
+   "files": {
+    "items/synology-ds1522+-dsm-7.4.1-90080/image.pat": "e7af895bcc58cb2fe56d2f8a0bc2a5821aaa6450229a631b3e5e31d5486b01d0",
+    "items/synology-ds1522+-dsm-7.4.1-90080/truth.json": "d6045c7158370a9bceb67e15db0a22df9eb4b2d79fa992066356bcaefcece37c"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1522+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS1522%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds1621+-dsm-7.2.2-72806": {
+   "bytes": 393032473,
+   "files": {
+    "items/synology-ds1621+-dsm-7.2.2-72806/image.pat": "bc5e0d099b5b75be75ba2b3da757b10d6fbe5b6e35ba5e0a3c73ecad97fdfa9a",
+    "items/synology-ds1621+-dsm-7.2.2-72806/truth.json": "b964951d6ecbed7d0b2a393ca2f0ea2e77f3c0e4be7b17f246d3c90bf3ae332f"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1621+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS1621%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds1621+-dsm-7.3.2-86009": {
+   "bytes": 419802304,
+   "files": {
+    "items/synology-ds1621+-dsm-7.3.2-86009/image.pat": "b143e434aa92b8a138c0733bf5101b559f9d06e62245d88c3be09b80a738d009",
+    "items/synology-ds1621+-dsm-7.3.2-86009/truth.json": "1d13107c1de534d661dc1494d55f4e4049ab9515d496d8f780e4398fab804ee2"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1621+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS1621%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds1621+-dsm-7.4.1-90080": {
+   "bytes": 431512152,
+   "files": {
+    "items/synology-ds1621+-dsm-7.4.1-90080/image.pat": "0502a2b2e80761bb6608bdb88e400c3b078689fbe80527d3a0336f6b08e28103",
+    "items/synology-ds1621+-dsm-7.4.1-90080/truth.json": "65bcabdb8d870f4af0d1cf22c96085cc6c85aea2fe7e8f824eb4b28a9b1185f2"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1621+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS1621%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds1821+-dsm-7.2.2-72806": {
+   "bytes": 393107862,
+   "files": {
+    "items/synology-ds1821+-dsm-7.2.2-72806/image.pat": "e09d4355114e1e2a05b1f43ea599651dbbfe33b385ac505ac86e91d0e84be055",
+    "items/synology-ds1821+-dsm-7.2.2-72806/truth.json": "024ed412045c0026e9ced7df5bd9aeaebf5cf9d87d69b7282f37a67dc3e16f2a"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1821+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS1821%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds1821+-dsm-7.3.2-86009": {
+   "bytes": 419820742,
+   "files": {
+    "items/synology-ds1821+-dsm-7.3.2-86009/image.pat": "8c4722a7ea646043adf53956848c0a942a49a620fdb526418af0626827ad7b2c",
+    "items/synology-ds1821+-dsm-7.3.2-86009/truth.json": "2f5e6ca1ad3dc0ac64d8e1d8888c919a9fc97d025cd63f5fcaf3d2923514f97c"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1821+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS1821%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds1821+-dsm-7.4.1-90080": {
+   "bytes": 431520945,
+   "files": {
+    "items/synology-ds1821+-dsm-7.4.1-90080/image.pat": "fd9b1881d6d0dd6fcd20964798ef6eb699e0e25f1b00cba610374acda4935716",
+    "items/synology-ds1821+-dsm-7.4.1-90080/truth.json": "3cd344cb039d53dc9c5cf3081c6488705a68d24d615325f95f36439366e0e099"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS1821+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS1821%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds218+-dsm-7.2.2-72806": {
+   "bytes": 380167735,
+   "files": {
+    "items/synology-ds218+-dsm-7.2.2-72806/image.pat": "15bd48bf81d6cd75c72b62a3273f9a82122de791b1dce156b4ab1b2f73acd391",
+    "items/synology-ds218+-dsm-7.2.2-72806/truth.json": "3d596a4ba1723bbdb228896b361fd71b671e3a82a59cb2217fe54cbc4df1171d"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS218+",
+   "release_date": "2026-11-17",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS218%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds218+-dsm-7.3.2-86009": {
+   "bytes": 405306816,
+   "files": {
+    "items/synology-ds218+-dsm-7.3.2-86009/image.pat": "afcaee7763a18970a42d74501321898d76277c7f99108db2fbc744e046b2aed5",
+    "items/synology-ds218+-dsm-7.3.2-86009/truth.json": "6a74f7e6382b9d5f9abb16637a9b9cac86b5537d6007230dee10c5d7dfd43f9f"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS218+",
+   "release_date": "2026-11-17",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS218%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds218+-dsm-7.4.1-90080": {
+   "bytes": 417110572,
+   "files": {
+    "items/synology-ds218+-dsm-7.4.1-90080/image.pat": "8a94a052b18e1eee317cb9a3909d92fbf4b3c2befa5d7c3425f30f473e1e86c6",
+    "items/synology-ds218+-dsm-7.4.1-90080/truth.json": "46a3ef6e1f0af0f3e1cb36ee34b1d9df7f5b5df5ba9afeafa7f2149a642090bc"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS218+",
+   "release_date": "2026-11-17",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS218%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds220+-dsm-7.2.2-72806": {
+   "bytes": 387262777,
+   "files": {
+    "items/synology-ds220+-dsm-7.2.2-72806/image.pat": "1e74937c3a7adb517167a70b604b7ff3812d4a8a5abb4cd32838fe6e22222d2f",
+    "items/synology-ds220+-dsm-7.2.2-72806/truth.json": "c6b17adaaadaaacb64e850b85cbcf2f62923dd396de6df9f6933d9d1d3192048"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS220+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS220%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds220+-dsm-7.3.2-86009": {
+   "bytes": 413302401,
+   "files": {
+    "items/synology-ds220+-dsm-7.3.2-86009/image.pat": "7ac5ed82c39bb1e4cd3027964a9a89e9f8cfa835c763fd3dc71a21ae8a7c2ce6",
+    "items/synology-ds220+-dsm-7.3.2-86009/truth.json": "bc823aa5ada80a6eb090cbe8366d8dd67afc3202b26fa90b18983069314178e6"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS220+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS220%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds220+-dsm-7.4.1-90080": {
+   "bytes": 424622506,
+   "files": {
+    "items/synology-ds220+-dsm-7.4.1-90080/image.pat": "a16333d6da1b2d3dcb687b8c48d949d3da84e54cec015afb240b021147120560",
+    "items/synology-ds220+-dsm-7.4.1-90080/truth.json": "9b43a9d8017de2614cbe5eb711788c057fa403f3c2277388f2621d3ce560c74e"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS220+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS220%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds224+-dsm-7.2.2-72806": {
+   "bytes": 387172831,
+   "files": {
+    "items/synology-ds224+-dsm-7.2.2-72806/image.pat": "4875a0f3fd4071fc640f8bc5285dc2cd7f0c0b9bd106e4f16e3edaa7c98adcf5",
+    "items/synology-ds224+-dsm-7.2.2-72806/truth.json": "a79bb95f85479370eec16704b1b2ff2ed97211803cebdcf37749d9141614a626"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS224+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS224%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds224+-dsm-7.3.2-86009": {
+   "bytes": 413198409,
+   "files": {
+    "items/synology-ds224+-dsm-7.3.2-86009/image.pat": "41a92af08c5b091dc3b2c0a2ef806deaf1b892555f41c224400001ff563a5d4d",
+    "items/synology-ds224+-dsm-7.3.2-86009/truth.json": "65d0a1427274ed49c2fe033e91357f3fc3805398e31140d8ceed6242696cebed"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS224+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS224%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds224+-dsm-7.4.1-90080": {
+   "bytes": 424580224,
+   "files": {
+    "items/synology-ds224+-dsm-7.4.1-90080/image.pat": "a6e92a84fa42f651011b46192779a288c408b30ba477bde48a6b3111a97ce398",
+    "items/synology-ds224+-dsm-7.4.1-90080/truth.json": "e12be1677bd137c59c3b051cac98b4ecc80320f93f3b7f333b86768c0fff1f01"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS224+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS224%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds423+-dsm-7.2.2-72806": {
+   "bytes": 387265321,
+   "files": {
+    "items/synology-ds423+-dsm-7.2.2-72806/image.pat": "ceb0fb57773ecd49793df8474338f57cf2dd93113dfc272972636d27893cfd0f",
+    "items/synology-ds423+-dsm-7.2.2-72806/truth.json": "cf50a3bb7ca49a56c8aa3e471f5fe10e98ad61063a8bbad7e5b99b585274e2a1"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS423+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS423%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds423+-dsm-7.3.2-86009": {
+   "bytes": 413208446,
+   "files": {
+    "items/synology-ds423+-dsm-7.3.2-86009/image.pat": "2226fb1dea6affc87d8f4152564a75b6c97dd75017c5e845c1a22c877754e3d1",
+    "items/synology-ds423+-dsm-7.3.2-86009/truth.json": "ca2a47ca973496b46bbbcdef14be5c4f8136bf9d0202e9f9f2bd2758cd8a005e"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS423+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS423%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds423+-dsm-7.4.1-90080": {
+   "bytes": 424589161,
+   "files": {
+    "items/synology-ds423+-dsm-7.4.1-90080/image.pat": "83219f17da16f433d326ea71d09ebc2d73dabf0ecaab80af234c0a79628d717e",
+    "items/synology-ds423+-dsm-7.4.1-90080/truth.json": "8ac8aba907549b72c7d558ed2a36bea7cccbefcc9005c3f6d0c69d16647e1021"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS423+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS423%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds720+-dsm-7.2.2-72806": {
+   "bytes": 396475354,
+   "files": {
+    "items/synology-ds720+-dsm-7.2.2-72806/image.pat": "f9677792cfda844999e7a64443f0b906d7c14b8c5338f6fd817632f5635403b1",
+    "items/synology-ds720+-dsm-7.2.2-72806/truth.json": "dc2ff0a9a3d34b9d5f808f04a70f1817f0b011c98eed28f6f04a6f1a0b480428"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS720+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS720%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds720+-dsm-7.3.2-86009": {
+   "bytes": 422551337,
+   "files": {
+    "items/synology-ds720+-dsm-7.3.2-86009/image.pat": "72a7cc49a49cda18a258d34e8ff06a7ad1e5510a0cfdf7986eed77aec34aed3e",
+    "items/synology-ds720+-dsm-7.3.2-86009/truth.json": "6d4c56341fb439d5edc2a15116c92cbd0eccf16438d84e6262217a14202d1fde"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS720+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS720%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds720+-dsm-7.4.1-90080": {
+   "bytes": 433818946,
+   "files": {
+    "items/synology-ds720+-dsm-7.4.1-90080/image.pat": "3e59a560c559ffc20c8cff2e57e5d8d5fde0a0759d27b7227088f48fede6ea70",
+    "items/synology-ds720+-dsm-7.4.1-90080/truth.json": "9a9dc30176522d1e2cf1c3a02073e53412e973cb1b3c72d3115ed08de52666a5"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS720+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS720%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds723+-dsm-7.2.2-72806": {
+   "bytes": 385420235,
+   "files": {
+    "items/synology-ds723+-dsm-7.2.2-72806/image.pat": "3633cead82695d65fb81015249e4889cf7218fb70d6894089e0750370c3ec124",
+    "items/synology-ds723+-dsm-7.2.2-72806/truth.json": "cf0e9eb3882d1bfc54e5ae1a7f9ca50866fcb1ce756f61e1c15b66e8bbb53448"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS723+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS723%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds723+-dsm-7.3.2-86009": {
+   "bytes": 413473827,
+   "files": {
+    "items/synology-ds723+-dsm-7.3.2-86009/image.pat": "d90aab7abb5b752962bd3de695ae443f03e1d553922bb2b5956375cda0d4a18f",
+    "items/synology-ds723+-dsm-7.3.2-86009/truth.json": "0c4a493b47b86b3e8ab431799a106ceddfc9ea1acf387265beb59cbb8957cf39"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS723+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS723%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds723+-dsm-7.4.1-90080": {
+   "bytes": 425916564,
+   "files": {
+    "items/synology-ds723+-dsm-7.4.1-90080/image.pat": "eed64ff7f94a2f2b634580fdce11a99ee4fe890b01720d6b5c547361ea3fea2d",
+    "items/synology-ds723+-dsm-7.4.1-90080/truth.json": "d6ee5b5879a134a1c3e184623f2fe898e7a452d7e6221e8f5d459df19744d84f"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS723+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS723%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds918+-dsm-7.2.2-72806": {
+   "bytes": 386748731,
+   "files": {
+    "items/synology-ds918+-dsm-7.2.2-72806/image.pat": "ae10d0e4004bc92d93dc6de1cc46b643cb9f93c24661eda6c2e7f209e81dcd17",
+    "items/synology-ds918+-dsm-7.2.2-72806/truth.json": "00451d6acb4f50022f48b32feb392c2f4a93d1513254a52190ecdab87dc44374"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS918+",
+   "release_date": "2026-11-17",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS918%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds918+-dsm-7.3.2-86009": {
+   "bytes": 411864069,
+   "files": {
+    "items/synology-ds918+-dsm-7.3.2-86009/image.pat": "930a2dd23a9d6a47d0f4579361741efe425322a9f320e7ded37b55e9c431a473",
+    "items/synology-ds918+-dsm-7.3.2-86009/truth.json": "bf199f98dc91965cd94186ced65fa4bc3855c450f3ada5575f247ef119f5d120"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS918+",
+   "release_date": "2026-11-17",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS918%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds918+-dsm-7.4.1-90080": {
+   "bytes": 423760717,
+   "files": {
+    "items/synology-ds918+-dsm-7.4.1-90080/image.pat": "661b9186d3d5ac1e8247281fd97830671f2f1da2b0e9129dfe6fc299126d92c0",
+    "items/synology-ds918+-dsm-7.4.1-90080/truth.json": "9058d689c78830a391ce0de7f223e1ac1d1cac078b155c28662333efb7efb5a7"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS918+",
+   "release_date": "2026-11-17",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS918%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds920+-dsm-7.2.2-72806": {
+   "bytes": 405640061,
+   "files": {
+    "items/synology-ds920+-dsm-7.2.2-72806/image.pat": "c8dc7d0f327718f40820a7e6275a5257c6decd80c231b312540ca0a6b7120cfb",
+    "items/synology-ds920+-dsm-7.2.2-72806/truth.json": "4933f5cb1e220bda64b2c1c5f4065159fa826f0c1440aaad393ba45790284bf2"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS920+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS920%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds920+-dsm-7.3.2-86009": {
+   "bytes": 431706651,
+   "files": {
+    "items/synology-ds920+-dsm-7.3.2-86009/image.pat": "79851a76894e8295b6f560d12f2155c48586a86c935a1d6d12d7bb948f182f05",
+    "items/synology-ds920+-dsm-7.3.2-86009/truth.json": "2cf146308629cd0df77cadf558b91edf7cf5e2febd6f32c20b83ca4fdcdbde7c"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS920+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS920%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds920+-dsm-7.4.1-90080": {
+   "bytes": 443047951,
+   "files": {
+    "items/synology-ds920+-dsm-7.4.1-90080/image.pat": "0fca7121ba86486ff8156ae531931be0104c1125cdf5bd416bec7e64bc45e787",
+    "items/synology-ds920+-dsm-7.4.1-90080/truth.json": "ffbb83acfb3979971fac9a8c0fdab0ab3527b26b27bcb1c053c1b15632c6dabc"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS920+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS920%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-ds923+-dsm-7.2.2-72806": {
+   "bytes": 385396022,
+   "files": {
+    "items/synology-ds923+-dsm-7.2.2-72806/image.pat": "0b6a23e908c3a6633508ea03cd7533181de966ddbf90474488f62debeb2fffc5",
+    "items/synology-ds923+-dsm-7.2.2-72806/truth.json": "aeb8387f6155dfda88687ada6cc79b90e773c3391a680838f1313cee47c9a8b6"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS923+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_DS923%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-ds923+-dsm-7.3.2-86009": {
+   "bytes": 413520141,
+   "files": {
+    "items/synology-ds923+-dsm-7.3.2-86009/image.pat": "dfcf6ddde90ed1ed83b23fe3c8b4b86a0eea3832136050680e18f79e03c973ae",
+    "items/synology-ds923+-dsm-7.3.2-86009/truth.json": "6916e923a0aedb1adf120c61a7f41bc336cb4e7b1f555ee116d94621e38bbece"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS923+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_DS923%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-ds923+-dsm-7.4.1-90080": {
+   "bytes": 425838266,
+   "files": {
+    "items/synology-ds923+-dsm-7.4.1-90080/image.pat": "da70565a46bb5ba1f4680964b7c2d1fb6ac3214fcea9f11e381b70338468e97b",
+    "items/synology-ds923+-dsm-7.4.1-90080/truth.json": "83794b722fdf393cb48289592c586e140403e2d9d4c4a5726215e453c42b8ba4"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "DS923+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_DS923%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "synology-rs1221+-dsm-7.2.2-72806": {
+   "bytes": 393157171,
+   "files": {
+    "items/synology-rs1221+-dsm-7.2.2-72806/image.pat": "54fe800e17f39fcb08ac79212f5cdb72c5d1cd3e4f1a96903af089327c2f0b2f",
+    "items/synology-rs1221+-dsm-7.2.2-72806/truth.json": "deb23b73179140ea543ea258748655fb32ed14a879364618c0d472ef714932b3"
+   },
+   "gpl_match": "unverified: DSM 7.2.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "RS1221+",
+   "release_date": "2024-09-11",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.2.2/72806/DSM_RS1221%2B_72806.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.2.2-72806"
+  },
+  "synology-rs1221+-dsm-7.3.2-86009": {
+   "bytes": 420180221,
+   "files": {
+    "items/synology-rs1221+-dsm-7.3.2-86009/image.pat": "238af85f6d6a8fce52a040c2c47d7346fe56e9b9f6095634d03d49a5619e5d5c",
+    "items/synology-rs1221+-dsm-7.3.2-86009/truth.json": "6f2c00e2de479c14f816e364eee622c42fa55b41534fc075ad025f5f9b6d7c3e"
+   },
+   "gpl_match": "unverified: DSM 7.3.2 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "RS1221+",
+   "release_date": "2025-12-02",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.3.2/86009/DSM_RS1221%2B_86009.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.3.2-86009"
+  },
+  "synology-rs1221+-dsm-7.4.1-90080": {
+   "bytes": 431873332,
+   "files": {
+    "items/synology-rs1221+-dsm-7.4.1-90080/image.pat": "ca321bbe54040bcd66a69ba52783966e7eaf1d10ef084a951faea959cb395dda",
+    "items/synology-rs1221+-dsm-7.4.1-90080/truth.json": "f2dc04f4e21c08ee02f52d285578d2020d53c0a22fffcb21ae0d65df5dd5c019"
+   },
+   "gpl_match": "unverified: DSM 7.4.1 GPL folder not checked",
+   "gpl_source_url": "https://sourceforge.net/projects/dsgpl/files/",
+   "model": "RS1221+",
+   "release_date": "2026-07-23",
+   "source_url": "https://global.synologydownload.com/download/DSM/release/7.4.1/90080/DSM_RS1221%2B_90080.pat",
+   "vendor": "Synology",
+   "version": "DSM 7.4.1-90080"
+  },
+  "tp-link-archer-a2300-a2300v1-up-2.2.1-build-20250925-rel.29479": {
+   "bytes": 43427525,
+   "files": {
+    "items/tp-link-archer-a2300-a2300v1-up-2.2.1-build-20250925-rel.29479/image.zip": "888fcaad53e6710823822297ff3d41f5ddf4edf4e28359023951292ac654fcba",
+    "items/tp-link-archer-a2300-a2300v1-up-2.2.1-build-20250925-rel.29479/truth.json": "7e7ed25ef2e23d3def66736005674727bab1b8e45b6cddc2fe0facd6a2a38787"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-A2300",
+   "release_date": "2025-09-30",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202509/20250930/A2300v1-up-2.2.1_Build_20250925_Rel.29479.zip",
+   "vendor": "TP-Link",
+   "version": "A2300v1-up-2.2.1_Build_20250925_Rel.29479"
+  },
+  "tp-link-archer-a2300-v1-archer-a2300-us-v1-210705": {
+   "bytes": 39845405,
+   "files": {
+    "items/tp-link-archer-a2300-v1-archer-a2300-us-v1-210705/image.zip": "26879f2df4267cadd641b294d2e8825e7994737091882b0a1f51260e41096c2c",
+    "items/tp-link-archer-a2300-v1-archer-a2300-us-v1-210705/truth.json": "51cf6e689e583358beb49882dcbade28eceb505709e9100dafd2392810895f08"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/AC2300V1_US_GPL.tar.gz",
+   "model": "ARCHER-A2300-v1",
+   "release_date": "2022-08-11",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202208/20220811/Archer%20A2300(US)_V1_210705.zip",
+   "vendor": "TP-Link",
+   "version": "Archer A2300(US)_V1_210705"
+  },
+  "tp-link-archer-a7-v5-archer-a7-us-v5-210519": {
+   "bytes": 15960676,
+   "files": {
+    "items/tp-link-archer-a7-v5-archer-a7-us-v5-210519/image.zip": "e083fd542683e3d6301999d423e11da68dc77b75207ef23c511cf23fc8aea65a",
+    "items/tp-link-archer-a7-v5-archer-a7-us-v5-210519/truth.json": "91e05eb80f8ce671b82c002770e7d9993eb1d1dcc5be3458a6f5a7ecd6adaca3"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/ArcherC7V5.tar.bz2",
+   "model": "ARCHER-A7-v5",
+   "release_date": "2021-08-20",
+   "source_url": "https://static.tp-link.com/upload/firmware/2021/202108/20210820/Archer%20A7(US)_V5_210519.zip",
+   "vendor": "TP-Link",
+   "version": "Archer A7(US)_V5_210519"
+  },
+  "tp-link-archer-a7-v5-archer-a7-us-v5-220714": {
+   "bytes": 16349088,
+   "files": {
+    "items/tp-link-archer-a7-v5-archer-a7-us-v5-220714/image.zip": "31db326b2bcb8e0b4bbf05a8b1db8ae8e0756cec6805205371aacbbcf76459ee",
+    "items/tp-link-archer-a7-v5-archer-a7-us-v5-220714/truth.json": "1e2e373dcd055e14f27baa690ee25df1076fb8ef38e0370cb24536917490e5bf"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/ArcherC7V5.tar.bz2",
+   "model": "ARCHER-A7-v5",
+   "release_date": "2022-11-08",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202211/20221108/Archer%20A7(US)_V5_220714.zip",
+   "vendor": "TP-Link",
+   "version": "Archer A7(US)_V5_220714"
+  },
+  "tp-link-archer-ax10-archer-ax10-v3-261119": {
+   "bytes": 24945704,
+   "files": {
+    "items/tp-link-archer-ax10-archer-ax10-v3-261119/image.zip": "6b53ee8029582f978f1ca038b90b98e38ab1e07adb5b5ba95ba2d04e463ce640",
+    "items/tp-link-archer-ax10-archer-ax10-v3-261119/truth.json": "96c79e17c4df63bf77ccc6c719fc201937dea973b740453228495e4964e143be"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX10",
+   "release_date": "2026-11-26",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202611/20261126/Archer%20AX10_v3_261119.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX10_v3_261119"
+  },
+  "tp-link-archer-ax10-v3-archer-ax10-us-v3.0v3.6-240508": {
+   "bytes": 22804027,
+   "files": {
+    "items/tp-link-archer-ax10-v3-archer-ax10-us-v3.0v3.6-240508/image.zip": "86a361bab4c45bea8c49a5c645966f31f32b0dcfe2fb6af148d27f126173ed68",
+    "items/tp-link-archer-ax10-v3-archer-ax10-us-v3.0v3.6-240508/truth.json": "7c8701d0b03318fd28e80501580195e82935ccaadbcddde3aa0092a011b3f521"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX10-v3",
+   "release_date": "2024-06-13",
+   "source_url": "https://static.tp-link.com/upload/firmware/2024/202406/20240613/Archer%20AX10(US)_V3.0V3.6_240508.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX10(US)_V3.0V3.6_240508"
+  },
+  "tp-link-archer-ax20-v5-archer-ax20-us-v5.6-250814": {
+   "bytes": 28088698,
+   "files": {
+    "items/tp-link-archer-ax20-v5-archer-ax20-us-v5.6-250814/image.zip": "a3ed91fdcb3c17087d631fd0f2691b3248b917e321473f06253a1fdd8c0b4e4b",
+    "items/tp-link-archer-ax20-v5-archer-ax20-us-v5.6-250814/truth.json": "3e9b417e21433626e869e3aa9031be7a8ca2e8fab96405b0d670d73a39cae0ac"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX20-v5",
+   "release_date": "2025-09-05",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202509/20250905/Archer%20AX20(US)_V5.6_250814.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX20(US)_V5.6_250814"
+  },
+  "tp-link-archer-ax21-archer-ax21-us-5.6-1.2.2-build-20261117-rel.13588": {
+   "bytes": 30581872,
+   "files": {
+    "items/tp-link-archer-ax21-archer-ax21-us-5.6-1.2.2-build-20261117-rel.13588/image.zip": "02b8bec0a95093954ffb1126e576d78f0b0226f5bb93d10fca80af5d24ff56be",
+    "items/tp-link-archer-ax21-archer-ax21-us-5.6-1.2.2-build-20261117-rel.13588/truth.json": "9b4dd452c7bc3e98644da9875089f41bb97e8f123ba569ca29c5a866e2e9cf06"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX21",
+   "release_date": "2026-11-20",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202611/20261120/Archer%20AX21(US)%205.6%201.2.2%20Build%2020261117%20rel.13588.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX21(US) 5.6 1.2.2 Build 20261117 rel.13588"
+  },
+  "tp-link-archer-ax21-ax21v5-up-all-ver1-0-1-p1-20241108-rel47561": {
+   "bytes": 24436879,
+   "files": {
+    "items/tp-link-archer-ax21-ax21v5-up-all-ver1-0-1-p1-20241108-rel47561/image.zip": "c63224824c0d78272ba31819fb631133c1fd76cde70e4a7fb7b34861baf6ebfc",
+    "items/tp-link-archer-ax21-ax21v5-up-all-ver1-0-1-p1-20241108-rel47561/truth.json": "bf89cf8a537be4074bb76c15cde52e7e3b78e5d640a20051a810d0154d9d955f"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX21",
+   "release_date": "2025-01-06",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202501/20250106/ax21v5-up-all-ver1-0-1-P1[20241108-rel47561].zip",
+   "vendor": "TP-Link",
+   "version": "ax21v5-up-all-ver1-0-1-P1[20241108-rel47561]"
+  },
+  "tp-link-archer-ax23-archer-ax23-us-1.2-250904": {
+   "bytes": 15865608,
+   "files": {
+    "items/tp-link-archer-ax23-archer-ax23-us-1.2-250904/image.zip": "49189484d20c35538339a4c6a77d5c3f1bc1ab34078590429fe79b202341da47",
+    "items/tp-link-archer-ax23-archer-ax23-us-1.2-250904/truth.json": "5e3c8129a6d9532a4c2cca4662ca8f2605f4b37ac78f0c28f7b6c77aa76b20bd"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX23",
+   "release_date": "2025-09-23",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202509/20250923/Archer%20AX23(US)_1.2_250904.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX23(US)_1.2_250904"
+  },
+  "tp-link-archer-ax3000-v2-archer-ax3000-us-v2-210929": {
+   "bytes": 28433956,
+   "files": {
+    "items/tp-link-archer-ax3000-v2-archer-ax3000-us-v2-210929/image.zip": "318e4fce153bdd3198bc1e4f57287d2dc4c3f7351f266dcf85afc8c6598d23de",
+    "items/tp-link-archer-ax3000-v2-archer-ax3000-us-v2-210929/truth.json": "d1510185bf609d76af97226e1c2ea33d191b056511b2d8d7930b2e4d7d18bac1"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX3000-v2",
+   "release_date": "2021-11-19",
+   "source_url": "https://static.tp-link.com/upload/firmware/2021/202111/20211119/Archer%20AX3000(US)_V2_210929.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX3000(US)_V2_210929"
+  },
+  "tp-link-archer-ax3000-v2-archer-ax3000-v2-1.1.3-build-20261119": {
+   "bytes": 30791719,
+   "files": {
+    "items/tp-link-archer-ax3000-v2-archer-ax3000-v2-1.1.3-build-20261119/image.zip": "e3119725faa23df014156367a3b800bca110385cc23ab1f5778e15a6aad3e961",
+    "items/tp-link-archer-ax3000-v2-archer-ax3000-v2-1.1.3-build-20261119/truth.json": "f46161c78df9df9a595a558e8396cfb6e0b30e18abbb5ff9b30c4ba15f325b91"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX3000-v2",
+   "release_date": "2026-11-25",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202611/20261125/Archer%20AX3000_V2_1.1.3%20Build%2020261119.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX3000_V2_1.1.3 Build 20261119"
+  },
+  "tp-link-archer-ax3200-v1-archer-ax3200-us-v1-211015": {
+   "bytes": 42968436,
+   "files": {
+    "items/tp-link-archer-ax3200-v1-archer-ax3200-us-v1-211015/image.zip": "0ff82fce69b669eab6ff998476c0f1add060108e2f9c6ef1092553ede708a604",
+    "items/tp-link-archer-ax3200-v1-archer-ax3200-us-v1-211015/truth.json": "df2d01b4905119356a1e4148c5dee3d6006182c0b737844e3748cb839f0ca907"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/Archer_AX3200v1_US_GPL.tar.gz",
+   "model": "ARCHER-AX3200-v1",
+   "release_date": "2021-12-02",
+   "source_url": "https://static.tp-link.com/upload/firmware/2021/202112/20211202/Archer%20AX3200(US)_V1_211015.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX3200(US)_V1_211015"
+  },
+  "tp-link-archer-ax3200-v1-archer-ax3200-us-v1-230829": {
+   "bytes": 42985155,
+   "files": {
+    "items/tp-link-archer-ax3200-v1-archer-ax3200-us-v1-230829/image.zip": "38e983e3c180ecfa434e9165db24add4959795811fbf5df5d65f08f6e20c9a08",
+    "items/tp-link-archer-ax3200-v1-archer-ax3200-us-v1-230829/truth.json": "409b50ceb020b09ea7195621d0a21125231464b9286effbe339338c2000fff76"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/Archer_AX3200v1_US_GPL.tar.gz",
+   "model": "ARCHER-AX3200-v1",
+   "release_date": "2023-08-31",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202308/20230831/Archer%20AX3200(US)_V1_230829.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX3200(US)_V1_230829"
+  },
+  "tp-link-archer-ax50-v1-archer-ax50-v1-230829": {
+   "bytes": 29893724,
+   "files": {
+    "items/tp-link-archer-ax50-v1-archer-ax50-v1-230829/image.zip": "5823d6362d987df4e9496bd3e2144071ae95a9aa29e46f4baf5c27182606fcd6",
+    "items/tp-link-archer-ax50-v1-archer-ax50-v1-230829/truth.json": "f9d489cd4b3321c44a8f53a50835948a8ba369da21580c308dc8ddfa38d83b4b"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX50-v1",
+   "release_date": "2023-08-31",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202308/20230831/Archer%20AX50_V1_230829.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX50_V1_230829"
+  },
+  "tp-link-archer-ax50-v1-archer-ax50-v1-251022": {
+   "bytes": 30855958,
+   "files": {
+    "items/tp-link-archer-ax50-v1-archer-ax50-v1-251022/image.zip": "755156fc9897092189f551107fd05adff92439cd8039837b559d0002e8cf918f",
+    "items/tp-link-archer-ax50-v1-archer-ax50-v1-251022/truth.json": "25ea697ed103cefb62fc762d507c7da75f6a9ab64c4d99703c78b4f964c98f9c"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX50-v1",
+   "release_date": "2025-11-21",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202511/20251121/Archer%20AX50_V1_251022.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX50_V1_251022"
+  },
+  "tp-link-archer-ax55-v4-archer-ax55-us-v4-240507": {
+   "bytes": 36495860,
+   "files": {
+    "items/tp-link-archer-ax55-v4-archer-ax55-us-v4-240507/image.zip": "06d6a8ab8d4dfca79d2d3c67850c05246c1bb6af948d17baf5845292014bb378",
+    "items/tp-link-archer-ax55-v4-archer-ax55-us-v4-240507/truth.json": "a8b1c158def7c6be604eeffa480ecf4180c70578d925e5e0e1d6a60d5cab2d09"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX55-v4",
+   "release_date": "2024-06-18",
+   "source_url": "https://static.tp-link.com/upload/firmware/2024/202406/20240618/Archer%20AX55(US)_V4_240507.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX55(US)_V4_240507"
+  },
+  "tp-link-archer-ax55-v4-archer-ax55-v4-1.2.3-build-20261117": {
+   "bytes": 36994135,
+   "files": {
+    "items/tp-link-archer-ax55-v4-archer-ax55-v4-1.2.3-build-20261117/image.zip": "41c7d9b30215f2dfbf8bf8f794c9d520be9ab02e5580f8966ad2ea16a4263431",
+    "items/tp-link-archer-ax55-v4-archer-ax55-v4-1.2.3-build-20261117/truth.json": "43ddedced26ee1d14f31c28b55c09bfa297a0dbff710277820eaefb3ca74e9c0"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX55-v4",
+   "release_date": "2026-11-23",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202611/20261123/Archer%20AX55_V4_1.2.3%20Build%2020261117.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX55_V4_1.2.3 Build 20261117"
+  },
+  "tp-link-archer-ax6000-ax6000v2-ax6000v1-up-ver1-4-3-p1-20250725-rel18118": {
+   "bytes": 44471365,
+   "files": {
+    "items/tp-link-archer-ax6000-ax6000v2-ax6000v1-up-ver1-4-3-p1-20250725-rel18118/image.zip": "613b32fda3aca68143a3145e5ab466a9c5af4fde7e5394e43f8414eb3133c3fa",
+    "items/tp-link-archer-ax6000-ax6000v2-ax6000v1-up-ver1-4-3-p1-20250725-rel18118/truth.json": "5d0836785385580dac3af606388968a6a1dda348fae5cee6e603079689862c94"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX6000",
+   "release_date": "2025-09-02",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202509/20250902/ax6000v2-ax6000v1-up-ver1-4-3-P1[20250725-rel18118].zip",
+   "vendor": "TP-Link",
+   "version": "ax6000v2-ax6000v1-up-ver1-4-3-P1[20250725-rel18118]"
+  },
+  "tp-link-archer-ax6000-v2-archer-ax6000-us-v2-230731": {
+   "bytes": 41607360,
+   "files": {
+    "items/tp-link-archer-ax6000-v2-archer-ax6000-us-v2-230731/image.zip": "897befd044a2208e2fcf97980cbeb69a4179c8d35125aa395f6f94a6b1aebdd2",
+    "items/tp-link-archer-ax6000-v2-archer-ax6000-us-v2-230731/truth.json": "542210f069acbcf0b96049f75d16b8d976e595f6f84e39861aecb36b51320332"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX6000-v2",
+   "release_date": "2023-08-24",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202308/20230824/Archer%20AX6000(US)_V2_230731.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX6000(US)_V2_230731"
+  },
+  "tp-link-archer-ax73-v2-archer-ax73-us-v2-220519": {
+   "bytes": 40920643,
+   "files": {
+    "items/tp-link-archer-ax73-v2-archer-ax73-us-v2-220519/image.zip": "94debd0f3e3e6034da2e6b819229e4ff0de8bd3e93e6255afb2251f0091bbe5a",
+    "items/tp-link-archer-ax73-v2-archer-ax73-us-v2-220519/truth.json": "b604a345467843f7e3429b0d563d3993a792bf5aa14fd48cc335fa2680c2425d"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX73-v2",
+   "release_date": "2022-08-23",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202208/20220823/Archer%20AX73(US)_V2_220519.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX73(US)_V2_220519"
+  },
+  "tp-link-archer-ax73-v2-archer-ax73-v2-261123": {
+   "bytes": 49862675,
+   "files": {
+    "items/tp-link-archer-ax73-v2-archer-ax73-v2-261123/image.zip": "6477e0eaebc7afa40ca7568e6936eabaa9089db7d1f4bf8662971eed6b37f6eb",
+    "items/tp-link-archer-ax73-v2-archer-ax73-v2-261123/truth.json": "e03ba37a026c388716834bbf73e5a76aa59925a364c9a2c7b81b974f829013d6"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-AX73-v2",
+   "release_date": "2026-12-03",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202612/20261203/Archer%20AX73_V2_261123.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX73_V2_261123"
+  },
+  "tp-link-archer-ax90-v1-archer-ax90-us-v1-230526": {
+   "bytes": 33695195,
+   "files": {
+    "items/tp-link-archer-ax90-v1-archer-ax90-us-v1-230526/image.zip": "16741059dda95c02be775611292c3f7d8d816561c60d261f0b94344b3e5dc4e5",
+    "items/tp-link-archer-ax90-v1-archer-ax90-us-v1-230526/truth.json": "a0fb673525583c37204e4ef53b8d316ec9bdb487e04af29a3a6ec10a6964dfab"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/Archer_AX90v1_GPL.tar.gz",
+   "model": "ARCHER-AX90-v1",
+   "release_date": "2023-06-16",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202306/20230616/Archer%20AX90(US)_V1_230526.zip",
+   "vendor": "TP-Link",
+   "version": "Archer AX90(US)_V1_230526"
+  },
+  "tp-link-archer-c1200-v3-archer-c1200-us-v3-211219": {
+   "bytes": 15526617,
+   "files": {
+    "items/tp-link-archer-c1200-v3-archer-c1200-us-v3-211219/image.zip": "cfac0abe83a788031268d17e47eef6287875119fb5549bfd99edd298e16875b5",
+    "items/tp-link-archer-c1200-v3-archer-c1200-us-v3-211219/truth.json": "282b266267089d6a4a271c3c7ee105463a2bfb4377890c8467b3649de9d696e8"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-C1200-v3",
+   "release_date": "2022-01-11",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202201/20220111/Archer%20C1200(US)_V3_211219.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C1200(US)_V3_211219"
+  },
+  "tp-link-archer-c20-v6-archer-c20-cpi-v6.6-260519": {
+   "bytes": 7704741,
+   "files": {
+    "items/tp-link-archer-c20-v6-archer-c20-cpi-v6.6-260519/image.zip": "9928e3f80c24fecdd8abac83cb0ff4fb0ed08b09701e7d52638201b0618284e3",
+    "items/tp-link-archer-c20-v6-archer-c20-cpi-v6.6-260519/truth.json": "172b0829b2b86b27e2d0a8564941085cc1825f6fe445e186fc00291b11519615"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-C20-v6",
+   "release_date": "2026-05-21",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202605/20260521/Archer%20C20(CPI)_V6.6_260519.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C20(CPI)_V6.6_260519"
+  },
+  "tp-link-archer-c20-v6-archer-c20-v6-cpi-260812": {
+   "bytes": 7705249,
+   "files": {
+    "items/tp-link-archer-c20-v6-archer-c20-v6-cpi-260812/image.zip": "04227158bc3a554b89960a6932e3405ed87a8a41a60d76f9eca7e76c96d73ef4",
+    "items/tp-link-archer-c20-v6-archer-c20-v6-cpi-260812/truth.json": "2555a531940d59eb066b21fb130587199eeacf2f12815ee4ecec5dcd1512b6fc"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-C20-v6",
+   "release_date": "2026-08-13",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202608/20260813/Archer%20C20_V6_CPI_260812.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C20_V6_CPI_260812"
+  },
+  "tp-link-archer-c2300-c2300v2-us-up-ver1-1-3-p1-20250928-rel70438": {
+   "bytes": 36978870,
+   "files": {
+    "items/tp-link-archer-c2300-c2300v2-us-up-ver1-1-3-p1-20250928-rel70438/image.zip": "7150f9ea6e17fe2d951dde22459bb5a10e4ded3d259d07a1eac190fbe6f39157",
+    "items/tp-link-archer-c2300-c2300v2-us-up-ver1-1-3-p1-20250928-rel70438/truth.json": "c46f3838d04ba6865665f8ad040d26da0ca6d517a008dd836f7abe20162ded8c"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-C2300",
+   "release_date": "2025-09-30",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202509/20250930/C2300v2_us-up-ver1-1-3-P1[20250928-rel70438].zip",
+   "vendor": "TP-Link",
+   "version": "C2300v2_us-up-ver1-1-3-P1[20250928-rel70438]"
+  },
+  "tp-link-archer-c2300-v2-archer-c2300-us-v2-230911": {
+   "bytes": 32253540,
+   "files": {
+    "items/tp-link-archer-c2300-v2-archer-c2300-us-v2-230911/image.zip": "ccd8ba869aba22448935d7d0c0606150e3da4f4e41b9cfb26098c02068d2872b",
+    "items/tp-link-archer-c2300-v2-archer-c2300-us-v2-230911/truth.json": "cf7f962bfc23e0baf0ac1aec8fe2eead9b3780d35f17ab56aa5b9f475d07dc7b"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-C2300-v2",
+   "release_date": "2023-09-18",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202309/20230918/Archer%20C2300(US)_V2_230911.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C2300(US)_V2_230911"
+  },
+  "tp-link-archer-c5400x-archerc5400x-up-ver1-2-1-p1-20250928-rel12879": {
+   "bytes": 38686785,
+   "files": {
+    "items/tp-link-archer-c5400x-archerc5400x-up-ver1-2-1-p1-20250928-rel12879/image.zip": "af398b142c80b94b84e581bb506e8745dd646c9ad9a02308220ffeae4943b472",
+    "items/tp-link-archer-c5400x-archerc5400x-up-ver1-2-1-p1-20250928-rel12879/truth.json": "703a7de8baba4350febfc8a7811ed2d1ee96bed573ae71a6436370e693df5445"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-C5400X",
+   "release_date": "2025-09-30",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202509/20250930/ArcherC5400x-up-ver1-2-1-P1[20250928-rel12879].zip",
+   "vendor": "TP-Link",
+   "version": "ArcherC5400x-up-ver1-2-1-P1[20250928-rel12879]"
+  },
+  "tp-link-archer-c5400x-v1-archer-c5400x-us-v1-230801": {
+   "bytes": 35222226,
+   "files": {
+    "items/tp-link-archer-c5400x-v1-archer-c5400x-us-v1-230801/image.zip": "038835cc74ef29a00c871c4d9e9f3f9d09ef6d4056726d81d515c2bfc6970438",
+    "items/tp-link-archer-c5400x-v1-archer-c5400x-us-v1-230801/truth.json": "e5ed5cb5052f2f7ea3313eee604576d3c5476e55eb2a0d40ce9f340839ed529d"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/AC5400Xv1_GPL.tar.gz",
+   "model": "ARCHER-C5400X-v1",
+   "release_date": "2023-08-31",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202308/20230831/Archer%20C5400X(US)_V1_230801.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C5400X(US)_V1_230801"
+  },
+  "tp-link-archer-c6-v2-archer-c6-us-v2-230830": {
+   "bytes": 14715244,
+   "files": {
+    "items/tp-link-archer-c6-v2-archer-c6-us-v2-230830/image.zip": "88ee897b905baad84571273cdcb05e76f477b21601da7619e30e1b706e370c9b",
+    "items/tp-link-archer-c6-v2-archer-c6-us-v2-230830/truth.json": "b3f8e553dd0e12d93318e78ecaef250eb3ffe5daeebc37f644807f42b81f0a49"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/gpl-A6v2_us.tar.gz",
+   "model": "ARCHER-C6-v2",
+   "release_date": "2025-09-10",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202509/20250910/Archer%20C6(US)_V2_230830.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C6(US)_V2_230830"
+  },
+  "tp-link-archer-c6-v2-archer-c6-v2-1.2.1-build-260902": {
+   "bytes": 14306679,
+   "files": {
+    "items/tp-link-archer-c6-v2-archer-c6-v2-1.2.1-build-260902/image.zip": "cca9b64355a76ee7ec5eca219200d7aa11c159aa9f68f616d4cff0c2e81e2293",
+    "items/tp-link-archer-c6-v2-archer-c6-v2-1.2.1-build-260902/truth.json": "394bae992ac549bf72b6f478b5b727cfa7ca71a87dc0e2f8010249392be27a83"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/gpl-A6v2_us.tar.gz",
+   "model": "ARCHER-C6-v2",
+   "release_date": "2026-10-19",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202610/20261019/Archer%20C6_V2_1.2.1%20Build%20260902.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C6_V2_1.2.1 Build 260902"
+  },
+  "tp-link-archer-c7-v5-archer-c7-us-v5.0-220715": {
+   "bytes": 16398791,
+   "files": {
+    "items/tp-link-archer-c7-v5-archer-c7-us-v5.0-220715/image.zip": "5d322bba6e0531fc76387a5cc22e7b2ebf3288835dfb69d6a798d7b8b4b87362",
+    "items/tp-link-archer-c7-v5-archer-c7-us-v5.0-220715/truth.json": "26644946db2bd7ab8213a39682c4fefaf599b05dc6748c4404b874fe76bdd503"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-C7-v5",
+   "release_date": "2022-11-08",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202211/20221108/Archer%20C7(US)_V5.0_220715.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C7(US)_V5.0_220715"
+  },
+  "tp-link-archer-c7-v5-archer-c7-v5-1.3.1-build-20260821": {
+   "bytes": 15761345,
+   "files": {
+    "items/tp-link-archer-c7-v5-archer-c7-v5-1.3.1-build-20260821/image.zip": "6e74fd46f5faa5a60fe0b1acaaaeec05262069e0e832d90cd0cc794c302ebdb0",
+    "items/tp-link-archer-c7-v5-archer-c7-v5-1.3.1-build-20260821/truth.json": "b9605e06e2d78bcde32a5693c92cc17e147476bba681e658ca22f26e940f340b"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-C7-v5",
+   "release_date": "2026-11-03",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202611/20261103/Archer%20C7_V5_1.3.1%20Build%2020260821.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C7_V5_1.3.1 Build 20260821"
+  },
+  "tp-link-archer-c80-v2-archer-c80-us-v2-230824": {
+   "bytes": 3904858,
+   "files": {
+    "items/tp-link-archer-c80-v2-archer-c80-us-v2-230824/image.zip": "9836efb7da5672fe1fd94b77b90bf24b5b090a26200f756b2aab5f5026f7cd57",
+    "items/tp-link-archer-c80-v2-archer-c80-us-v2-230824/truth.json": "4a9fe0cb5ee3995e54e51da25a817fd695aabd3ec5feaf88976c1994c7ba02fe"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-C80-v2",
+   "release_date": "2023-10-30",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202310/20231030/Archer%20C80(US)_V2_230824.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C80(US)_V2_230824"
+  },
+  "tp-link-archer-c80-v2-archer-c80-us-v2-250729": {
+   "bytes": 4035184,
+   "files": {
+    "items/tp-link-archer-c80-v2-archer-c80-us-v2-250729/image.zip": "a52ff4d3fc3b08f14693456627aff91b061cd1808a397b011e61b3a6eec9a041",
+    "items/tp-link-archer-c80-v2-archer-c80-us-v2-250729/truth.json": "74ba2fce5f23d998d78009766b89fc52c492e2667bda8d58d14da460aa250efe"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "ARCHER-C80-v2",
+   "release_date": "2026-06-15",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202606/20260615/Archer%20C80(US)_V2_250729.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C80(US)_V2_250729"
+  },
+  "tp-link-archer-c90-v6-archer-c90-us-v6-210315": {
+   "bytes": 16291995,
+   "files": {
+    "items/tp-link-archer-c90-v6-archer-c90-us-v6-210315/image.zip": "61dc325d379b0de0299d90755758c5018c1f6c326f7a471405e9b2c7b80789b8",
+    "items/tp-link-archer-c90-v6-archer-c90-us-v6-210315/truth.json": "6a668276ce57c72935232daaf9296f5fc86c1519287bb2461cf045135309e44d"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/archer-c90-us-v6.tar.gz",
+   "model": "ARCHER-C90-v6",
+   "release_date": "2022-01-10",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202201/20220110/Archer%20C90(US)_V6_210315.zip",
+   "vendor": "TP-Link",
+   "version": "Archer C90(US)_V6_210315"
+  },
+  "tp-link-archer-gx90-v1-archer-gx90-us-v1-230119": {
+   "bytes": 45821206,
+   "files": {
+    "items/tp-link-archer-gx90-v1-archer-gx90-us-v1-230119/image.zip": "414dadd7f9312fd1413bcf957d350dea1f540d2df02cfeadac46211f5ca4fcc2",
+    "items/tp-link-archer-gx90-v1-archer-gx90-us-v1-230119/truth.json": "76aff7c9e7a28142f563cb3ba54ee07e5349fec5de97da948581b5c2a017a5f1"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/Archer_GX90v1_GPL.tar.gz",
+   "model": "ARCHER-GX90-v1",
+   "release_date": "2023-03-29",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202303/20230329/Archer%20GX90(US)_V1_230119.zip",
+   "vendor": "TP-Link",
+   "version": "Archer GX90(US)_V1_230119"
+  },
+  "tp-link-archer-gx90-v1-archer-gx90-us-v1-240428": {
+   "bytes": 45962745,
+   "files": {
+    "items/tp-link-archer-gx90-v1-archer-gx90-us-v1-240428/image.zip": "201b0851daa71d48ea8f537a721486546c9994bedfa16cc41cb11dca3f89c95c",
+    "items/tp-link-archer-gx90-v1-archer-gx90-us-v1-240428/truth.json": "ca3a2eaf681ae234991325c2f282f2cfa3003ba80d01201926c78dce88540e45"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/Archer_GX90v1_GPL.tar.gz",
+   "model": "ARCHER-GX90-v1",
+   "release_date": "2024-07-09",
+   "source_url": "https://static.tp-link.com/upload/firmware/2024/202407/20240709/Archer%20GX90(US)_V1_240428.zip",
+   "vendor": "TP-Link",
+   "version": "Archer GX90(US)_V1_240428"
+  },
+  "tp-link-cpe210-cpe210-un-3.20-2.3.2-build-20251113": {
+   "bytes": 7052479,
+   "files": {
+    "items/tp-link-cpe210-cpe210-un-3.20-2.3.2-build-20251113/image.zip": "bf79c9de91d563f8e4797117d75ae9b5f24634cf31074ddcc52008c48d3cb0a4",
+    "items/tp-link-cpe210-cpe210-un-3.20-2.3.2-build-20251113/truth.json": "f528631dfde9087a76e80c76768e672c764a4e9aa5d7b2c8a1eb4264f79d1f04"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "CPE210",
+   "release_date": "2025-12-02",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202512/20251202/CPE210(UN)%203.20_2.3.2%20Build%2020251113.zip",
+   "vendor": "TP-Link",
+   "version": "CPE210(UN) 3.20_2.3.2 Build 20251113"
+  },
+  "tp-link-cpe210-cpe210-un-3.20-2.3.3-build-20251112": {
+   "bytes": 7111635,
+   "files": {
+    "items/tp-link-cpe210-cpe210-un-3.20-2.3.3-build-20251112/image.zip": "45d9fca8193c6a3858cb8e8a0c12d0ee4ba512379f7c3affa19c0fdca9483a07",
+    "items/tp-link-cpe210-cpe210-un-3.20-2.3.3-build-20251112/truth.json": "a45a78c0030d76bcdd890f0aaced129554efc349150cea8d2b23e198aeba3285"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "CPE210",
+   "release_date": "2025-12-02",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202512/20251202/CPE210(UN)%203.20_2.3.3%20Build%2020251112.zip",
+   "vendor": "TP-Link",
+   "version": "CPE210(UN) 3.20_2.3.3 Build 20251112"
+  },
+  "tp-link-cpe510-cpe510-un-3.20-2.3.2-build-20251113": {
+   "bytes": 7120881,
+   "files": {
+    "items/tp-link-cpe510-cpe510-un-3.20-2.3.2-build-20251113/image.zip": "19a4ea10203324d94336d9cdbfea76f103b166b74bc855070aa05c49314e0c8c",
+    "items/tp-link-cpe510-cpe510-un-3.20-2.3.2-build-20251113/truth.json": "eeee7b8e75621bad093336b0c329f42afae518b9ba50662bc154b1200b114e34"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "CPE510",
+   "release_date": "2025-12-04",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202512/20251204/CPE510(UN)_3.20_2.3.2%20Build%2020251113.zip",
+   "vendor": "TP-Link",
+   "version": "CPE510(UN)_3.20_2.3.2 Build 20251113"
+  },
+  "tp-link-cpe510-cpe510-un-3.20-2.3.3-build-20251112": {
+   "bytes": 7059583,
+   "files": {
+    "items/tp-link-cpe510-cpe510-un-3.20-2.3.3-build-20251112/image.zip": "af693da654391427707d3379db1548ade072d344429e26cc06d9cd912eda69d4",
+    "items/tp-link-cpe510-cpe510-un-3.20-2.3.3-build-20251112/truth.json": "e9ce89ea57936b7ec4638c94433afaebf4113e38391ea104223049a00311c61e"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "CPE510",
+   "release_date": "2025-12-04",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202512/20251204/CPE510(UN)_3.20_2.3.3%20Build%2020251112.zip",
+   "vendor": "TP-Link",
+   "version": "CPE510(UN)_3.20_2.3.3 Build 20251112"
+  },
+  "tp-link-deco-m4-m4-4.0-en-1.1.2-build-20231227-rel.84005": {
+   "bytes": 13408772,
+   "files": {
+    "items/tp-link-deco-m4-m4-4.0-en-1.1.2-build-20231227-rel.84005/image.zip": "5a9840de324e545d52f94b45d4fb3eb1acca5b4311c58a6df919c0cc485d3a43",
+    "items/tp-link-deco-m4-m4-4.0-en-1.1.2-build-20231227-rel.84005/truth.json": "372d99afb2133168dd4735d552b181a014f2bf36cca30d034cfbdf19228d8921"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-M4",
+   "release_date": "2024-01-26",
+   "source_url": "https://static.tp-link.com/upload/firmware/2024/202401/20240126/M4_4.0_en_1.1.2_Build_20231227_Rel.84005.zip",
+   "vendor": "TP-Link",
+   "version": "M4_4.0_en_1.1.2_Build_20231227_Rel.84005"
+  },
+  "tp-link-deco-m4-v4-deco-m4-v4-230201": {
+   "bytes": 13739014,
+   "files": {
+    "items/tp-link-deco-m4-v4-deco-m4-v4-230201/image.zip": "57b065300abfd5312ad5181593a00eea630f3d308afcafb728e40117025e4abd",
+    "items/tp-link-deco-m4-v4-deco-m4-v4-230201/truth.json": "48c9fb00a1e77c26c11118acf784490fc1c6127b838af4b300cbee0d691d8e50"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-M4-v4",
+   "release_date": "2023-03-03",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202303/20230303/Deco_M4_V4_230201.zip",
+   "vendor": "TP-Link",
+   "version": "Deco_M4_V4_230201"
+  },
+  "tp-link-deco-p7-p7-1.0-1.4.10-build-20230911-rel.39844": {
+   "bytes": 15171430,
+   "files": {
+    "items/tp-link-deco-p7-p7-1.0-1.4.10-build-20230911-rel.39844/image.zip": "bf188fbdb1c1821210d284964eb8f23445211a241c2ff75dff8d470a41d748dd",
+    "items/tp-link-deco-p7-p7-1.0-1.4.10-build-20230911-rel.39844/truth.json": "d25bea6ff04f9465d3ee83caf77045786a499438a3a873e488703c57ec9ac374"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-P7",
+   "release_date": "2023-09-25",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202309/20230925/P7_1.0_1.4.10_Build_20230911_Rel.39844.zip",
+   "vendor": "TP-Link",
+   "version": "P7_1.0_1.4.10_Build_20230911_Rel.39844"
+  },
+  "tp-link-deco-p7-p7-1.0-1.4.11-build-20231227-rel.66020": {
+   "bytes": 15302258,
+   "files": {
+    "items/tp-link-deco-p7-p7-1.0-1.4.11-build-20231227-rel.66020/image.zip": "6d374de36580bff0836a9685b87457b4182b54c85554ab8a10ab9d0c745dcd24",
+    "items/tp-link-deco-p7-p7-1.0-1.4.11-build-20231227-rel.66020/truth.json": "5a4dc1f4f1d834f4f70a94aa8199c2a362ef75e6f9534db654c5550c6720ccec"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-P7",
+   "release_date": "2024-01-25",
+   "source_url": "https://static.tp-link.com/upload/firmware/2024/202401/20240125/P7_1.0_1.4.11_Build_20231227_Rel.66020.zip",
+   "vendor": "TP-Link",
+   "version": "P7_1.0_1.4.11_Build_20231227_Rel.66020"
+  },
+  "tp-link-deco-w2400-deco-w2400-4.0-1.0.1-230509": {
+   "bytes": 3313020,
+   "files": {
+    "items/tp-link-deco-w2400-deco-w2400-4.0-1.0.1-230509/image.zip": "ab10418fb6ea8b2f706aac66bcd5e35d03cdb803f36b95c2b76b2b88a3653c6c",
+    "items/tp-link-deco-w2400-deco-w2400-4.0-1.0.1-230509/truth.json": "be1ffe11b388ff674ae26cc9f6267d9f8fcbccbbf906bae016c7d39669e2c0b8"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-W2400",
+   "release_date": "2023-11-01",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202311/20231101/Deco_W2400_4.0_1.0.1_230509.zip",
+   "vendor": "TP-Link",
+   "version": "Deco_W2400_4.0_1.0.1_230509"
+  },
+  "tp-link-deco-w2400-w2400-4.0-en-1.1.2-build-20250226-rel.-35508": {
+   "bytes": 3642533,
+   "files": {
+    "items/tp-link-deco-w2400-w2400-4.0-en-1.1.2-build-20250226-rel.-35508/image.zip": "1346c25b7898e3983b0e6135fbc5362eb298b81baf707995464fbcfe30ea1783",
+    "items/tp-link-deco-w2400-w2400-4.0-en-1.1.2-build-20250226-rel.-35508/truth.json": "087caf49be5012ed7b6f1d805d3bf245d30f2e7467e329b410e367933fbcbe9e"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-W2400",
+   "release_date": "2025-07-11",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202507/20250711/W2400%204.0_en_1.1.2%20Build%2020250226%20Rel.%2035508.zip",
+   "vendor": "TP-Link",
+   "version": "W2400 4.0_en_1.1.2 Build 20250226 Rel. 35508"
+  },
+  "tp-link-deco-x20-deco-ver1-1-5-p1-20260811-rel19615": {
+   "bytes": 30242362,
+   "files": {
+    "items/tp-link-deco-x20-deco-ver1-1-5-p1-20260811-rel19615/image.zip": "f5a5d5048c8a8689e0f2204eb68096393e2e2b34fd9b3ab590969b0aacab9e61",
+    "items/tp-link-deco-x20-deco-ver1-1-5-p1-20260811-rel19615/truth.json": "418d31aaeb9aca7b470b92016df5280c4b33a27fbccad1492777fbb2b3db031b"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-X20",
+   "release_date": "2026-09-28",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202609/20260928/Deco-ver1-1-5-P1[20260811-rel19615].zip",
+   "vendor": "TP-Link",
+   "version": "Deco-ver1-1-5-P1[20260811-rel19615]"
+  },
+  "tp-link-deco-x20-v5-deco-x20-v5-1.0.0-build-20251014": {
+   "bytes": 30214051,
+   "files": {
+    "items/tp-link-deco-x20-v5-deco-x20-v5-1.0.0-build-20251014/image.zip": "631a08720f55c8bb2dda476b07c5c9b897b4b12d487ca4c3b298038079697a80",
+    "items/tp-link-deco-x20-v5-deco-x20-v5-1.0.0-build-20251014/truth.json": "59d816a41978c26371ee306467d2ab67936e17dbbc36a53b89cc09c80611772e"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-X20-v5",
+   "release_date": "2025-10-30",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202510/20251030/Deco%20X20_V5_1.0.0%20Build%2020251014.zip",
+   "vendor": "TP-Link",
+   "version": "Deco X20_V5_1.0.0 Build 20251014"
+  },
+  "tp-link-deco-x50-deco-ver1-11-2-p1-26102114-rel21921": {
+   "bytes": 38372275,
+   "files": {
+    "items/tp-link-deco-x50-deco-ver1-11-2-p1-26102114-rel21921/image.zip": "8ca57e7026dcaccacd1a627f160708b56704ca8c4365ec7b31763f4014afa793",
+    "items/tp-link-deco-x50-deco-ver1-11-2-p1-26102114-rel21921/truth.json": "14ecbded71b87ebcf1a99c72bbbcd9f85aff4801cfcd152180736909da868fe2"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-X50",
+   "release_date": "2026-11-06",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202611/20261106/Deco-ver1-11-2-P1[26102114-rel21921].zip",
+   "vendor": "TP-Link",
+   "version": "Deco-ver1-11-2-P1[26102114-rel21921]"
+  },
+  "tp-link-deco-x50-v1-deco-x50-us-v1-1.0.8-20220407": {
+   "bytes": 28639501,
+   "files": {
+    "items/tp-link-deco-x50-v1-deco-x50-us-v1-1.0.8-20220407/image.zip": "5b602ff71ffe48ae0fa4cd9236f0b83281b73afbaa714ba4a5cae07fa117f04a",
+    "items/tp-link-deco-x50-v1-deco-x50-us-v1-1.0.8-20220407/truth.json": "8ab6d23e651f772afea28fd78d53f4147c6eaaa46929546dae414391d025aedb"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-X50-v1",
+   "release_date": "2022-05-11",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202205/20220511/Deco%20X50(US)_V1_1.0.8_20220407.zip",
+   "vendor": "TP-Link",
+   "version": "Deco X50(US)_V1_1.0.8_20220407"
+  },
+  "tp-link-deco-x5000-ax-multi-x60-x4300pro-sp1-up-ver1-6-12-p1-20260513-rel20500": {
+   "bytes": 29197770,
+   "files": {
+    "items/tp-link-deco-x5000-ax-multi-x60-x4300pro-sp1-up-ver1-6-12-p1-20260513-rel20500/image.zip": "8abd9965b54c260535e7cd5a32541b2bc957710a650eafd79f9c3ee032840eac",
+    "items/tp-link-deco-x5000-ax-multi-x60-x4300pro-sp1-up-ver1-6-12-p1-20260513-rel20500/truth.json": "ec833718d12331511d2ad087a15a7490e646d5a547438a80c3603773b6162619"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-X5000",
+   "release_date": "2026-06-12",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202606/20260612/AX_MULTI_X60_X4300Pro-SP1-up-ver1-6-12-P1[20260513-rel20500].zip",
+   "vendor": "TP-Link",
+   "version": "AX_MULTI_X60_X4300Pro-SP1-up-ver1-6-12-P1[20260513-rel20500]"
+  },
+  "tp-link-deco-x5000-deco-x5000-1.0-1.0.17-230228": {
+   "bytes": 22940326,
+   "files": {
+    "items/tp-link-deco-x5000-deco-x5000-1.0-1.0.17-230228/image.zip": "3ecb7a4df26860066994f713d5b6cd9f8a383a1b0f8dc14c073dedea17d96299",
+    "items/tp-link-deco-x5000-deco-x5000-1.0-1.0.17-230228/truth.json": "4608667b0becc1f0dafc466883b66fd07d9d247a70f1ff736c667e8ae83f6050"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-X5000",
+   "release_date": "2023-05-17",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202305/20230517/Deco_X5000_1.0_1.0.17_230228.zip",
+   "vendor": "TP-Link",
+   "version": "Deco_X5000_1.0_1.0.17_230228"
+  },
+  "tp-link-deco-x55-deco-ver1-11-1-p1-26081714-rel32981": {
+   "bytes": 38372204,
+   "files": {
+    "items/tp-link-deco-x55-deco-ver1-11-1-p1-26081714-rel32981/image.zip": "42bda5ef011e8b901837b6fa6d6e6b10668cd6c2a3f5e6781894c2ec561ad3fb",
+    "items/tp-link-deco-x55-deco-ver1-11-1-p1-26081714-rel32981/truth.json": "acf42b7a999ada1a46d4e03648802ff78e18154a0c4949bde36cc52f86e8228e"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-X55",
+   "release_date": "2026-09-28",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202609/20260928/Deco-ver1-11-1-P1[26081714-rel32981].zip",
+   "vendor": "TP-Link",
+   "version": "Deco-ver1-11-1-P1[26081714-rel32981]"
+  },
+  "tp-link-deco-x55-v1-deco-x55-v1-1.1.0-221102": {
+   "bytes": 28920360,
+   "files": {
+    "items/tp-link-deco-x55-v1-deco-x55-v1-1.1.0-221102/image.zip": "98d50e6a6581322542f3e5318def229b2c7e5d14ed5fe00c9d56e8afdb6cc13b",
+    "items/tp-link-deco-x55-v1-deco-x55-v1-1.1.0-221102/truth.json": "a6410a9eaa399a605f50ceaeefd45331bacfa98ede56701f689c8dddc3672b22"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-X55-v1",
+   "release_date": "2022-12-08",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202212/20221208/Deco_X55_V1_1.1.0_221102.zip",
+   "vendor": "TP-Link",
+   "version": "Deco_X55_V1_1.1.0_221102"
+  },
+  "tp-link-deco-x5700-v1-deco-x5700-v1-1.1.2-20210722": {
+   "bytes": 28070724,
+   "files": {
+    "items/tp-link-deco-x5700-v1-deco-x5700-v1-1.1.2-20210722/image.zip": "905afa4dad08a88c0d9d374814e127770f6a784d6719558359387517e482959c",
+    "items/tp-link-deco-x5700-v1-deco-x5700-v1-1.1.2-20210722/truth.json": "dac27d3ebcdeb3d4ac9517fadfb6fa75340aacf2c932724e19db7fa5b88693e3"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/GPL_X5700_1.tar.gz",
+   "model": "DECO-X5700-v1",
+   "release_date": "2021-08-26",
+   "source_url": "https://static.tp-link.com/upload/firmware/2021/202108/20210826/Deco_X5700_V1_1.1.2_20210722.zip",
+   "vendor": "TP-Link",
+   "version": "Deco_X5700_V1_1.1.2_20210722"
+  },
+  "tp-link-deco-x5700-x90-x5700v1-up-ver1-4-0-p1-20250102-rel65004": {
+   "bytes": 32272567,
+   "files": {
+    "items/tp-link-deco-x5700-x90-x5700v1-up-ver1-4-0-p1-20250102-rel65004/image.zip": "7bc17302bb8976878dc44a3489182ce6285da18e96d0df409c7295dd2f57947d",
+    "items/tp-link-deco-x5700-x90-x5700v1-up-ver1-4-0-p1-20250102-rel65004/truth.json": "118f5066e3cf46540b97cf344104db705991de436975031e9e662839c424ced7"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-X5700",
+   "release_date": "2025-04-03",
+   "source_url": "https://static.tp-link.com/upload/firmware/2025/202504/20250403/X90_X5700v1--up-ver1-4-0-P1[20250102-rel65004].zip",
+   "vendor": "TP-Link",
+   "version": "X90_X5700v1--up-ver1-4-0-P1[20250102-rel65004]"
+  },
+  "tp-link-deco-x60-x50v1-x55v1-x20v4-x25v4-w3600v4-x60v4-w6000v2-6-sp1-rsa2048-up-ver1-11-1-p1-26081714-rel32981-2026-08-17-02.14.15": {
+   "bytes": 38372836,
+   "files": {
+    "items/tp-link-deco-x60-x50v1-x55v1-x20v4-x25v4-w3600v4-x60v4-w6000v2-6-sp1-rsa2048-up-ver1-11-1-p1-26081714-rel32981-2026-08-17-02.14.15/image.zip": "53ff07e97a6fbc2c35703ccd59fc3343fa5d664bfb637bd2e9d6b2bdf00df517",
+    "items/tp-link-deco-x60-x50v1-x55v1-x20v4-x25v4-w3600v4-x60v4-w6000v2-6-sp1-rsa2048-up-ver1-11-1-p1-26081714-rel32981-2026-08-17-02.14.15/truth.json": "a55877f988413693059c32d8dda8682ff8fe79b421e3d14fcb5dd95dabac76ed"
+   },
+   "gpl_match": null,
+   "gpl_source_url": null,
+   "model": "DECO-X60",
+   "release_date": "2026-11-05",
+   "source_url": "https://static.tp-link.com/upload/firmware/2026/202611/20261105/X50v1_X55v1_X20v4_X25v4_W3600v4_X60v4_W6000v2_6-SP1-RSA2048-up-ver1-11-1-P1[26081714-rel32981]_2026-08-17_02.14.15.zip",
+   "vendor": "TP-Link",
+   "version": "X50v1_X55v1_X20v4_X25v4_W3600v4_X60v4_W6000v2_6-SP1-RSA2048-up-ver1-11-1-P1[26081714-rel32981]_2026-08-17_02.14.15"
+  },
+  "tp-link-re580d-v1-re580d-un-v1-230523": {
+   "bytes": 7207441,
+   "files": {
+    "items/tp-link-re580d-v1-re580d-un-v1-230523/image.zip": "f4d28be383b6e91f8d8dd09ab83838f99d23264f15112909ab8715245ad44adc",
+    "items/tp-link-re580d-v1-re580d-un-v1-230523/truth.json": "d82048e4f4b15c4ecc07e0b4be5059be8b49ae415cc543a49b23aac7ddb46c4c"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/RE580DD_gpl_code.tar.bz2",
+   "model": "RE580D-v1",
+   "release_date": "2023-06-05",
+   "source_url": "https://static.tp-link.com/upload/firmware/2023/202306/20230605/RE580D(UN)_V1_230523.zip",
+   "vendor": "TP-Link",
+   "version": "RE580D(UN)_V1_230523"
+  },
+  "tp-link-tl-wa901n-v6-tl-wa901n-eu-v6-220701": {
+   "bytes": 3822020,
+   "files": {
+    "items/tp-link-tl-wa901n-v6-tl-wa901n-eu-v6-220701/image.zip": "e2d267b2fcada59f54c967b5cd1a02f386fe9e39e61414d7e88fef161a2e221f",
+    "items/tp-link-tl-wa901n-v6-tl-wa901n-eu-v6-220701/truth.json": "0919d4c06415ee9f971a057828384bb370e417ba9fa496ed06a20c5654efcc0b"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/TL-WA901Nv6_GPL.tar.gz",
+   "model": "TL-WA901N-v6",
+   "release_date": "2022-07-04",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202207/20220704/TL-WA901N(EU)_V6_220701.zip",
+   "vendor": "TP-Link",
+   "version": "TL-WA901N(EU)_V6_220701"
+  },
+  "tp-link-tl-wpa4220-kit-v5-tl-wpa4220-us-v5-220613": {
+   "bytes": 1716814,
+   "files": {
+    "items/tp-link-tl-wpa4220-kit-v5-tl-wpa4220-us-v5-220613/image.zip": "e75c5931b0a3fd2966730637bb12147aa39ca490a6f42bdeb58c9351b9d9e254",
+    "items/tp-link-tl-wpa4220-kit-v5-tl-wpa4220-us-v5-220613/truth.json": "d6bb4209c92ff8d8fb14869aa57edb7dfd73c1bcd5875d1ca258d636ca91c099"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/wpa4220v4_GPL.tar.gz",
+   "model": "TL-WPA4220-KIT-v5",
+   "release_date": "2022-07-29",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202207/20220729/TL-WPA4220(US)_V5_220613.zip",
+   "vendor": "TP-Link",
+   "version": "TL-WPA4220(US)_V5_220613"
+  },
+  "tp-link-tl-wpa4220-kit-v5-tl-wpa4220-v5-221123": {
+   "bytes": 1955433,
+   "files": {
+    "items/tp-link-tl-wpa4220-kit-v5-tl-wpa4220-v5-221123/image.zip": "3d6a5a3e2d2f4ec3b863cc43495f045ba11a8bf429058b911dfa8a16a3aa383e",
+    "items/tp-link-tl-wpa4220-kit-v5-tl-wpa4220-v5-221123/truth.json": "3474c1e6fee73b5f170d52b9cb9edad02b73ad6046ee379e1ab7c4b2c3495935"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/wpa4220v4_GPL.tar.gz",
+   "model": "TL-WPA4220-KIT-v5",
+   "release_date": "2022-12-13",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202212/20221213/TL-WPA4220_V5_221123.zip",
+   "vendor": "TP-Link",
+   "version": "TL-WPA4220_V5_221123"
+  },
+  "tp-link-tl-wpa4220-v5-tl-wpa4220-us-v5-220613": {
+   "bytes": 1716814,
+   "files": {
+    "items/tp-link-tl-wpa4220-v5-tl-wpa4220-us-v5-220613/image.zip": "e75c5931b0a3fd2966730637bb12147aa39ca490a6f42bdeb58c9351b9d9e254",
+    "items/tp-link-tl-wpa4220-v5-tl-wpa4220-us-v5-220613/truth.json": "fb30d9a32bf708007c44ecbe6b66f4271634bdb0c5267ed62d0a97361a7997ce"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/wpa4220v4_GPL.tar.gz",
+   "model": "TL-WPA4220-v5",
+   "release_date": "2022-07-29",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202207/20220729/TL-WPA4220(US)_V5_220613.zip",
+   "vendor": "TP-Link",
+   "version": "TL-WPA4220(US)_V5_220613"
+  },
+  "tp-link-tl-wpa4220-v5-tl-wpa4220-v5-221123": {
+   "bytes": 1955433,
+   "files": {
+    "items/tp-link-tl-wpa4220-v5-tl-wpa4220-v5-221123/image.zip": "3d6a5a3e2d2f4ec3b863cc43495f045ba11a8bf429058b911dfa8a16a3aa383e",
+    "items/tp-link-tl-wpa4220-v5-tl-wpa4220-v5-221123/truth.json": "6043a62c1c69865120ac6a9e51089891cf6b01c182d0f8345fd124df9aeb5419"
+   },
+   "gpl_match": "model+hardware-version (firmware build not stated)",
+   "gpl_source_url": "https://static.tp-link.com/resources/gpl/wpa4220v4_GPL.tar.gz",
+   "model": "TL-WPA4220-v5",
+   "release_date": "2022-12-13",
+   "source_url": "https://static.tp-link.com/upload/firmware/2022/202212/20221213/TL-WPA4220_V5_221123.zip",
+   "vendor": "TP-Link",
+   "version": "TL-WPA4220_V5_221123"
+  }
+ },
+ "target": 200
+}
