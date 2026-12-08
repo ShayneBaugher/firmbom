@@ -1,7 +1,7 @@
 """Filesystem images: squashfs, ext2/3/4, cramfs and romfs.
 
 squashfs: little-endian v4 images are read with PySquashfsImage (pure Python). SquashFS 2.x and 3.x (both byte
-orders) and big-endian v4 are read by the pure-Python reader in squashfs_legacy.py (zlib, LZMA, and for v4 gzip,
+orders, including the vendor magics shsq/qshs/sqlz/tqsh/hsqt) and big-endian v4 are read by the pure-Python reader in squashfs_legacy.py (zlib, LZMA, and for v4 gzip,
 xz, lz4 and zstd when their modules import). Only when that reader fails before adding anything, or the
 little-endian library cannot read an image, does an external ``unsquashfs`` or ``sasquatch`` on PATH get
 used; otherwise the handler declines. SquashFS 1.x is not recognised.
@@ -117,7 +117,7 @@ SQ_COMPRESSION = {1: "gzip", 2: "lzma", 3: "lzo", 4: "xz", 5: "lz4", 6: "zstd"}
 class Squashfs(Handler):
     name = "squashfs"
     fmt = "squashfs"
-    magics = [(0, b"hsqs"), (0, b"sqsh")]
+    magics = [(0, m) for m in squashfs_legacy.MAGIC_ORDER]  # standard and vendor magics
     is_filesystem = True
     isolate = True
     priority = 60
@@ -126,6 +126,15 @@ class Squashfs(Handler):
         sb = read_at(f, offset, 128)  # v2/v3 superblocks are 119 bytes; v4 uses the first 96
         if len(sb) < 96:
             return None
+        if sb[:4] not in (b"hsqs", b"sqsh"):
+            # vendor magic: 2.x/3.x only, byte order and first metadata block checked by the legacy reader
+            if sb[:4] not in squashfs_legacy.MAGIC_ORDER:
+                return None
+            info = squashfs_legacy.probe_legacy(sb, size - offset, f, offset)
+            if info is None:
+                return None
+            length = info.pop("length")
+            return self.match(offset, length, **info)
         if sb[:4] == b"hsqs":
             e = "<"
         elif sb[:4] == b"sqsh":

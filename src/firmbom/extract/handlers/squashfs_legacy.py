@@ -2,8 +2,13 @@
 
 Covered:
   - SquashFS 2.0/2.1 and 3.0/3.1, both byte orders. Metadata and data blocks are zlib. Where a block does
-    not decode as zlib, LZMA-alone and raw LZMA1 with the common default properties (lc=3, lp=0, pb=2,
-    8 MiB dictionary) are tried, in that order, and whichever worked first is tried first for the next block.
+    not decode as zlib, LZMA-alone, raw LZMA1 with the common default properties (lc=3, lp=0, pb=2, 8 MiB
+    dictionary) and the vendor 5-byte-header LZMA1 block (props byte + dictionary size + raw stream; the
+    shsq variant) are tried, in that order, and whichever worked first is tried first for the next block.
+  - Vendor magics shsq, qshs, sqlz, tqsh and hsqt (binwalk's list): same 2.x/3.x layout with a vendor magic.
+    The byte order is not fixed by the magic: each order is tried and the first whose superblock is sane and
+    whose first metadata block decodes is used (MAGIC_ORDER). Only the shsq layout is verified against a real
+    image (DVRF v0.3); the others are unverified.
   - SquashFS 4.0, big-endian: gzip, xz, LZMA-alone, lz4 (when the ``lz4`` module imports) and zstd (when
     ``zstandard`` imports). lzo is not implemented and raises Unsupported; the caller then uses the external tool.
 
@@ -157,6 +162,33 @@ def _lzma_raw_decode(payload: bytes, max_out: int, expected: int | None) -> byte
     return out
 
 
+def _lzma_hdr5_decode(payload: bytes, max_out: int, expected: int | None) -> bytes:
+    """Vendor squashfs-3 LZMA block (shsq and the other vendor magics): a 5-byte header (properties byte, 32-bit
+    dictionary size) followed by a raw LZMA1 stream with no size field. Checked against the first metadata
+    block of DVRF v0.3 (properties 0x5d, dictionary 64 KiB, stream from byte 5). With no expected length the
+    block ends at the end marker or at the output bound."""
+    if len(payload) < 6:
+        raise _Bad("lzma5: block shorter than its header")
+    props = payload[0]
+    if props >= 9 * 5 * 5:
+        raise _Bad("lzma5: bad properties byte")
+    lc, rest = props % 9, props // 9
+    lp, pb = rest % 5, rest // 5
+    (dict_size,) = struct.unpack_from("<I", payload, 1)
+    filters = [{"id": lzma.FILTER_LZMA1, "lc": lc, "lp": lp, "pb": pb,
+                "dict_size": min(max(dict_size, 4096), 64 << 20)}]
+    d = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=filters)
+    if expected is not None:
+        out = d.decompress(payload[5:], expected)
+        if len(out) < expected:
+            raise _Bad("lzma5: block shorter than its declared size")
+        return out
+    out = d.decompress(payload[5:], max_out)
+    if not out:
+        raise _Bad("lzma5: no output")
+    return out
+
+
 def _xz_decode(payload: bytes, max_out: int, expected: int | None) -> bytes:
     d = lzma.LZMADecompressor(lzma.FORMAT_XZ, memlimit=XZ_MEMLIMIT)
     out = d.decompress(payload, max_out + 1)
@@ -185,6 +217,7 @@ _LEGACY_CODECS: dict[str, Callable[[bytes, int, int | None], bytes]] = {
     "zlib": _zlib_decode,
     "lzma-alone": _lzma_alone_decode,
     "lzma-raw": _lzma_raw_decode,
+    "lzma-hdr5": _lzma_hdr5_decode,
 }
 
 
@@ -244,16 +277,42 @@ class Super:
         return f"{self.major}.{self.minor}"
 
 
-def parse_superblock(head: bytes, size: int) -> Super:
-    """Parse and sanity-check a 2.x, 3.x or 4.0 superblock. ``size`` is the image size in bytes."""
+# Byte orders to try for each magic, in order. The standard magics fix the order. The vendor magics (the set
+# binwalk's squashfs signature lists) do not say it, so both orders are tried and the first one whose superblock
+# is plausible AND whose first metadata block decodes (trial in parse_superblock) is used. On DVRF v0.3 "shsq"
+# is little-endian; the "qshs" mirror of "sqsh" is tried big-endian first.
+MAGIC_ORDER: dict[bytes, tuple[bool, ...]] = {
+    b"hsqs": (False,), b"sqsh": (True,),
+    b"shsq": (False, True), b"qshs": (True, False), b"sqlz": (False, True),
+    b"tqsh": (False, True), b"hsqt": (False, True),
+}
+
+
+def parse_superblock(head: bytes, size: int, trial: Callable[["Super"], bool] | None = None) -> Super:
+    """Parse and sanity-check a 2.x, 3.x or 4.0 superblock. ``size`` is the image size in bytes. ``trial`` is
+    applied only for vendor magics (more than one byte order): it must accept the superblock's first metadata
+    block."""
     if len(head) < 119:  # the longest superblock read here (v2/v3); v4 needs 96
         raise _Bad("superblock truncated")
-    if head[:4] == b"hsqs":
-        e, be = "<", False
-    elif head[:4] == b"sqsh":
-        e, be = ">", True
-    else:
+    orders = MAGIC_ORDER.get(bytes(head[:4]))
+    if orders is None:
         raise _Bad("no squashfs magic")
+    last: _Bad = _Bad("no byte order fits")
+    for be in orders:
+        try:
+            sb = _parse_superblock_as(head, size, be)
+        except _Bad as ex:
+            last = ex
+            continue
+        if len(orders) > 1 and trial is not None and not trial(sb):
+            last = _Bad("first metadata block does not decode in this byte order")
+            continue
+        return sb
+    raise last
+
+
+def _parse_superblock_as(head: bytes, size: int, be: bool) -> Super:
+    e = ">" if be else "<"
     major, minor = struct.unpack_from(e + "HH", head, 28)
     inodes = struct.unpack_from(e + "I", head, 4)[0]
     if major in (2, 3):
@@ -306,10 +365,23 @@ def parse_superblock(head: bytes, size: int) -> Super:
     return sb
 
 
-def probe_legacy(head: bytes, remaining: int) -> dict | None:
-    """Superblock check for fs_a.Squashfs.probe. None when the bytes are not a plausible 2.x/3.x image."""
+def _trial_first_meta(f: BinaryIO, base: int, size: int, sb: Super) -> bool:
+    """Vendor magics: the first inode-table metadata block must decode with one of the codecs."""
     try:
-        sb = parse_superblock(head, remaining)
+        data, _ = _Reader(f, base, size, sb)._meta(sb.inode_table)
+    except (_Bad, lzma.LZMAError, zlib.error, struct.error, OSError, ValueError):
+        return False
+    return len(data) > 0
+
+
+def probe_legacy(head: bytes, remaining: int, f: BinaryIO | None = None, base: int = 0) -> dict | None:
+    """Superblock check for fs_a.Squashfs.probe. None when the bytes are not a plausible 2.x/3.x image. With ``f``
+    (the file) and ``base`` (the image offset), a vendor magic also needs its first metadata block to decode."""
+    def trial(sb: Super) -> bool:
+        return f is not None and _trial_first_meta(f, base, remaining, sb)
+
+    try:
+        sb = parse_superblock(head, remaining, trial)
     except (_Bad, struct.error):
         return None
     if sb.major not in (2, 3):
@@ -372,7 +444,7 @@ class _Reader:
         self.sb = sb
         self.e = ">" if sb.be else "<"
         self.v4 = sb.major == 4
-        self.order = ["zlib", "lzma-alone", "lzma-raw"]
+        self.order = ["zlib", "lzma-alone", "lzma-raw", "lzma-hdr5"]
         self.v4_decode = _v4_codec(sb.compression) if self.v4 else None
         self.meta_cache: OrderedDict[int, tuple[bytes, int]] = OrderedDict()
         self.frag_cache: OrderedDict[int, bytes] = OrderedDict()
@@ -438,10 +510,17 @@ class _Reader:
         out = bytearray()
         cur = pos
         hops = 0
-        while True:
+        data, nxt = self._meta(cur)
+        # an offset past this block's end is a record that starts here and reaches into the next block
+        # (a block-list position, for one, is inode offset + inode size): follow the chain to the block it is in
+        while off > len(data):
+            off -= len(data)
+            cur = nxt
             data, nxt = self._meta(cur)
-            if off > len(data):
-                raise _Bad("offset beyond the metadata block")
+            hops += 1
+            if hops > 64:
+                raise _Bad("metadata chain does not end")
+        while True:
             out += data[off:off + (n - len(out))]
             if len(out) >= n:
                 return bytes(out)
@@ -449,6 +528,7 @@ class _Reader:
             hops += 1
             if hops > n + 64:
                 raise _Bad("metadata chain does not end")
+            data, nxt = self._meta(cur)
 
     # -- inodes ---------------------------------------------------------------
     def node(self, blk: int, off: int) -> Node:
@@ -763,7 +843,10 @@ def read_image(path: Path, offset: int, length: int | None, ctx: ExtractContext)
         size = avail if length is None else min(length, avail)
         f.seek(offset)
         head = f.read(128)
-        sb = parse_superblock(head, size)
+        def trial(s: Super) -> bool:
+            return _trial_first_meta(f, offset, size, s)
+
+        sb = parse_superblock(head, size, trial)
         rd = _Reader(f, offset, size, sb)
         rd.walk(ctx)
     return {"version": sb.version, "endian": sb.endian, "block_size": sb.block_size,
