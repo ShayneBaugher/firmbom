@@ -1,0 +1,9 @@
+# Builder for corpus D (ESP-IDF 5.4.5 examples). The base is the official espressif/idf image (IDF release v5.4.5),
+# pinned by digest. esp-idf-sbom (the truth tool, pinned) goes into its own virtual environment so it cannot change
+# the IDF Python environment. The orchestrator (bench/corpora/_d_idf.py) is mounted at run time.
+FROM espressif/idf:v5.4.5@sha256:37aa8dd680b6ed4b9865b9e64f755d57fc1bda542a213932443217a7596aefa7
+
+RUN python3 -m venv /opt/sbom \
+ && /opt/sbom/bin/pip install --no-cache-dir esp-idf-sbom==1.5.0
+
+WORKDIR /work

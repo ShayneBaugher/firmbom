@@ -1,0 +1,7 @@
+# Builder for corpus D (Zephyr 3.7.2 LTS samples). The base is the official Zephyr CI image whose Zephyr SDK matches
+# the release: v0.26.18 ships SDK 0.16.9, which is what zephyr/SDK_VERSION of v3.7.2 names (the v0.27.6.1 image,
+# SDK 0.17.1-rc4, fails in picolibc). Pinned by digest. The orchestrator (bench/corpora/_d_zephyr.py) is mounted at
+# run time, so the image carries no corpus logic.
+FROM zephyrprojectrtos/ci:v0.26.18@sha256:7cc007bb8002b223605d8bb876d9fc1fc651209736a70b95cf0ee8c1a83bdcb9
+
+WORKDIR /work

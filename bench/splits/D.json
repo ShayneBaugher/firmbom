@@ -1,0 +1,26 @@
+{
+ "corpus": "D",
+ "heldout_share": 0.5,
+ "items": {
+  "idf-5.4-esp32-bleprph": "tuning",
+  "idf-5.4-esp32-https_request": "tuning",
+  "idf-5.4-esp32-spiffs": "tuning",
+  "idf-5.4-esp32-station": "heldout",
+  "idf-5.4-esp32c3-bleprph": "heldout",
+  "idf-5.4-esp32c3-https_request": "tuning",
+  "idf-5.4-esp32c3-spiffs": "heldout",
+  "idf-5.4-esp32c3-station": "tuning",
+  "zephyr-3.7-esp32-hello_world": "heldout",
+  "zephyr-3.7-nrf52840dk-hello_world": "tuning",
+  "zephyr-3.7-nrf52840dk-littlefs": "tuning",
+  "zephyr-3.7-nrf52840dk-peripheral": "tuning",
+  "zephyr-3.7-nrf52840dk-shell_module": "tuning",
+  "zephyr-3.7-qemu_cortex_m3-hello_world": "heldout",
+  "zephyr-3.7-qemu_riscv32-hello_world": "heldout",
+  "zephyr-3.7-qemu_riscv32-shell_module": "heldout",
+  "zephyr-3.7-qemu_x86-echo_server": "heldout",
+  "zephyr-3.7-qemu_x86-hello_world": "tuning",
+  "zephyr-3.7-qemu_x86-shell_module": "heldout"
+ },
+ "salt": "a41902c83b59113c"
+}

@@ -1,0 +1,6 @@
+# Builder for corpus D (Zephyr 4.1.0 samples). The base is the official Zephyr CI image v0.27.6.1 (Zephyr SDK
+# 0.17.1-rc4; v4.1.0's SDK_VERSION is 0.17.0), pinned by digest. The orchestrator (bench/corpora/_d_zephyr.py) is
+# mounted at run time, so the image carries no corpus logic.
+FROM zephyrprojectrtos/ci:v0.27.6.1@sha256:a6424a071e6cab39ad9572cdc5a8acbbb4a768adc462469624d979f60146383b
+
+WORKDIR /work
