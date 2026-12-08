@@ -129,6 +129,7 @@ def _empty() -> dict[str, Any]:
         "has_symtab": False,
         "stripped": True,
         "comment": [],
+        "arm_attributes": None,
         "build_id": None,
         "debugaltlink": None,
         "abi_tag": None,
@@ -151,6 +152,61 @@ def _empty() -> dict[str, Any]:
         "hardening": None,
         "errors": [],
     }
+
+
+_ARM_CPU_ARCH = {0: "pre-v4", 1: "v4", 2: "v4T", 3: "v5T", 4: "v5TE", 5: "v5TEJ", 6: "v6", 7: "v6KZ", 8: "v6T2",
+                 9: "v6K", 10: "v7", 11: "v6-M", 12: "v6S-M", 13: "v7E-M", 14: "v8-A", 15: "v8-R",
+                 16: "v8-M.baseline", 17: "v8-M.mainline", 18: "v8.1-M.mainline"}
+_ARM_PROFILE = {0x41: "application", 0x52: "real-time", 0x4D: "microcontroller", 0x53: "classic"}
+_ARM_VFP_ARGS = {0: "base (soft-float)", 1: "VFP (hard-float)", 2: "toolchain-specific", 3: "VFP or base"}
+_ARM_STRING_TAGS = frozenset({4, 5, 65, 67})  # Tag_CPU_raw_name, Tag_CPU_name, Tag_also_compatible_with, conformance
+
+
+def _uleb(data: bytes, i: int, end: int) -> tuple[int | None, int]:
+    """(value, next offset) of an unsigned LEB128 number at i; None when it runs past ``end``."""
+    val = shift = 0
+    while i < end and shift < 64:
+        b = data[i]
+        i += 1
+        val |= (b & 0x7F) << shift
+        if not b & 0x80:
+            return val, i
+        shift += 7
+    return None, end
+
+
+def _arm_tags(data: bytes, p: int, end: int, out: dict[str, Any]) -> None:
+    """The aeabi attributes of one Tag_File: ULEB128 tags; Tag_compatibility (32) is a number then a vendor string,
+    the string tags are read as strings, every other tag is a number. Stops at the first malformed tag."""
+    while p < end:
+        tag, p = _uleb(data, p, end)
+        if tag is None:
+            return
+        if tag == 32:
+            _, p = _uleb(data, p, end)
+            nul = data.find(b"\0", p, end)
+            if nul < 0:
+                return
+            out.setdefault("compatibility", data[p:nul].decode("utf-8", "replace")[:64])
+            p = nul + 1
+            continue
+        if tag in _ARM_STRING_TAGS or (tag > 67 and tag % 2 == 1):
+            nul = data.find(b"\0", p, end)
+            if nul < 0:
+                return
+            if tag == 5:
+                out.setdefault("cpu_name", data[p:nul].decode("utf-8", "replace")[:64])
+            p = nul + 1
+            continue
+        value, p = _uleb(data, p, end)
+        if value is None:
+            return
+        if tag == 6:
+            out.setdefault("cpu_arch", _ARM_CPU_ARCH.get(value, f"unknown ({value})"))
+        elif tag == 7 and value in _ARM_PROFILE:
+            out.setdefault("cpu_arch_profile", _ARM_PROFILE[value])
+        elif tag == 28:
+            out.setdefault("abi_vfp_args", _ARM_VFP_ARGS.get(value, f"unknown ({value})"))
 
 
 def elf_facts(path) -> dict[str, Any]:
@@ -329,6 +385,7 @@ class _Elf:
             self.step("symbols", self.load_symbols)
             self.step("versions", self.load_versions)
             self.step("comment", self.load_comment)
+            self.step("arm attributes", self.load_arm_attributes)
             self.step("debugaltlink", self.load_debugaltlink)
             self.step("modinfo", self.load_modinfo)
             self.step("qnx_info", self.load_qnx_info)
@@ -855,6 +912,39 @@ class _Elf:
             if part and len(items) < 200:
                 items.append(part.decode("utf-8", "replace"))
         self.out["comment"] = items
+
+    def load_arm_attributes(self) -> None:
+        """.ARM.attributes (aeabi build attributes): the CPU architecture and name the object was compiled for, its
+        profile and float ABI, and Tag_compatibility's vendor ("gnu": a GCC-compatible toolchain built it)."""
+        sh = self.by_name.get(".ARM.attributes")
+        if sh is None:
+            return
+        data = self.sec_bytes(sh, 4096)
+        if data[:1] != b"A":
+            return
+        out: dict[str, Any] = {}
+        pos = 1
+        while pos + 4 <= len(data):
+            length = struct.unpack_from(self.e + "I", data, pos)[0]
+            if length < 5:
+                break
+            end = min(len(data), pos + length)
+            nul = data.find(b"\0", pos + 4, end)
+            if nul < 0:
+                break
+            if data[pos + 4:nul] == b"aeabi":
+                p = nul + 1
+                while p + 5 <= end:
+                    kind = data[p]
+                    size = struct.unpack_from(self.e + "I", data, p + 1)[0]
+                    if size < 5:
+                        break
+                    if kind == 1:  # Tag_File: the attributes of the whole object
+                        _arm_tags(data, p + 5, min(end, p + size), out)
+                    p += size
+            pos += length
+        if out:
+            self.out["arm_attributes"] = out
 
     def load_debugaltlink(self) -> None:
         """.gnu_debugaltlink: path of the shared DWARF file dwz factored out ("/usr/lib/debug/.dwz/

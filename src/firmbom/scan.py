@@ -18,6 +18,7 @@ from . import __version__
 from .analyze.detectors import run_all
 from .analyze.facts import FactCache
 from .analyze.raw_arch import identify_raw, msp430_vectors
+from .analyze.detectors.toolchain_meta import toolchain_overview
 from .analyze.view import SYSTEM_METADATA, ScanView
 from .compose.compose import build_components
 from .extract.base import Limits
@@ -50,6 +51,8 @@ class ScanResult:
     credentials: dict[str, Any] = field(default_factory=dict)
     # secrets in file contents: fixed-format tokens, JWTs, signing secrets, passwords (firmbom.secrets)
     secrets: dict[str, Any] = field(default_factory=dict)
+    # toolchain facts stated by the binaries: compiler labels of .comment, ARM build attributes, rustc commits
+    toolchain: dict[str, Any] = field(default_factory=dict)
 
 
 def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None) -> dict[str, Any]:
@@ -551,7 +554,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     from .secrets import overview as secrets_overview
     overviews = (("hardening", lambda: hardening_overview(tree, facts, extra["file_owner"],
                                                          {c.bom_ref: c.name for c in comps})),
-                 ("credentials", lambda: credentials_overview(view)), ("secrets", lambda: secrets_overview(view)))
+                 ("credentials", lambda: credentials_overview(view)), ("secrets", lambda: secrets_overview(view)),
+                 ("toolchain", lambda: toolchain_overview(view, facts)))
     for name, fn in overviews:
         try:
             setattr(res, name, fn())
@@ -577,7 +581,8 @@ def completeness(res: ScanResult) -> list[str]:
     if res.errors:
         out.append(f"{len(res.errors)} errors (scan.json 'errors')")
     if res.tree.stats.limits_hit:
-        out.append(f"{len(res.tree.stats.limits_hit)} limits reached (scan.json 'limits_hit')")
+        shown = "; ".join(str(x)[:240] for x in res.tree.stats.limits_hit[:3])
+        out.append(f"{len(res.tree.stats.limits_hit)} limits reached (scan.json 'limits_hit'): {shown}")
     by: dict[str, int] = {}
     for img in res.images:
         if img.get("status") not in ("complete", None):
@@ -619,6 +624,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             **({"credentials": res.credentials} if res.credentials else {}),
             **({"secrets": res.secrets} if res.secrets.get("findings") else {}),
             **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
+            **({"toolchain": res.toolchain} if res.toolchain else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),
         }, indent=1, default=str), encoding="utf-8")
