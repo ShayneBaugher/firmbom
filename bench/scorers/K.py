@@ -29,6 +29,7 @@ from typing import Any, Iterable
 
 from ..common import REPO, data_root, run_firmbom, runs_dir, split_of
 from ..corpora.K import items as k_items
+from ..corpora._k_debian import parse_dep5_all_licences, to_spdx
 from ..scorecard import save_result
 
 CORPUS = "K"
@@ -71,10 +72,18 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, float]:
     if spdx:
         out["K.spdx_text_accuracy"] = sum(r["exact"] for r in spdx) / len(spdx)
     if deb:
+        # headline: the package's declared licences, every 'Files:' paragraph (items whose paragraphs all map to
+        # SPDX ids); the 'Files: *' paragraph alone is kept as a second view
+        full = [r for r in deb if r.get("all") is not None]
+        if full:
+            tp = sum(r["all"]["tp"] for r in full)
+            fp = sum(r["all"]["fp"] for r in full)
+            fn = sum(r["all"]["fn"] for r in full)
+            out["K.precision"], out["K.recall"], _ = _prf(tp, fp, fn)
         tp = sum(r["tp"] for r in deb)
         fp = sum(r["fp"] for r in deb)
         fn = sum(r["fn"] for r in deb)
-        out["K.precision"], out["K.recall"], _ = _prf(tp, fp, fn)
+        out["K.precision_files_star"], out["K.recall_files_star"], _ = _prf(tp, fp, fn)
     if rows:
         tp = sum(r["tp"] for r in rows)
         fp = sum(r["fp"] for r in rows)
@@ -149,15 +158,29 @@ def _scancode_items(its: list[tuple[str, Path, Path]], split: str) -> dict[str, 
 
 def _rows(its, preds: dict[str, list[str] | None]) -> list[dict[str, Any]]:
     rows = []
-    for iid, _, tpath in its:
+    for iid, tar, tpath in its:
         truth = json.loads(tpath.read_text(encoding="utf-8"))
         pred = preds.get(iid)
         pred_ids = expr_ids(pred) if pred is not None else set()
         r = item_row(truth["kind"], truth.get("variant", "debian"), truth["ids"], pred_ids)
         r["item"] = iid
         r["missing"] = pred is None
+        if truth["kind"] == "debian_copyright":
+            all_ids = all_stanza_ids(_licence_member(tar)[1].decode("utf-8", errors="replace"))
+            r["all"] = None if all_ids is None else item_row(truth["kind"], "all", all_ids, pred_ids)
         rows.append(r)
     return rows
+
+
+def all_stanza_ids(copyright_text: str) -> set[str] | None:
+    """SPDX ids of every 'Files:' paragraph's licence; None when any of them has no SPDX mapping."""
+    ids: set[str] = set()
+    for lic in parse_dep5_all_licences(copyright_text):
+        mapped = to_spdx(lic)
+        if mapped is None:
+            return None
+        ids.update(mapped[1])
+    return ids or None
 
 
 def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
@@ -186,6 +209,8 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     detail = {
         "items": len(rows), "f1_firmbom_all": f1_fb, "f1_scancode_all": f1_sc,
         "missing_components": sum(r["missing"] for r in rows),
+        "debian_items_all_stanzas_mapped": sum(1 for r in rows if r.get("all") is not None),
+        "debian_items": sum(1 for r in rows if r["kind"] == "debian_copyright"),
         "spdx_by_variant": {v: sum(r["exact"] for r in rows if r["kind"] == "spdx_text" and r["variant"] == v) /
                             max(1, sum(1 for r in rows if r["kind"] == "spdx_text" and r["variant"] == v))
                             for v in ("plain", "reformatted")},

@@ -26,11 +26,17 @@ def test_summarise_spdx_accuracy_and_debian_pr():
         item_row("debian_copyright", "debian", ["MIT", "ISC"], ["MIT"]),
         item_row("debian_copyright", "debian", ["Zlib"], ["Zlib", "GPL-2.0-only"]),
     ]
+    # the second Debian item also declares GPL-2.0-only in another Files: paragraph
+    rows[2]["all"] = item_row("debian_copyright", "all", ["MIT", "ISC"], ["MIT"])
+    rows[3]["all"] = item_row("debian_copyright", "all", ["Zlib", "GPL-2.0-only"], ["Zlib", "GPL-2.0-only"])
     m = summarise(rows)
     assert m["K.spdx_text_accuracy"] == 0.5
-    # Debian: tp=2, fp=1, fn=1
-    assert abs(m["K.precision"] - 2 / 3) < 1e-9
-    assert abs(m["K.recall"] - 2 / 3) < 1e-9
+    # Files: * view: tp=2, fp=1, fn=1
+    assert abs(m["K.precision_files_star"] - 2 / 3) < 1e-9
+    assert abs(m["K.recall_files_star"] - 2 / 3) < 1e-9
+    # all paragraphs (headline): tp=3, fp=0, fn=1
+    assert m["K.precision"] == 1.0
+    assert abs(m["K.recall"] - 3 / 4) < 1e-9
     assert 0 < m["_f1_all"] <= 1
 
 
@@ -82,3 +88,13 @@ def test_reformat_fills_placeholders_wraps_and_marks():
     assert "<year>" not in out and "<copyright holders>" not in out
     assert all(len(line) <= 72 + 3 for line in lines)
     assert "The Example Project Authors" in out
+
+
+def test_all_stanza_ids_union_and_unmapped():
+    from bench.scorers.K import all_stanza_ids
+    head = "Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\nUpstream-Name: acme\n\n"
+    text = head + ("Files: *\nCopyright: Acme\nLicense: Expat\n\n"
+                   "Files: debian/*\nCopyright: Acme\nLicense: GPL-2+\n\n"
+                   "License: GPL-2+\n On Debian systems...\n")
+    assert all_stanza_ids(text) == {"MIT", "GPL-2.0-or-later"}
+    assert all_stanza_ids(head + "Files: *\nLicense: Expat\n\nFiles: x/*\nLicense: Acme-Custom\n") is None

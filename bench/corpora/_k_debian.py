@@ -126,6 +126,24 @@ def parse_dep5_files_star_licence(text: str) -> tuple[str | None, str]:
     return None, "no-files-star"
 
 
+def parse_dep5_all_licences(text: str) -> list[str]:
+    """The License value (first line) of every 'Files:' paragraph, in order. A package's declared licences are
+    all of these, as syft and commercial scanners report them; 'Files: *' alone is the licence of most files."""
+    out: list[str] = []
+    for para in _paragraphs(text.lstrip("﻿"))[1:]:
+        fields: dict[str, str] = {}
+        key = None
+        for line in para:
+            if line[:1] in (" ", "\t") and key:
+                fields[key] += "\n" + line
+            elif ":" in line:
+                key, _, val = line.partition(":")
+                fields[key.strip()] = val.strip()
+        if "Files" in fields and fields.get("License", "").strip():
+            out.append(fields["License"].split("\n")[0].strip())
+    return out
+
+
 def to_spdx(debian_expr: str) -> tuple[str, list[str]] | None:
     """Map a DEP-5 licence expression (names joined by ' or ' or ' and ', not both) to (SPDX expression, ids)."""
     s = debian_expr.strip()
