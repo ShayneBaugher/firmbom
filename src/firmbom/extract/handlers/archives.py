@@ -216,6 +216,44 @@ class Cpio(Handler):
             return None
         return self.match(offset, None)
 
+    @staticmethod
+    def measure(f, offset: int, size: int) -> int | None:
+        """Where a carved archive ends: walk the member headers (data is skipped) to the TRAILER!!! entry, or to
+        the last whole member when a header stops making sense. Each member starts with the magic, so without
+        this the carver would end the archive at its own second member."""
+        pos, count = offset, 0
+        while pos < size and count < 1_000_000:
+            hdr = read_at(f, pos, 110)
+            if hdr[:6] in (b"070701", b"070702"):
+                try:
+                    filesize, namesize = int(hdr[54:62], 16), int(hdr[94:102], 16)
+                except ValueError:
+                    break
+                name_off, data_off = pos + 110, _align(pos + 110 + namesize, 4)
+                nxt = _align(data_off + filesize, 4)
+            elif hdr[:6] == b"070707":
+                try:
+                    namesize, filesize = int(hdr[59:65], 8), int(hdr[65:76], 8)
+                except ValueError:
+                    break
+                name_off = pos + 76
+                nxt = name_off + namesize + filesize
+            elif hdr[:2] in (b"\xc7\x71", b"\x71\xc7") and len(hdr) >= 26:
+                e = "<" if hdr[:2] == b"\xc7\x71" else ">"
+                namesize = struct.unpack_from(e + "H", hdr, 20)[0]
+                hi, lo = struct.unpack_from(e + "HH", hdr, 22)
+                name_off = pos + 26
+                nxt = _align(_align(name_off + namesize, 2) + ((hi << 16) | lo), 2)
+            else:
+                break
+            if not 1 <= namesize <= _CPIO_MAX_NAME or nxt > size:
+                break
+            count += 1
+            pos = nxt
+            if namesize == 11 and read_at(f, name_off, 11) == b"TRAILER!!!\x00":
+                return pos - offset
+        return (pos - offset) if count else None
+
     def extract(self, src, offset, length, ctx, m):
         with open(src, "rb") as f:
             f.seek(0, 2)

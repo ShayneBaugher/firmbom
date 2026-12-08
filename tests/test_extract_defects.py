@@ -106,6 +106,28 @@ def test_cpio_crc_hard_link_uses_the_same_rule(tmp_path: Path):
     assert _read(tree, files["Acme/sbin/init"]) == body
 
 
+def test_carved_cpio_is_not_cut_at_its_own_next_member(tmp_path: Path):
+    """Every newc member starts with the magic: a carved archive (inside a larger blob, as a kernel's built-in
+    initramfs is) must end at its TRAILER!!!, not at its second member's header."""
+    reg = stat.S_IFREG | 0o644
+    archive = b"".join([
+        _cpio_entry(b"070701", b"dev", b"", stat.S_IFDIR | 0o755, 1, 2),
+        _cpio_entry(b"070701", b"etc", b"", stat.S_IFDIR | 0o755, 2, 2),
+        _cpio_entry(b"070701", b"etc/acme.conf", b"mode=quiet\n", reg, 3, 1),
+        _cpio_entry(b"070701", b"etc/acme.id", b"acme-0001\n", reg, 4, 1),
+        _cpio_entry(b"070701", b"TRAILER!!!", b"", 0, 0, 1),
+    ])
+    img = tmp_path / "acme-kernel.bin"
+    img.write_bytes(bytes(range(1, 251)) * 40 + archive + bytes(range(250, 0, -1)) * 40)
+    tree = _scan(tmp_path, img)
+    carves = [n for n in tree.nodes if n.path.endswith(".cpio")]
+    assert len(carves) == 1, [n.path for n in carves]
+    files = _files(tree)
+    assert _read(tree, files["etc/acme.conf"]) == b"mode=quiet\n"
+    assert _read(tree, files["etc/acme.id"]) == b"acme-0001\n"
+    assert not any("TRAILER" in str(e.get("error")) for e in tree.stats.errors), tree.stats.errors
+
+
 # --------------------------------------------------------------------------- 3. 7z: branch filter over LZMA
 
 def test_7z_bcj_over_lzma_returns_every_byte():
