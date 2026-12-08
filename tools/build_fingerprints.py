@@ -109,6 +109,91 @@ PROJECTS = [
      "cpe": ("nghttp2", "nghttp2"), "license": "MIT", "supplier": "nghttp2 project"},
     {"name": "wolfssl", "src": ["wolfssl"], "so": r"libwolfssl\d+(t64)?", "dev": r"libwolfssl-dev",
      "cpe": ("wolfssl", "wolfssl"), "license": "GPL-2.0-or-later", "supplier": "wolfSSL Inc."},
+    {"name": "libmicrohttpd", "src": ["libmicrohttpd"], "so": r"libmicrohttpd\d+(t64)?", "dev": r"libmicrohttpd-dev",
+     "cpe": ("gnu", "libmicrohttpd"), "license": "LGPL-2.1-or-later", "supplier": "GNU libmicrohttpd project"},
+    {"name": "tinycbor", "src": ["tinycbor"], "so": r"libtinycbor\d*(t64)?", "dev": r"libtinycbor-dev",
+     "cpe": ("tinycbor_project", "tinycbor"), "license": "MIT", "supplier": "Intel Corporation"},
+    {"name": "libuv", "src": ["libuv1"], "so": r"libuv1(t64)?", "dev": r"libuv1-dev",
+     "cpe": ("libuv_project", "libuv"), "license": "MIT", "supplier": "libuv project"},
+    {"name": "protobuf-c", "src": ["protobuf-c"], "so": r"libprotobuf-c1(t64)?", "dev": r"libprotobuf-c-dev",
+     "cpe": ("protobuf-c_project", "protobuf-c"), "license": "BSD-3-Clause", "supplier": "Dave Benson"},
+    {"name": "libpcap", "src": ["libpcap"], "so": r"libpcap0\.8(t64)?", "dev": r"libpcap-dev",
+     "cpe": ("tcpdump", "libpcap"), "license": "BSD-3-Clause", "supplier": "The Tcpdump Group"},
+    {"name": "libnl", "src": ["libnl3"], "so": r"libnl-(3|route-3|genl-3)-200(t64)?",
+     "dev": r"libnl-3-dev|libnl-route-3-dev|libnl-genl-3-dev",
+     "cpe": ("libnl_project", "libnl"), "license": "LGPL-2.1-only", "supplier": "Thomas Graf"},
+    {"name": "libssh", "src": ["libssh"], "so": r"libssh-\d+(t64)?", "dev": r"libssh-dev",
+     "cpe": ("libssh", "libssh"), "license": "LGPL-2.1-or-later", "supplier": "The libssh project"},
+    {"name": "libusb", "src": ["libusb-1.0"], "so": r"libusb-1\.0-0(t64)?", "dev": r"libusb-1\.0-0-dev",
+     "cpe": ("libusb_project", "libusb"), "license": "LGPL-2.1-or-later", "supplier": "libusb developers"},
+    {"name": "libtiff", "src": ["tiff"], "so": r"libtiff\d+(t64)?", "dev": r"libtiff-dev|libtiff\d-dev",
+     "cpe": ("libtiff", "libtiff"), "license": "libtiff", "supplier": "Sam Leffler and Silicon Graphics"},
+    {"name": "freetype", "src": ["freetype"], "so": r"libfreetype6(t64)?", "dev": r"libfreetype-dev|libfreetype6-dev",
+     "cpe": ("freetype", "freetype"), "license": "FTL OR GPL-2.0-or-later", "supplier": "David Turner and Robert Wilhelm"},
+    {"name": "harfbuzz", "src": ["harfbuzz"], "so": r"libharfbuzz0b(t64)?", "dev": r"libharfbuzz-dev",
+     "cpe": ("harfbuzz_project", "harfbuzz"), "license": "MIT", "supplier": "HarfBuzz project"},
+    {"name": "gnutls", "src": ["gnutls28"], "so": r"libgnutls\d+(t64)?", "dev": r"libgnutls28-dev",
+     "cpe": ("gnu", "gnutls"), "license": "LGPL-2.1-or-later", "supplier": "GnuTLS developers"},
+    {"name": "nettle", "src": ["nettle"], "so": r"libnettle\d+(t64)?|libhogweed\d+(t64)?", "dev": r"nettle-dev",
+     "cpe": ("nettle_project", "nettle"), "license": "LGPL-3.0-or-later OR GPL-2.0-or-later",
+     "supplier": "Niels Moller"},
+    {"name": "libgcrypt", "src": ["libgcrypt20"], "so": r"libgcrypt\d+(t64)?", "dev": r"libgcrypt-dev|libgcrypt20-dev",
+     "cpe": ("gnupg", "libgcrypt"), "license": "LGPL-2.1-or-later", "supplier": "GnuPG project"},
+    {"name": "libgpg-error", "src": ["libgpg-error"], "so": r"libgpg-error\d+(t64)?", "dev": r"libgpg-error-dev",
+     "cpe": ("gnupg", "libgpg-error"), "license": "LGPL-2.1-or-later", "supplier": "GnuPG project"},
+    {"name": "libtasn1", "src": ["libtasn1-6"], "so": r"libtasn1-6(t64)?", "dev": r"libtasn1-6-dev",
+     "cpe": ("gnu", "libtasn1"), "license": "LGPL-2.1-or-later", "supplier": "Simon Josefsson"},
+    {"name": "libidn2", "src": ["libidn2"], "so": r"libidn2-0(t64)?", "dev": r"libidn2-dev",
+     "cpe": ("gnu", "libidn2"), "license": "LGPL-3.0-or-later OR GPL-2.0-or-later", "supplier": "Simon Josefsson"},
+    {"name": "libunistring", "src": ["libunistring"], "so": r"libunistring\d+(t64)?", "dev": r"libunistring-dev",
+     "cpe": ("gnu", "libunistring"), "license": "LGPL-3.0-or-later OR GPL-2.0-or-later", "supplier": "Bruno Haible"},
+    {"name": "libffi", "src": ["libffi"], "so": r"libffi\d+(t64)?", "dev": r"libffi-dev",
+     "cpe": ("libffi_project", "libffi"), "license": "MIT", "supplier": "Anthony Green and libffi contributors"},
+    {"name": "ncurses", "src": ["ncurses"], "so": r"libncursesw?\d+(t64)?|libtinfo\d+(t64)?",
+     "dev": r"libncurses-dev|libncursesw?-dev",
+     "cpe": ("gnu", "ncurses"), "license": "X11", "supplier": "Thomas Dickey and the ncurses project"},
+    {"name": "readline", "src": ["readline"], "so": r"libreadline\d+(t64)?", "dev": r"libreadline-dev",
+     "cpe": ("gnu", "readline"), "license": "GPL-3.0-or-later", "supplier": "Chet Ramey"},
+    {"name": "libedit", "src": ["libedit"], "so": r"libedit\d+", "dev": r"libedit-dev",
+     "cpe": ("libedit_project", "libedit"), "license": "BSD-3-Clause", "supplier": "Christos Zoulas"},
+    {"name": "pcre", "src": ["pcre3"], "so": r"libpcre3(t64)?|libpcrecpp0v5", "dev": r"libpcre3-dev",
+     "cpe": ("pcre", "pcre"), "license": "BSD-3-Clause", "supplier": "Philip Hazel"},
+    {"name": "oniguruma", "src": ["libonig"], "so": r"libonig\d+(t64)?", "dev": r"libonig-dev",
+     "cpe": ("oniguruma_project", "oniguruma"), "license": "BSD-2-Clause", "supplier": "K. Kosako"},
+    {"name": "libarchive", "src": ["libarchive"], "so": r"libarchive\d+(t64)?", "dev": r"libarchive-dev",
+     "cpe": ("libarchive", "libarchive"), "license": "BSD-2-Clause",
+     "supplier": "Tim Kientzle and libarchive contributors"},
+    {"name": "libzip", "src": ["libzip"], "so": r"libzip\d+(t64)?", "dev": r"libzip-dev",
+     "cpe": ("nih", "libzip"), "license": "BSD-3-Clause", "supplier": "Dieter Baron and Thomas Klausner"},
+    {"name": "minizip", "src": ["minizip"], "so": r"libminizip\d+(t64)?", "dev": r"libminizip-dev",
+     "cpe": ("minizip_project", "minizip"), "license": "Zlib", "supplier": "Gilles Vollant"},
+    {"name": "brotli", "src": ["brotli"], "so": r"libbrotli\d+(t64)?", "dev": r"libbrotli-dev",
+     "cpe": ("google", "brotli"), "license": "MIT", "supplier": "Google"},
+    {"name": "snappy", "src": ["snappy"], "so": r"libsnappy1v5(t64)?", "dev": r"libsnappy-dev",
+     "cpe": ("google", "snappy"), "license": "BSD-3-Clause", "supplier": "Google"},
+    {"name": "lzo2", "src": ["lzo2"], "so": r"liblzo2-2(t64)?", "dev": r"liblzo2-dev",
+     "cpe": ("oberhumer", "lzo"), "license": "GPL-2.0-or-later", "supplier": "Markus F.X.J. Oberhumer"},
+    {"name": "libmnl", "src": ["libmnl"], "so": r"libmnl0(t64)?", "dev": r"libmnl-dev",
+     "cpe": ("netfilter", "libmnl"), "license": "LGPL-2.1-or-later", "supplier": "Netfilter Core Team"},
+    {"name": "libnftnl", "src": ["libnftnl"], "so": r"libnftnl\d+(t64)?", "dev": r"libnftnl-dev",
+     "cpe": ("netfilter", "libnftnl"), "license": "GPL-2.0-only", "supplier": "Netfilter Core Team"},
+    {"name": "libxtables", "src": ["iptables"], "so": r"libxtables\d+(t64)?", "dev": r"libxtables-dev",
+     "cpe": ("netfilter", "iptables"), "license": "GPL-2.0-or-later", "supplier": "Netfilter Core Team"},
+    {"name": "dbus", "src": ["dbus"], "so": r"libdbus-1-3(t64)?", "dev": r"libdbus-1-dev",
+     "cpe": ("freedesktop", "dbus"), "license": "AFL-2.1 OR GPL-2.0-or-later", "supplier": "freedesktop.org D-Bus project"},
+    {"name": "glib", "src": ["glib2.0"], "so": r"libglib2\.0-0(t64)?", "dev": r"libglib2\.0-dev",
+     "cpe": ("gnome", "glib"), "license": "LGPL-2.1-or-later", "supplier": "The GNOME Project"},
+    {"name": "avahi", "src": ["avahi"], "so": r"libavahi-(common|client)3(t64)?", "dev": r"libavahi-(common|client)-dev",
+     "cpe": ("avahi_project", "avahi"), "license": "LGPL-2.1-or-later", "supplier": "Lennart Poettering"},
+    {"name": "libconfig", "src": ["libconfig"], "so": r"libconfig\d+(t64)?", "dev": r"libconfig-dev",
+     "cpe": ("hyperrealm", "libconfig"), "license": "LGPL-2.1-only", "supplier": "Mark Lindner"},
+    {"name": "mosquitto", "src": ["mosquitto"], "so": r"libmosquitto1(t64)?", "dev": r"libmosquitto-dev",
+     "cpe": ("eclipse", "mosquitto"), "license": "EPL-2.0 OR BSD-3-Clause", "supplier": "Eclipse Foundation"},
+    # OpenWrt's libubox is not in Debian: its releases come from Alpine only (resolve-apk)
+    {"name": "libubox", "src": [], "so": r"libubox\d+", "dev": None,
+     "cpe": ("openwrt", "libubox"), "license": "ISC", "supplier": "OpenWrt project"},
+    {"name": "paho-mqtt-c", "src": ["paho.mqtt.c"], "so": r"libpaho-mqtt3[a-z]*\d*(t64)?", "dev": r"libpaho-mqtt-dev",
+     "cpe": ("eclipse", "paho_mqtt_c"), "license": "EPL-2.0 OR BSD-3-Clause", "supplier": "Eclipse Foundation"},
 ]
 
 
@@ -133,11 +218,16 @@ def _download(url: str, dest: Path) -> None:
         try:
             tmp = dest.with_suffix(dest.suffix + ".part")
             with urllib.request.urlopen(url, timeout=300) as r, open(tmp, "wb") as f:
+                want = r.headers.get("Content-Length")
+                got = 0
                 while True:
                     chunk = r.read(1 << 20)
                     if not chunk:
                         break
                     f.write(chunk)
+                    got += len(chunk)
+                if want is not None and int(want) != got:  # a dropped connection is not an EOF
+                    raise urllib.error.URLError(f"short read: {got} of {want} bytes")
             tmp.replace(dest)
             return
         except (urllib.error.URLError, TimeoutError) as e:
@@ -158,8 +248,8 @@ def upstream_of(debian_version: str) -> str:
     """Upstream release of a Debian version: "1:2.9.14+dfsg-1" -> "2.9.14", "5.6.1+really5.4.5-1" -> "5.4.5"."""
     v = re.sub(r"^\d+:", "", debian_version)
     v = v.rsplit("-", 1)[0] if "-" in v else v
-    if "+really" in v:
-        return clean_upstream(v.split("+really", 1)[1])
+    if "really" in v:  # "5.6.1+really5.4.5", "8.30.really8.12"
+        return clean_upstream(v.split("really", 1)[1])
     return clean_upstream(v)
 
 
@@ -219,10 +309,163 @@ def resolve(only: set[str] | None = None) -> None:
             if any(d["role"] == "so" for d in debs) or any(d["role"] == "a" for d in debs):
                 releases.append({"upstream": up, "source": src, "source_version": dver, "debs": sorted(debs, key=lambda d: d["role"])})
             print(f"  {proj['name']} {up} ({src} {dver}): {[d['name'] for d in debs]}", flush=True)
-        pins["projects"][proj["name"]] = releases
+        keep = [r for r in pins["projects"].get(proj["name"], []) if r.get("distro") == "alpine"]
+        pins["projects"][proj["name"]] = releases + keep
         SOURCES.write_text(json.dumps(pins, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     pins["snapshot"] = SNAP
     SOURCES.write_text(json.dumps(pins, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
+# --- Alpine resolve ------------------------------------------------------------------------------------------
+# Alpine packages fill in the upstream releases Debian does not carry (every Debian release is kept as it is).
+# Per upstream release the newest Alpine release that has it is pinned, x86_64 first, then aarch64, then armv7.
+
+ALPINE = "https://dl-cdn.alpinelinux.org/alpine"
+APK_RELEASES = ["v3.12", "v3.13", "v3.14", "v3.15", "v3.16", "v3.17", "v3.18", "v3.19", "v3.20", "v3.21", "v3.22"]
+APK_ARCHES = ["x86_64", "aarch64", "armv7"]
+APK_REPOS = ["main", "community"]
+# project: (regex over the Alpine package name of the runtime library, regex of its development package)
+APK_NAMES = {
+    "bzip2": (r"libbz2", r"bzip2-dev"),
+    "xz": (r"xz-libs", r"xz-dev"),
+    "lz4": (r"lz4-libs", r"lz4-dev"),
+    "expat": (r"expat", r"expat-dev"),
+    "cjson": (r"cjson", r"cjson-dev"),
+    "sqlite": (r"sqlite-libs", r"sqlite-dev"),
+    "mbedtls": (r"mbedtls", r"mbedtls-dev"),
+    "libjpeg-turbo": (r"libjpeg-turbo", r"libjpeg-turbo-dev"),
+    "pcre2": (r"pcre2", r"pcre2-dev"),
+    "jansson": (r"jansson", r"jansson-dev"),
+    "zlib": (r"zlib", r"zlib-dev"),
+    "openssl": (r"libssl3", r"openssl-dev"),
+    "libpng": (r"libpng", r"libpng-dev"),
+    "curl": (r"libcurl", r"curl-dev"),
+    "libxml2": (r"libxml2", r"libxml2-dev"),
+    "zstd": (r"zstd-libs", r"zstd-dev"),
+    "json-c": (r"json-c", r"json-c-dev"),
+    "libyaml": (r"libyaml", r"libyaml-dev"),
+    "lua": (r"lua5\.[1-4]-libs", r"lua5\.[1-4]-dev"),
+    "libevent": (r"libevent", r"libevent-dev"),
+    "libsodium": (r"libsodium", r"libsodium-dev"),
+    "libssh2": (r"libssh2", r"libssh2-dev"),
+    "c-ares": (r"c-ares", r"c-ares-dev"),
+    "nghttp2": (r"nghttp2-libs", r"nghttp2-dev"),
+    "wolfssl": (r"wolfssl", r"wolfssl-dev"),
+    "libmicrohttpd": (r"libmicrohttpd", r"libmicrohttpd-dev"),
+    "tinycbor": (r"tinycbor", r"tinycbor-dev"),
+    "libuv": (r"libuv", r"libuv-dev"),
+    "protobuf-c": (r"protobuf-c", r"protobuf-c-dev"),
+    "libpcap": (r"libpcap", r"libpcap-dev"),
+    "libnl": (r"libnl3", r"libnl3-dev"),
+    "libssh": (r"libssh", r"libssh-dev"),
+    "libusb": (r"libusb", r"libusb-dev"),
+    "libtiff": (r"tiff", r"tiff-dev"),
+    "freetype": (r"freetype", r"freetype-dev"),
+    "harfbuzz": (r"harfbuzz", r"harfbuzz-dev"),
+    "gnutls": (r"gnutls", r"gnutls-dev"),
+    "nettle": (r"nettle", r"nettle-dev"),
+    "libgcrypt": (r"libgcrypt", r"libgcrypt-dev"),
+    "libgpg-error": (r"libgpg-error", r"libgpg-error-dev"),
+    "libtasn1": (r"libtasn1", r"libtasn1-dev"),
+    "libidn2": (r"libidn2", r"libidn2-dev"),
+    "libunistring": (r"libunistring", r"libunistring-dev"),
+    "libffi": (r"libffi", r"libffi-dev"),
+    "ncurses": (r"ncurses-libs", r"ncurses-dev"),
+    "readline": (r"readline", r"readline-dev"),
+    "libedit": (r"libedit", r"libedit-dev"),
+    "pcre": (r"pcre", r"pcre-dev"),
+    "oniguruma": (r"oniguruma", r"oniguruma-dev"),
+    "libarchive": (r"libarchive", r"libarchive-dev"),
+    "libzip": (r"libzip", r"libzip-dev"),
+    "minizip": (r"minizip", r"minizip-dev"),
+    "brotli": (r"brotli-libs", r"brotli-dev"),
+    "snappy": (r"snappy", r"snappy-dev"),
+    "lzo2": (r"lzo", r"lzo-dev"),
+    "libmnl": (r"libmnl", r"libmnl-dev"),
+    "libnftnl": (r"libnftnl", r"libnftnl-dev"),
+    "libxtables": (r"iptables", r"iptables-dev"),
+    "dbus": (r"dbus-libs", r"dbus-dev"),
+    "glib": (r"glib", r"glib-dev"),
+    "avahi": (r"avahi-libs", r"avahi-dev"),
+    "libconfig": (r"libconfig", r"libconfig-dev"),
+    "mosquitto": (r"mosquitto-libs", r"mosquitto-dev"),
+    "paho-mqtt-c": (r"paho-mqtt-c", r"paho-mqtt-c-dev"),
+    "libubox": (r"libubox", r"libubox-dev"),
+}
+
+
+def _apk_index(rel: str, arch: str, repo: str) -> list[tuple[str, str, int]]:
+    """(package, version, size) of one Alpine repository index."""
+    import tarfile  # noqa: PLC0415
+    url = f"{ALPINE}/{rel}/{repo}/{arch}/APKINDEX.tar.gz"
+    last: Exception | None = None
+    for attempt in range(5):
+        try:
+            with urllib.request.urlopen(url, timeout=300) as r:
+                blob = r.read()
+            break
+        except (urllib.error.URLError, TimeoutError) as e:
+            last = e
+            time.sleep(3 + 5 * attempt)
+    else:
+        raise RuntimeError(f"{url}: {last}")
+    text = tarfile.open(fileobj=io.BytesIO(blob), mode="r:gz").extractfile("APKINDEX").read().decode("utf-8", "replace")
+    out = []
+    for block in text.split("\n\n"):
+        f = dict(line.split(":", 1) for line in block.splitlines() if ":" in line)
+        if "P" in f and "V" in f:
+            out.append((f["P"], f["V"], int(f.get("S", "0") or 0)))
+    return out
+
+
+def resolve_apk(only: set[str] | None = None) -> None:
+    pins = json.loads(SOURCES.read_text(encoding="utf-8"))
+    indexes: dict[tuple[str, str, str], list] = {}
+    for proj in PROJECTS:
+        name = proj["name"]
+        if name not in APK_NAMES or (only and name not in only):
+            continue
+        so_rx, dev_rx = APK_NAMES[name]
+        debian_up = {clean_upstream(r["upstream"]) for r in pins["projects"].get(name, []) if r.get("distro") != "alpine"}
+        chosen: dict[str, dict] = {}
+        for rel in reversed(APK_RELEASES):  # newest Alpine release first
+            for arch in APK_ARCHES:
+                found: dict[str, dict] = {}
+                for repo in APK_REPOS:
+                    key = (rel, arch, repo)
+                    if key not in indexes:
+                        indexes[key] = _apk_index(rel, arch, repo)
+                    for pkg, ver, size in indexes[key]:
+                        role = None
+                        if re.fullmatch(so_rx, pkg):
+                            role = "so"
+                        elif re.fullmatch(dev_rx, pkg):
+                            role = "a"
+                        if role is None:
+                            continue
+                        up = upstream_of(ver)
+                        if up in debian_up or up in chosen:
+                            continue
+                        slot = found.setdefault(up, {"ver": ver, "debs": {}})
+                        if role not in slot["debs"] and slot["ver"] == ver:
+                            fn = f"{pkg}-{ver}.apk"
+                            slot["debs"][role] = {"role": role, "name": f"{rel}_{arch}_{fn}", "sha1": None,
+                                                  "size": size, "url": f"{ALPINE}/{rel}/{repo}/{arch}/{fn}",
+                                                  "sha256": None, "package": pkg}
+                for up, slot in found.items():
+                    if up in chosen or not slot["debs"]:
+                        continue
+                    chosen[up] = {"upstream": up, "distro": "alpine", "release": rel, "arch": arch,
+                                  "source": sorted(d["package"] for d in slot["debs"].values())[0],
+                                  "source_version": slot["ver"],
+                                  "debs": [{k: v for k, v in d.items() if k != "package"}
+                                           for d in sorted(slot["debs"].values(), key=lambda d: d["role"])]}
+        alpine = [chosen[u] for u in sorted(chosen, key=version_key)]
+        for r in alpine:
+            print(f"  {name} {r['upstream']} (alpine {r['release']} {r['arch']} {r['source_version']}): "
+                  f"{[d['name'] for d in r['debs']]}", flush=True)
+        pins["projects"][name] = [r for r in pins["projects"].get(name, []) if r.get("distro") != "alpine"] + alpine
+        SOURCES.write_text(json.dumps(pins, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
 
 # --- fetch ---------------------------------------------------------------------------------------------------
@@ -234,9 +477,18 @@ def fetch() -> None:
         for rel in pins["projects"][name]:
             for d in rel["debs"]:
                 dest = CACHE / d["name"]
-                if not dest.exists() or (d["size"] and dest.stat().st_size != d["size"]):
-                    _download(d["url"], dest)
-                digest = hashlib.sha256(dest.read_bytes()).hexdigest()
+                for attempt in range(3):
+                    if not dest.exists() or (d["size"] and dest.stat().st_size != d["size"]):
+                        _download(d["url"], dest)
+                    blob = dest.read_bytes()
+                    ok = (not d["size"] or len(blob) == d["size"]) and \
+                        (not d.get("sha1") or hashlib.sha1(blob).hexdigest() == d["sha1"])
+                    if ok:
+                        break
+                    dest.unlink()  # a truncated or altered download: fetch it again
+                else:
+                    raise SystemExit(f"{d['name']}: download does not match its size or sha1 after 3 tries")
+                digest = hashlib.sha256(blob).hexdigest()
                 if d["sha256"] and d["sha256"] != digest:
                     raise SystemExit(f"sha256 mismatch for {d['name']}: pinned {d['sha256']} got {digest}")
                 d["sha256"] = digest
@@ -269,8 +521,31 @@ def ar_members(data: bytes):
         yield name.decode("utf-8", "replace"), body
 
 
+def _apk_data_tars(apk: bytes):
+    """Yield the tar archives of an Alpine .apk: a sequence of gzip members (signature, then data)."""
+    import zlib  # noqa: PLC0415
+    rest = apk
+    while rest:
+        dec = zlib.decompressobj(16 + zlib.MAX_WBITS)
+        out = dec.decompress(rest)
+        yield out
+        rest = dec.unused_data
+
+
 def _deb_data_tar(deb: bytes):
     """Yield (member name, bytes) of the regular files of a .deb's data archive that matter here."""
+    if deb[:2] == b"\x1f\x8b":  # Alpine .apk
+        for tar_bytes in _apk_data_tars(deb):
+            if not tar_bytes:
+                continue
+            with tarfile.open(fileobj=io.BytesIO(tar_bytes), mode="r:") as tf:
+                for m in tf:
+                    if m.isreg() and (m.name.endswith(".so") or ".so." in m.name.rsplit("/", 1)[-1]
+                                      or m.name.endswith(".a")):
+                        f = tf.extractfile(m)
+                        if f is not None:
+                            yield m.name, f.read()
+        return
     for name, body in ar_members(deb):
         if name.startswith("data.tar"):
             if name.endswith(".zst"):
@@ -408,7 +683,10 @@ def build() -> None:
             continue
         seen: set[str] = set()
         rows = []
-        for rel in sorted(releases, key=lambda r: version_key(clean_upstream(r["upstream"]))):
+        # one build per upstream release: Debian amd64 first, then Alpine (newest release, x86_64 first)
+        for rel in sorted(releases, key=lambda r: (version_key(clean_upstream(r["upstream"])),
+                                                   r.get("distro") == "alpine", r.get("arch", ""),
+                                                   r.get("release", ""))):
             ver = clean_upstream(rel["upstream"])
             if ver in seen:  # the same release packaged twice (a repack): the first pin only
                 continue
@@ -465,11 +743,13 @@ def build() -> None:
 
 
 def main(argv: list[str]) -> int:
-    if not argv or argv[0] not in ("resolve", "fetch", "build"):
+    if not argv or argv[0] not in ("resolve", "resolve-apk", "fetch", "build"):
         print(__doc__)
         return 2
     if argv[0] == "resolve":
         resolve(set(argv[1:]) or None)
+    elif argv[0] == "resolve-apk":
+        resolve_apk(set(argv[1:]) or None)
     elif argv[0] == "fetch":
         fetch()
     else:
