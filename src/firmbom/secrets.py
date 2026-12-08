@@ -119,6 +119,9 @@ SNMP_USER_RE = re.compile(r"createUser\s+\S+\s+\S+\s+(\S+)(?:\s+\S+\s+(\S+))?")
 SNMP_COMMUNITY_RE = re.compile(r"(?:ro|rw)community6?\s+(\S+)|com2sec6?\s+\S+\s+\S+\s+(\S+)")  # community = password
 RSYNC_LINE_RE = re.compile(r"[A-Za-z0-9_.@\-]+:([^\s:]{6,})")  # user:secret (rsyncd.secrets); no further colons
 PPP_SERVER_RE = re.compile(r"[A-Za-z0-9*._\-]+")  # a host name, an address or '*' (not a key type or a key)
+# first words of configuration directives that are also three-field lines (modprobe.d, sysctl-like tables)
+MODPROBE_DIRECTIVES = {"alias", "options", "install", "remove", "blacklist", "softdep", "include", "driver",
+                       "pre-install", "post-install", "pre-remove", "post-remove"}
 IPV4_RE = re.compile(r"[0-9]{1,3}(?:\.[0-9]{1,3}){3}(?:/[0-9]{1,2})?$")
 JWT_CONTEXT = re.compile(r"jwt|HS256|HS384|HS512", re.I)
 REFERENCE = re.compile(r"\$\{|\$\(|%[sd]\b|\{\{|<[^>]*>")
@@ -216,6 +219,8 @@ def _ppp_shaped(fields: list[str]) -> bool:
     if len(fields) not in (3, 4) or IPV4_RE.match(fields[0]) or not PPP_SERVER_RE.fullmatch(fields[1]):
         return False
     if fields[1].startswith(("ssh-", "ecdsa-")):  # an SSH known_hosts entry: host, key type, key
+        return False
+    if fields[0].lower() in MODPROBE_DIRECTIVES:  # modprobe.d: alias NAME MODULE, options MODULE ARGS ...
         return False
     return len(fields) == 3 or fields[3] == "*" or bool(IPV4_RE.match(fields[3]))
 

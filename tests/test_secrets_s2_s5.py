@@ -213,6 +213,14 @@ def test_private_key_next_to_its_certificate_is_flagged(tmp_path):
     assert "private key shipped beside its certificate" in k.properties["firmbom:crypto_weakness"]
 
 
+def test_three_field_alias_lines_are_not_ppp_secrets():
+    alias = "alias parport_lowlevel parport_pc\nalias char-major-10-144 nvram\nalias binfmt-0064 binfmt_aout\n"
+    assert _find(alias) == []  # modprobe.d aliases: the file name does not say PPP secrets
+    chap = "acmeuser acmeserver Hunter-2x-Acme *\n"
+    out = sec.scan_content(chap.encode(), "chap-secrets")
+    assert any(f["kind"] == "password" for f in out)
+
+
 @pytest.mark.parametrize("pat", ["expired certificate"])
 def test_weakness_text_uses_the_verdict(pat):
     props = {"firmbom:crypto_properties": json.dumps({"certificateProperties": {
