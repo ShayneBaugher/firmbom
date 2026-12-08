@@ -296,6 +296,28 @@ def _swap_meta_headers(img: bytearray) -> int:
     return len(done)
 
 
+def test_table_pointers_short_by_a_constant(tmp_path):
+    """Some big-endian 4.0 images record every table pointer (inode, directory, fragment index, and the block
+    pointers inside the index tables) 0x1000 bytes short: the tables sit after a 4 KiB gap the superblock does not
+    count. The fixture is changed the same way (a gap of junk before the inode table, pointers left as they were);
+    the reader must find the shift from the first inode block and read the same files."""
+    from firmbom.extract.base import BlobStore, ExtractContext, Limits
+    from firmbom.extract.handlers import squashfs_legacy as sl
+    name = "sq40-be-xz.sqsh"
+    if name not in MANIFEST["fixtures"]:
+        pytest.skip("fixture not built")
+    img = (FIX / name).read_bytes()
+    inode_t = struct.unpack_from(">Q", img, 64)[0]
+    shifted = img[:inode_t] + b"\xaa" * 0x1000 + img[inode_t:]
+    p = tmp_path / "acme-shifted.sqsh"
+    p.write_bytes(shifted)
+    ctx = ExtractContext(BlobStore(tmp_path / "blobs"), Limits(), tmp_path / "w")
+    sl.read_image(p, 0, None, ctx)
+    truth = {e["path"]: e for e in MANIFEST["fixtures"][name]["entries"]}
+    assert set(ctx.entries) == set(truth)
+    assert all(ctx.entries[r].sha256 == t["sha256"] for r, t in truth.items() if t["kind"] == "file")
+
+
 def test_big_endian_image_with_little_endian_metadata_headers(tmp_path):
     """Some vendor builds of a big-endian 4.0 image keep the 16-bit metadata block headers little-endian; the
     header order is the one whose block chain lands exactly on the directory table (a decoder cannot tell: it

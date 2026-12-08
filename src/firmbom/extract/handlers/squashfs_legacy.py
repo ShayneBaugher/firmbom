@@ -39,7 +39,7 @@ import stat as stmod
 import struct
 import zlib
 from collections import OrderedDict
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import BinaryIO, Callable, Iterator
 
@@ -47,6 +47,7 @@ from ..base import ExtractContext, LimitExceeded
 
 MAX_DIR_DEPTH = 256  # matches fs_a.MAX_DIR_DEPTH
 MAX_META = 8192
+MAX_TABLE_SHIFT = 0x2000  # a metadata block is at most 8 KiB, so a shift of two blocks is the most this searches
 MAX_DATA = 1 << 20
 MIN_BLOCK = 512
 MAX_BLOCKLIST_BYTES = 8 << 20
@@ -266,6 +267,7 @@ class Super:
     compression: int = 0  # v4 only
     check: bool = False  # v2/v3 CHECK flag: metadata headers are 3 bytes
     mkfs_time: int = 0
+    table_shift: int = 0  # bytes the table pointers, and the block pointers in the index tables, are short by
     extra: dict = field(default_factory=dict)
 
     @property
@@ -363,6 +365,13 @@ def _parse_superblock_as(head: bytes, size: int, be: bool) -> Super:
     if major == 4 and (sb.compression < 1 or sb.compression > 6):
         raise Unsupported(f"compression id {sb.compression}")
     return sb
+
+
+def _shifted(sb: Super, delta: int) -> Super:
+    """The superblock with its table pointers moved by ``delta`` bytes (an absent fragment table stays absent)."""
+    frag = sb.frag_table if sb.frag_table == 0xFFFFFFFFFFFFFFFF else sb.frag_table + delta
+    return replace(sb, inode_table=sb.inode_table + delta, dir_table=sb.dir_table + delta, frag_table=frag,
+                   table_shift=sb.table_shift + delta)
 
 
 def _trial_first_meta(f: BinaryIO, base: int, size: int, sb: Super) -> bool:
@@ -478,6 +487,54 @@ class _Reader:
                 self.order.insert(0, name)
             return out
         raise _Bad(f"no codec decodes the block ({last})")
+
+    # -- table placement ------------------------------------------------------
+    def _chain_lands(self, start: int, end: int) -> bool:
+        """Header-only walk of a metadata block chain from ``start``: True when, in one of the two header byte orders,
+        the blocks end exactly at ``end`` (the next table) and there is at least one block."""
+        for e in (self.e, "<" if self.e == ">" else ">"):
+            pos, steps = start, 0
+            try:
+                while pos < end and steps < 1 << 16:
+                    (c,) = struct.unpack(e + "H", self._read(pos, 2))
+                    size = c & 0x7FFF
+                    if size == 0 or size > MAX_META + 64:
+                        break
+                    pos += 2 + size
+                    steps += 1
+            except (_Bad, struct.error):
+                continue
+            if pos == end and steps:
+                return True
+        return False
+
+    def resolve_table_shift(self) -> Super:
+        """The superblock's table pointers (inode, directory, fragment index) are used as they are when the first
+        inode-table metadata block decodes. When it does not, the pointers may all be short by one constant (the
+        tables sit a little after the offsets the superblock records; seen on an AVM big-endian xz image, where the
+        blocks decode at +0x1000). The shift is searched in 2-byte steps up to MAX_TABLE_SHIFT and accepted only when
+        the chain from the shifted inode table lands exactly on the shifted directory table and its first block
+        decodes. Returns the superblock to read with (the original when nothing fits)."""
+        sb = self.sb
+        if not self.v4:
+            return sb
+        try:
+            self._meta(sb.inode_table)
+            return sb  # the first inode block decodes where the superblock says: the tables are where they are
+        except (_Bad, lzma.LZMAError, zlib.error, struct.error):
+            pass
+        for delta in range(2, MAX_TABLE_SHIFT + 1, 2):
+            inode, dirt = sb.inode_table + delta, sb.dir_table + delta
+            if dirt >= self.size or not self._chain_lands(inode, dirt):
+                continue
+            probe = _Reader(self.f, self.base, self.size, sb)
+            probe.sb = _shifted(sb, delta)
+            try:
+                probe._meta(inode)
+            except (_Bad, lzma.LZMAError, zlib.error, struct.error):
+                continue
+            return probe.sb
+        return sb
 
     # -- metadata -------------------------------------------------------------
     def _meta_order(self) -> str | None:
@@ -723,7 +780,7 @@ class _Reader:
         esz, iw = (8, 4) if self.sb.major == 2 else (16, 8)
         blk_no, in_off = divmod(idx * esz, MAX_META)
         ptr = self._u(self._read(self.sb.frag_table + blk_no * iw, iw), 0, "I" if iw == 4 else "Q")
-        data, _ = self._meta(ptr)
+        data, _ = self._meta(ptr + self.sb.table_shift)  # the index holds block positions in the same stale frame
         if in_off + esz > len(data):
             raise _Bad("fragment entry beyond its metadata block")
         if esz == 8:
@@ -734,7 +791,14 @@ class _Reader:
         hit = self.frag_cache.get(idx)
         if hit is None:
             start, raw_size = self._frag_entry(idx)
-            hit = self._read_block_data(start, raw_size & 0xFFFFFF, bool(raw_size & (1 << 24)), need, exact=False)
+            try:
+                hit = self._read_block_data(start, raw_size & 0xFFFFFF, bool(raw_size & (1 << 24)), need, exact=False)
+            except (_Bad, lzma.LZMAError, zlib.error):
+                if not self.sb.table_shift:
+                    raise
+                # the data after the stale gap sits where the table pointers say plus the same shift
+                hit = self._read_block_data(start + self.sb.table_shift, raw_size & 0xFFFFFF,
+                                            bool(raw_size & (1 << 24)), need, exact=False)
             self.frag_cache[idx] = hit
             if len(self.frag_cache) > FRAG_CACHE:
                 self.frag_cache.popitem(last=False)
@@ -894,6 +958,9 @@ def read_image(path: Path, offset: int, length: int | None, ctx: ExtractContext)
 
         sb = parse_superblock(head, size, trial)
         rd = _Reader(f, offset, size, sb)
+        sb = rd.resolve_table_shift()
+        if sb is not rd.sb:
+            rd = _Reader(f, offset, size, sb)
         rd.walk(ctx)
     return {"version": sb.version, "endian": sb.endian, "block_size": sb.block_size,
             "compression": "zlib/lzma" if sb.major < 4 else _V4_COMPRESSION.get(sb.compression, "?"),
