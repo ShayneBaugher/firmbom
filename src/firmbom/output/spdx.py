@@ -25,7 +25,9 @@ def _spdx_id(ref: str, used: set[str]) -> str:
 
 def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
     declared, refs = combine(c.licenses)
-    stated = any(technique(e.method) == "manifest-analysis" for e in c.evidence)
+    # a licence the supplier's metadata states, or the project's licence the knowledge base names, is declared; one
+    # firmbom concluded from text in the image (or inferred from the identity) is concluded
+    stated = any(technique(e.method) == "manifest-analysis" or e.method == "knowledge-base" for e in c.evidence)
     for ref, text in refs.items():
         extracted.setdefault(ref, text)
     p: dict[str, Any] = {

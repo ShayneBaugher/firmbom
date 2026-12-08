@@ -46,7 +46,11 @@ _DEPRECATED_WITH = re.compile(r"^(?:GPL|LGPL|AGPL)-[0-9.]+-with-.+-exception$", 
 # exceptions that let code under the licence be combined with anything (runtime and linking exceptions)
 _LINK_EXC = re.compile(r"(?i)GCC-exception|Classpath-exception|Linux-syscall-note|LLVM-exception|"
                        r"Autoconf-exception|Bison-exception|libtool-exception|eCos-exception|FLTK-exception|"
-                       r"u-boot-exception|Font-exception|OCaml-LGPL-linking|LGPL-3\.0-linking|Universal-FOSS")
+                       r"u-boot-exception|Font-exception|OCaml-LGPL-linking|LGPL-3\.0-linking|Universal-FOSS|"
+                       r"openvpn-openssl-exception|Libtool-exception|WxWindows-exception|freertos-exception|"
+                       r"gnu-javamail-exception|Qt-LGPL-exception|Qt-GPL-exception|LZMA-exception|"
+                       r"Bootloader-exception|389-exception|Swift-exception|Qwt-exception|DigiRule-FOSS-exception|"
+                       r"Nokia-Qt-exception|OpenJDK-assembly-exception|i2p-gpl-java-exception|Font-exception")
 _PROPRIETARY = re.compile(r"(?i)^LicenseRef-(?:.*proprietary.*|closed|commercial|.*eula.*|all-rights-reserved)$")
 
 OBLIGATIONS = {

@@ -12,6 +12,11 @@ Metrics (tuning or heldout split):
   its predicted ids are every SPDX key it reports for that file. Its predictions are cached under
   ``runs/K/scancode/baseline/<split>.json`` (they do not depend on the firmbom commit).
 
+* ``K.copyright_holder_precision`` / ``K.copyright_holder_recall`` (added with the copyright work; separate from the
+  licence metrics): micro-averaged over the Debian items, holder names of the copyright file's ``Copyright:`` lines
+  (``copyright_truth_holders``, normalised as firmbom normalises statements) against the normalised holders of the
+  component's ``copyright`` statements in scan.json. Recall is the share of named holders firmbom attaches.
+
 Pure matching functions (``expr_ids``, ``item_row``, ``summarise``) do not touch the filesystem and are unit tested in
 ``bench/tests/test_k.py``.
 """
@@ -102,6 +107,51 @@ def _firmbom_licences(scan_json: Path, component: str) -> list[str] | None:
             found = True
             lics.extend(c.get("licenses") or [])
     return lics if found else None
+
+
+def _firmbom_copyright(scan_json: Path, component: str) -> list[str] | None:
+    """Copyright statements of the component named ``component`` in a firmbom scan.json; None if absent."""
+    doc = json.loads(scan_json.read_text(encoding="utf-8"))
+    for c in doc.get("components", []):
+        if c.get("name") == component:
+            return list(c.get("copyright") or [])
+    return None
+
+
+def copyright_truth_holders(copyright_text: str) -> set[str]:
+    """Holder names (lower case) of the ``Copyright:`` lines of a DEP-5 file: the field's first line and each
+    continuation line is one statement. Statements firmbom's normaliser cannot read as a holder are left out, so
+    this measures what is named, not the normaliser's own coverage."""
+    from firmbom.analyze.licenses import normalise_statement  # the scorer runs with the tree under test on PYTHONPATH
+
+    stmts: list[str] = []
+    in_field = False
+    for line in copyright_text.splitlines():
+        if line.startswith("Copyright:"):
+            stmts.append(line[len("Copyright:"):].strip())
+            in_field = True
+        elif in_field and line[:1] in (" ", "\t"):
+            stmts.append(line.strip())
+        else:
+            in_field = False
+    out: set[str] = set()
+    for s in stmts:
+        n = normalise_statement(s) if s and s.lower() not in ("none", "n/a") else None
+        if n is not None:
+            out.add(n[0].lower())
+    return out
+
+
+def copyright_holder_counts(truth: set[str], pred_statements: list[str]) -> tuple[int, int, int]:
+    """(tp, fp, fn) of holder names: predicted holders are the normalised holders of firmbom's statements."""
+    from firmbom.analyze.licenses import normalise_statement
+
+    pred: set[str] = set()
+    for s in pred_statements:
+        n = normalise_statement(s)
+        if n is not None:
+            pred.add(n[0].lower())
+    return len(truth & pred), len(pred - truth), len(truth - pred)
 
 
 def _run_firmbom_items(its: list[tuple[str, Path, Path]], commit: str) -> dict[str, list[str] | None]:
@@ -206,6 +256,21 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     base_rows = _rows(its, base)
     f1_sc = summarise(base_rows)["_f1_all"]
     metrics["K.margin_vs_scancode"] = f1_fb - f1_sc
+    # K.copyright_holder_*: holders of the Debian items' Copyright: fields against the copyright statements firmbom
+    # attaches to the component (a separate metric; the licence metrics above do not use it)
+    cp_tp = cp_fp = cp_fn = cp_items = 0
+    for iid, tar, tpath in its:
+        if json.loads(tpath.read_text(encoding="utf-8"))["kind"] != "debian_copyright":
+            continue
+        scan = runs_dir(CORPUS, "firmbom", commit) / iid / "scan.json"
+        stmts = _firmbom_copyright(scan, f"acme-{iid}") if scan.exists() else None
+        if stmts is None:
+            continue
+        truth = copyright_truth_holders(_licence_member(tar)[1].decode("utf-8", errors="replace"))
+        tp, fp, fn = copyright_holder_counts(truth, stmts)
+        cp_tp, cp_fp, cp_fn, cp_items = cp_tp + tp, cp_fp + fp, cp_fn + fn, cp_items + 1
+    if cp_items:
+        metrics["K.copyright_holder_precision"], metrics["K.copyright_holder_recall"], _ = _prf(cp_tp, cp_fp, cp_fn)
     detail = {
         "items": len(rows), "f1_firmbom_all": f1_fb, "f1_scancode_all": f1_sc,
         "missing_components": sum(r["missing"] for r in rows),

@@ -1,9 +1,15 @@
 """License and copyright-holder extraction from text found in a blob.
 
-``detect_licenses`` works on one text (a file, or the joined strings of a blob): SPDX tags and Debian
-"License:" fields first, then the full texts of the SPDX License List (``license_match``), then key phrases
-of common licenses where no full text is present. ``copyright_holders`` works on extracted strings and
-returns the holder names of copyright lines, used to name suppliers of proprietary binaries.
+``licence_findings`` works on one text (a file, or the joined strings of a blob) and returns each licence with the
+basis it was concluded on: SPDX tags and Debian "License:" fields first, then the full texts of the SPDX License
+List (``license_match``), then key phrases of common licenses where no full text is present. ``detect_licenses``
+returns just the identifiers. ``copyright_holders`` works on extracted strings and returns the holder names of
+copyright lines, used to name suppliers of proprietary binaries.
+
+GNU licences: the "-only" / "-or-later" choice is the licensor's and the text alone does not state it. A bare
+identifier ("GPL-2.0", "licensed under LGPL-2.1") is kept bare, with basis ``undetermined``, unless the text
+decides (see ``_gpl``). ``GPL-2.0+`` and the Debian ``GPL-2+`` are explicit or-later statements; Debian ``GPL-2``
+and distribution short names ("GPLv2") are version-2-only by their naming convention.
 """
 
 from __future__ import annotations
@@ -19,6 +25,16 @@ MAX_HOLDER_LEN = 100
 _SPDX_TAG = re.compile(r"SPDX-License-Identifier:\s*([^\r\n*\"'<>]+)", re.IGNORECASE)
 _LATER = re.compile(r"any later version|or later|or-later", re.IGNORECASE)
 
+# Basis names recorded with each licence (see licence_findings).
+B_TAG = "SPDX-License-Identifier tag"
+B_DEP5 = "Debian copyright License field"
+B_FULL = "full text of the SPDX licence"
+B_PROSE = "licence named in text"
+B_PHRASE = "key phrase of the licence text"
+B_UNDET = "undetermined: no version choice stated"
+B_DECL_BARE = "bare identifier as declared (no version choice stated)"
+B_DIST = "distribution short name"
+
 
 # The GNU licence texts end with "How to Apply These Terms", whose sample notice says "any later
 # version": that template is not the licensor's choice, so the or-later test ignores it.
@@ -33,15 +49,34 @@ _TERMS_START = re.compile(r"TERMS\s+AND\s+CONDITIONS\s+FOR\s+COPYING|TERMS\s+AND
                           r"|\d+\.\s+Revised\s+Versions\s+of\s+this\s+License", re.I)
 
 
-def _gpl(text: str, family: str, version: str) -> str:
+def _gpl(text: str, family: str, version: str, title: bool = False) -> tuple[str, str]:
+    """(SPDX id, basis) of a GNU licence named in ``text``.
+
+    The licensor's notice decides the choice: "or (at your option) any later version" makes it -or-later; a notice
+    that names the version and says nothing later ("version 2 of the License only") makes it -only. A licence as
+    published (its full terms, or its title heading with no notice at all) carries no later-version notice, and
+    SPDX gives that text as -only (the GPL-2.0-only and -or-later texts are identical, so the text cannot tell
+    them apart; the basis says which evidence it was). Otherwise the bare identifier is returned: the choice is
+    not stated, and nothing is guessed. ``title`` is set when the licence's own title names it (not a notice)."""
     base = f"{family}-{version}"
     start = _TERMS_START.search(text)
     if start:
         notice = text[:start.start()]  # the licensor's statement precedes the licence text it adopts
+        terms = True
     else:
         m = _TEMPLATE.search(text)
         notice = text[:m.start()] if m else text  # a notice without the full terms (a file header)
-    return base + ("-or-later" if _LATER.search(notice) else "-only")
+        terms = m is not None
+    if _LATER.search(notice):
+        return base + "-or-later", "licensor's notice: or any later version"
+    if terms:
+        return base + "-only", "full licence text with no later-version notice"
+    if title:
+        return base + "-only", "licence title with no later-version notice"
+    key = version[:-2] if version.endswith(".0") else version
+    if re.search(rf"version\s+{re.escape(key)}(?:\.0)?\s+of\s+the\s+licen[cs]e", notice, re.I):
+        return base + "-only", f"notice names version {key} of the licence and no later version"
+    return base, B_UNDET
 
 
 _WS = r"\s+(?:(?:[*#;]+|//|--|!)\s+)*"  # whitespace, and comment leaders on wrapped lines
@@ -117,13 +152,36 @@ _PHRASES: tuple[tuple[str, re.Pattern], ...] = tuple((spdx, _p(ph)) for spdx, ph
               "distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the "
               "Software is furnished to do so. THE SOFTWARE IS PROVIDED"),
 ))
-_GCC_EXC = _p("GCC RUNTIME LIBRARY EXCEPTION")
 _CLASSPATH_EXC = _p("As a special exception, the copyright holders of this library give you permission to "
                     "link this library with independent modules")
 _BSD4 = _p("All advertising materials mentioning features or use of this software must display")
 _ISC = re.compile(_WS.join(map(re.escape, "Permission to use, copy, modify, and/or distribute this software for "
                                          "any purpose with or without fee is hereby granted".split()))
                   + r"(?P<tail>\s*[.,])?", re.I)
+
+# Exceptions a GNU licence text names, as SPDX "WITH" expressions: (exception id, phrase that names it, the
+# licence versions it is written for). The exception changes what the component's users may do with the code
+# it is combined with, so the expression must carry it ("GPL-2.0-only WITH Classpath-exception-2.0").
+_EXCEPTIONS: tuple[tuple[str, re.Pattern, frozenset[str]], ...] = (
+    ("GCC-exception-3.1", _p("GCC RUNTIME LIBRARY EXCEPTION"), frozenset({"GPL-3.0"})),
+    ("GCC-exception-2.0", re.compile(r"GCC\s+RUNTIME\s+LIBRARY\s+EXCEPTION,?\s+version\s+2\.0", re.I),
+     frozenset({"GPL-2.0"})),
+    ("Classpath-exception-2.0", _CLASSPATH_EXC, frozenset({"GPL-2.0"})),
+    ("Linux-syscall-note", re.compile(r"NOTE!\s+This\s+copyright\s+does\s+\*?not\*?\s+cover\s+user\s+programs\s+"
+                                      r"that\s+use\s+kernel\s+services", re.I), frozenset({"GPL-2.0"})),
+    ("Bison-exception-2.2", _p("you may create a larger work that contains part or all of the Bison parser skeleton"),
+     frozenset({"GPL-2.0", "GPL-3.0"})),
+    ("Autoconf-exception-2.0", _p("gives unlimited permission to copy, distribute and modify the configure scripts"),
+     frozenset({"GPL-2.0"})),
+    ("Autoconf-exception-3.0", _p("gives unlimited permission to copy, distribute and modify the configure scripts"),
+     frozenset({"GPL-3.0"})),
+    ("Libtool-exception", _p("if you distribute this file as part of a program or library that is built using GNU "
+                             "Libtool"), frozenset({"GPL-2.0", "GPL-3.0"})),
+    ("Font-exception-2.0", _p("if you create a document which uses this font"), frozenset({"GPL-2.0"})),
+    ("openvpn-openssl-exception", _p("link the code of portions of this program with the OpenSSL library"),
+     frozenset({"GPL-2.0"})),
+)
+_LLVM_EXC = _p("LLVM Exceptions to the Apache 2.0 License")
 
 
 # SPDX identifiers written in a licence statement ("GPL-2.0+ OR Apache-2.0", "licensed under LGPL-2.1+")
@@ -135,77 +193,105 @@ _PUBLIC_DOMAIN = re.compile(r"\b(?:is|are|been|placed|released|dedicated)\b(?:\s
 
 
 def _prose_id(tok: str) -> str:
+    """A GNU id named in prose: "+" is an explicit or-later; a bare "GPL-2.0" keeps no version choice."""
     if tok.endswith("+"):
         return tok[:-1] + "-or-later"
-    if "GPL-" in tok and not tok.endswith(("-only", "-or-later")):
-        return tok + "-only"
     return tok
 
 
-def _rules(text: str) -> list[str]:
-    out: list[str] = []
+def _exception_for(text: str, spdx: str) -> str | None:
+    """The exception the text names for the GNU licence ``spdx`` (a -only / -or-later id), or None."""
+    fam = family(spdx)
+    for exc, rx, versions in _EXCEPTIONS:
+        if fam in versions and rx.search(text):
+            return exc
+    return None
+
+
+_GNU_NOTICE = re.compile(r"GNU\s+(General|Lesser)\s+Public\s+License.{0,300}?\bversion\s+(\d(?:\.\d)?)\s+of\s+the\s+"
+                         r"(?:License|Licence)\b", re.I | re.S)
+
+
+def _rules(text: str) -> list[tuple[str, str]]:
+    """(SPDX expression, basis) for each licence the key phrases of ``text`` name."""
+    out: list[tuple[str, str]] = []
+
+    def gnu(fam: str, version: str, title: bool = True) -> None:
+        spdx, basis = _gpl(text, fam, version, title)
+        exc = _exception_for(text, spdx)
+        if exc:
+            out.append((f"{spdx} WITH {exc}", basis + "; the text names the exception"))
+        else:
+            out.append((spdx, basis))
+
     if re.search(r"GNU GENERAL PUBLIC LICENSE\s+Version 3", text, re.I):
-        g = _gpl(text, "GPL", "3.0")
-        out.append(f"{g} WITH GCC-exception-3.1" if _GCC_EXC.search(text) else g)
+        gnu("GPL", "3.0")
     if re.search(r"GNU GENERAL PUBLIC LICENSE\s+Version 2", text, re.I):
-        g = _gpl(text, "GPL", "2.0")
-        out.append(f"{g} WITH Classpath-exception-2.0" if _CLASSPATH_EXC.search(text) else g)
+        gnu("GPL", "2.0")
     if re.search(r"GNU GENERAL PUBLIC LICENSE\s+Version 1,", text, re.I):
-        out.append(_gpl(text, "GPL", "1.0"))
+        gnu("GPL", "1.0")
     if re.search(r"GNU AFFERO GENERAL PUBLIC LICENSE\s+Version 3", text, re.I):  # not AGPL-3.0: deprecated
-        out.append(_gpl(text, "AGPL", "3.0"))
+        gnu("AGPL", "3.0")
     if re.search(r"GNU LESSER GENERAL PUBLIC LICENSE\s+Version 3", text, re.I):
-        out.append(_gpl(text, "LGPL", "3.0"))
+        gnu("LGPL", "3.0")
     if re.search(r"GNU LESSER GENERAL PUBLIC LICENSE\s+Version 2\.1", text, re.I):
-        out.append(_gpl(text, "LGPL", "2.1"))
+        gnu("LGPL", "2.1")
     if re.search(r"GNU LIBRARY GENERAL PUBLIC LICENSE\s+Version 2", text, re.I):
-        out.append(_gpl(text, "LGPL", "2.0"))
-    fdl = re.search(r"GNU Free Documentation License\s+Version (1\.[123])", text, re.I)
+        gnu("LGPL", "2.0")
+    # a notice without the licence's title ("...under the terms of the GNU General Public License as published by the
+    # Free Software Foundation; either version 2 of the License, or (at your option) any later version.")
+    for m in _GNU_NOTICE.finditer(text):
+        fam = "GPL" if m.group(1).lower() == "general" else "LGPL"
+        ver = m.group(2) if "." in m.group(2) else m.group(2) + ".0"
+        if f"{fam}-{ver}" not in {family(s.split(" WITH ")[0]) for s, _ in out}:
+            gnu(fam, ver, title=False)
+    fdl =re.search(r"GNU Free Documentation License\s+Version (1\.[123])", text, re.I)
     if fdl:
-        out.append(_gpl(text, "GFDL", fdl.group(1)))
-    if re.search(r"Mulan\s+PSL\s+v2|Mulan Permissive Software License\s*[,\uFF0C]\s*Version 2", text, re.I):
-        out.append("MulanPSL-2.0")
+        spdx, basis = _gpl(text, "GFDL", fdl.group(1), title=True)
+        out.append((spdx, basis))
+    if re.search(r"Mulan\s+PSL\s+v2|Mulan Permissive Software License\s*[,，]\s*Version 2", text, re.I):
+        out.append(("MulanPSL-2.0", B_PHRASE))
     phrased = [spdx for spdx, rx in _PHRASES if rx.search(text)]
     if not {"MIT-0", "X11"} & set(phrased) and _p("Permission is hereby granted, free of charge, to any person obtaining").search(text):
-        out.append("MIT")
+        out.append(("MIT", B_PHRASE))
     if _BSD4.search(text):
-        out.append("BSD-4-Clause")
+        out.append(("BSD-4-Clause", B_PHRASE))
     elif re.search(r"Neither the name of .{0,200}?may be used to endorse", text, re.I | re.S):
-        out.append("BSD-3-Clause")
+        out.append(("BSD-3-Clause", B_PHRASE))
     elif re.search(r"Redistribution and use in source and binary forms", text, re.I):
-        out.append("BSD-2-Clause")
+        out.append(("BSD-2-Clause", B_PHRASE))
     if re.search(r"Apache License,?\s+Version 2\.0", text, re.I):
-        out.append("Apache-2.0")
+        out.append(("Apache-2.0 WITH LLVM-exception" if _LLVM_EXC.search(text) else "Apache-2.0", B_PHRASE))
     if re.search(r"Mozilla Public License,?\s+(?:v\.?\s*|Version )?2\.0", text, re.I):
-        out.append("MPL-2.0")
+        out.append(("MPL-2.0", B_PHRASE))
     isc = _ISC.search(text)
     if isc:
-        out.append("0BSD" if (isc.group("tail") or "").strip() == "." else "ISC")
-    out.extend(phrased)
+        out.append(("0BSD" if (isc.group("tail") or "").strip() == "." else "ISC", B_PHRASE))
+    out.extend((spdx, B_PHRASE) for spdx in phrased)
     if re.search(r"zlib License|Altered source versions must be plainly marked", text, re.I):
-        out.append("Zlib")
+        out.append(("Zlib", B_PHRASE))
     if re.search(r"This product includes software developed by the OpenSSL Project|OpenSSL License", text, re.I):
-        out.append("OpenSSL")
+        out.append(("OpenSSL", B_PHRASE))
     epl = re.search(r"Eclipse Public License\s*-?\s*v?\s*(2\.0|1\.0)", text, re.I)
     if epl:
-        out.append("EPL-2.0" if epl.group(1) == "2.0" else "EPL-1.0")
+        out.append(("EPL-2.0" if epl.group(1) == "2.0" else "EPL-1.0", B_PHRASE))
     if re.search(r"Boost Software License", text, re.I):
-        out.append("BSL-1.0")
+        out.append(("BSL-1.0", B_PHRASE))
     if re.search(r"This is free and unencumbered software released into the public domain", text, re.I):
-        out.append("Unlicense")
+        out.append(("Unlicense", B_PHRASE))
     if re.search(r"CC0 1\.0 Universal|Creative Commons Legal Code\s+CC0", text, re.I):
-        out.append("CC0-1.0")
-    for m in _PROSE_ID.finditer(_SPDX_TAG.sub(" ", text)):  # tags are read whole by detect_licenses
-        out.append(_prose_id(m.group(1)))
+        out.append(("CC0-1.0", B_PHRASE))
+    for m in _PROSE_ID.finditer(_SPDX_TAG.sub(" ", text)):  # tags are read whole by licence_findings
+        out.append((_prose_id(m.group(1)), B_PROSE))
     if _PUBLIC_DOMAIN.search(text) and not re.search(r"not (?:in|into) the public domain", text, re.I) \
-            and not {"Unlicense", "CC0-1.0"} & set(out):
-        out.append("LicenseRef-public-domain")
+            and not {"Unlicense", "CC0-1.0"} & {s for s, _ in out}:
+        out.append(("LicenseRef-public-domain", B_PHRASE))
     lppl = re.search(r"LaTeX Project Public License\b.{0,60}?\b(1\.3c|1\.3a|1\.2|1\.1|1\.0)\b", text, re.I | re.S)
     if lppl:
-        out.append("LPPL-" + lppl.group(1))
+        out.append(("LPPL-" + lppl.group(1), B_PHRASE))
     cecill = re.search(r"CeCILL(-[BC])? FREE SOFTWARE LICENSE AGREEMENT\s+Version (\d\.\d)", text, re.I)
     if cecill:
-        out.append("CECILL-" + (cecill.group(1)[1:] if cecill.group(1) else cecill.group(2)))
+        out.append(("CECILL-" + (cecill.group(1)[1:] if cecill.group(1) else cecill.group(2)), B_PHRASE))
     return out
 
 
@@ -228,7 +314,8 @@ _DEP5_GPL = re.compile(r"(A|L)?GPL-(\d)(?:\.(\d))?(\+)?")
 
 
 def _dep5_id(name: str) -> str | None:
-    """SPDX id of one DEP-5 short licence name: "GPL-2+" is GPL-2.0-or-later, "GPL-2" is GPL-2.0-only."""
+    """SPDX id of one DEP-5 short licence name: "GPL-2+" is GPL-2.0-or-later, "GPL-2" is GPL-2.0-only (the Debian
+    licensing guidelines' convention for the short names)."""
     m = _DEP5_GPL.fullmatch(name)
     if m:
         base = f"{m.group(1) or ''}GPL-{m.group(2)}.{m.group(3) or '0'}"
@@ -246,9 +333,9 @@ def _dep5_ids(value: str) -> list[str]:
     return out
 
 
-def _families(found: list[str]) -> set[str]:
-    """Licence families named by the expressions in ``found`` ("GPL-2.0-or-later WITH x" and "GPL-2.0+" are
-    both GPL-2.0; "MIT-0" is not MIT)."""
+def _families(found: Iterable[str]) -> set[str]:
+    """Licence families named by the expressions in ``found`` ("GPL-2.0-or-later WITH x", "GPL-2.0+" and a bare
+    "GPL-2.0" are all GPL-2.0; "MIT-0" is not MIT)."""
     out: set[str] = set()
     for expr in found:
         for tok in _TOKEN.findall(expr):
@@ -257,25 +344,32 @@ def _families(found: list[str]) -> set[str]:
     return out
 
 
-def detect_licenses(text: str) -> list[str]:
-    """Return SPDX identifiers found in ``text``, deduplicated, in discovery order.
+def _bare_gnu(spdx: str) -> bool:
+    """A GNU id that states no version choice ("GPL-2.0", "LGPL-2.1"), in the form the SPDX text forms it."""
+    return bool(re.fullmatch(r"(?:A|L)?GPL-\d\.\d", spdx))
+
+
+def licence_findings(text: str) -> list[tuple[str, str]]:
+    """(SPDX expression, basis) for each licence of ``text``, deduplicated, in discovery order.
 
     Declarations come first (SPDX-License-Identifier tags, Debian "License:" fields). A licence family they name
-    is not reported again. Then, if the text contains the full text of SPDX licences, those are the licences of
-    the text, and the title and notice rules count only for their families (the rules keep deciding the GPL
-    "-only" / "-or-later" choice). Without a full text, the rules are the evidence."""
+    is not reported again, except a bare GNU id, whose -only / -or-later choice the text's notice decides. Then, if
+    the text contains the full text of SPDX licences, those are the licences of the text, and the title and notice
+    rules count only for their families (the rules keep deciding the GPL choice). Without a full text, the rules
+    are the evidence. ``basis`` says which evidence the licence rests on."""
     if not text:
         return []
-    # Declarations: SPDX-License-Identifier tags and Debian copyright "License:" fields, which name the licence.
-    found: list[str] = []
+    found: list[tuple[str, str]] = []
     for m in _SPDX_TAG.finditer(text):
         expr = " ".join(m.group(1).split()).rstrip(" /")[:120]
         if expr:
-            found.append(expr)
+            found.append((expr, B_TAG))
     for m in _DEP5_LICENCE.finditer(text):
-        found.extend(_dep5_ids(m.group(1)))
-    named = _families(found)
-    rules = [r for r in _rules(text) if not _families([r]) & named]
+        found.extend((spdx, B_DEP5) for spdx in _dep5_ids(m.group(1)))
+    # a bare GNU id is refined by the text's notice; any other declaration names its family for good
+    named = _families(e for e, _ in found if not _bare_gnu(e))
+    bare = [e for e, _ in found if _bare_gnu(e)]
+    rules = [(e, b) for e, b in _rules(text) if not _families([e]) & named]
     full = match_licences(text)
     if full:
         # A whole licence text is in the file, and it names the licence. A phrase rule that fires on another
@@ -286,18 +380,34 @@ def detect_licenses(text: str) -> list[str]:
             fam = family(spdx)
             if fam in named:
                 continue
-            same = [r for r in rules if fam in _families([r])]
-            found.extend(same or [spdx])
+            same = [(e, b) for e, b in rules if fam in _families([e])]
+            if same:
+                found.extend(same)
+            else:
+                found.append((spdx, B_FULL))
             named.add(fam)
     else:
         found.extend(rules)
+    # a bare GNU declaration stays only where no rule or full text settled its family
+    settled = _families(e for e, _ in found)
+    for e in bare:
+        if family(e) not in settled:
+            found.append((e, B_DECL_BARE))
+            settled.add(family(e))
     seen: set[str] = set()
-    out: list[str] = []
-    for lic in found:
+    out: list[tuple[str, str]] = []
+    for lic, basis in found:
+        if _bare_gnu(lic) and family(lic) in _families(x for x, _ in found if x != lic):
+            continue  # the same family has a settled version: the bare id is not a second licence
         if lic not in seen:
             seen.add(lic)
-            out.append(lic)
+            out.append((lic, basis))
     return out
+
+
+def detect_licenses(text: str) -> list[str]:
+    """SPDX expressions found in ``text``, deduplicated, in discovery order (see ``licence_findings``)."""
+    return [lic for lic, _ in licence_findings(text)]
 
 
 _COPYRIGHT = re.compile(
@@ -347,6 +457,11 @@ _STATEMENT_PLACEHOLDER = re.compile(
     r"copyright\s+(?:notice|holders?|owners?|and\s+license|license|statement|file|laws?|\(c\)\s*$)|"
     r"copyright\s*:?\s*$|above copyright|this copyright|the copyright|copyright \(c\) <")
 MAX_STATEMENTS = 20
+# A copyright notice inside a binary's strings: "deflate 1.2.13 Copyright 1995-2022 Jean-loup Gailly". The notice is
+# whatever follows the word; the holder is cut by _clean_holder.
+_BIN_STATEMENT = re.compile(r"(?i)(?:\bcopyright\b|\(c\))\s*(?:\(c\)\s*)?(?P<years>(?:\d{4}(?:\s*[-,]\s*\d{4})*))"
+                            r"\s*(?:by\s+)?(?P<holder>[A-Z][^\x00-\x1f]{1,200})")
+_YEAR = re.compile(r"\b(\d{4})\b")
 
 
 def copyright_statements(text: str, limit: int = MAX_STATEMENTS) -> list[str]:
@@ -355,6 +470,16 @@ def copyright_statements(text: str, limit: int = MAX_STATEMENTS) -> list[str]:
     owner]", "the above copyright notice") left out. Debian copyright files' "Copyright:" fields count."""
     out: list[str] = []
     seen: set[str] = set()
+
+    def add(s: str) -> bool:
+        if _STATEMENT_PLACEHOLDER.search(s) or not re.search(r"[A-Za-z]{2}", s[9:]):
+            return True
+        key = s.lower()
+        if key not in seen:
+            seen.add(key)
+            out.append(s)
+        return len(out) < limit
+
     for m in _STATEMENT.finditer(text):
         s = " ".join(m.group("s").split()).rstrip(" ,;")
         if s.lower().startswith("copyright:"):  # Debian machine-readable field
@@ -363,16 +488,87 @@ def copyright_statements(text: str, limit: int = MAX_STATEMENTS) -> list[str]:
                 continue
             if not re.match(r"(?i)copyright|\(c\)|©", s):
                 s = "Copyright " + s
-        if _STATEMENT_PLACEHOLDER.search(s) or not re.search(r"[A-Za-z]{2}", s[9:]):
-            continue
-        key = s.lower()
-        if key in seen:
-            continue
-        seen.add(key)
-        out.append(s)
-        if len(out) >= limit:
-            break
+        if not add(s):
+            return out
+    # a DEP-5 "Copyright:" field continues over indented lines, one statement each (" 2003 Foo Developers")
+    for m in _DEP5_COPYRIGHT_FIELD.finditer(text):
+        for part in [m.group(1), *m.group(2).splitlines()]:
+            part = " ".join(part.split())
+            if not part or part == "." or part.lower() in ("none", "n/a"):
+                continue
+            if not re.match(r"(?i)copyright|\(c\)|©", part):
+                part = "Copyright " + part
+            if not add(part):
+                return out
     return out
+
+
+# the first line of a Debian "Copyright:" field and its indented continuation lines
+_DEP5_COPYRIGHT_FIELD = re.compile(r"(?m)^Copyright:[ \t]*([^\r\n]*)((?:\r?\n[ \t]+[^\r\n]*)*)")
+
+
+def _year_range(years: list[int]) -> str:
+    lo, hi = min(years), max(years)
+    return str(lo) if lo == hi else f"{lo}-{hi}"
+
+
+def normalise_statement(s: str) -> tuple[str, str, tuple[int, ...]] | None:
+    """(holder, year range or "", years) of one copyright statement: "Copyright (C) 1995-2024, 2001 Jean-loup
+    Gailly." -> ("Jean-loup Gailly", "1995-2024", (1995, 2024, 2001)). None when no holder is named."""
+    body = re.sub(r"(?i)^\s*(?:copyright\b|\(c\)|©)\s*(?:\(c\)\s*)?", "", " ".join(s.split()))
+    years = tuple(int(y) for y in _YEAR.findall(body))
+    body = re.sub(r"(?i)^(?:\d{4}(?:\s*[-,]\s*\d{4})*)\s*", "", body)
+    body = re.sub(r"(?i)^by\s+", "", body)
+    holder = _clean_holder(body)
+    if holder is None:
+        return None
+    return holder, _year_range(list(years)) if years else "", years
+
+
+def merge_statements(statements: Iterable[str], limit: int = MAX_STATEMENTS) -> list[str]:
+    """Copyright statements of one component, normalised: one line per holder ("Copyright 1995-2024 Jean-loup
+    Gailly"), holders merged across their statements with the union of years, in first-seen order. Statements
+    with no holder (templates, years alone) are dropped."""
+    order: list[str] = []
+    rec: dict[str, tuple[str, set[int]]] = {}
+    for s in statements:
+        n = normalise_statement(s)
+        if n is None:
+            continue
+        holder, _, years = n
+        key = holder.lower()
+        if key not in rec:
+            rec[key] = (holder, set())
+            order.append(key)
+        rec[key][1].update(years)
+    out = []
+    for key in order[:limit]:
+        holder, years = rec[key]
+        yrs = _year_range(sorted(years)) if years else ""
+        out.append(("Copyright (c) " + (yrs + " " if yrs else "") + holder).strip())
+    return out
+
+
+def binary_copyright_statements(strings: Iterable[object], limit: int = MAX_STATEMENTS) -> list[str]:
+    """Copyright notices in a binary's strings (a banner inside a string: "deflate 1.2.13 Copyright 1995-2022
+    Jean-loup Gailly"), each returned as "Copyright <years> <holder>". Template and placeholder notices are
+    dropped; order is the order of the strings."""
+    out: list[str] = []
+    for item in strings:
+        text = item[1] if isinstance(item, tuple) and len(item) == 2 else item
+        if not isinstance(text, str) or "opyright" not in text and "(c)" not in text.lower():
+            continue
+        for m in _BIN_STATEMENT.finditer(text):
+            s = "Copyright (c) " + m.group("years") + " " + m.group("holder")
+            if _STATEMENT_PLACEHOLDER.search(s):
+                continue
+            n = normalise_statement(s)
+            if n is None:
+                continue
+            out.append(s)
+            if len(out) >= limit * 4:
+                return merge_statements(out, limit)
+    return merge_statements(out, limit)
 
 
 def copyright_holders(strings: Iterable[object]) -> list[str]:

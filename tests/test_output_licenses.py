@@ -34,10 +34,13 @@ def test_normalize_and_combine():
 
 
 def test_deprecated_ids_collapse():
-    assert normalize("GPL-2.0") == ("GPL-2.0-only", None)
+    # "+" is an explicit or-later; a bare GNU id names no version choice and is kept as it was written
     assert normalize("GPL-2.0+ WITH Linux-syscall-note") == ("GPL-2.0-or-later WITH Linux-syscall-note", None)
-    assert normalize("LGPL-2.1") == ("LGPL-2.1-only", None)
+    assert normalize("GPL-2.0") == ("GPL-2.0", None)
+    assert normalize("LGPL-2.1") == ("LGPL-2.1", None)
+    # the same family settled elsewhere in the component decides it: no second, bare, licence
     assert combine(["GPL-2.0", "GPL-2.0-only"]) == ("GPL-2.0-only", {})
+    assert combine(["GPL-2.0"]) == ("GPL-2.0", {})
 
 
 def test_cyclonedx_declares_incomplete_composition():
