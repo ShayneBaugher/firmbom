@@ -79,8 +79,8 @@ def _run_baseline(tool: str, image: Path, out: Path) -> dict[str, Any]:
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=4 * 3600)
     rec = {"exit": p.returncode, "seconds": round(time.time() - t0, 1), "stderr_tail": p.stderr[-2000:],
            "stdout_tail": p.stdout[-2000:]}
-    if not (out / "baseline_run.json").exists():
-        (out / "baseline_run.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
+    # always the latest attempt: a failed run (no rows.jsonl) is retried, and its record must not stay stale
+    (out / "baseline_run.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
     return rec
 
 
