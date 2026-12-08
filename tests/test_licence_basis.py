@@ -46,6 +46,12 @@ def test_notice_naming_the_version_only_is_only():
                                                                    "later version"}
 
 
+def test_gnu_general_notice_with_a_non_gpl_version_is_not_a_gpl_licence():
+    # "GNU General Public License ... version 2.1" names no GPL version (LGPL-2.1's wording with "General")
+    assert detect_licenses("the GNU General Public License as published by the Free Software Foundation, "
+                           "version 2.1 of the License, applies to the library.\n") == []
+
+
 def test_bare_declaration_is_settled_by_the_notice_of_its_family():
     # the tag says GPL-2.0 and the notice says "or any later version": the notice settles it, once
     assert detect_licenses("SPDX-License-Identifier: GPL-2.0\n" + HEADER_LATER) == ["GPL-2.0-or-later"]

@@ -28,6 +28,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tarfile
 from pathlib import Path
 from typing import Any, Iterable
@@ -118,11 +119,21 @@ def _firmbom_copyright(scan_json: Path, component: str) -> list[str] | None:
     return None
 
 
+def _normalise_statement():
+    """firmbom's statement normaliser from the tree under test (REPO/src, whatever PYTHONPATH says)."""
+    src = str(REPO / "src")
+    if src not in sys.path:
+        sys.path.insert(0, src)
+    from firmbom.analyze.licenses import normalise_statement
+
+    return normalise_statement
+
+
 def copyright_truth_holders(copyright_text: str) -> set[str]:
     """Holder names (lower case) of the ``Copyright:`` lines of a DEP-5 file: the field's first line and each
     continuation line is one statement. Statements firmbom's normaliser cannot read as a holder are left out, so
     this measures what is named, not the normaliser's own coverage."""
-    from firmbom.analyze.licenses import normalise_statement  # the scorer runs with the tree under test on PYTHONPATH
+    normalise_statement = _normalise_statement()
 
     stmts: list[str] = []
     in_field = False
@@ -144,7 +155,7 @@ def copyright_truth_holders(copyright_text: str) -> set[str]:
 
 def copyright_holder_counts(truth: set[str], pred_statements: list[str]) -> tuple[int, int, int]:
     """(tp, fp, fn) of holder names: predicted holders are the normalised holders of firmbom's statements."""
-    from firmbom.analyze.licenses import normalise_statement
+    normalise_statement = _normalise_statement()
 
     pred: set[str] = set()
     for s in pred_statements:

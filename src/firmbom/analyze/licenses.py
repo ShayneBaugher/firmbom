@@ -208,6 +208,7 @@ def _exception_for(text: str, spdx: str) -> str | None:
     return None
 
 
+_GNU_VERSIONS = frozenset({"GPL-1.0", "GPL-2.0", "GPL-3.0", "LGPL-2.0", "LGPL-2.1", "LGPL-3.0"})
 _GNU_NOTICE = re.compile(r"GNU\s+(General|Lesser)\s+Public\s+License.{0,300}?\bversion\s+(\d(?:\.\d)?)\s+of\s+the\s+"
                          r"(?:License|Licence)\b", re.I | re.S)
 
@@ -243,6 +244,8 @@ def _rules(text: str) -> list[tuple[str, str]]:
     for m in _GNU_NOTICE.finditer(text):
         fam = "GPL" if m.group(1).lower() == "general" else "LGPL"
         ver = m.group(2) if "." in m.group(2) else m.group(2) + ".0"
+        if f"{fam}-{ver}" not in _GNU_VERSIONS:  # "General ... version 2.1" is no GPL version
+            continue
         if f"{fam}-{ver}" not in {family(s.split(" WITH ")[0]) for s, _ in out}:
             gnu(fam, ver, title=False)
     fdl =re.search(r"GNU Free Documentation License\s+Version (1\.[123])", text, re.I)
