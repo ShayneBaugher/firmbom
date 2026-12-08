@@ -43,6 +43,7 @@ class Limits:
     max_carve_scan_bytes: int = 8 << 30
     max_carves_per_file: int = 512
     max_ratio: float = 2000.0  # decompressed/compressed ratio guard (zip bombs)
+    worker_memory_bytes: int = 1536 << 20  # memory one isolated handler process may commit (0: no cap)
 
 
 @dataclass

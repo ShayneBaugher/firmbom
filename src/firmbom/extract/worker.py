@@ -15,10 +15,55 @@ from .base import BlobStore, ExtractContext, LimitExceeded, Limits, Match
 from .registry import by_name
 
 
+def cap_memory(limit: int) -> bool:
+    """Cap the memory this process may commit, so a handler fed a hostile length fails with MemoryError in
+    its own process instead of exhausting the machine: a job object on Windows (nested jobs are allowed),
+    RLIMIT_DATA elsewhere. Returns whether a cap is in force."""
+    if limit <= 0:
+        return False
+    if sys.platform == "win32":
+        import ctypes
+        from ctypes import wintypes
+
+        class Basic(ctypes.Structure):
+            _fields_ = [("PerProcessUserTimeLimit", ctypes.c_int64), ("PerJobUserTimeLimit", ctypes.c_int64),
+                        ("LimitFlags", wintypes.DWORD), ("MinimumWorkingSetSize", ctypes.c_size_t),
+                        ("MaximumWorkingSetSize", ctypes.c_size_t), ("ActiveProcessLimit", wintypes.DWORD),
+                        ("Affinity", ctypes.c_size_t), ("PriorityClass", wintypes.DWORD),
+                        ("SchedulingClass", wintypes.DWORD)]
+
+        class Extended(ctypes.Structure):
+            _fields_ = [("Basic", Basic), ("Io", ctypes.c_uint64 * 6), ("ProcessMemoryLimit", ctypes.c_size_t),
+                        ("JobMemoryLimit", ctypes.c_size_t), ("PeakProcessMemoryUsed", ctypes.c_size_t),
+                        ("PeakJobMemoryUsed", ctypes.c_size_t)]
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.CreateJobObjectW.restype = wintypes.HANDLE
+        k32.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
+        k32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
+        job = k32.CreateJobObjectW(None, None)
+        if not job:
+            return False
+        info = Extended()
+        info.Basic.LimitFlags = 0x100  # JOB_OBJECT_LIMIT_PROCESS_MEMORY
+        info.ProcessMemoryLimit = limit
+        if not k32.SetInformationJobObject(job, 9, ctypes.byref(info), ctypes.sizeof(info)):  # Extended limits
+            return False
+        return bool(k32.AssignProcessToJobObject(job, wintypes.HANDLE(-1)))  # the job lives as long as we do
+    try:
+        import resource
+        soft, hard = resource.getrlimit(resource.RLIMIT_DATA)
+        want = limit if hard == resource.RLIM_INFINITY else min(limit, hard)
+        resource.setrlimit(resource.RLIMIT_DATA, (want, hard))
+        return True
+    except (ImportError, ValueError, OSError):
+        return False
+
+
 def main(argv: list[str]) -> int:
     job = json.loads(Path(argv[0]).read_text())
     sys.setrecursionlimit(20000)
     limits = Limits(**job["limits"])
+    cap_memory(limits.worker_memory_bytes)
     store = BlobStore(Path(job["store"]))
     workdir = Path(job["workdir"])
     workdir.mkdir(parents=True, exist_ok=True)
@@ -32,6 +77,8 @@ def main(argv: list[str]) -> int:
         h.extract(Path(job["src"]), m.offset, length, ctx, m)
     except LimitExceeded as e:
         out["limit"] = str(e)
+    except MemoryError:
+        out["limit"] = f"handler memory limit ({limits.worker_memory_bytes >> 20} MiB) reached"
     except BaseException as e:  # noqa: BLE001
         out["error"] = f"{type(e).__name__}: {e}"[:1000]
     finally:
