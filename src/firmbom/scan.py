@@ -94,25 +94,82 @@ def hardening_overview(tree: Tree, facts: FactCache, file_owner: dict[str, str],
              "canary": sum(1 for h in sel if h.get("canary")), "fortify": sum(1 for h in sel if h.get("fortify")),
              "textrel": sum(1 for h in sel if h.get("textrel")),
              "insecure_rpath": sum(1 for h in sel if h.get("insecure_rpath"))}
+        # "unknown": the binary cannot tell (no PT_GNU_STACK, a stripped static program, the C library itself)
+        unknown = {k: sum(1 for h in sel if k in h and h[k] is None) for k in ("nx", "canary", "fortify")}
+        if any(unknown.values()):
+            t["unknown"] = {k: v for k, v in unknown.items() if v}
         if pick:
             t["pie"] = sum(1 for h in sel if h.get("pie"))
             t["static"] = sum(1 for h in sel if h.get("static"))
         out[label] = t
-    weak = []
+    weak, binaries = [], []
     for path, prog, h in sorted(rows):
+        ref = file_owner.get(path)
+        comp = names.get(ref) if ref else None
+        missing, unknown = mitigation_status(h, prog)
+        if missing or unknown:
+            binaries.append({"path": path, "kind": "program" if prog else "library", "component": comp,
+                             "missing": missing, **({"unknown": unknown} if unknown else {})})
         if not prog:
             continue
-        missing = [k for k, bad in (("NX", h.get("nx") is False), ("PIE", h.get("pie") is False),
-                                    ("RELRO", h.get("relro") == "none"), ("canary", not h.get("canary")))
-                   if bad]
-        if h.get("insecure_rpath"):
-            missing.append("insecure RPATH")
-        if len(missing) >= 2 or "NX" in missing or "insecure RPATH" in missing:
-            ref = file_owner.get(path)
-            weak.append({"path": path, "component": names.get(ref) if ref else None, "missing": missing})
+        basic = [m for m in missing if m in ("NX", "PIE", "RELRO", "canary", "insecure RPATH")]
+        if len(basic) >= 2 or "NX" in basic or "insecure RPATH" in basic:
+            weak.append({"path": path, "component": comp, "missing": basic})
     out["weakest_programs"] = weak[:500]
     out["weak_programs"] = len(weak)
+    # every binary lacking a mitigation (or unable to show one), for per-binary findings and --require-hardening
+    out["binaries"] = binaries[:MAX_HARDENING_ROWS]
+    if len(binaries) > MAX_HARDENING_ROWS:
+        out["binaries_truncated"] = len(binaries)
     return out
+
+
+MAX_HARDENING_ROWS = 20000
+
+# --require-hardening names -> the label mitigation_status() reports when a binary lacks it
+HARDENING_REQUIREMENTS = {"nx": "NX", "pie": "PIE", "relro": "RELRO", "full-relro": "full RELRO", "canary": "canary",
+                          "fortify": "FORTIFY", "no-textrel": "TEXTREL", "no-rpath": "insecure RPATH"}
+
+
+def mitigation_status(h: dict[str, Any], program: bool) -> tuple[list[str], list[str]]:
+    """The mitigations one binary lacks, and those it cannot show (checksec semantics; PIE for programs only,
+    a library is position independent by construction). FORTIFY "missing" can also mean no fortifiable call."""
+    missing: list[str] = []
+    unknown: list[str] = []
+
+    def put(label: str, ok: bool | None) -> None:
+        if ok is None:
+            unknown.append(label)
+        elif not ok:
+            missing.append(label)
+    put("NX", h.get("nx"))
+    if program and h.get("pie") is not None:
+        put("PIE", h["pie"])
+    relro = h.get("relro")
+    put("RELRO", relro != "none" if relro else None)
+    if relro == "partial":
+        missing.append("full RELRO")
+    put("canary", h.get("canary"))
+    put("FORTIFY", h.get("fortify"))
+    if h.get("textrel"):
+        missing.append("TEXTREL")
+    if h.get("insecure_rpath"):
+        missing.append("insecure RPATH")
+    return missing, unknown
+
+
+def hardening_violations(hardening: dict[str, Any], required: list[str]) -> list[dict[str, Any]]:
+    """Binaries that break a --require-hardening policy: a required mitigation is missing (unknown never fails).
+    "pie" applies to programs only; the rest to programs and libraries."""
+    labels = {HARDENING_REQUIREMENTS[r] for r in required}
+    if "full RELRO" in labels:  # no RELRO at all is not full RELRO either
+        labels.add("RELRO")
+    bad = []
+    for b in hardening.get("binaries", []):
+        hit = [m for m in b["missing"] if m in labels]
+        if hit:
+            bad.append({"path": b["path"], "component": b.get("component"), "missing": hit})
+    return bad
 
 
 def license_compliance(res: ScanResult) -> dict[str, Any]:

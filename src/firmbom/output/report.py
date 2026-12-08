@@ -113,7 +113,7 @@ const bl=Object.entries(L.by_license).map(([k,v])=>`<tr><td>${esc(k)}</td><td>${
 document.getElementById('lbody').innerHTML=`<h3>Obligations</h3><ul>${ob}</ul>`+(cf?`<h3>Potential conflicts</h3><ul>${cf}</ul>`:'')+(fl?`<h3>Flagged</h3><ul>${fl}</ul>`:'')+(rv?`<h3>Needs review</h3><ul>${rv}</ul>`:'')+`<h3>By licence</h3><div class="wrap"><table><thead><tr><th>Licence</th><th>Components</th></tr></thead><tbody>${bl}</tbody></table></div>`;}
 
 if(D.hard&&D.hard.programs){const H=D.hard,P=H.programs,pc=(n,t)=>`${n}/${t}`;document.getElementById('hsec').style.display='';
-document.getElementById('hcards').innerHTML=[["Programs",P.total],["NX",pc(P.nx,P.total)],["PIE",pc(P.pie,P.total)],["Full RELRO",pc(P.relro_full,P.total)],["Stack canary",pc(P.canary,P.total)],["FORTIFY",pc(P.fortify,P.total)],["Weak programs",H.weak_programs]].map(([k,v])=>`<div class="card"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
+document.getElementById('hcards').innerHTML=[["Programs",P.total],["NX",pc(P.nx,P.total)],["PIE",pc(P.pie,P.total)],["Full RELRO",pc(P.relro_full,P.total)],["Stack canary",pc(P.canary,P.total)],["FORTIFY",pc(P.fortify,P.total)],["Weak programs",H.weak_programs]].concat(Object.entries(P.unknown||{}).map(([k,v])=>[`${k==='nx'?'NX':k==='fortify'?'FORTIFY':'Canary'} unknown`,v])).map(([k,v])=>`<div class="card"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
 const L=H.libraries;document.getElementById('hbody').innerHTML=(L?`<p class="mut">Libraries: ${L.total}; NX ${L.nx}, full RELRO ${L.relro_full}, canary ${L.canary}, FORTIFY ${L.fortify}${L.textrel?', TEXTREL '+L.textrel:''}.</p>`:'')+
 (H.weakest_programs.length?`<h3>Programs missing mitigations</h3><div class="wrap"><table><thead><tr><th>File</th><th>Component</th><th>Missing</th></tr></thead><tbody>${H.weakest_programs.map(w=>`<tr><td><code>${esc(w.path)}</code></td><td>${esc(w.component)}</td><td>${esc(w.missing.join(', '))}</td></tr>`).join('')}</tbody></table></div>`:'');}
 if(D.cred&&D.cred.summary){const K=D.cred,S=K.summary;document.getElementById('csec').style.display='';
@@ -138,7 +138,9 @@ def to_html(res: Any) -> str:
     }
     hard = getattr(res, "hardening", None)
     if hard:
-        data["hard"] = {**hard, "weakest_programs": hard.get("weakest_programs", [])[:300]}
+        # the per-binary list lives in scan.json; the report shows the counts and the weakest programs
+        data["hard"] = {**{k: v for k, v in hard.items() if k != "binaries"},
+                        "weakest_programs": hard.get("weakest_programs", [])[:300]}
     cred = getattr(res, "credentials", None)
     if cred:
         data["cred"] = {**cred, "findings": cred["findings"][:500]}

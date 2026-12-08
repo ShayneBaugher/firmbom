@@ -3854,14 +3854,18 @@ def _hardening_summary(comp: Composer, files: Iterable[str]) -> str | None:
 
     def count(pred) -> int:
         return sum(1 for r in rows if pred(r))
-    parts = [f"NX {count(lambda r: r['nx'])}/{total}"]
-    pie_rows = [r for r in rows if r["pie"] is not None]
-    if pie_rows:
-        parts.append(f"PIE {sum(1 for r in pie_rows if r['pie'])}/{len(pie_rows)}")
+    def known(key: str, label: str) -> None:
+        # binaries that cannot show the mitigation (None) are left out of the denominator, not counted as lacking it
+        sel = [r for r in rows if r.get(key) is not None]
+        if sel:
+            parts.append(f"{label} {sum(1 for r in sel if r[key])}/{len(sel)}")
+    parts: list[str] = []
+    known("nx", "NX")
+    known("pie", "PIE")
     parts.append(f"RELRO full {count(lambda r: r['relro'] == 'full')}/{total}, "
                  f"partial {count(lambda r: r['relro'] == 'partial')}/{total}")
-    parts.append(f"canary {count(lambda r: r['canary'])}/{total}")
-    parts.append(f"FORTIFY {count(lambda r: r['fortify'])}/{total}")
+    known("canary", "canary")
+    known("fortify", "FORTIFY")
     for key, label in (("cet_ibt", "CET-IBT"), ("cet_shstk", "CET-SHSTK"), ("bti", "BTI"), ("pac", "PAC")):
         applicable = [r for r in rows if key in r]  # only binaries of the architecture that has the feature
         if applicable:

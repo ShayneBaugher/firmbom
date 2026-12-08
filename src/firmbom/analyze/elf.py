@@ -250,8 +250,13 @@ class _Elf:
         self.dyn_textrel = False
         self.has_dynamic = False
         self.cf_features: dict[int, int] = {}
+        # mitigation symbols this file uses (references, or a local helper such as i386 __stack_chk_fail_local)
+        # versus provides (a C library exporting __stack_chk_fail is not thereby built with canaries)
         self.has_canary = False
         self.has_fortify = False
+        self.provides_canary = False
+        self.provides_fortify = False
+        self.has_symtab_syms = False
 
     # ----- primitives -------------------------------------------------------------------
 
@@ -642,14 +647,20 @@ class _Elf:
                 strtab = self.strtab_of(symtab)
                 names: list[str] = []
                 for name_off, info, shndx in self._sym_records(symtab):
-                    if not name_off or (info & 0xF) not in (STT_OBJECT, STT_FUNC):
+                    if not name_off:
+                        continue
+                    if (info & 0xF) not in (STT_OBJECT, STT_FUNC):
+                        if shndx == SHN_UNDEF:  # an untyped reference still counts as a use of a mitigation
+                            self._note_hardening_symbol(_cstr(strtab, name_off), defined=False, local=False)
                         continue
                     name = _cstr(strtab, name_off)
                     if not name:
                         continue
                     if len(names) < 2000:
                         names.append(name)
-                    self._note_hardening_symbol(name)
+                    self.has_symtab_syms = True
+                    self._note_hardening_symbol(name, defined=shndx not in (SHN_UNDEF,),
+                                                local=(info >> 4) not in (STB_GLOBAL, STB_WEAK))
                     # strong definitions only: weak ones are mostly C++ inline/template (COMDAT) copies of
                     # header code that every *user* of a library emits
                     if (shndx not in (SHN_UNDEF, 0xFFF1) and (info >> 4) == STB_GLOBAL
@@ -676,7 +687,7 @@ class _Elf:
                     if name_off and (len(exp_names) < 200 or len(defined) < MAX_DEFINED):
                         name = _cstr(strtab, name_off)
                         if name:
-                            self._note_hardening_symbol(name)
+                            self._note_hardening_symbol(name, defined=True, local=False)
                             if len(exp_names) < 200:
                                 exp_names.append(name)
                             if bind == STB_GLOBAL and len(defined) < MAX_DEFINED:
@@ -686,7 +697,7 @@ class _Elf:
                     if name:
                         if len(imp_names) < 300:
                             imp_names.append(name)
-                        self._note_hardening_symbol(name)
+                        self._note_hardening_symbol(name, defined=False, local=False)
             self.out["exported"] = exported
             self.out["exported_sample"] = exp_names
             self.out["imported_sample"] = imp_names
@@ -705,11 +716,37 @@ class _Elf:
                 self.cf_features[ptype] = struct.unpack_from(self.e + "I", data, 0)[0]
             pos += 8 + ((size + align - 1) & ~(align - 1))
 
-    def _note_hardening_symbol(self, name: str) -> None:
+    def _note_hardening_symbol(self, name: str, defined: bool, local: bool) -> None:
+        """A reference (or a file-local definition) is use; an exported definition only provides the routine.
+        In a static program the linker pulled the routine in because something referenced it, so any
+        definition counts as use there (load_hardening decides)."""
         if name in ("__stack_chk_fail", "__stack_chk_guard", "__stack_chk_fail_local", "__stack_smash_handler"):
-            self.has_canary = True
-        elif name.startswith("__") and name.endswith("_chk") and name not in ("__stack_chk",):
+            kind = "canary"
+        elif name.startswith("__") and name.endswith("_chk") and name != "__stack_chk":
+            kind = "fortify"
+        else:
+            return
+        used = not defined or local
+        if kind == "canary":
+            if used:
+                self.has_canary = True
+            else:
+                self.provides_canary = True
+        elif used:
             self.has_fortify = True
+        else:
+            self.provides_fortify = True
+
+    def _mitigation(self, used: bool, provided: bool, static: bool) -> bool | None:
+        """checksec's canary / FORTIFY answer, or None when the symbols cannot tell: a stripped static program,
+        or a library that provides the routine itself (it calls it internally, not through a reference)."""
+        if used or (static and provided):
+            return True
+        if provided:
+            return None
+        if static and not self.has_symtab_syms:
+            return None
+        return False
 
     def load_hardening(self) -> None:
         """Exploit-mitigation flags as built (checksec semantics). None = not applicable / not determinable."""
@@ -724,14 +761,18 @@ class _Elf:
             pie = True
         else:
             pie = None  # a shared library: position independent by construction
+        # static: no dynamic section, or a static-PIE (DF_1_PIE, no interpreter, nothing to load)
+        static = not self.has_dynamic or bool(
+            self.out["type"] == "dyn" and self.dyn_flags_1 & DF_1_PIE and not self.out.get("interp")
+            and not self.out.get("needed"))
         self.out["hardening"] = {
             "nx": (not stack[0]["flags"] & PF_X) if stack else None,
             "pie": pie,
             "relro": ("full" if now else "partial") if relro else "none",
-            "canary": self.has_canary,
-            "fortify": self.has_fortify,
+            "canary": self._mitigation(self.has_canary, self.provides_canary, static),
+            "fortify": self._mitigation(self.has_fortify, self.provides_fortify, static),
             "textrel": self.dyn_textrel,
-            "static": not self.has_dynamic,
+            "static": static,
         }
         weak = _insecure_search_path(":".join(x for x in (self.out.get("rpath"), self.out.get("runpath")) if x))
         if weak:

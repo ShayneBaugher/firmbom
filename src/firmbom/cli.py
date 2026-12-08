@@ -105,9 +105,22 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         for e in res.errors[:50]:
             print(f"  error: {e}", file=sys.stderr)
     rc = _policy(a, res.vulnerabilities["findings"]) if res.vulnerabilities else 0
+    if a.require_hardening:
+        rc = _hardening_policy(a.require_hardening, res.hardening) or rc
     if rc:
         return rc
     return EXIT_INCOMPLETE if incomplete else 0
+
+
+def _hardening_policy(required: list[str], hardening: dict) -> int:
+    from .scan import hardening_violations
+    bad = hardening_violations(hardening or {}, required)
+    if not bad:
+        return 0
+    print(f"firmbom: policy failed: {len(bad)} binaries lack a required mitigation ("
+          + ", ".join(f"{b['path']}: {'/'.join(b['missing'])}" for b in bad[:5]) + (" ..." if len(bad) > 5 else "")
+          + ")", file=sys.stderr)
+    return 3
 
 
 # Exit status of a scan that finished and wrote its outputs, but whose result is not complete: a detector or
@@ -541,6 +554,11 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--vulndb", metavar="FILE",
                    help="match the components against this vulnerability database (firmbom vulndb build); offline")
     _policy_args(s)
+    from .scan import HARDENING_REQUIREMENTS
+    s.add_argument("--require-hardening", nargs="+", metavar="MITIGATION", choices=sorted(HARDENING_REQUIREMENTS),
+                   help="exit with status 3 when an ELF program or library lacks one of these mitigations ("
+                        + ", ".join(sorted(HARDENING_REQUIREMENTS)) + "; pie applies to programs only). A binary "
+                        "that cannot show a mitigation (a stripped static program) is reported as unknown, not failed")
 
     vd = sub.add_parser("vulndb", help="local vulnerability database: NVD, OSV (distribution trackers, language "
                                        "ecosystems), CISA KEV, EPSS")
