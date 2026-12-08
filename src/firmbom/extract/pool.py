@@ -1,18 +1,20 @@
 """A long-lived handler process, so every handler can run isolated without a process start per container.
 
-The worker (``python -m firmbom.extract.worker --serve MEMORY``) reads one job file path per line and answers
-``done PATH`` once the job's result file is written. It caps its own memory. When it dies (a crash in a native
+The worker (``python -m firmbom.extract.worker --serve MEMORY``) reads one JSON job per line and answers with
+one result line (worker.RESULT + JSON). It caps its own memory. When it dies (a crash in a native
 parser, the memory cap), hangs past the container timeout or has served ``max_jobs`` jobs, it is replaced.
 """
 
 from __future__ import annotations
 
+import json
 import os
 import queue
 import subprocess
 import sys
 import threading
 from pathlib import Path
+from typing import Any
 
 
 class WorkerDied(Exception):
@@ -61,18 +63,20 @@ class WorkerPool:
             pass
         q.put(None)  # end of output: the process is gone
 
-    def run(self, job: Path, timeout: float) -> None:
-        """Run one job; raise WorkerDied when the worker crashed or did not answer within ``timeout``."""
+    def run(self, job: dict[str, Any], timeout: float) -> dict[str, Any]:
+        """Run one job and return its result; raise WorkerDied when the worker crashed or did not answer within
+        ``timeout``."""
+        from .worker import RESULT
+
         if self.proc is None or self.proc.poll() is not None:
             self._start()
         assert self.proc is not None and self.proc.stdin is not None
-        want = f"done {job}"
         try:
-            self.proc.stdin.write(f"{job}\n")
+            self.proc.stdin.write(json.dumps(job) + "\n")
             self.proc.stdin.flush()
         except OSError:
             self._kill()
-            raise WorkerDied(f"worker exited before the job started: {self._tail()}")
+            raise WorkerDied(f"worker exited before the job started: {self._tail()}") from None
         while True:
             try:
                 line = self.lines.get(timeout=timeout)
@@ -84,11 +88,16 @@ class WorkerPool:
                 tail = self._tail()
                 self.proc = None
                 raise WorkerDied(f"worker exited {code}: {tail}")
-            if line == want:
+            if line.startswith(RESULT):
+                try:
+                    result = json.loads(line[len(RESULT):])
+                except ValueError:
+                    continue  # a C library's output collided with ours mid-line; keep waiting
                 break
         self.jobs += 1
         if self.jobs >= self.max_jobs:
             self.close()
+        return result
 
     def _tail(self) -> str:
         try:

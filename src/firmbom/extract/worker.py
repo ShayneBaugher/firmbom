@@ -1,6 +1,7 @@
 """Child-process entry point: run one handler in isolation and write its entries as JSON.
 
-Usage: python -m firmbom.extract.worker JOB.json
+Usage: python -m firmbom.extract.worker JOB.json      (one job; result written to job["result"])
+       python -m firmbom.extract.worker --serve MEMORY  (jobs as JSON lines on stdin; see pool.py)
 """
 
 from __future__ import annotations
@@ -62,30 +63,37 @@ def cap_memory(limit: int) -> bool:
 def main(argv: list[str]) -> int:
     if argv and argv[0] == "--serve":
         return serve(int(argv[1]) if len(argv) > 1 else 0)
-    job = json.loads(Path(argv[0]).read_text())
+    job = json.loads(Path(argv[0]).read_text())  # one job from a file, its result to job["result"]
     limits = Limits(**job["limits"])
     cap_memory(limits.worker_memory_bytes)
-    return run_job(Path(argv[0]))
+    out = run_job(job)
+    tmp = Path(job["result"] + ".part")
+    tmp.write_text(json.dumps(out))
+    tmp.replace(job["result"])
+    return 0
+
+
+RESULT = "firmbom-result "  # protocol prefix: anything else on stdout (a C library writing to fd 1) is skipped
 
 
 def serve(memory: int) -> int:
-    """Long-lived worker: one job file path per stdin line, "ok" on stdout when its result file is written.
+    """Long-lived worker: one JSON job per stdin line, one RESULT line with the JSON result on stdout. Files
+    are avoided on purpose: on Windows each open costs milliseconds (on-access scanning), per container.
     Exits at end of input. The parent restarts it when it dies, hangs or has run its share of jobs."""
     cap_memory(memory)
     proto = sys.stdout
     sys.stdout = sys.stderr  # whatever a handler or library prints must not reach the protocol channel
     for line in sys.stdin:
-        path = line.strip()
-        if not path:
+        if not line.strip():
             continue
-        run_job(Path(path))
-        proto.write(f"done {path}\n")  # the parent skips any other line (a C library writing to fd 1)
+        out = run_job(json.loads(line))
+        proto.write(RESULT + json.dumps(out) + "\n")
         proto.flush()
     return 0
 
 
-def run_job(path: Path) -> int:
-    job = json.loads(path.read_text())
+def run_job(job: dict) -> dict:
+    """Run one handler job; the result (entries, meta, warnings, error, limit, consumed) as a JSON-able dict."""
     sys.setrecursionlimit(20000)
     limits = Limits(**job["limits"])
     store = BlobStore(Path(job["store"]))
@@ -111,10 +119,7 @@ def run_job(path: Path) -> int:
     out["meta"] = _safe(ctx.meta)
     out["warnings"] = ctx.warnings
     out["consumed"] = ctx.consumed
-    tmp = Path(job["result"] + ".part")
-    tmp.write_text(json.dumps(out))
-    tmp.replace(job["result"])
-    return 0
+    return out
 
 
 def _safe(obj):

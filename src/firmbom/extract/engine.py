@@ -11,7 +11,6 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
-import os
 import tempfile
 import time
 from collections import deque
@@ -266,32 +265,19 @@ class Extractor:
         return [ctx.entries[r] for r in ctx.order], ctx.meta, ctx.warnings, ctx.consumed
 
     def _run_isolated(self, h: Any, src: Path, m: Match, budget: int) -> tuple[list[Entry], dict[str, Any], list[str], int | None]:
-        jobdir = self.workdir / "jobs"
-        jobdir.mkdir(exist_ok=True)
-        job = jobdir / f"job-{os.getpid()}-{time.monotonic_ns()}.json"
-        res = job.with_suffix(".result.json")
-        job.write_text(json.dumps({
-            "handler": h.name, "src": str(src), "offset": m.offset, "length": m.length,
-            "info": m.info, "fmt": m.fmt, "store": str(self.store.root), "workdir": str(self.workdir / "tmp"),
-            "limits": self.limits.__dict__, "budget": budget, "result": str(res),
-        }))
+        job = {"handler": h.name, "src": str(src), "offset": m.offset, "length": m.length,
+               "info": m.info, "fmt": m.fmt, "store": str(self.store.root), "workdir": str(self.workdir / "tmp"),
+               "limits": self.limits.__dict__, "budget": budget}
         if self._pool is None:
             from .pool import WorkerPool
-            self._pool = WorkerPool(jobdir, self.limits.worker_memory_bytes)
+            self._pool = WorkerPool(self.workdir / "jobs", self.limits.worker_memory_bytes)
         try:
-            self._pool.run(job, self.limits.container_timeout_s + 30)
+            data = self._pool.run(job, self.limits.container_timeout_s + 30)
         except WorkerDied as e:
-            self._read_partial(res)
             if e.timed_out:
                 raise ExtractionFailed(f"{h.name}: timed out after {self.limits.container_timeout_s:.0f}s",
                                        limited=True) from None
             raise ExtractionFailed(f"{h.name}: {e}") from None
-        finally:
-            job.unlink(missing_ok=True)
-        if not res.exists():
-            raise ExtractionFailed(f"{h.name}: the worker wrote no result")
-        data = json.loads(res.read_text())
-        res.unlink(missing_ok=True)
         entries = [Entry(**e) for e in data["entries"]]
         if data.get("limit"):
             self.tree.stats.limits_hit.append(f"{h.name}: {data['limit']}")
@@ -303,9 +289,6 @@ class Extractor:
         if data.get("error"):
             warnings.append(data["error"])
         return entries, data.get("meta", {}), warnings, data.get("consumed")
-
-    def _read_partial(self, res: Path) -> None:
-        res.unlink(missing_ok=True)
 
     # ------------------------------------------------------------------- scan
     def scan(self, input_path: Path) -> Tree:

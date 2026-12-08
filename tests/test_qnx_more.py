@@ -348,7 +348,9 @@ def test_qnx6_too_deep_nesting(tmp_path, monkeypatch):
     raw = qnx6_image([("a", "dir", None), ("a/b", "dir", None), ("a/b/c", "file", "deep")])
     img = tmp_path / "deep.img"
     img.write_bytes(raw)
-    tree, out = scan(tmp_path, img)
+    # in-process: the patched limit does not reach the isolated worker process
+    tree = Extractor(tmp_path / "w", isolate=False).scan(img)
+    out = {n.path[len(img.name) + 1:]: n for n in tree.nodes if n.parent is not None}
     assert "a" in out and "a/b/c" not in out
     assert any("nesting too deep" in w for w in _warns(tree))
 

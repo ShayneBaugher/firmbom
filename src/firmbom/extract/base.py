@@ -323,7 +323,9 @@ class Handler:
     fmt: str = ""  # format label for nodes; defaults to name
     magics: list[tuple[int, bytes]] = []
     is_filesystem: bool = False  # children form a rooted tree (rel paths start at "/")
-    isolate: bool = False  # run in a child process (third-party parsers, risk of hangs/crashes)
+    # run in the isolated worker process (memory cap, crash and hang containment); a handler opts out only when
+    # it does no parsing of its own that hostile input could drive (see IN_PROCESS_OK in the tests)
+    isolate: bool = True
     carvable: bool = True  # may be found at a non-zero offset inside an unknown blob
     priority: int = 50  # higher wins when two matches start at the same offset
 
