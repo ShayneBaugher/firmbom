@@ -4158,8 +4158,8 @@ def _pq(s: str) -> str:
 def make_purl(c: _Comp) -> str | None:
     t = (c.purl_type or "generic").lower()
     name = c.name
-    if t == "golang" and not c.namespace and "/" in name:
-        # Go modules are named by their full module path; the purl namespace is every segment but the last
+    if t in ("golang", "swift") and not c.namespace and "/" in name:
+        # Go modules and Swift packages (repository paths) are named by their full path; the purl namespace is every segment but the last
         ns_raw, _, name = name.rpartition("/")
         ns = "/".join(_pq(p) for p in ns_raw.split("/"))
     elif t in ("golang",) and c.namespace:
