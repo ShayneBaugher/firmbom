@@ -91,6 +91,25 @@ def test_raw_ubifs(tmp_path):
     _assert_standard_tree(tree)
 
 
+def test_ubifs_damaged_master_length_does_not_allocate_it(tmp_path):
+    """ubi_reader reads the master node's claimed length (len - 8) in one read: a damaged 32-bit length
+    made Python allocate up to 4 GiB for a 195 KB image. Reads are clipped to the image."""
+    import tracemalloc
+    data = bytearray(_image(tmp_path, "ubifs.img").read_bytes())
+    leb = 15360  # mkfs.ubifs -e 15360: the master node starts LEB 1
+    assert data[leb:leb + 4] == fs_b.UBIFS_MAGIC
+    struct.pack_into("<I", data, leb + 16, 0xFFFFFFF0)
+    img = tmp_path / "acme-ubifs.img"
+    img.write_bytes(bytes(data))
+    tracemalloc.start()
+    try:
+        Extractor(tmp_path / "work", isolate=False).scan(img)
+        peak = tracemalloc.get_traced_memory()[1]
+    finally:
+        tracemalloc.stop()
+    assert peak < (256 << 20), peak >> 20
+
+
 @pytest.mark.parametrize("name", ["fat12.img.gz", "fat16.img.gz", "fat32.img.gz"])
 def test_fat_variants_with_lfn(tmp_path, name):
     tree = _scan(tmp_path, _image(tmp_path, name))

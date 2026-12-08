@@ -395,7 +395,6 @@ class Ubi(Handler):
     def extract(self, src, offset, length, ctx: ExtractContext, m: Match):
         from ubireader import settings
         from ubireader.ubi import ubi as UbiImage
-        from ubireader.ubi_io import ubi_file
 
         settings.warn_only_block_read_errors = True
         with open(src, "rb") as f:
@@ -408,7 +407,7 @@ class Ubi(Handler):
         ufile = None
         try:
             with _quiet():
-                ufile = ubi_file(str(src), peb, offset, end)
+                ufile = _ubi_file(str(src), peb, offset, end)
                 obj = UbiImage(ufile)
         except (Exception, SystemExit) as e:  # ubi_reader calls sys.exit on fatal errors
             if ufile is not None:
@@ -444,6 +443,25 @@ class Ubi(Handler):
             ufile.close()
 
 
+_BOUNDED_UBI_FILE: Any = None
+
+
+def _ubi_file(path: str, block_size: int, start: int, end: int | None) -> Any:
+    """ubi_reader's file object, with reads clipped to the region's end. ubi_reader reads lengths straight from
+    headers (the master node's ``len - 8``): Python's read(n) allocates n bytes up front, so a damaged 32-bit
+    length cost up to 4 GiB of memory for a 1.6 MB image."""
+    global _BOUNDED_UBI_FILE
+    if _BOUNDED_UBI_FILE is None:
+        from ubireader.ubi_io import ubi_file
+
+        class BoundedUbiFile(ubi_file):
+            def read(self, size: int) -> bytes:
+                left = max(0, self._end_offset - self.tell())
+                return super().read(left if size is None or size < 0 else min(size, left))
+        _BOUNDED_UBI_FILE = BoundedUbiFile
+    return _BOUNDED_UBI_FILE(path, block_size, start, end)
+
+
 def _ubi_name(vname: Any) -> str:
     s = vname.decode("utf-8", "replace") if isinstance(vname, (bytes, bytearray)) else str(vname)
     s = s.replace("/", "_").replace("\\", "_").replace("\x00", "").strip()
@@ -476,6 +494,73 @@ def _ubifs_sb(buf: bytes) -> Any | None:
     return sb
 
 
+UBIFS_HOLE_RATIO = 64  # a file may be this many times larger than its stored blocks (holes, the size field) ...
+UBIFS_HOLE_SLACK = 16 << 20  # ... or this much larger, whichever is more
+
+
+def _ubifs_block(ctype: int, data: bytes, size: int) -> bytes:
+    """One data node's contents, never more than UBIFS_BLOCK_SIZE (the format's block size) whatever its
+    header claims: ubi_reader's own decompress trusts the claimed size and the stream."""
+    from ubireader.ubifs.defines import UBIFS_BLOCK_SIZE, UBIFS_COMPR_LZO, UBIFS_COMPR_NONE, UBIFS_COMPR_ZLIB
+
+    want = max(0, min(size, UBIFS_BLOCK_SIZE))
+    if ctype == UBIFS_COMPR_NONE:
+        return data[:want]
+    if ctype == UBIFS_COMPR_ZLIB:
+        return zlib.decompressobj(-11).decompress(data, want)
+    if ctype == UBIFS_COMPR_LZO:
+        from lzallright import LZOCompressor
+        return LZOCompressor.decompress(data, output_size_hint=want)[:want]
+    import zstandard  # UBIFS_COMPR_ZSTD
+    with zstandard.ZstdDecompressor().stream_reader(io.BytesIO(data)) as r:
+        return r.read(want)
+
+
+def _ubifs_write_file(uf, inode, inodes, rel: str, out: Path, ctx: ExtractContext) -> None:
+    """Write a regular file's data nodes straight to ``out``, block by block, instead of ubi_reader's
+    process_reg_file, which builds the file in memory, zero-fills every missing block and the size the inode
+    claims (a damaged key or size field made it allocate gigabytes) and then copies it. Holes and the tail are
+    left to the file system (seek/truncate); the result is bounded by UBIFS_HOLE_SLACK or UBIFS_HOLE_RATIO
+    times the stored data, with a warning when the inode claims more."""
+    from ubireader.ubifs.defines import UBIFS_BLOCK_SIZE, UBIFS_DATA_KEY, UBIFS_S_KEY_BLOCK_BITS
+
+    start_key = UBIFS_DATA_KEY << UBIFS_S_KEY_BLOCK_BITS
+    nodes = sorted(inode.get("data") or [], key=lambda x: x.key["khash"])
+    cap = min(ctx.limits.max_file_bytes,
+              max(UBIFS_HOLE_SLACK, UBIFS_HOLE_RATIO * UBIFS_BLOCK_SIZE * len(nodes)))
+    end = 0
+    with open(out, "wb") as f:
+        for node in nodes:
+            ctx.check()
+            pos = (node.key["khash"] - start_key) * UBIFS_BLOCK_SIZE
+            if pos < 0:
+                continue
+            if pos >= cap:
+                ctx.warn(f"ubifs: {rel}: a data block lies beyond {cap} bytes; the rest of the file is not extracted")
+                break
+            try:
+                uf.file.seek(node.offset)
+                raw = uf.file.read(min(int(node.compr_len), 2 * UBIFS_BLOCK_SIZE + 64))
+                if uf.master_key is not None:
+                    from ubireader.ubifs.decrypt import datablock_decrypt, derive_key_from_nonce, lookup_inode_nonce
+                    key = derive_key_from_nonce(uf.master_key, lookup_inode_nonce(inodes, inode))
+                    raw = datablock_decrypt(key, struct.pack("<QQ", node.key["khash"] - start_key, 0), raw)
+                    raw = raw[:node.plaintext_size]
+                block = _ubifs_block(node.compr_type, raw, int(node.size))
+            except Exception as e:  # noqa: BLE001 - one damaged block; ubi_reader also carries on
+                ctx.warn(f"ubifs: {rel}: block at {pos}: {type(e).__name__}: {e}"[:300])
+                continue
+            f.seek(pos)
+            f.write(block)
+            end = max(end, pos + len(block))
+        ino = inode.get("ino")
+        size = int(getattr(ino, "size", 0) or 0) if ino is not None else end  # the inode's size is the file's
+        if size > cap:
+            ctx.warn(f"ubifs: {rel}: inode size {size} is beyond the {cap} bytes its data supports; truncated")
+            size = cap
+        f.truncate(max(size, 0))
+
+
 class Ubifs(Handler):
     name = "ubifs"
     fmt = "ubifs"
@@ -500,7 +585,6 @@ class Ubifs(Handler):
 
     def extract(self, src, offset, length, ctx: ExtractContext, m: Match):
         from ubireader import settings
-        from ubireader.ubi_io import ubi_file
         from ubireader.ubifs import ubifs as UbifsImage
         from ubireader.ubifs import walk
         from ubireader.ubifs.defines import UBIFS_COMMON_HDR_SZ, UBIFS_SB_NODE_SZ
@@ -530,7 +614,7 @@ class Ubifs(Handler):
         inodes: dict[int, Any] = {}
         try:
             with _quiet():
-                ufile = ubi_file(str(path), sb.leb_size, 0, None)
+                ufile = _ubi_file(str(path), sb.leb_size, 0, None)
                 uf = UbifsImage(ufile)
                 if uf.master_node is None:
                     raise NotThisFormat("no valid UBIFS master node")
@@ -555,7 +639,6 @@ class Ubifs(Handler):
         from ubireader.ubifs.defines import (UBIFS_ITYPE_BLK, UBIFS_ITYPE_CHR, UBIFS_ITYPE_DIR,
                                               UBIFS_ITYPE_FIFO, UBIFS_ITYPE_LNK, UBIFS_ITYPE_REG,
                                               UBIFS_ITYPE_SOCK)
-        from ubireader.ubifs.misc import process_reg_file
 
         stack: list[tuple[int, str, int]] = [(1, "", 0)]
         seen: set[int] = set()
@@ -597,10 +680,9 @@ class Ubifs(Handler):
                         if size > ctx.limits.max_file_bytes:
                             ctx.warn(f"ubifs: {rel} exceeds the file size limit")
                             continue
-                        with _quiet():
-                            data = process_reg_file(uf, inode, rel, inodes)
                         tmp = ctx.tempdir() / "file.bin"
-                        tmp.write_bytes(bytes(data or b""))
+                        with _quiet():
+                            _ubifs_write_file(uf, inode, inodes, rel, tmp, ctx)
                         ctx.add_file(rel, tmp, mode=mode)
                     elif dent.type == UBIFS_ITYPE_LNK:
                         with _quiet():
