@@ -131,8 +131,23 @@ def _baseline_reports(tool: str, raw: Path, counted: list[dict[str, Any]]) -> di
     return reports
 
 
-def _run_grype_trivy(item: str, image_dir: Path, commit: str) -> dict[str, Path]:
-    out_dir = common.runs_dir(CORPUS, "baseline", commit) / item
+BASELINE_IMAGES = {"grype": "anchore/grype:latest", "trivy": "aquasec/trivy:latest"}
+
+
+def _baseline_key() -> str:
+    """The baselines' runs depend on their container images (and the databases cached beside them), not on the
+    firmbom commit: key them by the image ids so every scorecard reuses them until an image changes."""
+    parts = []
+    for tool, image in BASELINE_IMAGES.items():
+        p = subprocess.run(["docker", "image", "inspect", "--format", "{{.Id}}", image],
+                           capture_output=True, text=True, timeout=120)
+        iid = p.stdout.strip().split(":")[-1][:12] if p.returncode == 0 and p.stdout.strip() else "unknown"
+        parts.append(f"{tool}-{iid}")
+    return "-".join(parts)
+
+
+def _run_grype_trivy(item: str, image_dir: Path, key: str) -> dict[str, Path]:
+    out_dir = common.runs_dir(CORPUS, "baseline", key) / item
     out_dir.mkdir(parents=True, exist_ok=True)
     vol = extract_volume(item, image_dir)
     paths: dict[str, Path] = {}
@@ -167,6 +182,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     if tool != "firmbom":
         raise ValueError("the F scorer computes firmbom metrics; baselines run inside it")
     cutoff = dt.date.today() - dt.timedelta(days=365)
+    base_key = _baseline_key()
     per_item: dict[str, Any] = {}
     agg: dict[str, dict[str, Any]] = {}
     for item, img, vt_path in _items(split):
@@ -178,7 +194,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         if not (run / "scan.json").exists():
             common.run_firmbom(img, run, args=["--vulndb", VULNDB])
         reports, unmapped = _firmbom_reports(run, counted)
-        raws = _run_grype_trivy(item, img.parent, commit)
+        raws = _run_grype_trivy(item, img.parent, base_key)
         base = {t: _baseline_reports(t, raws[t], counted) for t in BASELINES}
         det: dict[str, Any] = {"counted": len(counted), "unmapped_findings": unmapped}
         for variant, inc in (("strict", False), ("with_unimportant", True)):
@@ -215,7 +231,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         "F.margin_vs_best_open": fb["f1"] - best_base_f1,
     }
     scorecard.save_result(split, commit, "F", metrics, {
-        "items": sorted(per_item), "strict": strict, "with_unimportant": variant_all,
+        "items": sorted(per_item), "strict": strict, "with_unimportant": variant_all, "baseline_runs": base_key,
         "per_item": per_item, "cutoff": cutoff.isoformat(),
         "note": "unanalysed coverage uses the Ubuntu OSV published date; CVEs without a date are excluded"})
     return metrics
