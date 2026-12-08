@@ -32,6 +32,14 @@ def test_repeated_year_groups_and_addresses_are_not_part_of_the_holder():
     assert normalise_statement("Copyright (c) PD") is None  # a placeholder, not a holder
 
 
+def test_mojibake_copyright_sign_is_read_as_the_symbol():
+    # a UTF-8 "©" read as Latin-1 ("Â©") is the copyright symbol in notices shipped that way
+    assert normalise_statement("Copyright Â© 2000-2008 Silicon Graphics, Inc.") == \
+        ("Silicon Graphics, Inc.", "2000-2008", (2000, 2008))
+    assert merge_statements(["Copyright Â© 2000-2008 Silicon Graphics, Inc."]) == \
+        ["Copyright (c) 2000-2008 Silicon Graphics, Inc."]
+
+
 def test_binary_holder_stops_at_a_control_byte():
     out = binary_copyright_statements(["Copyright 2001 Acme Systems\x00\x7fgarbage tail"])
     assert out == ["Copyright (c) 2001 Acme Systems"]

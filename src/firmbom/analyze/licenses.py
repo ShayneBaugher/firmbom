@@ -521,7 +521,9 @@ def _year_range(years: list[int]) -> str:
 def normalise_statement(s: str) -> tuple[str, str, tuple[int, ...]] | None:
     """(holder, year range or "", years) of one copyright statement: "Copyright (C) 1995-2024, 2001 Jean-loup
     Gailly." -> ("Jean-loup Gailly", "1995-2024", (1995, 2024, 2001)). None when no holder is named."""
-    body = re.sub(r"(?i)^\s*(?:copyright\b|\(c\)|©)\s*(?:\(c\)\s*)?", "", " ".join(s.split()))
+    body = " ".join(s.split()).replace("Â©", "©")  # a UTF-8 "©" read as Latin-1 in some notices
+    body = re.sub(r"(?i)^\s*(?:copyright\b|\(c\)|©)\s*(?:\(c\)\s*)?", "", body)
+    body = re.sub(r"(?i)^\s*(?:copyright\b|\(c\)|©)\s*", "", body)  # "Copyright © 2000" and "(c) ©" forms
     years = tuple(int(y) for y in _YEAR.findall(body))
     # one or more year groups ("1999-2009 1999-2001,2007-2009 Name": some notices repeat the range)
     body = re.sub(r"(?i)^(?:\d{4}(?:\s*[-,]\s*\d{4})*[\s,]*)+", "", body)
