@@ -173,6 +173,7 @@ class ExtractContext:
         self.budget_bytes = limits.max_container_bytes if budget_bytes is None else min(budget_bytes, limits.max_container_bytes)
         self.consumed: int | None = None  # bytes of the source the format actually used
         self._tmpdirs: list[Path] = []
+        self._next_suffix: dict[str, int] = {}
 
     # -- limits -----------------------------------------------------------------
     def check(self) -> None:
@@ -188,9 +189,12 @@ class ExtractContext:
     def _unique(self, rel: str) -> str:
         if rel not in self.entries:
             return rel
-        i = 2
+        # the next free suffix per name is remembered: 20,000 members all named "a" must not cost 200 million
+        # lookups (the search restarted at ~2 for every duplicate)
+        i = self._next_suffix.get(rel, 2)
         while f"{rel}~{i}" in self.entries:
             i += 1
+        self._next_suffix[rel] = i + 1
         return f"{rel}~{i}"
 
     def _ensure_parents(self, rel: str) -> None:

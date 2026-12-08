@@ -74,7 +74,7 @@ const images=D.images.map((i,index)=>`<li><code>${esc(i.path)}</code> (${esc(i.f
 const deep=D.info.deep_extraction;
 const ex=D.unextracted.map(u=>`<li><code>${esc(u.path)}</code> (${esc(u.format)}): ${esc(u.reason)}</li>`).join('');
 const er=D.errors.slice(0,200).map(u=>`<li><code>${esc(u.where)}</code>: ${esc(u.error)}</li>`).join('');
-document.getElementById('ext').innerHTML=`<p class="mut">${esc(D.info.nodes)} nodes, ${esc(D.info.containers_extracted)} containers extracted;${esc(D.coverage.unexplained_bytes)} bytes not explained by any format.</p>`+
+document.getElementById('ext').innerHTML=(D.info.scan_status==='partial'?`<p><b>Partial scan:</b> ${esc(D.info.scan_status_reasons)}</p>`:'')+`<p class="mut">${esc(D.info.nodes)} nodes, ${esc(D.info.containers_extracted)} containers extracted;${esc(D.coverage.unexplained_bytes)} bytes not explained by any format.</p>`+
   (deep ? `<p>Deep extraction recovered ${esc(deep.payloads_recovered)} payloads, ${esc(deep.filesystems_recovered)} system filesystems, and ${esc(deep.package_versions_recovered)} package versions from package databases. ${esc(deep.unverified_signatures)} unverified signatures.</p>` +
     Object.entries(deep.unavailable).map(([name,reason])=>`<p class="mut">${esc(name)} unavailable (${esc(reason)})</p>`).join('') : '') +
   (images ? '<h3>Images and containers</h3><button type="button" id="all-images">Show all components</button><ul>' + images + '</ul>' : '') +

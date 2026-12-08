@@ -47,8 +47,10 @@ def test_release_wrappers_and_multiple_images(tmp_path):
     source = tmp_path / "delivery.tar.gz"
     source.write_bytes(gzip.compress(_tar(files)))
     out = tmp_path / "artifacts"
-    assert main(["scan", str(source), "-o", str(out)]) == 0
+    # the truncated legacy.gz makes the scan partial: exit 4, and scan.json says why
+    assert main(["scan", str(source), "-o", str(out)]) == 4
     report = json.loads((out / "scan.json").read_text(encoding="utf-8"))
+    assert report["info"]["scan_status"] == "partial" and "partial image" in report["info"]["scan_status_reasons"]
     agents = [c for c in report["components"] if c["name"] == "release-agent"]
     assert sorted(c["version"] for c in agents) == ["1.8", "2.4", "2.4", "3.0", "4.0"]
     assert len({c["bom_ref"] for c in agents}) == 5

@@ -246,6 +246,77 @@ def test_nested_uefi_sections_have_a_total_budget():
     assert time.time() - t0 < 30
 
 
+def _ctx(tmp_path: Path, timeout: float = 60.0):
+    from firmbom.extract.base import BlobStore, ExtractContext, Limits
+    lim = Limits(container_timeout_s=timeout, max_entries_per_container=1_000_000)
+    return ExtractContext(BlobStore(tmp_path / "blobs"), lim, tmp_path, deadline=time.monotonic() + timeout)
+
+
+def test_many_duplicate_names_are_linear(tmp_path):
+    c = _ctx(tmp_path)
+    t0 = time.time()
+    for _ in range(20000):
+        c.add_symlink("a", "target")
+    assert len(c.entries) == 20000 and "a~20000" in c.entries
+    assert time.time() - t0 < 15
+
+
+def test_zip_symlink_member_is_not_read_whole(tmp_path):
+    import stat as st
+    import tracemalloc
+    import zipfile
+    from firmbom.extract.base import Match
+    from firmbom.extract.registry import by_name
+    p = tmp_path / "acme.zip"
+    zi = zipfile.ZipInfo("link")
+    zi.external_attr = (st.S_IFLNK | 0o777) << 16
+    zi.compress_type = zipfile.ZIP_DEFLATED
+    with zipfile.ZipFile(p, "w") as z:
+        z.writestr(zi, bytes(64 << 20), compresslevel=9)
+    c = _ctx(tmp_path)
+    tracemalloc.start()
+    try:
+        by_name("zip").extract(p, 0, p.stat().st_size, c, Match("zip", 0, None, "zip"))
+        _cur, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert "link" in c.entries and peak < 16 << 20, peak >> 20
+
+
+def test_sparse_intel_hex_is_not_gap_filled_into_a_huge_segment(tmp_path):
+    from firmbom.extract.base import Match
+    from firmbom.extract.registry import by_name
+
+    def rec(addr, data, rtype=0):
+        raw = bytes([len(data), (addr >> 8) & 0xFF, addr & 0xFF, rtype]) + data
+        return b":" + (raw + bytes([(-sum(raw)) & 0xFF])).hex().upper().encode() + b"\n"
+
+    lines, addr = [], 0
+    for _ in range(500):  # one byte every 0xFFF0 bytes
+        lines += [rec(0, struct.pack(">H", addr >> 16), 4), rec(addr & 0xFFFF, b"\xaa")]
+        addr += 0xFFF0
+    p = tmp_path / "acme.hex"
+    p.write_bytes(b"".join(lines) + b":00000001FF\n")
+    c = _ctx(tmp_path)
+    by_name("intel-hex").extract(p, 0, p.stat().st_size, c, Match("intel-hex", 0, None, "intel-hex"))
+    assert c.bytes_written < 1 << 20, c.bytes_written
+
+
+def test_trx_probe_does_not_checksum_a_huge_claimed_length(tmp_path):
+    from firmbom.extract.registry import by_name
+    size = 64 << 20
+    p = tmp_path / "acme.trx"
+    with open(p, "wb") as f:
+        f.write(b"HDR0" + struct.pack("<IIHH", size, 0, 0, 1) + struct.pack("<3I", 28, 0, 0))
+        f.truncate(size + 4096)
+    h = by_name("trx")
+    with open(p, "rb") as f:
+        t0 = time.perf_counter()
+        for _ in range(20):
+            h.probe(f, 0, size + 4096)
+        assert (time.perf_counter() - t0) / 20 < 0.02
+
+
 def test_gzip_bomb_decodes_in_bounded_steps():
     import gzip
     import tracemalloc
@@ -433,6 +504,28 @@ def test_spdx_has_no_empty_declared_comment(tmp_path):
     assert not [p for p in doc["packages"] if p.get("licenseComments", "").strip() == "Declared:"]
 
 
+def test_cpio_without_trailer_is_partial_in_every_output(tmp_path):
+    from firmbom.cli import main
+
+    def newc(name: bytes, data: bytes, mode: int = 0o100644) -> bytes:
+        nm = name + b"\x00"
+        hdr = b"070701" + b"".join(b"%08X" % v for v in (1, mode, 0, 0, 1, 0, len(data), 0, 0, 0, 0, len(nm), 0))
+        out = hdr + nm
+        out += b"\x00" * ((-len(out)) % 4) + data
+        return out + b"\x00" * ((-len(out)) % 4)
+
+    img = tmp_path / "acme.cpio"
+    img.write_bytes(newc(b"etc/acme.conf", b"x=1\n") + newc(b"etc/more", b"y\n") + b"garbage!" * 8)
+    out = tmp_path / "out"
+    assert main(["scan", str(img), "-o", str(out), "-f", "json", "cyclonedx", "spdx"]) == 4
+    doc = json.loads((out / "scan.json").read_text(encoding="utf-8"))
+    assert doc["info"]["scan_status"] == "partial"
+    assert any("TRAILER" in w for i in doc["images"] for w in i.get("warnings", []))
+    cdx = (out / "sbom.cdx.json").read_text(encoding="utf-8")
+    spdx = json.loads((out / "sbom.spdx.json").read_text(encoding="utf-8"))
+    assert "partial" in cdx and "partial" in spdx["creationInfo"]["comment"]
+
+
 def test_html_report_placeholder_in_image_name_is_not_substituted(tmp_path):
     from firmbom.output.report import to_html
     res = _scan(tmp_path, {"/etc/os-release": b"ID=acme\n"}, name="fw__DATA____SUB__.tar")
@@ -477,3 +570,37 @@ _GPL2_TERMS = (Path(__file__).parent / "data" / "licenses" / "GPL-2.0.txt")
 def test_gpl2_full_text_is_gpl2_only():
     from firmbom.analyze.licenses import detect_licenses
     assert detect_licenses(_GPL2_TERMS.read_text(encoding="utf-8")) == ["GPL-2.0-only"]
+
+
+@pytest.mark.skipif(not _GPL2_TERMS.exists(), reason="licence text fixture missing")
+def test_gpl_terms_without_their_heading_are_not_or_later():
+    from firmbom.analyze.licenses import detect_licenses
+    text = _GPL2_TERMS.read_text(encoding="utf-8")
+    body = text[text.index("0. This License applies"):]  # a copy that lost the preamble and heading
+    assert detect_licenses("GNU GENERAL PUBLIC LICENSE\nVersion 2, June 1991\n" + body) == ["GPL-2.0-only"]
+    notice = "This program is free software; you can redistribute it under the terms of the GNU General Public " \
+             "License as published by the Free Software Foundation; either version 2 of the License, or (at your " \
+             "option) any later version.\n\n"
+    assert detect_licenses(notice + text) == ["GPL-2.0-or-later"]
+
+
+def test_compound_licence_keeps_its_known_part():
+    from firmbom.output.licenses import normalize
+    assert normalize("GPL-2.0+ & Custom Vendor Licence")[0] == "GPL-2.0-or-later AND LicenseRef-Custom-Vendor-Licence"
+    assert normalize("GPLv2 or later and some words")[0].startswith("LicenseRef-")  # prose stays one reference
+
+
+def test_embedded_copy_is_nested_not_a_dependency(tmp_path):
+    from firmbom.output.cyclonedx import to_cyclonedx
+    res, emb = _bundled_zlib(tmp_path)
+    doc = to_cyclonedx(res.components, res.root, res.dependencies, {})
+    host = next(c for c in doc["components"] if any(k.get("name") == "zlib" for k in c.get("components", [])))
+    zref = next(k["bom-ref"] for k in host["components"] if k["name"] == "zlib")
+    assert zref not in {c["bom-ref"] for c in doc["components"]}  # nested only
+    deps = {d["ref"]: d.get("dependsOn", []) for d in doc["dependencies"]}
+    assert zref not in deps[host["bom-ref"]]
+
+
+def test_linking_exceptions_keep_the_components_own_obligations():
+    from firmbom.compliance import classify
+    assert classify("GPL-2.0-only WITH Linux-syscall-note")[0] == "weak-copyleft"  # a kernel is not permissive

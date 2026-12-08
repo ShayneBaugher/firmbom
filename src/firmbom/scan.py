@@ -499,9 +499,31 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         log.exception("credentials overview failed")
     res.timings = {"seconds_extract": round(t_extract, 1), "seconds_total": round(time.monotonic() - t0, 1),
                    "detector_seconds": timings}
+    reasons = completeness(res)
+    res.info["scan_status"] = "partial" if reasons else "complete"
+    if reasons:
+        res.info["scan_status_reasons"] = "; ".join(reasons)
     if not keep_work:
         shutil.rmtree(workdir / "blobs", ignore_errors=True)
     return res
+
+
+def completeness(res: ScanResult) -> list[str]:
+    """Why a scan is not complete (empty when it is): detector or parser errors, limits that stopped
+    extraction, and images that are partial, unresolved, unprocessed or not extracted. A scan is "complete"
+    only when this is empty; the CLI exits 4 otherwise, and every output states it."""
+    out = []
+    if res.errors:
+        out.append(f"{len(res.errors)} errors (scan.json 'errors')")
+    if res.tree.stats.limits_hit:
+        out.append(f"{len(res.tree.stats.limits_hit)} limits reached (scan.json 'limits_hit')")
+    by: dict[str, int] = {}
+    for img in res.images:
+        if img.get("status") not in ("complete", None):
+            by[img["status"]] = by.get(img["status"], 0) + 1
+    for status in sorted(by):
+        out.append(f"{by[status]} {status} image(s) (scan.json 'images')")
+    return out
 
 
 def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bool = False) -> dict[str, Path]:
@@ -522,7 +544,8 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
         written["cyclonedx"] = p
     if "spdx" in formats:
         p = outdir / "sbom.spdx.json"
-        p.write_text(json.dumps(to_spdx(res.components, res.root, res.dependencies, res.root.name), indent=1), encoding="utf-8")
+        p.write_text(json.dumps(to_spdx(res.components, res.root, res.dependencies, res.root.name, res.info), indent=1),
+                     encoding="utf-8")
         written["spdx"] = p
     if "json" in formats:
         p = outdir / "scan.json"

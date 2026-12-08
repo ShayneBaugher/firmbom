@@ -94,8 +94,10 @@ def test_unblob_recovers_nested_slots(tmp_path, monkeypatch):
 
     monkeypatch.setattr(Extractor, "carve", opaque_vendor)
     out = tmp_path / "out"
-    assert main(["scan", str(src), "--deep-extract", "-o", str(out)]) == 0
+    # c/broken cannot be extracted: the scan is partial (exit 4) and says so
+    assert main(["scan", str(src), "--deep-extract", "-o", str(out)]) == 4
     doc = json.loads((out / "scan.json").read_bytes())
+    assert doc["info"]["scan_status"] == "partial"
     agents = [c for c in doc["components"] if c["name"] == "release-agent"]
     assert [c["version"] for c in agents] == ["2.4", "2.4"]
     copies = [i for i in doc["images"] if i.get("extraction_tool") == "unblob"]

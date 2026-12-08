@@ -168,15 +168,40 @@ def component_json(c: Component, max_occurrences: int = 200) -> dict[str, Any]:
     return d
 
 
+def _nest_contained(components: list[Component], js: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Top-level component list with each copy that sits inside exactly one other component (a static zlib in a
+    vendor library) nested in that component's ``components``: CycloneDX's own containment. A copy found
+    inside several components stays at the top level (its firmbom:embedded_in property names them)."""
+    parents: dict[str, list[str]] = {}
+    for c in components:
+        for k in c.contains:
+            if k in js and k != c.bom_ref:
+                parents.setdefault(k, []).append(c.bom_ref)
+    nested = {k: ps[0] for k, ps in parents.items() if len(ps) == 1}
+    # never nest into a cycle: a parent chain that returns to the child stays flat
+    for k in sorted(nested):
+        seen, p = {k}, nested.get(k)
+        while p is not None and p not in seen:
+            seen.add(p)
+            p = nested.get(p)
+        if p is not None:
+            nested.pop(k, None)
+    for c in components:  # in component order, so nested lists are deterministic
+        p = nested.get(c.bom_ref)
+        if p is not None:
+            js[p].setdefault("components", []).append(js[c.bom_ref])
+    return [js[c.bom_ref] for c in components if c.bom_ref not in nested]
+
+
 def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, list[str]],
                  scan_info: dict[str, Any], vulnerabilities: list[dict[str, Any]] | None = None) -> dict[str, Any]:
     now = document_time(root)
-    comps_json = [component_json(c) for c in components]
     by_ref = {c.bom_ref: c for c in components}
+    comps_json = _nest_contained(components, {c.bom_ref: component_json(c) for c in components})
     dep_list = [{"ref": root.bom_ref, "dependsOn": sorted(c.bom_ref for c in components)}]
     for c in components:
-        d = set(deps.get(c.bom_ref, [])) | set(c.contains)
-        d &= set(by_ref)
+        # dependencies only: a copy compiled into a component is containment (nested above), not a dependency
+        d = set(deps.get(c.bom_ref, [])) & set(by_ref)
         dep_list.append({"ref": c.bom_ref, "dependsOn": sorted(d)} if d else {"ref": c.bom_ref})
     root_json = component_json(root)
     root_json.pop("evidence", None)

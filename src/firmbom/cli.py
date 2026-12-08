@@ -116,12 +116,8 @@ EXIT_INCOMPLETE = 4
 
 
 def _incomplete(res) -> list[str]:
-    out = []
-    if res.errors:
-        out.append(f"{len(res.errors)} errors (scan.json 'errors')")
-    if res.tree.stats.limits_hit:
-        out.append(f"{len(res.tree.stats.limits_hit)} limits reached (scan.json 'limits_hit')")
-    return out
+    from .scan import completeness
+    return completeness(res)
 
 
 def _vulndb_problem(path: Path) -> str | None:

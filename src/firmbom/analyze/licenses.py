@@ -25,7 +25,10 @@ _TEMPLATE = re.compile(r"END OF TERMS AND CONDITIONS|How to Apply These Terms to
 # 14: what applies when a program names a version "or any later version"). Only a notice outside the terms,
 # the licensor's own statement, can make the licence "or later".
 _TERMS_START = re.compile(r"TERMS\s+AND\s+CONDITIONS\s+FOR\s+COPYING|TERMS\s+AND\s+CONDITIONS\s+0\.\s+Definitions"
-                          r"|TERMS\s+AND\s+CONDITIONS\s+0\.", re.I)
+                          r"|TERMS\s+AND\s+CONDITIONS\s+0\."
+                          # the revised-versions section of the terms, for copies that lost the heading
+                          r"|Free\s+Software\s+Foundation\s+may\s+publish\s+revised"
+                          r"|\d+\.\s+Revised\s+Versions\s+of\s+this\s+License", re.I)
 
 
 def _gpl(text: str, family: str, version: str) -> str:

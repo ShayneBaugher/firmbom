@@ -160,6 +160,8 @@ _SHORT = {
 _GNU_VERSIONS = {("", "1"): "1.0", ("", "2"): "2.0", ("", "3"): "3.0", ("l", "2"): "2.0", ("l", "3"): "3.0",
                  ("a", "1"): "1.0", ("a", "3"): "3.0"}
 _REFABLE = re.compile(r"(?=[^ ]*[A-Z0-9-])[A-Za-z][A-Za-z0-9.+_-]{0,59}")  # an identifier, not a plain word
+_NAME_WORDS = re.compile(r"[A-Za-z][A-Za-z0-9.+_-]*(?: [A-Za-z0-9][A-Za-z0-9.+_-]*){1,5}")  # 2-6 words, a name
+_LICENCE_WORD = re.compile(r"(?i)\b(?:licen[cs]e|terms|eula|agreement|proprietary|commercial)\b")
 _OR_LATER = re.compile(r"(?i)\s+or\s+(?:any\s+)?(?:later|newer)(?:\s+versions?)?\b")
 _OPS = re.compile(r"(\(|\)|\s+&\s+|&|\s+\|\s+|\|\s*|\s+(?:AND|and|And)\s+|\s+(?:OR|or|Or)\s+|\s+(?:WITH|with)\s+)")
 
@@ -196,6 +198,10 @@ def _compound(t: str) -> str | None:
     parts = [p for p in _OPS.split(t) if p and p.strip()]
     out: list[str] = []
     after_with = False
+    # a short multi-word name ("Custom Vendor Licence") is its own LicenseRef when another operand is a licence
+    # firmbom knows: "GPL-2.0+ & Custom Vendor Licence" keeps its GPL part instead of collapsing into one ref
+    known = sum(1 for p in parts if p.strip().upper() not in ("(", ")", "&", "|", "AND", "OR", "WITH")
+                and _operand(p) is not None)
     for p in parts:
         op = p.strip().upper()
         if op in ("(", ")"):
@@ -218,6 +224,9 @@ def _compound(t: str) -> str | None:
             lid = _operand(p)
             if lid is None and _REFABLE.fullmatch(p.strip()):
                 lid = ref_for(p.strip())  # a custom licence name (Yocto LICENSE: Firmware-xyz, CLOSED, PD)
+            if lid is None and known and _NAME_WORDS.fullmatch(p.strip()) and (
+                    _LICENCE_WORD.search(p) or all(w[:1].isupper() or w[:1].isdigit() for w in p.split())):
+                lid = ref_for(p.strip())  # reads as a licence's name, not prose ("and some words")
             if lid is None:
                 return None
             out.append(f"({lid})" if " " in lid else lid)

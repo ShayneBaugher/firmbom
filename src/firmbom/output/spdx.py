@@ -72,7 +72,8 @@ def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
     return p
 
 
-def to_spdx(components: list[Component], root: Component, deps: dict[str, list[str]], doc_name: str) -> dict[str, Any]:
+def to_spdx(components: list[Component], root: Component, deps: dict[str, list[str]], doc_name: str,
+            scan_info: dict[str, Any] | None = None) -> dict[str, Any]:
     used: set[str] = set()
     root_id = _spdx_id("firmware-" + root.name, used)
     ids = {c.bom_ref: _spdx_id(c.bom_ref, used) for c in components}
@@ -98,7 +99,11 @@ def to_spdx(components: list[Component], root: Component, deps: dict[str, list[s
         "SPDXID": "SPDXRef-DOCUMENT",
         "name": doc_name,
         "documentNamespace": "",
-        "creationInfo": {"created": now, "creators": [f"Tool: firmbom-{__version__}"]},
+        "creationInfo": {"created": now, "creators": [f"Tool: firmbom-{__version__}"],
+                         # a partial scan says so in every output (the reasons are in scan.json)
+                         **({"comment": f"firmbom scan status: {scan_info['scan_status']}"
+                             + (f" ({scan_info['scan_status_reasons']})" if scan_info.get("scan_status_reasons") else "")}
+                            if scan_info and scan_info.get("scan_status") else {})},
         "packages": pkgs,
         "relationships": rels,
         **({"hasExtractedLicensingInfos": [

@@ -12,8 +12,11 @@ def test_classify_ids():
     assert classify_id("LGPL-2.1-only") == "weak-copyleft"
     assert classify_id("GPL-2.0-only") == "strong-copyleft"
     assert classify_id("AGPL-3.0-or-later") == "network-copyleft"
-    assert classify_id("GPL-3.0-or-later WITH GCC-exception-3.1") == "permissive"  # runtime library exception
+    # linking and runtime exceptions: the component's own source obligation stays, it does not spread
+    assert classify_id("GPL-3.0-or-later WITH GCC-exception-3.1") == "weak-copyleft"
     assert classify_id("GPL-2.0-only WITH Classpath-exception-2.0") == "weak-copyleft"
+    assert classify_id("GPL-2.0-only WITH Linux-syscall-note") == "weak-copyleft"
+    assert classify_id("GPL-2.0-with-classpath-exception") == "weak-copyleft"
     assert classify_id("LicenseRef-proprietary") == "proprietary"
     assert classify_id("LicenseRef-Acme-Special") == "unknown"
 
@@ -47,7 +50,8 @@ def test_analyze_flags_and_conflicts():
     r = analyze(_comps(), deps)
     s = r["summary"]
     assert s["components"] == 7  # the distribution identity is not counted
-    assert (s["permissive"], s["weak-copyleft"], s["strong-copyleft"], s["proprietary"], s["unknown"]) == (2, 1, 2, 1, 1)
+    # libacmecrt (GCC runtime exception) is weak copyleft: its own source, nothing it is linked into
+    assert (s["permissive"], s["weak-copyleft"], s["strong-copyleft"], s["proprietary"], s["unknown"]) == (1, 2, 2, 1, 1)
     conf = {(c["component"], c["library"]) for c in r["conflicts"]}
     assert conf == {("acme-app", "libacmegpl"), ("acmetool", "libacmeapache"), ("acmetool", "libacme3")}, conf
     flags = {c["name"]: c.get("flags", []) for c in r["components"]}

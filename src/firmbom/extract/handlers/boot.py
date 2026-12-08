@@ -25,6 +25,9 @@ from .partitions import budget, copy_region, file_end, region_pieces, safe_name
 
 MAX_LINE = 1024
 MERGE_GAP = 64 << 10
+FILL_RATIO = 4  # filler bytes in one segment: at most this many times its data bytes ...
+FILL_SLACK = 4 << 10  # ... or this much (alignment padding between sections), whichever is larger
+PROBE_CRC_BYTES = 1 << 20  # a probe checksums at most this much; extraction checks up to MAX_CRC_BYTES
 MAX_CRC_BYTES = 64 << 20
 MAX_FDT_BYTES = 64 << 20
 
@@ -65,22 +68,29 @@ def _leading_valid_lines(head: bytes, parser, want_first=None) -> int:
 
 
 def _emit_segments(ctx: ExtractContext, records: list[tuple[int, bytes]]) -> None:
-    """Merge records into contiguous segments (gaps up to MERGE_GAP filled with 0xFF) and emit each."""
+    """Merge records into contiguous segments (gaps up to MERGE_GAP filled with 0xFF) and emit each.
+
+    A segment's filler may not outgrow its data: one byte every 64 KiB, 4,000 times, once chained into a
+    250 MiB segment from a 120 KB file. A gap is filled only while the segment's filler stays within
+    FILL_SLACK or FILL_RATIO times its data; otherwise a new segment starts."""
     order = sorted(range(len(records)), key=lambda i: records[i][0])
-    groups: list[list[Any]] = []
+    groups: list[list[Any]] = []  # [start, end, members, data bytes]
     for i in order:
         addr, data = records[i]
         end = addr + len(data)
         if groups and addr <= groups[-1][1] + MERGE_GAP:
             g = groups[-1]
-            g[1] = max(g[1], end)
-            g[2].append(i)
-        else:
-            groups.append([addr, end, [i]])
+            fill = (max(g[1], end) - g[0]) - (g[3] + len(data))
+            if fill <= max(FILL_SLACK, FILL_RATIO * (g[3] + len(data))):
+                g[1] = max(g[1], end)
+                g[2].append(i)
+                g[3] += len(data)
+                continue
+        groups.append([addr, end, [i], len(data)])
     total = sum(g[1] - g[0] for g in groups)
     if total > budget(ctx):
         raise LimitExceeded(f"text image expands to {total} bytes, beyond the output budget")
-    for start, end, members in groups:
+    for start, end, members, _n in groups:
         ctx.check()
         buf = bytearray(b"\xff") * (end - start)
         for i in sorted(members):
@@ -587,7 +597,10 @@ class Trx(Handler):
         hd = self._header(f, offset, end)
         if hd is None:
             return None
-        if hd["length"] <= MAX_CRC_BYTES:
+        # a probe stays cheap: the CRC is checked here only for small images (a file of crafted "HDR0" headers
+        # each claiming 64 MiB cost 144 ms per probe); larger ones are judged on the header, which must be
+        # consistent, and extraction checks the CRC and says when it does not match
+        if hd["length"] <= PROBE_CRC_BYTES:
             c = 0
             for piece in region_pieces(f, offset + 12, hd["length"] - 12):
                 c = zlib.crc32(piece, c)

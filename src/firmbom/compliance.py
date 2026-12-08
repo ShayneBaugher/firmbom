@@ -40,7 +40,9 @@ _PERMISSIVE = re.compile(
     r"libpng-2\.0|IJG|FTL|Beerware|Unicode-.+|bzip2-1\.0\.[56]|HPND.*|Info-ZIP|ICU|Ruby|OLDAP-.+|PostgreSQL|"
     r"Vim|W3C.*|AFL-.+|Xnet|ZPL-2\.[01]|Boost|BSD|NTP|MirOS|Spencer-.+|TCL|blessing|Fair|UPL-1\.0|"
     r"CC-BY-[0-9.]+|OFL-.+|ISC-Veillard|Sendmail|MulanPSL-2\.0|Intel|Imlib2|libtiff|X11-distribute-modifications-variant|"
-    r"Xerox|SGI-B-2\.0|GPL-2\.0-with-.*|bzip2-.+|LicenseRef-PD|LicenseRef-public-domain)$")
+    r"Xerox|SGI-B-2\.0|bzip2-.+|LicenseRef-PD|LicenseRef-public-domain)$")
+# deprecated SPDX ids that carry an exception in their name ("GPL-2.0-with-classpath-exception")
+_DEPRECATED_WITH = re.compile(r"^(?:GPL|LGPL|AGPL)-[0-9.]+-with-.+-exception$", re.I)
 # exceptions that let code under the licence be combined with anything (runtime and linking exceptions)
 _LINK_EXC = re.compile(r"(?i)GCC-exception|Classpath-exception|Linux-syscall-note|LLVM-exception|"
                        r"Autoconf-exception|Bison-exception|libtool-exception|eCos-exception|FLTK-exception|"
@@ -62,9 +64,11 @@ OBLIGATIONS = {
 def classify_id(lid: str) -> str:
     """Category of one SPDX id (possibly ``id WITH exception``)."""
     base, _, exc = lid.partition(" WITH ")
-    if exc and _LINK_EXC.search(exc):
-        return "permissive" if "GCC-exception" in exc or "LLVM-exception" in exc or "syscall" in exc \
-            else "weak-copyleft"
+    if (exc and _LINK_EXC.search(exc)) or _DEPRECATED_WITH.match(base):
+        # a linking or runtime exception keeps the component's own obligations (its source: a kernel under
+        # "GPL-2.0-only WITH Linux-syscall-note" is still GPL code) and stops them spreading to what uses it:
+        # weak copyleft, as ScanCode's "Copyleft Limited" (it was "permissive" for GCC, LLVM and syscall notes)
+        return "network-copyleft" if _NETWORK.match(base) else "weak-copyleft"
     if _NETWORK.match(base):
         return "network-copyleft"
     if _WEAK.match(base):

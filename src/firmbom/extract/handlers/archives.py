@@ -62,7 +62,9 @@ class Zip(Handler):
                     continue
                 if mode and stat.S_ISLNK(mode):
                     try:
-                        ctx.add_symlink(zi.filename, zf.read(zi)[:4096])
+                        # a link target is a path: read no more than one (a 256 MiB "target" is a bomb)
+                        with zf.open(zi) as member:
+                            ctx.add_symlink(zi.filename, member.read(4096))
                     except Exception:  # noqa: BLE001
                         ctx.add_other(zi.filename, "symlink?")
                     continue
@@ -205,6 +207,7 @@ class Cpio(Handler):
             end = f.tell() if length is None else min(f.tell(), offset + length)
             pos = offset
             count = 0
+            closed = False  # the last archive ended with its TRAILER!!! entry
             while pos < end:
                 ctx.check()
                 f.seek(pos)
@@ -257,12 +260,15 @@ class Cpio(Handler):
                     break
                 if name == b"TRAILER!!!":
                     pos = nxt
+                    closed = True
                     # another archive may follow (early microcode + initramfs)
                     continue
                 if data_off + filesize > end:
                     ctx.warn(f"truncated member {name!r}")
+                    closed = True  # warned already
                     break
                 count += 1
+                closed = False
                 ftype = stat.S_IFMT(mode)
                 if ftype == stat.S_IFDIR:
                     ctx.add_dir(name, mode=mode)
@@ -278,6 +284,9 @@ class Cpio(Handler):
             ctx.consumed = pos - offset
             if count == 0:
                 raise NotThisFormat("empty cpio")
+            if not closed:
+                # the listing stopped before the archive's end marker: entries after this point may be missing
+                ctx.warn(f"cpio archive stops without its TRAILER!!! entry at {pos - offset}; listing may be incomplete")
 
 
 def _align(x: int, a: int) -> int:
