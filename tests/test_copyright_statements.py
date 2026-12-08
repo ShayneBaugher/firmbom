@@ -24,6 +24,14 @@ def test_company_suffix_keeps_its_period_and_a_code_tail_is_cut():
         == ["Copyright (c) 1994-2023 Lua.org, PUC-Rio"]
 
 
+def test_repeated_year_groups_and_addresses_are_not_part_of_the_holder():
+    assert normalise_statement("Copyright (c) 1999-2009 1999-2001,2007-2009 Andreas Gruenbacher") == \
+        ("Andreas Gruenbacher", "1999-2009", (1999, 2009, 1999, 2001, 2007, 2009))
+    assert normalise_statement("Copyright (c) 2001 Dimitris Vyzovitis [vyzo@media.mit.edu]")[0] == \
+        "Dimitris Vyzovitis"
+    assert normalise_statement("Copyright (c) PD") is None  # a placeholder, not a holder
+
+
 def test_binary_holder_stops_at_a_control_byte():
     out = binary_copyright_statements(["Copyright 2001 Acme Systems\x00\x7fgarbage tail"])
     assert out == ["Copyright (c) 2001 Acme Systems"]

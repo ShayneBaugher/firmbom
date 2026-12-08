@@ -417,7 +417,7 @@ _COPYRIGHT = re.compile(
 )
 # "." ends the holder, except after an initial ("P.J. Plauger") or a company suffix ("Foo Inc. and ...")
 _CUT = re.compile(r"(?i)all rights reserved|\s*<|\s*\(|;|(?<!\b[A-Z])(?<!\bInc)(?<!\bLtd)(?<!\bCo)(?<!\bCorp)\.\s|"
-                  r"(?<!\bInc)(?<!\bLtd)(?<!\bCo)(?<!\bCorp)\.$|,?\s+e-?mail|\s+https?://|\s*\$|\s*\|")
+                  r"(?<!\bInc)(?<!\bLtd)(?<!\bCo)(?<!\bCorp)\.$|,?\s+e-?mail|\s+https?://|\s*\$|\s*\||\s*\[")
 _ORG = re.compile(r"(?i)\b(inc|ltd|llc|gmbh|corp|corporation|company|co|ag|s\.?a|b\.?v|n\.?v|plc|limited|kg|oy|ab|"
                   r"systems?|software|technolog(?:y|ies)|foundation|project|group|universit(?:y|ät)|institute|"
                   r"association|consortium|labs?|laboratories|electronics|automotive|semiconductors?|"
@@ -438,6 +438,7 @@ def _clean_holder(raw: str, keep_dot: bool = False) -> str | None:
     ("Free Software Foundation, Inc."), for statements; supplier names drop it."""
     holder = _CUT.split(raw, maxsplit=1)[0]
     dotted = bool(re.search(r"(?i)\b(?:inc|ltd|co|corp)\.$", holder.rstrip()))
+    holder = " ".join(w for w in holder.split() if "@" not in w)  # an address is not part of the name
     holder = holder.strip(" \t.,:;-\"'©")
     if keep_dot and dotted:
         holder += "."
@@ -522,10 +523,11 @@ def normalise_statement(s: str) -> tuple[str, str, tuple[int, ...]] | None:
     Gailly." -> ("Jean-loup Gailly", "1995-2024", (1995, 2024, 2001)). None when no holder is named."""
     body = re.sub(r"(?i)^\s*(?:copyright\b|\(c\)|©)\s*(?:\(c\)\s*)?", "", " ".join(s.split()))
     years = tuple(int(y) for y in _YEAR.findall(body))
-    body = re.sub(r"(?i)^(?:\d{4}(?:\s*[-,]\s*\d{4})*)\s*", "", body)
+    # one or more year groups ("1999-2009 1999-2001,2007-2009 Name": some notices repeat the range)
+    body = re.sub(r"(?i)^(?:\d{4}(?:\s*[-,]\s*\d{4})*[\s,]*)+", "", body)
     body = re.sub(r"(?i)^by\s+", "", body)
     holder = _clean_holder(body, keep_dot=True)
-    if holder is None:
+    if holder is None or holder.lower().rstrip(".") in ("pd", "public domain"):
         return None
     return holder, _year_range(list(years)) if years else "", years
 
