@@ -1,0 +1,14 @@
+# Baseline runner for corpus C: cve-bin-tool in a Linux container (its database update needs 7z, which the Windows
+# host lacks). The vulnerability database lives in the named volume firmbom-bench-cvebin-db, not on C:.
+# Build: docker build -f bench/docker/C/Dockerfile.cvebin -t firmbom-bench-cvebin:1 bench/docker/C
+FROM debian:trixie-slim
+
+ENV LANG=C.UTF-8 LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends python3 python3-venv ca-certificates p7zip-full \
+ && rm -rf /var/lib/apt/lists/* \
+ && python3 -m venv /opt/cvb \
+ && /opt/cvb/bin/pip install --no-cache-dir cve-bin-tool
+
+ENTRYPOINT ["/opt/cvb/bin/cve-bin-tool"]

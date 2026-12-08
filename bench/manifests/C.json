@@ -1,0 +1,2721 @@
+{
+ "build_failed_items": {},
+ "builder": {
+  "builder_sha256": "b9c59fee1c68163804923fad5beb799871d4b7bceb3c73525cce9bde3ccc0f73",
+  "dockerfile_sha256": "cab77a6e13132694c0fca626245cc0447984cd23ff0823a35fd8ed95b6647b85",
+  "image": "firmbom-bench-c:1",
+  "image_id": "sha256:b38aad8be61511a8f604bfd511cf51914ca6c236ee0ade20ab276f660a87e6af",
+  "recipes_sha256": "25771de908f727edfb2925546088bb88f861ef8428eeba2e97d1f518b72b4adf"
+ },
+ "corpus": "C",
+ "items": {
+  "bzip2-1.0.5-aarch64-O0": {
+   "files": {
+    "items/bzip2-1.0.5-aarch64-O0/prog": "520f1678a31ead1dcc74ff147d8be86034908611f8b81a0e5405ea617149356b",
+    "items/bzip2-1.0.5-aarch64-O0/truth.json": "ef3c92552165ff4e5eb414ee2dca88e1891261d716ffb9cbbdd47b797887c8ea"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.5-aarch64-O2": {
+   "files": {
+    "items/bzip2-1.0.5-aarch64-O2/prog": "7d53f3cc605351b01e15804cdbe2287bca143eff4bae1414af9766e77a6f7214",
+    "items/bzip2-1.0.5-aarch64-O2/truth.json": "2d52a5f40e7d41b6792442f76f395b6f856859cfa5ace7736b6c3dc694187a77"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.5-aarch64-Os": {
+   "files": {
+    "items/bzip2-1.0.5-aarch64-Os/prog": "4f67977bbfd266a220e549413002885e015ebbbc3377dcd411f1ce71c3d149de",
+    "items/bzip2-1.0.5-aarch64-Os/truth.json": "7a32332c9bbc7b8e341a70e12e4c59602391ed29f9404d1c20a0a97aad98ff3d"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.5-armv7-O0": {
+   "files": {
+    "items/bzip2-1.0.5-armv7-O0/prog": "9b9bf04617ec3fb47f71b2e27d1d3e2993ca31b1a3fe4abc9b318cd5d65cf87e",
+    "items/bzip2-1.0.5-armv7-O0/truth.json": "c426b37503f01b8fa500443c454b2a8a01630600dfb628796e5696cc50048172"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.5-armv7-O2": {
+   "files": {
+    "items/bzip2-1.0.5-armv7-O2/prog": "d43dd070886b7681e709b7f8dee275ef3bfeb9528ce54acb39d1354263e8f8d5",
+    "items/bzip2-1.0.5-armv7-O2/truth.json": "f0e4bc8efcbe7b20a903e36df5b1dfd7d9f11d48e5b41a4cbc053ea0d5ff6265"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.5-armv7-Os": {
+   "files": {
+    "items/bzip2-1.0.5-armv7-Os/prog": "56679260a867febf4aee29c24c885a19b2e5483131a0fe6514a675036d1380d2",
+    "items/bzip2-1.0.5-armv7-Os/truth.json": "77550e1f1bb87bba3e544bf7ea5837c7c35c2c44d7bbaf4698a1dd8cb64db43a"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.5-mipsel-O0": {
+   "files": {
+    "items/bzip2-1.0.5-mipsel-O0/prog": "4b375aa67635cad327e9228e9bdd259755fc1591bd31e51e3b2bccb110f3863b",
+    "items/bzip2-1.0.5-mipsel-O0/truth.json": "ddc7fec63a44df2e467fa555391c6d0e8e3d5f6221a4af71b0eee1941e45cb0b"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.5-mipsel-O2": {
+   "files": {
+    "items/bzip2-1.0.5-mipsel-O2/prog": "a9684880b5ad02294b55f854288b276dd67c334cc465ece95a908feb35d60ef4",
+    "items/bzip2-1.0.5-mipsel-O2/truth.json": "2d5a1a74da594107e51bc1b65c0a5018b96b0c621fa6c303f1ffa4a88d36dcb3"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.5-mipsel-Os": {
+   "files": {
+    "items/bzip2-1.0.5-mipsel-Os/prog": "8814ee5083478ae038260df10e91d4e22cd8bdebce740bd239d8a8e84f9af71d",
+    "items/bzip2-1.0.5-mipsel-Os/truth.json": "00c6574b14138170ad48b578dfe8f996751525354c7d975a7a4787e31a828f76"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.5-x86_64-O0": {
+   "files": {
+    "items/bzip2-1.0.5-x86_64-O0/prog": "fb13d5132a55434086e48ff4f8293584660b7c5a3305f6d0b3a84e5c3ec5042b",
+    "items/bzip2-1.0.5-x86_64-O0/truth.json": "7f70daff961213eb70d915be7b2662740bb5e394afcdc581c3f713d001a50fd0"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.5-x86_64-O2": {
+   "files": {
+    "items/bzip2-1.0.5-x86_64-O2/prog": "d381d9f012eb7a6d00489a3434f9e9f026992ead73fad27c50ec65c8c878d2d0",
+    "items/bzip2-1.0.5-x86_64-O2/truth.json": "7c395719e989c75f3a6fe450484176d49a4c010d739ff91a625da60263487a93"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.5-x86_64-Os": {
+   "files": {
+    "items/bzip2-1.0.5-x86_64-Os/prog": "22943d2bb4f68b1744437a19ed565964256906da77b3ce7b424a37e9c8ad512e",
+    "items/bzip2-1.0.5-x86_64-Os/truth.json": "d8e56996d07b0424fd083fe843f434b168e1622341155ffe0ed677a5fb5b1d4c"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-aarch64-O0": {
+   "files": {
+    "items/bzip2-1.0.6-aarch64-O0/prog": "fd81c1ad29cb9a3f68179a31b47483cafed46fe8437a06cfd9e5261d16127deb",
+    "items/bzip2-1.0.6-aarch64-O0/truth.json": "12c237b311d064db59d3edc61e183c98793ff46bd5068d92b4b7d967bb5cacdd"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-aarch64-O2": {
+   "files": {
+    "items/bzip2-1.0.6-aarch64-O2/prog": "4307571e01495c6b2349418117fccd56714344215c17b5720d548a77803dbbca",
+    "items/bzip2-1.0.6-aarch64-O2/truth.json": "4450ebc5b4b5d2ee27d1ebe3830e88f4b33f153e983d54ce152519ca8a8dee68"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-aarch64-Os": {
+   "files": {
+    "items/bzip2-1.0.6-aarch64-Os/prog": "032064880dc2093c8fc91115453ad37c6261ba79b86dbed02285a9e61562b11a",
+    "items/bzip2-1.0.6-aarch64-Os/truth.json": "1b8bee6737fc84acbb19742c67f498d2f2f65faf13bc87df5fa8a5f756a63a85"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-armv7-O0": {
+   "files": {
+    "items/bzip2-1.0.6-armv7-O0/prog": "c908d01a94b955219f61476293a51d4655c7dffaa394deab8c6b39375cb432b8",
+    "items/bzip2-1.0.6-armv7-O0/truth.json": "701ab71ecca9f4b0f1e4d6e188366baa04bb65b4d8c8938559e7cd0921b2347e"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-armv7-O2": {
+   "files": {
+    "items/bzip2-1.0.6-armv7-O2/prog": "64ab041ba96a5cd660974fe48fbd80b81dbd5416008ee1c9fb7bdf9da847d819",
+    "items/bzip2-1.0.6-armv7-O2/truth.json": "4cc686e558f300cdbe6814ad68e3d4e1ddd2f49a6f8c28c971fedbc5f78bc961"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-armv7-Os": {
+   "files": {
+    "items/bzip2-1.0.6-armv7-Os/prog": "c7f903bc308c1d7022ddff53a9bd3c0b1e9cac4f0bad800e90bc37b7ad088d29",
+    "items/bzip2-1.0.6-armv7-Os/truth.json": "ab644eccbde7ef02fc5c4bd004a029bd5a0e265b0bb0590e5eb1c5ac083dcdb4"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-mipsel-O0": {
+   "files": {
+    "items/bzip2-1.0.6-mipsel-O0/prog": "007f4cc6cf7dcfdd4ec21b80929f8dd739d6ebd42a671b7b66920b0c378e7f31",
+    "items/bzip2-1.0.6-mipsel-O0/truth.json": "57c1b815ebb6dded076632e5f4b7aeb01e8eeb491ecdb6bb6886a69a35162d63"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-mipsel-O2": {
+   "files": {
+    "items/bzip2-1.0.6-mipsel-O2/prog": "3057c9dbe0226695776b5b1e14fa99e3b4af42a79a74b99f5013615ff967dca1",
+    "items/bzip2-1.0.6-mipsel-O2/truth.json": "c12dd43975c0d907fff092ce569860d3c9333d45a7b2d0454ca5da2b112c36f0"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-mipsel-Os": {
+   "files": {
+    "items/bzip2-1.0.6-mipsel-Os/prog": "0781162e9f57a4e5ddacf1a5249a0ada95166ebb93d26f54debeccfbcf7f8def",
+    "items/bzip2-1.0.6-mipsel-Os/truth.json": "2f0e536875f41978ff9297582c90d2f5259606dd10483412c24e388d8c7b0137"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-x86_64-O0": {
+   "files": {
+    "items/bzip2-1.0.6-x86_64-O0/prog": "470b26970f7498c4c91e8b938dc6c04161b47926221bee7bbb60f1ec65769423",
+    "items/bzip2-1.0.6-x86_64-O0/truth.json": "68054d704d908980aac9cfee95e7a0f416e8c6b8e66878a5377201b18612fe8c"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-x86_64-O2": {
+   "files": {
+    "items/bzip2-1.0.6-x86_64-O2/prog": "6c9e8650eb18af9f9688d6964893eb4090b186f6d4108dbb9d3cd2f5bafe06af",
+    "items/bzip2-1.0.6-x86_64-O2/truth.json": "a95aa2ddfa5c0fc465202923df8aab16c524a58e337d4c236b5eb684ed96946b"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.6-x86_64-Os": {
+   "files": {
+    "items/bzip2-1.0.6-x86_64-Os/prog": "23e608f1577ddb83181728ede98b0a874f15d947d82b390685e343ec1a26201b",
+    "items/bzip2-1.0.6-x86_64-Os/truth.json": "cf56fc71a9ac039f9fc5601d1f3a8c3e2f5a80b90cb3341fb5aea986b2a1c51d"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-aarch64-O0": {
+   "files": {
+    "items/bzip2-1.0.8-aarch64-O0/prog": "17a0de383ba6714778da629dcc2e99c8b12803d42aad1647b9c32127cd8ccaa9",
+    "items/bzip2-1.0.8-aarch64-O0/truth.json": "42a3853c62482f2daf7d836f46040981bd47d5cb8a7e2eb29b931f8c8a010155"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-aarch64-O2": {
+   "files": {
+    "items/bzip2-1.0.8-aarch64-O2/prog": "5c2042034f1b34568ac9f48430ffd612add514865cb7deec59408c90ce84fe41",
+    "items/bzip2-1.0.8-aarch64-O2/truth.json": "31653415e9caa78279a8160d5eeed49fda306a590de1c929cce6d0a3387d6185"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-aarch64-Os": {
+   "files": {
+    "items/bzip2-1.0.8-aarch64-Os/prog": "a892e6edf0348fdcbd424067d934542aa23343f9b1f0483c1fc11078debc6e28",
+    "items/bzip2-1.0.8-aarch64-Os/truth.json": "df499ff0ff9906312d4c59e5e6e7dcd35206470f933798ed274523fb1ea668cb"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-armv7-O0": {
+   "files": {
+    "items/bzip2-1.0.8-armv7-O0/prog": "cd7b19f60063fcc197639a8d99f09b63fa5dca1fcec0ea0786e4d143e621d06b",
+    "items/bzip2-1.0.8-armv7-O0/truth.json": "c5c97c42a36dffd3c57e2857941d6499f9d8f509e840433775171b4d577642e1"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-armv7-O2": {
+   "files": {
+    "items/bzip2-1.0.8-armv7-O2/prog": "b80f86f6e42ddaf17b1ba86326ea5b67b1ecfc1b70c9fb72a9ea41c8c99759d8",
+    "items/bzip2-1.0.8-armv7-O2/truth.json": "9b02ee1b91f05670f2cc44ff3c0f2b270aa0398de67a14124251057ca3189b81"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-armv7-Os": {
+   "files": {
+    "items/bzip2-1.0.8-armv7-Os/prog": "ec84b87c3a43e61a771103bce103bfee2589a432892d5538dcd2ea72c9ebe576",
+    "items/bzip2-1.0.8-armv7-Os/truth.json": "c490a9bb55d031a6e90806674d3f6c275e9e3eb8e1c92d46f5955a5754c055c4"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-mipsel-O0": {
+   "files": {
+    "items/bzip2-1.0.8-mipsel-O0/prog": "ecdf16457d018969c8c35452f0a91705113b3df62da1b48e8823c4f711552607",
+    "items/bzip2-1.0.8-mipsel-O0/truth.json": "9fb2eab91c4fd0a0d6a87efe2027289a28cef45671472d74baebb28d76417bf5"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-mipsel-O2": {
+   "files": {
+    "items/bzip2-1.0.8-mipsel-O2/prog": "6828b6782d081f23ca414fc9dbf792bfeba820fb9a6df5410a2296f6e29ce769",
+    "items/bzip2-1.0.8-mipsel-O2/truth.json": "88fef40bf0eaaa307078b7a2fec04d0093fc1882a96dfdbe192e337530606cee"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-mipsel-Os": {
+   "files": {
+    "items/bzip2-1.0.8-mipsel-Os/prog": "bb51c49d07a2f920f004be4078052bcb7e8a6b9043357ac925fa2a7d45f666b6",
+    "items/bzip2-1.0.8-mipsel-Os/truth.json": "363c3ebce785f29c194e0a358be1ffff0ca08ae1d1d141bade060d753b805812"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-x86_64-O0": {
+   "files": {
+    "items/bzip2-1.0.8-x86_64-O0/prog": "0754ca01f4b80c8f9b8a9633ea38ddf50523cc23eee61444d38a9509f254540c",
+    "items/bzip2-1.0.8-x86_64-O0/truth.json": "93fc1765362a095b1e320462a829baff19ad7b93fe798654e0ccc97644cd7c41"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-x86_64-O2": {
+   "files": {
+    "items/bzip2-1.0.8-x86_64-O2/prog": "a5349ddcd430bb4d321784bff15384e096776d215279aead560b90788a1be1c0",
+    "items/bzip2-1.0.8-x86_64-O2/truth.json": "ccdcc726df8677498cbbed6c6386d340caf83badc78ba255a8189200ea8ec6c1"
+   },
+   "library": "bzip2"
+  },
+  "bzip2-1.0.8-x86_64-Os": {
+   "files": {
+    "items/bzip2-1.0.8-x86_64-Os/prog": "c448f470362db29cd1cc95b39a71013e94cb26dd0d99bf14adba0c94c0babe9f",
+    "items/bzip2-1.0.8-x86_64-Os/truth.json": "01037304b8ec553420a55bc6300c5fe7d300ab348cf650659878c48b0b3f7a9d"
+   },
+   "library": "bzip2"
+  },
+  "cjson-1.7.15-aarch64-O0": {
+   "files": {
+    "items/cjson-1.7.15-aarch64-O0/prog": "f7867ddc8f48f07e8331bd62983b9f206437778d3e7161a336f985626b88a24a",
+    "items/cjson-1.7.15-aarch64-O0/truth.json": "e6e6659a1e1b0748d6428cc2c1a2c50b65a360ea3fda739b373247a8b3d8e813"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.15-aarch64-O2": {
+   "files": {
+    "items/cjson-1.7.15-aarch64-O2/prog": "b14aba063ca70d36d8cd76ba67c32e72ebf8dd8eea8c36633c00b6a50b7542d4",
+    "items/cjson-1.7.15-aarch64-O2/truth.json": "ed7556c45d8bd3e570528f3d5f8430a4024d909bec2574ebf529980741cccf4a"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.15-aarch64-Os": {
+   "files": {
+    "items/cjson-1.7.15-aarch64-Os/prog": "92864f1cc6170719528f75e5039f6705bd108c6383f4a619ff9eddce10388ae5",
+    "items/cjson-1.7.15-aarch64-Os/truth.json": "831ece4b5608f6c671dc2790f607a9e729b34371b67a6fadfccbd932a17edf5e"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.15-armv7-O0": {
+   "files": {
+    "items/cjson-1.7.15-armv7-O0/prog": "fe2fac30ebb0b4deb902e1d7a68c5a606711ea4879993307d0e66539a8d559de",
+    "items/cjson-1.7.15-armv7-O0/truth.json": "44d4de2bece92366ccc470f50eaab67f1c24d8cde2c91bf1a3d1bf5b37829226"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.15-armv7-O2": {
+   "files": {
+    "items/cjson-1.7.15-armv7-O2/prog": "e2d8de7e315f15dfb22edf3454f3d98f63f0686175cca56c69202369e3de3c08",
+    "items/cjson-1.7.15-armv7-O2/truth.json": "9ea0051e9d0b971b661ea43379e766c71c0d36a2484bfacdfec272c4cdee6760"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.15-armv7-Os": {
+   "files": {
+    "items/cjson-1.7.15-armv7-Os/prog": "8ef115dff9d494e304027eb5e24023d166fbe26e0e81d16c4026fda5b68e2a58",
+    "items/cjson-1.7.15-armv7-Os/truth.json": "2222571b5e8540675210509e27258f9d4f1d3e4d87d7c57d8cc4b44a39854385"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.15-mipsel-O0": {
+   "files": {
+    "items/cjson-1.7.15-mipsel-O0/prog": "2ed3aa391e79ea8ae59daf2f76f56bb26710db7b73f72a1c99a893679a7d21a0",
+    "items/cjson-1.7.15-mipsel-O0/truth.json": "68c2ed404602d24f418feab129ec1943ef24d8adc46cf1a16bdcf227412ad312"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.15-mipsel-O2": {
+   "files": {
+    "items/cjson-1.7.15-mipsel-O2/prog": "4f4f8a84fa5a6b99394d519f9d31389717edd04efcd1f552e65b7ed4b773d621",
+    "items/cjson-1.7.15-mipsel-O2/truth.json": "94d504231bd844be18ba9cad365215f54ec1bb5492b95876c8a690cafc39753d"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.15-mipsel-Os": {
+   "files": {
+    "items/cjson-1.7.15-mipsel-Os/prog": "e2343e5d4a704b4887c69ccfd10be2c4070a636c831d0d4642d40a5ac71d15cf",
+    "items/cjson-1.7.15-mipsel-Os/truth.json": "af4b0d019456428fa08206b256525cab7b7a14fe8dc2ff341687dfac99012c91"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.15-x86_64-O0": {
+   "files": {
+    "items/cjson-1.7.15-x86_64-O0/prog": "593b1e7bc52efb3a321c20d3af42831da065bf9b2715d9b2ac2a7601feba0ef6",
+    "items/cjson-1.7.15-x86_64-O0/truth.json": "b36006499ee33d9a79c7a0e1a5f7d7b2469e05e901185f0fb756989479f3fc3f"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.15-x86_64-O2": {
+   "files": {
+    "items/cjson-1.7.15-x86_64-O2/prog": "7fda2b0bef1011ca4a0873e7cea9c5c807cfff17be5f4328bfcde7b7ec8f51fa",
+    "items/cjson-1.7.15-x86_64-O2/truth.json": "b1b79f63e18a1038915725c8ce964bdb1c541a7c4fce643c2e28f922159e4c92"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.15-x86_64-Os": {
+   "files": {
+    "items/cjson-1.7.15-x86_64-Os/prog": "0167d2af8a602b380b845c1f5b36a05bf7eb79d896dddf0c52e9fbd9c4367180",
+    "items/cjson-1.7.15-x86_64-Os/truth.json": "e8abb156233cd0f4948ed3f4a58d7f015980647143d843e22beff16d21e4f289"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-aarch64-O0": {
+   "files": {
+    "items/cjson-1.7.17-aarch64-O0/prog": "99befe854e645fd53ba75f689631933c23ced11324c1f69fb7c2b3a2b84a2fbd",
+    "items/cjson-1.7.17-aarch64-O0/truth.json": "480c0983cd4da634a46721ca68062fd61e2e4abe0673a39c7dda58ac2d3d0729"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-aarch64-O2": {
+   "files": {
+    "items/cjson-1.7.17-aarch64-O2/prog": "87ab6156d72e1b619bc13c6904d83bc0e844e08e6f3526b3c2ea8c57b65f872c",
+    "items/cjson-1.7.17-aarch64-O2/truth.json": "f06ee0a41322c607286b78e5232bdfbcf758d3488041c3f81052bd19638a3a04"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-aarch64-Os": {
+   "files": {
+    "items/cjson-1.7.17-aarch64-Os/prog": "1ad97a96c8dc6c24a0f51d63fe5164b76a3dbf3673a985d7cfcfabbed5e924b5",
+    "items/cjson-1.7.17-aarch64-Os/truth.json": "26172bf63e54a5bf6d57acf751a0947c247af21111732ca1c58e4a343233f865"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-armv7-O0": {
+   "files": {
+    "items/cjson-1.7.17-armv7-O0/prog": "e557edc815a5bfb3ed088ef0020328f2a3b42985ebacac3500529b10741c6743",
+    "items/cjson-1.7.17-armv7-O0/truth.json": "3f60fc73b9e544cc0711ea1d387950330efcea435c8a84a2e26ec80098ff7a25"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-armv7-O2": {
+   "files": {
+    "items/cjson-1.7.17-armv7-O2/prog": "59cb1501bf8faa432413efe442dc301d046e0ba4b727ee9ea637ebc741df74d4",
+    "items/cjson-1.7.17-armv7-O2/truth.json": "a52e1db66de0cbb1d1f3ef7e7f435dcce27aa9951d25a2f55d9f5182be1efc7f"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-armv7-Os": {
+   "files": {
+    "items/cjson-1.7.17-armv7-Os/prog": "c51dc1797f36699df46e8ad4d0569b7a34aa19535c235802f222649f9ddd06b1",
+    "items/cjson-1.7.17-armv7-Os/truth.json": "cfad5d803bd0d97843761fd50c8ef8f05b0cc6a5cc1b2608687df620d6365c9a"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-mipsel-O0": {
+   "files": {
+    "items/cjson-1.7.17-mipsel-O0/prog": "7bfbfbda60889203c97a01df62f55a55fb56d2a3ffff44dadfbd6d6ce7bbd554",
+    "items/cjson-1.7.17-mipsel-O0/truth.json": "edc3b1150a5a25b50a0fafc29e73e231c6bf17ca68f3c50caa3a827e46120746"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-mipsel-O2": {
+   "files": {
+    "items/cjson-1.7.17-mipsel-O2/prog": "064db63f6bb41ba218e85f380c2573c5085c1763709a05d06d02a8bbfa782b0b",
+    "items/cjson-1.7.17-mipsel-O2/truth.json": "ab79dac64a9fb46e04ce7ffb328ac8a55e74c2382727a96a7404a6876c5babdd"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-mipsel-Os": {
+   "files": {
+    "items/cjson-1.7.17-mipsel-Os/prog": "8da74a8e3630a843be4743a588169d216701cda2325e083576bac4d3f73ea302",
+    "items/cjson-1.7.17-mipsel-Os/truth.json": "c26ba66983de2c8f53033010df63e50d6b6b9ffdcf6df52c633ab2b0d2e2b028"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-x86_64-O0": {
+   "files": {
+    "items/cjson-1.7.17-x86_64-O0/prog": "6fffd7dff87869f8481b78a3a4bc556374d34880349d4d808350f58feedf43b4",
+    "items/cjson-1.7.17-x86_64-O0/truth.json": "5218a34c194f20114cf6a0f360bbcd7d3c9c9f13a2f819f45d76029f36bbe819"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-x86_64-O2": {
+   "files": {
+    "items/cjson-1.7.17-x86_64-O2/prog": "28a352d8f5d8c1c32df730fc0fc7a9ae1455c71d03d56f7289e6e11bc08abe5c",
+    "items/cjson-1.7.17-x86_64-O2/truth.json": "5e40beb6e1b36575a2248e50191806b12e0058ea2dc274d50e70d8522cafb708"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.17-x86_64-Os": {
+   "files": {
+    "items/cjson-1.7.17-x86_64-Os/prog": "8ad73c526e37ffd52869b4c6e19f02673353ada0d399d99cfe08364eecbe1e91",
+    "items/cjson-1.7.17-x86_64-Os/truth.json": "2be8f2ed97f38000a541677173b269e8634deefa90dd5782794643924779e12e"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-aarch64-O0": {
+   "files": {
+    "items/cjson-1.7.18-aarch64-O0/prog": "37ccf2682da5afe4b0fecda73a6752a0b8448a85952adc5f2a269cf7923bb92c",
+    "items/cjson-1.7.18-aarch64-O0/truth.json": "39337981fe9861b31cfadf47ecd5e5a132a31fe00a4e3557769c0a807b308ffd"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-aarch64-O2": {
+   "files": {
+    "items/cjson-1.7.18-aarch64-O2/prog": "8586d1301b1fef42653cbff75167274902d9bf8d905cda07603be41848ed203c",
+    "items/cjson-1.7.18-aarch64-O2/truth.json": "52046a9cb70369b1c0a42470f309fd414643c7b783704ebce8de2a75e6d5aba3"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-aarch64-Os": {
+   "files": {
+    "items/cjson-1.7.18-aarch64-Os/prog": "c82a635758755142021bfc2b50378912d03f7eab99dfccaf7682fa064b9c198d",
+    "items/cjson-1.7.18-aarch64-Os/truth.json": "255f0415eb01a6830781b44718604f6055d578e8f9a9266bfbdbde6184acaab7"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-armv7-O0": {
+   "files": {
+    "items/cjson-1.7.18-armv7-O0/prog": "5e018d19bfdae38589dce77266816966365132f77344613b68c72886ea595014",
+    "items/cjson-1.7.18-armv7-O0/truth.json": "fda2f547afdae4cc3bcbcec1b1b06b58bf5cec5cbb5f83216b061ebbd23b0906"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-armv7-O2": {
+   "files": {
+    "items/cjson-1.7.18-armv7-O2/prog": "d06f96d8cdb97b79667e7ce387644d2c074774fdf0ca6b601ef21b96e7fefee2",
+    "items/cjson-1.7.18-armv7-O2/truth.json": "e3e8a4a39a228b93a4bd273e0efe7971e2f0aa8249323096b49dfe0368de8fea"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-armv7-Os": {
+   "files": {
+    "items/cjson-1.7.18-armv7-Os/prog": "2c9a72c13936dcd3e039fbf0fb0696abe91d7b1209d35ccc1af93605147ca179",
+    "items/cjson-1.7.18-armv7-Os/truth.json": "70bce5091223247310472789843e933093b776a8794340e405e616c4b9591081"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-mipsel-O0": {
+   "files": {
+    "items/cjson-1.7.18-mipsel-O0/prog": "ebf32ced18bb3ce1c487db43cf0be09568f653c0b670f5ea4d9c36d7076a25da",
+    "items/cjson-1.7.18-mipsel-O0/truth.json": "7003fa57296dee6d151fae211acbcd5ca538bac3108660fc98454d5a35338bde"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-mipsel-O2": {
+   "files": {
+    "items/cjson-1.7.18-mipsel-O2/prog": "ef1e14046d3d8bc1c02a1177e3a2fe0b618b436627af278d627e487aa39b77f2",
+    "items/cjson-1.7.18-mipsel-O2/truth.json": "e3a5ff34355b873dc6bfc73e13e3a0e0a62a24bbacd7cebdf3d1e2a292ad57c6"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-mipsel-Os": {
+   "files": {
+    "items/cjson-1.7.18-mipsel-Os/prog": "4b6d6328539f15da20bf6e13a61f30dd0dab124d31916b310fdf08a9d487a49c",
+    "items/cjson-1.7.18-mipsel-Os/truth.json": "67f4cb9ed4cfa4f8e60a476a4655699f65540f6ba546e7c2e9a66d9858025072"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-x86_64-O0": {
+   "files": {
+    "items/cjson-1.7.18-x86_64-O0/prog": "6d1f90f3e0ab5bcc3fc1d6a358279fa2aae9851d256ad380137a71384f258ca0",
+    "items/cjson-1.7.18-x86_64-O0/truth.json": "5993bcd46e430adb70f395bd8ea654d75ff6c63af1ba372de297081ca05b188b"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-x86_64-O2": {
+   "files": {
+    "items/cjson-1.7.18-x86_64-O2/prog": "d258555514835d0fe4063df9b81a4e124b261b9dac235b15872351d6604f0ded",
+    "items/cjson-1.7.18-x86_64-O2/truth.json": "40e6dbe3044c99182ce4d78c13d8a34063763b931407697627122937abc93e97"
+   },
+   "library": "cjson"
+  },
+  "cjson-1.7.18-x86_64-Os": {
+   "files": {
+    "items/cjson-1.7.18-x86_64-Os/prog": "84bda6c7808a3b920a0b3bc595b40e6d156b27872e3f8421562f4610535bb2d2",
+    "items/cjson-1.7.18-x86_64-Os/truth.json": "9d9db0f285118332c9da1dc55ec6716bafb05765b14399f9be05aa059720b68a"
+   },
+   "library": "cjson"
+  },
+  "expat-2.2.10-aarch64-O0": {
+   "files": {
+    "items/expat-2.2.10-aarch64-O0/prog": "489f96e5cf2bec869b98b5a59158dfb1feea7aed57af2bfc95e5cfd76dc40ff0",
+    "items/expat-2.2.10-aarch64-O0/truth.json": "7324b805d5f2691426f4288ddf315c4d81646ddeba0ef42805d8b536626631ab"
+   },
+   "library": "expat"
+  },
+  "expat-2.2.10-aarch64-O2": {
+   "files": {
+    "items/expat-2.2.10-aarch64-O2/prog": "5d039bc6292c47f8d51676168efe075c02658ecf76cdc95254bfb913bc203c4b",
+    "items/expat-2.2.10-aarch64-O2/truth.json": "72f4be4cd8d8d6164a4a12f9128f93f33d3bf6c7fe291fc28b53862109e15ca3"
+   },
+   "library": "expat"
+  },
+  "expat-2.2.10-aarch64-Os": {
+   "files": {
+    "items/expat-2.2.10-aarch64-Os/prog": "e2c733d6e1a9c1c781cc3ca2209906c9bdd63bf2c6a4d3c4c6a7289a47c48876",
+    "items/expat-2.2.10-aarch64-Os/truth.json": "6ca80f5d13c50fc0987a2b237f6f4237b96001169ea1c6e66bcc68006a4999f9"
+   },
+   "library": "expat"
+  },
+  "expat-2.2.10-armv7-O0": {
+   "files": {
+    "items/expat-2.2.10-armv7-O0/prog": "0abdca99080f4fd3d9b72fcf9dd5f0eb908c68b8a16764139bb54bb39b4dff2f",
+    "items/expat-2.2.10-armv7-O0/truth.json": "b3cda16bc68c1319b3fa3458848941bd238669112fba61414a623db7c7d19c34"
+   },
+   "library": "expat"
+  },
+  "expat-2.2.10-armv7-O2": {
+   "files": {
+    "items/expat-2.2.10-armv7-O2/prog": "3ce1fc08ef9fc0ba963839637bde11ff9c95c36fb5d830ece4828a325ece0d6b",
+    "items/expat-2.2.10-armv7-O2/truth.json": "abc036db9c638710121722cd6ef38808542ac5473285d80a4943abf3b1275d71"
+   },
+   "library": "expat"
+  },
+  "expat-2.2.10-armv7-Os": {
+   "files": {
+    "items/expat-2.2.10-armv7-Os/prog": "23c749c98c8b24a165ac79d826bec6681f6b1517c83ec386b249bac8873893f1",
+    "items/expat-2.2.10-armv7-Os/truth.json": "e0b25a5e4c0dcc2339eba294d2d0ce6b7e8743571a45284a0d1bf130c92ce8f8"
+   },
+   "library": "expat"
+  },
+  "expat-2.2.10-mipsel-O0": {
+   "files": {
+    "items/expat-2.2.10-mipsel-O0/prog": "42a199d0f49e0941e9993f961295c953dda2bf77a6865b99ae1b1fb6198811f4",
+    "items/expat-2.2.10-mipsel-O0/truth.json": "e33c8ebb8345b103c568e1f4af0c335e08427d567e7b1160ed1ccd31bff28bff"
+   },
+   "library": "expat"
+  },
+  "expat-2.2.10-mipsel-O2": {
+   "files": {
+    "items/expat-2.2.10-mipsel-O2/prog": "e751d19b7beefe6813f77430c67c2e2f2e673706378b6e8b6585bc89111b429f",
+    "items/expat-2.2.10-mipsel-O2/truth.json": "72bb09bd14b5ef5224cbbf6aaf277876daa08660b0d5ad437edd572a4f565eb1"
+   },
+   "library": "expat"
+  },
+  "expat-2.2.10-mipsel-Os": {
+   "files": {
+    "items/expat-2.2.10-mipsel-Os/prog": "a5e498bcd6007454bccb09d847c4b18021373d8e5e027c63b054d5a1b7964b0e",
+    "items/expat-2.2.10-mipsel-Os/truth.json": "f64f1cde1260781603cb63c9a2b2fc95b27a582b8ff382db45d7bd1b02aca5d1"
+   },
+   "library": "expat"
+  },
+  "expat-2.2.10-x86_64-O0": {
+   "files": {
+    "items/expat-2.2.10-x86_64-O0/prog": "03f49d3fb41cb3d855afef32a7450a450c61ebb43ca33bb362d20ac0d1b2531b",
+    "items/expat-2.2.10-x86_64-O0/truth.json": "ef2b3857a46fecb1191213ecb206d090441a01806115ae2bb4abb7d36ddb5371"
+   },
+   "library": "expat"
+  },
+  "expat-2.2.10-x86_64-O2": {
+   "files": {
+    "items/expat-2.2.10-x86_64-O2/prog": "371f72bc2dd4c56262fb25d42e386396201e9f5694223ef183ce5d62e8709c2e",
+    "items/expat-2.2.10-x86_64-O2/truth.json": "c13981296cf7c9e2423df2a13532650f0098e2f2af73c1f92fdb69a4f265e476"
+   },
+   "library": "expat"
+  },
+  "expat-2.2.10-x86_64-Os": {
+   "files": {
+    "items/expat-2.2.10-x86_64-Os/prog": "a1092992b2b57ce726b08053fe7ead990c73ab9dd979fd57a4407118d9a2b67f",
+    "items/expat-2.2.10-x86_64-Os/truth.json": "941dc7a2e95d347f701e97c9ba7613cbff17ae3e047d5a7bd926f4c8aacdd7fa"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-aarch64-O0": {
+   "files": {
+    "items/expat-2.5.0-aarch64-O0/prog": "9d410bdf8233855e40db1ab40d6faf6f49ec7d4f7b44438161d212daac709167",
+    "items/expat-2.5.0-aarch64-O0/truth.json": "274be6981fddee0311b7eae67cfd58eaf687784586a056ca64f8f83145da4898"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-aarch64-O2": {
+   "files": {
+    "items/expat-2.5.0-aarch64-O2/prog": "2d72fd3f3d6777b867949e17f58084aa91baa49fac4bfa79638bc48a7271acab",
+    "items/expat-2.5.0-aarch64-O2/truth.json": "d68f99451a4effeae076db5a42fddb23434be250ffa10ac78362fa43cb517782"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-aarch64-Os": {
+   "files": {
+    "items/expat-2.5.0-aarch64-Os/prog": "d6289b00833a42dd38e49382d0040bab1cf3bf6e820028dadc5622677c79c694",
+    "items/expat-2.5.0-aarch64-Os/truth.json": "7069337e75eed187c76ee56d95df3cc61104f2ca9196509b63d47899879e85be"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-armv7-O0": {
+   "files": {
+    "items/expat-2.5.0-armv7-O0/prog": "b420a09cc8b11dfc8b3fc687913acb85f2eb897e24c8d21369a585f2d2ce820e",
+    "items/expat-2.5.0-armv7-O0/truth.json": "dcf0ed9a37f598a28486d817b46eb52dbdaf357122180522f40f14fbf73effab"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-armv7-O2": {
+   "files": {
+    "items/expat-2.5.0-armv7-O2/prog": "0b21517740108f04601b5dd36f5abd3a68574aabea62ea375774cb3d6fa7ef7c",
+    "items/expat-2.5.0-armv7-O2/truth.json": "99e69d5b84644be0cd6c136827080df6fa6975885ef6d8327a6da89fa58becc3"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-armv7-Os": {
+   "files": {
+    "items/expat-2.5.0-armv7-Os/prog": "c233433474641e7fb95b23077f2aa17b32d81aeb1c9665fb0a8cc77eb3ab7e70",
+    "items/expat-2.5.0-armv7-Os/truth.json": "64f9092304252d401d4e9aa3637c4b37d37c058b533a972727b8022eb8b95465"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-mipsel-O0": {
+   "files": {
+    "items/expat-2.5.0-mipsel-O0/prog": "3108c89542ae8db5c05d9fd5190a83d85207bd3846e81375e64ad898331357fe",
+    "items/expat-2.5.0-mipsel-O0/truth.json": "8f9f3896fb3fc44410d85535f32d62b3ed0e7cf1a6938f5977c973253f163056"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-mipsel-O2": {
+   "files": {
+    "items/expat-2.5.0-mipsel-O2/prog": "24d9ff48ae77c5dd6e5be177980fe368e863a7dd70e086f2dc500e647fa74e70",
+    "items/expat-2.5.0-mipsel-O2/truth.json": "9caefdc6c531b7bf883a0b7b879c6ed521e71923b08a04522700cebb301f773d"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-mipsel-Os": {
+   "files": {
+    "items/expat-2.5.0-mipsel-Os/prog": "c144eab632d836200932277d197023b61e14e41029a947d93e16e0a730b1fe0a",
+    "items/expat-2.5.0-mipsel-Os/truth.json": "6ac2d578550c8a504e89c550dc888df43d5709c94a9a1a2dc37bb0f2b6b4a256"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-x86_64-O0": {
+   "files": {
+    "items/expat-2.5.0-x86_64-O0/prog": "b5174b4594621c7563b58e5cc0a4bf125891524f0ca5965de622604b04d39f2d",
+    "items/expat-2.5.0-x86_64-O0/truth.json": "5d652133ab14de9ea27d6124056a27ab6146ec21880dc1867d09ec8a020aa105"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-x86_64-O2": {
+   "files": {
+    "items/expat-2.5.0-x86_64-O2/prog": "3d1af97905a448c7411d17650b3c2f7518852cb408eac685963c481b64c6efbf",
+    "items/expat-2.5.0-x86_64-O2/truth.json": "42fcb1b44f111ecd3b90930c051755fbe8b7e11767f29275ff0ff921952f2ac4"
+   },
+   "library": "expat"
+  },
+  "expat-2.5.0-x86_64-Os": {
+   "files": {
+    "items/expat-2.5.0-x86_64-Os/prog": "ddcd5038c5edc1d3f01cf68c86b5fbbb21e867a82fcf3c449a6271b0174edd98",
+    "items/expat-2.5.0-x86_64-Os/truth.json": "902b0ab93c04ecbd3814d08410951fafb0aa1c6d6257b594d449ab2e21767ab4"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-aarch64-O0": {
+   "files": {
+    "items/expat-2.6.4-aarch64-O0/prog": "59e5a13d6b8bd060fd358c14ddf549a87614a949a85e7cdb5378162c1fdc668f",
+    "items/expat-2.6.4-aarch64-O0/truth.json": "581856df02451082749ef35c14b5e52648658fff59d46f330fdc1acb54b13806"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-aarch64-O2": {
+   "files": {
+    "items/expat-2.6.4-aarch64-O2/prog": "0ea6392247624e630ec0adabbe97eb64e328f67ef1e1bdb66670935cdd597ee1",
+    "items/expat-2.6.4-aarch64-O2/truth.json": "e0bbfa789c6136e323f49b2b55e16a21c8dcf2c7c67139d36775a66f76f2a5c8"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-aarch64-Os": {
+   "files": {
+    "items/expat-2.6.4-aarch64-Os/prog": "03bcab0bc189c57f74ceab6ef5602e48377b9a6520a2de7b428a99ddf4dd1530",
+    "items/expat-2.6.4-aarch64-Os/truth.json": "f7942ab60422fa650e79db6d3ba8427f95c5725d24d6516457da70cce001568c"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-armv7-O0": {
+   "files": {
+    "items/expat-2.6.4-armv7-O0/prog": "5bfb04afbef7387cf4a695db61a9c0dee6ebbb06497e46102ec78c2beddc6b75",
+    "items/expat-2.6.4-armv7-O0/truth.json": "318186369ebe8743e0e688754f5f8dc9b91fa159c15b13e27a75b2017bf29016"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-armv7-O2": {
+   "files": {
+    "items/expat-2.6.4-armv7-O2/prog": "09546c5497ee49dd1723c2a46ca811f05e8794adedad73cb7bc2820872537d91",
+    "items/expat-2.6.4-armv7-O2/truth.json": "f2d0d5626f1ae3fd8a486f269492a282c8d2697bb89f8d5040ceb74005264321"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-armv7-Os": {
+   "files": {
+    "items/expat-2.6.4-armv7-Os/prog": "e797e05351ba4729fcd80113999c0006a4a5ea687669c51d9c680d7d1d80c5bc",
+    "items/expat-2.6.4-armv7-Os/truth.json": "ace63f8da387a5d59c27e6cd648bd3946985663bbf2e2afe5430fc98b69627ac"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-mipsel-O0": {
+   "files": {
+    "items/expat-2.6.4-mipsel-O0/prog": "21365ecd378eebf0a2f8f6a0340e15043a7725da71ae6e55162600f7370e29c8",
+    "items/expat-2.6.4-mipsel-O0/truth.json": "372471220b7c5784c2c0da33f77ef3931ce37e168d69d1035315efecadf31509"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-mipsel-O2": {
+   "files": {
+    "items/expat-2.6.4-mipsel-O2/prog": "ba4c11d438bb6e156f85683984c1f6458564f74fd81136477bd7bf772a117ebb",
+    "items/expat-2.6.4-mipsel-O2/truth.json": "7e2b55adb4052255118449aec235a15e5fc4e084d88bb10f87055cc60ca554d1"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-mipsel-Os": {
+   "files": {
+    "items/expat-2.6.4-mipsel-Os/prog": "0762446233421b0600c6ec0424de9d5bf0e741262597cee7beda330dfbce3899",
+    "items/expat-2.6.4-mipsel-Os/truth.json": "304ce8dbf7b90e70c9a0b73dd8dd49da478c02619731f2f7362e954c42886a04"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-x86_64-O0": {
+   "files": {
+    "items/expat-2.6.4-x86_64-O0/prog": "a3e65894338ac623e7f2af2910f608b005ff119239f77976c5ade87b35c8d086",
+    "items/expat-2.6.4-x86_64-O0/truth.json": "d4405af50b163b12a4e2fb0a2ffc8cdb9f3d011c9084f73073e435ab66c01f65"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-x86_64-O2": {
+   "files": {
+    "items/expat-2.6.4-x86_64-O2/prog": "d8e2d6f284efd256308db03c60293070efbad5a59067ffc2a1c5209f49ba4220",
+    "items/expat-2.6.4-x86_64-O2/truth.json": "1448e9d300a182f283946b24c1903220cc4e18a36373689062ffbc5e907b171b"
+   },
+   "library": "expat"
+  },
+  "expat-2.6.4-x86_64-Os": {
+   "files": {
+    "items/expat-2.6.4-x86_64-Os/prog": "65f0da3e931023c2b981e2f603222385d2149d34df12a276994dc1511177f6c2",
+    "items/expat-2.6.4-x86_64-Os/truth.json": "787410a283b44bbabec79405408711b8b3700d2253c1b4ee50b1716d821dfe67"
+   },
+   "library": "expat"
+  },
+  "jansson-2.13.1-aarch64-O0": {
+   "files": {
+    "items/jansson-2.13.1-aarch64-O0/prog": "feb6e4470154d31ed39c1e9416363745ba6f4394cd2a615d6bf5d2032857b80c",
+    "items/jansson-2.13.1-aarch64-O0/truth.json": "851e3e23dec4d442e01fa51293e0a2b2c435e8ec8e7dfe7a3aa8ef48d2a53ece"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.13.1-aarch64-O2": {
+   "files": {
+    "items/jansson-2.13.1-aarch64-O2/prog": "b6bbd6d0cea1e2c84a2baf686c629a37e5ae633f3490bd612d0359df5b2e892d",
+    "items/jansson-2.13.1-aarch64-O2/truth.json": "9a59d30d62be8b898c433e8625f4ffa2837b6f95dddb6f11813ea1cf166e9a49"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.13.1-aarch64-Os": {
+   "files": {
+    "items/jansson-2.13.1-aarch64-Os/prog": "f581ff5759e7830db5f08922cf125ce222837befac93a6c95ff9a180da23cc18",
+    "items/jansson-2.13.1-aarch64-Os/truth.json": "7212e88fdf49557ba1158f5372889ed32e57cc8ed9d51bb7ef8c61ccb135fcd2"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.13.1-armv7-O0": {
+   "files": {
+    "items/jansson-2.13.1-armv7-O0/prog": "fd896ae2904fc1612d9f146befe0509fadf07f355788cba65669a0b3b9c5b90b",
+    "items/jansson-2.13.1-armv7-O0/truth.json": "409ae4e67ab018de965edb044f6119861f4b274effcec834e5da8c004be2e042"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.13.1-armv7-O2": {
+   "files": {
+    "items/jansson-2.13.1-armv7-O2/prog": "13f192803121e84d03bde0293020446ea223f48e057eebfbf21a7d4b287e1216",
+    "items/jansson-2.13.1-armv7-O2/truth.json": "5d4a841ec2c5e045dc6b1d3014f4ef566e147eff3ae019d528c992bdedc1ab36"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.13.1-armv7-Os": {
+   "files": {
+    "items/jansson-2.13.1-armv7-Os/prog": "a9fe572b718bc0df74871f3b36fa6d936d20c2e3d3bc9217b1aee4aedd5d9d70",
+    "items/jansson-2.13.1-armv7-Os/truth.json": "5f85cf5cf9dab626976b18ed0440d583bd76fd4035fedad5ee5fcbcc21a7c96e"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.13.1-mipsel-O0": {
+   "files": {
+    "items/jansson-2.13.1-mipsel-O0/prog": "ac8f9a69f9c59bc7e190e2dfbeadd34ad0739f618f87a828cdd489d1a08f3850",
+    "items/jansson-2.13.1-mipsel-O0/truth.json": "0a361ab0ed9de8893b57a7d80279137b016b5621971cee9dd4a7816c82abafa3"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.13.1-mipsel-O2": {
+   "files": {
+    "items/jansson-2.13.1-mipsel-O2/prog": "3f05185f2511523de65a935b136bbd3cfae727743c95ce3bb6b4fdd0a7c73155",
+    "items/jansson-2.13.1-mipsel-O2/truth.json": "56a87f36feeb39110549681a84a49621125fc180c08e317c3ac7cfbc47e7e17e"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.13.1-mipsel-Os": {
+   "files": {
+    "items/jansson-2.13.1-mipsel-Os/prog": "2ac187c87b5ade74e209eb2f456d743af1cf6389359182990a54388da12fde4a",
+    "items/jansson-2.13.1-mipsel-Os/truth.json": "10ec55d85c7a855362eb6bbf29f1f1a5e41b58a7ae006d9023bdb3d696a4d60c"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.13.1-x86_64-O0": {
+   "files": {
+    "items/jansson-2.13.1-x86_64-O0/prog": "fc425c97f19698b855a222756c234a16f459752e6be103620a5146c6d07b4846",
+    "items/jansson-2.13.1-x86_64-O0/truth.json": "f5f3bd6fbd8ad8565f7693ff1716ffc753737014682658a28fd40912cecb8eba"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.13.1-x86_64-O2": {
+   "files": {
+    "items/jansson-2.13.1-x86_64-O2/prog": "bf30920ca8e9badb0bbf57e42c1cf2ee2775eb697f08f2324989d4054844f153",
+    "items/jansson-2.13.1-x86_64-O2/truth.json": "02a90c4e36d701833429e5c791ecc902ee491b05929edacf173dd0244f00cdea"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.13.1-x86_64-Os": {
+   "files": {
+    "items/jansson-2.13.1-x86_64-Os/prog": "f84cc7c13a53d7a7b853e977e980cc3ab5dd24e05bf3ff787fe9e20d11318b73",
+    "items/jansson-2.13.1-x86_64-Os/truth.json": "34d2108357197d9f2cce6834b9822f2c1226f0475a15d2717e7de69fb034d0f5"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-aarch64-O0": {
+   "files": {
+    "items/jansson-2.14-aarch64-O0/prog": "c8818cbaa7dd634c7608db205711ecc9af01f160df8a9f7719ab3a505d558abe",
+    "items/jansson-2.14-aarch64-O0/truth.json": "2fcfa1b60ee243e39f7276788e52afb25db8fe292491a7f3ee943a83d903e5b8"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-aarch64-O2": {
+   "files": {
+    "items/jansson-2.14-aarch64-O2/prog": "45b9ebb378358ae66db82e0fbc6b91bf848c65a2f9b8132296ca7d7be84d12fa",
+    "items/jansson-2.14-aarch64-O2/truth.json": "3edca90a9596a757651ba7eb7488ae93e5a5baf68b224ca8489295958d160dd9"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-aarch64-Os": {
+   "files": {
+    "items/jansson-2.14-aarch64-Os/prog": "47bda93cb41d807478a14a186dd8c7ea02288fedcd022d05bfa51b0f48dc62ae",
+    "items/jansson-2.14-aarch64-Os/truth.json": "dff6adda6bc7dee63dfbc99dacd8a6d1a849f2e0373b74a70a9650dd6f017acf"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-armv7-O0": {
+   "files": {
+    "items/jansson-2.14-armv7-O0/prog": "f3022f8557f1a8c3aa4fbeceeec8a63e4fbe18bc7c664904116f274668b425ef",
+    "items/jansson-2.14-armv7-O0/truth.json": "97ab5749e7c7bcccb696e491693b44a146f4692ef7e1d0101796cf8bfa757aa1"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-armv7-O2": {
+   "files": {
+    "items/jansson-2.14-armv7-O2/prog": "99b6a50ea9c1fa2b384b4ac6e0610ea57ad92c14cb7f6feceb9b2965a396bcaf",
+    "items/jansson-2.14-armv7-O2/truth.json": "ae00c231c535389f277797047ab8ab262f4611eb7303971d2fa90cd8f475132a"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-armv7-Os": {
+   "files": {
+    "items/jansson-2.14-armv7-Os/prog": "fbbcc2dcef6c3ffe1f30cc8b1e7baca074776a8e0de3668feeaa62a479fb0b00",
+    "items/jansson-2.14-armv7-Os/truth.json": "079b1e1f3d36b7d88434ca6cc88b80e87711fcff83a674f28cfe3d366edb8710"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-mipsel-O0": {
+   "files": {
+    "items/jansson-2.14-mipsel-O0/prog": "9b42b1ac31e9cf23e9dfd46d454e424d15008cac43e83a5a1c9932e59e5b5daf",
+    "items/jansson-2.14-mipsel-O0/truth.json": "8bc9764856ba5e0b82e2f82f6b33b9b71504f2eca4aeb0a24cade26d732fe448"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-mipsel-O2": {
+   "files": {
+    "items/jansson-2.14-mipsel-O2/prog": "91d230097e75862c3dbd88a75aa733f732abddb2b7412764391bbea268bd7826",
+    "items/jansson-2.14-mipsel-O2/truth.json": "6f507e57e33e0e4ad873802de0a758882320260f9ad59d27e5a7f99bd95c9925"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-mipsel-Os": {
+   "files": {
+    "items/jansson-2.14-mipsel-Os/prog": "a5196c9389207014c7e2db8cf1dac09840be28d1de3adc5ab035eff6611b8c01",
+    "items/jansson-2.14-mipsel-Os/truth.json": "223a65756c16287b29c7b837c49aa82cb0be2900b5146ecab666770f449a090e"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-x86_64-O0": {
+   "files": {
+    "items/jansson-2.14-x86_64-O0/prog": "b76e90e88d37a2c526b0b439750ca9e1ea74fffa5162e12b21a6dc222d2f622f",
+    "items/jansson-2.14-x86_64-O0/truth.json": "55d83c5e87173f5c34b5bce3eb300ffe16e65483ac2524419bfac3fd1808d294"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-x86_64-O2": {
+   "files": {
+    "items/jansson-2.14-x86_64-O2/prog": "d749e87ee635328b5e84a00f84b7d22c26d4a92be7751f75df42e96f4c1cba63",
+    "items/jansson-2.14-x86_64-O2/truth.json": "69b125a46fe03a5d6dbbad8552f679c8028b821403b1c4e797a38d7dd2678e11"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14-x86_64-Os": {
+   "files": {
+    "items/jansson-2.14-x86_64-Os/prog": "e3e929f01d49bbe99d96af77d213a0e252a2f3d833dd151ed1e9a0a50b256a53",
+    "items/jansson-2.14-x86_64-Os/truth.json": "b81fdd05381fd38278e7b1c5689b36007a58ab9a67f9d469ade7f2bdeeb74c4e"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-aarch64-O0": {
+   "files": {
+    "items/jansson-2.14.1-aarch64-O0/prog": "3da61e7b2b2c8b1eb1faac4e844e54cffc8c49720bc9322103655eb380dd2acf",
+    "items/jansson-2.14.1-aarch64-O0/truth.json": "1dd37c33c7578f3421e4a4bfee886307fe98511692cbf4a036745e19ddf953d4"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-aarch64-O2": {
+   "files": {
+    "items/jansson-2.14.1-aarch64-O2/prog": "0dfc9dea8ca588e948d63ccae76dd519a2486783be343ef8ffd9dcf388f11f5a",
+    "items/jansson-2.14.1-aarch64-O2/truth.json": "c27db4a5cb09465531274aecf5569265fce411ace5a426cd3d8b4894ae93cfc7"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-aarch64-Os": {
+   "files": {
+    "items/jansson-2.14.1-aarch64-Os/prog": "6381d27969ba3e83abe1ed75d2df96b3c8b60f635a811c9028f5b029722b3721",
+    "items/jansson-2.14.1-aarch64-Os/truth.json": "8f7d1a2dd63f6d89b0c96ecfe5bfbe24712f9fded7fb171f5056a994830e2225"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-armv7-O0": {
+   "files": {
+    "items/jansson-2.14.1-armv7-O0/prog": "c1c056c592d0f645c53b800a64095d0f19edf587e4fd008fca6183549b9e46cc",
+    "items/jansson-2.14.1-armv7-O0/truth.json": "bd8e922f12c0c1af60c42557f79df7fedde8b1945226d796a0edd52f5c0656a5"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-armv7-O2": {
+   "files": {
+    "items/jansson-2.14.1-armv7-O2/prog": "69959d496f763056557906f91900e446779f5ee1f35fb00f531350b468e91660",
+    "items/jansson-2.14.1-armv7-O2/truth.json": "ddfdd99b00da802b598130b53b67bcf9ed54d171916cb33bc01838cd2a67c258"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-armv7-Os": {
+   "files": {
+    "items/jansson-2.14.1-armv7-Os/prog": "59bfeb05f442b6449dbc4194cf331cf8efa6d8ad081edc79d13a62192544b147",
+    "items/jansson-2.14.1-armv7-Os/truth.json": "ddc6835810b61daa3bf4b6e530be084010e79f1cec43a71827d1c2f176cca873"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-mipsel-O0": {
+   "files": {
+    "items/jansson-2.14.1-mipsel-O0/prog": "ecbeb96b0b0a9d911995c13fa866187eb684a5d40965e0b3c18b5d35a31f1295",
+    "items/jansson-2.14.1-mipsel-O0/truth.json": "6e2cee456cd5af63d692847dd5f41711b64cfee1d6856d7d8e8f22bdd01d2b5d"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-mipsel-O2": {
+   "files": {
+    "items/jansson-2.14.1-mipsel-O2/prog": "9b03cd0c2630951774950e523e194d9e72e06f432f9ad5c00fc936e86b928a28",
+    "items/jansson-2.14.1-mipsel-O2/truth.json": "614997f18dad3fdd24af3422ff89bb476a06819bb77e23f4e96f04fa6b3f4428"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-mipsel-Os": {
+   "files": {
+    "items/jansson-2.14.1-mipsel-Os/prog": "6dfbad4e2d5c6288c052a440621f9712bf3c5289bb0f0fc2bf846567df0357a1",
+    "items/jansson-2.14.1-mipsel-Os/truth.json": "19eab9a3d508be58686ea54bb02ad700cb5234369411468d12b5c14cc7183de2"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-x86_64-O0": {
+   "files": {
+    "items/jansson-2.14.1-x86_64-O0/prog": "681b7ff4d8cbbe76582828f54c37f8a839dfd572f62c001735d1934ce48d9800",
+    "items/jansson-2.14.1-x86_64-O0/truth.json": "ede930dff2ffd46de57dea894a8711eb3cd983589f293cd6535faf76a9cebe79"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-x86_64-O2": {
+   "files": {
+    "items/jansson-2.14.1-x86_64-O2/prog": "b83b3ab5eb909caa509516adbd20f923f1a5a825ba67c2e0daad399592671022",
+    "items/jansson-2.14.1-x86_64-O2/truth.json": "c19c33500111f597b627e8cf72c43bfe8d839ef51e7adf60796676cfcec64d36"
+   },
+   "library": "jansson"
+  },
+  "jansson-2.14.1-x86_64-Os": {
+   "files": {
+    "items/jansson-2.14.1-x86_64-Os/prog": "5bc7d84e674b1be2cadbbbde12d03ef74fd2cf1014820bc80eed40624c540eb9",
+    "items/jansson-2.14.1-x86_64-Os/truth.json": "31d12a6c51ddb93a446c1c28a68ba56af124a98f25735c4677fe6ac28f46f435"
+   },
+   "library": "jansson"
+  },
+  "libjpeg-turbo-2.1.5.1-aarch64-O0": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-aarch64-O0/prog": "fb8336d2f12021bbe21b81c9639ba32ec32d4ae978522afea930b15c8da3a316",
+    "items/libjpeg-turbo-2.1.5.1-aarch64-O0/truth.json": "9a0897d96c00737ac72b45c1b8d523835bdf63fd85993045bdbddea677de9b39"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-2.1.5.1-aarch64-O2": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-aarch64-O2/prog": "5561afd4835d0ec41c97e32642165920fc9e1548fd8ba448e6055b2ee78fa616",
+    "items/libjpeg-turbo-2.1.5.1-aarch64-O2/truth.json": "2ffd79cfb47f690c46bab301e10106c863f3d842cde9388346c58ccf21bada61"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-2.1.5.1-aarch64-Os": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-aarch64-Os/prog": "16564f74172adbf3971ecad88fd812e50e586b29bf677e969a92cf51711fade4",
+    "items/libjpeg-turbo-2.1.5.1-aarch64-Os/truth.json": "3ebf24ae844c4de667fd71cef553a2c6c3b16ce0a700463fc598fd602c9f6581"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-2.1.5.1-armv7-O0": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-armv7-O0/prog": "7616872362660709bbd86959f3c991ace1e2c4111c016f68d6ee1f7fd3916bcd",
+    "items/libjpeg-turbo-2.1.5.1-armv7-O0/truth.json": "6660ef87f8ba086c9f106fd843bfc0b1816dbaf7701e659137e68f76708ac311"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-2.1.5.1-armv7-O2": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-armv7-O2/prog": "b7c36d7a33c57b35357a8336c07efcf7792ba7066d559c6122cd99e844177549",
+    "items/libjpeg-turbo-2.1.5.1-armv7-O2/truth.json": "4512464408318fcfc130917c13e6053fdba71af94403c3163e92b42ac3ecd6c2"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-2.1.5.1-armv7-Os": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-armv7-Os/prog": "63a71bf672d7650330a17e7977802e3561f6b4ea72747efa76b736bb1b192ea2",
+    "items/libjpeg-turbo-2.1.5.1-armv7-Os/truth.json": "02f0e41365caf7762c7b5ad48c1e5ae767d8114b19f181419c2c0fb76ae1057b"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-2.1.5.1-mipsel-O0": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-mipsel-O0/prog": "e8ce934dcd09119b032a30a6846928035a00842e4f796bfec0f44c615491ae42",
+    "items/libjpeg-turbo-2.1.5.1-mipsel-O0/truth.json": "d13eb130d64165187803e299726d4822b24a04108ff4951f89ca6d4f295ae8cf"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-2.1.5.1-mipsel-O2": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-mipsel-O2/prog": "1c2d7bc2c43a5c26b74777f0787e7d819a74978395d9c3145e580117bc0f74ea",
+    "items/libjpeg-turbo-2.1.5.1-mipsel-O2/truth.json": "4faca2cc91e33d28584ad304200fdf610332e40c84082b689aeaa84b6b219253"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-2.1.5.1-mipsel-Os": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-mipsel-Os/prog": "dbe0c61b5117fd938014b1403a4f9ebf9e1d8318c64de6d08261275c7bc95afc",
+    "items/libjpeg-turbo-2.1.5.1-mipsel-Os/truth.json": "bc581f3646b29d9775a5c704a2c913d40c329475ef711baf114425cb0854b6b6"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-2.1.5.1-x86_64-O0": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-x86_64-O0/prog": "5987476e4b61f79f116865c291d253291ccb568ceee03bde2f5f945270e0c15a",
+    "items/libjpeg-turbo-2.1.5.1-x86_64-O0/truth.json": "389e722610f51dedc1cc43fac8375570e212ed222b84b8901df22a4ed85155b5"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-2.1.5.1-x86_64-O2": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-x86_64-O2/prog": "38bfe37f310870259ed57ab75b5150b02f478afb2348f799118becdaa61987bd",
+    "items/libjpeg-turbo-2.1.5.1-x86_64-O2/truth.json": "2aa0124a06ec582611116a437c09157c6001650f05efc88d7bc00a3fb2c24e79"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-2.1.5.1-x86_64-Os": {
+   "files": {
+    "items/libjpeg-turbo-2.1.5.1-x86_64-Os/prog": "85caab9ec693746cc04c96b093bd02cc9d286683c547a49e75607121335a18af",
+    "items/libjpeg-turbo-2.1.5.1-x86_64-Os/truth.json": "26f74ccb0423377a99b08129f9bf17320fb92a8037419e54143200b104e5be82"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-aarch64-O0": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-aarch64-O0/prog": "bcf2f71d57b810ad77c0a1f0c584530fca73fd718f8e06bc6b56c53f812d1854",
+    "items/libjpeg-turbo-3.0.2-aarch64-O0/truth.json": "e1d1356b7e9e13edf4150c48b7964e503acbdacbe3574b683d78e4575f264194"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-aarch64-O2": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-aarch64-O2/prog": "9baba137f5a71221427be629a406026d250374160fbe63d0694fee47135cf296",
+    "items/libjpeg-turbo-3.0.2-aarch64-O2/truth.json": "03fe17342490bd431bce2c453237be00cb265638377f1b236b6af4209f7afb14"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-aarch64-Os": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-aarch64-Os/prog": "a52b8f4f65e1373955d0f7abb751658a3f49e9ca591da39de2c5cd5a76b2f2dc",
+    "items/libjpeg-turbo-3.0.2-aarch64-Os/truth.json": "f81be6de1810dcdaa0a2cb56e523f0ed8d0ab827537cc4568e4b1ae0e62e125a"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-armv7-O0": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-armv7-O0/prog": "78553027765e94f3ca090c9c80e92da2d97d3796a71070073e7e223c3b77cd8c",
+    "items/libjpeg-turbo-3.0.2-armv7-O0/truth.json": "ad3f4e0e32eaf3c96aa1364eb3a00b18c071e3163c8a70aae134d85753878bbd"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-armv7-O2": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-armv7-O2/prog": "ec89007e69a280a5789a61f6cba130dc623fb1d6c2919deb3892e1e1c8533c2a",
+    "items/libjpeg-turbo-3.0.2-armv7-O2/truth.json": "f841e49baa2bec9480413706b57bb25f22ea200ea4a1b929c653ef21da438702"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-armv7-Os": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-armv7-Os/prog": "0f6e4c8776eb5c3c58bc42ce6f126d99d5a8c6e172c8bb319422bedb7b304e90",
+    "items/libjpeg-turbo-3.0.2-armv7-Os/truth.json": "2ce10c0a32b4e62c9383ace40969ab4eead41892966650f7da2b66a0e83a2d90"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-mipsel-O0": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-mipsel-O0/prog": "c6470c72884297c519bea62547f52f64626ec81d886399865d5c6ee0faf54790",
+    "items/libjpeg-turbo-3.0.2-mipsel-O0/truth.json": "19183414623e9f3a62db948196923cb3a1c2cce9bc7e73f50ec412843160f9f6"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-mipsel-O2": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-mipsel-O2/prog": "1e1ae36f7bb5b2ba3186bbc5ed765dae3dd71aa82386b891691248fe0a8c84c2",
+    "items/libjpeg-turbo-3.0.2-mipsel-O2/truth.json": "e20a70412b17361928fa1d36b2e9d4947e253bbd4e8a663eba0e6d92f27fcfb1"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-mipsel-Os": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-mipsel-Os/prog": "46a825baf1c53c254f9f6a0bc4c17c329d7712b572fc45dcf5186dade306363e",
+    "items/libjpeg-turbo-3.0.2-mipsel-Os/truth.json": "f7d17b1c540309118669e6d9913ab237a6026f12612c274668bc92bef6839b9c"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-x86_64-O0": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-x86_64-O0/prog": "9fd9add882dec37956bb7d4114433312be91306403e28404519d1984241846e9",
+    "items/libjpeg-turbo-3.0.2-x86_64-O0/truth.json": "4d204784f63220cfb7c9ee31e52e611734d5ddc2323e572f1f88a62b1c357c8b"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-x86_64-O2": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-x86_64-O2/prog": "71e4a748fca8488d14c548354bd78aa4230f1b341473f2f6f606b656cd89e544",
+    "items/libjpeg-turbo-3.0.2-x86_64-O2/truth.json": "1ffb4b47b480769ee2697224ef1ff84d6bf5173f8b33db583684bd8c76c795e4"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.2-x86_64-Os": {
+   "files": {
+    "items/libjpeg-turbo-3.0.2-x86_64-Os/prog": "85a37eaaa5930ae3273dac5ff5e36f2f2d0fde90162bac39db8cdf9cfcd5299e",
+    "items/libjpeg-turbo-3.0.2-x86_64-Os/truth.json": "1d8cdb9012e844c847f34ed6b8041d769e384dcf6c01af0d17e10f8c7fdc03f9"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-aarch64-O0": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-aarch64-O0/prog": "32f8bd47d9f3a206fea4e150ea8211b88f2fc72f4b5daf49e5b56a0ea2c7bf65",
+    "items/libjpeg-turbo-3.0.4-aarch64-O0/truth.json": "1861105b0916240b6b09577f806e4b4edb09ad5f9d7f32d940c0875f13da5fdd"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-aarch64-O2": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-aarch64-O2/prog": "f84128900a5faea502a11d9d2dd1b4351132ed1149f09b8f4694a63517aeb605",
+    "items/libjpeg-turbo-3.0.4-aarch64-O2/truth.json": "f19c9cb9aca42be63f40bbd49b3ff661a183c8103f35e9213492b9a2601c5b95"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-aarch64-Os": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-aarch64-Os/prog": "8031050d6d467df5e8af9b8a106eb7ed261099ad17a5a38592dcabbc882b3f79",
+    "items/libjpeg-turbo-3.0.4-aarch64-Os/truth.json": "723fd481967ccbd848d7da65da428a619bd0d116b9d81f9c8f3a77de6ed405f9"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-armv7-O0": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-armv7-O0/prog": "252aa9db05991544cb0d6d5a3747989b0170c687cca9036734c76586dc0fe1ab",
+    "items/libjpeg-turbo-3.0.4-armv7-O0/truth.json": "c0bd7a0aabfff557870cd88816c771cec011df4125d1329f58f431c5ed6acf2a"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-armv7-O2": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-armv7-O2/prog": "a1205a795ad4f6b808467d13cbf3a6c9b2500c7665c383aff3a5537ce1fa8585",
+    "items/libjpeg-turbo-3.0.4-armv7-O2/truth.json": "e64d9461c5059fd11014ae3d63ecfd471ca6c04dee04e775a24cd232754d637d"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-armv7-Os": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-armv7-Os/prog": "4fe4517a5085411ede6df91f91870f5195f4b32399fe5ffec361b2e8dc728035",
+    "items/libjpeg-turbo-3.0.4-armv7-Os/truth.json": "71bd5b84b786309ff1ffad8e80ab6281ceb6f48355336d70e32ffc3b2d792e51"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-mipsel-O0": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-mipsel-O0/prog": "dce5e2f24a65d6947b4f90732ec4433af29f2e55207ca596801272470556218a",
+    "items/libjpeg-turbo-3.0.4-mipsel-O0/truth.json": "b0292d7a712a9d1348d6053330454e4e1d9837fc4c9ee76b1f3da750ec8c616e"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-mipsel-O2": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-mipsel-O2/prog": "b61e7c93cb15d96d8e4826b4fb3af346a49ff4b96e50219a650bb2d8fdb7f99d",
+    "items/libjpeg-turbo-3.0.4-mipsel-O2/truth.json": "e7f3be16ce788767d9da407c0ed9b22f039e6b0afba8678a3eb4ab40756af613"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-mipsel-Os": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-mipsel-Os/prog": "6cbce8cab4e726d7b16644478ece0f7186add6275d52cbba4ed59ed10ad8e449",
+    "items/libjpeg-turbo-3.0.4-mipsel-Os/truth.json": "6c86254cdbda98a031f4ebfad6a1601a7edaf18e1503b10e6f3ec017e75b2a02"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-x86_64-O0": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-x86_64-O0/prog": "1d3c6307435288e82bf46df5c4845b07be85ce7f5d530a3112c5f4b1384d4012",
+    "items/libjpeg-turbo-3.0.4-x86_64-O0/truth.json": "7c145cbaec553caeb6e4a684c5369993270d17e62427c1464527ca64bced9070"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-x86_64-O2": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-x86_64-O2/prog": "274354f4c153904ca48bf69607e4700d0f4a050163206c652d6db9c3d8e82ed8",
+    "items/libjpeg-turbo-3.0.4-x86_64-O2/truth.json": "344f0cb63231552e5a9370eb755c2c2a3e62b86e029b644cf4f31f1b3253d4ac"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "libjpeg-turbo-3.0.4-x86_64-Os": {
+   "files": {
+    "items/libjpeg-turbo-3.0.4-x86_64-Os/prog": "c5a75de4bcbf67c758fa4363588bc2f963ddef6344e125bd21631b416d0429c1",
+    "items/libjpeg-turbo-3.0.4-x86_64-Os/truth.json": "910a55d6f55649a1d9c12256a6a5f51088334ad65cb184bab13e78ecf0f1deb7"
+   },
+   "library": "libjpeg-turbo"
+  },
+  "lz4-1.10.0-aarch64-O0": {
+   "files": {
+    "items/lz4-1.10.0-aarch64-O0/prog": "cefa650ab2d761a94fd0d7781ff77dcd204be31797fa8657a82a626889065a76",
+    "items/lz4-1.10.0-aarch64-O0/truth.json": "ff5cfd432213e54fa33c3583eec11d42b2c85d1e2711e8284624f980b9fe305e"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.10.0-aarch64-O2": {
+   "files": {
+    "items/lz4-1.10.0-aarch64-O2/prog": "486fe0dffe442abdd2bacc487ac989054500a143616f4dd414bb7316db7ce4b3",
+    "items/lz4-1.10.0-aarch64-O2/truth.json": "d7a3c4e33f827429239ebe83654145467a029171770210e76bc10aadda590bde"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.10.0-aarch64-Os": {
+   "files": {
+    "items/lz4-1.10.0-aarch64-Os/prog": "a7768e14163c752287894cd126ca217bbe3a34c5c922c03d47ee5be91eeacc07",
+    "items/lz4-1.10.0-aarch64-Os/truth.json": "7d2f165c0f4c24b5028a395d592dd4a4410784464548f9e51678d2e8857ce091"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.10.0-armv7-O0": {
+   "files": {
+    "items/lz4-1.10.0-armv7-O0/prog": "4bec3c801bf7afef30fe722c4f7f28dd5160f55f317f00952e27ae1703a5958b",
+    "items/lz4-1.10.0-armv7-O0/truth.json": "7a751815b03888c09ce58c4d79123ad747976d1f7dd7786670df7501557bcb0f"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.10.0-armv7-O2": {
+   "files": {
+    "items/lz4-1.10.0-armv7-O2/prog": "dd5fbe50419c5e3144f748109a7bb687508c3a46130a41eab80b707edd89ddc0",
+    "items/lz4-1.10.0-armv7-O2/truth.json": "99a9c855f4ec3e2cebd276ba7913b77124f08fefcf641d651dd8860a206061fe"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.10.0-armv7-Os": {
+   "files": {
+    "items/lz4-1.10.0-armv7-Os/prog": "bb187c9fc250168dc4580976d4cfdb5336b656402eef0e5296b5d508edd272fe",
+    "items/lz4-1.10.0-armv7-Os/truth.json": "5773f09676dd296046e8a0b9041eddcd9aa8e3bc4f99e0a50b134482a2057264"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.10.0-mipsel-O0": {
+   "files": {
+    "items/lz4-1.10.0-mipsel-O0/prog": "da57989bae7c96880e78d967a15fae9fbd5b070fccc9141b6b0e41b5750f7b19",
+    "items/lz4-1.10.0-mipsel-O0/truth.json": "6796c38558bcd5d25c2348cb5f3f418d77f7b90774d142cfede1938fc61d0213"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.10.0-mipsel-O2": {
+   "files": {
+    "items/lz4-1.10.0-mipsel-O2/prog": "aa23cbdb2ef72409b16e702b6388d1ba5c582b8c4ab59f736975ed2384a6fd96",
+    "items/lz4-1.10.0-mipsel-O2/truth.json": "13610d813b05a9b4a85fda28203285c55e21cc212d667f948075723737a70723"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.10.0-mipsel-Os": {
+   "files": {
+    "items/lz4-1.10.0-mipsel-Os/prog": "76798a8793689244142936baa71b378f3e1780aabcf521a94a01011811aedc40",
+    "items/lz4-1.10.0-mipsel-Os/truth.json": "09506c3fa31ef5fce360e4b452bf8bf13b17d1372b0d14e6d9db6531c0581997"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.10.0-x86_64-O0": {
+   "files": {
+    "items/lz4-1.10.0-x86_64-O0/prog": "2e9620c4e09404100be34e061a085ef77714652dff76df1aadb81098d6dadba9",
+    "items/lz4-1.10.0-x86_64-O0/truth.json": "d3612ad9583b17debac7f78144a921339d0bebf308fd830be90429ac75c7be66"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.10.0-x86_64-O2": {
+   "files": {
+    "items/lz4-1.10.0-x86_64-O2/prog": "bae55c00f5d33d24fb5bd12704013570d6d35338d4bf29e3ccc777e13ae59377",
+    "items/lz4-1.10.0-x86_64-O2/truth.json": "3383b3244d62b72f1ed687a555e8cf705e30b4eed43d9b0ea74a5a7149f94137"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.10.0-x86_64-Os": {
+   "files": {
+    "items/lz4-1.10.0-x86_64-Os/prog": "3e3fe41d20b17ccbe1865e212253493489c84dfc69d58fa3c667b92925ecc967",
+    "items/lz4-1.10.0-x86_64-Os/truth.json": "869cb91e23e81b0d680163b1b5f6b4752ee9d01d22755e0a9d18b8377f37172b"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-aarch64-O0": {
+   "files": {
+    "items/lz4-1.9.3-aarch64-O0/prog": "119d12401a6dd35724e9f862f09ae2576fb92ed87bddc7724ad48243a0e24ac8",
+    "items/lz4-1.9.3-aarch64-O0/truth.json": "e52f4159fa289b7dacb65a5019c99959bb9faf5d6f10a53dddd7161c29fb9e62"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-aarch64-O2": {
+   "files": {
+    "items/lz4-1.9.3-aarch64-O2/prog": "dbec2fb43f0ebe603c6d461f6a7f214f16f4a34d425b674adb8f9d4242f4d3a7",
+    "items/lz4-1.9.3-aarch64-O2/truth.json": "4e9885bc9e6047267ed0f549d17c745ef4b4a1da9452d5e989b58cf9d40f7721"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-aarch64-Os": {
+   "files": {
+    "items/lz4-1.9.3-aarch64-Os/prog": "bf3d8cb665998edfa7bf618f5f568ebb98b874a77ede6e654e8b69b8c7506bb3",
+    "items/lz4-1.9.3-aarch64-Os/truth.json": "b7182168d3ef277bbb3023ea40f9aadcda6db5b9eb6c9af1086824b2a02c9135"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-armv7-O0": {
+   "files": {
+    "items/lz4-1.9.3-armv7-O0/prog": "7f849c7df13f5ebcb73eee34519612a591850ecc0ad4b0b51faa689f688addcb",
+    "items/lz4-1.9.3-armv7-O0/truth.json": "e524427166efce6012396dc88dc14e22f563689a7f7837d9b87d2643f0fbd208"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-armv7-O2": {
+   "files": {
+    "items/lz4-1.9.3-armv7-O2/prog": "d3b06f0408492605a3d19ded653c417421ecdb83c01844aef7076e8639191453",
+    "items/lz4-1.9.3-armv7-O2/truth.json": "06bbff59bdf17a3140d5af53bfd6ced9ecc3eadd85f86b1c1809f78a15b5a115"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-armv7-Os": {
+   "files": {
+    "items/lz4-1.9.3-armv7-Os/prog": "6704be083f332c683c286d6419ad38ad0b4faf7e731705c1d6e8de4e406ad22e",
+    "items/lz4-1.9.3-armv7-Os/truth.json": "85a69d8a81931d14ac74a0303ee9d5e205392bb3fc30bb20b9d47d8c007261eb"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-mipsel-O0": {
+   "files": {
+    "items/lz4-1.9.3-mipsel-O0/prog": "16f03aa87b602a2d5f8faa7d77767a9baf1d20a8ae39057050ae252d27043a9b",
+    "items/lz4-1.9.3-mipsel-O0/truth.json": "1f44000808f3fe11b7eeb5afb857f46fdcb46ce8d7bcee3294a08b8a50f4a094"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-mipsel-O2": {
+   "files": {
+    "items/lz4-1.9.3-mipsel-O2/prog": "21a2d74ad2d76f452a811c51e49461c90de3788ed84d839d280605cbf36feca4",
+    "items/lz4-1.9.3-mipsel-O2/truth.json": "e95abebd5325156267803c1d6e89b5e9269add7f3ec890a23029036156caedc0"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-mipsel-Os": {
+   "files": {
+    "items/lz4-1.9.3-mipsel-Os/prog": "7293ed8159aefe715aeb5d5d0b7957435b9bb9976569d52ef781f346c7cc344f",
+    "items/lz4-1.9.3-mipsel-Os/truth.json": "73fce6cfee328dd71be2272668582bf74dd039b202020e5ee7ce81b995e439b9"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-x86_64-O0": {
+   "files": {
+    "items/lz4-1.9.3-x86_64-O0/prog": "e09205aae91ca5b040abbcec29c77ef4ece85401a1b5ff73985abea52679369c",
+    "items/lz4-1.9.3-x86_64-O0/truth.json": "8fd45137c8b6392e9174cb7b1400f802cab9897c193c282e84d7834d207cd362"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-x86_64-O2": {
+   "files": {
+    "items/lz4-1.9.3-x86_64-O2/prog": "a6244804d2b10a40f83707430d30b17792ec76f4215d7dd5e0072d29c0b45f09",
+    "items/lz4-1.9.3-x86_64-O2/truth.json": "15c07c82f9f174884e2320247cd66cebbb50ee41f6bc169985e5bec7415bbeb2"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.3-x86_64-Os": {
+   "files": {
+    "items/lz4-1.9.3-x86_64-Os/prog": "84e90c2b1b60b2b726045353d5ce93e9331b7cf0c0ca78472735832e617339a7",
+    "items/lz4-1.9.3-x86_64-Os/truth.json": "bc455311e555a0e28578d202592615ad40cc0855841f37d9edf2d9d6d97c01c8"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-aarch64-O0": {
+   "files": {
+    "items/lz4-1.9.4-aarch64-O0/prog": "0ad394cca1db6f94de1388f9aa9d8f2e43dd874a9a51ad9ea26706d2701a8fdf",
+    "items/lz4-1.9.4-aarch64-O0/truth.json": "caee43bfc7f3731c3fcb3d77529e50b909409b7c84d33a759857cbd6078b4c4f"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-aarch64-O2": {
+   "files": {
+    "items/lz4-1.9.4-aarch64-O2/prog": "4b84dfae6d4c26578318c81d39418db9b0f93f00d09756591a13af21956ba36f",
+    "items/lz4-1.9.4-aarch64-O2/truth.json": "62f00aa28fdc54552ef921ecdd4af78c86dc48fb25465f6d39dad45d2144ef31"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-aarch64-Os": {
+   "files": {
+    "items/lz4-1.9.4-aarch64-Os/prog": "4603e03da901517871c7f5a52c6b284c0efad86063f72235737ce88918790ceb",
+    "items/lz4-1.9.4-aarch64-Os/truth.json": "e59e0541ad1952f0d2c5b67494062715d4875f552d1a38be9f529898023cb09e"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-armv7-O0": {
+   "files": {
+    "items/lz4-1.9.4-armv7-O0/prog": "958d22cc3eb87a043af5e79d21da6c4f2764d38790b6e04eca01b8da776f0a1a",
+    "items/lz4-1.9.4-armv7-O0/truth.json": "dea5ca39fbb6942b218391155a19a4d64c9ab1f030c8361076d4583835f351fa"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-armv7-O2": {
+   "files": {
+    "items/lz4-1.9.4-armv7-O2/prog": "a4892d3d4978da0d9f884a1c0d28d2e38627e802dbb0062ff416f8dd91cbcb41",
+    "items/lz4-1.9.4-armv7-O2/truth.json": "5a96d0f79163e76601baa294d1f3fca8e1189ebe15cd916125f92516cc74109d"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-armv7-Os": {
+   "files": {
+    "items/lz4-1.9.4-armv7-Os/prog": "03db6d073e39d9eb4402d71e7a76419de8008d5954a3452af31bd21b61c792b0",
+    "items/lz4-1.9.4-armv7-Os/truth.json": "52423c067d9220c45fa21ccad221b375258c6941226ecca0263428f6a94c35f5"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-mipsel-O0": {
+   "files": {
+    "items/lz4-1.9.4-mipsel-O0/prog": "33eb0930fabc0b19d2ea2169b12b4d4cdb3b251395fabca91840fcd0f432f153",
+    "items/lz4-1.9.4-mipsel-O0/truth.json": "b07085c317eef8560f02e2402b77c880863800893271c7e14dc3c5c435188f65"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-mipsel-O2": {
+   "files": {
+    "items/lz4-1.9.4-mipsel-O2/prog": "9f67e65522168e6f8d8ca537f8b764cc9bb6c515e75978021056eb99887e887a",
+    "items/lz4-1.9.4-mipsel-O2/truth.json": "1733241350f6f41432f4126330f42ac02456aca89190d8933d6da499f597854a"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-mipsel-Os": {
+   "files": {
+    "items/lz4-1.9.4-mipsel-Os/prog": "8881b4842a21a566211ca15878e3f81fb9ecb3ddf6b33537f39003d0983b447a",
+    "items/lz4-1.9.4-mipsel-Os/truth.json": "efb153185589a5ec7fda63d672f497e50ee9ef624ea0bb3c2c649848cdeb7ca4"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-x86_64-O0": {
+   "files": {
+    "items/lz4-1.9.4-x86_64-O0/prog": "2085f79f45691ff28e4f67bd0e0a2187f7bb16a79ba3568aa1ae5c1a3475425a",
+    "items/lz4-1.9.4-x86_64-O0/truth.json": "b4855c873f29dbdfc7bf1c9ca7f3472df8f1cb04831919f8e650cabecfe32564"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-x86_64-O2": {
+   "files": {
+    "items/lz4-1.9.4-x86_64-O2/prog": "ed848dccd7b6bcb96b97db4635f011a8e9c265961262b1782dbc2aadb7921825",
+    "items/lz4-1.9.4-x86_64-O2/truth.json": "7a3d7772fd402faf092e6aa522268ddb41445c808fea7fc8c35c48a3148e7106"
+   },
+   "library": "lz4"
+  },
+  "lz4-1.9.4-x86_64-Os": {
+   "files": {
+    "items/lz4-1.9.4-x86_64-Os/prog": "339c21d61259f39b3b9a77990eb99b614f0b1018bdfafc1ab99909613c49e11d",
+    "items/lz4-1.9.4-x86_64-Os/truth.json": "64bcddf5f54b3bce84f12f77be6626fe75bcc49d5cdb5f9ce2d0d6609c05e372"
+   },
+   "library": "lz4"
+  },
+  "mbedtls-3.6.2-aarch64-O0": {
+   "files": {
+    "items/mbedtls-3.6.2-aarch64-O0/prog": "ee6b8bab96c7347467a2bd3c4b97a2f24da4c462386136f30a14f4b75c8dfa0b",
+    "items/mbedtls-3.6.2-aarch64-O0/truth.json": "e4d690cce604c78ebe000695aa8f86956d46faf0818978fc27912526d59d30ff"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.2-aarch64-O2": {
+   "files": {
+    "items/mbedtls-3.6.2-aarch64-O2/prog": "868883f3a8304141288345826bbbe3ae43c5f67a206deb06d59e95d880dfa3d0",
+    "items/mbedtls-3.6.2-aarch64-O2/truth.json": "bf22ecb89763e6a4184716b80bd67d5963db478f81292745c8291aa91b895799"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.2-aarch64-Os": {
+   "files": {
+    "items/mbedtls-3.6.2-aarch64-Os/prog": "f3dfe74ef40e845f8226fe51b77ba60a456e0bb047edbd62b253321d73855386",
+    "items/mbedtls-3.6.2-aarch64-Os/truth.json": "04574eefee50d1221901545a5690c85ed9a506b1958d7d5345bdcde3c5717955"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.2-armv7-O0": {
+   "files": {
+    "items/mbedtls-3.6.2-armv7-O0/prog": "2bf6dcbe1ac072cffe79e924b5f5182571f490c03ad4671e2eda7e7e142627a1",
+    "items/mbedtls-3.6.2-armv7-O0/truth.json": "4f99796e9dac3b536cd3ef8bddfe340790461549ef753fc9416d0051505a6b01"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.2-armv7-O2": {
+   "files": {
+    "items/mbedtls-3.6.2-armv7-O2/prog": "2b39aeab5a6662a5774ae59e5b327b25cd67cb7df98ced0f65c0e753a58ac514",
+    "items/mbedtls-3.6.2-armv7-O2/truth.json": "5dd2ca8fda175fe8320d477407c0c2b431ee9ab37db16a52980aaf1583bdbbad"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.2-armv7-Os": {
+   "files": {
+    "items/mbedtls-3.6.2-armv7-Os/prog": "0d43b5f42acfa518d763c2f3c0592ab6c7c1940f24d610b00f6f3bdd96dcdbd8",
+    "items/mbedtls-3.6.2-armv7-Os/truth.json": "2852909aa4faba9b7e9b23d4ff70cb031bcf300ba6d3137968ded6e348f451e3"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.2-mipsel-O0": {
+   "files": {
+    "items/mbedtls-3.6.2-mipsel-O0/prog": "c2aed453bfe0a8832b15fe87fc1ee0be198f5eb7173492cb7055ea41849efa99",
+    "items/mbedtls-3.6.2-mipsel-O0/truth.json": "26173d89084459f5c857e813fb5da67034dd3d228ebb339fc7706c0a4c132ce7"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.2-mipsel-O2": {
+   "files": {
+    "items/mbedtls-3.6.2-mipsel-O2/prog": "cb44b24b1a776e28c9d0d3874e9e5cd49d0596d66af31a28d16f0db7e433426d",
+    "items/mbedtls-3.6.2-mipsel-O2/truth.json": "7d5bdd2b2edeae607a56b67de3f0a2593b00955f0246c2b2cb0828db2aa70619"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.2-mipsel-Os": {
+   "files": {
+    "items/mbedtls-3.6.2-mipsel-Os/prog": "6a9b87fb126e93f11be767b12ef52a9bc58344d4052d9df6d695763e1e43418f",
+    "items/mbedtls-3.6.2-mipsel-Os/truth.json": "6f6db4a2b5ee9f2d9e08565ae203518601386bc4d6bdbae6c900d2cc0e6f7c6f"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.2-x86_64-O0": {
+   "files": {
+    "items/mbedtls-3.6.2-x86_64-O0/prog": "370036ea3fd1fd1d12efa7d91e40dccb7a00a18e7d46b4ac2c88840a5a1d5003",
+    "items/mbedtls-3.6.2-x86_64-O0/truth.json": "3824d826c2bbb15464d0973defe85bb0caac95370d64a1003e26859dac0c9191"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.2-x86_64-O2": {
+   "files": {
+    "items/mbedtls-3.6.2-x86_64-O2/prog": "ae99b863b24c1aa42efcfe69ea31427eeeeedfbe1ae808d48c6d8f5dd56f6afa",
+    "items/mbedtls-3.6.2-x86_64-O2/truth.json": "da131c4f996ef7592dfc756c29eb9abd2cbef86267f956499df3b94727b9507a"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.2-x86_64-Os": {
+   "files": {
+    "items/mbedtls-3.6.2-x86_64-Os/prog": "eb27a58ed99cc08284aba7c714b024bad19a5084d4e7eb5725b2cb18d7f7fa69",
+    "items/mbedtls-3.6.2-x86_64-Os/truth.json": "3b574c9641ca16ee8efba0dbef96e21a6ddd09749f69a193c3c1743ec4134889"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-aarch64-O0": {
+   "files": {
+    "items/mbedtls-3.6.4-aarch64-O0/prog": "d87e72d69a2aab4d86cbb18bdb3a1bf95108e9faabecb833dfea52eddab5b024",
+    "items/mbedtls-3.6.4-aarch64-O0/truth.json": "62a31c90b7944749a6c758d33fc6a626ba2f098758ed458c125e61963ea338de"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-aarch64-O2": {
+   "files": {
+    "items/mbedtls-3.6.4-aarch64-O2/prog": "c45dc7d383cce8ddf38c4d3fc438777ca62305c3f7c5d2747b63d6dac2c34abb",
+    "items/mbedtls-3.6.4-aarch64-O2/truth.json": "5399fe6778e28a669f70d30a7d4823004b045822a695361671feab2bcfbc20ca"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-aarch64-Os": {
+   "files": {
+    "items/mbedtls-3.6.4-aarch64-Os/prog": "908c4b0cf30d3db2866a24063628ade218556cae01230115d6c9ab586f72a6e2",
+    "items/mbedtls-3.6.4-aarch64-Os/truth.json": "00978bcd5836f8a65e04ea9aeaf87ac631a002bf349e085b37716853b1b27443"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-armv7-O0": {
+   "files": {
+    "items/mbedtls-3.6.4-armv7-O0/prog": "96b759a04aa8c92baa201a509df36f23e1507e98685d5da49983ded72ef5b597",
+    "items/mbedtls-3.6.4-armv7-O0/truth.json": "6fbaa9f0d976010e84352ffe8bf624504f905f548d5826fc9cc2a1bf3310fb69"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-armv7-O2": {
+   "files": {
+    "items/mbedtls-3.6.4-armv7-O2/prog": "c4c899b76eac268f13f489336bc8c9860b4763fa1f86b61410825ef840b2e968",
+    "items/mbedtls-3.6.4-armv7-O2/truth.json": "a11eb8d33a65ae3c76c1ecb24629dc35490fffd37d63673d424f2f0b84d9b89f"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-armv7-Os": {
+   "files": {
+    "items/mbedtls-3.6.4-armv7-Os/prog": "b75cf7337d4ce4bdea7864bd711005e3f90b072c0bea2d637c9e2612f01d5769",
+    "items/mbedtls-3.6.4-armv7-Os/truth.json": "ff5e611fe22106cfd0f16ef1569e45885628710c68506d586f0ea1b0e47369ae"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-mipsel-O0": {
+   "files": {
+    "items/mbedtls-3.6.4-mipsel-O0/prog": "a0c72ba2fb22501dc0548ee42131b94e9ea07a73d88369d25682ed10242f26f6",
+    "items/mbedtls-3.6.4-mipsel-O0/truth.json": "22333c4a499bbe8b109fdba5e1036c7d64185ee37f95420cd7649f634789a4fb"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-mipsel-O2": {
+   "files": {
+    "items/mbedtls-3.6.4-mipsel-O2/prog": "eb947127c407b9df0208d532f6540ef4f6be9d64c7f568ea571a6c5a71448bb8",
+    "items/mbedtls-3.6.4-mipsel-O2/truth.json": "cbd648825aaa80eb15686bc959c99db5a5b40263407f3ed0ea13b16509ebc590"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-mipsel-Os": {
+   "files": {
+    "items/mbedtls-3.6.4-mipsel-Os/prog": "11db6a7cc59c14c9d324e7bdfce795450993244c84c418b99f83dde01c7213c6",
+    "items/mbedtls-3.6.4-mipsel-Os/truth.json": "2776552f26448e888d981b055c0c0a7d22ef9643a9157d20abb298b8ae7d95f0"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-x86_64-O0": {
+   "files": {
+    "items/mbedtls-3.6.4-x86_64-O0/prog": "aa953ccba3db45acf0980d0aba2bd3738d9cb985fdfca9ce1af6ca7a8dba9960",
+    "items/mbedtls-3.6.4-x86_64-O0/truth.json": "60aa89dd9711b8f081d65bcfae73937f5af221e26cc15ebfa460115708b1d68e"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-x86_64-O2": {
+   "files": {
+    "items/mbedtls-3.6.4-x86_64-O2/prog": "b72d47f9c64bf309beb5594a24456d282bbdcc76fda5de19f0af0597bc089b95",
+    "items/mbedtls-3.6.4-x86_64-O2/truth.json": "7465f4a8dc275440815be00ca82fdc1d2705b5eb091b50ec436bd92ad99833e8"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.4-x86_64-Os": {
+   "files": {
+    "items/mbedtls-3.6.4-x86_64-Os/prog": "25900f3c53c3383f15ab65b879f4af23c83a7fe0d9118177d0d92864c3adec5c",
+    "items/mbedtls-3.6.4-x86_64-Os/truth.json": "3ed05e18cff0fa0e4e4c0ce0e4d8c049a9fd14e652c3af84367bbe2e66d26994"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-aarch64-O0": {
+   "files": {
+    "items/mbedtls-3.6.5-aarch64-O0/prog": "e6c113be31b989e552596918dfe0165c7c1360cde16499a2fda6ad6948f56925",
+    "items/mbedtls-3.6.5-aarch64-O0/truth.json": "9a43759ce8d6426ca702f88d0ea260c3c483b4cfc42006e93e8c6cd1f2cb6e36"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-aarch64-O2": {
+   "files": {
+    "items/mbedtls-3.6.5-aarch64-O2/prog": "b85937ff8a2bf66decd4e847518e3ab3cd8d98099479e79e583d3daab848b855",
+    "items/mbedtls-3.6.5-aarch64-O2/truth.json": "786df2e532c6a375b15eda775e43aa8f7943ceac0ce7bcb2cbf0eec3afb720a0"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-aarch64-Os": {
+   "files": {
+    "items/mbedtls-3.6.5-aarch64-Os/prog": "1136ea27912b5d907061d0107fdced321650c4a3d1b1d9cc2888b4a1dc7ea7dc",
+    "items/mbedtls-3.6.5-aarch64-Os/truth.json": "b10ba9f85f2558060060c872fcaf3ae927639f92f38fc7af0e7e719a647658e8"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-armv7-O0": {
+   "files": {
+    "items/mbedtls-3.6.5-armv7-O0/prog": "057d9a206939ba2b2cc7c8cbefa3249ff3d47fc2d9e01643b0c906fc7b8a7c9a",
+    "items/mbedtls-3.6.5-armv7-O0/truth.json": "f284cb3723eb826a7b4ed419fdf3de852092baf541d605b64e3056985cd305a8"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-armv7-O2": {
+   "files": {
+    "items/mbedtls-3.6.5-armv7-O2/prog": "904698f9403f6cdd35c0919c60617240757681fac3e6335a2ad193a5c18de6c6",
+    "items/mbedtls-3.6.5-armv7-O2/truth.json": "154c77b0857e263118f32a27508a5a7a9e693a78062a404f3fabf14d15def165"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-armv7-Os": {
+   "files": {
+    "items/mbedtls-3.6.5-armv7-Os/prog": "af77c3117ad06502d8d4ea29e3baf418d5117782201ef7fdea85306bb9b873b8",
+    "items/mbedtls-3.6.5-armv7-Os/truth.json": "608e66f29ba96365c2b1d6e97222d36439251c6f65ed0a8a5cde2ad56263426c"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-mipsel-O0": {
+   "files": {
+    "items/mbedtls-3.6.5-mipsel-O0/prog": "2e07c367622054aea387cd1e08ed57ccb196d0e47231715ecaaf1302eb1596f3",
+    "items/mbedtls-3.6.5-mipsel-O0/truth.json": "7d6c94ecab96a14917aa3f7c77aaf8d1db6b2c1819a40f2004c1ac7d9474cc82"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-mipsel-O2": {
+   "files": {
+    "items/mbedtls-3.6.5-mipsel-O2/prog": "29836cfbc1110d0d933f5cb0e92b4286b9ed401c825c879ea2e8e3c5efe14d04",
+    "items/mbedtls-3.6.5-mipsel-O2/truth.json": "9620aa867a6c80991e9f3f42c6dfc15314b29a3739b91a0c0795535724e622b2"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-mipsel-Os": {
+   "files": {
+    "items/mbedtls-3.6.5-mipsel-Os/prog": "a495fe21c82c7f4ca90a98dc2015df9426115b887b7a82bf9afec257175444be",
+    "items/mbedtls-3.6.5-mipsel-Os/truth.json": "7f5aba2e8d44ca0252c5887d17db920f5a93777d486f85b916b5f987d38e1215"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-x86_64-O0": {
+   "files": {
+    "items/mbedtls-3.6.5-x86_64-O0/prog": "07401b31f01dc97e05dcd0bc593e2cf213028d3052b5cd97c6640e7fff98140a",
+    "items/mbedtls-3.6.5-x86_64-O0/truth.json": "9354130bcbe3d7d7258615123694641090b63fee33062872dd9c37c6286b4e4d"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-x86_64-O2": {
+   "files": {
+    "items/mbedtls-3.6.5-x86_64-O2/prog": "ec0a96e8442939e788e6db49fe54880385b1f338f6614b2dd7cc73eff1d0fd22",
+    "items/mbedtls-3.6.5-x86_64-O2/truth.json": "8059f6f7631fcc27f506fe71d0a68d5b840bf19790e579630012721102753e94"
+   },
+   "library": "mbedtls"
+  },
+  "mbedtls-3.6.5-x86_64-Os": {
+   "files": {
+    "items/mbedtls-3.6.5-x86_64-Os/prog": "8b2a7fc171f41d3b49c5141a60f07a531f5f0e70195963e998a9270cb7233dde",
+    "items/mbedtls-3.6.5-x86_64-Os/truth.json": "4456cf4851e03d5f06d196fc9cbdeebc37a653a9c75e71e5d7a299b9a4a74c92"
+   },
+   "library": "mbedtls"
+  },
+  "pcre2-10.42-aarch64-O0": {
+   "files": {
+    "items/pcre2-10.42-aarch64-O0/prog": "0cdd42849f7b86206ddb15649606c7a7703ebb79ca678f2410225cc4fe47ac6d",
+    "items/pcre2-10.42-aarch64-O0/truth.json": "0aac9e98ee8b1f4fcfb59886933d661aafdeefa1e998443f52838ef0b29edcc0"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.42-aarch64-O2": {
+   "files": {
+    "items/pcre2-10.42-aarch64-O2/prog": "31e0d89834ecae2e1e9a53ecb93c51efb6f24a1283e9176eec89b9cd261e0ac7",
+    "items/pcre2-10.42-aarch64-O2/truth.json": "8ebc1baf0a7524d75e6d790e5638211d0292f7435ed6e91a232a13376b4960ad"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.42-aarch64-Os": {
+   "files": {
+    "items/pcre2-10.42-aarch64-Os/prog": "58709792ea8bc4cd6c589085876484aff9d0de6adb8462e0030150d1193a2ec2",
+    "items/pcre2-10.42-aarch64-Os/truth.json": "90eee3a493d566a915bb7270f41b4ff94529165008fd3b84ce5663ff00449d0e"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.42-armv7-O0": {
+   "files": {
+    "items/pcre2-10.42-armv7-O0/prog": "49def733f44c16aec200afa5bcaaedbba3eef49626906688151885012103bc87",
+    "items/pcre2-10.42-armv7-O0/truth.json": "ede9b60b7dc451bee1c8a447588ca4b38e0e7cda7966ae3f396426bfb525ba0c"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.42-armv7-O2": {
+   "files": {
+    "items/pcre2-10.42-armv7-O2/prog": "e960cd724c03e8c1f73b869d4d146ce3882f8bc2d333396643fc138a212483e8",
+    "items/pcre2-10.42-armv7-O2/truth.json": "f10c24ec31228a7fbca6adc76e65e3a5dcbb0ffe515d3ec138c2a2dc21d579fa"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.42-armv7-Os": {
+   "files": {
+    "items/pcre2-10.42-armv7-Os/prog": "6fc4f9f7d47ad386f7a54e0fb17dce46adeb80c16f2c7e83ca57966a023ed3f7",
+    "items/pcre2-10.42-armv7-Os/truth.json": "3c2a79919d50c9031aa72c231229233c02c551f9002db63fb38ffdb0d4a33c87"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.42-mipsel-O0": {
+   "files": {
+    "items/pcre2-10.42-mipsel-O0/prog": "29b572184202f9829cc6d2882bce383d0d432226465d854efa6ae0be10a23233",
+    "items/pcre2-10.42-mipsel-O0/truth.json": "ec5d0d9311d663a4c5c044e96de344e78cf0e772b3fa47fbb3d9dbeeaa20cc29"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.42-mipsel-O2": {
+   "files": {
+    "items/pcre2-10.42-mipsel-O2/prog": "0646774bedcaf28053eb3c19a093ac80f0e55caa7d50d25abbcede20f0c1feb0",
+    "items/pcre2-10.42-mipsel-O2/truth.json": "194638195ffdb90562860ca49dfe776c489a9b5f95d889904e7f29f58ed2cb03"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.42-mipsel-Os": {
+   "files": {
+    "items/pcre2-10.42-mipsel-Os/prog": "ea1d0282fc9f7de197eca44cb1dfd4d5df14d9cefe73feb0e1fc766ed575571e",
+    "items/pcre2-10.42-mipsel-Os/truth.json": "9a4ec9c2d487c788753e0c3fbd4b3522d066760b9cd72299ec0e5b8ac31392bb"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.42-x86_64-O0": {
+   "files": {
+    "items/pcre2-10.42-x86_64-O0/prog": "542ac451dd6daf93ad1728081369c3f0812818b33fef73a68948b0553565fea0",
+    "items/pcre2-10.42-x86_64-O0/truth.json": "0565e3dad0328f35231114cf456f40459b7f4c1ca5a50496417c4c26ae33e2f0"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.42-x86_64-O2": {
+   "files": {
+    "items/pcre2-10.42-x86_64-O2/prog": "f254d83227e981191e1677927e9bd3b577ef690e112805f8a6ee59d790a4373c",
+    "items/pcre2-10.42-x86_64-O2/truth.json": "f01d0f1b3f926ba457505a99561e3fc8df144fba471af593be1b4def5f3047cf"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.42-x86_64-Os": {
+   "files": {
+    "items/pcre2-10.42-x86_64-Os/prog": "d23e3236a5ace7c7b0df91397525db9b3f437da94fc528573d22342106c7269f",
+    "items/pcre2-10.42-x86_64-Os/truth.json": "fccec798299a06ec879e033df42ba0b7d648b3b3d0977b5797dc73cf24a9584f"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-aarch64-O0": {
+   "files": {
+    "items/pcre2-10.44-aarch64-O0/prog": "64baddc4c54a94c8ce012b54d541c0d74d8f2b71176de9f0eb9dc2d5530b1d24",
+    "items/pcre2-10.44-aarch64-O0/truth.json": "163a70046860439721857cbe4f272c2702f4789a7d1f33d26e7087beda9beade"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-aarch64-O2": {
+   "files": {
+    "items/pcre2-10.44-aarch64-O2/prog": "fa75a5af52804b3b37e7b7b66cf4319921198a7d07b6bc06a1283d25025135a5",
+    "items/pcre2-10.44-aarch64-O2/truth.json": "e06b4b7fd330bff83cdb2fc3e2b75a70af77ff6d41d61eb5fa643abbae6b13f4"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-aarch64-Os": {
+   "files": {
+    "items/pcre2-10.44-aarch64-Os/prog": "6d3b1e83027dc40a43c830866349e8a311bfdefd0ec17d61f7d68f1a78599397",
+    "items/pcre2-10.44-aarch64-Os/truth.json": "d49f51c4b43ad6313fe9502b93d2e87bf9ce151c6f2686fa711f1472564be4c8"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-armv7-O0": {
+   "files": {
+    "items/pcre2-10.44-armv7-O0/prog": "c281b501ae771e859526411b771bc8d489a69aec24d9974fd36ba6d14d32ee7e",
+    "items/pcre2-10.44-armv7-O0/truth.json": "24c2d55ed11293038bb8340e69dfdf19b4746a9de8cd85c1360153fe9b3ece0f"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-armv7-O2": {
+   "files": {
+    "items/pcre2-10.44-armv7-O2/prog": "82809bd5726e574c8a4bd7e9649efbc80e6b5b8b4069bdf0dc47fae25125fed8",
+    "items/pcre2-10.44-armv7-O2/truth.json": "5923ddbbf358be3904f953a6bde2b456504189cbcb7651d575952629d4ab2022"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-armv7-Os": {
+   "files": {
+    "items/pcre2-10.44-armv7-Os/prog": "4cda5a7633af00b671a6dd2b8096ff595f2c15ab6809d773fa886304dce7e570",
+    "items/pcre2-10.44-armv7-Os/truth.json": "122dd68f723d15e5f30fd9c5b05569774e5c2328d4cb6d5c1c57fb141009438e"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-mipsel-O0": {
+   "files": {
+    "items/pcre2-10.44-mipsel-O0/prog": "47af0188b863a4855ba692a0f1a0d7d12fa9e19a93829502300cd143ad07d790",
+    "items/pcre2-10.44-mipsel-O0/truth.json": "83c97682eb4c6673b474cce161757483bc88c6b3bf6f6ddee8e361780b04fbd6"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-mipsel-O2": {
+   "files": {
+    "items/pcre2-10.44-mipsel-O2/prog": "4e1f8952f839d8b1143b19319e02c537a2382494eea40103af2a449da3f5b2b6",
+    "items/pcre2-10.44-mipsel-O2/truth.json": "6088f310b3355d26088a5e06dc5c5f67e3afa57d67a4e2d272f846506337a636"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-mipsel-Os": {
+   "files": {
+    "items/pcre2-10.44-mipsel-Os/prog": "b03ee8b2e3efdb32100ed3cfcae67f3c27858cd5366d29dc00895820f1ca76fd",
+    "items/pcre2-10.44-mipsel-Os/truth.json": "7357fec55d74662f2b2d9cfd9be8ccd4510eb2a67935517903211694f8fa019b"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-x86_64-O0": {
+   "files": {
+    "items/pcre2-10.44-x86_64-O0/prog": "e9b359186580689f6e0e52d1624b61a16f6908a343d380dbf9a5e4d8447fd182",
+    "items/pcre2-10.44-x86_64-O0/truth.json": "3c924f2f66e2e6bb4430522a034b1b564f6be70832a62ea2bd43421ebc4609d2"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-x86_64-O2": {
+   "files": {
+    "items/pcre2-10.44-x86_64-O2/prog": "ef5f62cda9812a2571cdabbbdbf3995ad880090c52fdcf1b1ba792a595a42fcc",
+    "items/pcre2-10.44-x86_64-O2/truth.json": "2b6eb0e34452235adae66f2b687f54cde6746d732fbd48ccb0f9036949b46e03"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.44-x86_64-Os": {
+   "files": {
+    "items/pcre2-10.44-x86_64-Os/prog": "dca91892260bc64dfd18e6d0b8838e63f7656c0e6f137a45412b4f0d228715f2",
+    "items/pcre2-10.44-x86_64-Os/truth.json": "f3b29afbc9ef1c470ec6c5c4cae6c006af4a8e4b567e1883fe98a45b45fdb3fa"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-aarch64-O0": {
+   "files": {
+    "items/pcre2-10.45-aarch64-O0/prog": "2b694f5faec76177ce2d6b446b6883240538ff92cdd17223d36c309fd14e3225",
+    "items/pcre2-10.45-aarch64-O0/truth.json": "09b15edf778a41086b3a74a436e9a2ac7aac5ab0d8f292612cb1f40bcae404c2"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-aarch64-O2": {
+   "files": {
+    "items/pcre2-10.45-aarch64-O2/prog": "31da3e44c4525e5107d1b56cd01297e289b3774d76ec7451b8bac7da44c391d0",
+    "items/pcre2-10.45-aarch64-O2/truth.json": "1f4d79a11890735b701f5d37cb39432dbef694558439e83bbb7051f7d4957467"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-aarch64-Os": {
+   "files": {
+    "items/pcre2-10.45-aarch64-Os/prog": "3f4d6ec829a3c213b1e9c7e76b462f73ba63ee53ab8e3293f75f9b8f5e4155b5",
+    "items/pcre2-10.45-aarch64-Os/truth.json": "0877b0d884f7b3945b1e7c3d39d2a50b83960c9d644de8d141acfe61022172ca"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-armv7-O0": {
+   "files": {
+    "items/pcre2-10.45-armv7-O0/prog": "9cde32fe07d559dad7346ef482d191f6b250fd7fb245c4b9bd00d32abf4814d6",
+    "items/pcre2-10.45-armv7-O0/truth.json": "132e5d54c7b5154d5485d61abebd17d1fcd34d163505dee9a179357f2d751406"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-armv7-O2": {
+   "files": {
+    "items/pcre2-10.45-armv7-O2/prog": "2df24be23a6e80a797613ffdcd2afe3939e0372bf7b16afb58a2730b26c02d09",
+    "items/pcre2-10.45-armv7-O2/truth.json": "e2d29cc474d15dd130e52c2b22c840b6a8ba7a002bd329b2f171c20fe3bbbc3f"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-armv7-Os": {
+   "files": {
+    "items/pcre2-10.45-armv7-Os/prog": "d2a598169e49db5064e0b37de1badbd92f05103b81efb638487fcf690957c912",
+    "items/pcre2-10.45-armv7-Os/truth.json": "5c9af27f2b577c2205b3b7d9a1405a3f976cf78835b8b8696abfac4da3b3e8fa"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-mipsel-O0": {
+   "files": {
+    "items/pcre2-10.45-mipsel-O0/prog": "6f2f47ca5b4834515a0dcc0ed2a94b6c5b8f5e3d3c4e0655b5fb4f695e8ce44d",
+    "items/pcre2-10.45-mipsel-O0/truth.json": "c7df2d6778915ebc354b89b4cef3b7aaa30dad8d65e20d9ce749a578fccb4dcc"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-mipsel-O2": {
+   "files": {
+    "items/pcre2-10.45-mipsel-O2/prog": "67d630d2f9450e62eb0fc6b6b4d8a71f8590e4ecdb687ee37daa85d32d369a55",
+    "items/pcre2-10.45-mipsel-O2/truth.json": "b2322c00d5ce7681defb62e4ee33244391035ec3b4c674acbdf222b090f58450"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-mipsel-Os": {
+   "files": {
+    "items/pcre2-10.45-mipsel-Os/prog": "ded3debb6b422b47344ff74f45041f195616ee09e82611ef22d5be3b2f24726a",
+    "items/pcre2-10.45-mipsel-Os/truth.json": "2a1549d8e8b8fbc8ada1b964832beadc94fc43c0c1c6a33a02a3fa6964b285f5"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-x86_64-O0": {
+   "files": {
+    "items/pcre2-10.45-x86_64-O0/prog": "f58851cce65e3d8f2311ea833595bcefa2d3144ff4979a916fbc09e50c5fbe6c",
+    "items/pcre2-10.45-x86_64-O0/truth.json": "41ab941ef5436485ecf8e4d0675242207a242ef7f20ae2b232de56c27c7b2d56"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-x86_64-O2": {
+   "files": {
+    "items/pcre2-10.45-x86_64-O2/prog": "49fa3ef6179165c66bc71f04371110ed71753ca2740f22bd13cff4f714db403c",
+    "items/pcre2-10.45-x86_64-O2/truth.json": "9d2c221372efb2580914bd5e9bc7568df5795dc1a9540dfcc5749ff3ff349302"
+   },
+   "library": "pcre2"
+  },
+  "pcre2-10.45-x86_64-Os": {
+   "files": {
+    "items/pcre2-10.45-x86_64-Os/prog": "613800eea01c0c484782c1f2bc42ec86cf563d3f442b5d72d0d388af0bde7b60",
+    "items/pcre2-10.45-x86_64-Os/truth.json": "6ce7adff27e39060e35c8e13e639403d2159e1844836ec7408f28a529ebf69bf"
+   },
+   "library": "pcre2"
+  },
+  "sqlite-3.42.0-aarch64-O0": {
+   "files": {
+    "items/sqlite-3.42.0-aarch64-O0/prog": "6b7a89c2af061cbe0eb17851566873320ca9f97533921710ab93b5dbcd82a25a",
+    "items/sqlite-3.42.0-aarch64-O0/truth.json": "8c6d595dec87fcc839c173697448df7386ac0d94bca4215f871d9f6ef23a1ab3"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.42.0-aarch64-O2": {
+   "files": {
+    "items/sqlite-3.42.0-aarch64-O2/prog": "00badbaec7d65e70b4d1ed37d79bfb459ebd45fce09c0831c3e72ed772dc5b84",
+    "items/sqlite-3.42.0-aarch64-O2/truth.json": "16997650ebae7b5e4cf45a2411a2732846641e45ded0b0070a3bf5365a9b60eb"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.42.0-aarch64-Os": {
+   "files": {
+    "items/sqlite-3.42.0-aarch64-Os/prog": "c0ed12d07d74a78c75c47d3d0ba9fcc3f52475987724458ff85e2f0c31237656",
+    "items/sqlite-3.42.0-aarch64-Os/truth.json": "4fd80c0b00c8cbac256dcf1196eb52ed0fc6c8a446188caf018833d9b0270355"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.42.0-armv7-O0": {
+   "files": {
+    "items/sqlite-3.42.0-armv7-O0/prog": "df0372ade5ccb33ac57bb979a5e49a7a81d8af3a2607c7a24deac7ac73236ab4",
+    "items/sqlite-3.42.0-armv7-O0/truth.json": "6691cae57bddac995ce7685ec6eaae4289a2ee8c354486531f9729b93da6c7d3"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.42.0-armv7-O2": {
+   "files": {
+    "items/sqlite-3.42.0-armv7-O2/prog": "bfe6d7de70c311f1bcebd8d53d475076ae7da4d054199d96e9c04dc8bcacc675",
+    "items/sqlite-3.42.0-armv7-O2/truth.json": "bbf2a9f2344499772b626bb147db6d251dfb251f929a744454f6bf7091ce5e48"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.42.0-armv7-Os": {
+   "files": {
+    "items/sqlite-3.42.0-armv7-Os/prog": "e053a0040981466609c1f8421e8573c296831b09fcf0721e312a5866b0f7f329",
+    "items/sqlite-3.42.0-armv7-Os/truth.json": "cfe28031626946480d1b6b252e1053e2f2e4bded1dd2e1b67d60a1a9cd4f21d9"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.42.0-mipsel-O0": {
+   "files": {
+    "items/sqlite-3.42.0-mipsel-O0/prog": "fdfc6fce60deb05a2ebe452fe08f2b6763af00419a1f05e05aa2feb3c94f1d6b",
+    "items/sqlite-3.42.0-mipsel-O0/truth.json": "23fec05b50403681a6f5d757ef8822d8649af94be32c7b26813ee239187de7e5"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.42.0-mipsel-O2": {
+   "files": {
+    "items/sqlite-3.42.0-mipsel-O2/prog": "32b7516060b7ae02f95de9a500ce942ae7d7fe2ef2c3ec189ce40ed92198d4ea",
+    "items/sqlite-3.42.0-mipsel-O2/truth.json": "f7d0a6407595b4d849e60e6ca638923c1302a72e0d238b6f3c6516105d08449c"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.42.0-mipsel-Os": {
+   "files": {
+    "items/sqlite-3.42.0-mipsel-Os/prog": "8c3dc0cde83f8764a3ffffd11f5f1d2ac4e62b8ab8fc38e4b0253313a6c6c5e7",
+    "items/sqlite-3.42.0-mipsel-Os/truth.json": "dc8185bec8ddc80a555282bf90eca281d8b822a2abba37fe4460e3231e2f09d6"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.42.0-x86_64-O0": {
+   "files": {
+    "items/sqlite-3.42.0-x86_64-O0/prog": "7441373e8dc9417e31c1e35f15f4e6ed4ed70c2fe2e3261ecd314a3a30d59acc",
+    "items/sqlite-3.42.0-x86_64-O0/truth.json": "461ca80b50b5aa8a33804520a5d20af01c791c654941a26a083542bde9c9a79c"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.42.0-x86_64-O2": {
+   "files": {
+    "items/sqlite-3.42.0-x86_64-O2/prog": "04934b2d30baecfb759094a8c2dfb369e22ebce071c3490d9edb7b34e6785415",
+    "items/sqlite-3.42.0-x86_64-O2/truth.json": "4903de12d2008c049a103587a860f4a28bdf8ac73d1836e41f993a4622198958"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.42.0-x86_64-Os": {
+   "files": {
+    "items/sqlite-3.42.0-x86_64-Os/prog": "791fc1c0b3cab0aa88893da2523b4a2a05889e3564559a54ada7c48c606c437d",
+    "items/sqlite-3.42.0-x86_64-Os/truth.json": "dba102aad0c82ed8b7deb611fdefa2884acaee46c5cd015c98f0ecaac4addcb9"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-aarch64-O0": {
+   "files": {
+    "items/sqlite-3.45.3-aarch64-O0/prog": "fb5f907482d908ea22b9a2dc48fa2685993d568b05b513d180ac767983f76c4c",
+    "items/sqlite-3.45.3-aarch64-O0/truth.json": "96e866f1a47263027881f3b13f6505f9c1d7289343f4b67e59184cddd26226b2"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-aarch64-O2": {
+   "files": {
+    "items/sqlite-3.45.3-aarch64-O2/prog": "483b27e71a77f9ed4c0201000124bd79c2327b05961a3acd59cb8b563e34528a",
+    "items/sqlite-3.45.3-aarch64-O2/truth.json": "605220362c8792e89ffdfd7ddfa68ef155ffb079e2d8ec1a97a2016086c524e4"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-aarch64-Os": {
+   "files": {
+    "items/sqlite-3.45.3-aarch64-Os/prog": "e981052015ac46d04a391f34ffc1b7b6ad552e4d90302164ac98b3e3cc089c32",
+    "items/sqlite-3.45.3-aarch64-Os/truth.json": "4227a4e7d79f48de268c3f775df0daeea0b1b8f2efd0088eeb1d02fc2be6fbf8"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-armv7-O0": {
+   "files": {
+    "items/sqlite-3.45.3-armv7-O0/prog": "b1835ec4e0cffd6e5c33f427d9a43c4cb47aa2166af90e2f7498bf7b4d033816",
+    "items/sqlite-3.45.3-armv7-O0/truth.json": "82fa87bdaee92d1764006ab159222c7331c4caf596547038ac95b829639c8155"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-armv7-O2": {
+   "files": {
+    "items/sqlite-3.45.3-armv7-O2/prog": "76e069ea6e8a53c348930c1bae0647e71d97d25a5aa2365411b52ff7c56cb925",
+    "items/sqlite-3.45.3-armv7-O2/truth.json": "59080780a73ebbe50a6a467236d788fd368dcb932d523441fe1ff9d461bc0ead"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-armv7-Os": {
+   "files": {
+    "items/sqlite-3.45.3-armv7-Os/prog": "23b828fb20c4b51ddcc939b00c338f2e9d49892bc158bbebae4b868df9ff45f4",
+    "items/sqlite-3.45.3-armv7-Os/truth.json": "f27a9982fb0948846e9ef2ace3d7bdb07f04aa803f4840d1143f8312f04087c9"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-mipsel-O0": {
+   "files": {
+    "items/sqlite-3.45.3-mipsel-O0/prog": "ad74d8d7c75ea67d22065b74e9912fdebee5f62adef89d8a5d4bf4aee7021c9d",
+    "items/sqlite-3.45.3-mipsel-O0/truth.json": "b876a769b423222f2c11c4fbced38e3ba3455e8cdd48b436148d8a37206bed2a"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-mipsel-O2": {
+   "files": {
+    "items/sqlite-3.45.3-mipsel-O2/prog": "977c11a69458ffe07ae21bef1c45c3aa270bedaaa83ed91c27b36e97be7665e0",
+    "items/sqlite-3.45.3-mipsel-O2/truth.json": "c86bdf2433bf0da22339f5a6f7829f736511389c75b5a7c9437d317421014af0"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-mipsel-Os": {
+   "files": {
+    "items/sqlite-3.45.3-mipsel-Os/prog": "a59bfe18a06049bdc60cceed47cf565613d914577deb5a640d0b20533cb78419",
+    "items/sqlite-3.45.3-mipsel-Os/truth.json": "15a223fb58b94d2366b80e79f355c0dc7dcb238aa94e9b32564c5a75c7abc5a7"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-x86_64-O0": {
+   "files": {
+    "items/sqlite-3.45.3-x86_64-O0/prog": "0bb063347ef434e64a5b93a1c723b3e0eb0744a83c73ccbb97d9e86d71032d68",
+    "items/sqlite-3.45.3-x86_64-O0/truth.json": "c514b684e30b30f7fb47d981c3dc7ff41e7fd3b541cdfdd37b0e0e4dd8449617"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-x86_64-O2": {
+   "files": {
+    "items/sqlite-3.45.3-x86_64-O2/prog": "46e72e8c5015b6dc5ed7435dfed3ca3f969581a98cd0aa09b7142e8e1433b72e",
+    "items/sqlite-3.45.3-x86_64-O2/truth.json": "04b9b31e921cb584d191a8abc31c9f5b597b1720f55074029023c556f40a8ac7"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.45.3-x86_64-Os": {
+   "files": {
+    "items/sqlite-3.45.3-x86_64-Os/prog": "c8cfd0262c10aa85afd12a6042752866b8644dcd73fc50a67d74b48144c2f098",
+    "items/sqlite-3.45.3-x86_64-Os/truth.json": "1c178c97116a2087df50a6803c8c6a5b62151190aebed83b48b220bf46070eb2"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-aarch64-O0": {
+   "files": {
+    "items/sqlite-3.46.0-aarch64-O0/prog": "82aec54f637ccd592e0d057b7ee9b35128624be1de8852b22601a12fe633812e",
+    "items/sqlite-3.46.0-aarch64-O0/truth.json": "f5d8d1ec5a7c4b9ace8bd27952644eac818c856d0902fc01089e560422411f60"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-aarch64-O2": {
+   "files": {
+    "items/sqlite-3.46.0-aarch64-O2/prog": "7f0d33112393de70566745a418199a105a8ef40409baabc7d97ac4a997a8d4ee",
+    "items/sqlite-3.46.0-aarch64-O2/truth.json": "fc402a5cedbc4b25a2273b96df2fd42ae7bb69b4c99cfa9fd71b92552ea53ba7"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-aarch64-Os": {
+   "files": {
+    "items/sqlite-3.46.0-aarch64-Os/prog": "fc1770cf47e0554c70f7821578e1523c0facd6855692adb93b97684c137633dc",
+    "items/sqlite-3.46.0-aarch64-Os/truth.json": "603dbe72483ed8936966fa80ab2701d9c2112a12e61c1453f1511a80c990a380"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-armv7-O0": {
+   "files": {
+    "items/sqlite-3.46.0-armv7-O0/prog": "1576d508dacd688478cbe1611537da24e56d0761b8ec453d5ea4cdd6b9eb7fa8",
+    "items/sqlite-3.46.0-armv7-O0/truth.json": "d245224d05a85815e77acea088093a819460b76890314eaa8d37d706a13415a2"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-armv7-O2": {
+   "files": {
+    "items/sqlite-3.46.0-armv7-O2/prog": "dcbd3c4975b608e366d33688f7c7394257f52d5038fb3a1b0b571b75335a5091",
+    "items/sqlite-3.46.0-armv7-O2/truth.json": "a240039f1e4768c1d7b013bba295f5257c3400f3fd3027c6d4fb6d99e67f5b2c"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-armv7-Os": {
+   "files": {
+    "items/sqlite-3.46.0-armv7-Os/prog": "24f9acbf139bd9d4d7e7335f5e3750503a15bbaf7998681fd87d2f2df16fd87a",
+    "items/sqlite-3.46.0-armv7-Os/truth.json": "7149c40d07233f505b6d8789a85712de73644949d7d225024f8a171dcfec7ac4"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-mipsel-O0": {
+   "files": {
+    "items/sqlite-3.46.0-mipsel-O0/prog": "7da294433cbb2c211c3e67de49c0edff844bdd273e2234fd890a48d6c4a60ab7",
+    "items/sqlite-3.46.0-mipsel-O0/truth.json": "1310dac6b2e6c25c0dc0ea641ce22a0084594e4ae4b7b3a8d811367be8efbfa3"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-mipsel-O2": {
+   "files": {
+    "items/sqlite-3.46.0-mipsel-O2/prog": "d93fcd88f395d93cc0063f994082e74a6a173ee71fa9c2c89009ed99088a9ecb",
+    "items/sqlite-3.46.0-mipsel-O2/truth.json": "917de1217326a556d1431b9564b02678185301b01d5aba23621d724b0ab125f9"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-mipsel-Os": {
+   "files": {
+    "items/sqlite-3.46.0-mipsel-Os/prog": "e74785a5b015a629291546e24909b8b3c556b092630d1ec3e86d0563e8033503",
+    "items/sqlite-3.46.0-mipsel-Os/truth.json": "27dcd4f73f1872a566cace258757601957172d25f7b2bc11872450d1476374c9"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-x86_64-O0": {
+   "files": {
+    "items/sqlite-3.46.0-x86_64-O0/prog": "a39e29874858d0646f108498fffa9b63f6d9124f985e98f35aa2ebcc8162c384",
+    "items/sqlite-3.46.0-x86_64-O0/truth.json": "4b99420db88a7a9b4bea80b6c9631a8486f0067e7444e0c9f33bf8445ea79889"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-x86_64-O2": {
+   "files": {
+    "items/sqlite-3.46.0-x86_64-O2/prog": "9ae7bcdde190406db4610580fed4e371e83b9ddb54ffa2cec9b5d0adb770c795",
+    "items/sqlite-3.46.0-x86_64-O2/truth.json": "a7affd09a48fef0985a9100f21c5f2fa5fd62362f09ef03e2e1dbfc0ce87ec63"
+   },
+   "library": "sqlite"
+  },
+  "sqlite-3.46.0-x86_64-Os": {
+   "files": {
+    "items/sqlite-3.46.0-x86_64-Os/prog": "d4b388ccb542363e5034d7f77cdc44131f6cd1ca4c99889a5e97e488765e653d",
+    "items/sqlite-3.46.0-x86_64-Os/truth.json": "863d20689fad334383c141d4036d662d45837b1088a3abd02617a21a6c8b3e87"
+   },
+   "library": "sqlite"
+  },
+  "xz-5.2.10-aarch64-O0": {
+   "files": {
+    "items/xz-5.2.10-aarch64-O0/prog": "3426c4b9c9119a98ebb366e3569c6cd202566ed7d2e6b354a498229d26b596e9",
+    "items/xz-5.2.10-aarch64-O0/truth.json": "79f440d6c284d1def1700018dcb27b9018eb9646ffe79c2bd5c2dfd2fbb6663f"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.10-aarch64-O2": {
+   "files": {
+    "items/xz-5.2.10-aarch64-O2/prog": "70cc312ae3705bdddac62d48a4e4a004ecebfb97cc2e385d64ebf0de05c056a7",
+    "items/xz-5.2.10-aarch64-O2/truth.json": "dacff456b59110e0fa037c50eecd35a7eda0e21175c8c0a03f0355f1d4f4a3f4"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.10-aarch64-Os": {
+   "files": {
+    "items/xz-5.2.10-aarch64-Os/prog": "8e21e2afcdeca898bca5c13a4d3d376c316ac9377d8951d3e55d5250bbf12700",
+    "items/xz-5.2.10-aarch64-Os/truth.json": "0f3327f01c33a2a8500537244549746fda675b588cea7a1cf8c8c84dffe6de21"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.10-armv7-O0": {
+   "files": {
+    "items/xz-5.2.10-armv7-O0/prog": "1a470b6d80baed02c3722a04581d4e011efac2549259167750438dbf9e058179",
+    "items/xz-5.2.10-armv7-O0/truth.json": "741e62458902d9aee74efe3e3e37a1e4e8e659f46e96b54244a9e39a9e0c80f5"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.10-armv7-O2": {
+   "files": {
+    "items/xz-5.2.10-armv7-O2/prog": "d10ec472e9cd39d855e4b0905dc9838275c32c181615d4570c29263c89e59b67",
+    "items/xz-5.2.10-armv7-O2/truth.json": "d3d5a0afe0b2008db7e1e57043b028f1e715101222f323e312613ea3da10e98a"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.10-armv7-Os": {
+   "files": {
+    "items/xz-5.2.10-armv7-Os/prog": "b6799ceee3decf932591b4c0ccc5e00abe524522492b727aece66e1d4ab59f2c",
+    "items/xz-5.2.10-armv7-Os/truth.json": "3ed537747fb171c2490b5c5be17e62f1a045939b1d3f74fce02a3ea664bfe2f7"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.10-mipsel-O0": {
+   "files": {
+    "items/xz-5.2.10-mipsel-O0/prog": "6ee21bdb0e6ef9271608e8df94651e2cfed1398aaf2d018f7336b0896190ffb5",
+    "items/xz-5.2.10-mipsel-O0/truth.json": "0facf0e3438116764835e2d0685fea8f2635f9ba9cb06ce25a40bed3a2a3ed27"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.10-mipsel-O2": {
+   "files": {
+    "items/xz-5.2.10-mipsel-O2/prog": "e5ebe0c2a355c94e150565a48a249bca6337b7a81256f2124150972dd7eddd1f",
+    "items/xz-5.2.10-mipsel-O2/truth.json": "58a78fdd3e7cfd55322527a7788f8624dad00886c30254d12be954b00a9ade4a"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.10-mipsel-Os": {
+   "files": {
+    "items/xz-5.2.10-mipsel-Os/prog": "e0b4795fd1e7d0fca152c84092d90dad45f46b674add5f0e317bc0e9a8918bda",
+    "items/xz-5.2.10-mipsel-Os/truth.json": "e04c6a1195a678e313fa10ac6497c1f785e320002bfa5a6e119e4566df3b9b1d"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.10-x86_64-O0": {
+   "files": {
+    "items/xz-5.2.10-x86_64-O0/prog": "16f28ba3fab0b6db74575483cff0fe0f0e78d4a86d501bb732e698003be3308a",
+    "items/xz-5.2.10-x86_64-O0/truth.json": "854bb3ad76d6342534cad7db8cad4a7a5ec92382b9b065eeb84f684adb6ba2c2"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.10-x86_64-O2": {
+   "files": {
+    "items/xz-5.2.10-x86_64-O2/prog": "89f10a3d13ee4a26c93c97dfe2ae7c5f5b2e78d350b15d2e264cc5752ad2d653",
+    "items/xz-5.2.10-x86_64-O2/truth.json": "99b627c48912a4c23fae022a2d6b84c0fb53f3b0127bbcfcd105433f14a77bf2"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.10-x86_64-Os": {
+   "files": {
+    "items/xz-5.2.10-x86_64-Os/prog": "6db7c0e7978f6a06225068bdcee0d201ec9d668e28beeb22ddf76140c341109a",
+    "items/xz-5.2.10-x86_64-Os/truth.json": "3bfcf2f02e08f53debf028012b41b75ad0568729547393a20dcb15b3d610725f"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-aarch64-O0": {
+   "files": {
+    "items/xz-5.2.12-aarch64-O0/prog": "cbdfdff300ed2e76596e1519eaf4377bec057e7c890e4aeb70c802eeb91e62e4",
+    "items/xz-5.2.12-aarch64-O0/truth.json": "9b460e308330b3bed3ae2a08ab5c91fd0ce12c1deb3b25eb6c16ed554843404e"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-aarch64-O2": {
+   "files": {
+    "items/xz-5.2.12-aarch64-O2/prog": "15ae313b0b6c32f3f422851473f81b771e9152f9ee8966161215ca83b07b406d",
+    "items/xz-5.2.12-aarch64-O2/truth.json": "45a13d42f9cdef09c209755324f3a6f028f17a3d46d5296b687ba669c68931f0"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-aarch64-Os": {
+   "files": {
+    "items/xz-5.2.12-aarch64-Os/prog": "968b7dc1e10244d2f3275dea2d7eeb5f8292eed5f9b85718199e2f39d7879144",
+    "items/xz-5.2.12-aarch64-Os/truth.json": "23ea3aba7aa10dabfce059106ea7b3af91332fa70fa4a93149697640f6870455"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-armv7-O0": {
+   "files": {
+    "items/xz-5.2.12-armv7-O0/prog": "c0a5fd97bb5fbcf25a6f4506ba530f3788e7a30e1a85998fd4a60761b1661e04",
+    "items/xz-5.2.12-armv7-O0/truth.json": "28db72f23ef8ed3c510b015f2817000f5bda1a1359213d0949288115e68716fa"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-armv7-O2": {
+   "files": {
+    "items/xz-5.2.12-armv7-O2/prog": "6ba6155ef2bffed630611131f4a918e1ac6959f9b53c83251e2ac8397a2a143c",
+    "items/xz-5.2.12-armv7-O2/truth.json": "0c74e8eaec7331479d6dfbb81c72dd908bc9eee92f19cd2e8c19f305e685579e"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-armv7-Os": {
+   "files": {
+    "items/xz-5.2.12-armv7-Os/prog": "c5493480ce5bedc81ef5e039c784a40d042f23955fb573ffc9e0977d9db8cc5a",
+    "items/xz-5.2.12-armv7-Os/truth.json": "e827a69e51c92905406cb45c861c2f9b0708f5cdc2e37c40bff5bec0c3a6df7d"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-mipsel-O0": {
+   "files": {
+    "items/xz-5.2.12-mipsel-O0/prog": "efb6d7f9e651ab2a6ebcb214965376bf6c73cc56a98ca48405c8582c9977e887",
+    "items/xz-5.2.12-mipsel-O0/truth.json": "aeabe9e2b66ce9f1a027e8097373fdb3b736c39d5aba33f5da0b99854e2ce5d3"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-mipsel-O2": {
+   "files": {
+    "items/xz-5.2.12-mipsel-O2/prog": "b6d6ad40c3f5cf0eba5041bfb297798f47f654e9ceada205c7ca0c8202d6bce2",
+    "items/xz-5.2.12-mipsel-O2/truth.json": "b75a9c7892b01e4e5684de61514e96f062b4ec0b7bd5c8a9fb121899f4216d79"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-mipsel-Os": {
+   "files": {
+    "items/xz-5.2.12-mipsel-Os/prog": "15b5ca535894b28c4b3434b2de2e6174a75bad8809e9724a710a251ae67f05c2",
+    "items/xz-5.2.12-mipsel-Os/truth.json": "4436c130e39d0698ac5056e736c4dde5908518cb33db4b5ce2682e45730ac8fd"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-x86_64-O0": {
+   "files": {
+    "items/xz-5.2.12-x86_64-O0/prog": "23242027333ccb0673ee9e3abeb76bcc444f312de50f7fe1ed53af718d7d654e",
+    "items/xz-5.2.12-x86_64-O0/truth.json": "1a0ae56032a2a386c9c444bc0a55e465655ec2ca0e2ae51110f856ae09fc8f56"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-x86_64-O2": {
+   "files": {
+    "items/xz-5.2.12-x86_64-O2/prog": "5e2fb7463462a54e040e87931c2ed0b03baff7844ed6885114160fd6a51f63d5",
+    "items/xz-5.2.12-x86_64-O2/truth.json": "95f564ab1533a4a54fd533d232693814f6125a47596ff2b03d2765ecda33b75e"
+   },
+   "library": "xz"
+  },
+  "xz-5.2.12-x86_64-Os": {
+   "files": {
+    "items/xz-5.2.12-x86_64-Os/prog": "6d38f61c588b2e35ed028bb08acddb7fb0df8b38c05d3c5fdeaaf31da32957b8",
+    "items/xz-5.2.12-x86_64-Os/truth.json": "ed47841f0ad2d70629036029ffb1a0e4d243578d3df73e71e2bbc75d4c2953f9"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-aarch64-O0": {
+   "files": {
+    "items/xz-5.4.6-aarch64-O0/prog": "9e3db574f5a80ade77954dd31693287e5213d57fe11db5676ebd11cbbee68242",
+    "items/xz-5.4.6-aarch64-O0/truth.json": "10b23916878ffb4a2429d296d79c7798700b674ee8c2fb4ef1af7f0aca671e63"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-aarch64-O2": {
+   "files": {
+    "items/xz-5.4.6-aarch64-O2/prog": "880980fb480954fbfef85c3101225ab5f377627da3472a95bfe298c12d9f01a8",
+    "items/xz-5.4.6-aarch64-O2/truth.json": "7e404c6d51a930499bc03edf47089bf4deab6f5dc2a4e5ce2eb895488109d787"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-aarch64-Os": {
+   "files": {
+    "items/xz-5.4.6-aarch64-Os/prog": "b28ae7c72962f9cfaed4d41a968304c5dfc1d0e3cc99c616e15724006a46d771",
+    "items/xz-5.4.6-aarch64-Os/truth.json": "a1c918f2dd706bd9d611b0f52663364ed1fca013cbbce41a645d3b7bc9874073"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-armv7-O0": {
+   "files": {
+    "items/xz-5.4.6-armv7-O0/prog": "db1526ca86a6bc045bebbaf5bac4aa748b19f1519ca94b2f8c7c9300fce4dd1d",
+    "items/xz-5.4.6-armv7-O0/truth.json": "ab7756002136cc13426c79313a799e925aefb5391e8c63a61ac693edace68b2f"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-armv7-O2": {
+   "files": {
+    "items/xz-5.4.6-armv7-O2/prog": "ed7b50ec075f703cca3a611056cd203c438696d8f5a08ee0f198b7a1128414c0",
+    "items/xz-5.4.6-armv7-O2/truth.json": "15314ecf82d8a780aa06fc75fedbd5b34f55c4f3b110634396366ecaff5abbf1"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-armv7-Os": {
+   "files": {
+    "items/xz-5.4.6-armv7-Os/prog": "8f82af1686cabd6d756e6382926de87ea1de15b47cd9f2f4ade90ed5c6ff73d8",
+    "items/xz-5.4.6-armv7-Os/truth.json": "8dc614a2ae025193213f6c0bb5d5d10843237a6fbdfa73b8eb1222dad3d1e4f7"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-mipsel-O0": {
+   "files": {
+    "items/xz-5.4.6-mipsel-O0/prog": "d128cf572509a0aafcf8c653e4c6f89d2c3cc2931d4c541fb246a348f6fa42c3",
+    "items/xz-5.4.6-mipsel-O0/truth.json": "ab0807b31095729f0eaa04402d72c88d75319feead423767811cd6264bc59f6f"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-mipsel-O2": {
+   "files": {
+    "items/xz-5.4.6-mipsel-O2/prog": "44e29eb88d47438fc082e7ea0edc29bbc7afc8b3207ca1505af4170ec8b5ad46",
+    "items/xz-5.4.6-mipsel-O2/truth.json": "58862d90bbf2d4d2001782fd0caf5552b7b231078dbae7ce948f17bab269f3ee"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-mipsel-Os": {
+   "files": {
+    "items/xz-5.4.6-mipsel-Os/prog": "2ad082aec5cd9ac9c1c1b05ff7c521235b6341c621ebddb36498001a64aee381",
+    "items/xz-5.4.6-mipsel-Os/truth.json": "04051861aaf874143b8f8d8af2d686276fcdbf3e9e303bc8baa75f2b613f70ce"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-x86_64-O0": {
+   "files": {
+    "items/xz-5.4.6-x86_64-O0/prog": "ed18489e1638c420b8f51423b25073bb8b5090a5771f3647095bc51a7e7e7643",
+    "items/xz-5.4.6-x86_64-O0/truth.json": "1a5ee93a11b86de118c7b61a4ebfabd421f8d6ec1e27d6d12a81351cc61f5ee2"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-x86_64-O2": {
+   "files": {
+    "items/xz-5.4.6-x86_64-O2/prog": "9b256429db5edff43e160f41293df73ff7d84c9560f6041ce7bdb279185b5d30",
+    "items/xz-5.4.6-x86_64-O2/truth.json": "5037ae834f5fedc54793fd6bb6b2100f624c08356aaa23a8bca9903a4138898d"
+   },
+   "library": "xz"
+  },
+  "xz-5.4.6-x86_64-Os": {
+   "files": {
+    "items/xz-5.4.6-x86_64-Os/prog": "10ae5efc8f73d0c6995c074e9d72e4334a9720fddc7dc7eff5eed436e896032c",
+    "items/xz-5.4.6-x86_64-Os/truth.json": "3fc37295e9131a49a315ea503808fdc984d50b2dcd6d60611c4293ae9c23ba46"
+   },
+   "library": "xz"
+  }
+ },
+ "sources": {
+  "bzip2-1.0.5": {
+   "bytes": 841402,
+   "file": "bzip2/1.0.5/bzip2-1.0.5.tar.gz",
+   "sha256": "f7bf5368309d76e5daf3a89d4d1bea688dac7780742e7a0ae1af19be9316fe22",
+   "url": "https://sourceware.org/pub/bzip2/bzip2-1.0.5.tar.gz"
+  },
+  "bzip2-1.0.6": {
+   "bytes": 782025,
+   "file": "bzip2/1.0.6/bzip2-1.0.6.tar.gz",
+   "sha256": "a2848f34fcd5d6cf47def00461fcb528a0484d8edef8208d6d2e2909dc61d9cd",
+   "url": "https://sourceware.org/pub/bzip2/bzip2-1.0.6.tar.gz"
+  },
+  "bzip2-1.0.8": {
+   "bytes": 810029,
+   "file": "bzip2/1.0.8/bzip2-1.0.8.tar.gz",
+   "sha256": "ab5a03176ee106d3f0fa90e381da478ddae405918153cca248e682cd0c4a2269",
+   "url": "https://sourceware.org/pub/bzip2/bzip2-1.0.8.tar.gz"
+  },
+  "cjson-1.7.15": {
+   "bytes": 352278,
+   "file": "cjson/1.7.15/cjson-1.7.15.tar.gz",
+   "sha256": "5308fd4bd90cef7aa060558514de6a1a4a0819974a26e6ed13973c5f624c24b2",
+   "url": "https://github.com/DaveGamble/cJSON/archive/refs/tags/v1.7.15.tar.gz"
+  },
+  "cjson-1.7.17": {
+   "bytes": 353748,
+   "file": "cjson/1.7.17/cjson-1.7.17.tar.gz",
+   "sha256": "c91d1eeb7175c50d49f6ba2a25e69b46bd05cffb798382c19bfb202e467ec51c",
+   "url": "https://github.com/DaveGamble/cJSON/archive/refs/tags/v1.7.17.tar.gz"
+  },
+  "cjson-1.7.18": {
+   "bytes": 354726,
+   "file": "cjson/1.7.18/cjson-1.7.18.tar.gz",
+   "sha256": "3aa806844a03442c00769b83e99970be70fbef03735ff898f4811dd03b9f5ee5",
+   "url": "https://github.com/DaveGamble/cJSON/archive/refs/tags/v1.7.18.tar.gz"
+  },
+  "expat-2.2.10": {
+   "bytes": 665590,
+   "file": "expat/2.2.10/expat-2.2.10.tar.gz",
+   "sha256": "bf42d1f52371d23684de36cc6d2f0f1acd02de264d1105bdc17792bbeb7e7ceb",
+   "url": "https://github.com/libexpat/libexpat/releases/download/R_2_2_10/expat-2.2.10.tar.gz"
+  },
+  "expat-2.5.0": {
+   "bytes": 460560,
+   "file": "expat/2.5.0/expat-2.5.0.tar.xz",
+   "sha256": "ef2420f0232c087801abf705e89ae65f6257df6b7931d37846a193ef2e8cdcbe",
+   "url": "https://github.com/libexpat/libexpat/releases/download/R_2_5_0/expat-2.5.0.tar.xz"
+  },
+  "expat-2.6.4": {
+   "bytes": 486732,
+   "file": "expat/2.6.4/expat-2.6.4.tar.xz",
+   "sha256": "a695629dae047055b37d50a0ff4776d1d45d0a4c842cf4ccee158441f55ff7ee",
+   "url": "https://github.com/libexpat/libexpat/releases/download/R_2_6_4/expat-2.6.4.tar.xz"
+  },
+  "jansson-2.13.1": {
+   "bytes": 531924,
+   "file": "jansson/2.13.1/jansson-2.13.1.tar.gz",
+   "sha256": "f4f377da17b10201a60c1108613e78ee15df6b12016b116b6de42209f47a474f",
+   "url": "https://github.com/akheron/jansson/releases/download/v2.13.1/jansson-2.13.1.tar.gz"
+  },
+  "jansson-2.14": {
+   "bytes": 535618,
+   "file": "jansson/2.14/jansson-2.14.tar.gz",
+   "sha256": "5798d010e41cf8d76b66236cfb2f2543c8d082181d16bc3085ab49538d4b9929",
+   "url": "https://github.com/akheron/jansson/releases/download/v2.14/jansson-2.14.tar.gz"
+  },
+  "jansson-2.14.1": {
+   "bytes": 614984,
+   "file": "jansson/2.14.1/jansson-2.14.1.tar.gz",
+   "sha256": "2521cd51a9641d7a4e457f7215a4cd5bb176f690bc11715ddeec483e85d9e2b3",
+   "url": "https://github.com/akheron/jansson/releases/download/v2.14.1/jansson-2.14.1.tar.gz"
+  },
+  "libjpeg-turbo-2.1.5.1": {
+   "bytes": 2264936,
+   "file": "libjpeg-turbo/2.1.5.1/libjpeg-turbo-2.1.5.1.tar.gz",
+   "sha256": "61846251941e5791005fb7face196eec24541fce04f12570c308557529e92c75",
+   "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/archive/refs/tags/2.1.5.1.tar.gz"
+  },
+  "libjpeg-turbo-3.0.2": {
+   "bytes": 2831164,
+   "file": "libjpeg-turbo/3.0.2/libjpeg-turbo-3.0.2.tar.gz",
+   "sha256": "29f2197345aafe1dcaadc8b055e4cbec9f35aad2a318d61ea081f835af2eebe9",
+   "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/archive/refs/tags/3.0.2.tar.gz"
+  },
+  "libjpeg-turbo-3.0.4": {
+   "bytes": 2400356,
+   "file": "libjpeg-turbo/3.0.4/libjpeg-turbo-3.0.4.tar.gz",
+   "sha256": "0270f9496ad6d69e743f1e7b9e3e9398f5b4d606b6a47744df4b73df50f62e38",
+   "url": "https://github.com/libjpeg-turbo/libjpeg-turbo/archive/refs/tags/3.0.4.tar.gz"
+  },
+  "lz4-1.10.0": {
+   "bytes": 387114,
+   "file": "lz4/1.10.0/lz4-1.10.0.tar.gz",
+   "sha256": "537512904744b35e232912055ccf8ec66d768639ff3abe5788d90d792ec5f48b",
+   "url": "https://github.com/lz4/lz4/archive/refs/tags/v1.10.0.tar.gz"
+  },
+  "lz4-1.9.3": {
+   "bytes": 320958,
+   "file": "lz4/1.9.3/lz4-1.9.3.tar.gz",
+   "sha256": "030644df4611007ff7dc962d981f390361e6c97a34e5cbc393ddfbe019ffe2c1",
+   "url": "https://github.com/lz4/lz4/archive/refs/tags/v1.9.3.tar.gz"
+  },
+  "lz4-1.9.4": {
+   "bytes": 354063,
+   "file": "lz4/1.9.4/lz4-1.9.4.tar.gz",
+   "sha256": "0b0e3aa07c8c063ddf40b082bdf7e37a1562bda40a0ff5272957f3e987e0e54b",
+   "url": "https://github.com/lz4/lz4/archive/refs/tags/v1.9.4.tar.gz"
+  },
+  "mbedtls-3.6.2": {
+   "bytes": 4979769,
+   "file": "mbedtls/3.6.2/mbedtls-3.6.2.tar.bz2",
+   "sha256": "8b54fb9bcf4d5a7078028e0520acddefb7900b3e66fec7f7175bb5b7d85ccdca",
+   "url": "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.2/mbedtls-3.6.2.tar.bz2"
+  },
+  "mbedtls-3.6.4": {
+   "bytes": 5099459,
+   "file": "mbedtls/3.6.4/mbedtls-3.6.4.tar.bz2",
+   "sha256": "ec35b18a6c593cf98c3e30db8b98ff93e8940a8c4e690e66b41dfc011d678110",
+   "url": "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.4/mbedtls-3.6.4.tar.bz2"
+  },
+  "mbedtls-3.6.5": {
+   "bytes": 5367178,
+   "file": "mbedtls/3.6.5/mbedtls-3.6.5.tar.bz2",
+   "sha256": "4a11f1777bb95bf4ad96721cac945a26e04bf19f57d905f241fe77ebeddf46d8",
+   "url": "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-3.6.5/mbedtls-3.6.5.tar.bz2"
+  },
+  "pcre2-10.42": {
+   "bytes": 2397194,
+   "file": "pcre2/10.42/pcre2-10.42.tar.gz",
+   "sha256": "c33b418e3b936ee3153de2c61cc638e7e4fe3156022a5c77d0711bcbb9d64f1f",
+   "url": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.42/pcre2-10.42.tar.gz"
+  },
+  "pcre2-10.44": {
+   "bytes": 2552792,
+   "file": "pcre2/10.44/pcre2-10.44.tar.gz",
+   "sha256": "86b9cb0aa3bcb7994faa88018292bc704cdbb708e785f7c74352ff6ea7d3175b",
+   "url": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.44/pcre2-10.44.tar.gz"
+  },
+  "pcre2-10.45": {
+   "bytes": 2715958,
+   "file": "pcre2/10.45/pcre2-10.45.tar.gz",
+   "sha256": "0e138387df7835d7403b8351e2226c1377da804e0737db0e071b48f07c9d12ee",
+   "url": "https://github.com/PCRE2Project/pcre2/releases/download/pcre2-10.45/pcre2-10.45.tar.gz"
+  },
+  "sqlite-3.42.0": {
+   "bytes": 3148813,
+   "file": "sqlite/3.42.0/sqlite-autoconf-3420000.tar.gz",
+   "sha256": "7abcfd161c6e2742ca5c6c0895d1f853c940f203304a0b49da4e1eca5d088ca6",
+   "url": "https://www.sqlite.org/2023/sqlite-autoconf-3420000.tar.gz"
+  },
+  "sqlite-3.45.3": {
+   "bytes": 3235957,
+   "file": "sqlite/3.45.3/sqlite-autoconf-3450300.tar.gz",
+   "sha256": "b2809ca53124c19c60f42bf627736eae011afdcc205bb48270a5ee9a38191531",
+   "url": "https://www.sqlite.org/2024/sqlite-autoconf-3450300.tar.gz"
+  },
+  "sqlite-3.46.0": {
+   "bytes": 3265248,
+   "file": "sqlite/3.46.0/sqlite-autoconf-3460000.tar.gz",
+   "sha256": "6f8e6a7b335273748816f9b3b62bbdc372a889de8782d7f048c653a447417a7d",
+   "url": "https://www.sqlite.org/2024/sqlite-autoconf-3460000.tar.gz"
+  },
+  "sqlite-3.49.1": {
+   "bytes": 3226385,
+   "file": "sqlite/3.49.1/sqlite-autoconf-3490100.tar.gz",
+   "sha256": "106642d8ccb36c5f7323b64e4152e9b719f7c0215acf5bfeac3d5e7f97b59254",
+   "url": "https://www.sqlite.org/2025/sqlite-autoconf-3490100.tar.gz"
+  },
+  "xz-5.2.10": {
+   "bytes": 2123206,
+   "file": "xz/5.2.10/xz-5.2.10.tar.gz",
+   "sha256": "eb7a3b2623c9d0135da70ca12808a214be9c019132baaa61c9e1d198d1d9ded3",
+   "url": "https://tukaani.org/xz/xz-5.2.10.tar.gz"
+  },
+  "xz-5.2.12": {
+   "bytes": 2190541,
+   "file": "xz/5.2.12/xz-5.2.12.tar.gz",
+   "sha256": "61bda930767dcb170a5328a895ec74cab0f5aac4558cdda561c83559db582a13",
+   "url": "https://tukaani.org/xz/xz-5.2.12.tar.gz"
+  },
+  "xz-5.4.6": {
+   "bytes": 2889306,
+   "file": "xz/5.4.6/xz-5.4.6.tar.gz",
+   "sha256": "aeba3e03bf8140ddedf62a0a367158340520f6b384f75ca6045ccc6c0d43fd5c",
+   "url": "https://tukaani.org/xz/xz-5.4.6.tar.gz"
+  }
+ }
+}
