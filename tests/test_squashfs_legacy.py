@@ -342,6 +342,40 @@ def test_table_pointers_short_by_a_constant(tmp_path):
     assert all(ctx.entries[r].sha256 == t["sha256"] for r, t in truth.items() if t["kind"] == "file")
 
 
+def test_table_shift_search_reads_a_bounded_number_of_headers(tmp_path, monkeypatch):
+    """The shift search walks a block chain per candidate shift. A 3 MiB inode-table region of 3-byte blocks (a
+    1-byte stored block, over and over) whose first header is invalid makes every walk long: ~680 aligned shifts x
+    1M headers without a bound. The search stops after SHIFT_SEARCH_HEADERS headers in all."""
+    from firmbom.extract.base import BlobStore, ExtractContext, Limits
+    from firmbom.extract.handlers import squashfs_legacy as sl
+    name = "sq40-be-xz.sqsh"
+    if name not in MANIFEST["fixtures"]:
+        pytest.skip("fixture not built")
+    x, span = 0x100, 3 << 20
+    body = bytearray(x + span + 0x200)
+    body[:96] = (FIX / name).read_bytes()[:96]  # a real big-endian xz superblock, its tables moved
+    body[x:x + 2] = b"\x00\x00"  # the first inode block has size 0: the shift search runs
+    body[x + 2:x + span] = (b"\x80\x01\x00" * (span // 3 + 1))[:span - 2]
+    struct.pack_into(">Q", body, 40, len(body))  # bytes_used
+    struct.pack_into(">Q", body, 64, x)  # inode table
+    struct.pack_into(">Q", body, 72, x + span)  # directory table
+    p = tmp_path / "acme-tiny-chain.sqsh"
+    p.write_bytes(bytes(body))
+    reads = {"n": 0}
+    real = sl._Reader._read
+
+    def counting(self, pos, n):
+        reads["n"] += 1
+        return real(self, pos, n)
+
+    monkeypatch.setattr(sl, "SHIFT_SEARCH_HEADERS", 2000)
+    monkeypatch.setattr(sl._Reader, "_read", counting)
+    ctx = ExtractContext(BlobStore(tmp_path / "blobs"), Limits(), tmp_path / "w")
+    with pytest.raises(sl._Bad):  # no shift fits: the tables do not read, a data error and not a hang
+        sl.read_image(p, 0, None, ctx)
+    assert reads["n"] < 2000 + 500, reads
+
+
 def test_big_endian_image_with_little_endian_metadata_headers(tmp_path):
     """Some vendor builds of a big-endian 4.0 image keep the 16-bit metadata block headers little-endian; the
     header order is the one whose block chain lands exactly on the directory table (a decoder cannot tell: it

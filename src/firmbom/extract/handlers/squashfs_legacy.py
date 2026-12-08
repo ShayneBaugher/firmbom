@@ -48,6 +48,7 @@ from ..base import ExtractContext, LimitExceeded
 MAX_DIR_DEPTH = 256  # matches fs_a.MAX_DIR_DEPTH
 MAX_META = 8192
 MAX_TABLE_SHIFT = 0x2000  # a metadata block is at most 8 KiB, so a shift of two blocks is the most this searches
+SHIFT_SEARCH_HEADERS = 1 << 18  # block headers the whole shift search may read (a real inode table: a few thousand)
 MAX_DATA = 1 << 20
 MIN_BLOCK = 512
 MAX_BLOCKLIST_BYTES = 8 << 20
@@ -501,13 +502,17 @@ class _Reader:
         raise _Bad(f"no codec decodes the block ({last})")
 
     # -- table placement ------------------------------------------------------
-    def _chain_lands(self, start: int, end: int) -> bool:
+    def _chain_lands(self, start: int, end: int, budget: list[int]) -> bool:
         """Header-only walk of a metadata block chain from ``start``: True when, in one of the two header byte orders,
-        the blocks end exactly at ``end`` (the next table) and there is at least one block."""
+        the blocks end exactly at ``end`` (the next table) and there is at least one block. ``budget`` is the number
+        of headers the whole shift search may still read; it is decremented here."""
         for e in (self.e, "<" if self.e == ">" else ">"):
             pos, steps = start, 0
             try:
                 while pos < end and steps < 1 << 16:
+                    if budget[0] <= 0:
+                        return False
+                    budget[0] -= 1
                     (c,) = struct.unpack(e + "H", self._read(pos, 2))
                     size = c & 0x7FFF
                     if size == 0 or size > MAX_META + 64:
@@ -535,9 +540,14 @@ class _Reader:
             return sb  # the first inode block decodes where the superblock says: the tables are where they are
         except (_Bad, lzma.LZMAError, zlib.error, struct.error):
             pass
+        # the search reads at most this many block headers in all: a hostile image whose chains are long runs of
+        # tiny blocks would otherwise cost 4096 shifts x 65536 headers
+        budget = [SHIFT_SEARCH_HEADERS]
         for delta in range(2, MAX_TABLE_SHIFT + 1, 2):
+            if budget[0] <= 0:
+                break
             inode, dirt = sb.inode_table + delta, sb.dir_table + delta
-            if dirt >= self.size or not self._chain_lands(inode, dirt):
+            if dirt >= self.size or not self._chain_lands(inode, dirt, budget):
                 continue
             probe = _Reader(self.f, self.base, self.size, sb)
             probe.sb = _shifted(sb, delta)
