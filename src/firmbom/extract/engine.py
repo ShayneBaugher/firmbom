@@ -711,9 +711,47 @@ class Extractor:
             node.meta["avb_original_image_size"] = avb
             gaps = [(o, min(ln, avb - o)) for o, ln in gaps if o < avb]
         gaps = [(o, ln) for o, ln in gaps if ln >= MIN_GAP]
-        if gaps:
-            node.meta["gaps"] = gaps[:4096]
-            node.meta["gap_bytes"] = sum(ln for _, ln in gaps)
+        # flash padding (a region of one repeated byte value, 0xFF or 0x00 as a rule) is explained: only the
+        # rest counts as unexplained, and a gap that is padding throughout is not recorded
+        fill = 0
+        kept: list[tuple[int, int]] = []
+        unexplained = 0
+        for o, ln in gaps:
+            f = self._fill_bytes(node, o, ln)
+            fill += f
+            if f < ln:
+                kept.append((o, ln))
+                unexplained += ln - f
+        if fill:
+            node.meta["fill_bytes"] = fill
+        if kept:
+            node.meta["gaps"] = kept[:4096]
+            node.meta["gap_bytes"] = unexplained
+
+    FILL_CHUNK = 4096
+
+    def _fill_bytes(self, node: Node, offset: int, length: int) -> int:
+        """Bytes of the region that lie in aligned 4 KiB chunks made of one repeated byte value (padding).
+        Bounded by the carve-scan budget; an unreadable blob counts as no padding."""
+        if not node.sha256 or length <= 0:
+            return 0
+        try:
+            path = self.tree.blob_path(node)
+            total = 0
+            limit = min(length, self.limits.max_carve_scan_bytes)
+            with open(path, "rb") as f:
+                f.seek(offset)
+                done = 0
+                while done < limit:
+                    chunk = f.read(min(self.FILL_CHUNK, limit - done))
+                    if not chunk:
+                        break
+                    done += len(chunk)
+                    if chunk.count(chunk[:1]) == len(chunk):
+                        total += len(chunk)
+            return total
+        except OSError:
+            return 0
 
     def _unextracted(self, node: Node, fmt: str, why: str) -> None:
         node.meta["unextracted"] = why

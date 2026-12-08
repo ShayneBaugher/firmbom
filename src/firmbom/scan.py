@@ -23,7 +23,7 @@ from .analyze.view import SYSTEM_METADATA, ScanView
 from .compose.compose import build_components, cpe_unmapped
 from .extract.base import Limits
 from .extract.engine import Extractor, Tree
-from .extract.identify import EXECUTABLE_FORMATS
+from .extract.identify import EXECUTABLE_FORMATS, HEAD as HEAD_BYTES, leaf_format
 from .model import Candidate, ORIGIN_PROPRIETARY, Component, Evidence
 
 log = logging.getLogger("firmbom")
@@ -365,6 +365,36 @@ def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]
     }
 
 
+UNEXPLAINED_RATIO = 0.01  # an image with more unexplained (non-padding) bytes than this share is partial
+UNEXPLAINED_MIN_BYTES = 4096  # ... and never for fewer bytes than this (headers, small trailers)
+
+
+def _opaque_blob(view: ScanView, node) -> bool:
+    """A container whose own format nothing names (a vendor firmware blob that was carved): the bytes between
+    its carved parts are unexplained. A file of a known format whose streams were carved (a PDF's zlib
+    objects, a zlib stream with its parent's tail) holds its own structure there instead."""
+    if node.meta.get("carved_from") and node.parent is not None:
+        # a carved stream's tail (past what its format consumed) is its parent's: unexplained when the parent
+        # is an opaque blob, the parent format's own structure otherwise
+        return _opaque_blob(view, view.tree.nodes[node.parent])
+    if node.fmt not in (None, "data"):
+        return False
+    try:
+        with open(view.tree.blob_path(node), "rb") as f:
+            head = f.read(HEAD_BYTES)
+    except (OSError, TypeError, AttributeError, AssertionError):
+        return True
+    return leaf_format(head) in (None, "text") if head else False
+
+
+def _owned_by_identified(path: str, file_owner: dict[str, str], components: list[Component]) -> bool:
+    ref = file_owner.get(path)
+    if not ref:
+        return False
+    c = next((c for c in components if c.bom_ref == ref), None)
+    return c is not None and c.properties.get("firmbom:origin_basis") != "unattributed-binaries"
+
+
 def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate]):
     nodes = view.tree.nodes
     by_path = {n.path: n for n in nodes}
@@ -452,6 +482,16 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
         attempts = node.meta.get("deep_extraction")
         tool = node.meta.get("deep_tool")
         has_gap = (attempts or tool) and node.meta.get("gap_bytes")
+        # an extracted container whose unexplained (non-padding) bytes pass the threshold is not complete:
+        # those bytes may hold anything (U6). The bytes of a container an identified component owns (a kernel
+        # image around its carved initramfs) are that component's own content.
+        gap = node.meta.get("gap_bytes", 0)
+        if (node.extracted and not has_gap and gap > max(UNEXPLAINED_MIN_BYTES, UNEXPLAINED_RATIO * (node.size or 0))
+                and _opaque_blob(view, node)
+                and not _owned_by_identified(node.path, extra["file_owner"], components)):
+            pct = 100.0 * gap / max(1, node.size or 0)
+            warnings = [*warnings, f"{gap} bytes ({pct:.1f}%) not explained by any format"]
+            has_gap = True
         images.append({
             "id": node.id, "parent": parent, "path": node.path, "format": node.fmt,
             "sha256": node.sha256, "status": "partial" if warnings or node.meta.get("partial") or (has_gap and node.extracted)

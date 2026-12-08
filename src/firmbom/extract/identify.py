@@ -39,6 +39,8 @@ def leaf_format(head: bytes) -> str | None:
         return "ar"
     if head.startswith(b"\x00asm"):
         return "wasm"
+    if head.startswith(b"%PDF-"):
+        return "document"
     if head.startswith(b"\x89PNG") or head.startswith(b"\xff\xd8\xff") or head.startswith(b"GIF8"):
         return "image"
     if head[:4] == b"RIFF" or head[:3] == b"ID3" or head[:4] == b"OggS" or head[:4] == b"fLaC":
