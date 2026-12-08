@@ -223,7 +223,7 @@ def test_detection_is_deterministic(tmp_path, monkeypatch):
     assert [r.version for r in again.projects[0].releases] == [r.version for r in pack.projects[0].releases]
 
 
-def test_one_sighting_per_project_keeps_the_best_release(tmp_path, monkeypatch):
+def test_one_sighting_per_project_and_stated_release(tmp_path, monkeypatch):
     def cand(name, version, path, score):
         c = fp.Candidate(name=name, version=version, files=[path], evidence=[])
         return c, score
@@ -231,10 +231,31 @@ def test_one_sighting_per_project_keeps_the_best_release(tmp_path, monkeypatch):
     out = fp._one_per_project([cand("p", "2.0.0", "a", 0.9), cand("p", None, "b", 0.95),
                                cand("p", "2.0.0", "c", 0.5), cand("p", "1.0.0", "d", 0.4),
                                cand("q", None, "e", 0.3)])
-    by = {c.name: c for c in out}
-    assert by["p"].version == "2.0.0"
-    assert by["p"].files == ["a", "b", "c"]  # same release and ambiguous copies join; the other release does not
-    assert by["q"].version is None and by["q"].files == ["e"]
+    by = {(c.name, c.version): c for c in out}
+    # same release and unstated copies join the best-supported release; another stated release stands alone
+    assert by[("p", "2.0.0")].files == ["a", "b", "c"]
+    assert by[("p", "1.0.0")].files == ["d"]
+    assert by[("q", None)].files == ["e"]
+
+
+def test_bare_version_literals():
+    strings = [(0, "1.19.1"), (9, "10.42 2022-12-11"), (30, "v2.0.0"), (40, "Acme 1.2.3 build"), (60, "3.1")]
+    assert fp.bare_versions(strings) == {"1.19.1": "1.19.1", "10.42": "10.42 2022-12-11", "2.0.0": "v2.0.0",
+                                         "3.1": "3.1"}
+
+
+def test_a_version_literal_among_the_candidates_becomes_the_version(tmp_path, monkeypatch):
+    pack = _pack(tmp_path)
+    (c,) = _run(pack, CORE + F1 + ["2.0.0"], monkeypatch=monkeypatch)  # features allow 1.1.0 and 2.0.0
+    assert c.version == "2.0.0"
+    assert c.properties["firmbom:version_basis"] == "fingerprint-and-version-string"
+    assert any(e.quote == "2.0.0" for e in c.evidence)
+
+
+def test_a_version_literal_outside_the_candidates_is_ignored(tmp_path, monkeypatch):
+    pack = _pack(tmp_path)
+    (c,) = _run(pack, CORE + F1 + ["1.0.0"], monkeypatch=monkeypatch)  # 1.0.0 lacks F1: not a candidate
+    assert c.version is None
 
 
 def test_reports_group_with_the_signature_database_only_for_known_names(tmp_path, monkeypatch):

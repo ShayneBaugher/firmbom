@@ -216,15 +216,37 @@ def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float
     return p, best_score, margin, best_total, versions, matched
 
 
-def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str], found) -> Candidate:
+_BARE_VERSION = re.compile(r"^v?(\d+(?:\.\d+){1,3})(?:\s+\(?\d{4}-\d{2}-\d{2}\)?)?$")
+
+
+def bare_versions(strings) -> dict[str, str]:
+    """Version numbers that stand alone as a whole string literal (``"1.19.1"``, ``"10.42 2022-12-11"``): what a
+    library's version function returns. {version: the literal}."""
+    out: dict[str, str] = {}
+    for _off, text in strings:
+        t = text.strip()
+        if len(t) <= 32:
+            m = _BARE_VERSION.match(t)
+            if m:
+                out.setdefault(m.group(1), t)
+    return out
+
+
+def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str], found,
+               bare: dict[str, str] | None = None) -> Candidate:
     p, score, margin, total, versions, matched = found
     # The feature sets name the project well, but not its release: the pack holds only the releases one
     # distribution shipped (a release it lacks is matched to a neighbour: Alpine's openssl 3.3.7 read as 3.6.2), and
     # vendor security backports add a later release's strings and symbols (Debian's expat 2.5.0 read as 2.8). A
     # release claimed too new hides vulnerabilities, so the candidates are kept as a property and the component's
     # version is left to version-string evidence.
+    # Two independent readings that agree are a version: a whole-string version literal in the binary (what the
+    # library's version function returns) that is also one of the releases the features allow.
     version = None
-    if len(versions) == 1:
+    stated = sorted((v for v in (bare or {}) if v in versions), key=_version_key)
+    if len(stated) == 1:
+        version, basis = stated[0], "fingerprint-and-version-string"
+    elif len(versions) == 1:
         basis = "fingerprint-single-candidate"
     elif len({_minor(v) for v in versions}) == 1:
         basis = "fingerprint-one-minor-line"
@@ -239,6 +261,10 @@ def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str
     ev = [Evidence(method=f"binary:fingerprint:{p.name}", detail=detail, location=f"{rep}",
                    quote=q[:200], confidence=conf) for q in quotes] or [
         Evidence(method=f"binary:fingerprint:{p.name}", detail=detail, location=rep, confidence=conf)]
+    if version is not None:
+        ev.append(Evidence(method=f"binary:fingerprint:{p.name}",
+                           detail=f"version literal {version} is one of the releases the features allow",
+                           location=rep, quote=(bare or {})[version][:200], confidence=conf))
     props = {"firmbom:fingerprint": "true",
              "firmbom:fingerprint_score": f"{score:.3f}",
              "firmbom:fingerprint_margin": f"{margin:.3f}",
@@ -281,28 +307,34 @@ def detect_fingerprints(view, facts) -> list[Candidate]:
         if found is None:
             continue
         paths = sorted({n.path for n in nodes})
-        entries.append((_candidate(pack, paths, paths[0], feats, found), found[1]))
+        bare = bare_versions(facts.strings(node))
+        entries.append((_candidate(pack, paths, paths[0], feats, found, bare), found[1]))
     return _one_per_project(entries)
 
 
 def _one_per_project(entries: list[tuple[Candidate, float]]) -> list[Candidate]:
-    """One sighting per project in the image: the best-supported one (an explicit release beats an ambiguous one,
-    then the coverage). The files of copies that name the same release, or no release, join it; a copy that names
-    another release is dropped, since one image states one version of a project it does not ship twice."""
+    """One sighting per project and stated release. A version here rests on two agreeing readings (features and a
+    version literal), so copies stating different releases are separate sightings: an image can carry an old
+    static copy beside the current library. Copies with no stated release join the best-supported sighting of the
+    project (a stated release first, then the coverage)."""
     by_name: dict[str, list[tuple[Candidate, float]]] = {}
     for cand, score in entries:
         by_name.setdefault(cand.name, []).append((cand, score))
     out: list[Candidate] = []
     for name in sorted(by_name):
         lst = sorted(by_name[name], key=lambda t: (t[0].version is not None, t[1], t[0].files[0]), reverse=True)
-        best = lst[0][0]
-        files = set(best.files)
-        for cand, _score in lst[1:]:
-            if cand.version is None or cand.version == best.version:
-                files |= set(cand.files)
-                best.evidence.extend(cand.evidence[:1])
-        best.files = sorted(files)
-        out.append(best)
+        heads: dict[str | None, Candidate] = {}
+        files: dict[str | None, set[str]] = {}
+        for cand, _score in lst:
+            key = cand.version if cand.version is not None else (next(iter(heads)) if heads else None)
+            if key not in heads:
+                heads[key], files[key] = cand, set(cand.files)
+                continue
+            files[key] |= set(cand.files)
+            heads[key].evidence.extend(cand.evidence[:1])
+        for key, head in heads.items():
+            head.files = sorted(files[key])
+            out.append(head)
     return out
 
 
