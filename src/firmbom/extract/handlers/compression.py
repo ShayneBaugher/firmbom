@@ -17,6 +17,7 @@ PROBE_OUT = 1 << 20  # a probe decodes at most this much: enough to judge, never
 OUT_STEP = 1 << 20  # one decode call yields at most this much; the rest waits in the decoder
 LZMA_MEMLIMIT = 256 << 20  # the header of an .xz/.lzma stream chooses the dictionary: never allocate more than this
 ZSTD_MAX_WINDOW = 1 << 27  # zstd's own default limit (128 MiB)
+LZOP_MAX_BLOCK = 64 << 20  # lzop's largest uncompressed block (its -b option stops at 64 MiB)
 
 
 def _xz() -> Any:
@@ -436,6 +437,12 @@ class Lzop(Handler):
                     if ulen == 0:
                         ctx.consumed = f.tell() - offset
                         return
+                    if ulen > LZOP_MAX_BLOCK:
+                        raise ValueError(f"lzop block of {ulen} bytes is larger than the format's maximum")
+                    # the decoder sizes its output buffer from this header field: it is checked against what the
+                    # container may still produce before any memory is committed (a 580 KB input declared 4 GiB
+                    # and the decoder allocated 3.9 GB)
+                    ctx.budget.check("output", ulen)
                     clen = struct.unpack(">I", f.read(4))[0]
                     if flags & 0x1:  # F_ADLER32_D
                         f.read(4)
