@@ -7,7 +7,9 @@
 - A language package (``pkg:pypi``, ``npm``, ``golang``, ``cargo``, ``maven``, ``gem``, ``composer``, ``nuget``,
   ``hex``, ``pub``) is looked up in its ecosystem's OSV advisories.
 - Everything else with a CPE and a version (binaries identified by their own strings, OpenWrt and Yocto packages,
-  kernels, RTOSes) is matched against the NVD's CPE criteria and version ranges with the upstream version.
+  kernels, RTOSes) is matched against the NVD's CPE criteria and version ranges with the upstream version. A CVE the
+  NVD has no configuration for is decided by the CVE List V5 ranges of its CNA and of CISA's ADP container, where
+  those name the component's CPE vendor and product (see _cve5_claims); the NVD's verdict stands where it has one.
 
 A component without a version is not matched (its exposure is unknown, not none); the summary counts them.
 """
@@ -120,6 +122,11 @@ class Matcher:
         # the day the endoflife.date document was retrieved: release status is judged as of that day, so a
         # build and its matches are the same on every run
         self._as_of = _feed_date(con, "source:eol.json")
+        # V3: CVE List V5 claims the NVD's verdict disagreed with and that could not be reported on a finding (the
+        # NVD has no affected release there); and the CVEs the NVD has a configuration for (computed on first need)
+        self.cve5_unreported = 0
+        self._configured: set[str] | None = None
+        self._cve5_cache: dict[str, tuple | None] = {}
 
     def _kev_detail(self, cid: str) -> tuple[str | None, str | None]:
         if "kevx" not in self._tables:
@@ -200,6 +207,40 @@ class Matcher:
                 "published, status, cvss2_vector, epss_percentile FROM cve WHERE id=?", (cid,)).fetchone()
         return self._cve_cache[cid]
 
+    def _cve5(self, cid: str) -> tuple | None:
+        """(description, score, vector, severity, rating source, cwes, published) from the CVE List V5, or None."""
+        if "cve5" not in self._tables:
+            return None
+        if cid not in self._cve5_cache:
+            row = self.con.execute("SELECT description, cvss_score, cvss_vector, cvss_severity, cvss_source, cwes, "
+                                   "published FROM cve5 WHERE cve=?", (cid,)).fetchone()
+            self._cve5_cache[cid] = row
+        return self._cve5_cache[cid]
+
+    def _nvd_configured(self) -> set[str]:
+        """The CVEs with NVD criteria for a vulnerable product (the NVD configuration CVE List V5 is compared to)."""
+        if self._configured is None:
+            self._configured = {r[0] for r in self.con.execute("SELECT DISTINCT cve FROM cpe")}
+        return self._configured
+
+    def _cve5_claims(self, vendor: str, product: str, version: str) -> dict[str, list[dict[str, Any]]]:
+        """V3: the CNA's and CISA's affected ranges for this vendor:product (CPE names, aliases included), per CVE,
+        as claims on ``version``. Only rows that decide the version are listed (see _cve5_row_verdict)."""
+        out: dict[str, list[dict[str, Any]]] = {}
+        for v, p in [(vendor, product), *_vendor_aliases().get((vendor, product), ())]:
+            for cid, source, org, cv, cp, default, versions in self.con.execute(
+                    "SELECT cve, source, org, cpe_vendor, cpe_product, default_status, versions FROM cve5_affected "
+                    "WHERE cpe_vendor=? AND cpe_product=?", (v, p)):
+                ok, fixed, text = _cve5_row_verdict(version, default or "", json.loads(versions or "[]"))
+                if ok is None:
+                    continue
+                rng = f"cpe:2.3:*:{cv}:{cp} {text}"
+                label = f"CNA {org}" if source == "CNA" else "CISA ADP"
+                out.setdefault(cid, []).append({
+                    "source": label, "affected": ok, "fixed": fixed if ok else None, "range": rng,
+                    "basis": f"{label} affected range: {rng}"})
+        return out
+
     def _enrich(self, f: Finding, osv_severity: str | None = None, osv_summary: str = "") -> Finding:
         row = self._cve(f.id) if f.id.startswith("CVE-") else None
         if f.id.startswith("CVE-"):
@@ -227,6 +268,18 @@ class Matcher:
         else:
             f.description = osv_summary
             f.vector = osv_severity
+            # V3: a CVE the NVD has no record of takes its description, dates and CVSS from the CVE List V5
+            # (CISA's ADP rating first, then the CNA's), where that exists
+            c5 = self._cve5(f.id) if f.id.startswith("CVE-") else None
+            if c5:
+                desc5, s5, v5, sev5, src5, cwes5, pub5 = c5
+                f.description = desc5 or osv_summary
+                f.published = pub5
+                f.cwes = [c for c in (cwes5 or "").split(",") if c]
+                if s5 is not None:
+                    f.score, f.vector = s5, v5
+                    f.severity = (sev5 or "").lower() or _severity(s5)
+                    f.rating_source = src5
         if f.score is None and osv_severity:
             from cvss import CVSS2, CVSS3, CVSS4
             from cvss.exceptions import CVSSError
@@ -321,6 +374,28 @@ class Matcher:
             if cid in cna and cid in nvd_claims:
                 cna_claim = {"source": "Linux kernel CNA", "affected": True, "fixed": f.fixed, "range": f.basis}
                 f.range_disagreements = _disagreements([cna_claim, *nvd_claims[cid]], f.fixed)
+        # V3, CVE List V5: a CVE the NVD configures keeps the NVD's verdict, and a CNA or CISA range that disagrees
+        # with it is listed on the finding. A CVE the NVD has no configuration for is decided by those ranges.
+        if "cve5_affected" in self._tables:
+            configured = self._nvd_configured()
+            for cid, claims in sorted(self._cve5_claims(vendor, product, version).items()):
+                if cid in cna:
+                    continue  # the kernel CNA's record decided it
+                aff = sorted((c for c in claims if c["affected"]), key=lambda c: c["source"])
+                if cid in configured:
+                    f = found.get(cid)
+                    if f is not None:
+                        nvd_claim = {"source": "NVD", "affected": True, "fixed": f.fixed, "range": f.basis}
+                        f.range_disagreements = _disagreements([nvd_claim, *claims], f.fixed)
+                    elif aff:
+                        self.cve5_unreported += 1  # the NVD's ranges say not affected; no finding carries the claim
+                    continue
+                if not aff:
+                    continue
+                fixed = min((c["fixed"] for c in aff if c["fixed"]), key=cmp_to_key(cmp_generic), default=None)
+                f = self._enrich(Finding(cid, subj.ref, subj.name, version, "cve5", fixed=fixed, basis=aff[0]["basis"]))
+                f.range_disagreements = _disagreements(claims, fixed)
+                found[cid] = f
         fams = self.os_families.get(subj.image) if self.os_families else None
         if fams and found and self._has("cpe_platform"):
             names = [(vendor, product), *_vendor_aliases().get((vendor, product), ())]
@@ -786,6 +861,66 @@ def _cpe_affected(version: str, cv: str, upd: str, vsi, vse, vei, vee) -> tuple[
     return True, " ".join(x for x in (lo, hi) if x), vee
 
 
+_CVE5_RANGE_TYPES = ("semver", "custom")  # versionTypes whose order cmp_generic compares
+_CVE5_NO_ORDER = ("git", "original_commit_id", "original_commit_for_fix")  # commit ids: no order, no claim
+
+
+def _cve5_bound(x: Any) -> bool:
+    """A version string firmbom can order: numeric, with no wildcard."""
+    return isinstance(x, str) and bool(re.match(r"\d", x)) and "*" not in x and "?" not in x
+
+
+def _cve5_row_verdict(version: str, default: str, entries: list) -> tuple[bool | None, str | None, str]:
+    """One CNA or CISA ADP affected row against one release: (affected, the fix that ends its range, range text),
+    or (None, None, "") when the row does not decide. A version entry the release falls in decides: "affected"
+    lists the fix (its lessThan), "unaffected" clears it; a release no entry covers takes the row's defaultStatus
+    (none, or "unknown", abstains). Abstain conditions, all conservative: a release or an entry version that is not
+    numeric, an entry with no comparable versionType (a range needs semver or custom; a commit id never orders), an
+    "unknown" entry the release falls in, two entries deciding oppositely, and a row with no entries."""
+    if not _cve5_bound(version) or not entries:
+        return None, None, ""
+    hit_aff: list[tuple[str | None, str]] = []
+    hit_una: list[tuple[str | None, str]] = []
+    for e in entries:
+        if not isinstance(e, dict):
+            return None, None, ""
+        status, lo = e.get("status"), e.get("version")
+        lt, le = e.get("lessThan"), e.get("lessThanOrEqual")
+        if status not in ("affected", "unaffected", "unknown") or not _cve5_bound(lo):
+            return None, None, ""
+        if lt is not None or le is not None:
+            if e.get("versionType") not in _CVE5_RANGE_TYPES or (lt is not None and le is not None):
+                return None, None, ""
+            if not all(_cve5_bound(b) for b in (lt, le) if b is not None):
+                return None, None, ""
+            inside = cmp_generic(version, lo) >= 0 and (
+                cmp_generic(version, lt) < 0 if lt is not None else cmp_generic(version, le) <= 0)
+            text = f">= {lo}, " + (f"< {lt}" if lt is not None else f"<= {le}")
+        else:
+            if e.get("versionType") in _CVE5_NO_ORDER:
+                return None, None, ""
+            inside = cmp_generic(version, lo) == 0
+            text = f"= {lo}"
+        if not inside:
+            continue
+        if status == "unknown":
+            return None, None, ""
+        (hit_aff if status == "affected" else hit_una).append((lt, text))
+    if hit_aff and hit_una:
+        return None, None, ""
+    if hit_una:
+        return False, None, "; ".join(t for _lt, t in hit_una)
+    if hit_aff:
+        fixes = [lt for lt, _t in hit_aff if lt is not None]
+        fixed = min(fixes, key=cmp_to_key(cmp_generic)) if fixes else None
+        return True, fixed, "; ".join(t for _lt, t in hit_aff)
+    if default == "affected":
+        return True, None, "release not listed, default status affected"
+    if default == "unaffected":
+        return False, None, "release not listed, default status unaffected"
+    return None, None, ""
+
+
 MAX_CANDIDATES = 40  # more possible releases than this is no reading of the version at all
 
 
@@ -866,6 +1001,10 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             findings.append(f)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
     stats["kernel_configs"] = len(kernel_configs or [])
+    if "cve5_affected" in m._tables:
+        stats["cve5_findings"] = sum(1 for f in findings if f.source == "cve5")
+        if m.cve5_unreported:
+            stats["cve5_disagreements_unreported"] = m.cve5_unreported
     if m.candidate_partial:
         stats["candidate_partial_not_reported"] = m.candidate_partial
     # An unscoped kernel config cannot establish that code is absent from another image.

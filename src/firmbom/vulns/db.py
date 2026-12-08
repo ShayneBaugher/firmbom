@@ -16,6 +16,7 @@ import io
 import json
 import logging
 import re
+import shutil
 import tempfile
 from contextlib import closing
 import lzma
@@ -62,6 +63,18 @@ EPSS_URL = "https://epss.empiricalsecurity.com/epss_scores-current.csv.gz"  # FI
 EXPLOITDB_URL = "https://gitlab.com/exploit-database/exploitdb/-/raw/main/files_exploits.csv"
 MSF_URL = "https://raw.githubusercontent.com/rapid7/metasploit-framework/master/db/modules_metadata_base.json"
 EOL_URL = "https://endoflife.date/api/v1/products/{product}"
+# CVE List V5 (the CVE Project): the latest release's daily full bundle, one zip of every CVE record
+CVE5_RELEASE_API = "https://api.github.com/repos/CVEProject/cvelistV5/releases/latest"
+CVE5_ASSET = re.compile(r"_all_CVEs_at_midnight\.zip(?:\.zip)?$")
+CVE5_SCHEMA = """
+CREATE TABLE cve5(cve TEXT PRIMARY KEY, state TEXT, assigner TEXT, published TEXT, modified TEXT,
+                  description TEXT, cvss_score REAL, cvss_vector TEXT, cvss_severity TEXT, cvss_source TEXT,
+                  cwes TEXT);
+CREATE TABLE cve5_affected(cve TEXT, source TEXT, org TEXT, vendor TEXT, product TEXT, cpe_vendor TEXT,
+                           cpe_product TEXT, via TEXT, default_status TEXT, versions TEXT, package TEXT,
+                           collection TEXT);
+CREATE INDEX cve5_aff_cpe ON cve5_affected(cpe_product, cpe_vendor);
+"""
 # the ecosystems a firmware image's components come from (distributions and language package managers)
 DEFAULT_ECOSYSTEMS = ("Debian", "Ubuntu", "Alpine", "PyPI", "npm", "Go", "crates.io", "Maven", "RubyGems",
                       "Packagist", "NuGet", "Hex", "Pub", "OSS-Fuzz")
@@ -85,9 +98,10 @@ def _get(url: str) -> bytes:
 
 
 def fetch(outdir: Path, ecosystems=DEFAULT_ECOSYSTEMS, nvd: bool = True, kev: bool = True, epss: bool = True,
-          exploitdb: bool = True, msf: bool = True, eol: bool = True) -> list[Path]:
+          exploitdb: bool = True, msf: bool = True, eol: bool = True, cve5: bool = False) -> list[Path]:
     """Download the public feeds into ``outdir`` (one file each) and record each one's URL and retrieval date in
-    ``outdir/manifest.json``; the build copies them into the database with each file's sha256."""
+    ``outdir/manifest.json``; the build copies them into the database with each file's sha256. ``cve5`` adds the
+    CVE List V5 bundle of the latest release (about 0.7 GB; the release is found through the GitHub API)."""
     outdir.mkdir(parents=True, exist_ok=True)
     jobs = []
     if nvd:
@@ -102,6 +116,12 @@ def fetch(outdir: Path, ecosystems=DEFAULT_ECOSYSTEMS, nvd: bool = True, kev: bo
         jobs.append((EXPLOITDB_URL, outdir / "files_exploits.csv"))
     if msf:
         jobs.append((MSF_URL, outdir / "modules_metadata_base.json"))
+    if cve5:
+        rel = json.loads(_get(CVE5_RELEASE_API).decode("utf-8"))
+        asset = next((a for a in rel.get("assets") or [] if CVE5_ASSET.search(a.get("name") or "")), None)
+        if asset is None or not asset.get("browser_download_url"):
+            raise OSError("the latest CVE List V5 release has no full bundle")
+        jobs.append((asset["browser_download_url"], outdir / f"cve5-{asset['name']}"))
     got = []
     urls = {}
     for url, dest in jobs:
@@ -354,21 +374,156 @@ def _osv_rows(rec: dict):
     return (rid, ",".join(aliases), summary, sev, rec.get("published"), rec.get("modified")), rows
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# CVE List V5 (V3): the CNA's and CISA's (ADP) affected version ranges, for CVEs the NVD has no configuration for
+
+
+def _cve5_product_map() -> dict[str, str]:
+    """CNA free-text "vendor|product" -> CPE "vendor:product", reviewed by hand (data/cve5_product_map.json).
+    Only entries with no CPE of their own use it; there is no fuzzy matching."""
+    raw = json.loads((_DATA / "cve5_product_map.json").read_text(encoding="utf-8"))
+    return {k.lower(): v for k, v in raw.items() if not k.startswith("_") and ":" in v}
+
+
+def _cve5_archive(path: Path, scratch: Path) -> zipfile.ZipFile:
+    """The per-CVE archive. The release bundle nests it as cves.zip: that member is copied to the scratch directory
+    (streamed, so memory stays bounded) and opened from there. A bare per-CVE archive is read as it is."""
+    outer = zipfile.ZipFile(path)
+    if "cves.zip" not in outer.namelist():
+        return outer
+    inner_path = scratch / "cves.zip"
+    with outer.open("cves.zip") as src, open(inner_path, "wb") as dst:
+        shutil.copyfileobj(src, dst, 1 << 20)
+    outer.close()
+    return zipfile.ZipFile(inner_path)
+
+
+def _cve5_rows(rec: dict, product_map: dict[str, str]):
+    """(cve5 row, affected rows) of one CVE List V5 record: the CNA's container and CISA's ADP container (the
+    "CISA-ADP" provider). A record that is not PUBLISHED gives (None, [])."""
+    md = rec.get("cveMetadata") or {}
+    cid = md.get("cveId")
+    if not isinstance(cid, str) or md.get("state") != "PUBLISHED":
+        return None, []
+    cont = rec.get("containers") or {}
+    cna = cont.get("cna") or {}
+    cna_org = (cna.get("providerMetadata") or {}).get("shortName") or ""
+    adp = [a for a in cont.get("adp") or [] if isinstance(a, dict)
+           and (a.get("providerMetadata") or {}).get("shortName") == "CISA-ADP"]
+    sources = [("CISA ADP", "CISA-ADP", a) for a in adp] + [("CNA", cna_org, cna)]  # CISA's CVSS first
+    desc = next((d.get("value") for d in cna.get("descriptions") or []
+                 if isinstance(d, dict) and d.get("lang") == "en"), "") or ""
+    cvss = None
+    for label, _org, c in sources:
+        for m in c.get("metrics") or []:
+            for key in ("cvssV3_1", "cvssV3_0"):
+                d = m.get(key) if isinstance(m, dict) else None
+                if isinstance(d, dict) and isinstance(d.get("baseScore"), (int, float)) and cvss is None:
+                    cvss = (float(d["baseScore"]), d.get("vectorString"),
+                            (d.get("baseSeverity") or "").lower() or None, label)
+    cwes = sorted({d["cweId"] for _l, _o, c in sources for pt in c.get("problemTypes") or []
+                   for d in (pt.get("descriptions") or []) if isinstance(d, dict)
+                   and str(d.get("cweId", "")).startswith("CWE-")})
+    row = (cid, "PUBLISHED", md.get("assignerShortName"), md.get("datePublished"), md.get("dateUpdated"),
+           desc[:500], cvss[0] if cvss else None, cvss[1] if cvss else None, cvss[2] if cvss else None,
+           cvss[3] if cvss else None, ",".join(cwes))
+    aff = []
+    for label, org, c in sources:
+        for a in c.get("affected") or []:
+            if not isinstance(a, dict):
+                continue
+            vendor, product = str(a.get("vendor") or ""), str(a.get("product") or "")
+            pairs = sorted({(p[3], p[4]) for x in a.get("cpes") or [] if isinstance(x, str)
+                            for p in [_split_cpe(x)] if p is not None})
+            via = "cpe" if pairs else None
+            if not pairs and product_map.get(f"{vendor}|{product}".lower()):
+                pairs = [tuple(product_map[f"{vendor}|{product}".lower()].split(":", 1))]
+                via = "map"
+            default = a.get("defaultStatus") or ""
+            versions = json.dumps(a.get("versions") or [], sort_keys=True, separators=(",", ":"))
+            pkg, coll = a.get("packageName") or "", a.get("collectionURL") or ""
+            for cv, cp in pairs or [(None, None)]:
+                aff.append((cid, label, org, vendor, product, cv, cp, via, default, versions, pkg, coll))
+    return row, aff
+
+
+def _ingest_cve5(con, path: Path, scratch: Path, progress=None) -> dict[str, Any]:
+    """Load the CVE List V5 bundle into cve5 and cve5_affected, one record at a time (bounded memory); records
+    are read in name order, so the tables are the same on every build."""
+    con.executescript(CVE5_SCHEMA)
+    product_map = _cve5_product_map()
+    zf = _cve5_archive(path, scratch)
+    try:
+        names = sorted(n for n in zf.namelist() if re.search(r"(^|/)CVE-\d{4}-\d+\.json$", n))
+        rows, aff, skipped, n_rows, n_aff = [], [], 0, 0, 0
+        for name in names:
+            try:
+                rec = json.loads(zf.read(name))
+            except ValueError:
+                skipped += 1
+                continue
+            if not isinstance(rec, dict):
+                skipped += 1
+                continue
+            row, a = _cve5_rows(rec, product_map)
+            if row is None:
+                continue
+            rows.append(row)
+            aff.extend(a)
+            if len(rows) >= 5000:
+                con.executemany("INSERT INTO cve5 VALUES (?,?,?,?,?,?,?,?,?,?,?)", rows)
+                con.executemany("INSERT INTO cve5_affected VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", aff)
+                n_rows, n_aff = n_rows + len(rows), n_aff + len(aff)
+                rows, aff = [], []
+                if progress:
+                    progress(f"cve5 {n_rows} records")
+        con.executemany("INSERT INTO cve5 VALUES (?,?,?,?,?,?,?,?,?,?,?)", rows)
+        con.executemany("INSERT INTO cve5_affected VALUES (?,?,?,?,?,?,?,?,?,?,?,?)", aff)
+    finally:
+        zf.close()
+    return {"cve5": n_rows + len(rows), "cve5_affected": n_aff + len(aff), "skipped": skipped,
+            "files": len(names)}
+
+
+def extend(db: Path, cve5: Path) -> dict[str, Any]:
+    """Add the CVE List V5 tables to an existing database (replaced atomically), keeping everything else. The
+    result is the same as a build with the bundle, for the tables the bundle fills."""
+    db = Path(db)
+    with tempfile.TemporaryDirectory(prefix=".firmbom-vulndb-", dir=db.absolute().parent) as scratch:
+        tmp = Path(scratch) / "vulndb.sqlite"
+        shutil.copyfile(db, tmp)
+        with closing(sqlite3.connect(tmp)) as con:
+            con.execute("DROP TABLE IF EXISTS cve5_affected")
+            con.execute("DROP TABLE IF EXISTS cve5")
+            info = _ingest_cve5(con, Path(cve5), Path(scratch))
+            con.executemany("INSERT OR REPLACE INTO meta VALUES (?,?)", sorted(_cve5_meta(Path(cve5), info).items()))
+            con.commit()
+        tmp.replace(db)
+    return info
+
+
+def _cve5_meta(path: Path, info: dict[str, Any]) -> dict[str, str]:
+    """The meta entries for the bundle: its provenance (URL, retrieval date, sha256, size) and what was skipped."""
+    return {f"source:{path.name}": _provenance(path, info["cve5"]), "cve5:skipped": str(info["skipped"])}
+
+
 def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | None = None,
           epss: Path | None = None, progress=None, exploitdb: Path | None = None, msf: Path | None = None,
-          eol: Path | None = None) -> dict[str, int]:
+          eol: Path | None = None, cve5: Path | None = None) -> dict[str, int]:
     """Write the database to ``out`` (replaced) from the given feed files."""
     out = Path(out)
     # Build next to the destination for atomic replacement, with independent paths for concurrent builds.
     with tempfile.TemporaryDirectory(prefix=".firmbom-vulndb-", dir=out.absolute().parent) as scratch:
         tmp = Path(scratch) / "vulndb.sqlite"
         with closing(sqlite3.connect(tmp)) as con:
-            counts = _populate(con, nvd, osv, kev, epss, progress, exploitdb, msf, eol)
+            counts = _populate(con, nvd, osv, kev, epss, progress, exploitdb, msf, eol, cve5=cve5,
+                               scratch=Path(scratch))
         tmp.replace(out)
     return counts
 
 
-def _populate(con, nvd, osv, kev, epss, progress, exploitdb=None, msf=None, eol=None) -> dict[str, int]:
+def _populate(con, nvd, osv, kev, epss, progress, exploitdb=None, msf=None, eol=None, cve5=None,
+              scratch=None) -> dict[str, int]:
     con.executescript(SCHEMA)
     counts = {"cve": 0, "cpe": 0, "kfile": 0, "osv": 0, "kev": 0, "epss": 0, "exploit": 0, "eol": 0}
     meta = {"schema": SCHEMA_VERSION}
@@ -513,6 +668,14 @@ def _populate(con, nvd, osv, kev, epss, progress, exploitdb=None, msf=None, eol=
         con.executemany("INSERT INTO eol VALUES (?,?,?,?,?)", sorted(rows))
         counts["eol"] = len(rows)
         prov[f"source:{Path(eol).name}"] = _provenance(Path(eol), len(rows))
+    if cve5:
+        if scratch is None:
+            raise ValueError("a CVE List V5 build needs a scratch directory")
+        info = _ingest_cve5(con, Path(cve5), Path(scratch), progress)
+        counts["cve5"], counts["cve5_affected"] = info["cve5"], info["cve5_affected"]
+        meta.update(_cve5_meta(Path(cve5), info))
+        if progress:
+            progress(f"cve5 {info['cve5']} records, {info['cve5_affected']} affected entries")
     con.executescript(INDEXES)
     meta.update(prov)
     con.executemany("INSERT OR REPLACE INTO meta VALUES (?,?)", sorted(meta.items()))
