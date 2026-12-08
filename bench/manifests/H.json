@@ -5,143 +5,143 @@
   "H-7z-bomb-payload": {
    "bytes": 65681,
    "files": {
-    "items/H-7z-bomb-payload/input.bin": "1b1920028946714524c527ae294711389a74928a61e67e610d3e797a0a573a50",
+    "items/H-7z-bomb-payload/input.bin": "1710368af0ae1524bbaff59b8675cdf674bbc343d69e90642e0809391d064e91",
     "items/H-7z-bomb-payload/truth.json": "5e477a5f573e1879a2d4be00d3690c89f0dd2286e6eabb6ad4c7ad64aaa33c11"
    },
    "handler": "7z",
    "trap": "bomb-payload"
   },
   "H-7z-field-f12-max": {
-   "bytes": 66072,
+   "bytes": 66078,
    "files": {
-    "items/H-7z-field-f12-max/input.bin": "c176aafb514d0ad494371df7cb207515813a40ce08e8ec90a500e4a68deae372",
-    "items/H-7z-field-f12-max/truth.json": "b5c178fc2c325af7ce478a9f9c4b2a0f2ce86ca9c1ad30b797617b35769f410b"
+    "items/H-7z-field-f12-max/input.bin": "47a476387662f96ef57f4d6878660b7e3f401c8e0fc0dd884a7a8953c550b8ee",
+    "items/H-7z-field-f12-max/truth.json": "b74e38bd8c8385fe90f4c1410118ec7dc571e31dbca51995e0d0ffeaf070271f"
    },
    "handler": "7z",
    "trap": "field-f12-max"
   },
   "H-7z-field-f12-negative": {
-   "bytes": 66072,
+   "bytes": 66078,
    "files": {
-    "items/H-7z-field-f12-negative/input.bin": "23ce25ac2d645d21e86f69e068ede5efb17aed4fd07d3b1cd8c0ecfc27beecaf",
-    "items/H-7z-field-f12-negative/truth.json": "3b27b2c41a2b730932edd8b87c2ce2e41cdbb3aa4aae97d7f3999b8724b06d73"
+    "items/H-7z-field-f12-negative/input.bin": "492876f1e9bad4b30f5ec28fa7683ea3542c9b541a6b442546d430806122b444",
+    "items/H-7z-field-f12-negative/truth.json": "41e3276378b48cde797b0062dae86cc99dc7aff0da80b1e510f899f88e517e1b"
    },
    "handler": "7z",
    "trap": "field-f12-negative"
   },
   "H-7z-field-f12-outside": {
-   "bytes": 66072,
+   "bytes": 66078,
    "files": {
-    "items/H-7z-field-f12-outside/input.bin": "c92ec97a806acfb14be3125484ddc9bad976c4c8f154fbf36bea353df91708da",
-    "items/H-7z-field-f12-outside/truth.json": "d7e043567e884fe27674d7fd3cb5ec2286c7d4e4c6c5a9d1b7ac04829f280be8"
+    "items/H-7z-field-f12-outside/input.bin": "82bcf644f9f438ae4e86b7d964f21b06e349a54aedee1a152d62a1228097f11d",
+    "items/H-7z-field-f12-outside/truth.json": "d8e008ef99d66797774bf6654a7f95b54fb4d041bc6bf88a4793cc3c49a6edc6"
    },
    "handler": "7z",
    "trap": "field-f12-outside"
   },
   "H-7z-field-f12-self": {
-   "bytes": 66072,
+   "bytes": 66078,
    "files": {
-    "items/H-7z-field-f12-self/input.bin": "b9b1a868b07f5cac01dcdc85075043bf470b4f3cc83fff117bc19b22a8a37af3",
-    "items/H-7z-field-f12-self/truth.json": "188ddd7292536637b73330658db356c96262d50b0e004060a328cff2b4acc206"
+    "items/H-7z-field-f12-self/input.bin": "aecc289a4201a638cdde1b5602edd3a76aa539ca7d98a47a11baec9977e98c2b",
+    "items/H-7z-field-f12-self/truth.json": "e32b246991a2aeba3f820889962ce78e8040c12788338acbe7004aabd64ba385"
    },
    "handler": "7z",
    "trap": "field-f12-self"
   },
   "H-7z-field-f12-zero": {
-   "bytes": 66072,
+   "bytes": 66078,
    "files": {
-    "items/H-7z-field-f12-zero/input.bin": "6a5280e3d936377df384b7cff77ae94922a1132b7bf473427ae9274b47c11f97",
-    "items/H-7z-field-f12-zero/truth.json": "a9dff33c35724908c159fff2d7da6b509f970fa8a172c362fbc4adc364d0ff5d"
+    "items/H-7z-field-f12-zero/input.bin": "eb6bd1470f22f11cfdde76b6a4e4eb0ac99aee05ed076bc7cd93bb29aec76e40",
+    "items/H-7z-field-f12-zero/truth.json": "83842453a2e4e66060c74e9cb056ef25ea1c014465488b68b607b075c80cacff"
    },
    "handler": "7z",
    "trap": "field-f12-zero"
   },
   "H-7z-field-f20-max": {
-   "bytes": 66072,
+   "bytes": 66078,
    "files": {
-    "items/H-7z-field-f20-max/input.bin": "d12e4894cff2a710e66d8abf92de1c0c356f7ed6b992d65449d85f454ce846a6",
-    "items/H-7z-field-f20-max/truth.json": "18a7cc62b7b63971a9970bbe86952fb2760e143eb1cdec8230d72c41e10ea4f3"
+    "items/H-7z-field-f20-max/input.bin": "6d4bc3a675b480e5a7bf4cb56fd86777663cc57047a121a1fa27c38c0500cb9e",
+    "items/H-7z-field-f20-max/truth.json": "6e4467803f3305d1f95fd43a857ab06a76ad869f33a775f864574f4e1c523daa"
    },
    "handler": "7z",
    "trap": "field-f20-max"
   },
   "H-7z-field-f20-negative": {
-   "bytes": 66072,
+   "bytes": 66078,
    "files": {
-    "items/H-7z-field-f20-negative/input.bin": "77e3093e0337d096b0d8c5319da8e46f0e23e6e99455690105c2019b4b83004a",
-    "items/H-7z-field-f20-negative/truth.json": "32f6e3397104691ba4fad96c4ffda217d8fa92f677b38716b9148d838d029a35"
+    "items/H-7z-field-f20-negative/input.bin": "1d048f6c6ec023203a7d4e52efca7ba0e1d249607cd67d289f444ad2d41d29ec",
+    "items/H-7z-field-f20-negative/truth.json": "eea8baece4ef49fbd5ecf5b9e9fd8b94939c45192c1070a2334cbabae9d1a535"
    },
    "handler": "7z",
    "trap": "field-f20-negative"
   },
   "H-7z-field-f20-outside": {
-   "bytes": 66072,
+   "bytes": 66078,
    "files": {
-    "items/H-7z-field-f20-outside/input.bin": "2bbb2ae4aabb16abe01de61f59a3c6e24742758ba4209dba1a4eb8af2f830d1c",
-    "items/H-7z-field-f20-outside/truth.json": "8f81adeea1588408e0d2ecd7635317aa876da54e2f18fd766c90bf1e6176a571"
+    "items/H-7z-field-f20-outside/input.bin": "4d44ac8b6c37e03a14cfc037f46220ab0944232d0643a00c2d42b12f3d099b55",
+    "items/H-7z-field-f20-outside/truth.json": "1ede6e069b65c0175069e67d2ef9dd7ca10c351992088ee2d74808b4186bd47f"
    },
    "handler": "7z",
    "trap": "field-f20-outside"
   },
   "H-7z-field-f20-self": {
-   "bytes": 66072,
+   "bytes": 66078,
    "files": {
-    "items/H-7z-field-f20-self/input.bin": "d66f8cb8ae55e654c57bf93fa66e4b93a5c0bcc1fc9405974e7d9008020e4d62",
-    "items/H-7z-field-f20-self/truth.json": "274005910325b5bf95adbe8d1ce78f873d2d6df49370b1a5dfd13bc513720dbd"
+    "items/H-7z-field-f20-self/input.bin": "a7f01f563752e74d6f64c99df32faada3df0902d279173763b8401ed23ad0ce3",
+    "items/H-7z-field-f20-self/truth.json": "cefbc33e9561a322eee3dfcf9238c65f8ab51af9cefe3fed0a6e61930c7eb503"
    },
    "handler": "7z",
    "trap": "field-f20-self"
   },
   "H-7z-field-f20-zero": {
-   "bytes": 66072,
+   "bytes": 66078,
    "files": {
-    "items/H-7z-field-f20-zero/input.bin": "0680cb989323e17735476a912cac877496ef9c03d2edbe5f9b5d7b4f0f6a30e8",
-    "items/H-7z-field-f20-zero/truth.json": "b161c24f6b82380ead4ea16e3d87bfa14271c18c1624aec180cf19a1316df687"
+    "items/H-7z-field-f20-zero/input.bin": "b6627f06ecb330a7e00789c3c53ee031f6fc8299829370c47b5897993431899c",
+    "items/H-7z-field-f20-zero/truth.json": "3f70cc661c6fa521ba091947bb4db5aee1f1cf603f4baf373e755263853ecf54"
    },
    "handler": "7z",
    "trap": "field-f20-zero"
   },
   "H-7z-nest-uimage-20": {
-   "bytes": 67352,
+   "bytes": 67358,
    "files": {
-    "items/H-7z-nest-uimage-20/input.bin": "6845add194d737dd44d36e764c40686c5202d55f5d062c5d392995ba973ae479",
-    "items/H-7z-nest-uimage-20/truth.json": "7897bedb2e92a1d9a1ae126c419d5de53b6eef5691335dc7f8f1bdf8f765c421"
+    "items/H-7z-nest-uimage-20/input.bin": "a9f48e29e2dea221a9a3e6bf4f04709b4b23f9b4ec8373e8e69b5650c2f37002",
+    "items/H-7z-nest-uimage-20/truth.json": "bbcd3d580591f133cc585ab61016349f415f1a6bf8555ca85edf8270c2efa4e7"
    },
    "handler": "7z",
    "trap": "nest-uimage-20"
   },
-  "H-7z-truncate-33036": {
-   "bytes": 33036,
+  "H-7z-truncate-33039": {
+   "bytes": 33039,
    "files": {
-    "items/H-7z-truncate-33036/input.bin": "f6f1b069eb208579082f7e68822b903b8a3443ea732e57f25ed43e768101a65d",
-    "items/H-7z-truncate-33036/truth.json": "29192a3d8ea61a99cc1d407c423aefb850e4116f3e7b7cba0644873c98b52c39"
+    "items/H-7z-truncate-33039/input.bin": "236132a68d5124f4c73bd69b1a401adf562bad722083948de72e7929ce55e35d",
+    "items/H-7z-truncate-33039/truth.json": "7ee51bb35bbd684cf30f1e624ddfc908a2cbece517290baf39d38e9867c7216b"
    },
    "handler": "7z",
-   "trap": "truncate-33036"
+   "trap": "truncate-33039"
   },
   "H-7z-truncate-40": {
    "bytes": 40,
    "files": {
-    "items/H-7z-truncate-40/input.bin": "5ea36a95c5c1d1d6f55936caa7483c303c67d162b6fae049898745b3b122bb2f",
-    "items/H-7z-truncate-40/truth.json": "adae7f1f3bbaab75b410064c1d408d8f2b92dcf5c265184f2c1c26fd78ec463b"
+    "items/H-7z-truncate-40/input.bin": "4cf6abf352a310480abb713a379c993e1d442ab0f1d27c820413c582aeb0adcc",
+    "items/H-7z-truncate-40/truth.json": "309aab2de7ff920790572e2c900f1d3608957618dbcfcd7914ff358d6d83401b"
    },
    "handler": "7z",
    "trap": "truncate-40"
   },
-  "H-7z-truncate-66071": {
-   "bytes": 66071,
+  "H-7z-truncate-66077": {
+   "bytes": 66077,
    "files": {
-    "items/H-7z-truncate-66071/input.bin": "992d4bc80d5526a229f6f23ac26b926c1a2106c00c34bcbb75ee175933cd644b",
-    "items/H-7z-truncate-66071/truth.json": "9ee3fa9fc1ea8587fad05943af56937bce921ef09ba37c5bd102a5a491f9ac47"
+    "items/H-7z-truncate-66077/input.bin": "3c3a952809fc20c08a0df5c38b6c72f7d9916fad6633ab5935e84d07e062a3cb",
+    "items/H-7z-truncate-66077/truth.json": "6e3c53569b776e5dbfeb944c1f2258012cbba402830aa50c963f863c43afb3fd"
    },
    "handler": "7z",
-   "trap": "truncate-66071"
+   "trap": "truncate-66077"
   },
   "H-7z-truncate-8": {
    "bytes": 8,
    "files": {
     "items/H-7z-truncate-8/input.bin": "ce8799652f1c19c9ea1aad7b33f9ff9f057b71cfab68a91ba47a2e358048c336",
-    "items/H-7z-truncate-8/truth.json": "f7f5bef6e6a23728afc9d80f84d3baf95a4100b9d557d103115e3289461766f0"
+    "items/H-7z-truncate-8/truth.json": "dcbf74bae6c527f7f0fd46eaa6cdd5a5bac43d4e69ada2175d8accbb6dc1e7a9"
    },
    "handler": "7z",
    "trap": "truncate-8"
@@ -1760,7 +1760,7 @@
   "H-erofs-field-f1060-max": {
    "bytes": 69632,
    "files": {
-    "items/H-erofs-field-f1060-max/input.bin": "ca4d4036287d6f2ab143d8ce00e4afacee10ba563333cf8e47634eabcf8eea57",
+    "items/H-erofs-field-f1060-max/input.bin": "53e71feb48867c197c9f45e898316ca73e3b68f03416d8bf8b5c4c90b6068289",
     "items/H-erofs-field-f1060-max/truth.json": "a4ae1e1412a6f970947d94ce70e51863ff787cb55bb6b7ba5d3271ef727adac8"
    },
    "handler": "erofs",
@@ -1769,7 +1769,7 @@
   "H-erofs-field-f1060-negative": {
    "bytes": 69632,
    "files": {
-    "items/H-erofs-field-f1060-negative/input.bin": "c526df29fafa028e3a06f30ed84635d5416638ab49c050a60c7813b8bba6c9a0",
+    "items/H-erofs-field-f1060-negative/input.bin": "cd35ab83db54aba4b8e8b0735daac76ea83712b816bbeab4aef623b7ad0d11a4",
     "items/H-erofs-field-f1060-negative/truth.json": "3562f4ed232ecf44c62ab508c066288a584888ca673b26b56ec2099e779531b6"
    },
    "handler": "erofs",
@@ -1778,7 +1778,7 @@
   "H-erofs-field-f1060-outside": {
    "bytes": 69632,
    "files": {
-    "items/H-erofs-field-f1060-outside/input.bin": "d98b97f898482490ace5328b8acd18b91b306df4fcc8b4a5f5701a24163e55ee",
+    "items/H-erofs-field-f1060-outside/input.bin": "e5023d15e300c9823efe055a266d1a04a6d981d98034e75a28a6ccef02ad44d4",
     "items/H-erofs-field-f1060-outside/truth.json": "40c453923a9cb7e14e9731a2ac733f51c2a60525dbd00573d078721b81bb234b"
    },
    "handler": "erofs",
@@ -1787,7 +1787,7 @@
   "H-erofs-field-f1060-self": {
    "bytes": 69632,
    "files": {
-    "items/H-erofs-field-f1060-self/input.bin": "105527d7aac5d6a22ba9358543c987be7840eea321ff207c687bf5a9337d06e6",
+    "items/H-erofs-field-f1060-self/input.bin": "d75253b21a9154d25b7222f12eb97ab3ce527777fab14ffbf7db04d9e53d2086",
     "items/H-erofs-field-f1060-self/truth.json": "ff43b3bc0ad80c634d59bbe27df735aa3c57203359d5f0e0b5aef803007f6f74"
    },
    "handler": "erofs",
@@ -1796,7 +1796,7 @@
   "H-erofs-field-f1060-zero": {
    "bytes": 69632,
    "files": {
-    "items/H-erofs-field-f1060-zero/input.bin": "df63a7354d14645850aee435c14d9e9494da3ffcfb2fb472ebf0c288f01b75c7",
+    "items/H-erofs-field-f1060-zero/input.bin": "5d7ee99175c9d9c75ca757de0b2593c2a02d219b9801356e8df1a38e2601b41f",
     "items/H-erofs-field-f1060-zero/truth.json": "c39977c66105f75a189bf1c79ece34ee0ef33b360232c61ffa826b70baebfbe0"
    },
    "handler": "erofs",
@@ -1805,7 +1805,7 @@
   "H-erofs-field-f1064-max": {
    "bytes": 69632,
    "files": {
-    "items/H-erofs-field-f1064-max/input.bin": "38af04d6ccb91d382d2685427c9ee7e28d9f65f99b96a631428efc608fd229a0",
+    "items/H-erofs-field-f1064-max/input.bin": "27320c5f91fd4902db77832e2fcb5630731a8e7f6db80e1b1eae210fba5f7ca2",
     "items/H-erofs-field-f1064-max/truth.json": "c01c11bb423dc65d5fbe7440e03001a62808185757753befc7c9c87b12c0a3bb"
    },
    "handler": "erofs",
@@ -1814,7 +1814,7 @@
   "H-erofs-field-f1064-negative": {
    "bytes": 69632,
    "files": {
-    "items/H-erofs-field-f1064-negative/input.bin": "0215da811063e51c073b6b1b3a87d55b21baff38ce8434fbaa6771a3c3300eda",
+    "items/H-erofs-field-f1064-negative/input.bin": "a2ddf20ecc13763116d673737d82f64f8f60eeafbcfc7a35c7b31c11e67f9110",
     "items/H-erofs-field-f1064-negative/truth.json": "b2682ddafbc59dd0d0c341ccc4d9317df9af7010d7d93946627c84e9b0c5f8da"
    },
    "handler": "erofs",
@@ -1823,7 +1823,7 @@
   "H-erofs-field-f1064-outside": {
    "bytes": 69632,
    "files": {
-    "items/H-erofs-field-f1064-outside/input.bin": "65c0ef6eecf6ed5d86908807d59c141715ac8b9413b3d459a79f548a3c8e31e1",
+    "items/H-erofs-field-f1064-outside/input.bin": "64d96ac2af8b51500f85880a93ffc3167bd18776326bfc16cc05f7d2cec73bad",
     "items/H-erofs-field-f1064-outside/truth.json": "8cbe8b03fd07ab36732842f381378b02b0ee8c7b227ce61ab8a19c17c3d2797e"
    },
    "handler": "erofs",
@@ -1832,7 +1832,7 @@
   "H-erofs-field-f1064-self": {
    "bytes": 69632,
    "files": {
-    "items/H-erofs-field-f1064-self/input.bin": "cccda32e55ee5e413225e0273a6a21de315f8646d6c557721ed33f2b8cdff1bc",
+    "items/H-erofs-field-f1064-self/input.bin": "2701900a2263f0ee62cbc2d8cce5aa46fa543e5ad02f298e41c303e2a025de2b",
     "items/H-erofs-field-f1064-self/truth.json": "7fbe32487aabaa74b8b1fbe91a434ed6eaac30ca15813f00599e334d1eabf578"
    },
    "handler": "erofs",
@@ -1841,7 +1841,7 @@
   "H-erofs-field-f1064-zero": {
    "bytes": 69632,
    "files": {
-    "items/H-erofs-field-f1064-zero/input.bin": "18d39903be43c511fd2ae5c36fefba9f3035b9c7879f5b80bede63b09bd8f599",
+    "items/H-erofs-field-f1064-zero/input.bin": "f8067d9b1408330c339a8bcfd8ace18db2777348330001f05edab66d1290d046",
     "items/H-erofs-field-f1064-zero/truth.json": "4a88ecafa08c20addeadd20998228f82616b36ff8bf5bdfb06b512628f1c5b7d"
    },
    "handler": "erofs",
@@ -1850,7 +1850,7 @@
   "H-erofs-nest-uimage-20": {
    "bytes": 70912,
    "files": {
-    "items/H-erofs-nest-uimage-20/input.bin": "e8427c21dcba3740a0dd55fdfef56934961ff4f5754f9e940aa93b95745051f6",
+    "items/H-erofs-nest-uimage-20/input.bin": "e7a52b24174c8457155be37ce087b6df854b166a95d4688c971d7195d8b9b9e0",
     "items/H-erofs-nest-uimage-20/truth.json": "66911f598227763faeef3f36cbacfc3d65ae9dfdf54c5a7cb95f6a186fc3a594"
    },
    "handler": "erofs",
@@ -1859,7 +1859,7 @@
   "H-erofs-truncate-34816": {
    "bytes": 34816,
    "files": {
-    "items/H-erofs-truncate-34816/input.bin": "e863bceac7188e689d87a18959bef26a224f064a255a44d9e5895973569d7c1f",
+    "items/H-erofs-truncate-34816/input.bin": "b8f3cbdd1be635eef11acc27804b20ae2615015d7e7dbf58bee5fe7c3b41de92",
     "items/H-erofs-truncate-34816/truth.json": "1b5405de3eb8f0b950e3c1fe50aead088ed0d30ab0772f5b2520d4a9b985ce4e"
    },
    "handler": "erofs",
@@ -1877,7 +1877,7 @@
   "H-erofs-truncate-69631": {
    "bytes": 69631,
    "files": {
-    "items/H-erofs-truncate-69631/input.bin": "cbe054478f007fc9fca697b09e97211d0725b4072e9275e85a14c2c3eadcdf2e",
+    "items/H-erofs-truncate-69631/input.bin": "d3441e1197cd8ba188a1e01405601d8a48ed45309d385b3a6c1f54186bb813e1",
     "items/H-erofs-truncate-69631/truth.json": "338cccc59b10100926d0298a2404f2c344370cd0cdbf904fd7a4a98f657e52e3"
    },
    "handler": "erofs",
@@ -2030,7 +2030,7 @@
   "H-ext-field-f1028-max": {
    "bytes": 4194304,
    "files": {
-    "items/H-ext-field-f1028-max/input.bin": "e8a3c63d2acef7e3620e005958001131b892ce52b7e26a93bdac6262f4699094",
+    "items/H-ext-field-f1028-max/input.bin": "b3cada2b97e568120957c14b314f230a6f70c7fa48b5865302b9974a7f2cf66a",
     "items/H-ext-field-f1028-max/truth.json": "a233a58bd28725fde90888b42cd7715981aacfb14a5d31272e3c258293da0b49"
    },
    "handler": "ext",
@@ -2039,7 +2039,7 @@
   "H-ext-field-f1028-negative": {
    "bytes": 4194304,
    "files": {
-    "items/H-ext-field-f1028-negative/input.bin": "f602012d8248c7bd73bbedf1d65f259a475b975f965ccee3f7ed4d543696ce9e",
+    "items/H-ext-field-f1028-negative/input.bin": "3d34802a19c0f62ca657dbb2709aca63aa77cd18929fab1f7f6f8759cd77c0a1",
     "items/H-ext-field-f1028-negative/truth.json": "195791aae88ce64fdc4e79cb3d602ca014bd33342937bc52f33ae2b064548ce8"
    },
    "handler": "ext",
@@ -2048,7 +2048,7 @@
   "H-ext-field-f1028-outside": {
    "bytes": 4194304,
    "files": {
-    "items/H-ext-field-f1028-outside/input.bin": "9b506f3a01f34bbe268dd1df671ffe1c384fad75b19c5296b2d2ccb0bdc93df3",
+    "items/H-ext-field-f1028-outside/input.bin": "73d3753ce39fe4b3a11d945063dfb1d3efea70141e64f244c70c58aa469beaa6",
     "items/H-ext-field-f1028-outside/truth.json": "8cae10a64e0ce140ceebaba56ad82de7c36aa1f15ae286c31cc92ae7c0b375f4"
    },
    "handler": "ext",
@@ -2057,7 +2057,7 @@
   "H-ext-field-f1028-self": {
    "bytes": 4194304,
    "files": {
-    "items/H-ext-field-f1028-self/input.bin": "76ecbcb3fecf10d8bea406c693dee725c8374ee3b2a934c0c4b7b5fe49848e76",
+    "items/H-ext-field-f1028-self/input.bin": "87bbb18e56d53737789eab23d1b85657413b324b3dda12340fb9027ffa0a938e",
     "items/H-ext-field-f1028-self/truth.json": "208bca4774a739575f7863e6b84c1c5ca8fef388968c8800a1b22554c3c6d254"
    },
    "handler": "ext",
@@ -2066,7 +2066,7 @@
   "H-ext-field-f1028-zero": {
    "bytes": 4194304,
    "files": {
-    "items/H-ext-field-f1028-zero/input.bin": "97a73cba1fe9d7773b7f4f36c99d3fe8fbddd63d0a4d101dac58517aed7cb1d8",
+    "items/H-ext-field-f1028-zero/input.bin": "6f77c09367b58bd4d4aec3ecba5f04cf5f4dc5b09cd3428d025721b3f8d4b28b",
     "items/H-ext-field-f1028-zero/truth.json": "cc3878dea4938217749a88f11d5366e5844ed635206dc83b8690a5a44afb8187"
    },
    "handler": "ext",
@@ -2075,7 +2075,7 @@
   "H-ext-field-f1048-max": {
    "bytes": 4194304,
    "files": {
-    "items/H-ext-field-f1048-max/input.bin": "1cc73754cc08888652df81e8aa0c2fa05a0f1f60aad186cefbea68021c952864",
+    "items/H-ext-field-f1048-max/input.bin": "993dc122705ed1e955eca223d88e95092f1e503b810f23135f72d0bf68778373",
     "items/H-ext-field-f1048-max/truth.json": "1719bfc5f7ddec77b2968320ec43a55176722235e10629f71443c1b9e47a8940"
    },
    "handler": "ext",
@@ -2084,7 +2084,7 @@
   "H-ext-field-f1048-negative": {
    "bytes": 4194304,
    "files": {
-    "items/H-ext-field-f1048-negative/input.bin": "15c7dd98ff7531e744c655fa54485d7c44391aec925f6f80a1766585aa6de14e",
+    "items/H-ext-field-f1048-negative/input.bin": "5b2d612bbc0183b83c9b6ce60dff9c31a9429a424b6ee73b95012b3d4378aaf9",
     "items/H-ext-field-f1048-negative/truth.json": "e79b5738992274176d084ea17009fff9145850d40fbd363ff02072f83080e564"
    },
    "handler": "ext",
@@ -2093,7 +2093,7 @@
   "H-ext-field-f1048-outside": {
    "bytes": 4194304,
    "files": {
-    "items/H-ext-field-f1048-outside/input.bin": "beb37fdaee765018fc66a304c0ee181e77974275a97f3127c9a84a2f871be4a3",
+    "items/H-ext-field-f1048-outside/input.bin": "f0032a7cb63a18ece9b028890a6fc5aaab85f3c1804dca611a37ba709237a88b",
     "items/H-ext-field-f1048-outside/truth.json": "cbd18c0b7b6949cb85b2587a53100e4af19a28c03897c1334d475c429c5f9dde"
    },
    "handler": "ext",
@@ -2102,7 +2102,7 @@
   "H-ext-field-f1048-self": {
    "bytes": 4194304,
    "files": {
-    "items/H-ext-field-f1048-self/input.bin": "aadfdb8f4343dfd317b8e87833610dd3073591916394e73f600e02664dd08afb",
+    "items/H-ext-field-f1048-self/input.bin": "f7c19d603b344a12dfbfc7ca7ba81f33c383de8b84c81087cb15929fbf54bdbe",
     "items/H-ext-field-f1048-self/truth.json": "89f8ae6b3b1a30a470f90ac5cb344582dc5884a6e6c2c93fb9b49bd1717e82cb"
    },
    "handler": "ext",
@@ -2111,7 +2111,7 @@
   "H-ext-field-f1048-zero": {
    "bytes": 4194304,
    "files": {
-    "items/H-ext-field-f1048-zero/input.bin": "6e38c58f9534c454339998da0e13ce8d39063bf9bb49b29e00fa5d635f5c592a",
+    "items/H-ext-field-f1048-zero/input.bin": "3b624e85bc444618c74c57328a5a2464b1baf04c9402244149de3fed3ed09583",
     "items/H-ext-field-f1048-zero/truth.json": "20be5a9c97d2f0e83686b8f940a91eb046098cbe5f146e9258b0c5edd5e76545"
    },
    "handler": "ext",
@@ -2120,7 +2120,7 @@
   "H-ext-nest-uimage-20": {
    "bytes": 4195584,
    "files": {
-    "items/H-ext-nest-uimage-20/input.bin": "94da1bfea9bd10993346465b95a0cf39e4a88a8679e9e922c1407af0bc45e7bf",
+    "items/H-ext-nest-uimage-20/input.bin": "e25d37b57c9820c2b1020409b5d3db5d1e542c5bf6cb3d2ef58e3be141db1ab4",
     "items/H-ext-nest-uimage-20/truth.json": "2d0ff01ccfb766314d560d4dd88fe0dc487c82ac4a454b4e0aacb5fbf805f25b"
    },
    "handler": "ext",
@@ -2129,7 +2129,7 @@
   "H-ext-truncate-2097152": {
    "bytes": 2097152,
    "files": {
-    "items/H-ext-truncate-2097152/input.bin": "618377c57fce0b81a835d858489c0febd4de693dadb3681399b68a8a8b15fd63",
+    "items/H-ext-truncate-2097152/input.bin": "5687818f12b1c59ffc6540f931121e7ce980ce5ce01e83668d19960d0f781fc0",
     "items/H-ext-truncate-2097152/truth.json": "924579cca9ea1130ddefb8b9963f1b34e18068f0c1d824ebd0cda65d4ab21708"
    },
    "handler": "ext",
@@ -2147,7 +2147,7 @@
   "H-ext-truncate-4194303": {
    "bytes": 4194303,
    "files": {
-    "items/H-ext-truncate-4194303/input.bin": "308b14136e906a7d8edcaa703f7fe68275f0450aa13cb77d50893060b0479f93",
+    "items/H-ext-truncate-4194303/input.bin": "5e16700e29ed27f4fc65654f38e068ac1d13d6d78c89248beee08890331fc693",
     "items/H-ext-truncate-4194303/truth.json": "7fc0224820bea9ff01a345d83ecb69c65982c147c91efdc46644e8925a145833"
    },
    "handler": "ext",
@@ -2165,7 +2165,7 @@
   "H-fat-field-f11-max": {
    "bytes": 1474560,
    "files": {
-    "items/H-fat-field-f11-max/input.bin": "56f229527c71930b3b749d88b9285335d13c64522fd57edda887ac994a6ebc6a",
+    "items/H-fat-field-f11-max/input.bin": "690fbceef6b0cd7db7bf7af4fa4a452fe8c5d879df4376ef06c9e1d1876e8bea",
     "items/H-fat-field-f11-max/truth.json": "5c829ad626d8c9f3f00c71597893206574e7a012ec786e3131b307cd88e8f899"
    },
    "handler": "fat",
@@ -2174,7 +2174,7 @@
   "H-fat-field-f11-negative": {
    "bytes": 1474560,
    "files": {
-    "items/H-fat-field-f11-negative/input.bin": "fa1a3977379d0e4865e2ecae466f010f698444cf59191da045acb6bfb46a1d65",
+    "items/H-fat-field-f11-negative/input.bin": "c025059d19cd14aa679dad2fe83d6a2ecb42994062670a267a2eb2eab8061256",
     "items/H-fat-field-f11-negative/truth.json": "dab17274ecb4836ed08ffab36148e19a98323642afc5e333e8227352ceaae525"
    },
    "handler": "fat",
@@ -2183,7 +2183,7 @@
   "H-fat-field-f11-outside": {
    "bytes": 1474560,
    "files": {
-    "items/H-fat-field-f11-outside/input.bin": "7f3ba9a9eab3b931898e8dc18a8a2cf215f8cae29de90120db1a0f4ce42d3612",
+    "items/H-fat-field-f11-outside/input.bin": "2d5626401d48f2eac5c43def2d61e29742e26dbf06c22a3208bcc4f8b7976b36",
     "items/H-fat-field-f11-outside/truth.json": "436f88f8c6c7b6d256aab2bb92b3c9ad416a955a2dd645066d75acc8a194bbbb"
    },
    "handler": "fat",
@@ -2192,7 +2192,7 @@
   "H-fat-field-f11-self": {
    "bytes": 1474560,
    "files": {
-    "items/H-fat-field-f11-self/input.bin": "97aa8544d9967d1e42cacdc81283e96a6114a63b7ae0e25da525c33ebe46d352",
+    "items/H-fat-field-f11-self/input.bin": "2a8f9c14fba45be2f7cdc2704376bf27d3f126278c2503c17fc16c36cd8dd74e",
     "items/H-fat-field-f11-self/truth.json": "1ee2197d5f5d2270338d9dd2768fc54d20f92880a0f6e4a3e2e144afc2e87a3a"
    },
    "handler": "fat",
@@ -2201,7 +2201,7 @@
   "H-fat-field-f11-zero": {
    "bytes": 1474560,
    "files": {
-    "items/H-fat-field-f11-zero/input.bin": "3b4918319185a5b3b4510494f966799a4739379a893753ce98de5200c3d08125",
+    "items/H-fat-field-f11-zero/input.bin": "bc5322c44d3cd2e8ee29967c5ef3e012dad0b622779d3b7b47d3e0ce059be8bc",
     "items/H-fat-field-f11-zero/truth.json": "d713295a284cfc61da006d8fc4d79cdda5f17ed9a4acca39dcd182c1025f963d"
    },
    "handler": "fat",
@@ -2210,7 +2210,7 @@
   "H-fat-field-f22-max": {
    "bytes": 1474560,
    "files": {
-    "items/H-fat-field-f22-max/input.bin": "1780969aff74cfff2ada340db0318148b8d83c3c031d543d0217270201f92cb5",
+    "items/H-fat-field-f22-max/input.bin": "90f28350660c9a8182131e0bf111436b0eea1fa6dd7a4cbc06aa26b28f0a6d94",
     "items/H-fat-field-f22-max/truth.json": "b98a99c8916192db65ae2497fb2d0b79f7eb745cd43a835f0229630ae0a2b0a7"
    },
    "handler": "fat",
@@ -2219,7 +2219,7 @@
   "H-fat-field-f22-negative": {
    "bytes": 1474560,
    "files": {
-    "items/H-fat-field-f22-negative/input.bin": "c044f1bf20c03a7b9c02031524c50246edfea21cf6aa9c3407c1a8bd8fbe4734",
+    "items/H-fat-field-f22-negative/input.bin": "396d23aea18f298080c5e6a58a2e9d144040f8fdd835fe2a5fbd84342371eac5",
     "items/H-fat-field-f22-negative/truth.json": "da2e4a7c1fa990f45e7326ed2fcf5ad5a9d87e5471c560c5c49650eaaee6a21a"
    },
    "handler": "fat",
@@ -2228,7 +2228,7 @@
   "H-fat-field-f22-outside": {
    "bytes": 1474560,
    "files": {
-    "items/H-fat-field-f22-outside/input.bin": "253a90535522f4f27e53e544643e0c8fdb6259b38eed9fc83e65a07aab63847f",
+    "items/H-fat-field-f22-outside/input.bin": "95f4815b5b5f61ebdd04d112874e095205c25f85ede66227146e432b92de3683",
     "items/H-fat-field-f22-outside/truth.json": "eada746aa036047d30e954e46eb350b5564ed36736fa6c9b33f431597d3231e7"
    },
    "handler": "fat",
@@ -2237,7 +2237,7 @@
   "H-fat-field-f22-self": {
    "bytes": 1474560,
    "files": {
-    "items/H-fat-field-f22-self/input.bin": "a239d62a9a8865fa30ece2c08b955ed2da272ec25ac9b920c39dea394f327b8c",
+    "items/H-fat-field-f22-self/input.bin": "2aebbb5f8e16877a07f59d31f76835ab2de477a699bed2ba09a8c97bb2cae6df",
     "items/H-fat-field-f22-self/truth.json": "77cd22bcdf4c6c1307b05aefbe759c191d132b82889dd0b5b1827d9a2d7a8db2"
    },
    "handler": "fat",
@@ -2246,7 +2246,7 @@
   "H-fat-field-f22-zero": {
    "bytes": 1474560,
    "files": {
-    "items/H-fat-field-f22-zero/input.bin": "516171fc04ef1f7556fe6620ca5c61a167648f3e5554f3dbdf778799abd12739",
+    "items/H-fat-field-f22-zero/input.bin": "f7f71d220a9a0d3acc1a841cc286ef274044c17dfbfedf1039330b802a6fa2a3",
     "items/H-fat-field-f22-zero/truth.json": "1d055926d0adb67976813431bca5b080c7e0873d38db46389fe92dde44877469"
    },
    "handler": "fat",
@@ -2255,7 +2255,7 @@
   "H-fat-nest-uimage-20": {
    "bytes": 1475840,
    "files": {
-    "items/H-fat-nest-uimage-20/input.bin": "a99b6ed347740aea697ae4ed6e78b8489bcf10ed588e4837a05e142cec813468",
+    "items/H-fat-nest-uimage-20/input.bin": "7d7ea45f0ef862f86e88d92cf47a9447c512a7b42ca03826cfd814070fa2a5c7",
     "items/H-fat-nest-uimage-20/truth.json": "297cbf7d739084ebad77c3ef3a3b08b173fe5be73dec4bd60b7883c6800de788"
    },
    "handler": "fat",
@@ -2264,7 +2264,7 @@
   "H-fat-truncate-1474559": {
    "bytes": 1474559,
    "files": {
-    "items/H-fat-truncate-1474559/input.bin": "74cc7ba2acd77bb8062d7c14ef6191fa9b55ef8281ff85a2cd9ac08b2a156ca6",
+    "items/H-fat-truncate-1474559/input.bin": "cb6787c8f0a2600394bc284bc63b221b96b434a1a781540cd9e5e01cc0ca7a75",
     "items/H-fat-truncate-1474559/truth.json": "34815088173382d3483f61c6249da4001ae38553994f97b60e3b2c18658be33d"
    },
    "handler": "fat",
@@ -2273,7 +2273,7 @@
   "H-fat-truncate-40": {
    "bytes": 40,
    "files": {
-    "items/H-fat-truncate-40/input.bin": "b03e3dbea7725ccba246add0a4ac364c9f226acc81e09e00d6489bc06ac181a2",
+    "items/H-fat-truncate-40/input.bin": "d802a65217eae351491b201851d419026e1a35d402339ba60539bab9189b04b0",
     "items/H-fat-truncate-40/truth.json": "ac5ad98bc11c3810678a69be52ffd4e5772c91d44de0353d953fd6822143a1bc"
    },
    "handler": "fat",
@@ -2282,7 +2282,7 @@
   "H-fat-truncate-737280": {
    "bytes": 737280,
    "files": {
-    "items/H-fat-truncate-737280/input.bin": "69b15fd6311c875b483bc1c5812a12d9e9fcc044f47110cc37bdfe990de3ad2c",
+    "items/H-fat-truncate-737280/input.bin": "922f28c948826306f82603f58b2e34ffbf79843c0b2b2ffb0b189144d94bab4d",
     "items/H-fat-truncate-737280/truth.json": "731f5fd37897c67c567ba1e866e0e121af37a24de019f9a2052357f54101edad"
    },
    "handler": "fat",
@@ -2588,7 +2588,7 @@
   "H-gzip-field-f40-max": {
    "bytes": 44,
    "files": {
-    "items/H-gzip-field-f40-max/input.bin": "6d74b845bd5bcec7648e3b51dd619811c6aacde0c0aa17e5e193cf26b8bd8f31",
+    "items/H-gzip-field-f40-max/input.bin": "7e47f2891542579f21bb9486becf998d8455fc0bb15b43db7c7c030588434e07",
     "items/H-gzip-field-f40-max/truth.json": "9f46490a5ece0c6c112bdb0a515c8d063980539f25b008f07cd4419b4e4fb443"
    },
    "handler": "gzip",
@@ -2597,7 +2597,7 @@
   "H-gzip-field-f40-negative": {
    "bytes": 44,
    "files": {
-    "items/H-gzip-field-f40-negative/input.bin": "c365d4f31fee8e58789fc7fcb8fccc6602175627c42c95b0484d65a4a114d8b3",
+    "items/H-gzip-field-f40-negative/input.bin": "a7fdf4b424d75496758313e2801f5e99b202c813926e1c6c3d6a4aaba7935404",
     "items/H-gzip-field-f40-negative/truth.json": "cbed9af7766879a8f530c704f4c8fa37d464501f6da3fca911060d4e420fc0e6"
    },
    "handler": "gzip",
@@ -2606,7 +2606,7 @@
   "H-gzip-field-f40-outside": {
    "bytes": 44,
    "files": {
-    "items/H-gzip-field-f40-outside/input.bin": "99f17ac9f6e25e7db31084a06f3ce687430a0f171bbeefcd33147ce95fa6cd17",
+    "items/H-gzip-field-f40-outside/input.bin": "f80f7ad3f014084146cc9893a7962762ea34d22d79d31c059127168d795bb653",
     "items/H-gzip-field-f40-outside/truth.json": "0f1b04a92231508a27c35602044a93f8e271d315e62cd1b012ca2b61381e2ede"
    },
    "handler": "gzip",
@@ -2615,7 +2615,7 @@
   "H-gzip-field-f40-self": {
    "bytes": 44,
    "files": {
-    "items/H-gzip-field-f40-self/input.bin": "1754dd367025289e26e671c9cd7ca95ea72c2b65a8602687a89a184ec91a6a34",
+    "items/H-gzip-field-f40-self/input.bin": "e1b8d38fa2786333569f2636158c85ae444bc70ecbe688b34aa76371d7058a8d",
     "items/H-gzip-field-f40-self/truth.json": "89c51a3615d294775a410b676253c570722ec8391cd07c5a86e19071e15a7097"
    },
    "handler": "gzip",
@@ -2624,17 +2624,17 @@
   "H-gzip-field-f40-zero": {
    "bytes": 44,
    "files": {
-    "items/H-gzip-field-f40-zero/input.bin": "e02737546cbcab63f05e92a6908858047f18bf60aed5493317221370a6358312",
+    "items/H-gzip-field-f40-zero/input.bin": "8d16d6ac6838706dcc19424b2274e2b82e8f32d5ab4dcc1cbc22fefa19688c4b",
     "items/H-gzip-field-f40-zero/truth.json": "7536849ade3d6dba3a04add0fa7f0c3cb95752adf9baba47079fbf1b1a9569f6"
    },
    "handler": "gzip",
    "trap": "field-f40-zero"
   },
   "H-gzip-nest-depth-20": {
-   "bytes": 465,
+   "bytes": 461,
    "files": {
-    "items/H-gzip-nest-depth-20/input.bin": "ccd8e7e626c2475a0a5d217d8f0ba73696b737f8b5a3500c939e879780834f0a",
-    "items/H-gzip-nest-depth-20/truth.json": "e592e546a508b6431b641391492193220dda057b52dbfdc37d766ac3beb8beb8"
+    "items/H-gzip-nest-depth-20/input.bin": "67ebd8541601548dad57d9ccecbfe0f54bd333d1aa1b091f7ab90ea5ede80c4e",
+    "items/H-gzip-nest-depth-20/truth.json": "51ce4eb15e0b4d9e9c393855f9b8b948be6360eb317eba6eb26414b66e047c78"
    },
    "handler": "gzip",
    "trap": "nest-depth-20"
@@ -2651,7 +2651,7 @@
   "H-gzip-truncate-22": {
    "bytes": 22,
    "files": {
-    "items/H-gzip-truncate-22/input.bin": "cd2065350f58511dd46139ac54bc3c602da6d41661d3ab568ba8c1bb1f857931",
+    "items/H-gzip-truncate-22/input.bin": "5d8790810ec529d4ac140ded1d1acb929ea16c96e61350d783ef75755d549dba",
     "items/H-gzip-truncate-22/truth.json": "389d2c9a5da160afb15391badf4d7ff5cc1a2663a75f220647b5b42b75aa7f66"
    },
    "handler": "gzip",
@@ -2660,7 +2660,7 @@
   "H-gzip-truncate-40": {
    "bytes": 40,
    "files": {
-    "items/H-gzip-truncate-40/input.bin": "e4a802e0b56d178199fc08c780a10933c2a19b5ae414df1abd2091a05cb96146",
+    "items/H-gzip-truncate-40/input.bin": "7605bfc6ec67feff13043a90193725778f53256977de5dec491e4cc6007cd761",
     "items/H-gzip-truncate-40/truth.json": "2470c853919ec2b92445e753b176617330e5054085186366e3ff40dd13a2109d"
    },
    "handler": "gzip",
@@ -2669,7 +2669,7 @@
   "H-gzip-truncate-43": {
    "bytes": 43,
    "files": {
-    "items/H-gzip-truncate-43/input.bin": "37e489fa9c5313df588094bdb6588ced2f4c351d565cf3da6b945f638e5cfe38",
+    "items/H-gzip-truncate-43/input.bin": "bc96a329081315d00efcb183f0ee2319b55f48d4b9b2e062744ee5cc2be607c7",
     "items/H-gzip-truncate-43/truth.json": "819ec6b3fae63777834da116ed4c265cbc9f9462b57ff32a0094fb2b80f85c39"
    },
    "handler": "gzip",
@@ -2678,7 +2678,7 @@
   "H-gzip-truncate-8": {
    "bytes": 8,
    "files": {
-    "items/H-gzip-truncate-8/input.bin": "4cca36e99277a23d96639fa7f9699f0a544be3a09095e03b2624bde830a8e364",
+    "items/H-gzip-truncate-8/input.bin": "2cc6a827aff2e9f89d0906f31d6a798b55de649ba744d3017655177c387839c6",
     "items/H-gzip-truncate-8/truth.json": "1304374d2adfe1f511f30690728c6657a81a5cb9cdf5cd754b87469cb8ca8cec"
    },
    "handler": "gzip",
@@ -2795,7 +2795,7 @@
   "H-iso9660-field-f32848-max": {
    "bytes": 430080,
    "files": {
-    "items/H-iso9660-field-f32848-max/input.bin": "4bd26780832cc5fe4520c3655128ea2c0e75730a78d747f5bfb28444ac2e60c7",
+    "items/H-iso9660-field-f32848-max/input.bin": "7615f9522c2456173e54a4784abf253ff8c3d359cad433649cfbe494d5be1610",
     "items/H-iso9660-field-f32848-max/truth.json": "b0cc4ebb47f320851119398cecd282177b635fb2dd59a5973c4dfdcf3928a692"
    },
    "handler": "iso9660",
@@ -2804,7 +2804,7 @@
   "H-iso9660-field-f32848-negative": {
    "bytes": 430080,
    "files": {
-    "items/H-iso9660-field-f32848-negative/input.bin": "0197dd8b5206fc9e3cebcfd4b7dbf2bb9bcdb6edba4664f02f4a9da76d4950a4",
+    "items/H-iso9660-field-f32848-negative/input.bin": "e0a012faa5ed7beefcf32c2ec3dc08e36dd55f77a09949b4a978f3a8b12c288a",
     "items/H-iso9660-field-f32848-negative/truth.json": "84c51a972b7de873ef43c78577575f29908450bf3f4f28d433cb88286b995abd"
    },
    "handler": "iso9660",
@@ -2813,7 +2813,7 @@
   "H-iso9660-field-f32848-outside": {
    "bytes": 430080,
    "files": {
-    "items/H-iso9660-field-f32848-outside/input.bin": "9d8948331b9e4246dc53f97d91ffa259b5bfb0bc6e339688b19bbd9ab32a7471",
+    "items/H-iso9660-field-f32848-outside/input.bin": "33023e0a6fa4606d997e826d11e7056f0e8f64f83f96e98cbc69bc48366c6a29",
     "items/H-iso9660-field-f32848-outside/truth.json": "9bb40d247e9cc4b98a708847f7857fc704fc98e274f044fc39719ede0774260e"
    },
    "handler": "iso9660",
@@ -2822,7 +2822,7 @@
   "H-iso9660-field-f32848-self": {
    "bytes": 430080,
    "files": {
-    "items/H-iso9660-field-f32848-self/input.bin": "57b9128224646cb507c0b7d3c1f4110fdccee9c96237e2af0fade0d1927791af",
+    "items/H-iso9660-field-f32848-self/input.bin": "dafd3cf3b955ceda0d9726a3d301f20eb8e0210ba14241a1911f165b2163c41a",
     "items/H-iso9660-field-f32848-self/truth.json": "5f7266027053a84e35fb2db83b25f18669505d7c633a0fec67a77c61e7c46cd3"
    },
    "handler": "iso9660",
@@ -2831,7 +2831,7 @@
   "H-iso9660-field-f32848-zero": {
    "bytes": 430080,
    "files": {
-    "items/H-iso9660-field-f32848-zero/input.bin": "a2cba40585a3fffced87c48e4b46d36138ba5f355da88c7b64e8f5601ea77af3",
+    "items/H-iso9660-field-f32848-zero/input.bin": "c91f8ab19ee6c0003c5a605ad41d326e6e302ad046aa0e34dab88db55358dff1",
     "items/H-iso9660-field-f32848-zero/truth.json": "c55083fc7764cffd8af99437ec7dedd168ae3697e9fdaa3f7f3c35e8a8f14d88"
    },
    "handler": "iso9660",
@@ -2840,7 +2840,7 @@
   "H-iso9660-field-f32926-max": {
    "bytes": 430080,
    "files": {
-    "items/H-iso9660-field-f32926-max/input.bin": "0b5cb3e41e9462aa7c568ff30654f400308071076145bf13c0663f1d9abf41d5",
+    "items/H-iso9660-field-f32926-max/input.bin": "3691a9283aa4ac72b52f23a75cf165f8326ea541dea1ff5c54219bdcf4bef0cf",
     "items/H-iso9660-field-f32926-max/truth.json": "6e593a539156a601ba1888acddf52e8c13b8b0983e00c713ba08c8f484c703e1"
    },
    "handler": "iso9660",
@@ -2849,7 +2849,7 @@
   "H-iso9660-field-f32926-negative": {
    "bytes": 430080,
    "files": {
-    "items/H-iso9660-field-f32926-negative/input.bin": "3bc8d9d1dbc678eaa9d016917ed2e3b856bc8f025bac64f687b0f33722b3b67d",
+    "items/H-iso9660-field-f32926-negative/input.bin": "d325386ad4872e445af4b5a8a55ea70637f8c396cf02e1ac6e81f513df6bec19",
     "items/H-iso9660-field-f32926-negative/truth.json": "8bc33c646c114253bd60ba5b20ba5428a6e8b748d6d4fc6c36b2051651fa8562"
    },
    "handler": "iso9660",
@@ -2858,7 +2858,7 @@
   "H-iso9660-field-f32926-outside": {
    "bytes": 430080,
    "files": {
-    "items/H-iso9660-field-f32926-outside/input.bin": "b3c9ac14a8bc58e9692829fe40babfae5f0cd0d73aa7ac9138e59c7c0040ac36",
+    "items/H-iso9660-field-f32926-outside/input.bin": "5928c1f14f4c5ef8f1ee082edc9a127892b5486234ddebf440910d22a6b8d4c4",
     "items/H-iso9660-field-f32926-outside/truth.json": "f7329cf130c25612c7ff40701e22d79fb76a553ad31d5ec729ed0fd9669de8f3"
    },
    "handler": "iso9660",
@@ -2867,7 +2867,7 @@
   "H-iso9660-field-f32926-self": {
    "bytes": 430080,
    "files": {
-    "items/H-iso9660-field-f32926-self/input.bin": "f038d9129e64d6a04991555dbb2bc6a5dd802df04449b90a394babd1a1b5cb0d",
+    "items/H-iso9660-field-f32926-self/input.bin": "89816fe37d7ed8d9d8241a11bd69bc2f7be39ec6f3a88f5f937e44071e7e4ecc",
     "items/H-iso9660-field-f32926-self/truth.json": "10eebc9f82030f03e3c4fdb035987281c1861d2bd593302c72bf509ccc9a178c"
    },
    "handler": "iso9660",
@@ -2876,7 +2876,7 @@
   "H-iso9660-field-f32926-zero": {
    "bytes": 430080,
    "files": {
-    "items/H-iso9660-field-f32926-zero/input.bin": "880b7ee1c17f70cb428fb40864e9d88a26f7b9904e912539b86078b41a68f6e1",
+    "items/H-iso9660-field-f32926-zero/input.bin": "acd7c8f1f87682404b0cc50cc4d29afa45e8250eb9418ef3062995a4cd1cd913",
     "items/H-iso9660-field-f32926-zero/truth.json": "25e04237af4a4581683e776a142ed24672206ff7b1373df65bc3e9d574dc5f3d"
    },
    "handler": "iso9660",
@@ -2885,7 +2885,7 @@
   "H-iso9660-nest-uimage-20": {
    "bytes": 431360,
    "files": {
-    "items/H-iso9660-nest-uimage-20/input.bin": "b2784543b8495bbe0081719e013232e1ec792db0e3d04f2eb83e6ef540ccc3d4",
+    "items/H-iso9660-nest-uimage-20/input.bin": "580d51a3fea6df4ea9c78a3a0a6aef2dd34ef99c9dc3f58af9d8b2fef46a5e67",
     "items/H-iso9660-nest-uimage-20/truth.json": "42be9c824b24d13307394462f90dc92ebefa66b7fccbbb507d7cdd66b49103ca"
    },
    "handler": "iso9660",
@@ -2894,7 +2894,7 @@
   "H-iso9660-truncate-215040": {
    "bytes": 215040,
    "files": {
-    "items/H-iso9660-truncate-215040/input.bin": "8bfff1133edbcc8aeb5655efb73a71703010979da2313d482ccd805d3c42a50b",
+    "items/H-iso9660-truncate-215040/input.bin": "2813d0ec03671d7a07de6ea7113c7138d65e6151c61f49b076f4be421675f8f7",
     "items/H-iso9660-truncate-215040/truth.json": "a371ac63849e53705a1490b7dfa5b19986a0e4e2594c9fdd48f01552db7a8329"
    },
    "handler": "iso9660",
@@ -2912,7 +2912,7 @@
   "H-iso9660-truncate-430079": {
    "bytes": 430079,
    "files": {
-    "items/H-iso9660-truncate-430079/input.bin": "01221105ffacadf0e55d290ad0edba80330c0d8041e7db2cd0bc7a4afe517d81",
+    "items/H-iso9660-truncate-430079/input.bin": "5400fa93ab901c333bd461fd6f510d038be8fa7ec46fd13f05554e06f19cee7d",
     "items/H-iso9660-truncate-430079/truth.json": "2c2d7cad07a90adc715620b612c8901eb50d0487b790ac533e6a60d8aeff79b4"
    },
    "handler": "iso9660",
@@ -2930,7 +2930,7 @@
   "H-jffs2-field-f4-max": {
    "bytes": 67228,
    "files": {
-    "items/H-jffs2-field-f4-max/input.bin": "992b435d017240f4a05da3311def1dc858f35f233866c46bc9079337953ad86e",
+    "items/H-jffs2-field-f4-max/input.bin": "e43f33ebb74ecef5c719ce7f8c820ac2baf89233d44792f228561e5b497adc35",
     "items/H-jffs2-field-f4-max/truth.json": "88a3bdca60018b544a49dc65a016a18a7e220a50406068872b8fe3817d1e02a1"
    },
    "handler": "jffs2",
@@ -2939,7 +2939,7 @@
   "H-jffs2-field-f4-negative": {
    "bytes": 67228,
    "files": {
-    "items/H-jffs2-field-f4-negative/input.bin": "aefc02a35f20565830312b36b7d8a2c4e0e292536db5341910d8e6f6f58fd7c3",
+    "items/H-jffs2-field-f4-negative/input.bin": "616c9ace2878120a0f35adf0f3610e9bad33e87a7be91e081b09535db9e04e2a",
     "items/H-jffs2-field-f4-negative/truth.json": "c00d5d4e463ce5fab0656de37e640de6ce2313a412d5adb21bcf4bc5ac5d43b7"
    },
    "handler": "jffs2",
@@ -2948,7 +2948,7 @@
   "H-jffs2-field-f4-outside": {
    "bytes": 67228,
    "files": {
-    "items/H-jffs2-field-f4-outside/input.bin": "82eb7f958c44974fdbe0c7ea7b38febda234076f6be19eede6c711a8873a709c",
+    "items/H-jffs2-field-f4-outside/input.bin": "6b00d3d5fc037e0f76ac0c000a5d2f8224342d950c6e358fefb1372696fbd97a",
     "items/H-jffs2-field-f4-outside/truth.json": "44fcb0284226dbf0c458e091724391879110f154b2604784aa17d6e277aa1f4e"
    },
    "handler": "jffs2",
@@ -2957,7 +2957,7 @@
   "H-jffs2-field-f4-self": {
    "bytes": 67228,
    "files": {
-    "items/H-jffs2-field-f4-self/input.bin": "402ce7ff411c8f2d87049c3f87aa5cc4e9688fe2897a7c51e112572943c4e5bc",
+    "items/H-jffs2-field-f4-self/input.bin": "79ef3a4198356f7681e3bdce12fda3f8447b705810f5111f6a0053427d7fcb60",
     "items/H-jffs2-field-f4-self/truth.json": "b6a1aec490ec648d7e9266ae76dc9202b2742b73cc9037cea94062b8c56f0e15"
    },
    "handler": "jffs2",
@@ -2966,7 +2966,7 @@
   "H-jffs2-field-f4-zero": {
    "bytes": 67228,
    "files": {
-    "items/H-jffs2-field-f4-zero/input.bin": "81cbd41b39b41a8d12d27468178727d878b988952dc9c3434ef27d07dda05c3d",
+    "items/H-jffs2-field-f4-zero/input.bin": "906b2fbe979781b6214b4596564692457a19874e348f84675f764f10771f1519",
     "items/H-jffs2-field-f4-zero/truth.json": "c0cc8b971b82ce04c52830aa36eb9995f89535b0ea0338b463542f0c6c55c79b"
    },
    "handler": "jffs2",
@@ -2975,7 +2975,7 @@
   "H-jffs2-nest-uimage-20": {
    "bytes": 68508,
    "files": {
-    "items/H-jffs2-nest-uimage-20/input.bin": "8be97c7d6d4d54cd00c828163c0bbf3026357d46cb7b0cb1367d1249b2f5b15e",
+    "items/H-jffs2-nest-uimage-20/input.bin": "f3d53dd1f958f37b0f3153ea69262cd9c4910fcc6357acf3485a43529f3174ac",
     "items/H-jffs2-nest-uimage-20/truth.json": "d9d0e823dd6ae304fdfab61df1bed3b14ce2fec837ec35837002c7ec072ccc58"
    },
    "handler": "jffs2",
@@ -2984,7 +2984,7 @@
   "H-jffs2-truncate-33614": {
    "bytes": 33614,
    "files": {
-    "items/H-jffs2-truncate-33614/input.bin": "341b4828895850d4ea8a62772576673024d89a9fa3bb65374c258872e1b2387b",
+    "items/H-jffs2-truncate-33614/input.bin": "735dc6d84067d24656cd487e89a8b90f3af661ed2af471a878d44cf2c5879a7c",
     "items/H-jffs2-truncate-33614/truth.json": "3fd0e19b7e77448edb3a67f0c0fb6254b0be2e38cf251aeac55c0e8509c27363"
    },
    "handler": "jffs2",
@@ -3002,7 +3002,7 @@
   "H-jffs2-truncate-67227": {
    "bytes": 67227,
    "files": {
-    "items/H-jffs2-truncate-67227/input.bin": "789a0bf0ca4096457e50ba0b187ab4f2be158b1cecb4a2afd3abe3163379fc63",
+    "items/H-jffs2-truncate-67227/input.bin": "6b379ca42e8f4292d154d47d5dd107a714303f39b51803a1376c60b45df002f1",
     "items/H-jffs2-truncate-67227/truth.json": "b9d1f8e25b5318eeecfc53d0306fc7f6ee5d7db51c88affc9545a557277a535a"
    },
    "handler": "jffs2",
@@ -3029,7 +3029,7 @@
   "H-linux-bzimage-field-f584-max": {
    "bytes": 1068,
    "files": {
-    "items/H-linux-bzimage-field-f584-max/input.bin": "5899e472005447cec8b6d89250e2305c4e3063ebc8cc4092581f0af67158443c",
+    "items/H-linux-bzimage-field-f584-max/input.bin": "892a37cc896d4cfb41b8e9aae13114c4710793926730bae63b61a49189dbde68",
     "items/H-linux-bzimage-field-f584-max/truth.json": "6dc4554a968d64668f26ab895aa64fc0f79e55b5fa27d4ea751e03c22f6cd9a7"
    },
    "handler": "linux-bzimage",
@@ -3038,7 +3038,7 @@
   "H-linux-bzimage-field-f584-negative": {
    "bytes": 1068,
    "files": {
-    "items/H-linux-bzimage-field-f584-negative/input.bin": "efcca635e5f26c13fb51c1d4aa1c19d3ea5fd7031c1c99c00502275b2af4a423",
+    "items/H-linux-bzimage-field-f584-negative/input.bin": "2c90538290363cf54734427b66b15c71b7ec15643ec2e145dfed7aabf6b533b1",
     "items/H-linux-bzimage-field-f584-negative/truth.json": "10d40e2766050f72165a3039aab02979f83b489c2cbb22f852154c122ae147f4"
    },
    "handler": "linux-bzimage",
@@ -3047,7 +3047,7 @@
   "H-linux-bzimage-field-f584-outside": {
    "bytes": 1068,
    "files": {
-    "items/H-linux-bzimage-field-f584-outside/input.bin": "311231876b3c9c5ed9ba6e3d37955ad35b8c2a2da999c71a2a3fefa9c504d3f0",
+    "items/H-linux-bzimage-field-f584-outside/input.bin": "c7fed0a8e76725d84952c1c6ac6d636278329c7850fa88ac1c95d63516bece8c",
     "items/H-linux-bzimage-field-f584-outside/truth.json": "413889c5c369fbdf9e7dc7b81fbbaa0c9ac067cb100bd3ca812a1994075218f8"
    },
    "handler": "linux-bzimage",
@@ -3056,7 +3056,7 @@
   "H-linux-bzimage-field-f584-self": {
    "bytes": 1068,
    "files": {
-    "items/H-linux-bzimage-field-f584-self/input.bin": "ac02f5a52da78972ca21ba9ff7c4b990058561d1f1bd08c7fa359d74add6b1c8",
+    "items/H-linux-bzimage-field-f584-self/input.bin": "5f1b2b545dd361fb15ca584610142213059343c856340b8f5cf629f44e6261c1",
     "items/H-linux-bzimage-field-f584-self/truth.json": "5576c467bc41288ada67f4f121baf35679f31d80612f0d812ca344ee9e2fe3e1"
    },
    "handler": "linux-bzimage",
@@ -3065,7 +3065,7 @@
   "H-linux-bzimage-field-f584-zero": {
    "bytes": 1068,
    "files": {
-    "items/H-linux-bzimage-field-f584-zero/input.bin": "c7546620cac16d2d317e45331806aa7ef95749395b5a439dab504722e2e02024",
+    "items/H-linux-bzimage-field-f584-zero/input.bin": "fa9d8109922a99656edad326c2ac0975efd3b19d9fef730c207bd553ac935974",
     "items/H-linux-bzimage-field-f584-zero/truth.json": "a52928b3c3f17d3004a8112d1e979dcc357b84f2203621ba5882269d6749694d"
    },
    "handler": "linux-bzimage",
@@ -3074,7 +3074,7 @@
   "H-linux-bzimage-field-f588-max": {
    "bytes": 1068,
    "files": {
-    "items/H-linux-bzimage-field-f588-max/input.bin": "635e742c261ebb17c4ee98306a94aa02e741c75a213648d41d37fb59e1aa3b81",
+    "items/H-linux-bzimage-field-f588-max/input.bin": "02150337e0eb62fd73785746963e3ad56ad2ec2e9b8132b5636ea25fcbd049d8",
     "items/H-linux-bzimage-field-f588-max/truth.json": "7f0cfb8deea467d5843045ed77e4dd80f26b571c41f94a9bf4933110f046f98e"
    },
    "handler": "linux-bzimage",
@@ -3083,7 +3083,7 @@
   "H-linux-bzimage-field-f588-negative": {
    "bytes": 1068,
    "files": {
-    "items/H-linux-bzimage-field-f588-negative/input.bin": "7fc5cd326f6a94031f7852bd7c0369cf7b3b8fa2787929dbb378cf60818def65",
+    "items/H-linux-bzimage-field-f588-negative/input.bin": "77ce22bea7facf04c6aacf7340133034d838042b21751560bb52d6028c689bc5",
     "items/H-linux-bzimage-field-f588-negative/truth.json": "c3eb508f21546f24ca633bcab1ecf953255e00428f30a75cec00ac04fbd31263"
    },
    "handler": "linux-bzimage",
@@ -3092,7 +3092,7 @@
   "H-linux-bzimage-field-f588-outside": {
    "bytes": 1068,
    "files": {
-    "items/H-linux-bzimage-field-f588-outside/input.bin": "3ce038b85c505573aad5bb17642ce8938e9cffd51e7cc15005657b1995841a92",
+    "items/H-linux-bzimage-field-f588-outside/input.bin": "98cbcad379ef3fb093b02646694c82c3310f73141b04a991bd6b977ad980285d",
     "items/H-linux-bzimage-field-f588-outside/truth.json": "0a110e33f32a8febe393af8afe245595a3a692a90f29bfc2dc522cfc15c930f4"
    },
    "handler": "linux-bzimage",
@@ -3101,7 +3101,7 @@
   "H-linux-bzimage-field-f588-self": {
    "bytes": 1068,
    "files": {
-    "items/H-linux-bzimage-field-f588-self/input.bin": "94ddbfd70b1853e033fc23a65fd48c80ece63f0f985912b461c3891e3fad889a",
+    "items/H-linux-bzimage-field-f588-self/input.bin": "b8af7558b0d6f0466729152e9d2232a4bd3aafd7004a6b748f672beb41887dcc",
     "items/H-linux-bzimage-field-f588-self/truth.json": "815fad9d8b046b6994534545357b99842839d8bebb6b17fb136a032cc7d615d2"
    },
    "handler": "linux-bzimage",
@@ -3110,7 +3110,7 @@
   "H-linux-bzimage-field-f588-zero": {
    "bytes": 1068,
    "files": {
-    "items/H-linux-bzimage-field-f588-zero/input.bin": "9081bf0912ec3278636fcb35cf0822daf187c998594d948f2130c9f6a203ae06",
+    "items/H-linux-bzimage-field-f588-zero/input.bin": "02ff692931f99577b087d70cc0531544b8a7cac2c5128868745ba41597b0538e",
     "items/H-linux-bzimage-field-f588-zero/truth.json": "fbeb4f7527f60ee35bf3eaf1233fd40ac697d21210cfceecb94abc5339c5cba3"
    },
    "handler": "linux-bzimage",
@@ -3119,7 +3119,7 @@
   "H-linux-bzimage-nest-uimage-20": {
    "bytes": 2348,
    "files": {
-    "items/H-linux-bzimage-nest-uimage-20/input.bin": "9517df895de594eab7d25c8b868da9e19cd7fe260d96d875a752e65d8128fd09",
+    "items/H-linux-bzimage-nest-uimage-20/input.bin": "dd3439677905217201a0d3c840ea0dc7fe8667ff6973052105ba713a28656200",
     "items/H-linux-bzimage-nest-uimage-20/truth.json": "bf25234f887ff4c93f495ff6820e2bf35aefad26f7b2a255560440c669087473"
    },
    "handler": "linux-bzimage",
@@ -3128,7 +3128,7 @@
   "H-linux-bzimage-truncate-1067": {
    "bytes": 1067,
    "files": {
-    "items/H-linux-bzimage-truncate-1067/input.bin": "1d7d17a77e4cdab686e32f087302e369bb8be92e03b814c549b9d7d879b62ea2",
+    "items/H-linux-bzimage-truncate-1067/input.bin": "0e5a79ac642009fc6e39fbdab87d16fe141b674772d46531168a88e8637c2d9e",
     "items/H-linux-bzimage-truncate-1067/truth.json": "d0d6c8ee8fd9fb418668b94b0c58a22665969e635375a5c238980b4dae02bb0a"
    },
    "handler": "linux-bzimage",
@@ -3227,7 +3227,7 @@
   "H-lz4-legacy-nest-uimage-20": {
    "bytes": 67082,
    "files": {
-    "items/H-lz4-legacy-nest-uimage-20/input.bin": "4a2430812bc891b52f965cfb3f1cf2cc2d865a537befa1ffe1cc387c6d661a5d",
+    "items/H-lz4-legacy-nest-uimage-20/input.bin": "7248e32d6cd439c2bf298faaed827cd5f4ccc26d375f60abe4042612f1d8cc27",
     "items/H-lz4-legacy-nest-uimage-20/truth.json": "8eab815e97cdf1f28fa7e4193b390ac79b0def73b33d896390162b4f2f1cebfa"
    },
    "handler": "lz4-legacy",
@@ -3236,7 +3236,7 @@
   "H-lz4-legacy-truncate-32901": {
    "bytes": 32901,
    "files": {
-    "items/H-lz4-legacy-truncate-32901/input.bin": "00342c22d352c573bed92dd88dc2862c2ddff725de0c98e0b6db5cbb0513445e",
+    "items/H-lz4-legacy-truncate-32901/input.bin": "55cddd5a6397dc89794aafe136c65c9aeb492662b4d41cfac6b2fe403ed82854",
     "items/H-lz4-legacy-truncate-32901/truth.json": "70ebec778e908e94a8c09a72816c3f1ce90856efbaeb9fea478581633b354203"
    },
    "handler": "lz4-legacy",
@@ -3254,7 +3254,7 @@
   "H-lz4-legacy-truncate-65801": {
    "bytes": 65801,
    "files": {
-    "items/H-lz4-legacy-truncate-65801/input.bin": "30e2da906dcf7c0789dddbc870571141e9649db457506f09d10c618243f86706",
+    "items/H-lz4-legacy-truncate-65801/input.bin": "63cbbf586866272ff5bdd1f7178df869399528b18cd126234f8c547facad1298",
     "items/H-lz4-legacy-truncate-65801/truth.json": "1b0bdc85999786982fd737922ed63595c058e587ebae72a306a4ab18cbfcaf58"
    },
    "handler": "lz4-legacy",
@@ -3272,7 +3272,7 @@
   "H-lz4-nest-uimage-20": {
    "bytes": 66835,
    "files": {
-    "items/H-lz4-nest-uimage-20/input.bin": "53574246533cbc28bde8b09fc731233bbecadfa971b8cd847a802c2a4db5f2bd",
+    "items/H-lz4-nest-uimage-20/input.bin": "7743f3b12105175cb1b90cb980c83948e40ead2e25bee3832ccf64ddb837e652",
     "items/H-lz4-nest-uimage-20/truth.json": "97e391d115b2d1badaa564362a286f367290ee0e8793b0bbc1f88f33ef41749c"
    },
    "handler": "lz4",
@@ -3281,7 +3281,7 @@
   "H-lz4-truncate-32777": {
    "bytes": 32777,
    "files": {
-    "items/H-lz4-truncate-32777/input.bin": "f15ab2317c761da741ee386db2fcaf8d09838684c4f804b07d02dba0be1286d7",
+    "items/H-lz4-truncate-32777/input.bin": "280a6417bae7363c1bed5619db35be81eeaa29c7c70cf51a4b6a72d7966b6a2b",
     "items/H-lz4-truncate-32777/truth.json": "f4ad39cca1e15892266ce3f0cc9cbd0d7e4b19ff03ebeb10eafa2fafa4740f8b"
    },
    "handler": "lz4",
@@ -3290,7 +3290,7 @@
   "H-lz4-truncate-40": {
    "bytes": 40,
    "files": {
-    "items/H-lz4-truncate-40/input.bin": "791eb9bec058d2300aa1351e23130dcb40f40dcc72f254c83e7c9fc666cb0d5b",
+    "items/H-lz4-truncate-40/input.bin": "e0ca5afb0d034d34ac7a6d33890f06434807c2a04f17d6c7c824784308307d70",
     "items/H-lz4-truncate-40/truth.json": "4d4cc6cd6ff7dd08741478b6d21098b1c1001a1d191a2bd0f6e5bbc65bb6a0aa"
    },
    "handler": "lz4",
@@ -3299,7 +3299,7 @@
   "H-lz4-truncate-65554": {
    "bytes": 65554,
    "files": {
-    "items/H-lz4-truncate-65554/input.bin": "fc6b10c7b0149022747e5931c293bf418864e8fb1f2f638a6a9b3d1589a2c721",
+    "items/H-lz4-truncate-65554/input.bin": "44b81c11dadebd037b91de96b5a066e04a168c61dc696e357a31c0709583eae6",
     "items/H-lz4-truncate-65554/truth.json": "b218f2b88ca7a936cedccd3ceba48c50e31babfaff2536364ac92f9b3f40526f"
    },
    "handler": "lz4",
@@ -3425,7 +3425,7 @@
   "H-lzop-bomb-payload": {
    "bytes": 2447402,
    "files": {
-    "items/H-lzop-bomb-payload/input.bin": "e8e9471e33e85b45f51cecd795bf60be84ba5b79f05efadaf273cb2011dd1e8c",
+    "items/H-lzop-bomb-payload/input.bin": "36ff28dac6577ec310a29d9f8675d2db1df3c060cba924f61174205c3e095cc7",
     "items/H-lzop-bomb-payload/truth.json": "dd5625b940ed37a1a09598367fbde3710d1b38fb4dc013a5c4672092bc589bc9"
    },
    "handler": "lzop",
@@ -3434,16 +3434,25 @@
   "H-lzop-nest-uimage-20": {
    "bytes": 66874,
    "files": {
-    "items/H-lzop-nest-uimage-20/input.bin": "7e71ee07a9718b2cdf18bb302867b44e00f3785a2dc2fc9e6d7db4342a54b995",
+    "items/H-lzop-nest-uimage-20/input.bin": "84a13efee4abd3cb5b384c987f227987a46e0ee788488881b6e313159772da0f",
     "items/H-lzop-nest-uimage-20/truth.json": "bee1f78bd5ca87b6b7552f38b832de4f9908523d5f4f56e5dae22ff295dbcf72"
    },
    "handler": "lzop",
    "trap": "nest-uimage-20"
   },
+  "H-lzop-repro-block-declares-4gib": {
+   "bytes": 62,
+   "files": {
+    "items/H-lzop-repro-block-declares-4gib/input.bin": "043c4d76f6b0edaff86d34338f0bb23d17b6eba44b6311b60574cd1d8809808c",
+    "items/H-lzop-repro-block-declares-4gib/truth.json": "725b4db8529ddf3df36f144aa013b191dffed820590ce808b9c5c03d54d15c0e"
+   },
+   "handler": "lzop",
+   "trap": "repro-block-declares-4gib"
+  },
   "H-lzop-truncate-32797": {
    "bytes": 32797,
    "files": {
-    "items/H-lzop-truncate-32797/input.bin": "426b9e664d572f072b2f7045e8c6d881dfc13faf46758851f6894f4b876ae223",
+    "items/H-lzop-truncate-32797/input.bin": "2baf7bec9f0c7ff1b54cf6f69f3f63e6dc0bad97e3b324ab448d18fd270f6eaf",
     "items/H-lzop-truncate-32797/truth.json": "e9064980f7cefe089233341515a5601c02d83041f149ad2caafc350c5061ea03"
    },
    "handler": "lzop",
@@ -3452,7 +3461,7 @@
   "H-lzop-truncate-40": {
    "bytes": 40,
    "files": {
-    "items/H-lzop-truncate-40/input.bin": "244abf887dcbb194c2367c1c977459368fea70e9f1f510f0f354a458268b4888",
+    "items/H-lzop-truncate-40/input.bin": "d430b5f961e5afe095ea4bf2cdd6889962dce1caa84562b2ac7d91b94c91d27b",
     "items/H-lzop-truncate-40/truth.json": "d1517c7a0cb460cfb14d287f4ae2068fa506134e1134de97c3b8b5c062a921bf"
    },
    "handler": "lzop",
@@ -3461,7 +3470,7 @@
   "H-lzop-truncate-65593": {
    "bytes": 65593,
    "files": {
-    "items/H-lzop-truncate-65593/input.bin": "2a748abb7f929e62f190ab56fcb90a07b08f89b36d850def8f6fb454f659c952",
+    "items/H-lzop-truncate-65593/input.bin": "9196b981e79623a6419b0cacba2c7e76dfc6596b206e59e3cefebefb5e41bbb2",
     "items/H-lzop-truncate-65593/truth.json": "cf863bcc4ee1cfbdc5f029bccc34e79c00cd4f87cbca16aea19f5cde468bb151"
    },
    "handler": "lzop",
@@ -4919,7 +4928,7 @@
   "H-squashfs-field-f40-max": {
    "bytes": 69632,
    "files": {
-    "items/H-squashfs-field-f40-max/input.bin": "fd06bc7d95746c36769d64b920991aa4272149b7c2b40d150b7faf6327282cd2",
+    "items/H-squashfs-field-f40-max/input.bin": "fc5f1c9b0b4fbdf7209ad45e6b433178bd1dc358947df56c977ae7ed60e6d514",
     "items/H-squashfs-field-f40-max/truth.json": "7ce37a013c07ab8579c027790e6207e9de14a8979bee631cfebee6f1ade32887"
    },
    "handler": "squashfs",
@@ -4928,7 +4937,7 @@
   "H-squashfs-field-f40-negative": {
    "bytes": 69632,
    "files": {
-    "items/H-squashfs-field-f40-negative/input.bin": "7e32849c47213cfa7a4ba0c7b66eaa165506e9ba93bbd968533e70825a8cb206",
+    "items/H-squashfs-field-f40-negative/input.bin": "81f26f902388f38d524d5b479c85d7fe996c163dccf2749fc35b16e742223f63",
     "items/H-squashfs-field-f40-negative/truth.json": "f26d555999be52fbfdf11988f4a1389f4aa551f8b7749c2e7c8a4697ddd9f47d"
    },
    "handler": "squashfs",
@@ -4937,7 +4946,7 @@
   "H-squashfs-field-f40-outside": {
    "bytes": 69632,
    "files": {
-    "items/H-squashfs-field-f40-outside/input.bin": "67c11ad7fd6e37e56c9b1431be835fc1542beefa6a05d2d76f857e1e6bc5cd0a",
+    "items/H-squashfs-field-f40-outside/input.bin": "eb9b1273afe60e1b356ee819a357c3c2c74cab9711f962c0f4197ae9282dab5d",
     "items/H-squashfs-field-f40-outside/truth.json": "6bb690369f0a6e862114f03202ed0afd5bf60f76a77062818122123df266fbe4"
    },
    "handler": "squashfs",
@@ -4946,7 +4955,7 @@
   "H-squashfs-field-f40-self": {
    "bytes": 69632,
    "files": {
-    "items/H-squashfs-field-f40-self/input.bin": "555d340f67c1536a85f2e664ec623769f22fe62353b6645010aee301583a47ab",
+    "items/H-squashfs-field-f40-self/input.bin": "42ed5d5f5a9b513c4ec7ebf7226d055371ca73f5e3384b9db0b33590e289ed19",
     "items/H-squashfs-field-f40-self/truth.json": "68d193285c6b40e010a3e6526c90dbb0b732d586e7937e34dc3f2271f3759527"
    },
    "handler": "squashfs",
@@ -4955,7 +4964,7 @@
   "H-squashfs-field-f40-zero": {
    "bytes": 69632,
    "files": {
-    "items/H-squashfs-field-f40-zero/input.bin": "b27fb69f3504b6986e2c00b15c1c5f25905dd70dc34e2ae3d33bf85aece25797",
+    "items/H-squashfs-field-f40-zero/input.bin": "f9feb2b4145ccb4e5ab3bb17e329c37a25108e12d33a346d9d1b4e3b44353942",
     "items/H-squashfs-field-f40-zero/truth.json": "fe1d693c5a0c3ab02135e1bbcb024058fe6eba0a19942e85c5281006f46084e2"
    },
    "handler": "squashfs",
@@ -4964,7 +4973,7 @@
   "H-squashfs-field-f64-max": {
    "bytes": 69632,
    "files": {
-    "items/H-squashfs-field-f64-max/input.bin": "a45d2952a601239dcc36d4337043bc66e5aa7972ed5353d9890041e8add10577",
+    "items/H-squashfs-field-f64-max/input.bin": "c0f61e2da6cfc2428ddbf2cfb46a4cedbf157b70388b209dce81bfafe32bc1b0",
     "items/H-squashfs-field-f64-max/truth.json": "525b855ed6b34e651102da5f0bd7e83a56278df5ed16f0f99f03494c9a36ce2a"
    },
    "handler": "squashfs",
@@ -4973,7 +4982,7 @@
   "H-squashfs-field-f64-negative": {
    "bytes": 69632,
    "files": {
-    "items/H-squashfs-field-f64-negative/input.bin": "61633ed28c00f1dcf2112155adc5385b2ace9aaa297058fd66c6dd239e868e29",
+    "items/H-squashfs-field-f64-negative/input.bin": "3543c36740e02a7f3c96c4308df20cfb55f5eebaef2754cd81ee668b72ddc1d2",
     "items/H-squashfs-field-f64-negative/truth.json": "b6f7f6f6ea6ce8a2f7a281c56a3edf9605889bee5bef89b3aca6d26f5e6dd5df"
    },
    "handler": "squashfs",
@@ -4982,7 +4991,7 @@
   "H-squashfs-field-f64-outside": {
    "bytes": 69632,
    "files": {
-    "items/H-squashfs-field-f64-outside/input.bin": "cda012c647ba77b5f61c0a54e0847942a06e17a093c7e634758d3e4be2e36fa5",
+    "items/H-squashfs-field-f64-outside/input.bin": "5100368389498fd955fb38004dcc0ef09278900f9eaf16ff196801db859645eb",
     "items/H-squashfs-field-f64-outside/truth.json": "0b3d36dec4f518929a30f50886b55407ebf767e67d78efd4736d1cca1411f5fe"
    },
    "handler": "squashfs",
@@ -4991,7 +5000,7 @@
   "H-squashfs-field-f64-self": {
    "bytes": 69632,
    "files": {
-    "items/H-squashfs-field-f64-self/input.bin": "543026d32f3dd89231746a0b40bb345ce9b399e2d04ebaa077d6ff27be93b7c1",
+    "items/H-squashfs-field-f64-self/input.bin": "30ed34380d486b053363173135f41f063384a99b060965632928a1e56fa59f39",
     "items/H-squashfs-field-f64-self/truth.json": "b266a7850d2f0e66d20e887770dc614a39fe606b9e648ef8724bafa48d55cf5e"
    },
    "handler": "squashfs",
@@ -5000,7 +5009,7 @@
   "H-squashfs-field-f64-zero": {
    "bytes": 69632,
    "files": {
-    "items/H-squashfs-field-f64-zero/input.bin": "9c7ae23bc9a562d5e2c4cf3ef838bdbfbbc9fe4385df9e4a6638b1d982b4cd0b",
+    "items/H-squashfs-field-f64-zero/input.bin": "73481b82f0df826a435ddae383b0e868b220dbf63db2be5846160a13f75b436d",
     "items/H-squashfs-field-f64-zero/truth.json": "23b9722c42d8b515015e288267f431f0238eeb9dc88b4db0e3b8908557e6cef0"
    },
    "handler": "squashfs",
@@ -5009,7 +5018,7 @@
   "H-squashfs-nest-uimage-20": {
    "bytes": 70912,
    "files": {
-    "items/H-squashfs-nest-uimage-20/input.bin": "a37dae529af33a8df4efb63ce0c89168428cdda222aab492b3230f7c26d7a79d",
+    "items/H-squashfs-nest-uimage-20/input.bin": "d68d51fb81ced54a3fe6eee27c4a415ec2661895806959fff4c6ccf5a5b040f5",
     "items/H-squashfs-nest-uimage-20/truth.json": "ce3522f8a8e944148f7a0f6eb485f247058798e02fc4c359d7471e8ae765d016"
    },
    "handler": "squashfs",
@@ -5018,7 +5027,7 @@
   "H-squashfs-truncate-34816": {
    "bytes": 34816,
    "files": {
-    "items/H-squashfs-truncate-34816/input.bin": "bf402455845abb17cf861160a27de1d95cd4143cc215832fdf1568071ccbd030",
+    "items/H-squashfs-truncate-34816/input.bin": "7d3ff89a94f92bbcb3dfbec6ef048d582d1c85d0339145ff136efc293c3a26b1",
     "items/H-squashfs-truncate-34816/truth.json": "42100b4bd2dd7128534dcdd363f15cb16d8dad36442fb8942230b3c41e72ded4"
    },
    "handler": "squashfs",
@@ -5027,7 +5036,7 @@
   "H-squashfs-truncate-40": {
    "bytes": 40,
    "files": {
-    "items/H-squashfs-truncate-40/input.bin": "f1cf24ec01f508aab61ed8acb088098288bf14efa8f20ce15a68fa456e8004ac",
+    "items/H-squashfs-truncate-40/input.bin": "0ac8d434efab6a9347c0ecf48d591fa317894a07e5fdbe9c9c2673ad34160822",
     "items/H-squashfs-truncate-40/truth.json": "cc0a3f37861aa2a8dc32713c41cfbcc78e31388645cfeca468dab43c10cde532"
    },
    "handler": "squashfs",
@@ -5036,7 +5045,7 @@
   "H-squashfs-truncate-69631": {
    "bytes": 69631,
    "files": {
-    "items/H-squashfs-truncate-69631/input.bin": "37e35a50a3be3aa995f473b3feefc03649c731b8a68c11bab15393c372288ef2",
+    "items/H-squashfs-truncate-69631/input.bin": "d6576ac5815c0a2bc2f570436adc94e85766699141472cfa90061c8f835c276a",
     "items/H-squashfs-truncate-69631/truth.json": "e25bb49a458227a36bc6dfcbe92a72fcb1a60da04c6ee88374e3d1587254a2bf"
    },
    "handler": "squashfs",
@@ -5459,7 +5468,7 @@
   "H-ubi-field-f16-max": {
    "bytes": 1966080,
    "files": {
-    "items/H-ubi-field-f16-max/input.bin": "451354f8b920d75a6f6ecc356a91cb04b7c5f52a865ed05dd2adf9bc40a2ae36",
+    "items/H-ubi-field-f16-max/input.bin": "d86663ec0e6385736ebe417c744e0552a1f7f3106ecb23a4cd1b682cecb7ed6a",
     "items/H-ubi-field-f16-max/truth.json": "cb3c147ae4f588e3d2b7a01b7d20c3fe55e6b6427af5c78e7f76d790f5361bae"
    },
    "handler": "ubi",
@@ -5468,7 +5477,7 @@
   "H-ubi-field-f16-negative": {
    "bytes": 1966080,
    "files": {
-    "items/H-ubi-field-f16-negative/input.bin": "a10693ead6b66d30fc3bb991cef18635d99afef281c7fb6f2cd2b94d116400a2",
+    "items/H-ubi-field-f16-negative/input.bin": "1a2b6146b83fa86a51fbd6801fd9e5277a392f9efc5bc293e55684b15ad935c5",
     "items/H-ubi-field-f16-negative/truth.json": "a7f4b031470a9c8e5a345b25bbdabdcf61c5ca100e0b078e3499196c9a4fc89a"
    },
    "handler": "ubi",
@@ -5477,7 +5486,7 @@
   "H-ubi-field-f16-outside": {
    "bytes": 1966080,
    "files": {
-    "items/H-ubi-field-f16-outside/input.bin": "f41dfff7f57d4ddbf4a0834701d51b522b4e0154a52a5f7b2ae73c29cd1947b3",
+    "items/H-ubi-field-f16-outside/input.bin": "9871a6ecfec745bd2227216566bdb39598b7c72ff52210ffa9eeed0bb6c8f7be",
     "items/H-ubi-field-f16-outside/truth.json": "5dea9216540c951b345268ef4b44219bd0c9d1264bbcb04123c7bccac709e59e"
    },
    "handler": "ubi",
@@ -5486,7 +5495,7 @@
   "H-ubi-field-f16-self": {
    "bytes": 1966080,
    "files": {
-    "items/H-ubi-field-f16-self/input.bin": "b628fc0fe000c8ca1a5818b2fb23061bf872e0fe43447a055befaa5f6903bee9",
+    "items/H-ubi-field-f16-self/input.bin": "417bc6108bbaaaf523c587287949dbbed923fe5f87286971cf6c996280e9a8e2",
     "items/H-ubi-field-f16-self/truth.json": "cefd42e604e4fec2d69339d7f678c971d4c642719543bf9bfe80eabb523425af"
    },
    "handler": "ubi",
@@ -5495,7 +5504,7 @@
   "H-ubi-field-f16-zero": {
    "bytes": 1966080,
    "files": {
-    "items/H-ubi-field-f16-zero/input.bin": "65e6178ef3543eabf329c78deb58dc01e04d892ce09b038595c7216ddfb7b598",
+    "items/H-ubi-field-f16-zero/input.bin": "2607c97b82d30ec62ebfdb90c5df2213cbae1d16b4533676702afba07037e84b",
     "items/H-ubi-field-f16-zero/truth.json": "d63bc36167af6e0256730b9bdae54ebddada5d296e6d92488905a0910f90fc29"
    },
    "handler": "ubi",
@@ -5504,7 +5513,7 @@
   "H-ubi-field-f20-max": {
    "bytes": 1966080,
    "files": {
-    "items/H-ubi-field-f20-max/input.bin": "f4225900a30f4016d6ed46324ab354361e8a653d01e8d129ec209431cd2bb7a1",
+    "items/H-ubi-field-f20-max/input.bin": "c4ff175348391b91cd00ba54ad3bdc6a75ce20e1c3395d18743e0761d1c8d1d8",
     "items/H-ubi-field-f20-max/truth.json": "202e7eac6d4b70cde2f9b81bb54edd9152fc3414627c15fbbc68afe29fcf0d4e"
    },
    "handler": "ubi",
@@ -5513,7 +5522,7 @@
   "H-ubi-field-f20-negative": {
    "bytes": 1966080,
    "files": {
-    "items/H-ubi-field-f20-negative/input.bin": "c22da50eaa94bcdcf790044c163788a1a3e8741ecc598838c4e04cd652116b60",
+    "items/H-ubi-field-f20-negative/input.bin": "b6a683cfd43a7415f615dfe6e7ff2449b2189ac205431e8579c2860bacda767b",
     "items/H-ubi-field-f20-negative/truth.json": "d186a6df88766ea1156d1a60fc9bd317c8dd9ef41f349bb4b10d17932deaf00e"
    },
    "handler": "ubi",
@@ -5522,7 +5531,7 @@
   "H-ubi-field-f20-outside": {
    "bytes": 1966080,
    "files": {
-    "items/H-ubi-field-f20-outside/input.bin": "d40dc637d4d1fd8ffca7452ffe25ccd60c71da5b8b2b0b4606b2fcd840bcf2bd",
+    "items/H-ubi-field-f20-outside/input.bin": "4edd884f80e529e45f8f5f77ab2524934011da8d0888117783c1f369fc6ddef9",
     "items/H-ubi-field-f20-outside/truth.json": "5f89a65f5d7c24b0d5c8dac7396d2ad56a8759963230bfbd5ba349e89bf05151"
    },
    "handler": "ubi",
@@ -5531,7 +5540,7 @@
   "H-ubi-field-f20-self": {
    "bytes": 1966080,
    "files": {
-    "items/H-ubi-field-f20-self/input.bin": "9ec637182798971db50cb7add56b1af557b2817d68d6ac7a09cbe7ab8d00348b",
+    "items/H-ubi-field-f20-self/input.bin": "711333891e6095a45673430ef049c8b27506fe4f382a85f65ddf55f0e9f63248",
     "items/H-ubi-field-f20-self/truth.json": "327494dd514ea7be8e0189862f3a9cde977b13c484ba9f638250ff3a8e2eb436"
    },
    "handler": "ubi",
@@ -5540,7 +5549,7 @@
   "H-ubi-field-f20-zero": {
    "bytes": 1966080,
    "files": {
-    "items/H-ubi-field-f20-zero/input.bin": "ad5ef7e5a53ac128b826806bd068607bcbb131295eba249baef768317e1a2673",
+    "items/H-ubi-field-f20-zero/input.bin": "eff9ed687632a1d68eeefeea173f8511740a6b5d235c450101557c87aa4ec763",
     "items/H-ubi-field-f20-zero/truth.json": "bc2181428a6bc8c5abf34359c9015327270beaa4876e712155428b44b634f2e8"
    },
    "handler": "ubi",
@@ -5549,7 +5558,7 @@
   "H-ubi-nest-uimage-20": {
    "bytes": 1967360,
    "files": {
-    "items/H-ubi-nest-uimage-20/input.bin": "51497d832cd50051647afab2098040ec8898b3a19de0ef0366690418ee9d1e2a",
+    "items/H-ubi-nest-uimage-20/input.bin": "6d42f0b714cb1d2421729ce7e2cf352b293294daa541923a00fa63f27d6ffc5c",
     "items/H-ubi-nest-uimage-20/truth.json": "f13e17e5d8fed7a5b08c64792be27924d2ccc959ac56422ad813d8d474580b19"
    },
    "handler": "ubi",
@@ -5558,7 +5567,7 @@
   "H-ubi-truncate-1966079": {
    "bytes": 1966079,
    "files": {
-    "items/H-ubi-truncate-1966079/input.bin": "ca5a347c972ac4995dcfdfed0536269ea5422572493f766e0ebd504a9db39116",
+    "items/H-ubi-truncate-1966079/input.bin": "902eac6d541b850ae75b717668e4c09b0cf3b7db8f0c0e9c41beef30fb8ed42d",
     "items/H-ubi-truncate-1966079/truth.json": "a588d3c35e00c6e04e92b90ca935557331102601859dc8cae5ec60ef7d48448f"
    },
    "handler": "ubi",
@@ -5567,7 +5576,7 @@
   "H-ubi-truncate-40": {
    "bytes": 40,
    "files": {
-    "items/H-ubi-truncate-40/input.bin": "47d197a0fa349dbb4264068d880e83722b363484001c2adc85ba555a62123f93",
+    "items/H-ubi-truncate-40/input.bin": "f9551899dfc9b492b8b0399952536c5930986968480e5cd16428e2ba911d550b",
     "items/H-ubi-truncate-40/truth.json": "8c84e1b049b5b5c586d3e17112ab430346ef1d5d9f6f1ad8d19a0ba017a6509c"
    },
    "handler": "ubi",
@@ -5585,7 +5594,7 @@
   "H-ubi-truncate-983040": {
    "bytes": 983040,
    "files": {
-    "items/H-ubi-truncate-983040/input.bin": "9fb67d5985fcce4487f505910b3a8cc2edf9a8bb011990ae3a7b22a0b5e0eb0a",
+    "items/H-ubi-truncate-983040/input.bin": "648a9bfc61b6880259cd369c420658c05b09011cb5bc66582c701c988de66aae",
     "items/H-ubi-truncate-983040/truth.json": "ab9c761db710b72cfb32b9b87ef0925b4b38aac470856a44767515b730332c38"
    },
    "handler": "ubi",
@@ -5594,7 +5603,7 @@
   "H-ubifs-field-f16-max": {
    "bytes": 1650688,
    "files": {
-    "items/H-ubifs-field-f16-max/input.bin": "09238f05bd47d6f05f2e6b611df80d7aa94813f9744881bd4683f8968e20bbe3",
+    "items/H-ubifs-field-f16-max/input.bin": "51d9d34489d4fa051c78baa5df1056c6856acf2ef95ffc5fbe3da64cf02b3800",
     "items/H-ubifs-field-f16-max/truth.json": "a052bda0ccf58af9ab3df12a246ad088daed8eac100cdf67149270e6358a0775"
    },
    "handler": "ubifs",
@@ -5603,7 +5612,7 @@
   "H-ubifs-field-f16-negative": {
    "bytes": 1650688,
    "files": {
-    "items/H-ubifs-field-f16-negative/input.bin": "3710cb0960738cce6dc3d825c6c4ba4ab69a5f8a8023eaaa188d93d2b3a32d68",
+    "items/H-ubifs-field-f16-negative/input.bin": "d5307f6f1d8cee4c8a64320724921934f912effc70dd5cac9f3b341065e20f73",
     "items/H-ubifs-field-f16-negative/truth.json": "4a524d873ccc5e5a48f0d4b978b08afd16b02f64f00eb4bf9d7e2797e99aec7d"
    },
    "handler": "ubifs",
@@ -5612,7 +5621,7 @@
   "H-ubifs-field-f16-outside": {
    "bytes": 1650688,
    "files": {
-    "items/H-ubifs-field-f16-outside/input.bin": "76ad55872ee345dd2e6171ee9384df1a37b7b166b974fc2b351e4454cdc8b11a",
+    "items/H-ubifs-field-f16-outside/input.bin": "53a7982e5d0228476ed48197ec567f942f1886af3d7e3003ba9cba5c24efe6bf",
     "items/H-ubifs-field-f16-outside/truth.json": "2bd47a6e073d71bdcba8616629dae697db5a96aeba5dc8c9a0d2c380ed981d68"
    },
    "handler": "ubifs",
@@ -5621,7 +5630,7 @@
   "H-ubifs-field-f16-self": {
    "bytes": 1650688,
    "files": {
-    "items/H-ubifs-field-f16-self/input.bin": "6320fa32e9793db0dd14c172637d68991a495b1d140fbe4dbabbba76ac15d754",
+    "items/H-ubifs-field-f16-self/input.bin": "b9da05b80a1b4de47cd48e89f9e3f303c479d22b2e1f32879cef0412c5b24f34",
     "items/H-ubifs-field-f16-self/truth.json": "4a08c7869c0a4bc3f8fdcccaf84b86d64082fecbd5716813782a2ca2685f6f55"
    },
    "handler": "ubifs",
@@ -5630,7 +5639,7 @@
   "H-ubifs-field-f16-zero": {
    "bytes": 1650688,
    "files": {
-    "items/H-ubifs-field-f16-zero/input.bin": "248468101c8cb42058ace4d46215442648387053d0a33453d5c7f0ad17cde505",
+    "items/H-ubifs-field-f16-zero/input.bin": "b445ad895dd9c71dd9d65561028c589da2c802d9d9630da30a16f650cbaddf9a",
     "items/H-ubifs-field-f16-zero/truth.json": "8ab65035f3962d864c37ba994e22f7fbdfcb55491de980848873d7fef6e6efb0"
    },
    "handler": "ubifs",
@@ -5639,7 +5648,7 @@
   "H-ubifs-field-f34-max": {
    "bytes": 1650688,
    "files": {
-    "items/H-ubifs-field-f34-max/input.bin": "ccc738a8b0f017f48ed156a82e6250c6e6dbdf1b466177ab24723930be0fa4e8",
+    "items/H-ubifs-field-f34-max/input.bin": "8815815b1948c3f0934d3372cb96211229e24cfdd796a2c1a2448013332941ff",
     "items/H-ubifs-field-f34-max/truth.json": "63514af82c8cc9acf1676602f93e549cd8904b16b68dcb5f0a726ac63692fa95"
    },
    "handler": "ubifs",
@@ -5648,7 +5657,7 @@
   "H-ubifs-field-f34-negative": {
    "bytes": 1650688,
    "files": {
-    "items/H-ubifs-field-f34-negative/input.bin": "147c45d06247ee38c4565ec3d5f21b01d15f565643152f3a595674925b3cf1c6",
+    "items/H-ubifs-field-f34-negative/input.bin": "8b713e23455f96e2020b2169ba9f9ac8a193c18b4dbd8d9d34505e6abbf51074",
     "items/H-ubifs-field-f34-negative/truth.json": "da5ccb4408c84d725f571b739b0d06878bea983264267e02a74ca1b2c3c20fc8"
    },
    "handler": "ubifs",
@@ -5657,7 +5666,7 @@
   "H-ubifs-field-f34-outside": {
    "bytes": 1650688,
    "files": {
-    "items/H-ubifs-field-f34-outside/input.bin": "32e7157702c24363a7175218e60019c1f094a4be1e870d374a10078022c64e5f",
+    "items/H-ubifs-field-f34-outside/input.bin": "8a7551ed45d2b8256eb41976ed5b2cd2744b458b3c4d81c908622024c674ebf8",
     "items/H-ubifs-field-f34-outside/truth.json": "3262e680011f012165fcd0781735af7b44063e570bf70b75b4cf7ca8d658b2d8"
    },
    "handler": "ubifs",
@@ -5666,7 +5675,7 @@
   "H-ubifs-field-f34-self": {
    "bytes": 1650688,
    "files": {
-    "items/H-ubifs-field-f34-self/input.bin": "502fa28264969e722f7bb7ab36c669696c09e4479048a5087d219914e9ecdb23",
+    "items/H-ubifs-field-f34-self/input.bin": "ec1d88a512971971d418d3c13577d9b9596dc3af913298a16397bab3e5d47223",
     "items/H-ubifs-field-f34-self/truth.json": "30742cac1d8c996f352d1041513f51014083408169870f9579e514aff77f2a5e"
    },
    "handler": "ubifs",
@@ -5675,7 +5684,7 @@
   "H-ubifs-field-f34-zero": {
    "bytes": 1650688,
    "files": {
-    "items/H-ubifs-field-f34-zero/input.bin": "b388b723de062ced5db092df31afb0d169597e8366c8e836e7e5f4735e80428e",
+    "items/H-ubifs-field-f34-zero/input.bin": "a3ef3ec733f284fde1437368dc1832d838d099b9c3648a82a11b4d1fc4ce0d05",
     "items/H-ubifs-field-f34-zero/truth.json": "73dac240b21f12c0caf6a313e7bd2e0125b826923eadef1ded300253eb9e0840"
    },
    "handler": "ubifs",
@@ -5684,7 +5693,7 @@
   "H-ubifs-nest-uimage-20": {
    "bytes": 1651968,
    "files": {
-    "items/H-ubifs-nest-uimage-20/input.bin": "d1c91360224c3fccd46ab70d233ad618bab1483021af9fe72e8cd13d6910b55c",
+    "items/H-ubifs-nest-uimage-20/input.bin": "7dd69d26b7961780a01c807c266f23b2e5551fb8f9594149395da468d5f5ad88",
     "items/H-ubifs-nest-uimage-20/truth.json": "848182de9ac6e5b30094a1cf7afa99caf62795de0d30b29a73054846f3a037c4"
    },
    "handler": "ubifs",
@@ -5693,7 +5702,7 @@
   "H-ubifs-truncate-1650687": {
    "bytes": 1650687,
    "files": {
-    "items/H-ubifs-truncate-1650687/input.bin": "5c7f0a2635e3ad32ac86aaa23a9307e19a7fc2605ff3cab6b23d526ad908ce8b",
+    "items/H-ubifs-truncate-1650687/input.bin": "68fad6ba4f6b5c49385251142544ac10e9f17f0bfd843a720c891865a93159e8",
     "items/H-ubifs-truncate-1650687/truth.json": "32a4a4e7a48c53b7815927134b0dc3f3a7bc7d0a72c5977615f9a976969d2424"
    },
    "handler": "ubifs",
@@ -5702,7 +5711,7 @@
   "H-ubifs-truncate-40": {
    "bytes": 40,
    "files": {
-    "items/H-ubifs-truncate-40/input.bin": "79fd1ecc6166fcad90bb4117a05c2f36b8bcd25681b830f9502c48327d10dbc2",
+    "items/H-ubifs-truncate-40/input.bin": "905d58dc12d7f2463a5a7bccd53e9a3bbfe1dbf459541c951b9119c1142e18e4",
     "items/H-ubifs-truncate-40/truth.json": "a28815bb39e56d84d72fb3bf1d3a10260ce36403a19ad390c2152e0fd38f9b91"
    },
    "handler": "ubifs",
@@ -5711,7 +5720,7 @@
   "H-ubifs-truncate-8": {
    "bytes": 8,
    "files": {
-    "items/H-ubifs-truncate-8/input.bin": "950afbc083e7a834ba167864ea1fbe2f4d64e30f2eb78be0294a21405c0d7e4e",
+    "items/H-ubifs-truncate-8/input.bin": "a0bf5e63e5ea1ad4d4a8270d06b641f2c9c7b9521b1b6759b1a1e8a542b1eefc",
     "items/H-ubifs-truncate-8/truth.json": "84ed4a65f27edd8cef40860c8626a443a71aadf9a386f900f35901fd69922fbd"
    },
    "handler": "ubifs",
@@ -5720,7 +5729,7 @@
   "H-ubifs-truncate-825344": {
    "bytes": 825344,
    "files": {
-    "items/H-ubifs-truncate-825344/input.bin": "5aff06d7b09c693b090630922cdc655860c0e548e27a094405045cafef549aa6",
+    "items/H-ubifs-truncate-825344/input.bin": "28499daddea2a1e58abd9cab18c205e4c3e4096dd0b3ac5b96182d3c55c356a1",
     "items/H-ubifs-truncate-825344/truth.json": "6568a6cf3b7aaa3fd1d7ef47cb581ef36828ea267f43656910a752f31293860e"
    },
    "handler": "ubifs",
@@ -6971,7 +6980,7 @@
   "H-zstd-nest-uimage-20": {
    "bytes": 66830,
    "files": {
-    "items/H-zstd-nest-uimage-20/input.bin": "0456f1bd4085a8b885e46fed5e4ae239bb49343392e2097edbe5bc6d8dfb63ae",
+    "items/H-zstd-nest-uimage-20/input.bin": "65ca7b56d992a59d854a132989c4d95c308a4149f63d7ffabacc7706e41c0d23",
     "items/H-zstd-nest-uimage-20/truth.json": "35766f4d415425d95f103f04f6e53a6172e9a22cb01e8f1318f5dbc035410bdd"
    },
    "handler": "zstd",
@@ -6980,7 +6989,7 @@
   "H-zstd-truncate-32775": {
    "bytes": 32775,
    "files": {
-    "items/H-zstd-truncate-32775/input.bin": "9e154b542b5c0ea103ffbc2a2e7aa33b1a03b8f02110acf159cb363720d24172",
+    "items/H-zstd-truncate-32775/input.bin": "d13979461c2d61add4bb55aa445c94d7f4da27b31f062ee14496a978306da60f",
     "items/H-zstd-truncate-32775/truth.json": "d8bcd65e7e18d586ab9d16e92870cee028552e3fe59c064f418e2e1fdeb553f3"
    },
    "handler": "zstd",
@@ -6989,7 +6998,7 @@
   "H-zstd-truncate-40": {
    "bytes": 40,
    "files": {
-    "items/H-zstd-truncate-40/input.bin": "dfd38fe78de5770d9f6e0791a9000c3848561de2ed586d58e0f1cf028c0ad7dd",
+    "items/H-zstd-truncate-40/input.bin": "b1009650cd59fade9316c6e7a00bad6065ffb95ef6fca8b1b848e1e3c0f7ed4a",
     "items/H-zstd-truncate-40/truth.json": "2c2eae90da2c8613089fbe08ec933eb7bb9e9bb28f08f3676b15b98ba8292bb3"
    },
    "handler": "zstd",
@@ -6998,7 +7007,7 @@
   "H-zstd-truncate-65549": {
    "bytes": 65549,
    "files": {
-    "items/H-zstd-truncate-65549/input.bin": "ac11fb83aea04cd01e8030a77c1e35dbd783b427fe6085cecff4580e4a8a9eca",
+    "items/H-zstd-truncate-65549/input.bin": "87e911a1ca5bc8efc16b5acc89c43c98b70b8fe85b9517d2186374b125efd2f3",
     "items/H-zstd-truncate-65549/truth.json": "b3fe5b261c0bc54ed53a9a8acbf8f444240e9a822fd0ec99a6295e7a829a6562"
    },
    "handler": "zstd",
