@@ -1,15 +1,17 @@
 """License and copyright-holder extraction from text found in a blob.
 
-``detect_licenses`` works on one text (a file, or the joined strings of a blob):
-SPDX tags first, then key phrases of common licenses. ``copyright_holders`` works on
-extracted strings and returns the holder names of copyright lines, used to name
-suppliers of proprietary binaries.
+``detect_licenses`` works on one text (a file, or the joined strings of a blob): SPDX tags and Debian
+"License:" fields first, then the full texts of the SPDX License List (``license_match``), then key phrases
+of common licenses where no full text is present. ``copyright_holders`` works on extracted strings and
+returns the holder names of copyright lines, used to name suppliers of proprietary binaries.
 """
 
 from __future__ import annotations
 
 import re
 from typing import Iterable
+
+from .license_match import family, match_licences
 
 MAX_HOLDERS = 20
 MAX_HOLDER_LEN = 100
@@ -52,7 +54,6 @@ def _p(phrase: str) -> re.Pattern:
 
 # (SPDX id, phrase) checked in order; each fixed phrase is specific to its licence text.
 _PHRASES: tuple[tuple[str, re.Pattern], ...] = tuple((spdx, _p(ph)) for spdx, ph in (
-    ("AGPL-3.0", "GNU AFFERO GENERAL PUBLIC LICENSE Version 3"),
     ("Artistic-2.0", "The Artistic License 2.0"),
     ("PHP-3.01", "The PHP License, version 3.01"),
     ("Python-2.0", "PYTHON SOFTWARE FOUNDATION LICENSE VERSION 2"),
@@ -151,6 +152,8 @@ def _rules(text: str) -> list[str]:
         out.append(f"{g} WITH Classpath-exception-2.0" if _CLASSPATH_EXC.search(text) else g)
     if re.search(r"GNU GENERAL PUBLIC LICENSE\s+Version 1,", text, re.I):
         out.append(_gpl(text, "GPL", "1.0"))
+    if re.search(r"GNU AFFERO GENERAL PUBLIC LICENSE\s+Version 3", text, re.I):  # not AGPL-3.0: deprecated
+        out.append(_gpl(text, "AGPL", "3.0"))
     if re.search(r"GNU LESSER GENERAL PUBLIC LICENSE\s+Version 3", text, re.I):
         out.append(_gpl(text, "LGPL", "3.0"))
     if re.search(r"GNU LESSER GENERAL PUBLIC LICENSE\s+Version 2\.1", text, re.I):
@@ -206,16 +209,88 @@ def _rules(text: str) -> list[str]:
     return out
 
 
+_TOKEN = re.compile(r"[A-Za-z0-9][\w.+-]*")
+_OPERATORS = {"AND", "OR", "WITH"}
+
+# Debian copyright files (DEP-5) name each licence in a "License:" field with the short names of the Debian
+# licensing guidelines ("GPL-2+", "Expat", "BSD-3-clause"); the field's text is the declaration of the licence.
+_DEP5_LICENCE = re.compile(r"(?m)^License:[ \t]*([^\r\n]+?)[ \t]*$")
+_DEP5_SPLIT = re.compile(r"\s+(?:and/or|or|and)\s+|\s*[,|]\s*", re.IGNORECASE)
+_DEP5_NAMES = {
+    "Apache-2.0": "Apache-2.0", "Apache-1.1": "Apache-1.1", "Artistic": "Artistic-1.0",
+    "Artistic-2.0": "Artistic-2.0", "BSD-2-clause": "BSD-2-Clause", "BSD-3-clause": "BSD-3-Clause",
+    "BSD-4-clause": "BSD-4-Clause", "Expat": "MIT", "MIT": "MIT", "ISC": "ISC", "Zlib": "Zlib",
+    "MPL-1.1": "MPL-1.1", "MPL-2.0": "MPL-2.0", "CC0-1.0": "CC0-1.0", "WTFPL": "WTFPL",
+    "Python-2.0": "Python-2.0", "PSF-2": "PSF-2.0", "Boost-1.0": "BSL-1.0", "OpenSSL": "OpenSSL",
+    "Vim": "Vim", "EPL-1.0": "EPL-1.0", "EPL-2.0": "EPL-2.0",
+}
+_DEP5_GPL = re.compile(r"(A|L)?GPL-(\d)(?:\.(\d))?(\+)?")
+
+
+def _dep5_id(name: str) -> str | None:
+    """SPDX id of one DEP-5 short licence name: "GPL-2+" is GPL-2.0-or-later, "GPL-2" is GPL-2.0-only."""
+    m = _DEP5_GPL.fullmatch(name)
+    if m:
+        base = f"{m.group(1) or ''}GPL-{m.group(2)}.{m.group(3) or '0'}"
+        return base + ("-or-later" if m.group(4) else "-only")
+    return _DEP5_NAMES.get(name)
+
+
+def _dep5_ids(value: str) -> list[str]:
+    """SPDX ids of a DEP-5 License field value ("GPL-2+ or Artistic"); unknown names are left out."""
+    out = []
+    for part in _DEP5_SPLIT.split(value.strip().strip("()")):
+        spdx = _dep5_id(part.strip())
+        if spdx:
+            out.append(spdx)
+    return out
+
+
+def _families(found: list[str]) -> set[str]:
+    """Licence families named by the expressions in ``found`` ("GPL-2.0-or-later WITH x" and "GPL-2.0+" are
+    both GPL-2.0; "MIT-0" is not MIT)."""
+    out: set[str] = set()
+    for expr in found:
+        for tok in _TOKEN.findall(expr):
+            if tok not in _OPERATORS:
+                out.add(family(tok.rstrip("+")))
+    return out
+
+
 def detect_licenses(text: str) -> list[str]:
-    """Return SPDX identifiers found in ``text``, deduplicated, in discovery order."""
+    """Return SPDX identifiers found in ``text``, deduplicated, in discovery order.
+
+    Declarations come first (SPDX-License-Identifier tags, Debian "License:" fields). A licence family they name
+    is not reported again. Then, if the text contains the full text of SPDX licences, those are the licences of
+    the text, and the title and notice rules count only for their families (the rules keep deciding the GPL
+    "-only" / "-or-later" choice). Without a full text, the rules are the evidence."""
     if not text:
         return []
+    # Declarations: SPDX-License-Identifier tags and Debian copyright "License:" fields, which name the licence.
     found: list[str] = []
     for m in _SPDX_TAG.finditer(text):
         expr = " ".join(m.group(1).split()).rstrip(" /")[:120]
         if expr:
             found.append(expr)
-    found.extend(_rules(text))
+    for m in _DEP5_LICENCE.finditer(text):
+        found.extend(_dep5_ids(m.group(1)))
+    named = _families(found)
+    rules = [r for r in _rules(text) if not _families([r]) & named]
+    full = match_licences(text)
+    if full:
+        # A whole licence text is in the file, and it names the licence. A phrase rule that fires on another
+        # licence's text (a BSD clause, "public domain", a licence named in a CeCILL text) is not a licence of the
+        # file, so the rules are only kept for the licence families the full texts name. A rule of such a
+        # family chooses its "-only" / "-or-later" form.
+        for spdx in full:
+            fam = family(spdx)
+            if fam in named:
+                continue
+            same = [r for r in rules if fam in _families([r])]
+            found.extend(same or [spdx])
+            named.add(fam)
+    else:
+        found.extend(rules)
     seen: set[str] = set()
     out: list[str] = []
     for lic in found:
