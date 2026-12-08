@@ -446,6 +446,7 @@ class Ubi(Handler):
 
 
 _BOUNDED_UBI_FILE: Any = None
+UBIFS_SEEK_FLOOR = 2_000  # seeks every UBIFS image may use, whatever its size (see BoundedUbiFile)
 
 
 def _ubi_file(path: str, block_size: int, start: int, end: int | None) -> Any:
@@ -457,9 +458,27 @@ def _ubi_file(path: str, block_size: int, start: int, end: int | None) -> Any:
         from ubireader.ubi_io import ubi_file
 
         class BoundedUbiFile(ubi_file):
+            def __init__(self, path, block_size, start, end):
+                super().__init__(path, block_size, start, end)
+                # ubireader's master-node walk steps by each node's declared length. A length below 8 makes it seek
+                # backwards or to the same place, and a negative read length reads the whole rest of the file: the
+                # walk never ends (2 MiB inputs ran for minutes). A real image needs about one seek per 4 KiB (a 200 KiB
+                # UBIFS seed takes 45), so the budget is one seek per 256 bytes plus a floor: 60x a real image, and past
+                # it the image is not UBIFS.
+                self._seek_budget = Path(path).stat().st_size // 256 + UBIFS_SEEK_FLOOR
+                self._seeks = 0
+
+            def seek(self, offset: int) -> None:
+                self._seeks += 1
+                if self._seeks > self._seek_budget:
+                    raise NotThisFormat("UBIFS node walk exceeds its seek budget (malformed node lengths)")
+                super().seek(offset)
+
             def read(self, size: int) -> bytes:
+                if size is not None and size < 0:
+                    return b""  # a negative length is no read: it must not mean "the rest of the image"
                 left = max(0, self._end_offset - self.tell())
-                return super().read(left if size is None or size < 0 else min(size, left))
+                return super().read(left if size is None else min(size, left))
         _BOUNDED_UBI_FILE = BoundedUbiFile
     return _BOUNDED_UBI_FILE(path, block_size, start, end)
 
@@ -610,6 +629,11 @@ class Ubifs(Handler):
             sb = _ubifs_sb(f.read(UBIFS_COMMON_HDR_SZ + UBIFS_SB_NODE_SZ))
         if sb is None:
             raise NotThisFormat("bad UBIFS superblock")
+        image_size = path.stat().st_size
+        if not 0 < sb.leb_size <= image_size:
+            # ubireader walks the master-node area in steps of each node's declared length: a logical erase block
+            # larger than the image makes that walk run for hours (fuzzing found a 2 MiB input doing so)
+            raise NotThisFormat(f"UBIFS logical erase block of {sb.leb_size} bytes is larger than the image")
         ctx.meta["leb_size"] = sb.leb_size
         ctx.meta["leb_count"] = sb.leb_cnt
         ufile = None

@@ -30,6 +30,8 @@ from ..base import ExtractContext, Handler, LimitExceeded, Match, NotThisFormat,
 from . import squashfs_legacy
 
 MAX_DIR_DEPTH = 256
+MAX_DIR_BYTES = 64 << 20  # a directory's entries are read into memory: no real directory is larger
+PATH_MAX = 4096  # a symlink target is at most this long on Linux
 PAGE = 4096
 CHUNK = 1 << 20
 EXTERNAL_TIMEOUT_S = 600
@@ -557,7 +559,12 @@ class _ExtWalker:
         raw = self.raw_inode(ino)
         if self.library_inode(raw):
             return [(d.name_bytes, int(d.inode)) for d, _ft in self.vol.inodes[ino].opendir()]
-        data = b"".join(self.indirect_chunks(raw, self._size(raw)))
+        size = self._size(raw)
+        if size > MAX_DIR_BYTES:
+            # the directory's declared size is read whole into memory: a hostile size (4 GiB of zero-hole blocks was
+            # fuzzed in) must not get there
+            raise _Bad(f"directory inode {ino} claims {size} bytes")
+        data = b"".join(self.indirect_chunks(raw, size))
         out: list[tuple[bytes, int]] = []
         pos = 0
         while pos + 8 <= len(data):
@@ -593,6 +600,8 @@ class _ExtWalker:
             elif self._u32(raw, 28) == 0 and size <= 60:  # fast symlink: target stored in i_block
                 target = raw[40: 40 + size]
             else:
+                if size > PATH_MAX:
+                    raise _Bad(f"symlink inode {ino} target of {size} bytes is longer than PATH_MAX")
                 target = b"".join(self.indirect_chunks(raw, size))
             ctx.add_symlink(rel, target, mode=mode, meta=mt)
         elif stat.S_ISREG(mode):

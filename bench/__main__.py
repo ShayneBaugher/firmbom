@@ -5,6 +5,7 @@
   score  CORPUS --split S [--tool T] run the tool on the corpus items of split S (if not run yet) and score them
   card   --split S [--commit C]      print the computed 1-5 scorecard
   gate   --phase N                   held-out run of every available corpus, scorecard, ledger entry
+  fuzz   HANDLER|all --seconds N --seed S [--out DIR]   coverage-guided fuzzing of one extraction handler (bench/fuzz.py)
 """
 
 from __future__ import annotations
@@ -40,6 +41,13 @@ def main(argv: list[str] | None = None) -> int:
     g = sub.add_parser("gate")
     g.add_argument("--phase", type=int, required=True)
     g.add_argument("--corpora", nargs="*")
+    f = sub.add_parser("fuzz")
+    f.add_argument("handler", help="a firmbom handler name, or 'all'")
+    f.add_argument("--seconds", type=float, default=300)
+    f.add_argument("--seed", type=int, default=1)
+    f.add_argument("--out", help="output root (default: data root / fuzz / today)")
+    f.add_argument("--hang-seconds", type=float, default=10.0)
+    f.add_argument("--mem-mib", type=int, default=1024)
     a = ap.parse_args(argv)
 
     if a.cmd == "build":
@@ -59,6 +67,9 @@ def main(argv: list[str] | None = None) -> int:
     if a.cmd == "card":
         from .scorecard import main as card
         return card(["--commit", a.commit or git_commit(), "--split", a.split])
+    if a.cmd == "fuzz":
+        from .fuzz import run_cli
+        return run_cli(a)
     if a.cmd == "gate":
         from .scorecard import compute, load_metrics
         commit = git_commit()
