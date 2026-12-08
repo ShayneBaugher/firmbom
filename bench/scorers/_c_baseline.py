@@ -5,8 +5,12 @@ at ``CACHE_HOME`` (cve-bin-tool caches in ``~/.cache/cve-bin-tool``). ``init_db`
 NVD API 2.0, no OSV/Red Hat/GAD/RSD/PURL2CPE/EPSS sources). ``run`` scans each binary with ``-u never`` and asks for a
 CycloneDX SBOM of the detected products; ``components`` reads that SBOM back. Nothing is written to the repository.
 
-Known blocker (see the coordinator report): with cve-bin-tool 3.4 the NVD update stalls after its metadata call, so the
-database has never been built; ``run`` fails with "Database does not exist" until ``init_db`` succeeds.
+Database: with cve-bin-tool 3.4 the NVD API 2.0 update stalls after its metadata call and the json-mirror source
+returned no entries (2026-12-08), so ``ensure_db`` builds an identification-only database instead: the schema
+cve-bin-tool creates itself, one placeholder ``cve_severity`` row (cve-bin-tool refuses to scan with an empty
+table) and no ``cve_range`` rows. Corpus C compares component identification only (name and version), which comes
+from cve-bin-tool's own checkers (their version patterns and VENDOR_PRODUCT pairs), not from the database; checked
+on 2026-12-08: expat, sqlite and zlib are reported with their versions. Its vulnerability output is not used.
 """
 
 from __future__ import annotations
@@ -43,9 +47,33 @@ def init_db(sample: Path, work: Path) -> dict[str, Any]:
     return rec
 
 
+PLACEHOLDER = ("CVE-0000-0000", "NONE", "placeholder row: identification-only baseline database", 0, 3, "", "NVD",
+               "2026-12-08T00:00:00")
+
+
+def ensure_db() -> Path:
+    """Create the identification-only database (see the module docstring) if no database exists yet."""
+    dbpath = CACHE_HOME / ".cache" / "cve-bin-tool" / "cve.db"
+    if dbpath.exists():
+        return dbpath
+    CACHE_HOME.mkdir(parents=True, exist_ok=True)
+    code = ("import os, sqlite3, sys\n"
+            "from cve_bin_tool.cvedb import CVEDB\n"
+            "db = CVEDB(); db.init_database()\n"
+            "con = sqlite3.connect(db.dbpath)\n"
+            "con.execute('INSERT OR REPLACE INTO cve_severity VALUES (?,?,?,?,?,?,?,?)', tuple(sys.argv[1:9]))\n"
+            "con.commit(); print(db.dbpath)\n")
+    subprocess.run([sys.executable, "-c", code, *map(str, PLACEHOLDER)], check=True, capture_output=True,
+                   encoding="utf-8", env=_env())
+    return dbpath
+
+
 def run(tool: str, binary: Path, out: Path) -> dict[str, Any]:
     if (out / "baseline_run.json").exists():
-        return json.loads((out / "baseline_run.json").read_text(encoding="utf-8"))
+        rec = json.loads((out / "baseline_run.json").read_text(encoding="utf-8"))
+        if rec.get("exit") == 0 or (out / "sbom.cdx.json").exists():
+            return rec
+    ensure_db()
     out.mkdir(parents=True, exist_ok=True)
     cmd = [str(EXE), "-u", "never", "--disable-version-check", "--sbom", "cyclonedx",
            "--sbom-output", str(out / "sbom.cdx.json"), "--sbom-type", "cyclonedx", "--sbom-format", "json",
