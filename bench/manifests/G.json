@@ -1,0 +1,1023 @@
+{
+ "base_image_note": "Debian trixie-slim builder; packages from the Debian archive at build time",
+ "build_failed_items": {},
+ "builder": {
+  "base": "debian@sha256:a72b4433de1cf7d6bae0c4cee74d0547f58601a643b3375f070c51600d63b6b2",
+  "dockerfile_sha256": "682fea331e3db3fd6b269a5abe08abf4a44addffefe066b9fbd123131a68fd53",
+  "generator_sha256": "c2c114e6df6515f4dfce14d0971493d2049e9f7ca44737db2dd8cbf592b0b79b",
+  "image": "firmbom-bench-g:2",
+  "image_id": "sha256:d07ae0c59feb3cff3a63eaff44a581c32ba57ca4873c063444840c3e4d72d38f",
+  "orchestrator_sha256": "7f71845d8799b61a58d1e896a0a393662b54c8d264c80cdf57e59c6805434fd4",
+  "packers_sha256": "67b84ee79155536cb611a46e473a3d6337d9c602eb74c2bc00c3759e244d5cdc"
+ },
+ "corpus": "G",
+ "formats": {
+  "ext4-4k": {
+   "ext": "ext4"
+  },
+  "sqsh4-gzip": {
+   "ext": "sqsh"
+  },
+  "tar-gnu": {
+   "ext": "tar"
+  }
+ },
+ "items": {
+  "7z-bcj-s1": {
+   "files": {
+    "items/7z-bcj-s1/image.7z": "f278b7f5462d07a669dc054b0ca42013c91ee1b406fece38a1d49f337e5d73d2",
+    "items/7z-bcj-s1/truth.json": "684f03df4fd073ec9458fa9f7885a28ba49cd0dced49aafe34c54847968c63ac"
+   },
+   "format": "7z-bcj"
+  },
+  "7z-bcj-s2": {
+   "files": {
+    "items/7z-bcj-s2/image.7z": "a4ae264899806f0ed3458b8926ca03c3a15244ff4e0d6c64fc1a87e1bf67faea",
+    "items/7z-bcj-s2/truth.json": "be47b8986422c54af34b597effebbc6c4ee36ef40dfe973a4ee9dba29c55e972"
+   },
+   "format": "7z-bcj"
+  },
+  "7z-bcj-s3": {
+   "files": {
+    "items/7z-bcj-s3/image.7z": "5608745772533e0ddb3a1b4e05869256175dca6296e472bf2507d3a7607c94ec",
+    "items/7z-bcj-s3/truth.json": "e18b217dc82226e00decc7c49c65312c48ef19511450ce9fbd0aa9270879a06b"
+   },
+   "format": "7z-bcj"
+  },
+  "7z-lzma-s1": {
+   "files": {
+    "items/7z-lzma-s1/image.7z": "2bd7e2377882ebeca2a9a4acbd1751803fa5d23faecfb3142863511aa175d245",
+    "items/7z-lzma-s1/truth.json": "84f7602ca8208e550122b9b18df8289d1337736a5fc9feb40164e109499c4a53"
+   },
+   "format": "7z-lzma"
+  },
+  "7z-lzma-s2": {
+   "files": {
+    "items/7z-lzma-s2/image.7z": "48f4b4b881682d80cb499bbe210049a246cd778b7116ebbb16a684f81253458d",
+    "items/7z-lzma-s2/truth.json": "6e81c69896302968530446da9f29895ab38dab0081a9587b1fc387a2969c5380"
+   },
+   "format": "7z-lzma"
+  },
+  "7z-lzma-s3": {
+   "files": {
+    "items/7z-lzma-s3/image.7z": "6ef97f477f7da71b23cf9dd4320f6d7bdd773567c79df74b7df4df37eee90c86",
+    "items/7z-lzma-s3/truth.json": "e9258adf0dbbc151b1fd8a4fc6dff0dee100ddf4b9c08fb88c2587fe5c8ebf44"
+   },
+   "format": "7z-lzma"
+  },
+  "7z-lzma2-s1": {
+   "files": {
+    "items/7z-lzma2-s1/image.7z": "da3e87d839f9fc76b71e7838a93a987fa2a38cf0e3b1bdf798da4f86374c5689",
+    "items/7z-lzma2-s1/truth.json": "981900e5465d550e917c443fc4c87d2e23952a4a40f926c5e20477de3a5f37b9"
+   },
+   "format": "7z-lzma2"
+  },
+  "7z-lzma2-s2": {
+   "files": {
+    "items/7z-lzma2-s2/image.7z": "06bc54e5b0ee698af312d5c6cbaff1fbf598d9035e29e8a932706649eaebf3ee",
+    "items/7z-lzma2-s2/truth.json": "e8757c1514f316ffb260c0ed2197d57ce16c15fc0e4ef4da4ba81d28ceea6ede"
+   },
+   "format": "7z-lzma2"
+  },
+  "7z-lzma2-s3": {
+   "files": {
+    "items/7z-lzma2-s3/image.7z": "1143b0a5a199438ae96d1c991086b656cd716e80637f40a95f4ec3550313808b",
+    "items/7z-lzma2-s3/truth.json": "9ecab7847ffe8ca6ef5a1effee2afac0ec67e746fdf51772c14ea8d05a6f2ef6"
+   },
+   "format": "7z-lzma2"
+  },
+  "ar-flat-s1": {
+   "files": {
+    "items/ar-flat-s1/image.a": "7e60c459ecd18863f82e9e63a3154316748b4ec6333e6dcd987b5eef4c8108c9",
+    "items/ar-flat-s1/truth.json": "c9b7fc159a3797f61c92e1409301f24283672aa784829a675f8720219dc076b5"
+   },
+   "format": "ar-flat"
+  },
+  "ar-flat-s2": {
+   "files": {
+    "items/ar-flat-s2/image.a": "911f949d3cb6b2b5e8206b3e4f58d9bae1894571df5f766ba58d69e934089bcb",
+    "items/ar-flat-s2/truth.json": "00604d6c670680416569533cc456134e720a2eafc63b6db321e22fb824100f74"
+   },
+   "format": "ar-flat"
+  },
+  "ar-flat-s3": {
+   "files": {
+    "items/ar-flat-s3/image.a": "ef2c2b1b45f802098f27f3521c8dd410a2e4abcd34cbb10f62b778e055eb6ef3",
+    "items/ar-flat-s3/truth.json": "58b707ae3bae6669639ee89bfd1a83b73c26f11eaa6735f4c3b2a23796e92762"
+   },
+   "format": "ar-flat"
+  },
+  "cpio-crc-s1": {
+   "files": {
+    "items/cpio-crc-s1/image.cpio": "860d7fb1093a2c3fa40f95a04581cd4915b35e79ee3c6d4d48c94c19b58e97df",
+    "items/cpio-crc-s1/truth.json": "cab7fea21ee34c50ab9a8a3ec6a9aea53086564a94413b8ad8140c69a969a1d0"
+   },
+   "format": "cpio-crc"
+  },
+  "cpio-crc-s2": {
+   "files": {
+    "items/cpio-crc-s2/image.cpio": "3bb85ca41458be2f3897970cf8f110137cb221b46687dc3996841d016fd3bf4e",
+    "items/cpio-crc-s2/truth.json": "7a6feb0d67ae0b8b30a9615463d81690fb5edd874d22001199b784428517e57a"
+   },
+   "format": "cpio-crc"
+  },
+  "cpio-crc-s3": {
+   "files": {
+    "items/cpio-crc-s3/image.cpio": "bab11f71f85e8447c92001e8faa99f5a2b0e5aa2794d798fa5f179109ed7e275",
+    "items/cpio-crc-s3/truth.json": "908805b2dab83d80199e2a8ad248524fae848bf881ad4ae13d44cf5e6d2c78f9"
+   },
+   "format": "cpio-crc"
+  },
+  "cpio-newc-s1": {
+   "files": {
+    "items/cpio-newc-s1/image.cpio": "105ad987ff74209249bad26a6f9b5ec187b639fdf9e8f9ce8ce391522af8b306",
+    "items/cpio-newc-s1/truth.json": "b53ddd686bf0e695eac0ea4e41e0123767823b3f133d95e9e8be1d459caa9d25"
+   },
+   "format": "cpio-newc"
+  },
+  "cpio-newc-s2": {
+   "files": {
+    "items/cpio-newc-s2/image.cpio": "d5029ba2b477ed4a87a7939b2c4096c7c2d0033ee5972002780c420b92b6e756",
+    "items/cpio-newc-s2/truth.json": "390314c530a8be181fa2ed0f62cc4a9d1a1121d3bf565aae502d95731c51ac11"
+   },
+   "format": "cpio-newc"
+  },
+  "cpio-newc-s3": {
+   "files": {
+    "items/cpio-newc-s3/image.cpio": "e38edd29baa6a4b9a18aa9a0b68d3f86fe240a45be1a729a738efc82e4c26730",
+    "items/cpio-newc-s3/truth.json": "0013b539846221f43386bbec62c17018d38a6fe06e2e45ea504aed0d2e19eb91"
+   },
+   "format": "cpio-newc"
+  },
+  "cpio-odc-s1": {
+   "files": {
+    "items/cpio-odc-s1/image.cpio": "f4b98a02ab25b64e22e34a67daddcc96d646cf94e6d2ec583fbeba30aa343a2b",
+    "items/cpio-odc-s1/truth.json": "8c40b778371c262da40b845ea2e38962bf61a34505f8c31937266657fc306062"
+   },
+   "format": "cpio-odc"
+  },
+  "cpio-odc-s2": {
+   "files": {
+    "items/cpio-odc-s2/image.cpio": "9102183b6aff68babeead30e6f400cb802441d673824e53d2459e2d3a34177c8",
+    "items/cpio-odc-s2/truth.json": "8d1ed04803bfc93d6b1d8273432ef5e1cbeeb65bc9307bc8cb441aa7f905c28d"
+   },
+   "format": "cpio-odc"
+  },
+  "cpio-odc-s3": {
+   "files": {
+    "items/cpio-odc-s3/image.cpio": "83fec8a40bc16e7e9ddc03d049b1178aff531b8a9b107e9c928f2ab319a6249b",
+    "items/cpio-odc-s3/truth.json": "80d008775bfe9b3cb27e789273c201e23ef3fabf486993081bda3bb913093e4f"
+   },
+   "format": "cpio-odc"
+  },
+  "disk-gpt-ext4-fat-s1": {
+   "files": {
+    "items/disk-gpt-ext4-fat-s1/image.img": "308ec001c99c75d716b0e13114b1b5260655803b38c92e92ed0d633a7a8627e3",
+    "items/disk-gpt-ext4-fat-s1/truth.json": "c5ba68f0b14ac93bed5a75d24f88e81bca90c64d95208b370f1bb369ad44de24"
+   },
+   "format": "disk-gpt-ext4-fat"
+  },
+  "disk-gpt-ext4-fat-s2": {
+   "files": {
+    "items/disk-gpt-ext4-fat-s2/image.img": "cc9085403a8cc3d63d5737c5763d618f12452f5c99d3211e218fc64039b9996c",
+    "items/disk-gpt-ext4-fat-s2/truth.json": "b0da2bdc514e9429c28d4e227554042029ead25546ad62ce5c61e339e4efb1d6"
+   },
+   "format": "disk-gpt-ext4-fat"
+  },
+  "disk-gpt-ext4-fat-s3": {
+   "files": {
+    "items/disk-gpt-ext4-fat-s3/image.img": "40ba4b37026ddf743844538ecc49bac4e6499c97149f475de7ffe6027aefc166",
+    "items/disk-gpt-ext4-fat-s3/truth.json": "1504dc612acd8450dce853a206db42c7f22f4896051166a01a1dfba27b55323e"
+   },
+   "format": "disk-gpt-ext4-fat"
+  },
+  "disk-mbr-ext4-fat-s1": {
+   "files": {
+    "items/disk-mbr-ext4-fat-s1/image.img": "2df17842552ebf5bc4992c7cab8fc6238205a618487b9f72bb0e7c1776cabbe2",
+    "items/disk-mbr-ext4-fat-s1/truth.json": "5b52f6b0298eda62cfd6386c66a2b23b3c33e54d93fd20efe05a369d0c87b8ad"
+   },
+   "format": "disk-mbr-ext4-fat"
+  },
+  "disk-mbr-ext4-fat-s2": {
+   "files": {
+    "items/disk-mbr-ext4-fat-s2/image.img": "14a6131838a05571588b153fdd3377c5f1deefa69ca4e6858c99254206c38177",
+    "items/disk-mbr-ext4-fat-s2/truth.json": "de2e52eb8aeb7fa1c1da469ea9e8e895c29a4e589c4878c17c5acdaecd71e7e3"
+   },
+   "format": "disk-mbr-ext4-fat"
+  },
+  "disk-mbr-ext4-fat-s3": {
+   "files": {
+    "items/disk-mbr-ext4-fat-s3/image.img": "1e080f14038336bde2e58641d7bedec2428f6ba79c65eb49ed90c6f09eea7849",
+    "items/disk-mbr-ext4-fat-s3/truth.json": "5940f604966d2ff4fa62f5c11a9e070fd8bc8d2a8ba6dc5519d709a2842bcde9"
+   },
+   "format": "disk-mbr-ext4-fat"
+  },
+  "erofs-lz4-s1": {
+   "files": {
+    "items/erofs-lz4-s1/image.erofs": "ba5f6d775a0c06cc01506b3043d22ff0a1e66b300e0f23157578a41167c52d41",
+    "items/erofs-lz4-s1/truth.json": "efc6fe85b8131312972729999310f774d9ce5d678b5fa65f4d7706a3790fc9bc"
+   },
+   "format": "erofs-lz4"
+  },
+  "erofs-lz4-s2": {
+   "files": {
+    "items/erofs-lz4-s2/image.erofs": "9c8eddbb8c22a20d69a7eaa0e7ee245cbc9b8d45a0798f393ebf3194ef2cf4ee",
+    "items/erofs-lz4-s2/truth.json": "ca965df0e755ff36f1506e934d4620ef0f7d19ca5e14334a80d12253266fec30"
+   },
+   "format": "erofs-lz4"
+  },
+  "erofs-lz4-s3": {
+   "files": {
+    "items/erofs-lz4-s3/image.erofs": "fb518acbd1d693389615c9612f9b009c695c44825326834af49d35d878cb9915",
+    "items/erofs-lz4-s3/truth.json": "bb54dec7e493b456332abe57de58fdd7f5dd84ad5695f145097101cbdf552ac7"
+   },
+   "format": "erofs-lz4"
+  },
+  "erofs-lzma-s1": {
+   "files": {
+    "items/erofs-lzma-s1/image.erofs": "40ad4cdc4db06602ea51e927b5af2e516979d6929ba693fd290a1974d0acdc80",
+    "items/erofs-lzma-s1/truth.json": "6a79ff2f65bba3be0ad7b30c255dda4383e10d7939e2ea663528e33e18f95bba"
+   },
+   "format": "erofs-lzma"
+  },
+  "erofs-lzma-s2": {
+   "files": {
+    "items/erofs-lzma-s2/image.erofs": "a03aefb53c486be063262c5510a1ed5ee01224bb370fff4cf0f5773d06ad061c",
+    "items/erofs-lzma-s2/truth.json": "335b3e002319b90b20388f57c5f4c86fcc30d1f7777e6ac32a5039a502505f13"
+   },
+   "format": "erofs-lzma"
+  },
+  "erofs-lzma-s3": {
+   "files": {
+    "items/erofs-lzma-s3/image.erofs": "fe0dd5f3bb0484dbc6c2ab558c89538ca20a9dc0c739b8e49a232388a6252d67",
+    "items/erofs-lzma-s3/truth.json": "b20bc2d485268b8c50881a7f4e027da6ce50c2b5021d6f97bf20e35999029b39"
+   },
+   "format": "erofs-lzma"
+  },
+  "erofs-plain-s1": {
+   "files": {
+    "items/erofs-plain-s1/image.erofs": "90aa9d7d15ad3fc1e7fecb09aa71c0ca4fee3bc25ab2131b55d91afb6a04112b",
+    "items/erofs-plain-s1/truth.json": "9db15348230a456a5b44bd8c60e2449ea161a8407125025ec4da34216c14555d"
+   },
+   "format": "erofs-plain"
+  },
+  "erofs-plain-s2": {
+   "files": {
+    "items/erofs-plain-s2/image.erofs": "716c78ded89f70cff205210ae00eb796f19a3d8e243d787b0fef9d42c3b0060a",
+    "items/erofs-plain-s2/truth.json": "c15d3721116d8b705fc264a84a2c96622ed741d920ab0ca8463c423d742fb8ab"
+   },
+   "format": "erofs-plain"
+  },
+  "erofs-plain-s3": {
+   "files": {
+    "items/erofs-plain-s3/image.erofs": "85f230dac1f3180103704a570a7e98b1ec106755627479118ccf9d9f0ddf8222",
+    "items/erofs-plain-s3/truth.json": "25dcda2cd9bb1e8fb10fbd42f6817daad5933b68640cb5be873a618eef315e3d"
+   },
+   "format": "erofs-plain"
+  },
+  "ext2-1k-s1": {
+   "files": {
+    "items/ext2-1k-s1/image.ext2": "3fe18fa536a289d3e33098c99c22bee86285900a8e4464ea5e17ffb079f813cf",
+    "items/ext2-1k-s1/truth.json": "f20726fe0c87826d1e2e47e284d3a592aa95d1f3fa8e482aa0c7b5eff95dbfe1"
+   },
+   "format": "ext2-1k"
+  },
+  "ext2-1k-s2": {
+   "files": {
+    "items/ext2-1k-s2/image.ext2": "fd1e87fcc92f71a4fdab510ca51b66cf7952d326983887680638065547fd9821",
+    "items/ext2-1k-s2/truth.json": "d34e286cd7bc8b57ee83bcb1612880282087d5db25fcb5545e57b29222e0c138"
+   },
+   "format": "ext2-1k"
+  },
+  "ext2-1k-s3": {
+   "files": {
+    "items/ext2-1k-s3/image.ext2": "dfb4ca3de3cfbed65d5197c16023181715e24b111175879ff1bc8f6e98b93b45",
+    "items/ext2-1k-s3/truth.json": "206f0adab6c339b8ee795df3b9ca05ad293f5bb3b2ec4d92d2ad5c251216c8ce"
+   },
+   "format": "ext2-1k"
+  },
+  "ext3-4k-s1": {
+   "files": {
+    "items/ext3-4k-s1/image.ext3": "a0c7022d5f0525d4ac07c57df369067e59976545eac602e4cf6d2662c4dc4d57",
+    "items/ext3-4k-s1/truth.json": "4d3603bc589459ada0041884d4e961cb0ce4d2fbbfbadd44b15881f35812c808"
+   },
+   "format": "ext3-4k"
+  },
+  "ext3-4k-s2": {
+   "files": {
+    "items/ext3-4k-s2/image.ext3": "787211d9ed8bbff45ad09756a66b75ea20e04bf6bafda44d5271f6f13fa293bd",
+    "items/ext3-4k-s2/truth.json": "a37ea6f04b03147b030090878b24f6bae9d4a23dbfe1d035a89828ce429888bf"
+   },
+   "format": "ext3-4k"
+  },
+  "ext3-4k-s3": {
+   "files": {
+    "items/ext3-4k-s3/image.ext3": "d770b929cc2b908405c37403693b29d50ed82bb57e89d398bffcc32365ddd4a0",
+    "items/ext3-4k-s3/truth.json": "3346c738c221ae2d0f99aa42f0d9f67bd3599e2319fcd70b84cea2a7211a6153"
+   },
+   "format": "ext3-4k"
+  },
+  "ext4-1k-noj-s1": {
+   "files": {
+    "items/ext4-1k-noj-s1/image.ext4": "b765e0117391ad8feec91070165ee003d065cf1d000c0a7a1e71718aeaae3dd2",
+    "items/ext4-1k-noj-s1/truth.json": "f9695aacb21d2ebd9e0b0556b7bdc83b4bddaefd5754afa303284d5225aaf19a"
+   },
+   "format": "ext4-1k-noj"
+  },
+  "ext4-1k-noj-s2": {
+   "files": {
+    "items/ext4-1k-noj-s2/image.ext4": "28938bb9982369d8a37482532189a4b3c0c448521e8cb93b672b223c34f6f5e2",
+    "items/ext4-1k-noj-s2/truth.json": "f06f5b1c8384684d6e05a2a9c1fb116f937eddabe64a79f96ed57cb137eb1a1c"
+   },
+   "format": "ext4-1k-noj"
+  },
+  "ext4-1k-noj-s3": {
+   "files": {
+    "items/ext4-1k-noj-s3/image.ext4": "b6e805564fedded4c3c4fda80b3e59f464384e57d7f60e54c4f410857f6d8778",
+    "items/ext4-1k-noj-s3/truth.json": "156fe2c364a9c14150b16e0871d67b88318ebad04b62ccf772e871a15a85d2e1"
+   },
+   "format": "ext4-1k-noj"
+  },
+  "ext4-4k-s1": {
+   "files": {
+    "items/ext4-4k-s1/image.ext4": "a952b79681651c41834c843d9121ef095d35bd5f52ebfb98e49e5cb7a7da089a",
+    "items/ext4-4k-s1/truth.json": "ab12f205172a9114de38ad91661a320a52715dc70cc2a97ed7e0628900db85ec"
+   },
+   "format": "ext4-4k"
+  },
+  "ext4-4k-s2": {
+   "files": {
+    "items/ext4-4k-s2/image.ext4": "e46b30fe52f3b65586ebb5c037c3772dfe982c6891b40e194389131ee2e50c86",
+    "items/ext4-4k-s2/truth.json": "f55bad9de65b0c4823d91d600270dc5e5d12618ecb13171c7652a176e41a793f"
+   },
+   "format": "ext4-4k"
+  },
+  "ext4-4k-s3": {
+   "files": {
+    "items/ext4-4k-s3/image.ext4": "509837d2c375b9842d0f6d6fddac5442230d028c07446dcfc6d45a72a4d8a66c",
+    "items/ext4-4k-s3/truth.json": "6f516119dc9ead8ddfc93bad521294972fb797281d479aced5f63738075873bc"
+   },
+   "format": "ext4-4k"
+  },
+  "f2fs-s1": {
+   "files": {
+    "items/f2fs-s1/image.f2fs": "ade5241ee6035ab6a04d3e3011968e37d273cb3891153c4e292ccdf474f22532",
+    "items/f2fs-s1/truth.json": "dac23d2594eadf2c7005f783e7c6ab22b554939c4661462ea408367ae658f0d8"
+   },
+   "format": "f2fs"
+  },
+  "f2fs-s2": {
+   "files": {
+    "items/f2fs-s2/image.f2fs": "c84c5948f1e588f10c511478ca466e887049f665d168f25505558dd01a05c029",
+    "items/f2fs-s2/truth.json": "4b64e88d61c3d935f3e99ffe6a173a10bba48f5994798a2af6e78d879db9caa2"
+   },
+   "format": "f2fs"
+  },
+  "f2fs-s3": {
+   "files": {
+    "items/f2fs-s3/image.f2fs": "e0ea9d4960155a895615d4be292e2c648a8954fb17398b7e2b98d5f8ffd6ce7c",
+    "items/f2fs-s3/truth.json": "0d22455b662a53475b6788abffd86f1b14cc307aa236b2a878eeab5a1c081bca"
+   },
+   "format": "f2fs"
+  },
+  "fat16-s1": {
+   "files": {
+    "items/fat16-s1/image.img": "91850b28a30eee566d1281f60f7dbf99c31c0752491f5a451fa7eb25646d8aee",
+    "items/fat16-s1/truth.json": "a77f06736eadaf6e8caea515dbb768ceb082cda3ee47dcfe4b8deeeada8ae98a"
+   },
+   "format": "fat16"
+  },
+  "fat16-s2": {
+   "files": {
+    "items/fat16-s2/image.img": "98776088f1cb7754b65d60d91fc8d737ed73d5df1bea8382179b0d46809867ee",
+    "items/fat16-s2/truth.json": "0bde6eae02c4342533d4fdc6cbac4eda2fd777f21ae1649e648319cce189b52d"
+   },
+   "format": "fat16"
+  },
+  "fat16-s3": {
+   "files": {
+    "items/fat16-s3/image.img": "fb3d9b26f28e20e38c64e10912b07db6cece40448a571e3eb13a16e8b8d999e5",
+    "items/fat16-s3/truth.json": "b9eedc9535e1ab065b81a1529002068831d75a3b21b6dd5c37ee9a024c483a66"
+   },
+   "format": "fat16"
+  },
+  "fat32-s1": {
+   "files": {
+    "items/fat32-s1/image.img": "48ba1c0c17e9f42c5ed958f7a92db814f521667c01f73af769ba517f3ed1a50b",
+    "items/fat32-s1/truth.json": "9aead7e1e96f40bc5ad1f05a0409c870f8e7cb1fe4f13b59a2457c5e88abc327"
+   },
+   "format": "fat32"
+  },
+  "fat32-s2": {
+   "files": {
+    "items/fat32-s2/image.img": "40654a4589ce962348988f2c794405c6090d3eac248342a6abe27fd76601a45d",
+    "items/fat32-s2/truth.json": "16e5c59ce49bd39ac64b2220d01a3979dd9b58e23574a239d9591c6e810f5d96"
+   },
+   "format": "fat32"
+  },
+  "fat32-s3": {
+   "files": {
+    "items/fat32-s3/image.img": "fd6b41b8fc3c889c71e61f345d93e021bf496273c892d3e62dfbb1279f482913",
+    "items/fat32-s3/truth.json": "27d65774b412d69706b7f8223a6ab315a8bf8756b094a9dceabca2aac06dec10"
+   },
+   "format": "fat32"
+  },
+  "fit-sqsh-s1": {
+   "files": {
+    "items/fit-sqsh-s1/image.itb": "cd19e8962869aa2c6fb63de3c33ca05a66063b7c3f2ea380ce9beaf7a93c0d20",
+    "items/fit-sqsh-s1/truth.json": "4bc55a468d0bb3035c49124b6f29065d00a739bdfeca45f34a8b3fe7d92eb94a"
+   },
+   "format": "fit-sqsh"
+  },
+  "fit-sqsh-s2": {
+   "files": {
+    "items/fit-sqsh-s2/image.itb": "8c8fcd05422d71387e80d4d1bc4d8cc9c8da30d3e59bf572982a300dc7885c41",
+    "items/fit-sqsh-s2/truth.json": "9e60ff4ce763ae49519115b3c6ccff59edd6173f7d9c0a1107f8000ac2b85a62"
+   },
+   "format": "fit-sqsh"
+  },
+  "fit-sqsh-s3": {
+   "files": {
+    "items/fit-sqsh-s3/image.itb": "f79acc868ab44bf711567f3d3f0cf627b035c9db59d93081c67fd23a80258e25",
+    "items/fit-sqsh-s3/truth.json": "249f71136b9881381027e0b967ef00b6da6240a36294854b29a01a9556280143"
+   },
+   "format": "fit-sqsh"
+  },
+  "iso-rr-joliet-s1": {
+   "files": {
+    "items/iso-rr-joliet-s1/image.iso": "86e2a6b130ec5bd4d97d6dad65cc0fc61ca50171e866b6dc77f10d90ea21dbc3",
+    "items/iso-rr-joliet-s1/truth.json": "5a7241e17e868753e8ebc4ba1169564435a48ba61d97a9e45afd7ed984129916"
+   },
+   "format": "iso-rr-joliet"
+  },
+  "iso-rr-joliet-s2": {
+   "files": {
+    "items/iso-rr-joliet-s2/image.iso": "2d7907c2871d14833a4a816200be6f0e8a81b30adb696f8c1c1b5ce7363f9e20",
+    "items/iso-rr-joliet-s2/truth.json": "5b9e41977aa3981a0a22cb725a29bb681047254408a2d6aae0d1d40515094b32"
+   },
+   "format": "iso-rr-joliet"
+  },
+  "iso-rr-joliet-s3": {
+   "files": {
+    "items/iso-rr-joliet-s3/image.iso": "f618ea0d84f2aff0f401bc9d5609191191cd9967384d5559d6da8c6e4b732293",
+    "items/iso-rr-joliet-s3/truth.json": "9af7742cc836ef8905c327710f7405c4e3cdd344503f55a2a491f40b43aec113"
+   },
+   "format": "iso-rr-joliet"
+  },
+  "jffs2-be-s1": {
+   "files": {
+    "items/jffs2-be-s1/image.jffs2": "d3d95ea90702129745dba9a3c21aa4dfc90b211ca45fd31b486f726278073ae5",
+    "items/jffs2-be-s1/truth.json": "911acf040e4f737d17fe0dc222be9af85eca61c3b698c5ccc08a2a78a3fe788f"
+   },
+   "format": "jffs2-be"
+  },
+  "jffs2-be-s2": {
+   "files": {
+    "items/jffs2-be-s2/image.jffs2": "89c688131845f57af649dfca588cba05cf1f7985a077c573dddfaf8295df98b9",
+    "items/jffs2-be-s2/truth.json": "46b502c2c3f1fb6c575ec4b94d4e4d919cf206c4150388bf29cf8ee56eec979b"
+   },
+   "format": "jffs2-be"
+  },
+  "jffs2-be-s3": {
+   "files": {
+    "items/jffs2-be-s3/image.jffs2": "e653a0635b90dea7a500f19546f5de9b1f490b044a3ec72af081860b1634d7b5",
+    "items/jffs2-be-s3/truth.json": "89ed2fc9b01be12c19d431f37b6949a242dac75bd239e55e2abf49e2a2e888cb"
+   },
+   "format": "jffs2-be"
+  },
+  "jffs2-le-s1": {
+   "files": {
+    "items/jffs2-le-s1/image.jffs2": "060bc7c31366acf8205f6b67e1296504f409a2dc3f8ae0ee318972deeb2cbab8",
+    "items/jffs2-le-s1/truth.json": "4a290c726dd202a74b7287bf0ea5b3bbf9db7bafc324674ced822c2c1b21436b"
+   },
+   "format": "jffs2-le"
+  },
+  "jffs2-le-s2": {
+   "files": {
+    "items/jffs2-le-s2/image.jffs2": "4abe33c9334f1702e87314f60b34668f6e990e1042f600f925cef2919953a013",
+    "items/jffs2-le-s2/truth.json": "0e360169efa0145da3f42c315b614a736fd74fd5e501612e3382ae36d9851f27"
+   },
+   "format": "jffs2-le"
+  },
+  "jffs2-le-s3": {
+   "files": {
+    "items/jffs2-le-s3/image.jffs2": "63ccf5cd27f75e33ce1f82cef48e974bb36ec363cffcd9166f8add29a4dbab76",
+    "items/jffs2-le-s3/truth.json": "bea49c36247fd33e608ffa3aada3c7233d4a473fc6750211607d07b5b108b510"
+   },
+   "format": "jffs2-le"
+  },
+  "nest-targz-uimage-sqsh-s1": {
+   "files": {
+    "items/nest-targz-uimage-sqsh-s1/image.tar.gz": "143cb17e1f8da38d63f048f380543227aadd9bd485336b212b5239fcc06d703d",
+    "items/nest-targz-uimage-sqsh-s1/truth.json": "49ae188ce89d8792c3f7b471eaa4cd954929c1af988a9a82b3ffc1e5efbf7bb6"
+   },
+   "format": "nest-targz-uimage-sqsh"
+  },
+  "nest-targz-uimage-sqsh-s2": {
+   "files": {
+    "items/nest-targz-uimage-sqsh-s2/image.tar.gz": "d0998abae3aff659051450f0e96103a544e8d66c44a3c662039b53b76687390a",
+    "items/nest-targz-uimage-sqsh-s2/truth.json": "08e1cff68f341a1ce0141010536c6ae3a5a1021b5f1a1955585b01f4280a5d20"
+   },
+   "format": "nest-targz-uimage-sqsh"
+  },
+  "nest-targz-uimage-sqsh-s3": {
+   "files": {
+    "items/nest-targz-uimage-sqsh-s3/image.tar.gz": "a262a63976d901b80b934b4380f64cc2c2496952a5ea336ba98bfd3c14da4c95",
+    "items/nest-targz-uimage-sqsh-s3/truth.json": "c2268b797dd7e656aa77daefffa3f8566d28db46c230bd3e1164cf748d5530b0"
+   },
+   "format": "nest-targz-uimage-sqsh"
+  },
+  "nest-txz-sqsh-uimage-gpt-s1": {
+   "files": {
+    "items/nest-txz-sqsh-uimage-gpt-s1/image.img": "ab3be6a724165062c5a1cd4b770543e95111c04f7f95051d3ce4896ca0a44732",
+    "items/nest-txz-sqsh-uimage-gpt-s1/truth.json": "2f14c82208e918b4ae3f4bb61dfa1c84a725757bc96284d67fe742707bdb4a17"
+   },
+   "format": "nest-txz-sqsh-uimage-gpt"
+  },
+  "nest-txz-sqsh-uimage-gpt-s2": {
+   "files": {
+    "items/nest-txz-sqsh-uimage-gpt-s2/image.img": "bbb421bad3b81aae47d5fbbb30d36e2a11ad910710c04221f402dd2c6814adf9",
+    "items/nest-txz-sqsh-uimage-gpt-s2/truth.json": "168166db9da1ba0b343e7cc3ef2eccedfdcf5e2ae944902d88092c535136ef58"
+   },
+   "format": "nest-txz-sqsh-uimage-gpt"
+  },
+  "nest-txz-sqsh-uimage-gpt-s3": {
+   "files": {
+    "items/nest-txz-sqsh-uimage-gpt-s3/image.img": "e7b1b858203cac14e0b5d80b182831cd8bfe669a14ca22261bb14736f45dfc41",
+    "items/nest-txz-sqsh-uimage-gpt-s3/truth.json": "36876767739d1e0995427036d2e4be75bb1f9032f414542a6b8306ec654e0450"
+   },
+   "format": "nest-txz-sqsh-uimage-gpt"
+  },
+  "qcow2-gpt-ext4-fat-s1": {
+   "files": {
+    "items/qcow2-gpt-ext4-fat-s1/image.qcow2": "43a75c647d50659c454516d6cf71bf2e1d4d176449a4aff1ab9c48801ef130bf",
+    "items/qcow2-gpt-ext4-fat-s1/truth.json": "5d0b4a0f30f3ac45b3120a6420f908de58419c6c6c5ed683c8840c2b69a7e106"
+   },
+   "format": "qcow2-gpt-ext4-fat"
+  },
+  "qcow2-gpt-ext4-fat-s2": {
+   "files": {
+    "items/qcow2-gpt-ext4-fat-s2/image.qcow2": "0cf603d7646fa582f22efb2c024aeb5ce54163be42bce1809cf7354c3e50e715",
+    "items/qcow2-gpt-ext4-fat-s2/truth.json": "6cc60ffac5cf6d1a867e698b6479bed1d1e842093a9ddd9642d6ad383767cfd6"
+   },
+   "format": "qcow2-gpt-ext4-fat"
+  },
+  "qcow2-gpt-ext4-fat-s3": {
+   "files": {
+    "items/qcow2-gpt-ext4-fat-s3/image.qcow2": "2628b8a4f2682cfeab436decd6a938a8c1cee25687ad55e406ba8126d9c67b1f",
+    "items/qcow2-gpt-ext4-fat-s3/truth.json": "f4c2f40f73998f2caddfd8e8aaa96bf806cd3e1280600e01e7acd5905df69987"
+   },
+   "format": "qcow2-gpt-ext4-fat"
+  },
+  "romfs-s1": {
+   "files": {
+    "items/romfs-s1/image.romfs": "22b5ee71a93b4c498f16f227d2f30829ec4f99319902f62a82f50952ccfe8ee7",
+    "items/romfs-s1/truth.json": "fcb017878aa9d7944284da208ab64ae169edea696c2f6be7afc1a2dbfa524701"
+   },
+   "format": "romfs"
+  },
+  "romfs-s2": {
+   "files": {
+    "items/romfs-s2/image.romfs": "1c5fad3ebf83b1474372d0da250e82044ae576d18ae1366c2d1428fecb4a554c",
+    "items/romfs-s2/truth.json": "fab782f460f3f63000e3818ba24461b5ba2097b8c3713d8e2fd92212e5893e0a"
+   },
+   "format": "romfs"
+  },
+  "romfs-s3": {
+   "files": {
+    "items/romfs-s3/image.romfs": "3bc2ed69dea6bd9e8ec6049cadb069f4b96cb61bc0b893f2cc9d9962f4038c02",
+    "items/romfs-s3/truth.json": "b33174921b8c12fae4cc7f79a597e4539eca523096f444a964e3ceb10077d16e"
+   },
+   "format": "romfs"
+  },
+  "simg-ext4-s1": {
+   "files": {
+    "items/simg-ext4-s1/image.simg": "cc61cbf789b346dbbf9261b0c056e174e6c96cec7d8ca339788ef528374e084f",
+    "items/simg-ext4-s1/truth.json": "636c559a5521e3543ea5ffe866b363b1ff16ec5bc0c479524fdb4bce9afcdd89"
+   },
+   "format": "simg-ext4"
+  },
+  "simg-ext4-s2": {
+   "files": {
+    "items/simg-ext4-s2/image.simg": "cbe61b74c6bb01dad88d8f27a9d0cd28141450489f93a3620050b5ed1f48fa84",
+    "items/simg-ext4-s2/truth.json": "267d8def5e4212799edb8c3cf546c41cb736e83c0f759b3286cb71b21dec34e5"
+   },
+   "format": "simg-ext4"
+  },
+  "simg-ext4-s3": {
+   "files": {
+    "items/simg-ext4-s3/image.simg": "860bb9d9b8766864ec8297e9729bb0a89b286cb94cf154af14c79c18f46b8d5b",
+    "items/simg-ext4-s3/truth.json": "0adb300fbffcfa82974bffeb5975f7d0f2827e32d0766461299410557f622c19"
+   },
+   "format": "simg-ext4"
+  },
+  "sqsh4-gzip-s1": {
+   "files": {
+    "items/sqsh4-gzip-s1/image.sqsh": "836b2b1ac2c37449acddd65c1515c508a5c990579090226b01f7686647cbd589",
+    "items/sqsh4-gzip-s1/truth.json": "f9236f51d4a066cfd753f028d4230f5aa5ba6c322acc40463ad73bfaf16b312c"
+   },
+   "format": "sqsh4-gzip"
+  },
+  "sqsh4-gzip-s2": {
+   "files": {
+    "items/sqsh4-gzip-s2/image.sqsh": "80e7133450405e338417fd16d8b0a74f8b47e2d96e91debf3f258f8de35785a0",
+    "items/sqsh4-gzip-s2/truth.json": "9ea19938af1beed9468ac323d815836832df2e76a814ecb55c4a1737bc032dff"
+   },
+   "format": "sqsh4-gzip"
+  },
+  "sqsh4-gzip-s3": {
+   "files": {
+    "items/sqsh4-gzip-s3/image.sqsh": "4eb52c8c189bb8c89b510f832e8617bdd5d605ff5acbdc871842596a4315e43d",
+    "items/sqsh4-gzip-s3/truth.json": "5fb3082049d0feb3ed3e671928fa7afd0a3179268734341bbe1853659ee75a57"
+   },
+   "format": "sqsh4-gzip"
+  },
+  "sqsh4-lz4-s1": {
+   "files": {
+    "items/sqsh4-lz4-s1/image.sqsh": "e33d6efcd3a822b7e44fced9c3684af7dfac7e44a5a36441a70dc79c1a6f3fc4",
+    "items/sqsh4-lz4-s1/truth.json": "e9eb59d1f2111a8399545d550995b58b28f8e668ad0720c03b2eebad91fd0e63"
+   },
+   "format": "sqsh4-lz4"
+  },
+  "sqsh4-lz4-s2": {
+   "files": {
+    "items/sqsh4-lz4-s2/image.sqsh": "41d1fc1d842eaf5d9448f0bfaa92a521b8f5bc60e1169ce95f616dd94e985eeb",
+    "items/sqsh4-lz4-s2/truth.json": "2d4cf549c2537d85f331fbb761510af00feb456e68ecda9eca62ffe886e98f2a"
+   },
+   "format": "sqsh4-lz4"
+  },
+  "sqsh4-lz4-s3": {
+   "files": {
+    "items/sqsh4-lz4-s3/image.sqsh": "c2b5746a4db17c9cf7062ef295905fa1c01c435263c23d91edfbd33c10f185a6",
+    "items/sqsh4-lz4-s3/truth.json": "5036ed550af128ee2eddfe2463319a731427f9b948daab20df36e324763d4eba"
+   },
+   "format": "sqsh4-lz4"
+  },
+  "sqsh4-lzma-s1": {
+   "files": {
+    "items/sqsh4-lzma-s1/image.sqsh": "ed15ccdcc01128f7eaad2cbe08ab3a4e1f12e9701fc2bfd9c650881d85d631df",
+    "items/sqsh4-lzma-s1/truth.json": "ec5cfa6ed03615a055f526bbda4cb2a40a73e9e0f1c5f1910dd058cf2be9041b"
+   },
+   "format": "sqsh4-lzma"
+  },
+  "sqsh4-lzma-s2": {
+   "files": {
+    "items/sqsh4-lzma-s2/image.sqsh": "94ece2729390525eef435d6fecb24b5699e5c29aec5b93ddd0d0b4c7564d4064",
+    "items/sqsh4-lzma-s2/truth.json": "7a81509387df1038e813c317465ffdfc6a2b9839c49767d2e2f57d5f915c6b71"
+   },
+   "format": "sqsh4-lzma"
+  },
+  "sqsh4-lzma-s3": {
+   "files": {
+    "items/sqsh4-lzma-s3/image.sqsh": "61b591cf87a1aff49d16f7dc087fe23e914c36f6c11c1734fc315c4113b8098d",
+    "items/sqsh4-lzma-s3/truth.json": "e73d5a50281d90debea861695145520d63797600d758a1b8ad1dd177ffb5b527"
+   },
+   "format": "sqsh4-lzma"
+  },
+  "sqsh4-lzo-s1": {
+   "files": {
+    "items/sqsh4-lzo-s1/image.sqsh": "bc81f32332ee77f723eb1829463a56d17a60828421d1d3e3bba921ffd845e46a",
+    "items/sqsh4-lzo-s1/truth.json": "e322e86430172208e2ca75a0acdc0b0273130ba048806a3c342b4bb770ddb338"
+   },
+   "format": "sqsh4-lzo"
+  },
+  "sqsh4-lzo-s2": {
+   "files": {
+    "items/sqsh4-lzo-s2/image.sqsh": "e6c458f9ee7c1a724a4bfac49d478b0406f79f5dba62d7cc5ff0d1139eccf1e5",
+    "items/sqsh4-lzo-s2/truth.json": "ae8b14a0ba869b474ee9a42d725b3177a9edab8eeb726cbea508de8120ed721c"
+   },
+   "format": "sqsh4-lzo"
+  },
+  "sqsh4-lzo-s3": {
+   "files": {
+    "items/sqsh4-lzo-s3/image.sqsh": "37e435f3c30bc7637f47089da901e4869a678d19e125a52913f9c802ed5a1fab",
+    "items/sqsh4-lzo-s3/truth.json": "358e6a02eff00a559a2385d2a8ee9a76c34fcd9cf9d7ea1585afca61aab9f665"
+   },
+   "format": "sqsh4-lzo"
+  },
+  "sqsh4-xz-s1": {
+   "files": {
+    "items/sqsh4-xz-s1/image.sqsh": "3a2ea99d5bf24b3982d57f0f44bf84c8accdba690c73a723f881c0466c69d63e",
+    "items/sqsh4-xz-s1/truth.json": "566080e9f11b043d11ea38c2f86378c78c5de406ad458c09772c36dc43141ec5"
+   },
+   "format": "sqsh4-xz"
+  },
+  "sqsh4-xz-s2": {
+   "files": {
+    "items/sqsh4-xz-s2/image.sqsh": "ce5a9231aef1019066bf3934ee0057b0d40cdaf5cba1131bc0576c393ae4f2f2",
+    "items/sqsh4-xz-s2/truth.json": "2b1f498ac81164e08f44f497c6ab2610f619cca2b2fc7b804cd48520ff649109"
+   },
+   "format": "sqsh4-xz"
+  },
+  "sqsh4-xz-s3": {
+   "files": {
+    "items/sqsh4-xz-s3/image.sqsh": "b4f97cc4235abec9c0c80a0c0339a7fa630b73b34760a1111b76799348e9f181",
+    "items/sqsh4-xz-s3/truth.json": "686e1471057644983430cb77ce506defe4ab1476a8097d48d9b2b335faeaa395"
+   },
+   "format": "sqsh4-xz"
+  },
+  "sqsh4-zstd-s1": {
+   "files": {
+    "items/sqsh4-zstd-s1/image.sqsh": "c7526db5ee1a023216c4bb0c1eb6e76fd138be34123f91a2b424004c9d92beeb",
+    "items/sqsh4-zstd-s1/truth.json": "89273a736b3e103a8fda1472a9dd2f1f603309aa43d321708f11cebbe493555a"
+   },
+   "format": "sqsh4-zstd"
+  },
+  "sqsh4-zstd-s2": {
+   "files": {
+    "items/sqsh4-zstd-s2/image.sqsh": "3c043c67ae7f6effba4c4dbd88231dfb0beb3edc4818b8b1bdaeac7d9c0b4e54",
+    "items/sqsh4-zstd-s2/truth.json": "b70e5b06bc49aa72f6179a5d44f58fb5d940ad7c9bce618c01c7949621898477"
+   },
+   "format": "sqsh4-zstd"
+  },
+  "sqsh4-zstd-s3": {
+   "files": {
+    "items/sqsh4-zstd-s3/image.sqsh": "ab075441b34cd2c1bde38d5dacbea9b94c16322d998d56ade3d18e4ed07566ac",
+    "items/sqsh4-zstd-s3/truth.json": "8cd268e3b4a578a295ff913f40e4adebcfc5325eef2be6a81fd5708807af2334"
+   },
+   "format": "sqsh4-zstd"
+  },
+  "stream-bzip2-s1": {
+   "files": {
+    "items/stream-bzip2-s1/image.tar.bz2": "1d6175a7c13e89a825e043e2606b0be14c3177cc435f50d1acc874013bd6fd05",
+    "items/stream-bzip2-s1/truth.json": "269c265e802053606b6a317850bb64047a3c82ccd34cbf0de20bfe397ee0452c"
+   },
+   "format": "stream-bzip2"
+  },
+  "stream-bzip2-s2": {
+   "files": {
+    "items/stream-bzip2-s2/image.tar.bz2": "d710fa9ab56a7ff6fde4b46e7221be6381816a1df0705a6c00f7b9206ac964ab",
+    "items/stream-bzip2-s2/truth.json": "4d088d48752cac4cbc3c9e52e19705df1b5632eeb92b37a26bb6c6962421ac45"
+   },
+   "format": "stream-bzip2"
+  },
+  "stream-bzip2-s3": {
+   "files": {
+    "items/stream-bzip2-s3/image.tar.bz2": "2c46951071b4c96520f144e189a7caf7a609d2dd856bb73b311d7c8a9e8f3d01",
+    "items/stream-bzip2-s3/truth.json": "16a86436a5c084b734be1e301d3c0d825c2943f15ad08fe3d612c9d0c069f605"
+   },
+   "format": "stream-bzip2"
+  },
+  "stream-gzip-s1": {
+   "files": {
+    "items/stream-gzip-s1/image.tar.gz": "6e15be33a7cab3209f83b695a0e0b9242de790c7a4cd332620b67aae0d4f556b",
+    "items/stream-gzip-s1/truth.json": "7aa0765edfaf1ee7bddcc8a57c69bfec1df716e78b902620a456141be0abfbaa"
+   },
+   "format": "stream-gzip"
+  },
+  "stream-gzip-s2": {
+   "files": {
+    "items/stream-gzip-s2/image.tar.gz": "22c925454efaf943ecefbc0d2ee3c9f458987321a8b242d0e9019965d2dc0ced",
+    "items/stream-gzip-s2/truth.json": "d3e8ff30b3e5cf25345d42327695ce8b85390bd8cd81d03c5fd55b35d07b2ef6"
+   },
+   "format": "stream-gzip"
+  },
+  "stream-gzip-s3": {
+   "files": {
+    "items/stream-gzip-s3/image.tar.gz": "740dcf7e89e05f64711cec7cfd7132764b69b70213caa9f744662a4ded7a3ad9",
+    "items/stream-gzip-s3/truth.json": "92c151bbad45b6be56edbe1231e88c161b6d46bf352b50db3bcf381b2128f483"
+   },
+   "format": "stream-gzip"
+  },
+  "stream-lz4-s1": {
+   "files": {
+    "items/stream-lz4-s1/image.tar.lz4": "6a0983b66ba36ee4cda9d6098c094310bed2fb176cf8e39eeeca9d5e09a29f98",
+    "items/stream-lz4-s1/truth.json": "4881874cbdbea774ebf270d13ec6f523ae7568604e7cef4be967711c2357cdd5"
+   },
+   "format": "stream-lz4"
+  },
+  "stream-lz4-s2": {
+   "files": {
+    "items/stream-lz4-s2/image.tar.lz4": "bd049701f587994da85b7c1be26294d09db71b52d77b8bbb6f988ecc1627f743",
+    "items/stream-lz4-s2/truth.json": "ba0df067b7a2573c0ce553f2498c0c79d14799e193c6d346731dc2cfe19e2f72"
+   },
+   "format": "stream-lz4"
+  },
+  "stream-lz4-s3": {
+   "files": {
+    "items/stream-lz4-s3/image.tar.lz4": "47c86094f1b5a613fd0e8dd87f71dfb3533589dfb17b5f0aaee28aa68cc42fd2",
+    "items/stream-lz4-s3/truth.json": "37cdeef089cccbbee3f5fe07bb26e5fee6656bc2dc67dfe8396a254ebeb17b85"
+   },
+   "format": "stream-lz4"
+  },
+  "stream-lzma-s1": {
+   "files": {
+    "items/stream-lzma-s1/image.tar.lzma": "e7597dbe29daec8024c930944b9f26874ea4dc29655ff2ba4eac2d260e69ade6",
+    "items/stream-lzma-s1/truth.json": "d39dd590e5c1e0a8e41d07d87050dac4593722d78355f117737d02fe0eddf7d1"
+   },
+   "format": "stream-lzma"
+  },
+  "stream-lzma-s2": {
+   "files": {
+    "items/stream-lzma-s2/image.tar.lzma": "79ebf12f7ca7b43ca87904a965d0dd782f145825c3d6c430d8f1f58ecaec5cb9",
+    "items/stream-lzma-s2/truth.json": "2241c527fd244639c3a74d105f09916bd4f44ee46d2c79132489caa9677dc325"
+   },
+   "format": "stream-lzma"
+  },
+  "stream-lzma-s3": {
+   "files": {
+    "items/stream-lzma-s3/image.tar.lzma": "8494b1c821245481377afc6df34039aefdb73bac9a85fc026c834df6bc34c5e4",
+    "items/stream-lzma-s3/truth.json": "82d6d8095c73a68feb8f428990678c52faf0963663dd8c3d5178911cc3c23af6"
+   },
+   "format": "stream-lzma"
+  },
+  "stream-lzop-s1": {
+   "files": {
+    "items/stream-lzop-s1/image.tar.lzo": "a276456893a6f48a136a8078d9913ed21dbeb53100fdb76343f88c15b53ab7b3",
+    "items/stream-lzop-s1/truth.json": "9f506f780bc88c35ccf6aae40802a5bbc74380e77b7d77f300e851c362751913"
+   },
+   "format": "stream-lzop"
+  },
+  "stream-lzop-s2": {
+   "files": {
+    "items/stream-lzop-s2/image.tar.lzo": "d8867bc26246b119f6e13e32dec687778f32fa7e5d5ec6bf34b634a4a8615934",
+    "items/stream-lzop-s2/truth.json": "11808fd9a9cf8230f396fc7efdc48fd6fb622aaf4b54e40ea5173b4f34345401"
+   },
+   "format": "stream-lzop"
+  },
+  "stream-lzop-s3": {
+   "files": {
+    "items/stream-lzop-s3/image.tar.lzo": "35e848189f32ae401468d5f1f6cd50cc572b94c0a029137c89c35d1842726537",
+    "items/stream-lzop-s3/truth.json": "20f246258d07a637dffa8bc679bb7d251fe857a1795ebf284f09476a6fa88fda"
+   },
+   "format": "stream-lzop"
+  },
+  "stream-xz-s1": {
+   "files": {
+    "items/stream-xz-s1/image.tar.xz": "060b28be9534f9543e083b7874c49ac81ea3bcbfdb671dabb3f6882b302d2b64",
+    "items/stream-xz-s1/truth.json": "fe607e1c8cb139267d16142bdbfbd7acf80c805b57bf435858a103f048f6b166"
+   },
+   "format": "stream-xz"
+  },
+  "stream-xz-s2": {
+   "files": {
+    "items/stream-xz-s2/image.tar.xz": "d463e101dd16a969dd4e56b6beeed3328c6f7aeadeec33c9bb48ca5cf29d5ea0",
+    "items/stream-xz-s2/truth.json": "f3fd6ff9ec2583e42be380e75cb8d049517c1768be66089fa47a9acd9e0f9a03"
+   },
+   "format": "stream-xz"
+  },
+  "stream-xz-s3": {
+   "files": {
+    "items/stream-xz-s3/image.tar.xz": "cd2211f1317f29d8bd82871cb4a1ff2ebf13e8bc115d4a69176b73b2687bf0aa",
+    "items/stream-xz-s3/truth.json": "e6cf0a4435156106500bc87468facada3f6305e2ea41d34da1e7b74372167b0c"
+   },
+   "format": "stream-xz"
+  },
+  "stream-zstd-s1": {
+   "files": {
+    "items/stream-zstd-s1/image.tar.zst": "76a3d57373ed76b9796bd60da51b949c9d96923cbf33b8b5319a0123854636f4",
+    "items/stream-zstd-s1/truth.json": "6dfd5ee69993b55eceac9f06569dda7585cea2809b1493af22aab22b2790403d"
+   },
+   "format": "stream-zstd"
+  },
+  "stream-zstd-s2": {
+   "files": {
+    "items/stream-zstd-s2/image.tar.zst": "024cf8977db2e55734841efaa7757c88c1e78b64f570b6cba5c3717092c1a78b",
+    "items/stream-zstd-s2/truth.json": "b47b6cc9f25ca862fe5e251e0d193ae6540385877b71f38e2d7019c325804425"
+   },
+   "format": "stream-zstd"
+  },
+  "stream-zstd-s3": {
+   "files": {
+    "items/stream-zstd-s3/image.tar.zst": "c7da9873697d4f823ec1eec39612c90059dca09f1ebbaeed99232986d60145c1",
+    "items/stream-zstd-s3/truth.json": "808ccb11ff3b9007e29fd52ca1b9ba1cf08846f28bfcaa1ae835f11e7b1b6e28"
+   },
+   "format": "stream-zstd"
+  },
+  "tar-gnu-s1": {
+   "files": {
+    "items/tar-gnu-s1/image.tar": "68b57d6a484b1c87c5e0f960d5e8660203451e771135df6445582b96eaa67fe4",
+    "items/tar-gnu-s1/truth.json": "7b4139b3996b9842b51ccbee7de05c0fd9d4e1c661bf20df3b26a6ae6ef2adae"
+   },
+   "format": "tar-gnu"
+  },
+  "tar-gnu-s2": {
+   "files": {
+    "items/tar-gnu-s2/image.tar": "045d888566d679845d26308938271ee57b46a7da6270fddb68467208a509a345",
+    "items/tar-gnu-s2/truth.json": "a93a8c05311ea6b969664f963eb5d7b48502ae814e88e6764d874ba2ab7e9203"
+   },
+   "format": "tar-gnu"
+  },
+  "tar-gnu-s3": {
+   "files": {
+    "items/tar-gnu-s3/image.tar": "5760b6f2f052b7757b6ff199119a66d9cc27da18716a6b79042e00de913baf33",
+    "items/tar-gnu-s3/truth.json": "525cd613520d003bcb484d4fe25682facb1fef0aaf60654546e2d2780e222103"
+   },
+   "format": "tar-gnu"
+  },
+  "ubi-ubifs-s1": {
+   "files": {
+    "items/ubi-ubifs-s1/image.ubi": "4382e8bee0f315705d70d06bfec5c91a510d420e1a7bbb72ed5fbb8dfe2213f7",
+    "items/ubi-ubifs-s1/truth.json": "21355a0261ebe5aec535f0ca60aee38b2feb4173bc2047f2944c3e859c80e6bf"
+   },
+   "format": "ubi-ubifs"
+  },
+  "ubi-ubifs-s2": {
+   "files": {
+    "items/ubi-ubifs-s2/image.ubi": "d92bf1b031d1a98b98caa9b32eece55a07b2240f24ca8e02155844b347cc79ff",
+    "items/ubi-ubifs-s2/truth.json": "de447a6a7290ce55e6b40e53e7578f2007ee9f7d071d363f55bab41cd28582ee"
+   },
+   "format": "ubi-ubifs"
+  },
+  "ubi-ubifs-s3": {
+   "files": {
+    "items/ubi-ubifs-s3/image.ubi": "74dac322d3252ffbdd5d6956d34e7ebf15b38228efdbe1cf035b1d5a79e43268",
+    "items/ubi-ubifs-s3/truth.json": "94c401012ab1eb7232645a84759c52d5d726be3da6f51eeac4cc757b585083bc"
+   },
+   "format": "ubi-ubifs"
+  },
+  "uimage-sqsh-s1": {
+   "files": {
+    "items/uimage-sqsh-s1/image.uimage": "f2b00234f8da3adf273cc0ce68a1c88448762b0ea99c74cd316a8106ade7918e",
+    "items/uimage-sqsh-s1/truth.json": "fecd420fd6a7e450966001a951de22c034240aef21c3b30f02c60fa3f02ffbcb"
+   },
+   "format": "uimage-sqsh"
+  },
+  "uimage-sqsh-s2": {
+   "files": {
+    "items/uimage-sqsh-s2/image.uimage": "518cc66b167436dbdee4bfed4a7b5673708b13535d7700c2b928227eb35c1316",
+    "items/uimage-sqsh-s2/truth.json": "f53aad9ce026cdb8acd3e3d9db9eebde866113d324d634ed24694251c937ddac"
+   },
+   "format": "uimage-sqsh"
+  },
+  "uimage-sqsh-s3": {
+   "files": {
+    "items/uimage-sqsh-s3/image.uimage": "52594a73593aacba38ca4a2b0c6a93cb03e6eb6126112553d2f8279308cf97c7",
+    "items/uimage-sqsh-s3/truth.json": "3c6a0ec3efdeffff37889c78a0122b8271933bad2d6af54d0d8381319e1c72be"
+   },
+   "format": "uimage-sqsh"
+  },
+  "vmdk-gpt-ext4-fat-s1": {
+   "files": {
+    "items/vmdk-gpt-ext4-fat-s1/image.vmdk": "1598a15658e3ce242769a9b2038710dd60b5a694e27fec44a9f72681562baef2",
+    "items/vmdk-gpt-ext4-fat-s1/truth.json": "f42be67725a222235a029455c84e504003fba702205d6bf4a5720720c958ae2a"
+   },
+   "format": "vmdk-gpt-ext4-fat"
+  },
+  "vmdk-gpt-ext4-fat-s2": {
+   "files": {
+    "items/vmdk-gpt-ext4-fat-s2/image.vmdk": "178fb0d565ae670b32728db891583734386e317a89c4da595d0f11ba616c1838",
+    "items/vmdk-gpt-ext4-fat-s2/truth.json": "05a5b761843d5dcf2664f3441ce9b1c57d27d61b8a817cc78c78b0bb6d0f244c"
+   },
+   "format": "vmdk-gpt-ext4-fat"
+  },
+  "vmdk-gpt-ext4-fat-s3": {
+   "files": {
+    "items/vmdk-gpt-ext4-fat-s3/image.vmdk": "980d1ca1f25d4574ab625d50b296004f9cc7c55ebb6988c35bf51f7460edc69e",
+    "items/vmdk-gpt-ext4-fat-s3/truth.json": "efbcf48fbb513aa654b17fe5ab5c46c0e4758bbfdbe6f5a91c74b835fdb757b5"
+   },
+   "format": "vmdk-gpt-ext4-fat"
+  },
+  "zip-deflate-s1": {
+   "files": {
+    "items/zip-deflate-s1/image.zip": "d83ca922cd79348426c354cccb2a5a0767b5ceee18e56aeae32fd629e6e57f59",
+    "items/zip-deflate-s1/truth.json": "d74204ba3dcfc24f955ba70b1ee2973adb0904365e18bfa76e83f2b1c850b968"
+   },
+   "format": "zip-deflate"
+  },
+  "zip-deflate-s2": {
+   "files": {
+    "items/zip-deflate-s2/image.zip": "ca3790ff2ed71b9373e1c5261e4ea378a2b3a9aa255c12fa18d55d03dc8c1a9f",
+    "items/zip-deflate-s2/truth.json": "1e8b190a292405b1a416322b308de3d0e10dd7b58e4d5c54544d274fe5de1e58"
+   },
+   "format": "zip-deflate"
+  },
+  "zip-deflate-s3": {
+   "files": {
+    "items/zip-deflate-s3/image.zip": "2d08495901c1a3cc7fc1d4152c985ff232ccf63a78a12110d051a1233c6b2001",
+    "items/zip-deflate-s3/truth.json": "6cb979a9afc33191899f92265642299e38a5d2dc3c240662ff685f835ab6a91a"
+   },
+   "format": "zip-deflate"
+  },
+  "zip-stored-s1": {
+   "files": {
+    "items/zip-stored-s1/image.zip": "31ab178dda9011f1ece35f14f0cfafeb32b6c6ce7989797695e86eea54727672",
+    "items/zip-stored-s1/truth.json": "bfcb0f2811cfb2e14ba8d80898b72ffabfba0ef473bec869fc035ae5e7266309"
+   },
+   "format": "zip-stored"
+  },
+  "zip-stored-s2": {
+   "files": {
+    "items/zip-stored-s2/image.zip": "2d4fecb0bd895c0ff334886ba3caf6525a0bbdfb8622dbfa006d0752760a7d19",
+    "items/zip-stored-s2/truth.json": "81695c34a4c0648a13a30b16cac12b42764ff6cb6ef8c242072bf84c554a2690"
+   },
+   "format": "zip-stored"
+  },
+  "zip-stored-s3": {
+   "files": {
+    "items/zip-stored-s3/image.zip": "1bd9c5a5deca83c5daee91a408ee40b7ce2e3a799b9786dd22fbc4df80e8a672",
+    "items/zip-stored-s3/truth.json": "6e4b204063ca2a60d066e54bee2ad480664428fe1c17080ffa6dce093b1d3d2c"
+   },
+   "format": "zip-stored"
+  }
+ },
+ "skipped_formats": {
+  "cramfs-be": "mkcramfs is not packaged in trixie or bookworm; upstream cramfs-tools (GitHub) is unreachable from the builder",
+  "cramfs-le": "mkcramfs is not packaged in trixie or bookworm; upstream cramfs-tools (GitHub) is unreachable from the builder",
+  "fat12": "FAT12 cannot hold the input tree (about 31 MiB) within the format's cluster limits; not built",
+  "sqsh2-gzip": "SquashFS 2.x tools (squashfs-tools 2.2) are not packaged in trixie; not fetched from upstream",
+  "sqsh3-gzip": "SquashFS 3.x tools (squashfs-tools 3.4) are not packaged in trixie; not fetched from upstream",
+  "sqsh4-be": "no big-endian SquashFS 4 writer in the Debian packages (squashfs-tools and -ng write little endian)",
+  "yaffs2": "mkyaffs2 / yaffs2utils are not packaged in trixie (only unyaffs, a reader); no YAFFS2 writer available"
+ }
+}
