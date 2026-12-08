@@ -1,0 +1,24 @@
+{
+ "corpus": "F",
+ "items": {
+  "debian12-amd64": {
+   "a_item": "debian12-amd64",
+   "affected_cves": 292,
+   "family": "debian12",
+   "files": {
+    "items/debian12-amd64/vulns-truth.json": "74de4e6c0f227133de1ae255b3a3e96e931c414c3c16610ca3ea03818848fed1"
+   },
+   "unimportant_cves": 114
+  }
+ },
+ "sources": {
+  "debian-tracker.json": {
+   "sha256": "72af9946710b8fc2e37cfb6d8ab892ea971d0db8649648c029c0b3b05721fcbf",
+   "url": "https://security-tracker.debian.org/tracker/data/json"
+  },
+  "ubuntu-all.zip": {
+   "sha256": "52d2bbfc006f5437fd9577384f97cf5fbfba5017d9439f519b4a7595a8005fab",
+   "url": "https://osv-vulnerabilities.storage.googleapis.com/Ubuntu/all.zip"
+  }
+ }
+}

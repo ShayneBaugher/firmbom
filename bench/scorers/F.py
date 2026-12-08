@@ -1,0 +1,221 @@
+"""Scorer for corpus F (first part): CVE recall and precision of firmbom on the Debian and Ubuntu items of corpus A.
+
+Truth: ``corpora/F/items/<id>/vulns-truth.json`` (distribution trackers, see corpora/F.py). Per counted truth
+package (a binary package with at least one ELF file, from A's truth.json) the true CVE set is the tracker set
+for its source package at the installed source version.
+
+Attribution of reports to truth packages:
+- firmbom: a finding (CVE id, owning component) is attributed to every counted truth package that owns an ELF
+  file of that component (tree.jsonl ``component`` -> ELF files of the package). Findings on components that own
+  no counted package are "unmapped" and are not counted as false positives.
+- baselines (grype, trivy): a report (CVE, artifact name, artifact version) is attributed to counted packages whose
+  name (or source name) matches and whose version equals the installed binary version or source version.
+
+Primary metrics exclude the tracker's ``unimportant`` set from both truth and reports (they are a separate set);
+the variant with them included in the truth is reported too.
+
+Metrics (firmbom): F.recall, F.precision, F.unanalysed_cve_coverage (recall restricted to truth CVEs whose
+publication date is within the last 365 days, from the Ubuntu OSV published field; CVEs without a known date are
+excluded from this metric and counted in the detail), F.margin_vs_best_open (firmbom F1 minus the best baseline F1).
+"""
+
+from __future__ import annotations
+
+import datetime as dt
+import json
+import subprocess
+from pathlib import Path
+from typing import Any
+
+from bench import common, scorecard
+from bench.corpora import F as corpus_f
+from bench.scorers.A import extract_volume, load_firmbom, name_matches, _trivy_cache
+
+CORPUS = "F"
+A_CORPUS = "A"
+BASELINES = ("grype", "trivy")
+VULNDB = r"D:\firmbom-work\tmp\vulndb-all.sqlite"
+
+
+def _items(split: str) -> list[tuple[str, Path, Path]]:
+    """Items of ``split``. An image is scored only when corpus A also assigns it to ``split``: the same image must
+    not be tuned on in one corpus and held out in the other."""
+    return [(i, img, tr) for i, img, tr in corpus_f.items()
+            if common.split_of(CORPUS, i) == split and common.split_of(A_CORPUS, i) == split]
+
+
+def _a_truth(item: str) -> dict[str, Any]:
+    return json.loads((common.corpus_dir(A_CORPUS) / "items" / item / "truth.json").read_text(encoding="utf-8"))
+
+
+def _counted(truth: dict[str, Any]) -> list[dict[str, Any]]:
+    return [p for p in truth["packages"] if p.get("elf_files")]
+
+
+def _truth_sets(vt: dict[str, Any], pkg: dict[str, Any], include_unimportant: bool) -> tuple[set[str], set[str]]:
+    """(truth CVEs, excluded CVEs) for one counted package."""
+    sp = vt["source_packages"].get(pkg["source"]) or {}
+    affected = set(sp.get("affected", []))
+    unimportant = set(sp.get("unimportant", []))
+    if include_unimportant:
+        return affected | unimportant, set()
+    return affected, unimportant
+
+
+def _metrics(reports: dict[str, set[str]], counted: list[dict[str, Any]], vt: dict[str, Any],
+             include_unimportant: bool, recent: set[str]) -> dict[str, float]:
+    tp = fp = fn = rtp = rfn = 0
+    for p in counted:
+        truth, excluded = _truth_sets(vt, p, include_unimportant)
+        rep = reports.get(p["name"], set()) - excluded
+        tp += len(rep & truth)
+        fp += len(rep - truth)
+        fn += len(truth - rep)
+        rec_truth = {c for c in truth if c in recent}
+        rtp += len(rep & rec_truth)
+        rfn += len(rec_truth - rep)
+    recall = tp / (tp + fn) if tp + fn else 0.0
+    precision = tp / (tp + fp) if tp + fp else 0.0
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    coverage = rtp / (rtp + rfn) if rtp + rfn else None
+    return {"recall": recall, "precision": precision, "f1": f1, "tp": tp, "fp": fp, "fn": fn,
+            "recent_coverage": coverage, "recent_tp": rtp, "recent_fn": rfn}
+
+
+def _firmbom_reports(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str, set[str]], int]:
+    scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
+    findings = (scan.get("vulnerabilities") or {}).get("findings") or []
+    _, owner = load_firmbom(run)
+    comp_to_pkgs: dict[str, set[str]] = {}
+    for p in counted:
+        for f in p.get("elf_files", []):
+            ref = owner.get(f)
+            if ref is not None:
+                comp_to_pkgs.setdefault(ref, set()).add(p["name"])
+    reports: dict[str, set[str]] = {}
+    unmapped = 0
+    for fd in findings:
+        cve = fd.get("id", "")
+        if not cve.startswith("CVE-"):
+            continue
+        pkgs = comp_to_pkgs.get(fd.get("component"), set())
+        if not pkgs:
+            unmapped += 1
+        for name in pkgs:
+            reports.setdefault(name, set()).add(cve)
+    return reports, unmapped
+
+
+def _baseline_reports(tool: str, raw: Path, counted: list[dict[str, Any]]) -> dict[str, set[str]]:
+    doc = json.loads(raw.read_text(encoding="utf-8"))
+    rows: list[tuple[str, str | None, str | None, str]] = []  # cve, artifact name, artifact version, source?
+    if tool == "grype":
+        for m in doc.get("matches", []):
+            vid = (m.get("vulnerability") or {}).get("id", "")
+            art = m.get("artifact") or {}
+            rows.append((vid, art.get("name"), art.get("version"), ""))
+    elif tool == "trivy":
+        for r in doc.get("Results", []) or []:
+            for v in r.get("Vulnerabilities", []) or []:
+                rows.append((v.get("VulnerabilityID", ""), v.get("PkgName"), v.get("InstalledVersion"),
+                             v.get("SrcVersion") or ""))
+    reports: dict[str, set[str]] = {}
+    for cve, name, ver, src_ver in rows:
+        if not cve.startswith("CVE-"):
+            continue
+        for p in counted:
+            if not name_matches(p, name):
+                continue
+            if ver == p["version"] or (src_ver and src_ver == p.get("source_version")):
+                reports.setdefault(p["name"], set()).add(cve)
+    return reports
+
+
+def _run_grype_trivy(item: str, image_dir: Path, commit: str) -> dict[str, Path]:
+    out_dir = common.runs_dir(CORPUS, "baseline", commit) / item
+    out_dir.mkdir(parents=True, exist_ok=True)
+    vol = extract_volume(item, image_dir)
+    paths: dict[str, Path] = {}
+    # vulnerability databases are kept in persistent volumes, so each item does not download them again
+    gcache = (common.data_root() / "cache" / "grype").as_posix()
+    cmds = {
+        "grype": ["docker", "run", "--rm", "-v", f"{vol}:/w:ro", "-v", f"{gcache}:/cache",
+                  "-e", "GRYPE_DB_CACHE_DIR=/cache", "anchore/grype:latest", "dir:/w/root", "-o", "json"],
+        "trivy": ["docker", "run", "--rm", "-v", f"{vol}:/w:ro", "-v", f"{_trivy_cache()}:/root/.cache/",
+                  "aquasec/trivy:latest", "rootfs", "--scanners", "vuln", "--timeout", "120m",
+                  "--format", "json", "/w/root"],
+    }
+    for tool, cmd in cmds.items():
+        raw = out_dir / f"{tool}.json"
+        if not raw.exists():
+            p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace",
+                               timeout=7200)
+            if p.returncode != 0 or not p.stdout.strip():
+                raise RuntimeError(f"{tool} failed on {item}: {p.stderr[-800:]}")
+            raw.write_text(p.stdout, encoding="utf-8")
+        paths[tool] = raw
+    return paths
+
+
+def _f1(m: dict[str, float]) -> float:
+    return m["f1"]
+
+
+def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
+    """F metrics for the items of ``split`` (firmbom is run with --vulndb when no run exists; the baselines
+    grype and trivy are run here and reported inside the detail)."""
+    if tool != "firmbom":
+        raise ValueError("the F scorer computes firmbom metrics; baselines run inside it")
+    cutoff = dt.date.today() - dt.timedelta(days=365)
+    per_item: dict[str, Any] = {}
+    agg: dict[str, dict[str, Any]] = {}
+    for item, img, vt_path in _items(split):
+        truth = _a_truth(item)
+        counted = _counted(truth)
+        vt = json.loads(vt_path.read_text(encoding="utf-8"))
+        recent = {c for c, d in vt.get("published", {}).items() if d and dt.date.fromisoformat(d[:10]) >= cutoff}
+        run = common.runs_dir(CORPUS, "firmbom", commit) / item
+        if not (run / "scan.json").exists():
+            common.run_firmbom(img, run, args=["--vulndb", VULNDB])
+        reports, unmapped = _firmbom_reports(run, counted)
+        raws = _run_grype_trivy(item, img.parent, commit)
+        base = {t: _baseline_reports(t, raws[t], counted) for t in BASELINES}
+        det: dict[str, Any] = {"counted": len(counted), "unmapped_findings": unmapped}
+        for variant, inc in (("strict", False), ("with_unimportant", True)):
+            fb = _metrics(reports, counted, vt, inc, recent)
+            det[f"firmbom_{variant}"] = fb
+            for t in BASELINES:
+                det[f"{t}_{variant}"] = _metrics(base[t], counted, vt, inc, recent)
+            a = agg.setdefault(variant, {"firmbom": {"tp": 0, "fp": 0, "fn": 0, "recent_tp": 0, "recent_fn": 0}})
+            for name, mset in [("firmbom", fb)] + [(t, det[f"{t}_{variant}"]) for t in BASELINES]:
+                slot = a.setdefault(name, {"tp": 0, "fp": 0, "fn": 0, "recent_tp": 0, "recent_fn": 0})
+                for k in ("tp", "fp", "fn", "recent_tp", "recent_fn"):
+                    slot[k] += mset[k]
+        per_item[item] = det
+
+    def summarise(slot: dict[str, int]) -> dict[str, float | None]:
+        tp, fp, fn = slot["tp"], slot["fp"], slot["fn"]
+        r = tp / (tp + fn) if tp + fn else 0.0
+        p = tp / (tp + fp) if tp + fp else 0.0
+        f1 = 2 * p * r / (p + r) if p + r else 0.0
+        cov = slot["recent_tp"] / (slot["recent_tp"] + slot["recent_fn"]) if slot["recent_tp"] + slot["recent_fn"] else None
+        return {"recall": r, "precision": p, "f1": f1, "recent_coverage": cov}
+
+    strict = {k: summarise(v) for k, v in agg.get("strict", {}).items()}
+    variant_all = {k: summarise(v) for k, v in agg.get("with_unimportant", {}).items()}
+    if not strict:
+        strict = {"firmbom": {"recall": 0.0, "precision": 0.0, "f1": 0.0, "recent_coverage": None}}
+    best_base_f1 = max(strict[t]["f1"] for t in BASELINES if t in strict)
+    fb = strict["firmbom"]
+    metrics = {
+        "F.recall": fb["recall"],
+        "F.precision": fb["precision"],
+        # None (not measured) when no truth CVE has a known publication date in the tuning split
+        "F.unanalysed_cve_coverage": fb["recent_coverage"],
+        "F.margin_vs_best_open": fb["f1"] - best_base_f1,
+    }
+    scorecard.save_result(split, commit, "F", metrics, {
+        "items": sorted(per_item), "strict": strict, "with_unimportant": variant_all,
+        "per_item": per_item, "cutoff": cutoff.isoformat(),
+        "note": "unanalysed coverage uses the Ubuntu OSV published date; CVEs without a date are excluded"})
+    return metrics

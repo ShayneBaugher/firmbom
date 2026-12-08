@@ -1,0 +1,22 @@
+{
+ "burned": {
+  "debian12-386, debian12-arm64, debian12-armv7": "same Debian 12 release as a burned held-out item: not independent, kept in tuning",
+  "debian12-amd64": "firmbom, Syft, Trivy and Grype were run on it while held out (2026-12-07); one result was seen"
+ },
+ "corpus": "A",
+ "heldout_share": 0.5,
+ "items": {
+  "alpine320-amd64": "tuning",
+  "debian12-386": "tuning",
+  "debian12-amd64": "tuning",
+  "debian12-arm64": "tuning",
+  "debian12-armv7": "tuning",
+  "debian12-ppc64le": "tuning",
+  "fedora41-amd64": "heldout",
+  "ubuntu2404-amd64": "tuning"
+ },
+ "salt": "c5789308f56bf022",
+ "tuning_prefixes": [
+  "debian12-"
+ ]
+}

@@ -78,6 +78,11 @@ def assign(corpus: str, item_ids: Iterable[str]) -> dict[str, str]:
     for i in sorted(set(item_ids)):
         if i in items:
             continue
+        if any(i.startswith(p) for p in s.get("tuning_prefixes", ())):
+            # a family whose held-out member was burned (see the split's "burned" notes and the ledger)
+            items[i] = "tuning"
+            changed = True
+            continue
         h = int(hashlib.sha256(f"{s['salt']}:{i}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
         items[i] = "heldout" if h < s["heldout_share"] else "tuning"
         changed = True

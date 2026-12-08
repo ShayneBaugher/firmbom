@@ -1,0 +1,8 @@
+{
+ "corpus": "F",
+ "heldout_share": 0.5,
+ "items": {
+  "debian12-amd64": "tuning"
+ },
+ "salt": "67bfb1a42a860d19"
+}

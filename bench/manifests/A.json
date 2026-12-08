@@ -1,0 +1,89 @@
+{
+ "corpus": "A",
+ "items": {
+  "alpine320-amd64": {
+   "arch": "amd64",
+   "elf_file_count": 415,
+   "family": "alpine320",
+   "files": {
+    "items/alpine320-amd64/rootfs-nodb.tar": "cb6c4fc086f10922f16a3e1468761ce3fbcb16bb0aae6838b39047a3c5ea92c6",
+    "items/alpine320-amd64/truth.json": "edfa18b599665fb7a4cf53a920abadf949faa1e568b80c4b94cc22acc8aa0b62"
+   },
+   "image": "alpine:3.20",
+   "image_digest": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+   "package_count": 122,
+   "package_manager": "apk",
+   "platform": "linux/amd64"
+  },
+  "debian12-386": {
+   "arch": "386",
+   "elf_file_count": 888,
+   "family": "debian12",
+   "files": {
+    "items/debian12-386/rootfs-nodb.tar": "2fe2eea5fe4fc45aeb5b8f183e99fb7d13bc4665b0b6a3ff49d625bd79e281b5",
+    "items/debian12-386/truth.json": "394f236117e06e7e0597c64f86cf9ccebb1f13d0a5b500ef60b749911df3baa3"
+   },
+   "image": "debian:12",
+   "image_digest": "sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75",
+   "package_count": 206,
+   "package_manager": "deb",
+   "platform": "linux/386"
+  },
+  "debian12-amd64": {
+   "arch": "amd64",
+   "elf_file_count": 892,
+   "family": "debian12",
+   "files": {
+    "items/debian12-amd64/rootfs-nodb.tar": "f41939cd4500e6e4a321f6ffd943d3b48285623649519f82ab5bacd63113231e",
+    "items/debian12-amd64/truth.json": "75f310a7aa4aeefb687afe5b135eb97eecad2657354ec3d6977b7628d0456de5"
+   },
+   "image": "debian:12",
+   "image_digest": "sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75",
+   "package_count": 207,
+   "package_manager": "deb",
+   "platform": "linux/amd64"
+  },
+  "debian12-arm64": {
+   "arch": "arm64",
+   "elf_file_count": 888,
+   "family": "debian12",
+   "files": {
+    "items/debian12-arm64/rootfs-nodb.tar": "271d7f8daa13ff60b6d60f67c270eef966dbb90348f4d1e258bfd4a8181072fe",
+    "items/debian12-arm64/truth.json": "19fa66a4a338a5a167576d3eda1478225370ed6d5a9bb777b91877c88190de70"
+   },
+   "image": "debian:12",
+   "image_digest": "sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75",
+   "package_count": 206,
+   "package_manager": "deb",
+   "platform": "linux/arm64"
+  },
+  "debian12-armv7": {
+   "arch": "armv7",
+   "elf_file_count": 888,
+   "family": "debian12",
+   "files": {
+    "items/debian12-armv7/rootfs-nodb.tar": "15cc31d9c730820ab599e16306f2e6b73b68d98b0f433ce721f9b0d915e31ac4",
+    "items/debian12-armv7/truth.json": "39ee60d512871db3a2369eb75f69396802833db7028f6080a7f41f3a896dffc3"
+   },
+   "image": "debian:12",
+   "image_digest": "sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75",
+   "package_count": 206,
+   "package_manager": "deb",
+   "platform": "linux/arm/v7"
+  },
+  "ubuntu2404-amd64": {
+   "arch": "amd64",
+   "elf_file_count": 1091,
+   "family": "ubuntu2404",
+   "files": {
+    "items/ubuntu2404-amd64/rootfs-nodb.tar": "fb1c6a426cd3fd7dfd784c49fcf0fb90a9ae499bcfd2824119c5faa2f97e7c0e",
+    "items/ubuntu2404-amd64/truth.json": "ce88415aa2af61f743b2a2d2d2a2778af7c828db4db82a0a61551b073c4a8d05"
+   },
+   "image": "ubuntu:24.04",
+   "image_digest": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+   "package_count": 202,
+   "package_manager": "deb",
+   "platform": "linux/amd64"
+  }
+ }
+}
