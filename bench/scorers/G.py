@@ -84,8 +84,22 @@ def _run_baseline(tool: str, image: Path, out: Path) -> dict[str, Any]:
     return rec
 
 
+def _baseline_key(tool: str) -> str:
+    """A baseline's runs depend on its container image and the hashing script, not on the firmbom commit: key them
+    by the image id and the script's hash so every scorecard reuses them until either changes."""
+    import hashlib
+    import subprocess
+
+    spec = BASELINES[tool]
+    p = subprocess.run(["docker", "image", "inspect", "--format", "{{.Id}}", spec["image"]],
+                       capture_output=True, text=True, timeout=120)
+    image_id = p.stdout.strip().split(":")[-1][:12] if p.returncode == 0 and p.stdout.strip() else "unknown"
+    script = hashlib.sha256((BENCH / "_g_baseline.py").read_bytes()).hexdigest()[:12]
+    return f"img-{image_id}-script-{script}"
+
+
 def _run_tool(tool: str, items: list[tuple[str, Path, Path]], commit: str) -> tuple[dict, dict, dict]:
-    runs = common.runs_dir(CORPUS, tool, commit)
+    runs = common.runs_dir(CORPUS, tool, commit if tool == "firmbom" else _baseline_key(tool))
     per_item: dict[str, dict[str, Any]] = {}
     formats: dict[str, str] = {}
     runs_info: dict[str, Any] = {}
