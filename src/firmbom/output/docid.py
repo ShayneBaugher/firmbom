@@ -38,12 +38,17 @@ def document_uuid(root: Component, kind: str, content: Any = None) -> uuid.UUID:
     return uuid.uuid5(NAMESPACE, f"{kind}|{__version__}|{_input_key(root)}|{digest}")
 
 
-def document_time(root: Component) -> str:
-    epoch = None
+def reference_epoch(root: Component) -> int:
+    """The document's reference time in Unix seconds: SOURCE_DATE_EPOCH when set, else the input's modification
+    time, else 0. Judgements that depend on the date (certificate expiry) use this, never the wall clock."""
     sde = os.environ.get("SOURCE_DATE_EPOCH", "").strip()
     if sde.isdigit():
-        epoch = int(sde)
-    elif str(root.properties.get("firmbom:input_mtime", "")).isdigit():
-        epoch = int(root.properties["firmbom:input_mtime"])
-    ts = _dt.datetime.fromtimestamp(epoch or 0, _dt.timezone.utc).replace(microsecond=0)
+        return int(sde)
+    if str(root.properties.get("firmbom:input_mtime", "")).isdigit():
+        return int(root.properties["firmbom:input_mtime"])
+    return 0
+
+
+def document_time(root: Component) -> str:
+    ts = _dt.datetime.fromtimestamp(reference_epoch(root), _dt.timezone.utc).replace(microsecond=0)
     return ts.isoformat().replace("+00:00", "Z")
