@@ -183,11 +183,24 @@ class Squashfs(Handler):
                          "reading what is present")
                 ctx.meta["truncated_bytes"] = info["bytes_used"] - length
             if info.get("major") == 4 and info.get("endian") == "<":
-                # little-endian v4 stays on the library; the external tool is the fallback
+                # little-endian v4 stays on the library; when it cannot open the image (it has no lz4 or lzma
+                # block decoder) the pure reader, which does, runs before the external tool
                 try:
                     _squashfs_library(Path(src), offset, ctx)
+                    return
                 except _Fallback as ex:
-                    _squashfs_external(Path(src), offset, length, ctx, f"library could not read it ({ex})")
+                    why = f"library could not read it ({ex})"
+                try:
+                    squashfs_legacy.read_image(Path(src), offset, length, ctx)
+                    return
+                except LimitExceeded:
+                    raise
+                except Exception as ex:  # noqa: BLE001 - any reader failure means "try the external tool"
+                    if ctx.entries:
+                        ctx.warn(f"squashfs reader stopped early: {type(ex).__name__}: {ex}")
+                        return
+                    why = f"{why}; pure reader could not read it ({type(ex).__name__}: {ex})"
+                _squashfs_external(Path(src), offset, length, ctx, why)
                 return
             # SquashFS 2.x, 3.x (either byte order) and big-endian 4.0: the pure reader. The external tool only
             # runs when the reader fails before it has added any entry (a partial tree is kept otherwise).

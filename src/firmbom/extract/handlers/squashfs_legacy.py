@@ -119,6 +119,30 @@ def _lzma_alone_decode(payload: bytes, max_out: int, expected: int | None) -> by
 _RAW_FILTERS = [{"id": lzma.FILTER_LZMA1, "lc": 3, "lp": 0, "pb": 2, "dict_size": 8 << 20}]
 
 
+def _lzma_v4_decode(payload: bytes, max_out: int, expected: int | None) -> bytes:
+    """SquashFS 4.0 compression id 2 ("lzma"): a 13-byte header (properties byte, 32-bit dictionary size,
+    64-bit uncompressed size) followed by a raw LZMA1 stream. The stream is not an LZMA-alone file, so
+    lzma.FORMAT_ALONE rejects it; the header is parsed here and the body is decoded as LZMA1."""
+    if len(payload) < 14:
+        raise _Bad("lzma: block shorter than its header")
+    props = payload[0]
+    if props >= 9 * 5 * 5:
+        raise _Bad("lzma: bad properties byte")
+    lc, rest = props % 9, props // 9
+    lp, pb = rest % 5, rest // 5
+    (dict_size,) = struct.unpack_from("<I", payload, 1)
+    (usize,) = struct.unpack_from("<Q", payload, 5)
+    filters = [{"id": lzma.FILTER_LZMA1, "lc": lc, "lp": lp, "pb": pb,
+                "dict_size": min(max(dict_size, 4096), 64 << 20)}]
+    d = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=filters)
+    out = d.decompress(payload[13:], max_out + 1)
+    if len(out) > max_out or (usize != 0xFFFFFFFFFFFFFFFF and len(out) > usize):
+        raise _Bad("lzma: block longer than its declared size")
+    if expected is not None and len(out) < expected:
+        raise _Bad("lzma: block shorter than its declared size")
+    return out
+
+
 def _lzma_raw_decode(payload: bytes, max_out: int, expected: int | None) -> bytes:
     d = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=_RAW_FILTERS)
     if expected is not None:
@@ -168,7 +192,7 @@ def _v4_codec(comp: int) -> Callable[[bytes, int, int | None], bytes]:
     if comp == 1:
         return _zlib_decode
     if comp == 2:
-        return _lzma_alone_decode
+        return _lzma_v4_decode
     if comp == 4:
         return _xz_decode
     if comp == 5:

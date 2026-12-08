@@ -12,6 +12,19 @@ from ..base import ExtractContext, Handler, Match, NotThisFormat, Window, read_a
 from ..blockimg import synthesize as synthesize_block_images
 
 
+def _zip_name(zi: zipfile.ZipInfo) -> str:
+    """A member's name. Without the UTF-8 flag (general purpose bit 11) zipfile decodes the name as CP437, which
+    maps every byte, so the raw bytes are recovered from it. As Info-ZIP and unblob do, strict UTF-8 is used when
+    those bytes are valid UTF-8, and CP437 otherwise."""
+    name = zi.filename
+    if zi.flag_bits & 0x800:
+        return name
+    try:
+        return name.encode("cp437").decode("utf-8")
+    except UnicodeError:
+        return name
+
+
 class Zip(Handler):
     name = "zip"
     magics = [(0, b"PK\x03\x04")]
@@ -35,7 +48,7 @@ class Zip(Handler):
                 zf = zipfile.ZipFile(w)
             except zipfile.BadZipFile as e:
                 raise NotThisFormat(str(e))
-            names = set(zf.namelist())
+            names = {_zip_name(zi) for zi in zf.infolist()}
             kind = "zip"
             if "AndroidManifest.xml" in names:
                 kind = "apex" if "apex_payload.img" in names else "apk"
@@ -56,33 +69,34 @@ class Zip(Handler):
             enc = 0
             for zi in zf.infolist():
                 ctx.check()
+                name = _zip_name(zi)
                 mode = (zi.external_attr >> 16) or None
                 if zi.is_dir():
-                    ctx.add_dir(zi.filename, mode=mode)
+                    ctx.add_dir(name, mode=mode)
                     continue
                 if mode and stat.S_ISLNK(mode):
                     try:
                         # a link target is a path: read no more than one (a 256 MiB "target" is a bomb)
                         with zf.open(zi) as member:
-                            ctx.add_symlink(zi.filename, member.read(4096))
+                            ctx.add_symlink(name, member.read(4096))
                     except Exception:  # noqa: BLE001
-                        ctx.add_other(zi.filename, "symlink?")
+                        ctx.add_other(name, "symlink?")
                     continue
                 if zi.flag_bits & 0x1:
                     enc += 1
-                    ctx.add_other(zi.filename, "encrypted")
+                    ctx.add_other(name, "encrypted")
                     continue
                 if zi.compress_size and zi.file_size / max(zi.compress_size, 1) > ctx.limits.max_ratio:
-                    ctx.warn(f"skipped {zi.filename}: compression ratio too high")
+                    ctx.warn(f"skipped {name}: compression ratio too high")
                     continue
                 try:
                     with zf.open(zi) as member:
-                        ctx.add_file(zi.filename, member, mode=mode)
+                        ctx.add_file(name, member, mode=mode)
                 except NotImplementedError as e:
-                    ctx.warn(f"{zi.filename}: {e}")
-                    ctx.add_other(zi.filename, "unsupported-compression")
+                    ctx.warn(f"{name}: {e}")
+                    ctx.add_other(name, "unsupported-compression")
                 except (zipfile.BadZipFile, EOFError, OSError, ValueError) as e:
-                    ctx.warn(f"{zi.filename}: {e}")
+                    ctx.warn(f"{name}: {e}")
             if enc:
                 ctx.warn(f"{enc} encrypted members not extracted")
             synthesize_block_images(ctx)
@@ -208,10 +222,22 @@ class Cpio(Handler):
             pos = offset
             count = 0
             closed = False  # the last archive ended with its TRAILER!!! entry
+            # newc/crc hard links: the data of an inode with nlink > 1 is stored once, on the LAST name of the
+            # group; the earlier names carry filesize 0. ``waiting`` holds those names until their data shows up
+            # (or the archive ends, when the group is empty); ``carried`` maps a group to its data's location.
+            waiting: dict[tuple[int, int, int], list[tuple[str, int]]] = {}
+            carried: dict[tuple[int, int, int], tuple[int, int]] = {}
+
+            def flush_waiting() -> None:
+                for alias, amode in (x for group in waiting.values() for x in group):
+                    ctx.add_file(alias, b"", mode=amode)
+                waiting.clear()
+
             while pos < end:
                 ctx.check()
                 f.seek(pos)
                 magic = f.read(6)
+                link = None  # (dev major, dev minor, inode) of a newc/crc member with nlink > 1
                 if magic in (b"070701", b"070702"):
                     hdr = magic + f.read(104)
                     try:
@@ -226,6 +252,8 @@ class Cpio(Handler):
                     name = f.read(namesize)[:-1]
                     data_off = _align(pos + 110 + namesize, 4)
                     nxt = _align(data_off + filesize, 4)
+                    if fields[4] > 1:
+                        link = (fields[7], fields[8], fields[0])
                 elif magic == b"070707":
                     hdr = magic + f.read(70)
                     try:
@@ -259,6 +287,7 @@ class Cpio(Handler):
                         raise NotThisFormat("bad cpio header")
                     break
                 if name == b"TRAILER!!!":
+                    flush_waiting()
                     pos = nxt
                     closed = True
                     # another archive may follow (early microcode + initramfs)
@@ -270,6 +299,22 @@ class Cpio(Handler):
                 count += 1
                 closed = False
                 ftype = stat.S_IFMT(mode)
+                if link is not None and ftype == stat.S_IFREG:
+                    if filesize > 0 and link not in carried:
+                        carried[link] = (data_off, filesize)
+                        for alias, amode in waiting.pop(link, []):
+                            f.seek(data_off)
+                            ctx.add_file(alias, f, length=filesize, mode=amode)
+                    elif filesize == 0 and link not in carried:
+                        waiting.setdefault(link, []).append((name, mode))
+                        pos = nxt
+                        continue
+                    elif filesize == 0:
+                        d_off, d_size = carried[link]
+                        f.seek(d_off)
+                        ctx.add_file(name, f, length=d_size, mode=mode)
+                        pos = nxt
+                        continue
                 if ftype == stat.S_IFDIR:
                     ctx.add_dir(name, mode=mode)
                 elif ftype == stat.S_IFLNK:
@@ -281,6 +326,7 @@ class Cpio(Handler):
                 else:
                     ctx.add_other(name, "device", mode=mode)
                 pos = nxt
+            flush_waiting()  # hard-link groups whose data never came: empty files
             ctx.consumed = pos - offset
             if count == 0:
                 raise NotThisFormat("empty cpio")

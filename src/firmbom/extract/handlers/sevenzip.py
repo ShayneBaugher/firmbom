@@ -303,13 +303,14 @@ def _stepped(d) -> Callable[[bytes], Iterator[bytes]]:
 
 
 def _decoder(folder: _Folder):
-    """feed(chunk) -> iterator of output pieces (each at most OUT_STEP), plus a flush callable, for the folder's
-    coder chain."""
+    """feed(chunk) -> iterator of output pieces (each at most OUT_STEP), plus flush(written) for the bytes the
+    decoder still holds when the input ends (``written`` is the output produced so far), for the folder's coder
+    chain."""
     coders = folder.coders
     if len(coders) == 1 and coders[0].n_in == 1:
         cid = coders[0].cid
         if cid == COPY:
-            return (lambda b: iter((b,))), (lambda: b"")
+            return (lambda b: iter((b,))), (lambda written: b"")
         if cid == DEFLATE:
             z = zlib.decompressobj(-15)
 
@@ -317,15 +318,39 @@ def _decoder(folder: _Folder):
                 yield z.decompress(b, OUT_STEP)
                 while z.unconsumed_tail:
                     yield z.decompress(z.unconsumed_tail, OUT_STEP)
-            return inflate, (lambda: z.flush(OUT_STEP))
+            return inflate, (lambda written: z.flush(OUT_STEP))
         if cid == BZIP2:
-            return _stepped(bz2.BZ2Decompressor()), (lambda: b"")
+            return _stepped(bz2.BZ2Decompressor()), (lambda written: b"")
     if any(c.cid == AES for c in coders):
         raise _Bad("encrypted")
     filters = _lzma_filters(folder)
     if filters is None:
         raise _Bad("unsupported coder " + ",".join(c.cid.hex() for c in coders))
-    return _stepped(lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=filters)), (lambda: b"")
+    if len(filters) == 1:
+        return _stepped(lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=filters)), (lambda written: b"")
+    # A branch filter (x86 BCJ, ARM, ...) over LZMA. Python's raw decoder cannot run the filter alone, and it
+    # keeps the last few bytes of the filter's output back until more input arrives; liblzma would release them
+    # only on LZMA_FINISH, which the module never passes. Those bytes are the LZMA output's last bytes, passed
+    # through unchanged, so the LZMA stage is decoded alongside (its output is only kept as a short tail) and the
+    # missing bytes are taken from that tail at the end.
+    combined = _stepped(lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=filters))
+    plain = _stepped(lzma.LZMADecompressor(format=lzma.FORMAT_RAW, filters=[filters[-1]]))
+    lzma_out = {"total": 0, "tail": b""}
+
+    def feed(b: bytes) -> Iterator[bytes]:
+        for piece in plain(b):
+            lzma_out["total"] += len(piece)
+            lzma_out["tail"] = (lzma_out["tail"] + piece)[-HOLDBACK_MAX:]
+        yield from combined(b)
+
+    def flush_branch(written: int) -> bytes:
+        held = lzma_out["total"] - written
+        return lzma_out["tail"][-held:] if 0 < held <= len(lzma_out["tail"]) else b""
+
+    return feed, flush_branch
+
+
+HOLDBACK_MAX = 64  # bytes a branch filter may hold back at the end of its input (x86 needs 4)
 
 
 def _decode_folder(f, base: int, folder: _Folder, pack_off: int, pack_size: int, out, limit: int) -> int:
@@ -349,7 +374,7 @@ def _decode_folder(f, base: int, folder: _Folder, pack_off: int, pack_size: int,
             if written >= size:
                 break
     if written < size:
-        data = flush()[:size - written]
+        data = flush(written)[:size - written]
         out.write(data)
         written += len(data)
     return written

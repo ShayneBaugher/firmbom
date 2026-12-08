@@ -39,7 +39,9 @@ _J_INODE = 0xE002
 _J_NODE_TYPES = {0xE001, 0xE002, 0x2003, 0x2004, 0x2006}  # dirent, inode, cleanmarker, padding, summary
 _J_MAX_NODE = 1 << 24
 _J_MAX_NODES = 2_000_000
-_J_MAGIC_RE = re.compile(b"\x85\x19|\x19\x85")
+# a lookahead, so that overlapping matches are all reported: "\x85\x19" at p and "\x19\x85" at p+1 both count
+# (a plain alternation consumes the first, and a node that begins right after a stray byte pair was lost)
+_J_MAGIC_RE = re.compile(b"(?=\x85\x19|\x19\x85)")
 _J_DIRENT_FMT = "HHIIIIIIBB2sII"  # 40 bytes; node_crc at 32, name_crc at 36
 _J_INODE_FMT = "HHIIIIIHHIIIIIIIBBHII"  # 68 bytes; node_crc at 64, data_crc at 60
 _J_INODE_SZ = 68
