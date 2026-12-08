@@ -1,0 +1,363 @@
+{
+ "corpus": "L",
+ "generator": {
+  "dockerfile": "bench/docker/L/Dockerfile",
+  "image": "firmbom-bench-l-gen:1",
+  "image_id": "sha256:f1f1266891a59c38cdeaac88b021a3c96ed896b9506eb6da382fc0ce4c176fa3",
+  "note": "key material is regenerated on each full build",
+  "script": "bench/docker/L/gen_secrets.py",
+  "seed": 20261208
+ },
+ "items": {
+  "sec-01": {
+   "files": {
+    "items/sec-01/rootfs.tar": "0c7fac5241aebd55e4bd36a7fece97873688885225912bd40e1c1984af291db8",
+    "items/sec-01/truth.json": "fe7ecb98b5020d37c165918a2b65693111bc122b39693c480ce69602432888bf"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-02": {
+   "files": {
+    "items/sec-02/rootfs.tar": "efd9c0d770649a8aa4f4a672700b584002b96544a0f72f43f6c6ed5915f9dfda",
+    "items/sec-02/truth.json": "e538b7a0de29dcf7772225c39a1fed542705b30e62a643b320d4f1d49e735b45"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-03": {
+   "files": {
+    "items/sec-03/rootfs.tar": "27562b0ec3445f10b7df7d944ef9b42f6418b4388beee1e3332c0d05a5de5326",
+    "items/sec-03/truth.json": "d1f7c297f4eaed78e07d1a4f9e3f846d17dc8611d08b5fcdbec64504bb037d85"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-04": {
+   "files": {
+    "items/sec-04/rootfs.tar": "fba28d291717c282cdbda535c21f74cbdd06dbc7c071dab5c4183df348c772a1",
+    "items/sec-04/truth.json": "b3d439855645c4fd6f7539eeeb061cfeda43bc5bc9920f93c20c3181686951a1"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-05": {
+   "files": {
+    "items/sec-05/rootfs.tar": "696675d69b389a1e561895c11f2f3bc957da036ca9ec7a9e0f4202755301a2b1",
+    "items/sec-05/truth.json": "2e6fdf69e871ee03507fa52e8b31cc3794bbb139936677a91252e05e042dd385"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-06": {
+   "files": {
+    "items/sec-06/rootfs.tar": "4703303ba5cb484443ef6a8930177ebd11f8e023393cb864ab91c8e446689519",
+    "items/sec-06/truth.json": "dcf31c5804ca9c123c6de2bc31d0247405e7e40c4d7e1a730d7c7920f1f22aab"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-07": {
+   "files": {
+    "items/sec-07/rootfs.tar": "185d948951caeae732ae38d4543a2d3ee15a52ec1dc14bbb69cbbae4db461117",
+    "items/sec-07/truth.json": "0d60e780db97dcbfc960c41601250490990a09323b1a816fd75820a80c520d43"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-08": {
+   "files": {
+    "items/sec-08/rootfs.tar": "3432b4e322b95196da617688c68643241b3fc875f62a7b249f043df80543f66a",
+    "items/sec-08/truth.json": "d9220a7f30ddfe6c3ef56fdd242285a5001a5447b3105108a71322aca901e364"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-09": {
+   "files": {
+    "items/sec-09/rootfs.tar": "2236d4b7a59e46a322951964b944155db7ae408526970c9ae2b9cbcfcded7415",
+    "items/sec-09/truth.json": "8570603f0682aea4330f54aa6bc12280a11da999f330085011b6945a52df0af5"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-10": {
+   "files": {
+    "items/sec-10/rootfs.tar": "58988e416f3909d48225ac22c1155abded0ba7078ed7c7d0da01ee6ba453806a",
+    "items/sec-10/truth.json": "e14561cb820b5e96eae35f2ef6258ec132b5e9f1ffeb3ab4caaf2e456e9f1aa5"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-11": {
+   "files": {
+    "items/sec-11/rootfs.tar": "d2001caa4d54a17c2b77d4f14e32779ece2d5141440209a2ffc656c3d5cdabc6",
+    "items/sec-11/truth.json": "c17f243be44b88acce1a8cb0c123ebf550a92cba77e2a7a74a2948eb7f7ce4bb"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-12": {
+   "files": {
+    "items/sec-12/rootfs.tar": "3813ec3d26e6c2c44d41efa6ea561e237b55e89e3156697407966ffd3094e70a",
+    "items/sec-12/truth.json": "cb21c2b392de36cbbcb063e676c27017595153df793178e2082f84c18d103aea"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-13": {
+   "files": {
+    "items/sec-13/rootfs.tar": "de753eeb97a34abcafb5e4b2ee4025fc6e55fdc0cc9689962ddad3fe4ec982c5",
+    "items/sec-13/truth.json": "66751a397384f8f220860d34f4a79313683a5a737431839394b6792abf3157d3"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-14": {
+   "files": {
+    "items/sec-14/rootfs.tar": "a35670d80562e7c6104b04aa409aaa29ae8d72bc9fd1859e69355f5a2045517a",
+    "items/sec-14/truth.json": "e40eec4bc261917a5777e73d17f7a7eb48f80e03a675a4b3492bdef206480103"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-15": {
+   "files": {
+    "items/sec-15/rootfs.tar": "55361d817be20ced488d1b4276cf945e5715860d808717c4e0711017e11d7c65",
+    "items/sec-15/truth.json": "b39c35c1c68f5a85eb2d4ffe1ab29bf08b6c2988af1e445358f5cdbd47aabc80"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-16": {
+   "files": {
+    "items/sec-16/rootfs.tar": "11319df062c16b6402bffc76733a6d9e169ad55ec798c1136a6049d2bdb36efa",
+    "items/sec-16/truth.json": "1cc218807dd85b80e1dab3898a110293acd742ac3d8bd2aab7d9095a9233cc94"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-17": {
+   "files": {
+    "items/sec-17/rootfs.tar": "a184314ed4affa5dfa411feebaad0f13a38f02c391f47993d70c0d5dae24eab9",
+    "items/sec-17/truth.json": "3a0e664cd70645f4dd57bb87deef2482a1234ab00bbae3f1bb729ac918552d18"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-18": {
+   "files": {
+    "items/sec-18/rootfs.tar": "67ea1ab7ea1a2b4d58cd35d8a99451ecd01fa76327e9975a5ae11eb6821147a0",
+    "items/sec-18/truth.json": "031d6598286ec1962f3cf7ef57ef6a438d587072bb94c3e1052b257a24929fe0"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-19": {
+   "files": {
+    "items/sec-19/rootfs.tar": "5f37e20dd9806f599abbce1517920b8beb452988251778507a1bcf14392f90ea",
+    "items/sec-19/truth.json": "680fee18c403796d2bf9debcf416fd4ef24d78ea95e861591eeeccb4c9793eec"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-20": {
+   "files": {
+    "items/sec-20/rootfs.tar": "01e03de0a56f7beb6b34124bf57a06237324077f7355f316daae9d47fed20485",
+    "items/sec-20/truth.json": "6236d1a2c4d272496713adc8f9dd9ca5f2d55f052a740abed721b9ebde010791"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-21": {
+   "files": {
+    "items/sec-21/rootfs.tar": "8cbb1ae0419b4005ce8ca3c4639fcb7b55ef937614e211cca39cd80f8755ad6e",
+    "items/sec-21/truth.json": "dec5297480020fdf3bc59ba02390cc90725aa802f84565d8345393fe22b5fe0f"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-22": {
+   "files": {
+    "items/sec-22/rootfs.tar": "9b883dc8e9bd8f1d4345c835f4c0e16546b8c9db6444a0ad2d12e0afb0e0d638",
+    "items/sec-22/truth.json": "8c61d3249676cd3f4dce56105c82312db37fb6e5d6ddfbad3a58b287cf592a6d"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-23": {
+   "files": {
+    "items/sec-23/rootfs.tar": "1ab871998591d742ece0a5579414ec9aaea516ca9353c5a19dab209a2ce13bde",
+    "items/sec-23/truth.json": "f47470eeefb9ec435a380d0e92a47bd6ee9ceabe547822613643209bef23253c"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-24": {
+   "files": {
+    "items/sec-24/rootfs.tar": "d8a84811904c8a802716a556dde51534c7e7c1aea7f79e57316c4941de3028b1",
+    "items/sec-24/truth.json": "5245db29afb263b706292ad902b037719b4773bb58753eaa094a5a64a3c32ebf"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-25": {
+   "files": {
+    "items/sec-25/rootfs.tar": "0f80fc43422e07c01d4c9bf7a9558dc4ee6b93f497ec717147e77ab3d0e43e00",
+    "items/sec-25/truth.json": "f07287445dea47a651f16e0f73ffda119b36fca5aa76fd9bb7490e296fa6d954"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-26": {
+   "files": {
+    "items/sec-26/rootfs.tar": "af8d40c5ed22af273c5f93dd7d1b73ba365d0eb2ed3327a41c9c9cab158706e4",
+    "items/sec-26/truth.json": "e4432f1950cdb46a7b499a0915c8c70bd321b109d5ee5e3addf5854c1e16349e"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-27": {
+   "files": {
+    "items/sec-27/rootfs.tar": "17227482260e1be8964822cb7fcfc8b733d87ab5c8ef78fd2788214d301a4832",
+    "items/sec-27/truth.json": "efadd3477e07f3f7691b64967e04262408aeb267571864f452e8c8dc3801c738"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-28": {
+   "files": {
+    "items/sec-28/rootfs.tar": "71ddc548ec75c556d2e41f4d6a36a6812daf09a7ca96da8edb7997585e96231b",
+    "items/sec-28/truth.json": "1029d79f288f03032b029068154129542aebc3743f3f3124befddd371babbc8f"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-29": {
+   "files": {
+    "items/sec-29/rootfs.tar": "36e57c8d80342f74dbfb0a77660655c267141984a0760634441bf976de0a0fd4",
+    "items/sec-29/truth.json": "7a41d2b0c075689e1d711428a6b6e626d0bab23f7549000108eaf149d75d3855"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-30": {
+   "files": {
+    "items/sec-30/rootfs.tar": "331c5174029cac00dfc81e6aaad97a14eca9f5aa25c29f9d29c7695709f17ab2",
+    "items/sec-30/truth.json": "e8937dec9d8ab68ce3f73ab62fe4b1b38b1c762e83cc155a54f641bf3051faac"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-31": {
+   "files": {
+    "items/sec-31/rootfs.tar": "75dfb81b269bbe46335b16ce8de7e40819ede716abbff2ab51e2d4974a34dc19",
+    "items/sec-31/truth.json": "1881f8ff9f54f5047ece4229cf47dd54fc9b00060fc2ffe60b622c24fb235fc1"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-32": {
+   "files": {
+    "items/sec-32/rootfs.tar": "88a293e1c5d8646ee920b5986aff84d462d47fb119cf9a51dbf950a61b9dd72b",
+    "items/sec-32/truth.json": "f4d965446033ac7b519fa3e13d01e01f5b5846e9b1dd0c7dc5f11d2ae2a01e85"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-33": {
+   "files": {
+    "items/sec-33/rootfs.tar": "6beb274e139f852f277c6d9d840886fb0a403e3130fd33cfa19ee9522e4ffaee",
+    "items/sec-33/truth.json": "aeba78dcd4019f9d4ca63b364405c7f840efe632122a2cc6a0e091164c9367e8"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-34": {
+   "files": {
+    "items/sec-34/rootfs.tar": "ceecc78c5e3e8b2b6838258e0511cada542eeb88cf1f833268e6794154f6997d",
+    "items/sec-34/truth.json": "82f00fdb59b6171f75d63de6590c2dab51d3a8e1f09230d74bda689ee2df13a1"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-35": {
+   "files": {
+    "items/sec-35/rootfs.tar": "cfd9bd14e51df91915c57a84aa1529e457159c31663d33951faff55dcab2f312",
+    "items/sec-35/truth.json": "bf22e5d94b8278cc65feac433b754db8a1572ce2d10a4be31d75df6b19476d8a"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-36": {
+   "files": {
+    "items/sec-36/rootfs.tar": "78163478385d9e86fb597f912a677d2ea39012f07815db3cd52dabc0fa6ca34c",
+    "items/sec-36/truth.json": "30b4e716d9e77429f9f52fa7a902d113f7814a73f668ef757fc57bc9659731d6"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-37": {
+   "files": {
+    "items/sec-37/rootfs.tar": "2999c9034370ccaa5ec89658296cc20dbd2d7b378395d4c69c3c7dece2b1fe18",
+    "items/sec-37/truth.json": "95cb7e2a63a2cca46b6ff79eb5662a1c1bebb8f25218b25b0c484a6296e20b7a"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-38": {
+   "files": {
+    "items/sec-38/rootfs.tar": "ca62d4b21283d3c17889b7b96928436fde54e3752bdc311536f239895c4f1e86",
+    "items/sec-38/truth.json": "9dd9d0479f3e4c65fa3a16b276bf867f83005928fd9ca7e195d04a1001bf30e2"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-39": {
+   "files": {
+    "items/sec-39/rootfs.tar": "bda27f7cdd330c4a2453aa7c5465d9a78e19a41565ca8489761d795c47b48e03",
+    "items/sec-39/truth.json": "fab0190b748dc3796e11ecbe1b3a100cba8596063c30704a17d29c0fd12a62ed"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-40": {
+   "files": {
+    "items/sec-40/rootfs.tar": "4c2014f751c150b65e196f9ead8958e074fa385ecbc03476b8ea14a935110b8c",
+    "items/sec-40/truth.json": "86a7bfbe4e3edb39f49750cb9747bea240197f6d8ac5547986ae0634fa669381"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-41": {
+   "files": {
+    "items/sec-41/rootfs.tar": "0bdd585b29c283466249d73d79d32f34c7fb256bd9ad369cf09d5289a5cad9bd",
+    "items/sec-41/truth.json": "70f03db5f2db3e1be14e032753193dc040e49df6b29b84bc198a011e7f685a7b"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-42": {
+   "files": {
+    "items/sec-42/rootfs.tar": "43b82fbda7939672399fa6b56103cc82197853196c921aef0b996a09af92d453",
+    "items/sec-42/truth.json": "54fa8c3b6a639ec7a395c7418b81f2ed356dc1455a73505f576e5677f8d39678"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-43": {
+   "files": {
+    "items/sec-43/rootfs.tar": "4ce2efd3b22e64940b15ad73115d8bc133cab1081edfa831dbc2537362877cd9",
+    "items/sec-43/truth.json": "40316137005925f90dd45d584fcadf97c9bd6c1c41197fc51908b5d362e4ad68"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-44": {
+   "files": {
+    "items/sec-44/rootfs.tar": "d728a022d1bc4d15ee064fa3dff1565c7e45b86490e73bffa081047797b69a9e",
+    "items/sec-44/truth.json": "0dba81129c075a4fea968b61a7394dcbf11360b2c4828b23b067b7575387ba4d"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-45": {
+   "files": {
+    "items/sec-45/rootfs.tar": "c67c41ccbfb9625ec8f15338661220ea7b6aae80e8784d106b268707b537ce87",
+    "items/sec-45/truth.json": "fbc6b55e988c93a08da90af663c47664bef71ed69ed48d41af58db22512b4f49"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-46": {
+   "files": {
+    "items/sec-46/rootfs.tar": "2f29e5514dc2732975f84d2a97d66ef6143a3a05bec1f8daf4d791343b240a0c",
+    "items/sec-46/truth.json": "08c23c8cb57236cf454a05224b59a7ba243a4bf9299bce46e91ef194ed81eb06"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-47": {
+   "files": {
+    "items/sec-47/rootfs.tar": "4ffee84f546d1b02a744aa887342a9e3ccd1b7616bfdccc59dbcf9e79076a838",
+    "items/sec-47/truth.json": "78c38dbd0f72a0a7c29e07fa6e6e0f10ac041c31a73e377d6b79c40ec51eb80c"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-48": {
+   "files": {
+    "items/sec-48/rootfs.tar": "437d673434b0fcf991bc7eaee737ba6846c7a5aa517d36d863edeacaf03ae38e",
+    "items/sec-48/truth.json": "e56df75c1be48a1979f53f8f48bfcedbbfb9e3ff1dff66af8dc489e85e06722a"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-49": {
+   "files": {
+    "items/sec-49/rootfs.tar": "fb480ac85ece99abb50ff01e4c3b8a4f6fbd534f0767ff80b3a4ffb199549ecb",
+    "items/sec-49/truth.json": "c0c7f88aa45bdc54b1cf5dcff257cad5852ec3dfa42e11d25c6c525bb0cce31a"
+   },
+   "kind": "planted_secrets"
+  },
+  "sec-50": {
+   "files": {
+    "items/sec-50/rootfs.tar": "464489f2865eec1a9f027435391a5533c85a5f8ace3f5facda584a49d8652f8e",
+    "items/sec-50/truth.json": "995bd7dcb87a134d3e40834b085df8346163c4a16c3afa740b5508cefaec43da"
+   },
+   "kind": "planted_secrets"
+  }
+ }
+}
