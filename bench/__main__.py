@@ -1,0 +1,80 @@
+"""python -m bench build|verify|score|card ...
+
+  build  CORPUS [--limit N]          download or build a corpus into the data root, record its manifest and split
+  verify CORPUS                      check every stored item against its manifest hash
+  score  CORPUS --split S [--tool T] run the tool on the corpus items of split S (if not run yet) and score them
+  card   --split S [--commit C]      print the computed 1-5 scorecard
+  gate   --phase N                   held-out run of every available corpus, scorecard, ledger entry
+"""
+
+from __future__ import annotations
+
+import argparse
+import importlib
+import json
+import sys
+
+from .common import append_ledger, git_commit, verify_manifest
+
+
+def _mod(kind: str, corpus: str):
+    return importlib.import_module(f"bench.{kind}.{corpus}")
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(prog="bench")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("corpus")
+    b.add_argument("--limit", type=int)
+    v = sub.add_parser("verify")
+    v.add_argument("corpus")
+    s = sub.add_parser("score")
+    s.add_argument("corpus")
+    s.add_argument("--split", default="tuning", choices=["tuning", "heldout"])
+    s.add_argument("--tool", default="firmbom")
+    s.add_argument("--commit")
+    c = sub.add_parser("card")
+    c.add_argument("--split", default="tuning", choices=["tuning", "heldout"])
+    c.add_argument("--commit")
+    g = sub.add_parser("gate")
+    g.add_argument("--phase", type=int, required=True)
+    g.add_argument("--corpora", nargs="*")
+    a = ap.parse_args(argv)
+
+    if a.cmd == "build":
+        _mod("corpora", a.corpus).build(limit=a.limit)
+        return 0
+    if a.cmd == "verify":
+        bad = verify_manifest(a.corpus)
+        for x in bad[:50]:
+            print(x)
+        print(f"{a.corpus}: {'OK' if not bad else f'{len(bad)} problems'}")
+        return 1 if bad else 0
+    if a.cmd == "score":
+        commit = a.commit or git_commit()
+        m = _mod("scorers", a.corpus).score(a.split, commit, tool=a.tool)
+        print(json.dumps(m, indent=1, sort_keys=True))
+        return 0
+    if a.cmd == "card":
+        from .scorecard import main as card
+        return card(["--commit", a.commit or git_commit(), "--split", a.split])
+    if a.cmd == "gate":
+        from .scorecard import compute, load_metrics
+        commit = git_commit()
+        if commit.endswith("-dirty"):
+            print("gate: commit the source first; a gate run must name a clean commit", file=sys.stderr)
+            return 2
+        for corpus in a.corpora or []:
+            _mod("scorers", corpus).score("heldout", commit)
+        areas = compute(load_metrics("heldout", commit))
+        append_ledger({"phase": a.phase, "commit": commit, "corpora": a.corpora,
+                       "scores": {k: v["score"] for k, v in areas.items()}})
+        for k, v in areas.items():
+            print(f"{k:16} {v['score']}")
+        return 0
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

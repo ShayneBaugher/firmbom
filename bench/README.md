@@ -1,0 +1,42 @@
+# firmbom benchmark harness
+
+The scorecard in `thresholds.json` turns benchmark results into a 1–5 score per area. A score is only
+claimed from **held-out** items, from a **clean commit**, and every gate run is appended to `ledger.jsonl`.
+
+## Layout
+
+- `common.py`: data root (`FIRMBOM_BENCH`, default `D:\firmbom-bench`), frozen splits, manifests, running firmbom.
+- `corpora/<X>.py`: `build(limit=None)` downloads or builds corpus X into `<data root>/corpora/<X>/items/<id>/`,
+  writes each item's `truth.json`, records file hashes in `manifests/<X>.json` and assigns the split.
+  `items()` returns `[(item_id, image_path, truth_path)]`.
+- `scorers/<X>.py`: `score(split, commit, tool="firmbom") -> metrics`; runs the tool on the split's items when
+  no run exists yet, computes the metrics independently of firmbom's own code, and saves them with
+  `scorecard.save_result`.
+- `splits/<X>.json`: item → tuning or heldout. Assignments never change; new items are placed by a salted hash.
+- `manifests/<X>.json`: item → files and SHA-256. `python -m bench verify X` checks them.
+- `thresholds.json`: per area, metric thresholds for levels 3, 4 and 5.
+- `capabilities.json`: per area, the capability tests whose pass share feeds the `cap.<area>` metric.
+
+## Rules
+
+1. Truth never comes from firmbom. It comes from package managers run inside the original image, build
+   manifests, distribution security trackers, construction, or labellers who never see firmbom output.
+2. Tune on `tuning` only. Held-out results are computed only by `python -m bench gate`, at most three times
+   per phase; each run is in the ledger.
+3. Scorers may not import `firmbom`.
+
+## Corpora
+
+| Id | Contents | Truth |
+|---|---|---|
+| A | Distribution container images (Debian, Ubuntu, Alpine, Fedora, openSUSE, Arch) across architectures, package database removed | Package manager queried inside the image before removal |
+| B | OpenWrt release images and Buildroot builds | Build manifests |
+| C | Static, stripped programs linking known library releases | Construction |
+| D | RTOS sample builds (Zephyr, ESP-IDF, FreeRTOS, NuttX) | Build SBOMs |
+| E | Public vendor firmware | Coverage statistics; a labelled subset |
+| F | Vulnerability truth for corpus A; security-update binary pairs | Distribution security trackers |
+| G | Filesystem and archive images built by the reference tools | The input trees |
+| H | Hostile inputs per handler | Construction (must not crash, hang or exceed limits) |
+| J | Juliet C/C++ binaries, deliberately vulnerable images | Juliet labels, documented flaws |
+| K | Licence texts | SPDX licence list, DEP-5 copyright files |
+| L | Planted secrets and look-alikes | Construction |

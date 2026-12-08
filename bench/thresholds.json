@@ -1,0 +1,100 @@
+{
+ "_doc": "Per area: metrics with the value needed for levels 3, 4 and 5. 'dir' is 'up' (higher is better) or 'down'. An area's score is the lowest level any of its metrics reaches; a metric that was not measured counts as level 1, a measured one below level 3 as level 2. Capability metrics are the share of that area's capability tests that pass (bench/capabilities.json).",
+ "unpacking": [
+  {"id": "G.file_completeness", "dir": "up", "l3": 0.85, "l4": 0.93, "l5": 0.98},
+  {"id": "G.content_identical", "dir": "up", "l3": 0.85, "l4": 0.93, "l5": 0.98},
+  {"id": "E.rootfs_or_reason", "dir": "up", "l3": 0.70, "l4": 0.82, "l5": 0.90},
+  {"id": "E.silent_incomplete", "dir": "down", "l3": 0.10, "l4": 0.03, "l5": 0.0},
+  {"id": "H.failures", "dir": "down", "l3": 5, "l4": 1, "l5": 0},
+  {"id": "G.margin_vs_best_open", "dir": "up", "l3": -0.05, "l4": 0.0, "l5": 0.0001},
+  {"id": "cap.unpacking", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0}
+ ],
+ "identification": [
+  {"id": "A.name_version_recall", "dir": "up", "l3": 0.75, "l4": 0.90, "l5": 0.97},
+  {"id": "A.wrong_rate", "dir": "down", "l3": 0.03, "l4": 0.01, "l5": 0.005},
+  {"id": "B.name_version_recall", "dir": "up", "l3": 0.60, "l4": 0.78, "l5": 0.90},
+  {"id": "B.wrong_rate", "dir": "down", "l3": 0.05, "l4": 0.02, "l5": 0.01},
+  {"id": "C.component_recall", "dir": "up", "l3": 0.40, "l4": 0.75, "l5": 0.92},
+  {"id": "C.exact_version", "dir": "up", "l3": 0.30, "l4": 0.55, "l5": 0.75},
+  {"id": "C.minor_version", "dir": "up", "l3": 0.40, "l4": 0.75, "l5": 0.90},
+  {"id": "C.false_per_100_binaries", "dir": "down", "l3": 5, "l4": 2, "l5": 1},
+  {"id": "D.module_recall", "dir": "up", "l3": 0.45, "l4": 0.70, "l5": 0.85},
+  {"id": "D.wrong_rate", "dir": "down", "l3": 0.06, "l4": 0.03, "l5": 0.02},
+  {"id": "E.labelled_recall", "dir": "up", "l3": 0.60, "l4": 0.75, "l5": 0.85},
+  {"id": "E.labelled_wrong", "dir": "down", "l3": 0.08, "l4": 0.05, "l5": 0.03},
+  {"id": "A.recall_margin_vs_best_open", "dir": "up", "l3": 0.0, "l4": 0.08, "l5": 0.15},
+  {"id": "cap.identification", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0}
+ ],
+ "composition": [
+  {"id": "O.schema_errors", "dir": "down", "l3": 5, "l4": 1, "l5": 0},
+  {"id": "O.sbomqs_min", "dir": "up", "l3": 7.0, "l4": 8.5, "l5": 9.5},
+  {"id": "O.shuffle_invariant", "dir": "up", "l3": 0.9, "l4": 1.0, "l5": 1.0},
+  {"id": "O.unbased_fields", "dir": "down", "l3": 50, "l4": 5, "l5": 0},
+  {"id": "O.compose_seconds_100k", "dir": "down", "l3": 1800, "l4": 600, "l5": 300},
+  {"id": "O.sbom_roundtrip_loss", "dir": "down", "l3": 0.2, "l4": 0.05, "l5": 0.0},
+  {"id": "O.mutation_kill", "dir": "up", "l3": 0.5, "l4": 0.7, "l5": 0.8},
+  {"id": "cap.composition", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0}
+ ],
+ "vulnerabilities": [
+  {"id": "F.recall", "dir": "up", "l3": 0.85, "l4": 0.94, "l5": 0.98},
+  {"id": "F.precision", "dir": "up", "l3": 0.80, "l4": 0.90, "l5": 0.95},
+  {"id": "V.comparator_agreement", "dir": "up", "l3": 0.99, "l4": 0.999, "l5": 1.0},
+  {"id": "F.unanalysed_cve_coverage", "dir": "up", "l3": 0.3, "l4": 0.7, "l5": 0.9},
+  {"id": "F.margin_vs_best_open", "dir": "up", "l3": -0.05, "l4": 0.0, "l5": 0.0001},
+  {"id": "cap.vulnerabilities", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0}
+ ],
+ "applicability": [
+  {"id": "F.pair_decided", "dir": "up", "l3": 0.2, "l4": 0.5, "l5": 0.7},
+  {"id": "F.pair_correct", "dir": "up", "l3": 0.9, "l4": 0.95, "l5": 0.97},
+  {"id": "F.pair_false_fixed", "dir": "down", "l3": 0.02, "l4": 0.01, "l5": 0.005},
+  {"id": "A.userland_status_share", "dir": "up", "l3": 0.1, "l4": 0.3, "l5": 0.5},
+  {"id": "O.vex_validator_errors", "dir": "down", "l3": 5, "l4": 1, "l5": 0},
+  {"id": "cap.applicability", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0}
+ ],
+ "licences": [
+  {"id": "K.spdx_text_accuracy", "dir": "up", "l3": 0.8, "l4": 0.95, "l5": 0.99},
+  {"id": "K.precision", "dir": "up", "l3": 0.8, "l4": 0.9, "l5": 0.95},
+  {"id": "K.recall", "dir": "up", "l3": 0.7, "l4": 0.9, "l5": 0.95},
+  {"id": "A.licence_unknown_rate", "dir": "down", "l3": 0.15, "l4": 0.07, "l5": 0.03},
+  {"id": "K.margin_vs_scancode", "dir": "up", "l3": -0.1, "l4": -0.02, "l5": 0.0},
+  {"id": "cap.licences", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0}
+ ],
+ "secrets": [
+  {"id": "L.recall", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 0.95},
+  {"id": "L.precision", "dir": "up", "l3": 0.8, "l4": 0.9, "l5": 0.95},
+  {"id": "L.value_leaks", "dir": "down", "l3": 0, "l4": 0, "l5": 0},
+  {"id": "J.planted_credentials_found", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0},
+  {"id": "cap.secrets", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0}
+ ],
+ "weaknesses": [
+  {"id": "A.checksec_agreement", "dir": "up", "l3": 0.95, "l4": 0.99, "l5": 0.995},
+  {"id": "J.cwes_meeting_bar", "dir": "up", "l3": 5, "l4": 15, "l5": 30},
+  {"id": "J.mcu_cwes_meeting_bar", "dir": "up", "l3": 2, "l4": 5, "l5": 10},
+  {"id": "J.planted_flaws_found", "dir": "up", "l3": 0.5, "l4": 0.8, "l5": 1.0},
+  {"id": "O.cbom_valid", "dir": "up", "l3": 0.5, "l4": 0.9, "l5": 1.0},
+  {"id": "cap.weaknesses", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0}
+ ],
+ "regulatory": [
+  {"id": "R.frameworks_covered", "dir": "up", "l3": 2, "l4": 5, "l5": 8},
+  {"id": "R.untraceable_claims", "dir": "down", "l3": 5, "l4": 1, "l5": 0},
+  {"id": "R.bsi_tr03183_pass", "dir": "up", "l3": 0.5, "l4": 0.9, "l5": 1.0},
+  {"id": "R.ntia_pass", "dir": "up", "l3": 0.9, "l4": 1.0, "l5": 1.0},
+  {"id": "cap.regulatory", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0}
+ ],
+ "ui_analyst": [
+  {"id": "U.workflows_passing", "dir": "up", "l3": 0.5, "l4": 0.8, "l5": 1.0},
+  {"id": "U.p95_list_ms_1m", "dir": "down", "l3": 2000, "l4": 800, "l5": 300},
+  {"id": "U.axe_violations", "dir": "down", "l3": 10, "l4": 1, "l5": 0},
+  {"id": "U.keyboard_workflows", "dir": "up", "l3": 0.5, "l4": 0.8, "l5": 1.0},
+  {"id": "U.integrity_tests", "dir": "up", "l3": 0.6, "l4": 0.9, "l5": 1.0},
+  {"id": "cap.ui_analyst", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0}
+ ],
+ "ui_server": [
+  {"id": "S.asvs_l2_pass", "dir": "up", "l3": 0.6, "l4": 0.9, "l5": 1.0},
+  {"id": "S.zap_medium_plus", "dir": "down", "l3": 5, "l4": 1, "l5": 0},
+  {"id": "S.route_role_matrix", "dir": "up", "l3": 0.8, "l4": 0.95, "l5": 1.0},
+  {"id": "S.restore_drill", "dir": "up", "l3": 0, "l4": 1, "l5": 1},
+  {"id": "S.load_p95_ms", "dir": "down", "l3": 3000, "l4": 1000, "l5": 300},
+  {"id": "cap.ui_server", "dir": "up", "l3": 0.6, "l4": 0.85, "l5": 1.0}
+ ]
+}

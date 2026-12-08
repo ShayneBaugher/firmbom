@@ -1,0 +1,158 @@
+"""Shared helpers for the benchmark harness: data locations, frozen splits, manifests, running scanners.
+
+Benchmark data (images, scan outputs) never lives in the repository. It lives under ``FIRMBOM_BENCH``
+(default ``D:\\firmbom-bench`` on Windows, ``~/firmbom-bench`` elsewhere). The repository keeps only the
+scripts, the frozen split files and the item manifests (hashes), so every corpus can be rebuilt and checked.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+from typing import Any, Iterable
+
+REPO = Path(__file__).resolve().parent.parent
+BENCH_SRC = Path(__file__).resolve().parent
+SPLITS = BENCH_SRC / "splits"
+MANIFESTS = BENCH_SRC / "manifests"
+LEDGER = BENCH_SRC / "ledger.jsonl"
+
+
+def data_root() -> Path:
+    env = os.environ.get("FIRMBOM_BENCH")
+    if env:
+        return Path(env)
+    if os.name == "nt":
+        return Path(r"D:\firmbom-bench")
+    return Path.home() / "firmbom-bench"
+
+
+def corpus_dir(corpus: str) -> Path:
+    p = data_root() / "corpora" / corpus
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def runs_dir(corpus: str, tool: str, commit: str) -> Path:
+    p = data_root() / "runs" / corpus / tool / commit
+    p.mkdir(parents=True, exist_ok=True)
+    return p
+
+
+def sha256_file(path: Path, bufsize: int = 1 << 20) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while True:
+            b = f.read(bufsize)
+            if not b:
+                break
+            h.update(b)
+    return h.hexdigest()
+
+
+# ---- frozen splits ---------------------------------------------------------------------------------------
+
+def _split_file(corpus: str) -> Path:
+    return SPLITS / f"{corpus}.json"
+
+
+def load_split(corpus: str) -> dict[str, Any]:
+    p = _split_file(corpus)
+    if p.exists():
+        return json.loads(p.read_text(encoding="utf-8"))
+    return {"corpus": corpus, "salt": hashlib.sha256(f"firmbom-bench:{corpus}".encode()).hexdigest()[:16],
+            "heldout_share": 0.5, "items": {}}
+
+
+def assign(corpus: str, item_ids: Iterable[str]) -> dict[str, str]:
+    """Assign items to 'tuning' or 'heldout'. An assignment, once written, never changes; new items are placed
+    by a salted hash, so the split cannot be steered by choosing which items to add."""
+    s = load_split(corpus)
+    items: dict[str, str] = s["items"]
+    changed = False
+    for i in sorted(set(item_ids)):
+        if i in items:
+            continue
+        h = int(hashlib.sha256(f"{s['salt']}:{i}".encode()).hexdigest()[:8], 16) / 0xFFFFFFFF
+        items[i] = "heldout" if h < s["heldout_share"] else "tuning"
+        changed = True
+    if changed:
+        SPLITS.mkdir(parents=True, exist_ok=True)
+        _split_file(corpus).write_text(json.dumps(s, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    return items
+
+
+def split_of(corpus: str, item: str) -> str | None:
+    return load_split(corpus)["items"].get(item)
+
+
+# ---- manifests ---------------------------------------------------------------------------------------------
+
+def load_manifest(corpus: str) -> dict[str, Any]:
+    p = MANIFESTS / f"{corpus}.json"
+    if p.exists():
+        return json.loads(p.read_text(encoding="utf-8"))
+    return {"corpus": corpus, "items": {}}
+
+
+def save_manifest(corpus: str, m: dict[str, Any]) -> None:
+    MANIFESTS.mkdir(parents=True, exist_ok=True)
+    m["items"] = dict(sorted(m["items"].items()))
+    (MANIFESTS / f"{corpus}.json").write_text(json.dumps(m, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def verify_manifest(corpus: str) -> list[str]:
+    """Problems: items whose files are missing or whose hashes differ from the manifest."""
+    m = load_manifest(corpus)
+    root = corpus_dir(corpus)
+    bad = []
+    for item, rec in m["items"].items():
+        for rel, digest in rec.get("files", {}).items():
+            p = root / rel
+            if not p.exists():
+                bad.append(f"{item}: {rel} missing")
+            elif sha256_file(p) != digest:
+                bad.append(f"{item}: {rel} hash differs")
+    return bad
+
+
+# ---- running tools -----------------------------------------------------------------------------------------
+
+def git_commit() -> str:
+    try:
+        out = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--short=10", "HEAD"], capture_output=True,
+                             text=True, timeout=30)
+        dirty = subprocess.run(["git", "-C", str(REPO), "status", "--porcelain", "--", "src"], capture_output=True,
+                               text=True, timeout=30).stdout.strip()
+        return out.stdout.strip() + ("-dirty" if dirty else "")
+    except (OSError, subprocess.SubprocessError):
+        return "unknown"
+
+
+def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: int = 7200) -> dict[str, Any]:
+    """Scan one image with the firmbom in this repository; returns exit code and wall time."""
+    out.mkdir(parents=True, exist_ok=True)
+    cmd = [sys.executable, "-c", "from firmbom.cli import main; raise SystemExit(main())", "scan", str(image),
+           "-o", str(out), "-f", "json", "cyclonedx", "spdx"] + list(args or [])
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")
+    t0 = time.time()
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env)
+        code, err = p.returncode, p.stderr[-4000:]
+    except subprocess.TimeoutExpired:
+        code, err = -9, "timeout"
+    rec = {"exit": code, "seconds": round(time.time() - t0, 1), "stderr_tail": err}
+    (out / "run.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
+    return rec
+
+
+def append_ledger(entry: dict[str, Any]) -> None:
+    entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), **entry}
+    with open(LEDGER, "a", encoding="utf-8") as f:
+        f.write(json.dumps(entry, sort_keys=True) + "\n")
