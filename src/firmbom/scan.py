@@ -48,6 +48,8 @@ class ScanResult:
     hardening: dict[str, Any] = field(default_factory=dict)
     # preset accounts, password hash schemes and SSH keys (firmbom.credentials)
     credentials: dict[str, Any] = field(default_factory=dict)
+    # secrets in file contents: fixed-format tokens, JWTs, signing secrets, passwords (firmbom.secrets)
+    secrets: dict[str, Any] = field(default_factory=dict)
 
 
 def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None) -> dict[str, Any]:
@@ -545,15 +547,17 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
                      tree=tree, info=info, coverage=cov, errors=errors, images=images,
                      kernel_configs=list(facts.kernel_configs))
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
-    try:
-        res.hardening = hardening_overview(tree, facts, extra["file_owner"], {c.bom_ref: c.name for c in comps})
-    except Exception:  # noqa: BLE001 - an overview never stops the scan
-        log.exception("hardening overview failed")
-    try:
-        from .credentials import overview as credentials_overview
-        res.credentials = credentials_overview(view)
-    except Exception:  # noqa: BLE001
-        log.exception("credentials overview failed")
+    from .credentials import overview as credentials_overview
+    from .secrets import overview as secrets_overview
+    overviews = (("hardening", lambda: hardening_overview(tree, facts, extra["file_owner"],
+                                                         {c.bom_ref: c.name for c in comps})),
+                 ("credentials", lambda: credentials_overview(view)), ("secrets", lambda: secrets_overview(view)))
+    for name, fn in overviews:
+        try:
+            setattr(res, name, fn())
+        except Exception as e:  # noqa: BLE001 - an overview never stops the scan, but its loss makes it partial
+            log.exception("%s overview failed", name)
+            res.errors.append({"where": f"{name} overview", "error": f"{type(e).__name__}: {e}"[:500]})
     res.timings = {"seconds_extract": round(t_extract, 1), "seconds_total": round(time.monotonic() - t0, 1),
                    "detector_seconds": timings}
     reasons = completeness(res)
@@ -613,6 +617,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             "license_compliance": license_compliance(res),
             **({"hardening": res.hardening} if res.hardening else {}),
             **({"credentials": res.credentials} if res.credentials else {}),
+            **({"secrets": res.secrets} if res.secrets.get("findings") else {}),
             **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),

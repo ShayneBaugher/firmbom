@@ -604,3 +604,25 @@ def test_embedded_copy_is_nested_not_a_dependency(tmp_path):
 def test_linking_exceptions_keep_the_components_own_obligations():
     from firmbom.compliance import classify
     assert classify("GPL-2.0-only WITH Linux-syscall-note")[0] == "weak-copyleft"  # a kernel is not permissive
+
+
+def test_a_failed_overview_makes_the_scan_partial(tmp_path, monkeypatch):
+    import tarfile
+
+    from firmbom import secrets
+    from firmbom.cli import main
+
+    def boom(view):
+        raise RuntimeError("acme overview fault")
+
+    monkeypatch.setattr(secrets, "overview", boom)
+    src = tmp_path / "acme.conf"
+    src.write_bytes(b"x=1\n")
+    img = tmp_path / "acme.tar"
+    with tarfile.open(img, "w") as t:
+        t.add(src, arcname="etc/acme.conf")
+    out = tmp_path / "out"
+    assert main(["scan", str(img), "-o", str(out), "-f", "json"]) == 4
+    doc = json.loads((out / "scan.json").read_text(encoding="utf-8"))
+    assert doc["info"]["scan_status"] == "partial"
+    assert any(e["where"] == "secrets overview" for e in doc["errors"])

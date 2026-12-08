@@ -96,6 +96,13 @@ def credential_predictions(cred: dict[str, Any], item: str) -> list[tuple[str, s
     return out
 
 
+def secret_predictions(sec: dict[str, Any], item: str) -> list[tuple[str, str, str]]:
+    """Predicted (item, path, kind) from firmbom's ``secrets`` section (firmbom.secrets): the kinds are already in
+    the truth vocabulary (api_token, signing_secret, password)."""
+    return [(item, relpath_in_tar(str(f.get("path", "")), item), str(f.get("kind", "")))
+            for f in (sec or {}).get("findings", [])]
+
+
 def firmbom_predictions(run_dir: Path, item: str) -> list[tuple[str, str, str]]:
     scan = json.loads((run_dir / "scan.json").read_text(encoding="utf-8"))
     out: list[tuple[str, str, str]] = []
@@ -106,6 +113,7 @@ def firmbom_predictions(run_dir: Path, item: str) -> list[tuple[str, str, str]]:
         for f in c.get("files", []):
             out.append((item, relpath_in_tar(f, item), kind))
     out += credential_predictions(scan.get("credentials") or {}, item)
+    out += secret_predictions(scan.get("secrets") or {}, item)
     return out
 
 
@@ -244,11 +252,15 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     for iid, d in dirs.items():
         if d is not None:
             preds.extend(firmbom_predictions(d, iid))
-    s = _summary(rows, preds, ids)
+    # A certificate is public material, not a secret: its cryptographic-asset component stays in the SBOM but is
+    # not a secret prediction. The precision with certificates counted is kept in the detail.
+    s = _summary(rows, [p for p in preds if p[2] != "certificate"], ids)
+    s_all = _summary(rows, preds, ids)
     leaked, leaked_at = count_leaks([d for d in dirs.values() if d is not None], leaks)
     metrics = {"L.recall": s["recall"], "L.precision": s["precision"], "L.value_leaks": float(leaked)}
     detail = {**s, "items": len(its), "firmbom_missing_runs": [i for i, d in dirs.items() if d is None],
-              "leaked_at": leaked_at[:100]}
+              "leaked_at": leaked_at[:100], "precision_counting_certificates": s_all["precision"],
+              "predicted_counting_certificates": s_all["predicted"]}
     for bt in ("trufflehog", "detect-secrets"):
         detail[f"baseline_{bt}"] = _summary(rows, _baseline(bt, its, split), ids)
     save_result(split, commit, "L", metrics, detail=detail)

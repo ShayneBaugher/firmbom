@@ -145,6 +145,8 @@ def analyze(files: Iterable[tuple[str, Callable[[], bytes]]]) -> dict[str, Any]:
 
 
 def overview(view) -> dict[str, Any]:
-    files = [(n.path, (lambda n=n: view.read(n, MAX_READ))) for n in view.leaf_files()
+    # every file node, not only the leaves: an account database or key file inside a nested filesystem is
+    # reached the same way as one at the top of the image; a database is matched wherever an etc/ directory is
+    files = [(n.path, (lambda n=n: view.read(n, MAX_READ))) for n in view.files()
              if n.path.endswith(("etc/passwd", "etc/shadow", "authorized_keys", "authorized_keys2"))]
     return analyze(files)

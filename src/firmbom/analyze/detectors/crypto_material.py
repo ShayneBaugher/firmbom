@@ -20,6 +20,7 @@ import re
 import warnings
 
 from ...model import Candidate, Evidence
+from ..keyformats import pgp_armored, whole_file_keys
 
 try:  # optional at import time: without it the detector reports nothing
     from cryptography import x509
@@ -29,9 +30,12 @@ except Exception:  # noqa: BLE001
     x509 = None  # type: ignore[assignment]
 
 MAX_FILE = 64 << 20
+WHOLE_FILE_KEY_MAX = 16 << 20
 MAX_BLOCKS = 400
 BUNDLE = 10
 PEM_RE = re.compile(rb"-----BEGIN ([A-Z0-9 ]{3,40})-----\r?\n([A-Za-z0-9+/=\r\n:,\- ]{40,65536}?)-----END \1-----")
+PGP_ARMOR_RE = re.compile(rb"-----BEGIN PGP PRIVATE KEY BLOCK-----\r?\n(.{1,65536}?)-----END PGP PRIVATE KEY BLOCK-----",
+                          re.S)
 DER_EXT = re.compile(r"\.(?:der|cer|crt|cert)$", re.I)
 KEY_LABELS = {"PRIVATE KEY", "RSA PRIVATE KEY", "EC PRIVATE KEY", "DSA PRIVATE KEY", "ENCRYPTED PRIVATE KEY",
               "OPENSSH PRIVATE KEY"}
@@ -151,10 +155,19 @@ def scan_blob(path, name: str) -> tuple[list[dict], list[dict]]:
                                 certs.append(c)
                         elif label in KEY_LABELS:
                             keys.append(_private_key(label, m.group(0)))
+                    for m in PGP_ARMOR_RE.finditer(mm):  # armour headers (Version: GnuPG v2.0) may hold dots
+                        k = pgp_armored(m.group(1))
+                        if k:
+                            keys.append(k)
                 elif DER_EXT.search(name) and size < (64 << 10) and mm[:1] == b"\x30":
                     c = _cert(mm[:])
                     if c:
                         certs.append(c)
+                # whole-file key containers (DER, PKCS#12, JKS/JCEKS, dropbear, PuTTY, binary OpenPGP); the
+                # first byte narrows the candidates so that ordinary binaries are not read again
+                head = mm[:1]
+                if size <= WHOLE_FILE_KEY_MAX and (head in (b"\x30", b"\x00", b"P", b"\xfe", b"\xce") or head >= b"\x80"):
+                    keys.extend(whole_file_keys(mm[:], name))
     except (OSError, ValueError):
         pass
     return certs, keys
@@ -194,7 +207,7 @@ def _cert_candidate(c: dict, files: list[str]) -> Candidate:
 def _key_candidate(k: dict, files: list[str]) -> Candidate:
     ident = k.get("public_fingerprint") or hashlib.sha256((files[0] + k["label"]).encode()).hexdigest()
     crypto = {"assetType": "related-crypto-material", "relatedCryptoMaterialProperties": {
-        "type": "private-key", "format": "PEM"}}
+        "type": "private-key", "format": k.get("format", "PEM")}}
     if k["encrypted"]:  # CycloneDX 1.6 securedBy; an unencrypted key has none (firmbom:key_encrypted says so)
         crypto["relatedCryptoMaterialProperties"]["securedBy"] = {"mechanism": "PEM password-based encryption"}
     if k.get("key_size"):
@@ -209,7 +222,8 @@ def _key_candidate(k: dict, files: list[str]) -> Candidate:
     return Candidate(name=f"private-key-{ident[:12]}", version=None, type="cryptographic-asset", origin="unknown",
                      files=files, group_key=f"key:{ident}", owns_files=False, properties=props,
                      description=f"{k['label'].title()} ({props['firmbom:key_algorithm']})",
-                     evidence=[Evidence("crypto:private-key", f"PEM {k['label']}", files[0], None, 0.95)])
+                     evidence=[Evidence("crypto:private-key", f"{k.get('format', 'PEM')} {k['label']}", files[0],
+                                        None, 0.95)])
 
 
 def detect_crypto_material(view, facts) -> list[Candidate]:
