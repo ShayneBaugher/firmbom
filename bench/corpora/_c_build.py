@@ -1,4 +1,4 @@
-"""Corpus C builder (runs inside the builder container, bench/docker/C).
+﻿"""Corpus C builder (runs inside the builder container, bench/docker/C).
 
 For every (library, version, architecture, optimisation) it extracts the release tarball, builds the static library
 with the cross toolchain of the architecture, compiles the neutral test program ``prog`` against it, links it with
@@ -92,8 +92,16 @@ def build_one(lib: str, ver: str, arch: str, opt: str, tarball: Path, src_meta: 
         run(["sh", "./configure", *host, *spec.get("configure", [])], src, env, log)
         run(["make", "-j4", *spec.get("make_targets", [])], src, env, log)
     elif kind == "make":
-        run(["make", "-j4", *spec.get("make_targets", []), f"CC={a['cc']}", f"AR={a['ar']}",
+        ar_arg = f"{a['ar']} {spec['ar_flags']}" if spec.get("ar_flags") else a["ar"]
+        run(["make", "-j4", *spec.get("make_targets", []), f"CC={a['cc']}", f"AR={ar_arg}",
              f"RANLIB={a['ranlib']}", f"CFLAGS={cflags}"], src, env, log)
+    elif kind == "zlib":
+        # zlib's own configure (not autoconf): CHOST selects the cross compiler prefix
+        if a["host"]:
+            env["CHOST"] = a["host"]
+        run(["sh", "./configure", "--static"], src, env, log)
+        run(["make", "-j4", "libz.a", f"CC={a['cc']}", f"AR={a['ar']}", f"RANLIB={a['ranlib']}",
+             f"CFLAGS={cflags}"], src, env, log)
     elif kind == "cmake":
         cm = ["cmake", "-S", str(src), "-B", str(build), "-DCMAKE_SYSTEM_NAME=Linux",
               f"-DCMAKE_SYSTEM_PROCESSOR={a['proc']}", f"-DCMAKE_C_COMPILER={a['cc']}",
@@ -210,3 +218,4 @@ if __name__ == "__main__":
     except Exception:
         traceback.print_exc()
         raise SystemExit(1)
+

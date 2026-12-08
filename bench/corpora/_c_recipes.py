@@ -1,4 +1,4 @@
-"""Corpus C recipes: libraries, versions, build kinds and the neutral test programs.
+﻿"""Corpus C recipes: libraries, versions, build kinds and the neutral test programs.
 
 Imported on the host (by bench/corpora/C.py) and inside the builder container (by _c_build.py, which reads this
 file from the read-only /src mount). Nothing here depends on firmbom.
@@ -344,3 +344,203 @@ LIBS: dict[str, dict] = {
 
 # Libraries of stage 1, in build order.
 STAGE1 = ["bzip2", "xz", "lz4", "expat", "cjson", "sqlite", "mbedtls", "libjpeg-turbo", "pcre2", "jansson"]
+
+# ---- Stage 2 (batch 2): seven more libraries, three releases each ---------------------------------------------
+
+ZLIB_PROG = r"""
+#include <stdio.h>
+#include <string.h>
+#include "zlib.h"
+static unsigned char in[8192], out[16384], back[8192];
+int main(int argc, char **argv) {
+    uLongf dl = sizeof out, bl = sizeof back;
+    size_t i;
+    for (i = 0; i < sizeof in; i++) in[i] = (unsigned char)('a' + (i * 5) % 26);
+    int r1 = compress2(out, &dl, in, sizeof in, 9);
+    int r2 = uncompress(back, &bl, out, dl);
+    printf("%s %d %d %lu %lu\n", zlibVersion(), r1, r2, (unsigned long)dl, (unsigned long)bl);
+    return argc > 5;
+}
+"""
+
+ZSTD_PROG = r"""
+#include <stdio.h>
+#include "zstd.h"
+static char in[8192], out[16384], back[8192];
+int main(int argc, char **argv) {
+    size_t i, n, d;
+    for (i = 0; i < sizeof in; i++) in[i] = (char)('0' + (i % 7));
+    n = ZSTD_compress(out, sizeof out, in, sizeof in, 5);
+    d = ZSTD_decompress(back, sizeof back, out, n);
+    printf("%u %zu %zu\n", ZSTD_versionNumber(), n, d);
+    return argc > 5;
+}
+"""
+
+CARES_PROG = r"""
+#include <stdio.h>
+#include "ares.h"
+int main(int argc, char **argv) {
+    int ver = 0, rc;
+    ares_channel ch = NULL;
+    ares_library_init(ARES_LIB_INIT_ALL);
+    rc = ares_init(&ch);
+    ares_version(&ver);
+    printf("%d %d %s\n", ver, rc, ares_strerror(ARES_ENOTFOUND));
+    if (ch) ares_destroy(ch);
+    ares_library_cleanup();
+    return argc > 5;
+}
+"""
+
+NGHTTP2_PROG = r"""
+#include <stdio.h>
+#include <nghttp2/nghttp2.h>
+int main(int argc, char **argv) {
+    nghttp2_session *s = NULL;
+    nghttp2_session_callbacks *cb = NULL;
+    nghttp2_hd_deflater *def = NULL;
+    nghttp2_info *info = nghttp2_version(0);
+    nghttp2_session_callbacks_new(&cb);
+    nghttp2_session_client_new(&s, cb, NULL);
+    nghttp2_hd_deflate_new(&def, 4096);
+    printf("%s %d\n", info->version_str, s != NULL);
+    nghttp2_session_del(s);
+    nghttp2_session_callbacks_del(cb);
+    nghttp2_hd_deflate_del(def);
+    return argc > 5;
+}
+"""
+
+MHD_PROG = r"""
+#include <stdio.h>
+#include <microhttpd.h>
+int main(int argc, char **argv) {
+    const char *v = MHD_get_version();
+    struct MHD_Daemon *d = MHD_start_daemon(MHD_NO_FLAG, 0, NULL, NULL, NULL, NULL,
+                                            MHD_OPTION_END);
+    printf("%s %d\n", v, d != NULL);
+    if (d) MHD_stop_daemon(d);
+    return argc > 5;
+}
+"""
+
+TINYCBOR_PROG = r"""
+#include <stdio.h>
+#include <stdint.h>
+#include "cbor.h"
+int main(int argc, char **argv) {
+    uint8_t buf[256];
+    CborEncoder enc, map;
+    CborParser parser;
+    CborValue it;
+    CborError err;
+    size_t len;
+    cbor_encoder_init(&enc, buf, sizeof buf, 0);
+    cbor_encoder_create_map(&enc, &map, 2);
+    cbor_encode_text_stringz(&map, "name");
+    cbor_encode_text_stringz(&map, "device");
+    cbor_encode_text_stringz(&map, "count");
+    cbor_encode_int(&map, 42);
+    cbor_encoder_close_container(&enc, &map);
+    len = cbor_encoder_get_buffer_size(&enc, buf);
+    err = cbor_parser_init(buf, len, 0, &parser, &it);
+    err |= cbor_value_validate_basic(&it);
+    printf("%zu %d\n", len, (int)err);
+    return argc > 5;
+}
+"""
+
+LUA_PROG = r"""
+#include <stdio.h>
+#include "lua.h"
+#include "lauxlib.h"
+#include "lualib.h"
+int main(int argc, char **argv) {
+    lua_State *L = luaL_newstate();
+    int rc;
+    luaL_openlibs(L);
+    rc = luaL_dostring(L, "local t = {} for i = 1, 50 do t[#t + 1] = i * i end return #t");
+    lua_getglobal(L, "_VERSION");
+    printf("%s %d %d\n", lua_tostring(L, -1), rc, (int)lua_tointeger(L, -2));
+    lua_close(L);
+    return argc > 5;
+}
+"""
+
+LIBS.update({
+    "zlib": {
+        "vendor": "zlib", "product": "zlib", "purl": "zlib", "kind": "zlib",
+        "libs": ["libz.a"], "headers": ["zlib.h"], "program": ZLIB_PROG,
+        "versions": {
+            "1.2.13": "https://github.com/madler/zlib/releases/download/v1.2.13/zlib-1.2.13.tar.gz",
+            "1.3": "https://github.com/madler/zlib/releases/download/v1.3/zlib-1.3.tar.gz",
+            "1.3.1": "https://github.com/madler/zlib/releases/download/v1.3.1/zlib-1.3.1.tar.gz",
+        },
+    },
+    "zstd": {
+        "vendor": "facebook", "product": "zstandard", "purl": "zstd", "kind": "make",
+        "make_targets": ["-C", "lib", "libzstd.a"], "libs": ["libzstd.a"], "headers": ["zstd.h"],
+        "program": ZSTD_PROG,
+        "versions": {
+            "1.5.5": "https://github.com/facebook/zstd/releases/download/v1.5.5/zstd-1.5.5.tar.gz",
+            "1.5.6": "https://github.com/facebook/zstd/releases/download/v1.5.6/zstd-1.5.6.tar.gz",
+            "1.5.7": "https://github.com/facebook/zstd/releases/download/v1.5.7/zstd-1.5.7.tar.gz",
+        },
+    },
+    "c-ares": {
+        "vendor": "c-ares_project", "product": "c-ares", "purl": "c-ares", "kind": "autotools",
+        "configure": ["--disable-shared", "--enable-static", "--disable-tests"],
+        "make_targets": [], "libs": ["libcares.a"], "headers": ["ares.h"], "program": CARES_PROG,
+        "versions": {
+            "1.19.1": "https://github.com/c-ares/c-ares/releases/download/cares-1_19_1/c-ares-1.19.1.tar.gz",
+            "1.22.0": "https://github.com/c-ares/c-ares/releases/download/cares-1_22_0/c-ares-1.22.0.tar.gz",
+            "1.34.3": "https://github.com/c-ares/c-ares/releases/download/v1.34.3/c-ares-1.34.3.tar.gz",
+        },
+    },
+    "nghttp2": {
+        "vendor": "nghttp2", "product": "nghttp2", "purl": "nghttp2", "kind": "autotools",
+        "configure": ["--enable-lib-only", "--disable-shared", "--enable-static"],
+        "make_targets": [], "libs": ["libnghttp2.a"], "headers": ["nghttp2/nghttp2.h"], "program": NGHTTP2_PROG,
+        "versions": {
+            "1.58.0": "https://github.com/nghttp2/nghttp2/releases/download/v1.58.0/nghttp2-1.58.0.tar.xz",
+            "1.61.0": "https://github.com/nghttp2/nghttp2/releases/download/v1.61.0/nghttp2-1.61.0.tar.xz",
+            "1.64.0": "https://github.com/nghttp2/nghttp2/releases/download/v1.64.0/nghttp2-1.64.0.tar.xz",
+        },
+    },
+    "libmicrohttpd": {
+        "vendor": "gnu", "product": "libmicrohttpd", "purl": "libmicrohttpd", "kind": "autotools",
+        "configure": ["--disable-shared", "--enable-static", "--disable-doc", "--disable-examples",
+                      "--disable-curl", "--disable-https", "--without-libcurl"],
+        "make_targets": [], "libs": ["libmicrohttpd.a"], "headers": ["microhttpd.h"], "program": MHD_PROG,
+        "versions": {
+            "0.9.75": "https://ftp.gnu.org/gnu/libmicrohttpd/libmicrohttpd-0.9.75.tar.gz",
+            "0.9.77": "https://ftp.gnu.org/gnu/libmicrohttpd/libmicrohttpd-0.9.77.tar.gz",
+            "1.0.1": "https://ftp.gnu.org/gnu/libmicrohttpd/libmicrohttpd-1.0.1.tar.gz",
+        },
+    },
+    "tinycbor": {
+        "vendor": "intel", "product": "tinycbor", "purl": "tinycbor", "kind": "make",
+        "make_targets": ["lib/libtinycbor.a"],
+        "libs": ["libtinycbor.a"], "headers": ["cbor.h"], "program": TINYCBOR_PROG,
+        "versions": {
+            "0.5.1": "https://github.com/intel/tinycbor/archive/refs/tags/v0.5.1.tar.gz",
+            "0.6.0": "https://github.com/intel/tinycbor/archive/refs/tags/v0.6.0.tar.gz",
+            "0.6.1": "https://github.com/intel/tinycbor/archive/refs/tags/v0.6.1.tar.gz",
+        },
+    },
+    "lua": {
+        "vendor": "lua", "product": "lua", "purl": "lua", "kind": "make",
+        "make_targets": ["-C", "src", "liblua.a"], "ar_flags": "rcu",
+        "libs": ["liblua.a"], "headers": ["lua.h", "lauxlib.h", "lualib.h"], "program": LUA_PROG,
+        "versions": {
+            "5.4.4": "https://www.lua.org/ftp/lua-5.4.4.tar.gz",
+            "5.4.6": "https://www.lua.org/ftp/lua-5.4.6.tar.gz",
+            "5.4.7": "https://www.lua.org/ftp/lua-5.4.7.tar.gz",
+        },
+    },
+})
+
+# batch 2 (stage 2): built after stage 1
+STAGE2 = ["zlib", "zstd", "c-ares", "nghttp2", "libmicrohttpd", "tinycbor", "lua"]
+

@@ -141,3 +141,14 @@ def test_aggregate_rates_and_false_per_100():
 
 def test_aggregate_empty():
     assert aggregate({}, {}) == {"items": 0}
+
+
+def test_cryptographic_assets_are_neutral_and_counted_apart():
+    comps = [{"name": "bzip2", "version": "1.0.8"}, {"name": "AES", "type": "cryptographic-asset"},
+             {"name": "SHA-256", "type": "cryptographic-asset"}]
+    r = score_item(_truth(), comps)
+    assert r["found"] and r["exact"] and r["false"] == []
+    assert len(r["crypto"]) == 2
+    agg = aggregate({"a": r}, {"a": _truth()})
+    assert agg["crypto_assets_per_100"] == 200.0
+    assert agg["false_components_per_100"] == 0.0

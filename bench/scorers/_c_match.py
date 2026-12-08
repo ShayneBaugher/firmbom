@@ -1,4 +1,4 @@
-"""Matching of reported components against corpus C truth (library name, version).
+﻿"""Matching of reported components against corpus C truth (library name, version).
 
 Pure functions, no firmbom import. A reported component counts for the embedded library when its name, the
 product part of its purl, or the product field of its CPE maps (through ALIASES) to the library's canonical name.
@@ -29,6 +29,12 @@ ALIASES: dict[str, set[str]] = {
     "pcre2": {"pcre2", "libpcre2", "libpcre2-8", "pcre2-8", "pcre2-8-0"},
     "jansson": {"jansson", "libjansson"},
     "zlib": {"zlib", "libz", "zlib1g"},
+    "zstd": {"zstd", "libzstd", "zstandard"},
+    "c-ares": {"c-ares", "cares", "libcares", "ares"},
+    "nghttp2": {"nghttp2", "libnghttp2"},
+    "libmicrohttpd": {"libmicrohttpd", "microhttpd", "mhd"},
+    "tinycbor": {"tinycbor", "libtinycbor"},
+    "lua": {"lua", "liblua", "lua5.4"},
     "openssl": {"openssl", "libssl", "libcrypto", "openssl-libs"},
 }
 
@@ -126,8 +132,12 @@ def score_item(truth: dict[str, Any], comps: Iterable[dict[str, Any]]) -> dict[s
     """Score one binary. Returns found / exact / minor flags, the matching components and the false ones."""
     lib = canon_name(truth["library"])
     ver = truth["version"]
-    matches, false = [], []
+    matches, false, crypto = [], [], []
     for c in comps:
+        if c.get("type") == "cryptographic-asset":
+            # CBOM algorithm entries (AES, SHA-256, ECC P-256 ...) are not claimed libraries: neutral, counted apart
+            crypto.append({"name": c.get("name")})
+            continue
         if is_neutral(c):
             continue
         canons = component_canons(c)
@@ -143,6 +153,7 @@ def score_item(truth: dict[str, Any], comps: Iterable[dict[str, Any]]) -> dict[s
         "minor": minor or exact,
         "matches": [{"name": c.get("name"), "version": c.get("version")} for c in matches],
         "false": [{"name": c.get("name"), "version": c.get("version")} for c in false],
+        "crypto": crypto,
     }
 
 
@@ -156,6 +167,7 @@ def aggregate(per_item: dict[str, dict[str, Any]], truths: dict[str, dict[str, A
         return round(sum(1 for v in per_item.values() if v[key]) / n, 6)
 
     false_total = sum(len(v["false"]) for v in per_item.values())
+    crypto_total = sum(len(v.get("crypto", [])) for v in per_item.values())
     breakdown: dict[str, dict[str, dict[str, Any]]] = {"per_library": {}, "per_arch": {}, "per_opt": {}}
     for key, dim in (("library", "per_library"), ("arch", "per_arch"), ("opt", "per_opt")):
         groups: dict[str, list[str]] = {}
@@ -177,5 +189,8 @@ def aggregate(per_item: dict[str, dict[str, Any]], truths: dict[str, dict[str, A
         "exact_version": rate("exact"),
         "minor_version": rate("minor"),
         "false_components_per_100": round(100 * false_total / n, 4),
+        "crypto_assets_per_100": round(100 * crypto_total / n, 4),
         "breakdown": breakdown,
     }
+
+

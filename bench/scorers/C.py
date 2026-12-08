@@ -1,4 +1,4 @@
-"""Corpus C scorer: does the tool identify the statically linked library, its exact version and its minor release,
+﻿"""Corpus C scorer: does the tool identify the statically linked library, its exact version and its minor release,
 and how many components does it report that are not there?
 
 ``score(split, commit, tool)``: runs the tool on the split's items when no run exists yet, matches its components
@@ -36,7 +36,7 @@ def _firmbom_components(out: Path) -> list[dict[str, Any]]:
     comps = []
     for c in doc.get("components") or []:
         comps.append({"name": c.get("name"), "version": c.get("version"), "purl": c.get("purl"),
-                      "cpe": c.get("cpe")})
+                      "cpe": c.get("cpe"), "type": c.get("type")})
     return comps
 
 
@@ -86,6 +86,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
             "C.minor_version": agg["minor_version"],
             "C.false_components_per_100": agg["false_components_per_100"],
             "C.false_per_100_binaries": agg["false_components_per_100"],
+            "C.crypto_assets_per_100": agg["crypto_assets_per_100"],
         }
         save_result(split, commit, "C", metrics, detail)
         return metrics
@@ -98,3 +99,4 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
     }
     save_result(split, commit, f"C-{tool}", metrics, detail)
     return metrics
+

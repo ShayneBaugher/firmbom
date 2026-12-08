@@ -1,4 +1,4 @@
-"""Corpus C: static and stripped programs linking known library releases.
+﻿"""Corpus C: static and stripped programs linking known library releases.
 
 Plan definition: 60 libraries x 3-5 releases x 4 architectures x 3 optimisation levels, linked statically into
 stripped test programs; truth comes from construction. Stage 1 (this file as delivered) builds the libraries listed
@@ -78,7 +78,7 @@ def _builder_digest() -> dict:
 def build(limit: int | None = None, jobs: int = 4, libs: list[str] | None = None) -> None:
     """Build the stage-1 libraries (the first ``limit`` of them, or the named ``libs``). Items already in the
     manifest are kept; the run adds or refreshes only its own libraries."""
-    libs = libs or (R.STAGE1[:limit] if limit else R.STAGE1)
+    libs = libs or ((R.STAGE1 + R.STAGE2)[:limit] if limit else R.STAGE1 + R.STAGE2)
     root = _root()
     m = common.load_manifest(CORPUS)
     meta = fetch_sources(libs, m)
@@ -130,3 +130,4 @@ def items() -> list[tuple[str, Path, Path]]:
         if prog.exists() and truth.exists():
             out.append((item, prog, truth))
     return out
+
