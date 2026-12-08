@@ -1,0 +1,1297 @@
+{
+ "fixtures": {
+  "sq21-be-zlib.sqsh": {
+   "block_size": 65536,
+   "built_by": "mksquashfs-2.2",
+   "built_on_machine": "s390x",
+   "bytes": 303104,
+   "command": "-b 65536",
+   "entries": [
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top"
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/devnull",
+     "type": "device"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/dirlink",
+     "target": "nested"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/empty.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "dir",
+     "mode": "0o711",
+     "path": "top/emptydir"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/emptydir/.keep",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "file",
+     "mode": "0o755",
+     "path": "top/exec.sh",
+     "sha256": "e1c4182e76ca4bdbcb94f146322c95c33da261388159828ad299ea00f2408190",
+     "size": 20
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/fifo",
+     "type": "fifo"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_abs",
+     "target": "/acme/root/target"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_small",
+     "target": "small.txt"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/multi.bin",
+     "sha256": "c2687f5e6422c353999b6cdc04eeaba16add1fed509c1fabf998212502a975c3",
+     "size": 300000
+    },
+    {
+     "kind": "dir",
+     "mode": "0o750",
+     "path": "top/nested"
+    },
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top/nested/deep"
+    },
+    {
+     "kind": "file",
+     "mode": "0o600",
+     "path": "top/nested/deep/leaf.txt",
+     "sha256": "26d0bac9f0c7a35b2f3322a0f4ad4517265f56b2c0f4b2ed7cb5cbd30c5868e2",
+     "size": 5
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/dup_of_small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/text with spaces.txt",
+     "sha256": "3539c490003a117f2b6c3a6c0d81df073758f4a7c0be31a188a7828fc262f704",
+     "size": 19
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/\u00fcn\u00efc\u00f6d\u00e9-\u540d\u524d.txt",
+     "sha256": "3341333f4c186aed0477513890c75921ed0ec07afb3e81080bb2be19341a9140",
+     "size": 11
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+     "sha256": "1272a49868c41260330ce643f91dffd1114abc24bf149dfb4ebfb8833bbe5670",
+     "size": 10
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/zeros.bin",
+     "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+     "size": 262144
+    }
+   ],
+   "sha256": "e4e7f474ac1416a4895d709bbe6736535ced31787ab7e3b29369523bf19b03da",
+   "superblock": {
+    "endian": "big",
+    "major": 2,
+    "minor": 1
+   },
+   "tool_version": "2.2-r2 (squashfs2.2-r2.tar.gz, sha256 750a7a48...)"
+  },
+  "sq21-le-zlib.sqsh": {
+   "block_size": 65536,
+   "built_by": "mksquashfs-2.2",
+   "built_on_machine": "x86_64",
+   "bytes": 303104,
+   "command": "-b 65536",
+   "entries": [
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top"
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/devnull",
+     "type": "device"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/dirlink",
+     "target": "nested"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/empty.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "dir",
+     "mode": "0o711",
+     "path": "top/emptydir"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/emptydir/.keep",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "file",
+     "mode": "0o755",
+     "path": "top/exec.sh",
+     "sha256": "e1c4182e76ca4bdbcb94f146322c95c33da261388159828ad299ea00f2408190",
+     "size": 20
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/fifo",
+     "type": "fifo"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_abs",
+     "target": "/acme/root/target"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_small",
+     "target": "small.txt"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/multi.bin",
+     "sha256": "c2687f5e6422c353999b6cdc04eeaba16add1fed509c1fabf998212502a975c3",
+     "size": 300000
+    },
+    {
+     "kind": "dir",
+     "mode": "0o750",
+     "path": "top/nested"
+    },
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top/nested/deep"
+    },
+    {
+     "kind": "file",
+     "mode": "0o600",
+     "path": "top/nested/deep/leaf.txt",
+     "sha256": "26d0bac9f0c7a35b2f3322a0f4ad4517265f56b2c0f4b2ed7cb5cbd30c5868e2",
+     "size": 5
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/dup_of_small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/text with spaces.txt",
+     "sha256": "3539c490003a117f2b6c3a6c0d81df073758f4a7c0be31a188a7828fc262f704",
+     "size": 19
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/\u00fcn\u00efc\u00f6d\u00e9-\u540d\u524d.txt",
+     "sha256": "3341333f4c186aed0477513890c75921ed0ec07afb3e81080bb2be19341a9140",
+     "size": 11
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+     "sha256": "1272a49868c41260330ce643f91dffd1114abc24bf149dfb4ebfb8833bbe5670",
+     "size": 10
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/zeros.bin",
+     "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+     "size": 262144
+    }
+   ],
+   "sha256": "2be2f425d19e34f54917cc094cca2227e64d288bd441d551db9a60956336f833",
+   "superblock": {
+    "endian": "little",
+    "major": 2,
+    "minor": 1
+   },
+   "tool_version": "2.2-r2 (squashfs2.2-r2.tar.gz, sha256 750a7a48...)"
+  },
+  "sq31-be-zlib.sqsh": {
+   "block_size": 131072,
+   "built_by": "mksquashfs-3.4",
+   "built_on_machine": "s390x",
+   "bytes": 303104,
+   "command": "-b 131072",
+   "entries": [
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top"
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/devnull",
+     "type": "device"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/dirlink",
+     "target": "nested"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/empty.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "dir",
+     "mode": "0o711",
+     "path": "top/emptydir"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/emptydir/.keep",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "file",
+     "mode": "0o755",
+     "path": "top/exec.sh",
+     "sha256": "e1c4182e76ca4bdbcb94f146322c95c33da261388159828ad299ea00f2408190",
+     "size": 20
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/fifo",
+     "type": "fifo"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_abs",
+     "target": "/acme/root/target"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_small",
+     "target": "small.txt"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/multi.bin",
+     "sha256": "c2687f5e6422c353999b6cdc04eeaba16add1fed509c1fabf998212502a975c3",
+     "size": 300000
+    },
+    {
+     "kind": "dir",
+     "mode": "0o750",
+     "path": "top/nested"
+    },
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top/nested/deep"
+    },
+    {
+     "kind": "file",
+     "mode": "0o600",
+     "path": "top/nested/deep/leaf.txt",
+     "sha256": "26d0bac9f0c7a35b2f3322a0f4ad4517265f56b2c0f4b2ed7cb5cbd30c5868e2",
+     "size": 5
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/dup_of_small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/text with spaces.txt",
+     "sha256": "3539c490003a117f2b6c3a6c0d81df073758f4a7c0be31a188a7828fc262f704",
+     "size": 19
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/\u00fcn\u00efc\u00f6d\u00e9-\u540d\u524d.txt",
+     "sha256": "3341333f4c186aed0477513890c75921ed0ec07afb3e81080bb2be19341a9140",
+     "size": 11
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+     "sha256": "1272a49868c41260330ce643f91dffd1114abc24bf149dfb4ebfb8833bbe5670",
+     "size": 10
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/zeros.bin",
+     "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+     "size": 262144
+    }
+   ],
+   "sha256": "2d266f396f69d551649c9395a0770d2d50f28fc44cf2522bc250e5b4cd07175a",
+   "superblock": {
+    "endian": "big",
+    "major": 3,
+    "minor": 1
+   },
+   "tool_version": "3.4 (squashfs3.4.tar.gz, sha256 9ea1a9b3...)"
+  },
+  "sq31-le-zlib.sqsh": {
+   "block_size": 131072,
+   "built_by": "mksquashfs-3.4",
+   "built_on_machine": "x86_64",
+   "bytes": 303104,
+   "command": "-b 131072",
+   "entries": [
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top"
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/devnull",
+     "type": "device"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/dirlink",
+     "target": "nested"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/empty.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "dir",
+     "mode": "0o711",
+     "path": "top/emptydir"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/emptydir/.keep",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "file",
+     "mode": "0o755",
+     "path": "top/exec.sh",
+     "sha256": "e1c4182e76ca4bdbcb94f146322c95c33da261388159828ad299ea00f2408190",
+     "size": 20
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/fifo",
+     "type": "fifo"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_abs",
+     "target": "/acme/root/target"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_small",
+     "target": "small.txt"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/multi.bin",
+     "sha256": "c2687f5e6422c353999b6cdc04eeaba16add1fed509c1fabf998212502a975c3",
+     "size": 300000
+    },
+    {
+     "kind": "dir",
+     "mode": "0o750",
+     "path": "top/nested"
+    },
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top/nested/deep"
+    },
+    {
+     "kind": "file",
+     "mode": "0o600",
+     "path": "top/nested/deep/leaf.txt",
+     "sha256": "26d0bac9f0c7a35b2f3322a0f4ad4517265f56b2c0f4b2ed7cb5cbd30c5868e2",
+     "size": 5
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/dup_of_small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/text with spaces.txt",
+     "sha256": "3539c490003a117f2b6c3a6c0d81df073758f4a7c0be31a188a7828fc262f704",
+     "size": 19
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/\u00fcn\u00efc\u00f6d\u00e9-\u540d\u524d.txt",
+     "sha256": "3341333f4c186aed0477513890c75921ed0ec07afb3e81080bb2be19341a9140",
+     "size": 11
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+     "sha256": "1272a49868c41260330ce643f91dffd1114abc24bf149dfb4ebfb8833bbe5670",
+     "size": 10
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/zeros.bin",
+     "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+     "size": 262144
+    }
+   ],
+   "sha256": "561a109ab085266e35aa3aef64ba4c4945402dd6c761f01a7d3f15b35c336392",
+   "superblock": {
+    "endian": "little",
+    "major": 3,
+    "minor": 1
+   },
+   "tool_version": "3.4 (squashfs3.4.tar.gz, sha256 9ea1a9b3...)"
+  },
+  "sq40-be-gzip.sqsh": {
+   "block_size": 131072,
+   "built_by": "mksquashfs 4.6.1 + swap_v4.py (converted, not tool-built)",
+   "built_on_machine": "x86_64",
+   "bytes": 303104,
+   "command": "-b 131072 -noappend -no-xattrs -all-root -quiet -noI -no-exports -comp gzip",
+   "entries": [
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top"
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/devnull",
+     "type": "device"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/dirlink",
+     "target": "nested"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/empty.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "dir",
+     "mode": "0o711",
+     "path": "top/emptydir"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/emptydir/.keep",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "file",
+     "mode": "0o755",
+     "path": "top/exec.sh",
+     "sha256": "e1c4182e76ca4bdbcb94f146322c95c33da261388159828ad299ea00f2408190",
+     "size": 20
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/fifo",
+     "type": "fifo"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_abs",
+     "target": "/acme/root/target"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_small",
+     "target": "small.txt"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/multi.bin",
+     "sha256": "c2687f5e6422c353999b6cdc04eeaba16add1fed509c1fabf998212502a975c3",
+     "size": 300000
+    },
+    {
+     "kind": "dir",
+     "mode": "0o750",
+     "path": "top/nested"
+    },
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top/nested/deep"
+    },
+    {
+     "kind": "file",
+     "mode": "0o600",
+     "path": "top/nested/deep/leaf.txt",
+     "sha256": "26d0bac9f0c7a35b2f3322a0f4ad4517265f56b2c0f4b2ed7cb5cbd30c5868e2",
+     "size": 5
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/dup_of_small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/text with spaces.txt",
+     "sha256": "3539c490003a117f2b6c3a6c0d81df073758f4a7c0be31a188a7828fc262f704",
+     "size": 19
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/\u00fcn\u00efc\u00f6d\u00e9-\u540d\u524d.txt",
+     "sha256": "3341333f4c186aed0477513890c75921ed0ec07afb3e81080bb2be19341a9140",
+     "size": 11
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+     "sha256": "1272a49868c41260330ce643f91dffd1114abc24bf149dfb4ebfb8833bbe5670",
+     "size": 10
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/zeros.bin",
+     "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+     "size": 262144
+    }
+   ],
+   "sha256": "5a9820da904f12f8a674419bfc966e576ee0563b63a6f1d8f06fb759d3daeac8",
+   "superblock": {
+    "compression_id": 1,
+    "endian": "big",
+    "major": 4,
+    "minor": 0
+   },
+   "tool_version": "1:4.6.1-1build1"
+  },
+  "sq40-be-lz4.sqsh": {
+   "block_size": 131072,
+   "built_by": "mksquashfs 4.6.1 + swap_v4.py (converted, not tool-built)",
+   "built_on_machine": "x86_64",
+   "bytes": 303104,
+   "command": "-b 131072 -noappend -no-xattrs -all-root -quiet -noI -no-exports -comp lz4",
+   "entries": [
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top"
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/devnull",
+     "type": "device"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/dirlink",
+     "target": "nested"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/empty.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "dir",
+     "mode": "0o711",
+     "path": "top/emptydir"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/emptydir/.keep",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "file",
+     "mode": "0o755",
+     "path": "top/exec.sh",
+     "sha256": "e1c4182e76ca4bdbcb94f146322c95c33da261388159828ad299ea00f2408190",
+     "size": 20
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/fifo",
+     "type": "fifo"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_abs",
+     "target": "/acme/root/target"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_small",
+     "target": "small.txt"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/multi.bin",
+     "sha256": "c2687f5e6422c353999b6cdc04eeaba16add1fed509c1fabf998212502a975c3",
+     "size": 300000
+    },
+    {
+     "kind": "dir",
+     "mode": "0o750",
+     "path": "top/nested"
+    },
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top/nested/deep"
+    },
+    {
+     "kind": "file",
+     "mode": "0o600",
+     "path": "top/nested/deep/leaf.txt",
+     "sha256": "26d0bac9f0c7a35b2f3322a0f4ad4517265f56b2c0f4b2ed7cb5cbd30c5868e2",
+     "size": 5
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/dup_of_small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/text with spaces.txt",
+     "sha256": "3539c490003a117f2b6c3a6c0d81df073758f4a7c0be31a188a7828fc262f704",
+     "size": 19
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/\u00fcn\u00efc\u00f6d\u00e9-\u540d\u524d.txt",
+     "sha256": "3341333f4c186aed0477513890c75921ed0ec07afb3e81080bb2be19341a9140",
+     "size": 11
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+     "sha256": "1272a49868c41260330ce643f91dffd1114abc24bf149dfb4ebfb8833bbe5670",
+     "size": 10
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/zeros.bin",
+     "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+     "size": 262144
+    }
+   ],
+   "sha256": "bfc89686d6643e895b4c292d07db35c3ef30b254ad1718762c90a5d0008f7893",
+   "superblock": {
+    "compression_id": 5,
+    "endian": "big",
+    "major": 4,
+    "minor": 0
+   },
+   "tool_version": "1:4.6.1-1build1"
+  },
+  "sq40-be-xz.sqsh": {
+   "block_size": 131072,
+   "built_by": "mksquashfs 4.6.1 + swap_v4.py (converted, not tool-built)",
+   "built_on_machine": "x86_64",
+   "bytes": 303104,
+   "command": "-b 131072 -noappend -no-xattrs -all-root -quiet -noI -no-exports -comp xz",
+   "entries": [
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top"
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/devnull",
+     "type": "device"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/dirlink",
+     "target": "nested"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/empty.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "dir",
+     "mode": "0o711",
+     "path": "top/emptydir"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/emptydir/.keep",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "file",
+     "mode": "0o755",
+     "path": "top/exec.sh",
+     "sha256": "e1c4182e76ca4bdbcb94f146322c95c33da261388159828ad299ea00f2408190",
+     "size": 20
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/fifo",
+     "type": "fifo"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_abs",
+     "target": "/acme/root/target"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_small",
+     "target": "small.txt"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/multi.bin",
+     "sha256": "c2687f5e6422c353999b6cdc04eeaba16add1fed509c1fabf998212502a975c3",
+     "size": 300000
+    },
+    {
+     "kind": "dir",
+     "mode": "0o750",
+     "path": "top/nested"
+    },
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top/nested/deep"
+    },
+    {
+     "kind": "file",
+     "mode": "0o600",
+     "path": "top/nested/deep/leaf.txt",
+     "sha256": "26d0bac9f0c7a35b2f3322a0f4ad4517265f56b2c0f4b2ed7cb5cbd30c5868e2",
+     "size": 5
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/dup_of_small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/text with spaces.txt",
+     "sha256": "3539c490003a117f2b6c3a6c0d81df073758f4a7c0be31a188a7828fc262f704",
+     "size": 19
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/\u00fcn\u00efc\u00f6d\u00e9-\u540d\u524d.txt",
+     "sha256": "3341333f4c186aed0477513890c75921ed0ec07afb3e81080bb2be19341a9140",
+     "size": 11
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+     "sha256": "1272a49868c41260330ce643f91dffd1114abc24bf149dfb4ebfb8833bbe5670",
+     "size": 10
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/zeros.bin",
+     "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+     "size": 262144
+    }
+   ],
+   "sha256": "3bc210de4c53679ec5b6b3b051195fd1bbf4399f3fac02d0c22018ba59aba661",
+   "superblock": {
+    "compression_id": 4,
+    "endian": "big",
+    "major": 4,
+    "minor": 0
+   },
+   "tool_version": "1:4.6.1-1build1"
+  },
+  "sq40-be-zstd.sqsh": {
+   "block_size": 131072,
+   "built_by": "mksquashfs 4.6.1 + swap_v4.py (converted, not tool-built)",
+   "built_on_machine": "x86_64",
+   "bytes": 303104,
+   "command": "-b 131072 -noappend -no-xattrs -all-root -quiet -noI -no-exports -comp zstd",
+   "entries": [
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top"
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/devnull",
+     "type": "device"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/dirlink",
+     "target": "nested"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/empty.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "dir",
+     "mode": "0o711",
+     "path": "top/emptydir"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/emptydir/.keep",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "file",
+     "mode": "0o755",
+     "path": "top/exec.sh",
+     "sha256": "e1c4182e76ca4bdbcb94f146322c95c33da261388159828ad299ea00f2408190",
+     "size": 20
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/fifo",
+     "type": "fifo"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_abs",
+     "target": "/acme/root/target"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_small",
+     "target": "small.txt"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/multi.bin",
+     "sha256": "c2687f5e6422c353999b6cdc04eeaba16add1fed509c1fabf998212502a975c3",
+     "size": 300000
+    },
+    {
+     "kind": "dir",
+     "mode": "0o750",
+     "path": "top/nested"
+    },
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top/nested/deep"
+    },
+    {
+     "kind": "file",
+     "mode": "0o600",
+     "path": "top/nested/deep/leaf.txt",
+     "sha256": "26d0bac9f0c7a35b2f3322a0f4ad4517265f56b2c0f4b2ed7cb5cbd30c5868e2",
+     "size": 5
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/dup_of_small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/text with spaces.txt",
+     "sha256": "3539c490003a117f2b6c3a6c0d81df073758f4a7c0be31a188a7828fc262f704",
+     "size": 19
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/\u00fcn\u00efc\u00f6d\u00e9-\u540d\u524d.txt",
+     "sha256": "3341333f4c186aed0477513890c75921ed0ec07afb3e81080bb2be19341a9140",
+     "size": 11
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+     "sha256": "1272a49868c41260330ce643f91dffd1114abc24bf149dfb4ebfb8833bbe5670",
+     "size": 10
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/zeros.bin",
+     "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+     "size": 262144
+    }
+   ],
+   "sha256": "f722bdf0739f42b5c1ae7cd43b29ff294e600ba19653aa54116988f2bdcb2dad",
+   "superblock": {
+    "compression_id": 6,
+    "endian": "big",
+    "major": 4,
+    "minor": 0
+   },
+   "tool_version": "1:4.6.1-1build1"
+  },
+  "sq40-le-gzip.sqsh": {
+   "block_size": 131072,
+   "built_by": "mksquashfs",
+   "built_on_machine": "x86_64",
+   "bytes": 303104,
+   "command": "-b 131072 -noappend -no-xattrs -all-root -quiet -comp gzip",
+   "entries": [
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top"
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/devnull",
+     "type": "device"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/dirlink",
+     "target": "nested"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/empty.txt",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "dir",
+     "mode": "0o711",
+     "path": "top/emptydir"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/emptydir/.keep",
+     "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+     "size": 0
+    },
+    {
+     "kind": "file",
+     "mode": "0o755",
+     "path": "top/exec.sh",
+     "sha256": "e1c4182e76ca4bdbcb94f146322c95c33da261388159828ad299ea00f2408190",
+     "size": 20
+    },
+    {
+     "kind": "other",
+     "mode": "0o644",
+     "path": "top/fifo",
+     "type": "fifo"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_abs",
+     "target": "/acme/root/target"
+    },
+    {
+     "kind": "symlink",
+     "mode": "0o777",
+     "path": "top/link_small",
+     "target": "small.txt"
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/multi.bin",
+     "sha256": "c2687f5e6422c353999b6cdc04eeaba16add1fed509c1fabf998212502a975c3",
+     "size": 300000
+    },
+    {
+     "kind": "dir",
+     "mode": "0o750",
+     "path": "top/nested"
+    },
+    {
+     "kind": "dir",
+     "mode": "0o755",
+     "path": "top/nested/deep"
+    },
+    {
+     "kind": "file",
+     "mode": "0o600",
+     "path": "top/nested/deep/leaf.txt",
+     "sha256": "26d0bac9f0c7a35b2f3322a0f4ad4517265f56b2c0f4b2ed7cb5cbd30c5868e2",
+     "size": 5
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/dup_of_small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/text with spaces.txt",
+     "sha256": "3539c490003a117f2b6c3a6c0d81df073758f4a7c0be31a188a7828fc262f704",
+     "size": 19
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/nested/\u00fcn\u00efc\u00f6d\u00e9-\u540d\u524d.txt",
+     "sha256": "3341333f4c186aed0477513890c75921ed0ec07afb3e81080bb2be19341a9140",
+     "size": 11
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/small.txt",
+     "sha256": "ab10361ba6468ecfcd328666b6a29acac40032f0095a9d67760afb6bbfa37388",
+     "size": 30
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.txt",
+     "sha256": "1272a49868c41260330ce643f91dffd1114abc24bf149dfb4ebfb8833bbe5670",
+     "size": 10
+    },
+    {
+     "kind": "file",
+     "mode": "0o644",
+     "path": "top/zeros.bin",
+     "sha256": "8a39d2abd3999ab73c34db2476849cddf303ce389b35826850f9a700589b4a90",
+     "size": 262144
+    }
+   ],
+   "sha256": "11cf2191dae79182eb6fa0605d48eb3f677bcd1ad691988ece7df2bef8d54dd2",
+   "superblock": {
+    "compression_id": 1,
+    "endian": "little",
+    "major": 4,
+    "minor": 0
+   },
+   "tool_version": "1:4.6.1-1build1"
+  }
+ },
+ "tree_note": "entries are the truth for every fixture built from the same input tree (see build_fixtures.py make_tree)"
+}

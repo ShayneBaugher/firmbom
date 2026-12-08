@@ -1,9 +1,10 @@
 """Filesystem images: squashfs, ext2/3/4, cramfs and romfs.
 
-squashfs: little-endian v4 images are read with PySquashfsImage (pure Python). Big-endian v4 images, and
-images the library cannot read (unsupported or vendor-modified compressors), fall back to an external
-``unsquashfs`` or ``sasquatch`` when one is on PATH; otherwise the handler declines. squashfs v3 is not
-recognised: the library is v4-only and the v3 superblock layout differs.
+squashfs: little-endian v4 images are read with PySquashfsImage (pure Python). SquashFS 2.x and 3.x (both byte
+orders) and big-endian v4 are read by the pure-Python reader in squashfs_legacy.py (zlib, LZMA, and for v4 gzip,
+xz, lz4 and zstd when their modules import). Only when that reader fails before adding anything, or the
+little-endian library cannot read an image, does an external ``unsquashfs`` or ``sasquatch`` on PATH get
+used; otherwise the handler declines. SquashFS 1.x is not recognised.
 
 ext2/3/4: inodes that use extents or inline data are read through the ``ext4`` library. Inodes that use
 the classic indirect block map are read here: the library maps only extents and would silently return
@@ -26,6 +27,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, Iterator, NamedTuple
 
 from ..base import ExtractContext, Handler, LimitExceeded, Match, NotThisFormat, Window, read_at
+from . import squashfs_legacy
 
 MAX_DIR_DEPTH = 256
 PAGE = 4096
@@ -121,7 +123,7 @@ class Squashfs(Handler):
     priority = 60
 
     def probe(self, f, offset, size):
-        sb = read_at(f, offset, 96)
+        sb = read_at(f, offset, 128)  # v2/v3 superblocks are 119 bytes; v4 uses the first 96
         if len(sb) < 96:
             return None
         if sb[:4] == b"hsqs":
@@ -133,6 +135,12 @@ class Squashfs(Handler):
         (_magic, inodes, _mkfs, block_size, _frags, compression, block_log, _flags, _no_ids, major, minor,
          _root, bytes_used, id_table, _xattr, inode_table, dir_table, _frag_table, _lookup) = struct.unpack_from(
             e + "IIIIIHHHHHHQQQQQQQQ", sb, 0)
+        if major in (2, 3):
+            info = squashfs_legacy.probe_legacy(sb, size - offset)
+            if info is None:
+                return None
+            length = info.pop("length")
+            return self.match(offset, length, **info)
         if major != 4 or minor != 0:
             return None
         if not 1 <= compression <= 6 or inodes == 0:
@@ -152,7 +160,7 @@ class Squashfs(Handler):
             if max(inode_table, dir_table) >= remaining or bytes_used - remaining > max(1 << 20, bytes_used // 10):
                 return None
         length = min(remaining, (bytes_used + PAGE - 1) & ~(PAGE - 1))
-        return self.match(offset, length, endian=e, version=4, block_size=block_size, compression=compression,
+        return self.match(offset, length, endian=e, major=4, version="4.0", block_size=block_size, compression=compression,
                           compression_name=SQ_COMPRESSION.get(compression, "?"), inodes=inodes,
                           bytes_used=bytes_used, truncated=truncated)
 
@@ -162,7 +170,7 @@ class Squashfs(Handler):
         ctx.meta["squashfs"] = {k: info[k] for k in ("version", "block_size", "compression", "inodes",
                                                      "bytes_used") if k in info}
         try:
-            if info.get("truncated"):
+            if info.get("truncated") and info.get("major") == 4:
                 missing = info["bytes_used"] - length
                 ctx.warn(f"squashfs truncated: last {missing} bytes missing; padded with zeros")
                 ctx.meta["truncated_bytes"] = missing
@@ -170,13 +178,29 @@ class Squashfs(Handler):
                 _copy_region(Path(src), offset, length, padded, ctx.limits.max_file_bytes)
                 _repair_truncated_squashfs(padded, length, info, ctx)
                 src, offset, length = padded, 0, None
-            if info.get("endian") != "<":
-                _squashfs_external(Path(src), offset, length, ctx, "big-endian squashfs")
+            elif info.get("truncated"):
+                ctx.warn(f"squashfs truncated: last {info['bytes_used'] - length} bytes missing; "
+                         "reading what is present")
+                ctx.meta["truncated_bytes"] = info["bytes_used"] - length
+            if info.get("major") == 4 and info.get("endian") == "<":
+                # little-endian v4 stays on the library; the external tool is the fallback
+                try:
+                    _squashfs_library(Path(src), offset, ctx)
+                except _Fallback as ex:
+                    _squashfs_external(Path(src), offset, length, ctx, f"library could not read it ({ex})")
                 return
+            # SquashFS 2.x, 3.x (either byte order) and big-endian 4.0: the pure reader. The external tool only
+            # runs when the reader fails before it has added any entry (a partial tree is kept otherwise).
             try:
-                _squashfs_library(Path(src), offset, ctx)
-            except _Fallback as ex:
-                _squashfs_external(Path(src), offset, length, ctx, f"library could not read it ({ex})")
+                squashfs_legacy.read_image(Path(src), offset, length, ctx)
+            except LimitExceeded:
+                raise
+            except Exception as ex:  # noqa: BLE001 - any reader failure means "try the external tool"
+                if ctx.entries:
+                    ctx.warn(f"squashfs reader stopped early: {type(ex).__name__}: {ex}")
+                    return
+                _squashfs_external(Path(src), offset, length, ctx,
+                                   f"pure reader could not read it ({type(ex).__name__}: {ex})")
         except (LimitExceeded, NotThisFormat):
             raise
         except Exception as ex:  # noqa: BLE001 - never let a library crash escape as anything else
