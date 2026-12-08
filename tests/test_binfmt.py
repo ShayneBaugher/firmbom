@@ -598,3 +598,12 @@ def test_cargo_root_placeholder_release_read_from_its_source_tree():
     # another project's tree, or two releases, says nothing about the program's own
     assert run(["/build/acme-glowx-2.0/vendor/serde/src/de.rs"]) == "0.0.0"
     assert run(["acme_glow-4.9.0/vendor/a.rs", "acme_glow-5.0/build/b.rs"]) == "0.0.0"
+
+def test_package_note_of_another_architecture_is_not_the_owner():
+    from firmbom.analyze.detectors.binary_meta import _note_arch_mismatch
+    note = {"type": "deb", "name": "acme-cross-toolchain", "architecture": "amd64"}
+    assert _note_arch_mismatch(note, 8)  # a MIPS binary carrying the build host's start-up files' note
+    assert not _note_arch_mismatch(note, 62)  # an x86-64 binary: the note may be its own
+    assert not _note_arch_mismatch({"name": "acme", "architecture": "all"}, 8)
+    assert not _note_arch_mismatch({"name": "acme"}, 8)
+    assert not _note_arch_mismatch({"name": "acme", "architecture": "armhf"}, 40)

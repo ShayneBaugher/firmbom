@@ -426,6 +426,25 @@ def _go_mod(m: dict[str, Any], files: list[str], loc: str, owns: bool, typ: str)
                      properties=props)
 
 
+# package-note architecture names (Debian, RPM, Arch) -> ELF e_machine values
+_NOTE_ARCH_MACHINE = {
+    "amd64": 62, "x86_64": 62, "x86-64": 62, "i386": 3, "i486": 3, "i586": 3, "i686": 3, "x86": 3,
+    "arm64": 183, "aarch64": 183, "armhf": 40, "armel": 40, "arm": 40, "armhfp": 40, "armv7hl": 40,
+    "armv7h": 40, "armv7l": 40, "mips": 8, "mipsel": 8, "mips64": 8, "mips64el": 8,
+    "powerpc": 20, "ppc": 20, "ppc64": 21, "ppc64el": 21, "ppc64le": 21, "riscv64": 243, "s390x": 22,
+    "loong64": 258, "loongarch64": 258,
+}
+
+
+def _note_arch_mismatch(note: dict, machine: int | None) -> bool:
+    """A note naming an architecture other than the binary's own came from an object the build host's toolchain
+    linked in (a cross toolchain's start-up files built with package notes): it does not name this binary's
+    package. An unknown or architecture-independent name ("all", "noarch") never counts as a mismatch."""
+    arch = str(note.get("architecture") or "").lower()
+    want = _NOTE_ARCH_MACHINE.get(arch)
+    return want is not None and machine is not None and want != machine
+
+
 def detect_package_notes(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for sha, nodes in view.unique_leaf_files().items():
@@ -435,6 +454,8 @@ def detect_package_notes(view, facts) -> list[Candidate]:
         ef = facts.elf(node)
         note = (ef or {}).get("package_note")
         if not isinstance(note, dict) or not note.get("name"):
+            continue
+        if _note_arch_mismatch(note, (ef or {}).get("machine")):
             continue
         typ = str(note.get("type") or "generic").lower()
         out.append(Candidate(name=str(note["name"]), version=note.get("version"), type="library",
