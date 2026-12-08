@@ -18,7 +18,7 @@ import json
 import re
 import sqlite3
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import cmp_to_key, lru_cache
 from typing import Any, Iterable
 
 from .versions import cmp_generic, comparator
@@ -64,6 +64,8 @@ class Finding:
     range_disagreements: list[dict[str, Any]] = field(default_factory=list)
     # 1 = first to act on among the findings not marked not affected (see _priority_key)
     priority: int | None = None
+    # an unversioned component matched on every release its fingerprint allows (version is then ""), oldest first
+    candidate_versions: list[str] = field(default_factory=list)
 
     def to_dict(self) -> dict[str, Any]:
         d = {k: v for k, v in self.__dict__.items() if v not in (None, "", [], False)}
@@ -83,6 +85,8 @@ class Subject:
     source_package: str | None = None
     upstream_version: str | None = None
     image: str | None = None
+    # releases the binary's features allow when no version was established (firmbom:possible_versions)
+    possible_versions: tuple[str, ...] = ()
 
 
 def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] | None:
@@ -111,6 +115,8 @@ class Matcher:
         self._tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
         self._exploit_cache: dict[str, list[str]] = {}
         self._eol_rows: dict[str, list[tuple]] = {}
+        # CVEs some but not all of an unversioned component's candidate releases have (not reported; see candidates)
+        self.candidate_partial = 0
         # the day the endoflife.date document was retrieved: release status is judged as of that day, so a
         # build and its matches are the same on every run
         self._as_of = _feed_date(con, "source:eol.json")
@@ -355,10 +361,36 @@ class Matcher:
                 return "osv", ("osv", eco, full, version)
         nk = _nvd_key(subj)
         if nk is not None:
-            return ("nvd", nk) if nk[3] else ("unversioned", None)
+            if nk[3]:
+                return "nvd", nk
+            if subj.possible_versions:
+                return "candidates", ("candidates", nk[1], nk[2], subj.possible_versions)
+            return "unversioned", None
         return ("unversioned" if not subj.version else "unmatched"), None
 
+    def candidates(self, subj: Subject, vendor: str, product: str, versions: tuple[str, ...]) -> list[Finding]:
+        """A component whose release is one of ``versions`` (fingerprint features) but not known: the CVEs that
+        affect every one of them affect it, whichever it is. A CVE that only some candidates have is not reported
+        (it is counted in the matcher's stats); the candidates can be too new (backports add a later release's
+        features), never too old, so the intersection does not claim a CVE the true release lacks."""
+        ordered = sorted(versions, key=cmp_to_key(cmp_generic))
+        per = [{f.id: f for f in self.nvd(subj, vendor, product, v)} for v in ordered]
+        common = set(per[0]).intersection(*per[1:]) if per else set()
+        self.candidate_partial += len(set().union(*per) - common) if per else 0
+        shown = ", ".join(ordered) if len(ordered) <= 6 else f"{ordered[0]} … {ordered[-1]} ({len(ordered)} releases)"
+        out = []
+        for cid in sorted(common):
+            f = per[-1][cid]  # the newest candidate's reading: its fixed release and range are the binding ones
+            f.version = ""
+            f.candidate_versions = list(ordered)
+            f.basis = (f"affects every release the binary's fingerprint allows ({shown}); "
+                       f"newest: {ordered[-1]} {f.basis}").strip()
+            out.append(f)
+        return out
+
     def lookup(self, key: tuple, subj: Subject) -> list[Finding]:
+        if key[0] == "candidates":
+            return self.candidates(subj, key[1], key[2], key[3])
         if key[0] == "osv":
             found = self.osv(subj, key[1], key[2], key[3])
             if key[1].startswith("Alpine:"):
@@ -754,6 +786,14 @@ def _cpe_affected(version: str, cv: str, upd: str, vsi, vse, vei, vee) -> tuple[
     return True, " ".join(x for x in (lo, hi) if x), vee
 
 
+MAX_CANDIDATES = 40  # more possible releases than this is no reading of the version at all
+
+
+def _possible_versions(raw: str | None) -> tuple[str, ...]:
+    vs = sorted({v.strip() for v in (raw or "").split(",") if v.strip()})
+    return tuple(vs) if 0 < len(vs) <= MAX_CANDIDATES else ()
+
+
 def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[str, Any]]:
     """Subjects from firmbom components (model objects or scan.json dicts), and the image's distribution."""
     subs = []
@@ -773,7 +813,8 @@ def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[
             continue
         subs.append(Subject(ref=get("bom_ref"), name=get("name"), version=get("version"), purl=get("purl"),
                             cpe=get("cpe"), source_package=props.get("firmbom:source_package"),
-                            upstream_version=props.get("firmbom:upstream_version"), image=image))
+                            upstream_version=props.get("firmbom:upstream_version"), image=image,
+                            possible_versions=_possible_versions(props.get("firmbom:possible_versions"))))
     return subs, {"os_id": os_id, "os_version": os_ver, "distributions": distributions}
 
 
@@ -801,16 +842,18 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             stats["matched_osv"] += 1
         elif how == "nvd":
             stats["matched_nvd"] += 1
+        elif how == "candidates":
+            stats["matched_candidates"] = stats.get("matched_candidates", 0) + 1
         elif how == "unversioned":
             stats["unversioned"] += 1
         else:
             stats["not_covered"] += 1
         if key is not None:
             groups.setdefault((s.image, key), []).append(s)
-            if key[0] == "nvd":
+            if key[0] in ("nvd", "candidates"):
                 for v, p in _also_cpes(s.name):
                     if (v, p) != (key[1], key[2]):
-                        groups.setdefault((s.image, ("nvd", v, p, key[3])), []).append(s)
+                        groups.setdefault((s.image, (key[0], v, p, key[3])), []).append(s)
     for (_image, key), subs in groups.items():
         # reported on the component named like the matched project (the kernel, not kmod-nf-nat; the source
         # package's own binary when the image has it), then the shortest name
@@ -823,6 +866,8 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             findings.append(f)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
     stats["kernel_configs"] = len(kernel_configs or [])
+    if m.candidate_partial:
+        stats["candidate_partial_not_reported"] = m.candidate_partial
     # An unscoped kernel config cannot establish that code is absent from another image.
     if not any(s.image for s in subjects):
         kernel_vex(con, findings, kernel_configs or [])

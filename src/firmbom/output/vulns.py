@@ -112,7 +112,11 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
         for ref in f.get("affects") or [f["component"]]:
             if ref not in seen:
                 seen.add(ref)
-                v["affects"].append({"ref": ref, "versions": [{"version": f["version"], "status": status}]})
+                if f.get("version"):
+                    ver = {"version": f["version"], "status": status}
+                else:  # unversioned: every release the fingerprint allows, as a CycloneDX version range
+                    ver = {"range": "vers:generic/" + "|".join(f.get("candidate_versions") or []), "status": status}
+                v["affects"].append({"ref": ref, "versions": [ver]})
         # the analysis holds only while no finding of this vulnerability is affected
         if an and (not v.get("_affected") or not off):
             v["analysis"] = {k: an[k] for k in ("state", "justification", "response", "detail") if an.get(k)}
