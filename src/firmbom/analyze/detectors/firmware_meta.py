@@ -1,6 +1,9 @@
 """Structured identity records that bare-metal / RTOS build systems compile into firmware.
 
 - ESP-IDF ``esp_app_desc_t`` (magic 0xABCD5432): project name, app version, IDF version, build date.
+  The IDF release is the dotted part of the descriptor's ``idf_ver`` (the raw string is kept as a property).
+- ESP-IDF components named by their compiled source paths (``<IDF>/components/<name>/...``), at the descriptor's
+  release unless a signature identifies the directory as a separate upstream project.
 - Zephyr ``"Booting Zephyr OS build"`` banners are handled by the signature pack.
 """
 
@@ -42,6 +45,36 @@ def _esp_descs(data: bytes) -> list[tuple[int, dict[str, str]]]:
                                   "idf": idf, "secure_version": str(struct.unpack_from("<I", rec, 4)[0])}))
         pos = data.find(ESP_MAGIC, pos + 4)
     return out
+
+
+# A compiled ESP-IDF source path names its component: "<IDF>/components/<name>/.../x.c" (the build maps the IDF
+# checkout to "IDF" or keeps its "esp-idf" directory). Only compiled sources count: headers say what was included.
+_IDF_COMPONENT = re.compile(rb"(?<![\w.-])(?:IDF|esp-idf[\w.-]*)/components/([A-Za-z][\w+-]{0,63})/"
+                            rb"[^\x00]{0,300}?\.(?:c|cc|cpp|cxx|S)\x00")
+
+
+def _idf_components(data: bytes) -> dict[str, str]:
+    """{component directory name: the path that names it}."""
+    out: dict[str, str] = {}
+    if b"components/" not in data:
+        return out
+    for m in _IDF_COMPONENT.finditer(data):
+        out.setdefault(m.group(1).decode("ascii"), m.group(0)[:200].decode("ascii", "replace"))
+    return out
+
+
+_SIGS: dict | None = None  # the signature index by name, built once per process
+
+
+def _upstream_project(name: str):
+    """The signature entry of a component directory that is a separate upstream project (wpa_supplicant, lwip,
+    mbedtls), or None: such a component carries that project's own release, supplier and licence, not the IDF's."""
+    global _SIGS
+    if _SIGS is None:
+        from .build_paths import _sig_index
+        _SIGS = _sig_index()
+    low = name.lower()
+    return _SIGS.get(low) or _SIGS.get(low.replace("_", "-"))
 
 
 _SIGNED_SUFFIX = re.compile(r"(?i)(?:[._-](?:signed|confirmed|encrypted|update|app|image))+$")
@@ -169,10 +202,12 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
             data = view.read(node, SCAN_LIMIT)
         except OSError:
             continue
-        if ESP_MAGIC not in data:
+        comps = _idf_components(data)
+        if ESP_MAGIC not in data and not comps:
             continue
         files = [n.path for n in nodes]
-        for off, d in _esp_descs(data):
+        idf_release = None  # the dotted IDF release the app descriptor states ("v5.4.5-dirty" -> "5.4.5")
+        for off, d in (_esp_descs(data) if ESP_MAGIC in data else []):
             quote = f"project={d['project']} version={d['version']} idf={d['idf']} built={d['date']} {d['time']}".strip()
             loc = f"{node.path}#0x{off:x}"
             ver = d["version"].lstrip("v") if re.match(r"^v?\d", d["version"]) else d["version"]
@@ -180,15 +215,44 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
                                  purl_type="generic", files=files, group_key=f"esp-app:{d['project']}", owns_files=True,
                                  evidence=[Evidence("firmware:esp_app_desc", "ESP-IDF application descriptor", loc,
                                                     quote, 0.95)],
-                                 properties={"firmbom:build_date": f"{d['date']} {d['time']}".strip()}))
-            idf = re.match(r"^v?(\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)", d["idf"])
+                                 properties={"firmbom:build_date": f"{d['date']} {d['time']}".strip(),
+                                             "firmbom:idf_version": d["idf"]}))
+            idf = re.match(r"^v?(\d+\.\d+(?:\.\d+)?)", d["idf"])
+            idf_release = idf_release or (idf.group(1) if idf else None)
             out.append(Candidate(name="esp-idf", version=idf.group(1) if idf else d["idf"], type="framework",
                                  supplier="Espressif Systems", origin=ORIGIN_OSS, licenses=["Apache-2.0"],
                                  purl_type="generic", cpe="espressif:esp-idf", files=files, group_key="sig:esp_idf",
                                  owns_files=False,
                                  evidence=[Evidence("firmware:esp_app_desc", "IDF version in the application descriptor",
                                                     loc, d["idf"], 0.95)],
-                                 properties={"firmbom:embedded": "true"}))
+                                 properties={"firmbom:embedded": "true", "firmbom:idf_version": d["idf"]}))
+        if comps:
+            if idf_release is None:
+                # no descriptor: the framework is still named by its component directories, release unknown
+                out.append(Candidate(name="esp-idf", version=None, type="framework", supplier="Espressif Systems",
+                                     origin=ORIGIN_OSS, licenses=["Apache-2.0"], purl_type="generic",
+                                     cpe="espressif:esp-idf", files=files, group_key="sig:esp_idf", owns_files=False,
+                                     evidence=[Evidence("framework-layout:esp-idf-component",
+                                                        "ESP-IDF component directory of a compiled source",
+                                                        node.path, next(iter(comps.values())), 0.7)],
+                                     properties={"firmbom:embedded": "true"}))
+            for name, quote in sorted(comps.items()):
+                ev = [Evidence("framework-layout:esp-idf-component", "ESP-IDF component directory of a compiled source",
+                               node.path, quote, 0.8)]
+                props = {"firmbom:embedded": "true", "firmbom:build_system": "esp-idf"}
+                sig = _upstream_project(name)
+                if sig is not None:
+                    # a vendored upstream project: its own identity, release unknown here (its signature may find it)
+                    out.append(Candidate(name=sig.name, version=None, type=sig.type, supplier=sig.supplier,
+                                         origin=sig.origin, licenses=[sig.license] if sig.license else [],
+                                         purl_type=sig.purl_type, cpe=sig.cpe, files=files, group_key=f"sig:{sig.id}",
+                                         owns_files=False, properties=props, description=sig.title, evidence=ev))
+                    continue
+                # IDF's own components share its release, supplier and licence
+                out.append(Candidate(name=name, version=idf_release, type="library", supplier="Espressif Systems",
+                                     origin=ORIGIN_OSS, licenses=["Apache-2.0"], purl_type="generic", files=files,
+                                     group_key=f"idf-component:{name}", owns_files=False, properties=props,
+                                     evidence=ev))
     return out
 
 

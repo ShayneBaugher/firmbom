@@ -8,6 +8,9 @@ package into, which names the package and its exact version:
 * Buildroot: ``output/build/<package>-<version>/...``;
 * OpenWrt: ``build_dir/target-<arch>_<libc>/<package>-<version>/...``.
 
+Framework layouts (Zephyr's kernel and west modules, ESP-IDF components in ``firmware_meta``) name a component
+by where a compiled source sits in the framework's tree; see ``zephyr_layout``.
+
 A package that matches a signature entry merges into that component (same group); others are reported
 under their build name with unknown origin. Native/host tool directories are ignored.
 """
@@ -91,6 +94,49 @@ _CARGO_INDEX_DIR = re.compile(r"^(?:index\.crates\.io|github\.com|[\w.-]+\.(?:co
 
 _PREFIX_MAPPED = re.compile(r"^([A-Za-z][A-Za-z0-9_.+-]{0,63}?)-(\d[A-Za-z0-9_.+~-]{0,80})$")
 KERNEL_NAMES = frozenset({"linux", "kernel", "linux-stable", "linux-yocto"})
+
+# Zephyr's west layout, as a compiled source path states it (NUL-terminated strings, compiled sources only):
+# "<topdir>/<X.Y.Z>/zephyr/<kernel dir>/x.c" is the kernel at release X.Y.Z; "/zephyr/modules/<group>/<name>/x.c"
+# (or "/zephyr/modules/<name>/x.c") is a west module. The HAL vendor trees (modules/hal/<vendor>) are the modules
+# hal_<vendor>; CMSIS keeps its own name. Include directories are not compiled, so they say nothing.
+_SRC_TAIL = rb"[^\x00]{0,300}?\.(?:c|cc|cpp|S)\x00"
+_ZEPHYR_KERNEL = re.compile(rb"/zephyr/(\d+\.\d+\.\d+)/zephyr/(?:include|kernel|arch|subsys|drivers|lib|samples|boards"
+                            rb"|soc|cmake|misc)/" + _SRC_TAIL)
+_ZEPHYR_MODULE = re.compile(rb"/zephyr/(?:\d+\.\d+\.\d+/)?modules/(?:(hal|fs|lib|debug|crypto|tee|net)/)?"
+                            rb"([A-Za-z][\w.+-]{1,40})/" + _SRC_TAIL)
+
+
+def zephyr_layout(buf) -> set[tuple[str, str, str, str]]:
+    """{(kind, name, version, matched path)}: ("zephyr-kernel", "zephyr", X.Y.Z, ...) and ("zephyr-module", name, "", ...)."""
+    out: set[tuple[str, str, str, str]] = set()
+    if buf.find(b"/zephyr/") < 0:
+        return out
+    for m in _ZEPHYR_KERNEL.finditer(buf):
+        out.add(("zephyr-kernel", "zephyr", m.group(1).decode("ascii"), m.group(0)[:200].decode("ascii", "replace")))
+    for m in _ZEPHYR_MODULE.finditer(buf):
+        group, name = m.group(1), m.group(2).decode("ascii")
+        if group == b"hal" and name.lower() != "cmsis":
+            name = "hal_" + name
+        out.add(("zephyr-module", name, "", m.group(0)[:200].decode("ascii", "replace")))
+    return out
+
+
+def _framework_candidate(idx, kind: str, name: str, version: str, rec: dict) -> Candidate:
+    """A framework component named by its own source layout: the kernel, or a west module compiled into the image."""
+    sig = idx.get(name.lower())
+    ev = [Evidence(f"framework-layout:{kind}", "framework source path compiled into the binary", rec["loc"],
+                   rec["quote"][:200], 0.8)]
+    props = {"firmbom:embedded": "true", "firmbom:build_system": "zephyr"}
+    if sig is not None:
+        return Candidate(name=sig.name, version=version or None, type=sig.type, supplier=sig.supplier,
+                         origin=sig.origin, licenses=[sig.license] if sig.license else [], purl_type=sig.purl_type,
+                         cpe=sig.cpe, files=sorted(rec["files"]), group_key=f"sig:{sig.id}", owns_files=False,
+                         properties=props, description=sig.title, evidence=ev)
+    kernel = kind == "zephyr-kernel"
+    return Candidate(name=name, version=version or None, type="framework" if kernel else "library",
+                     supplier="Linux Foundation" if kernel else None, origin="open-source",
+                     licenses=["Apache-2.0"] if kernel else [], purl_type="generic", files=sorted(rec["files"]),
+                     group_key=f"framework:{name.lower()}", owns_files=False, properties=props, evidence=ev)
 
 
 def vendored_dirs(buf, names, kernels=KERNEL_NAMES) -> set[tuple[str, str, str, str]]:
@@ -177,6 +223,7 @@ def _lib_stem(name: str) -> str:
 
 def detect_build_paths(view, facts) -> list[Candidate]:
     found: dict[tuple[str, str], dict] = {}
+    framework: dict[tuple[str, str, str], dict] = {}
     idx = _sig_index()
     vnames = _vendored_names(idx)
     for sha, nodes in sorted(view.unique_leaf_files().items()):
@@ -193,6 +240,10 @@ def detect_build_paths(view, facts) -> list[Candidate]:
                 # bundled sources, compiled relative to the crate: vendored, not the program's own package
                 if any(h[0] == "prefix-map" for h in hits) and _CARGO_REGISTRY.search(mm):
                     hits = {("vendored", *h[1:]) if h[0] == "prefix-map" else h for h in hits}
+                for kind, name, version, quote in zephyr_layout(mm):
+                    rec = framework.setdefault((kind, name, version), {"files": set(), "quote": quote,
+                                                                       "loc": node.path})
+                    rec["files"].update(n.path for n in nodes)
         except (OSError, ValueError):
             continue
         hits = {h for h in hits if h[1].lower() not in TOOLCHAIN_RUNTIME}
@@ -218,13 +269,13 @@ def detect_build_paths(view, facts) -> list[Candidate]:
                 mine = _named_for(idx[name.lower()], [n.path for n in nodes])
             rec["own" if mine else "other"].update(n.path for n in nodes)
             rec["systems"].add(system)
-    if not found:
-        return []
     out: list[Candidate] = []
     for (name, version), rec in sorted(found.items()):
         for files, owner in ((rec["own"], True), (rec["other"], False)):
             if files:
                 out.append(_build_candidate(idx, name, version, rec, sorted(files), owner))
+    for (kind, name, version), rec in sorted(framework.items()):
+        out.append(_framework_candidate(idx, kind, name, version, rec))
     return out
 
 
