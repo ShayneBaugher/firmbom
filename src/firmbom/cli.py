@@ -25,9 +25,11 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     if (a.fail_on or a.fail_on_kev or a.vex) and not a.vulndb:
         print("firmbom: vulnerability policy and VEX require --vulndb", file=sys.stderr)
         return 2
-    if a.vulndb and not Path(a.vulndb).is_file():
-        print(f"firmbom: {a.vulndb}: no such vulnerability database", file=sys.stderr)
-        return 2
+    if a.vulndb:
+        problem = _vulndb_problem(Path(a.vulndb))
+        if problem:
+            print(f"firmbom: {a.vulndb}: {problem}", file=sys.stderr)
+            return 2
     out = Path(a.output).resolve()
     src = src.resolve()
     if out == src or (a.workdir and Path(a.workdir).resolve() == src):
@@ -96,12 +98,48 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         print("  " + _vuln_line(res.vulnerabilities["summary"]))
     for k, p in written.items():
         print(f"  {k}: {p}")
+    incomplete = _incomplete(res)
+    if incomplete:
+        print(f"  incomplete: {'; '.join(incomplete)}", file=sys.stderr)
     if res.errors and a.verbose:
         for e in res.errors[:50]:
             print(f"  error: {e}", file=sys.stderr)
-    if res.vulnerabilities:
-        return _policy(a, res.vulnerabilities["findings"])
-    return 0
+    rc = _policy(a, res.vulnerabilities["findings"]) if res.vulnerabilities else 0
+    if rc:
+        return rc
+    return EXIT_INCOMPLETE if incomplete else 0
+
+
+# Exit status of a scan that finished and wrote its outputs, but whose result is not complete: a detector or
+# parser failed, or a limit stopped extraction. A failed policy (3) takes precedence; 2 is a usage error.
+EXIT_INCOMPLETE = 4
+
+
+def _incomplete(res) -> list[str]:
+    out = []
+    if res.errors:
+        out.append(f"{len(res.errors)} errors (scan.json 'errors')")
+    if res.tree.stats.limits_hit:
+        out.append(f"{len(res.tree.stats.limits_hit)} limits reached (scan.json 'limits_hit')")
+    return out
+
+
+def _vulndb_problem(path: Path) -> str | None:
+    """Why ``path`` is not a usable vulnerability database, checked before a long scan starts."""
+    import sqlite3
+    if not path.is_file():
+        return "no such vulnerability database"
+    try:
+        from .vulns.db import meta, open_db
+        con = open_db(path)
+        try:
+            meta(con)
+            con.execute("SELECT 1 FROM cve LIMIT 1").fetchall()
+        finally:
+            con.close()
+    except (sqlite3.Error, OSError, ValueError, KeyError) as exc:
+        return f"not a firmbom vulnerability database ({type(exc).__name__}: {exc})"
+    return None
 
 
 def _vuln_line(s: dict) -> str:

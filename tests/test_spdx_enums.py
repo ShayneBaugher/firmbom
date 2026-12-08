@@ -5,9 +5,10 @@ from __future__ import annotations
 from firmbom.model import Component
 from firmbom.output import spdx
 
-# spdx-2.3 schema: packages[].primaryPackagePurpose
+# spdx-2.3.1 schema: packages[].primaryPackagePurpose (2.3.1 corrected the 2.3 schema's OPERATING_SYSTEM to the
+# specification's OPERATING-SYSTEM)
 PURPOSES = {"OTHER", "INSTALL", "ARCHIVE", "FIRMWARE", "APPLICATION", "FRAMEWORK", "LIBRARY", "CONTAINER", "SOURCE",
-            "DEVICE", "OPERATING_SYSTEM", "FILE"}
+            "DEVICE", "OPERATING-SYSTEM", "FILE"}
 TYPES = ("application", "library", "framework", "operating-system", "firmware", "device", "file", "container",
          "device-driver", "data", "cryptographic-asset", "platform", "machine-learning-model")
 

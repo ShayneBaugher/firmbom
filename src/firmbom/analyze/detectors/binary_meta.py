@@ -84,7 +84,25 @@ def detect_kernel_modules(view, facts) -> list[Candidate]:
                              purl_type="generic", files=files, evidence=[ev], group_key=f"kmod:{name}", owns_files=True,
                              description=_first(mi, "description"),
                              properties={"firmbom:kernel_module": name, **({"firmbom:vermagic": vermagic} if vermagic else {})}))
+    # The kernel loads modules from /lib/modules/$(uname -r): a module directory names the kernel release even
+    # when the kernel image is not part of the scanned filesystem (it sits in another partition)
+    dirs: dict[str, str] = {}
+    for n in view.leaf_files():
+        m = _MODULE_DIR.search(n.path)
+        if m:
+            dirs.setdefault(m.group("rel"), n.path[:m.end("rel")])
+    for rel, where in sorted(dirs.items()):
+        out.append(Candidate(name="linux_kernel", version=rel, type="operating-system", supplier="kernel.org",
+                             origin=ORIGIN_OSS, licenses=["GPL-2.0-only"], purl_type="generic", cpe="linux:linux_kernel",
+                             files=[], group_key="sig:linux_kernel", owns_files=False,
+                             properties={"firmbom:kernel_module_dir": where},
+                             evidence=[Evidence("fs:kernel-module-dir", "kernel module directory names the release the "
+                                                "kernel loads modules for", location=where, quote=rel, confidence=0.7)]))
     return out
+
+
+_MODULE_DIR = re.compile(r"(?:^|/)lib/modules/(?P<rel>\d+\.\d+(?:\.\d+)?[\w.+~-]*)/"
+                         r"(?:.*\.ko(?:\.[gx]z|\.zst)?|modules\.(?:dep|alias|order|builtin))$")
 
 
 def _clean_author(a: str | None) -> str | None:

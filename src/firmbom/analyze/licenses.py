@@ -21,13 +21,22 @@ _LATER = re.compile(r"any later version|or later|or-later", re.IGNORECASE)
 # The GNU licence texts end with "How to Apply These Terms", whose sample notice says "any later
 # version": that template is not the licensor's choice, so the or-later test ignores it.
 _TEMPLATE = re.compile(r"END OF TERMS AND CONDITIONS|How to Apply These Terms to Your New", re.I)
+# The terms themselves mention "any later version" too (GPLv2 section 9, LGPLv2.1 section 13, GPLv3 section
+# 14: what applies when a program names a version "or any later version"). Only a notice outside the terms,
+# the licensor's own statement, can make the licence "or later".
+_TERMS_START = re.compile(r"TERMS\s+AND\s+CONDITIONS\s+FOR\s+COPYING|TERMS\s+AND\s+CONDITIONS\s+0\.\s+Definitions"
+                          r"|TERMS\s+AND\s+CONDITIONS\s+0\.", re.I)
 
 
 def _gpl(text: str, family: str, version: str) -> str:
     base = f"{family}-{version}"
-    m = _TEMPLATE.search(text)
-    body = text[:m.start()] if m else text  # the appendix after the marker is the template
-    return base + ("-or-later" if _LATER.search(body) else "-only")
+    start = _TERMS_START.search(text)
+    if start:
+        notice = text[:start.start()]  # the licensor's statement precedes the licence text it adopts
+    else:
+        m = _TEMPLATE.search(text)
+        notice = text[:m.start()] if m else text  # a notice without the full terms (a file header)
+    return base + ("-or-later" if _LATER.search(notice) else "-only")
 
 
 _WS = r"\s+(?:(?:[*#;]+|//|--|!)\s+)*"  # whitespace, and comment leaders on wrapped lines

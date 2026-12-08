@@ -244,7 +244,7 @@ class Matcher:
                     full = f"{ns}/{name}"
                 return "osv", ("osv", eco, full, version)
         if subj.cpe:
-            parts = subj.cpe.split(":")
+            parts = re.split(r"(?<!\\):", subj.cpe)  # a quoted ":" inside a field does not split it
             if len(parts) >= 6:
                 vendor, product, cver = parts[3], parts[4], parts[5]
                 version = subj.upstream_version or (cver if cver not in ("*", "-", "") else None)
@@ -438,6 +438,11 @@ def _cpe_affected(version: str, cv: str, upd: str, vsi, vse, vei, vee) -> tuple[
         return False, "", None  # every version: NVD's way of saying "unknown", too broad to report
     if not re.match(r"(?i)v?\d", version):
         return False, "", None  # a snapshot or code name ("git-19.020.41695-6f6641d") has no place in a range
+    if upd not in _ANY and upd != "-" and (vei or vee):
+        # NVD puts a pre-release of the range end in the update field: dnsmasq:*:rc3 with versionEndIncluding
+        # 2.73 means "up to 2.73rc3", so the release 2.73 itself is outside
+        vei = vei + upd if vei else vei
+        vee = vee + upd if vee else vee
     if vsi and cmp_generic(version, vsi) < 0:
         return False, "", None
     if vse and cmp_generic(version, vse) <= 0:

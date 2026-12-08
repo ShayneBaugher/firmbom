@@ -58,8 +58,9 @@ def accounts(passwd: str, shadow: str | None) -> list[dict[str, Any]]:
         s = scheme(pw)
         if s == "shadow":
             s = scheme(sh[user]) if user in sh else "no-shadow-entry"
-        out.append({"user": user, "uid": int(uid) if uid.isdigit() else None, "shell": shell,
-                    "login": bool(shell) and not NOLOGIN.search(shell), "password": s})
+        # an empty shell field means the system's default shell (/bin/sh): a login account, not a locked one
+        out.append({"user": user, "uid": int(uid) if uid.isdigit() else None, "shell": shell or "/bin/sh",
+                    "login": not NOLOGIN.search(shell or "/bin/sh"), "password": s})
     return out
 
 

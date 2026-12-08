@@ -211,17 +211,28 @@ class Cpio(Handler):
                 magic = f.read(6)
                 if magic in (b"070701", b"070702"):
                     hdr = magic + f.read(104)
-                    fields = [int(hdr[6 + i * 8: 14 + i * 8], 16) for i in range(13)]
+                    try:
+                        fields = [int(hdr[6 + i * 8: 14 + i * 8], 16) for i in range(13)]
+                    except ValueError:
+                        ctx.warn(f"bad cpio header at {pos - offset}")
+                        break
                     mode, filesize, namesize = fields[1], fields[6], fields[11]
+                    if namesize > _CPIO_MAX_NAME:
+                        ctx.warn(f"cpio name of {namesize} bytes at {pos - offset}")
+                        break
                     name = f.read(namesize)[:-1]
                     data_off = _align(pos + 110 + namesize, 4)
                     nxt = _align(data_off + filesize, 4)
                 elif magic == b"070707":
                     hdr = magic + f.read(70)
-                    mode = int(hdr[18:24], 8)
-                    namesize = int(hdr[59:65], 8)
-                    filesize = int(hdr[65:76], 8)
-                    name = f.read(namesize)[:-1]
+                    try:
+                        mode = int(hdr[18:24], 8)
+                        namesize = int(hdr[59:65], 8)
+                        filesize = int(hdr[65:76], 8)
+                    except ValueError:
+                        ctx.warn(f"bad cpio header at {pos - offset}")
+                        break
+                    name = f.read(min(namesize, _CPIO_MAX_NAME))[:-1]
                     data_off = pos + 76 + namesize
                     nxt = data_off + filesize
                 elif magic[:2] in (b"\xc7\x71", b"\x71\xc7"):
@@ -235,14 +246,12 @@ class Cpio(Handler):
                     data_off = _align(pos + 26 + namesize, 2)
                     nxt = _align(data_off + filesize, 2)
                 else:
-                    # Kernel initramfs images pad with zeros between concatenated archives.
-                    f.seek(pos)
-                    pad = f.read(min(4096, end - pos))
-                    stripped = len(pad) - len(pad.lstrip(b"\x00"))
-                    if stripped and stripped < len(pad):
-                        pos += stripped & ~3
-                        if stripped & ~3:
-                            continue
+                    # Kernel initramfs images pad with zeros between concatenated archives, sometimes by more
+                    # than a page: skip the whole zero run (bounded by the region) and look for another header.
+                    skipped = _zero_run(f, pos, end, ctx)
+                    if skipped >= 4 and pos + (skipped & ~3) < end:
+                        pos += skipped & ~3
+                        continue
                     if count == 0:
                         raise NotThisFormat("bad cpio header")
                     break
@@ -275,6 +284,26 @@ def _align(x: int, a: int) -> int:
     return (x + a - 1) & ~(a - 1)
 
 
+_CPIO_MAX_NAME = 1 << 16  # PATH_MAX is 4096; a longer name field is a corrupt header
+
+
+def _zero_run(f, pos: int, end: int, ctx=None, chunk: int = 1 << 16) -> int:
+    """Length of the run of zero bytes at ``pos`` (up to ``end``)."""
+    n = 0
+    f.seek(pos)
+    while pos + n < end:
+        if ctx is not None:
+            ctx.check()
+        b = f.read(min(chunk, end - pos - n))
+        if not b:
+            break
+        s = len(b) - len(b.lstrip(b"\x00"))
+        n += s
+        if s < len(b):
+            break
+    return n
+
+
 class Ar(Handler):
     name = "ar"
     magics = [(0, b"!<arch>\n")]
@@ -301,11 +330,15 @@ class Ar(Handler):
                 if hdr[58:60] != b"`\n":
                     break
                 name = hdr[:16].rstrip()
-                try:
-                    sz = int(hdr[48:58].strip() or b"0")
-                except ValueError:
+                field = hdr[48:58].strip() or b"0"
+                if not field.isdigit():  # a size is unsigned decimal; "-60" would step backwards forever
+                    ctx.warn(f"bad member size {field!r} at {pos - offset}")
                     break
+                sz = int(field)
                 data_off = pos + 60
+                if data_off + sz > end:
+                    ctx.warn(f"truncated member {name!r}")
+                    break
                 next_pos = data_off + sz + (sz & 1)
                 if name == b"//":
                     longnames = f.read(sz)
@@ -317,6 +350,9 @@ class Ar(Handler):
                         j = longnames.find(b"/\n", i)
                         name = longnames[i:j if j != -1 else None]
                     elif name.startswith(b"#1/"):  # BSD long name
+                        if not name[3:].isdigit() or int(name[3:]) > sz:
+                            ctx.warn(f"bad BSD long name {name!r}")
+                            break
                         nl = int(name[3:])
                         name = f.read(nl).rstrip(b"\x00")
                         data_off += nl

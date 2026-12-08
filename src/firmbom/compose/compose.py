@@ -353,6 +353,15 @@ def _note_upstream(comp, version: str) -> None:
     own = getattr(comp, "version", None)
     if own:
         up = upstream_version(own)
+        if re.match(r"^\d{4}-\d{2}-\d{2}", up) and re.match(r"^v?\d+\.\d", version) and \
+                not re.match(r"^\d{4}[-.]\d{2}[-.]\d{2}", version):
+            # a package versioned by the date of the commit it was built from (OpenWrt wpad 2018-05-21-62566bc2):
+            # vulnerability data names releases, so the release the program states ("hostapd v2.7-devel") keys the
+            # CPE; the package version stays the component's version
+            if "firmbom:upstream_version" not in comp.properties:
+                comp.properties["firmbom:upstream_version"] = version.lstrip("v")
+                comp.properties["firmbom:upstream_version_basis"] = "release stated by the program (snapshot package)"
+            return
         if not versions_agree(up, version):
             return
         if up.startswith(version) and re.match(r"(?:\.\d|p\d|[a-z]\b|[a-z]\d)", up[len(version):]):
@@ -476,6 +485,7 @@ def file_relates(sig: Candidate, path: str) -> bool:
     return any(hint_in_name(h, base) for h in hints.split(","))
 
 
+_SO_FULL_RELEASE = re.compile(r"/lib[\w+-]+\.so\.((\d+)\.(\d+)\.\d+)$")
 _SO_NUMBER = re.compile(r"(lib[\w+-]+?)\.so\.(\d+)(?:\.[\d.]+)?$")
 _MAJOR_ONLY = re.compile(r"\d{2,3}")
 _EXEC_FMTS = frozenset({"elf", "pe", "mz", "macho", "macho-fat", "coff"})
@@ -688,6 +698,9 @@ class Composer:
             for c in lst:
                 if c.properties.get("firmbom:identity_basis") == "header-instantiation":
                     continue  # headers compiled into this program: another file's release is not this one's
+                if not c.version and c.files and self._in_code(c) and \
+                        not any(file_relates(c, f) for f in c.files):
+                    continue  # a copy compiled into another program: the system library's release is not its own
                 if not c.version and (own_versions == versions or not _own_banner(c)):
                     if _other_series(c.files, versioned) or id(c) in line_blocked:
                         continue
@@ -718,7 +731,34 @@ class Composer:
         self._reconcile_declared()
         # 8. a version below the release its own symbol versions require cannot be right
         self._check_version_floors()
+        # 9. a package's library whose file name states another release of the same series
+        self._file_name_releases()
         return list(self.comps.values())
+
+    def _file_name_releases(self) -> None:
+        """A package database entry (libmbedtls 2.14.1-1) owning a library whose file name states a full release
+        of the same major but another minor (libmbedcrypto.so.2.12.0): the file was not built from the recorded
+        release (a stale or hand-copied file); the conflict is recorded, the package version stays."""
+        for comp in self.comps.values():
+            if not comp.owner or not comp.version or not any(e.method.startswith("package-db")
+                                                              for e in comp.evidence):
+                continue
+            up = upstream_version(comp.version).split(".")
+            if len(up) < 2 or not (up[0].isdigit() and up[0] != "0"):
+                continue
+            for f in sorted(comp.files):
+                m = _SO_FULL_RELEASE.search(f)
+                if not m:
+                    continue
+                major, minor = m.group(2), m.group(3)
+                rel = m.group(1)
+                if major == up[0] and minor != re.match(r"\d*", up[1]).group(0) and \
+                        not versions_agree(rel, upstream_version(comp.version)):
+                    comp.conflicts.add(rel)
+                    comp.evidence.append(Evidence("filename:soname", "library file name states another release",
+                                                  f, rel, 0.3))
+
+
 
     def _merge_module_twins(self) -> None:
         """A build-module listing (Android NOTICE: ``curl_v_curl-8_0_1`` owning /system/bin/curl) and the
@@ -901,8 +941,8 @@ class Composer:
             return
         cache: dict[str, tuple[list[str], list[str]]] = {}
         for comp in self.comps.values():
-            if comp.type in ("cryptographic-asset", "firmware"):
-                continue
+            if comp.type in ("cryptographic-asset", "firmware") or comp.embedded_in:
+                continue  # a copy inside another program: the package's licence directory documents the package
             declared = list(comp.licenses)
             keys = [_base(comp.name), _base(comp.properties.get("firmbom:source_package", "") or "")]
             nodes = next((index[k] for k in keys if k and k in index), None)
@@ -3942,7 +3982,7 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
             if url:
                 props["firmbom:supplier_url"] = url
         hashes = {}
-        if len(c.files) == 1:
+        if len(c.files) == 1 and not c.embedded_in:  # an embedded copy is part of its host file, not that file
             n = comp.nodes_by_path.get(next(iter(c.files)))
             if n is not None and n.sha256:
                 hashes["SHA-256"] = n.sha256
@@ -4500,7 +4540,9 @@ def make_cpe(c: _Comp) -> str | None:
     vendor, product = (re.sub(r"(\\[^a-z0-9])|[^a-z0-9_.\-]", lambda m: m.group(1) or "_", p.lower()) for p in parts)
     part = c.cpe_part or ("o" if c.type == "operating-system" else ("h" if c.type == "device" else "a"))
     v = c.properties.get("firmbom:upstream_version") or (upstream_version(c.version) if c.version else None)
-    ver = re.sub(r"[^A-Za-z0-9._\-]", "_", v) if v else "*"
+    # CPE 2.3 formatted string: printable characters other than letters, digits, "_", "-" and "." are quoted with
+    # a backslash ("1.0~rc1" -> "1.0\~rc1"); whitespace and control characters cannot be bound and become "_"
+    ver = re.sub(r"[^\x21-\x7e]", "_", re.sub(r"([^A-Za-z0-9._\-\s])", r"\\\1", v)) if v else "*"
     update = "*"
     sp = _SERVICE_PACK.match(ver)
     if sp:

@@ -65,7 +65,6 @@ def _by(res, pred):
 
 # ---- 1. version ordering -------------------------------------------------------------------------------------
 
-@_todo("#1")
 def test_openssl_letter_releases_are_after_the_release():
     assert cmp_generic("1.1.1a", "1.1.1") > 0
     assert cmp_generic("1.0.2c", "1.0.2") > 0
@@ -79,14 +78,12 @@ def test_real_pre_releases_stay_before_the_release():
     assert cmp_generic("3.0.0-beta2", "3.0.0") < 0
 
 
-@_todo("lower: pseudo-versions")
 def test_snapshot_and_pseudo_versions_order_before_their_release():
     assert cmp_generic("1.2.4-0.20210101000000-abcdef123456", "1.2.4") < 0
     assert cmp_generic("1.0-SNAPSHOT", "1.0") < 0
     assert cmp_generic("2023c", "2023") > 0
 
 
-@_todo("lower: NVD update field on a range end")
 def test_range_end_with_update_field():
     # CVE-2015-3294: cpe dnsmasq:*:rc3 with versionEndIncluding 2.73 means "up to 2.73rc3"
     assert not _cpe_affected("2.73", "*", "rc3", None, None, "2.73", None)[0]
@@ -106,14 +103,12 @@ def _bundled_zlib(tmp_path: Path):
     return res, emb
 
 
-@_todo("#2")
 def test_embedded_copy_does_not_borrow_the_system_release(tmp_path):
     res, emb = _bundled_zlib(tmp_path)
     assert emb, "the bundled zlib copy is reported"
     assert all(c.version != "1.2.13" for c in emb)
 
 
-@_todo("#2")
 def test_embedded_copy_has_no_host_file_hash_or_foreign_licence_file(tmp_path):
     res, emb = _bundled_zlib(tmp_path)
     for c in emb:
@@ -123,7 +118,6 @@ def test_embedded_copy_has_no_host_file_hash_or_foreign_licence_file(tmp_path):
 
 # ---- 3. snapshot package versions ---------------------------------------------------------------------------
 
-@_todo("#3")
 def test_snapshot_package_version_uses_the_release_the_binary_states(tmp_path):
     files = _opkg([("wpad-mini", "2018-05-21-62566bc2-5", ["/usr/sbin/hostapd"])])
     files["/usr/sbin/hostapd"] = _binary(b"hostapd v2.7-devel\nUser space daemon for IEEE 802.11 AP management")
@@ -132,7 +126,6 @@ def test_snapshot_package_version_uses_the_release_the_binary_states(tmp_path):
     assert c.cpe and c.cpe.split(":")[5].startswith("2.7"), c.cpe
 
 
-@_todo("lower: package/binary conflicts")
 def test_package_database_and_binary_release_conflict_is_recorded(tmp_path):
     files = _opkg([("libmbedtls", "2.14.1-1", ["/usr/lib/libmbedcrypto.so.2.12.0"])])
     # as in IoTGoat: the library states its release only in its file name (no banner)
@@ -145,7 +138,6 @@ def test_package_database_and_binary_release_conflict_is_recorded(tmp_path):
 
 # ---- 6. hostile input ---------------------------------------------------------------------------------------
 
-@_todo("#6")
 def test_ar_member_with_negative_size_ends_quickly(tmp_path):
     hdr = b"evil.o/         0           0     0     100644  -60       `\n"
     assert len(hdr) == 60
@@ -155,10 +147,9 @@ def test_ar_member_with_negative_size_ends_quickly(tmp_path):
     t0 = time.monotonic()
     res = scan(p, tmp_path / "work", isolate=False, limits=Limits(container_timeout_s=20))
     assert time.monotonic() - t0 < 10
-    assert not any("timed out" in x for x in res.stats.limits_hit)
+    assert not any("timed out" in x for x in res.tree.stats.limits_hit)
 
 
-@_todo("#12")
 def test_cpio_after_zero_padding_is_still_extracted(tmp_path):
     def newc(name: str, data: bytes) -> bytes:
         def ent(n: str, d: bytes, mode: int) -> bytes:
@@ -186,7 +177,6 @@ def _hits(s: str) -> list[tuple[str, str | None]]:
     return [(h.sig, h.version) for h in get_database().scan([(0, s)])]
 
 
-@_todo("#9")
 @pytest.mark.parametrize("text,sig,version", [
     ("U-Boot 1.1.4 (Oct 10 2013 - 12:00:00)", "u_boot", "1.1.4"),
     ("U-Boot SPL 2021.01 (Jan 11 2021 - 18:11:43 +0000)", "u_boot", "2021.01"),
@@ -199,17 +189,14 @@ def test_old_banners_are_identified(text, sig, version):
     assert (sig, version) in _hits(text), _hits(text)
 
 
-@_todo("#9")
 def test_product_number_is_not_a_version():
     assert ("vxworks", "653") not in _hits("VxWorks 653 Platform 2.5")
 
 
-@_todo("#9")
 def test_build_requirement_is_not_a_copy():
     assert not [h for h in _hits("Compiled against libpng 1.6.37") if h[0] == "libpng"]
 
 
-@_todo("#10")
 @pytest.mark.parametrize("text", ["wolfSSL_CTX_new", "Huawei LiteOS", "SPIFFS_open"])
 def test_one_string_does_not_satisfy_a_two_marker_rule(text):
     assert _hits(text) == []
@@ -217,7 +204,6 @@ def test_one_string_does_not_satisfy_a_two_marker_rule(text):
 
 # ---- 11, 12. pipeline honesty -----------------------------------------------------------------------------------
 
-@_todo("#11")
 def test_bad_vulnerability_database_fails_before_scanning(tmp_path, capsys):
     from firmbom.cli import main
     img = _tar(tmp_path / "r.tar", {"/etc/os-release": b"ID=x\n"})
@@ -228,7 +214,6 @@ def test_bad_vulnerability_database_fails_before_scanning(tmp_path, capsys):
     assert "Traceback" not in capsys.readouterr().err
 
 
-@_todo("#12")
 def test_detector_failure_changes_the_exit_code(tmp_path, monkeypatch):
     from firmbom.analyze import detectors as d
     from firmbom.cli import main
@@ -244,7 +229,6 @@ def test_detector_failure_changes_the_exit_code(tmp_path, monkeypatch):
 
 # ---- 14. document identity ----------------------------------------------------------------------------------------
 
-@_todo("#14")
 def test_serial_number_changes_with_content(tmp_path):
     files = _opkg([("foo", "1.0-1", ["/usr/bin/foo"])])
     files["/usr/bin/foo"] = _binary(b"foo")
@@ -258,7 +242,6 @@ def test_serial_number_changes_with_content(tmp_path):
     assert s1 != s2
 
 
-@_todo("#14")
 def test_directory_input_timestamp_is_not_the_epoch(tmp_path, monkeypatch):
     monkeypatch.delenv("SOURCE_DATE_EPOCH", raising=False)
     root = tmp_path / "root"
@@ -280,20 +263,17 @@ def _os_scan(tmp_path):
     return json.loads((tmp_path / "o" / "sbom.spdx.json").read_text(encoding="utf-8"))
 
 
-@_todo("lower: SPDX purpose enum")
 def test_spdx_operating_system_purpose_uses_the_schema_spelling(tmp_path):
     doc = _os_scan(tmp_path)
     purposes = {p.get("primaryPackagePurpose") for p in doc["packages"]}
     assert "OPERATING_SYSTEM" not in purposes
 
 
-@_todo("lower: SPDX empty licence comment")
 def test_spdx_has_no_empty_declared_comment(tmp_path):
     doc = _os_scan(tmp_path)
     assert not [p for p in doc["packages"] if p.get("licenseComments", "").strip() == "Declared:"]
 
 
-@_todo("lower: CPE escaping")
 def test_cpe_version_special_characters_are_escaped(tmp_path):
     files = _opkg([("dnsmasq", "2.90~rc1-1", ["/usr/sbin/dnsmasq"])])
     files["/usr/sbin/dnsmasq"] = _binary(b"dnsmasq-2.90~rc1")
@@ -304,18 +284,16 @@ def test_cpe_version_special_characters_are_escaped(tmp_path):
 
 # ---- identification from layout -----------------------------------------------------------------------------
 
-@_todo("lower: kernel release from module directory")
 def test_kernel_release_from_module_directory(tmp_path):
     files = {"/lib/modules/4.9.152/fixmod.ko": (FIX / "fixmod.ko").read_bytes(),
              "/etc/os-release": b"ID=x\n"}
     res = _scan(tmp_path, files)
-    k = _by(res, lambda c: c.cpe and ":linux_kernel:" in c.cpe)
+    k = _by(res, lambda c: c.name == "linux_kernel" and c.cpe and ":linux_kernel:" in c.cpe)
     assert k and k[0].version and k[0].version.startswith("4.9.152"), [(c.name, c.version) for c in k]
 
 
 # ---- credentials ------------------------------------------------------------------------------------------------
 
-@_todo("lower: empty shell field")
 def test_empty_shell_field_is_a_login_shell():
     accts = accounts("root::0:0:root:/root:\n", None)
     assert accts[0]["login"]
@@ -327,7 +305,6 @@ def test_empty_shell_field_is_a_login_shell():
 _GPL2_TERMS = (Path(__file__).parent / "data" / "licenses" / "GPL-2.0.txt")
 
 
-@_todo("lower: GPL-only texts")
 @pytest.mark.skipif(not _GPL2_TERMS.exists(), reason="licence text fixture missing")
 def test_gpl2_full_text_is_gpl2_only():
     from firmbom.analyze.licenses import detect_licenses

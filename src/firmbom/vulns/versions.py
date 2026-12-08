@@ -127,21 +127,43 @@ def cmp_apk(a: str, b: str) -> int:
 # numbers; a pre-release word (alpha, beta, rc, pre, dev) after the last number is older than the release, any
 # other trailing word or letter ("9.2p1", "1.0.2k", "1.2.3.post1") is newer
 
-_PRE = {"dev": -5, "devel": -5,"a": -4, "alpha": -4, "b": -3, "beta": -3, "pre": -2, "preview": -2, "c": -1, "rc": -1, "cr": -1}
+_PRE = {"dev": -5, "devel": -5, "snapshot": -5, "a": -4, "alpha": -4, "b": -3, "beta": -3, "pre": -2,
+        "preview": -2, "c": -1, "rc": -1, "cr": -1}
+# A single letter is a pre-release marker only when a number follows it ("1.0a1", "2.0b3", "1.0c2"); at the
+# end of a version it is a patch letter after the release ("1.1.1a", "1.0.2c", "2023c").
+_LETTER_PRE = {"a", "b", "c"}
+# A pre-release word that is the only marker ("1.0-SNAPSHOT", "2.7-devel", "3.0-beta") also stays pre-release.
 _TOKEN = re.compile(r"\d+|[a-z]+")
+# Go pseudo-versions: vX.Y.Z-0.yyyymmddhhmmss-<12 hex> (and vX.Y.Z-pre.0.<time>-<hex>) sort before vX.Y.Z.
+_GO_PSEUDO = re.compile(r"^(v?\d+\.\d+\.\d+)-(?:[0-9A-Za-z.]*\.)?0\.\d{14}-[0-9a-f]{12}$")
+_PSEUDO = "~pseudo"  # a pre-release token below every other
 
 
 def _tokens(v: str) -> list:
     v = v.strip().lower()
     v = re.sub(r"^v(?=\d)", "", v)
     v = v.split("+", 1)[0]  # semver build metadata does not order
+    m = _GO_PSEUDO.match(v)
+    if m:
+        v = re.sub(r"^v", "", m.group(1))
+        return [int(t) if t.isdigit() else t for t in _TOKEN.findall(v)] + [_PSEUDO]
+    raw = _TOKEN.findall(v)
     out: list = []
-    for t in _TOKEN.findall(v):
-        out.append(int(t) if t.isdigit() else t)
+    for i, t in enumerate(raw):
+        if t.isdigit():
+            out.append(int(t))
+        elif t in _LETTER_PRE and not (i + 1 < len(raw) and raw[i + 1].isdigit()):
+            out.append("~post-" + t)  # patch letter: after the release, ordered by the letter
+        else:
+            out.append(t)
     return out
 
 
 def _word_rank(t: str) -> int:
+    if t == _PSEUDO:
+        return -6
+    if t.startswith("~post-"):
+        return 1
     return _PRE.get(t, 1)
 
 
@@ -156,6 +178,9 @@ def cmp_generic(a: str, b: str) -> int:
             rx, ry = _word_rank(x), _word_rank(y)
             if rx != ry:
                 return -1 if rx < ry else 1
+            x, y = x.removeprefix("~post-"), y.removeprefix("~post-")
+            if x == y:
+                continue
             return -1 if x < y else 1
         # a number against a word: the number continues the release further ("1.0.1" > "1.0rc1", and
         # "9.2.1" > "9.2p1": a patch letter sits below the next number)

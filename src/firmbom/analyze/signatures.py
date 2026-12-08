@@ -573,13 +573,22 @@ class Database:
             pos += len(t) + 1
         cand_at: dict[int, set[str]] = {}
         if self._aho is not None:
+            spans: dict[str, list[tuple[int, int, str, int]]] = {}
             for end, word in self._aho.iter(joined):
                 i = bisect_right(starts, end - len(word) + 1) - 1
                 if word in anchor_ids:
                     cand_at.setdefault(i, set()).update(anchor_ids[word])
                 if word in marker_ids and _bounded(joined, end - len(word) + 1, end + 1, word):
                     for sid in marker_ids[word]:
-                        seen_markers.setdefault(sid, {}).setdefault(word, items[i][0])
+                        spans.setdefault(sid, []).append((end - len(word) + 1, end + 1, word, items[i][0]))
+            # Aho-Corasick reports every match, also one marker inside another ("wolfSSL_CTX" inside
+            # "wolfSSL_CTX_new"); the regex path below reports the longest. A marker seen only inside a longer
+            # marker of the same signature is the same text, not a second piece of evidence.
+            for sid, occ in spans.items():
+                for s, e, word, off in occ:
+                    if any(s2 <= s and e <= e2 and (e2 - s2) > (e - s) for s2, e2, _w, _o in occ):
+                        continue
+                    seen_markers.setdefault(sid, {}).setdefault(word, off)
             anchor_re = marker_re = None
         if anchor_re is not None:
             for m in self._anchor_la.finditer(joined):  # lookahead: every start position, overlaps kept
@@ -831,10 +840,12 @@ def _binding(text: str, start: int) -> bool:
 
 
 _REF_BEFORE = re.compile(r"(?:\bsince|\bbefore|\bprior to|\buntil|\bthan|\bat least|\brequires?|\brequired|"
-                         r"\bminimum|>=?|<=?) (?:version )?$", re.I)
+                         r"\bminimum|>=?|<=?|\b(?:compiled|built|linked) against|\bexpected|\bneeds?) "
+                         r"(?:version )?$", re.I)
 _REF_AFTER = re.compile(r"(?:\+(?![\w.~-])|\.x\b|%[-+ #0]*[\d*]*(?:\.[\d*]+)?[a-zA-Z]"  # "libsndfile-1.0.2%-*.*s": cut
                         r"| or (?:higher|later|newer|above|greater|older|earlier|lower)\b"
-                        r"| and (?:higher|later|newer|above|older|earlier)\b)", re.I)
+                        r"| and (?:higher|later|newer|above|older|earlier)\b"
+                        r"| (?:is|are) (?:required|needed|expected)\b)", re.I)
 
 
 def _reference(text: str, start: int, end: int) -> bool:

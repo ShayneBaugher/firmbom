@@ -200,4 +200,6 @@ def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, l
     if vulnerabilities is not None:
         from .vulns import cdx_vulnerabilities
         doc["vulnerabilities"] = cdx_vulnerabilities(vulnerabilities)
+    body = {k: v for k, v in doc.items() if k != "serialNumber"}
+    doc["serialNumber"] = f"urn:uuid:{document_uuid(root, 'cyclonedx', body)}"
     return doc

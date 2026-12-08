@@ -138,7 +138,7 @@ def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: 
     """Scan one image with the firmbom in this repository; returns exit code and wall time."""
     out.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-c", "from firmbom.cli import main; raise SystemExit(main())", "scan", str(image),
-           "-o", str(out), "-f", "json", "cyclonedx", "spdx"] + list(args or [])
+           "-o", str(out), "-f", "json", "cyclonedx", "spdx", "tree"] + list(args or [])
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")
     t0 = time.time()

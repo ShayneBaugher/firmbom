@@ -38,9 +38,10 @@ def detectors() -> list[tuple[str, Callable]]:
 
 def run_all(view, facts, errors: list[dict], timings: dict[str, float] | None = None) -> list[Candidate]:
     cands: list[Candidate] = []
-    for name, err in IMPORT_ERRORS.items():
+    found = detectors()  # imports the modules first, so their import failures are known below
+    for name, err in sorted(IMPORT_ERRORS.items()):
         errors.append({"where": f"detector module {name}", "error": err})
-    for name, fn in detectors():
+    for name, fn in found:
         t0 = time.monotonic()
         try:
             res = fn(view, facts) or []

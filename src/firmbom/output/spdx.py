@@ -39,7 +39,7 @@ def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
         "copyrightText": "\n".join(c.copyright) if c.copyright else "NOASSERTION",
         "primaryPackagePurpose": {
             "application": "APPLICATION", "library": "LIBRARY", "framework": "FRAMEWORK",
-            "operating-system": "OPERATING_SYSTEM", "firmware": "FIRMWARE", "device": "DEVICE", "file": "FILE",
+            "operating-system": "OPERATING-SYSTEM", "firmware": "FIRMWARE", "device": "DEVICE", "file": "FILE",
             "container": "CONTAINER", "device-driver": "LIBRARY", "data": "OTHER", "cryptographic-asset": "OTHER",
         }.get(c.type, "LIBRARY"),
     }
@@ -67,7 +67,7 @@ def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
     if c.files:
         note.append(f"files ({len(c.files)}): " + ", ".join(c.files[:20]))
     p["comment"] = " | ".join(note)[:4000]
-    if refs:
+    if c.licenses:
         p["licenseComments"] = "Declared: " + "; ".join(c.licenses)[:500]
     return p
 
@@ -92,12 +92,12 @@ def to_spdx(components: list[Component], root: Component, deps: dict[str, list[s
             if k in ids:
                 rels.append({"spdxElementId": ids[c.bom_ref], "relationshipType": "CONTAINS", "relatedSpdxElement": ids[k]})
     now = document_time(root)
-    return {
+    doc = {
         "spdxVersion": "SPDX-2.3",
         "dataLicense": "CC0-1.0",
         "SPDXID": "SPDXRef-DOCUMENT",
         "name": doc_name,
-        "documentNamespace": f"https://firmbom.invalid/spdx/{re.sub(r'[^A-Za-z0-9._-]', '-', doc_name)}-{document_uuid(root, 'spdx')}",
+        "documentNamespace": "",
         "creationInfo": {"created": now, "creators": [f"Tool: firmbom-{__version__}"]},
         "packages": pkgs,
         "relationships": rels,
@@ -105,3 +105,7 @@ def to_spdx(components: list[Component], root: Component, deps: dict[str, list[s
             {"licenseId": ref, "extractedText": text, "name": text[:200]}
             for ref, text in sorted(extracted.items())]} if extracted else {}),
     }
+    body = {k: v for k, v in doc.items() if k != "documentNamespace"}
+    doc["documentNamespace"] = (f"https://firmbom.invalid/spdx/{re.sub(r'[^A-Za-z0-9._-]', '-', doc_name)}-"
+                                f"{document_uuid(root, 'spdx', body)}")
+    return doc

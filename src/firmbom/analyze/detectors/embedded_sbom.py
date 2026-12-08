@@ -25,8 +25,8 @@ MAX_PACKAGES = 20000
 CDX_TYPES = {"application", "library", "framework", "operating-system", "firmware", "device", "device-driver",
              "container", "platform", "file"}
 SPDX_PURPOSE = {"APPLICATION": "application", "LIBRARY": "library", "FRAMEWORK": "framework",
-                "OPERATING_SYSTEM": "operating-system", "OPERATING-SYSTEM": "operating-system",  # the latter: older
-                "FIRMWARE": "firmware", "DEVICE": "device",  # firmbom output and other non-conforming writers
+                "OPERATING_SYSTEM": "operating-system", "OPERATING-SYSTEM": "operating-system",  # the 2.3 schema's
+                "FIRMWARE": "firmware", "DEVICE": "device",  # spelling and the specification's (2.3.1 schema)
                 "CONTAINER": "container", "FILE": "file"}
 
 

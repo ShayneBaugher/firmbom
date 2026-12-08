@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import os
 import re
 import shutil
 import time
@@ -133,6 +134,23 @@ def _sha256(path: Path) -> str:
 _VER_IN_NAME = re.compile(r"(?i)(?:^|[-_.])v?(\d+(?:\.\d+){1,3}(?:[-_.]?(?:rc|beta|alpha|b|r)\d+)?)(?=$|[-_.])")
 
 
+def _newest_mtime(root: Path, cap: int = 500_000) -> int | None:
+    """The newest modification time of the files under a directory input (bounded walk, links not followed):
+    the document's timestamp for a directory, like a file input's own modification time."""
+    newest, seen = 0, 0
+    for dirpath, _dirs, files in os.walk(root, followlinks=False):
+        for f in files:
+            seen += 1
+            if seen > cap:
+                return newest or None
+            try:
+                st = os.lstat(os.path.join(dirpath, f))
+            except OSError:
+                continue
+            newest = max(newest, int(st.st_mtime))
+    return newest or None
+
+
 def _root_component(input_path: Path, tree: Tree, components: list[Component]) -> Component:
     name = input_path.name
     for ext in (".gz", ".xz", ".bz2", ".zst", ".zip", ".img", ".bin", ".wic", ".tar", ".ifs", ".hex", ".srec", ".s19",
@@ -150,6 +168,10 @@ def _root_component(input_path: Path, tree: Tree, components: list[Component]) -
     try:
         if input_path.is_file():
             props["firmbom:input_mtime"] = str(int(input_path.stat().st_mtime))
+        elif input_path.is_dir():
+            newest = _newest_mtime(input_path)
+            if newest:
+                props["firmbom:input_mtime"] = str(newest)
     except OSError:
         pass
     if os_comps:
