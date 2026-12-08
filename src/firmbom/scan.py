@@ -549,7 +549,11 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     errors.extend(facts.errors)
     plat = platform_summary(tree, facts, comps)
     root.properties["firmbom:platforms"] = ", ".join(plat["platforms"])
-    certificate_verdicts(comps, reference_epoch(root))  # expiry against the document time, never the wall clock
+    try:
+        certificate_verdicts(comps, reference_epoch(root))  # expiry against the document time, never the wall clock
+    except Exception as e:  # noqa: BLE001 - like the overviews: recorded, and the scan is partial
+        log.exception("certificate verdicts failed")
+        errors.append({"where": "certificate verdicts", "error": f"{type(e).__name__}: {e}"})
     if plat["raw_images"]:
         first = plat["raw_images"][0][1]
         root.properties["firmbom:cpu_architecture"] = ", ".join(sorted({i["architecture"] for _p, i in plat["raw_images"]}))
