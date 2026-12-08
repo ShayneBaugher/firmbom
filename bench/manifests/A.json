@@ -1,6 +1,48 @@
 {
  "corpus": "A",
  "items": {
+  "alpine318-amd64": {
+   "arch": "amd64",
+   "elf_file_count": 402,
+   "family": "alpine318",
+   "files": {
+    "items/alpine318-amd64/rootfs-nodb.tar": "9cd56e18d2caf1a15e398615b623a693a724e32d802269301bafdf2653bc6fe3",
+    "items/alpine318-amd64/truth.json": "afad0a4e5f72a96e85b8ab76f0543e9936455d43f650f79992fb73dec04ddb1a"
+   },
+   "image": "alpine:3.18",
+   "image_digest": "sha256:de0eb0b3f2a47ba1eb89389859a9bd88b28e82f5826b6969ad604979713c2d4f",
+   "package_count": 119,
+   "package_manager": "apk",
+   "platform": "linux/amd64"
+  },
+  "alpine318-arm64": {
+   "arch": "arm64",
+   "elf_file_count": 402,
+   "family": "alpine318",
+   "files": {
+    "items/alpine318-arm64/rootfs-nodb.tar": "2d2d8d174f9a87395c476d19f47e794a56a2225bb6041b46f54804b6b6250695",
+    "items/alpine318-arm64/truth.json": "bccb31544ad7dbc0f5b2e10423aaf5043d45ed4479506f52c5e01dca3e5a304b"
+   },
+   "image": "alpine:3.18",
+   "image_digest": "sha256:de0eb0b3f2a47ba1eb89389859a9bd88b28e82f5826b6969ad604979713c2d4f",
+   "package_count": 119,
+   "package_manager": "apk",
+   "platform": "linux/arm64"
+  },
+  "alpine318-armv7": {
+   "arch": "armv7",
+   "elf_file_count": 402,
+   "family": "alpine318",
+   "files": {
+    "items/alpine318-armv7/rootfs-nodb.tar": "3df1c70c3e10613d5c34cabe41c8026441676159009140a64e3b62c4a4d8aced",
+    "items/alpine318-armv7/truth.json": "1869fdd1b6647e35695eb53355d3f7a6366ad92530b67045e2e4a82af6d99d7e"
+   },
+   "image": "alpine:3.18",
+   "image_digest": "sha256:de0eb0b3f2a47ba1eb89389859a9bd88b28e82f5826b6969ad604979713c2d4f",
+   "package_count": 119,
+   "package_manager": "apk",
+   "platform": "linux/arm/v7"
+  },
   "alpine320-amd64": {
    "arch": "amd64",
    "elf_file_count": 415,
@@ -14,6 +56,104 @@
    "package_count": 122,
    "package_manager": "apk",
    "platform": "linux/amd64"
+  },
+  "alpine320-arm64": {
+   "arch": "arm64",
+   "elf_file_count": 415,
+   "family": "alpine320",
+   "files": {
+    "items/alpine320-arm64/rootfs-nodb.tar": "52edc744d0756c30fa919cd284a21acd5ad503cf1dc73c9a090987d0a9f42a31",
+    "items/alpine320-arm64/truth.json": "4ec94da8e7be77572ae3bd881c4f10e508c70b989bd5c40e31e16a6a2e880a7f"
+   },
+   "image": "alpine:3.20",
+   "image_digest": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+   "package_count": 122,
+   "package_manager": "apk",
+   "platform": "linux/arm64"
+  },
+  "alpine320-armv7": {
+   "arch": "armv7",
+   "elf_file_count": 415,
+   "family": "alpine320",
+   "files": {
+    "items/alpine320-armv7/rootfs-nodb.tar": "50c26aaed80f9870bac270f502fdc4d251357aa44686f70220d6a5569cfe7b97",
+    "items/alpine320-armv7/truth.json": "598cf57fd33d810678dcc5916fbb43bda961ea01eed53acb6a9c0c1533eb7403"
+   },
+   "image": "alpine:3.20",
+   "image_digest": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+   "package_count": 122,
+   "package_manager": "apk",
+   "platform": "linux/arm/v7"
+  },
+  "alpine320-riscv64": {
+   "arch": "riscv64",
+   "elf_file_count": 415,
+   "family": "alpine320",
+   "files": {
+    "items/alpine320-riscv64/rootfs-nodb.tar": "c04ebf171dc817af835a04ac56163614c2298ef128ac895c5702280665b67d74",
+    "items/alpine320-riscv64/truth.json": "fbb53383300fc8ab86b46efa143dd9a853da434b1f51a463061e06bccf6c0f90"
+   },
+   "image": "alpine:3.20",
+   "image_digest": "sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+   "package_count": 122,
+   "package_manager": "apk",
+   "platform": "linux/riscv64"
+  },
+  "alpine322-amd64": {
+   "arch": "amd64",
+   "elf_file_count": 414,
+   "family": "alpine322",
+   "files": {
+    "items/alpine322-amd64/rootfs-nodb.tar": "729d646b789e68d7cf42020de2604b665fae8f1d416553df8d7ccbb06b8cf214",
+    "items/alpine322-amd64/truth.json": "b1a38018e09153b25d9f16b5b2d1e32662481ab0cc777426a0c9158139479972"
+   },
+   "image": "alpine:3.22",
+   "image_digest": "sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f",
+   "package_count": 123,
+   "package_manager": "apk",
+   "platform": "linux/amd64"
+  },
+  "alpine322-arm64": {
+   "arch": "arm64",
+   "elf_file_count": 414,
+   "family": "alpine322",
+   "files": {
+    "items/alpine322-arm64/rootfs-nodb.tar": "0aa2a2deee4b4d16ff6d2d7ebabb3b121b20fd0320246d087d6c4936fb353d41",
+    "items/alpine322-arm64/truth.json": "1a177b232f507951ac86eb1911782ba62f6aac2be47589222104ed91e17826cd"
+   },
+   "image": "alpine:3.22",
+   "image_digest": "sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f",
+   "package_count": 123,
+   "package_manager": "apk",
+   "platform": "linux/arm64"
+  },
+  "alpine322-armv7": {
+   "arch": "armv7",
+   "elf_file_count": 414,
+   "family": "alpine322",
+   "files": {
+    "items/alpine322-armv7/rootfs-nodb.tar": "4afca5efe8184a72669eca2a94e0efdaee27d4609450aba6970681693b45daae",
+    "items/alpine322-armv7/truth.json": "60043398f3d718c365ffc53cc0bd0f1f0e4bc3bbb28fc80ef35604af04574c24"
+   },
+   "image": "alpine:3.22",
+   "image_digest": "sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f",
+   "package_count": 123,
+   "package_manager": "apk",
+   "platform": "linux/arm/v7"
+  },
+  "alpine322-riscv64": {
+   "arch": "riscv64",
+   "elf_file_count": 414,
+   "family": "alpine322",
+   "files": {
+    "items/alpine322-riscv64/rootfs-nodb.tar": "ec38f5a79da7b9668f5958bac954166ff1c29b82dfd0668e4ac046a23d27032a",
+    "items/alpine322-riscv64/truth.json": "e411c04a0c1036557045ba00655a7571859e64824bb417a4aea0da1f6e7eb7f9"
+   },
+   "image": "alpine:3.22",
+   "image_digest": "sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f",
+   "package_count": 123,
+   "package_manager": "apk",
+   "platform": "linux/riscv64"
   },
   "debian12-386": {
    "arch": "386",
@@ -71,6 +211,188 @@
    "package_manager": "deb",
    "platform": "linux/arm/v7"
   },
+  "debian12-ppc64le": {
+   "arch": "ppc64le",
+   "elf_file_count": 888,
+   "family": "debian12",
+   "files": {
+    "items/debian12-ppc64le/rootfs-nodb.tar": "1974709ac3f68d5477a1741d0d8d26c3844f444eea6abefa3888f1fd2bdc1e44",
+    "items/debian12-ppc64le/truth.json": "9aed2aac9d41c72020bfe8943e54a9733a983f389834ccd6f6b41e8d9d014fbf"
+   },
+   "image": "debian:12",
+   "image_digest": "sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75",
+   "package_count": 206,
+   "package_manager": "deb",
+   "platform": "linux/ppc64le"
+  },
+  "debian13-386": {
+   "arch": "386",
+   "elf_file_count": 1143,
+   "family": "debian13",
+   "files": {
+    "items/debian13-386/rootfs-nodb.tar": "b17e29c67e8961f96dcffe9887c215824b74c25ac540e5f110b2f0e5ad632ffb",
+    "items/debian13-386/truth.json": "8802b2db63b02b4d6ca0867c8f8beba43342e101d702ebb4b506eca91f7141d4"
+   },
+   "image": "debian:13",
+   "image_digest": "sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2",
+   "package_count": 205,
+   "package_manager": "deb",
+   "platform": "linux/386"
+  },
+  "debian13-amd64": {
+   "arch": "amd64",
+   "elf_file_count": 1148,
+   "family": "debian13",
+   "files": {
+    "items/debian13-amd64/rootfs-nodb.tar": "e11f2a324cc46de3150fa8cdfeb6f83a0cb4af7a1eac80b76b001debbd0af36a",
+    "items/debian13-amd64/truth.json": "8c4496c713d951cef48b7a43bd9a2f8539240321d65218f5c4366ad1884b7958"
+   },
+   "image": "debian:13",
+   "image_digest": "sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2",
+   "package_count": 206,
+   "package_manager": "deb",
+   "platform": "linux/amd64"
+  },
+  "debian13-arm64": {
+   "arch": "arm64",
+   "elf_file_count": 1143,
+   "family": "debian13",
+   "files": {
+    "items/debian13-arm64/rootfs-nodb.tar": "c2da93317b496a2eaeb561e371ba3fb4c22294bfe3da095c5427b509afd710b2",
+    "items/debian13-arm64/truth.json": "0a3b0ad5fc30f0d019de3e30799b78c5c59ef67cf341628ee34fb08a6d987f7b"
+   },
+   "image": "debian:13",
+   "image_digest": "sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2",
+   "package_count": 205,
+   "package_manager": "deb",
+   "platform": "linux/arm64"
+  },
+  "debian13-armv7": {
+   "arch": "armv7",
+   "elf_file_count": 1142,
+   "family": "debian13",
+   "files": {
+    "items/debian13-armv7/rootfs-nodb.tar": "f339ef5eabeb8403f999432143051d5b827b13aa226906bf59dc4e8a0e6309d2",
+    "items/debian13-armv7/truth.json": "b07101c1c4f3ae47e14065da03bea8a7512f4dc86bf88e1ed8c992f390277e0b"
+   },
+   "image": "debian:13",
+   "image_digest": "sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2",
+   "package_count": 205,
+   "package_manager": "deb",
+   "platform": "linux/arm/v7"
+  },
+  "debian13-ppc64le": {
+   "arch": "ppc64le",
+   "elf_file_count": 1140,
+   "family": "debian13",
+   "files": {
+    "items/debian13-ppc64le/rootfs-nodb.tar": "45d1840d42af1db45d7f13c7a9f75db944dc5d33c70a75f06a55f0f39d46e69f",
+    "items/debian13-ppc64le/truth.json": "4d76a25ac42deb884ca10b52c98afcbe9d32fd9638468ab1e515c3b384f2fea5"
+   },
+   "image": "debian:13",
+   "image_digest": "sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2",
+   "package_count": 205,
+   "package_manager": "deb",
+   "platform": "linux/ppc64le"
+  },
+  "debian13-s390x": {
+   "arch": "s390x",
+   "elf_file_count": 1144,
+   "family": "debian13",
+   "files": {
+    "items/debian13-s390x/rootfs-nodb.tar": "04929b0ac7aee80c0a0476c2da07764ee007bc4a19faee7ccf82eafe16a2b50f",
+    "items/debian13-s390x/truth.json": "f930e4718aa83c2cb7afe57b7a761b1c1ddab16f956976f2fb1f0da03b30fbc0"
+   },
+   "image": "debian:13",
+   "image_digest": "sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2",
+   "package_count": 205,
+   "package_manager": "deb",
+   "platform": "linux/s390x"
+  },
+  "fedora40-amd64": {
+   "arch": "amd64",
+   "elf_file_count": 1766,
+   "family": "fedora40",
+   "files": {
+    "items/fedora40-amd64/rootfs-nodb.tar": "633c78d97397f53a6ce182c79ed58f6f72c8412f7dc4b3f0e2de64cb37c4fa0e",
+    "items/fedora40-amd64/truth.json": "eff709f356f8b2bf6b4e8215afa1340c5b6e005287b2ecb56ed43bcd0323f9f9"
+   },
+   "image": "fedora:40",
+   "image_digest": "sha256:3c86d25fef9d2001712bc3d9b091fc40cf04be4767e48f1aa3b785bf58d300ed",
+   "package_count": 480,
+   "package_manager": "rpm",
+   "platform": "linux/amd64"
+  },
+  "ubuntu2204-amd64": {
+   "arch": "amd64",
+   "elf_file_count": 907,
+   "family": "ubuntu2204",
+   "files": {
+    "items/ubuntu2204-amd64/rootfs-nodb.tar": "cb7a6665aa2654abfe16f64771afbec21f78e6089e445ac340c8f8ec994ff471",
+    "items/ubuntu2204-amd64/truth.json": "0991644eb8f60d7045c19058f78e7e5c48847a96f8ea34e11a27b3aa80e66ca8"
+   },
+   "image": "ubuntu:22.04",
+   "image_digest": "sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+   "package_count": 209,
+   "package_manager": "deb",
+   "platform": "linux/amd64"
+  },
+  "ubuntu2204-arm64": {
+   "arch": "arm64",
+   "elf_file_count": 903,
+   "family": "ubuntu2204",
+   "files": {
+    "items/ubuntu2204-arm64/rootfs-nodb.tar": "4c1690f6a0df6dd82ceeefca758a996435cb5314fa4236f81d031ba34937138f",
+    "items/ubuntu2204-arm64/truth.json": "42dbfa3ae660bfe5cc20aed5cd60c681c408f153ff13a70706a62eb512202363"
+   },
+   "image": "ubuntu:22.04",
+   "image_digest": "sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+   "package_count": 208,
+   "package_manager": "deb",
+   "platform": "linux/arm64"
+  },
+  "ubuntu2204-armv7": {
+   "arch": "armv7",
+   "elf_file_count": 903,
+   "family": "ubuntu2204",
+   "files": {
+    "items/ubuntu2204-armv7/rootfs-nodb.tar": "772bf26121de2f900e689c476f036bc07cdf9415ea54fb6d1a7fc1421ab92402",
+    "items/ubuntu2204-armv7/truth.json": "3071955058a98fb2f34889672c6808e78589717b63e864138646573596c7ec70"
+   },
+   "image": "ubuntu:22.04",
+   "image_digest": "sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+   "package_count": 208,
+   "package_manager": "deb",
+   "platform": "linux/arm/v7"
+  },
+  "ubuntu2204-ppc64le": {
+   "arch": "ppc64le",
+   "elf_file_count": 903,
+   "family": "ubuntu2204",
+   "files": {
+    "items/ubuntu2204-ppc64le/rootfs-nodb.tar": "b940d1555b350f8f20abc0f2fa29f9efb761406afa7c560ceaba5791fb1b2984",
+    "items/ubuntu2204-ppc64le/truth.json": "74faf9f0e434705fc1828903d24d768cf305e1c200617e6e3af0ad41947eca5b"
+   },
+   "image": "ubuntu:22.04",
+   "image_digest": "sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+   "package_count": 208,
+   "package_manager": "deb",
+   "platform": "linux/ppc64le"
+  },
+  "ubuntu2204-riscv64": {
+   "arch": "riscv64",
+   "elf_file_count": 903,
+   "family": "ubuntu2204",
+   "files": {
+    "items/ubuntu2204-riscv64/rootfs-nodb.tar": "0fe04bcd4962e5243054289abcf65d091e2338a1bb796d1c9c47c59eb47ceab0",
+    "items/ubuntu2204-riscv64/truth.json": "f147b8bd9479d97bd7f87a2297c67542895f785e29234899ab994bea40855975"
+   },
+   "image": "ubuntu:22.04",
+   "image_digest": "sha256:b000e69a50ff940390233025e7a337fb8469b509e2334fa4d018ac30f3e18cdb",
+   "package_count": 208,
+   "package_manager": "deb",
+   "platform": "linux/riscv64"
+  },
   "ubuntu2404-amd64": {
    "arch": "amd64",
    "elf_file_count": 1091,
@@ -84,6 +406,62 @@
    "package_count": 202,
    "package_manager": "deb",
    "platform": "linux/amd64"
+  },
+  "ubuntu2404-arm64": {
+   "arch": "arm64",
+   "elf_file_count": 1087,
+   "family": "ubuntu2404",
+   "files": {
+    "items/ubuntu2404-arm64/rootfs-nodb.tar": "01a83e532a3f628918788a54e4e11af89089cd2905e3306ca4bdc4e5ac552372",
+    "items/ubuntu2404-arm64/truth.json": "e5847d332431a38e69d7ea9024679b51bdb9d87a82c7f4823826ffc78214cd74"
+   },
+   "image": "ubuntu:24.04",
+   "image_digest": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+   "package_count": 201,
+   "package_manager": "deb",
+   "platform": "linux/arm64"
+  },
+  "ubuntu2404-armv7": {
+   "arch": "armv7",
+   "elf_file_count": 1086,
+   "family": "ubuntu2404",
+   "files": {
+    "items/ubuntu2404-armv7/rootfs-nodb.tar": "e0d5e61124d7799509d4fe08e34c5243384cd217dd3a2911eddf02752cd7f798",
+    "items/ubuntu2404-armv7/truth.json": "2676225ce587375155a692ee891240652ea290f38427c259b32cde2dbd6811b7"
+   },
+   "image": "ubuntu:24.04",
+   "image_digest": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+   "package_count": 201,
+   "package_manager": "deb",
+   "platform": "linux/arm/v7"
+  },
+  "ubuntu2404-ppc64le": {
+   "arch": "ppc64le",
+   "elf_file_count": 1086,
+   "family": "ubuntu2404",
+   "files": {
+    "items/ubuntu2404-ppc64le/rootfs-nodb.tar": "d6c077efb726251371323f6b4834b3bb3b2f979f308b93a663568c4a36b3643d",
+    "items/ubuntu2404-ppc64le/truth.json": "46ba1a2a5488ba7602b65a8868a2da3ec2aae81c5ba1e997c2ac7f412bcd1b25"
+   },
+   "image": "ubuntu:24.04",
+   "image_digest": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+   "package_count": 201,
+   "package_manager": "deb",
+   "platform": "linux/ppc64le"
+  },
+  "ubuntu2404-riscv64": {
+   "arch": "riscv64",
+   "elf_file_count": 1085,
+   "family": "ubuntu2404",
+   "files": {
+    "items/ubuntu2404-riscv64/rootfs-nodb.tar": "2b208f07edc9088d6764fcdd42daf9865ecefb5d14d3c3d545a535db3c8023fb",
+    "items/ubuntu2404-riscv64/truth.json": "41817bedddb6505a6ccf647d45c8858dee14e7919f4900e2c7a59b6c58e1ed2f"
+   },
+   "image": "ubuntu:24.04",
+   "image_digest": "sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391",
+   "package_count": 200,
+   "package_manager": "deb",
+   "platform": "linux/riscv64"
   }
  }
 }

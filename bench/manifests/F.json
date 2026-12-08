@@ -1,6 +1,15 @@
 {
  "corpus": "F",
  "items": {
+  "debian12-386": {
+   "a_item": "debian12-386",
+   "affected_cves": 292,
+   "family": "debian12",
+   "files": {
+    "items/debian12-386/vulns-truth.json": "6e85d923bda0c1fbd24ab49e270fa11cdb1ad4b795983d1845df7c60b06defa5"
+   },
+   "unimportant_cves": 114
+  },
   "debian12-amd64": {
    "a_item": "debian12-amd64",
    "affected_cves": 292,
@@ -9,6 +18,177 @@
     "items/debian12-amd64/vulns-truth.json": "74de4e6c0f227133de1ae255b3a3e96e931c414c3c16610ca3ea03818848fed1"
    },
    "unimportant_cves": 114
+  },
+  "debian12-arm64": {
+   "a_item": "debian12-arm64",
+   "affected_cves": 292,
+   "family": "debian12",
+   "files": {
+    "items/debian12-arm64/vulns-truth.json": "725cb83508c65e88bdf6b26afe2934efc914384f83a7b8137c1a31716b58d9f2"
+   },
+   "unimportant_cves": 114
+  },
+  "debian12-armv7": {
+   "a_item": "debian12-armv7",
+   "affected_cves": 292,
+   "family": "debian12",
+   "files": {
+    "items/debian12-armv7/vulns-truth.json": "3c24802a18fba9526bf1c940191a2201a592913286002b0a131cf0ed05b1f3b9"
+   },
+   "unimportant_cves": 114
+  },
+  "debian12-ppc64le": {
+   "a_item": "debian12-ppc64le",
+   "affected_cves": 292,
+   "family": "debian12",
+   "files": {
+    "items/debian12-ppc64le/vulns-truth.json": "e2da5d7cc257933832a05de91e1d353f901eaa937e5f7fc4083f182327b53056"
+   },
+   "unimportant_cves": 114
+  },
+  "debian13-386": {
+   "a_item": "debian13-386",
+   "affected_cves": 248,
+   "family": "debian13",
+   "files": {
+    "items/debian13-386/vulns-truth.json": "a1ca39cc8ccd1486e4b7620c55e5ab7f81b815f884efd090abb139da61421942"
+   },
+   "unimportant_cves": 98
+  },
+  "debian13-amd64": {
+   "a_item": "debian13-amd64",
+   "affected_cves": 248,
+   "family": "debian13",
+   "files": {
+    "items/debian13-amd64/vulns-truth.json": "d7039c6646f6611dfea1e5718648c2d8c68d79715e2a9778800d0d55aee55013"
+   },
+   "unimportant_cves": 98
+  },
+  "debian13-arm64": {
+   "a_item": "debian13-arm64",
+   "affected_cves": 248,
+   "family": "debian13",
+   "files": {
+    "items/debian13-arm64/vulns-truth.json": "7bb68590d7ca58adeb6f2c7da6d68f1d639f0429596489ebcfcdb8a98fda31e0"
+   },
+   "unimportant_cves": 98
+  },
+  "debian13-armv7": {
+   "a_item": "debian13-armv7",
+   "affected_cves": 248,
+   "family": "debian13",
+   "files": {
+    "items/debian13-armv7/vulns-truth.json": "659ae056678fb63f2736850ed5fbbac58da85b373c69c07513ced0acef9039e5"
+   },
+   "unimportant_cves": 98
+  },
+  "debian13-ppc64le": {
+   "a_item": "debian13-ppc64le",
+   "affected_cves": 248,
+   "family": "debian13",
+   "files": {
+    "items/debian13-ppc64le/vulns-truth.json": "f2b3972f1f0bcd3597efa58135f332616c27e09b2c0b01aac2cf8656915215b1"
+   },
+   "unimportant_cves": 98
+  },
+  "debian13-s390x": {
+   "a_item": "debian13-s390x",
+   "affected_cves": 248,
+   "family": "debian13",
+   "files": {
+    "items/debian13-s390x/vulns-truth.json": "7a46d3f92e6552014d48e6a36c58404cf44113fabb8be92ed1cfcf3bd59ca3bb"
+   },
+   "unimportant_cves": 98
+  },
+  "ubuntu2204-amd64": {
+   "a_item": "ubuntu2204-amd64",
+   "affected_cves": 0,
+   "family": "ubuntu2204",
+   "files": {
+    "items/ubuntu2204-amd64/vulns-truth.json": "bd6871e59b5e93a8d9e9582c906c70f7a33222e4f8008f08a28928542b495d48"
+   },
+   "unimportant_cves": 0
+  },
+  "ubuntu2204-arm64": {
+   "a_item": "ubuntu2204-arm64",
+   "affected_cves": 0,
+   "family": "ubuntu2204",
+   "files": {
+    "items/ubuntu2204-arm64/vulns-truth.json": "0a682a58fa371afcd1440f84696e59a9e45fefd85f67b60671f0b9c2588049eb"
+   },
+   "unimportant_cves": 0
+  },
+  "ubuntu2204-armv7": {
+   "a_item": "ubuntu2204-armv7",
+   "affected_cves": 0,
+   "family": "ubuntu2204",
+   "files": {
+    "items/ubuntu2204-armv7/vulns-truth.json": "cca55facc5aa591038c7eab9bcfeb2611d63acc91ba62e33800d44891da756b2"
+   },
+   "unimportant_cves": 0
+  },
+  "ubuntu2204-ppc64le": {
+   "a_item": "ubuntu2204-ppc64le",
+   "affected_cves": 0,
+   "family": "ubuntu2204",
+   "files": {
+    "items/ubuntu2204-ppc64le/vulns-truth.json": "e2cdcd2a59e07779462a2d7b4c975274cda77dbc2a4e247f1f1afe07dd3e4432"
+   },
+   "unimportant_cves": 0
+  },
+  "ubuntu2204-riscv64": {
+   "a_item": "ubuntu2204-riscv64",
+   "affected_cves": 0,
+   "family": "ubuntu2204",
+   "files": {
+    "items/ubuntu2204-riscv64/vulns-truth.json": "8c452cb8d2f94cae7d886b2f78170efd841d3e66dee786aa4e353ea29cc7370e"
+   },
+   "unimportant_cves": 0
+  },
+  "ubuntu2404-amd64": {
+   "a_item": "ubuntu2404-amd64",
+   "affected_cves": 0,
+   "family": "ubuntu2404",
+   "files": {
+    "items/ubuntu2404-amd64/vulns-truth.json": "60c1c5156da36c36d89f9b7bccffc23dd5dac27db1db9717fa1c353832b3e3c5"
+   },
+   "unimportant_cves": 0
+  },
+  "ubuntu2404-arm64": {
+   "a_item": "ubuntu2404-arm64",
+   "affected_cves": 0,
+   "family": "ubuntu2404",
+   "files": {
+    "items/ubuntu2404-arm64/vulns-truth.json": "a7ddc1866fec6f52a6ff3d26ee6fa3a63a67c2f6f052ba4efa66c909d0db860c"
+   },
+   "unimportant_cves": 0
+  },
+  "ubuntu2404-armv7": {
+   "a_item": "ubuntu2404-armv7",
+   "affected_cves": 0,
+   "family": "ubuntu2404",
+   "files": {
+    "items/ubuntu2404-armv7/vulns-truth.json": "f1df2c41fc59ce61939397878dc254a376b0e0c959c882d712c73e0e04a3a710"
+   },
+   "unimportant_cves": 0
+  },
+  "ubuntu2404-ppc64le": {
+   "a_item": "ubuntu2404-ppc64le",
+   "affected_cves": 0,
+   "family": "ubuntu2404",
+   "files": {
+    "items/ubuntu2404-ppc64le/vulns-truth.json": "529e760192ce7858cba9777e431b52e40b19b52f106026220d5a176bc140f189"
+   },
+   "unimportant_cves": 0
+  },
+  "ubuntu2404-riscv64": {
+   "a_item": "ubuntu2404-riscv64",
+   "affected_cves": 0,
+   "family": "ubuntu2404",
+   "files": {
+    "items/ubuntu2404-riscv64/vulns-truth.json": "fb7e14fa7679c32c83c7ed306f0d19ae9bc178eea3173da8235ca1bf8e94ff71"
+   },
+   "unimportant_cves": 0
   }
  },
  "sources": {

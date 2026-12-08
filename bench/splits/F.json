@@ -2,7 +2,27 @@
  "corpus": "F",
  "heldout_share": 0.5,
  "items": {
-  "debian12-amd64": "tuning"
+  "debian12-386": "tuning",
+  "debian12-amd64": "tuning",
+  "debian12-arm64": "tuning",
+  "debian12-armv7": "heldout",
+  "debian12-ppc64le": "tuning",
+  "debian13-386": "heldout",
+  "debian13-amd64": "tuning",
+  "debian13-arm64": "tuning",
+  "debian13-armv7": "tuning",
+  "debian13-ppc64le": "tuning",
+  "debian13-s390x": "heldout",
+  "ubuntu2204-amd64": "heldout",
+  "ubuntu2204-arm64": "heldout",
+  "ubuntu2204-armv7": "tuning",
+  "ubuntu2204-ppc64le": "heldout",
+  "ubuntu2204-riscv64": "tuning",
+  "ubuntu2404-amd64": "tuning",
+  "ubuntu2404-arm64": "tuning",
+  "ubuntu2404-armv7": "tuning",
+  "ubuntu2404-ppc64le": "heldout",
+  "ubuntu2404-riscv64": "heldout"
  },
  "salt": "67bfb1a42a860d19"
 }
