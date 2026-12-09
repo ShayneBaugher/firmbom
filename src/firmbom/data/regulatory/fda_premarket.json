@@ -4,91 +4,111 @@
   "version": "1",
   "catalogue_version": "2026.12-1",
   "source": {
-    "title": "FDA guidance, Cybersecurity in Medical Devices: Quality System Considerations and Content of Premarket Submissions; FD&C Act section 524B",
+    "title": "FDA guidance, Cybersecurity in Medical Devices: Quality Management System Considerations and Content of Premarket Submissions; FD&C Act section 524B",
     "url": "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/cybersecurity-medical-devices-quality-system-considerations-and-content-premarket-submissions"
   },
-  "review_status": "Drafted from the content areas the guidance describes for software bills of materials and vulnerability management. Section references and requirement texts are paraphrases and have not been checked against the current guidance. Regulatory sign-off is required.",
+  "source_version": "FDA final guidance issued 3 February 2026 (supersedes the version of 27 June 2025); PDF read 2026-12-08",
+  "source_url": "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/cybersecurity-medical-devices-quality-system-considerations-and-content-premarket-submissions",
+  "review_status": "verified-public-text",
   "controls": [
     {
       "id": "FDA-SBOM-1",
-      "clause": "Section 524B(b), SBOM content",
+      "clause": "FD&C Act 524B(b)(3); guidance Section VII.C.3 and V.A.4.b",
       "title": "Machine-readable SBOM of all components",
-      "requirement": "The submission includes a software bill of materials covering commercial, open-source and off-the-shelf components, in a machine-readable form.",
+      "requirement": "The submission includes a machine-readable software bill of materials covering commercial, open-source and off-the-shelf components.",
       "judgement": "scan",
       "rules": ["sbom.machine_readable", "sbom.components_present"],
-      "manual_evidence": "Confirmation that the image contains every software component the device ships with."
+      "manual_evidence": "Confirmation that the image contains every software component the device ships with.",
+      "verified": true,
+      "verified_against": "FDA guidance (3 Feb 2026), Section VII.C.3 and Section V.A.4.b, and FD&C Act 524B(b)(3) as cited there; PDF read 2026-12-08"
     },
     {
       "id": "FDA-SBOM-2",
-      "clause": "Section 524B(b), SBOM fields",
+      "clause": "Guidance Section V.A.4.b (NTIA minimum elements)",
       "title": "Component name, version, supplier and identifier",
-      "requirement": "Each listed component has a name, a version, a supplier and a unique identifier, and the SBOM states the dependencies between components.",
+      "requirement": "Each listed component has a name, version, supplier and unique identifier, and the SBOM states the dependencies between components.",
       "judgement": "scan",
       "rules": ["sbom.ntia_minimum"],
-      "manual_evidence": "Suppliers of components that firmbom could not attribute."
+      "manual_evidence": "Suppliers of components that firmbom could not attribute.",
+      "verified": true,
+      "verified_against": "FDA guidance (3 Feb 2026), Section V.A.4.b, which points to the NTIA minimum elements; PDF read 2026-12-08"
     },
     {
       "id": "FDA-SBOM-3",
-      "clause": "Section 524B(b), known vulnerabilities",
+      "clause": "Guidance Section V.A.4.b (known vulnerabilities)",
       "title": "Known vulnerabilities in components identified",
-      "requirement": "Known vulnerabilities in each listed component are identified against a vulnerability database.",
+      "requirement": "Known vulnerabilities associated with the device and its software components are identified in the premarket submission.",
       "judgement": "scan",
       "rules": ["vuln.matching_run"],
-      "manual_evidence": "The date and content of the vulnerability database used."
+      "manual_evidence": "The date and content of the vulnerability database used.",
+      "verified": true,
+      "verified_against": "FDA guidance (3 Feb 2026), Section V.A.4.b; PDF read 2026-12-08"
     },
     {
       "id": "FDA-SBOM-4",
-      "clause": "Section 524B(b), known exploited vulnerabilities",
+      "clause": "Guidance Sections V.A.4.b and VI.B (CISA Known Exploited Vulnerabilities Catalog)",
       "title": "Known exploited vulnerabilities addressed",
-      "requirement": "No listed component has a known exploited vulnerability that is left open without a documented decision.",
+      "requirement": "Vulnerabilities in CISA's Known Exploited Vulnerabilities Catalog that affect the listed components are identified and addressed, or a documented decision is recorded.",
       "judgement": "partial",
       "rules": ["vuln.kev_open"],
-      "manual_evidence": "The mitigation or fix plan for each known exploited vulnerability."
+      "manual_evidence": "The mitigation or fix plan for each known exploited vulnerability.",
+      "verified": true,
+      "verified_against": "FDA guidance (3 Feb 2026), Section V.A.4.b and Section VI.B, both of which name the CISA KEV catalog; PDF read 2026-12-08"
     },
     {
       "id": "FDA-VULN-1",
-      "clause": "Section 524B(b), vulnerability assessment",
+      "clause": "Guidance Section V.A.4.b (safety and security risk assessment of each known vulnerability)",
       "title": "Exploitability and impact of vulnerabilities assessed",
-      "requirement": "Each vulnerability that applies to the device is assessed for exploitability and impact, and the decisions are recorded.",
+      "requirement": "A safety and security risk assessment, including device and system impact, is made for each known vulnerability, and the way it was discovered is described.",
       "judgement": "partial",
       "rules": ["vuln.unreviewed_high", "vex.statements_supplied"],
-      "manual_evidence": "The clinical and threat context used to judge each vulnerability."
+      "manual_evidence": "The clinical and threat context used to judge each vulnerability.",
+      "verified": true,
+      "verified_against": "FDA guidance (3 Feb 2026), Section V.A.4.b; PDF read 2026-12-08"
     },
     {
       "id": "FDA-VULN-2",
-      "clause": "Section 524B(b), post-market monitoring",
+      "clause": "Guidance Section VI.B and Section VII.C.1 (FD&C Act 524B(b)(1))",
       "title": "Plan to monitor post-market vulnerabilities",
-      "requirement": "A plan monitors newly disclosed vulnerabilities after the device is on the market.",
+      "requirement": "A plan identifies and monitors post-market vulnerabilities and sets out how they are addressed within a reasonable time.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "The monitoring plan and its owner."
+      "manual_evidence": "The monitoring plan and its owner.",
+      "verified": true,
+      "verified_against": "FDA guidance (3 Feb 2026), Section VI.B and Section VII.C.1, which quotes 524B(b)(1); PDF read 2026-12-08"
     },
     {
       "id": "FDA-VULN-3",
-      "clause": "Section 524B(b), coordinated disclosure",
+      "clause": "Guidance Section VI.B and Section VII.C.1 (coordinated vulnerability disclosure)",
       "title": "Coordinated vulnerability disclosure process",
-      "requirement": "A process receives and coordinates the disclosure of vulnerabilities from outside the organisation.",
+      "requirement": "A coordinated vulnerability disclosure process is described, and vulnerabilities reported from outside the organisation are handled through it.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "The disclosure process document."
+      "manual_evidence": "The disclosure process document.",
+      "verified": true,
+      "verified_against": "FDA guidance (3 Feb 2026), Section VI.B (list of plan elements) and Section VII.C.1; PDF read 2026-12-08"
     },
     {
       "id": "FDA-VULN-4",
-      "clause": "Section 524B(b), patches and updates",
+      "clause": "FD&C Act 524B(b)(2)(A)-(B); guidance Section VII.C.2 and VI.B",
       "title": "Plan to deliver patches and updates",
-      "requirement": "A plan delivers patches and updates for vulnerabilities in a timely way.",
+      "requirement": "Updates and patches for known unacceptable vulnerabilities are made available on a justified regular cycle, and critical vulnerabilities are patched out of cycle.",
       "judgement": "partial",
       "rules": ["vuln.remediation_available"],
-      "manual_evidence": "The patch delivery plan and the timelines it commits to."
+      "manual_evidence": "The patch delivery plan and the timelines it commits to.",
+      "verified": true,
+      "verified_against": "FDA guidance (3 Feb 2026), Section VII.C.2 quoting 524B(b)(2)(A)-(B), and the timeline element of Section VI.B; PDF read 2026-12-08"
     },
     {
       "id": "FDA-AUTH-1",
-      "clause": "Premarket content, authentication",
+      "clause": "Guidance Section V.B.1 (authentication control) and Section V.C (testing for hard-coded or default credentials)",
       "title": "No default credentials",
-      "requirement": "Default credentials are not used, and authentication cannot be bypassed by default.",
+      "requirement": "Hard-coded or default credentials are not present in the device, and authentication is one of the security controls the device is tested against.",
       "judgement": "partial",
       "rules": ["cred.no_default_accounts"],
-      "manual_evidence": "The authentication design and the provisioning process."
+      "manual_evidence": "The authentication design and the provisioning process.",
+      "verified": true,
+      "verified_against": "FDA guidance (3 Feb 2026), Section V.B.1 (control categories include Authentication) and Section V.C (static and dynamic analysis for hard-coded and default credentials); PDF read 2026-12-08"
     }
   ]
 }

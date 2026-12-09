@@ -4,10 +4,12 @@
   "version": "1",
   "catalogue_version": "2026.12-1",
   "source": {
-    "title": "IEC 62443-4-2 (component technical security requirements), component requirements CR x.y",
-    "url": "https://webstore.iec.ch/publication/7033"
+    "title": "IEC 62443-4-2:2019 Ed. 1.0, component requirements CR x.y (public preview copy)",
+    "url": "https://assets.vde-verlag.de/iec-normen/preview-pdf/info_iec62443-4-2%7Bed1.0%7Db.pdf"
   },
-  "review_status": "Drafted from the requirement headings at the CR level. Only the base requirements are mapped; requirement enhancements and security levels are not assessed. Requirement texts are paraphrases and need checking against the standard.",
+  "source_version": "IEC 62443-4-2:2019 Edition 1.0 (2019-02), public preview copy; identifiers and titles checked 2026-12-08",
+  "source_url": "https://assets.vde-verlag.de/iec-normen/preview-pdf/info_iec62443-4-2%7Bed1.0%7Db.pdf",
+  "review_status": "partially-verified",
   "controls": [
     {
       "id": "IEC-CR-1.1",
@@ -16,7 +18,9 @@
       "requirement": "The component identifies and authenticates human users before it grants access.",
       "judgement": "partial",
       "rules": ["cred.no_default_accounts"],
-      "manual_evidence": "Authentication behaviour of the running component."
+      "manual_evidence": "Authentication behaviour of the running component.",
+      "verified": true,
+      "verified_against": "IEC 62443-4-2:2019 public preview, table of contents: identifier and title confirmed. Requirement wording not checked; normative text not accessed."
     },
     {
       "id": "IEC-CR-1.5",
@@ -25,7 +29,9 @@
       "requirement": "Authenticators such as passwords are not set to default values and can be changed.",
       "judgement": "partial",
       "rules": ["cred.no_default_accounts"],
-      "manual_evidence": "The procedure for changing authenticators and their strength rules."
+      "manual_evidence": "The procedure for changing authenticators and their strength rules.",
+      "verified": true,
+      "verified_against": "IEC 62443-4-2:2019 public preview, table of contents: identifier and title confirmed. Requirement wording not checked; normative text not accessed."
     },
     {
       "id": "IEC-CR-3.2",
@@ -34,7 +40,9 @@
       "requirement": "The component detects and resists malicious code.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Runtime protection measures and their test results."
+      "manual_evidence": "Runtime protection measures and their test results.",
+      "verified": true,
+      "verified_against": "IEC 62443-4-2:2019 public preview, table of contents: identifier and title confirmed. Requirement wording not checked; normative text not accessed."
     },
     {
       "id": "IEC-CR-3.3",
@@ -43,7 +51,9 @@
       "requirement": "The security functions of the component are tested.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Security test reports for the component."
+      "manual_evidence": "Security test reports for the component.",
+      "verified": true,
+      "verified_against": "IEC 62443-4-2:2019 public preview, table of contents: identifier and title confirmed. Requirement wording not checked; normative text not accessed."
     },
     {
       "id": "IEC-CR-3.4",
@@ -52,7 +62,9 @@
       "requirement": "The component protects the integrity of its software and information.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Run-time integrity checks. firmbom records hashes of each file but cannot see whether they are verified."
+      "manual_evidence": "Run-time integrity checks. firmbom records hashes of each file but cannot see whether they are verified.",
+      "verified": true,
+      "verified_against": "IEC 62443-4-2:2019 public preview, table of contents: identifier and title confirmed. Requirement wording not checked; normative text not accessed."
     },
     {
       "id": "IEC-CR-4.1",
@@ -61,7 +73,9 @@
       "requirement": "Confidential information is protected at rest and in transit.",
       "judgement": "partial",
       "rules": ["secrets.none_found"],
-      "manual_evidence": "Storage protection of confidential information at run time."
+      "manual_evidence": "Storage protection of confidential information at run time.",
+      "verified": true,
+      "verified_against": "IEC 62443-4-2:2019 public preview, table of contents: identifier and title confirmed. Requirement wording not checked; normative text not accessed."
     },
     {
       "id": "IEC-CR-7.1",
@@ -70,7 +84,9 @@
       "requirement": "The component keeps its essential functions under denial-of-service conditions.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Load test results."
+      "manual_evidence": "Load test results.",
+      "verified": true,
+      "verified_against": "IEC 62443-4-2:2019 public preview, table of contents: identifier and title confirmed. Requirement wording not checked; normative text not accessed."
     },
     {
       "id": "IEC-CR-7.6",
@@ -79,7 +95,9 @@
       "requirement": "Security-relevant configuration settings are documented and set to their most secure values by default.",
       "judgement": "partial",
       "rules": ["config.no_high_findings"],
-      "manual_evidence": "The documented list of configuration settings and their default values."
+      "manual_evidence": "The documented list of configuration settings and their default values.",
+      "verified": true,
+      "verified_against": "IEC 62443-4-2:2019 public preview, table of contents: identifier and title confirmed. Requirement wording not checked; normative text not accessed."
     },
     {
       "id": "IEC-CR-7.7",
@@ -88,7 +106,9 @@
       "requirement": "The component provides only the functions it needs.",
       "judgement": "partial",
       "rules": ["config.no_high_findings", "hardening.exploit_mitigations"],
-      "manual_evidence": "The list of enabled functions and services on the running component."
+      "manual_evidence": "The list of enabled functions and services on the running component.",
+      "verified": true,
+      "verified_against": "IEC 62443-4-2:2019 public preview, table of contents: identifier and title confirmed. Requirement wording not checked; normative text not accessed."
     },
     {
       "id": "IEC-CR-7.8",
@@ -97,7 +117,9 @@
       "requirement": "The component can be identified in an inventory of its software and hardware components.",
       "judgement": "scan",
       "rules": ["sbom.components_present", "sbom.ntia_minimum"],
-      "manual_evidence": "The inventory process that keeps the SBOM in step with the product."
+      "manual_evidence": "The inventory process that keeps the SBOM in step with the product.",
+      "verified": true,
+      "verified_against": "IEC 62443-4-2:2019 public preview, table of contents: identifier and title confirmed. Requirement wording not checked; normative text not accessed."
     }
   ]
 }

@@ -75,7 +75,22 @@ def test_catalogues_load_and_validate():
         assert validate(doc, set(RULES), fid) == []
         assert doc["controls"], fid
         assert doc["source"]["url"].startswith("https://"), fid
-        assert len(doc["review_status"]) > 40, fid  # every file says how far it has been reviewed
+        assert doc["review_status"] in ("verified-public-text", "partially-verified"), fid
+
+
+def test_verification_fields_are_accepted_and_required():
+    for fid, doc in load_all().items():
+        assert doc["source_version"].strip() and doc["source_url"].startswith("https://"), fid
+        for c in doc["controls"]:
+            assert isinstance(c["verified"], bool), c["id"]
+            assert c["verified_against"].strip(), c["id"]
+    doc = copy.deepcopy(load_all()["cra"])
+    del doc["controls"][0]["verified"]
+    doc["controls"][1]["verified_against"] = " "
+    doc["source_version"] = ""
+    errs = " | ".join(validate(doc, set(RULES), "bad"))
+    for needle in ("verified must be true or false", "verified_against must say", "source_version must be"):
+        assert needle in errs, needle
 
 
 def test_every_manual_control_names_no_rule_and_every_automated_one_names_a_rule():

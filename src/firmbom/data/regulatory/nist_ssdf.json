@@ -7,97 +7,119 @@
     "title": "NIST Special Publication 800-218, Secure Software Development Framework (SSDF) Version 1.1",
     "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
   },
-  "review_status": "Drafted from the practice identifiers of SSDF 1.1. Only practices that a scan of a released image can bear on are mapped; every other practice is manual. Practice texts are paraphrases and need checking against the publication.",
+  "source_version": "NIST SP 800-218 SSDF Version 1.1, February 2022 (PDF from nvlpubs.nist.gov, read 2026-12-08)",
+  "source_url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+  "review_status": "verified-public-text",
   "controls": [
     {
       "id": "SSDF-PO.1",
-      "clause": "PO.1",
+      "clause": "PO.1.1",
       "title": "Security requirements defined",
-      "requirement": "Security requirements for the software are defined and kept current.",
+      "requirement": "Security requirements for the development infrastructure and processes are identified, documented and maintained over time.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "The requirements document."
+      "manual_evidence": "The requirements document.",
+      "verified": true,
+      "verified_against": "NIST SP 800-218 v1.1 (Feb 2022), task PO.1.1, PDF read 2026-12-08"
     },
     {
       "id": "SSDF-PS.1",
-      "clause": "PS.1",
-      "title": "Release integrity protected",
-      "requirement": "Releases are protected against tampering, for example with checksums and signatures.",
+      "clause": "PS.2.1",
+      "title": "Release integrity verification information provided",
+      "requirement": "Integrity verification information for each release, such as cryptographic hashes or code signatures, is made available to software acquirers.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "The release signing process. The evidence bundle records file hashes but does not sign them unless a key is supplied."
+      "manual_evidence": "The release signing process. The evidence bundle records file hashes but does not sign them unless a key is supplied.",
+      "verified": true,
+      "verified_against": "NIST SP 800-218 v1.1 (Feb 2022), task PS.2.1 (the paraphrase describes PS.2.1, not PS.1.1; the id SSDF-PS.1 is kept for stability), PDF read 2026-12-08"
     },
     {
       "id": "SSDF-PS.3",
-      "clause": "PS.3",
+      "clause": "PS.3.1 and PS.3.2",
       "title": "Each release archived and protected",
-      "requirement": "Each software release, with its SBOM and supporting data, is archived and protected.",
+      "requirement": "Each release is archived securely with its integrity verification and provenance data, including an SBOM.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "The archive location, its access controls and the retention policy."
+      "manual_evidence": "The archive location, its access controls and the retention policy.",
+      "verified": true,
+      "verified_against": "NIST SP 800-218 v1.1 (Feb 2022), tasks PS.3.1 and PS.3.2, PDF read 2026-12-08"
     },
     {
       "id": "SSDF-PW.4-components",
       "clause": "PW.4.1",
       "title": "Well-secured third-party components used",
-      "requirement": "Third-party components are acquired and used only from sources and versions that are maintained and well secured.",
+      "requirement": "Third-party components are acquired and maintained as well-secured software from commercial, open-source and other developers.",
       "judgement": "partial",
       "rules": ["sbom.ntia_minimum", "sbom.hashes_present"],
-      "manual_evidence": "The component acquisition policy and the review of each component's maintenance status."
+      "manual_evidence": "The component acquisition policy and the review of each component's maintenance status.",
+      "verified": true,
+      "verified_against": "NIST SP 800-218 v1.1 (Feb 2022), task PW.4.1, PDF read 2026-12-08"
     },
     {
       "id": "SSDF-PW.9",
-      "clause": "PW.9",
+      "clause": "PW.9.1 and PW.9.2",
       "title": "Secure default configuration",
-      "requirement": "Software is configured to have secure settings by default.",
+      "requirement": "A secure baseline defines secure default settings, and the defaults are implemented and documented for administrators.",
       "judgement": "partial",
       "rules": ["config.no_high_findings", "hardening.exploit_mitigations"],
-      "manual_evidence": "The default configuration documentation and its review."
+      "manual_evidence": "The default configuration documentation and its review.",
+      "verified": true,
+      "verified_against": "NIST SP 800-218 v1.1 (Feb 2022), tasks PW.9.1 and PW.9.2, PDF read 2026-12-08"
     },
     {
       "id": "SSDF-RV.1",
-      "clause": "RV.1",
+      "clause": "RV.1.1 and RV.1.2",
       "title": "Vulnerabilities identified on an ongoing basis",
-      "requirement": "Vulnerabilities in released software are identified and confirmed on an ongoing basis.",
+      "requirement": "Information on vulnerabilities in the software and its third-party components is gathered and investigated, and the code is reviewed or tested to find previously undetected vulnerabilities.",
       "judgement": "partial",
       "rules": ["vuln.matching_run", "weakness.none_found"],
-      "manual_evidence": "The schedule of repeat scans and the process that receives reports from outside."
+      "manual_evidence": "The schedule of repeat scans and the process that receives reports from outside.",
+      "verified": true,
+      "verified_against": "NIST SP 800-218 v1.1 (Feb 2022), tasks RV.1.1 and RV.1.2, PDF read 2026-12-08"
     },
     {
       "id": "SSDF-RV.2",
-      "clause": "RV.2",
+      "clause": "RV.2.1 and RV.2.2",
       "title": "Vulnerabilities assessed, prioritised and remediated",
-      "requirement": "Identified vulnerabilities are assessed, prioritised and remediated.",
+      "requirement": "Each vulnerability is analysed for risk, and a risk response, such as remediation or another treatment, is planned and implemented.",
       "judgement": "partial",
       "rules": ["vuln.kev_open", "vuln.unreviewed_high", "vuln.remediation_available"],
-      "manual_evidence": "Triage records and the remediation schedule."
+      "manual_evidence": "Triage records and the remediation schedule.",
+      "verified": true,
+      "verified_against": "NIST SP 800-218 v1.1 (Feb 2022), tasks RV.2.1 and RV.2.2, PDF read 2026-12-08"
     },
     {
       "id": "SSDF-RV.3",
-      "clause": "RV.3",
+      "clause": "RV.3.1 and RV.3.2",
       "title": "Root causes of vulnerabilities analysed",
-      "requirement": "Root causes of significant vulnerabilities are analysed to prevent their recurrence.",
+      "requirement": "Root causes of identified vulnerabilities are analysed, and patterns across them are reviewed to prevent recurrence.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Root cause analysis records."
+      "manual_evidence": "Root cause analysis records.",
+      "verified": true,
+      "verified_against": "NIST SP 800-218 v1.1 (Feb 2022), tasks RV.3.1 and RV.3.2, PDF read 2026-12-08"
     },
     {
       "id": "SSDF-PW.7",
-      "clause": "PW.7",
+      "clause": "PW.7.1 and PW.7.2",
       "title": "Code reviewed",
-      "requirement": "Code is reviewed before release to find vulnerabilities.",
+      "requirement": "Code is reviewed, or analysed with tools, before release to find vulnerabilities, and the issues found are recorded and triaged.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Code review records."
+      "manual_evidence": "Code review records.",
+      "verified": true,
+      "verified_against": "NIST SP 800-218 v1.1 (Feb 2022), tasks PW.7.1 and PW.7.2, PDF read 2026-12-08"
     },
     {
       "id": "SSDF-PW.8",
-      "clause": "PW.8",
+      "clause": "PW.8.1 and PW.8.2",
       "title": "Executable code tested for vulnerabilities",
-      "requirement": "Executable code is tested to find vulnerabilities that are not found by review.",
+      "requirement": "Executable code is tested to find vulnerabilities that reviews and analysis did not find, and the results are recorded and triaged.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Test reports, including any fuzzing."
+      "manual_evidence": "Test reports, including any fuzzing.",
+      "verified": true,
+      "verified_against": "NIST SP 800-218 v1.1 (Feb 2022), tasks PW.8.1 and PW.8.2, PDF read 2026-12-08"
     }
   ]
 }
