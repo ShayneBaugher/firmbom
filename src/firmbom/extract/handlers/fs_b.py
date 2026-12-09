@@ -447,6 +447,10 @@ class Ubi(Handler):
 
 _BOUNDED_UBI_FILE: Any = None
 UBIFS_SEEK_FLOOR = 2_000  # seeks every UBIFS image may use, whatever its size (see BoundedUbiFile)
+# The smallest node the index can reference: a 24-byte common header plus a 24-byte data-node header. A valid index is
+# a tree of distinct, non-overlapping nodes, so its walk seeks at most once per this many bytes of image; a walk past
+# that revisits nodes (a cyclic or shared index, which made the recursive walk exponential).
+UBIFS_MIN_NODE_BYTES = 48
 
 
 def _ubi_file(path: str, block_size: int, start: int, end: int | None) -> Any:
@@ -464,14 +468,24 @@ def _ubi_file(path: str, block_size: int, start: int, end: int | None) -> Any:
                 # backwards or to the same place, and a negative read length reads the whole rest of the file: the
                 # walk never ends (2 MiB inputs ran for minutes). A real image needs about one seek per 4 KiB (a 200 KiB
                 # UBIFS seed takes 45), so the budget is one seek per 256 bytes plus a floor: 60x a real image, and past
-                # it the image is not UBIFS.
-                self._seek_budget = Path(path).stat().st_size // 256 + UBIFS_SEEK_FLOOR
+                # it the image is not UBIFS. The budget covers that master-node walk (the UbifsImage constructor) only:
+                # Ubifs.extract replaces it with set_seek_budget for the index walk and lifts it for the file data.
+                self._image_bytes = Path(path).stat().st_size
+                self._seek_budget: int | None = self._image_bytes // 256 + UBIFS_SEEK_FLOOR
+                self._seek_what = "UBIFS node walk exceeds its seek budget (malformed node lengths)"
                 self._seeks = 0
+
+            def set_seek_budget(self, budget: int | None, what: str = "") -> None:
+                """Start a new seek budget (None: unbounded), counted from zero."""
+                self._seek_budget = budget
+                self._seeks = 0
+                if what:
+                    self._seek_what = what
 
             def seek(self, offset: int) -> None:
                 self._seeks += 1
-                if self._seeks > self._seek_budget:
-                    raise NotThisFormat("UBIFS node walk exceeds its seek budget (malformed node lengths)")
+                if self._seek_budget is not None and self._seeks > self._seek_budget:
+                    raise NotThisFormat(self._seek_what)
                 super().seek(offset)
 
             def read(self, size: int) -> bytes:
@@ -568,6 +582,8 @@ def _ubifs_write_file(uf, inode, inodes, rel: str, out: Path, ctx: ExtractContex
                     raw = datablock_decrypt(key, struct.pack("<QQ", node.key["khash"] - start_key, 0), raw)
                     raw = raw[:node.plaintext_size]
                 block = _ubifs_block(node.compr_type, raw, int(node.size))
+            except (NotThisFormat, LimitExceeded):
+                raise  # a verdict on the whole image or a scan limit, not one damaged block
             except Exception as e:  # noqa: BLE001 - one damaged block; ubi_reader also carries on
                 ctx.warn(f"ubifs: {rel}: block at {pos}: {type(e).__name__}: {e}"[:300])
                 continue
@@ -644,7 +660,13 @@ class Ubifs(Handler):
                 uf = UbifsImage(ufile)
                 if uf.master_node is None:
                     raise NotThisFormat("no valid UBIFS master node")
+                # the master-node budget ends with the constructor; the index walk gets one seek per smallest node
+                # (a valid index never needs more) and the file data none: a well-compressing file has far more data
+                # nodes than one per 256 bytes, and running out there turned its blocks into holes
+                ufile.set_seek_budget(image_size // UBIFS_MIN_NODE_BYTES + UBIFS_SEEK_FLOOR,
+                                      "UBIFS index walk visits more nodes than the image holds (cyclic index)")
                 walk.index(uf, uf.master_node.root_lnum, uf.master_node.root_offs, inodes, [])
+                ufile.set_seek_budget(None)
                 if 1 not in inodes:
                     raise NotThisFormat("no UBIFS root inode")
                 self._emit(uf, inodes, ctx)

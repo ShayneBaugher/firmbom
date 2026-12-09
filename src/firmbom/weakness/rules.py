@@ -53,6 +53,25 @@ RULES: dict[str, dict[str, Any]] = {
     "W4.CWE190.alloc-size": {"cwe": 190, "title": "arithmetic result used as an allocation size without a check"},
 }
 DEFAULT_RULES = frozenset({"W4.CWE134.format", "W4.CWE377.temp-name"})
+# the APIs each rule looks at: a binary importing none of the enabled rules' APIs is not disassembled
+_RULE_SINKS: dict[str, frozenset[str]] = {
+    "W4.CWE134.format": frozenset(FORMAT_APIS),
+    "W4.CWE78.command": frozenset(EXEC_APIS),
+    "W4.CWE377.temp-name": TEMP_APIS,
+    "W4.CWE121.stack-copy": COPY_APIS,
+    "W4.CWE122.heap-copy": COPY_APIS,
+    "W4.CWE190.alloc-size": frozenset(ALLOC_ARGS),
+}
+
+
+def rule_apis(enabled: frozenset[str]) -> frozenset[str]:
+    """The APIs the enabled rules look at."""
+    return frozenset().union(*(_RULE_SINKS.get(r, frozenset()) for r in enabled))
+
+
+def _arg(args: tuple, i: int):
+    """Argument ``i`` of a call record, None (unknown) when the arch passes it where the analysis does not look."""
+    return args[i] if i < len(args) else None
 
 
 def classify(elf: Elf, v, frame_tainted: frozenset = frozenset()) -> str | None:
@@ -81,21 +100,21 @@ def _rules_for(elf: Elf, call: dict[str, Any], enabled: frozenset[str]) -> list[
     args = call["args"]
     hits: list[str] = []
     tainted = call.get("frame_tainted", frozenset())
-    if name in FORMAT_APIS and classify(elf, args[FORMAT_APIS[name]], tainted) == "dynamic":
+    if name in FORMAT_APIS and classify(elf, _arg(args, FORMAT_APIS[name]), tainted) == "dynamic":
         hits.append("W4.CWE134.format")
-    if name in EXEC_APIS and classify(elf, args[EXEC_APIS[name]], tainted) == "dynamic":
+    if name in EXEC_APIS and classify(elf, _arg(args, EXEC_APIS[name]), tainted) == "dynamic":
         hits.append("W4.CWE78.command")
     if name in TEMP_APIS:
         hits.append("W4.CWE377.temp-name")
     if name in COPY_APIS:
-        dest = args[0]
+        dest = _arg(args, 0)
         if dest is not None and dest[0] == "frame":
             hits.append("W4.CWE121.stack-copy")
         elif dest is not None and dest[0] == "ret" and dest[1] in HEAP_ALLOCATORS:
             hits.append("W4.CWE122.heap-copy")
     if name in ALLOC_ARGS:
         for i in ALLOC_ARGS[name]:
-            if args[i] is not None and args[i][0] == "arith":
+            if _arg(args, i) is not None and args[i][0] == "arith":
                 hits.append("W4.CWE190.alloc-size")
                 break
     return [h for h in hits if h in enabled]
@@ -116,6 +135,12 @@ def analyze_binary(data: bytes, path: str, enabled: frozenset[str] = DEFAULT_RUL
     if not imports:
         return {"path": path, "arch": None, "findings": [], "inventory": None, "analysis": "no interesting import",
                 "instructions": 0, "examined": False}
+    if not imports & rule_apis(enabled):
+        # no enabled rule can report here: the imports are listed, the code is not disassembled (call counts unknown)
+        return {"path": path, "arch": None, "findings": [], "inventory": {"apis": {n: {"imported": True}
+                                                                                   for n in sorted(imports)}},
+                "analysis": "not disassembled: imports no API an enabled rule checks", "instructions": 0,
+                "examined": False}
     res = analyze(elf, WANTED, budget_insns=budget)
     findings: list[dict[str, Any]] = []
     seen: set[tuple[str, int]] = set()
@@ -126,7 +151,7 @@ def analyze_binary(data: bytes, path: str, enabled: frozenset[str] = DEFAULT_RUL
         c["calls"] += 1
         if name in FORMAT_APIS or name in EXEC_APIS:
             idx = FORMAT_APIS.get(name, EXEC_APIS.get(name))
-            if classify(elf, call["args"][idx], call.get("frame_tainted", frozenset())) == "dynamic":
+            if classify(elf, _arg(call["args"], idx), call.get("frame_tainted", frozenset())) == "dynamic":
                 c["nonliteral"] += 1
         for rule in _rules_for(elf, call, enabled):
             key = (rule, call["addr"])
@@ -162,13 +187,15 @@ def analyze_view(view, enabled: frozenset[str] = DEFAULT_RULES,
     findings: list[dict[str, Any]] = []
     inventory: list[dict[str, Any]] = []
     summary: dict[str, Any] = {"binaries_examined": 0, "binaries_deduplicated": 0, "binaries_skipped_budget": 0,
-                               "binaries_partial": 0, "binaries_errors": 0, "instructions_used": 0,
+                               "binaries_partial": 0, "binaries_errors": 0, "binaries_not_disassembled": 0,
+                               "instructions_used": 0,
                                "instruction_cap": cap, "rules_enabled": sorted(enabled),
                                "skipped_examples": []}
     cache: dict[str, dict[str, Any] | None] = {}
     # Under the image cap the order matters. Binaries that import a rule API go first (they are the ones a finding can
     # come from), then smaller files; ties by path, so the order is fixed.
     ranked = []
+    needed = rule_apis(enabled)
     for n in view.nodes:
         if n.kind != "file" or n.fmt not in (None, "elf"):
             continue
@@ -177,7 +204,7 @@ def analyze_view(view, enabled: frozenset[str] = DEFAULT_RULES,
             if head != b"\x7fELF":
                 continue
             elf_head = parse(view.read(n, MAX_BINARY_BYTES + 1))
-            prio = 0 if elf_head is not None and (_imports(elf_head) & RULE_APIS) else 1
+            prio = 0 if elf_head is not None and (_imports(elf_head) & needed) else 1
         except Exception:  # noqa: BLE001 - ranking only; the analysis loop records its own errors
             prio = 1
         ranked.append((prio, n.size, n.path, n))
@@ -207,7 +234,10 @@ def analyze_view(view, enabled: frozenset[str] = DEFAULT_RULES,
                         continue
                     rec = analyze_binary(data, path, enabled, min(PER_BINARY_INSTRUCTIONS, remaining))
                     summary["instructions_used"] += rec["instructions"]
-                    summary["binaries_examined"] += 1
+                    if not rec["examined"]:
+                        summary["binaries_not_disassembled"] += 1
+                    else:
+                        summary["binaries_examined"] += 1
                     if rec["analysis"].startswith("partial"):
                         summary["binaries_partial"] += 1
                 if sha:
