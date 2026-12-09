@@ -318,6 +318,8 @@ def _labelled(item: str, truth: dict[str, Any], idx: dict, owner: dict[str, str]
 def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: bool = True,
                run_missing: bool = True) -> dict[str, Any]:
     truth = json.loads(truth_path.read_text(encoding="utf-8"))
+    # packages listed under /bin or /sbin on a usr-merged image own ELF files the builder did not see (M5)
+    truth, repaired = ms.repair_truth(truth, truth_path.parent / "rootfs-nodb.tar")
     run = common.runs_dir(CORPUS, "firmbom", commit) / item
     if not (run / "scan.json").exists():
         if not run_missing:
@@ -342,7 +344,7 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
     detail: dict[str, Any] = {"item": item, "counted": len(counted), "rows": rows,
                               "binaries": truth.get("elf_file_count", 0), "phantoms": phantoms,
                               "phantom_majority_variant": phantom_majority,
-                              "labelled": _labelled(item, truth, idx, owner)}
+                              "labelled": _labelled(item, truth, idx, owner), "truth_repairs": repaired}
     tally: dict[str, int] = {}
     for r in rows:
         tally[r["class"]] = tally.get(r["class"], 0) + 1

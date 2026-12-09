@@ -177,6 +177,31 @@ def test_repair_adds_elf_for_package_listed_under_bin(tmp_path):
     assert truth["packages"][0]["elf_files"] == []
 
 
+def test_repair_keeps_paths_of_an_image_that_is_not_usr_merged(tmp_path):
+    """An image storing real files under /bin (Alpine) keeps them there: nothing is mapped to /usr/bin, and the
+    directories it does not store anything under (/sbin here) are still mapped."""
+    import io
+    import tarfile
+    src = tmp_path / "rootfs-nodb.tar"
+    elf_bytes = b"\x7fELF" + b"\x00" * 60
+    with tarfile.open(src, "w") as tf:
+        for name, data in (("bin/acmebox", elf_bytes), ("usr/sbin/acmectl", elf_bytes)):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+    truth = {"packages": [
+        {"name": "acmebox", "source": "acmebox", "files": ["/bin/acmebox"], "elf_files": ["/bin/acmebox"]},
+        {"name": "acme-shell", "source": "acme", "files": ["/bin/acmebox"], "elf_files": []},
+        {"name": "acme-ctl", "source": "acme", "files": ["/sbin/acmectl"], "elf_files": []},
+    ]}
+    repaired, changed = ms.repair_truth(truth, src)
+    by = {p["name"]: p for p in repaired["packages"]}
+    assert by["acmebox"]["elf_files"] == ["/bin/acmebox"] and by["acmebox"]["files"] == ["/bin/acmebox"]
+    assert by["acme-shell"]["elf_files"] == ["/bin/acmebox"]
+    assert by["acme-ctl"]["elf_files"] == ["/usr/sbin/acmectl"]
+    assert sorted(c["name"] for c in changed) == ["acme-ctl", "acme-shell"]
+
+
 # ---- M4: confidence bands ---------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("conf,band", [(0.0, 0), (0.05, 0), (0.1, 1), (0.499, 4), (0.5, 5), (0.9, 9), (1.0, 9)])
