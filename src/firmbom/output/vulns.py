@@ -107,7 +107,9 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             order.append(f["id"])
         an = f.get("analysis")
         off = bool(an) and an.get("state") in ("not_affected", "false_positive", "resolved", "resolved_with_pedigree")
-        status = "unaffected" if off else "affected"
+        # no version established and no decision: the status is unknown, not affected (see vex_io.unversioned_reason)
+        unknown = not an and not f.get("version")
+        status = "unaffected" if off else ("unknown" if unknown else "affected")
         seen = {a["ref"] for a in v["affects"]}
         for ref in f.get("affects") or [f["component"]]:
             if ref not in seen:
@@ -123,8 +125,12 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if not off:
                 v["_affected"] = True
         elif not an:
-            v["_affected"] = True
             v.pop("analysis", None)
+            if f.get("version"):
+                v["_affected"] = True
+            else:
+                from ..vex_io import unversioned_reason
+                v.setdefault("_unknown", set()).add(unversioned_reason(f))
         basis = f.get("basis")
         if basis:
             _add_prop(v, "firmbom:vuln:match", f"{f['component']}: {basis}")
@@ -142,7 +148,11 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             v["recommendation"] = rec if not v.get("recommendation") else (
                 v["recommendation"] if rec in v["recommendation"] else v["recommendation"] + "; " + rec)
     for v in by_id.values():
-        v.pop("_affected", None)
+        affected = v.pop("_affected", False)
+        reasons = v.pop("_unknown", None)
+        # no version established anywhere for this vulnerability: under investigation, with the reason
+        if reasons and not affected and "analysis" not in v:
+            v["analysis"] = {"state": "in_triage", "detail": "; ".join(sorted(reasons))}
     return [by_id[i] for i in order]
 
 
@@ -164,7 +174,8 @@ def _cell(v: Any) -> str:
 
 
 def findings_csv(findings: list[dict[str, Any]]) -> str:
-    """One row per finding; ``state`` is the VEX analysis state, "affected" when there is none."""
+    """One row per finding; ``state`` is the VEX analysis state: "affected" for a version match with no decision,
+    "in_triage" when no version was established (the same rule as the CycloneDX output)."""
     import csv
     import io
     out = io.StringIO()
@@ -173,7 +184,8 @@ def findings_csv(findings: list[dict[str, Any]]) -> str:
     for f in findings:
         an = f.get("analysis") or {}
         eol = f.get("eol") or {}
-        row = {**f, "state": an.get("state") or "affected", "justification": an.get("justification"),
+        state = an.get("state") or ("affected" if f.get("version") else "in_triage")
+        row = {**f, "state": state, "justification": an.get("justification"),
                "detail": an.get("detail"), "kev": "yes" if f.get("kev") else "",
                "eol": _eol_text(eol) if eol else None, "fixed_in": f.get("fixed"),
                "range_disagreements": [f"{d['source']}: {d['range']}" for d in f.get("range_disagreements") or []]}

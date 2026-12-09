@@ -13,8 +13,14 @@ An entry::
 - status: not_affected, affected, fixed or under_investigation (the OpenVEX and CSAF product statuses);
 - justification: one of the five OpenVEX / CSAF flag labels, or None (the reason then sits in ``impact``).
 
+Status of a finding with no triage decision (the same in OpenVEX, CSAF and CycloneDX):
+- a version established for the component, inside the advisory's range: affected, with the update text
+  ("Update to <fixed>", or "No fixed version is known; assess exposure");
+- no version established (candidate versions from fingerprints, or none): under_investigation, with the reason
+  as the impact text (unversioned_reason). Its range is not evidence of impact, so nothing is claimed about it.
+- input-listed decisions (a triage statement) keep their own status.
+
 Rules that keep a wrong "not affected" from being written:
-- a finding with no triage decision is under_investigation (its version range is not evidence of impact);
 - not_affected needs a justification or an impact text, otherwise the entry is under_investigation;
 - when a product has several findings, a live one (affected or under investigation) wins over a suppressed one.
 """
@@ -124,17 +130,27 @@ def entry_key(e: dict[str, Any]) -> tuple[str, str]:
     return (e["vulnerability"], e["product"]["id"])
 
 
+NO_FIX_TEXT = "No fixed version is known; assess exposure"
+
+
+def unversioned_reason(f: dict[str, Any]) -> str:
+    """Why a finding has no stated version: the candidate releases its fingerprint allows, or none."""
+    cands = [c for c in f.get("candidate_versions") or [] if c]
+    if cands:
+        return f"matched on candidate versions {', '.join(cands)}; release not determined"
+    return "no version established for this component; release not determined"
+
+
 def effective_action(e: dict[str, Any]) -> str | None:
-    """The remediation text a document carries: derived from the fixed version when there is one."""
+    """The action text a document carries. An affected product with no recorded action says to update to the
+    fixed version, or that no fixed version is known."""
     if e["status"] == "not_affected":
         return None
-    if e.get("fixed"):
-        return f"Upgrade to version {e['fixed']}, the first release recorded as fixing it."
-    if e.get("action"):
-        return e["action"]
     if e["status"] == "affected":
-        return "Affected; no remediation is recorded."
-    return None
+        if e.get("action"):
+            return e["action"]
+        return f"Update to {e['fixed']}" if e.get("fixed") else NO_FIX_TEXT
+    return e.get("action") or None
 
 
 def content_of(e: dict[str, Any]) -> list[Any]:
@@ -143,18 +159,21 @@ def content_of(e: dict[str, Any]) -> list[Any]:
 
 
 def finalize(e: dict[str, Any]) -> dict[str, Any]:
-    """Keeps only the fields that hold for the entry's status; a not_affected without a reason is downgraded."""
+    """Keeps only the fields that hold for the entry's status. A not_affected without a reason is downgraded.
+    The impact text is the reason for not_affected and for under_investigation."""
     st = e["status"]
     if st == "not_affected" and not (e.get("justification") or e.get("impact")):
         st = "under_investigation"
     e["status"] = st
     if st != "not_affected":
         e["justification"] = None
-        e["impact"] = None
-    else:
+    if st == "not_affected":
         e["action"] = None
         e["fixed"] = None
-    if e.get("fixed"):
+    if st not in ("not_affected", "under_investigation"):
+        e["impact"] = None
+    if st == "under_investigation":
+        e["fixed"] = None
         e["action"] = None
     return e
 
@@ -200,7 +219,7 @@ def _from_analysis(an: dict[str, Any]) -> tuple[str, str | None, str | None, str
         return "fixed", None, None, detail
     if state == "exploitable":
         return "affected", None, None, detail
-    return "under_investigation", None, None, None
+    return "under_investigation", None, detail, None  # in_triage: the detail is the reason
 
 
 def entries_from_findings(findings: list[dict[str, Any]], components: dict[str, dict]) -> list[dict[str, Any]]:
@@ -208,8 +227,12 @@ def entries_from_findings(findings: list[dict[str, Any]], components: dict[str, 
     groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
     for f in findings:
         an = f.get("analysis") or {}
-        status, just, impact, action = _from_analysis(an) if an.get("state") else \
-            ("under_investigation", None, None, None)
+        if an.get("state"):
+            status, just, impact, action = _from_analysis(an)
+        elif f.get("version"):  # version established, inside the advisory's range
+            status, just, impact, action = "affected", None, None, None
+        else:  # no version established: under investigation, the reason says why
+            status, just, impact, action = "under_investigation", None, unversioned_reason(f), None
         for ref in f.get("affects") or [f["component"]]:
             cand = finalize({
                 "vulnerability": f["id"],
@@ -385,7 +408,7 @@ def analysis_of(e: dict[str, Any], source: str) -> dict[str, Any]:
     elif st == "affected":
         an = {"state": "exploitable", "detail": effective_action(e)}
     else:
-        an = {"state": "in_triage"}
+        an = {"state": "in_triage", "detail": e.get("impact")}
     if just:
         an["justification"] = just
     an = {k: v for k, v in an.items() if v}

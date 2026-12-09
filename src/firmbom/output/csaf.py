@@ -77,14 +77,18 @@ def _product_tree(products: dict[str, dict[str, Any]]) -> dict[str, Any]:
 
 
 def _remediation_items(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Remediations of known_affected products (CSAF requires one): a vendor_fix naming the fixed version where
+    known, and the action text as none_available (the text that says no fixed version is known, or a recorded
+    action)."""
     groups: dict[tuple[str, str], list[str]] = {}
     for e in entries:
-        if e["status"] == "not_affected":
+        if e["status"] != "affected":
             continue
+        pid = e["product"]["id"]
         if e.get("fixed"):
-            groups.setdefault(("vendor_fix", f"Fixed in version {e['fixed']}."), []).append(e["product"]["id"])
-        elif effective_action(e):
-            groups.setdefault(("none_available", effective_action(e)), []).append(e["product"]["id"])
+            groups.setdefault(("vendor_fix", f"Fixed in version {e['fixed']}."), []).append(pid)
+        if e.get("action") or not e.get("fixed"):
+            groups.setdefault(("none_available", effective_action(e)), []).append(pid)
     return [{"category": cat, "details": text, "product_ids": sorted(set(ids))}
             for (cat, text), ids in sorted(groups.items())]
 
@@ -120,11 +124,10 @@ def to_csaf(entries: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str, An
         flags: dict[str, list[str]] = {}
         threats: dict[str, list[str]] = {}
         for e in es:
-            if e["status"] != "not_affected":
-                continue
-            if e.get("justification"):
+            if e["status"] == "not_affected" and e.get("justification"):
                 flags.setdefault(e["justification"], []).append(e["product"]["id"])
-            if e.get("impact"):
+            # the impact text: the reason a product is not affected, or why its status is not yet determined
+            if e["status"] in ("not_affected", "under_investigation") and e.get("impact"):
                 threats.setdefault(e["impact"], []).append(e["product"]["id"])
         if flags:
             v["flags"] = [{"label": k, "product_ids": sorted(set(x))} for k, x in sorted(flags.items())]

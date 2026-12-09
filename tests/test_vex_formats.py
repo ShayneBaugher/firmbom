@@ -124,10 +124,40 @@ def _doc(findings, comps):
     return entries, meta
 
 
-def test_no_triage_is_under_investigation_not_affected():
-    findings, comps = _findings()
-    entries = entries_from_findings(findings, comps)
-    assert {e["status"] for e in entries} == {"under_investigation"}
+def test_version_match_is_affected_and_no_version_is_under_investigation_in_all_formats():
+    from firmbom.output.vulns import cdx_vulnerabilities
+    from firmbom.vex_io import NO_FIX_TEXT
+    unknown = {"id": "CVE-2099-0003", "component": "k", "name": "acmelib", "version": "", "source": "nvd",
+               "candidate_versions": ["1.2", "1.3"], "affects": ["k"], "severity": "high", "score": 7.5}
+    known = {**unknown, "id": "CVE-2099-0004", "version": "1.3", "candidate_versions": []}
+    fixed = {**unknown, "id": "CVE-2099-0005", "version": "1.3", "candidate_versions": [], "fixed": "1.4.2",
+             "component": "k", "affects": ["k"]}
+    findings = [unknown, known, fixed]
+    entries, meta = revise(entries_from_findings(findings, {"k": COMP}), None, None, "2026-02-01T00:00:00Z", "s")
+    by = {e["vulnerability"]: e for e in entries}
+    reason = "matched on candidate versions 1.2, 1.3; release not determined"
+    assert by["CVE-2099-0003"]["status"] == "under_investigation" and by["CVE-2099-0003"]["impact"] == reason
+    assert by["CVE-2099-0004"]["status"] == "affected" and by["CVE-2099-0004"]["action"] is None
+    # OpenVEX: the reason in status_notes; the update text as action_statement
+    ov = {s["vulnerability"]["name"]: s for s in json.loads(write_document("openvex", entries, meta))["statements"]}
+    assert ov["CVE-2099-0003"]["status"] == "under_investigation" and ov["CVE-2099-0003"]["status_notes"] == reason
+    assert ov["CVE-2099-0004"]["status"] == "affected" and ov["CVE-2099-0004"]["action_statement"] == NO_FIX_TEXT
+    assert ov["CVE-2099-0005"]["action_statement"] == "Update to 1.4.2"
+    # CSAF: known_affected carries a remediation; the reason is an impact threat
+    csaf = json.loads(write_document("csaf", entries, meta))
+    cv = {v["cve"]: v for v in csaf["vulnerabilities"]}
+    assert cv["CVE-2099-0003"]["product_status"] == {"under_investigation": ["pkg:generic/acmelib@1.3"]}
+    assert cv["CVE-2099-0003"]["threats"][0]["details"] == reason
+    assert "known_affected" in cv["CVE-2099-0004"]["product_status"]
+    assert cv["CVE-2099-0004"]["remediations"] == [{"category": "none_available", "details": NO_FIX_TEXT,
+                                                    "product_ids": ["pkg:generic/acmelib@1.3"]}]
+    assert cv["CVE-2099-0005"]["remediations"][0] == {"category": "vendor_fix", "details": "Fixed in version 1.4.2.",
+                                                      "product_ids": ["pkg:generic/acmelib@1.3"]}
+    # CycloneDX: in_triage with the reason; affects status unknown; affected stays affected
+    cdx = {v["id"]: v for v in cdx_vulnerabilities(findings)}
+    assert cdx["CVE-2099-0003"]["analysis"] == {"state": "in_triage", "detail": reason}
+    assert cdx["CVE-2099-0003"]["affects"][0]["versions"][0]["status"] == "unknown"
+    assert "analysis" not in cdx["CVE-2099-0004"] and cdx["CVE-2099-0004"]["affects"][0]["versions"][0]["status"] == "affected"
 
 
 def test_not_affected_without_reason_is_downgraded():
@@ -145,7 +175,7 @@ def test_live_finding_beats_suppressed_one_for_the_same_product():
                    "analysis": {"state": "not_affected", "justification": "code_not_present", "detail": "x"}}
     findings.append({**findings[0], "affects": ["k"], "component": "k"})  # same product, no analysis
     entries = [e for e in entries_from_findings(findings, comps) if e["product"]["id"] == "pkg:generic/acmelib@1.3"]
-    assert [e["status"] for e in entries] == ["under_investigation"]
+    assert [e["status"] for e in entries] == ["affected"]  # the live finding (version matched) decides
 
 
 def test_justification_mapping_and_requires_environment_goes_to_impact():
@@ -176,7 +206,9 @@ def test_csaf_document_has_the_mandatory_shape(tmp_path: Path):
     assert tr["revision_history"][-1]["number"] == tr["version"]
     assert tr["initial_release_date"] and tr["current_release_date"]
     (v,) = doc["vulnerabilities"]
-    assert set(v["product_status"]) == {"under_investigation"}
+    assert set(v["product_status"]) == {"known_affected"}  # version 1.3 is inside the range
+    assert v["remediations"] == [{"category": "vendor_fix", "details": "Fixed in version 1.4.2.",
+                                  "product_ids": ["pkg:generic/acmelib@1.3"]}]
 
 
 # ---- revisions -----------------------------------------------------------------------------------------------------
@@ -196,10 +228,10 @@ def test_revision_removed_statement_bumps_version_and_history(tmp_path: Path):
     # the previous revision also named a product that is no longer in the scan
     doc = json.loads(v1.read_text())
     stale = copy.deepcopy(doc["vulnerabilities"][0])
-    stale["product_status"] = {"under_investigation": ["pkg:generic/gone@9"]}
+    stale["product_status"] = {"known_affected": ["pkg:generic/gone@9"]}
     doc["product_tree"]["branches"].append({"category": "product_name", "name": "gone", "branches": [
         {"category": "product_version", "name": "9", "product": {"name": "gone 9", "product_id": "pkg:generic/gone@9"}}]})
-    doc["vulnerabilities"][0]["product_status"]["under_investigation"].append("pkg:generic/gone@9")
+    doc["vulnerabilities"][0]["product_status"]["known_affected"].append("pkg:generic/gone@9")
     v1.write_text(json.dumps(doc))
     v2 = tmp_path / "v2.json"
     assert _run(db, scan, v2, "csaf", "--previous", str(v1)) == 0
@@ -313,7 +345,8 @@ def test_scan_writes_vex_documents_only_when_asked(tmp_path: Path):
     assert {"openvex", "csaf"} <= set(written)
     ov = json.loads((out / "vex.openvex.json").read_text())
     assert ov["statements"][0]["products"][0]["identifiers"]["purl"] == "pkg:generic/acmelib@1.3"
-    assert ov["statements"][0]["status"] == "under_investigation"
+    assert ov["statements"][0]["status"] == "affected"
+    assert ov["statements"][0]["action_statement"] == "Update to 1.4.2"
     write_outputs(res, out / "again", ["openvex", "csaf"])
     assert (out / "vex.csaf.json").read_bytes() == (out / "again" / "vex.csaf.json").read_bytes()
     only_csaf = write_outputs(res, tmp_path / "d", ["csaf"])

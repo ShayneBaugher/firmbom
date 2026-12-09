@@ -47,8 +47,8 @@ def to_openvex(entries: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str,
         st["status"] = e["status"]
         if e.get("justification"):
             st["justification"] = e["justification"]
-        if e.get("impact"):
-            st["impact_statement"] = e["impact"]
+        if e.get("impact"):  # the reason: impact_statement for not_affected, status_notes for under_investigation
+            st["impact_statement" if e["status"] == "not_affected" else "status_notes"] = e["impact"]
         act = effective_action(e)
         if act:
             st["action_statement"] = act
@@ -97,7 +97,7 @@ def from_openvex(doc: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, A
                             "version": purl_version(purl), "cpe": None, "hashes": dict(sorted(hashes.items()))},
                 "status": status,
                 "justification": st.get("justification"),
-                "impact": st.get("impact_statement"),
+                "impact": st.get("impact_statement") or st.get("status_notes"),
                 "action": st.get("action_statement"),
                 "fixed": None,
                 "timestamp": st.get("timestamp"),

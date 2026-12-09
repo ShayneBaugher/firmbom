@@ -93,7 +93,7 @@ def test_findings_csv(tmp_path: Path):
     assert rows[0]["severity"] == "critical" and rows[0]["name"] == "acmelib" and rows[0]["fixed"] == "1.4.2"
     from firmbom.output.vulns import findings_csv
     text = findings_csv([{"id": "CVE-1", "description": "=HYPERLINK(1)", "cwes": ["CWE-1", "CWE-2"]}])
-    assert "'=HYPERLINK(1)" in text and "CWE-1 CWE-2" in text and ",affected," in text
+    assert "'=HYPERLINK(1)" in text and "CWE-1 CWE-2" in text and ",in_triage," in text  # no version: no decision
 
 def test_vex_scopes_grouped_and_same_name_findings(tmp_path):
     from firmbom.vulns.match import Finding, Subject

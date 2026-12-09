@@ -234,6 +234,20 @@ several packages. `--fail-on` and `--fail-on-kev` exit with status 3 when an aff
 the policy. A scan using these options or `--vex` requires `--vulndb`. The `vulns` and `licenses`
 commands accept firmbom scan JSON and CycloneDX JSON.
 
+VEX documents are also written as OpenVEX 0.2.0 and CSAF 2.0 (`scan -f openvex csaf`, or `vulns -f openvex|csaf
+--vex-out FILE`). `--vex` and `--previous` accept any of the three formats (CycloneDX VEX, OpenVEX, CSAF). A
+decision applies only when the vulnerability, the product's package URL and its version match, and when the
+statement names hashes, the component's hashes agree; otherwise it is listed as not carried over with the reason.
+`--previous` continues an earlier document's revision: the version rises only when a statement changed.
+
+Status of a finding without a triage decision, the same in all three formats:
+
+- a version is established and inside the advisory's range: `affected`, with `Update to <fixed>` or
+  `No fixed version is known; assess exposure`;
+- no version is established (candidate releases from fingerprints, or none): `under_investigation` (CycloneDX
+  `in_triage`), with the reason, for example `matched on candidate versions 1.2, 1.3; release not determined`.
+  Its range says nothing about exposure, so no status is claimed.
+
 Each finding carries the CVSS rating, CWEs, the advisories that state it, the release that fixes it, CISA KEV
 status and the EPSS score. They are written to CycloneDX 1.6 `vulnerabilities` (with `affects` and
 `recommendation`), `scan.json`, `vulnerabilities.csv` (`firmbom vulns --csv FILE`) and the HTML report
