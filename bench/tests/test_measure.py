@@ -188,3 +188,11 @@ def test_label_record_rejects_unknown_label():
     with pytest.raises(ValueError):
         ms.label_record("x", "acme", "1.0", 0.5, "maybe")
     assert ms.label_record("x", "acme", "1.0", 0.5, "right")["label"] == "right"
+
+# ---- Ubuntu OSV record ids (corpus F truth) -------------------------------------------------------------------
+
+def test_ubuntu_records_are_named_by_their_cve():
+    from bench.corpora.F import _cve_of
+    assert _cve_of({"id": "UBUNTU-CVE-2022-48174", "aliases": None}) == "CVE-2022-48174"
+    assert _cve_of({"id": "CVE-2023-1", "aliases": []}) == "CVE-2023-1"
+    assert _cve_of({"id": "LSN-0065-1", "aliases": None}) is None

@@ -116,7 +116,13 @@ def _metrics(reports: dict[str, set[str]], counted: list[dict[str, Any]], vt: di
             "recent_coverage": coverage, "recent_tp": rtp, "recent_fn": rfn}
 
 
-def _firmbom_reports(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str, set[str]], list[tuple[str, str, str]]]:
+def _firmbom_reports(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str, set[str]], int]:
+    """Attributed reports per truth package, and the number of unmapped findings."""
+    reports, unmapped_rows = _attributed(run, counted)
+    return reports, len(unmapped_rows)
+
+
+def _attributed(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str, set[str]], list[tuple[str, str, str]]]:
     """Attributed reports per truth package, and the unmapped findings as (CVE, component name, component ref)."""
     scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
     findings = (scan.get("vulnerabilities") or {}).get("findings") or []
@@ -298,7 +304,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         run = common.runs_dir(CORPUS, "firmbom", commit) / item
         if not (run / "scan.json").exists():
             common.run_firmbom(img, run, args=["--vulndb", VULNDB] + _known_files_args(item))
-        reports, unmapped_rows = _firmbom_reports(run, counted)
+        reports, unmapped_rows = _attributed(run, counted)
         unmapped = len(unmapped_rows)
         scan_doc = ms.load_scan(run)
         idx = ms.component_index(scan_doc)

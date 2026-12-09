@@ -20,6 +20,8 @@ the manifest with their source URL) and the split for F's items.
 from __future__ import annotations
 
 import json
+import time
+import urllib.parse
 import urllib.request
 import zipfile
 from pathlib import Path
@@ -34,8 +36,10 @@ A_CORPUS = "A"
 
 SOURCES = {
     "debian-tracker.json": "https://security-tracker.debian.org/tracker/data/json",
-    "ubuntu-all.zip": "https://osv-vulnerabilities.storage.googleapis.com/Ubuntu/all.zip",
 }
+# Ubuntu's OSV archive: used for Ubuntu truth (partial: see the rule written into each Ubuntu item).
+UBUNTU_OSV_ZIP = "ubuntu-all.zip"
+UBUNTU_OSV_URL = "https://osv-vulnerabilities.storage.googleapis.com/Ubuntu/all.zip"
 
 DEBIAN_RELEASE = {"debian12": "bookworm", "debian13": "trixie"}
 UBUNTU_ECOSYSTEM = {"ubuntu2204": "Ubuntu:22.04:LTS", "ubuntu2404": "Ubuntu:24.04:LTS"}
@@ -48,10 +52,16 @@ def downloads_dir() -> Path:
 
 
 def ensure_downloads() -> dict[str, str]:
-    """Download the tracker files if missing; returns name -> sha256."""
+    """Download the tracker files if missing; returns name -> sha256. A file whose size matches the digest the
+    manifest already records is not hashed again (the OSV archive is ~1 GB)."""
     out = {}
+    recorded = (common.load_manifest(CORPUS).get("sources") or {})
     for name, url in SOURCES.items():
         p = downloads_dir() / name
+        prior = recorded.get(name) or {}
+        if p.exists() and prior.get("sha256") and prior.get("size") == p.stat().st_size:
+            out[name] = prior["sha256"]
+            continue
         if not p.exists():
             print(f"[F] downloading {url}", flush=True)
             tmp = p.with_suffix(p.suffix + ".part")
@@ -99,8 +109,14 @@ def debian_source_cves(tracker: dict[str, Any], src: str, version: str, release:
 # ---- Ubuntu OSV -------------------------------------------------------------------------------------------
 
 def _cve_of(adv: dict[str, Any]) -> str | None:
-    if str(adv.get("id", "")).startswith("CVE-"):
-        return adv["id"]
+    """The CVE an Ubuntu OSV record is about. Ubuntu's records are named ``UBUNTU-CVE-<year>-<n>`` (the CVE id with
+    the prefix) and carry no aliases; the earlier builder kept only ``CVE-`` ids or aliases, so every Ubuntu record
+    was dropped and the Ubuntu truth came out empty. ``LSN-`` (notices) and other ids are not CVEs."""
+    rid = str(adv.get("id", ""))
+    if rid.startswith("CVE-"):
+        return rid
+    if rid.startswith("UBUNTU-CVE-"):
+        return rid[len("UBUNTU-"):]
     for a in adv.get("aliases", []) or []:
         if str(a).startswith("CVE-"):
             return a
@@ -181,9 +197,16 @@ def _sources_of(truth: dict[str, Any]) -> dict[str, str]:
     return out
 
 
+def _previous_published(item: str, cves: set[str]) -> dict[str, Any]:
+    """Debian items keep the publication dates their file already has (they came from the OSV feed, which this
+    build no longer reads); a CVE without a recorded date gets None."""
+    p = common.corpus_dir(CORPUS) / "items" / item / "vulns-truth.json"
+    prev = json.loads(p.read_text(encoding="utf-8")).get("published", {}) if p.exists() else {}
+    return {c: prev.get(c) for c in sorted(cves)}
+
+
 def build(limit: int | None = None, only: list[str] | None = None) -> None:
     hashes = ensure_downloads()
-    tracker = json.loads((downloads_dir() / "debian-tracker.json").read_text(encoding="utf-8"))
     a_manifest = common.load_manifest(A_CORPUS)["items"]
     targets = []
     for item in sorted(a_manifest):
@@ -194,12 +217,21 @@ def build(limit: int | None = None, only: list[str] | None = None) -> None:
             targets.append((item, fam))
     if limit is not None:
         targets = targets[:limit]
-    ecos = set(UBUNTU_ECOSYSTEM.values())
-    ubu_index, published = ubuntu_index(downloads_dir() / "ubuntu-all.zip", ecos)
+    # the Debian tracker (~100 MB JSON) is loaded only when a Debian item is built
+    tracker = (json.loads((downloads_dir() / "debian-tracker.json").read_text(encoding="utf-8"))
+               if any(fam in DEBIAN_RELEASE for _, fam in targets) else {})
 
     manifest = common.load_manifest(CORPUS)
-    manifest["sources"] = {name: {"url": SOURCES[name], "sha256": hashes[name]} for name in SOURCES}
+    prior_sources = manifest.get("sources") or {}
+    manifest["sources"] = {name: {"url": SOURCES[name], "sha256": hashes[name],
+                                  "size": (downloads_dir() / name).stat().st_size} for name in SOURCES}
+    if UBUNTU_OSV_ZIP in prior_sources:  # read, not re-downloaded or re-hashed here (~1 GB)
+        manifest["sources"][UBUNTU_OSV_ZIP] = prior_sources[UBUNTU_OSV_ZIP]
     done = []
+    ubu_index: dict[str, list[dict[str, Any]]] = {}
+    published: dict[str, str] = {}
+    if any(fam in UBUNTU_ECOSYSTEM for _, fam in targets):
+        ubu_index, published = ubuntu_index(downloads_dir() / UBUNTU_OSV_ZIP, set(UBUNTU_ECOSYSTEM.values()))
     for item, fam in targets:
         a_root = common.corpus_dir(A_CORPUS) / "items" / item
         truth = json.loads((a_root / "truth.json").read_text(encoding="utf-8"))
@@ -216,14 +248,18 @@ def build(limit: int | None = None, only: list[str] | None = None) -> None:
         all_cves = {c for s in per_source.values() for c in s["affected"] + s["unimportant"]}
         doc = {
             "item": item, "family": fam, "a_item": item,
-            "tracker": "debian-security-tracker" if fam in DEBIAN_RELEASE else "ubuntu-osv",
+            "tracker": "debian-security-tracker" if fam in DEBIAN_RELEASE else "ubuntu-osv-partial",
             "release": DEBIAN_RELEASE.get(fam) or UBUNTU_ECOSYSTEM[fam],
             "rule": ("open, or resolved with fixed_version > installed source version; "
                      "not-affected/undetermined excluded; urgency unimportant kept separately"
                      if fam in DEBIAN_RELEASE else
-                     "OSV ranges for the release ecosystem compared with dpkg ordering"),
+                     "PARTIAL: Ubuntu OSV records for the release ecosystem only. A record's ECOSYSTEM ranges "
+                     "(introduced/fixed) decide, or its enumerated affected versions when it has them. Open "
+                     "issues (needs-triage, needed, pending, deferred, ignored) are NOT included: they are only in "
+                     "the Ubuntu CVE tracker, which this build could not read"),
             "source_packages": per_source,
-            "published": {c: published.get(c) for c in sorted(all_cves)},
+            "published": {c: published.get(c) for c in sorted(all_cves)} if fam in UBUNTU_ECOSYSTEM
+            else _previous_published(item, all_cves),
         }
         out_dir = common.corpus_dir(CORPUS) / "items" / item
         out_dir.mkdir(parents=True, exist_ok=True)
