@@ -684,7 +684,8 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             "license_compliance": license_compliance(res),
             **({"hardening": res.hardening} if res.hardening else {}),
             **({"credentials": res.credentials} if res.credentials else {}),
-            **({"secrets": res.secrets} if res.secrets.get("findings") else {}),
+            # present whenever the secrets scan ran: an empty findings list is evidence that it found nothing
+            **({"secrets": res.secrets} if res.secrets else {}),
             **({"configuration": res.configuration} if res.configuration else {}),
             # always present once the analysis ran: its budget record must not vanish when there are no findings
             **({"weaknesses": res.weaknesses} if res.weaknesses.get("findings") or res.weaknesses.get("analysis")

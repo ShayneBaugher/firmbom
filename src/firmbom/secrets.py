@@ -125,6 +125,10 @@ MODPROBE_DIRECTIVES = {"alias", "options", "install", "remove", "blacklist", "so
 IPV4_RE = re.compile(r"[0-9]{1,3}(?:\.[0-9]{1,3}){3}(?:/[0-9]{1,2})?$")
 JWT_CONTEXT = re.compile(r"jwt|HS256|HS384|HS512", re.I)
 REFERENCE = re.compile(r"\$\{|\$\(|%[sd]\b|\{\{|<[^>]*>")
+# a value that declares a type, with an argument, default or option list after it (validation schemas)
+TYPE_DECLARATION = re.compile(r"(?:bool|boolean|string|str|int|integer|uint|uinteger|float|number|file|directory|"
+                              r"list|array|enum|or|and|ipaddr|ip4addr|ip6addr|host|hostname|port|macaddr)"
+                              r"(?:[:(]|$)")
 NAME_EXCLUDE = {"file", "path", "dir", "cmd", "command", "url", "uri", "name", "id", "type", "len", "length", "size",
                 "enable", "enabled", "required", "min", "max", "policy", "expiry", "expires", "timeout", "mode",
                 "prompt", "label", "field", "var", "env", "ttl", "method", "algo", "algorithm", "format", "hint",
@@ -183,6 +187,8 @@ def value_ok(value: str, key: str, category: str) -> bool:
     if low in PLACEHOLDERS or low == key.lower() or re.fullmatch(r"[*xX_.#-]+", v):
         return False
     if v[0] in "$@<%{`~/" or REFERENCE.search(v) or "://" in v or "EXAMPLE" in v:
+        return False
+    if TYPE_DECLARATION.match(low):  # a schema's type ('PasswordAuth:bool:1' in a UCI validation list)
         return False
     if len(set(v)) == 1:
         return False

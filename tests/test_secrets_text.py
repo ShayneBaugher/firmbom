@@ -120,6 +120,15 @@ def test_placeholders_and_references_are_skipped():
     assert sec.scan_content(text.encode(), "app.conf") == []
 
 
+def test_validation_schema_types_are_not_values():
+    """OpenWrt's init scripts list option types for uci_load_validate: 'PasswordAuth:bool:1' is a schema."""
+    text = ("validate_section_acmed()\n{\n\tuci_load_validate acmed acmed \"$1\" \"$2\" \\\n"
+            "\t\t'PasswordAuth:bool:1' \\\n\t\t'RootPasswordAuth:bool:1' \\\n\t\t'admin_password:string' \\\n"
+            "\t\t'api_token:or(string,file)'\n}\n")
+    assert sec.scan_content(text.encode(), "acmed") == []
+    assert [f["kind"] for f in sec.scan_content(b"admin_password: Acme-Strong-Pw9\n", "app.yml")] == ["password"]
+
+
 def test_preset_default_passwords_are_reported_as_defaults():
     text = "admin_password=changeme\nwpa_passphrase=12345678\nDB_PASSWORD=Acme-Strong-Pw9\n# password=admin\n"
     out = sec.scan_content(text.encode(), "acme.conf")
