@@ -184,4 +184,5 @@ def test_finding_shape_and_no_timestamps():
 def test_no_findings_on_an_empty_image():
     run = _run({})
     assert run["configuration"] == {"rules": len(RULES), "findings": []}
-    assert run["weaknesses"] == {"findings": []}
+    assert run["weaknesses"]["findings"] == [] and run["weaknesses"]["unsafe_api"] == []
+    assert run["weaknesses"]["analysis"]["binaries_examined"] == 0
