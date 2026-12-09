@@ -63,8 +63,12 @@ def _items(split: str) -> list[tuple[str, Path, Path]]:
             if common.split_of(CORPUS, i) == split and common.split_of(A_CORPUS, i) == split]
 
 
-def _a_truth(item: str) -> dict[str, Any]:
-    return json.loads((common.corpus_dir(A_CORPUS) / "items" / item / "truth.json").read_text(encoding="utf-8"))
+def _a_truth(item: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """A's truth for the item, with the usr-merge ELF repair of ``measure.repair_truth`` (M5), and the packages the
+    repair changed."""
+    item_dir = common.corpus_dir(A_CORPUS) / "items" / item
+    truth = json.loads((item_dir / "truth.json").read_text(encoding="utf-8"))
+    return ms.repair_truth(truth, item_dir / "rootfs-nodb.tar")
 
 
 def _counted(truth: dict[str, Any]) -> list[dict[str, Any]]:
@@ -270,8 +274,10 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     unscored_by_name: dict[str, dict[str, Any]] = {}
     binaries_total = phantom_total = phantom_majority_total = 0
     phantom_examples: list[dict[str, Any]] = []
+    repairs: dict[str, list[dict[str, Any]]] = {}
     for item, img, vt_path in _items(split):
-        truth = _a_truth(item)
+        truth, repaired = _a_truth(item)
+        repairs[item] = repaired
         counted = _counted(truth)
         vt = json.loads(vt_path.read_text(encoding="utf-8"))
         recent = {c for c, d in vt.get("published", {}).items() if d and dt.date.fromisoformat(d[:10]) >= cutoff}
@@ -347,6 +353,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         "per_item": per_item, "cutoff": cutoff.isoformat(),
         "miss_causes": ms.cause_table(all_causes),
         "miss_definition": "one per truth CVE missed by firmbom in the strict variant (package-attributed)",
+        "truth_repairs": {k: v for k, v in repairs.items() if v},
         "binaries": binaries_total, "phantoms": phantom_total,
         "phantom_majority_variant_per_100": ms.phantom_metric(phantom_majority_total, binaries_total),
         "phantom_examples": phantom_examples,

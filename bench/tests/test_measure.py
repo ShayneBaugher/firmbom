@@ -143,6 +143,40 @@ def test_phantom_metric_per_100_binaries():
     assert ms.phantom_metric(0, 0) is None
 
 
+# ---- M5: usr-merged truth repair ---------------------------------------------------------------------------
+
+def test_usr_merge_maps_legacy_dirs_only():
+    assert ms.usr_merge("/bin/acmed") == "/usr/bin/acmed"
+    assert ms.usr_merge("/sbin/acmectl") == "/usr/sbin/acmectl"
+    assert ms.usr_merge("/usr/bin/acmed") == "/usr/bin/acmed"
+    assert ms.usr_merge("/binary/acmed") == "/binary/acmed"
+
+
+def test_repair_adds_elf_for_package_listed_under_bin(tmp_path):
+    import tarfile
+    src = tmp_path / "rootfs-nodb.tar"
+    elf_bytes = b"\x7fELF" + b"\x00" * 60
+    with tarfile.open(src, "w") as tf:
+        import io
+        for name, data in (("usr/bin/acmed", elf_bytes), ("usr/share/doc/acme/readme", b"text")):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+    truth = {"packages": [
+        {"name": "acme-daemon", "source": "acme", "files": ["/bin/acmed", "/usr/share/doc/acme/readme"],
+         "elf_files": []},
+        {"name": "acme-doc", "source": "acme", "files": ["/usr/share/doc/acme/readme"], "elf_files": []},
+    ]}
+    repaired, changed = ms.repair_truth(truth, src)
+    by = {p["name"]: p for p in repaired["packages"]}
+    assert by["acme-daemon"]["elf_files"] == ["/usr/bin/acmed"]
+    assert by["acme-daemon"]["files"] == ["/usr/bin/acmed", "/usr/share/doc/acme/readme"]
+    assert by["acme-doc"]["elf_files"] == []
+    assert [c["name"] for c in changed] == ["acme-daemon"]
+    # the input is not modified
+    assert truth["packages"][0]["elf_files"] == []
+
+
 # ---- M4: confidence bands ---------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("conf,band", [(0.0, 0), (0.05, 0), (0.1, 1), (0.499, 4), (0.5, 5), (0.9, 9), (1.0, 9)])

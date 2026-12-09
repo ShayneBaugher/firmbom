@@ -83,6 +83,60 @@ def cause_table(causes: Iterable[str]) -> dict[str, Any]:
             "shares": {k: (round(v / total, 4) if total else 0.0) for k, v in ranked}}
 
 
+# ---- truth repair for usr-merged images (M5) ------------------------------------------------------------------
+
+USR_MERGE_DIRS = (("/bin/", "/usr/bin/"), ("/sbin/", "/usr/sbin/"), ("/lib/", "/usr/lib/"),
+                  ("/lib64/", "/usr/lib64/"))
+
+
+def usr_merge(path: str) -> str:
+    """The real path of a dpkg-listed path on a usr-merged image: /bin/x is /usr/bin/x (dpkg lists the former)."""
+    for src, dst in USR_MERGE_DIRS:
+        if path.startswith(src):
+            return dst + path[len(src):]
+    return path
+
+
+def repair_truth(truth: dict[str, Any], rootfs_tar: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Corrects the truth's ELF classification where the builder missed it.
+
+    The builder lists dpkg paths and tests them for the ELF magic under the path as dpkg spells it. On a
+    usr-merged image a package listed under /bin or /sbin (busybox, dash) is stored under /usr/bin, so no ELF file
+    matched and the package was left out of the counted set. Here every path is first mapped to its real path, then
+    a package with no ELF file gets the regular files of its own that carry the ELF magic in the rootfs tar. Only the
+    image's bytes are read (not firmbom's output). Returns (a repaired copy, the packages that changed).
+    """
+    import copy
+    import re
+    import tarfile
+
+    out = copy.deepcopy(truth)
+    for p in out["packages"]:
+        p["files"] = sorted({usr_merge(f) for f in p.get("files") or []})
+        p["elf_files"] = sorted({usr_merge(f) for f in p.get("elf_files") or []})
+    empty = [p for p in out["packages"] if not p["elf_files"] and p["files"]]
+    candidates = {f for p in empty for f in p["files"]}
+    elf: set[str] = set()
+    if candidates and rootfs_tar.exists():
+        with tarfile.open(rootfs_tar, "r:") as tf:
+            for m in tf:
+                if not m.isreg():
+                    continue
+                name = "/" + re.sub(r"^(\./|/)+", "", m.name)
+                if name in candidates:
+                    f = tf.extractfile(m)
+                    if f is not None and f.read(4) == b"\x7fELF":
+                        elf.add(name)
+    changed = []
+    for p in empty:
+        got = sorted(f for f in p["files"] if f in elf)
+        if got:
+            p["elf_files"] = got
+            changed.append({"name": p["name"], "source": p.get("source"), "elf_files": got[:5],
+                            "elf_count": len(got)})
+    return out, changed
+
+
 # ---- scan outputs ----------------------------------------------------------------------------------------
 
 def load_scan(run: Path) -> dict[str, Any]:
