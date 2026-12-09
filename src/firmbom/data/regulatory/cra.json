@@ -2,7 +2,7 @@
   "framework": "cra",
   "title": "EU Cyber Resilience Act: essential requirements and vulnerability handling",
   "version": "1",
-  "catalogue_version": "2026.12-1",
+  "catalogue_version": "2026.12-2",
   "source": {
     "title": "Regulation (EU) 2024/2847 (Cyber Resilience Act), Annex I Parts I and II",
     "url": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj"
@@ -32,6 +32,17 @@
       "manual_evidence": "The factory default settings and the reset procedure, which firmbom reads only from the image.",
       "verified": true,
       "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(b), EUR-Lex HTML read 2026-12-08"
+    },
+    {
+      "id": "CRA-P1-1d",
+      "clause": "Annex I, Part I, point 2(c)",
+      "title": "Vulnerabilities addressed through security updates",
+      "requirement": "Vulnerabilities can be addressed through security updates, where applicable automatic updates enabled by default with a clear opt-out, with users notified of available updates and able to postpone them for a time.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The update mechanism as the user experiences it: whether automatic updates are on by default, the opt-out, update notifications and postponement. A static image scan cannot observe this behaviour.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(c), EUR-Lex HTML read 2026-12-09"
     },
     {
       "id": "CRA-P1-1e",
@@ -67,6 +78,17 @@
       "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(f), EUR-Lex HTML read 2026-12-08"
     },
     {
+      "id": "CRA-P1-1h",
+      "clause": "Annex I, Part I, point 2(g)",
+      "title": "Data minimisation",
+      "requirement": "The product processes only data, personal or other, that is adequate, relevant and limited to what its intended purpose needs.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "An inventory of the data the product collects and processes, set against its intended purpose.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(g), EUR-Lex HTML read 2026-12-09"
+    },
+    {
       "id": "CRA-P1-1i",
       "clause": "Annex I, Part I, point 2(h)",
       "title": "Resilience and availability",
@@ -75,7 +97,18 @@
       "rules": [],
       "manual_evidence": "Behaviour under load and attack, tested on the running product.",
       "verified": true,
-      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(h), EUR-Lex HTML read 2026-12-08; point 2(i) (limiting impact on other devices or networks) has no control yet"
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(h), EUR-Lex HTML read 2026-12-08"
+    },
+    {
+      "id": "CRA-P1-1j",
+      "clause": "Annex I, Part I, point 2(i)",
+      "title": "Limited impact on other devices and networks",
+      "requirement": "The product and connected devices minimise their negative impact on the availability of services provided by other devices or networks.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "How the product behaves towards other devices and networks, such as traffic limits and behaviour when compromised or faulty, tested on the running product.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(i), EUR-Lex HTML read 2026-12-09"
     },
     {
       "id": "CRA-P1-1k",

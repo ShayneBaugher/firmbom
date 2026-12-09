@@ -93,6 +93,15 @@ def test_verification_fields_are_accepted_and_required():
         assert needle in errs, needle
 
 
+def test_cra_catalogue_covers_every_annex_i_point():
+    clauses = {c["clause"] for c in load_all()["cra"]["controls"]}
+    part1 = {f"Annex I, Part I, point 2({p})" for p in "abcdefghijklm"}
+    part2 = {f"Annex I, Part II, point {n}" for n in range(1, 9)}
+    assert part1 | part2 <= clauses, sorted((part1 | part2) - clauses)
+    ids = [c["id"] for c in load_all()["cra"]["controls"]]
+    assert len(ids) == len(set(ids))
+
+
 def test_every_manual_control_names_no_rule_and_every_automated_one_names_a_rule():
     for doc in load_all().values():
         for c in doc["controls"]:
