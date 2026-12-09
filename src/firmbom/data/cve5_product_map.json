@@ -1,0 +1,4 @@
+{
+  "_comment": "CNA affected entries with no CPE name their product in free text (vendor, product). A CVE List V5 entry reaches the matcher through this map only: key \"vendor|product\" exactly as the CNA writes it (matched case-insensitively), value \"cpe_vendor:cpe_product\" as the NVD dictionary names the product. Add an entry only after checking the NVD CPE dictionary for the product, and name the source of the check here.",
+  "_source": "No entries yet. The mapping needs a reviewed pass against the NVD CPE dictionary; until then free-text-only CNA entries are not matched."
+}

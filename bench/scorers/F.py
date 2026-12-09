@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -34,7 +35,8 @@ from bench.scorers.A import extract_volume, load_firmbom, name_matches, _trivy_c
 CORPUS = "F"
 A_CORPUS = "A"
 BASELINES = ("grype", "trivy")
-VULNDB = r"D:\firmbom-work\tmp\vulndb-all.sqlite"
+# the vulnerability database firmbom scores with; FIRMBOM_F_VULNDB overrides it (for an extended copy)
+VULNDB = os.environ.get("FIRMBOM_F_VULNDB") or r"D:\firmbom-work\tmp\vulndb-all.sqlite"
 
 
 def _items(split: str) -> list[tuple[str, Path, Path]]:
