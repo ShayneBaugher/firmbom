@@ -13,8 +13,9 @@ Per project the core features (present in nearly all its releases) give the scor
 A project is reported only when the score reaches MIN_SCORE, the matched idf weight reaches MIN_WEIGHT, and the score
 beats the runner-up project's by MIN_MARGIN. The releases whose feature set explains the binary's features (a release
 is out when the binary has a feature it lacks, weighted penalty) are listed in ``firmbom:possible_versions``; the
-component carries no version from this evidence (see ``_candidate``: the pack's release set is one distribution's,
-and backports make a release look newer).
+component carries no version from the features alone (see ``_candidate``: the pack's release set is one
+distribution's, and backports make a release look newer), only from a whole-string version literal that is a
+release of the identified project (``_version_from_literals``).
 """
 
 from __future__ import annotations
@@ -249,6 +250,50 @@ def bare_versions(strings) -> dict[str, str]:
     return out
 
 
+def _line_key(v: str) -> tuple[str, ...] | None:
+    """(major, minor) of a numeric dotted release ("5.2.12" -> ("5", "2")), None for anything else."""
+    m = re.fullmatch(r"(\d+)\.(\d+)(?:\.\d+){0,2}", v)
+    return (m.group(1), m.group(2)) if m else None
+
+
+def _version_from_literals(p: _Project, versions: list[str], bare: dict[str, str] | None) -> tuple[str | None, str]:
+    """The release a whole-string version literal states for the identified project ``p``, and how it was read:
+
+    1. the literal is one of the releases the features allow (two agreeing readings);
+    2. the literal is a release of the project the pack knows, whether or not its features survived (the pack's
+       release feature sets are one distribution's builds, so the true release is often not a survivor: c-ares
+       1.22.0 read as {1.23.0}); the literal names it, the features only name the project;
+    3. the literal is a three-part release X.Y.Z on a major.minor line the pack has for the project, the line's
+       patch releases the pack lacks (xz 5.2.12 beside the pack's 5.2.5): the project ships its version string
+       as that literal, and a different project's literal would have to fall on this project's own line.
+
+    Each step answers only when exactly one distinct literal qualifies (several are different libraries' or
+    protocols' numbers, so the reading abstains), and a later step runs only when the earlier ones found none.
+    A literal past the project's newest pack release is not taken by step 3 (an unrelated number, or a release the
+    pack cannot vouch for)."""
+    lits = set(bare or {})
+    if not lits:
+        return None, ""
+    stated = sorted((v for v in lits if v in versions), key=_version_key)
+    if len(stated) == 1:
+        return stated[0], "fingerprint-and-version-string"
+    if stated:
+        return None, ""
+    rels = {r.version for r in p.releases}
+    known = sorted(lits & rels, key=_version_key)
+    if len(known) == 1:
+        return known[0], "fingerprint-project-and-version-string"
+    if known:
+        return None, ""
+    lines = {_line_key(r) for r in rels} - {None}
+    newest = max(rels, key=_version_key) if rels else None
+    on_line = sorted((v for v in lits if v.count(".") == 2 and _line_key(v) in lines
+                      and newest is not None and _version_key(v) <= _version_key(newest)), key=_version_key)
+    if len(on_line) == 1:
+        return on_line[0], "fingerprint-project-line-and-version-string"
+    return None, ""
+
+
 def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str], found,
                bare: dict[str, str] | None = None) -> Candidate:
     p, score, margin, total, versions, matched = found
@@ -256,13 +301,11 @@ def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str
     # distribution shipped (a release it lacks is matched to a neighbour: Alpine's openssl 3.3.7 read as 3.6.2), and
     # vendor security backports add a later release's strings and symbols (Debian's expat 2.5.0 read as 2.8). A
     # release claimed too new hides vulnerabilities, so the candidates are kept as a property and the component's
-    # version is left to version-string evidence.
-    # Two independent readings that agree are a version: a whole-string version literal in the binary (what the
-    # library's version function returns) that is also one of the releases the features allow.
-    version = None
-    stated = sorted((v for v in (bare or {}) if v in versions), key=_version_key)
-    if len(stated) == 1:
-        version, basis = stated[0], "fingerprint-and-version-string"
+    # version is left to version-string evidence: a whole-string version literal in the binary (what the library's
+    # version function returns) that is a release of the identified project (see _version_from_literals).
+    version, basis = _version_from_literals(p, versions, bare)
+    if version is not None:
+        pass
     elif len(versions) == 1:
         basis = "fingerprint-single-candidate"
     elif len({_minor(v) for v in versions}) == 1:
@@ -279,8 +322,11 @@ def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str
                    quote=q[:200], confidence=conf) for q in quotes] or [
         Evidence(method=f"binary:fingerprint:{p.name}", detail=detail, location=rep, confidence=conf)]
     if version is not None:
+        why = {"fingerprint-and-version-string": "is one of the releases the features allow",
+               "fingerprint-project-and-version-string": f"is a release of {p.name}",
+               "fingerprint-project-line-and-version-string": f"is on a release line of {p.name}"}[basis]
         ev.append(Evidence(method=f"binary:fingerprint:{p.name}",
-                           detail=f"version literal {version} is one of the releases the features allow",
+                           detail=f"version literal {version} {why}",
                            location=rep, quote=(bare or {})[version][:200], confidence=conf))
     props = {"firmbom:fingerprint": "true",
              "firmbom:fingerprint_score": f"{score:.3f}",

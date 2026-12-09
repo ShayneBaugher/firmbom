@@ -272,9 +272,16 @@ def test_a_version_literal_among_the_candidates_becomes_the_version(tmp_path, mo
     assert any(e.quote == "2.0.0" for e in c.evidence)
 
 
-def test_a_version_literal_outside_the_candidates_is_ignored(tmp_path, monkeypatch):
+def test_a_version_literal_that_is_a_release_of_the_project_names_it_even_outside_the_candidates(tmp_path, monkeypatch):
     pack = _pack(tmp_path)
-    (c,) = _run(pack, CORE + F1 + ["1.0.0"], monkeypatch=monkeypatch)  # 1.0.0 lacks F1: not a candidate
+    (c,) = _run(pack, CORE + F1 + ["1.0.0"], monkeypatch=monkeypatch)  # 1.0.0 lacks F1, but the pack knows it
+    assert c.version == "1.0.0"
+    assert c.properties["firmbom:version_basis"] == "fingerprint-project-and-version-string"
+
+
+def test_a_version_literal_that_is_no_release_of_the_project_is_ignored(tmp_path, monkeypatch):
+    pack = _pack(tmp_path)
+    (c,) = _run(pack, CORE + F1 + ["7.3.1"], monkeypatch=monkeypatch)
     assert c.version is None
 
 
