@@ -33,7 +33,7 @@ from typing import Any
 from bench import common, scorecard
 from bench.corpora import F as corpus_f
 from bench.scorers.A import extract_volume, load_firmbom, name_matches, _trivy_cache
-from bench.scorers.A import _owners as a_owners, _phantoms as a_phantoms
+from bench.scorers.A import _owners as a_owners, _phantoms as a_phantoms, _phantoms_scanfiles as a_phantoms_sf
 from bench.scorers import _measure as ms
 
 CORPUS = "F"
@@ -294,7 +294,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     all_causes: list[str] = []
     cve_findings_total = unscored_total = 0
     unscored_by_name: dict[str, dict[str, Any]] = {}
-    binaries_total = phantom_total = phantom_majority_total = 0
+    binaries_total = phantom_total = phantom_majority_total = phantom_sf_total = 0
     phantom_examples: list[dict[str, Any]] = []
     repairs: dict[str, list[dict[str, Any]]] = {}
     for item, img, vt_path in _items(split):
@@ -313,6 +313,8 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         _, owner = load_firmbom(run)
         all_causes += _f_analysis(truth, counted, vt, reports, unmapped_rows, idx, owner)
         phantoms, phantom_majority = a_phantoms(truth, idx, owner)
+        phantoms_sf = a_phantoms_sf(truth, idx)
+        phantom_sf_total += len(phantoms_sf)
         n_cve = sum(1 for fd in (scan_doc.get("vulnerabilities") or {}).get("findings") or []
                     if str(fd.get("id", "")).startswith("CVE-"))
         cve_findings_total += n_cve
@@ -365,6 +367,8 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         "F.margin_vs_best_open": fb["f1"] - best_base_f1,
         # M3: phantom components per 100 binaries (A's rule, on F's images and runs)
         "F.phantom_per_100_binaries": ms.phantom_metric(phantom_total, binaries_total),
+        # variant: the file list each component reports in scan.json (see A._phantoms_scanfiles)
+        "F.phantom_scanfiles_per_100_binaries": ms.phantom_metric(phantom_sf_total, binaries_total),
         # M5: firmbom CVE findings whose component maps to no counted package (not scored either way)
         "F.unscored_findings_share": (round(unscored_total / cve_findings_total, 4) if cve_findings_total else None),
     }

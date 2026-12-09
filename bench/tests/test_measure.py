@@ -196,3 +196,40 @@ def test_ubuntu_records_are_named_by_their_cve():
     assert _cve_of({"id": "UBUNTU-CVE-2022-48174", "aliases": None}) == "CVE-2022-48174"
     assert _cve_of({"id": "CVE-2023-1", "aliases": []}) == "CVE-2023-1"
     assert _cve_of({"id": "LSN-0065-1", "aliases": None}) is None
+
+# ---- M3 variant: the file list each component reports in scan.json --------------------------------------------
+
+def test_scan_files_drops_the_archive_prefix():
+    assert ms.scan_files(["rootfs-nodb.tar/usr/bin/gizmo-keyscan"]) == ["/usr/bin/gizmo-keyscan"]
+    assert ms.scan_files(["/usr/sbin/gizmod"]) == ["/usr/sbin/gizmod"]
+
+
+def _acme_truth():
+    return {"packages": [
+        {"name": "gizmo-client", "source": "gizmo", "upstream": "1.0", "version": "1.0-1",
+         "files": ["/usr/bin/gizmo-keyscan"]},
+        {"name": "gizmo-server", "source": "gizmo", "upstream": "1.0", "version": "1.0-1",
+         "files": ["/usr/sbin/gizmod"]},
+        {"name": "widgetlib-1", "source": "widgetlib", "upstream": "2.0", "version": "2.0-1",
+         "files": ["/usr/lib/libwidget.so.1"]},
+    ]}
+
+
+def test_scanfiles_variant_counts_a_component_whose_listed_files_are_all_foreign():
+    # the Acme analogue of libssh2-in-openssh: "widgetlib" lists only gizmo binaries
+    from bench.scorers.A import _phantoms_scanfiles
+    idx = {"pkg:generic/widgetlib": {"name": "widgetlib", "version": None, "type": "library",
+                                     "files": ["rootfs-nodb.tar/usr/bin/gizmo-keyscan",
+                                               "rootfs-nodb.tar/usr/sbin/gizmod"]}}
+    found = _phantoms_scanfiles(_acme_truth(), idx)
+    assert [p["name"] for p in found] == ["widgetlib"]
+    assert found[0]["packages"] == ["gizmo-client", "gizmo-server"]
+
+
+def test_scanfiles_variant_does_not_count_a_component_with_one_own_file():
+    # the same component also listing its own library file is not a phantom under the all-files rule
+    from bench.scorers.A import _phantoms_scanfiles
+    idx = {"pkg:generic/widgetlib": {"name": "widgetlib", "version": None, "type": "library",
+                                     "files": ["rootfs-nodb.tar/usr/bin/gizmo-keyscan",
+                                               "rootfs-nodb.tar/usr/lib/libwidget.so.1"]}}
+    assert _phantoms_scanfiles(_acme_truth(), idx) == []

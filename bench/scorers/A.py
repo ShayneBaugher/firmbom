@@ -287,6 +287,29 @@ def _phantoms(truth: dict[str, Any], idx: dict, owner: dict[str, str]) -> tuple[
     return found, majority
 
 
+def _phantoms_scanfiles(truth: dict[str, Any], idx: dict) -> list[dict[str, Any]]:
+    """M3 variant (scanfiles): the same verdict as ``_phantoms``, but over the file list scan.json reports for each
+    component (its ``files``), not over tree.jsonl ownership. A component is a phantom when every file it lists is
+    owned in the truth by installed packages, none of them the component's own project."""
+    file_pkgs, by_name = _file_pkgs(truth)
+
+    def name_match(pn: str, cn: str | None) -> bool:
+        return name_matches(by_name[pn], cn)
+
+    found: list[dict[str, Any]] = []
+    for ref, c in idx.items():
+        if c["type"] not in ms.PHANTOM_TYPES:
+            continue
+        files = ms.scan_files(c.get("files") or [])
+        if not files:
+            continue
+        verdict, det = ms.phantom_verdict(c["name"], files, file_pkgs, name_match)
+        if verdict == "phantom":
+            found.append({"ref": ref, "name": c["name"], "version": c["version"], "file_count": len(files),
+                          "files": sorted(files)[:5], "packages": det["packages"]})
+    return found
+
+
 def _labelled(item: str, truth: dict[str, Any], idx: dict, owner: dict[str, str]) -> list[dict[str, Any]]:
     """M4 labels: a reported library/application with a confidence, owning only truth-package files, is right when
     a package of its name owns those files at its upstream version; wrong when the name or version contradicts
@@ -342,6 +365,7 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
     detail: dict[str, Any] = {"item": item, "counted": len(counted), "rows": rows,
                               "binaries": truth.get("elf_file_count", 0), "phantoms": phantoms,
                               "phantom_majority_variant": phantom_majority,
+                              "phantoms_scanfiles": _phantoms_scanfiles(truth, idx),
                               "labelled": _labelled(item, truth, idx, owner)}
     tally: dict[str, int] = {}
     for r in rows:
@@ -389,6 +413,9 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     binaries = sum(d["binaries"] for d in details)
     phantom_n = sum(len(d["phantoms"]) for d in details)
     metrics["A.phantom_per_100_binaries"] = ms.phantom_metric(phantom_n, binaries)
+    # variant: the file list each component reports in scan.json (see _phantoms_scanfiles)
+    metrics["A.phantom_scanfiles_per_100_binaries"] = ms.phantom_metric(
+        sum(len(d["phantoms_scanfiles"]) for d in details), binaries)
     causes = ms.cause_table(r["cause"] for d in details for r in d["rows"] if r["class"] != "ok")
     labelled = [x for d in details for x in d["labelled"]]
     phantom_examples = [dict(p, item=d["item"]) for d in details for p in d["phantoms"]]
