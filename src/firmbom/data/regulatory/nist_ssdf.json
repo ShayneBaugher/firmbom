@@ -1,0 +1,103 @@
+{
+  "framework": "nist-ssdf",
+  "title": "NIST SP 800-218 SSDF: practices an SBOM tool can evidence",
+  "version": "1.1",
+  "catalogue_version": "2026.12-1",
+  "source": {
+    "title": "NIST Special Publication 800-218, Secure Software Development Framework (SSDF) Version 1.1",
+    "url": "https://csrc.nist.gov/pubs/sp/800/218/final"
+  },
+  "review_status": "Drafted from the practice identifiers of SSDF 1.1. Only practices that a scan of a released image can bear on are mapped; every other practice is manual. Practice texts are paraphrases and need checking against the publication.",
+  "controls": [
+    {
+      "id": "SSDF-PO.1",
+      "clause": "PO.1",
+      "title": "Security requirements defined",
+      "requirement": "Security requirements for the software are defined and kept current.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The requirements document."
+    },
+    {
+      "id": "SSDF-PS.1",
+      "clause": "PS.1",
+      "title": "Release integrity protected",
+      "requirement": "Releases are protected against tampering, for example with checksums and signatures.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The release signing process. The evidence bundle records file hashes but does not sign them unless a key is supplied."
+    },
+    {
+      "id": "SSDF-PS.3",
+      "clause": "PS.3",
+      "title": "Each release archived and protected",
+      "requirement": "Each software release, with its SBOM and supporting data, is archived and protected.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The archive location, its access controls and the retention policy."
+    },
+    {
+      "id": "SSDF-PW.4-components",
+      "clause": "PW.4.1",
+      "title": "Well-secured third-party components used",
+      "requirement": "Third-party components are acquired and used only from sources and versions that are maintained and well secured.",
+      "judgement": "partial",
+      "rules": ["sbom.ntia_minimum", "sbom.hashes_present"],
+      "manual_evidence": "The component acquisition policy and the review of each component's maintenance status."
+    },
+    {
+      "id": "SSDF-PW.9",
+      "clause": "PW.9",
+      "title": "Secure default configuration",
+      "requirement": "Software is configured to have secure settings by default.",
+      "judgement": "partial",
+      "rules": ["config.no_high_findings", "hardening.exploit_mitigations"],
+      "manual_evidence": "The default configuration documentation and its review."
+    },
+    {
+      "id": "SSDF-RV.1",
+      "clause": "RV.1",
+      "title": "Vulnerabilities identified on an ongoing basis",
+      "requirement": "Vulnerabilities in released software are identified and confirmed on an ongoing basis.",
+      "judgement": "partial",
+      "rules": ["vuln.matching_run", "weakness.none_found"],
+      "manual_evidence": "The schedule of repeat scans and the process that receives reports from outside."
+    },
+    {
+      "id": "SSDF-RV.2",
+      "clause": "RV.2",
+      "title": "Vulnerabilities assessed, prioritised and remediated",
+      "requirement": "Identified vulnerabilities are assessed, prioritised and remediated.",
+      "judgement": "partial",
+      "rules": ["vuln.kev_open", "vuln.unreviewed_high", "vuln.remediation_available"],
+      "manual_evidence": "Triage records and the remediation schedule."
+    },
+    {
+      "id": "SSDF-RV.3",
+      "clause": "RV.3",
+      "title": "Root causes of vulnerabilities analysed",
+      "requirement": "Root causes of significant vulnerabilities are analysed to prevent their recurrence.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Root cause analysis records."
+    },
+    {
+      "id": "SSDF-PW.7",
+      "clause": "PW.7",
+      "title": "Code reviewed",
+      "requirement": "Code is reviewed before release to find vulnerabilities.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Code review records."
+    },
+    {
+      "id": "SSDF-PW.8",
+      "clause": "PW.8",
+      "title": "Executable code tested for vulnerabilities",
+      "requirement": "Executable code is tested to find vulnerabilities that are not found by review.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Test reports, including any fuzzing."
+    }
+  ]
+}

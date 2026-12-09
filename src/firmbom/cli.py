@@ -466,6 +466,13 @@ def _cmd_quality(a: argparse.Namespace) -> int:
     except (OSError, ValueError) as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
+    prof = None
+    if a.profile or a.supplier:
+        from .sbom_profiles import PROFILES, check
+
+        ids = list(PROFILES) if (a.supplier or "all" in (a.profile or [])) else list(dict.fromkeys(a.profile))
+        prof = check(json.loads(Path(a.sbom).read_text(encoding="utf-8")), ids)
+        r["profiles"] = prof["profiles"]
     if a.json:
         Path(a.json).write_text(json.dumps(r, indent=1), encoding="utf-8")
     d = r["document"]
@@ -477,10 +484,77 @@ def _cmd_quality(a: argparse.Namespace) -> int:
     for k, names in r["missing"].items():
         if r["elements"][k]["minimum"]:
             print(f"  missing {k}: " + ", ".join(names[:8]) + (" ..." if len(names) > 8 else ""))
+    if prof is not None:
+        print(f"conformance ({prof['format']}, {prof['components']} components)"
+              + (": supplier SBOM check" if a.supplier else ""))
+        for p in prof["profiles"].values():
+            print(f"  {p['title']}: {p['status'].upper()}")
+            for c in p["checks"]:
+                if c["status"] != "fail":
+                    continue
+                count = f" ({c['failing_total']} of {c['total']} components)" if "total" in c else ""
+                print(f"    FAIL {c['check']}{count}: {c['path']}")
+                for f in c["failing"][:5]:
+                    print(f"        {f['path']}" + (f"  ({f['component']})" if f["component"] else ""))
+        if a.supplier and any(p["status"] == "fail" for p in prof["profiles"].values()):
+            print("firmbom: the supplier SBOM fails at least one conformance profile", file=sys.stderr)
+            return 4
     if a.min_score is not None and r["score"] < a.min_score:
         print(f"firmbom: SBOM quality {r['score']} is below {a.min_score}", file=sys.stderr)
         return 3
     return 0
+
+
+def _cmd_compliance_report(a: argparse.Namespace) -> int:
+    from .regulatory import build_report, frameworks, load_context, write_reports
+
+    scan = Path(a.scan)
+    if scan.is_dir():
+        scan = scan / "scan.json"
+    try:
+        ctx = load_context(scan, Path(a.sbom) if a.sbom else None, [Path(p) for p in a.vex or []])
+        fws = frameworks(a.framework)
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    outdir = Path(a.output) if a.output else scan.parent / "compliance"
+    for fw in fws:
+        rep = build_report(fw, ctx)
+        write_reports(rep, outdir, tuple(a.format))
+        s = rep["summary"]["counts"]
+        print(f"{fw['framework']}: {rep['summary']['controls']} controls; met {s['met']}, not met {s['not_met']}, "
+              f"needs manual evidence {s['manual']}, not applicable {s['not_applicable']}; "
+              f"{rep['summary']['automated']} judged from the scan")
+    print(f"written to {outdir}")
+    return 0
+
+
+def _cmd_bundle(a: argparse.Namespace) -> int:
+    from .bundle import collect, write_bundle
+
+    try:
+        files = collect(Path(a.scan_dir), [Path(p) for p in a.vex] if a.vex else None)
+        r = write_bundle(files, Path(a.output), Path(a.sign_key) if a.sign_key else None)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    print(f"{r['path']}: {r['files']} files, sha256 {r['sha256']}"
+          + ("; signed (Ed25519)" if r["signed"] else "; manifest only (no signing key given)"))
+    return 0
+
+
+def _cmd_bundle_verify(a: argparse.Namespace) -> int:
+    from .bundle import verify
+
+    try:
+        r = verify(Path(a.archive), Path(a.pubkey) if a.pubkey else None)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    for p in r["problems"]:
+        print(f"  {p}")
+    print(f"{'OK' if r['ok'] else 'FAILED'}: {r['files']} files listed in the manifest; signature {r['signature']}")
+    return 0 if r["ok"] else 5
 
 
 def _cmd_diff(a: argparse.Namespace) -> int:
@@ -661,7 +735,32 @@ def main(argv: list[str] | None = None) -> int:
     qa.add_argument("--json", metavar="FILE", help="write the assessment as JSON")
     qa.add_argument("--limit", type=int, default=50, help="components listed per missing element in the JSON")
     qa.add_argument("--min-score", type=float, metavar="N", help="exit with status 3 when the score is below N")
+    qa.add_argument("--profile", action="append", choices=["ntia", "bsi-tr-03183-2", "cisa-framing", "all"],
+                    help="run a conformance profile and list every failing check with its field path (repeatable)")
+    qa.add_argument("--supplier", action="store_true",
+                    help="check an imported supplier SBOM: runs every profile; exit status 4 when any profile fails")
     qa.set_defaults(fn=_cmd_quality)
+    cr = sub.add_parser("compliance-report", help="regulatory evidence: each framework's controls mapped to the scan, "
+                                                  "as JSON, HTML and Word (.docx)")
+    cr.add_argument("scan", help="scan.json, or the scan's output directory")
+    cr.add_argument("--sbom", metavar="FILE", help="CycloneDX or SPDX JSON to check the NTIA elements against "
+                                                   "(default: sbom.cdx.json beside scan.json)")
+    cr.add_argument("--vex", nargs="+", metavar="FILE", help="CycloneDX VEX documents with triage statements")
+    cr.add_argument("--framework", nargs="+", metavar="ID", help="frameworks to report (default: all)")
+    cr.add_argument("-o", "--output", metavar="DIR", help="output directory (default: compliance beside scan.json)")
+    cr.add_argument("-f", "--format", nargs="+", default=["json", "html", "docx"], choices=["json", "html", "docx"])
+    cr.set_defaults(fn=_cmd_compliance_report)
+    bd = sub.add_parser("bundle", help="release evidence bundle: SBOMs, VEX, compliance reports and a SHA-256 "
+                                       "manifest in one reproducible zip (optionally signed with Ed25519)")
+    bd.add_argument("scan_dir", help="the scan's output directory (holds scan.json)")
+    bd.add_argument("-o", "--output", required=True, metavar="FILE.zip", help="archive to write")
+    bd.add_argument("--vex", nargs="+", metavar="FILE", help="VEX documents to include (default: derived from the SBOM)")
+    bd.add_argument("--sign-key", metavar="PEM", help="Ed25519 private key (PEM) to sign the manifest with")
+    bd.set_defaults(fn=_cmd_bundle)
+    bv = sub.add_parser("bundle-verify", help="check a bundle's files against its manifest, and its signature")
+    bv.add_argument("archive")
+    bv.add_argument("--pubkey", metavar="PEM", help="Ed25519 public key (PEM) to check the signature with")
+    bv.set_defaults(fn=_cmd_bundle_verify)
     df = sub.add_parser("diff", help="what changed between two releases: components added, removed, upgraded or "
                                      "downgraded, and vulnerabilities introduced or fixed (scan.json or CycloneDX)")
     df.add_argument("old")

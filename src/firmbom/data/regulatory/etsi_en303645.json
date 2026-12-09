@@ -1,0 +1,130 @@
+{
+  "framework": "etsi-en303645",
+  "title": "ETSI EN 303 645: baseline cybersecurity for consumer IoT",
+  "version": "3.1.3",
+  "catalogue_version": "2026.12-1",
+  "source": {
+    "title": "ETSI EN 303 645 V3.1.3, clause 5 (provisions)",
+    "url": "https://www.etsi.org/deliver/etsi_en/303600_303699/303645/"
+  },
+  "review_status": "Drafted from the published provision headings. Provision numbers and requirement texts are paraphrases and have not been checked against the official text. A reviewer must sign these off before use.",
+  "controls": [
+    {
+      "id": "ETSI-5.1-1",
+      "clause": "Provision 5.1-1",
+      "title": "No universal default passwords",
+      "requirement": "Devices do not ship with default passwords that are shared across devices.",
+      "judgement": "partial",
+      "rules": ["cred.no_default_accounts"],
+      "manual_evidence": "The first-run procedure that makes the user set a unique password."
+    },
+    {
+      "id": "ETSI-5.2-1",
+      "clause": "Provision 5.2-1",
+      "title": "Means to manage vulnerability reports",
+      "requirement": "The manufacturer has a way to receive and act on vulnerability reports.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The vulnerability disclosure channel and its handling process."
+    },
+    {
+      "id": "ETSI-5.3-1",
+      "clause": "Provision 5.3-1",
+      "title": "Software kept up to date",
+      "requirement": "Software can be updated and the updates are available for the support period.",
+      "judgement": "partial",
+      "rules": ["vuln.remediation_available"],
+      "manual_evidence": "The update mechanism on the device and the support period."
+    },
+    {
+      "id": "ETSI-5.4-1",
+      "clause": "Provision 5.4-1",
+      "title": "Sensitive security parameters stored securely",
+      "requirement": "Keys, passwords and similar parameters are not stored in plain text in the software.",
+      "judgement": "partial",
+      "rules": ["secrets.none_found"],
+      "manual_evidence": "Where secrets are generated and kept on the device at run time."
+    },
+    {
+      "id": "ETSI-5.5-1",
+      "clause": "Provision 5.5-1",
+      "title": "Secure communication",
+      "requirement": "Data in transit is protected with current cryptography.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Protocol and cipher configuration observed on the running device."
+    },
+    {
+      "id": "ETSI-5.6-1",
+      "clause": "Provision 5.6-1",
+      "title": "Minimise exposed attack surfaces",
+      "requirement": "Unneeded interfaces, services and debug functions are disabled.",
+      "judgement": "partial",
+      "rules": ["config.no_high_findings"],
+      "manual_evidence": "Open ports and debug interfaces on the running device."
+    },
+    {
+      "id": "ETSI-5.7-1",
+      "clause": "Provision 5.7-1",
+      "title": "Software integrity",
+      "requirement": "The device checks that its software is authentic and unmodified before it runs.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Boot and update verification. firmbom records file hashes but cannot see whether the device checks them."
+    },
+    {
+      "id": "ETSI-5.8-1",
+      "clause": "Provision 5.8-1",
+      "title": "Personal data protected",
+      "requirement": "Personal data is protected in storage and in transit.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Data flow description and privacy design."
+    },
+    {
+      "id": "ETSI-5.9-1",
+      "clause": "Provision 5.9-1",
+      "title": "Resilience to outages",
+      "requirement": "The device keeps its essential functions when networks or power fail.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Test results for outage scenarios."
+    },
+    {
+      "id": "ETSI-5.10-1",
+      "clause": "Provision 5.10-1",
+      "title": "Telemetry examined",
+      "requirement": "Security-relevant telemetry from the device is collected and examined.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Telemetry design and the review process."
+    },
+    {
+      "id": "ETSI-5.11-1",
+      "clause": "Provision 5.11-1",
+      "title": "User data can be deleted",
+      "requirement": "Users can delete their personal data from the device and from the service.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The erase function and its documentation."
+    },
+    {
+      "id": "ETSI-5.12-1",
+      "clause": "Provision 5.12-1",
+      "title": "Installation and maintenance made easy",
+      "requirement": "Installing and maintaining the device needs no specialist knowledge.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "User documentation and a usability test."
+    },
+    {
+      "id": "ETSI-5.13-1",
+      "clause": "Provision 5.13-1",
+      "title": "Input data validated",
+      "requirement": "Data entered from outside the device is validated before it is used.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Input handling in the product code and its fuzzing results."
+    }
+  ]
+}
