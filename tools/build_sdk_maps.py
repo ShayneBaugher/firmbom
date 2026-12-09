@@ -383,10 +383,20 @@ def build_pack(out: Path, dest: Path) -> dict[str, Any]:
     """Merge the per-release index files into one pack (.json.xz) and write its build manifest."""
     releases: dict[str, Any] = {}
     sources: list[dict[str, Any]] = []
+    dropped_non_ascii = 0
     for p in sorted((out / "releases").glob("*.json")):
         doc = json.loads(p.read_text(encoding="utf-8"))
         key = f"{doc['family']}/{doc['release']}"
         releases[key] = {k: doc[k] for k in ("family", "release", "tag", "components", "vendored", "manifest")}
+        # a feature must be matchable as ASCII bytes of the image; non-ASCII values are dropped (uniqueness is
+        # unchanged: it was computed over every value)
+        comps: dict[str, list[list[str]]] = {}
+        for comp, feats in releases[key]["components"].items():
+            keep = [f for f in feats if f[1].isascii() and f[1]]
+            dropped_non_ascii += len(feats) - len(keep)
+            if keep:
+                comps[comp] = keep
+        releases[key]["components"] = comps
         releases[key]["sources"] = [{"kind": s["kind"], "url": s["url"], "sha256": s["sha256"], "bytes": s["bytes"]}
                                     for s in doc["sources"]]
         sources.extend({"url": s["url"], "sha256": s["sha256"], "bytes": s["bytes"]} for s in doc["sources"])
@@ -397,7 +407,8 @@ def build_pack(out: Path, dest: Path) -> dict[str, Any]:
     dest.parent.mkdir(parents=True, exist_ok=True)
     blob = lzma.compress(canonical(pack), format=lzma.FORMAT_XZ, preset=9 | lzma.PRESET_EXTREME)
     dest.write_bytes(blob)
-    manifest = {"pack": str(dest), "bytes_xz": len(blob), "pack_sha256": pack_sha, "releases": sorted(releases)}
+    manifest = {"pack": str(dest), "bytes_xz": len(blob), "pack_sha256": pack_sha, "releases": sorted(releases),
+                "dropped_non_ascii_features": dropped_non_ascii}
     dest.with_suffix("").with_suffix(".build.json").write_text(json.dumps(manifest, indent=1, sort_keys=True),
                                                                encoding="utf-8")
     return manifest

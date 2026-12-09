@@ -114,6 +114,15 @@ def _family_of(cands) -> str | None:
     return None
 
 
+def _ascii(value: str) -> bytes:
+    """A pack value as the bytes an image holds; a value that is not ASCII matches nothing (b"\\xff" never occurs
+    in a pack built by tools/build_sdk_maps.py, which drops such values)."""
+    try:
+        return value.encode("ascii")
+    except UnicodeEncodeError:
+        return b"\xff\x00invalid"
+
+
 def _norm(name: str) -> str:
     return name.lower().replace("_", "-")
 
@@ -157,7 +166,7 @@ def _match_release(rel: dict[str, Any], strs: set[bytes], min_features: int):
     """{component: [matched feature values]} for the components named at ``min_features``, and the total matched."""
     named: dict[str, list[tuple[str, str]]] = {}
     for comp, feats in rel["components"].items():
-        hit = [(k, v) for k, v in feats if v.encode("ascii") in strs]
+        hit = [(k, v) for k, v in feats if _ascii(v) in strs]
         if len(hit) >= min_features:
             named[comp] = hit
     total = sum(len(v) for v in named.values())
@@ -209,7 +218,7 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
     out: list[Candidate] = []
     for comp, hits in sorted(named.items()):
         name = comp if family == "esp-idf" else f"zephyr-{comp.replace('/', '-')}"
-        paths = sorted({p for _, v in hits for p in where.get(v.encode("ascii"), [])})
+        paths = sorted({p for _, v in hits for p in where.get(_ascii(v), [])})
         props = {"firmbom:sdk_map_pack": pack_hash, "firmbom:sdk_family": family,
                  "firmbom:sdk_features": str(len(hits)), "firmbom:sdk_component": comp}
         if established is not None:
