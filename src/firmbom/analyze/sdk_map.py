@@ -39,6 +39,7 @@ FORMAT = "firmbom-sdk-map/1"
 PACK_ENV = "FIRMBOM_SDK_MAP"
 BUNDLED = Path(__file__).resolve().parents[1] / "data" / "sdk_map.json.xz"
 MIN_FEATURES = 3  # distinct unique features a component needs in the image before it is named
+MIN_ENV = "FIRMBOM_SDK_MIN_FEATURES"  # for measurements only (the threshold sweep); the default is the one above
 RANGE_SHARE = 0.98  # releases whose match is at least this share of the best one form the stated range
 SCAN_LIMIT = 32 << 20
 _TAG_VERSION = re.compile(r"^v?(\d+\.\d+\.\d+)$")
@@ -174,8 +175,10 @@ def _match_release(rel: dict[str, Any], strs: set[bytes], min_features: int):
 
 
 def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
-               min_features: int = MIN_FEATURES) -> list[Candidate]:
+               min_features: int | None = None) -> list[Candidate]:
     """SDK component sightings for ESP-IDF and Zephyr images; S2 and S3 adjust the versions of ``cands`` in place."""
+    if min_features is None:
+        min_features = int(os.environ.get(MIN_ENV, MIN_FEATURES))
     pack = pack if pack is not None else load()
     if not pack:
         return []
@@ -215,29 +218,49 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
     key = f"{family}/{established}" if established is not None else best[0]
     named = scores[key][0] if established is not None else scores[best[0]][0]
     pack_hash = str(pack.get("sources", {}).get(key) or pack.get("pack_sha256") or "")
+    vendored = (pack["releases"][key].get("vendored") or {}) if established is not None else {}
     out: list[Candidate] = []
     for comp, hits in sorted(named.items()):
-        name = comp if family == "esp-idf" else f"zephyr-{comp.replace('/', '-')}"
         paths = sorted({p for _, v in hits for p in where.get(_ascii(v), [])})
         props = {"firmbom:sdk_map_pack": pack_hash, "firmbom:sdk_family": family,
                  "firmbom:sdk_features": str(len(hits)), "firmbom:sdk_component": comp}
-        if established is not None:
+        ev = Evidence(method="sdk-map",
+                      detail=f"{len(hits)} features of {comp} are unique to it in {family} {established or rng}",
+                      location=paths[0] if paths else "", quote=hits[0][1][:120], confidence=0.85)
+        sig = _upstream_signature(comp) if family == "esp-idf" else None
+        if sig is not None:
+            # a vendored upstream project (wpa_supplicant, lwip, mbedtls): its own identity, never the SDK release
+            out.append(Candidate(name=sig.name, version=None, type=sig.type, supplier=sig.supplier, origin=sig.origin,
+                                 licenses=[sig.license] if sig.license else [], purl_type=sig.purl_type, cpe=sig.cpe,
+                                 files=paths, owns_files=False, group_key=f"sig:{sig.id}", properties=props,
+                                 description=sig.title, evidence=[ev]))
+            continue
+        name = comp if family == "esp-idf" else f"zephyr-{comp.replace('/', '-')}"
+        version = None if comp in vendored else established
+        if version is not None:
             props["firmbom:version_basis"] = f"SDK release {established} component map: {basis}"
         else:
             props["firmbom:sdk_release_range"] = rng
         out.append(Candidate(
-            name=name, version=established, type="library", supplier=FAMILY_SUPPLIER[family], origin=ORIGIN_OSS,
+            name=name, version=version, type="library", supplier=FAMILY_SUPPLIER[family], origin=ORIGIN_OSS,
             licenses=[FAMILY_LICENCE[family]], purl_type="generic", files=paths or [], owns_files=False,
             group_key=f"{'idf-component' if family == 'esp-idf' else 'zephyr-component'}:{name}",
-            properties=props,
-            evidence=[Evidence(method="sdk-map",
-                               detail=(f"{len(hits)} features of {comp} are unique to it in {family} "
-                                       f"{established or rng}"),
-                               location=paths[0] if paths else "", quote=hits[0][1][:120], confidence=0.85)]))
+            properties=props, evidence=[ev]))
     out = _absorb(cands, out)
     if established is not None:
-        _apply_manifest(cands, pack["releases"][f"{family}/{established}"], family, established, pack_hash)
+        _apply_manifest(cands + out, pack["releases"][f"{family}/{established}"], family, established, pack_hash)
     return out
+
+
+def _upstream_signature(name: str):
+    """The signature entry of a component directory that is a separate upstream project, or None (the framework
+    detector's own rule, so both name such a component the same way)."""
+    try:
+        from .detectors.firmware_meta import _upstream_project
+        return _upstream_project(name)
+    except Exception:  # noqa: BLE001 - no signature index: the component is treated as the SDK's own
+        log.debug("signature index unavailable for %s", name)
+        return None
 
 
 def _absorb(cands: list[Candidate], out: list[Candidate]) -> list[Candidate]:

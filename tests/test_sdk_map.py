@@ -240,6 +240,21 @@ def test_framework_named_component_is_absorbed_not_duplicated(tmp_path):
     assert "acme_log" in {c.name for c in found}  # a component it did not name is added as before
 
 
+def test_vendored_component_is_never_given_the_sdk_release(tmp_path):
+    rel = {"family": "esp-idf", "release": "9.9.9", "tag": "v9.9.9", "sources": [],
+           "components": {"acme_lib": [["log-tag", "acme_lib"], ["string", "acme lib internal banner"],
+                                       ["symbol", "acme_lib_init"]]},
+           "vendored": {"acme_lib": {"version": "1.2.3", "source_file": "x.h", "macro": "M", "from": "release zip"}},
+           "manifest": {}}
+    pack = smap.load(_pack_file(tmp_path, rel))
+    view = StubView({"firmware.elf": _elf_like("acme_lib", "acme lib internal banner", "acme_lib_init")})
+    found = smap.candidates(view, [_framework("9.9.9")], pack)
+    lib = [c for c in found if c.name == "acme_lib"]
+    assert len(lib) == 1
+    assert lib[0].version == "1.2.3"  # the library's own vendored version (S3), never the SDK release 9.9.9
+    assert lib[0].properties["firmbom:version_basis"].startswith("SDK manifest")
+
+
 def test_s2_without_evidence_gives_no_version_and_states_the_range(tmp_path):
     out = tmp_path / "out"
     _write_release(out, _release_doc(tmp_path))
