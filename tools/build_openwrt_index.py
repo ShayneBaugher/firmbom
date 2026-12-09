@@ -29,6 +29,9 @@ not enumerated) of every series from 17.01 up, or the ``--releases`` given. For 
 packages of the newest point release of each series are read for every architecture, with ``--feeds full`` (all
 feeds) or ``--feeds base`` (the base feed only) or not at all (``--feeds none``).
 
+Not read: OpenWrt 25.12 and later publish apk packages (packages.adb and .apk), not ipk with Packages.gz; a release
+whose indexes are absent is reported as missing, and its pack is empty.
+
 Politeness: at most four requests in flight, a generic User-Agent, growing pauses on failure, and a run of
 ``MAX_CONSECUTIVE_FAILURES`` failed fetches stops the build with nothing written (re-running resumes from the
 cache). ``.ipk`` payloads are read and discarded; only the ELF list of each package is cached (under ``elf/``).
@@ -199,6 +202,7 @@ class Fetcher:
         self.requests = 0  # network requests made (cache hits excluded)
         self.bytes = 0  # bytes received over the network
         self.consecutive = 0  # failed fetches in a row; any success resets it
+        self._prefer: dict[str, str] = {}  # release (first path segment) -> the mirror that last served it
         self._lock = threading.Lock()
 
     def _fail(self, rel: str, last: str) -> None:
@@ -226,9 +230,12 @@ class Fetcher:
                 return data
             dest.unlink()
         last = ""
-        with _ROTATE_LOCK:
+        top = rel.split("/", 1)[0]  # a release: the mirror that served it last is asked first (archived releases
+        with _ROTATE_LOCK:  # are absent from the main mirror: asking it first costs a round trip per package)
             start = next(_ROTATE) % len(self.hosts)
         order = self.hosts[start:] + self.hosts[:start]
+        if self._prefer.get(top) in order:
+            order = [self._prefer[top]] + [h for h in order if h != self._prefer[top]]
         for attempt in range(self.retries):
             absent = 0
             for host in order:
@@ -257,6 +264,7 @@ class Fetcher:
                     last = f"{host}: digest mismatch for {rel}"
                     continue
                 self._ok(len(data))
+                self._prefer[top] = host
                 if cache:
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     tmp = dest.with_name(dest.name + ".part")
@@ -514,14 +522,16 @@ class Builder:
         if key in self.packs:
             return
         base = f"{release}/targets/{target}/{sub}"
-        sums = parse_sha256sums(self.fetch.get_text(f"{base}/packages/sha256sums"))
+        # the target directory's sha256sums names every index below it ("packages/Packages.gz", "kmods/<dir>/...")
+        sums = parse_sha256sums(self.fetch.get_text(f"{base}/sha256sums"))
+        if not sums:
+            self.report["unverified"].append(f"{base}/sha256sums: not available, target indexes unverified")
         kmod_recs: list[dict[str, str]] = []
         kmod_names: set[str] = set()
         for hash_dir in self.fetch.subdirs(f"{base}/kmods"):
             kdir = f"{base}/kmods/{hash_dir}"
-            ksums = parse_sha256sums(self.fetch.get_text(f"{kdir}/sha256sums"))
             kver = hash_dir.split("-", 1)[0]  # the kernel version the kmods of this directory were built for
-            for r in self._index(f"{kdir}/Packages.gz", ksums.get("Packages.gz")) or []:
+            for r in self._index(f"{kdir}/Packages.gz", sums.get(f"kmods/{hash_dir}/Packages.gz")) or []:
                 if r.get("Package") and r.get("Filename"):
                     kmod_names.add(r["Package"])
                     if in_tree_kmod(r["Package"], r.get("Version", ""), kver):
@@ -531,7 +541,7 @@ class Builder:
                     kmod_recs.append(r)
         # the target's package index repeats the kmods it lists: one record per name, the kmods one first
         tgt_recs: list[dict[str, str]] = []
-        for r in self._index(f"{base}/packages/Packages.gz", sums.get("Packages.gz")) or []:
+        for r in self._index(f"{base}/packages/Packages.gz", sums.get("packages/Packages.gz")) or []:
             if r.get("Package") and r.get("Filename") and r["Package"] not in kmod_names:
                 r.update(name=r["Package"], feed="target", _dir=f"{base}/packages")
                 kmod_names.add(r["Package"])
@@ -620,7 +630,8 @@ def build(scope: str, cache: Path, jobs: int, out: Path | None, feeds: str = "fu
         blob = lzma.compress(canonical_json(doc), format=lzma.FORMAT_XZ, preset=9 | lzma.PRESET_EXTREME)
         out.write_bytes(blob)
         b.report.update(out=str(out), bytes_xz=len(blob), over_10mb=len(blob) > MAX_PACK_BYTES)
-        manifest = out.with_name(out.name.split(".")[0] + ".build.json")
+        stem = out.name[:-len(".json.xz")] if out.name.endswith(".json.xz") else out.stem
+        manifest = out.with_name(stem + ".build.json")
         manifest.write_text(json.dumps(b.report, indent=1, sort_keys=True), encoding="utf-8")
     return b.report
 

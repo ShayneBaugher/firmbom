@@ -104,6 +104,17 @@ def test_in_tree_kmods_are_recognised_and_out_of_tree_kmods_are_not():
     assert not bo.in_tree_kmod("acme-tool", "5.15.167-1", "5.15.167")
 
 
+def test_target_indexes_take_their_checksum_from_the_target_directory(tmp_path: Path):
+    fetch, ipks = stub_world()
+    digest = bo.sha256_hex(fetch.files[f"{REL}/targets/x86/64/kmods/5.15.167-1-abc/Packages.gz"])
+    # the mirror lists the kmods index under the target directory, relative to it (not in the kmods directory)
+    fetch.files[f"{REL}/targets/x86/64/sha256sums"] = f"{digest} *kmods/5.15.167-1-abc/Packages.gz\n".encode()
+    b = bo.Builder(tmp_path / "cache", fetcher=fetch, ipk_loader=lambda rec, rel: ipks.get(rel))
+    b.build_target(REL, "x86", "64")
+    assert not any("kmods/5.15.167-1-abc/Packages.gz" in u for u in b.report["unverified"])
+    assert any(i["sha256"] == digest for i in b.index_files)
+
+
 def test_in_tree_kmods_are_not_downloaded(tmp_path: Path):
     fetch, ipks = stub_world()
     asked = []
