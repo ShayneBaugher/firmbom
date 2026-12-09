@@ -38,6 +38,7 @@ from typing import Any
 
 from bench import common, scorecard
 from bench.corpora import A as corpus_a
+from bench.scorers import _measure as ms
 
 CORPUS = "A"
 BASELINES = ("syft", "trivy")
@@ -235,6 +236,85 @@ def _items(split: str) -> list[tuple[str, Path, Path]]:
     return [(i, img, tr) for i, img, tr in corpus_a.items() if common.split_of(CORPUS, i) == split]
 
 
+def _owners(pkg: dict[str, Any], paths: list[str], owner: dict[str, str], idx: dict, comps: dict) -> list[ms.Owner]:
+    """The distinct components owning the package's files, with the name and version checks of this scorer."""
+    out, seen = [], set()
+    for p in paths:
+        ref = owner.get(p)
+        if ref is None or ref in seen:
+            continue
+        seen.add(ref)
+        c = _component(ref, comps)
+        out.append(ms.Owner(name=c["name"], version=c["version"],
+                            borrowed=bool(idx.get(ref, {}).get("borrowed")),
+                            name_ok=name_matches(pkg, c["name"]),
+                            version_ok=bool(c["version"]) and version_key(c["version"]) == version_key(pkg["upstream"])))
+    return out
+
+
+def _file_pkgs(truth: dict[str, Any]) -> tuple[dict[str, set[str]], dict[str, dict[str, Any]]]:
+    """rootfs path -> names of the installed packages owning it; package name -> package."""
+    file_pkgs: dict[str, set[str]] = {}
+    for p in truth["packages"]:
+        for f in p.get("files") or []:
+            file_pkgs.setdefault(f, set()).add(p["name"])
+    return file_pkgs, {p["name"]: p for p in truth["packages"]}
+
+
+def _phantoms(truth: dict[str, Any], idx: dict, owner: dict[str, str]) -> tuple[list[dict[str, Any]], int]:
+    """M3: library/application components whose every file is owned by installed packages, none of them the
+    component's own project. Returns (phantoms, count of the majority-foreign diagnostic variant)."""
+    file_pkgs, by_name = _file_pkgs(truth)
+    owned: dict[str, list[str]] = {}
+    for path, ref in owner.items():
+        owned.setdefault(ref, []).append(path)
+
+    def name_match(pn: str, cn: str | None) -> bool:
+        return name_matches(by_name[pn], cn)
+
+    found: list[dict[str, Any]] = []
+    majority = 0
+    for ref, c in idx.items():
+        if c["type"] not in ms.PHANTOM_TYPES:
+            continue
+        files = owned.get(ref, [])
+        verdict, det = ms.phantom_verdict(c["name"], files, file_pkgs, name_match)
+        if verdict == "phantom":
+            found.append({"ref": ref, "name": c["name"], "version": c["version"], "file_count": len(files),
+                          "files": sorted(files)[:5], "packages": det["packages"]})
+        if ms.majority_foreign(c["name"], files, file_pkgs, name_match):
+            majority += 1
+    return found, majority
+
+
+def _labelled(item: str, truth: dict[str, Any], idx: dict, owner: dict[str, str]) -> list[dict[str, Any]]:
+    """M4 labels: a reported library/application with a confidence, owning only truth-package files, is right when
+    a package of its name owns those files at its upstream version; wrong when the name or version contradicts
+    them. Unversioned claims and components with unexplained files are not labelled."""
+    file_pkgs, by_name = _file_pkgs(truth)
+    owned: dict[str, list[str]] = {}
+    for path, ref in owner.items():
+        owned.setdefault(ref, []).append(path)
+    out = []
+    for ref, c in idx.items():
+        if c["type"] not in ms.PHANTOM_TYPES or c["confidence"] is None:
+            continue
+        files = owned.get(ref, [])
+        if not files or any(f not in file_pkgs for f in files):
+            continue
+        pkgs = set().union(*(file_pkgs[f] for f in files))
+        matched = [by_name[pn] for pn in sorted(pkgs) if name_matches(by_name[pn], c["name"])]
+        if matched:
+            if not c["version"]:
+                continue
+            label = "right" if any(version_key(c["version"]) == version_key(p["upstream"]) for p in matched) \
+                else "wrong"
+        else:
+            label = "wrong"
+        out.append(ms.label_record(item, c["name"], c["version"], c["confidence"], label))
+    return out
+
+
 def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: bool = True,
                run_missing: bool = True) -> dict[str, Any]:
     truth = json.loads(truth_path.read_text(encoding="utf-8"))
@@ -244,15 +324,25 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
             raise FileNotFoundError(run)
         common.run_firmbom(img, run)
     comps, owner = load_firmbom(run)
+    idx = ms.component_index(ms.load_scan(run))
     counted = [p for p in truth["packages"] if p.get("elf_files")]
     rows = []
     for p in counted:
         cls, comp = classify_firmbom(p, p["elf_files"], comps, owner)
         lic = bool(comp and comp.get("licenses")) if cls == "ok" else None
+        cause = None
+        if cls != "ok":
+            owners = _owners(p, p["elf_files"], owner, idx, comps)
+            named_exist = any(name_matches(p, c["name"]) for c in idx.values())
+            cause = ms.package_cause(True, owners, named_exist)
         rows.append({"package": p["name"], "source": p["source"], "truth_upstream": p["upstream"],
                      "class": cls, "firmbom_name": comp.get("name") if comp else None,
-                     "firmbom_version": comp.get("version") if comp else None, "licensed": lic})
-    detail: dict[str, Any] = {"item": item, "counted": len(counted), "rows": rows}
+                     "firmbom_version": comp.get("version") if comp else None, "licensed": lic, "cause": cause})
+    phantoms, phantom_majority = _phantoms(truth, idx, owner)
+    detail: dict[str, Any] = {"item": item, "counted": len(counted), "rows": rows,
+                              "binaries": truth.get("elf_file_count", 0), "phantoms": phantoms,
+                              "phantom_majority_variant": phantom_majority,
+                              "labelled": _labelled(item, truth, idx, owner)}
     tally: dict[str, int] = {}
     for r in rows:
         tally[r["class"]] = tally.get(r["class"], 0) + 1
@@ -296,7 +386,17 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         "A.licence_unknown_rate": unknown_ok / ok_total if ok_total else 0.0,
         "A.recall_margin_vs_best_open": recall - best_base,
     }
+    binaries = sum(d["binaries"] for d in details)
+    phantom_n = sum(len(d["phantoms"]) for d in details)
+    metrics["A.phantom_per_100_binaries"] = ms.phantom_metric(phantom_n, binaries)
+    causes = ms.cause_table(r["cause"] for d in details for r in d["rows"] if r["class"] != "ok")
+    labelled = [x for d in details for x in d["labelled"]]
+    phantom_examples = [dict(p, item=d["item"]) for d in details for p in d["phantoms"]]
     scorecard.save_result(split, commit, "A", metrics, {
         "items": len(details), "counted": counted, "tally": tally, "best_baseline_recall": best_base,
-        "per_item": {d["item"]: {k: v for k, v in d.items() if k != "rows"} for d in details}})
+        "binaries": binaries, "phantoms": phantom_n, "phantom_examples": phantom_examples,
+        "phantom_majority_variant_per_100": ms.phantom_metric(sum(d["phantom_majority_variant"] for d in details),
+                                                              binaries),
+        "miss_causes": causes, "labelled_components": labelled,
+        "per_item": {d["item"]: {k: v for k, v in d.items() if k not in ("rows", "labelled")} for d in details}})
     return metrics
