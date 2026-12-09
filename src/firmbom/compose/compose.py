@@ -936,12 +936,15 @@ class Composer:
         project gives up every file that an exact identity of the same project names, with the evidence located in
         that file. Its fingerprint statistics and release are then recounted from the evidence that remains, and
         the sighting is removed when nothing remains of it."""
-        for g in sorted(self.comps.values(), key=lambda c: str(c.key)):
+        ordered = sorted(self.comps.values(), key=lambda c: str(c.key))
+        # exact identities are never removed here (only generic sightings are), so one list serves every sighting
+        exact = [e for e in ordered if _is_exact(e) and e.files]
+        if not exact:
+            return
+        for g in ordered:
             if g.key not in self.comps or g.owner or _is_exact(g):
                 continue
-            for e in sorted(self.comps.values(), key=lambda c: str(c.key)):
-                if e is g or e.key not in self.comps or not _is_exact(e) or not e.files:
-                    continue
+            for e in exact:
                 if not names_match(g.name, e):
                     continue
                 own = set(e.files)
