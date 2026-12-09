@@ -234,9 +234,30 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                                detail=(f"{len(hits)} features of {comp} are unique to it in {family} "
                                        f"{established or rng}"),
                                location=paths[0] if paths else "", quote=hits[0][1][:120], confidence=0.85)]))
+    out = _absorb(cands, out)
     if established is not None:
         _apply_manifest(cands, pack["releases"][f"{family}/{established}"], family, established, pack_hash)
     return out
+
+
+def _absorb(cands: list[Candidate], out: list[Candidate]) -> list[Candidate]:
+    """A sighting of a component the framework detector already named (same group, no version yet) is the same
+    component: its evidence and version basis go to that sighting, rather than a second, duplicate component.
+    A sighting whose group already has a different version stays separate."""
+    kept: list[Candidate] = []
+    for c in out:
+        same = [e for e in cands if e.group_key and e.group_key == c.group_key]
+        targets = [e for e in same if e.version in (None, "", c.version)]
+        if not targets or any(e.version and e.version != c.version for e in same):
+            kept.append(c)
+            continue
+        for e in targets:
+            if c.version and not e.version:
+                e.version = c.version
+            for k, v in c.properties.items():
+                e.properties.setdefault(k, v)
+            e.evidence.extend(c.evidence)
+    return kept
 
 
 def _apply_manifest(cands: list[Candidate], rel: dict[str, Any], family: str, release: str, pack_hash: str) -> None:

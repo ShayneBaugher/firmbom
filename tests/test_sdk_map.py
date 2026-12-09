@@ -228,6 +228,18 @@ def test_s1_names_components_and_s2_establishes_the_stated_release(tmp_path, mon
     assert names["acme_net"].properties["firmbom:sdk_map_pack"] == "f" * 64
 
 
+def test_framework_named_component_is_absorbed_not_duplicated(tmp_path):
+    out = tmp_path / "out"
+    _write_release(out, _release_doc(tmp_path))
+    pack = smap.load(_pack_file(tmp_path, json.loads((out / "releases" / "esp-idf-9.9.9.json").read_text())))
+    named = Candidate(name="acme_net", version=None, type="library", group_key="idf-component:acme_net",
+                      owns_files=False)
+    found = smap.candidates(_idf_image(), [_framework("9.9.9"), named], pack)
+    assert named.version == "9.9.9"  # the framework detector's sighting takes the established version
+    assert "acme_net" not in {c.name for c in found}  # no second, duplicate component
+    assert "acme_log" in {c.name for c in found}  # a component it did not name is added as before
+
+
 def test_s2_without_evidence_gives_no_version_and_states_the_range(tmp_path):
     out = tmp_path / "out"
     _write_release(out, _release_doc(tmp_path))
