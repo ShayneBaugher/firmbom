@@ -159,5 +159,5 @@ def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: 
 
 def append_ledger(entry: dict[str, Any]) -> None:
     entry = {"at": time.strftime("%Y-%m-%dT%H:%M:%S"), **entry}
-    with open(LEDGER, "a", encoding="utf-8") as f:
+    with open(LEDGER, "a", encoding="utf-8", newline="\n") as f:
         f.write(json.dumps(entry, sort_keys=True) + "\n")
