@@ -609,6 +609,25 @@ def _combine_conf(evs: Iterable[Evidence]) -> float:
     return round(1.0 - p, 3)
 
 
+# Identity bases that name a file's package exactly (the file's own bytes or build id match a recorded release).
+EXACT_BASES = frozenset({"known-file hash", "build-id (debuginfod)"})
+# Properties a fingerprint sighting states about its own evidence; recounted when that evidence changes.
+FINGERPRINT_PROPS = ("firmbom:fingerprint", "firmbom:fingerprint_score", "firmbom:fingerprint_margin",
+                     "firmbom:fingerprint_matched", "firmbom:possible_versions")
+
+
+def _is_exact(comp: "_Comp") -> bool:
+    """A component whose files an exact identity names: a recorded file hash or build id, or a package database."""
+    if comp.properties.get("firmbom:identity_basis") in EXACT_BASES:
+        return True
+    return any(e.method == "known-file" or e.method.startswith("package-db") for e in comp.evidence)
+
+
+def _evidence_file(e: Evidence) -> str:
+    """The file an evidence item is located in ("path#0x<offset>" or "path")."""
+    return (e.location or "").split("#0x", 1)[0]
+
+
 class Composer:
     def __init__(self, view: ScanView, facts: FactCache, options: dict[str, Any] | None = None):
         self.view = view
@@ -754,6 +773,7 @@ class Composer:
         self._merge_same_package()
         self._derived_ownership(listed=True)  # again: sources placed in step 3 (a jar named by its own manifest)
         self._members_leave_build_groups()
+        self._yield_to_exact()  # W4: a generic sighting never keeps a file an exact identity names
         # 4. unattributed executables
         self._proprietary()
         for f, labels in self.file_compilers.items():
@@ -910,6 +930,57 @@ class Composer:
                         self._fold(members[0], twin)
                         moved[twin.key] = members[0].key
         self._redirect(moved)
+
+    def _yield_to_exact(self) -> None:
+        """W4, one component per real thing: a generic sighting (fingerprint or signature, versionless or not) of a
+        project gives up every file that an exact identity of the same project names, with the evidence located in
+        that file. Its fingerprint statistics and release are then recounted from the evidence that remains, and
+        the sighting is removed when nothing remains of it."""
+        ordered = sorted(self.comps.values(), key=lambda c: str(c.key))
+        # exact identities are never removed here (only generic sightings are), so one list serves every sighting
+        exact = [e for e in ordered if _is_exact(e) and e.files]
+        if not exact:
+            return
+        for g in ordered:
+            if g.key not in self.comps or g.owner or _is_exact(g):
+                continue
+            for e in exact:
+                if not names_match(g.name, e):
+                    continue
+                own = set(e.files)
+                if not (g.files & own) and not any(_evidence_file(ev) in own for ev in g.evidence):
+                    continue
+                g.files -= own
+                g.evidence = [ev for ev in g.evidence if _evidence_file(ev) not in own]
+                self._recount(g)
+                if g.key not in self.comps:
+                    break
+
+    def _recount(self, g: "_Comp") -> None:
+        """Recount a generic sighting from the evidence it keeps (see ``_yield_to_exact``)."""
+        from ..analyze.detectors import fingerprints
+        fp = [ev for ev in g.evidence if ev.method.startswith("binary:fingerprint:")]
+        other = [ev for ev in g.evidence if not ev.method.startswith("binary:fingerprint:")]
+        if fp:
+            paths = sorted({_evidence_file(ev) for ev in fp})
+            cands = fingerprints.reidentify(self.view, self.facts, paths, g.name)
+            best = min(cands, key=lambda c: (-len(c.files), c.version or "")) if cands else None
+            if g.properties.get("firmbom:version_basis", "").startswith("fingerprint-and-version-string"):
+                g.version = best.version if best else None  # the release rested on the removed evidence
+            for k in FINGERPRINT_PROPS:
+                g.properties.pop(k, None)
+            if best is not None:
+                g.properties.update({k: v for k, v in best.properties.items() if k in FINGERPRINT_PROPS
+                                     or k == "firmbom:version_basis"})
+                g.evidence = other + list(best.evidence)
+            else:
+                g.evidence = other
+                g.properties.pop("firmbom:version_basis", None)
+        if not g.files and not g.evidence:
+            del self.comps[g.key]
+            self.file_owner = {f: k for f, k in self.file_owner.items() if k != g.key}
+            for other_comp in self.comps.values():
+                other_comp.embedded_in.discard(g.key)
 
     def _redirect(self, moved: dict) -> None:
         if not moved:

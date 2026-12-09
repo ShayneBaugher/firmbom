@@ -988,6 +988,7 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     findings: list[Finding] = []
     stats = {"components": 0, "matched_osv": 0, "matched_nvd": 0, "unversioned": 0, "not_covered": 0}
     groups: dict[tuple, list[Subject]] = {}
+    versionless: dict[str, Subject] = {}  # W6: no release established, so no affected finding (see needs_version)
     for s in subjects:
         stats["components"] += 1
         how, key = m.plan(s, image_ecosystems.get(s.image, eco))
@@ -1001,6 +1002,8 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             stats["unversioned"] += 1
         else:
             stats["not_covered"] += 1
+        if how in ("unversioned", "candidates") and not s.version:
+            versionless.setdefault(s.ref, s)
         if key is not None:
             groups.setdefault((s.image, key), []).append(s)
             if key[0] in ("nvd", "candidates"):
@@ -1065,9 +1068,32 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     stats["distribution_tracker"] = eco
     if image_ecosystems:
         stats["distribution_trackers_by_image"] = image_ecosystems
-    out = {"summary": stats, "findings": [f.to_dict() for f in findings], "remediation": remediation(affected)}
+    needs = needs_version(versionless.values())
+    stats["needs_version"] = len(needs)
+    out = {"summary": stats, "findings": [f.to_dict() for f in findings], "remediation": remediation(affected),
+           "needs_version": needs}
     if vex is not None:  # every inherited statement that did not apply, with the reason
         out["vex_not_carried_over"] = sorted(skipped, key=lambda x: json_key(x))
+    return out
+
+
+_DECIDES = ("a version string, a package-database record or a known-file match in the component's own files")
+
+
+def needs_version(subjects: Iterable[Subject]) -> list[dict[str, Any]]:
+    """W6: the components whose release is not established, with what would decide it. A component with candidate
+    releases (fingerprint) keeps the findings every candidate shares; one without any gets no affected finding."""
+    out = []
+    for s in sorted(subjects, key=lambda s: (s.name.lower(), s.ref)):
+        row: dict[str, Any] = {"component": s.ref, "name": s.name}
+        if s.image:
+            row["image"] = s.image
+        if s.possible_versions:
+            row["candidate_versions"] = list(s.possible_versions)
+            row["decided_by"] = (f"the release is one of the candidates; {_DECIDES} would state which")
+        else:
+            row["decided_by"] = f"no release is known; {_DECIDES} would state it"
+        out.append(row)
     return out
 
 
