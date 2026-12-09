@@ -215,8 +215,14 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
     near = [versions[k] for k in keys if scores[k][1] >= RANGE_SHARE * best_total]
     near = sorted(near, key=_version_key)
     rng = near[0] if len(near) == 1 else f"{near[0]}..{near[-1]}"
-    key = f"{family}/{established}" if established is not None else best[0]
-    named = scores[key][0] if established is not None else scores[best[0]][0]
+    if stated is not None and stated not in best_versions and stated in versions.values():
+        rng = stated  # the image states this release; the map's best match is another one (a recorded conflict)
+    # the components named are those of the stated release when the pack has it (the image says which release it
+    # is), otherwise those of the best-matching release
+    stated_key = f"{family}/{stated}" if stated is not None and f"{family}/{stated}" in scores else None
+    key = f"{family}/{established}" if established is not None else (stated_key or best[0])
+    named = scores[key][0]
+    conflict = stated_key is not None and stated not in best_versions  # the image says one release, the map another
     pack_hash = str(pack.get("sources", {}).get(key) or pack.get("pack_sha256") or "")
     vendored = (pack["releases"][key].get("vendored") or {}) if established is not None else {}
     out: list[Candidate] = []
@@ -237,6 +243,9 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
             continue
         name = comp if family == "esp-idf" else f"zephyr-{comp.replace('/', '-')}"
         version = None if comp in vendored else established
+        if conflict:
+            props["firmbom:sdk_release_conflict"] = (f"image states {stated}; the component map matches best "
+                                                     f"{', '.join(best_versions)}")
         if version is not None:
             props["firmbom:version_basis"] = f"SDK release {established} component map: {basis}"
         else:

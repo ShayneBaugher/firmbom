@@ -240,6 +240,24 @@ def test_framework_named_component_is_absorbed_not_duplicated(tmp_path):
     assert "acme_log" in {c.name for c in found}  # a component it did not name is added as before
 
 
+def test_stated_release_decides_the_components_when_the_map_disagrees(tmp_path):
+    """The image states 9.9.8; its strings match 9.9.9 best. The components named are 9.9.8's (the stated one), and
+    no release is established: the conflict is recorded, and no SDK-own component takes a version."""
+    rel_a = _release_doc(tmp_path, "9.9.9")
+    rel_b = _release_doc(tmp_path, "9.9.8")
+    rel_b["components"] = {"acme_other": [["log-tag", "acme_other"], ["symbol", "acme_other_init"],
+                                          ["string", "acme other only in the older release"]]}
+    doc = {"format": smap.FORMAT, "releases": {"esp-idf/9.9.9": rel_a, "esp-idf/9.9.8": rel_b},
+           "sources": {}, "pack_sha256": "e" * 64}
+    p = tmp_path / "two.json.xz"
+    p.write_bytes(lzma.compress(json.dumps(doc, sort_keys=True).encode("utf-8")))
+    pack = smap.load(p)
+    found = smap.candidates(_idf_image(), [_framework("9.9.8")], pack)
+    assert "acme_net" not in {c.name for c in found}  # 9.9.9 only: not the stated release's
+    assert all(c.version is None for c in found)
+    assert all(c.properties.get("firmbom:sdk_release_conflict") for c in found)
+
+
 def test_vendored_component_is_never_given_the_sdk_release(tmp_path):
     rel = {"family": "esp-idf", "release": "9.9.9", "tag": "v9.9.9", "sources": [],
            "components": {"acme_lib": [["log-tag", "acme_lib"], ["string", "acme lib internal banner"],
