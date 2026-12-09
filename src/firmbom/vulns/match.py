@@ -405,7 +405,21 @@ class Matcher:
                 f = self._enrich(Finding(cid, subj.ref, subj.name, version, "cve5", fixed=fixed, basis=aff[0]["basis"]))
                 f.range_disagreements = _disagreements(claims, fixed)
                 found[cid] = f
-        # (the platform condition is the applicability environment check now: firmbom.applic, run with "all")
+        fams = self.os_families.get(subj.image) if self.os_families else None
+        if fams and found and self._has("cpe_platform"):
+            names = [(vendor, product), *_vendor_aliases().get((vendor, product), ())]
+            for cid, f in found.items():
+                if f.analysis:
+                    continue
+                rows = [r[0] for v, p in names for r in self.con.execute(
+                    "SELECT platforms FROM cpe_platform WHERE cve=? AND vendor=? AND product=?", (cid, v, p))]
+                why = _platform_mismatch(rows, fams)
+                if why:
+                    f.analysis = {"state": "not_affected", "justification": "requires_environment", "detail": why}
+                    # recorded as a step too, so the default verdict and the env-table check (applicability "all")
+                    # can be compared on the finding
+                    f.applicability.append({"layer": "environment", "check": "platform-and", "result": "does_not_apply",
+                                            "justification": "requires_environment", "detail": why})
         return list(found.values())
 
     def _has(self, table: str) -> bool:
@@ -545,6 +559,27 @@ def _nvd_key(subj: Subject) -> tuple[str, str, str, str | None] | None:
     vendor, product, cver = parts[3], parts[4], parts[5]
     version = subj.upstream_version or (cver if cver not in ("*", "-", "") else None)
     return "nvd", vendor, product, version.replace("\\", "") if version else None
+
+
+def _platform_mismatch(rows: list[str], fams: set[str]) -> str | None:
+    """Why a CVE does not apply on this image's OS families, or None. ``rows``: the platform alternatives of
+    every NVD configuration naming the software (none recorded: any platform). Only operating systems of a
+    known family decide; any other platform (a hardware model, an unknown OS) keeps the finding."""
+    if not rows or not fams:
+        return None
+    alts = sorted({a for r in rows for a in r.split(",") if a})
+    pf = set()
+    for a in alts:
+        q = a.split(":")
+        f = _os_family(*q[:3]) if len(q) >= 3 else None
+        if f is None:
+            return None
+        pf.add(f)
+    if pf & fams:
+        return None
+    shown = ", ".join(alts[:4]) + (f" (+{len(alts) - 4} more)" if len(alts) > 4 else "")
+    return (f"the NVD lists it only when running on {shown} (AND configuration); the image runs "
+            f"{', '.join(sorted(fams))}")
 
 
 @lru_cache(maxsize=1)

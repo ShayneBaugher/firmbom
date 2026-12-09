@@ -139,20 +139,13 @@ def test_and_configuration_platform_is_honoured(tmp_path):
                              _nvd_item("CVE-2099-2003", [_acmelib()])])
     lib = Subject("a", "acmelib", "1.0", None, "cpe:2.3:a:acme:acmelib:1.0:*:*:*:*:*:*:*")
     kernel = Subject("k", "linux_kernel", "6.1.1", None, "cpe:2.3:o:linux:linux_kernel:6.1.1:*:*:*:*:*:*:*")
-    # the platform check is an applicability check run with "all" (firmbom.applic.checks.environment); the image's
-    # operating system is what the scan recorded
-    from firmbom.applic.model import Facts
-    linux = Facts(platform={"os": {"linux"}})
-    r = match_all(con, [lib, kernel], applicability="all", facts=linux)
+    r = match_all(con, [lib, kernel])
     an = {f["id"]: (f.get("analysis") or {}) for f in r["findings"] if f["component"] == "a"}
     assert an["CVE-2099-2002"].get("justification") == "requires_environment", an
     assert "windows" in an["CVE-2099-2002"]["detail"]
     assert not an["CVE-2099-2003"]
-    # the default checks do not look at the platform
-    r0 = match_all(con, [lib, kernel], facts=linux)
-    assert all(not (f.get("analysis") or {}) for f in r0["findings"] if f["component"] == "a")
     # an image whose operating system is unknown keeps the finding
-    r2 = match_all(con, [lib], applicability="all")
+    r2 = match_all(con, [lib])
     assert all(not f.get("analysis") for f in r2["findings"])
 
 

@@ -129,6 +129,24 @@ def test_kernel_config_steps_and_modes(tmp_path: Path, monkeypatch):
     assert f5["analysis"]["state"] == "exploitable" and f5["applicability"][0]["result"] == "does_not_apply"
 
 
+def test_default_platform_verdict_stands_and_disagreement_is_recorded():
+    f = Finding("CVE-2099-9001", "a", "acmelib", "1.0", "nvd")
+    f.analysis = {"state": "not_affected", "justification": "requires_environment", "detail": "default verdict"}
+    f.applicability = [
+        {"layer": "environment", "check": "platform-and", "result": "does_not_apply",
+         "justification": "requires_environment", "detail": "default verdict"},
+        {"layer": "environment", "check": "platform", "result": "applies", "detail": "env table: linux"}]
+    decide(f)
+    assert f.analysis["detail"] == "default verdict"
+    assert f.applicability[-1]["check"] == "platform-conflict"
+    # without a default verdict, a platform step that rules the finding out decides it
+    g = Finding("CVE-2099-9002", "a", "acmelib", "1.0", "nvd")
+    g.applicability = [{"layer": "environment", "check": "platform", "result": "does_not_apply",
+                        "justification": "requires_environment", "detail": "windows only"}]
+    decide(g)
+    assert g.analysis == {"state": "not_affected", "justification": "requires_environment", "detail": "windows only"}
+
+
 def test_run_is_deterministic_and_checks_are_data_free(tmp_path: Path, monkeypatch):
     monkeypatch.setattr(kbuild, "_load", _data)
     con = _db(tmp_path)
