@@ -11,10 +11,13 @@ or hex, space or NUL padded to ``width``). A negative offset counts from the end
 from __future__ import annotations
 
 import bz2
+import contextlib
 import gzip
+import hashlib
 import io
 import lzma
 import os
+import re
 import struct
 import subprocess
 import tarfile
@@ -409,32 +412,37 @@ def uefi_raw_section(data: bytes) -> bytes:
 
 # ---- docker seeds for filesystems and stream formats -----------------------------------------------------
 
+# Reproducible: the payload is built in the container's own /tmp from a blob the caller writes (``blob``, a hash
+# chain), every file time is the epoch, and each tool gets its fixed-UUID / fixed-time options. lzop reads stdin
+# (no name stored). What the tools still take from the clock or a random source is fixed afterwards on the host
+# (``_fix_ubifs``, ``_fix_lzop``); ubinize then runs on the fixed UBIFS image (UBINIZE_SCRIPT); the ISO 9660
+# seed is written with pycdlib under an epoch clock (``iso9660_bytes``).
 DOCKER_SCRIPT = r"""
 set +e
-cd /w
-mkdir -p payload/etc payload/bin
+export SOURCE_DATE_EPOCH=0 E2FSPROGS_FAKE_TIME=0 TZ=UTC
+cd /tmp && rm -rf payload && mkdir -p payload/etc payload/bin
 echo hello > payload/etc/motd
-head -c 65536 /dev/urandom > payload/bin/blob
+cp /w/blob.bin payload/bin/blob
 ln -sf /etc/motd payload/link
-mksquashfs payload /out/squashfs.bin -comp xz -noappend -quiet
-mke2fs -q -t ext4 -F -d payload /out/ext4.bin 4M
-mkfs.erofs /out/erofs.bin payload >/dev/null 2>&1
+chmod 755 payload payload/etc payload/bin; chmod 644 payload/etc/motd payload/bin/blob
+find payload -exec touch -h -d @0 {} +
+mksquashfs payload /out/squashfs.bin -comp xz -noappend -quiet -all-root
+mke2fs -q -t ext4 -F -U 6a2b0c1e-0000-4000-8000-000000000001 -E hash_seed=6a2b0c1e-0000-4000-8000-000000000002 \
+  -d payload /out/ext4.bin 4M
+mkfs.erofs -T0 -U 6a2b0c1e-0000-4000-8000-000000000003 /out/erofs.bin payload >/dev/null 2>&1
 mkfs.jffs2 -r payload -o /out/jffs2.bin >/dev/null 2>&1
-mkfs.ubifs -r payload -m 2048 -e 126976 -c 40 -o /w/ubifs.bin >/dev/null 2>&1
-cp /w/ubifs.bin /out/ubifs.bin
-printf '[ubi]\nmode=ubi\nimage=/w/ubifs.bin\nvol_id=0\nvol_type=dynamic\nvol_name=rootfs\nvol_alignment=1\nvol_flags=autoresize\n' > /w/ubi.ini
-ubinize -o /out/ubi.bin -p 131072 -m 2048 -s 2048 -O 2048 /w/ubi.ini >/dev/null 2>&1
-dd if=/dev/zero of=/w/fat.bin bs=1k count=1440 2>/dev/null
-mkfs.fat /w/fat.bin >/dev/null 2>&1
-mcopy -i /w/fat.bin payload/etc/motd ::motd
-cp /w/fat.bin /out/fat.bin
-genisoimage -quiet -R -o /out/iso9660.bin payload
-7z a -bd -y /out/sevenzip.7z payload >/dev/null 2>&1
-7z a -bd -y /out/sevenzip-bomb.7z payload/bin/blob >/dev/null 2>&1
+mkfs.ubifs -r payload -m 2048 -e 126976 -c 40 -o /tmp/ubifs.bin >/dev/null 2>&1
+cp /tmp/ubifs.bin /out/ubifs.bin
+dd if=/dev/zero of=/tmp/fat.bin bs=1k count=1440 2>/dev/null
+mkfs.fat --invariant -i 12345678 /tmp/fat.bin >/dev/null 2>&1
+mcopy -m -i /tmp/fat.bin payload/etc/motd ::motd
+cp /tmp/fat.bin /out/fat.bin
+7z a -bd -y -mtm=off -mtc=off -mta=off -mmt=1 /out/sevenzip.7z payload >/dev/null 2>&1
+7z a -bd -y -mtm=off -mtc=off -mta=off -mmt=1 /out/sevenzip-bomb.7z payload/bin/blob >/dev/null 2>&1
 zstd -q -f payload/bin/blob -o /out/zstd.zst
 lz4 -q -f payload/bin/blob /out/lz4.lz4
 lz4 -q -f -l payload/bin/blob /out/lz4-legacy.lz4
-lzop -q -f -o /out/lzop.lzo payload/bin/blob
+lzop -q -c < payload/bin/blob > /out/lzop.lzo
 head -c 536870912 /dev/zero | zstd -q -o /out/zstd-bomb.zst
 head -c 536870912 /dev/zero | lz4 -q - /out/lz4-bomb.lz4
 head -c 536870912 /dev/zero | lz4 -q -l - /out/lz4-legacy-bomb.lz4
@@ -443,19 +451,124 @@ ls -l /out
 """
 
 
+def blob(n: int = 65536) -> bytes:
+    """Incompressible bytes that are the same on every build: a SHA-256 counter chain."""
+    out = bytearray()
+    i = 0
+    while len(out) < n:
+        out += hashlib.sha256(b"firmbom-h-blob-%d" % i).digest()
+        i += 1
+    return bytes(out[:n])
+
+
+UBINIZE_SCRIPT = r"""
+printf '[ubi]\nmode=ubi\nimage=/out/ubifs.bin\nvol_id=0\nvol_type=dynamic\nvol_name=rootfs\nvol_alignment=1\nvol_flags=autoresize\n' > /tmp/ubi.ini
+ubinize -Q 1 -o /out/ubi.bin -p 131072 -m 2048 -s 2048 -O 2048 /tmp/ubi.ini
+"""
+
+UBIFS_MAGIC = 0x06101831
+UBIFS_FIXED_UUID = bytes.fromhex("6a2b0c1e00004000800000000000000a")
+
+
+def _ubifs_crc(b: bytes) -> int:
+    return zlib.crc32(b) ^ 0xFFFFFFFF  # crc32 seeded with 0xFFFFFFFF, no final inversion
+
+
+def _fix_ubifs(data: bytes) -> bytes:
+    """The superblock's random UUID set to a constant; each inode's atime and ctime (read and touch times inside
+    the container) set to its mtime; node CRCs recomputed. Only nodes whose CRC checks are touched."""
+    b = bytearray(data)
+    off = 0
+    while off + 24 <= len(b):
+        magic, crc, _sq, length, ntype = struct.unpack_from("<IIQIB", b, off)
+        if magic != UBIFS_MAGIC or length < 24 or off + length > len(b) or _ubifs_crc(bytes(b[off + 8:off + length])) != crc:
+            off += 8
+            continue
+        if ntype == 6:  # superblock: uuid at 108
+            b[off + 108:off + 124] = UBIFS_FIXED_UUID
+        elif ntype == 0 and length >= 92:  # inode: atime 56, ctime 64, mtime 72 (u64 s); nsec 80, 84, 88
+            b[off + 56:off + 64] = b[off + 72:off + 80]
+            b[off + 64:off + 72] = b[off + 72:off + 80]
+            b[off + 80:off + 84] = b[off + 88:off + 92]
+            b[off + 84:off + 88] = b[off + 88:off + 92]
+        struct.pack_into("<I", b, off + 4, _ubifs_crc(bytes(b[off + 8:off + length])))
+        off += (length + 7) & ~7
+    return bytes(b)
+
+
+def _fix_lzop(data: bytes) -> bytes:
+    """lzop stores the time it compressed a pipe: set the header's mtime to 0 and recompute its checksum."""
+    if not data.startswith(b"\x89LZO\x00\r\n\x1a\n"):
+        return data
+    b = bytearray(data)
+    flags = struct.unpack_from(">I", b, 17)[0]
+    if flags & 0x800:  # F_H_FILTER adds a filter field before the mode
+        return data
+    b[25:33] = bytes(8)  # mtime_low, mtime_high
+    end = 34 + b[33]  # after the name
+    head = bytes(b[9:end])
+    check = zlib.crc32(head) if flags & 0x1000 else zlib.adler32(head)
+    struct.pack_into(">I", b, end, check & 0xFFFFFFFF)
+    return bytes(b)
+
+
+@contextlib.contextmanager
+def _epoch_clock():
+    import time
+    saved = time.time, time.localtime
+    time.time = lambda: 0.0
+    time.localtime = lambda t=None: time.gmtime(0 if t is None else t)
+    try:
+        yield
+    finally:
+        time.time, time.localtime = saved
+
+
+def iso9660_bytes() -> bytes:
+    """The payload as ISO 9660 with Rock Ridge (a symlink included), every date the epoch."""
+    import pycdlib
+    motd, data = b"hello\n", blob()
+    with _epoch_clock():
+        iso = pycdlib.PyCdlib()
+        iso.new(interchange_level=3, rock_ridge="1.09", vol_ident="FIRMBOM_H")
+        iso.add_directory("/ETC", rr_name="etc")
+        iso.add_directory("/BIN", rr_name="bin")
+        iso.add_fp(io.BytesIO(motd), len(motd), "/ETC/MOTD.;1", rr_name="motd")
+        iso.add_fp(io.BytesIO(data), len(data), "/BIN/BLOB.;1", rr_name="blob")
+        iso.add_symlink("/LINK.;1", rr_symlink_name="link", rr_path="/etc/motd")
+        out = io.BytesIO()
+        iso.write_fp(out)
+        iso.close()
+    return out.getvalue()
+
+
 def docker_seeds(out_dir: Path, image: str = "firmbom-bench-h-tools:1") -> dict[str, bytes]:
-    """Run the tools image once; returns {name: bytes} for every file it produced (empty dict on failure)."""
+    """Run the tools image; returns {name: bytes} for every file it produced (empty dict on failure). The same
+    image gives the same bytes on every run."""
     out_dir.mkdir(parents=True, exist_ok=True)
     work = out_dir.parent / "_docker_w"
     work.mkdir(parents=True, exist_ok=True)
+    (work / "blob.bin").write_bytes(blob())
     cmd = ["docker", "run", "--rm", "-v", f"{out_dir}:/out", "-v", f"{work}:/w", image, "sh", "-c", DOCKER_SCRIPT]
     p = subprocess.run(cmd, capture_output=True, text=True, timeout=1500)
+    ubifs = out_dir / "ubifs.bin"
+    if ubifs.is_file():
+        ubifs.write_bytes(_fix_ubifs(ubifs.read_bytes()))
+        subprocess.run(["docker", "run", "--rm", "-v", f"{out_dir}:/out", image, "sh", "-c", UBINIZE_SCRIPT],
+                       capture_output=True, text=True, timeout=600)
+    for f in out_dir.glob("*.lzo"):
+        f.write_bytes(_fix_lzop(f.read_bytes()))
+    (out_dir / "iso9660.bin").write_bytes(iso9660_bytes())
     found: dict[str, bytes] = {}
     for f in out_dir.iterdir():
         if f.is_file() and f.stat().st_size > 0:
             found[f.name] = f.read_bytes()
     if p.returncode != 0:
         (out_dir.parent / "docker_seeds.stderr").write_text(p.stderr[-4000:], encoding="utf-8")
+    expected = set(re.findall(r"/out/([\w.\-]+)", DOCKER_SCRIPT + UBINIZE_SCRIPT)) | {"iso9660.bin"}
+    missing = sorted(expected - set(found))
+    if len(found) > 1 and missing:  # the tools ran, but some seed was not made: a corpus must not lose a family
+        raise RuntimeError(f"H docker seeds missing {missing}; tool output: {p.stderr[-2000:]}")
     return found
 
 

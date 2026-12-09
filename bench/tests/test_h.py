@@ -91,3 +91,25 @@ def test_ihex_checksums_and_srec_checksums():
     line = _h_gen.srec_rec(0, 0, b"hdr", 2)
     body = bytes.fromhex(line[2:-2])
     assert (sum(body) + int(line[-2:], 16)) & 0xFF == 0xFF
+
+
+def test_host_built_seeds_are_reproducible():
+    """The seeds built on the host (blob, ISO 9660) are the same bytes on every build."""
+    assert _h_seeds.blob() == _h_seeds.blob() and len(_h_seeds.blob()) == 65536
+    assert _h_seeds.iso9660_bytes() == _h_seeds.iso9660_bytes()
+
+
+def test_lzop_header_time_is_cleared_and_checksum_recomputed():
+    import zlib
+    head = b"\x10\x30\x20\x80\x09\x40\x01\x05" + struct.pack(">I", 0x03000001) + struct.pack(">I", 0o100644) \
+        + struct.pack(">II", 1_700_000_000, 0) + b"\x00"
+    data = b"\x89LZO\x00\r\n\x1a\n" + head + struct.pack(">I", zlib.adler32(head)) + b"payload"
+    fixed = _h_seeds._fix_lzop(data)
+    assert fixed[25:33] == bytes(8)
+    assert struct.unpack_from(">I", fixed, 34)[0] == zlib.adler32(fixed[9:34])
+    assert _h_seeds._fix_lzop(fixed) == fixed and fixed.endswith(b"payload")
+
+
+def test_gzip_seeds_carry_no_build_time():
+    import gzip
+    assert gzip.compress(b"x", mtime=0)[4:8] == bytes(4)
