@@ -1,0 +1,257 @@
+"""SDK component maps: the components of an ESP-IDF or Zephyr image, from the SDK's own release archives.
+
+``data/sdk_map.json.xz`` (or the packs ``FIRMBOM_SDK_MAP`` names, or ``scan --sdk-map FILE``) holds, per SDK release,
+the components of that release and the features each carries: log tags, exact C string literals, exported function
+names and the compiled source path. ``tools/build_sdk_maps.py`` builds it from the public release tarballs. Every
+feature is unique to one component of its release, so a feature found in the image is evidence for that component.
+
+Rules:
+  * Only for images that the scan already recognises as ESP-IDF or Zephyr (a candidate named ``esp-idf`` or
+    ``zephyr``, or an ESP-IDF component). Nothing else fires.
+  * A feature counts when its exact string occurs as a NUL-delimited string of the image (the form C literals,
+    log tags and symbol names take in a linked image). A component is named when at least ``MIN_FEATURES``
+    distinct features of it are present.
+  * The release is established (S2) when the release the image states (the ESP-IDF application descriptor or a
+    Zephyr version banner) is the release whose map matches best, or when exactly one release matches best and
+    nothing is stated. Only then does an SDK-own component take that release as its version
+    (``firmbom:version_basis``). Otherwise the component is versionless and the range of releases the evidence
+    supports is stated (``firmbom:sdk_release_range``).
+  * S3: a vendored third-party library (or a Zephyr module) with no version of its own takes the version its SDK
+    release vendors, when the release is established and the binary states no version for it. The basis is
+    "SDK manifest", and the source is recorded.
+  * Each assignment records the hash of the pack it came from (``firmbom:sdk_map_pack``).
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any, Iterable
+
+from ..model import ORIGIN_OSS, Candidate, Evidence
+
+log = logging.getLogger("firmbom.sdk_map")
+
+FORMAT = "firmbom-sdk-map/1"
+PACK_ENV = "FIRMBOM_SDK_MAP"
+BUNDLED = Path(__file__).resolve().parents[1] / "data" / "sdk_map.json.xz"
+MIN_FEATURES = 3  # distinct unique features a component needs in the image before it is named
+RANGE_SHARE = 0.98  # releases whose match is at least this share of the best one form the stated range
+SCAN_LIMIT = 32 << 20
+_TAG_VERSION = re.compile(r"^v?(\d+\.\d+\.\d+)$")
+SCAN_FMTS = {None, "data", "elf", "esp-image", "esp-app"}
+FAMILY_SUPPLIER = {"esp-idf": "Espressif Systems", "zephyr": "Zephyr Project (Linux Foundation)"}
+FAMILY_LICENCE = {"esp-idf": "Apache-2.0", "zephyr": "Apache-2.0"}
+
+
+def _pack_paths(extra: Iterable[Path] = ()) -> list[Path]:
+    """The packs in load order, later ones winning a release they share: the bundled default (unless
+    ``FIRMBOM_SDK_MAP`` is set empty, which disables it), then the packs ``FIRMBOM_SDK_MAP`` names (os.pathsep
+    separated), then the ``extra`` packs of a scan (``--sdk-map``)."""
+    env = os.environ.get(PACK_ENV)
+    out: list[Path] = []
+    if env is None or env.strip():
+        if BUNDLED.is_file():
+            out.append(BUNDLED)
+        if env is not None:
+            out.extend(Path(p) for p in env.split(os.pathsep) if p.strip())
+    out.extend(Path(p) for p in extra)
+    return out
+
+
+@lru_cache(maxsize=8)
+def _load(path_str: str) -> dict[str, Any] | None:
+    import json
+    import lzma
+
+    try:
+        with lzma.open(path_str, "rt", encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, ValueError, lzma.LZMAError) as exc:
+        log.warning("SDK map %s unreadable: %s", path_str, exc)
+        return None
+    if not isinstance(doc, dict) or doc.get("format") != FORMAT or not isinstance(doc.get("releases"), dict):
+        log.warning("SDK map %s has an unknown format", path_str)
+        return None
+    return doc
+
+
+def load(path: Path | None = None, extra: Iterable[Path] = ()) -> dict[str, Any] | None:
+    """The merged pack (releases keyed 'family/X.Y.Z' with the pack hash each came from), or None."""
+    paths = [Path(path)] if path is not None else _pack_paths(extra)
+    docs = [(p, d) for p, d in ((p, _load(str(p))) for p in paths) if d is not None]
+    if not docs:
+        return None
+    if len(docs) == 1 and path is not None:
+        return docs[0][1]
+    releases: dict[str, Any] = {}
+    sources: dict[str, str] = {}
+    hashes: list[str] = []
+    for _, doc in docs:
+        sha = str(doc.get("pack_sha256") or "")
+        hashes.append(sha)
+        for key, rel in doc["releases"].items():
+            releases[key] = rel
+            sources[key] = sha
+    return {"format": FORMAT, "releases": releases, "sources": sources, "pack_sha256s": hashes,
+            "pack_sha256": hashes[-1] if len(hashes) == 1 else _combined_hash(hashes)}
+
+
+def _combined_hash(hashes: list[str]) -> str:
+    import hashlib
+    return hashlib.sha256("\n".join(hashes).encode("ascii")).hexdigest()
+
+
+def _family_of(cands) -> str | None:
+    names = {c.name for c in cands}
+    if "esp-idf" in names or any((c.group_key or "").startswith(("idf-component:", "sig:esp_idf")) for c in cands):
+        return "esp-idf"
+    if "zephyr" in names:
+        return "zephyr"
+    return None
+
+
+def _norm(name: str) -> str:
+    return name.lower().replace("_", "-")
+
+
+def _stated_release(cands, family: str) -> str | None:
+    """The release the image states: the framework candidate's version (ESP-IDF descriptor, Zephyr banner)."""
+    want = "esp-idf" if family == "esp-idf" else "zephyr"
+    for c in cands:
+        if c.name == want and c.version:
+            return c.version.lstrip("v")
+    return None
+
+
+def _version_key(v: str) -> tuple[int, ...]:
+    out = []
+    for part in v.split("."):
+        out.append(int(part) if part.isdigit() else 0)
+    return tuple(out)
+
+
+def _image_strings(view) -> tuple[set[bytes], dict[bytes, list[str]]]:
+    """NUL-delimited strings of the image's files, and the paths that carry them."""
+    strs: set[bytes] = set()
+    where: dict[bytes, list[str]] = {}
+    for sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt not in SCAN_FMTS or (node.size or 0) < 16:
+            continue
+        try:
+            data = view.read(node, SCAN_LIMIT)
+        except OSError:
+            continue
+        for s in set(data.split(b"\x00")):
+            if 4 <= len(s) <= 200:
+                strs.add(s)
+                where.setdefault(s, []).append(node.path)
+    return strs, where
+
+
+def _match_release(rel: dict[str, Any], strs: set[bytes], min_features: int):
+    """{component: [matched feature values]} for the components named at ``min_features``, and the total matched."""
+    named: dict[str, list[tuple[str, str]]] = {}
+    for comp, feats in rel["components"].items():
+        hit = [(k, v) for k, v in feats if v.encode("ascii") in strs]
+        if len(hit) >= min_features:
+            named[comp] = hit
+    total = sum(len(v) for v in named.values())
+    return named, total
+
+
+def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
+               min_features: int = MIN_FEATURES) -> list[Candidate]:
+    """SDK component sightings for ESP-IDF and Zephyr images; S2 and S3 adjust the versions of ``cands`` in place."""
+    pack = pack if pack is not None else load()
+    if not pack:
+        return []
+    family = _family_of(cands)
+    if family is None:
+        return []
+    keys = [k for k, r in pack["releases"].items() if r.get("family") == family]
+    if not keys:
+        return []
+    strs, where = _image_strings(view)
+    if not strs:
+        return []
+    scores: dict[str, tuple[dict[str, list[tuple[str, str]]], int]] = {}
+    for key in keys:
+        named, total = _match_release(pack["releases"][key], strs, min_features)
+        scores[key] = (named, total)
+    best_total = max(t for _, t in scores.values())
+    if best_total == 0:
+        return []
+    versions = {k: pack["releases"][k]["release"] for k in keys}
+    stated = _stated_release(cands, family)
+    best = sorted((k for k in keys if scores[k][1] == best_total), key=lambda k: _version_key(versions[k]))
+    best_versions = [versions[k] for k in best]
+    established: str | None = None
+    basis = ""
+    if stated is not None and stated in best_versions:
+        established, basis = stated, "app descriptor or version banner agrees with the SDK map"
+    elif stated is None and len(best) == 1 and len(keys) > 1:
+        # nothing stated: the one release that matches best, and strictly better than every other release
+        second = max((scores[k][1] for k in keys if k not in best), default=0)
+        if second < best_total:
+            established, basis = best_versions[0], "SDK component map (no version stated)"
+    # the release range the evidence supports: every release whose match is near the best one
+    near = [versions[k] for k in keys if scores[k][1] >= RANGE_SHARE * best_total]
+    near = sorted(near, key=_version_key)
+    rng = near[0] if len(near) == 1 else f"{near[0]}..{near[-1]}"
+    key = f"{family}/{established}" if established is not None else best[0]
+    named = scores[key][0] if established is not None else scores[best[0]][0]
+    pack_hash = str(pack.get("sources", {}).get(key) or pack.get("pack_sha256") or "")
+    out: list[Candidate] = []
+    for comp, hits in sorted(named.items()):
+        name = comp if family == "esp-idf" else f"zephyr-{comp.replace('/', '-')}"
+        paths = sorted({p for _, v in hits for p in where.get(v.encode("ascii"), [])})
+        props = {"firmbom:sdk_map_pack": pack_hash, "firmbom:sdk_family": family,
+                 "firmbom:sdk_features": str(len(hits)), "firmbom:sdk_component": comp}
+        if established is not None:
+            props["firmbom:version_basis"] = f"SDK release {established} component map: {basis}"
+        else:
+            props["firmbom:sdk_release_range"] = rng
+        out.append(Candidate(
+            name=name, version=established, type="library", supplier=FAMILY_SUPPLIER[family], origin=ORIGIN_OSS,
+            licenses=[FAMILY_LICENCE[family]], purl_type="generic", files=paths or [], owns_files=False,
+            group_key=f"{'idf-component' if family == 'esp-idf' else 'zephyr-component'}:{name}",
+            properties=props,
+            evidence=[Evidence(method="sdk-map",
+                               detail=(f"{len(hits)} features of {comp} are unique to it in {family} "
+                                       f"{established or rng}"),
+                               location=paths[0] if paths else "", quote=hits[0][1][:120], confidence=0.85)]))
+    if established is not None:
+        _apply_manifest(cands, pack["releases"][f"{family}/{established}"], family, established, pack_hash)
+    return out
+
+
+def _apply_manifest(cands: list[Candidate], rel: dict[str, Any], family: str, release: str, pack_hash: str) -> None:
+    """S3: a vendored library or Zephyr module with no version takes the one its release vendors. Never where the
+    binary (any sighting) states a version for that name."""
+    vendored: dict[str, dict[str, Any]] = {}
+    if family == "esp-idf":
+        vendored = rel.get("vendored") or {}
+    else:
+        for mod, info in ((rel.get("manifest") or {}).get("west_yml_modules") or {}).items():
+            m = _TAG_VERSION.match(str(info.get("revision") or ""))
+            if m:  # a tag revision is the module's version; a commit pin is not
+                vendored[mod] = {"version": m.group(1), "source_file": "west.yml",
+                                 "from": f"west.yml of {release}"}
+    stated_names = {_norm(c.name) for c in cands if c.version}
+    for c in cands:
+        key = _norm(c.name)
+        info = vendored.get(c.name) or vendored.get(key) or vendored.get(key.replace("-", "_"))
+        if info is None or c.version or key in stated_names:
+            continue
+        c.version = info["version"]
+        c.properties.setdefault("firmbom:version_basis", f"SDK manifest: {info['from']} of {family} {release}")
+        c.properties.setdefault("firmbom:sdk_vendored_source", str(info.get("source_file") or ""))
+        c.properties.setdefault("firmbom:sdk_map_pack", pack_hash)
+        c.evidence.append(Evidence(method="sdk-map", detail=f"vendored {c.name} {info['version']} in {family} {release}",
+                                   location=str(info.get("source_file") or ""), quote=f"{c.name} {info['version']}",
+                                   confidence=0.7))

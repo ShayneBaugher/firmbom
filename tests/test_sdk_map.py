@@ -1,0 +1,276 @@
+"""SDK component maps: release selection, feature indexing, pack determinism, detection (S1), release and vendored
+versions (S2, S3), and the negative case. Synthetic SDK trees with invented (Acme) names only; no network.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import lzma
+import tarfile
+import zipfile
+from dataclasses import dataclass
+from pathlib import Path
+
+import pytest
+
+from firmbom.analyze import sdk_map as smap
+from firmbom.model import Candidate
+
+_TOOL = Path(__file__).resolve().parents[1] / "tools" / "build_sdk_maps.py"
+_spec = importlib.util.spec_from_file_location("build_sdk_maps", _TOOL)
+bs = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(bs)
+
+NET_C = b"""static const char *TAG = "acme_net";
+int acme_net_start(void)
+{
+    ESP_LOGI(TAG, "acme network stack ready %d", 1);
+    return 0;
+}
+"""
+LOG_C = b"""static const char *TAG = "acme_log";
+void acme_log_flush(void)
+{
+    ESP_LOGW(TAG, "acme log buffer flushed to storage");
+    ESP_LOGW(TAG, "acme banner shared by two components");
+}
+"""
+OTHER_C = b"""static const char *TAG = "acme_other";
+void acme_other_init(void)
+{
+    ESP_LOGI(TAG, "acme banner shared by two components");
+}
+"""
+SHARED_H = b"#define ACME_SHARED_LIMIT 4\n"
+
+
+def _tgz(members: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        for name, data in members.items():
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+    return buf.getvalue()
+
+
+def _idf_tree(top: str = "esp-idf-v9.9.9") -> dict[str, bytes]:
+    return {
+        f"{top}/components/acme_net/src/net.c": NET_C,
+        f"{top}/components/acme_net/include/net.h": SHARED_H,
+        f"{top}/components/acme_log/src/log.c": LOG_C,
+        f"{top}/components/acme_other/src/other.c": OTHER_C,
+        f"{top}/components/acme_other/CMakeLists.txt": b"idf_component_register()\n",
+    }
+
+
+@dataclass
+class Node:
+    path: str
+    fmt: str | None = None
+    size: int = 0
+    sha256: str = ""
+
+
+class StubView:
+    """Just the view calls the SDK map detector makes."""
+
+    def __init__(self, blobs: dict[str, bytes]):
+        self.nodes = {p: Node(path=p, fmt=None, size=len(b), sha256=p) for p, b in blobs.items()}
+        self.blobs = blobs
+
+    def unique_leaf_files(self):
+        return {n.sha256: [n] for n in self.nodes.values()}
+
+    def read(self, node, limit, offset=0):
+        return self.blobs[node.path][offset:offset + limit]
+
+
+def _elf_like(*strings: str) -> bytes:
+    body = b"".join(b"\x00" + s.encode("ascii") + b"\x00" for s in strings)
+    return b"\x7fELF\x02\x01\x01" + b"\x00" * 9 + body + b"\x00" * 16
+
+
+def _write_release(out: Path, doc: dict) -> None:
+    (out / "releases").mkdir(parents=True, exist_ok=True)
+    (out / "releases" / f"{doc['family']}-{doc['release']}.json").write_text(
+        json.dumps(doc, sort_keys=True, separators=(",", ":")), encoding="utf-8")
+
+
+# --- release selection ------------------------------------------------------------------------------------------
+
+
+def test_stage1_takes_newest_point_per_series_and_stage2_all():
+    tags = bs.parse_tags("\n".join(f"abc\trefs/tags/{t}" for t in
+                                   ["v4.3.7", "v4.4.1", "v4.4.8", "v5.0.1", "v5.0.9", "v5.4.5", "v5.4.5^{}",
+                                    "v5.5.0-rc1", "v6.1.1", "v3.9.9"]))
+    assert "v5.4.5" in tags and "v5.4.5^{}" not in tags and "v5.5.0-rc1" not in tags
+    one = bs.select_releases(tags, (4, 4), 1)
+    assert one == ["v4.4.8", "v5.0.9", "v5.4.5", "v6.1.1"]
+    every = bs.select_releases(tags, (4, 4), 2)
+    assert every == ["v4.4.1", "v4.4.8", "v5.0.1", "v5.0.9", "v5.4.5", "v6.1.1"]
+
+
+# --- indexing ---------------------------------------------------------------------------------------------------
+
+
+def test_features_are_log_tags_strings_symbols_and_source_paths():
+    feats = bs.features_of(NET_C.decode(), "components/acme_net/src/net.c")
+    assert ("log-tag", "acme_net") in feats
+    assert ("string", "acme network stack ready %d") in feats
+    assert ("symbol", "acme_net_start") in feats
+    assert ("source-path", "components/acme_net/src/net.c") in feats
+
+
+def test_index_keeps_only_features_unique_to_one_component(tmp_path):
+    tgz = tmp_path / "idf.tar.gz"
+    tgz.write_bytes(_tgz(_idf_tree()))
+    per_comp, _ = bs.index_tarball(tgz, "esp-idf")
+    comps = bs.uniqueness(per_comp)
+    assert set(comps) == {"acme_net", "acme_log", "acme_other"}
+    flat = {(k, v) for feats in comps.values() for k, v in feats}
+    assert ("string", "acme banner shared by two components") not in flat  # in two components: dropped
+    assert ("log-tag", "acme_log") in {tuple(x) for x in comps["acme_log"]}
+
+
+def test_index_is_deterministic(tmp_path):
+    tgz = tmp_path / "idf.tar.gz"
+    tgz.write_bytes(_tgz(_idf_tree()))
+    a = bs.uniqueness(bs.index_tarball(tgz, "esp-idf")[0])
+    b = bs.uniqueness(bs.index_tarball(tgz, "esp-idf")[0])
+    assert json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+def test_zephyr_components_and_west_manifest(tmp_path):
+    assert bs.component_of("zephyr", "kernel/sched.c") == "kernel"
+    assert bs.component_of("zephyr", "subsys/net/ip.c") == "subsys/net"
+    assert bs.component_of("zephyr", "include/zephyr/kernel.h") is None
+    west = ("manifest:\n  projects:\n    - name: acme-hal\n      revision: v2.3.4\n      path: modules/hal/acme\n"
+            "    - name: acme-crypto\n      revision: 0123456789abcdef0123456789abcdef01234567\n"
+            "      path: modules/lib/crypto\n")
+    mods = bs.parse_west(west)
+    assert mods["acme-hal"] == {"revision": "v2.3.4", "path": "modules/hal/acme"}
+    assert mods["acme-crypto"]["revision"].startswith("0123")
+
+
+def test_vendored_versions_come_from_the_release_zip_headers(tmp_path):
+    z = tmp_path / "idf.zip"
+    with zipfile.ZipFile(z, "w") as zf:
+        zf.writestr("esp-idf-v9.9.9/components/acme_lib/acme_lib/include/acme_lib/build_info.h",
+                    '#define ACME_LIB_VERSION_STRING "1.2.3"\n')
+        zf.writestr("esp-idf-v9.9.9/components/acme_net/include/net.h",
+                    '#define ACME_NET_VERSION_STRING "9.9.9"\n')  # the release's own version: not vendored
+    v = bs.vendored_from_zip(z, "9.9.9")
+    assert v == {"acme_lib": {"version": "1.2.3", "source_file": "components/acme_lib/acme_lib/include/acme_lib/"
+                                                                  "build_info.h",
+                              "macro": "ACME_LIB_VERSION_STRING", "from": "release zip"}}
+
+
+# --- pack ----------------------------------------------------------------------------------------------------
+
+
+def _release_doc(tmp_path: Path, version: str = "9.9.9") -> dict:
+    tgz = tmp_path / f"idf-{version}.tar.gz"
+    tgz.write_bytes(_tgz(_idf_tree(f"esp-idf-v{version}")))
+    per_comp, _ = bs.index_tarball(tgz, "esp-idf")
+    return {"family": "esp-idf", "release": version, "tag": f"v{version}",
+            "sources": [{"kind": "source-tarball", "url": f"https://example.invalid/{version}.tar.gz",
+                         "sha256": "0" * 64, "bytes": tgz.stat().st_size}],
+            "components": bs.uniqueness(per_comp),
+            "vendored": {"acme_lib": {"version": "1.2.3", "source_file": "x.h", "macro": "M", "from": "release zip"}},
+            "manifest": {}}
+
+
+def test_pack_hash_is_deterministic_and_round_trips(tmp_path):
+    out = tmp_path / "out"
+    _write_release(out, _release_doc(tmp_path))
+    first = bs.build_pack(out, tmp_path / "a.json.xz")
+    second = bs.build_pack(out, tmp_path / "b.json.xz")
+    assert first["pack_sha256"] == second["pack_sha256"]
+    assert (tmp_path / "a.json.xz").read_bytes() == (tmp_path / "b.json.xz").read_bytes()
+    doc = smap.load(tmp_path / "a.json.xz")
+    assert doc is not None and "esp-idf/9.9.9" in doc["releases"]
+
+
+# --- detection (S1, S2, S3) ------------------------------------------------------------------------------------
+
+
+def _pack_file(tmp_path: Path, rel: dict) -> Path:
+    doc = {"format": smap.FORMAT, "releases": {f"{rel['family']}/{rel['release']}": rel},
+           "sources": {}, "pack_sha256": "f" * 64}
+    p = tmp_path / "sdk.json.xz"
+    p.write_bytes(lzma.compress(json.dumps(doc, sort_keys=True).encode("utf-8")))
+    return p
+
+
+def _framework(version: str | None) -> Candidate:
+    return Candidate(name="esp-idf", version=version, type="framework", group_key="sig:esp_idf", owns_files=False)
+
+
+def _idf_image() -> StubView:
+    blob = _elf_like("acme_net", "acme network stack ready %d", "acme_net_start", "acme_log",
+                     "acme log buffer flushed to storage", "acme_log_flush")
+    return StubView({"firmware.elf": blob})
+
+
+def test_s1_names_components_and_s2_establishes_the_stated_release(tmp_path, monkeypatch):
+    out = tmp_path / "out"
+    _write_release(out, _release_doc(tmp_path))
+    pack = smap.load(_pack_file(tmp_path, json.loads((out / "releases" / "esp-idf-9.9.9.json").read_text())))
+    cands = [_framework("9.9.9")]
+    found = smap.candidates(_idf_image(), cands, pack)
+    names = {c.name: c for c in found}
+    assert set(names) == {"acme_net", "acme_log"}  # acme_other has no feature in the image
+    assert names["acme_net"].version == "9.9.9"
+    assert names["acme_net"].properties["firmbom:version_basis"].startswith("SDK release 9.9.9")
+    assert names["acme_net"].properties["firmbom:sdk_map_pack"] == "f" * 64
+
+
+def test_s2_without_evidence_gives_no_version_and_states_the_range(tmp_path):
+    out = tmp_path / "out"
+    _write_release(out, _release_doc(tmp_path))
+    pack = smap.load(_pack_file(tmp_path, json.loads((out / "releases" / "esp-idf-9.9.9.json").read_text())))
+    found = smap.candidates(_idf_image(), [_framework(None), ], pack)
+    for c in found:
+        assert c.version is None
+        assert c.properties["firmbom:sdk_release_range"] == "9.9.9"  # one release in the pack: that release
+
+
+def test_evidence_removed_means_no_component(tmp_path):
+    out = tmp_path / "out"
+    _write_release(out, _release_doc(tmp_path))
+    pack = smap.load(_pack_file(tmp_path, json.loads((out / "releases" / "esp-idf-9.9.9.json").read_text())))
+    thin = StubView({"firmware.elf": _elf_like("acme_net")})  # one feature only: below MIN_FEATURES
+    assert smap.candidates(thin, [_framework("9.9.9")], pack) == []
+
+
+def test_s3_vendored_version_only_when_unstated_and_established(tmp_path):
+    out = tmp_path / "out"
+    _write_release(out, _release_doc(tmp_path))
+    pack = smap.load(_pack_file(tmp_path, json.loads((out / "releases" / "esp-idf-9.9.9.json").read_text())))
+    lib = Candidate(name="acme_lib", version=None, type="library", group_key="sig:acme_lib", owns_files=False)
+    smap.candidates(_idf_image(), [_framework("9.9.9"), lib], pack)
+    assert lib.version == "1.2.3"
+    assert lib.properties["firmbom:version_basis"].startswith("SDK manifest")
+    stated = Candidate(name="acme_lib", version="0.0.1", type="library", group_key="sig:acme_lib", owns_files=False)
+    smap.candidates(_idf_image(), [_framework("9.9.9"), stated], pack)
+    assert stated.version == "0.0.1"  # the binary's own version is never replaced
+    unestablished = Candidate(name="acme_lib", version=None, type="library", group_key="sig:acme_lib", owns_files=False)
+    smap.candidates(_idf_image(), [_framework("8.8.8"), unestablished], pack)  # stated release not in the pack
+    assert unestablished.version is None
+
+
+def test_negative_non_sdk_image_gets_nothing(tmp_path):
+    out = tmp_path / "out"
+    _write_release(out, _release_doc(tmp_path))
+    pack = smap.load(_pack_file(tmp_path, json.loads((out / "releases" / "esp-idf-9.9.9.json").read_text())))
+    other = Candidate(name="busybox", version="1.0", type="application", group_key="name:busybox", owns_files=False)
+    assert smap.candidates(_idf_image(), [other], pack) == []
+
+
+def test_no_pack_means_nothing(monkeypatch):
+    monkeypatch.setenv(smap.PACK_ENV, "")
+    assert smap.load() is None
+    assert smap.candidates(_idf_image(), [_framework("9.9.9")], None) == []

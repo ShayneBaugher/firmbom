@@ -528,7 +528,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
          isolate: bool = True, known_files: dict[str, Any] | None = None,
          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
-         openwrt_packs: list[Path] | None = None) -> ScanResult:
+         openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -562,6 +562,14 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
         log.exception("OpenWrt file-list lookup failed")
         errors.append({"where": "openwrt index", "error": f"{type(e).__name__}: {e}"[:500]})
+    # ESP-IDF and Zephyr images: the SDK's own components, by the features its release archives make unique
+    # (after the framework and vendored signatures, whose versions it may fill in: S2 and S3)
+    from .analyze import sdk_map as smap
+    try:
+        cands.extend(smap.candidates(view, cands, smap.load(extra=sdk_packs or ())))
+    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
+        log.exception("SDK map lookup failed")
+        errors.append({"where": "sdk map", "error": f"{type(e).__name__}: {e}"[:500]})
     comps, extra, images = _compose_images(view, facts, cands)
     root = _root_component(input_path, tree, comps, exclude)
     errors.extend(facts.errors)
