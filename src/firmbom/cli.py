@@ -86,11 +86,17 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     finally:
         if tmp and not a.keep_work:
             shutil.rmtree(tmp, ignore_errors=True)
-    oss = sum(1 for c in res.components if c.origin == "open-source")
-    prop = sum(1 for c in res.components if c.origin == "proprietary")
-    unk = len(res.components) - oss - prop
+    from .tiers import is_lead
+
+    # the default count leaves out the leads (tiers.py): listed separately, never silently dropped
+    counted = [c for c in res.components if not is_lead(c)]
+    leads = len(res.components) - len(counted)
+    oss = sum(1 for c in counted if c.origin == "open-source")
+    prop = sum(1 for c in counted if c.origin == "proprietary")
+    unk = len(counted) - oss - prop
     cov = res.coverage
-    print(f"{src.name}: {len(res.components)} components ({oss} open source, {prop} proprietary, {unk} unknown origin); "
+    print(f"{src.name}: {len(counted)} components ({oss} open source, {prop} proprietary, {unk} unknown origin, "
+          f"{leads} leads listed separately); "
           f"platform {res.info['platforms']}; executables identified {cov['executables_identified']}/{cov['executables']}; "
           f"{cov['unextracted_containers']} containers not extracted; {res.timings.get('seconds_total')} s")
     if a.deep_extract:

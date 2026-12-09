@@ -56,6 +56,12 @@ MIN_FILE = 2048
 # MIN_DISTINCT_WEIGHT of its matched weight comes from other features: symbol names, format strings, messages
 # with punctuation or digits.
 MIN_DISTINCT_WEIGHT = 8.0
+# Sibling families (W2): a feature the pack carries for one project only is the project's own evidence; a feature
+# shared by two or more pack projects (the SSH protocol strings of OpenSSH and libssh2, a TLS library's strings in a
+# client that bundles it) names a family, not a member. A claim needs MIN_UNIQUE_FEATURES features of its own, else
+# it is a lead (tiers.py: binary:fingerprint-shared). Among candidates a project with its own features is preferred
+# to one whose whole match is shared, so a family's shared strings cannot hide the member that owns them.
+MIN_UNIQUE_FEATURES = 3
 _PLAIN_PHRASE = re.compile(r"[A-Za-z]+(?:[ \-][A-Za-z]+)*")
 MAX_QUOTES = 3
 
@@ -190,7 +196,9 @@ def _features(view, facts, node, index: dict | None = None) -> dict[int, str]:
     return feats
 
 
-def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float, float, list[_Release], list[int]] | None:
+def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float, float, list[_Release], list[int], int] | None:
+    """(project, coverage, margin, matched weight, candidate releases, matched features, unique features) of the best
+    project, or None. The unique count is the matched features that no other pack project carries (W2)."""
     hits: dict[int, list[int]] = defaultdict(list)
     for f in sorted(feats):
         e = pack.index.get(f)
@@ -206,12 +214,14 @@ def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float
         distinct = sum(pack.index[f][0] for f in sorted(fs) if not _PLAIN_PHRASE.fullmatch(feats.get(f, "")))
         if distinct < MIN_DISTINCT_WEIGHT:
             continue
+        unique = sum(1 for f in fs if len(pack.index[f][1]) == 1)
         score = total / p.max_weight if p.max_weight > 0 else 0.0
-        scored.append((score, total, pid))
+        scored.append((score, total, pid, unique))
     if not scored:
         return None
-    scored.sort(key=lambda t: (-t[0], -t[1], pack.projects[t[2]].name))
-    best_score, best_total, best = scored[0]
+    # a project with features of its own first; then coverage, weight, name
+    scored.sort(key=lambda t: (-(t[3] >= MIN_UNIQUE_FEATURES), -t[0], -t[1], pack.projects[t[2]].name))
+    best_score, best_total, best, best_unique = scored[0]
     runner = scored[1][0] if len(scored) > 1 else 0.0
     margin = best_score - runner
     if best_score < MIN_SCORE or best_total < MIN_WEIGHT or margin < MIN_MARGIN:
@@ -231,7 +241,7 @@ def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float
     lowest = min(pens)
     survivors = [i for i, pen in enumerate(pens) if pen <= lowest + PENALTY_TOLERANCE]
     versions = sorted((p.releases[i].version for i in survivors), key=_version_key)
-    return p, best_score, margin, best_total, versions, matched
+    return p, best_score, margin, best_total, versions, matched, best_unique
 
 
 _BARE_VERSION = re.compile(r"^v?(\d+(?:\.\d+){1,3})(?:\s+\(?\d{4}-\d{2}-\d{2}\)?)?$")
@@ -252,7 +262,7 @@ def bare_versions(strings) -> dict[str, str]:
 
 def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str], found,
                bare: dict[str, str] | None = None) -> Candidate:
-    p, score, margin, total, versions, matched = found
+    p, score, margin, total, versions, matched, unique = found
     # The feature sets name the project well, but not its release: the pack holds only the releases one
     # distribution shipped (a release it lacks is matched to a neighbour: Alpine's openssl 3.3.7 read as 3.6.2), and
     # vendor security backports add a later release's strings and symbols (Debian's expat 2.5.0 read as 2.8). A
@@ -287,7 +297,10 @@ def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str
              "firmbom:fingerprint_score": f"{score:.3f}",
              "firmbom:fingerprint_margin": f"{margin:.3f}",
              "firmbom:fingerprint_matched": str(len(matched)),
+             "firmbom:fingerprint_unique": str(unique),
              "firmbom:version_basis": basis}
+    if unique < MIN_UNIQUE_FEATURES:
+        props["firmbom:fingerprint_shared"] = "true"  # a sibling family's strings only: a lead (tiers.py)
     if versions:
         props["firmbom:possible_versions"] = ",".join(versions)
     # a project the signature database knows merges with its signature sightings (compose keys by group and version)

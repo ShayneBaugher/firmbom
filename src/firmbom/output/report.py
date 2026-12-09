@@ -42,6 +42,9 @@ a{color:var(--acc)}
 <h2>Components</h2>
 <div class="bar"><input id="q" placeholder="Filter by name, version, supplier, file…"><select id="origin"><option value="">All origins</option><option>open-source</option><option>proprietary</option><option>unknown</option></select></div>
 <div class="wrap"><table id="t"><thead><tr><th data-k="name">Name</th><th data-k="version">Version</th><th data-k="origin">Origin</th><th data-k="type">Type</th><th data-k="supplier">Supplier</th><th data-k="lic">Licenses</th><th data-k="confidence">Conf.</th><th data-k="nf">Files</th></tr></thead><tbody></tbody></table></div>
+<h2>Leads</h2>
+<p class="mut" id="lead-note">Names suggested by a file name, a bare version literal, a grouping of unattributed files, or a single weak match. A lead is not counted above, gets no vulnerability findings, and needs a look before it is relied on.</p>
+<div class="wrap"><table id="lead"><thead><tr><th>Name</th><th>Version</th><th>Origin</th><th>Evidence</th><th>Conf.</th><th>Files</th></tr></thead><tbody></tbody></table></div>
 <h2>Extraction</h2><div id="ext"></div>
 </main>
 <script id="data" type="application/json">__DATA__</script>
@@ -65,6 +68,7 @@ ${Object.keys(c.properties||{}).length?'<div><b>properties</b><pre>'+esc(Object.
 document.querySelectorAll('tr.c').forEach(r=>r.onclick=()=>r.nextElementSibling.classList.toggle('on'));}
 document.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;dir=(sortK===k)?-dir:1;sortK=k;render()});
 document.getElementById('q').oninput=render;document.getElementById('origin').onchange=render;render();
+document.querySelector('#lead tbody').innerHTML=(D.leads||[]).map(c=>`<tr><td>${esc(c.name)}</td><td>${esc(c.version)}</td><td><span class="o ${esc(c.origin)}">${esc(c.origin)}</span></td><td>${esc([...new Set(c.evidence.map(e=>e.method))].join(', '))}</td><td>${c.confidence}</td><td>${c.file_count||(c.files||[]).length}</td></tr>`).join('')||'<tr><td colspan="6" class="mut">No leads.</td></tr>';
 const images=D.images.map((i,index)=>`<li><code>${esc(i.path)}</code> (${esc(i.format || 'directory')}, ${esc(i.status)})
     ${i.reason ? ' — ' + esc(i.reason) : ''}${i.components.length ? ` <button type="button" data-image="${index}">${i.components.length} components</button>` : ''}
     ${i.extraction_tool ? ` <span class="mut">Recovered by ${esc(i.extraction_tool)} at 0x${Number(i.offset).toString(16)}</span>` : ''}
@@ -131,8 +135,12 @@ document.getElementById('cfgbody').innerHTML=`<div class="wrap"><table><thead><t
 def to_html(res: Any) -> str:
     from ..scan import _comp_dict
 
+    from ..tiers import is_lead
+
+    # leads (tiers.py) are listed in their own section, not in the default component table
     data = {
-        "components": [_comp_dict(c) for c in res.components],
+        "components": [_comp_dict(c) for c in res.components if not is_lead(c)],
+        "leads": [_comp_dict(c) for c in res.components if is_lead(c)],
         "info": {k: v for k, v in res.info.items() if not isinstance(v, dict) or k == "deep_extraction"},
         "coverage": res.coverage,
         "images": res.images,
@@ -165,7 +173,7 @@ def to_html(res: Any) -> str:
                                  if c["category"] in ("unknown", "proprietary", "network-copyleft")]
     except Exception:  # noqa: BLE001 - the report never fails over the licence summary
         pass
-    for c in data["components"]:
+    for c in data["components"] + data["leads"]:
         c["files"] = c["files"][:200]
     blob = json.dumps(data, default=str).replace("</", "<\\/")
     sub = f"{res.root.properties.get('firmbom:platforms', '')} · sha256 {res.root.hashes.get('SHA-256', '')[:16]}…"

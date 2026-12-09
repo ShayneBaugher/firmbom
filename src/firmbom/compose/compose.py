@@ -25,6 +25,7 @@ from typing import Any, Iterable
 from ..analyze.facts import FactCache
 from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
+from ..tiers import CONFIRMED_MIN, LEAD, tier_of
 from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
                      Candidate, Component, Evidence, Node)
 
@@ -224,6 +225,28 @@ _BIN_DIRS = frozenset("bin sbin lib lib32 lib64 libexec usr local opt boot firmw
                       "proc app apps data tmp hw".split())  # Android hw/: HALs of different vendors
 # Debian multiarch library directories (/usr/lib/x86_64-linux-gnu, /lib/arm-linux-gnueabihf): as generic as lib/
 _MULTIARCH_DIR = re.compile(r"^[a-z0-9_]+-(?:[a-z0-9_]+-)?(?:linux|kfreebsd|hurd|gnu|none)(?:-[a-z0-9_]+)*$")
+
+
+# An interpreter's own library tree: the perl, python, ruby and lua library directories of a distribution
+# (/usr/share/perl/5.36.0/, /usr/lib/python3.11/, /usr/share/lua/5.1/). Its modules are the interpreter's files.
+_INTERPRETER_LIB = re.compile(r"^/usr/(?:local/)?(?:share|lib(?:64)?|lib/[a-z0-9_]+-linux-gnu)/"
+                              r"(?:perl5?/\d[\d.]*|python\d+\.\d+|ruby/\d[\d.]*|lua/\d[\d.]*)(?:/|$)")
+# A separately installed module's own metadata
+_MODULE_METADATA = re.compile(r"(?:^|/)(?:META\.(?:json|yml)|MYMETA\.json|\.packlist|METADATA|[^/]+\.gemspec)$"
+                              r"|\.dist-info/|\.egg-info/")
+
+
+def _under_any(path: str, dirs: set[str]) -> bool:
+    """True when ``path`` lies in one of the directories (or below one)."""
+    d = posixpath.dirname(path)
+    while d:
+        if d in dirs:
+            return True
+        parent = posixpath.dirname(d)
+        if parent == d:
+            break
+        d = parent
+    return False
 
 
 def _app_dir(rel: str) -> str | None:
@@ -613,7 +636,8 @@ def _combine_conf(evs: Iterable[Evidence]) -> float:
 EXACT_BASES = frozenset({"known-file hash", "build-id (debuginfod)"})
 # Properties a fingerprint sighting states about its own evidence; recounted when that evidence changes.
 FINGERPRINT_PROPS = ("firmbom:fingerprint", "firmbom:fingerprint_score", "firmbom:fingerprint_margin",
-                     "firmbom:fingerprint_matched", "firmbom:possible_versions")
+                     "firmbom:fingerprint_matched", "firmbom:fingerprint_unique", "firmbom:fingerprint_shared",
+                     "firmbom:possible_versions")
 
 
 def _is_exact(comp: "_Comp") -> bool:
@@ -2235,11 +2259,14 @@ class Composer:
                 name = f"libretro-{lm.group(1).replace('_', '-')}"
             typ = "firmware" if kind == "firmware-directory" or all(self._is_firmware_blob(n) for n in nodes) else (
                 "library" if all(LIB_EXT.search(n.path.rsplit("/", 1)[-1]) for n in nodes) else "application")
+            # Lead-only confidences (tiers.LEAD_ONLY_KINDS): each is the share right measured on tuning, so the
+            # calibration band they fall in holds (unattributed 0 of 351 labelled, copyright 0 of 9, Perl XS 0 of 38,
+            # version literal 8 of 55 on corpus A).
             ev = [Evidence("unattributed", f"{len(nodes)} executable file(s) not owned by any package or known "
-                           f"component; grouped by {kind}", location=nodes[0].path, confidence=0.4)]
+                           f"component; grouped by {kind}", location=nodes[0].path, confidence=0.04)]
             if supplier and orgs:
                 ev.append(Evidence("copyright", "copyright holder in strings", location=nodes[0].path,
-                                   quote=supplier, confidence=0.6))
+                                   quote=supplier, confidence=0.02))
             props = {"firmbom:origin_basis": "unattributed-binaries", "firmbom:grouping": kind}
             unread = sum(1 for n in nodes if n.fmt == "unreadable")
             if unread:
@@ -2261,10 +2288,10 @@ class Composer:
                                    location=nodes[0].path, quote=release_dir, confidence=0.7))
             if guessed and version:
                 ev.append(Evidence("version-string", "release stated next to the program's name in its strings",
-                                   location=guessed[0], quote=guessed[1][:200], confidence=0.5))
+                                   location=guessed[0], quote=guessed[1][:200], confidence=0.1))
             if xs_version and version == xs_version[1]:
                 ev.append(Evidence("perl-xs-version", "the Perl XS module's XS_VERSION beside the perl API version "
-                                   "it was built for", location=xs_version[0], quote=xs_version[1], confidence=0.7))
+                                   "it was built for", location=xs_version[0], quote=xs_version[1], confidence=0.02))
             if build_src:
                 props["firmbom:source_package"] = build_src[0]
                 if version == _build_dir_version(build_src[1]):
@@ -2426,13 +2453,20 @@ class Composer:
                 owned[n.root] = owned.get(n.root, 0) + 1
         managed = {r for r, t in total.items() if r is not None and owned.get(r, 0) >= max(20, 0.3 * t)}
         groups: dict[str, list[Node]] = {}
-        for n in self.view.leaf_files():
-            if n.path in self.file_owner or n.rel is None or n.root not in managed:
+        # Module metadata marks a separately installed module (META.json, .packlist, dist-info, gemspec): the
+        # directories holding it are modules of their own. Other files of an interpreter's library tree are
+        # the interpreter's (its stdlib or its distribution package), not a component per directory.
+        leaves = [n for n in self.view.leaf_files() if n.rel is not None]
+        meta_dirs = {posixpath.dirname(n.rel) for n in leaves if _MODULE_METADATA.search(n.rel)}
+        for n in leaves:
+            if n.path in self.file_owner or n.root not in managed:
                 continue
             if PKG_STATE_DIR.search(n.rel):  # maintainer scripts of installed packages
                 continue
             base = n.rel.rsplit("/", 1)[-1].lower()
             if not (n.fmt == "script" or CODE_EXT.search(base)):
+                continue
+            if _INTERPRETER_LIB.search(n.rel) and not _under_any(n.rel, meta_dirs):
                 continue
             if self._join_project_member(n) is True:  # a script an identified project ships
                 continue
@@ -4159,9 +4193,13 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
             n = comp.nodes_by_path.get(next(iter(c.files)))
             if n is not None and n.sha256:
                 hashes["SHA-256"] = n.sha256
+        combined = _combine_conf(c.evidence)
+        # firmbom:tier (tiers.py): a lead names a file or a grouping, not an identity; it gets no findings
+        props["firmbom:tier"] = tier_of([e.method for e in c.evidence], combined,
+                                        shared_fingerprint=props.get("firmbom:fingerprint_shared") == "true")
         out.append(Component(bom_ref=ref, name=c.name, version=c.version or None, type=c.type, origin=c.origin,
                              supplier=supplier, licenses=c.licenses, purl=purl, cpe=make_cpe(c), files=sorted(c.files),
-                             hashes=hashes, evidence=_dedupe_evidence(c.evidence), confidence=_combine_conf(c.evidence),
+                             hashes=hashes, evidence=_dedupe_evidence(c.evidence), confidence=combined,
                              properties=props, description=c.description, version_conflicts=sorted(c.conflicts),
                              copyright=list(c.copyright)))
     by_ref = {o.bom_ref: o for o in out}
@@ -4182,6 +4220,19 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
                            {k[1] for k in c.embedded_in if k[0] == "file"})
             if names:
                 by_ref[refs[c.key]].properties["firmbom:embedded_in"] = ", ".join(names[:20])
+    # W3 (tiers.py): a library claimed inside a file an exact identity names (a package database entry, a recorded
+    # file hash) is a lead unless it is strong, its combined confidence at tiers.CONFIRMED_MIN (94% right on tuning).
+    # The host's package does not state what it bundles here: no Built-Using or Static-Built-Using field is read
+    # from the package databases or the known-file index, so the strength bar is the only way above lead.
+    for c in raw:
+        if not c.embedded_in or c.type == "cryptographic-asset" or c.key not in refs:
+            continue
+        if not any(k[0] != "file" and k in comp.comps and _is_exact(comp.comps[k]) for k in c.embedded_in):
+            continue
+        out_c = by_ref[refs[c.key]]
+        if out_c.confidence < CONFIRMED_MIN and out_c.properties.get("firmbom:tier") != LEAD:
+            out_c.properties["firmbom:tier"] = LEAD
+            out_c.properties["firmbom:tier_basis"] = "embedded in an exactly identified file, below the strong bar"
     deps, unresolved = _dependencies(view, facts, comp, refs)
     for ref, libs in unresolved.items():
         # shared libraries this component's binaries load that the image does not ship (another partition

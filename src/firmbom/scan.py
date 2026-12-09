@@ -27,6 +27,7 @@ from .extract.engine import Extractor, Tree
 from .extract.identify import EXECUTABLE_FORMATS, HEAD as HEAD_BYTES, leaf_format
 from .model import Candidate, ORIGIN_PROPRIETARY, Component, Evidence
 from .output.docid import reference_epoch
+from .tiers import is_lead
 
 log = logging.getLogger("firmbom")
 
@@ -72,11 +73,13 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
 
     con = open_db(vulndb)
     try:
-        subs, osinfo = subjects_from_components(res.components)
+        # a lead (tiers.py) names a file or a grouping, not an identity: it gets no findings
+        assessed = [c for c in res.components if not is_lead(c)]
+        subs, osinfo = subjects_from_components(assessed)
         facts = from_doc({"kernel_configs": res.kernel_configs, "applicability_facts": res.applicability_facts,
                           "root": {"properties": dict(res.root.properties)}, "dependencies": res.dependencies,
                           "components": [{"bom_ref": c.bom_ref, "files": list(c.files),
-                                          "properties": dict(c.properties)} for c in res.components]})
+                                          "properties": dict(c.properties)} for c in assessed]})
         out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, applicability=applicability,
                         facts=facts, trust_configured=trust_configured, **osinfo)
         out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
