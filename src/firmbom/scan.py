@@ -544,6 +544,14 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         # that debuginfod's archive names leave out)
         named = {f for c in (known_c if known_files else []) if c.version for f in c.files}
         cands.extend(debuginfod_candidates(view, facts, debuginfod, debuginfod_cache, errors, skip=named))
+    # OpenWrt images that state their release: the official feed's file list names the package of each ELF file
+    # (after the owners above, which it leaves alone; it never replaces a stated version)
+    from .analyze.openwrt_index import candidates as openwrt_candidates
+    try:
+        cands.extend(openwrt_candidates(view, cands))
+    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
+        log.exception("OpenWrt file-list lookup failed")
+        errors.append({"where": "openwrt index", "error": f"{type(e).__name__}: {e}"[:500]})
     comps, extra, images = _compose_images(view, facts, cands)
     root = _root_component(input_path, tree, comps, exclude)
     errors.extend(facts.errors)
