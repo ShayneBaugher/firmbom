@@ -1098,3 +1098,22 @@ def test_banner_split_into_code_immediates_is_not_a_release(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: c.version for c in r.components for f in c.files}
     assert got.get("zorp") == "1.47.0", got
+
+def test_bare_number_in_a_table_of_numbers_is_no_release():
+    """A hinted program's bare "3.2" among other bare numbers (iw's bitrate steps "0.8", "1.6", "3.2") is a table
+    entry; the same number beside words is its release."""
+    from firmbom.analyze import signatures as S
+    db = S.get_database()
+    table = [(0, "0.8"), (8, "1.6"), (16, "3.2"), (24, "failed to allocate netlink message")]
+    assert not [h for h in db.scan_hinted(table, "iw") if h.sig == "iw"]
+    alone = [(0, "--version"), (16, "3.2"), (24, "failed to allocate netlink message")]
+    assert {(h.sig, h.version) for h in db.scan_hinted(alone, "iw") if h.sig == "iw"} == {("iw", "3.2")}
+
+
+def test_member_library_version_is_not_its_projects_release(tmp_path: Path):
+    """util-linux ships libblkid, whose strings keep its own library version ("1.1.0" beside "01-Jun-2021"), the
+    release of libblkid.so.1.1.0 and not of util-linux (2.39)."""
+    blkid = ELF + b"\x00PART_ENTRY_UUID\x00PART_ENTRY_NAME\x00%s: devno 0x%04llx, type %s\x001.1.0\x0001-Jun-2021\x00" \
+        b"atari\x00" + bytes(400)
+    got = _versions(tmp_path, {"/usr/lib/libblkid.so.1.1.0": blkid, "/usr/lib/libuuid.so.1.3.0": ELF + bytes(400)})
+    assert got.get("libblkid.so.1.1.0") is None, got

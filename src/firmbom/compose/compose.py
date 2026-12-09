@@ -1981,6 +1981,18 @@ class Composer:
             if version is None and len(common) == 1:
                 version = common.pop()
                 guessed = (nodes[0].path, version)
+            if version is not None and guessed and kind == "project" and not _release_named(
+                    guessed[0].rsplit("/", 1)[-1].split(".so", 1)[0], version):
+                # a member library named otherwise than its project (util-linux's libblkid, OpenSSL's libcrypto)
+                # stating its own library version (libblkid.so.1.1.0's "1.1.0") states no release of the project.
+                # A library named for its project often carries the project's release (libz.so.1.3.1,
+                # libncursesw.so.6.4, libxml2.so.2.9.14): those keep it.
+                psig_ = getattr(self, "_project_sigs", {}).get(label.split("@", 1)[0])
+                fname = guessed[0].rsplit("/", 1)[-1]
+                rm = _SO_RELEASE.search(fname)
+                lib, proj = _base(fname.split(".so", 1)[0]), _base(psig_.name) if psig_ else ""
+                if rm and rm.group(1) == version and lib and proj and proj not in lib and lib not in proj:
+                    version, guessed = None, None
             build_src = None
             # libgcc's and the C library's start-up code is linked into every program: its build directory
             # ("/aports/main/gcc/src/gcc-14.2.0/libgcc/...") says how the binary was built, not what it is

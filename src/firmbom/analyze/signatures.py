@@ -300,6 +300,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
 
 
 _UNDERSCORED = re.compile(r"\d+(?:_\d+)+")
+_BARE_NUMBER = re.compile(r"v?\d+(?:\.\d+)+")
 # a pre-release marker right after the release a pattern captured ("wpa_supplicant v2.11-devel", "3.12.0rc1",
 # "1.4~beta2"): part of the version - without it a snapshot reads as the final release and its fixes
 _PRERELEASE = re.compile(r"[-~.]?(?:devel|rc\d*|alpha\d*|beta\d*|pre\d*)(?![A-Za-z0-9])", re.I)
@@ -522,12 +523,21 @@ class Database:
         if not sigs:
             return hits
         taken = set(others)
-        for off, text in strings:
+        seq = list(strings)
+        for i, (off, text) in enumerate(seq):
             for s in sigs:
                 for rx in s.hint_patterns:
                     m = rx.search(text)
-                    if m and not (text.strip() == _version(m) and _version(m) in taken):
-                        hits.append(Hit(s.id, _version(m), off, text[:200]))
+                    if not m or (text.strip() == _version(m) and _version(m) in taken):
+                        continue
+                    if text.strip() == _version(m) and not realname_encodes(basename, _version(m)) and sum(
+                            1 for _o, t in seq[max(0, i - 2):i] + seq[i + 1:i + 3]
+                            if _BARE_NUMBER.fullmatch(t.strip())) >= 2:
+                        # a bare number in a run of three or more is a table entry (iw's bitrate steps "0.8",
+                        # "1.6", "3.2"), not the release the program states; one neighbour is common (a library's
+                        # interface version stored beside its release)
+                        continue
+                    hits.append(Hit(s.id, _version(m), off, text[:200]))
         # a program states its own release once: a file where a signature's hint patterns find two different
         # releases (a bare "2.11" and a protocol "1.0") gives none of them
         versions: dict[str, set] = {}
