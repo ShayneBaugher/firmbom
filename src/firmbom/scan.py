@@ -654,10 +654,12 @@ def completeness(res: ScanResult) -> list[str]:
     return out
 
 
-def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bool = False) -> dict[str, Path]:
+def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bool = False,
+                  cdx_version: str = "1.6") -> dict[str, Path]:
     from .output.cyclonedx import to_cyclonedx
     from .output.report import to_html
     from .output.spdx import to_spdx
+    from .output.spdx3 import to_spdx3
 
     outdir.mkdir(parents=True, exist_ok=True)
     written: dict[str, Path] = {}
@@ -667,14 +669,19 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
     if "cyclonedx" in formats:
         p = outdir / "sbom.cdx.json"
         vulns = res.vulnerabilities["findings"] if res.vulnerabilities else None
-        p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns), indent=1),
-                     encoding="utf-8")
+        p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns,
+                                             spec_version=cdx_version), indent=1), encoding="utf-8")
         written["cyclonedx"] = p
     if "spdx" in formats:
         p = outdir / "sbom.spdx.json"
         p.write_text(json.dumps(to_spdx(res.components, res.root, res.dependencies, res.root.name, res.info), indent=1),
                      encoding="utf-8")
         written["spdx"] = p
+    if "spdx3" in formats:
+        p = outdir / "sbom.spdx3.json"
+        p.write_text(json.dumps(to_spdx3(res.components, res.root, res.dependencies, res.root.name, res.info),
+                                indent=1), encoding="utf-8")
+        written["spdx3"] = p
     if "json" in formats:
         p = outdir / "scan.json"
         p.write_text(json.dumps({

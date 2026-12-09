@@ -8,7 +8,7 @@ from typing import Any
 from .. import __version__
 from ..analyze.licenses import is_organization
 from ..model import Component
-from .cyclonedx import technique
+from .cyclonedx import ordered, ordered_evidence, technique
 from .docid import document_time, document_uuid
 from .licenses import combine
 
@@ -65,9 +65,9 @@ def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
     if c.properties.get("firmbom:image"):
         note.append(f"image={c.properties['firmbom:image']}")
     if c.evidence:
-        note.append("evidence: " + "; ".join(f"{e.method} @ {e.location or '-'}: {e.quote or e.detail}" for e in c.evidence[:5]))
+        note.append("evidence: " + "; ".join(f"{e.method} @ {e.location or '-'}: {e.quote or e.detail}" for e in ordered_evidence(c)[:5]))
     if c.files:
-        note.append(f"files ({len(c.files)}): " + ", ".join(c.files[:20]))
+        note.append(f"files ({len(c.files)}): " + ", ".join(sorted(c.files)[:20]))
     p["comment"] = " | ".join(note)[:4000]
     if c.licenses:
         p["licenseComments"] = "Declared: " + "; ".join(c.licenses)[:500]
@@ -76,6 +76,7 @@ def _pkg(c: Component, sid: str, extracted: dict[str, str]) -> dict[str, Any]:
 
 def to_spdx(components: list[Component], root: Component, deps: dict[str, list[str]], doc_name: str,
             scan_info: dict[str, Any] | None = None) -> dict[str, Any]:
+    components = ordered(components)
     used: set[str] = set()
     root_id = _spdx_id("firmware-" + root.name, used)
     ids = {c.bom_ref: _spdx_id(c.bom_ref, used) for c in components}
@@ -101,7 +102,7 @@ def to_spdx(components: list[Component], root: Component, deps: dict[str, list[s
         "SPDXID": "SPDXRef-DOCUMENT",
         "name": doc_name,
         "documentNamespace": "",
-        "creationInfo": {"created": now, "creators": [f"Tool: firmbom-{__version__}"],
+        "creationInfo": {"created": now, "creators": [f"Tool: firmbom-{__version__}", "Organization: firmbom (automated analysis; no human author)"],
                          # a partial scan says so in every output (the reasons are in scan.json)
                          **({"comment": f"firmbom scan status: {scan_info['scan_status']}"
                              + (f" ({scan_info['scan_status_reasons']})" if scan_info.get("scan_status_reasons") else "")}
