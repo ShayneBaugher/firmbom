@@ -59,7 +59,11 @@ def test_idf_components_take_the_descriptor_release(tmp_path: Path):
     img.write_bytes(blob)
     res = scan(img, tmp_path / "w", isolate=False)
     by = {(c.name, c.version): c for c in res.components}
-    assert ("acme_sensor", "5.4.5") in by and ("acme_net", "5.4.5") in by, sorted((c.name, c.version) for c in res.components)
+    # W5: the framework's release is the host's, not the component's: the components are versionless
+    assert ("acme_sensor", None) in by and ("acme_net", None) in by, sorted((c.name, c.version) for c in res.components)
+    sensor = by[("acme_sensor", None)]
+    assert "5.4.5" in sensor.properties.get("firmbom:host_release", "")
+    assert not any(c.version == "5.4.5" and c.name.startswith("acme_") for c in res.components)
     assert ("esp-idf", "5.4.5") in by
     app = next(c for c in res.components if c.name == "acme_app")
     assert app.version == "1.2.0" and app.properties.get("firmbom:idf_version") == "v5.4.5-dirty"
@@ -73,7 +77,8 @@ def test_vendored_upstream_component_keeps_its_own_release(tmp_path: Path):
     img.write_bytes(blob)
     res = scan(img, tmp_path / "w", isolate=False)
     by = {(c.name, c.version) for c in res.components}
-    assert ("acme_sensor", "5.4.5") in by, sorted(by)
+    assert ("acme_sensor", None) in by, sorted(by)
+    assert not any(v == "5.4.5" and n != "esp-idf" for n, v in by), sorted(by)
     assert not any(n == "wpa_supplicant" and v == "5.4.5" for n, v in by), sorted(by)
     # the upstream project keeps its own identity: not Espressif's supplier or the IDF licence
     wpa = [c for c in res.components if "wpa" in c.name.lower()]

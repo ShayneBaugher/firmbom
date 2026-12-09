@@ -26,6 +26,7 @@ import lzma
 import math
 import re
 from collections import defaultdict
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
@@ -304,12 +305,14 @@ def _head(view, node) -> bytes:
         return b""
 
 
-def detect_fingerprints(view, facts) -> list[Candidate]:
-    pack = _pack()
-    if pack is None:
-        return []
+def _sightings(view, facts, pack: Pack, keep: frozenset[str] | None = None) -> list[tuple[Candidate, float]]:
+    """(sighting, coverage) for every binary of the view (``keep``: only the files at these paths)."""
     entries: list[tuple[Candidate, float]] = []
     for sha, nodes in view.unique_leaf_files().items():
+        if keep is not None:
+            nodes = [n for n in nodes if n.path in keep]
+            if not nodes:
+                continue
         node = nodes[0]
         if not sha or node.size < MIN_FILE or not _wanted(node):
             continue
@@ -326,7 +329,24 @@ def detect_fingerprints(view, facts) -> list[Candidate]:
         paths = sorted({n.path for n in nodes})
         bare = bare_versions(facts.strings(node))
         entries.append((_candidate(pack, paths, paths[0], feats, found, bare), found[1]))
-    return _one_per_project(entries)
+    return entries
+
+
+def detect_fingerprints(view, facts) -> list[Candidate]:
+    pack = _pack()
+    if pack is None:
+        return []
+    return _one_per_project(_sightings(view, facts, pack))
+
+
+def reidentify(view, facts, paths: Iterable[str], name: str) -> list[Candidate]:
+    """The fingerprint sightings of project ``name`` that the files at ``paths`` alone give: what the detector says
+    of the evidence that remains once other files have been taken away from a component (compose's recount)."""
+    pack = _pack()
+    if pack is None:
+        return []
+    keep = frozenset(paths)
+    return [c for c in _one_per_project(_sightings(view, facts, pack, keep)) if c.name == name]
 
 
 def _one_per_project(entries: list[tuple[Candidate, float]]) -> list[Candidate]:
