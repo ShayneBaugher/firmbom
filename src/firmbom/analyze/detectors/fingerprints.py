@@ -49,6 +49,13 @@ MIN_MARGIN = 0.02
 MIN_FEATURES = 18  # 20 before the pack grew: a small static copy's matched count falls as more projects share its strings
 PENALTY_TOLERANCE = 0.5
 MIN_FILE = 2048
+# Plain word phrases ("Not Found", "Transfer-Encoding", "keep-alive") are protocol and interface vocabulary that
+# many programs share; a pack of a few dozen projects sees each in one or two of them and so over-weighs it (an
+# HTTP client's reason phrases matched an HTTP server library). A project is a candidate only when at least
+# MIN_DISTINCT_WEIGHT of its matched weight comes from other features: symbol names, format strings, messages
+# with punctuation or digits.
+MIN_DISTINCT_WEIGHT = 8.0
+_PLAIN_PHRASE = re.compile(r"[A-Za-z]+(?:[ \-][A-Za-z]+)*")
 MAX_QUOTES = 3
 
 _BUILD_PATH = re.compile(r"(?:^|[\s'\"(=:,\[])(?:/home/|/tmp/|/var/tmp/|/build/|/usr/src/|/root/|/opt/build/)|[A-Za-z]:\\")
@@ -195,8 +202,13 @@ def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float
     for pid, fs in hits.items():
         p = pack.projects[pid]
         total = sum(pack.index[f][0] for f in sorted(fs))
+        distinct = sum(pack.index[f][0] for f in sorted(fs) if not _PLAIN_PHRASE.fullmatch(feats.get(f, "")))
+        if distinct < MIN_DISTINCT_WEIGHT:
+            continue
         score = total / p.max_weight if p.max_weight > 0 else 0.0
         scored.append((score, total, pid))
+    if not scored:
+        return None
     scored.sort(key=lambda t: (-t[0], -t[1], pack.projects[t[2]].name))
     best_score, best_total, best = scored[0]
     runner = scored[1][0] if len(scored) > 1 else 0.0

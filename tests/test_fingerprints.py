@@ -205,6 +205,26 @@ def test_common_strings_only_give_no_component(tmp_path, monkeypatch):
     assert _run(pack, strings, monkeypatch=monkeypatch) == []
 
 
+PHRASES = ["Moved Temporarily", "Not Found", "Forbidden", "Bad Gateway", "Service Unavailable", "Payment Required",
+           "Precondition Failed", "Transfer-Encoding", "keep-alive", "Switching Protocols", "Not Acceptable",
+           "Proxy Authentication Required", "Request Entity Too Large", "Expectation Failed", "Multiple Choices",
+           "Partial Content", "Reset Content", "Temporary Redirect", "Unsupported Media Type", "Length Required",
+           "Not Implemented", "Method Not Allowed", "Internal Server Error", "Gateway Timeout", "Conflict",
+           "Unauthorized", "Bad Request", "See Other", "No Content", "Not Modified"]
+SERVER = [f"acmehttpd: failed to bind port %u ({i})" for i in range(12)]
+
+
+def test_plain_word_phrases_alone_do_not_name_a_project(tmp_path, monkeypatch):
+    # an HTTP client carries the reason phrases an HTTP server library also carries; in a small pack they look rare
+    httpd = {"name": "acmehttpd", "releases": [("0.9.0", PHRASES + SERVER), ("0.9.1", PHRASES + SERVER)]}
+    codec = {"name": "acmecodec", "releases": [("1.0.0", CORE)]}
+    pack = fp.load_pack(_write_pack(tmp_path, [codec, httpd]))
+    assert _run(pack, COMMON + PHRASES, monkeypatch=monkeypatch) == []
+    # the same phrases with the library's own messages are a match
+    cands = _run(pack, COMMON + PHRASES + SERVER, monkeypatch=monkeypatch)
+    assert [c.name for c in cands] == ["acmehttpd"]
+
+
 def test_symbol_names_count_as_features(tmp_path, monkeypatch):
     pack = _pack(tmp_path)
     syms = [f"acme_codec_api_{i}" for i in range(4)]  # not in the pack: no hit
