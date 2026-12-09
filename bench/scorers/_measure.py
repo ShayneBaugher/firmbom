@@ -89,9 +89,10 @@ USR_MERGE_DIRS = (("/bin/", "/usr/bin/"), ("/sbin/", "/usr/sbin/"), ("/lib/", "/
                   ("/lib64/", "/usr/lib64/"))
 
 
-def usr_merge(path: str) -> str:
-    """The real path of a dpkg-listed path on a usr-merged image: /bin/x is /usr/bin/x (dpkg lists the former)."""
-    for src, dst in USR_MERGE_DIRS:
+def usr_merge(path: str, dirs: Iterable[tuple[str, str]] = USR_MERGE_DIRS) -> str:
+    """The real path of a dpkg-listed path on a usr-merged image: /bin/x is /usr/bin/x (dpkg lists the former).
+    ``dirs``: the (listed, real) directory pairs that are merged in the image at hand (all of them by default)."""
+    for src, dst in dirs:
         if path.startswith(src):
             return dst + path[len(src):]
     return path
@@ -100,33 +101,40 @@ def usr_merge(path: str) -> str:
 def repair_truth(truth: dict[str, Any], rootfs_tar: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     """Corrects the truth's ELF classification where the builder missed it.
 
-    The builder lists dpkg paths and tests them for the ELF magic under the path as dpkg spells it. On a
+    The builder lists the package manager's paths and tests them for the ELF magic under the path as listed. On a
     usr-merged image a package listed under /bin or /sbin (busybox, dash) is stored under /usr/bin, so no ELF file
     matched and the package was left out of the counted set. Here every path is first mapped to its real path, then
     a package with no ELF file gets the regular files of its own that carry the ELF magic in the rootfs tar. Only the
     image's bytes are read (not firmbom's output). Returns (a repaired copy, the packages that changed).
+
+    A directory is merged only where the image stores nothing under it: an image that keeps real files under /bin
+    (Alpine) keeps its paths as listed. Without the rootfs tar every legacy directory counts as merged.
     """
     import copy
     import re
     import tarfile
 
     out = copy.deepcopy(truth)
-    for p in out["packages"]:
-        p["files"] = sorted({usr_merge(f) for f in p.get("files") or []})
-        p["elf_files"] = sorted({usr_merge(f) for f in p.get("elf_files") or []})
-    empty = [p for p in out["packages"] if not p["elf_files"] and p["files"]]
-    candidates = {f for p in empty for f in p["files"]}
+    empty_idx = [i for i, p in enumerate(out["packages"]) if not p.get("elf_files") and p.get("files")]
+    probe = {g for i in empty_idx for f in out["packages"][i]["files"] for g in (f, usr_merge(f))}
     elf: set[str] = set()
-    if candidates and rootfs_tar.exists():
+    real_dirs: set[str] = set()  # legacy directories the image stores members under: not merged
+    if rootfs_tar.exists():
         with tarfile.open(rootfs_tar, "r:") as tf:
             for m in tf:
-                if not m.isreg():
-                    continue
                 name = "/" + re.sub(r"^(\./|/)+", "", m.name)
-                if name in candidates:
+                for src, _ in USR_MERGE_DIRS:
+                    if name.startswith(src):
+                        real_dirs.add(src)
+                if m.isreg() and name in probe:
                     f = tf.extractfile(m)
                     if f is not None and f.read(4) == b"\x7fELF":
                         elf.add(name)
+    merged = [(src, dst) for src, dst in USR_MERGE_DIRS if src not in real_dirs]
+    for p in out["packages"]:
+        p["files"] = sorted({usr_merge(f, merged) for f in p.get("files") or []})
+        p["elf_files"] = sorted({usr_merge(f, merged) for f in p.get("elf_files") or []})
+    empty = [out["packages"][i] for i in empty_idx]
     changed = []
     for p in empty:
         got = sorted(f for f in p["files"] if f in elf)
