@@ -527,7 +527,8 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
 def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
          isolate: bool = True, known_files: dict[str, Any] | None = None,
          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
-         exclude: tuple[Path, ...] = (), *, deep_extract: bool = False) -> ScanResult:
+         exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
+         openwrt_packs: list[Path] | None = None) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -555,9 +556,9 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         cands.extend(debuginfod_candidates(view, facts, debuginfod, debuginfod_cache, errors, skip=named))
     # OpenWrt images that state their release: the official feed's file list names the package of each ELF file
     # (after the owners above, which it leaves alone; it never replaces a stated version)
-    from .analyze.openwrt_index import candidates as openwrt_candidates
+    from .analyze import openwrt_index as owi
     try:
-        cands.extend(openwrt_candidates(view, cands))
+        cands.extend(owi.candidates(view, cands, owi.load(extra=openwrt_packs or ())))
     except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
         log.exception("OpenWrt file-list lookup failed")
         errors.append({"where": "openwrt index", "error": f"{type(e).__name__}: {e}"[:500]})
