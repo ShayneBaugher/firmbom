@@ -2,7 +2,9 @@
 
 import datetime as dt
 
-from bench.scorers.F import _baseline_reports, _metrics, _truth_sets
+import pytest
+
+from bench.scorers.F import _baseline_reports, _known_files_args, _metrics, _truth_sets
 
 PKG_A = {"name": "curl", "source": "curl", "version": "7.88.1-10", "upstream": "7.88.1",
          "source_version": "7.88.1-10", "elf_files": ["/usr/bin/curl"]}
@@ -72,3 +74,15 @@ def test_grype_report_uses_artifact_version():
         rep = _baseline_reports("grype", p, [PKG_B])
     assert rep == {"libcurl4": {"CVE-1"}}
     assert dt.date  # keeps the import used
+
+
+def test_known_files_argument_follows_the_item_release(tmp_path, monkeypatch):
+    monkeypatch.delenv("FIRMBOM_F_KNOWN_FILES_DIR", raising=False)
+    assert _known_files_args("debian12-amd64") == []  # unset: the default run is unchanged
+    (tmp_path / "debian12.json").write_text("{}", encoding="utf-8")
+    (tmp_path / "ubuntu2204.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("FIRMBOM_F_KNOWN_FILES_DIR", str(tmp_path))
+    assert _known_files_args("debian12-386") == ["--known-files", str(tmp_path / "debian12.json")]
+    assert _known_files_args("ubuntu2204-armv7") == ["--known-files", str(tmp_path / "ubuntu2204.json")]
+    with pytest.raises(FileNotFoundError):
+        _known_files_args("debian13-arm64")  # no database for the release: no silent unscoped run
