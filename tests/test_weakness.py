@@ -13,7 +13,7 @@ import pytest
 
 from firmbom.weakness.absint import analyze
 from firmbom.weakness.elfmap import parse
-from firmbom.weakness.rules import WANTED, analyze_binary
+from firmbom.weakness.rules import DEFAULT_RULES, RULES, WANTED, analyze_binary
 
 PLT = 0x1000
 TEXT = 0x1100
@@ -122,8 +122,11 @@ def _stub(name: str) -> int:
     return _plt_slot(NAMES, name)[0]
 
 
-def _findings(text: bytes) -> list[dict]:
-    rec = analyze_binary(build_elf(NAMES, text), "rootfs.tar/usr/bin/acme-test")
+ALL_RULES = frozenset(RULES)
+
+
+def _findings(text: bytes, enabled: frozenset = ALL_RULES) -> list[dict]:
+    rec = analyze_binary(build_elf(NAMES, text), "rootfs.tar/usr/bin/acme-test", enabled=enabled)
     assert rec is not None
     return rec["findings"]
 
@@ -230,6 +233,59 @@ def test_analysis_is_deterministic():
     first = analyze_binary(data, "rootfs.tar/usr/bin/acme-test")
     second = analyze_binary(data, "rootfs.tar/usr/bin/acme-test")
     assert first == second
+
+
+def test_command_passed_to_helper_is_flagged_cwe78_one_level():
+    # main: system input from getenv handed to a helper; the helper passes its argument to system()
+    helper = TEXT + 14  # main is 14 bytes: call getenv (5), mov rdi, rax (3), call helper (5), ret (1)
+
+    def build(a: Asm):
+        a.call(_stub("getenv"))
+        a.raw(b"\x48\x89\xc7")
+        a.call(helper)
+        a.raw(b"\xc3")
+        assert a.here == helper
+        a.call(_stub("system"))  # helper: rdi (its argument) goes straight to system()
+        a.raw(b"\xc3")
+
+    hits = [f for f in _findings(_code(build)) if f["cwe"] == 78]
+    assert len(hits) == 1 and hits[0]["address"] == f"0x{helper - 6:x}" and hits[0]["via"] == f"0x{helper:x}"
+
+
+def test_buffer_filled_by_helper_is_flagged_cwe134_one_level():
+    # main: a frame buffer is passed to a helper that calls recv() on it, then printf() reads that buffer
+    def build(a: Asm):
+        a.raw(b"\x48\x81\xec\x80\x00\x00\x00")  # sub rsp, 0x80
+        a.raw(b"\x48\x8d\x7c\x24\x10")  # lea rdi, [rsp+0x10]
+        h = a.here + 5 + 5 + 2 + 5 + 1  # helper starts after: call helper, lea, xor eax, call printf, ret
+        a.call(h)
+        a.raw(b"\x48\x8d\x7c\x24\x10")  # lea rdi, [rsp+0x10]
+        a.raw(b"\x31\xc0")  # xor eax, eax
+        a.call(_stub("printf"))
+        a.raw(b"\xc3")
+        assert a.here == h
+        a.raw(b"\x48\x89\xfe")  # mov rsi, rdi (the buffer)
+        a.raw(b"\x31\xff")  # xor edi, edi
+        a.raw(b"\xba\x63\x00\x00\x00")  # mov edx, 0x63
+        a.raw(b"\x31\xc9")  # xor ecx, ecx
+        a.call(_stub("recv"))
+        a.raw(b"\xc3")
+
+    hits = [f for f in _findings(_code(build)) if f["cwe"] == 134]
+    assert len(hits) == 1 and hits[0]["api"] == "printf"
+
+
+def test_opt_in_rules_are_off_by_default():
+    def build(a: Asm):
+        a.call(_stub("getenv"))
+        a.raw(b"\x48\x89\xc7")
+        a.call(_stub("system"))
+        a.raw(b"\xc3")
+
+    text = _code(build)
+    assert DEFAULT_RULES == {"W4.CWE134.format", "W4.CWE377.temp-name"}
+    assert [f for f in _findings(text, DEFAULT_RULES) if f["cwe"] == 78] == []
+    assert [f["cwe"] for f in _findings(text)] == [78]
 
 
 def test_non_elf_input_is_ignored():

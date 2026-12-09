@@ -572,8 +572,8 @@ def audit(view) -> dict[str, dict[str, Any]]:
         configuration.append(f)
     # binary weaknesses (W2-W4): ELF call sites of dangerous APIs, with the per-binary inventory alongside
     from .weakness.rules import analyze_view
-    bin_findings, inventory = analyze_view(view)
+    bin_findings, inventory, analysis = analyze_view(view)
     weak.extend(bin_findings)
     weak.sort(key=lambda w: (w["path"], w["rule"], w["line"], str(w.get("address", ""))))
     return {"configuration": {"rules": len(RULES), "findings": configuration},
-            "weaknesses": {"findings": weak, "unsafe_api": inventory}}
+            "weaknesses": {"findings": weak, "unsafe_api": inventory, "analysis": analysis}}

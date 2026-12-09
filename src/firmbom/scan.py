@@ -686,7 +686,9 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             **({"credentials": res.credentials} if res.credentials else {}),
             **({"secrets": res.secrets} if res.secrets.get("findings") else {}),
             **({"configuration": res.configuration} if res.configuration else {}),
-            **({"weaknesses": res.weaknesses} if res.weaknesses.get("findings") else {}),
+            # always present once the analysis ran: its budget record must not vanish when there are no findings
+            **({"weaknesses": res.weaknesses} if res.weaknesses.get("findings") or res.weaknesses.get("analysis")
+               else {}),
             **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
             **({"toolchain": res.toolchain} if res.toolchain else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),

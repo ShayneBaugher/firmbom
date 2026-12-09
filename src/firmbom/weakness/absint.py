@@ -199,15 +199,22 @@ class _Budget(Exception):
 class Simulator:
     """Abstract state for one block. ``elf`` supplies GOT names and read-only literal words."""
 
-    def __init__(self, elf: Elf, arch: Arch, cs_thumb: bool, plt_name, insn_budget: list[int]):
+    def __init__(self, elf: Elf, arch: Arch, cs_thumb: bool, plt_name, insn_budget: list[int],
+                 summary_of=None, summary_mode: bool = False):
         self.elf = elf
         self.arch = arch
         self.thumb = cs_thumb
         self.plt_name = plt_name  # callable(addr) -> name for a direct call target
         self.budget = insn_budget  # one-element list, shared across blocks
+        self.summary_of = summary_of  # callable(addr) -> one-level summary of an internal callee, or None
+        self.summary_mode = summary_mode  # True: the entry arguments are symbolic ("arg", i)
         self.regs: dict[str, Value] = {}
         self.slots: dict[int, Value] = {}
         self.calls: list[dict[str, Any]] = []
+        self.tainted: set[int] = set()
+        self.sum_sinks: list[tuple[int, str, int]] = []  # (argument index, sink API, argument slot)
+        self.sum_fills: set[int] = set()  # argument indexes an input API fills
+        self.ret_name: str | None = None  # input API whose result is returned
         self.pc = 0
 
     # --- block entry ----------------------------------------------------------------------------
@@ -215,8 +222,11 @@ class Simulator:
         self.regs = {r: ("frame", 0) for r in self.arch.frame}
         if self.arch.kind == "mips":
             self.regs["gp"] = ("c", self._gp())
+        if self.summary_mode:
+            for i, r in enumerate(self.arch.args):
+                self.regs[r] = ("arg", i)
         self.slots = {}
-        self.tainted: set[int] = set()
+        self.tainted = set()
 
     def _gp(self) -> int:
         got = next((s for s in self.elf.sections if s.name == ".got"), None)
@@ -622,8 +632,24 @@ class Simulator:
         callee = self._callee(v, direct)
         args = tuple(self.regval(a) for a in self.arch.args)
         tainted = frozenset(self.tainted)
+        if self.summary_mode:
+            self._note_for_summary(callee, args)
         self.calls.append({"addr": ins.address, "callee": callee, "args": args, "tail": False,
                            "frame_tainted": tainted})
+        # one-level summary of an internal callee (only in block simulation, never inside a summary)
+        summary = None
+        if callee is None and direct is not None and self.summary_of is not None and not self.summary_mode:
+            summary = self.summary_of(direct)
+        if summary is not None:
+            for i, api, slot in summary["sinks"]:
+                synth = [None] * len(self.arch.args)
+                synth[slot] = args[i] if i < len(args) else None
+                self.calls.append({"addr": ins.address, "callee": api, "args": tuple(synth), "tail": False,
+                                   "frame_tainted": tainted, "via": direct})
+            for i in summary["fills"]:
+                a = args[i] if i < len(args) else None
+                if a is not None and a[0] == "frame":
+                    self.tainted.add(a[1])
         self._taint(callee, args)
         # a call may write through any frame address it was given (or through an unknown pointer): forget the
         # stack model for the rest of the block
@@ -631,7 +657,25 @@ class Simulator:
             self.slots.clear()
         for r in self.arch.caller_saved:
             self.regs[r] = None
-        self.regs[self.arch.ret] = ("ret", callee)
+        if summary is not None and summary["returns"]:
+            self.regs[self.arch.ret] = ("ret", summary["returns"])
+        else:
+            self.regs[self.arch.ret] = ("ret", callee)
+
+    def _note_for_summary(self, callee: str | None, args: tuple) -> None:
+        """Summary mode: which symbolic arguments reach an input fill or a sink."""
+        for a in args:
+            if a is not None and a[0] == "arg" and callee in INPUT_FILL:
+                self.sum_fills.add(a[1])
+        slot = None
+        if callee in FORMAT_APIS:
+            slot = FORMAT_APIS[callee]
+        elif callee in EXEC_APIS:
+            slot = EXEC_APIS[callee]
+        elif callee in COPY_APIS:
+            slot = 0
+        if slot is not None and args[slot] is not None and args[slot][0] == "arg":
+            self.sum_sinks.append((args[slot][1], callee, slot))
 
     def _taint(self, callee: str | None, args: tuple) -> None:
         """Frame buffers that input may have written: the buffer given to an input API, and a destination that a
@@ -657,6 +701,10 @@ class Simulator:
 
     def _jump(self, ins, ops) -> None:
         if ins.group(CS_GRP_RET):
+            if self.summary_mode and self.ret_name is None:
+                r = self.regs.get(self.arch.ret)
+                if r is not None and r[0] == "ret" and r[1] in INPUT_SOURCES:
+                    self.ret_name = r[1]
             return
         v, direct = self._target(ins, ops)
         if direct is not None:
@@ -746,6 +794,9 @@ def analyze(elf: Elf, wanted: frozenset[str], budget_insns: int = DEFAULT_BUDGET
     # pass 1: linear sweep, block starts and call sites
     starts: set[int] = set()
     calls: list[tuple[int, int | None]] = []
+    pred_count: dict[int, int] = {}  # direct jumps and calls into each address
+    cond_pred: dict[int, int] = {}  # the conditional branch that jumps to each address (last one seen)
+    uncond_after: set[int] = set()  # addresses that follow an unconditional transfer (no fall-through into them)
     regions = []
     try:
         for sec in text:
@@ -760,16 +811,23 @@ def analyze(elf: Elf, wanted: frozenset[str], budget_insns: int = DEFAULT_BUDGET
                 if ins.group(CS_GRP_CALL):
                     tgt = _direct(ins, arch)
                     calls.append((ins.address, tgt))
+                    if tgt is not None:
+                        pred_count[tgt] = pred_count.get(tgt, 0) + 1
                 elif ins.group(CS_GRP_JUMP) or ins.group(CS_GRP_RET):
                     tgt = _direct(ins, arch)
+                    uncond = ins.group(CS_GRP_RET) or _unconditional(ins)
                     if tgt is not None:
                         starts.add(tgt)
+                        pred_count[tgt] = pred_count.get(tgt, 0) + 1
+                        if not uncond:
+                            cond_pred[tgt] = ins.address
                         if any(lo <= tgt < hi for lo, hi in plt_ranges):
                             calls.append((ins.address, tgt))
                     # state resets at a direct target (a join point) and after an unconditional transfer; a
                     # conditional branch falls through with its state intact
-                    if ins.group(CS_GRP_RET) or _unconditional(ins):
+                    if uncond:
                         starts.add(ins.address + delay)
+                        uncond_after.add(ins.address + delay)
     except _Budget:
         out.budget_exceeded = True
         out.decoded_insns = budget_insns - budget[0]
@@ -781,40 +839,123 @@ def analyze(elf: Elf, wanted: frozenset[str], budget_insns: int = DEFAULT_BUDGET
     # pass 2: simulate only the blocks holding a call that can matter. A direct call matters when its target is
     # a PLT entry naming a wanted symbol; an indirect call cannot be filtered before simulation, so every block
     # that holds one is simulated.
-    need: set[int] = set()
-    for addr, tgt in calls:
-        if tgt is not None and plt_name(tgt) not in wanted:
-            continue
-        i = bisect.bisect_right(order, addr) - 1
-        if i >= 0:
-            need.add(order[i])
-    for start in sorted(need):
-        i = bisect.bisect_right(order, start)
-        region_end = next((hi for lo, hi in regions if lo <= start < hi), None)
-        end = order[i] if i < len(order) else region_end
-        if end is None:
-            continue
-        if region_end is not None and end > region_end:
-            end = region_end
-        sim = Simulator(elf, arch, thumb, plt_name, budget)
+    sum_cache: dict[int, dict[str, Any] | None] = {}
+    # call sites of sink and input APIs, sorted: a callee can only have a useful summary when one lies in its window
+    relevant = SINK_OR_INPUT
+    interesting_sites = sorted(addr for addr, tgt in calls if tgt is not None and plt_name(tgt) in relevant)
+
+    def summary_of(t: int) -> dict[str, Any] | None:
+        """One-level summary of the internal function at ``t``: the symbolic arguments that reach a sink or an
+        input fill, and whether it returns an input value. Simulated from its entry over one block (bounded by
+        SUMMARY_BYTES and SUMMARY_INSNS), with its own budget that also draws on the binary's budget. A callee with
+        no sink or input call in that window is not simulated at all."""
+        if t in sum_cache:
+            return sum_cache[t]
+        sum_cache[t] = None
+        if any(lo <= t < hi for lo, hi in plt_ranges):
+            return None
+        k = bisect.bisect_left(interesting_sites, t)
+        if k >= len(interesting_sites) or interesting_sites[k] >= t + SUMMARY_BYTES:
+            return None
+        region_end = next((hi for lo, hi in regions if lo <= t < hi), None)
+        if region_end is None or budget[0] <= 0:
+            return None
+        i = bisect.bisect_right(order, t)
+        end = min(order[i] if i < len(order) else region_end, region_end, t + SUMMARY_BYTES)
+        if end <= t:
+            return None
+        sb = [min(SUMMARY_INSNS, budget[0])]
+        sim = Simulator(elf, arch, thumb, plt_name, sb, summary_mode=True)
         sim.enter()
-        out.blocks_simulated += 1
-        before = budget[0]
+        before = sb[0]
         try:
-            for ins in _disasm_block(elf, cs, start, end):
+            for ins in _disasm_block(elf, cs, t, end):
                 if ins.address >= end:
                     break
                 sim._reg_name = ins.reg_name
                 sim.step(ins)
         except _Budget:
-            out.budget_exceeded = True
+            pass
+        used = before - sb[0]
+        budget[0] -= used
+        out.simulated_insns += used
+        sinks = sorted(set(sim.sum_sinks))
+        fills = sorted(sim.sum_fills)
+        if not sinks and not fills and sim.ret_name is None:
+            return None
+        res = {"sinks": sinks, "fills": fills, "returns": sim.ret_name}
+        sum_cache[t] = res
+        return res
+
+    need: set[int] = set()
+    for addr, tgt in calls:
+        if tgt is not None:
+            name = plt_name(tgt)
+            if name is None and summary_of(tgt) is None:
+                continue
+            if name is not None and name not in wanted:
+                continue
+        i = bisect.bisect_right(order, addr) - 1
+        if i >= 0:
+            need.add(order[i])
+    # A block whose start has exactly one predecessor, a conditional branch that falls through nowhere else, takes its
+    # entry state from the state just before that branch (recursively, to a fixed depth). Juliet's sink often sits at
+    # the taken target of a check; without this the value from the source is lost at the join. MIPS is excluded: its
+    # delay slot runs before the target, so the state before the branch is not the state at the target.
+    single: dict[int, int] = {}
+    if arch.kind != "mips":
+        region_starts = {lo for lo, _hi in regions}
+        for tgt, addr in cond_pred.items():
+            if pred_count.get(tgt) == 1 and tgt not in uncond_after and tgt not in region_starts:
+                single[tgt] = addr
+    found: dict[int, dict[str, Any]] = {}
+
+    def block_end(start: int) -> int | None:
+        i = bisect.bisect_right(order, start)
+        region_end = next((hi for lo, hi in regions if lo <= start < hi), None)
+        end = order[i] if i < len(order) else region_end
+        if end is None:
+            return None
+        if region_end is not None and end > region_end:
+            end = region_end
+        return end
+
+    def simulate(start: int, stop_at: int | None = None, depth: int = 0) -> Simulator | None:
+        end = block_end(start)
+        if end is None:
+            return None
+        sim = Simulator(elf, arch, thumb, plt_name, budget, summary_of=summary_of)
+        sim.enter()
+        if depth == 0:
+            out.blocks_simulated += 1
+        pred = single.get(start) if depth < MAX_CHAIN_DEPTH else None
+        if pred is not None:
+            pstart = order[bisect.bisect_right(order, pred) - 1]
+            psim = simulate(pstart, stop_at=pred, depth=depth + 1)
+            if psim is not None:
+                sim.regs = dict(psim.regs)
+                sim.slots = dict(psim.slots)
+                sim.tainted = set(psim.tainted)
+        before = budget[0]
+        try:
+            for ins in _disasm_block(elf, cs, start, end):
+                if ins.address >= end or (stop_at is not None and ins.address >= stop_at):
+                    break
+                sim._reg_name = ins.reg_name
+                sim.step(ins)
+        finally:
             out.simulated_insns += before - budget[0]
-            break
-        out.simulated_insns += before - budget[0]
         for c in sim.calls:
             if c["callee"] is not None and c["callee"] in wanted:
-                out.calls.append(c)
-    out.calls.sort(key=lambda c: c["addr"])
+                found.setdefault(c["addr"], c)
+        return sim
+
+    try:
+        for start in sorted(need):
+            simulate(start)
+    except _Budget:
+        out.budget_exceeded = True
+    out.calls = sorted(found.values(), key=lambda c: c["addr"])
     return out
 
 
@@ -841,6 +982,21 @@ INPUT_FILL = frozenset({"recv", "recvfrom", "read", "fgets", "gets", "fread", "g
                         "sscanf", "__isoc99_scanf", "__isoc99_fscanf", "__isoc99_sscanf", "__isoc99_swscanf",
                         "fgetws", "wscanf"})
 COPY_FILL = frozenset({"strcpy", "strncpy", "strcat", "strncat", "memcpy", "memmove"})
+# sinks: the argument slot that must be a literal (format, command) or that bounds a copy destination
+FORMAT_APIS = {"printf": 0, "fprintf": 1, "sprintf": 1, "snprintf": 2, "dprintf": 1, "syslog": 1,
+               "asprintf": 1, "vprintf": 0, "vfprintf": 1, "vsprintf": 1, "vsnprintf": 2,
+               "wprintf": 0, "fwprintf": 1, "swprintf": 2, "vwprintf": 0, "vfwprintf": 1, "vswprintf": 2}
+EXEC_APIS = {"system": 0, "popen": 0, "execl": 0, "execlp": 0, "execle": 0, "execv": 0, "execvp": 0,
+             "execve": 0}
+TEMP_APIS = frozenset({"tmpnam", "tempnam", "mktemp"})
+COPY_APIS = frozenset({"gets", "strcpy", "strcat"})
+ALLOC_ARGS = {"malloc": (0,), "calloc": (0, 1), "realloc": (1,)}
+INPUT_SOURCES = frozenset({"getenv", "fgets", "gets", "read", "recv", "recvfrom", "fread", "getline", "malloc",
+                           "calloc", "realloc", "strdup"})
+SUMMARY_BYTES = 1024  # the first block of a callee, for its one-level summary
+SUMMARY_INSNS = 400
+MAX_CHAIN_DEPTH = 3
+SINK_OR_INPUT = frozenset(FORMAT_APIS) | frozenset(EXEC_APIS) | COPY_APIS | INPUT_FILL | INPUT_SOURCES
 
 _FRAME_POINTERS = {"x86": ("rbp",), "aarch64": ("x29",), "arm": ("fp",), "mips": ("fp",)}
 
