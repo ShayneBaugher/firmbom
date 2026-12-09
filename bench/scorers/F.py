@@ -134,6 +134,12 @@ def _baseline_reports(tool: str, raw: Path, counted: list[dict[str, Any]]) -> di
 
 
 BASELINE_IMAGES = {"grype": "anchore/grype:latest", "trivy": "aquasec/trivy:latest"}
+# a docker volume holding grype's database (6/vulnerability.db, 6/import.json), filled inside Docker (a copy through
+# the Windows bind mount ran at ~1 MB/s):
+#   docker volume create fbx-grype-db
+#   docker run --rm -v fbx-grype-db:/cache -e GRYPE_DB_CACHE_DIR=/cache anchore/grype:latest db update
+# The key reads the database digest from the volume's import.json.
+GRYPE_DB_VOLUME = "fbx-grype-db"
 
 
 def _baseline_key() -> str:
@@ -145,6 +151,19 @@ def _baseline_key() -> str:
                            capture_output=True, text=True, timeout=120)
         iid = p.stdout.strip().split(":")[-1][:12] if p.returncode == 0 and p.stdout.strip() else "unknown"
         parts.append(f"{tool}-{iid}")
+    # the databases are pinned (no update inside a run): their identities are part of the key
+    tdb = Path(_trivy_cache()) / "trivy" / "db" / "metadata.json"
+    p = subprocess.run(["docker", "run", "--rm", "-v", f"{GRYPE_DB_VOLUME}:/c:ro", "alpine:3.20",
+                        "cat", "/c/6/import.json"], capture_output=True, text=True, timeout=300)
+    try:
+        parts.append("gdb-" + json.loads(p.stdout)["digest"].split(":")[-1][:8])
+    except (ValueError, KeyError):
+        parts.append("gdb-none")
+    try:
+        parts.append("tdb-" + "".join(ch for ch in json.loads(tdb.read_text(encoding="utf-8"))["UpdatedAt"][:16]
+                                      if ch.isdigit()))
+    except (OSError, ValueError, KeyError):
+        parts.append("tdb-none")
     return "-".join(parts)
 
 
@@ -154,12 +173,17 @@ def _run_grype_trivy(item: str, image_dir: Path, key: str) -> dict[str, Path]:
     vol = extract_volume(item, image_dir)
     paths: dict[str, Path] = {}
     # vulnerability databases are kept in persistent volumes, so each item does not download them again
-    gcache = (common.data_root() / "cache" / "grype").as_posix()
     cmds = {
-        "grype": ["docker", "run", "--rm", "-v", f"{vol}:/w:ro", "-v", f"{gcache}:/cache",
-                  "-e", "GRYPE_DB_CACHE_DIR=/cache", "anchore/grype:latest", "dir:/w/root", "-o", "json"],
+        # the cached database is used as it is: an update inside a run (a 3.7 GB download into the shared cache on
+        # a Windows bind mount) stalled every grype run that shared the cache, and a database that changes between
+        # items would make the baseline differ across items of one score
+        # (read from a named volume holding a copy of the cached database: through the Windows bind mount, loading
+        # the 3.7 GB database ran at under 1% CPU for hours)
+        "grype": ["docker", "run", "--rm", "-v", f"{vol}:/w:ro", "-v", f"{GRYPE_DB_VOLUME}:/cache:ro",
+                  "-e", "GRYPE_DB_CACHE_DIR=/cache", "-e", "GRYPE_DB_AUTO_UPDATE=false",
+                  "-e", "GRYPE_DB_VALIDATE_AGE=false", "anchore/grype:latest", "dir:/w/root", "-o", "json"],
         "trivy": ["docker", "run", "--rm", "-v", f"{vol}:/w:ro", "-v", f"{_trivy_cache()}:/root/.cache/",
-                  "aquasec/trivy:latest", "rootfs", "--scanners", "vuln", "--timeout", "120m",
+                  "aquasec/trivy:latest", "rootfs", "--scanners", "vuln", "--skip-db-update", "--timeout", "120m",
                   "--format", "json", "/w/root"],
     }
     for tool, cmd in cmds.items():
