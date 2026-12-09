@@ -88,7 +88,7 @@ def assign(corpus: str, item_ids: Iterable[str]) -> dict[str, str]:
         changed = True
     if changed:
         SPLITS.mkdir(parents=True, exist_ok=True)
-        _split_file(corpus).write_text(json.dumps(s, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        _split_file(corpus).write_text(json.dumps(s, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
     return items
 
 
@@ -108,7 +108,8 @@ def load_manifest(corpus: str) -> dict[str, Any]:
 def save_manifest(corpus: str, m: dict[str, Any]) -> None:
     MANIFESTS.mkdir(parents=True, exist_ok=True)
     m["items"] = dict(sorted(m["items"].items()))
-    (MANIFESTS / f"{corpus}.json").write_text(json.dumps(m, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    (MANIFESTS / f"{corpus}.json").write_text(json.dumps(m, indent=1, sort_keys=True) + "\n", encoding="utf-8",
+                                                newline="\n")
 
 
 def verify_manifest(corpus: str) -> list[str]:
