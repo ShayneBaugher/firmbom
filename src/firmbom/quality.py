@@ -85,7 +85,11 @@ def _spdx(doc: dict) -> tuple[list[dict], dict[str, bool]]:
 
 
 def assess(path: Path, *, list_limit: int = 50) -> dict[str, Any]:
-    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    return assess_document(json.loads(Path(path).read_text(encoding="utf-8")), list_limit=list_limit)
+
+
+def assess_document(doc: dict, *, list_limit: int = 50) -> dict[str, Any]:
+    """The NTIA assessment of a parsed CycloneDX or SPDX JSON document (see ``assess``)."""
     if doc.get("bomFormat") == "CycloneDX":
         fmt = f"CycloneDX {doc.get('specVersion', '')}".strip()
         rows, docs = _cyclonedx(doc)

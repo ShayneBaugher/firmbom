@@ -1,0 +1,103 @@
+{
+  "framework": "iec62443-4-2",
+  "title": "IEC 62443-4-2: technical security requirements for embedded components (CR level)",
+  "version": "1",
+  "catalogue_version": "2026.12-1",
+  "source": {
+    "title": "IEC 62443-4-2 (component technical security requirements), component requirements CR x.y",
+    "url": "https://webstore.iec.ch/publication/7033"
+  },
+  "review_status": "Drafted from the requirement headings at the CR level. Only the base requirements are mapped; requirement enhancements and security levels are not assessed. Requirement texts are paraphrases and need checking against the standard.",
+  "controls": [
+    {
+      "id": "IEC-CR-1.1",
+      "clause": "CR 1.1",
+      "title": "Human user identification and authentication",
+      "requirement": "The component identifies and authenticates human users before it grants access.",
+      "judgement": "partial",
+      "rules": ["cred.no_default_accounts"],
+      "manual_evidence": "Authentication behaviour of the running component."
+    },
+    {
+      "id": "IEC-CR-1.5",
+      "clause": "CR 1.5",
+      "title": "Authenticator management",
+      "requirement": "Authenticators such as passwords are not set to default values and can be changed.",
+      "judgement": "partial",
+      "rules": ["cred.no_default_accounts"],
+      "manual_evidence": "The procedure for changing authenticators and their strength rules."
+    },
+    {
+      "id": "IEC-CR-3.2",
+      "clause": "CR 3.2",
+      "title": "Protection from malicious code",
+      "requirement": "The component detects and resists malicious code.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Runtime protection measures and their test results."
+    },
+    {
+      "id": "IEC-CR-3.3",
+      "clause": "CR 3.3",
+      "title": "Security functionality verification",
+      "requirement": "The security functions of the component are tested.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Security test reports for the component."
+    },
+    {
+      "id": "IEC-CR-3.4",
+      "clause": "CR 3.4",
+      "title": "Software and information integrity",
+      "requirement": "The component protects the integrity of its software and information.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Run-time integrity checks. firmbom records hashes of each file but cannot see whether they are verified."
+    },
+    {
+      "id": "IEC-CR-4.1",
+      "clause": "CR 4.1",
+      "title": "Information confidentiality",
+      "requirement": "Confidential information is protected at rest and in transit.",
+      "judgement": "partial",
+      "rules": ["secrets.none_found"],
+      "manual_evidence": "Storage protection of confidential information at run time."
+    },
+    {
+      "id": "IEC-CR-7.1",
+      "clause": "CR 7.1",
+      "title": "Denial of service protection",
+      "requirement": "The component keeps its essential functions under denial-of-service conditions.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Load test results."
+    },
+    {
+      "id": "IEC-CR-7.6",
+      "clause": "CR 7.6",
+      "title": "Network and security configuration settings",
+      "requirement": "Security-relevant configuration settings are documented and set to their most secure values by default.",
+      "judgement": "partial",
+      "rules": ["config.no_high_findings"],
+      "manual_evidence": "The documented list of configuration settings and their default values."
+    },
+    {
+      "id": "IEC-CR-7.7",
+      "clause": "CR 7.7",
+      "title": "Least functionality",
+      "requirement": "The component provides only the functions it needs.",
+      "judgement": "partial",
+      "rules": ["config.no_high_findings", "hardening.exploit_mitigations"],
+      "manual_evidence": "The list of enabled functions and services on the running component."
+    },
+    {
+      "id": "IEC-CR-7.8",
+      "clause": "CR 7.8",
+      "title": "Control system component inventory",
+      "requirement": "The component can be identified in an inventory of its software and hardware components.",
+      "judgement": "scan",
+      "rules": ["sbom.components_present", "sbom.ntia_minimum"],
+      "manual_evidence": "The inventory process that keeps the SBOM in step with the product."
+    }
+  ]
+}

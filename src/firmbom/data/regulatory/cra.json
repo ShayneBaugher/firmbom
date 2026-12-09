@@ -1,0 +1,175 @@
+{
+  "framework": "cra",
+  "title": "EU Cyber Resilience Act: essential requirements and vulnerability handling",
+  "version": "1",
+  "catalogue_version": "2026.12-1",
+  "source": {
+    "title": "Regulation (EU) 2024/2847 (Cyber Resilience Act), Annex I",
+    "url": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj"
+  },
+  "review_status": "Drafted from the structure of the published regulation. Clause references and every requirement text are paraphrases, not quotations, and have not yet been checked line by line against the official text. A reviewer must sign these off before the output is used as evidence.",
+  "controls": [
+    {
+      "id": "CRA-P1-1b",
+      "clause": "Annex I, Part I, point 1(b)",
+      "title": "No known exploitable vulnerabilities at placing on the market",
+      "requirement": "The product is delivered without known exploitable vulnerabilities.",
+      "judgement": "partial",
+      "rules": ["vuln.kev_open"],
+      "manual_evidence": "A vulnerability assessment of the product as shipped, beyond the known-exploited list that firmbom checks."
+    },
+    {
+      "id": "CRA-P1-1c",
+      "clause": "Annex I, Part I, point 1(c)",
+      "title": "Secure configuration by default",
+      "requirement": "The product is configured securely by default, and users can restore that secure state.",
+      "judgement": "partial",
+      "rules": ["config.no_high_findings"],
+      "manual_evidence": "The factory default settings and the reset procedure, which firmbom reads only from the image."
+    },
+    {
+      "id": "CRA-P1-1e",
+      "clause": "Annex I, Part I, point 1(e)",
+      "title": "Protection against unauthorised access",
+      "requirement": "Access is protected by authentication and access control, and default accounts are not left open.",
+      "judgement": "partial",
+      "rules": ["cred.no_default_accounts"],
+      "manual_evidence": "How authentication works on the running device and how credentials are issued to the user."
+    },
+    {
+      "id": "CRA-P1-1f",
+      "clause": "Annex I, Part I, point 1(f)",
+      "title": "Confidentiality of stored data",
+      "requirement": "Stored data that is confidential is protected, for example by encryption.",
+      "judgement": "partial",
+      "rules": ["secrets.none_found"],
+      "manual_evidence": "Where keys are kept and how stored data is encrypted at run time."
+    },
+    {
+      "id": "CRA-P1-1g",
+      "clause": "Annex I, Part I, point 1(g)",
+      "title": "Integrity of stored data, commands and configuration",
+      "requirement": "Stored data, commands and programs are protected against unauthorised change.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Run-time integrity checks, such as verified boot or signed updates, which a static image scan cannot observe."
+    },
+    {
+      "id": "CRA-P1-1i",
+      "clause": "Annex I, Part I, point 1(i)",
+      "title": "Resilience and availability",
+      "requirement": "The product keeps its essential functions available and limits its own impact on other devices.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Behaviour under load and attack, tested on the running product."
+    },
+    {
+      "id": "CRA-P1-1k",
+      "clause": "Annex I, Part I, point 1(k)",
+      "title": "Limited attack surface",
+      "requirement": "External interfaces and running services are limited to those the product needs.",
+      "judgement": "partial",
+      "rules": ["config.no_high_findings"],
+      "manual_evidence": "The list of listening services and interfaces on the running product."
+    },
+    {
+      "id": "CRA-P1-1l",
+      "clause": "Annex I, Part I, point 1(l)",
+      "title": "Exploitation mitigation",
+      "requirement": "Binaries use the compiler and loader protections that limit how a vulnerability can be exploited.",
+      "judgement": "partial",
+      "rules": ["hardening.exploit_mitigations"],
+      "manual_evidence": "Protections of components that firmbom did not analyse, and of the kernel configuration at run time."
+    },
+    {
+      "id": "CRA-P1-1m",
+      "clause": "Annex I, Part I, point 1(m)",
+      "title": "Security event logging",
+      "requirement": "Security-relevant events are recorded and the records can be read by the user.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Logging configuration and log samples from the running product."
+    },
+    {
+      "id": "CRA-P1-1n",
+      "clause": "Annex I, Part I, point 1(n)",
+      "title": "Secure removal of user data",
+      "requirement": "Users can remove their data securely from the product.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The erase function and its test results."
+    },
+    {
+      "id": "CRA-P2-1",
+      "clause": "Annex I, Part II, point 1",
+      "title": "Identify and document vulnerabilities and components, including an SBOM",
+      "requirement": "The manufacturer identifies and documents the vulnerabilities and components in the product, and lists the components in a machine-readable SBOM.",
+      "judgement": "scan",
+      "rules": ["sbom.machine_readable", "sbom.ntia_minimum", "vuln.matching_run"],
+      "manual_evidence": "The process that keeps the SBOM current across releases."
+    },
+    {
+      "id": "CRA-P2-2",
+      "clause": "Annex I, Part II, point 2",
+      "title": "Address and remediate vulnerabilities without delay",
+      "requirement": "Vulnerabilities are remediated without delay, including by security updates.",
+      "judgement": "partial",
+      "rules": ["vuln.unreviewed_high", "vuln.remediation_available"],
+      "manual_evidence": "Triage decisions for each high or critical finding, and the release dates of the fixes."
+    },
+    {
+      "id": "CRA-P2-3",
+      "clause": "Annex I, Part II, point 3",
+      "title": "Regular testing and review",
+      "requirement": "The product is tested and reviewed for security at regular intervals.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Test plans, test reports and their dates."
+    },
+    {
+      "id": "CRA-P2-4",
+      "clause": "Annex I, Part II, point 4",
+      "title": "Public disclosure of fixed vulnerabilities",
+      "requirement": "Fixed vulnerabilities are disclosed publicly with advisories that describe them and the fix.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "Published advisories and their dates."
+    },
+    {
+      "id": "CRA-P2-5",
+      "clause": "Annex I, Part II, point 5",
+      "title": "Coordinated vulnerability disclosure policy",
+      "requirement": "A policy for coordinated disclosure of vulnerabilities is in place.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The published disclosure policy."
+    },
+    {
+      "id": "CRA-P2-6",
+      "clause": "Annex I, Part II, point 6",
+      "title": "Contact point for vulnerability reports",
+      "requirement": "A contact address is published for reporting vulnerabilities.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The published contact address."
+    },
+    {
+      "id": "CRA-P2-7",
+      "clause": "Annex I, Part II, point 7",
+      "title": "Secure distribution of updates",
+      "requirement": "Security updates are distributed in a way that protects their integrity and authenticity.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The update distribution design and its signing keys."
+    },
+    {
+      "id": "CRA-P2-8",
+      "clause": "Annex I, Part II, point 8",
+      "title": "Free security updates with advisories",
+      "requirement": "Security updates are provided free of charge with advisory messages that tell users what to do.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The support policy and a sample advisory."
+    }
+  ]
+}

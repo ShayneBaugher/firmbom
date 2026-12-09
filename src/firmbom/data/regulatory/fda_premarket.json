@@ -1,0 +1,94 @@
+{
+  "framework": "fda-premarket",
+  "title": "FDA premarket cybersecurity: SBOM and vulnerability content",
+  "version": "1",
+  "catalogue_version": "2026.12-1",
+  "source": {
+    "title": "FDA guidance, Cybersecurity in Medical Devices: Quality System Considerations and Content of Premarket Submissions; FD&C Act section 524B",
+    "url": "https://www.fda.gov/regulatory-information/search-fda-guidance-documents/cybersecurity-medical-devices-quality-system-considerations-and-content-premarket-submissions"
+  },
+  "review_status": "Drafted from the content areas the guidance describes for software bills of materials and vulnerability management. Section references and requirement texts are paraphrases and have not been checked against the current guidance. Regulatory sign-off is required.",
+  "controls": [
+    {
+      "id": "FDA-SBOM-1",
+      "clause": "Section 524B(b), SBOM content",
+      "title": "Machine-readable SBOM of all components",
+      "requirement": "The submission includes a software bill of materials covering commercial, open-source and off-the-shelf components, in a machine-readable form.",
+      "judgement": "scan",
+      "rules": ["sbom.machine_readable", "sbom.components_present"],
+      "manual_evidence": "Confirmation that the image contains every software component the device ships with."
+    },
+    {
+      "id": "FDA-SBOM-2",
+      "clause": "Section 524B(b), SBOM fields",
+      "title": "Component name, version, supplier and identifier",
+      "requirement": "Each listed component has a name, a version, a supplier and a unique identifier, and the SBOM states the dependencies between components.",
+      "judgement": "scan",
+      "rules": ["sbom.ntia_minimum"],
+      "manual_evidence": "Suppliers of components that firmbom could not attribute."
+    },
+    {
+      "id": "FDA-SBOM-3",
+      "clause": "Section 524B(b), known vulnerabilities",
+      "title": "Known vulnerabilities in components identified",
+      "requirement": "Known vulnerabilities in each listed component are identified against a vulnerability database.",
+      "judgement": "scan",
+      "rules": ["vuln.matching_run"],
+      "manual_evidence": "The date and content of the vulnerability database used."
+    },
+    {
+      "id": "FDA-SBOM-4",
+      "clause": "Section 524B(b), known exploited vulnerabilities",
+      "title": "Known exploited vulnerabilities addressed",
+      "requirement": "No listed component has a known exploited vulnerability that is left open without a documented decision.",
+      "judgement": "partial",
+      "rules": ["vuln.kev_open"],
+      "manual_evidence": "The mitigation or fix plan for each known exploited vulnerability."
+    },
+    {
+      "id": "FDA-VULN-1",
+      "clause": "Section 524B(b), vulnerability assessment",
+      "title": "Exploitability and impact of vulnerabilities assessed",
+      "requirement": "Each vulnerability that applies to the device is assessed for exploitability and impact, and the decisions are recorded.",
+      "judgement": "partial",
+      "rules": ["vuln.unreviewed_high", "vex.statements_supplied"],
+      "manual_evidence": "The clinical and threat context used to judge each vulnerability."
+    },
+    {
+      "id": "FDA-VULN-2",
+      "clause": "Section 524B(b), post-market monitoring",
+      "title": "Plan to monitor post-market vulnerabilities",
+      "requirement": "A plan monitors newly disclosed vulnerabilities after the device is on the market.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The monitoring plan and its owner."
+    },
+    {
+      "id": "FDA-VULN-3",
+      "clause": "Section 524B(b), coordinated disclosure",
+      "title": "Coordinated vulnerability disclosure process",
+      "requirement": "A process receives and coordinates the disclosure of vulnerabilities from outside the organisation.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The disclosure process document."
+    },
+    {
+      "id": "FDA-VULN-4",
+      "clause": "Section 524B(b), patches and updates",
+      "title": "Plan to deliver patches and updates",
+      "requirement": "A plan delivers patches and updates for vulnerabilities in a timely way.",
+      "judgement": "partial",
+      "rules": ["vuln.remediation_available"],
+      "manual_evidence": "The patch delivery plan and the timelines it commits to."
+    },
+    {
+      "id": "FDA-AUTH-1",
+      "clause": "Premarket content, authentication",
+      "title": "No default credentials",
+      "requirement": "Default credentials are not used, and authentication cannot be bypassed by default.",
+      "judgement": "partial",
+      "rules": ["cred.no_default_accounts"],
+      "manual_evidence": "The authentication design and the provisioning process."
+    }
+  ]
+}
