@@ -8,8 +8,10 @@ Attribution of reports to truth packages:
 - firmbom: a finding (CVE id, owning component) is attributed to every counted truth package that owns an ELF
   file of that component (tree.jsonl ``component`` -> ELF files of the package). Findings on components that own
   no counted package are "unmapped" and are not counted as false positives.
-- baselines (grype, trivy): a report (CVE, artifact name, artifact version) is attributed to counted packages whose
-  name (or source name) matches and whose version equals the installed binary version or source version.
+- baselines (grype, trivy): a report on a binary found by file content (grype's binary cataloger) is attributed,
+  like firmbom's, to the counted packages that own the file it names; a report on a package-database entry is
+  attributed to counted packages whose name (or source name) matches and whose version equals the installed binary
+  version or source version.
 
 Primary metrics exclude the tracker's ``unimportant`` set from both truth and reports (they are a separate set);
 the variant with them included in the truth is reported too.
@@ -110,20 +112,33 @@ def _firmbom_reports(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str
 
 def _baseline_reports(tool: str, raw: Path, counted: list[dict[str, Any]]) -> dict[str, set[str]]:
     doc = json.loads(raw.read_text(encoding="utf-8"))
-    rows: list[tuple[str, str | None, str | None, str]] = []  # cve, artifact name, artifact version, source?
+    # cve, artifact name, artifact version, source version, file paths the tool located the artifact at
+    rows: list[tuple[str, str | None, str | None, str, list[str]]] = []
     if tool == "grype":
         for m in doc.get("matches", []):
             vid = (m.get("vulnerability") or {}).get("id", "")
             art = m.get("artifact") or {}
-            rows.append((vid, art.get("name"), art.get("version"), ""))
+            paths = [loc.get("path") for loc in art.get("locations") or [] if loc.get("path")]
+            # a binary-cataloger artifact is attributed the way firmbom's findings are: to the packages that own the
+            # file it was found in (its version is the upstream one, never the packaged version)
+            rows.append((vid, art.get("name"), art.get("version"), "", paths if art.get("type") == "binary" else []))
     elif tool == "trivy":
         for r in doc.get("Results", []) or []:
             for v in r.get("Vulnerabilities", []) or []:
                 rows.append((v.get("VulnerabilityID", ""), v.get("PkgName"), v.get("InstalledVersion"),
-                             v.get("SrcVersion") or ""))
+                             v.get("SrcVersion") or "", []))
+    owner: dict[str, set[str]] = {}
+    for p in counted:
+        for f in p.get("elf_files", []):
+            owner.setdefault(f, set()).add(p["name"])
     reports: dict[str, set[str]] = {}
-    for cve, name, ver, src_ver in rows:
+    for cve, name, ver, src_ver, paths in rows:
         if not cve.startswith("CVE-"):
+            continue
+        if paths:
+            for path in paths:
+                for pkg in owner.get(path, ()):
+                    reports.setdefault(pkg, set()).add(cve)
             continue
         for p in counted:
             if not name_matches(p, name):
