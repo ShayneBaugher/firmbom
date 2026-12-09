@@ -62,10 +62,10 @@ class StubFetch:
         self.dirs = dirs or {}
         self.errors: list[str] = []
 
-    def get(self, rel: str, sha256: str | None = None, cache: bool = True) -> bytes | None:
+    def get(self, rel: str, sha256: str | None = None, cache: bool = True, optional: bool = False) -> bytes | None:
         return self.files.get(rel)
 
-    def get_text(self, rel: str) -> str | None:
+    def get_text(self, rel: str, optional: bool = False) -> str | None:
         data = self.files.get(rel)
         return data.decode() if data is not None else None
 

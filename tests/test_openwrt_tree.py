@@ -87,10 +87,10 @@ class _DirFetch:
     def subdirs(self, rel):
         return sorted(self.dirs.get(rel.strip("/"), []))  # the mirror listing comes sorted, as Fetcher.subdirs does
 
-    def get(self, rel, sha256=None, cache=True):
+    def get(self, rel, sha256=None, cache=True, optional=False):
         return None
 
-    def get_text(self, rel):
+    def get_text(self, rel, optional=False):
         return None
 
 
@@ -150,6 +150,14 @@ def test_absent_everywhere_is_absent_not_an_error(tmp_path: Path, monkeypatch):
     f = _fetcher(tmp_path, monkeypatch, lambda host, path, timeout: (404, b""))
     assert f.get("18.06.9/gone") is None
     assert f.errors == []
+
+
+def test_an_optional_checksum_failure_is_not_a_build_error(tmp_path: Path, monkeypatch):
+    f = _fetcher(tmp_path, monkeypatch, lambda host, path, timeout: (503, b""))
+    assert f.get("x/sha256sums", optional=True) is None
+    assert f.errors == [] and f.optional_failures  # reported: the index it would verify is unverified
+    assert f.get("y/Packages.gz") is None
+    assert f.errors  # an index that cannot be had is a build error
 
 
 def test_digest_mismatch_is_refused_and_recorded(tmp_path: Path, monkeypatch):
@@ -243,6 +251,25 @@ def test_feeds_none_builds_target_data_only(tmp_path: Path):
     doc = _tree_pack(tmp_path, "none")
     assert f"{REL}|{ARCH}" not in doc["packs"]
     assert f"{REL}|x86/64" in doc["packs"]
+
+
+def test_merged_packs_are_deterministic_and_a_shared_key_is_refused(tmp_path: Path):
+    import copy
+    import lzma
+    a = _tree_pack(tmp_path / "a", "none")
+    b = copy.deepcopy(a)
+    b["packs"] = {"99.99.9|x86/64": b["packs"][f"{REL}|x86/64"]}  # another release's key, same content
+    b["index_files"] = []
+    pa, pb = tmp_path / "a.json.xz", tmp_path / "b.json.xz"
+    pa.write_bytes(lzma.compress(bo.canonical_json(a), format=lzma.FORMAT_XZ))
+    pb.write_bytes(lzma.compress(bo.canonical_json(b), format=lzma.FORMAT_XZ))
+    one = bo.merge_packs([pa, pb], tmp_path / "ab.json.xz")
+    two = bo.merge_packs([pb, pa], tmp_path / "ba.json.xz")
+    assert one["pack_sha256"] == two["pack_sha256"]
+    assert set(one["packs"]) == {f"{REL}|x86/64", "99.99.9|x86/64"}
+    assert one["merged_from"] == [a["pack_sha256"], b["pack_sha256"]]
+    with pytest.raises(ValueError):
+        bo.merge_packs([pa, pa], tmp_path / "dup.json.xz")
 
 
 # --- loading packs: an extra pack, the environment, and the guards -------------------------------------------------

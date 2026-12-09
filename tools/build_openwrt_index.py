@@ -203,6 +203,7 @@ class Fetcher:
         self.bytes = 0  # bytes received over the network
         self.consecutive = 0  # failed fetches in a row; any success resets it
         self._prefer: dict[str, str] = {}  # release (first path segment) -> the mirror that last served it
+        self.optional_failures: list[str] = []  # checksum files that could not be had (their indexes unverified)
         self._lock = threading.Lock()
 
     def _fail(self, rel: str, last: str) -> None:
@@ -218,11 +219,13 @@ class Fetcher:
             self.bytes += nbytes
             self.requests += 1
 
-    def get(self, rel: str, sha256: str | None = None, cache: bool = True) -> bytes | None:
+    def get(self, rel: str, sha256: str | None = None, cache: bool = True, optional: bool = False) -> bytes | None:
         """The bytes of ``rel``, or None when every mirror says it is absent (404) or it cannot be had.
 
         A 404 on one mirror is not final: the next mirror is asked (the archive holds releases the main mirror
-        has dropped). Failures are retried with growing pauses; a run of failed fetches stops the build."""
+        has dropped). Failures are retried with growing pauses; a run of failed fetches stops the build.
+        ``optional`` (a checksum file): a failure is not a build error; the index it would verify is then reported
+        as unverified."""
         dest = self.cache / "dl" / rel
         if cache and dest.is_file():
             data = dest.read_bytes()
@@ -274,11 +277,15 @@ class Fetcher:
             if absent == len(order):
                 return None  # absent everywhere: not an error
             time.sleep(2 * (attempt + 1))
+        if optional:
+            with self._lock:
+                self.optional_failures.append(f"{rel}: {last}")
+            return None
         self._fail(rel, last)
         return None
 
-    def get_text(self, rel: str) -> str | None:
-        data = self.get(rel)
+    def get_text(self, rel: str, optional: bool = False) -> str | None:
+        data = self.get(rel, optional=optional)
         return data.decode("utf-8", "replace") if data is not None else None
 
     def subdirs(self, rel: str) -> list[str]:
@@ -502,7 +509,7 @@ class Builder:
         if key in self.packs:
             return
         base = f"{release}/packages/{arch}"
-        sums = parse_sha256sums(self.fetch.get_text(f"{base}/sha256sums"))
+        sums = parse_sha256sums(self.fetch.get_text(f"{base}/sha256sums", optional=True))
         if not sums:
             self.report["unverified"].append(f"{base}/sha256sums: not available, feed indexes unverified")
         chosen: dict[str, dict[str, str]] = {}
@@ -523,7 +530,7 @@ class Builder:
             return
         base = f"{release}/targets/{target}/{sub}"
         # the target directory's sha256sums names every index below it ("packages/Packages.gz", "kmods/<dir>/...")
-        sums = parse_sha256sums(self.fetch.get_text(f"{base}/sha256sums"))
+        sums = parse_sha256sums(self.fetch.get_text(f"{base}/sha256sums", optional=True))
         if not sums:
             self.report["unverified"].append(f"{base}/sha256sums: not available, target indexes unverified")
         kmod_recs: list[dict[str, str]] = []
@@ -531,7 +538,10 @@ class Builder:
         for hash_dir in self.fetch.subdirs(f"{base}/kmods"):
             kdir = f"{base}/kmods/{hash_dir}"
             kver = hash_dir.split("-", 1)[0]  # the kernel version the kmods of this directory were built for
-            for r in self._index(f"{kdir}/Packages.gz", sums.get(f"kmods/{hash_dir}/Packages.gz")) or []:
+            ksha = sums.get(f"kmods/{hash_dir}/Packages.gz")
+            if ksha is None:  # some releases checksum a kmods index only in its own directory
+                ksha = parse_sha256sums(self.fetch.get_text(f"{kdir}/sha256sums", optional=True)).get("Packages.gz")
+            for r in self._index(f"{kdir}/Packages.gz", ksha) or []:
                 if r.get("Package") and r.get("Filename"):
                     kmod_names.add(r["Package"])
                     if in_tree_kmod(r["Package"], r.get("Version", ""), kver):
@@ -623,9 +633,12 @@ def build(scope: str, cache: Path, jobs: int, out: Path | None, feeds: str = "fu
     doc = b.document()
     b.report["fetch_errors"] = b.fetch.errors
     b.report["requests"] = b.fetch.requests
+    b.report["optional_failures"] = b.fetch.optional_failures
     b.report["downloaded_bytes"] = b.fetch.bytes
     b.report["pack_sha256"] = doc["pack_sha256"]
-    if out is not None:
+    # a pack built while mirrors failed is incomplete: nothing is written, so a re-run fills the gaps from the cache
+    b.report["complete"] = not b.fetch.errors
+    if out is not None and b.report["complete"]:
         out.parent.mkdir(parents=True, exist_ok=True)
         blob = lzma.compress(canonical_json(doc), format=lzma.FORMAT_XZ, preset=9 | lzma.PRESET_EXTREME)
         out.write_bytes(blob)
@@ -636,23 +649,63 @@ def build(scope: str, cache: Path, jobs: int, out: Path | None, feeds: str = "fu
     return b.report
 
 
+def merge_packs(paths: list[Path], out: Path) -> dict[str, Any]:
+    """One pack from several packs built for different releases (no key may be in two of them). The result's
+    ``pack_sha256`` is computed as for a build; ``merged_from`` lists the input hashes. Nothing is downloaded."""
+    packs: dict[str, Any] = {}
+    index: dict[str, str] = {}
+    merged_from = []
+    for p in paths:
+        doc = json.loads(lzma.decompress(Path(p).read_bytes()).decode("utf-8"))
+        if doc.get("format") != FORMAT:
+            raise ValueError(f"{p}: not a {FORMAT} pack")
+        merged_from.append(doc["pack_sha256"])
+        for key, entry in doc["packs"].items():
+            if key in packs:
+                raise ValueError(f"{key} is in two packs ({p})")
+            packs[key] = entry
+        for rec in doc["index_files"]:
+            if index.setdefault(rec["url"], rec["sha256"]) != rec["sha256"]:
+                raise ValueError(f"{rec['url']}: two different digests")
+    packs = {k: packs[k] for k in sorted(packs)}
+    index_files = [{"url": u, "sha256": index[u]} for u in sorted(index)]
+    doc = {"format": FORMAT, "index_files": index_files, "packs": packs,
+           "pack_sha256": pack_hash(packs, index_files), "merged_from": merged_from}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(lzma.compress(canonical_json(doc), format=lzma.FORMAT_XZ, preset=9 | lzma.PRESET_EXTREME))
+    return doc
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Build the OpenWrt distribution file-list pack.")
+    ap.add_argument("--merge", nargs="+", metavar="PACK",
+                    help="merge built packs into --out (no download); the packs must not share a key")
     ap.add_argument("--scope", choices=("required", "all", "tree"), default="required",
                     help="tree: every point release on the mirrors (see build())")
     ap.add_argument("--feeds", choices=("full", "base", "none"), default="full",
                     help="tree scope: feeds of the newest point release of each series (full: all feeds)")
     ap.add_argument("--releases", nargs="+", metavar="REL",
                     help="tree scope: only these point releases (a test or a partial build)")
-    ap.add_argument("--cache", type=Path, required=True, help="download cache (never committed)")
+    ap.add_argument("--cache", type=Path, help="download cache (never committed); not used by --merge")
     ap.add_argument("--out", type=Path, required=True, help="pack file (.json.xz)")
     ap.add_argument("--jobs", type=int, default=MAX_JOBS, help=f"parallel requests, at most {MAX_JOBS}")
     args = ap.parse_args(argv)
+    if args.merge:
+        doc = merge_packs([Path(p) for p in args.merge], args.out)
+        print(f"packs={len(doc['packs'])} files={sum(len(p['files']) for p in doc['packs'].values())} "
+              f"pack_sha256={doc['pack_sha256']}")
+        return 0
+    if args.cache is None:
+        ap.error("--cache is required (except with --merge)")
     try:
         rep = build(args.scope, args.cache, args.jobs, args.out, feeds=args.feeds, releases=args.releases)
     except FetchStopped as exc:
         print(f"stopped: {exc}. Nothing written; re-running resumes from the cache.", file=sys.stderr)
         return 3
+    if not rep["complete"]:
+        print(f"incomplete: {len(rep['fetch_errors'])} fetches failed (first: {rep['fetch_errors'][0]}). "
+              "Nothing written; re-running resumes from the cache.", file=sys.stderr)
+        return 4
     files = sum(p["files"] for p in rep["packs"].values())
     print(f"packs={len(rep['packs'])} files={files} missing={len(rep['missing'])} "
           f"errors={len(rep['errors'])} unverified={len(rep['unverified'])} requests={rep['requests']} "
