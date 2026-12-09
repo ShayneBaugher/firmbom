@@ -128,6 +128,8 @@ def _hardening_policy(required: list[str], hardening: dict) -> int:
 # Exit status of a scan that finished and wrote its outputs, but whose result is not complete: a detector or
 # parser failed, or a limit stopped extraction. A failed policy (3) takes precedence; 2 is a usage error.
 EXIT_INCOMPLETE = 4
+# `vulns --since`: the findings are new or changed since the earlier run (a failed --fail-on policy, 3, takes precedence)
+EXIT_CHANGED = 5
 
 
 def _incomplete(res) -> list[str]:
@@ -364,6 +366,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
 
     from .vulns.db import meta, open_db
     from .vulns.match import match_all, subjects_from_components
+    from .vulns.since import load_previous
 
     try:
         comps, kconfigs, doc = _sbom_components(Path(a.sbom))
@@ -381,9 +384,13 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     if a.format and not a.vex_out:
         print("firmbom: -f/--format needs --vex-out FILE", file=sys.stderr)
         return 2
+    if a.changes_out and not a.since:
+        print("firmbom: --changes-out needs --since FILE", file=sys.stderr)
+        return 2
     try:
         vex = _load_vex(list(a.vex or []) + list(a.previous or []))
         prev_entries, prev_meta = _previous_state(a.previous) if a.previous else (None, None)
+        since = load_previous(Path(a.since)) if a.since else None
     except (OSError, ValueError) as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
@@ -393,6 +400,13 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     r = match_all(con, subs, kernel_configs=kconfigs, vex=vex, applicability=a.applicability, facts=facts,
                   trust_configured=a.trust_configured, **osinfo)
     r["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
+    changes = None
+    if since is not None:
+        from .vulns.since import diff_findings, write_changes
+        purl_of = {c["bom_ref"]: c["purl"] for c in comps if c.get("bom_ref") and c.get("purl")}
+        changes = diff_findings(since[0], r["findings"], purl_of, since[1], r["database"])
+        if a.changes_out:
+            write_changes(Path(a.changes_out), changes)
     if a.output:
         Path(a.output).write_text(json.dumps(r, indent=1), encoding="utf-8")
     if a.format or a.previous or a.cyclonedx:
@@ -432,7 +446,15 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
               + (f"; upgrade to {x['upgrade_to']}" if x["upgrade_to"] else "")
               + (f" ({x['newer_branch_only']} fixed only on a newer branch)" if x.get("newer_branch_only") else "")
               + (f"; {x['without_fix']} without a fix" if x["without_fix"] else ""))
-    return _policy(a, r["findings"])
+    if changes is not None:
+        from .vulns.since import change_lines
+        print(f"since {Path(a.since).name}:")
+        for line in change_lines(changes, a.limit):
+            print("  " + line)
+    rc = _policy(a, r["findings"])
+    if not rc and changes is not None and changes["summary"]["actionable"]:
+        return EXIT_CHANGED
+    return rc
 
 
 def _cmd_kb(a: argparse.Namespace) -> int:
@@ -833,6 +855,12 @@ def main(argv: list[str] | None = None) -> int:
                                                                    "from them")
     vm.add_argument("--distro", metavar="ID:VERSION", help="the image's distribution when the SBOM does not say "
                                                            "(debian:12, ubuntu:24.04, alpine:3.20)")
+    vm.add_argument("--since", metavar="FILE", help="an earlier findings file (firmbom vulns -o, or a scan.json) for "
+                                                    "this SBOM: report only what is new, resolved or changed since it. "
+                                                    "Exit status 5 when there are new or changed findings not marked "
+                                                    "not affected (3 for a failed policy still takes precedence)")
+    vm.add_argument("--changes-out", metavar="FILE", help="write the change report of --since as JSON (sorted, "
+                                                         "byte-identical for identical inputs)")
     vm.add_argument("--limit", type=int, default=25, help="findings to print")
     _policy_args(vm)
     vm.add_argument("--kernel-config", nargs="+", metavar="FILE", help="the image's kernel .config (when the SBOM is "

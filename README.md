@@ -196,6 +196,7 @@ firmbom vulndb update vdb/                      # download NVD, OSV, CISA KEV, E
                                                 # into vdb/feeds and build vdb/vulndb.sqlite (or: fetch, build)
 firmbom scan firmware.bin -o out/ --vulndb vdb/vulndb.sqlite
 firmbom vulns out/scan.json --vulndb vdb/vulndb.sqlite --cyclonedx vex.cdx.json   # an existing SBOM (or CycloneDX)
+firmbom vulns out/scan.json --vulndb vdb/new.sqlite --since prev/findings.json --changes-out changes.json
 ```
 
 - Packages a distribution installed (`pkg:deb`, `pkg:apk`) are looked up in that release's security tracker
@@ -233,6 +234,15 @@ versions. Each decision applies to the matching reference, including when an adv
 several packages. `--fail-on` and `--fail-on-kev` exit with status 3 when an affected finding meets
 the policy. A scan using these options or `--vex` requires `--vulndb`. The `vulns` and `licenses`
 commands accept firmbom scan JSON and CycloneDX JSON.
+
+Continuous monitoring: `firmbom vulns SBOM --vulndb NEW --since FILE` re-matches a stored SBOM against a newer
+database and reports only what changed since an earlier run. `FILE` is a `firmbom vulns -o` findings file or a
+scan.json. Findings are keyed by vulnerability id, component name and version; the report lists `new` findings,
+`resolved` ones, and `changed` ones with the old and new value of each field that moved (severity, CVSS score,
+KEV, EPSS, VEX status, fixed release). Unchanged findings are counted only. `--changes-out FILE` writes the report
+as sorted JSON that is byte-identical for identical inputs, and records the database identity of both runs. One
+SBOM per call. `--since` exits with status 5 when a new or changed finding is not marked not affected (a failed
+`--fail-on` policy still exits 3).
 
 VEX documents are also written as OpenVEX 0.2.0 and CSAF 2.0 (`scan -f openvex csaf`, or `vulns -f openvex|csaf
 --vex-out FILE`). `--vex` and `--previous` accept any of the three formats (CycloneDX VEX, OpenVEX, CSAF). A
