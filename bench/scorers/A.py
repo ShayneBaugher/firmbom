@@ -183,7 +183,10 @@ def extract_volume(item: str, image_dir: Path) -> str:
         subprocess.run(["docker", "volume", "create", vol], check=True, capture_output=True, timeout=600)
         subprocess.run(["docker", "run", "--rm", "-v", f"{vol}:/w", "-v", f"{image_dir.as_posix()}:/in:ro",
                         "alpine:3.20", "sh", "-c",
-                        "mkdir -p /w/root && tar -xf /in/rootfs-nodb.tar -C /w/root && touch /w/.extracted"],
+                        # tar reading the Windows bind mount itself failed under load ("read error: Out of
+                        # memory"); sequential 256 KiB reads through a pipe do not
+                        "rm -rf /w/root && mkdir -p /w/root && dd if=/in/rootfs-nodb.tar bs=256k 2>/dev/null"
+                        " | tar -xf - -C /w/root && touch /w/.extracted"],
                        check=True, capture_output=True, timeout=7200)
     return vol
 
