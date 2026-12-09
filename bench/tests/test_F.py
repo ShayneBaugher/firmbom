@@ -86,3 +86,19 @@ def test_known_files_argument_follows_the_item_release(tmp_path, monkeypatch):
     assert _known_files_args("ubuntu2204-armv7") == ["--known-files", str(tmp_path / "ubuntu2204.json")]
     with pytest.raises(FileNotFoundError):
         _known_files_args("debian13-arm64")  # no database for the release: no silent unscoped run
+
+
+def test_known_files_argument_takes_several_directories_and_per_architecture_files(tmp_path, monkeypatch):
+    import os
+    debug, pool = tmp_path / "debug", tmp_path / "pool"
+    debug.mkdir()
+    pool.mkdir()
+    (debug / "debian12.json").write_text("{}", encoding="utf-8")
+    (pool / "debian12-i386.json").write_text("{}", encoding="utf-8")
+    (pool / "debian12-ppc64el.json").write_text("{}", encoding="utf-8")
+    monkeypatch.setenv("FIRMBOM_F_KNOWN_FILES_DIR", f"{debug}{os.pathsep}{pool}")
+    assert _known_files_args("debian12-386") == ["--known-files", str(debug / "debian12.json"),
+                                                 str(pool / "debian12-i386.json")]
+    assert _known_files_args("debian12-ppc64le")[-1] == str(pool / "debian12-ppc64el.json")
+    with pytest.raises(FileNotFoundError):
+        _known_files_args("debian12-arm64")  # the pool directory has nothing for this architecture

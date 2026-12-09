@@ -41,17 +41,27 @@ BASELINES = ("grype", "trivy")
 VULNDB = os.environ.get("FIRMBOM_F_VULNDB") or r"D:\firmbom-work\tmp\vulndb-all.sqlite"
 
 
+# image architecture names (Docker platform style) -> the distribution's own architecture names
+_DEB_ARCH = {"386": "i386", "armv7": "armhf", "ppc64le": "ppc64el"}
+
+
 def _known_files_args(item: str) -> list[str]:
-    """``--known-files`` for an item when FIRMBOM_F_KNOWN_FILES_DIR names the directory of the per-release
-    known-file databases (``<release>.json``, e.g. debian12.json for debian12-amd64). Unset: no argument."""
-    kb_dir = os.environ.get("FIRMBOM_F_KNOWN_FILES_DIR")
-    if not kb_dir:
+    """``--known-files`` for an item when FIRMBOM_F_KNOWN_FILES_DIR names one or more directories (separated by
+    the platform's path separator) of known-file databases. Each directory gives ``<release>.json`` (every
+    architecture, e.g. debian12.json) and/or ``<release>-<arch>.json`` (e.g. debian12-i386.json for
+    debian12-386). A directory with neither is an error: no silent run without its database. Unset: no argument."""
+    dirs = [d for d in (os.environ.get("FIRMBOM_F_KNOWN_FILES_DIR") or "").split(os.pathsep) if d]
+    if not dirs:
         return []
-    release = item.split("-", 1)[0]  # debian12-amd64 -> debian12; ubuntu2204-armv7 -> ubuntu2204
-    kb = Path(kb_dir) / f"{release}.json"
-    if not kb.exists():
-        raise FileNotFoundError(f"no known-file database for {release}: {kb}")
-    return ["--known-files", str(kb)]
+    release, _, arch = item.partition("-")  # debian12-amd64 -> debian12, amd64; ubuntu2204-armv7 -> ubuntu2204
+    names = [f"{release}.json", f"{release}-{_DEB_ARCH.get(arch, arch)}.json"]
+    found: list[str] = []
+    for d in dirs:
+        here = [str(Path(d) / n) for n in names if (Path(d) / n).exists()]
+        if not here:
+            raise FileNotFoundError(f"no known-file database for {item} in {d} (looked for {', '.join(names)})")
+        found += here
+    return ["--known-files", *found]
 
 
 def _items(split: str) -> list[tuple[str, Path, Path]]:
