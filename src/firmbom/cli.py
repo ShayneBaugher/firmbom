@@ -72,7 +72,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
-                match_vulnerabilities(res, Path(a.vulndb), vex=_load_vex(a.vex))
+                match_vulnerabilities(res, Path(a.vulndb), vex=_load_vex(a.vex), applicability=a.applicability,
+                                      trust_configured=a.trust_configured)
             except (OSError, ValueError) as exc:
                 print(f"firmbom: {exc}", file=sys.stderr)
                 return 2
@@ -312,6 +313,12 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
         for series, n in kbuild.write_data([Path(p) for p in a.tarballs], out).items():
             print(f"  {series}: {n} gated objects and directories")
         print(out)
+        # the same tarballs give the export and build-structure data of the kernel export check
+        from .vulns import kexports
+        xout = out.with_name("kernel_exports.json.xz")
+        for series, n in kexports.write_data([Path(p) for p in a.tarballs], xout).items():
+            print(f"  {series}: {n} source files with exports")
+        print(xout)
         return 0
     try:
         con = vdb.open_db(Path(a.db))
@@ -326,9 +333,9 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
     return 0
 
 
-def _sbom_components(path: Path) -> tuple[list[dict], list[dict]]:
-    """Components of a firmbom scan.json or a CycloneDX JSON document, in scan.json's shape, and the kernel
-    configurations a scan.json recorded."""
+def _sbom_components(path: Path) -> tuple[list[dict], list[dict], dict]:
+    """Components of a firmbom scan.json or a CycloneDX JSON document, in scan.json's shape, the kernel
+    configurations a scan.json recorded, and the scan.json itself (for the applicability facts)."""
     import json
 
     doc = json.loads(path.read_text(encoding="utf-8"))
@@ -337,7 +344,7 @@ def _sbom_components(path: Path) -> tuple[list[dict], list[dict]]:
     if doc.get("bomFormat") != "CycloneDX":
         if doc.get("bomFormat") or doc.get("spdxVersion") or not isinstance(doc.get("components"), list):
             raise ValueError("expected firmbom scan.json or CycloneDX JSON")
-        return doc["components"], doc.get("kernel_configs") or []
+        return doc["components"], doc.get("kernel_configs") or [], doc
     out = []
 
     def walk(cs):
@@ -349,7 +356,7 @@ def _sbom_components(path: Path) -> tuple[list[dict], list[dict]]:
                                    if isinstance(h, dict)}})
             walk(c.get("components"))
     walk(doc.get("components"))
-    return out, []
+    return out, [], {}
 
 
 def _cmd_vulns(a: argparse.Namespace) -> int:
@@ -359,7 +366,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     from .vulns.match import match_all, subjects_from_components
 
     try:
-        comps, kconfigs = _sbom_components(Path(a.sbom))
+        comps, kconfigs, doc = _sbom_components(Path(a.sbom))
         if a.kernel_config:
             from .analyze.detectors.kernel_config import config_record
             kconfigs = [r for p in a.kernel_config
@@ -380,7 +387,11 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     except (OSError, ValueError) as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
-    r = match_all(con, subs, kernel_configs=kconfigs, vex=vex, **osinfo)
+    from .applic.facts import from_doc
+    facts = from_doc({**doc, "components": comps})
+    facts.kernel_configs = kconfigs
+    r = match_all(con, subs, kernel_configs=kconfigs, vex=vex, applicability=a.applicability, facts=facts,
+                  trust_configured=a.trust_configured, **osinfo)
     r["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
     if a.output:
         Path(a.output).write_text(json.dumps(r, indent=1), encoding="utf-8")
@@ -678,6 +689,15 @@ def _cmd_compare(a: argparse.Namespace) -> int:
 
 
 def _policy_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--applicability", choices=("off", "config", "standard", "all"), default="standard",
+                   help="which checks may show a vulnerability does not apply to this image: standard = those "
+                        "resting on direct evidence in the image (kernel configuration, kernel export tables, "
+                        "kernel architecture, compiled-in features; the default), config = the kernel "
+                        "configuration only, all = also the NVD's platform conditions, the shipped configuration "
+                        "and the reachability signals, off = none")
+    p.add_argument("--trust-configured", action="store_true",
+                   help="count a vulnerability the shipped configuration switches off as not affected (a device "
+                        "owner can change configuration, so by default it is only noted on the finding)")
     p.add_argument("--vex", nargs="+", metavar="FILE", help="CycloneDX VEX documents whose triage decisions (analysis "
                                                            "state) apply to the matching findings")
     p.add_argument("--fail-on", choices=_SEV_ORDER, metavar="SEVERITY",

@@ -53,9 +53,15 @@ class Finding:
     # every component that ships the same vulnerable code (a kernel and its module packages, the binary
     # packages of one source package), the reported one first
     affects: list[str] = field(default_factory=list)
+    # the vulnerable project as the source names it: the NVD product (the applicability checks look it up)
+    project: str | None = None
     # VEX analysis when firmbom can show the component is not affected: {"state": "not_affected",
     # "justification": "code_not_present", "detail": ...} (a kernel CVE in code the kernel configuration leaves out)
     analysis: dict[str, str] | None = None
+    # what each applicability check said (firmbom.applic): [{"layer", "check", "result", "detail", ...}]
+    applicability: list[dict[str, Any]] = field(default_factory=list)
+    # reachability signals: they rank a finding, they never decide it
+    signals: dict[str, Any] | None = None
     # prioritisation (V6): EPSS percentile; CISA KEV due date and ransomware flag; public exploits ("exploitdb:<id>",
     # "metasploit:<module>"); the upstream project's release cycle of this component (endoflife.date)
     epss_percentile: float | None = None
@@ -410,6 +416,10 @@ class Matcher:
                 why = _platform_mismatch(rows, fams)
                 if why:
                     f.analysis = {"state": "not_affected", "justification": "requires_environment", "detail": why}
+                    # recorded as a step too, so the default verdict and the env-table check (applicability "all")
+                    # can be compared on the finding
+                    f.applicability.append({"layer": "environment", "check": "platform-and", "result": "does_not_apply",
+                                            "justification": "requires_environment", "detail": why})
         return list(found.values())
 
     def _has(self, table: str) -> bool:
@@ -539,6 +549,18 @@ def image_os_families(subjects: Iterable[Subject], distro_ids: Iterable[str | No
     return fams
 
 
+def _nvd_key(subj: Subject) -> tuple[str, str, str, str | None] | None:
+    """("nvd", vendor, product, version or None) from the component's CPE, or None without a usable CPE."""
+    if not subj.cpe:
+        return None
+    parts = re.split(r"(?<!\\):", subj.cpe)  # a quoted ":" inside a field does not split it
+    if len(parts) < 6:
+        return None
+    vendor, product, cver = parts[3], parts[4], parts[5]
+    version = subj.upstream_version or (cver if cver not in ("*", "-", "") else None)
+    return "nvd", vendor, product, version.replace("\\", "") if version else None
+
+
 def _platform_mismatch(rows: list[str], fams: set[str]) -> str | None:
     """Why a CVE does not apply on this image's OS families, or None. ``rows``: the platform alternatives of
     every NVD configuration naming the software (none recorded: any platform). Only operating systems of a
@@ -558,18 +580,6 @@ def _platform_mismatch(rows: list[str], fams: set[str]) -> str | None:
     shown = ", ".join(alts[:4]) + (f" (+{len(alts) - 4} more)" if len(alts) > 4 else "")
     return (f"the NVD lists it only when running on {shown} (AND configuration); the image runs "
             f"{', '.join(sorted(fams))}")
-
-
-def _nvd_key(subj: Subject) -> tuple[str, str, str, str | None] | None:
-    """("nvd", vendor, product, version or None) from the component's CPE, or None without a usable CPE."""
-    if not subj.cpe:
-        return None
-    parts = re.split(r"(?<!\\):", subj.cpe)  # a quoted ":" inside a field does not split it
-    if len(parts) < 6:
-        return None
-    vendor, product, cver = parts[3], parts[4], parts[5]
-    version = subj.upstream_version or (cver if cver not in ("*", "-", "") else None)
-    return "nvd", vendor, product, version.replace("\\", "") if version else None
 
 
 @lru_cache(maxsize=1)
@@ -959,7 +969,11 @@ def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[
 
 def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | None = None,
               os_version: str | None = None, kernel_configs: list[dict] | None = None,
-              vex: list[dict] | None = None, distributions: dict | None = None) -> dict[str, Any]:
+              vex: list[dict] | None = None, distributions: dict | None = None, applicability: str = "standard",
+              facts: Any = None, trust_configured: bool = False) -> dict[str, Any]:
+    """``applicability`` picks the checks that may rule a finding out (firmbom.applic.MODES); ``facts`` is what
+    the scan recorded for them (firmbom.applic.Facts; built from ``kernel_configs`` when absent)."""
+    from .. import applic
     from .vex import apply_vex, suppressed
 
     m = Matcher(con)
@@ -1001,6 +1015,7 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
                                            len(s.name), s.name, s.ref))
         for f in m.lookup(key, subs[0]):
             f.affects = [s.ref for s in subs]
+            f.project = key[2]
             m.annotate_eol(f, subs[0])
             findings.append(f)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
@@ -1011,9 +1026,20 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             stats["cve5_disagreements_unreported"] = m.cve5_unreported
     if m.candidate_partial:
         stats["candidate_partial_not_reported"] = m.candidate_partial
+    if facts is None:
+        facts = applic.Facts()
     # An unscoped kernel config cannot establish that code is absent from another image.
-    if not any(s.image for s in subjects):
-        kernel_vex(con, findings, kernel_configs or [])
+    if any(s.image for s in subjects):
+        facts.kernel_configs = []
+    elif not facts.kernel_configs:
+        facts.kernel_configs = list(kernel_configs or [])
+    from ..applic.checks.kernel_config import module_stem
+    facts.kernel_modules |= {module_stem(s.name) for s in subjects
+                             if s.name.lower().startswith(("kmod-", "kernel-module-"))
+                             or s.name.lower().endswith(".ko")}
+    done = applic.run(con, findings, facts, applicability, trust_configured)
+    if done["mode"] not in ("config", "standard") or set(done["ruled_out"]) - {"kernel-config"}:
+        stats["applicability"] = done
     skipped: list[dict[str, Any]] = []
     stats["triaged"] = apply_vex(findings, vex, {s.ref: s for s in subjects}, skipped=skipped) if vex else 0  # the user's decisions override firmbom's
     if vex is not None:
@@ -1081,42 +1107,3 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
     out.sort(key=lambda r: (-r["known_exploited"], -max((rank[s] for s in rank if r.get(s)), default=0),
                             -r["vulnerabilities"], r["name"], r["component"]))
     return out
-
-
-def kernel_vex(con: sqlite3.Connection, findings: list[Finding], configs: list[dict]) -> int:
-    """Mark kernel CVEs whose code the image's kernel configuration does not build as not affected
-    (CycloneDX analysis state not_affected, justification code_not_present). Returns how many were marked.
-
-    The Linux kernel CNA names the source files each fix touches; the kernel's Makefiles say which options
-    build them (firmbom.vulns.kbuild). A finding is marked only when every configuration that could belong to
-    its kernel leaves every named source file out."""
-    if not configs or not findings:
-        return 0
-    if not con.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='kfile'").fetchone():
-        return 0
-    from .kbuild import KernelConfig, cve_not_built
-
-    cfgs = [KernelConfig.from_dict(c) for c in configs]
-    n = 0
-    cache: dict[tuple[str, str], str | None] = {}
-    for f in findings:
-        if not f.id.startswith("CVE-"):
-            continue
-        files = [r[0] for r in con.execute("SELECT path FROM kfile WHERE cve=?", (f.id,))]
-        if not files:
-            continue
-        ver = re.match(r"\d+\.\d+(?:\.\d+)?", f.version or "")
-        # the configurations of this kernel release; failing those, only configurations that state no release:
-        # one of another kernel (a second image partition, a recovery kernel) says nothing about this one
-        mine = [c for c in cfgs if ver and c.version and c.version.startswith(ver.group(0))] or \
-            [c for c in cfgs if not c.version]
-        if not mine:
-            continue
-        key = (f.id, ",".join(c.location for c in mine))
-        if key not in cache:
-            reasons = [cve_not_built(files, c) for c in mine]
-            cache[key] = reasons[0] if all(reasons) else None
-        if cache[key]:
-            f.analysis = {"state": "not_affected", "justification": "code_not_present", "detail": cache[key]}
-            n += 1
-    return n
