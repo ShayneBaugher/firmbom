@@ -151,8 +151,8 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                 node = root.lget(rel_path)
                 if node is None or node.kind != "file":
                     continue
-                vpath = node.path
-                if _in_tree_kmod(vpath, name, version):
+                vpath = node.path  # the image's path, with its container: "image.tar/usr/bin/x"
+                if _in_tree_kmod(rel_path, name, version):
                     continue  # the kernel's module: identified through the kernel, not its package
                 claimed = claims.get(vpath, [])
                 if any(c.owns_files for c in claimed):

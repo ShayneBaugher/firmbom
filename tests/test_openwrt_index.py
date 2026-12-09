@@ -150,13 +150,17 @@ def test_ambiguous_paths_are_dropped():
 # --- release detection and lookup (fake root) ---------------------------------------------------------------
 
 
+CONT = "/rootfs.tar"  # the container of a scanned image: node paths carry it, root-relative paths do not
+
+
 class FakeNode:
     def __init__(self, path: str, kind: str = "file"):
         self.path, self.kind = path, kind
 
 
 class FakeRoot:
-    """The subset of FsRoot the lookup uses: paths(), lget(), text()."""
+    """The subset of FsRoot the lookup uses: paths() (root-relative), lget() and text(). Nodes carry the container
+    prefix, as they do in a scan."""
 
     prefix = ""
 
@@ -167,7 +171,7 @@ class FakeRoot:
         return self.files.keys()
 
     def lget(self, path: str):
-        return FakeNode(path) if path in self.files else None
+        return FakeNode(CONT + path) if path in self.files else None
 
     def text(self, path: str, limit: int = 0):
         return self.files[path].decode() if path in self.files else None
@@ -209,10 +213,10 @@ def test_listed_paths_get_the_listed_package_and_version(fake_root, pack):
     out = {c.name: c for c in owi.candidates(None, [], pack)}
     tool = out["acme-tool"]
     assert tool.version == ACME_VERSION and tool.purl_type == "opkg" and tool.namespace == "openwrt"
-    assert tool.files == ["/usr/bin/acme-tool"]
+    assert tool.files == [CONT + "/usr/bin/acme-tool"]
     assert tool.properties["firmbom:identity_basis"] == f"distribution file list for OpenWrt {REL} {ARCH}"
     assert tool.evidence[0].confidence < 0.95 and tool.evidence[0].method == "openwrt-index"
-    assert out["kmod-acme-ext"].files == ["/lib/modules/5.15.167/acme-ext.ko"]  # out-of-tree module: named
+    assert out["kmod-acme-ext"].files == [CONT + "/lib/modules/5.15.167/acme-ext.ko"]  # out-of-tree: named
     assert "kmod-acme-dummy" not in out  # in-tree: the kernel's module, identified through the kernel
     assert out["libacme"].version == "1.2-1"
     assert all("/usr/bin/unlisted" not in c.files for c in out.values())
@@ -225,10 +229,10 @@ def test_no_firing_on_a_non_openwrt_image(fake_root, pack):
 
 def test_owner_left_alone_and_stated_version_never_replaced(fake_root, pack):
     fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, "/usr/bin/acme-tool": ELF, "/usr/lib/libacme.so.1": ELF})
-    owner = Candidate(name="acme-tool", version="9.9-1", purl_type="opkg", files=["/usr/bin/acme-tool"],
+    owner = Candidate(name="acme-tool", version="9.9-1", purl_type="opkg", files=[CONT + "/usr/bin/acme-tool"],
                       owns_files=True)
-    stated = Candidate(name="libacme", version="7.0", purl_type="generic", files=["/usr/lib/libacme.so.1"],
-                       owns_files=False)
+    stated = Candidate(name="libacme", version="7.0", purl_type="generic",
+                       files=[CONT + "/usr/lib/libacme.so.1"], owns_files=False)
     out = owi.candidates(None, [owner, stated], pack)
     assert out == [], out  # the owner keeps its file; the stated version is not replaced by the list
     assert stated.version == "7.0" and stated.properties["firmbom:openwrt_index_version"] == "1.2-1"
@@ -237,7 +241,7 @@ def test_owner_left_alone_and_stated_version_never_replaced(fake_root, pack):
 
 def test_unversioned_claim_gets_the_listed_version(fake_root, pack):
     fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, "/usr/lib/libacme.so.1": ELF})
-    vague = Candidate(name="libacme", version=None, purl_type="generic", files=["/usr/lib/libacme.so.1"],
+    vague = Candidate(name="libacme", version=None, purl_type="generic", files=[CONT + "/usr/lib/libacme.so.1"],
                       owns_files=False, evidence=[Evidence("signature:x", "x", None, None, 0.5)])
     out = owi.candidates(None, [vague], pack)
     assert [c.version for c in out] == ["1.2-1"]
