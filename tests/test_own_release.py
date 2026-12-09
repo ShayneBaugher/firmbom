@@ -1117,3 +1117,11 @@ def test_member_library_version_is_not_its_projects_release(tmp_path: Path):
         b"atari\x00" + bytes(400)
     got = _versions(tmp_path, {"/usr/lib/libblkid.so.1.1.0": blkid, "/usr/lib/libuuid.so.1.3.0": ELF + bytes(400)})
     assert got.get("libblkid.so.1.1.0") is None, got
+
+
+def test_libxml2_numeric_version_has_major_two():
+    """LIBXML_VERSION_STRING is "20914" for 2.9.14; a "47770" in the library is no 4.77.70."""
+    from firmbom.analyze import signatures as S
+    db = S.get_database()
+    got = lambda s: {h.version for h in db.scan_hinted([(0, s)], "libxml2.so.2.9.14") if h.sig == "libxml2"}
+    assert got("20914") == {"2.9.14"} and got("47770") == set()
