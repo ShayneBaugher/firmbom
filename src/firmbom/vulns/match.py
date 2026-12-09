@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 from functools import cmp_to_key, lru_cache
 from typing import Any, Iterable
 
+from ..vex_io import norm_hashes
 from .versions import cmp_generic, comparator
 
 _LANG_ECO = {"pypi": "PyPI", "npm": "npm", "golang": "Go", "cargo": "crates.io", "maven": "Maven",
@@ -89,6 +90,8 @@ class Subject:
     image: str | None = None
     # releases the binary's features allow when no version was established (firmbom:possible_versions)
     possible_versions: tuple[str, ...] = ()
+    # the component's hashes as {algorithm: hex} (vex_io.norm_hashes); a VEX statement that names hashes is compared
+    hashes: dict[str, str] | None = None
 
 
 def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] | None:
@@ -949,7 +952,8 @@ def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[
         subs.append(Subject(ref=get("bom_ref"), name=get("name"), version=get("version"), purl=get("purl"),
                             cpe=get("cpe"), source_package=props.get("firmbom:source_package"),
                             upstream_version=props.get("firmbom:upstream_version"), image=image,
-                            possible_versions=_possible_versions(props.get("firmbom:possible_versions"))))
+                            possible_versions=_possible_versions(props.get("firmbom:possible_versions")),
+                            hashes=norm_hashes(get("hashes")) or None))
     return subs, {"os_id": os_id, "os_version": os_ver, "distributions": distributions}
 
 
@@ -1010,7 +1014,10 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     # An unscoped kernel config cannot establish that code is absent from another image.
     if not any(s.image for s in subjects):
         kernel_vex(con, findings, kernel_configs or [])
-    stats["triaged"] = apply_vex(findings, vex, {s.ref: s for s in subjects}) if vex else 0  # the user's decisions override firmbom's
+    skipped: list[dict[str, Any]] = []
+    stats["triaged"] = apply_vex(findings, vex, {s.ref: s for s in subjects}, skipped=skipped) if vex else 0  # the user's decisions override firmbom's
+    if vex is not None:
+        stats["not_carried_over"] = len(skipped)
     stats["not_affected"] = sum(1 for f in findings if suppressed(f))
     affected = [f for f in findings if not suppressed(f)]
     for i, f in enumerate(sorted(affected, key=_priority_key), 1):
@@ -1032,7 +1039,14 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     stats["distribution_tracker"] = eco
     if image_ecosystems:
         stats["distribution_trackers_by_image"] = image_ecosystems
-    return {"summary": stats, "findings": [f.to_dict() for f in findings], "remediation": remediation(affected)}
+    out = {"summary": stats, "findings": [f.to_dict() for f in findings], "remediation": remediation(affected)}
+    if vex is not None:  # every inherited statement that did not apply, with the reason
+        out["vex_not_carried_over"] = sorted(skipped, key=lambda x: json_key(x))
+    return out
+
+
+def json_key(x: dict[str, Any]) -> str:
+    return json.dumps(x, sort_keys=True)
 
 
 def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
