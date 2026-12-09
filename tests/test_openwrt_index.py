@@ -76,17 +76,20 @@ class StubFetch:
 def stub_world() -> tuple[StubFetch, dict[str, bytes]]:
     acme = make_ipk({"/usr/bin/acme-tool": ELF, "/usr/share/acme/readme.txt": b"not code\n"})
     lib = make_ipk({"/usr/lib/libacme.so.1": ELF})
-    kmod = make_ipk({"/lib/modules/5.15.167/acme-dummy.ko": ELF})
+    kmod = make_ipk({"/lib/modules/5.15.167/acme-dummy.ko": ELF})  # in-tree: the kernel's module
+    ext = make_ipk({"/lib/modules/5.15.167/acme-ext.ko": ELF})  # out-of-tree: its own package
     base = f"{REL}/packages/{ARCH}/base/Packages.gz"
     tgt = f"{REL}/targets/x86/64/kmods/5.15.167-1-abc/Packages.gz"
     files = {
         base: gzip.compress(index_text([("acme-tool", ACME_VERSION, acme), ("libacme", "1.2-1", lib)]).encode()),
-        tgt: gzip.compress(index_text([("kmod-acme-dummy", "5.15.167-1", kmod)]).encode()),
+        tgt: gzip.compress(index_text([("kmod-acme-dummy", "5.15.167-1", kmod),
+                                       ("kmod-acme-ext", "2.1-1", ext)]).encode()),
     }
     ipks = {
         f"{REL}/packages/{ARCH}/base/acme-tool_{ACME_VERSION}_x86_64.ipk": acme,
         f"{REL}/packages/{ARCH}/base/libacme_1.2-1_x86_64.ipk": lib,
         f"{REL}/targets/x86/64/kmods/5.15.167-1-abc/kmod-acme-dummy_5.15.167-1_x86_64.ipk": kmod,
+        f"{REL}/targets/x86/64/kmods/5.15.167-1-abc/kmod-acme-ext_2.1-1_x86_64.ipk": ext,
     }
     return StubFetch(files, {f"{REL}/targets/x86/64/kmods": ["5.15.167-1-abc"]}), ipks
 
@@ -118,7 +121,8 @@ def test_pack_is_deterministic(tmp_path: Path):
     assert a["pack_sha256"] == b["pack_sha256"]
     assert bo.canonical_json(a) == bo.canonical_json(b)
     assert a["packs"][f"{REL}|{ARCH}"]["files"] == {"/usr/bin/acme-tool": 0, "/usr/lib/libacme.so.1": 1}
-    assert a["packs"][f"{REL}|{TARGET}"]["files"] == {"/lib/modules/5.15.167/acme-dummy.ko": 0}
+    assert a["packs"][f"{REL}|{TARGET}"]["files"] == {"/lib/modules/5.15.167/acme-dummy.ko": 0,
+                                                      "/lib/modules/5.15.167/acme-ext.ko": 1}
     assert a["packs"][f"{REL}|{ARCH}"]["packages"][0] == ["acme-tool", ACME_VERSION, "acme-tool", "base"]
 
 
@@ -130,7 +134,7 @@ def test_target_index_repeating_kmods_is_not_ambiguous(tmp_path: Path):
     b = bo.Builder(tmp_path / "cache", jobs=2, fetcher=fetch, ipk_loader=lambda rec, rel: ipks.get(rel))
     b.build_target(REL, "x86", "64")
     entry = b.packs[f"{REL}|x86/64"]
-    assert entry["files"] == {"/lib/modules/5.15.167/acme-dummy.ko": 0}
+    assert entry["files"] == {"/lib/modules/5.15.167/acme-dummy.ko": 0, "/lib/modules/5.15.167/acme-ext.ko": 1}
     assert b.report["packs"][f"{REL}|x86/64"]["ambiguous_paths"] == 0
 
 
@@ -200,14 +204,16 @@ def test_release_is_detected_only_when_stated(fake_root):
 def test_listed_paths_get_the_listed_package_and_version(fake_root, pack):
     fake_root({"/etc/openwrt_release": OPENWRT_RELEASE,
                "/usr/bin/acme-tool": ELF, "/usr/lib/libacme.so.1": ELF,
-               "/lib/modules/5.15.167/acme-dummy.ko": ELF, "/usr/bin/unlisted": ELF})
+               "/lib/modules/5.15.167/acme-dummy.ko": ELF, "/lib/modules/5.15.167/acme-ext.ko": ELF,
+               "/usr/bin/unlisted": ELF})
     out = {c.name: c for c in owi.candidates(None, [], pack)}
     tool = out["acme-tool"]
     assert tool.version == ACME_VERSION and tool.purl_type == "opkg" and tool.namespace == "openwrt"
     assert tool.files == ["/usr/bin/acme-tool"]
     assert tool.properties["firmbom:identity_basis"] == f"distribution file list for OpenWrt {REL} {ARCH}"
     assert tool.evidence[0].confidence < 0.95 and tool.evidence[0].method == "openwrt-index"
-    assert out["kmod-acme-dummy"].files == ["/lib/modules/5.15.167/acme-dummy.ko"]
+    assert out["kmod-acme-ext"].files == ["/lib/modules/5.15.167/acme-ext.ko"]  # out-of-tree module: named
+    assert "kmod-acme-dummy" not in out  # in-tree: the kernel's module, identified through the kernel
     assert out["libacme"].version == "1.2-1"
     assert all("/usr/bin/unlisted" not in c.files for c in out.values())
 

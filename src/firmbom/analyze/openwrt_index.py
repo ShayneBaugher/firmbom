@@ -16,6 +16,8 @@ Rules:
   * A version a binary or another detector states is never replaced: a different listed version is recorded
     as a conflict (evidence and a property on the stated sighting) and the file is not assigned.
   * Paths absent from the pack are left alone.
+  * A kernel module built from the kernel tree (kmod-* whose version's upstream part is the kernel version of
+    its /lib/modules/<kver>/ directory) is left to the kernel identification: it is the kernel's module.
 
 The pack is read from ``FIRMBOM_OPENWRT_INDEX`` when that names a file, else from the bundled data file.
 """
@@ -24,6 +26,7 @@ from __future__ import annotations
 
 import logging
 import os
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -82,6 +85,20 @@ def release_facts(root) -> dict[str, str] | None:
     return {"release": rel, "arch": arch, "target": kv.get("DISTRIB_TARGET", "").strip()}
 
 
+_KERNEL_DIR = re.compile(r"^/lib/modules/([^/]+)/")
+_UPSTREAM = re.compile(r"^(\d+\.\d+\.\d+)")
+
+
+def _in_tree_kmod(path: str, name: str, version: str) -> bool:
+    """A kmod built from the kernel tree: its version's upstream part is the kernel version its directory
+    (/lib/modules/<kver>/) names. The kernel identifies those (every kernel module of the image is its
+    kernel's), so the package name is not given to them. Out-of-tree kmods keep their own package."""
+    if not name.startswith("kmod-"):
+        return False
+    d, u = _KERNEL_DIR.match(path), _UPSTREAM.match(version or "")
+    return bool(d and u and d.group(1) == u.group(1))
+
+
 def _lookup(pack: dict[str, Any], facts: dict[str, str]) -> list[tuple[str, dict[str, Any]]]:
     """The pack entries that apply to an image: its target's kernel modules and target packages first, then its
     architecture's feed packages. Each entry is (key, entry)."""
@@ -135,6 +152,8 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                 if node is None or node.kind != "file":
                     continue
                 vpath = node.path
+                if _in_tree_kmod(vpath, name, version):
+                    continue  # the kernel's module: identified through the kernel, not its package
                 claimed = claims.get(vpath, [])
                 if any(c.owns_files for c in claimed):
                     continue  # a package database or known-file hash owns it: left alone
