@@ -102,3 +102,27 @@ def test_known_files_argument_takes_several_directories_and_per_architecture_fil
     assert _known_files_args("debian12-ppc64le")[-1] == str(pool / "debian12-ppc64el.json")
     with pytest.raises(FileNotFoundError):
         _known_files_args("debian12-arm64")  # the pool directory has nothing for this architecture
+
+
+def test_temporary_tracker_ids_are_not_truth():
+    vt = {"source_packages": {"curl": {"affected": ["CVE-1", "TEMP-0000000-ABCDEF"], "unimportant": ["TEMP-1-AA"]}}}
+    assert _truth_sets(vt, PKG_A, False) == ({"CVE-1"}, set())
+
+
+def test_a_finding_counts_for_every_component_it_affects(tmp_path):
+    import json
+
+    from bench.scorers.F import _firmbom_reports
+    scan = {"components": [{"bom_ref": "pkg:deb/acme/curl@1"}, {"bom_ref": "pkg:deb/acme/libcurl4@1"}],
+            "vulnerabilities": {"findings": [
+                {"id": "CVE-1", "component": "pkg:deb/acme/curl@1",
+                 "affects": ["pkg:deb/acme/curl@1", "pkg:deb/acme/libcurl4@1"]},
+                {"id": "CVE-2", "component": "pkg:deb/acme/libcurl4@1"},
+                {"id": "CVE-9", "component": "pkg:generic/acme-embedded", "affects": ["pkg:generic/acme-embedded"]}]}}
+    (tmp_path / "scan.json").write_text(json.dumps(scan), encoding="utf-8")
+    tree = [{"kind": "file", "rel": "usr/bin/curl", "component": "pkg:deb/acme/curl@1"},
+            {"kind": "file", "rel": "usr/lib/libcurl.so.4", "component": "pkg:deb/acme/libcurl4@1"}]
+    (tmp_path / "tree.jsonl").write_text("\n".join(json.dumps(r) for r in tree) + "\n", encoding="utf-8")
+    reports, unmapped = _firmbom_reports(tmp_path, [PKG_A, PKG_B])
+    assert reports == {"curl": {"CVE-1"}, "libcurl4": {"CVE-1", "CVE-2"}}
+    assert unmapped == 1  # the embedded component owns no counted file

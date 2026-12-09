@@ -82,8 +82,9 @@ def _counted(truth: dict[str, Any]) -> list[dict[str, Any]]:
 def _truth_sets(vt: dict[str, Any], pkg: dict[str, Any], include_unimportant: bool) -> tuple[set[str], set[str]]:
     """(truth CVEs, excluded CVEs) for one counted package."""
     sp = vt["source_packages"].get(pkg["source"]) or {}
-    affected = set(sp.get("affected", []))
-    unimportant = set(sp.get("unimportant", []))
+    # only CVE ids are scored: a tracker's temporary ids (TEMP-...) name no CVE, and tool reports are read by CVE id
+    affected = {c for c in sp.get("affected", []) if c.startswith("CVE-")}
+    unimportant = {c for c in sp.get("unimportant", []) if c.startswith("CVE-")}
     if include_unimportant:
         return affected | unimportant, set()
     return affected, unimportant
@@ -125,7 +126,10 @@ def _firmbom_reports(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str
         cve = fd.get("id", "")
         if not cve.startswith("CVE-"):
             continue
-        pkgs = comp_to_pkgs.get(fd.get("component"), set())
+        # one finding names every component it applies to in ``affects`` (the binary packages of one source share a
+        # finding); ``component`` is only the first of them
+        refs = {fd.get("component"), *(fd.get("affects") or [])}
+        pkgs = set().union(*(comp_to_pkgs.get(r, set()) for r in refs))
         if not pkgs:
             unmapped += 1
         for name in pkgs:
