@@ -32,6 +32,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import time
 from pathlib import Path
 from typing import Any
 
@@ -181,13 +182,19 @@ def extract_volume(item: str, image_dir: Path) -> str:
                            capture_output=True, timeout=600)
     if check.returncode != 0:
         subprocess.run(["docker", "volume", "create", vol], check=True, capture_output=True, timeout=600)
-        subprocess.run(["docker", "run", "--rm", "-v", f"{vol}:/w", "-v", f"{image_dir.as_posix()}:/in:ro",
-                        "alpine:3.20", "sh", "-c",
-                        # tar reading the Windows bind mount itself failed under load ("read error: Out of
-                        # memory"); sequential 256 KiB reads through a pipe do not
-                        "rm -rf /w/root && mkdir -p /w/root && dd if=/in/rootfs-nodb.tar bs=256k 2>/dev/null"
-                        " | tar -xf - -C /w/root && touch /w/.extracted"],
-                       check=True, capture_output=True, timeout=7200)
+        cmd = ["docker", "run", "--rm", "-v", f"{vol}:/w", "-v", f"{image_dir.as_posix()}:/in:ro",
+               "alpine:3.20", "sh", "-c",
+               # reading the tar through the Windows bind mount fails now and then under load ("read error: Out
+               # of memory"): sequential 256 KiB reads through a pipe, and a few attempts
+               "rm -rf /w/root && mkdir -p /w/root && dd if=/in/rootfs-nodb.tar bs=256k 2>/dev/null"
+               " | tar -xf - -C /w/root && touch /w/.extracted"]
+        for attempt in range(3):
+            p = subprocess.run(cmd, capture_output=True, text=True, timeout=7200)
+            if p.returncode == 0:
+                break
+            time.sleep(30 * (attempt + 1))
+        else:
+            raise RuntimeError(f"extracting {item} into {vol} failed 3 times: {p.stderr[-1000:]}")
     return vol
 
 
