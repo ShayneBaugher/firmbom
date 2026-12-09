@@ -70,13 +70,13 @@ ALIASES = {
     "apache 2": "Apache-2.0", "apache license 2": "Apache-2.0", "mit/x11": "MIT", "x11/mit": "MIT",
     "apache license, version 2": "Apache-2.0", "bsd 3-clause license": "BSD-3-Clause", "bsd 2-clause license": "BSD-2-Clause",
 }
-# deprecated SPDX ids and their current equivalents (SPDX license list)
+# deprecated SPDX ids and their current equivalents (SPDX license list). A bare GNU id ("GPL-2.0", "LGPL-2.1",
+# "AGPL-3.0") names no version choice: it is NOT rewritten to -only or -or-later here (the licence text's notice
+# decides it, see analyze/licenses.py); "+" is the explicit or-later form.
 DEPRECATED = {
-    "GPL-1.0": "GPL-1.0-only", "GPL-1.0+": "GPL-1.0-or-later", "GPL-2.0": "GPL-2.0-only",
-    "GPL-2.0+": "GPL-2.0-or-later", "GPL-3.0": "GPL-3.0-only", "GPL-3.0+": "GPL-3.0-or-later",
-    "LGPL-2.0": "LGPL-2.0-only", "LGPL-2.0+": "LGPL-2.0-or-later", "LGPL-2.1": "LGPL-2.1-only",
-    "LGPL-2.1+": "LGPL-2.1-or-later", "LGPL-3.0": "LGPL-3.0-only", "LGPL-3.0+": "LGPL-3.0-or-later",
-    "AGPL-3.0": "AGPL-3.0-only", "eCos-2.0": "GPL-2.0-or-later WITH eCos-exception-2.0",
+    "GPL-1.0+": "GPL-1.0-or-later", "GPL-2.0+": "GPL-2.0-or-later", "GPL-3.0+": "GPL-3.0-or-later",
+    "LGPL-2.0+": "LGPL-2.0-or-later", "LGPL-2.1+": "LGPL-2.1-or-later", "LGPL-3.0+": "LGPL-3.0-or-later",
+    "eCos-2.0": "GPL-2.0-or-later WITH eCos-exception-2.0",
     "wxWindows": "GPL-2.0-or-later WITH WxWindows-exception-3.1", "StandardML-NJ": "SMLNJ",
     "BSD-2-Clause-FreeBSD": "BSD-2-Clause", "BSD-2-Clause-NetBSD": "BSD-2-Clause",
     "GPL-2.0-with-GCC-exception": "GPL-2.0-or-later WITH GCC-exception-2.0",
@@ -256,6 +256,16 @@ def normalize(text: str) -> tuple[str, str | None]:
     return ref_for(t), t
 
 
+_BARE_GNU = re.compile(r"(?:A|L)?GPL-\d\.\d")
+_SETTLED_GNU = re.compile(r"((?:A|L)?GPL-\d\.\d)-(?:only|or-later)")
+
+
+def _drop_bare_gnu(parts: list[str]) -> list[str]:
+    """A bare GNU id ("GPL-2.0") beside a settled id of its family ("GPL-2.0-only") is the same licence: dropped."""
+    settled = {m.group(1) for p in parts for m in _SETTLED_GNU.finditer(p)}
+    return [p for p in parts if not (_BARE_GNU.fullmatch(p) and p in settled)]
+
+
 def combine(lics: list[str]) -> tuple[str, dict[str, str]]:
     """One SPDX expression for all declared licences (AND), and {LicenseRef: original text} to declare: every
     LicenseRef the expression uses, with the declared wording when it stood alone, else its own name."""
@@ -270,6 +280,7 @@ def combine(lics: list[str]) -> tuple[str, dict[str, str]]:
                 refs.setdefault(tok, text if text is not None and tok == expr else tok[len("LicenseRef-"):])
         if expr not in parts:
             parts.append(expr)
+    parts = _drop_bare_gnu(parts)
     if not parts:
         return "", refs
     if len(parts) == 1:

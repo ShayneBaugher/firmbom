@@ -18,6 +18,7 @@ import re
 import struct
 from dataclasses import dataclass, field
 from functools import lru_cache
+from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -67,6 +68,10 @@ _LICENSE_FILE = re.compile(r"^/usr/share/(?:licenses|doc|licences)/(?P<pkg>[^/]+
                            r"(?:COPYING|LICEN[CS]E|NOTICE|COPYRIGHT|copyright|license|licence|generic_[^/]*)"
                            r"(?:[._-][^/]*)?$")
 MAX_LICENSE_TEXT = 1 << 20
+# copyright notices in binaries: the first files of a component, each scanned up to this size and string count
+MAX_BINARY_COPYRIGHT_FILES = 16
+MAX_BINARY_SCAN = 64 << 20
+MAX_BINARY_STRINGS = 200000
 _ART_OUT = re.compile(r"\.(?:odex|vdex|oat|art)$")
 _ART_DEX = re.compile(r"^(?P<d>.*)/oat/[^/]+/(?P<x>[^/@]+)\.(?:odex|vdex|art)$")
 _ART_BOOT = re.compile(r"^(?P<d>.*/framework)/(?:[^/]+/)?boot-(?P<x>[^/@]+)\.(?:oat|vdex|art)$")
@@ -324,6 +329,41 @@ def _add_prop(comp: "_Comp", key: str, value: str) -> None:
     if value not in vals:
         vals.append(value)
     comp.properties[key] = ", ".join(vals[:10])
+
+
+KNOWLEDGE_BASIS = "knowledge-base"
+
+
+@lru_cache(maxsize=1)
+def _knowledge_licences() -> dict[str, tuple[str, str]]:
+    """lower-case project name -> (licence, project) for the open-source projects firmbom's knowledge base names:
+    the signature pack's open-source entries and the fingerprint pack's projects (the signature entry wins)."""
+    import lzma
+
+    from ..analyze.signatures import DATA_FILE as SIG_FILE
+
+    PACK_FILE = Path(__file__).resolve().parents[1] / "data" / "fingerprints.json.xz"
+    out: dict[str, tuple[str, str]] = {}
+    for p in json.loads(lzma.decompress(PACK_FILE.read_bytes()).decode("utf-8")).get("projects", []):
+        if p.get("license") and p.get("name"):
+            out.setdefault(str(p["name"]).lower(), (p["license"], p["name"]))
+    for s in json.loads(SIG_FILE.read_text(encoding="utf-8")):
+        if s.get("origin") != "open-source" or not s.get("license"):
+            continue
+        for key in {str(s.get("name") or "").lower(), str(s.get("id") or "").lower()} - {""}:
+            out[key] = (s["license"], s.get("name") or key)
+    return out
+
+
+def _add_basis(comp: "_Comp", lic: str, basis: str) -> None:
+    """Record on which evidence a licence found in the image rests: ``firmbom:licence_basis`` lists
+    "<licence>: <basis>" entries. A licence from package metadata has no entry: its basis is the database."""
+    key = "firmbom:licence_basis"
+    entry = f"{lic}: {basis}"
+    vals = [v for v in comp.properties.get(key, "").split(" | ") if v]
+    if entry not in vals:
+        vals.append(entry)
+    comp.properties[key] = " | ".join(vals)
 
 
 def _strip_epoch_rev(v: str) -> str:
@@ -728,6 +768,8 @@ class Composer:
                     self.file_owner.setdefault(f, comp.key)
         # 6. licence texts shipped in the image (/usr/share/licenses/<pkg>/COPYING ...)
         self._license_files()
+        self._binary_copyright()
+        self._knowledge_declared()
         # 7. SBOMs shipped in the image: corroborate what was detected, report what was not
         self._reconcile_declared()
         # 8. a version below the release its own symbol versions require cannot be right
@@ -930,7 +972,7 @@ class Composer:
 
     def _license_files(self) -> None:
         try:
-            from ..analyze.licenses import MAX_STATEMENTS, copyright_statements, detect_licenses
+            from ..analyze.licenses import MAX_STATEMENTS, copyright_statements, licence_findings, merge_statements
         except Exception:  # noqa: BLE001
             return
         index: dict[str, list[Node]] = {}
@@ -959,24 +1001,62 @@ class Composer:
                     # Debian-family distribution, which built the package
                     dep5 = bool(_DOC_COPYRIGHT.search(n.path)) and text.lstrip().startswith("Format:") and \
                         "copyright-format" in text[:300]
-                    cache[n.path] = (detect_licenses(text), copyright_statements(text), dep5)
-                lics, statements, dep5 = cache[n.path]
+                    cache[n.path] = (licence_findings(text), copyright_statements(text), dep5)
+                found, statements, dep5 = cache[n.path]
                 if dep5:
                     comp.properties.setdefault("firmbom:distro_copyright", n.path)
-                for s in statements:
-                    if s not in comp.copyright and len(comp.copyright) < MAX_STATEMENTS:
-                        comp.copyright.append(s)
-                if not lics:
+                if statements:
+                    comp.copyright = merge_statements(comp.copyright + statements, MAX_STATEMENTS)
+                if not found:
                     continue
                 _add_prop(comp, "firmbom:license_file", n.path)
-                for lic in lics:
+                for lic, basis in found:
                     if declared:  # a declared licence stays; the shipped text is reported beside it
                         if lic not in declared:
                             _add_prop(comp, "firmbom:license_file_licenses", lic)
                     elif lic not in comp.licenses:
                         comp.licenses.append(lic)
+                    _add_basis(comp, lic, f"{basis} in {n.path}")
                 comp.evidence.append(Evidence("license:file", "licence text shipped in the image", n.path,
-                                              ", ".join(lics)[:200], 0.6))
+                                              ", ".join(lic for lic, _ in found)[:200], 0.6))
+
+    def _binary_copyright(self) -> None:
+        """Copyright notices inside the executables a component owns ("deflate 1.2.13 Copyright 1995-2022 Jean-loup
+        Gailly" in its strings) name the component's copyright holders: merged per holder into its statements."""
+        try:
+            from ..analyze.licenses import MAX_STATEMENTS, binary_copyright_statements, merge_statements
+        except Exception:  # noqa: BLE001
+            return
+        for comp in self.comps.values():
+            if comp.type in ("cryptographic-asset", "firmware") or comp.embedded_in or \
+                    len(comp.copyright) >= MAX_STATEMENTS:
+                continue
+            found: list[str] = []
+            for f in sorted(comp.files)[:MAX_BINARY_COPYRIGHT_FILES]:
+                n = self.nodes_by_path.get(f)
+                if n is None or n.fmt not in EXECUTABLE_FORMATS or not (0 < (n.size or 0) <= MAX_BINARY_SCAN):
+                    continue
+                found.extend(binary_copyright_statements(
+                    s for _, s in islice(self.facts.strings(n), MAX_BINARY_STRINGS)))
+            if found:
+                comp.copyright = merge_statements(comp.copyright + found, MAX_STATEMENTS)
+
+    def _knowledge_declared(self) -> None:
+        """An identified open-source component with no licence from its metadata or its shipped text gets the
+        licence of its project in firmbom's knowledge base, as declared (evidence method ``knowledge-base``), so it
+        is told apart from a licence concluded from text found in the image (see ``_add_basis``)."""
+        kb = _knowledge_licences()
+        for comp in self.comps.values():
+            if comp.licenses or comp.origin != ORIGIN_OSS or comp.type in ("firmware", "cryptographic-asset"):
+                continue
+            hit = kb.get(comp.name.lower()) or (kb.get(_base(comp.name)) if comp.name else None)
+            if hit is None:
+                continue
+            lic, project = hit
+            comp.licenses.append(lic)
+            comp.evidence.append(Evidence(KNOWLEDGE_BASIS, f"licence of the {project} project in firmbom's knowledge base",
+                                          comp.name, lic, 0.5))
+            _add_basis(comp, lic, f"{KNOWLEDGE_BASIS}: licence of project {project}, not read from the image")
 
     def _derived_ownership(self, listed: bool = False) -> None:
         """Files compiled on the device image from another shipped file belong to that file's owner:

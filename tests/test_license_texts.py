@@ -69,7 +69,8 @@ def test_mit_wrapped_in_a_c_comment():
 def test_spdx_ids_in_prose():
     found = detect_licenses("most library files use GPL-2.0+ OR Apache-2.0 dual license; other files GPL-2.0+")
     assert found == ["GPL-2.0-or-later", "Apache-2.0"]
-    assert detect_licenses("licensed under LGPL-2.1 terms") == ["LGPL-2.1-only"]
+    # a licence named in prose without a notice or a full text states no version choice: kept bare
+    assert detect_licenses("licensed under LGPL-2.1 terms") == ["LGPL-2.1"]
     assert detect_licenses("see LGPL-2.1.txt for details") == []
 
 
