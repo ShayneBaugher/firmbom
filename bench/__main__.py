@@ -22,6 +22,13 @@ def _mod(kind: str, corpus: str):
     return importlib.import_module(f"bench.{kind}.{corpus}")
 
 
+def available_corpora() -> list[str]:
+    """Every corpus with a scorer module (bench/scorers/<X>.py), A included: the gate's default list."""
+    from pathlib import Path
+    return sorted(p.stem for p in (Path(__file__).resolve().parent / "scorers").glob("*.py")
+                  if not p.stem.startswith("_") and p.stem.isupper())
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="bench")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -40,7 +47,7 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--commit")
     g = sub.add_parser("gate")
     g.add_argument("--phase", type=int, required=True)
-    g.add_argument("--corpora", nargs="*")
+    g.add_argument("--corpora", nargs="*", help="default: every corpus with a scorer")
     f = sub.add_parser("fuzz")
     f.add_argument("handler", help="a firmbom handler name, or 'all'")
     f.add_argument("--seconds", type=float, default=300)
@@ -76,10 +83,11 @@ def main(argv: list[str] | None = None) -> int:
         if commit.endswith("-dirty"):
             print("gate: commit the source first; a gate run must name a clean commit", file=sys.stderr)
             return 2
-        for corpus in a.corpora or []:
+        corpora = a.corpora if a.corpora is not None else available_corpora()
+        for corpus in corpora:
             _mod("scorers", corpus).score("heldout", commit)
         areas = compute(load_metrics("heldout", commit))
-        append_ledger({"phase": a.phase, "commit": commit, "corpora": a.corpora,
+        append_ledger({"phase": a.phase, "commit": commit, "corpora": corpora,
                        "scores": {k: v["score"] for k, v in areas.items()}})
         for k, v in areas.items():
             print(f"{k:16} {v['score']}")

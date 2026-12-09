@@ -7,11 +7,19 @@ ELF (a second view, in the detail only). Components come from ``scan.json``. The
 ``esp-idf-sbom``).
 
 Metrics (pooled over the split's items, headline image):
-  D.module_recall  = manifest modules found by name / manifest modules
-  D.wrong_rate     = wrong reported components / reported components that are not toolchain runtime
+  D.module_recall  = linked manifest modules found by name / linked manifest modules
+  D.wrong_rate     = wrong reported components / reported components that are not neutral
+  D.module_recall_all_listed (secondary, no threshold) = the same over every manifest module, linked or not
+
+esp-idf-sbom lists the build graph, not the linked code; a module counts for recall when it is linked into the
+item's ELF (``corpora/_d_truth.idf_module_linked``: compile units, marker symbols of prebuilt libraries; the
+``linked`` flag of truth.json, or decided at scoring time from the ELF for truth built before the flag). Zephyr
+truth already holds only the modules with sources compiled into the kernel target.
 
 A wrong component is a reported module whose version contradicts the manifest, or a reported module that the
-manifest does not list (toolchain runtime such as newlib, picolibc and libgcc is neutral in both).
+manifest does not list. Neutral on both sides: toolchain runtime (newlib, picolibc, libgcc; esp-idf-sbom's
+component-newlib and toolchain-*), the app component ``main`` and ``partition_table``; among reported components
+also the sample/project name and an unversioned component named after the scanned file itself (zephyr.bin).
 The detail keeps the per-family and per-target breakdowns, the ELF view, per-item counts and the wrong examples.
 """
 
@@ -23,6 +31,7 @@ from typing import Any
 
 from .. import common
 from ..corpora import D as corpus_d
+from ..corpora import _d_truth
 from ..scorecard import save_result
 from . import _d_match as m
 
@@ -46,19 +55,37 @@ def _components(run: Path) -> list[dict[str, Any]]:
 
 
 def _usable(truth: dict[str, Any], comps: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Drop components that name the sample application itself (the app is not a manifest module: neutral)."""
+    """Drop components that name the sample application itself (the app is not a manifest module: neutral), and
+    an unversioned component named after a scanned file of the item (zephyr.bin, the ELF: firmbom's unattributed
+    image component, the scanned program itself, as corpus C's SELF_NAMES)."""
     neutral = {m.norm(x) for x in truth.get("neutral", [])}
-    return [c for c in comps if m.norm(c["name"]) not in neutral]
+    self_names = {m.norm(x) for x in (truth.get("headline"), truth.get("elf")) if x}
+    return [c for c in comps if m.norm(c["name"]) not in neutral
+            and not (m.norm(c["name"]) in self_names and not c.get("version"))]
+
+
+def _with_linked(truth: dict[str, Any], item_dir: Path) -> list[dict[str, Any]]:
+    """Truth modules with their ``linked`` flag: from truth.json, or (truth built before the flag existed) decided
+    now from the item's ELF by the corpus truth code, so the rule applies without a rebuild."""
+    mods = truth["modules"]
+    if any("linked" in x for x in mods):
+        return mods
+    flags = _d_truth.linked_flags(truth, item_dir)
+    return [{**x, "linked": flags.get(x["name"])} for x in mods]
 
 
 def _sum(parts: list[dict[str, Any]]) -> dict[str, Any]:
     found = sum(p["found"] for p in parts)
     total = sum(p["total"] for p in parts)
+    found_all = sum(p.get("found_all", p["found"]) for p in parts)
+    total_all = sum(p.get("total_all", p["total"]) for p in parts)
     wrong = sum(p["wrong"] for p in parts)
     answered = sum(p["answered"] for p in parts)
     return {"found": found, "total": total, "wrong": wrong, "answered": answered,
             "module_recall": round(found / total, 4) if total else None,
-            "wrong_rate": round(wrong / answered, 4) if answered else None}
+            "wrong_rate": round(wrong / answered, 4) if answered else None,
+            "found_all": found_all, "total_all": total_all,
+            "module_recall_all_listed": round(found_all / total_all, 4) if total_all else None}
 
 
 def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
@@ -74,6 +101,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
     by_target: dict[str, list[dict[str, Any]]] = {}
     for item, img, tp in items:
         truth = json.loads(tp.read_text(encoding="utf-8"))
+        truth["modules"] = _with_linked(truth, tp.parent)
         run = _run(item, img, commit, "headline")
         res = m.match_components(truth["modules"], _usable(truth, _components(run)))
         head_parts.append(res)
@@ -88,8 +116,10 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
                        "answered": elf_res["answered"], "wrong_examples": elf_res["wrong_examples"][:10]}
         per_item[item] = {"family": truth["family"], "headline": truth["headline"],
                           "found": res["found"], "total": res["total"], "wrong": res["wrong"],
+                          "found_all": res["found_all"], "total_all": res["total_all"],
                           "answered": res["answered"], "missing": [p["key"] for p in res["per_module"]
-                                                                 if not p["found"]][:20],
+                                                                 if not p["found"] and p["linked"]][:20],
+                          "not_linked": [p["key"] for p in res["per_module"] if not p["linked"]],
                           "wrong_examples": res["wrong_examples"][:10], "elf_view": elf_rec,
                           "scan_components": len(_components(run))}
     overall = _sum(head_parts)
@@ -98,6 +128,9 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
         metrics["D.module_recall"] = overall["module_recall"]
     if overall["wrong_rate"] is not None:
         metrics["D.wrong_rate"] = overall["wrong_rate"]
+    if overall["module_recall_all_listed"] is not None:
+        # secondary (no threshold): recall over every manifest module, linked or not
+        metrics["D.module_recall_all_listed"] = overall["module_recall_all_listed"]
     detail = {
         "split": split, "commit": commit, "tool": TOOL, "items": sorted(i for i, _, _ in items),
         "firmbom_args": "-w only (default options)",
@@ -108,6 +141,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
         "per_item": per_item,
         "alias_table": m.ALIASES,
         "toolchain_neutral": sorted(m.NEUTRAL_RUNTIME),
+        "neutral_keys": sorted(m.NEUTRAL_KEYS),
     }
     save_result(split, commit, "D", metrics, detail)
     return metrics

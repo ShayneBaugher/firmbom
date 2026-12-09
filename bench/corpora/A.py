@@ -365,6 +365,54 @@ def build(limit: int | None = None, only: list[str] | None = None, parallel: int
     fail_path.write_text(json.dumps(prev, indent=1, sort_keys=True), encoding="utf-8")
 
 
+CHECKSEC_IMAGE = "firmbom-bench-j:1"  # corpus J's builder: checksec 2.6.0 (Debian trixie)
+
+
+def add_checksec(only: list[str] | None = None) -> None:
+    """Write ``items/<id>/checksec.json``: the checksec reading of every ELF file of a truth package (the files
+    A's scorer counts), taken in the corpus J builder image on the item's extracted rootfs (the Docker volume
+    ``fbx-<id>`` that the A scorer's baselines use). Truth for ``A.checksec_agreement``; nothing comes from
+    firmbom. Items that already have the file are skipped; the manifest records the new file's hash."""
+    from bench.scorers.A import extract_volume  # the same volume layout as the baselines (no firmbom code)
+    m = common.load_manifest(CORPUS)
+    tmp = common.data_root() / "tmp" / "A-checksec"
+    tmp.mkdir(parents=True, exist_ok=True)
+    ver = _docker("run", "--rm", CHECKSEC_IMAGE, "checksec", "--version", timeout=600, check=False).stdout.strip()
+    for item, tar, truth_path in items():
+        if only and item not in only:
+            continue
+        out = truth_path.parent / "checksec.json"
+        if out.exists() or not truth_path.exists():
+            continue
+        truth = json.loads(truth_path.read_text(encoding="utf-8"))
+        rels = sorted({e.lstrip("/") for p in truth["packages"] for e in (p.get("elf_files") or [])})
+        vol = extract_volume(item, tar.parent)
+        script = tmp / f"{item}.sh"
+        with open(script, "w", encoding="utf-8", newline="\n") as fh:  # LF: run by sh in the container
+            fh.write("cd /w/root\n" + "\n".join(
+                f"echo '@@{r}'; checksec --format=json --file='{r}' 2>/dev/null | tr -d '\\n'; echo"
+                for r in rels) + "\n")
+        p = _docker("run", "--rm", "-v", f"{vol}:/w:ro", "-v", f"{tmp.as_posix()}:/s:ro", CHECKSEC_IMAGE,
+                    "sh", f"/s/{item}.sh", timeout=7200)
+        readings: dict[str, Any] = {}
+        cur = None
+        for line in p.stdout.splitlines():
+            if line.startswith("@@"):
+                cur = line[2:]
+            elif cur and line.strip().startswith("{"):
+                try:
+                    readings["/" + cur] = next(iter(json.loads(line.strip()).values()))
+                except (ValueError, StopIteration):
+                    readings["/" + cur] = {"error": "unreadable checksec output"}
+        out.write_text(json.dumps({"item": item, "tool": "checksec", "version": ver, "image": CHECKSEC_IMAGE,
+                                   "readings": readings}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        rel = out.relative_to(common.corpus_dir(CORPUS)).as_posix()
+        if item in m["items"]:
+            m["items"][item].setdefault("files", {})[rel] = common.sha256_file(out)
+        print(f"[A] {item}: checksec readings for {len(readings)} of {len(rels)} ELF files", flush=True)
+    common.save_manifest(CORPUS, m)
+
+
 def items() -> list[tuple[str, Path, Path]]:
     """Built items as (item id, rootfs tar, truth.json)."""
     root = common.corpus_dir(CORPUS)

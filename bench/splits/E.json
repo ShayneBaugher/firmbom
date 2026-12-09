@@ -1,4 +1,7 @@
 {
+ "burned": {
+  "tp-link-tl-wpa4220-v5-tl-wpa4220-us-v5-220613": "a full firmbom scan was run on it while held out (2026-12-08 ~05:56, tmp/e-probe/trial.py, output tmp/e-trial/) and its E scorer row was printed; its kit variant (tp-link-tl-wpa4220-kit-v5-tl-wpa4220-us-v5-220613, same firmware file name) is already tuning"
+ },
  "corpus": "E",
  "heldout_share": 0.5,
  "items": {
@@ -200,7 +203,7 @@
   "tp-link-tl-wa901n-v6-tl-wa901n-eu-v6-220701": "heldout",
   "tp-link-tl-wpa4220-kit-v5-tl-wpa4220-us-v5-220613": "tuning",
   "tp-link-tl-wpa4220-kit-v5-tl-wpa4220-v5-221123": "tuning",
-  "tp-link-tl-wpa4220-v5-tl-wpa4220-us-v5-220613": "heldout",
+  "tp-link-tl-wpa4220-v5-tl-wpa4220-us-v5-220613": "tuning",
   "tp-link-tl-wpa4220-v5-tl-wpa4220-v5-221123": "tuning"
  },
  "salt": "bf50b0b9361a6176"

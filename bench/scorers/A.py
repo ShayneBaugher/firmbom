@@ -24,7 +24,18 @@ a package or its source; version equal after the same normalisation). This favou
 a conservative comparison.
 
 Metrics (firmbom): A.name_version_recall, A.wrong_rate (wrong_version + misnamed over counted),
-A.licence_unknown_rate (share of ok packages whose component has no licence), A.recall_margin_vs_best_open.
+A.licence_unknown_rate (share of ok packages whose component has no licence), A.recall_margin_vs_best_open (per
+baseline, firmbom's recall minus the baseline's over the items where that baseline ran; the smallest margin),
+A.checksec_agreement (per (ELF, feature) agreement of firmbom's hardening section with checksec 2.6.0, the readings
+of each item's ``checksec.json`` written by ``corpora.A.add_checksec``; absent when no item has readings).
+
+Baselines run once per baseline key (syft and trivy image ids, trivy's pinned database; ``_baseline_key``), not per
+firmbom commit; trivy runs with --skip-db-update. A failed baseline run is recorded in the item's detail and left
+out of the margin.
+
+``A.userland_status_share`` (thresholds, applicability area) is not computed here: it needs vulnerability findings
+with an applicability status (scans with --vulndb and the applicability work) and a definition of "userland" that
+the bench documents do not give.
 """
 
 from __future__ import annotations
@@ -194,22 +205,50 @@ def _trivy_cache() -> str:
     return p.as_posix()
 
 
-def _run_baseline(tool: str, item: str, image_dir: Path, commit: str) -> Path:
+BASELINE_IMAGES = {"syft": "anchore/syft:latest", "trivy": "aquasec/trivy:latest"}
+
+
+def _baseline_key() -> str:
+    """The baselines' runs depend on their container images and trivy's database, not on the firmbom commit (as
+    for corpora F and G): they are keyed by the image ids and the pinned database's UpdatedAt, so every scorecard
+    reuses them until one of those changes. syft has no database."""
+    parts = []
+    for tool, image in BASELINE_IMAGES.items():
+        try:
+            p = subprocess.run(["docker", "image", "inspect", "--format", "{{.Id}}", image],
+                               capture_output=True, text=True, timeout=120)
+            iid = p.stdout.strip().split(":")[-1][:12] if p.returncode == 0 and p.stdout.strip() else "unknown"
+        except (OSError, subprocess.SubprocessError):
+            iid = "unknown"
+        parts.append(f"{tool}-{iid}")
+    tdb = Path(_trivy_cache()) / "trivy" / "db" / "metadata.json"
+    try:
+        parts.append("tdb-" + "".join(ch for ch in json.loads(tdb.read_text(encoding="utf-8"))["UpdatedAt"][:16]
+                                      if ch.isdigit()))
+    except (OSError, ValueError, KeyError):
+        parts.append("tdb-none")
+    return "-".join(parts)
+
+
+def _run_baseline(tool: str, item: str, image_dir: Path, key: str) -> Path:
     """Run a baseline on the item's rootfs tar; the tar is extracted into a named volume (no package DB is
-    present, so the tool sees only what it can recognise from the files)."""
-    out_dir = common.runs_dir(CORPUS, tool, commit) / item
+    present, so the tool sees only what it can recognise from the files). Runs live under
+    ``runs/A/baseline/<key>/<item>/<tool>.json`` (``_baseline_key``)."""
+    out_dir = common.runs_dir(CORPUS, "baseline", key) / item
     out_dir.mkdir(parents=True, exist_ok=True)
     raw = out_dir / f"{tool}.json"
     if raw.exists():
         return raw
     vol = extract_volume(item, image_dir)
     if tool == "syft":
-        cmd = ["docker", "run", "--rm", "-v", f"{vol}:/w:ro", "anchore/syft:latest",
+        cmd = ["docker", "run", "--rm", "-v", f"{vol}:/w:ro", BASELINE_IMAGES["syft"],
                "dir:/w/root", "-o", "json"]
     elif tool == "trivy":
+        # the cached database is used as it is (pinned, part of the key): an update inside a run changes the
+        # baseline between items of one score and stalled runs that share the cache (see corpus F, 79053656)
         cmd = ["docker", "run", "--rm", "-v", f"{vol}:/w:ro", "-v", f"{_trivy_cache()}:/root/.cache/",
-               "aquasec/trivy:latest", "rootfs", "--list-all-pkgs", "--scanners", "vuln", "--timeout", "120m",
-               "--format", "json", "/w/root"]
+               BASELINE_IMAGES["trivy"], "rootfs", "--list-all-pkgs", "--scanners", "vuln", "--skip-db-update",
+               "--timeout", "120m", "--format", "json", "/w/root"]
     else:
         raise ValueError(tool)
     p = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=7200)
@@ -225,8 +264,44 @@ def _items(split: str) -> list[tuple[str, Path, Path]]:
     return [(i, img, tr) for i, img, tr in corpus_a.items() if common.split_of(CORPUS, i) == split]
 
 
+def _rel(firmbom_path: str) -> str:
+    """Rootfs path of a firmbom hardening entry ('rootfs-nodb.tar/usr/bin/x' -> 'usr/bin/x')."""
+    p = firmbom_path.replace("\\", "/").lstrip("./")
+    head, _, rest = p.partition("/")
+    return rest if head.endswith(".tar") else p
+
+
+def checksec_agreement(readings: dict[str, dict], scan: dict[str, Any]) -> dict[str, Any]:
+    """Per (binary, feature) agreement between firmbom's hardening section and checksec's readings
+    (``{rootfs path: checksec JSON}``, corpus A ``checksec.json``). Only binaries that firmbom's hardening section
+    lists are compared (``covered``), and only features both sides decide: checksec's definite answers
+    (``_j_match.checksec_compared``) minus the ones firmbom reports as ``unknown``."""
+    from bench.scorers._j_match import FIRMBOM_FEATURE, checksec_compared, checksec_missing
+    fb: dict[str, tuple[set[str], set[str]]] = {}
+    for b in ((scan.get("hardening") or {}).get("binaries") or []):
+        miss = {FIRMBOM_FEATURE.get(str(x).strip()) for x in b.get("missing", []) or []} - {None}
+        unk = {FIRMBOM_FEATURE.get(str(x).strip()) for x in b.get("unknown", []) or []} - {None}
+        fb[_rel(str(b.get("path", "")))] = (miss, unk)  # type: ignore[assignment]
+    compared = agree = covered = 0
+    disagree: list[dict[str, Any]] = []
+    for path, reading in sorted(readings.items()):
+        rel = path.lstrip("/")
+        if rel not in fb:
+            continue
+        covered += 1
+        miss, unk = fb[rel]
+        for f in sorted(checksec_compared(reading) - unk):
+            compared += 1
+            if (f in checksec_missing(reading)) == (f in miss):
+                agree += 1
+            else:
+                disagree.append({"path": rel, "feature": f, "checksec_missing": f in checksec_missing(reading)})
+    return {"binaries": len(readings), "covered": covered, "compared": compared, "agree": agree,
+            "disagreements": disagree}
+
+
 def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: bool = True,
-               run_missing: bool = True) -> dict[str, Any]:
+               run_missing: bool = True, baseline_key: str | None = None) -> dict[str, Any]:
     truth = json.loads(truth_path.read_text(encoding="utf-8"))
     run = common.runs_dir(CORPUS, "firmbom", commit) / item
     if not (run / "scan.json").exists():
@@ -247,10 +322,20 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
     for r in rows:
         tally[r["class"]] = tally.get(r["class"], 0) + 1
     detail["tally"] = tally
+    ck = truth_path.parent / "checksec.json"
+    if ck.exists():
+        scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
+        detail["checksec"] = checksec_agreement(json.loads(ck.read_text(encoding="utf-8")).get("readings", {}), scan)
     if baselines:
+        key = baseline_key or _baseline_key()
         for tool in BASELINES:
-            raw = _run_baseline(tool, item, img.parent, commit)
-            rep = baseline_components(tool, raw)
+            # one failed baseline run is recorded and left out of the margin; it does not lose the item or the score
+            try:
+                raw = _run_baseline(tool, item, img.parent, key)
+                rep = baseline_components(tool, raw)
+            except (RuntimeError, OSError, ValueError, subprocess.SubprocessError) as e:
+                detail[f"baseline_{tool}"] = {"error": f"{type(e).__name__}: {str(e)[:300]}", "counted": len(counted)}
+                continue
             ok = sum(1 for p in counted if classify_baseline(p, rep) == "ok")
             detail[f"baseline_{tool}"] = {"ok": ok, "counted": len(counted),
                                           "recall": ok / len(counted) if counted else None}
@@ -262,7 +347,8 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     inside the detail for the margin."""
     if tool != "firmbom":
         raise ValueError("A scorer computes firmbom metrics; baselines run inside it")
-    details = [score_item(i, img, tr, commit) for i, img, tr in _items(split)]
+    key = _baseline_key()
+    details = [score_item(i, img, tr, commit, baseline_key=key) for i, img, tr in _items(split)]
     counted = sum(d["counted"] for d in details)
     tally: dict[str, int] = {}
     unknown_ok = ok_total = 0
@@ -276,17 +362,37 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     ok = tally.get("ok", 0)
     wrong = tally.get("wrong_version", 0) + tally.get("misnamed", 0)
     recall = ok / counted if counted else 0.0
-    best_base = 0.0
+    # margin: per baseline, over the items where that baseline ran, firmbom's recall on the same items minus the
+    # baseline's; the best (smallest) margin counts. An item whose baseline failed is listed, not counted.
+    margins: dict[str, dict[str, Any]] = {}
     for tool_name in BASELINES:
-        tot = sum(d[f"baseline_{tool_name}"]["ok"] for d in details)
-        best_base = max(best_base, tot / counted if counted else 0.0)
-    metrics = {
+        ran = [d for d in details if "ok" in d.get(f"baseline_{tool_name}", {})]
+        n = sum(d["counted"] for d in ran)
+        if not n:
+            continue
+        base_r = sum(d[f"baseline_{tool_name}"]["ok"] for d in ran) / n
+        fb_r = sum(d["tally"].get("ok", 0) for d in ran) / n
+        margins[tool_name] = {"items": len(ran), "counted": n, "baseline_recall": base_r,
+                              "firmbom_recall_same_items": fb_r, "margin": fb_r - base_r,
+                              "failed_items": [d["item"] for d in details if d not in ran]}
+    metrics: dict[str, float] = {
         "A.name_version_recall": recall,
         "A.wrong_rate": wrong / counted if counted else 0.0,
         "A.licence_unknown_rate": unknown_ok / ok_total if ok_total else 0.0,
-        "A.recall_margin_vs_best_open": recall - best_base,
     }
+    if margins:
+        metrics["A.recall_margin_vs_best_open"] = min(v["margin"] for v in margins.values())
+    ck = [d["checksec"] for d in details if "checksec" in d]
+    ck_compared = sum(c["compared"] for c in ck)
+    if ck_compared:
+        metrics["A.checksec_agreement"] = sum(c["agree"] for c in ck) / ck_compared
     scorecard.save_result(split, commit, "A", metrics, {
-        "items": len(details), "counted": counted, "tally": tally, "best_baseline_recall": best_base,
-        "per_item": {d["item"]: {k: v for k, v in d.items() if k != "rows"} for d in details}})
+        "items": len(details), "counted": counted, "tally": tally, "baseline_runs": key, "baselines": margins,
+        "checksec": {"items_with_readings": len(ck), "compared": ck_compared,
+                     "binaries": sum(c["binaries"] for c in ck), "covered": sum(c["covered"] for c in ck),
+                     "disagreement_examples": [x for c in ck for x in c["disagreements"]][:50],
+                     "note": None if ck else "no checksec.json in the items: run corpora.A.add_checksec()"},
+        "per_item": {d["item"]: {k: (v if k != "checksec" else {kk: vv for kk, vv in v.items()
+                                                                  if kk != "disagreements"})
+                                 for k, v in d.items() if k != "rows"} for d in details}})
     return metrics

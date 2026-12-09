@@ -14,8 +14,8 @@ Metrics (tuning or heldout split):
 
 * ``K.copyright_holder_precision`` / ``K.copyright_holder_recall`` (added with the copyright work; separate from the
   licence metrics): micro-averaged over the Debian items, holder names of the copyright file's ``Copyright:`` lines
-  (``copyright_truth_holders``, normalised as firmbom normalises statements) against the normalised holders of the
-  component's ``copyright`` statements in scan.json. Recall is the share of named holders firmbom attaches.
+  (``copyright_truth_holders``) against the holders of the component's ``copyright`` statements in scan.json, both
+  read by the scorer's own ``holder_name`` (no firmbom code). Recall is the share of named holders firmbom attaches.
 
 Pure matching functions (``expr_ids``, ``item_row``, ``summarise``) do not touch the filesystem and are unit tested in
 ``bench/tests/test_k.py``.
@@ -28,12 +28,11 @@ import json
 import re
 import shutil
 import subprocess
-import sys
 import tarfile
 from pathlib import Path
 from typing import Any, Iterable
 
-from ..common import REPO, data_root, run_firmbom, runs_dir, split_of
+from ..common import data_root, run_firmbom, runs_dir, split_of
 from ..corpora.K import items as k_items
 from ..corpora._k_debian import parse_dep5_all_licences, to_spdx
 from ..scorecard import save_result
@@ -119,22 +118,39 @@ def _firmbom_copyright(scan_json: Path, component: str) -> list[str] | None:
     return None
 
 
-def _normalise_statement():
-    """firmbom's statement normaliser from the tree under test (REPO/src, whatever PYTHONPATH says)."""
-    src = str(REPO / "src")
-    if src not in sys.path:
-        sys.path.insert(0, src)
-    from firmbom.analyze.licenses import normalise_statement
+_LEAD = re.compile(r"(?i)^(?:copyright\b|\(c\)|©|:)\s*")
+_YEARS = re.compile(r"^(?:\d{4}(?:\s*[-–,/]\s*\d{2,4})*[\s,.]*)+")
+_HOLDER_END = re.compile(r"(?i)all rights reserved|<|\(|\[|;|\s+https?://|,?\s+e-?mail\b|\s+\||(?-i:(?<!\b[A-Z])\.\s+(?=[A-Z]))")
+_NOT_A_HOLDER = re.compile(r"(?i)\bcopyright\b|\blicen[cs]e\b|^(?:the\s+)?(?:holders?|owners?|authors?|name of)\b|"
+                           r"^(?:held|for|of|and|or|in|to|this|see|all|by)\b")
 
-    return normalise_statement
+
+def holder_name(statement: str) -> str | None:
+    """The holder of one copyright statement, lower case: leading "Copyright", "(C)" and "©" marks, the years
+    and a "by" are removed, the name ends at "All rights reserved", an address, a bracket or a semicolon, words
+    with an "@" are dropped and a final period is ignored ("Copyright (C) 1995-2024 Jean-loup Gailly
+    <jloup@gzip.org>" -> "jean-loup gailly"). None when nothing that names someone is left ("none", a year alone,
+    a template). The scorer's own rule; it is applied alike to the truth file and to firmbom's statements."""
+    s = " ".join((statement or "").split()).replace("Â©", "©")
+    prev = None
+    while prev != s:
+        prev = s
+        s = _LEAD.sub("", s)
+        s = _YEARS.sub("", s)
+    s = re.sub(r"(?i)^by\s+", "", s)
+    s = _HOLDER_END.split(s, maxsplit=1)[0]
+    s = " ".join(w for w in s.split() if "@" not in w)
+    s = s.strip(" \t.,:;-\"'©").lower()
+    if len(s) < 2 or not re.search(r"[a-z]", s) or s in ("none", "n/a", "pd", "public domain", "unknown"):
+        return None
+    if _NOT_A_HOLDER.search(s):
+        return None
+    return s
 
 
 def copyright_truth_holders(copyright_text: str) -> set[str]:
     """Holder names (lower case) of the ``Copyright:`` lines of a DEP-5 file: the field's first line and each
-    continuation line is one statement. Statements firmbom's normaliser cannot read as a holder are left out, so
-    this measures what is named, not the normaliser's own coverage."""
-    normalise_statement = _normalise_statement()
-
+    continuation line is one statement (``holder_name``). Statements that name no holder are left out."""
     stmts: list[str] = []
     in_field = False
     for line in copyright_text.splitlines():
@@ -147,21 +163,15 @@ def copyright_truth_holders(copyright_text: str) -> set[str]:
             in_field = False
     out: set[str] = set()
     for s in stmts:
-        n = normalise_statement(s) if s and s.lower() not in ("none", "n/a") else None
+        n = holder_name(s)
         if n is not None:
-            out.add(n[0].lower().rstrip("."))
+            out.add(n)
     return out
 
 
 def copyright_holder_counts(truth: set[str], pred_statements: list[str]) -> tuple[int, int, int]:
-    """(tp, fp, fn) of holder names: predicted holders are the normalised holders of firmbom's statements."""
-    normalise_statement = _normalise_statement()
-
-    pred: set[str] = set()
-    for s in pred_statements:
-        n = normalise_statement(s)
-        if n is not None:
-            pred.add(n[0].lower().rstrip("."))
+    """(tp, fp, fn) of holder names: predicted holders are the ``holder_name`` of firmbom's statements."""
+    pred = {n for n in (holder_name(s) for s in pred_statements) if n is not None}
     return len(truth & pred), len(pred - truth), len(truth - pred)
 
 

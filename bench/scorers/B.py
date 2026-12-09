@@ -13,7 +13,14 @@ package/kernel/linux) is identified by the Linux kernel at the image's kernel ve
 
   ok, unversioned, wrong_version, misnamed, missing   (see ``_b_match.py``)
 
-Kernel modules stay in the denominator and are also reported separately in ``by_category``.
+Kernel modules stay in the denominator and are also reported separately in ``by_category``. An out-of-tree kmod
+versioned with the kernel (kmod-button-hotplug 5.4.238-3) is identified as the kernel too; a mac80211-style kmod
+versioned ``<kernel>+<backports>`` is identified by its source names or ``backports`` at the backports release.
+
+Neutral packages: a userland package whose Makefile downloads nothing (``_b_match.openwrt_own_version``; truth
+field ``source_local``, or the same rule read from the release source trees for older truth) has only an
+OpenWrt-own version (mtd 26, fwtool 2, rpcd-mod-rrdns 20170710). It is left out of both metrics and its outcomes
+are reported under ``neutral_openwrt_own_version``.
 
 Metrics (per split, OpenWrt and Buildroot combined):
   B.name_version_recall  = ok / truth packages with an ELF file
@@ -35,6 +42,7 @@ from typing import Any
 
 from .. import common
 from ..corpora import B as corpus_b
+from ..corpora import _b_srcmap as _srcmap
 from ..scorecard import save_result
 from . import _b_match as m
 
@@ -91,6 +99,29 @@ def _category(name: str) -> str:
     return "kernel_module" if name.startswith("kmod-") else "userland"
 
 
+def _source_local(truth: dict[str, Any], p: dict[str, Any]) -> bool | None:
+    """The truth's ``source_local``; for truth built before that field existed, the same rule read from the
+    release's source trees (``_b_srcmap.local_source_dirs``, read only), so it applies without a rebuild."""
+    if "source_local" in p:
+        return p["source_local"]
+    rel, repo, src = truth.get("release"), p.get("src_repo"), p.get("source_path")
+    if not (rel and repo and src) or truth.get("kind") != "openwrt-rootfs":
+        return None
+    return _srcmap.local_source_dirs(rel, common.corpus_dir(CORPUS)).get(f"{repo}:{src}")
+
+
+def _split_neutral(truth: dict[str, Any], packages: list[dict[str, Any]]
+                   ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """(scored, neutral): neutral packages carry an OpenWrt-own version (``_b_match.openwrt_own_version``)."""
+    scored, neutral = [], []
+    for p in packages:
+        if m.openwrt_own_version(p["name"], p.get("source_path", ""), _source_local(truth, p)):
+            neutral.append(p)
+        else:
+            scored.append(p)
+    return scored, neutral
+
+
 def _classify_all(truth: dict[str, Any], packages: list[dict[str, Any]],
                   owners: dict[str, list[tuple[str, str]]]) -> list[dict[str, Any]]:
     kernel_version = truth.get("kernel_version", "")
@@ -115,19 +146,22 @@ def _score_item(truth: dict[str, Any], run: Path) -> dict[str, Any]:
     run_rec: dict[str, Any] = {}
     if (run / "run.json").exists():
         run_rec = json.loads((run / "run.json").read_text(encoding="utf-8"))
-    res: dict[str, Any] = {"kind": truth.get("kind", ""), "run_exit": run_rec.get("exit"), "packages": []}
-    elf_pkgs = [p for p in truth["packages"] if p.get("elf_files")]
+    res: dict[str, Any] = {"kind": truth.get("kind", ""), "run_exit": run_rec.get("exit"), "packages": [],
+                           "neutral": []}
+    elf_pkgs, neutral = _split_neutral(truth, [p for p in truth["packages"] if p.get("elf_files")])
     if not (run / "scan.json").exists():
         res["error"] = f"no scan.json (exit {run_rec.get('exit')})"
-        res["packages"] = [{"name": p["name"], "version": p.get("version", ""), "category": _category(p["name"]),
-                            "source_method": p.get("source_method", "none"), "outcome": m.MISSING,
-                            "elf_files": p["elf_files"][:5], "owners": []} for p in elf_pkgs]
+        for key, pkgs in (("packages", elf_pkgs), ("neutral", neutral)):
+            res[key] = [{"name": p["name"], "version": p.get("version", ""), "category": _category(p["name"]),
+                         "source_method": p.get("source_method", "none"), "outcome": m.MISSING,
+                         "elf_files": p["elf_files"][:5], "owners": []} for p in pkgs]
         return res
     scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
     comps = _load_components(scan)
-    wanted = {e for p in elf_pkgs for e in p["elf_files"]}
+    wanted = {e for p in elf_pkgs + neutral for e in p["elf_files"]}
     owners = _file_owners(run, comps, wanted)
     res["packages"] = _classify_all(truth, elf_pkgs, owners)
+    res["neutral"] = _classify_all(truth, neutral, owners)
     return res
 
 
@@ -155,12 +189,14 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     by_kind: dict[str, list[dict[str, Any]]] = {}
     by_cat: dict[str, list[dict[str, Any]]] = {}
     methods: dict[str, int] = {}
+    neutral: list[dict[str, Any]] = []
     for item, img, tp in items:
         truth = json.loads(tp.read_text(encoding="utf-8"))
         run = _ensure_run(item, img, commit, tool)
         res = _score_item(truth, run)
         kind = res["kind"] or "unknown"
         all_main += res["packages"]
+        neutral += [{**r, "item": item} for r in res["neutral"]]
         by_kind.setdefault(kind, []).extend(res["packages"])
         for r in res["packages"]:
             by_cat.setdefault(r["category"], []).append(r)
@@ -183,6 +219,11 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         "by_kind": {k: _rates(_counts(v)) for k, v in by_kind.items()},
         "by_category": {k: _rates(_counts(v)) for k, v in by_cat.items()},
         "source_method_counts": methods,
+        "neutral_openwrt_own_version": {
+            "rule": "userland package whose Makefile downloads nothing (source kept in the OpenWrt tree): its "
+                    "version is OpenWrt's own, with no upstream release; left out of every metric",
+            "counts": _counts(neutral),
+            "packages": sorted({f'{r["name"]} {r["version"]}' for r in neutral})},
         "per_item": per_item,
         "rules": {"ok": "identity name matches and same upstream version",
                   "unversioned": "identity name matches, firmbom gives no version",

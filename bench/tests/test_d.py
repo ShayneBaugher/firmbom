@@ -143,3 +143,55 @@ def test_cryptographic_assets_are_neutral():
              {"name": "ISRG Root X1", "version": "", "type": "cryptographic-asset"}]
     r = match_components(truth, comps)
     assert (r["found"], r["total"], r["wrong"], r["answered"]) == (1, 1, 0, 1)
+
+
+def test_newlib_main_partition_table_and_toolchain_are_neutral_on_both_sides():
+    truth = [{"name": "component-newlib", "version": "v5.4.5"}, {"name": "component-main", "version": ""},
+             {"name": "component-partition_table", "version": "v5.4.5"},
+             {"name": "toolchain-xtensa-esp-elf", "version": "esp-14.2.0"},
+             {"name": "component-log", "version": "v5.4.5"}]
+    comps = [{"name": "newlib", "version": ""}, {"name": "main", "version": ""},
+             {"name": "partition_table", "version": ""}, {"name": "log", "version": "5.4.5"}]
+    r = match_components(truth, comps)
+    assert (r["found"], r["total"], r["wrong"], r["answered"]) == (1, 1, 0, 1)
+
+
+def test_unlinked_modules_leave_recall_but_stay_in_the_manifest():
+    truth = [{"name": "component-log", "version": "v5.4.5", "linked": True},
+             {"name": "component-esp_driver_isp", "version": "v5.4.5", "linked": False},
+             {"name": "esp-idf", "version": "v5.4.5"}]  # no flag: kept
+    r = match_components(truth, [{"name": "log", "version": "5.4.5"}, {"name": "esp_driver_isp", "version": ""}])
+    assert (r["found"], r["total"]) == (1, 2)
+    assert (r["found_all"], r["total_all"]) == (2, 3)
+    assert r["wrong"] == 0 and r["answered"] == 2  # a report of an unlinked manifest module is not wrong
+
+
+def test_idf_module_linked_from_compile_units_and_markers():
+    from bench.corpora._d_truth import compile_units, idf_module_linked
+    elf = (b"\x00/opt/esp/idf/components/console/argtable3/arg_dstr.c\x00//IDF/components/heap/tlsf/tlsf.c\x00"
+           b"\x00btdm_controller_init\x00uECC_compute_public_key\x00")
+    cus = compile_units(elf)
+    frag = "pkg:github/espressif/esp-idf@5e2c#components/"
+    assert idf_module_linked({"name": "component-console", "purl": frag + "console"}, elf, cus, "esp32")
+    assert not idf_module_linked({"name": "component-esp_driver_isp", "purl": frag + "esp_driver_isp"}, elf, cus,
+                                 "esp32")
+    assert idf_module_linked({"name": "submodule-heap-tlsf", "purl": "pkg:github/espressif/tlsf@2867"}, elf, cus,
+                             "esp32")
+    assert not idf_module_linked({"name": "submodule-spiffs-spiffs", "purl": "pkg:github/pellepl/spiffs@ad90"},
+                                 elf, cus, "esp32")
+    # a prebuilt library: marker symbol, and only on its own chip
+    assert idf_module_linked({"name": "submodule-bt-controller/lib_esp32", "purl": ""}, elf, cus, "esp32")
+    assert not idf_module_linked({"name": "submodule-bt-controller/lib_esp32c3_family", "purl": ""}, elf, cus,
+                                 "esp32")
+    assert not idf_module_linked({"name": "submodule-esp_wifi-lib", "purl": ""}, elf, cus, "esp32")
+    assert idf_module_linked({"name": "micro-ecc", "purl": "pkg:github/kmackay/micro-ecc@24c6"}, elf, cus, "esp32")
+    assert idf_module_linked({"name": "esp-idf", "purl": "pkg:github/espressif/esp-idf@5e2c"}, elf, cus, "esp32")
+    assert idf_module_linked({"name": "component-main", "purl": ""}, elf, cus, "esp32") is None
+
+
+def test_scanned_file_itself_is_neutral():
+    from bench.scorers.D import _usable
+    truth = {"headline": "zephyr.bin", "elf": "zephyr.elf", "neutral": ["shell_module"]}
+    comps = [{"name": "zephyr.bin", "version": ""}, {"name": "shell_module", "version": ""},
+             {"name": "zephyr", "version": "3.7.2"}, {"name": "zephyr.elf", "version": "1.0"}]
+    assert [c["name"] for c in _usable(truth, comps)] == ["zephyr", "zephyr.elf"]

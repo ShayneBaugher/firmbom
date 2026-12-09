@@ -99,8 +99,15 @@ def debian_source_cves(tracker: dict[str, Any], src: str, version: str, release:
 # ---- Ubuntu OSV -------------------------------------------------------------------------------------------
 
 def _cve_of(adv: dict[str, Any]) -> str | None:
-    if str(adv.get("id", "")).startswith("CVE-"):
-        return adv["id"]
+    """The CVE that one OSV record is about. Ubuntu's records are ``UBUNTU-CVE-<cve>`` (the CVE named again in
+    ``upstream``); a plain ``CVE-`` id or a CVE alias (other OSV datasets) also counts. Ubuntu's notices (USN-*,
+    LSN-*) list several CVEs in ``upstream`` and are not about one CVE: None (each of their CVEs has its own
+    UBUNTU-CVE record)."""
+    i = str(adv.get("id", ""))
+    if i.startswith("CVE-"):
+        return i
+    if i.startswith("UBUNTU-CVE-"):
+        return i[len("UBUNTU-"):]
     for a in adv.get("aliases", []) or []:
         if str(a).startswith("CVE-"):
             return a
@@ -131,7 +138,9 @@ def _in_ranges(ver: debian_support.Version, ranges: list[dict[str, Any]]) -> boo
 
 
 def ubuntu_index(zip_path: Path, ecosystems: set[str]) -> tuple[dict[str, list[dict[str, Any]]], dict[str, str]]:
-    """Per ecosystem and source package, the ranges that apply; and CVE -> published date."""
+    """Per ecosystem and source package, the ranges that apply; and CVE -> published date (the ``published``
+    field of the CVE's own record: the CVE's publication date, for every CVE Ubuntu tracks, also used for the
+    Debian items, whose tracker JSON carries no dates)."""
     ranges: dict[str, list[dict[str, Any]]] = {}
     published: dict[str, str] = {}
     with zipfile.ZipFile(zip_path) as z:
@@ -143,7 +152,7 @@ def ubuntu_index(zip_path: Path, ecosystems: set[str]) -> tuple[dict[str, list[d
             if cve is None:
                 continue
             pub = adv.get("published")
-            if pub and (cve not in published or pub > published[cve]):
+            if pub and (cve not in published or pub < published[cve]):
                 published[cve] = pub
             for aff in adv.get("affected", []) or []:
                 pkg = aff.get("package") or {}

@@ -13,7 +13,8 @@ truth of built items after a truth-rule change (no Docker). Families so far:
 The builders are bench/corpora/_d_zephyr.py (``west spdx --init``, ``west build``, ``west spdx`` per item, with the
 output overlay of _d_zephyr.py) and bench/corpora/_d_idf.py. Truth is written by _d_truth.py: the modules compiled
 into a Zephyr image (west spdx packages with compiled files) and the components of esp-idf-sbom
-(CycloneDX, --rem-unused: only components linked into the image).
+(CycloneDX). esp-idf-sbom lists the build graph, not the linked code, so each ESP-IDF module also carries
+``linked`` (decided from the item's ELF, _d_truth.idf_module_linked); the scorer counts recall over linked modules.
 
 Each item directory ``<data root>/corpora/D/items/<id>/`` holds the flashable artifacts (Zephyr: zephyr.bin / zephyr.hex
 / zephyr.elf; ESP-IDF: merged-binary.bin, the app .bin, bootloader.bin, partition-table.bin, the ELF) and
