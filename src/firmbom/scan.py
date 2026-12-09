@@ -546,7 +546,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
             bids = {n.sha256: b for n in view.leaf_files() if n.fmt == "elf" and n.sha256
                     for b in [(facts.elf(n) or {}).get("build_id")] if b}
         known_c = known_candidates(view.leaf_files(), known_files,
-                                   [n for n in view.tree.nodes if n.kind == "symlink"], bids)
+                                   [n for n in view.tree.nodes if n.kind == "symlink"], bids,
+                                   arch_of=lambda n: (facts.elf(n) or {}).get("arch") or "")
         cands.extend(known_c)
     if debuginfod:
         from .debuginfod import candidates as debuginfod_candidates
