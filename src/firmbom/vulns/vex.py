@@ -13,6 +13,8 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
+from ..vex_io import bare_purl
+
 SUPPRESS = {"not_affected", "false_positive", "resolved", "resolved_with_pedigree"}
 STATES = SUPPRESS | {"exploitable", "in_triage"}
 
@@ -55,36 +57,95 @@ def load_vex(path: Path) -> list[dict[str, Any]]:
         analysis = {k: an[k] for k in ("state", "justification", "detail", "response") if an.get(k)}
         analysis["source"] = f"vex:{Path(path).name}"
         if targets:
-            rules.append({"id": v["id"], "targets": targets, "analysis": analysis})
+            rules.append({"id": v["id"], "targets": targets, "analysis": analysis, "source": analysis["source"]})
     return rules
 
 
-def apply_vex(findings: list, rules: list[dict[str, Any]], subjects: dict | None = None) -> int:
-    """Apply the first matching decision to each affected reference."""
+def _hash_reason(want: dict[str, str], have: dict[str, str] | None) -> str | None:
+    """Why a statement's hashes do not match the component's, or None when they agree."""
+    if not have:
+        return "the statement names hashes, and this scan has none for the component"
+    common = sorted(set(want) & set(have))
+    if not common:
+        return "the statement's hashes use no algorithm this scan has for the component"
+    for alg in common:
+        if want[alg].lower() != have[alg].lower():
+            return f"the statement's {alg} hash differs from the component's"
+    return None
+
+
+def apply_vex(findings: list, rules: list[dict[str, Any]], subjects: dict | None = None,
+              skipped: list[dict[str, Any]] | None = None) -> int:
+    """Apply the first matching decision to each affected reference.
+
+    A statement whose product is the component but whose version or hashes differ is not applied, and is appended
+    to ``skipped`` (when given) with the reason: an inherited triage is never applied silently.
+    Rules made by vex_io.rules_from_entries are keyed by package URL and are strict: a statement that names no
+    version, or whose hashes cannot be compared, is not carried over."""
     by_id: dict[str, list[dict]] = {}
     for rule in rules:
         by_id.setdefault(rule["id"], []).append(rule)
     result = []
     matched = 0
     subjects = subjects or {}
+    reported: set[tuple] = set()
+
+    def report(finding, ref, subject, rule, reason):
+        if skipped is None:
+            return
+        key = (finding.id, ref, rule.get("source"), reason)
+        if key in reported:
+            return
+        reported.add(key)
+        skipped.append({"vulnerability": finding.id,
+                        "component": (subject.purl if subject and subject.purl else ref),
+                        "version": (subject.version if subject else None) or finding.version or None,
+                        "source": rule.get("source"), "reason": reason})
+
     for finding in findings:
         active = []
         for ref in finding.affects or [finding.component]:
             subject = subjects.get(ref)
             version = (subject.version if subject else None) or finding.version
+            applied = False
             for rule in by_id.get(finding.id, ()):
-                target = rule["targets"].get(ref)
-                if target is None:
+                if rule.get("skip_reason"):
+                    report(finding, ref, subject, rule, rule["skip_reason"])
                     continue
-                purl, versions = target
-                if (purl and (not subject or purl != subject.purl)) or (versions and version not in versions):
-                    continue
+                if rule.get("by_purl"):
+                    if not subject or not subject.purl:
+                        continue
+                    target = rule["targets"].get(bare_purl(subject.purl))
+                    if target is None:
+                        continue
+                    purl, versions, hashes = target
+                    if not versions:
+                        reason = "the statement names no version, so it cannot be matched to this component"
+                    elif version != versions:
+                        reason = f"the statement is for version {versions}; this component is {version or 'unversioned'}"
+                    else:
+                        reason = _hash_reason(hashes, subject.hashes) if hashes else None
+                    if reason:
+                        report(finding, ref, subject, rule, reason)
+                        continue
+                else:
+                    target = rule["targets"].get(ref)
+                    if target is None:
+                        continue
+                    purl, versions = target[0], target[1]
+                    if purl and (not subject or purl != subject.purl):
+                        continue
+                    if versions and version not in versions:
+                        report(finding, ref, subject, rule,
+                               f"the statement is for version {sorted(versions)}; this component is {version}")
+                        continue
                 result.append(replace(finding, component=ref, affects=[ref],
                                       name=subject.name if subject else finding.name, version=version,
                                       analysis=dict(rule["analysis"])))
                 matched += 1
+                applied = True
                 break
-            else:
+            if not applied:
                 active.append(ref)
         if active:
             if finding.component in active:

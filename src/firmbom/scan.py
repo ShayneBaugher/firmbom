@@ -708,6 +708,18 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
         p = outdir / "vulnerabilities.csv"
         p.write_text(findings_csv(res.vulnerabilities["findings"]), encoding="utf-8", newline="")
         written["csv"] = p
+    if res.vulnerabilities and ("openvex" in formats or "csaf" in formats):
+        from .output.docid import _input_key, document_time
+        from .vex_io import entries_from_findings, revise, write_document
+        comps = {c.bom_ref: {"name": c.name, "version": c.version, "purl": c.purl, "cpe": c.cpe,
+                             "hashes": c.hashes} for c in res.components}
+        entries, vmeta = revise(entries_from_findings(res.vulnerabilities["findings"], comps), None, None,
+                                document_time(res.root), _input_key(res.root))
+        for fmt, name in (("openvex", "vex.openvex.json"), ("csaf", "vex.csaf.json")):
+            if fmt in formats:
+                p = outdir / name
+                p.write_text(write_document(fmt, entries, vmeta), encoding="utf-8", newline="\n")
+                written[fmt] = p
     if "tree" in formats:
         p = outdir / "tree.jsonl"
         with open(p, "w", encoding="utf-8") as f:
