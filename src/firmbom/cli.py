@@ -75,7 +75,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
             except (OSError, ValueError) as exc:
                 print(f"firmbom: {exc}", file=sys.stderr)
                 return 2
-        written = write_outputs(res, out, formats, timings=a.timings)
+        written = write_outputs(res, out, formats, timings=a.timings, cdx_version=a.cdx_version)
     finally:
         if tmp and not a.keep_work:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -612,6 +612,37 @@ def _policy_args(p: argparse.ArgumentParser) -> None:
                    help="exit with status 3 when an affected vulnerability is known to be exploited (CISA KEV)")
 
 
+def _cmd_sbom(a: argparse.Namespace) -> int:
+    import dataclasses
+    import json
+
+    from . import sbom_ops as so
+
+    try:
+        rc = 0
+        if a.sbom_cmd == "import":
+            doc = so.read_sbom(Path(a.sbom))
+            text = so.dump({"format": doc.format, "name": doc.name, "spec_version": doc.spec_version,
+                            "root": doc.root_key, "components": [dataclasses.asdict(c) for c in doc.components],
+                            "relationships": [list(r) for r in doc.relationships]})
+        elif a.sbom_cmd == "compare":
+            text = so.dump(so.compare(so.read_sbom(Path(a.a)), so.read_sbom(Path(a.b))))
+        elif a.sbom_cmd == "merge":
+            text = so.dump(so.merge(so.read_sbom(Path(a.supplier)), so.read_sbom(Path(a.scan))))
+        else:
+            r = so.validate(Path(a.sbom))
+            text = so.dump(r)
+            rc = 0 if r["valid"] else 1
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    if a.output:
+        Path(a.output).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+    return rc
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="firmbom", description="Firmware binary composition analysis: SBOM of open-source and proprietary components.")
     p.add_argument("--version", action="version", version=f"firmbom {__version__}")
@@ -619,7 +650,10 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("scan", help="scan a firmware image (file) or an extracted root filesystem (directory)")
     s.add_argument("image")
     s.add_argument("-o", "--output", default="firmbom-out", help="output directory")
-    s.add_argument("-f", "--format", nargs="+", default=FORMATS, choices=FORMATS + ["all"])
+    s.add_argument("-f", "--format", nargs="+", default=FORMATS, choices=FORMATS + ["spdx3", "all"],
+                   help="outputs to write; spdx3 (SPDX 3.0.1 JSON-LD, sbom.spdx3.json) is written only when asked for")
+    s.add_argument("--cdx-version", default="1.6", choices=["1.6", "1.7"],
+                   help="CycloneDX specification version of sbom.cdx.json (default 1.6)")
     s.add_argument("-w", "--workdir", help="extraction work directory (default: temporary, deleted afterwards)")
     s.add_argument("--keep-work", action="store_true", help="keep the extraction work directory")
     s.add_argument("--timeout", type=float, help="per-container extraction timeout in seconds (default 1800)")
@@ -716,6 +750,27 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--json", action="store_true")
     c.add_argument("--limit", type=int, default=60)
     c.set_defaults(fn=_cmd_compare)
+    sb = sub.add_parser("sbom", help="supplier SBOM operations: import, compare, merge, validate (CycloneDX 1.4-1.7, "
+                                     "SPDX 2.3 JSON or tag-value)")
+    sbs = sb.add_subparsers(dest="sbom_cmd", required=True)
+    si = sbs.add_parser("import", help="read an SBOM into firmbom's neutral component records (JSON)")
+    si.add_argument("sbom")
+    si.add_argument("-o", "--output", help="write the JSON here instead of stdout")
+    sc_ = sbs.add_parser("compare", help="added, removed, version-changed components, licence and supplier changes "
+                                         "between two SBOMs (any supported format)")
+    sc_.add_argument("a", metavar="A", help="the base SBOM")
+    sc_.add_argument("b", metavar="B", help="the SBOM compared against A")
+    sc_.add_argument("-o", "--output")
+    sm = sbs.add_parser("merge", help="combine a supplier SBOM with a firmbom scan (its sbom.cdx.json); each field "
+                                      "names its source, and unsupported claims and omitted components carry evidence")
+    sm.add_argument("supplier")
+    sm.add_argument("scan", help="firmbom's CycloneDX output (sbom.cdx.json)")
+    sm.add_argument("-o", "--output")
+    sv = sbs.add_parser("validate", help="bundled published schema (exit 1 on violations), plus firmbom's quality "
+                                         "profiles")
+    sv.add_argument("sbom")
+    sv.add_argument("-o", "--output")
+    sb.set_defaults(fn=_cmd_sbom)
     lc = sub.add_parser("licenses", help="licence compliance of an SBOM (scan.json or CycloneDX): categories, "
                                          "obligations, potential conflicts, third-party notices")
     lc.add_argument("sbom")
