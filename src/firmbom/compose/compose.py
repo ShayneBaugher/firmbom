@@ -1743,7 +1743,12 @@ class Composer:
         # a library whose real name is its project's release (libKF6Attica.so.6.13.0) joins only a build at that
         # release: KDE Frameworks 5 and 6 side by side are two builds of the same names
         if rel and comps:
-            comps = [c for c in comps if not c.version or c.version == rel]
+            same = [c for c in comps if not c.version or c.version == rel]
+            if not same:
+                # the one identified build's own minor line, at or before its release (apk-tools 2.14.4 ships
+                # libapk.so.2.14.0): the real name keeps the line's first release, the file is this build's
+                same = [c for c in comps if _same_line_not_newer(rel, c.version)] if len(comps) == 1 else []
+            comps = same
             if not comps:
                 # another release of the same series (libQt5Contacts.so.5.0.0 of a qtpim snapshot beside Qt
                 # 5.15.10) is a module's own number, not a second build of the project
@@ -4482,6 +4487,18 @@ def _release_named(name: str, release: str | None = None) -> bool:
 @lru_cache(maxsize=1)
 def _so_release_exact_only() -> frozenset[str]:
     return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("exact_only", ()))
+
+
+_LINE = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?(?![\d.])")
+
+
+def _same_line_not_newer(rel: str, version: str | None) -> bool:
+    """``rel`` (a library real name's release) is on ``version``'s major.minor line and not past it: 2.14.0 for
+    2.14.4, not 2.14.5 or 2.15.0."""
+    a, b = _LINE.match(rel or ""), _LINE.match(version or "")
+    if not a or not b or a.group(1, 2) != b.group(1, 2):
+        return False
+    return int(a.group(3) or 0) <= int(b.group(3) or 0)
 
 
 def _release_off_series(name: str, release: str) -> bool:
