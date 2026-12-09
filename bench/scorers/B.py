@@ -98,7 +98,7 @@ def _classify_all(truth: dict[str, Any], packages: list[dict[str, Any]],
     for p in packages:
         names, version = m.truth_identity(
             p["name"], p.get("version", ""), p.get("source_basename", ""), p.get("src_pkg_name", ""),
-            bool(p.get("in_tree_kernel")), kernel_version)
+            bool(p.get("in_tree_kernel")), kernel_version, p.get("elf_files") or [])
         pair: list[tuple[str, str]] = []
         for e in p["elf_files"]:
             pair.extend(owners.get(e, []))

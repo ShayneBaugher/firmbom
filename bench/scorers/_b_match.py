@@ -4,14 +4,17 @@ Name rule
   Two names match when, after lower-casing and mapping ``_`` and ``.`` to ``-``, they are equal, or are equal
   once a leading ``lib`` is removed from both (``libcurl`` == ``curl``, ``libc`` == ``libc``).
   A truth package has two names: its package name and, for OpenWrt, the basename of its feed ``Source``
-  path (``libc`` -> ``toolchain/musl`` -> ``musl``). Either may match the firmbom component name.
+  path (``libc`` -> ``toolchain/musl`` -> ``musl``). Either may match the firmbom component name. A package name
+  that carries the library's ABI version also counts without it, when the suffix is its own soname's version
+  (``libjson-script20230523`` with ``libjson_script.so.20230523`` -> ``libjson-script``; see ``abi_stripped``).
 
 Version rule (``upstream_version``)
   Applied to both sides with the same function:
   1. drop an epoch (``N:``);
-  2. drop a trailing release suffix (``-r12`` or ``-12``, OpenWrt and Debian style);
+  2. drop a trailing release suffix (``-r12``, ``-12`` or ``-16.3``, OpenWrt and Debian style), then a trailing
+     ``-stable`` channel tag (``5.5.3-stable``);
   3. drop a git snapshot marker and everything after it: ``~<hex>``, ``+git...``, ``-git...``, ``_git...``,
-     and a trailing ``-g<hex>``;
+     ``.git...``, a trailing ``-g<hex>``, and a trailing ``-<hex>`` source hash with at least one letter;
   4. drop a trailing ``-<YYYY-MM-DD>-<hex>`` git date-and-hash (keeps the date only if the version is nothing else).
   Versions equal after this rule are the same upstream version.
 
@@ -62,10 +65,12 @@ def names_match(a: str, b: str) -> bool:
 
 _EPOCH = re.compile(r"^\d+:")
 _GIT_TILDE = re.compile(r"~[0-9a-fA-F]{6,40}$")
-_GIT_TAIL = re.compile(r"[+_-]git[-0-9A-Za-z.]*$")
+_GIT_TAIL = re.compile(r"[+_.-]git[-0-9A-Za-z.]*$")
 _GIT_HASH = re.compile(r"-g[0-9a-fA-F]{6,40}$")
 _DATE_HASH = re.compile(r"(^|-)(\d{4}-\d{2}-\d{2})-[0-9a-fA-F]{6,40}$")
-_RELEASE = re.compile(r"-r?\d+$")
+_RELEASE = re.compile(r"-r?\d+(?:\.\d+)?$")  # OpenWrt PKG_RELEASE can carry a dot (2.80-16.3)
+_HEX_TAIL = re.compile(r"-(?=[0-9]*[a-f])[0-9a-f]{7,40}$")
+_STABLE = re.compile(r"-stable$")  # an upstream tag naming its channel (wolfSSL v5.5.3-stable)
 
 
 def upstream_version(v: str | None) -> str:
@@ -74,9 +79,11 @@ def upstream_version(v: str | None) -> str:
     s = v.strip()
     s = _EPOCH.sub("", s)
     s = _RELEASE.sub("", s)          # 1.2.5-r4 -> 1.2.5 ; 2024.10.16~38eccbb1-r1 -> 2024.10.16~38eccbb1
+    s = _STABLE.sub("", s)           # 5.5.3-stable -> 5.5.3
     s = _GIT_TILDE.sub("", s)        # 2024.10.16~38eccbb1 -> 2024.10.16
     s = _DATE_HASH.sub(r"\1\2", s)   # 2024-01-02-abcdef12 -> 2024-01-02 ; 1.0-2024-01-02-abcdef12 -> 1.0-2024-01-02
     s = _GIT_HASH.sub("", s)         # 1.2-g1a2b3c4 -> 1.2
+    s = _HEX_TAIL.sub("", s)         # 5.9-8fab0c9e -> 5.9 (a source hash; at least one letter, so not a date)
     s = _GIT_TAIL.sub("", s)         # 1.0+git20200101 -> 1.0
     return s
 
@@ -95,13 +102,33 @@ def kernel_version_of(kmod_version: str | None) -> str:
     return upstream_version(kmod_version)
 
 
+_SONAME_VER = re.compile(r"\.so\.([0-9A-Za-z][0-9A-Za-z.]*)$")
+
+
+def abi_stripped(name: str, elf_files: list[str]) -> str | None:
+    """OpenWrt appends a library's ABI version to its package name (libjson-script20230523, libuuid1,
+    libjson-c5). The suffix is removed only when it equals the version part of one of the package's own ELF
+    sonames (libjson_script.so.20230523, libuuid.so.1, libjson-c.so.5) or its leading part, never guessed."""
+    for e in elf_files:
+        m = _SONAME_VER.search(e.rsplit("/", 1)[-1])
+        if not m:
+            continue
+        parts = m.group(1).split(".")
+        for k in range(len(parts), 0, -1):
+            suffix = ".".join(parts[:k])
+            if name.endswith(suffix) and len(name) > len(suffix) + 1:
+                return name[: -len(suffix)]
+    return None
+
+
 def truth_identity(name: str, version: str, src_basename: str, src_pkg_name: str, in_tree_kernel: bool,
-                   kernel_version: str) -> tuple[list[str], str]:
+                   kernel_version: str, elf_files: list[str] | None = None) -> tuple[list[str], str]:
     """(names, version) that a firmbom component must match for a truth package (see the docstring)."""
     if in_tree_kernel and kernel_version:
         return list(KERNEL_NAMES), kernel_version
     names = [name]
-    for extra in (src_basename, src_pkg_name):
+    base = abi_stripped(name, elf_files or [])
+    for extra in (base, src_basename, src_pkg_name):
         if extra and extra not in names:
             names.append(extra)
     return names, version

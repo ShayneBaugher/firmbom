@@ -19,9 +19,23 @@ from bench.scorers._b_match import (MISNAMED, MISSING, OK, UNVERSIONED, WRONG_VE
     ("1.2-g1a2b3c4", "1.2"),
     ("8.2.2", "8.2.2"),
     ("", ""),
+    ("2.80-16.3", "2.80"),
+    ("5.5.3-stable-1", "5.5.3"),
+    ("2.4.8.git-2020-10-03-3", "2.4.8"),
+    ("5.9-8fab0c9e-3", "5.9"),
 ])
 def test_upstream_version(raw, expected):
     assert upstream_version(raw) == expected
+
+
+def test_abi_suffix_is_dropped_only_when_it_is_the_soname_version():
+    from bench.scorers._b_match import abi_stripped
+    assert abi_stripped("libjson-script20230523", ["/lib/libjson_script.so.20230523"]) == "libjson-script"
+    assert abi_stripped("libuuid1", ["/usr/lib/libuuid.so.1.3.0"]) == "libuuid"
+    assert abi_stripped("libpcre2-8", ["/usr/lib/libpcre2-8.so.0.11.2"]) is None
+    assert abi_stripped("dnsmasq", ["/usr/sbin/dnsmasq"]) is None
+    names, _ = truth_identity("libuuid1", "2.39-2", "util-linux", "util-linux", False, "", ["/usr/lib/libuuid.so.1"])
+    assert names == ["libuuid1", "libuuid", "util-linux"]
 
 
 def test_same_upstream_version_across_release_suffixes():
