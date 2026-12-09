@@ -508,6 +508,13 @@ def _own_banner(c: Candidate) -> bool:
     return c.properties.get("firmbom:identity_basis") == "own-banner"
 
 
+def _kernel_part(c: Candidate) -> bool:
+    """An in-tree kernel module attributed to the kernel: a loadable piece of the kernel build itself, not a copy
+    of the kernel compiled into another program, so the kernel release the image states (its module tree, boot
+    files) is the module's release too."""
+    return c.cpe == "linux:linux_kernel" and bool(c.properties.get("firmbom:kernel_module"))
+
+
 def file_relates(sig: Candidate, path: str) -> bool:
     """Does the file's name say it *is* this component (rather than embedding it)?"""
     if sig.properties.get("firmbom:identity_basis") == "own-banner":
@@ -739,7 +746,7 @@ class Composer:
             for c in lst:
                 if c.properties.get("firmbom:identity_basis") == "header-instantiation":
                     continue  # headers compiled into this program: another file's release is not this one's
-                if not c.version and c.files and self._in_code(c) and \
+                if not c.version and c.files and self._in_code(c) and not _kernel_part(c) and \
                         not any(file_relates(c, f) for f in c.files):
                     continue  # a copy compiled into another program: the system library's release is not its own
                 if not c.version and (own_versions == versions or not _own_banner(c)):
@@ -754,6 +761,7 @@ class Composer:
         self._merge_same_package()
         self._derived_ownership(listed=True)  # again: sources placed in step 3 (a jar named by its own manifest)
         self._members_leave_build_groups()
+        self._realname_release_versions()
         # 4. unattributed executables
         self._proprietary()
         for f, labels in self.file_compilers.items():
@@ -777,6 +785,51 @@ class Composer:
         # 9. a package's library whose file name states another release of the same series
         self._file_name_releases()
         return list(self.comps.values())
+
+    def _realname_release_versions(self) -> None:
+        """An identified project without a release (found by its code or symbols, not a version string) owning its
+        own shared libraries whose real names state a full release (libmbedtls.so.2.28.9): that release, when the
+        project is one that names its libraries by release (data/so_release.json: Mbed TLS, zlib, ncurses) and
+        every such library agrees. Most projects put an ABI number there instead (libmnl.so.0.2.0 is libmnl 1.0.5,
+        libxml2.so.16.1.3 is libxml2 2.15.3), so a real name says nothing of the release for a project not listed;
+        a two-part number (libfoo.so.1.3) may be a soname series and is not used either."""
+        from ..analyze.signatures import get_database
+        db = get_database()
+        named: dict[str, list[_Comp]] = {}
+        for c in self.comps.values():
+            named.setdefault(_norm(c.name), []).append(c)
+        for comp in list(self.comps.values()):
+            if comp.version or comp.type == "cryptographic-asset" or not comp.files or \
+                    any(o.version for o in named.get(_norm(comp.name), ()) if o is not comp):
+                continue
+            sid = comp.properties.get("firmbom:signature")
+            sigs = [s for s in db.signatures.values() if s.id == sid or _norm(s.name) == _norm(comp.name)]
+            if not sigs:
+                continue
+            releases: dict[str, str] = {}
+            for f in sorted(comp.files):
+                if comp.owner and self.file_owner.get(f, comp.key) != comp.key:
+                    continue  # listed, but another component owns it
+                base = f.rsplit("/", 1)[-1]
+                m = _SO_RELEASE.search(base)
+                if m is None or base.startswith("ld-"):
+                    continue
+                rel = _major_in_name_release(base) or (
+                    m.group(1) if _release_named(base.split(".so", 1)[0], m.group(1)) else None)
+                if rel is None or rel.count(".") < 2:
+                    continue
+                low = base.lower()
+                # the library is the project's own by name: a member or hint file, or a file hint in its name
+                if any(self._is_member_file(s, f) or any(rx.fullmatch(low) for rx in s.hint_files)
+                       or any(hint_in_name(h, low) for h in s.file_hints) for s in sigs):
+                    releases[f] = rel
+            if len(set(releases.values())) != 1:
+                continue
+            f, rel = min(releases.items())
+            comp.version = rel
+            comp.properties["firmbom:version_basis"] = "library file name"
+            comp.evidence.append(Evidence("filename-version", "release in the real name of the project's library",
+                                          location=f, quote=f.rsplit("/", 1)[-1], confidence=0.5))
 
     def _file_name_releases(self) -> None:
         """A package database entry (libmbedtls 2.14.1-1) owning a library whose file name states a full release
@@ -4121,8 +4174,10 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         deps[src] = sorted(set(deps.get(src, [])) | dsts)
     file_owner = {f: refs[k] for f, k in comp.file_owner.items() if k in refs}
     # a file a reported component lists is owned by it when no claim survived (the claimant was merged away or
-    # the file was added to the component's list without a claim): component files and ownership agree
-    for c in sorted(raw, key=lambda c: (bool(c.embedded_in), refs.get(c.key, ""))):
+    # the file was added to the component's list without a claim): component files and ownership agree. A
+    # cryptographic asset (an algorithm's constant tables, a certificate) is content of the file, never its owner
+    # while a software component lists the file: it comes last
+    for c in sorted(raw, key=lambda c: (c.type == "cryptographic-asset", bool(c.embedded_in), refs.get(c.key, ""))):
         if c.key in refs:
             for f in sorted(c.files):
                 file_owner.setdefault(f, refs[c.key])

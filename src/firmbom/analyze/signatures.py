@@ -307,6 +307,11 @@ _PRERELEASE = re.compile(r"[-~.]?(?:devel|rc\d*|alpha\d*|beta\d*|pre\d*)(?![A-Za
 
 
 def _version(m: re.Match) -> str | None:
+    if "date" in m.re.groupindex and "commit" in m.re.groupindex and m.group("date") and m.group("commit"):
+        # a git snapshot of a project that makes no releases, stated as its commit and commit date ("c5dccea9...
+        # (2021-01-31)"): named the way distributions name such snapshots, the date then the abbreviated commit
+        # (OpenWrt's PKG_SOURCE_DATE-<8 hex>: "2021-01-31-c5dccea9")
+        return f"{m.group('date')}-{m.group('commit')[:8].lower()}"
     if "major" in m.re.groupindex and "minor" in m.re.groupindex:
         # a packed release number ("21503": LIBXML_VERSION 2.15.3): the groups give the parts
         parts = [m.group(k) for k in ("major", "minor", "patch") if k in m.re.groupindex and m.group(k)]
