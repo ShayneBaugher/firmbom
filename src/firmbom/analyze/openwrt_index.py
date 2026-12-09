@@ -1,0 +1,188 @@
+"""OpenWrt distribution file lists: the package that installs a file, for images that say which OpenWrt they are.
+
+Many OpenWrt binaries state no version of their own. ubus, uci, procd, netifd and odhcpd carry git snapshot
+versions ("2022-02-21-b32a0e17-1") that the binary never prints, and an image whose package database was removed
+has nothing else to say which one it is. The release an image states (``/etc/openwrt_release``: DISTRIB_RELEASE,
+DISTRIB_ARCH, DISTRIB_TARGET) is enough: the official package feeds of that release list the install path of
+every ELF file they ship. ``data/openwrt_index.json.xz`` (built by ``tools/build_openwrt_index.py``) holds those
+lists, per release and architecture (feed packages) and per release and target (kernel modules and target
+packages).
+
+Rules:
+  * Only when the image states an OpenWrt release and architecture that the pack has. Nothing else fires.
+  * A file at a listed path is assigned to the listed package at its listed version. The basis is
+    "distribution file list for OpenWrt <release> <arch>", with evidence confidence below a package database.
+  * A file a package database or known-file hash already owns is left alone.
+  * A version a binary or another detector states is never replaced: a different listed version is recorded
+    as a conflict (evidence and a property on the stated sighting) and the file is not assigned.
+  * Paths absent from the pack are left alone.
+  * A kernel module built from the kernel tree (kmod-* whose version's upstream part is the kernel version of
+    its /lib/modules/<kver>/ directory) is left to the kernel identification: it is the kernel's module.
+
+The pack is read from ``FIRMBOM_OPENWRT_INDEX`` when that names a file, else from the bundled data file.
+"""
+
+from __future__ import annotations
+
+import logging
+import os
+import re
+from functools import lru_cache
+from pathlib import Path
+from typing import Any
+
+from ..model import ORIGIN_OSS, Candidate, Evidence
+from .detectors._util import detection_roots, guess_type, parse_kv, read_text
+
+log = logging.getLogger("firmbom.openwrt_index")
+
+FORMAT = "firmbom-openwrt-index/1"
+PACK_ENV = "FIRMBOM_OPENWRT_INDEX"
+BUNDLED = Path(__file__).resolve().parents[1] / "data" / "openwrt_index.json.xz"
+RELEASE_FILE = "/etc/openwrt_release"
+CONFIDENCE = 0.8
+
+
+def _pack_path() -> Path | None:
+    env = os.environ.get(PACK_ENV)
+    if env is not None:
+        return Path(env) if env.strip() else None
+    return BUNDLED if BUNDLED.is_file() else None
+
+
+@lru_cache(maxsize=2)
+def _load(path_str: str) -> dict[str, Any] | None:
+    import json
+    import lzma
+
+    try:
+        with lzma.open(path_str, "rt", encoding="utf-8") as f:
+            doc = json.load(f)
+    except (OSError, ValueError, lzma.LZMAError) as exc:
+        log.warning("OpenWrt index %s unreadable: %s", path_str, exc)
+        return None
+    if not isinstance(doc, dict) or doc.get("format") != FORMAT or not isinstance(doc.get("packs"), dict):
+        log.warning("OpenWrt index %s has an unknown format", path_str)
+        return None
+    return doc
+
+
+def load(path: Path | None = None) -> dict[str, Any] | None:
+    """The pack document, or None when there is no pack (then nothing fires)."""
+    p = Path(path) if path is not None else _pack_path()
+    return _load(str(p)) if p is not None else None
+
+
+def release_facts(root) -> dict[str, str] | None:
+    """{release, arch, target} the root's /etc/openwrt_release states, or None when it states no OpenWrt release."""
+    text = read_text(root, RELEASE_FILE, 8192)
+    if not text:
+        return None
+    kv = parse_kv(text)
+    rel, arch = kv.get("DISTRIB_RELEASE", "").strip(), kv.get("DISTRIB_ARCH", "").strip()
+    if not rel or not arch:
+        return None
+    return {"release": rel, "arch": arch, "target": kv.get("DISTRIB_TARGET", "").strip()}
+
+
+_KERNEL_DIR = re.compile(r"^/lib/modules/([^/]+)/")
+_UPSTREAM = re.compile(r"^(\d+\.\d+\.\d+)")
+
+
+def _in_tree_kmod(path: str, name: str, version: str) -> bool:
+    """A kmod built from the kernel tree: its version's upstream part is the kernel version its directory
+    (/lib/modules/<kver>/) names. The kernel identifies those (every kernel module of the image is its
+    kernel's), so the package name is not given to them. Out-of-tree kmods keep their own package."""
+    if not name.startswith("kmod-"):
+        return False
+    d, u = _KERNEL_DIR.match(path), _UPSTREAM.match(version or "")
+    return bool(d and u and d.group(1) == u.group(1))
+
+
+def _lookup(pack: dict[str, Any], facts: dict[str, str]) -> list[tuple[str, dict[str, Any]]]:
+    """The pack entries that apply to an image: its target's kernel modules and target packages first, then its
+    architecture's feed packages. Each entry is (key, entry)."""
+    out: list[tuple[str, dict[str, Any]]] = []
+    rel = facts["release"]
+    for key in (f"{rel}|{facts['target']}" if facts["target"] else "", f"{rel}|{facts['arch']}"):
+        entry = pack["packs"].get(key) if key else None
+        if isinstance(entry, dict) and isinstance(entry.get("files"), dict):
+            out.append((key, entry))
+    return out
+
+
+def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None) -> list[Candidate]:
+    """Package sightings for the files of OpenWrt images that state a release the pack covers.
+
+    ``cands``: the sightings already made. They are read for ownership and stated versions, and a conflicting
+    stated version gets evidence and a property; they are not otherwise changed.
+    """
+    from ..compose.compose import versions_agree  # compose imports this package's siblings: import late
+
+    pack = pack if pack is not None else load()
+    if not pack:
+        return []
+    claims: dict[str, list[Candidate]] = {}
+    for c in cands:
+        for f in c.files:
+            claims.setdefault(f, []).append(c)
+    out: list[Candidate] = []
+    for root in detection_roots(view):
+        facts = release_facts(root)
+        if facts is None:
+            continue
+        entries = _lookup(pack, facts)
+        if not entries:
+            continue
+        release_node = root.lget(RELEASE_FILE)
+        where = release_node.path if release_node is not None else RELEASE_FILE
+        # (entry key, package index) -> root-relative paths the image has
+        hits: dict[tuple[str, int], tuple[dict[str, Any], list[str]]] = {}
+        for rel_path in root.paths():
+            for key, entry in entries:
+                idx = entry["files"].get(rel_path)
+                if idx is not None:
+                    hits.setdefault((key, idx), (entry, []))[1].append(rel_path)
+                    break
+        for (key, idx), (entry, rel_paths) in sorted(hits.items()):
+            name, version, source, feed = entry["packages"][idx]
+            files: list[str] = []
+            for rel_path in sorted(rel_paths):
+                node = root.lget(rel_path)
+                if node is None or node.kind != "file":
+                    continue
+                vpath = node.path  # the image's path, with its container: "image.tar/usr/bin/x"
+                if _in_tree_kmod(rel_path, name, version):
+                    continue  # the kernel's module: identified through the kernel, not its package
+                claimed = claims.get(vpath, [])
+                if any(c.owns_files for c in claimed):
+                    continue  # a package database or known-file hash owns it: left alone
+                conflict = [c for c in claimed if c.version and not versions_agree(c.version, version)]
+                if conflict:
+                    for c in conflict:
+                        c.evidence.append(Evidence(
+                            method="openwrt-index",
+                            detail=(f"OpenWrt {facts['release']} {facts['arch']} lists this file in {name} "
+                                    f"{version}; the stated version is kept"),
+                            location=vpath, quote=f"Package: {name}\nVersion: {version}", confidence=0.3))
+                        c.properties.setdefault("firmbom:openwrt_index_version", version)
+                    continue
+                files.append(vpath)
+            if not files:
+                continue
+            basis = f"distribution file list for OpenWrt {facts['release']} {facts['arch']}"
+            props = {"firmbom:identity_basis": basis, "firmbom:version_basis": basis,
+                     "firmbom:arch": facts["arch"], "firmbom:openwrt_feed": feed,
+                     "firmbom:openwrt_list": key}
+            if source:
+                props["firmbom:source_package"] = source
+            out.append(Candidate(
+                name=name, version=version or None, type=guess_type(files), origin=ORIGIN_OSS,
+                purl_type="opkg", namespace="openwrt", files=sorted(files), owns_files=True, properties=props,
+                evidence=[Evidence(
+                    method="openwrt-index",
+                    detail=(f"{name} {version} installs these ELF files in OpenWrt {facts['release']} "
+                            f"{facts['arch']} ({feed} feed); the image states that release"),
+                    location=where, quote=f"DISTRIB_RELEASE={facts['release']}\nDISTRIB_ARCH={facts['arch']}",
+                    confidence=CONFIDENCE)]))
+    return out
