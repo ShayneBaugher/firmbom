@@ -126,3 +126,10 @@ def test_a_finding_counts_for_every_component_it_affects(tmp_path):
     reports, unmapped = _firmbom_reports(tmp_path, [PKG_A, PKG_B])
     assert reports == {"curl": {"CVE-1"}, "libcurl4": {"CVE-1", "CVE-2"}}
     assert unmapped == 1  # the embedded component owns no counted file
+
+def test_undetermined_tracker_entries_are_neither_right_nor_wrong():
+    vt = {"source_packages": {"curl": {"affected": ["CVE-1"], "unimportant": ["CVE-3"], "undetermined": ["CVE-7"]}}}
+    assert _truth_sets(vt, PKG_A, False) == ({"CVE-1"}, {"CVE-3", "CVE-7"})
+    assert _truth_sets(vt, PKG_A, True) == ({"CVE-1", "CVE-3"}, {"CVE-7"})
+    m = _metrics({"curl": {"CVE-1", "CVE-7", "CVE-9"}}, [PKG_A], vt, False, set())
+    assert (m["tp"], m["fp"], m["fn"]) == (1, 1, 0)  # CVE-7 is not counted; CVE-9 is a false positive

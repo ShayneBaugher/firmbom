@@ -85,9 +85,11 @@ def _truth_sets(vt: dict[str, Any], pkg: dict[str, Any], include_unimportant: bo
     # only CVE ids are scored: a tracker's temporary ids (TEMP-...) name no CVE, and tool reports are read by CVE id
     affected = {c for c in sp.get("affected", []) if c.startswith("CVE-")}
     unimportant = {c for c in sp.get("unimportant", []) if c.startswith("CVE-")}
+    # the tracker has not decided these: a report of one is neither right nor wrong
+    undetermined = {c for c in sp.get("undetermined", []) if c.startswith("CVE-")} - affected - unimportant
     if include_unimportant:
-        return affected | unimportant, set()
-    return affected, unimportant
+        return affected | unimportant, undetermined
+    return affected, unimportant | undetermined
 
 
 def _metrics(reports: dict[str, set[str]], counted: list[dict[str, Any]], vt: dict[str, Any],
