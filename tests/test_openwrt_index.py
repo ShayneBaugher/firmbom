@@ -62,10 +62,10 @@ class StubFetch:
         self.dirs = dirs or {}
         self.errors: list[str] = []
 
-    def get(self, rel: str, sha256: str | None = None, cache: bool = True) -> bytes | None:
+    def get(self, rel: str, sha256: str | None = None, cache: bool = True, optional: bool = False) -> bytes | None:
         return self.files.get(rel)
 
-    def get_text(self, rel: str) -> str | None:
+    def get_text(self, rel: str, optional: bool = False) -> str | None:
         data = self.files.get(rel)
         return data.decode() if data is not None else None
 
@@ -121,8 +121,8 @@ def test_pack_is_deterministic(tmp_path: Path):
     assert a["pack_sha256"] == b["pack_sha256"]
     assert bo.canonical_json(a) == bo.canonical_json(b)
     assert a["packs"][f"{REL}|{ARCH}"]["files"] == {"/usr/bin/acme-tool": 0, "/usr/lib/libacme.so.1": 1}
-    assert a["packs"][f"{REL}|{TARGET}"]["files"] == {"/lib/modules/5.15.167/acme-dummy.ko": 0,
-                                                      "/lib/modules/5.15.167/acme-ext.ko": 1}
+    # the in-tree kmod (acme-dummy, kernel 5.15.167) is not carried: the lookup never names it
+    assert a["packs"][f"{REL}|{TARGET}"]["files"] == {"/lib/modules/5.15.167/acme-ext.ko": 0}
     assert a["packs"][f"{REL}|{ARCH}"]["packages"][0] == ["acme-tool", ACME_VERSION, "acme-tool", "base"]
 
 
@@ -134,7 +134,7 @@ def test_target_index_repeating_kmods_is_not_ambiguous(tmp_path: Path):
     b = bo.Builder(tmp_path / "cache", jobs=2, fetcher=fetch, ipk_loader=lambda rec, rel: ipks.get(rel))
     b.build_target(REL, "x86", "64")
     entry = b.packs[f"{REL}|x86/64"]
-    assert entry["files"] == {"/lib/modules/5.15.167/acme-dummy.ko": 0, "/lib/modules/5.15.167/acme-ext.ko": 1}
+    assert entry["files"] == {"/lib/modules/5.15.167/acme-ext.ko": 0}
     assert b.report["packs"][f"{REL}|x86/64"]["ambiguous_paths"] == 0
 
 
@@ -251,8 +251,9 @@ def test_pack_path_from_environment(monkeypatch, tmp_path: Path, pack):
     path = write_pack(pack, tmp_path / "pack.json.xz")
     monkeypatch.setenv(owi.PACK_ENV, str(path))
     owi._load.cache_clear()
-    loaded = owi.load()
-    assert loaded is not None and loaded["pack_sha256"] == pack["pack_sha256"]
+    loaded = owi.load()  # the bundled pack, then the one the environment names (later wins)
+    assert loaded is not None and loaded["pack_sha256s"][-1] == pack["pack_sha256"]
+    assert owi.source_hash(loaded, f"{REL}|{ARCH}") == pack["pack_sha256"]
     monkeypatch.setenv(owi.PACK_ENV, "")
     assert owi.load() is None
     owi._load.cache_clear()

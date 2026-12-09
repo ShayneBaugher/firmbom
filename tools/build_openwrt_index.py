@@ -17,10 +17,25 @@ and ``index_files``. The same inputs give the same pack hash.
 
 Usage, from the repository root:
     python tools/build_openwrt_index.py --scope required --cache D:\\firmbom-work\\owrt-cache --out PACK.json.xz
+    python tools/build_openwrt_index.py --scope tree --feeds base --cache D:\\firmbom-work\\packs\\openwrt\\cache \\
+        --out D:\\firmbom-work\\packs\\openwrt\\out\\owrt-tree.json.xz
 
 ``--scope required`` covers the release x target combinations of corpus B. ``--scope all`` adds the common
-targets (ath79, ramips, mediatek, ipq40xx, bcm27xx) of the same releases. Downloads are cached under ``--cache``,
-which is never committed.
+targets (ath79, ramips, mediatek, ipq40xx, bcm27xx) of the same releases.
+
+``--scope tree`` enumerates the release tree from the mirrors' directory listings: every point release (RCs are
+not enumerated) of every series from 17.01 up, or the ``--releases`` given. For each: every target/subtarget
+(target packages and out-of-tree kmods; in-tree kmods are never named by the lookup and are not read). The feed
+packages of the newest point release of each series are read for every architecture, with ``--feeds full`` (all
+feeds) or ``--feeds base`` (the base feed only) or not at all (``--feeds none``).
+
+Not read: OpenWrt 25.12 and later publish apk packages (packages.adb and .apk), not ipk with Packages.gz; a release
+whose indexes are absent is reported as missing, and its pack is empty.
+
+Politeness: at most four requests in flight, a generic User-Agent, growing pauses on failure, and a run of
+``MAX_CONSECUTIVE_FAILURES`` failed fetches stops the build with nothing written (re-running resumes from the
+cache). ``.ipk`` payloads are read and discarded; only the ELF list of each package is cached (under ``elf/``).
+Downloads are cached under ``--cache``, which is never committed.
 """
 
 from __future__ import annotations
@@ -52,6 +67,10 @@ HOSTS = ("https://mirror-03.infra.openwrt.org", "https://archive.openwrt.org", "
 FEEDS = ("base", "packages", "luci", "routing", "telephony", "management")
 ELF_MAGIC = b"\x7fELF"
 MAX_PACK_BYTES = 10 * 1024 * 1024
+MAX_JOBS = 4  # politeness: at most four parallel requests to the mirrors
+MAX_CONSECUTIVE_FAILURES = 25  # a run of failed fetches this long stops the build (the mirror is down or refusing)
+USER_AGENT = "firmbom-kb-builder"
+RELEASE_NAME = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")  # point releases only: release candidates are not enumerated
 
 # (release, target, subtarget, package architecture): every release x target of corpus B
 REQUIRED = (
@@ -84,6 +103,47 @@ COMMON_RELEASES = ("19.07.10", "21.02.7", "22.03.7", "23.05.5", "24.10.8")
 
 _SHA_LINE = re.compile(r"^([0-9a-f]{64})\s+\*?(\S+)\s*$")
 _DIR_LINK = re.compile(r'href="([^"?#/][^"?#]*)/"')
+
+
+class FetchStopped(RuntimeError):
+    """Raised when the mirrors keep failing: the build stops rather than hammer them."""
+
+
+def is_release_dir(name: str) -> bool:
+    """A point release directory name: 'X.Y.Z' (RCs and other names are excluded)."""
+    return RELEASE_NAME.match(name) is not None
+
+
+def series_of(release: str) -> str:
+    """'24.10.8' -> '24.10' (the series a point release belongs to)."""
+    return release.rsplit(".", 1)[0]
+
+
+def latest_per_series(releases: Iterable[str]) -> list[str]:
+    """The newest point release of each series, by version order."""
+    best: dict[str, str] = {}
+    for r in releases:
+        s = series_of(r)
+        if s not in best or _version_key(r) > _version_key(best[s]):
+            best[s] = r
+    return sorted(best.values(), key=_version_key)
+
+
+def _version_key(release: str) -> tuple[int, ...]:
+    return tuple(int(x) for x in release.split("."))
+
+
+def listed_dirs(html: str | None) -> list[str]:
+    """Sub-directory names of a mirror directory listing: relative links only (no scheme, no parent, no dot names).
+    The footer of a listing links out to other sites; those are not directories of the release tree."""
+    if not html:
+        return []
+    out = set()
+    for m in _DIR_LINK.findall(html):
+        if ":" in m or m.startswith(".") or "/" in m:
+            continue
+        out.add(m)
+    return sorted(out)
 
 
 def sha256_hex(data: bytes) -> str:
@@ -131,14 +191,41 @@ class Fetcher:
     host and are retried; the last one is recorded in ``errors``.
     """
 
-    def __init__(self, cache: Path, hosts: Iterable[str] = HOSTS, timeout: int = 120, retries: int = 3):
+    def __init__(self, cache: Path, hosts: Iterable[str] = HOSTS, timeout: int = 120, retries: int = 3,
+                 max_consecutive: int = MAX_CONSECUTIVE_FAILURES):
         self.cache = Path(cache)
         self.hosts = tuple(hosts)
         self.timeout = timeout
         self.retries = retries
+        self.max_consecutive = max_consecutive
         self.errors: list[str] = []
+        self.requests = 0  # network requests made (cache hits excluded)
+        self.bytes = 0  # bytes received over the network
+        self.consecutive = 0  # failed fetches in a row; any success resets it
+        self._prefer: dict[str, str] = {}  # release (first path segment) -> the mirror that last served it
+        self.optional_failures: list[str] = []  # checksum files that could not be had (their indexes unverified)
+        self._lock = threading.Lock()
 
-    def get(self, rel: str, sha256: str | None = None, cache: bool = True) -> bytes | None:
+    def _fail(self, rel: str, last: str) -> None:
+        with self._lock:
+            self.errors.append(f"{rel}: {last}")
+            self.consecutive += 1
+            if self.consecutive >= self.max_consecutive:
+                raise FetchStopped(f"{self.consecutive} failed fetches in a row, last: {rel}: {last}")
+
+    def _ok(self, nbytes: int) -> None:
+        with self._lock:
+            self.consecutive = 0
+            self.bytes += nbytes
+            self.requests += 1
+
+    def get(self, rel: str, sha256: str | None = None, cache: bool = True, optional: bool = False) -> bytes | None:
+        """The bytes of ``rel``, or None when every mirror says it is absent (404) or it cannot be had.
+
+        A 404 on one mirror is not final: the next mirror is asked (the archive holds releases the main mirror
+        has dropped). Failures are retried with growing pauses; a run of failed fetches stops the build.
+        ``optional`` (a checksum file): a failure is not a build error; the index it would verify is then reported
+        as unverified."""
         dest = self.cache / "dl" / rel
         if cache and dest.is_file():
             data = dest.read_bytes()
@@ -146,58 +233,68 @@ class Fetcher:
                 return data
             dest.unlink()
         last = ""
-        with _ROTATE_LOCK:
+        top = rel.split("/", 1)[0]  # a release: the mirror that served it last is asked first (archived releases
+        with _ROTATE_LOCK:  # are absent from the main mirror: asking it first costs a round trip per package)
             start = next(_ROTATE) % len(self.hosts)
         order = self.hosts[start:] + self.hosts[:start]
-        for _ in range(self.retries):
+        if self._prefer.get(top) in order:
+            order = [self._prefer[top]] + [h for h in order if h != self._prefer[top]]
+        for attempt in range(self.retries):
+            absent = 0
             for host in order:
                 try:
                     status, data = _keepalive_get(host, f"/releases/{rel}", self.timeout)
                 except (http.client.HTTPException, OSError) as exc:
                     last = f"{host}: {type(exc).__name__}: {exc}"
                     continue
-                if status == 404:
-                    return None
                 if status in (301, 302, 303, 307, 308):  # redirects: the generic client follows them
                     try:
-                        req = urllib.request.Request(f"{host}/releases/{rel}",
-                                                     headers={"User-Agent": "firmbom-index-builder/1"})
+                        req = urllib.request.Request(f"{host}/releases/{rel}", headers={"User-Agent": USER_AGENT})
                         with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # noqa: S310 - fixed hosts
-                            data = resp.read()
+                            status, data = resp.status, resp.read()
                     except urllib.error.HTTPError as exc:
-                        if exc.code == 404:
-                            return None
-                        last = f"{host}: HTTP {exc.code}"
-                        continue
+                        status, data = exc.code, b""
                     except (urllib.error.URLError, TimeoutError, OSError) as exc:
                         last = f"{host}: {type(exc).__name__}: {exc}"
                         continue
-                elif status != 200:
+                if status == 404:
+                    absent += 1
+                    continue
+                if status != 200:
                     last = f"{host}: HTTP {status}"
                     continue
                 if sha256 is not None and sha256_hex(data) != sha256:
                     last = f"{host}: digest mismatch for {rel}"
                     continue
+                self._ok(len(data))
+                self._prefer[top] = host
                 if cache:
                     dest.parent.mkdir(parents=True, exist_ok=True)
                     tmp = dest.with_name(dest.name + ".part")
                     tmp.write_bytes(data)
                     tmp.replace(dest)
                 return data
-            time.sleep(2)
-        self.errors.append(f"{rel}: {last}")
+            if absent == len(order):
+                return None  # absent everywhere: not an error
+            time.sleep(2 * (attempt + 1))
+        if optional:
+            with self._lock:
+                self.optional_failures.append(f"{rel}: {last}")
+            return None
+        self._fail(rel, last)
         return None
 
-    def get_text(self, rel: str) -> str | None:
-        data = self.get(rel)
+    def get_text(self, rel: str, optional: bool = False) -> str | None:
+        data = self.get(rel, optional=optional)
         return data.decode("utf-8", "replace") if data is not None else None
 
     def subdirs(self, rel: str) -> list[str]:
-        """Sub-directory names in a release directory listing (empty when the directory is absent)."""
-        data = self.get(rel.rstrip("/") + "/", cache=False)
+        """Sub-directory names in a directory listing (empty when the directory is absent)."""
+        path = rel.strip("/") + "/" if rel.strip("/") else ""
+        data = self.get(path, cache=False)
         if data is None:
             return []
-        return sorted({m for m in _DIR_LINK.findall(data.decode("utf-8", "replace")) if not m.startswith(".")})
+        return listed_dirs(data.decode("utf-8", "replace"))
 
 
 def parse_sha256sums(text: str | None) -> dict[str, str]:
@@ -331,20 +428,24 @@ def pack_hash(packs: dict[str, Any], index_files: list[dict[str, str]]) -> str:
 class Builder:
     """Accumulates pack entries. ``fetch`` and ``ipk_loader`` are injectable for tests."""
 
-    def __init__(self, cache: Path, jobs: int = 16, fetcher: Fetcher | None = None,
+    def __init__(self, cache: Path, jobs: int = MAX_JOBS, fetcher: Fetcher | None = None,
                  ipk_loader: Callable[[dict[str, str], str], bytes | None] | None = None):
         self.cache = Path(cache)
-        self.jobs = jobs
+        self.jobs = max(1, min(jobs, MAX_JOBS))
         self.fetch = fetcher or Fetcher(self.cache)
-        self.ipk_loader = ipk_loader or (lambda rec, rel: self.fetch.get(rel, rec.get("SHA256sum") or None))
+        # a package is read and discarded: only its ELF list is kept (under elf/), never the .ipk itself
+        self.ipk_loader = ipk_loader or (lambda rec, rel: self.fetch.get(rel, rec.get("SHA256sum") or None,
+                                                                         cache=False))
         self.index_files: list[dict[str, str]] = []
         self.packs: dict[str, dict[str, Any]] = {}
-        self.report: dict[str, Any] = {"packs": {}, "missing": [], "errors": []}
+        self.report: dict[str, Any] = {"packs": {}, "missing": [], "errors": [], "unverified": []}
 
     def _index(self, rel: str, sha: str | None) -> list[dict[str, str]] | None:
         data = self.fetch.get(rel, sha)
         if data is None:
             return None
+        if sha is None:
+            self.report["unverified"].append(f"{rel}: no sha256sums entry")
         try:
             text = gzip.decompress(data).decode("utf-8", "replace")
         except (OSError, EOFError) as exc:
@@ -352,6 +453,26 @@ class Builder:
             return None
         self.index_files.append({"url": rel, "sha256": sha256_hex(data)})
         return parse_index(text)
+
+    def list_arches(self, release: str) -> list[str]:
+        return self.fetch.subdirs(f"{release}/packages")
+
+    def list_subtargets(self, release: str) -> list[tuple[str, str]]:
+        out = []
+        for target in self.fetch.subdirs(f"{release}/targets"):
+            for sub in self.fetch.subdirs(f"{release}/targets/{target}"):
+                out.append((target, sub))
+        return out
+
+    def build_release(self, release: str, feeds: str) -> None:
+        """Every target/subtarget of a release (target packages and kmods), then the feed packages of its
+        architectures when ``feeds`` is "full" (all feeds) or "base" (the base feed only)."""
+        for target, sub in self.list_subtargets(release):
+            self.build_target(release, target, sub)
+        if feeds == "none":
+            return
+        for arch in self.list_arches(release):
+            self.build_arch(release, arch, FEEDS if feeds == "full" else ("base",))
 
     def _scan(self, recs: list[dict[str, str]]) -> list[tuple[dict[str, str], list[str]]]:
         """ELF paths of each record's .ipk (``rec['_dir']`` is the directory the Filename is relative to)."""
@@ -383,14 +504,16 @@ class Builder:
         with ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return [d for d in pool.map(one, recs) if d is not None]
 
-    def build_arch(self, release: str, arch: str) -> None:
+    def build_arch(self, release: str, arch: str, feeds: tuple[str, ...] = FEEDS) -> None:
         key = f"{release}|{arch}"
         if key in self.packs:
             return
         base = f"{release}/packages/{arch}"
-        sums = parse_sha256sums(self.fetch.get_text(f"{base}/sha256sums"))
+        sums = parse_sha256sums(self.fetch.get_text(f"{base}/sha256sums", optional=True))
+        if not sums:
+            self.report["unverified"].append(f"{base}/sha256sums: not available, feed indexes unverified")
         chosen: dict[str, dict[str, str]] = {}
-        for feed in FEEDS:
+        for feed in feeds:
             recs = self._index(f"{base}/{feed}/Packages.gz", sums.get(f"{feed}/Packages.gz"))
             for r in recs or []:
                 if r.get("Package") and r.get("Filename") and r["Package"] not in chosen:
@@ -399,26 +522,36 @@ class Builder:
         if not chosen:
             self.report["missing"].append(f"{base}: no feed index")
             return
-        self._place(key, self._scan([chosen[n] for n in sorted(chosen)]), base)
+        self._place(key, self._scan([chosen[n] for n in sorted(chosen)]), base, feeds)
 
     def build_target(self, release: str, target: str, sub: str) -> None:
         key = f"{release}|{target}/{sub}"
         if key in self.packs:
             return
         base = f"{release}/targets/{target}/{sub}"
-        sums = parse_sha256sums(self.fetch.get_text(f"{base}/packages/sha256sums"))
+        # the target directory's sha256sums names every index below it ("packages/Packages.gz", "kmods/<dir>/...")
+        sums = parse_sha256sums(self.fetch.get_text(f"{base}/sha256sums", optional=True))
+        if not sums:
+            self.report["unverified"].append(f"{base}/sha256sums: not available, target indexes unverified")
         kmod_recs: list[dict[str, str]] = []
+        kmod_names: set[str] = set()
         for hash_dir in self.fetch.subdirs(f"{base}/kmods"):
             kdir = f"{base}/kmods/{hash_dir}"
-            ksums = parse_sha256sums(self.fetch.get_text(f"{kdir}/sha256sums"))
-            for r in self._index(f"{kdir}/Packages.gz", ksums.get("Packages.gz")) or []:
+            kver = hash_dir.split("-", 1)[0]  # the kernel version the kmods of this directory were built for
+            ksha = sums.get(f"kmods/{hash_dir}/Packages.gz")
+            if ksha is None:  # some releases checksum a kmods index only in its own directory
+                ksha = parse_sha256sums(self.fetch.get_text(f"{kdir}/sha256sums", optional=True)).get("Packages.gz")
+            for r in self._index(f"{kdir}/Packages.gz", ksha) or []:
                 if r.get("Package") and r.get("Filename"):
+                    kmod_names.add(r["Package"])
+                    if in_tree_kmod(r["Package"], r.get("Version", ""), kver):
+                        self.report["in_tree_kmods_skipped"] = self.report.get("in_tree_kmods_skipped", 0) + 1
+                        continue  # never named by the lookup (the kernel identifies it): not downloaded
                     r.update(name=r["Package"], feed="kmods", _dir=kdir)
                     kmod_recs.append(r)
         # the target's package index repeats the kmods it lists: one record per name, the kmods one first
-        kmod_names = {r["name"] for r in kmod_recs}
         tgt_recs: list[dict[str, str]] = []
-        for r in self._index(f"{base}/packages/Packages.gz", sums.get("Packages.gz")) or []:
+        for r in self._index(f"{base}/packages/Packages.gz", sums.get("packages/Packages.gz")) or []:
             if r.get("Package") and r.get("Filename") and r["Package"] not in kmod_names:
                 r.update(name=r["Package"], feed="target", _dir=f"{base}/packages")
                 kmod_names.add(r["Package"])
@@ -427,12 +560,14 @@ class Builder:
         if not recs:
             self.report["missing"].append(f"{base}: no target index")
             return
-        self._place(key, self._scan(recs), base)
+        self._place(key, self._scan(recs), base, ("kmods", "target"))
 
-    def _place(self, key: str, scanned: list[tuple[dict[str, str], list[str]]], base: str) -> None:
+    def _place(self, key: str, scanned: list[tuple[dict[str, str], list[str]]], base: str,
+               feeds: tuple[str, ...]) -> None:
         entry, stats = build_entry(scanned)
+        entry["feeds"] = list(feeds)
         self.packs[key] = entry
-        self.report["packs"][key] = {"base": base, **stats}
+        self.report["packs"][key] = {"base": base, "feeds": list(feeds), **stats}
         print(f"{time.strftime('%H:%M:%S')} {key}: {stats} missing={len(self.report['missing'])} "
               f"errors={len(self.report['errors'])}", file=sys.stderr, flush=True)
 
@@ -450,35 +585,132 @@ def targets_for(scope: str) -> list[tuple[str, str, str, str]]:
     return list(dict.fromkeys(out))
 
 
-def build(scope: str, cache: Path, jobs: int, out: Path | None) -> dict[str, Any]:
+_UPSTREAM_VERSION = re.compile(r"^(\d+\.\d+\.\d+)")
+
+
+def in_tree_kmod(name: str, version: str, kver: str) -> bool:
+    """A kmod built from the kernel tree of its target: its version's upstream part is the kernel version its kmods
+    directory names. The lookup (openwrt_index._in_tree_kmod) never names those files: the kernel identifies them,
+    so the pack does not carry them and the .ipk is not read. Out-of-tree kmods (their own version) are kept."""
+    u = _UPSTREAM_VERSION.match(version or "")
+    return name.startswith("kmod-") and bool(u) and u.group(1) == kver
+
+
+def list_releases(b: Builder) -> list[str]:
+    """Point releases named by each mirror's release directory (the union: the archive keeps releases the main
+    mirror has dropped). Release candidates and other names are not enumerated."""
+    names: set[str] = set()
+    for host in b.fetch.hosts:
+        try:
+            status, data = _keepalive_get(host, "/releases/", b.fetch.timeout)
+        except (http.client.HTTPException, OSError) as exc:
+            b.report["errors"].append(f"{host}/releases/: {type(exc).__name__}: {exc}")
+            continue
+        if status != 200:
+            b.report["errors"].append(f"{host}/releases/: HTTP {status}")
+            continue
+        names.update(n for n in listed_dirs(data.decode("utf-8", "replace")) if is_release_dir(n))
+    return sorted(names, key=_version_key)
+
+
+def build(scope: str, cache: Path, jobs: int, out: Path | None, feeds: str = "full",
+          releases: list[str] | None = None) -> dict[str, Any]:
+    """``scope`` "required" or "all" builds the fixed sets of corpus B (see REQUIRED); "tree" enumerates every
+    point release from the mirrors (or ``releases``) and builds each one's targets, and the feed packages of the
+    newest point release of each series (all its architectures) with ``feeds`` "full" or "base"."""
     b = Builder(cache, jobs=jobs)
-    for rel, target, sub, arch in targets_for(scope):
-        b.build_arch(rel, arch)
-        b.build_target(rel, target, sub)
+    if scope == "tree":
+        rels = releases or list_releases(b)
+        b.report["releases"] = rels
+        latest = set(latest_per_series(rels))
+        for rel in rels:
+            print(f"{time.strftime('%H:%M:%S')} release {rel}", file=sys.stderr, flush=True)
+            b.build_release(rel, feeds if rel in latest else "none")
+    else:
+        for rel, target, sub, arch in targets_for(scope):
+            b.build_arch(rel, arch)
+            b.build_target(rel, target, sub)
     doc = b.document()
     b.report["fetch_errors"] = b.fetch.errors
+    b.report["requests"] = b.fetch.requests
+    b.report["optional_failures"] = b.fetch.optional_failures
+    b.report["downloaded_bytes"] = b.fetch.bytes
     b.report["pack_sha256"] = doc["pack_sha256"]
-    if out is not None:
+    # a pack built while mirrors failed is incomplete: nothing is written, so a re-run fills the gaps from the cache
+    b.report["complete"] = not b.fetch.errors
+    if out is not None and b.report["complete"]:
         out.parent.mkdir(parents=True, exist_ok=True)
         blob = lzma.compress(canonical_json(doc), format=lzma.FORMAT_XZ, preset=9 | lzma.PRESET_EXTREME)
         out.write_bytes(blob)
         b.report.update(out=str(out), bytes_xz=len(blob), over_10mb=len(blob) > MAX_PACK_BYTES)
-        manifest = out.with_name(out.name.split(".")[0] + ".build.json")
+        stem = out.name[:-len(".json.xz")] if out.name.endswith(".json.xz") else out.stem
+        manifest = out.with_name(stem + ".build.json")
         manifest.write_text(json.dumps(b.report, indent=1, sort_keys=True), encoding="utf-8")
     return b.report
 
 
+def merge_packs(paths: list[Path], out: Path) -> dict[str, Any]:
+    """One pack from several packs built for different releases (no key may be in two of them). The result's
+    ``pack_sha256`` is computed as for a build; ``merged_from`` lists the input hashes. Nothing is downloaded."""
+    packs: dict[str, Any] = {}
+    index: dict[str, str] = {}
+    merged_from = []
+    for p in paths:
+        doc = json.loads(lzma.decompress(Path(p).read_bytes()).decode("utf-8"))
+        if doc.get("format") != FORMAT:
+            raise ValueError(f"{p}: not a {FORMAT} pack")
+        merged_from.append(doc["pack_sha256"])
+        for key, entry in doc["packs"].items():
+            if key in packs:
+                raise ValueError(f"{key} is in two packs ({p})")
+            packs[key] = entry
+        for rec in doc["index_files"]:
+            if index.setdefault(rec["url"], rec["sha256"]) != rec["sha256"]:
+                raise ValueError(f"{rec['url']}: two different digests")
+    packs = {k: packs[k] for k in sorted(packs)}
+    index_files = [{"url": u, "sha256": index[u]} for u in sorted(index)]
+    doc = {"format": FORMAT, "index_files": index_files, "packs": packs,
+           "pack_sha256": pack_hash(packs, index_files), "merged_from": merged_from}
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(lzma.compress(canonical_json(doc), format=lzma.FORMAT_XZ, preset=9 | lzma.PRESET_EXTREME))
+    return doc
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Build the OpenWrt distribution file-list pack.")
-    ap.add_argument("--scope", choices=("required", "all"), default="required")
-    ap.add_argument("--cache", type=Path, required=True, help="download cache (never committed)")
+    ap.add_argument("--merge", nargs="+", metavar="PACK",
+                    help="merge built packs into --out (no download); the packs must not share a key")
+    ap.add_argument("--scope", choices=("required", "all", "tree"), default="required",
+                    help="tree: every point release on the mirrors (see build())")
+    ap.add_argument("--feeds", choices=("full", "base", "none"), default="full",
+                    help="tree scope: feeds of the newest point release of each series (full: all feeds)")
+    ap.add_argument("--releases", nargs="+", metavar="REL",
+                    help="tree scope: only these point releases (a test or a partial build)")
+    ap.add_argument("--cache", type=Path, help="download cache (never committed); not used by --merge")
     ap.add_argument("--out", type=Path, required=True, help="pack file (.json.xz)")
-    ap.add_argument("--jobs", type=int, default=16)
+    ap.add_argument("--jobs", type=int, default=MAX_JOBS, help=f"parallel requests, at most {MAX_JOBS}")
     args = ap.parse_args(argv)
-    rep = build(args.scope, args.cache, args.jobs, args.out)
+    if args.merge:
+        doc = merge_packs([Path(p) for p in args.merge], args.out)
+        print(f"packs={len(doc['packs'])} files={sum(len(p['files']) for p in doc['packs'].values())} "
+              f"pack_sha256={doc['pack_sha256']}")
+        return 0
+    if args.cache is None:
+        ap.error("--cache is required (except with --merge)")
+    try:
+        rep = build(args.scope, args.cache, args.jobs, args.out, feeds=args.feeds, releases=args.releases)
+    except FetchStopped as exc:
+        print(f"stopped: {exc}. Nothing written; re-running resumes from the cache.", file=sys.stderr)
+        return 3
+    if not rep["complete"]:
+        print(f"incomplete: {len(rep['fetch_errors'])} fetches failed (first: {rep['fetch_errors'][0]}). "
+              "Nothing written; re-running resumes from the cache.", file=sys.stderr)
+        return 4
     files = sum(p["files"] for p in rep["packs"].values())
     print(f"packs={len(rep['packs'])} files={files} missing={len(rep['missing'])} "
-          f"errors={len(rep['errors'])} bytes_xz={rep.get('bytes_xz')} pack_sha256={rep['pack_sha256']}")
+          f"errors={len(rep['errors'])} unverified={len(rep['unverified'])} requests={rep['requests']} "
+          f"downloaded_bytes={rep['downloaded_bytes']} bytes_xz={rep.get('bytes_xz')} "
+          f"pack_sha256={rep['pack_sha256']}")
     if rep.get("over_10mb"):
         print("pack is over 10 MB: keep it outside the repository and load it by path", file=sys.stderr)
     return 0

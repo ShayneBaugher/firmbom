@@ -19,7 +19,9 @@ Rules:
   * A kernel module built from the kernel tree (kmod-* whose version's upstream part is the kernel version of
     its /lib/modules/<kver>/ directory) is left to the kernel identification: it is the kernel's module.
 
-The pack is read from ``FIRMBOM_OPENWRT_INDEX`` when that names a file, else from the bundled data file.
+Packs: the bundled data file (a small default) plus any packs named by ``FIRMBOM_OPENWRT_INDEX`` (os.pathsep
+separated; an empty value disables the bundled default) and by ``scan --openwrt-index FILE``. Later packs win a
+key they share. Each assignment records the hash of the pack it came from (``firmbom:openwrt_index_pack``).
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ import os
 import re
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 from ..model import ORIGIN_OSS, Candidate, Evidence
 from .detectors._util import detection_roots, guess_type, parse_kv, read_text
@@ -43,14 +45,22 @@ RELEASE_FILE = "/etc/openwrt_release"
 CONFIDENCE = 0.8
 
 
-def _pack_path() -> Path | None:
+def _pack_paths(extra: Iterable[Path] = ()) -> list[Path]:
+    """The packs in load order, later ones winning a key they share: the bundled default (unless
+    ``FIRMBOM_OPENWRT_INDEX`` is set empty, which disables it), then the packs ``FIRMBOM_OPENWRT_INDEX`` names
+    (os.pathsep-separated), then the ``extra`` packs a scan was given (``--openwrt-index``)."""
     env = os.environ.get(PACK_ENV)
-    if env is not None:
-        return Path(env) if env.strip() else None
-    return BUNDLED if BUNDLED.is_file() else None
+    out: list[Path] = []
+    if env is None or env.strip():  # an empty value disables the bundled default
+        if BUNDLED.is_file():
+            out.append(BUNDLED)
+        if env is not None:
+            out.extend(Path(p) for p in env.split(os.pathsep) if p.strip())
+    out.extend(Path(p) for p in extra)
+    return out
 
 
-@lru_cache(maxsize=2)
+@lru_cache(maxsize=8)
 def _load(path_str: str) -> dict[str, Any] | None:
     import json
     import lzma
@@ -67,10 +77,32 @@ def _load(path_str: str) -> dict[str, Any] | None:
     return doc
 
 
-def load(path: Path | None = None) -> dict[str, Any] | None:
-    """The pack document, or None when there is no pack (then nothing fires)."""
-    p = Path(path) if path is not None else _pack_path()
-    return _load(str(p)) if p is not None else None
+def load(path: Path | None = None, extra: Iterable[Path] = ()) -> dict[str, Any] | None:
+    """The pack document, or None when there is no pack (then nothing fires).
+
+    With ``path``: that one pack only. Otherwise the configured packs (see ``_pack_paths``) merged: a key that two
+    packs give is taken from the later one, and ``sources`` names, per key, the pack hash it came from."""
+    paths = [Path(path)] if path is not None else _pack_paths(extra)
+    docs = [(p, d) for p, d in ((p, _load(str(p))) for p in paths) if d is not None]
+    if not docs:
+        return None
+    if len(docs) == 1 and path is not None:
+        return docs[0][1]
+    packs: dict[str, Any] = {}
+    sources: dict[str, str] = {}
+    hashes: list[str] = []
+    for _, doc in docs:
+        sha = str(doc.get("pack_sha256") or "")
+        hashes.append(sha)
+        for key, entry in doc["packs"].items():
+            packs[key] = entry
+            sources[key] = sha
+    return {"format": FORMAT, "packs": packs, "sources": sources, "pack_sha256s": hashes}
+
+
+def source_hash(pack: dict[str, Any], key: str) -> str:
+    """The hash of the pack that supplied ``key`` (recorded on every assignment the pack makes)."""
+    return str(pack.get("sources", {}).get(key) or pack.get("pack_sha256") or "")
 
 
 def release_facts(root) -> dict[str, str] | None:
@@ -173,7 +205,7 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
             basis = f"distribution file list for OpenWrt {facts['release']} {facts['arch']}"
             props = {"firmbom:identity_basis": basis, "firmbom:version_basis": basis,
                      "firmbom:arch": facts["arch"], "firmbom:openwrt_feed": feed,
-                     "firmbom:openwrt_list": key}
+                     "firmbom:openwrt_list": key, "firmbom:openwrt_index_pack": source_hash(pack, key)}
             if source:
                 props["firmbom:source_package"] = source
             out.append(Candidate(
