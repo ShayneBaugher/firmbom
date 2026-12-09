@@ -182,14 +182,14 @@ def extract_volume(item: str, image_dir: Path) -> str:
                            capture_output=True, timeout=600)
     if check.returncode != 0:
         subprocess.run(["docker", "volume", "create", vol], check=True, capture_output=True, timeout=600)
-        cmd = ["docker", "run", "--rm", "-v", f"{vol}:/w", "-v", f"{image_dir.as_posix()}:/in:ro",
-               "alpine:3.20", "sh", "-c",
-               # reading the tar through the Windows bind mount fails now and then under load ("read error: Out
-               # of memory"): sequential 256 KiB reads through a pipe, and a few attempts
-               "rm -rf /w/root && mkdir -p /w/root && dd if=/in/rootfs-nodb.tar bs=256k 2>/dev/null"
-               " | tar -xf - -C /w/root && touch /w/.extracted"]
+        # the tar is streamed to the container's stdin: reading it through the Windows bind mount failed under
+        # load ("read error: Out of memory", short reads of an intact file)
+        cmd = ["docker", "run", "--rm", "-i", "-v", f"{vol}:/w", "alpine:3.20", "sh", "-c",
+               "rm -rf /w/root && mkdir -p /w/root && tar -xf - -C /w/root && touch /w/.extracted"]
         for attempt in range(3):
-            p = subprocess.run(cmd, capture_output=True, text=True, timeout=7200)
+            with open(image_dir / "rootfs-nodb.tar", "rb") as src:
+                p = subprocess.run(cmd, stdin=src, capture_output=True, timeout=7200)
+            p.stderr = p.stderr.decode("utf-8", "replace")
             if p.returncode == 0:
                 break
             time.sleep(30 * (attempt + 1))
