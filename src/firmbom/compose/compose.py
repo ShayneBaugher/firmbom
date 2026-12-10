@@ -752,11 +752,32 @@ class Composer:
                         c.version = line
                     elif line is False:
                         line_blocked.add(id(c))
+            same_file: set[int] = set()  # releases taken from a sibling in the same file: never a banner's own
+            for c in lst:
+                if c.version or not c.files or \
+                        c.properties.get("firmbom:identity_basis") == "header-instantiation":
+                    continue
+                # the release a sibling sighting states in the very same files: one copy of the project seen
+                # twice (bzip2's fingerprint and its "1.0.5, 10-Dec-2007" in one static program), not a second,
+                # unversioned component; taken only when every file of it carries one release and the
+                # sighting's own candidates (a fingerprint's possible releases) allow it
+                same = [o for o in lst if o.version and o is not c and set(o.files) & set(c.files)]
+                rels = {o.version for o in same}
+                if len(rels) != 1 or not all(any(f in o.files for o in same) for f in c.files):
+                    continue
+                rel = next(iter(rels))
+                poss = c.properties.get("firmbom:possible_versions")
+                if poss and rel not in poss.split(","):
+                    continue
+                c.version = rel
+                c.properties["firmbom:version_basis"] = "release stated in the same file"
+                same_file.add(id(c))
             versions = {c.version for c in lst if c.version} | owner_versions.get(g, set())
             # a program identified by its own version format takes a sibling's release only from the same
             # kind of evidence: "GCC: (...) 12.4.0" in some file says what compiled that file, not which
             # gcc an unversioned gcc driver elsewhere in the image is
-            own_versions = {c.version for c in lst if c.version and _own_banner(c)} | owner_versions.get(g, set())
+            own_versions = {c.version for c in lst if c.version and _own_banner(c) and id(c) not in same_file} | \
+                owner_versions.get(g, set())
             if len(versions) != 1:
                 continue  # several releases of it in the image (gcc 12 and 13): which one is unknown
             # (a library of another ABI series is another release line: libssl.so.3 beside the "OpenSSL 1.1.1w"
