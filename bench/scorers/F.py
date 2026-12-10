@@ -32,7 +32,7 @@ from typing import Any
 
 from bench import common, scorecard
 from bench.corpora import F as corpus_f
-from bench.scorers.A import extract_volume, load_firmbom, name_matches, _trivy_cache
+from bench.scorers.A import BASELINES_NOT_RUN, extract_volume, load_firmbom, name_matches, no_baselines, _trivy_cache
 from bench.scorers.A import _owners as a_owners, _phantoms as a_phantoms, _phantoms_scanfiles as a_phantoms_sf
 from bench.scorers import _measure as ms
 from . import _tiers
@@ -289,7 +289,9 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     if tool != "firmbom":
         raise ValueError("the F scorer computes firmbom metrics; baselines run inside it")
     cutoff = dt.date.today() - dt.timedelta(days=365)
-    base_key = _baseline_key()
+    # FIRMBOM_BENCH_NO_BASELINES=1: no docker call at all (no image inspect, no grype/trivy run); baselines are null
+    off = no_baselines()
+    base_key = "not-run" if off else _baseline_key()
     per_item: dict[str, Any] = {}
     agg: dict[str, dict[str, Any]] = {}
     all_causes: list[str] = []
@@ -329,18 +331,25 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         phantom_total += len(phantoms)
         phantom_majority_total += phantom_majority
         phantom_examples.extend(dict(ph, item=item) for ph in phantoms)
-        raws = _run_grype_trivy(item, img.parent, base_key)
-        base = {t: _baseline_reports(t, raws[t], counted) for t in BASELINES}
+        base: dict[str, Any] = {}
+        if not off:
+            raws = _run_grype_trivy(item, img.parent, base_key)
+            base = {t: _baseline_reports(t, raws[t], counted) for t in BASELINES}
         det: dict[str, Any] = {"counted": len(counted), "unmapped_findings": unmapped, "cve_findings": n_cve,
                                "binaries": binaries, "phantoms": phantoms,
                                "phantom_majority_variant": phantom_majority}
         for variant, inc in (("strict", False), ("with_unimportant", True)):
             fb = _metrics(reports, counted, vt, inc, recent)
             det[f"firmbom_{variant}"] = fb
-            for t in BASELINES:
-                det[f"{t}_{variant}"] = _metrics(base[t], counted, vt, inc, recent)
+            if off:
+                for t in BASELINES:
+                    det[f"{t}_{variant}"] = {"detail": BASELINES_NOT_RUN}
+            else:
+                for t in BASELINES:
+                    det[f"{t}_{variant}"] = _metrics(base[t], counted, vt, inc, recent)
             a = agg.setdefault(variant, {"firmbom": {"tp": 0, "fp": 0, "fn": 0, "recent_tp": 0, "recent_fn": 0}})
-            for name, mset in [("firmbom", fb)] + [(t, det[f"{t}_{variant}"]) for t in BASELINES]:
+            scored = [("firmbom", fb)] if off else [("firmbom", fb)] + [(t, det[f"{t}_{variant}"]) for t in BASELINES]
+            for name, mset in scored:
                 slot = a.setdefault(name, {"tp": 0, "fp": 0, "fn": 0, "recent_tp": 0, "recent_fn": 0})
                 for k in ("tp", "fp", "fn", "recent_tp", "recent_fn"):
                     slot[k] += mset[k]
@@ -358,14 +367,14 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     variant_all = {k: summarise(v) for k, v in agg.get("with_unimportant", {}).items()}
     if not strict:
         strict = {"firmbom": {"recall": 0.0, "precision": 0.0, "f1": 0.0, "recent_coverage": None}}
-    best_base_f1 = max(strict[t]["f1"] for t in BASELINES if t in strict)
+    best_base_f1 = None if off else max(strict[t]["f1"] for t in BASELINES if t in strict)
     fb = strict["firmbom"]
     metrics = {
         "F.recall": fb["recall"],
         "F.precision": fb["precision"],
         # None (not measured) when no truth CVE has a known publication date in the tuning split
         "F.unanalysed_cve_coverage": fb["recent_coverage"],
-        "F.margin_vs_best_open": fb["f1"] - best_base_f1,
+        "F.margin_vs_best_open": None if best_base_f1 is None else fb["f1"] - best_base_f1,
         # M3: phantom components per 100 binaries (A's rule, on F's images and runs)
         "F.phantom_per_100_binaries": ms.phantom_metric(phantom_total, binaries_total),
         # variant: the file list each component reports in scan.json (see A._phantoms_scanfiles)
