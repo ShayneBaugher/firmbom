@@ -25,8 +25,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--release", required=True, help="suite name, e.g. bookworm, trixie, jammy, noble")
     ap.add_argument("--arch", required=True, help="e.g. amd64, arm64")
     ap.add_argument("--pockets", default=",".join(dp.POCKETS), help="base,updates,security (default: all)")
-    ap.add_argument("--budget", type=int, required=True, help="number of package names to take, in rank order")
-    ap.add_argument("--state-dir", type=Path, required=True)
+    ap.add_argument("--budget", type=int, help="number of package names to take, in rank order")
+    ap.add_argument("--state-dir", type=Path)
+    ap.add_argument("--stamp-only", action="store_true",
+                    help="write the release record (distribution: namespace, release, version, arch) into an "
+                         "existing --output database and stop: nothing is downloaded, no entry changes")
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--manifest", type=Path)
     ap.add_argument("--workers", type=int, default=4, help="parallel downloads (at most 4)")
@@ -35,6 +38,16 @@ def main(argv: list[str] | None = None) -> int:
                          "Security) for the first N names of the pool, in rank order; the pack lacks these builds "
                          "when the mirrors dropped them (0: off)")
     args = ap.parse_args(argv)
+    if args.stamp_only:
+        try:
+            rec = dp.stamp(args.output, args.distro, args.release, args.arch)
+        except (OSError, ValueError) as e:
+            print(f"FAILED: {e}", file=sys.stderr)
+            return 2
+        print(f"{args.output}: distribution {rec}")
+        return 0
+    if args.budget is None or args.state_dir is None:
+        ap.error("--budget and --state-dir are required to build")
     if not 1 <= args.workers <= 4:
         ap.error("--workers must be 1 to 4")
     if args.history_names and args.distro != "ubuntu":

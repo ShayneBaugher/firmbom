@@ -308,6 +308,23 @@ def _write_atomic(path: Path, write: Callable[[Path], None]) -> None:
     os.replace(tmp, path)
 
 
+def distribution_record(distro: str, release: str, arch: str) -> dict[str, str]:
+    """The release a database's packages are: what an image's os-release states (ID, VERSION_ID), for K5."""
+    return {"namespace": distro, "release": release, "arch": arch,
+            "version": RELEASE_VERSIONS.get(distro, {}).get(release, "")}
+
+
+def stamp(path: Path, distro: str, release: str, arch: str) -> dict[str, str]:
+    """Write the release record into an existing database (one built before the record existed); entries unchanged."""
+    db = kf.load(path)
+    rec = distribution_record(distro, release, arch)
+    if not rec["version"]:
+        raise ValueError(f"no os-release version known for {distro} {release}")
+    db["distribution"] = rec
+    _write_atomic(Path(path), lambda p: kf.save(p, db))
+    return rec
+
+
 def _annotate(db: dict, item: Item) -> None:
     """Give every record of one package its distribution, architecture and source version."""
     for part in ("files", "build_ids", "links"):
@@ -495,8 +512,7 @@ def run(cfg: Config, fetch: Fetch, log: Callable[[str], None] = print) -> Report
     for sha in shas:
         kf.merge(db, kf.load(_part_path(cfg.state_dir, sha)))
     # the release the packages are (os-release's VERSION_ID), for K5: a pack without a version names no release
-    db["distribution"] = {"namespace": cfg.distro, "release": cfg.release, "arch": cfg.arch,
-                          "version": RELEASE_VERSIONS.get(cfg.distro, {}).get(cfg.release, "")}
+    db["distribution"] = distribution_record(cfg.distro, cfg.release, cfg.arch)
     cfg.output.parent.mkdir(parents=True, exist_ok=True)
     kf.save(cfg.output, db)
     report.elf_records = len(db.get("build_ids") or {})

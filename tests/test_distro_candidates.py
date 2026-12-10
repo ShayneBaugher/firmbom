@@ -133,3 +133,50 @@ def test_distribution_key_survives_a_save_and_load(tmp_path):
     p = tmp_path / "pack.json"
     kf.save(p, db)
     assert kf.load(p)["distribution"]["version"] == "22.04"
+
+
+# --- the release record of a database (coordinator review) ---------------------------------------------------------
+
+def _pack(dist: dict | None) -> dict:
+    db = kf.empty()
+    if dist is not None:
+        db["distribution"] = dist
+    return db
+
+
+ACME_REL = {"namespace": "acme", "release": "one", "version": "1.0", "arch": "amd64"}
+
+
+def test_merge_takes_the_release_from_the_part_that_states_it():
+    """A build-ID database with no record merged with a pool database: the pool's release is the merged one."""
+    merged = kf.merge(_pack(None), _pack(dict(ACME_REL)))
+    assert merged["distribution"] == ACME_REL
+    assert kf.merge(_pack(dict(ACME_REL)), _pack(None))["distribution"] == ACME_REL
+
+
+def test_merge_of_two_architectures_of_one_release_keeps_the_release():
+    merged = kf.merge(_pack(dict(ACME_REL)), _pack({**ACME_REL, "arch": "arm64"}))
+    assert merged["distribution"] == {**ACME_REL, "arch": ""}
+
+
+def test_merge_of_two_releases_states_no_release_and_stays_so():
+    merged = kf.merge(_pack(dict(ACME_REL)), _pack({**ACME_REL, "release": "two", "version": "2.0"}))
+    assert merged["distribution"] == {"mixed": True}
+    assert kf.merge(merged, _pack(dict(ACME_REL)))["distribution"] == {"mixed": True}
+    assert kf.merge(_pack(dict(ACME_REL)), merged)["distribution"] == {"mixed": True}
+
+
+def test_stamp_writes_the_record_and_changes_no_entry(tmp_path):
+    from firmbom import distro_pool as dp
+
+    db = kf.empty()
+    db["files"]["a" * 64] = {"name": "acme-codec", "version": "1.0-1", "type": "deb", "namespace": "ubuntu"}
+    p = tmp_path / "ubuntu2204-amd64.json"
+    kf.save(p, db)
+    rec = dp.stamp(p, "ubuntu", "jammy", "amd64")
+    assert rec == {"namespace": "ubuntu", "release": "jammy", "version": "22.04", "arch": "amd64"}
+    again = kf.load(p)
+    assert again["distribution"] == rec and again["files"] == db["files"]
+    import pytest
+    with pytest.raises(ValueError):
+        dp.stamp(p, "ubuntu", "acme-release", "amd64")

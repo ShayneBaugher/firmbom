@@ -603,7 +603,27 @@ def merge(db: dict[str, Any], other: dict[str, Any]) -> dict[str, Any]:
                 continue
             for alt in entry["alternatives"] if "alternatives" in entry else [entry]:
                 _add(db.setdefault(part, {}), key, alt)
+    _merge_distribution(db, other)
     return db
+
+
+def _merge_distribution(db: dict[str, Any], other: dict[str, Any]) -> None:
+    """The release the merged database describes (K5): the one its parts state, when they state the same release
+    (a part that states none adds packages of no stated release and changes nothing). Parts of two releases
+    describe no single release: the record becomes ``{"mixed": True}`` and stays so. Architectures that differ
+    leave the architecture empty."""
+    od = other.get("distribution")
+    cur = db.get("distribution")
+    if not od or (cur and cur.get("mixed")):
+        return
+    if od.get("mixed"):
+        db["distribution"] = {"mixed": True}
+    elif not cur:
+        db["distribution"] = dict(od)
+    elif any(cur.get(k) != od.get(k) for k in ("namespace", "release", "version")):
+        db["distribution"] = {"mixed": True}
+    elif cur.get("arch") != od.get("arch"):
+        db["distribution"] = {**cur, "arch": ""}
 
 
 def save(path: Path, db: dict[str, Any]) -> None:
