@@ -281,6 +281,23 @@ def test_zephyr_release_index_takes_modules_by_manifest_name(tmp_path, monkeypat
     assert "acme_opt" not in doc["modules"]
 
 
+def test_library_and_its_own_component_are_one_claimant_for_uniqueness():
+    per = {
+        "acme_wifi": {("string", "acme radio ready"), ("string", "acme shared key"), ("symbol", "acme_wifi_on")},
+        "acme-wifi-lib": {("string", "acme radio ready"), ("string", "acme shared key"), ("string", "acme lib only")},
+        "acme_nvs": {("string", "acme shared key"), ("string", "acme nvs only")},
+    }
+    kept = bs.uniqueness(per, {"acme-wifi-lib": "acme_wifi"})
+    # the library and the source of its component share two strings: both keep them
+    assert ["string", "acme radio ready"] in kept["acme_wifi"] and ["string", "acme radio ready"] in kept["acme-wifi-lib"]
+    # a string that another component also carries is not unique to the Wi-Fi group: dropped from all of them
+    assert ["string", "acme shared key"] not in kept.get("acme_nvs", []) and "acme_nvs" in kept
+    assert ["string", "acme shared key"] not in kept["acme_wifi"]
+    # without the grouping the library is a second rival (the earlier behaviour)
+    flat = bs.uniqueness(per)
+    assert ["string", "acme radio ready"] not in flat.get("acme_wifi", [])
+
+
 def test_pack_carries_the_library_records(tmp_path):
     cache, out = tmp_path / "cache", tmp_path / "out"
     (cache / "src").mkdir(parents=True)
