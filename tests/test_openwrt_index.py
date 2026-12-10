@@ -29,8 +29,10 @@ ELF = b"\x7fELF\x02\x01\x01" + b"\0" * 9 + b"\x02\x00\x3e\x00" + b"\0" * 600 + b
 
 
 def _tar_gz(files: dict[str, bytes]) -> bytes:
+    """A gzip tar with a fixed gzip header time: two builds of the same stub world give the same bytes (the default
+    header holds the current time, so builds a second apart differed)."""
     buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+    with gzip.GzipFile(fileobj=buf, mode="wb", mtime=0) as gz, tarfile.open(fileobj=gz, mode="w") as tf:
         for name, data in files.items():
             ti = tarfile.TarInfo(name)
             ti.size = len(data)
