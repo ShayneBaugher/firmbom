@@ -421,8 +421,14 @@ def _older(have: tuple, need: tuple) -> bool:
     return False
 
 
+# OpenWrt 24.10 writes a dated snapshot "2024.10.16~38eccbb1" where earlier releases and the program itself write
+# "2024-10-16-38eccbb1": one release
+_DATED_SNAPSHOT = re.compile(r"^(\d{4})\.(\d{2})\.(\d{2})~")
+
+
 def versions_agree(a: str, b: str) -> bool:
     a, b = _strip_epoch_rev(a).lower().lstrip("v"), _strip_epoch_rev(b).lower().lstrip("v")
+    a, b = _DATED_SNAPSHOT.sub(r"\1-\2-\3-", a), _DATED_SNAPSHOT.sub(r"\1-\2-\3-", b)
     if a == b:
         return True
     short, long_ = sorted((a, b), key=len)
@@ -711,7 +717,7 @@ class Composer:
         self._inherit_ownership()
         self._derived_ownership()
         self._regroup_member_libraries(others)
-        self._drop_other_projects_literals(others, owners)
+        self._drop_other_projects_literals(others)
         # 2. versionless sightings merge into a single versioned sibling (an owner's version counts too)
         by_group: dict[str, list[Candidate]] = {}
         for c in others:
@@ -1940,13 +1946,16 @@ class Composer:
         return twin
 
     @staticmethod
-    def _drop_other_projects_literals(cands: list[Candidate], owners: list[Candidate]) -> None:
+    def _drop_other_projects_literals(cands: list[Candidate]) -> None:
         """A release a fingerprint took from a bare version literal ("1.1.1") in a file where a sighting of another
         project states that same release is the other project's number: libnftables.so.1.1.0 fingerprints weakly
         as libnftnl and holds nftables' "1.1.1", which is not libnftnl's 1.2.8. The sighting stays, unversioned."""
         by_file: dict[str, list[Candidate]] = {}
-        for c in (*cands, *owners):
-            if c.version:
+        for c in cands:
+            # another project identified in the file by its own strings or features (a signature or a
+            # fingerprint), not a package entry: the file's own package (Debian's libnghttp3-9 1.8.0) states the
+            # file's release, which agrees with the literal rather than taking it away
+            if c.version and (c.group_key or "").startswith(("sig:", "fp:")):
                 for f in c.files:
                     by_file.setdefault(f, []).append(c)
         for c in cands:
@@ -1968,13 +1977,14 @@ class Composer:
         """A shared library a fingerprint names by its distribution binary package (libxtables, from Debian's
         libxtables12) that exactly one project's member list ships (iptables' libxtables.so.12) is a sighting of
         that project: it groups with the project, so an identified release of it (xtables-nft-multi's 1.8.10)
-        covers the library too. Unversioned fingerprint sightings only; a sighting the pack already names as a
-        signature project keeps its group."""
+        covers the library too. A sighting the pack already names as a signature project keeps its group."""
         from ..analyze.signatures import get_database
         sigs = get_database().signatures
         lib_members: list[tuple[str, re.Pattern]] | None = None
         for c in cands:
-            if c.version or not (c.group_key or "").startswith("fp:") or not c.files:
+            # (versioned too: Alpine 3.22's libxtables fingerprint reads "1.8.11", iptables' release, and is
+            # iptables' library either way)
+            if not (c.group_key or "").startswith("fp:") or not c.files:
                 continue
             if lib_members is None:
                 lib_members = [(sid, rx) for sid, s in sorted(sigs.items()) for rx in s.members

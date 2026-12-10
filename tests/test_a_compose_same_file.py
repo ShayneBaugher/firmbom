@@ -67,6 +67,32 @@ def test_a_literal_another_project_states_in_the_file_is_not_the_fingerprints_re
     assert got["libnftnl"].properties["firmbom:literal_of_other_project"].startswith("1.1.1")
 
 
+def test_the_files_own_package_or_project_does_not_take_the_literal_away():
+    from firmbom.analyze.view import ScanView
+    from firmbom.compose.compose import Composer
+    from firmbom.extract.engine import Tree
+    from firmbom.model import Candidate
+    basis = {"firmbom:version_basis": "fingerprint-project-and-version-string"}
+    # Debian's package entry for the file states the same release: it confirms the literal
+    lib = "/usr/lib/x86_64-linux-gnu/libnghttp3.so.9.2.6"
+    fp = Candidate(name="nghttp3", version="1.8.0", files=[lib], group_key="fp:nghttp3", properties=dict(basis))
+    deb = Candidate(name="libnghttp3-9", version="1.8.0-1", files=[lib], group_key="name:libnghttp3-9")
+    comps = Composer(ScanView(Tree(None)), facts=None).run([fp, deb])
+    assert {(c.name, c.version) for c in comps} >= {("nghttp3", "1.8.0")}
+    # a library of the identified project itself (libxtables is iptables')
+    xt = "/usr/lib/libxtables.so.12.7.0"
+    fp = Candidate(name="libxtables", version="1.8.11", files=[xt], group_key="fp:libxtables", properties=dict(basis))
+    ipt = Candidate(name="iptables", version="1.8.11", files=[xt, "/sbin/xtables-nft-multi"], group_key="sig:iptables")
+    comps = Composer(ScanView(Tree(None)), facts=None).run([fp, ipt])
+    assert [(c.name, c.version) for c in comps] == [("iptables", "1.8.11")]
+
+
+def test_openwrt_dated_snapshot_notations_agree():
+    from firmbom.compose.compose import versions_agree
+    assert versions_agree("2024-10-16-38eccbb1", "2024.10.16~38eccbb1-r1")
+    assert not versions_agree("2024-10-16-38eccbb1", "2024.10.17~38eccbb1-r1")
+
+
 def test_openssl_script_names_are_marked():
     from firmbom.analyze.signatures import get_database
     assert "c_rehash" in get_database().signatures["openssl"].scripts

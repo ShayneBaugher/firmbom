@@ -296,14 +296,11 @@ def _version_from_literals(p: _Project, versions: list[str], bare: dict[str, str
         return None, ""
     rels = {r.version for r in p.releases}
     lines = {_line_key(r) for r in rels} - {None}
-    # a known release on a line far from what the features allow is another number that happens to be one of
-    # the project's old releases (OpenWrt's libnftnl.so.11.6.0, release 1.2.1, holds a bare "1.0.2")
+    # (no distance check here: an unoptimised build's features can survive far from its release, nghttp2 1.58.0
+    # at -O0; a literal that is another project's release is dropped in compose, where both sightings meet)
     known = sorted(lits & rels, key=_version_key)
     if len(known) == 1:
-        v = known[0]
-        if _line_key(v) is not None and not _near_survivors(_line_key(v), lines, versions):
-            return None, ""
-        return v, "fingerprint-project-and-version-string"
+        return known[0], "fingerprint-project-and-version-string"
     if known:
         return None, ""
     newest = max(rels, key=_version_key) if rels else None
