@@ -528,7 +528,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
          isolate: bool = True, known_files: dict[str, Any] | None = None,
          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
-         openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None) -> ScanResult:
+         openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
+         analyst_identities: dict[str, Any] | None = None) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -571,6 +572,11 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
         log.exception("SDK map lookup failed")
         errors.append({"where": "sdk map", "error": f"{type(e).__name__}: {e}"[:500]})
+    # analyst-confirmed identities last: they take their files from every candidate above (see analyst.py)
+    analyst_info: dict[str, Any] = {}
+    if analyst_identities is not None:
+        from . import analyst
+        cands, analyst_info = analyst.apply(cands, view.leaf_files(), analyst_identities)
     comps, extra, images = _compose_images(view, facts, cands)
     root = _root_component(input_path, tree, comps, exclude)
     errors.extend(facts.errors)
@@ -598,6 +604,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         "elf_architectures": ", ".join(f"{k}:{v}" for k, v in plat["elf_architectures"].items()),
     }
     info["cpe_unmapped"] = cpe_unmapped(comps)  # open-source components with no CPE and no purl-keyed identity
+    info.update(analyst_info)
     if deep_extract:
         recovered = set()
         payloads = 0
