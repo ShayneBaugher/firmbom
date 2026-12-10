@@ -477,7 +477,9 @@ class Extractor:
         anc = node.parent
         while anc is not None:
             n = self.tree.nodes[anc]
-            if n.meta.get("is_root") and n.fmt not in ("zip", "tar"):
+            # an archive (a vendor update zip or tar) holds firmware-level members, unless it is the archive of a
+            # root file system
+            if n.meta.get("is_root") and (n.fmt not in ("zip", "tar") or n.meta.get("system_layout")):
                 return False
             anc = n.parent
         return True
@@ -842,6 +844,10 @@ class Extractor:
             # The node keeps its own membership (node.root/rel) in any outer filesystem;
             # its children form a new tree rooted at it.
             node.meta["is_root"] = True
+            if node.fmt in ("zip", "tar") and _system_layout(entries):
+                # an archive of a root file system (etc/ beside usr/, bin/, lib/ or sbin/): its members are the
+                # ordinary files of that tree, not firmware-level blobs (see _firmware_level)
+                node.meta["system_layout"] = True
             root_id, base_rel = node.id, "/"
         else:
             root_id, base_rel = None, None
@@ -857,6 +863,22 @@ class Extractor:
             by_rel[e.rel] = child.id
             if e.kind == "file":
                 queue.append((child.id, depth + 1))
+
+
+_LAYOUT_BESIDE_ETC = frozenset({"usr", "bin", "lib", "sbin"})
+
+
+def _system_layout(entries: list[Entry]) -> bool:
+    """True when the entries are a root file system: an etc directory beside usr, bin, lib or sbin, at the top or
+    under one wrapping directory (a tar of "rootfs/...")."""
+    tops: dict[str, set[str]] = {}
+    for e in entries:
+        parts = e.rel.strip("/").removeprefix("./").split("/")
+        if parts and parts[0]:
+            tops.setdefault("", set()).add(parts[0])
+        if len(parts) > 1:
+            tops.setdefault(parts[0], set()).add(parts[1])
+    return any("etc" in names and names & _LAYOUT_BESIDE_ETC for names in tops.values())
 
 
 class ExtractionFailed(Exception):

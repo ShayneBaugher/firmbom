@@ -136,6 +136,38 @@ def test_unexplained_firmware_member_is_reported_as_unknown_format(tmp_path: Pat
     assert r.info["scan_status"] == "partial"
 
 
+def _tar(path: Path, members: dict[str, bytes]) -> Path:
+    import tarfile
+    with tarfile.open(path, "w") as tf:
+        for name, data in members.items():
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+    return path
+
+
+def test_a_data_file_of_a_root_file_system_tar_is_an_ordinary_file(tmp_path: Path):
+    # a tar of a root file system (etc beside usr): a large data file in it (a locale table, a .pyc) is a file of the
+    # tree, not an unexplained firmware-level blob, and the scan is not partial because of it
+    t = _tar(tmp_path / "acme-rootfs.tar", {"./etc/os-release": b"ID=acme\n",
+                                             "./usr/lib/acme/table.dat": _rand(b"acme table", 200 * 1024)})
+    r = scan(t, tmp_path / "w", isolate=False)
+    member = [i for i in r.images if i["path"].endswith("table.dat")]
+    assert not member or member[0]["status"] == "complete", member
+    assert not any("unknown format" in w for i in r.images for w in i["warnings"]), r.images
+    assert r.info["scan_status"] != "partial", r.info
+
+
+def test_unexplained_member_of_an_update_tar_is_still_unknown_format(tmp_path: Path):
+    # a vendor update tar (no system layout): its member is firmware-level data and is reported
+    t = _tar(tmp_path / "acme-update.tar", {"firmware/acme.bin": _rand(b"acme member", 200 * 1024),
+                                            "firmware/version.txt": b"1.0\n"})
+    r = scan(t, tmp_path / "w", isolate=False)
+    member = [i for i in r.images if i["path"].endswith("acme.bin")]
+    assert member and member[0]["status"] != "complete", [i["path"] for i in r.images]
+    assert r.info["scan_status"] == "partial"
+
+
 def test_unexplained_regions_are_described_only_when_every_window_is_high_entropy(tmp_path: Path):
     from types import SimpleNamespace
 
