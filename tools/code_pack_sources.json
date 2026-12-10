@@ -40,7 +40,7 @@
       "license": "MIT",
       "supplier": "Intel Corporation",
       "url": "https://github.com/intel/tinycbor/archive/refs/tags/v{version}.tar.gz",
-      "releases": ["0.5.0", "0.5.1", "0.5.2", "0.5.3", "0.5.4", "0.6.0", "0.6.1", "7.0", "7.1"],
+      "releases": ["0.5.0", "0.5.1", "0.5.2", "0.5.3", "0.5.4", "0.6.0", "0.6.1"],
       "sources": ["src/*.c"],
       "includes": ["src"]
     }
