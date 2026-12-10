@@ -96,13 +96,21 @@ int acme_codec_open(const char *path, int flags)
 }
 struct acme_ops ops = { .open = acme_codec_open };
 int acme_codec_close(void) { return 0; }
+int ACME_API(acme_codec_reset) (int handle, int how)
+{
+    return handle;
+}
+int acme_knr(a)
+int a;
+{ return a; }
 '''
     strings, funcs = sf.scan_c(src)
     assert "acme codec version banner" in strings
     assert "first part of a long message and its second part\n" in strings
     assert "cannot open the codec device" in strings
     assert "acme_private.h" not in strings
-    assert funcs == ["acme_codec_open", "acme_codec_close"]  # helper is static
+    # helper is static; a macro-wrapped name is the inner one; an old-style (K&R) definition is not recognised
+    assert funcs == ["acme_codec_open", "acme_codec_close", "acme_codec_reset"]
 
 
 def test_releases_in_an_index_page():

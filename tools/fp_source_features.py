@@ -87,7 +87,8 @@ def scan_c(text: str) -> tuple[list[str], list[str]]:
 
     A small tokenizer, not a parser: comments and character constants are skipped, ``#include`` lines too; string
     literals separated only by whitespace and comments are joined; a definition is an identifier, a balanced
-    parenthesised list and an opening brace at brace depth 0."""
+    parenthesised list and an opening brace at brace depth 0 (a name wrapped in a macro, ``API(name)(...)``, is
+    the inner name). Old-style (K&R) definitions, with parameter declarations before the brace, are missed."""
     strings: list[str] = []
     funcs: list[str] = []
     i, n = 0, len(text)
@@ -97,6 +98,7 @@ def scan_c(text: str) -> tuple[list[str], list[str]]:
     candidate = None  # the name whose parameter list just closed
     is_static = False  # "static" seen in the current file-scope declaration
     paren = 0
+    paren_start = 0
     line_start = True
 
     def flush():
@@ -171,11 +173,18 @@ def scan_c(text: str) -> tuple[list[str], list[str]]:
             i = m.end()
             continue
         if c == "(":
-            if depth == 0 and paren == 0 and last_ident:
-                candidate = last_ident
+            if depth == 0 and paren == 0:
+                if last_ident:
+                    candidate = last_ident
+                paren_start = i
             paren += 1
         elif c == ")":
             paren = max(0, paren - 1)
+            if depth == 0 and paren == 0:
+                # a name wrapped in a macro, BZ_API(BZ2_bzCompressInit) (...): the inner name is the function's
+                inner = text[paren_start + 1:i].strip()
+                if _IDENT.fullmatch(inner) and inner not in _KEYWORDS and inner != "void":
+                    last_ident = inner
         elif c == "{":
             if depth == 0 and paren == 0 and candidate and not is_static:
                 funcs.append(candidate)
