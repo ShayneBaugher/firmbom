@@ -78,7 +78,7 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
     """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
     from .applic.facts import from_doc
     from .vulns.db import meta, open_db
-    from .vulns.match import match_all, subjects_from_components
+    from .vulns.match import NOT_ASSESSED_REASONS, match_all, not_assessed_rows, subjects_from_components
 
     con = open_db(vulndb)
     try:
@@ -96,11 +96,18 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
         if dist and osinfo.get("os_id") and str(osinfo["os_id"]).lower() == dist.get("namespace") and \
                 osinfo.get("os_version") == dist.get("version"):
             shipped = {k: set(v) for k, v in pack["shipped"].items()}
+        plans: dict[str, str] = {}
         out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, applicability=applicability,
-                        facts=facts, trust_configured=trust_configured, distro_shipped=shipped, **osinfo)
+                        facts=facts, trust_configured=trust_configured, distro_shipped=shipped, plans=plans,
+                        **osinfo)
         out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
     finally:
         con.close()
+    # V3: every component is either assessed (its plan is in ``plans``) or listed here with one reason
+    rows = not_assessed_rows(res.components, plans)
+    out["not_assessed"] = rows
+    counts = {r: sum(1 for x in rows if x["reason"] == r) for r in NOT_ASSESSED_REASONS}
+    out["summary"]["not_assessed"] = {r: n for r, n in counts.items() if n}
     res.vulnerabilities = out
     return out
 
@@ -800,8 +807,10 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
     if "cyclonedx" in formats:
         p = outdir / "sbom.cdx.json"
         vulns = res.vulnerabilities["findings"] if res.vulnerabilities else None
+        not_assessed = {r["component"]: r["reason"] for r in (res.vulnerabilities or {}).get("not_assessed", [])}
         p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns,
-                                             spec_version=cdx_version, exposure=exposure), indent=1), encoding="utf-8")
+                                             spec_version=cdx_version, exposure=exposure,
+                                             not_assessed=not_assessed or None), indent=1), encoding="utf-8")
         written["cyclonedx"] = p
     if "spdx" in formats:
         p = outdir / "sbom.spdx.json"

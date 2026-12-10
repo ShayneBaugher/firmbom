@@ -115,7 +115,8 @@ def _licenses(lics: list[str], ack: str | None = None) -> list[dict[str, Any]]:
     return out
 
 
-def component_json(c: Component, max_occurrences: int = 200, exposure: dict[str, str] | None = None) -> dict[str, Any]:
+def component_json(c: Component, max_occurrences: int = 200, exposure: dict[str, str] | None = None,
+                   not_assessed: str | None = None) -> dict[str, Any]:
     d: dict[str, Any] = {"type": c.type if c.type in {
         "application", "framework", "library", "container", "platform", "operating-system", "device",
         "device-driver", "firmware", "file", "machine-learning-model", "data", "cryptographic-asset"} else "library",
@@ -160,6 +161,10 @@ def component_json(c: Component, max_occurrences: int = 200, exposure: dict[str,
         props.append({"name": k, "value": str(v)[:2000]})
     if len(c.files) > max_occurrences:
         props.append({"name": "firmbom:file_count", "value": str(len(c.files))})
+    # V3: why no vulnerability assessment (the reason code, see vulns.match.NOT_ASSESSED_REASONS); only in a scan
+    # that matched against a vulnerability database
+    if not_assessed:
+        props.append({"name": "firmbom:vuln:not_assessed", "value": not_assessed})
     d["properties"] = props
     methods: dict[str, float] = {}
     for e in ordered_evidence(c):
@@ -213,14 +218,17 @@ SPEC_VERSIONS = ("1.6", "1.7")  # --cdx-version; 1.6 stays the default
 
 def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, list[str]],
                  scan_info: dict[str, Any], vulnerabilities: list[dict[str, Any]] | None = None,
-                 spec_version: str = "1.6", exposure: dict[str, dict[str, str]] | None = None) -> dict[str, Any]:
+                 spec_version: str = "1.6", exposure: dict[str, dict[str, str]] | None = None,
+                 not_assessed: dict[str, str] | None = None) -> dict[str, Any]:
     if spec_version not in SPEC_VERSIONS:
         raise ValueError(f"unsupported CycloneDX version {spec_version!r} (choose from {', '.join(SPEC_VERSIONS)})")
     components = ordered(components)
     now = document_time(root)
     by_ref = {c.bom_ref: c for c in components}
     exposure = exposure or {}
-    comps_json = _nest_contained(components, {c.bom_ref: component_json(c, exposure=exposure.get(c.bom_ref))
+    not_assessed = not_assessed or {}
+    comps_json = _nest_contained(components, {c.bom_ref: component_json(c, exposure=exposure.get(c.bom_ref),
+                                                                         not_assessed=not_assessed.get(c.bom_ref))
                                               for c in components})
     dep_list = [{"ref": root.bom_ref, "dependsOn": sorted(c.bom_ref for c in components)}]
     for c in components:

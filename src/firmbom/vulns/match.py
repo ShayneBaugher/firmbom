@@ -1018,11 +1018,13 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
               os_version: str | None = None, kernel_configs: list[dict] | None = None,
               vex: list[dict] | None = None, distributions: dict | None = None, applicability: str = "standard",
               facts: Any = None, trust_configured: bool = False,
-              distro_shipped: dict[str, set[str]] | None = None) -> dict[str, Any]:
+              distro_shipped: dict[str, set[str]] | None = None,
+              plans: dict[str, str] | None = None) -> dict[str, Any]:
     """``applicability`` picks the checks that may rule a finding out (firmbom.applic.MODES); ``facts`` is what
     the scan recorded for them (firmbom.applic.Facts; built from ``kernel_configs`` when absent).
     ``distro_shipped``: source package -> the source versions the identified release ships (K5, see
-    infer_distribution); None when the release's package set is not known."""
+    infer_distribution); None when the release's package set is not known. ``plans``: when given, filled with
+    each subject's match plan (component bom-ref -> how it was matched, see Matcher.plan)."""
     from .. import applic
     from .vex import apply_vex, suppressed
 
@@ -1045,6 +1047,8 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     for s in subjects:
         stats["components"] += 1
         how, key = m.plan(s, image_ecosystems.get(s.image, eco))
+        if plans is not None:
+            plans[s.ref] = how
         if how == "osv":
             stats["matched_osv"] += 1
         elif how == "osv_candidates":
@@ -1222,20 +1226,73 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
     out = []
     for ref, fs in by.items():
         ids = {f.id for f in fs}
-        key = cmp_to_key(comparator(fs[0].source))
-        fixes = sorted({f.fixed for f in fs if f.fixed}, key=key)
+        cmp = comparator(fs[0].source)
+        fixes = sorted({f.fixed for f in fs if f.fixed}, key=cmp_to_key(cmp))
         unfixed = len(ids - {f.id for f in fs if f.fixed})
         # the release branch the component is on (5.10 for 5.10.110): its newest listed fix is the upgrade that
         # stays on the branch; CVEs fixed only on a later branch are counted apart
         m = re.match(r"v?(\d+\.\d+)[.\-+~_a-z]", (fs[0].version or "") + ".")
         branch = [x for x in fixes if m and x.startswith(m.group(1) + ".")]
         sev = {s: len({f.id for f in fs if f.severity == s}) for s in rank}
+        upgrade = (branch or fixes or [None])[-1]
+        # the distinct CVEs that upgrading to the target fixes (a fix at or below it, by the same comparator)
+        clears = len({f.id for f in fs if f.fixed and upgrade and cmp(f.fixed, upgrade) <= 0}) if upgrade else 0
+        # the target is a distribution's package when the findings come from a distribution tracker
+        fix_kind = "distribution_update" if any(f.source.split(":")[0] in _DISTRO_SOURCES for f in fs) \
+            else "upstream_release"
         row = {"component": ref, "name": fs[0].name, "version": fs[0].version, "vulnerabilities": len(ids),
                **{k: v for k, v in sev.items() if v}, "known_exploited": len({f.id for f in fs if f.kev}),
-               "upgrade_to": (branch or fixes or [None])[-1], "without_fix": unfixed}
+               "upgrade_to": upgrade, "without_fix": unfixed, "clears": clears, "fix_kind": fix_kind}
         if branch:
             row["newer_branch_only"] = len({f.id for f in fs if f.fixed and not f.fixed.startswith(m.group(1) + ".")})
         out.append(row)
     out.sort(key=lambda r: (-r["known_exploited"], -max((rank[s] for s in rank if r.get(s)), default=0),
                             -r["vulnerabilities"], r["name"], r["component"]))
     return out
+
+
+# V3: why a component got no vulnerability assessment. The first reason that holds, in this order, is reported:
+# a lead names a file or grouping, not an identity; a cryptographic asset is not software; an unattributed
+# grouping has no owner; a component without a version cannot be matched; a proprietary component has no identity
+# the public databases are keyed by; any other has no CPE and no purl the database is keyed by.
+NOT_ASSESSED_REASONS = ("lead", "cryptographic_asset", "unattributed", "no_version", "proprietary",
+                        "no_vulnerability_identity")
+_ASSESSED_HOW = frozenset({"osv", "osv_candidates", "nvd", "candidates"})
+
+
+def _field(c: Any, key: str) -> Any:
+    return c.get(key) if isinstance(c, dict) else getattr(c, key, None)
+
+
+def not_assessed_reason(c: Any, how: str | None) -> str | None:
+    """The reason a component (model object or scan.json dict) was not assessed, given its match plan ``how``
+    (None when it had none: a lead or a cryptographic asset); None when it was assessed, whatever it found."""
+    from ..tiers import is_lead
+
+    if how in _ASSESSED_HOW:
+        return None
+    if is_lead(c):
+        return "lead"
+    if _field(c, "type") == "cryptographic-asset":
+        return "cryptographic_asset"
+    if str(((_field(c, "properties") or {}).get("firmbom:origin_basis")) or "").startswith("unattributed"):
+        return "unattributed"
+    if how == "unversioned":
+        return "no_version"
+    if _field(c, "origin") == "proprietary":
+        return "proprietary"
+    return "no_vulnerability_identity"
+
+
+def not_assessed_rows(components: Iterable[Any], plans: dict[str, str]) -> list[dict[str, Any]]:
+    """One row per component that got no vulnerability assessment (see NOT_ASSESSED_REASONS), by name then bom-ref.
+    Every component of a scan is in exactly one of: these rows, or assessed (its plan is in ``plans``)."""
+    rows = []
+    for c in components:
+        ref = _field(c, "bom_ref")
+        reason = not_assessed_reason(c, plans.get(ref))
+        if reason:
+            rows.append({"component": ref, "name": _field(c, "name"), "version": _field(c, "version"),
+                         "reason": reason})
+    rows.sort(key=lambda r: (r["name"] or "", r["component"] or ""))
+    return rows

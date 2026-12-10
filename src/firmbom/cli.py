@@ -205,7 +205,9 @@ def _vuln_line(s: dict) -> str:
     return (f"vulnerabilities: {s['vulnerabilities']} ({', '.join(parts) or 'none'}); {s['known_exploited']} known "
             f"exploited; {s['matched_osv'] + s['matched_nvd']} components assessed, {s['unversioned']} without a "
             f"version not assessed"
-            + (f"; {s['not_affected']} not affected (VEX)" if s.get("not_affected") else ""))
+            + (f"; {s['not_affected']} not affected (VEX)" if s.get("not_affected") else "")
+            + (f"; not assessed: {', '.join(f'{n} {k}' for k, n in s['not_assessed'].items())}"
+               if s.get("not_assessed") else ""))
 
 
 _SEV_ORDER = ["low", "medium", "high", "critical"]
@@ -487,7 +489,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     for x in rem[: a.limit]:
         print(f"  {x['name']} {x['version']}: {x['vulnerabilities']} open"
               + (f", {x['known_exploited']} KEV" if x["known_exploited"] else "")
-              + (f"; upgrade to {x['upgrade_to']}" if x["upgrade_to"] else "")
+              + (f"; upgrade to {x['upgrade_to']} clears {x.get('clears', 0)}" if x["upgrade_to"] else "")
               + (f" ({x['newer_branch_only']} fixed only on a newer branch)" if x.get("newer_branch_only") else "")
               + (f"; {x['without_fix']} without a fix" if x["without_fix"] else ""))
     if changes is not None:
