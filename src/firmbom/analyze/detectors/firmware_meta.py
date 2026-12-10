@@ -63,6 +63,53 @@ def _idf_components(data: bytes) -> dict[str, str]:
     return out
 
 
+# The second-stage bootloader is an ESP image of its own: at flash 0x0 (ESP32-C3 and the other newer chips) or 0x1000
+# (ESP32, ESP32-S2), before the partition table, in a merged flash image or as a file of its own. Its banner and its
+# own descriptor (the IDF version string at image offset 0x28, the first segment's data) name it; an application image
+# carries the application descriptor instead and never this banner.
+ESP_IMAGE_MAGIC = 0xE9
+ESP_IMAGE_HEADER = 24
+BOOTLOADER_BANNER = b"2nd stage bootloader"
+BOOTLOADER_IDF_OFFSET = 0x28
+_IDF_VER_FIELD = re.compile(rb"^v?(\d+\.\d+(?:\.\d+)?)([\x20-\x7e]{0,20})$")
+
+
+def _esp_image_end(data: bytes, off: int) -> int | None:
+    """End (exclusive) of the ESP image at ``off`` when its segments fit and its checksum byte is right, else None."""
+    if off + ESP_IMAGE_HEADER > len(data) or data[off] != ESP_IMAGE_MAGIC or not 1 <= data[off + 1] <= 16:
+        return None
+    pos = off + ESP_IMAGE_HEADER
+    acc = 0xEF  # the checksum is the XOR of every segment's data, seeded with 0xEF
+    for _ in range(data[off + 1]):
+        if pos + 8 > len(data):
+            return None
+        _load, size = struct.unpack_from("<II", data, pos)
+        pos += 8
+        if size == 0 or pos + size > len(data):
+            return None
+        for b in data[pos:pos + size]:
+            acc ^= b
+        pos += size
+    check = pos + (15 - pos) % 16  # the checksum byte ends the image on a 16-byte boundary
+    if check >= len(data) or data[check] != acc:
+        return None
+    return check + 1 + (32 if data[off + 23] == 1 else 0)  # a SHA-256 digest follows when the header says so
+
+
+def _esp_bootloader(data: bytes) -> dict | None:
+    """The second-stage bootloader of ``data`` (its image offset, IDF version as stated, the raw field), or None."""
+    if BOOTLOADER_BANNER not in data:
+        return None
+    for off in (0x0, 0x1000):
+        if _esp_image_end(data, off) is None:
+            continue
+        field = data[off + BOOTLOADER_IDF_OFFSET: off + BOOTLOADER_IDF_OFFSET + 32].split(b"\x00", 1)[0]
+        m = _IDF_VER_FIELD.match(field)
+        if m is not None:
+            return {"offset": off, "stated": m.group(1).decode("ascii"), "idf": field.decode("ascii")}
+    return None
+
+
 _SIGS: dict | None = None  # the signature index by name, built once per process
 
 
@@ -202,6 +249,18 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
             data = view.read(node, SCAN_LIMIT)
         except OSError:
             continue
+        boot = _esp_bootloader(data)
+        if boot is not None:
+            out.append(Candidate(
+                name="bootloader", version=boot["stated"], type="library", supplier="Espressif Systems",
+                origin=ORIGIN_OSS, licenses=["Apache-2.0"], purl_type="generic", files=[node.path],
+                group_key="idf-component:bootloader", owns_files=False,
+                properties={"firmbom:embedded": "true", "firmbom:build_system": "esp-idf",
+                            "firmbom:idf_version": boot["idf"],
+                            "firmbom:version_basis": "second-stage bootloader image: its own IDF version field"},
+                evidence=[Evidence("firmware:esp_bootloader_desc", "IDF version in the second-stage bootloader's own "
+                                   "descriptor", f"{node.path}#0x{boot['offset'] + BOOTLOADER_IDF_OFFSET:x}",
+                                   boot["idf"], 0.9)]))
         comps = _idf_components(data)
         if ESP_MAGIC not in data and not comps:
             continue
