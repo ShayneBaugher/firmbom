@@ -219,7 +219,10 @@ def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float
         scored.append((score, total, pid, unique))
     if not scored:
         return None
-    # a project with features of its own first; then coverage, weight, name
+    # a project with features of its own first; then coverage, weight, name. The runner-up is the next in this
+    # order: when one project alone has features of its own and a shared-only project covers more, the margin is
+    # negative and nothing is claimed. A few features of its own are not enough to name a project against a sibling
+    # the sample covers better.
     scored.sort(key=lambda t: (-(t[3] >= MIN_UNIQUE_FEATURES), -t[0], -t[1], pack.projects[t[2]].name))
     best_score, best_total, best, best_unique = scored[0]
     runner = scored[1][0] if len(scored) > 1 else 0.0

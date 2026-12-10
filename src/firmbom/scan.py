@@ -531,7 +531,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
          isolate: bool = True, known_files: dict[str, Any] | None = None,
          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
-         openwrt_packs: list[Path] | None = None) -> ScanResult:
+         openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
+         analyst_identities: dict[str, Any] | None = None) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -549,7 +550,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
             bids = {n.sha256: b for n in view.leaf_files() if n.fmt == "elf" and n.sha256
                     for b in [(facts.elf(n) or {}).get("build_id")] if b}
         known_c = known_candidates(view.leaf_files(), known_files,
-                                   [n for n in view.tree.nodes if n.kind == "symlink"], bids)
+                                   [n for n in view.tree.nodes if n.kind == "symlink"], bids,
+                                   arch_of=lambda n: (facts.elf(n) or {}).get("arch") or "")
         cands.extend(known_c)
     if debuginfod:
         from .debuginfod import candidates as debuginfod_candidates
@@ -565,6 +567,19 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
         log.exception("OpenWrt file-list lookup failed")
         errors.append({"where": "openwrt index", "error": f"{type(e).__name__}: {e}"[:500]})
+    # ESP-IDF and Zephyr images: the SDK's own components, by the features its release archives make unique
+    # (after the framework and vendored signatures, whose versions it may fill in: S2 and S3)
+    from .analyze import sdk_map as smap
+    try:
+        cands.extend(smap.candidates(view, cands, extra=sdk_packs or ()))
+    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
+        log.exception("SDK map lookup failed")
+        errors.append({"where": "sdk map", "error": f"{type(e).__name__}: {e}"[:500]})
+    # analyst-confirmed identities last: they take their files from every candidate above (see analyst.py)
+    analyst_info: dict[str, Any] = {}
+    if analyst_identities is not None:
+        from . import analyst
+        cands, analyst_info = analyst.apply(cands, view.leaf_files(), analyst_identities)
     comps, extra, images = _compose_images(view, facts, cands)
     root = _root_component(input_path, tree, comps, exclude)
     errors.extend(facts.errors)
@@ -595,6 +610,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     # leads (tiers.py) are listed, not counted, and get no vulnerability findings: the reader sees how many were left out
     info["leads"] = sum(1 for c in comps if is_lead(c))
     info["leads_not_assessed"] = info["leads"]
+    info.update(analyst_info)
     if deep_extract:
         recovered = set()
         payloads = 0

@@ -177,6 +177,31 @@ def test_repair_adds_elf_for_package_listed_under_bin(tmp_path):
     assert truth["packages"][0]["elf_files"] == []
 
 
+def test_repair_keeps_paths_of_an_image_that_is_not_usr_merged(tmp_path):
+    """An image storing real files under /bin (Alpine) keeps them there: nothing is mapped to /usr/bin, and the
+    directories it does not store anything under (/sbin here) are still mapped."""
+    import io
+    import tarfile
+    src = tmp_path / "rootfs-nodb.tar"
+    elf_bytes = b"\x7fELF" + b"\x00" * 60
+    with tarfile.open(src, "w") as tf:
+        for name, data in (("bin/acmebox", elf_bytes), ("usr/sbin/acmectl", elf_bytes)):
+            info = tarfile.TarInfo(name)
+            info.size = len(data)
+            tf.addfile(info, io.BytesIO(data))
+    truth = {"packages": [
+        {"name": "acmebox", "source": "acmebox", "files": ["/bin/acmebox"], "elf_files": ["/bin/acmebox"]},
+        {"name": "acme-shell", "source": "acme", "files": ["/bin/acmebox"], "elf_files": []},
+        {"name": "acme-ctl", "source": "acme", "files": ["/sbin/acmectl"], "elf_files": []},
+    ]}
+    repaired, changed = ms.repair_truth(truth, src)
+    by = {p["name"]: p for p in repaired["packages"]}
+    assert by["acmebox"]["elf_files"] == ["/bin/acmebox"] and by["acmebox"]["files"] == ["/bin/acmebox"]
+    assert by["acme-shell"]["elf_files"] == ["/bin/acmebox"]
+    assert by["acme-ctl"]["elf_files"] == ["/usr/sbin/acmectl"]
+    assert sorted(c["name"] for c in changed) == ["acme-ctl", "acme-shell"]
+
+
 # ---- M4: confidence bands ---------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("conf,band", [(0.0, 0), (0.05, 0), (0.1, 1), (0.499, 4), (0.5, 5), (0.9, 9), (1.0, 9)])
@@ -196,3 +221,40 @@ def test_ubuntu_records_are_named_by_their_cve():
     assert _cve_of({"id": "UBUNTU-CVE-2022-48174", "aliases": None}) == "CVE-2022-48174"
     assert _cve_of({"id": "CVE-2023-1", "aliases": []}) == "CVE-2023-1"
     assert _cve_of({"id": "LSN-0065-1", "aliases": None}) is None
+
+# ---- M3 variant: the file list each component reports in scan.json --------------------------------------------
+
+def test_scan_files_drops_the_archive_prefix():
+    assert ms.scan_files(["rootfs-nodb.tar/usr/bin/gizmo-keyscan"]) == ["/usr/bin/gizmo-keyscan"]
+    assert ms.scan_files(["/usr/sbin/gizmod"]) == ["/usr/sbin/gizmod"]
+
+
+def _acme_truth():
+    return {"packages": [
+        {"name": "gizmo-client", "source": "gizmo", "upstream": "1.0", "version": "1.0-1",
+         "files": ["/usr/bin/gizmo-keyscan"]},
+        {"name": "gizmo-server", "source": "gizmo", "upstream": "1.0", "version": "1.0-1",
+         "files": ["/usr/sbin/gizmod"]},
+        {"name": "widgetlib-1", "source": "widgetlib", "upstream": "2.0", "version": "2.0-1",
+         "files": ["/usr/lib/libwidget.so.1"]},
+    ]}
+
+
+def test_scanfiles_variant_counts_a_component_whose_listed_files_are_all_foreign():
+    # the Acme analogue of libssh2-in-openssh: "widgetlib" lists only gizmo binaries
+    from bench.scorers.A import _phantoms_scanfiles
+    idx = {"pkg:generic/widgetlib": {"name": "widgetlib", "version": None, "type": "library",
+                                     "files": ["rootfs-nodb.tar/usr/bin/gizmo-keyscan",
+                                               "rootfs-nodb.tar/usr/sbin/gizmod"]}}
+    found = _phantoms_scanfiles(_acme_truth(), idx)
+    assert [p["name"] for p in found] == ["widgetlib"]
+    assert found[0]["packages"] == ["gizmo-client", "gizmo-server"]
+
+
+def test_scanfiles_variant_does_not_count_a_component_with_one_own_file():
+    # the same component also listing its own library file is not a phantom under the all-files rule
+    from bench.scorers.A import _phantoms_scanfiles
+    idx = {"pkg:generic/widgetlib": {"name": "widgetlib", "version": None, "type": "library",
+                                     "files": ["rootfs-nodb.tar/usr/bin/gizmo-keyscan",
+                                               "rootfs-nodb.tar/usr/lib/libwidget.so.1"]}}
+    assert _phantoms_scanfiles(_acme_truth(), idx) == []

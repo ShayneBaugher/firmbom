@@ -130,7 +130,8 @@
     "items/idf-5.4-esp32-bleprph/merged-binary.bin": "3fd94240c11912d1acd13b7f3407d6de59d386aff0a1847a28f55cb11a44d905",
     "items/idf-5.4-esp32-bleprph/partition-table.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
     "items/idf-5.4-esp32-bleprph/project_description.json": "51df71c665e9d81ad33c6cf985da7fbeab016e9ddf2bb661c51a7147b9a8bf11",
-    "items/idf-5.4-esp32-bleprph/truth.json": "100d25be6f9670a39b774465443dccf4203f71a91526c3ce6361c8e3fcf89d70"
+    "items/idf-5.4-esp32-bleprph/truth.before-presence.json": "100d25be6f9670a39b774465443dccf4203f71a91526c3ce6361c8e3fcf89d70",
+    "items/idf-5.4-esp32-bleprph/truth.json": "a84f21d027d4ead76c4e4749791018924b8dc0159d2188e258f438a5ef1b2fa9"
    },
    "headline": "merged-binary.bin"
   },
@@ -144,7 +145,8 @@
     "items/idf-5.4-esp32-https_request/merged-binary.bin": "c241d5ab2d0b1e2580c84a9d829d4c3083930919c19ef96d0b2b5ddcdd272255",
     "items/idf-5.4-esp32-https_request/partition-table.bin": "5295e8c42d6fb5f95e4e8a185932c6191d27cfc5078322475347e40e71af815a",
     "items/idf-5.4-esp32-https_request/project_description.json": "e30c04405535200122c860526332cb942afa6c407333856292469f3f4dcf6323",
-    "items/idf-5.4-esp32-https_request/truth.json": "da7e423aeedc00b096531395c298ead6c0df9ac64354c077884cc3da87506828"
+    "items/idf-5.4-esp32-https_request/truth.before-presence.json": "da7e423aeedc00b096531395c298ead6c0df9ac64354c077884cc3da87506828",
+    "items/idf-5.4-esp32-https_request/truth.json": "828113e208f6b59e68dc6f44b75683e83f5509f71bff6eb366c0ea843df4595f"
    },
    "headline": "merged-binary.bin"
   },
@@ -158,7 +160,8 @@
     "items/idf-5.4-esp32-spiffs/project_description.json": "45e3648fbea7a75aee54f4f457b690b1b8c1e22d4641d73f27def4ea9399f858",
     "items/idf-5.4-esp32-spiffs/spiffs.bin": "7c8a53b96f2ae91ae744d6b8d89420d140611c3e228bfa715100fa44963f9e29",
     "items/idf-5.4-esp32-spiffs/spiffs.elf": "4c13a1c324b4fc7b541309ece5150a193033c5ce30c47b7fb47a9798d832c682",
-    "items/idf-5.4-esp32-spiffs/truth.json": "3c0d66b32ff9c3224e8259372a5fac1d3fb58c9205af18e4f5a391ee27fbb5b2"
+    "items/idf-5.4-esp32-spiffs/truth.before-presence.json": "3c0d66b32ff9c3224e8259372a5fac1d3fb58c9205af18e4f5a391ee27fbb5b2",
+    "items/idf-5.4-esp32-spiffs/truth.json": "0ced9d2d9a7c1468211f6c95b9067d7abc1ea7fd2d3c83cff49c957d445f719d"
    },
    "headline": "merged-binary.bin"
   },
@@ -170,7 +173,8 @@
     "items/idf-5.4-esp32-station/merged-binary.bin": "d15e85fe45754daebb8bacfad1f86e10c5cb815074c8f0b66b1a4b8a746bd36a",
     "items/idf-5.4-esp32-station/partition-table.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
     "items/idf-5.4-esp32-station/project_description.json": "600d18dfa73bbc6c8b171b49d37bfb0744722f201e981a2039bcf2710afbebae",
-    "items/idf-5.4-esp32-station/truth.json": "2055d92a725c223cf03b08c22c54cc143092146019ac9e02adc39e1336ee82c9",
+    "items/idf-5.4-esp32-station/truth.before-presence.json": "2055d92a725c223cf03b08c22c54cc143092146019ac9e02adc39e1336ee82c9",
+    "items/idf-5.4-esp32-station/truth.json": "e609c703f1e191dd1d29309db30e0f5035901536eb4786bfa0a14ca67f18eb14",
     "items/idf-5.4-esp32-station/wifi_station.bin": "0b220dad91c8331248426ae3e9df64a4d9fbacc26131fb2a914e8e80017db7ef",
     "items/idf-5.4-esp32-station/wifi_station.elf": "1783a92aba988b285a1dbd8ef4d40e953c7985d26d1f81dfff27868df1904dc8"
    },
@@ -186,7 +190,8 @@
     "items/idf-5.4-esp32c3-bleprph/merged-binary.bin": "fe3740e93de201171e304da449744d64bb952a9611b852eb6fadbc9753e05eb4",
     "items/idf-5.4-esp32c3-bleprph/partition-table.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
     "items/idf-5.4-esp32c3-bleprph/project_description.json": "272c57cfcedd5d84ee884d44c7103a458e98bc355ba3e665c9c58e0739313370",
-    "items/idf-5.4-esp32c3-bleprph/truth.json": "9e57acd63425c2b3ca9bda44867dd074b86347e5ab4b8d7657b839b6bc8ff870"
+    "items/idf-5.4-esp32c3-bleprph/truth.before-presence.json": "9e57acd63425c2b3ca9bda44867dd074b86347e5ab4b8d7657b839b6bc8ff870",
+    "items/idf-5.4-esp32c3-bleprph/truth.json": "fbc9193cf74cac6a2d87f154c21b7f1511bc625ef0c77267e2bc60f009581b58"
    },
    "headline": "merged-binary.bin"
   },
@@ -200,7 +205,8 @@
     "items/idf-5.4-esp32c3-https_request/merged-binary.bin": "979771d3b5c718bcb79b6cb89d84961cae8307861b5fca35355de594def9d314",
     "items/idf-5.4-esp32c3-https_request/partition-table.bin": "5295e8c42d6fb5f95e4e8a185932c6191d27cfc5078322475347e40e71af815a",
     "items/idf-5.4-esp32c3-https_request/project_description.json": "0edbaf9d69cb2ee0605880273b5e6d9927919e72e3ac035b7dfb0428c149292e",
-    "items/idf-5.4-esp32c3-https_request/truth.json": "7ede9f647fda3235a0e8783a2ef6517503b67d543b8fdce82a2d8dd0137d59ba"
+    "items/idf-5.4-esp32c3-https_request/truth.before-presence.json": "7ede9f647fda3235a0e8783a2ef6517503b67d543b8fdce82a2d8dd0137d59ba",
+    "items/idf-5.4-esp32c3-https_request/truth.json": "38facdb398152d81b575d5157645b0786defb7da70d4039aabf235cfe00510f6"
    },
    "headline": "merged-binary.bin"
   },
@@ -214,7 +220,8 @@
     "items/idf-5.4-esp32c3-spiffs/project_description.json": "3790dfcdc899e826e398c9cd5c64e43ad3698aec969e4fdc3612e86efc3debbd",
     "items/idf-5.4-esp32c3-spiffs/spiffs.bin": "a1d767c7dcfda48b3badc1634fc5adb5f2b18bd27ea23188641db91681f33cc0",
     "items/idf-5.4-esp32c3-spiffs/spiffs.elf": "55cf283c0535f93cb9d3c90eff61da2556d551907e304151b8f92d58a2206f14",
-    "items/idf-5.4-esp32c3-spiffs/truth.json": "0facb4c67030a348875235f4ff3ad80b5ecedae54aefd6129f697701a7032430"
+    "items/idf-5.4-esp32c3-spiffs/truth.before-presence.json": "0facb4c67030a348875235f4ff3ad80b5ecedae54aefd6129f697701a7032430",
+    "items/idf-5.4-esp32c3-spiffs/truth.json": "5d173485aaadad25cbd449b673ac519443328092dd2b0a35c4d482461142699f"
    },
    "headline": "merged-binary.bin"
   },
@@ -226,7 +233,8 @@
     "items/idf-5.4-esp32c3-station/merged-binary.bin": "94b47ac403a1567c006684e9106560b037e9c65bfc730acbaf2cb566593588c4",
     "items/idf-5.4-esp32c3-station/partition-table.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
     "items/idf-5.4-esp32c3-station/project_description.json": "89d734f832942279169c506679acad9f45f960b42c4716f1e3c7d2624f31ac4d",
-    "items/idf-5.4-esp32c3-station/truth.json": "6470534d9ac2063d0d2e40af68b75c097a1a79158f1fff4446b9e7f2b361ccee",
+    "items/idf-5.4-esp32c3-station/truth.before-presence.json": "6470534d9ac2063d0d2e40af68b75c097a1a79158f1fff4446b9e7f2b361ccee",
+    "items/idf-5.4-esp32c3-station/truth.json": "8a088603a692124b842fbf0d7705a9a3d77768f877688d9b75b77df36486487f",
     "items/idf-5.4-esp32c3-station/wifi_station.bin": "cd283680fe315cb26823fd8998e704e8082561cbbb277779e46f09e32dc503a3",
     "items/idf-5.4-esp32c3-station/wifi_station.elf": "24c53f04b88db4f77c526a80b13c9079927afbe2df8db3dfeff914440baae9bd"
    },
@@ -239,7 +247,8 @@
     "items/zephyr-3.7-esp32-hello_world/spdx/build.spdx": "8ce337e1c6afabd1f1f73ecaf53039ce63677375cd4a3bbe0a0d7ba0b19ee243",
     "items/zephyr-3.7-esp32-hello_world/spdx/modules-deps.spdx": "24e5e9808081d8f2f73f17dc796989a961c4ab1ff04fb9182b842350d34a5d4d",
     "items/zephyr-3.7-esp32-hello_world/spdx/zephyr.spdx": "3c6f76bc896b3dc2a630e3c4cc664b094c6c2ad41ca58b2cc49dc5473e3da781",
-    "items/zephyr-3.7-esp32-hello_world/truth.json": "f934c9d250e6eb9a0b53e62bb9f5ae217b92b2d620b975f97184dc24d237e62d",
+    "items/zephyr-3.7-esp32-hello_world/truth.before-presence.json": "f934c9d250e6eb9a0b53e62bb9f5ae217b92b2d620b975f97184dc24d237e62d",
+    "items/zephyr-3.7-esp32-hello_world/truth.json": "ca902527438381f05d7142ae4f39557df95e0bcff051168d92ffbba7b2756f99",
     "items/zephyr-3.7-esp32-hello_world/zephyr.bin": "fb0a77fbaa5013f81ef2857495b92c1db189e695a988bc0d4f3d806ee2f9a54a",
     "items/zephyr-3.7-esp32-hello_world/zephyr.elf": "24689455d4c8d1d381a8e1210b25d799c2e99445cc72f2c89e19555ae2b9f9db",
     "items/zephyr-3.7-esp32-hello_world/zephyr.hex": "51a175900ed5c8ba5c82c736b5d7ae06c4cba7cb42627dd068906641204806d2"
@@ -253,7 +262,8 @@
     "items/zephyr-3.7-nrf52840dk-hello_world/spdx/build.spdx": "7f6dc14290cb3e856a1f5fcc59dcbe3ebad9872fe868c55d0f5d42b7cb6868fa",
     "items/zephyr-3.7-nrf52840dk-hello_world/spdx/modules-deps.spdx": "e5584c32508f7d1ff1efebcb8c466a5de428a63e3f90f83b23c14b8c82f28e43",
     "items/zephyr-3.7-nrf52840dk-hello_world/spdx/zephyr.spdx": "cce40edd31151987f5073d24fa9d66fd8ba5b1c62618b4e75df5ce956cf1f587",
-    "items/zephyr-3.7-nrf52840dk-hello_world/truth.json": "65feea604ed33d9d68bd63c2fc0502d05f80ae3fea38f7032e11bef1dfdda798",
+    "items/zephyr-3.7-nrf52840dk-hello_world/truth.before-presence.json": "65feea604ed33d9d68bd63c2fc0502d05f80ae3fea38f7032e11bef1dfdda798",
+    "items/zephyr-3.7-nrf52840dk-hello_world/truth.json": "2b7cf36d8811d79f45ede18f981dca2988cfe620bf239146c1a13a9b6c4d7c4b",
     "items/zephyr-3.7-nrf52840dk-hello_world/zephyr.bin": "8c56a687a900448a2ea8064480d44d776e1099eff1bab7a75c96c31ccc6df8c7",
     "items/zephyr-3.7-nrf52840dk-hello_world/zephyr.elf": "ab949cc361971118b103543a8969419a249cbeb20e0986a6ec90c7338c3a1189",
     "items/zephyr-3.7-nrf52840dk-hello_world/zephyr.hex": "e90e7bf4179e2f7948067785584ffbe4c4f590c9956ed908276276918e94777a"
@@ -267,7 +277,8 @@
     "items/zephyr-3.7-nrf52840dk-littlefs/spdx/build.spdx": "49491fe1355c32a7f1835a4d4bde246d81812cde9fbf1bdfc451bfcf53646ef2",
     "items/zephyr-3.7-nrf52840dk-littlefs/spdx/modules-deps.spdx": "0ff367b24f0918f6b1e22d3f87e05d7bf67a2f8be9d5d84da57cc8a595566136",
     "items/zephyr-3.7-nrf52840dk-littlefs/spdx/zephyr.spdx": "7bcc1aeec895071b75821341d1fb68762e901e349d5212ed302a14454434e067",
-    "items/zephyr-3.7-nrf52840dk-littlefs/truth.json": "aaf0236c6ac4aa672218e7664110ff394e3bd3d28a72804a6d7e188036872dbe",
+    "items/zephyr-3.7-nrf52840dk-littlefs/truth.before-presence.json": "aaf0236c6ac4aa672218e7664110ff394e3bd3d28a72804a6d7e188036872dbe",
+    "items/zephyr-3.7-nrf52840dk-littlefs/truth.json": "1c922e90381d56d2339790953290582163c9e14eeeb98ed802113e48b1767c06",
     "items/zephyr-3.7-nrf52840dk-littlefs/zephyr.bin": "a18a25bcad23ec7b511b99bceeeb5d0de650bc85796ef49a778dd8c58726d5e0",
     "items/zephyr-3.7-nrf52840dk-littlefs/zephyr.elf": "508f5441235db3e348df76069e447a0dbb18229d73ba6525fe1031bb0cb883f3",
     "items/zephyr-3.7-nrf52840dk-littlefs/zephyr.hex": "9d23ca843325b55ec3b38661a06d5a4b8db9fd9c6509a18d56c76eb1c33e1aea"
@@ -281,7 +292,8 @@
     "items/zephyr-3.7-nrf52840dk-peripheral/spdx/build.spdx": "cc576ed55e3c481c06457e22e31f9d722f1c5aa88a45e331b7586152621dc240",
     "items/zephyr-3.7-nrf52840dk-peripheral/spdx/modules-deps.spdx": "7808f0580f2ff441d968f30aaa4bb994d5d447f6cf050ea0da33984051642bf8",
     "items/zephyr-3.7-nrf52840dk-peripheral/spdx/zephyr.spdx": "b65480be62f7b473725f243070a9443a18f34940e0a560f4007f2bc349c21baf",
-    "items/zephyr-3.7-nrf52840dk-peripheral/truth.json": "fcf3f70043e28bc6b7b3647e525210cb2cfd10155f72043135157c6ab749323d",
+    "items/zephyr-3.7-nrf52840dk-peripheral/truth.before-presence.json": "fcf3f70043e28bc6b7b3647e525210cb2cfd10155f72043135157c6ab749323d",
+    "items/zephyr-3.7-nrf52840dk-peripheral/truth.json": "1eb75a6f560e29f1404ee38098070e6fe8bcc4a553517b63068ef30cdecfc2eb",
     "items/zephyr-3.7-nrf52840dk-peripheral/zephyr.bin": "16bfa4d9b078420f246bfb9f30ae3bc1647f03bca7526ee32134c13591c483b8",
     "items/zephyr-3.7-nrf52840dk-peripheral/zephyr.elf": "2be0102c7f124500960e8bc3eb6ae4542ab05385f6a15440905ce542254532f2",
     "items/zephyr-3.7-nrf52840dk-peripheral/zephyr.hex": "341eb6b5ad4eaf63f10bde9ad40e6c2eb446b7498187bb88337c0f3ee716a43e"
@@ -295,7 +307,8 @@
     "items/zephyr-3.7-nrf52840dk-shell_module/spdx/build.spdx": "b7a46bc8b37f228fa5e0d8476c322545ba33a4cf372c43ec48d523d8b38571e6",
     "items/zephyr-3.7-nrf52840dk-shell_module/spdx/modules-deps.spdx": "a18eb569927c0af1195633d69e2373c55753ba4c26ea49244f1c62f01a418cc1",
     "items/zephyr-3.7-nrf52840dk-shell_module/spdx/zephyr.spdx": "26118aea1f429f406af992b939d24cca1b87bc82e70f8961e8fa272f8cda1aca",
-    "items/zephyr-3.7-nrf52840dk-shell_module/truth.json": "17794e1cfa353d1b02f4f41a9851ecdaff33383df378fdc307f4cc776175dd13",
+    "items/zephyr-3.7-nrf52840dk-shell_module/truth.before-presence.json": "17794e1cfa353d1b02f4f41a9851ecdaff33383df378fdc307f4cc776175dd13",
+    "items/zephyr-3.7-nrf52840dk-shell_module/truth.json": "446f273e14b9a7f1a7ed6acc7f5c4fb5de9b32205d2b1ec9cd6317c7913dc74a",
     "items/zephyr-3.7-nrf52840dk-shell_module/zephyr.bin": "a80332a67886ca6d8061cbb04c9fad6c4948d963cc12e799fbf020b3e9893c4e",
     "items/zephyr-3.7-nrf52840dk-shell_module/zephyr.elf": "3df5c8cc64f0108e469d88cd0d4f6121b36326159957290041732fef6d8129d1",
     "items/zephyr-3.7-nrf52840dk-shell_module/zephyr.hex": "aec2af6cdd8bf776b3743bf5bbcc2be5ec9be45113783fe876df0a2fb6b67e09"
@@ -309,7 +322,8 @@
     "items/zephyr-3.7-qemu_cortex_m3-hello_world/spdx/build.spdx": "c0137eb99e4b62d4677c465ec60939381760fedd7cd2e877540f6455406178ba",
     "items/zephyr-3.7-qemu_cortex_m3-hello_world/spdx/modules-deps.spdx": "9ea2be0682be5698a70c746e470cc761788d66a6c990bdebe4fbfd8fcb6a0fb6",
     "items/zephyr-3.7-qemu_cortex_m3-hello_world/spdx/zephyr.spdx": "6e6ee9a387a873af8267850054905eae3b68872a9b5f2412622510ec2af1ba59",
-    "items/zephyr-3.7-qemu_cortex_m3-hello_world/truth.json": "31d93e370fdab8e53e0da008e5efdb8d6197399c31606251d014709300ddcb01",
+    "items/zephyr-3.7-qemu_cortex_m3-hello_world/truth.before-presence.json": "31d93e370fdab8e53e0da008e5efdb8d6197399c31606251d014709300ddcb01",
+    "items/zephyr-3.7-qemu_cortex_m3-hello_world/truth.json": "f61bab3b1b5ce13ac9545c702f3be6afca4ffb6b68d5078c9240e952e285cb5f",
     "items/zephyr-3.7-qemu_cortex_m3-hello_world/zephyr.bin": "e2a0e01cb20195f73f0511e71593e0b717186319bd7794af849e6f215f1e2639",
     "items/zephyr-3.7-qemu_cortex_m3-hello_world/zephyr.elf": "244b1e1c6a0b25f1341d4868da32294bfe48edb81d4983c0226df2f41ab8bce1",
     "items/zephyr-3.7-qemu_cortex_m3-hello_world/zephyr.hex": "bb2ca58cd34e0f0d85094e433e03dfb0ee2088f274ed8477567cd0750a57b306"
@@ -323,7 +337,8 @@
     "items/zephyr-3.7-qemu_riscv32-hello_world/spdx/build.spdx": "c306101daa61b4199dd5f6d1f5c1432fe184bcc4f59fd692a0f71ef430afba3b",
     "items/zephyr-3.7-qemu_riscv32-hello_world/spdx/modules-deps.spdx": "89c7018b21b1c006aa5d8da83b99a0eb7cfd291ae5e42de6f35c224835d776c6",
     "items/zephyr-3.7-qemu_riscv32-hello_world/spdx/zephyr.spdx": "109d2f38c7c4b8d8d837b02b1fbec3191a014bb51e826575bcae52755a3da730",
-    "items/zephyr-3.7-qemu_riscv32-hello_world/truth.json": "d25fa5fffbffe2362d76880ddb0eae1582fbaac003fd092a0ee5c7cb22268638",
+    "items/zephyr-3.7-qemu_riscv32-hello_world/truth.before-presence.json": "d25fa5fffbffe2362d76880ddb0eae1582fbaac003fd092a0ee5c7cb22268638",
+    "items/zephyr-3.7-qemu_riscv32-hello_world/truth.json": "72c37313caee4a5d79b23e71f2d007965eb2915844c4694af28b1bc1c0b38ead",
     "items/zephyr-3.7-qemu_riscv32-hello_world/zephyr.bin": "638c6c236eb8bb4d8ebc5f0289913d7042eacf6048566f11b64ce3052b97a37c",
     "items/zephyr-3.7-qemu_riscv32-hello_world/zephyr.elf": "6aabff20ff81eff3ec9155d7e9c2c59c39f33ba9cebfd239ace0c312b3664ce7",
     "items/zephyr-3.7-qemu_riscv32-hello_world/zephyr.hex": "4dbb947519d147680e86c32e55bb1d3da729a9760cbf0e8936d96a5536f780fe"
@@ -337,7 +352,8 @@
     "items/zephyr-3.7-qemu_riscv32-shell_module/spdx/build.spdx": "736b99241dd40f53976e82398e60cd557ffc756696a3365400a4a77d03c48e53",
     "items/zephyr-3.7-qemu_riscv32-shell_module/spdx/modules-deps.spdx": "708433a7f1b89c615c4dcd9190d1e1686107eee3d31e37ff7d726a210b831cb8",
     "items/zephyr-3.7-qemu_riscv32-shell_module/spdx/zephyr.spdx": "11f40ba02bc111df155a102bfefc7b512daca1f745ce2673f8e750a515cf1228",
-    "items/zephyr-3.7-qemu_riscv32-shell_module/truth.json": "604d0d42264a2bfeb93d15dab002e55a763b409a58ea4f97d5d488a1e53fef3f",
+    "items/zephyr-3.7-qemu_riscv32-shell_module/truth.before-presence.json": "604d0d42264a2bfeb93d15dab002e55a763b409a58ea4f97d5d488a1e53fef3f",
+    "items/zephyr-3.7-qemu_riscv32-shell_module/truth.json": "9327a8983de7777fbfa652f01b46fd55ea6682da640aaea1d9b5ca43de2511d7",
     "items/zephyr-3.7-qemu_riscv32-shell_module/zephyr.bin": "c5ab0b9f7556ae942db172258c824a0b35a07ef4bdfb823a4ac24397bc30283f",
     "items/zephyr-3.7-qemu_riscv32-shell_module/zephyr.elf": "15ab63d8135313323a8242a913b267ddb767057b531f72e40ecbfbbb763e5619",
     "items/zephyr-3.7-qemu_riscv32-shell_module/zephyr.hex": "97e3724531383cd113b067fb83c9b529a841ece704af19b7926a0ec7d5ece186"
@@ -351,7 +367,8 @@
     "items/zephyr-3.7-qemu_x86-echo_server/spdx/build.spdx": "70208b3c8ed98a5c156681d700a894b048651cbf6256febe9b0425ef28cf4c35",
     "items/zephyr-3.7-qemu_x86-echo_server/spdx/modules-deps.spdx": "97c5955e10d9610e496cc623e1bdac8fb803441b508c494b3d2ffc92b6bc1b61",
     "items/zephyr-3.7-qemu_x86-echo_server/spdx/zephyr.spdx": "f320030a9f58a7924710a2e5703c156c0d8f1aded3bd4b77444359dc745b016c",
-    "items/zephyr-3.7-qemu_x86-echo_server/truth.json": "3b677aeb15d3f6a7a5d85e1eb3b12f8678785a762f90004a8f2656c502afcb7f",
+    "items/zephyr-3.7-qemu_x86-echo_server/truth.before-presence.json": "3b677aeb15d3f6a7a5d85e1eb3b12f8678785a762f90004a8f2656c502afcb7f",
+    "items/zephyr-3.7-qemu_x86-echo_server/truth.json": "3d1997dd5d5368e4356259804ae05e64aab3705031ea014b09ac87b69c874008",
     "items/zephyr-3.7-qemu_x86-echo_server/zephyr.bin": "ecc618f4f6bc439f37b92e32cb91bc69306d2b859e001b42d2a483b8990da8ce",
     "items/zephyr-3.7-qemu_x86-echo_server/zephyr.elf": "c22b660ac1584c70a8b422d6c7d9bdf63be4f361e6197d89c1db5277193c7167",
     "items/zephyr-3.7-qemu_x86-echo_server/zephyr.hex": "7360d26352387f98e5126f771b5b9c7abdd54865dce9115f746dd19ef0b5b675"
@@ -365,7 +382,8 @@
     "items/zephyr-3.7-qemu_x86-hello_world/spdx/build.spdx": "5d6fe9b46d57e27e1f71466c2e17e52b9217824dcf8d88c7f317e187c6590a8f",
     "items/zephyr-3.7-qemu_x86-hello_world/spdx/modules-deps.spdx": "099f1dadf1aba546bbf9ea30227b4d5b887707bcd5f0df4a640b97eab9c7928d",
     "items/zephyr-3.7-qemu_x86-hello_world/spdx/zephyr.spdx": "1cf9fff789bc016a63aba21e6c94083379ae46f590273ad2914a30be3cd2b9de",
-    "items/zephyr-3.7-qemu_x86-hello_world/truth.json": "917f675715e73962ff26b109bb803557b0060af617b1d0913cfe29fe45675ea1",
+    "items/zephyr-3.7-qemu_x86-hello_world/truth.before-presence.json": "917f675715e73962ff26b109bb803557b0060af617b1d0913cfe29fe45675ea1",
+    "items/zephyr-3.7-qemu_x86-hello_world/truth.json": "e762983b0aad86da0830b1afd2f090aa2ae341ef419d1678493ce3c7c8d07cc4",
     "items/zephyr-3.7-qemu_x86-hello_world/zephyr.bin": "a85d3b5fec5cf17d07712da4a16c495696885aab2dbc3a466c58f5bd41817e51",
     "items/zephyr-3.7-qemu_x86-hello_world/zephyr.elf": "9c9c811da70da55568bc6b0f9f6e853f6755329393df806b0d5fa119916b1e07",
     "items/zephyr-3.7-qemu_x86-hello_world/zephyr.hex": "a4fa5f309d009472ab7fd6a1724305a9d3ee07abd7d690161d84f855daac0f38"
@@ -379,7 +397,8 @@
     "items/zephyr-3.7-qemu_x86-shell_module/spdx/build.spdx": "a4d653f1b03e171e65366ff87ba488183c10bae059755446050e607d250aac27",
     "items/zephyr-3.7-qemu_x86-shell_module/spdx/modules-deps.spdx": "dfe0eef099d8285ee636401d77502d1947f9145cc26a45bab4a9fb9593d2a0d8",
     "items/zephyr-3.7-qemu_x86-shell_module/spdx/zephyr.spdx": "2b3882dc4ef46acf8826c6ff6791c9bb9d4abf08391b47eec3458065d3b7b846",
-    "items/zephyr-3.7-qemu_x86-shell_module/truth.json": "be37c9ce9751d63953159a4b335b0cec7d53a3a6d4ffbf23a8cbb95fd62c3952",
+    "items/zephyr-3.7-qemu_x86-shell_module/truth.before-presence.json": "be37c9ce9751d63953159a4b335b0cec7d53a3a6d4ffbf23a8cbb95fd62c3952",
+    "items/zephyr-3.7-qemu_x86-shell_module/truth.json": "5ccb1dcf97fefa55cae10b0543e81cbf099262487abd2c81cb93ad8fdbf3bd5c",
     "items/zephyr-3.7-qemu_x86-shell_module/zephyr.bin": "bc7c84b1d5a619130f4bb290aafb561fb063d39eb715c9a0c627048946c36102",
     "items/zephyr-3.7-qemu_x86-shell_module/zephyr.elf": "a16f83372ad3972e908962075a352534a7512d966308d26a3a6c2067b78a0f6f",
     "items/zephyr-3.7-qemu_x86-shell_module/zephyr.hex": "657b6160923aeed5c9a02a9dee931934308d76e914a3aed6c967aa3e9caca8bd"
