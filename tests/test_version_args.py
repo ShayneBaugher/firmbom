@@ -71,6 +71,37 @@ def test_libunistring_hexversion():
     assert _hexversion(b"\0\0", "<") is None
 
 
+def _loaded_elf(machine: int, code: bytes, text: bytes) -> tuple[bytes, int]:
+    """A 64-bit little-endian ELF whose single PT_LOAD maps the file at address 0: header, program header, the code
+    at 0x100, then ``text``. Returns the file and the text's address."""
+    hdr = b"\x7fELF\x02\x01\x01" + bytes(9) + struct.pack("<HHIQQQIHHHHHH", 3, machine, 1, 0, 64, 0, 0, 64, 56, 1,
+                                                           64, 0, 0)
+    text_at = 0x100 + len(code) + 16
+    size = text_at + len(text)
+    ph = struct.pack("<IIQQQQQQ", 1, 5, 0, 0, 0, size, size, 0x1000)
+    body = hdr + ph
+    return body + bytes(0x100 - len(body)) + code + bytes(16) + text, text_at
+
+
+def test_openldap_vendor_version_stored_beside_the_vendor_name():
+    from firmbom.analyze.detectors.version_symbols import _ldap_vendor, vendor_version
+    name = b"OpenLDAP\0"
+    # lea rdi, [rip + name] ; call strdup ; mov dword ptr [rbx + 0x20], 20608 ; ret
+    code = b"\x48\x8d\x3d" + bytes(4) + b"\xe8\0\0\0\0\xc7\x43\x20\x80\x50\0\0\xc3"
+    buf, at = _loaded_elf(62, code, name)
+    buf = buf[:0x103] + struct.pack("<i", at - 0x107) + buf[0x107:]
+    assert vendor_version(buf, name, _ldap_vendor) == "2.6.8"
+    # adrp x0, page ; add x0, x0, #lo12 ; bl strdup ; mov w1, #20608 ; str w1, [x19, #0x20] ; ret
+    a64 = _w(0x90000000, 0x91000000, 0x94000000, 0x52800000 | 0x5080 << 5 | 1, 0xB9002261, 0xD65F03C0)
+    buf, at = _loaded_elf(183, a64, name)
+    buf = buf[:0x104] + struct.pack("<I", 0x91000000 | at << 10) + buf[0x108:]
+    assert vendor_version(buf, name, _ldap_vendor) == "2.6.8"
+    # the same immediate with no load of the vendor name before it is not a release
+    buf, _at = _loaded_elf(62, b"\xc7\x43\x20\x80\x50\0\0\xc3", name)
+    assert vendor_version(buf, name, _ldap_vendor) is None
+    assert _ldap_vendor(3001) is None and _ldap_vendor(20459) == "2.4.59"
+
+
 def test_mbedtls_full_version_string_rebuilt_from_immediate_stores():
     # movabs rax,"Mbed TLS" ; mov [rdi],rax ; movabs rax,"S 3.6.4\0" ; mov [rdi+7],rax ; ret
     code = b"\x48\xb8Mbed TLS\x48\x89\x07\x48\xb8S 3.6.4\0\x48\x89\x47\x07\xc3"

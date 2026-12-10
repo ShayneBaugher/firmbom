@@ -753,6 +753,8 @@ class Composer:
                     elif line is False:
                         line_blocked.add(id(c))
             same_file: set[int] = set()  # releases taken from a sibling in the same file: never a banner's own
+            excluded = {id(c): set(filter(None, c.properties.pop("firmbom:excluded_versions", "").split(",")))
+                        for c in lst}
             for c in lst:
                 if c.version or not c.files or \
                         c.properties.get("firmbom:identity_basis") == "header-instantiation":
@@ -760,14 +762,14 @@ class Composer:
                 # the release a sibling sighting states in the very same files: one copy of the project seen
                 # twice (bzip2's fingerprint and its "1.0.5, 10-Dec-2007" in one static program), not a second,
                 # unversioned component; taken only when every file of it carries one release and the
-                # sighting's own candidates (a fingerprint's possible releases) allow it
+                # sighting's own features do not rule that release out (a fingerprint speaks only to the releases
+                # its pack holds: libjpeg-turbo 3.0.4 is not excluded by a pack that knows only 3.1.3)
                 same = [o for o in lst if o.version and o is not c and set(o.files) & set(c.files)]
                 rels = {o.version for o in same}
                 if len(rels) != 1 or not all(any(f in o.files for o in same) for f in c.files):
                     continue
                 rel = next(iter(rels))
-                poss = c.properties.get("firmbom:possible_versions")
-                if poss and rel not in poss.split(","):
+                if rel in excluded.get(id(c), ()):
                     continue
                 c.version = rel
                 c.properties["firmbom:version_basis"] = "release stated in the same file"
