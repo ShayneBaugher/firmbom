@@ -31,6 +31,7 @@ from pathlib import Path
 from typing import Any
 
 from .. import common
+from . import _d_presence as presence
 from . import _d_truth as truth
 
 CORPUS = "D"
@@ -181,6 +182,7 @@ def _write_item(item_dir: Path, plan_item: dict[str, Any], rec: dict[str, Any] |
     """truth.json and the manifest record of one built item (files hashed from disk)."""
     kind = "zephyr" if plan_item["family"] != "esp-idf" else "esp-idf"
     doc = truth.build_truth(kind, item_dir.name, item_dir, {**plan_item, **(rec or {})})
+    doc = presence.annotate_item(item_dir, doc)  # per-module presence (ELF CUs, prebuilt symbols, bootloader bytes)
     (item_dir / "truth.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     files = {f"items/{item_dir.name}/{p.name}": common.sha256_file(p)
              for p in sorted(item_dir.iterdir()) if p.is_file()}
