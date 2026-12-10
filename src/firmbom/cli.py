@@ -66,6 +66,14 @@ def _cmd_scan(a: argparse.Namespace) -> int:
                 return 2
             # later databases add to earlier ones; a hash they give to different packages becomes ambiguous
             known = doc if known is None else kb_merge(known, doc)
+    analyst_doc = None
+    if getattr(a, "analyst_identities", None):
+        from . import analyst
+        try:
+            analyst_doc = analyst.load(Path(a.analyst_identities))
+        except (OSError, ValueError) as exc:
+            print(f"firmbom: {exc}", file=sys.stderr)
+            return 2
     tmp = None
     if a.workdir:
         work = Path(a.workdir)
@@ -79,7 +87,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known,
                    debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None,
                    exclude=(out,), deep_extract=a.deep_extract, openwrt_packs=openwrt_packs,
-                   sdk_packs=sdk_packs)
+                   sdk_packs=sdk_packs, analyst_identities=analyst_doc)
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
@@ -798,6 +806,9 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=_cmd_scan)
     s.add_argument("--known-files", nargs="+", metavar="DB",
                    help="known-file databases (firmbom kb build): identify files by content hash")
+    s.add_argument("--analyst-identities", metavar="FILE",
+                   help="analyst-confirmed identities (firmbom-analyst-identities/1): a file whose SHA-256 has an entry "
+                        "is reported under that identity, basis analyst-confirmed; the scan records the entries' digest")
     s.add_argument("--openwrt-index", nargs="+", metavar="FILE",
                    help="extra OpenWrt file-list packs (tools/build_openwrt_index.py --scope tree), loaded after the "
                         "bundled pack and FIRMBOM_OPENWRT_INDEX; the scan records the pack hash it used")
