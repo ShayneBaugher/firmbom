@@ -182,7 +182,11 @@ size and SHA-256 match; with `--pubkey` the manifest's signature must verify fir
 firmbom kb manifest packs/ --base-url https://example.org/firmbom-kb --sign-key kb-signing.pem
 firmbom kb fetch https://example.org/firmbom-kb/manifest.json -d ~/.firmbom/kb --pubkey kb-signing.pub
 firmbom kb verify ~/.firmbom/kb --pubkey kb-signing.pub
+firmbom kb update ~/.firmbom/kb --pubkey kb-signing.pub   # later: new and changed packs only
 ```
+
+`kb update` reads the manifest from where `kb fetch` got it; a pack the new manifest no longer lists is reported
+and kept. Each component a pack names carries `firmbom:kb_pack` (the pack's file name and build time).
 
 Feature fingerprints have the same split. The bundled fingerprint pack is JSON and loaded whole; `firmbom kb
 fp-convert` writes it (or a larger one from `tools/build_fingerprints.py`) as a SQLite database (`firmbom-fp/2`) that

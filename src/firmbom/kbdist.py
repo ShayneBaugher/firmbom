@@ -168,7 +168,28 @@ def fetch(manifest_src: str, dest: Path, pubkey: Path | None = None, only: list[
             (dest / SIGNATURE).write_bytes(_read(_sig_src(manifest_src)))
         except (OSError, ValueError):
             (dest / SIGNATURE).unlink(missing_ok=True)
+        # where the manifest came from, for ``update``
+        src = manifest_src if "://" in manifest_src else str(Path(manifest_src).resolve())
+        (dest / SOURCE).write_text(json.dumps({"manifest": src}) + "\n", encoding="utf-8")
     return {"trust": trust, "packs": results}
+
+
+SOURCE = "source.json"
+
+
+def update(dest: Path, pubkey: Path | None = None, timeout: float = 120) -> dict[str, Any]:
+    """Fetch again from the manifest the directory was filled from: new and changed packs are downloaded, packs
+    whose hash still matches are left alone. Packs the new manifest no longer lists are reported as ``stale`` and
+    kept (deleting is the user's decision)."""
+    dest = Path(dest)
+    try:
+        src = json.loads((dest / SOURCE).read_text(encoding="utf-8"))["manifest"]
+    except (OSError, ValueError, KeyError) as exc:
+        raise ValueError(f"{dest}: no {SOURCE} (fill the directory with `firmbom kb fetch` first)") from exc
+    res = fetch(src, dest, pubkey, timeout=timeout)
+    listed = {r["name"] for r in res["packs"]}
+    res["stale"] = sorted(p.name for p in dest.glob("*" + kbpack.SUFFIX) if p.name not in listed)
+    return res
 
 
 def verify(pack_dir: Path, pubkey: Path | None = None) -> dict[str, Any]:

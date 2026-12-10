@@ -194,6 +194,31 @@ def test_manifest_fetch_and_verify(tmp_path: Path):
         kbdist.load_manifest(str(m), tmp_path / "k.pub")
 
 
+def test_update_fetches_what_changed_and_reports_what_left(tmp_path: Path):
+    pub = tmp_path / "pub"
+    pub.mkdir()
+    kf.save(tmp_path / "db.json", _db())
+    kbpack.convert([tmp_path / "db.json"], pub / "one.kb")
+    kbpack.convert([tmp_path / "db.json"], pub / "two.kb")
+    kbdist.build_manifest(pub)
+    local = tmp_path / "local"
+    with pytest.raises(ValueError, match="kb fetch"):
+        kbdist.update(local)  # never filled: nothing to update from
+    kbdist.fetch(str(pub / "manifest.json"), local)
+    # the publisher replaces one pack and withdraws the other
+    db = _db()
+    kf._add(db["files"], _sha(b"three"), {"name": "libbar1", "version": "2", "type": "deb"}, "libbar.so.1")
+    kf.save(tmp_path / "db2.json", db)
+    (pub / "one.kb").unlink()
+    (pub / "two.kb").unlink()
+    kbpack.convert([tmp_path / "db2.json"], pub / "one.kb")
+    kbdist.build_manifest(pub)
+    r = kbdist.update(local)
+    assert [(p["name"], p["status"]) for p in r["packs"]] == [("one.kb", "fetched")]
+    assert r["stale"] == ["two.kb"] and (local / "two.kb").exists()  # kept: deleting is the user's call
+    assert [(p["name"], p["status"]) for p in kbdist.update(local)["packs"]] == [("one.kb", "up to date")]
+
+
 def test_manifest_names_cannot_escape_the_directory(tmp_path: Path):
     m = tmp_path / "manifest.json"
     m.write_text(json.dumps({"format": kbdist.FORMAT, "packs": [

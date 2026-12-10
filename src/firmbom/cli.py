@@ -622,6 +622,21 @@ def _cmd_kb_fetch(a: argparse.Namespace) -> int:
     return 1 if any(p["status"] == "failed" for p in r["packs"]) else 0
 
 
+def _cmd_kb_update(a: argparse.Namespace) -> int:
+    from . import kbdist
+    try:
+        r = kbdist.update(Path(a.directory), Path(a.pubkey) if a.pubkey else None)
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    print(f"manifest: {r['trust']}")
+    for p in r["packs"]:
+        print(f"  {p['name']}: {p['status']}" + (f" ({p['error']})" if p.get("error") else ""))
+    for name in r["stale"]:
+        print(f"  {name}: no longer in the manifest (kept)")
+    return 1 if any(p["status"] == "failed" for p in r["packs"]) else 0
+
+
 def _cmd_kb_verify(a: argparse.Namespace) -> int:
     from . import kbdist
     try:
@@ -1116,6 +1131,10 @@ def main(argv: list[str] | None = None) -> int:
     kf_.add_argument("--pubkey", metavar="PEM", help="Ed25519 public key the manifest signature must verify with")
     kf_.add_argument("--only", nargs="+", metavar="NAME", help="fetch only these packs")
     kf_.set_defaults(fn=_cmd_kb_fetch)
+    ku = ksub.add_parser("update", help="fetch new and changed packs from the manifest a directory was filled from")
+    ku.add_argument("directory")
+    ku.add_argument("--pubkey", metavar="PEM", help="Ed25519 public key the manifest signature must verify with")
+    ku.set_defaults(fn=_cmd_kb_update)
     kv = ksub.add_parser("verify", help="check a pack directory against its manifest")
     kv.add_argument("directory")
     kv.add_argument("--pubkey", metavar="PEM")
