@@ -91,13 +91,9 @@ class _Stream(io.RawIOBase):
             if self._eof_of(self.d):
                 unused = getattr(self.d, self.unused_attr, b"") or b""
                 self.consumed -= len(unused)
-                # concatenated gzip members, possibly separated by zero padding; any number of them in the
-                # bytes already read
-                while True:
-                    rest = unused.lstrip(b"\x00")
-                    if not (self.multi and rest[:3] == b"\x1f\x8b\x08"):
-                        self.eof = True
-                        break
+                # concatenated gzip members, possibly separated by zero padding: the next one is decoded on the
+                # next turn from what this chunk left over (any number of them, one per turn)
+                if self.multi and unused.lstrip(b"\x00")[:3] == b"\x1f\x8b\x08":
                     self.d = self.make()
                     self.members += 1
                     self.consumed += len(unused)
