@@ -31,12 +31,14 @@ Usage (from the repository root):
 from __future__ import annotations
 
 import argparse
+import configparser
 import gzip
 import hashlib
 import io
 import json
 import lzma
 import re
+import struct
 import subprocess
 import sys
 import tarfile
@@ -248,7 +250,7 @@ def index_tarball(path: Path, family: str) -> tuple[dict[str, set[tuple[str, str
             per_comp.setdefault(comp, set()).update(features_of(text, rel))
     manifest: dict[str, Any] = {}
     if west is not None:
-        manifest = {"west_yml_modules": parse_west(west)}
+        manifest = {"west_yml_modules": parse_west(west), "west_yml": west_manifest(west)}
     return per_comp, manifest
 
 
@@ -335,6 +337,364 @@ def vendored_from_zip(path: Path, release: str) -> dict[str, dict[str, str]]:
     return out
 
 
+# --- prebuilt libraries (ESP-IDF release zip: the .a files of the submodules and of the in-tree lib directories) ----
+#
+# A prebuilt library has no source in the source tarball, so its features are read from the object files inside its
+# ``ar`` archive: the NUL-delimited strings of each ELF member's read-only data sections (what a stripped image keeps)
+# and the global function symbols (what an ELF image keeps). Each library is named by its upstream project: the
+# repository of its submodule (``.gitmodules`` of the release zip), or the IDF component directory for a library
+# that is not a submodule. The chip directories it is built for are recorded, not split into components.
+
+
+AR_MAGIC = b"!<arch>\n"
+ELF_SYM_NAME = re.compile(r"^[A-Za-z_]\w{4,}$")
+
+
+def iter_ar(data: bytes):
+    """(member name, member bytes) of a System V / GNU ``ar`` archive. Malformed input ends the iteration."""
+    if not data.startswith(AR_MAGIC):
+        return
+    off = len(AR_MAGIC)
+    names_table = b""
+    while off + 60 <= len(data):
+        hdr = data[off:off + 60]
+        if hdr[58:60] != b"`\n":
+            return
+        raw = hdr[0:16].decode("ascii", "replace").rstrip(" ")
+        try:
+            size = int(hdr[48:58].decode("ascii").strip())
+        except ValueError:
+            return
+        body = data[off + 60: off + 60 + size]
+        off += 60 + size + (size & 1)
+        if raw in ("/", "/SYM64/"):
+            continue
+        if raw == "//":
+            names_table = body
+            continue
+        if raw.startswith("/") and raw[1:].strip().isdigit():
+            start = int(raw[1:].strip())
+            end = names_table.find(b"/\n", start)
+            name = names_table[start:end if end >= 0 else len(names_table)].decode("ascii", "replace")
+        elif raw.startswith("#1/"):
+            n = int(raw[3:].strip() or 0)
+            name = body[:n].rstrip(b"\x00").decode("ascii", "replace")
+            body = body[n:]
+        else:
+            name = raw.rstrip(" ")
+        yield name.rstrip("/"), body
+
+
+def _cstr(buf: bytes, off: int) -> bytes:
+    end = buf.find(b"\x00", off)
+    return buf[off:end if end >= 0 else len(buf)]
+
+
+def elf_features(data: bytes) -> set[tuple[str, str]] | None:
+    """Features of one little-endian ELF object: rodata strings (kind string, the same length and printable rules as
+    source literals) and global defined function names (kind symbol). None for anything that is not such an ELF."""
+    if len(data) < 52 or data[:4] != b"\x7fELF" or data[5] != 1 or data[4] not in (1, 2):
+        return None
+    is64 = data[4] == 2
+    if is64:
+        (shoff,) = struct.unpack_from("<Q", data, 0x28)
+        shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 0x3A)
+        sh_fmt, sym_fmt = "<IIQQQQIIQQ", "<IBBHQQ"
+    else:
+        (shoff,) = struct.unpack_from("<I", data, 0x20)
+        shentsize, shnum, shstrndx = struct.unpack_from("<HHH", data, 0x2E)
+        sh_fmt, sym_fmt = "<IIIIIIIIII", "<IIIBBH"
+    out: set[tuple[str, str]] = set()
+    if shoff == 0 or shnum == 0:
+        return out
+    sh_size = struct.calcsize(sh_fmt)
+    secs = []
+    for i in range(shnum):
+        o = shoff + i * shentsize
+        if o + sh_size > len(data):
+            return None
+        name_off, typ, _flags, _addr, off, size, link, _info, _al, _es = struct.unpack_from(sh_fmt, data, o)
+        secs.append((name_off, typ, off, size, link))
+    if shstrndx >= len(secs):
+        return None
+    shstr = data[secs[shstrndx][2]: secs[shstrndx][2] + secs[shstrndx][3]]
+    for name_off, typ, off, size, link in secs:
+        name = _cstr(shstr, name_off).decode("ascii", "replace")
+        if typ == 1 and name.startswith(".rodata") and size and off + size <= len(data):
+            for s in set(data[off:off + size].split(b"\x00")):
+                if FEATURE_MIN <= len(s) <= FEATURE_MAX:
+                    try:
+                        val = s.decode("ascii")
+                    except UnicodeDecodeError:
+                        continue
+                    if val.isprintable() and any(ch.isalnum() for ch in val):
+                        out.add(("string", val))
+        if typ == 2 and link < len(secs):  # SHT_SYMTAB: global, defined, function symbols
+            _n, _t, stroff, strsize, _l = secs[link]
+            strtab = data[stroff: stroff + strsize]
+            entsize = struct.calcsize(sym_fmt)
+            for o in range(off, min(off + size, len(data)) - entsize + 1, entsize):
+                if is64:
+                    st_name, info, _other, shndx, _value, _sz = struct.unpack_from(sym_fmt, data, o)
+                else:
+                    st_name, _value, _sz, info, _other, shndx = struct.unpack_from(sym_fmt, data, o)
+                if (info >> 4) not in (1, 2) or (info & 0xF) != 2 or shndx in (0,) or shndx >= 0xFF00:
+                    continue
+                sym = _cstr(strtab, st_name).decode("ascii", "replace")
+                if ELF_SYM_NAME.match(sym):
+                    out.add(("symbol", sym))
+    return out
+
+
+def _submodules(text: str) -> dict[str, str]:
+    """submodule path -> upstream repository name (the URL's last segment, without .git)."""
+    cp = configparser.ConfigParser(strict=False, interpolation=None)
+    cp.read_string(text)
+    out: dict[str, str] = {}
+    for sec in cp.sections():
+        if not sec.startswith("submodule"):
+            continue
+        path = cp.get(sec, "path", fallback="").strip("/")
+        url = cp.get(sec, "url", fallback="").strip().rstrip("/")
+        if path and url:
+            repo = url.rsplit("/", 1)[-1]
+            out[path] = repo[:-4] if repo.endswith(".git") else repo
+    return out
+
+
+CHIP_RE = re.compile(r"(esp32[a-z0-9]*)")  # the chip a path names: lib/esp32c3/..., lib_esp32c3_family/...
+
+
+def index_zip_libs(zpath: Path) -> tuple[dict[str, set[tuple[str, str]]], dict[str, Any]]:
+    """Per upstream library, its features (over every object of its archives) and the facts of its archives."""
+    with zipfile.ZipFile(zpath) as zf:
+        subs: dict[str, str] = {}
+        for info in zf.infolist():
+            parts = info.filename.split("/", 1)
+            if len(parts) == 2 and parts[1] == ".gitmodules":
+                subs = _submodules(zf.read(info).decode("utf-8", "replace"))
+        per_lib: dict[str, set[tuple[str, str]]] = {}
+        facts: dict[str, dict[str, Any]] = {}
+        for info in zf.infolist():
+            parts = info.filename.split("/", 1)
+            if len(parts) != 2 or not parts[1].startswith("components/") or not info.filename.endswith(".a"):
+                continue
+            rel = parts[1]
+            owner = None
+            for path in sorted(subs, key=len, reverse=True):
+                if rel.startswith(path + "/"):
+                    owner = subs[path]
+                    break
+            if owner is None:
+                owner = component_of("esp-idf", rel)
+            if owner is None:
+                continue
+            archive = zf.read(info)
+            members = 0
+            feats: set[tuple[str, str]] = set()
+            for _mname, mbody in iter_ar(archive):
+                got = elf_features(mbody)
+                if got is None:
+                    continue
+                members += 1
+                feats |= got
+            if not members:
+                continue
+            per_lib.setdefault(owner, set()).update(feats)
+            f = facts.setdefault(owner, {"archives": [], "chips": set()})
+            f["archives"].append(rel)
+            for m in CHIP_RE.finditer(rel):
+                f["chips"].add(m.group(1))
+        libs = {k: {"archives": sorted(v["archives"]), "chips": sorted(v["chips"])} for k, v in sorted(facts.items())}
+    return per_lib, libs
+
+
+# --- Zephyr modules (the projects of west.yml outside the zephyr tree: HAL, libraries, file systems) -------------
+#
+# Each module the release's west.yml pins (in the default groups, from a public GitHub repository) is downloaded at its
+# pinned revision (GitHub's archive of that commit or tag), indexed as one component named by its manifest name, and
+# deleted. An archive larger than MODULE_MAX_BYTES is skipped and recorded in the release's build record.
+
+MODULE_MAX_BYTES = 300 << 20
+GITHUB_BASE = "https://github.com/"
+
+
+class TooLarge(RuntimeError):
+    """A module archive over MODULE_MAX_BYTES: recorded as skipped."""
+
+
+def west_manifest(text: str) -> dict[str, Any]:
+    """remotes (name -> url-base), the default remote, the group filter, and every project (name, path, revision,
+    remote, repo-path, groups) of a west.yml manifest. The subset of YAML west manifests use is read line by line."""
+    remotes: dict[str, str] = {}
+    default_remote = ""
+    group_filter: list[str] = []
+    projects: list[dict[str, Any]] = []
+    section = ""
+    cur_remote: dict[str, str] | None = None
+    cur: dict[str, Any] | None = None
+    in_groups = False
+    for raw in text.splitlines():
+        line = raw.split("#", 1)[0].rstrip()
+        if not line.strip():
+            continue
+        indent = len(line) - len(line.lstrip(" "))
+        body = line.strip()
+        if indent == 0:
+            section = ""
+            in_groups = False
+            continue
+        if indent == 2 and body.endswith(":") and body[:-1] in ("defaults", "remotes", "projects"):
+            section, cur, cur_remote, in_groups = body[:-1], None, None, False
+            continue
+        if section == "defaults" and body.startswith("remote:"):
+            default_remote = body.split(":", 1)[1].strip().strip("'\"")
+            continue
+        if indent == 2 and body.startswith("group-filter:"):
+            inner = body.split(":", 1)[1].strip().strip("[]")
+            group_filter = [g.strip().strip("'\"") for g in inner.split(",") if g.strip()]
+            continue
+        if section == "remotes":
+            if body.startswith("- "):
+                cur_remote = {}
+                nm = body[2:].strip()
+                if nm.startswith("name:"):
+                    cur_remote["name"] = nm.split(":", 1)[1].strip().strip("'\"")
+                    remotes.setdefault(cur_remote["name"], "")
+                continue
+            if cur_remote is not None and body.startswith("url-base:"):
+                url = body.split(":", 1)[1].strip().strip("'\"")
+                remotes[cur_remote.get("name", "")] = url.rstrip("/")
+            if cur_remote is not None and body.startswith("name:"):
+                cur_remote["name"] = body.split(":", 1)[1].strip().strip("'\"")
+                remotes.setdefault(cur_remote["name"], "")
+            continue
+        if section == "projects":
+            if body.startswith("- ") and indent <= 4:
+                cur = {"groups": []}
+                projects.append(cur)
+                in_groups = False
+                body = body[2:].strip()
+            if cur is None:
+                continue
+            if body.startswith("groups:"):
+                in_groups = True
+                rest = body.split(":", 1)[1].strip()
+                if rest.startswith("["):
+                    cur["groups"].extend(g.strip().strip("'\"") for g in rest.strip("[]").split(",") if g.strip())
+                    in_groups = False
+                continue
+            if in_groups and body.startswith("- "):
+                cur["groups"].append(body[2:].strip().strip("'\""))
+                continue
+            if ":" in body and not body.startswith("- "):
+                in_groups = False
+                key, _, val = body.partition(":")
+                key = key.strip()
+                if key in ("name", "path", "revision", "remote", "repo-path", "url"):
+                    cur[key] = val.strip().strip("'\"")
+    return {"remotes": {k: v for k, v in sorted(remotes.items()) if k}, "default_remote": default_remote,
+            "group_filter": group_filter, "projects": projects}
+
+
+def module_plan(west: dict[str, Any]) -> list[dict[str, Any]]:
+    """The modules a default build uses: manifest projects outside the zephyr tree, not in a disabled group, each with
+    its archive URL (a GitHub repository) or the reason it has none. Sorted by manifest name."""
+    excluded = {g[1:] for g in west.get("group_filter", []) if g.startswith("-")}
+    out = []
+    for p in west.get("projects", []):
+        name = p.get("name", "")
+        path = p.get("path", "")
+        if not name or path in ("", "zephyr"):
+            continue
+        groups = p.get("groups") or []
+        if groups and all(g in excluded for g in groups):
+            continue
+        remote = p.get("remote") or west.get("default_remote", "")
+        base = (west.get("remotes") or {}).get(remote, "")
+        rev = p.get("revision", "")
+        rec: dict[str, Any] = {"name": name, "path": path, "revision": rev, "remote": remote}
+        if not rev:
+            rec["skipped"] = "no revision pinned"
+        elif not base.startswith(GITHUB_BASE):
+            rec["skipped"] = "remote is not a GitHub repository"
+        else:
+            repo = p.get("repo-path") or name
+            rec["url"] = f"{base}/{repo}/archive/{rev}.tar.gz"
+        out.append(rec)
+    return sorted(out, key=lambda r: r["name"])
+
+
+def fetch_capped(url: str, dest: Path, cap: int, timeout: int = 900) -> dict[str, Any]:
+    """Like ``fetch``, but refuses (and deletes the partial file) once the archive passes ``cap`` bytes."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if not dest.is_file():
+        tmp = dest.with_name(dest.name + ".part")
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        total = 0
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp, open(tmp, "wb") as out:  # noqa: S310
+                while True:
+                    block = resp.read(1 << 20)
+                    if not block:
+                        break
+                    total += len(block)
+                    if total > cap:
+                        raise TooLarge(f"archive over {cap} bytes")
+                    out.write(block)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
+        tmp.replace(dest)
+    h = hashlib.sha256()
+    with open(dest, "rb") as f:
+        for block in iter(lambda: f.read(1 << 20), b""):
+            h.update(block)
+    return {"url": url, "sha256": h.hexdigest(), "bytes": dest.stat().st_size}
+
+
+def index_modules(west: dict[str, Any], cache: Path, keep: bool) -> tuple[dict[str, set[tuple[str, str]]], dict[str, Any]]:
+    """Features of every module of a Zephyr release (per manifest name) and the module records (URL, revision, digest,
+    size, file count; or the reason a module was skipped)."""
+    per_mod: dict[str, set[tuple[str, str]]] = {}
+    records: dict[str, Any] = {}
+    for mod in module_plan(west):
+        rec = {k: v for k, v in mod.items() if k != "name"}
+        if "skipped" in rec:
+            records[mod["name"]] = rec
+            continue
+        dest = cache / "mod" / f"{mod['name']}-{mod['revision']}.tar.gz"
+        try:
+            got = fetch_capped(mod["url"], dest, MODULE_MAX_BYTES)
+        except TooLarge as exc:
+            records[mod["name"]] = {**rec, "skipped": str(exc)}
+            continue
+        except Exception as exc:  # noqa: BLE001 - recorded; the other modules go on
+            records[mod["name"]] = {**rec, "skipped": f"download failed: {type(exc).__name__}: {str(exc)[:120]}"}
+            continue
+        feats: set[tuple[str, str]] = set()
+        files = 0
+        try:
+            with tarfile.open(dest, mode="r:gz") as tf:
+                for m in tf:
+                    if not m.isreg():
+                        continue
+                    rel = _strip_top(m.name)
+                    if rel is None or not rel.endswith(SOURCE_SUFFIXES):
+                        continue
+                    f = tf.extractfile(m)
+                    if f is None:
+                        continue
+                    files += 1
+                    feats |= features_of(f.read().decode("utf-8", "replace"), rel)
+        finally:
+            if not keep:
+                dest.unlink(missing_ok=True)
+        per_mod.setdefault(mod["name"], set()).update(feats)
+        records[mod["name"]] = {**rec, "sha256": got["sha256"], "bytes": got["bytes"], "source_files": files}
+    return per_mod, records
+
+
 # --- release index ----------------------------------------------------------------------------------------------
 
 
@@ -346,8 +706,14 @@ def index_release(family: str, tag: str, cache: Path, out: Path, keep: bool = Tr
         return json.loads(dest.read_text(encoding="utf-8"))
     tarball = cache / "src" / f"{family}-{tag}.tar.gz"
     src = fetch(source_url(family, tag, "tarball"), tarball)
+    libraries: dict[str, Any] = {}
+    modules: dict[str, Any] = {}
     try:
         per_comp, manifest = index_tarball(tarball, family)
+        if family == "zephyr":
+            mod_feats, modules = index_modules(manifest.get("west_yml") or {}, cache, keep)
+            for mod, feats in mod_feats.items():
+                per_comp.setdefault(mod, set()).update(feats)
         sources = [{"kind": "source-tarball", **src}]
         vendored: dict[str, Any] = {}
         if FAMILIES[family]["zip"]:
@@ -355,6 +721,10 @@ def index_release(family: str, tag: str, cache: Path, out: Path, keep: bool = Tr
             zsrc = fetch(source_url(family, tag, "zip"), zpath)
             sources.append({"kind": "release-zip", **zsrc})
             vendored = vendored_from_zip(zpath, version)
+            if family == "esp-idf":
+                lib_feats, libraries = index_zip_libs(zpath)
+                for lib, feats in lib_feats.items():
+                    per_comp.setdefault(lib, set()).update(feats)
             if not keep:
                 zpath.unlink(missing_ok=True)
     finally:
@@ -362,7 +732,8 @@ def index_release(family: str, tag: str, cache: Path, out: Path, keep: bool = Tr
             tarball.unlink(missing_ok=True)
     comps = uniqueness(per_comp)
     doc = {"family": family, "release": version, "tag": tag, "sources": sources,
-           "components": comps, "vendored": vendored, "manifest": manifest}
+           "components": comps, "vendored": vendored, "manifest": manifest, "libraries": libraries,
+           "modules": modules}
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_name(dest.name + ".part")
     tmp.write_text(json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=True), encoding="utf-8")
@@ -399,6 +770,8 @@ def build_pack(out: Path, dest: Path, exclude_terms: Path | None = None) -> dict
         doc = json.loads(p.read_text(encoding="utf-8"))
         key = f"{doc['family']}/{doc['release']}"
         releases[key] = {k: doc[k] for k in ("family", "release", "tag", "components", "vendored", "manifest")}
+        releases[key]["libraries"] = doc.get("libraries") or {}
+        releases[key]["modules"] = doc.get("modules") or {}
         # a feature must be matchable as ASCII bytes of the image; non-ASCII values are dropped (uniqueness is
         # unchanged: it was computed over every value)
         comps: dict[str, list[list[str]]] = {}

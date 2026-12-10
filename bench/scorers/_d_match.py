@@ -54,6 +54,16 @@ _alias("mcuboot", "mcuboot", "mcu-boot")
 _alias("openthread", "openthread", "open-thread")
 _alias("lwip", "lwip", "lightweight-ip")
 _alias("nimble", "nimble", "apache-nimble", "mynewt-nimble")
+# ESP-IDF prebuilt libraries named by their upstream repository (tools/build_sdk_maps.py, from .gitmodules)
+_alias("bt-controller/lib-esp32", "esp32-bt-lib")
+_alias("bt-controller/lib-esp32c2/esp32c2-bt-lib", "esp32c2-bt-lib")
+_alias("bt-controller/lib-esp32c3-family", "esp32c3-bt-lib")
+_alias("bt-controller/lib-esp32c5/esp32c5-bt-lib", "esp32c5-bt-lib")
+_alias("bt-controller/lib-esp32c6/esp32c6-bt-lib", "esp32c6-bt-lib")
+_alias("bt-controller/lib-esp32h2/esp32h2-bt-lib", "esp32h2-bt-lib")
+_alias("bt-esp-ble-mesh/lib/lib", "esp-ble-mesh-lib")
+_alias("esp-wifi-lib", "esp32-wifi-lib")
+_alias("openthread-lib", "esp-thread-lib")
 
 # ESP-IDF components are named as in the IDF (esp-wifi, mbedtls, lwip, freertos, ...); esp-idf-sbom names them the
 # same way, so only the spelling pairs above are aliased for that family. Everything else is compared after norm().

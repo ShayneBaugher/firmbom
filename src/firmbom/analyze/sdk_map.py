@@ -226,6 +226,7 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
     stated_key = f"{family}/{stated}" if stated is not None and f"{family}/{stated}" in scores else None
     key = f"{family}/{established}" if established is not None else (stated_key or best[0])
     named = scores[key][0]
+    mods = pack["releases"][key].get("modules") or {}
     conflict = stated_key is not None and stated not in best_versions  # the image says one release, the map another
     pack_hash = str(pack.get("sources", {}).get(key) or pack.get("pack_sha256") or "")
     vendored = (pack["releases"][key].get("vendored") or {}) if established is not None else {}
@@ -245,8 +246,13 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                                  files=paths, owns_files=False, group_key=f"sig:{sig.id}", properties=props,
                                  description=sig.title, evidence=[ev]))
             continue
-        name = comp if family == "esp-idf" else f"zephyr-{comp.replace('/', '-')}"
-        version = None if comp in vendored else established
+        # a Zephyr module (a west.yml project outside the tree) is named as its manifest names it, and takes no release
+        # version: its own tag is the version (S3), a commit pin is recorded as the revision
+        is_module = family == "zephyr" and comp in mods
+        name = comp if family == "esp-idf" or is_module else f"zephyr-{comp.replace('/', '-')}"
+        version = None if (comp in vendored or is_module) else established
+        if is_module:
+            props["firmbom:sdk_module_revision"] = str((mods[comp] or {}).get("revision") or "")
         if conflict:
             props["firmbom:sdk_release_conflict"] = (f"image states {stated}; the component map matches best "
                                                      f"{', '.join(best_versions)}")
