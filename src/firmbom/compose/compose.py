@@ -711,6 +711,7 @@ class Composer:
         self._inherit_ownership()
         self._derived_ownership()
         self._regroup_member_libraries(others)
+        self._drop_other_projects_literals(others, owners)
         # 2. versionless sightings merge into a single versioned sibling (an owner's version counts too)
         by_group: dict[str, list[Candidate]] = {}
         for c in others:
@@ -1688,10 +1689,12 @@ class Composer:
         for comp in self.comps.values():
             if not comp.owner or comp.properties.get("firmbom:origin_basis"):
                 continue
-            if comp.properties.get("firmbom:identity_basis") in ("known-file hash", "build-id (debuginfod)"):
+            basis = comp.properties.get("firmbom:identity_basis") or ""
+            if basis in ("known-file hash", "build-id (debuginfod)") or basis.startswith("distribution file list"):
                 # a package known only by the hashes of its files owns exactly those files: xxd, identified
                 # so, is not where the unlisted vim binaries of the same source go, and clang-18 so known
-                # is not where an unlisted libLLVM-17 goes
+                # is not where an unlisted libLLVM-17 goes; likewise a package a distribution's file list
+                # names (OpenWrt's ppp-mod-pppoe ships pppoe.so, not the pppd that two packages list)
                 continue
             if c.version and comp.version and not versions_agree(comp.version, c.version):
                 continue
@@ -1935,6 +1938,30 @@ class Composer:
                                        namespace=comp.namespace, cpe=comp.cpe, group_key=comp.key[0],
                                        properties=props), owner=True)
         return twin
+
+    @staticmethod
+    def _drop_other_projects_literals(cands: list[Candidate], owners: list[Candidate]) -> None:
+        """A release a fingerprint took from a bare version literal ("1.1.1") in a file where a sighting of another
+        project states that same release is the other project's number: libnftables.so.1.1.0 fingerprints weakly
+        as libnftnl and holds nftables' "1.1.1", which is not libnftnl's 1.2.8. The sighting stays, unversioned."""
+        by_file: dict[str, list[Candidate]] = {}
+        for c in (*cands, *owners):
+            if c.version:
+                for f in c.files:
+                    by_file.setdefault(f, []).append(c)
+        for c in cands:
+            basis = c.properties.get("firmbom:version_basis") or ""
+            if not c.version or not (basis.startswith("fingerprint-") and basis.endswith("version-string")):
+                continue
+            other = next((o for f in c.files for o in by_file.get(f, ())
+                          if o is not c and o.group_key != c.group_key and _norm(o.name) != _norm(c.name)
+                          and versions_agree(o.version, c.version)), None)
+            if other is None:
+                continue
+            c.properties["firmbom:literal_of_other_project"] = (
+                f"{c.version}: the release {other.name} states in the same file")
+            c.properties["firmbom:version_basis"] = "fingerprint (literal belongs to another project)"
+            c.version = None
 
     @staticmethod
     def _regroup_member_libraries(cands: list[Candidate]) -> None:

@@ -295,12 +295,17 @@ def _version_from_literals(p: _Project, versions: list[str], bare: dict[str, str
     if stated:
         return None, ""
     rels = {r.version for r in p.releases}
+    lines = {_line_key(r) for r in rels} - {None}
+    # a known release on a line far from what the features allow is another number that happens to be one of
+    # the project's old releases (OpenWrt's libnftnl.so.11.6.0, release 1.2.1, holds a bare "1.0.2")
     known = sorted(lits & rels, key=_version_key)
     if len(known) == 1:
-        return known[0], "fingerprint-project-and-version-string"
+        v = known[0]
+        if _line_key(v) is not None and not _near_survivors(_line_key(v), lines, versions):
+            return None, ""
+        return v, "fingerprint-project-and-version-string"
     if known:
         return None, ""
-    lines = {_line_key(r) for r in rels} - {None}
     newest = max(rels, key=_version_key) if rels else None
     on_line = sorted((v for v in lits if v.count(".") == 2 and _line_key(v) in lines
                       and newest is not None and _version_key(v) <= _version_key(newest)

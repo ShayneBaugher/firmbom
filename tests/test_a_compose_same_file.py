@@ -50,6 +50,23 @@ def test_a_fingerprinted_member_library_joins_its_identified_project():
     assert [(c.name, c.version) for c in comps] == [("libpopt", None)]
 
 
+def test_a_literal_another_project_states_in_the_file_is_not_the_fingerprints_release():
+    # libnftables.so.1.1.0 fingerprints weakly as libnftnl and holds nftables' "1.1.1"
+    from firmbom.analyze.view import ScanView
+    from firmbom.compose.compose import Composer
+    from firmbom.extract.engine import Tree
+    from firmbom.model import Candidate
+    lib = "/usr/lib/libnftables.so.1.1.0"
+    fp = Candidate(name="libnftnl", version="1.1.1", files=[lib], group_key="sig:libnftnl",
+                   properties={"firmbom:version_basis": "fingerprint-project-and-version-string"})
+    nft = Candidate(name="nftables", version="1.1.1", files=[lib], group_key="sig:nftables")
+    comps = Composer(ScanView(Tree(None)), facts=None).run([fp, nft])
+    got = {c.name: c for c in comps}
+    assert got["nftables"].version == "1.1.1"
+    assert got["libnftnl"].version is None
+    assert got["libnftnl"].properties["firmbom:literal_of_other_project"].startswith("1.1.1")
+
+
 def test_openssl_script_names_are_marked():
     from firmbom.analyze.signatures import get_database
     assert "c_rehash" in get_database().signatures["openssl"].scripts

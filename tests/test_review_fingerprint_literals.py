@@ -50,6 +50,8 @@ def test_a_line_literal_far_from_the_survivors_is_another_projects_number():
     rels = ["1.2", "1.2.8", "1.4.0", "1.5.0", "1.7.0", "1.8.0", "1.9.0", "1.10.0", "1.11.0"]
     assert fp._version_from_literals(_proj(rels), ["1.10.0"], {"1.2.13": "1.2.13"}) == (None, "")
     assert _ver(["1.23.0"], ["1.19.4"]) == (None, "")  # the 1.20 line lies between
+    # ... and a release the pack knows, far from the survivors (libnftnl 1.2.x holding a bare "1.0.2")
+    assert _ver(["1.23.0"], ["1.18.0"]) == (None, "")
 
 
 def test_the_line_step_needs_three_parts_a_known_line_and_no_newer_than_the_pack():
