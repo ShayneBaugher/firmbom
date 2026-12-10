@@ -25,6 +25,7 @@ from .compose.compose import build_components, cpe_unmapped
 from .extract.base import Limits
 from .extract.engine import Extractor, Tree
 from .extract.identify import EXECUTABLE_FORMATS, HEAD as HEAD_BYTES, leaf_format
+from .identification import SUMMARY_LIST
 from .model import Candidate, ORIGIN_PROPRIETARY, Component, Evidence
 from .output.docid import reference_epoch
 from .tiers import is_lead
@@ -62,6 +63,11 @@ class ScanResult:
     weaknesses: dict[str, Any] = field(default_factory=dict)
     # toolchain facts stated by the binaries: compiler labels of .comment, ARM build attributes, rustc commits
     toolchain: dict[str, Any] = field(default_factory=dict)
+    # identification coverage (identification.py): the summary of executable bytes a named component explains, every
+    # unidentified executable ranked, and the firmbom:exposure:* properties by bom-ref
+    coverage_identification: dict[str, Any] = field(default_factory=dict)
+    unidentified: list[dict[str, Any]] = field(default_factory=list)
+    exposure: dict[str, dict[str, str]] = field(default_factory=dict)
 
 
 def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None,
@@ -641,6 +647,15 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     res = ScanResult(root=root, components=comps, dependencies=extra["dependencies"], file_owner=extra["file_owner"],
                      tree=tree, info=info, coverage=cov, errors=errors, images=images,
                      kernel_configs=list(facts.kernel_configs), applicability_facts=dict(facts.applicability))
+    from .identification import component_exposure, identification as identify
+    services = res.applicability_facts.get("services") or []
+    try:
+        res.coverage_identification, res.unidentified = identify(tree, comps, extra["file_owner"], services,
+                                                                 extra["dependencies"])
+        res.exposure = component_exposure(comps, extra["dependencies"], services, tree)
+    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on, and it is partial
+        log.exception("identification coverage failed")
+        res.errors.append({"where": "identification coverage", "error": f"{type(e).__name__}: {e}"[:500]})
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
     from .credentials import overview as credentials_overview
     from .secrets import overview as secrets_overview
@@ -703,14 +718,16 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
 
     outdir.mkdir(parents=True, exist_ok=True)
     written: dict[str, Path] = {}
-    scan_info = {**{k: v for k, v in res.info.items() if not isinstance(v, dict)}, **{f"coverage.{k}": v for k, v in res.coverage.items()}}
+    scan_info = {**{k: v for k, v in res.info.items() if not isinstance(v, dict)}, **{f"coverage.{k}": v for k, v in res.coverage.items()},
+                 **{f"coverage_identification.{k}": v for k, v in res.coverage_identification.items()
+                    if v is not None and not isinstance(v, (dict, list))}}
     if res.vulnerabilities and res.vulnerabilities.get("database"):
         scan_info["vulnerability_database"] = json.dumps(res.vulnerabilities["database"], sort_keys=True)
     if "cyclonedx" in formats:
         p = outdir / "sbom.cdx.json"
         vulns = res.vulnerabilities["findings"] if res.vulnerabilities else None
         p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns,
-                                             spec_version=cdx_version), indent=1), encoding="utf-8")
+                                             spec_version=cdx_version, exposure=res.exposure), indent=1), encoding="utf-8")
         written["cyclonedx"] = p
     if "spdx" in formats:
         p = outdir / "sbom.spdx.json"
@@ -727,6 +744,10 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
         p.write_text(json.dumps({
             "root": _comp_dict(res.root), "components": [_comp_dict(c) for c in res.components],
             "dependencies": res.dependencies, "images": res.images, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
+            # the summary ("unidentified" is the count), and the first SUMMARY_LIST unidentified executables
+            # (--unidentified writes all of them)
+            "coverage_identification": {**res.coverage_identification,
+                                        "unidentified_files": res.unidentified[:SUMMARY_LIST]},
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
             "license_compliance": license_compliance(res),
             **({"hardening": res.hardening} if res.hardening else {}),

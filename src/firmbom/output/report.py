@@ -39,6 +39,8 @@ a{color:var(--acc)}
 <div id="hsec" style="display:none"><h2>Binary hardening</h2><div class="cards" id="hcards"></div><div id="hbody"></div></div>
 <div id="csec" style="display:none"><h2>Accounts and credentials</h2><div class="cards" id="ccards"></div><div id="cbody"></div></div>
 <div id="cfgsec" style="display:none"><h2>Insecure configuration</h2><div class="cards" id="cfgcards"></div><div id="cfgbody"></div></div>
+<div id="isec" style="display:none"><h2>Not identified</h2><p class="mut" id="ishare"></p>
+<div class="wrap"><table id="itab"><thead><tr><th>File</th><th>Size</th><th>Possible name</th><th>Exposure</th></tr></thead><tbody></tbody></table></div><p class="mut" id="imore"></p></div>
 <h2>Components</h2>
 <div class="bar"><input id="q" placeholder="Filter by name, version, supplier, file…"><select id="origin"><option value="">All origins</option><option>open-source</option><option>proprietary</option><option>unknown</option></select></div>
 <div class="wrap"><table id="t"><thead><tr><th data-k="name">Name</th><th data-k="version">Version</th><th data-k="origin">Origin</th><th data-k="type">Type</th><th data-k="supplier">Supplier</th><th data-k="lic">Licenses</th><th data-k="confidence">Conf.</th><th data-k="nf">Files</th></tr></thead><tbody></tbody></table></div>
@@ -108,6 +110,12 @@ document.querySelectorAll('#vt tr.c').forEach(r=>r.onclick=()=>r.nextElementSibl
 document.querySelectorAll('#vt th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;vd=(vk===k)?-vd:-1;vk=k;vrender()});
 ['vq','vsev','vkev','vst'].forEach(i=>{const e=document.getElementById(i);e.oninput=vrender;e.onchange=vrender});vrender();
 const RM=(D.vulns.remediation||[]).slice(0,200);if(RM.length)document.getElementById('vrem').innerHTML=`<h3>Remediation by component</h3><div class="wrap"><table><thead><tr><th>Component</th><th>Version</th><th>Vulnerabilities</th><th>Critical</th><th>High</th><th>KEV</th><th>Upgrade to</th><th>No fix yet</th></tr></thead><tbody>${RM.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc(r.version)}</td><td>${esc(r.vulnerabilities)}</td><td>${esc(r.critical||'')}</td><td>${esc(r.high||'')}</td><td>${esc(r.known_exploited||'')}</td><td>${esc(r.upgrade_to||'')}${r.newer_branch_only?' <span class="mut">('+esc(r.newer_branch_only)+' only on a newer branch)</span>':''}</td><td>${esc(r.without_fix||'')}</td></tr>`).join('')}</tbody></table></div>`;const NV=(D.vulns.needs_version||[]).slice(0,500);if(NV.length)document.getElementById('vrem').insertAdjacentHTML('beforeend',`<h3>Needs a version</h3><p class="mut">No release is established for these components, so they get no affected findings. Candidate releases are shown where the fingerprint allows some.</p><div class="wrap"><table><thead><tr><th>Component</th><th>Candidate versions</th><th>What would decide it</th></tr></thead><tbody>${NV.map(r=>`<tr><td>${esc(r.name)}</td><td>${esc((r.candidate_versions||[]).join(', '))}</td><td>${esc(r.decided_by)}</td></tr>`).join('')}</tbody></table></div>`);}
+if(D.ident){const I=D.ident,S=I.summary;document.getElementById('isec').style.display='';
+const pct=S.explained_share==null?'':(S.explained_share*100).toFixed(1)+'%';
+document.getElementById('ishare').textContent=S.executables?`Named components explain ${pct} of the executable bytes (${S.explained_files} of ${S.executables} binaries). ${S.unidentified} ${S.unidentified===1?'executable is':'executables are'} not identified${S.unidentified_starting_at_boot?`, ${S.unidentified_starting_at_boot} of them start at boot`:''}.`:'The image has no executables.';
+const ex=r=>[r.service?'service '+r.service:'',r.starts_at_boot===true?'starts at boot':r.starts_at_boot===false?'service not enabled':'',r.listens?'listens on '+r.listens.join(', '):'',r.setuid?'setuid':'',r.setgid?'setgid':''].filter(Boolean).join('; ')||'none recorded';
+document.querySelector('#itab tbody').innerHTML=I.top.map(r=>`<tr><td><code>${esc(r.path)}</code></td><td>${esc(r.size)} bytes</td><td>${r.lead?esc(r.lead):'<span class="mut">none</span>'}</td><td>${esc(ex(r))}</td></tr>`).join('');
+document.getElementById('imore').textContent=I.total>I.top.length?`The first ${I.top.length} of ${I.total}. scan.json holds the first 200; the --unidentified option writes all of them.`:'';}
 if(D.lic){const L=D.lic,S=L.summary;document.getElementById('lsec').style.display='';
 document.getElementById('lcards').innerHTML=[["Permissive",S.permissive],["Weak copyleft",S['weak-copyleft']],["Strong copyleft",S['strong-copyleft']],["Network copyleft",S['network-copyleft']],["Proprietary",S.proprietary],["Unknown / not stated",S.unknown],["Potential conflicts",S.potential_conflicts]].map(([k,v])=>`<div class="card"><span class="mut">${esc(k)}</span><b>${esc(v)}</b></div>`).join('');
 const ob=Object.entries(L.obligations).filter(([k])=>S[k]).map(([k,v])=>`<li><b>${esc(k)}</b> (${esc(S[k])}): ${esc(v)}</li>`).join('');
@@ -173,6 +181,12 @@ def to_html(res: Any) -> str:
                                  if c["category"] in ("unknown", "proprietary", "network-copyleft")]
     except Exception:  # noqa: BLE001 - the report never fails over the licence summary
         pass
+    from ..identification import REPORT_TOP
+    ident = getattr(res, "coverage_identification", None)
+    if ident:
+        # the top of the ranked list; the full list is scan.json's (first 200) or --unidentified's (all)
+        data["ident"] = {"summary": ident, "top": (getattr(res, "unidentified", None) or [])[:REPORT_TOP],
+                         "total": len(getattr(res, "unidentified", None) or [])}
     for c in data["components"] + data["leads"]:
         c["files"] = c["files"][:200]
     blob = json.dumps(data, default=str).replace("</", "<\\/")

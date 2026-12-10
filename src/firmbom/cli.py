@@ -97,6 +97,10 @@ def _cmd_scan(a: argparse.Namespace) -> int:
                 print(f"firmbom: {exc}", file=sys.stderr)
                 return 2
         written = write_outputs(res, out, formats, timings=a.timings, cdx_version=a.cdx_version)
+        if a.unidentified:
+            from .identification import write_unidentified
+            write_unidentified(Path(a.unidentified), res.unidentified)
+            written["unidentified"] = Path(a.unidentified)
     finally:
         if tmp and not a.keep_work:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -121,6 +125,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
               f"{deep['unverified_signatures']} unverified signatures")
         if deep["unavailable"]:
             print("  Unavailable: " + ", ".join(f"{n} ({why})" for n, why in deep["unavailable"].items()))
+    if res.coverage_identification:
+        print(_identification_line(res.coverage_identification))
     if res.vulnerabilities:
         print("  " + _vuln_line(res.vulnerabilities["summary"]))
     for k, p in written.items():
@@ -178,6 +184,19 @@ def _vulndb_problem(path: Path) -> str | None:
     except (sqlite3.Error, OSError, ValueError, KeyError) as exc:
         return f"not a firmbom vulnerability database ({type(exc).__name__}: {exc})"
     return None
+
+
+def _identification_line(c: dict) -> str:
+    """The default summary's identification line: the share of executable bytes a named component explains. It
+    mentions the boot count only when the scan recorded services and some unidentified binary starts at boot."""
+    if not c.get("executables"):
+        return "  no executables to identify"
+    share = "n/a" if c.get("explained_share") is None else f"{c['explained_share'] * 100:.1f}%"
+    line = (f"  identified {share} of executable bytes ({c['explained_files']} of "
+            f"{c['executables']} binaries); {c['unidentified']} not identified")
+    if c.get("unidentified_starting_at_boot"):
+        line += f", {c['unidentified_starting_at_boot']} of them start at boot"
+    return line
 
 
 def _vuln_line(s: dict) -> str:
@@ -827,6 +846,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--debuginfod-cache", metavar="FILE", help="JSON cache of debuginfod answers (reused by later scans)")
     s.add_argument("--vulndb", metavar="FILE",
                    help="match the components against this vulnerability database (firmbom vulndb build); offline")
+    s.add_argument("--unidentified", metavar="FILE",
+                   help="write every executable that no confirmed or likely component explains, ranked by exposure "
+                        "then size (JSON; CSV when FILE ends in .csv). scan.json keeps only the first 200")
     _policy_args(s)
     from .scan import HARDENING_REQUIREMENTS
     s.add_argument("--require-hardening", nargs="+", metavar="MITIGATION", choices=sorted(HARDENING_REQUIREMENTS),
