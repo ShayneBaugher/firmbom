@@ -151,28 +151,47 @@ def section_constants(sec: Section, arch: str) -> list[tuple[int, int]]:
     pending: dict[object, tuple[int, int]] = {}
     index = 0
     pc_bias = 4 if arch == "thumb" else 8
-    for insn in md.disasm(sec.data, sec.addr):
-        index += 1
-        ops = insn.operands
-        mn = insn.mnemonic
-        branch = insn.group(CS_GRP_JUMP) or insn.group(CS_GRP_CALL)
-        if branch:
-            continue
-        if arch == "arm" or arch == "thumb":
-            _arm_constants(insn, ops, mn, index, pending, add, sec, pc_bias, mask)
-        elif arch == "aarch64":
-            _a64_constants(insn, ops, mn, index, pending, add, sec, mask)
-        elif arch in ("mipsel", "mipseb"):
-            _mips_constants(insn, ops, mn, index, pending, add, mask)
-        elif arch in ("riscv32", "riscv64"):
-            _riscv_constants(insn, ops, mn, index, pending, add, mask)
-        else:  # x86, x86_64
-            for op in ops:
-                if op.type == X86_OP_IMM:
-                    size = op.size or (bits // 8)
-                    if size >= 4:
-                        add((insn.address, op.imm & ((1 << (8 * size)) - 1)))
+    step = _STEP[arch]
+    data = sec.data
+    off = 0
+    while off < len(data):
+        # Capstone stops at the first word it cannot decode (data in the code section, padding): the sweep resumes
+        # after it, one minimum instruction length later. The slice is decoded in chunks; an instruction cut by the
+        # chunk's end is decoded again from its own start.
+        end = min(len(data), off + SWEEP_CHUNK)
+        for insn in md.disasm(data[off:end], sec.addr + off):
+            off = insn.address - sec.addr + insn.size
+            index += 1
+            ops = insn.operands
+            mn = insn.mnemonic
+            if insn.group(CS_GRP_JUMP) or insn.group(CS_GRP_CALL):
+                continue
+            if arch == "arm" or arch == "thumb":
+                _arm_constants(insn, ops, mn, index, pending, add, sec, pc_bias, mask)
+            elif arch == "aarch64":
+                _a64_constants(insn, ops, mn, index, pending, add, sec, mask)
+            elif arch in ("mipsel", "mipseb"):
+                _mips_constants(insn, ops, mn, index, pending, add, mask)
+            elif arch in ("riscv32", "riscv64"):
+                _riscv_constants(insn, ops, mn, index, pending, add, mask)
+            else:  # x86, x86_64
+                for op in ops:
+                    if op.type == X86_OP_IMM:
+                        size = op.size or (bits // 8)
+                        if size >= 4:
+                            add((insn.address, op.imm & ((1 << (8 * size)) - 1)))
+        if off < len(data):
+            if end < len(data) and off > end - 16:
+                continue  # an instruction cut by the chunk's end: decode it in the next chunk
+            off += step  # an undecodable word: skip one minimum instruction length
     return out
+
+
+SWEEP_CHUNK = 1 << 16
+
+
+_STEP = {"x86": 1, "x86_64": 1, "arm": 4, "thumb": 2, "aarch64": 4, "mipsel": 4, "mipseb": 4, "riscv32": 2,
+         "riscv64": 2}
 
 
 def _cs_mode(arch: str):

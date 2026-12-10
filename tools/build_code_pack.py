@@ -130,6 +130,17 @@ def write_compile_script(work: Path, project: dict, version: str, tree: Path, so
     return script, files
 
 
+def _complete(work: Path, project: dict, version: str, sources: dict, files: list[str]) -> bool:
+    """True when a previous run compiled every file in every configuration (its status has one line each): the
+    compile is then not repeated (an interrupted run is redone from its start)."""
+    status = work / "obj" / project["name"] / version / "status.txt"
+    if not status.exists():
+        return False
+    n = len(config_names(sources)) * len(files)
+    lines = status.read_text(encoding="ascii").splitlines()
+    return n > 0 and len(lines) == n
+
+
 def run_image(work: Path, script: Path) -> None:
     rel = script.relative_to(work).as_posix()
     cmd = ["docker", "run", "--rm", "-v", f"{work}:/code", IMAGE, "sh", f"/code/{rel}"]
@@ -259,7 +270,7 @@ def build(work: Path, sources: dict, projects: list[str] | None, releases: dict[
             provenance.append({"project": project["name"], "version": version, "url": url, "sha256": digest})
             tree = unpack(archive, work / "src" / project["name"] / version)
             script, files = write_compile_script(work, project, version, tree, sources)
-            if do_docker:
+            if do_docker and not _complete(work, project, version, sources, files):
                 shutil.rmtree(work / "obj" / project["name"] / version, ignore_errors=True)
                 run_image(work, script)
             built.append(collect_project(work, project, version, sources, files))
