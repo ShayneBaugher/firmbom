@@ -273,15 +273,28 @@ def parse_west(text: str) -> dict[str, dict[str, str]]:
     return {k: {kk: vv for kk, vv in v.items() if kk != "name"} for k, v in out.items()}
 
 
-def uniqueness(per_comp: dict[str, set[tuple[str, str]]]) -> dict[str, list[list[str]]]:
-    """Keep the features that exactly one component of the release carries."""
+def uniqueness(per_comp: dict[str, set[tuple[str, str]]],
+               groups: dict[str, str] | None = None) -> dict[str, list[list[str]]]:
+    """Keep the features that exactly one component of the release carries. ``groups`` maps a prebuilt library to the
+    IDF component whose directory holds it. A feature is unique to a component when every owner of it belongs to that
+    component's group and at most one upstream library is among the owners: a library and the source of its own
+    component are one claimant (the Wi-Fi library and esp_wifi), while two libraries are two claimants (the Bluetooth
+    libraries of two chips, which share strings, are not each other's evidence)."""
+    grp = {c: (groups or {}).get(c, c) for c in per_comp}
     owners: dict[tuple[str, str], set[str]] = {}
     for comp, feats in per_comp.items():
         for f in feats:
             owners.setdefault(f, set()).add(comp)
+
+    def unique_to(f: tuple[str, str], comp: str) -> bool:
+        who = owners[f]
+        if {grp[o] for o in who} != {grp[comp]}:
+            return False
+        return sum(1 for o in who if o in (groups or {})) <= 1
+
     out: dict[str, list[list[str]]] = {}
     for comp in sorted(per_comp):
-        keep = sorted(f for f in per_comp[comp] if owners[f] == {comp})
+        keep = sorted(f for f in per_comp[comp] if unique_to(f, comp))
         if keep:
             out[comp] = [[k, v] for k, v in keep]
     return out
@@ -695,6 +708,16 @@ def index_modules(west: dict[str, Any], cache: Path, keep: bool) -> tuple[dict[s
     return per_mod, records
 
 
+def _library_groups(libraries: dict[str, Any]) -> dict[str, str]:
+    """Prebuilt library -> the IDF component directory its archives sit in (only when they all sit in one)."""
+    out: dict[str, str] = {}
+    for lib, info in libraries.items():
+        dirs = {component_of("esp-idf", a) for a in info.get("archives", [])} - {None}
+        if len(dirs) == 1:
+            out[lib] = dirs.pop()
+    return out
+
+
 # --- release index ----------------------------------------------------------------------------------------------
 
 
@@ -730,7 +753,7 @@ def index_release(family: str, tag: str, cache: Path, out: Path, keep: bool = Tr
     finally:
         if not keep:
             tarball.unlink(missing_ok=True)
-    comps = uniqueness(per_comp)
+    comps = uniqueness(per_comp, _library_groups(libraries))
     doc = {"family": family, "release": version, "tag": tag, "sources": sources,
            "components": comps, "vendored": vendored, "manifest": manifest, "libraries": libraries,
            "modules": modules}
