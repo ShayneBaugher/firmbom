@@ -18,7 +18,7 @@ import _d_prebuilt as pb  # noqa: E402  (the container-side reader; standard lib
 
 # ---------------------------------------------------------------- synthetic ELF and ar builders
 
-def _elf64_object(defined_funcs: list[str], undefined: list[str] = ()) -> bytes:
+def _elf64_object(defined_funcs: list[str], undefined: list[str] = (), infos: dict[str, int] | None = None) -> bytes:
     """A minimal little-endian ELF64 relocatable with a .symtab (global FUNC defined symbols and undefined ones)."""
     strtab = b"\x00"
     names = {}
@@ -26,8 +26,9 @@ def _elf64_object(defined_funcs: list[str], undefined: list[str] = ()) -> bytes:
         names[n] = len(strtab)
         strtab += n.encode() + b"\x00"
     syms = b"\x00" * 24  # null symbol
+    infos = infos or {}
     for n in defined_funcs:  # st_name, st_info (GLOBAL FUNC = 0x12), st_other, st_shndx (1 = a section), value, size
-        syms += struct.pack("<IBBHQQ", names[n], 0x12, 0, 1, 0, 0)
+        syms += struct.pack("<IBBHQQ", names[n], infos.get(n, 0x12), 0, 1, 0, 0)
     for n in undefined:  # SHN_UNDEF = 0
         syms += struct.pack("<IBBHQQ", names[n], 0x12, 0, 0, 0, 0)
     shstr = b"\x00.symtab\x00.strtab\x00.shstrtab\x00"  # .symtab at 1, .strtab at 9, .shstrtab at 17
@@ -57,11 +58,14 @@ def _ar(members: dict[str, bytes]) -> bytes:
     return out
 
 
-def test_elf_function_reader_reads_defined_global_functions_only(tmp_path):
-    obj = _elf64_object(["acme_init", "acme_tick"], undefined=["libc_write"])
+def test_elf_reader_keeps_global_func_and_object_only(tmp_path):
+    # GLOBAL FUNC 0x12, GLOBAL OBJECT 0x11, WEAK FUNC 0x22, LOCAL FUNC 0x02
+    obj = _elf64_object(["acme_init", "acme_table", "acme_weak", "acme_local", "acme_tick"],
+                        undefined=["libc_write"],
+                        infos={"acme_table": 0x11, "acme_weak": 0x22, "acme_local": 0x02})
     arch = tmp_path / "libacme.a"
     arch.write_bytes(_ar({"acme.o": obj}))
-    assert pb.archive_functions(arch) == ["acme_init", "acme_tick"]
+    assert pb.archive_functions(arch) == ["acme_init", "acme_table", "acme_tick"]
 
 
 def test_zip_collector_reads_components_archives_only(tmp_path, monkeypatch):
@@ -138,16 +142,20 @@ def test_submodule_path_reads_dash_and_slash_alike(tmp_path):
     archives = {"components/acme/controller/lib_x/libacme_ctl.a": ["acme_ctl_start", "acme_ctl_stop"]}
     # the ELF defines both symbols: K is 2 here, so with PREBUILT_K lowered for the test the module is present
     elf_defs = {"acme_ctl_start", "acme_ctl_stop", "main"}
-    old = pres.PREBUILT_K
+    old = pres.K_YES
     try:
-        pres.PREBUILT_K = 2
+        pres.K_YES = 2
         out = pres._idf_presence(item, truth, None, elf_defs, archives)
         assert out["submodule-acme-controller/lib_x"][0] == "yes"
-        pres.PREBUILT_K = 3
+        # two unique symbols, K_YES 3: fewer than K_YES, so yes only when all of them are defined
+        pres.K_YES = 3
         out = pres._idf_presence(item, truth, None, elf_defs, archives)
-        assert out["submodule-acme-controller/lib_x"][0] == "no"
+        assert out["submodule-acme-controller/lib_x"][0] == "yes"
+        out = pres._idf_presence(item, truth, None, {"acme_ctl_start"}, archives)
+        assert out["submodule-acme-controller/lib_x"][0] == "unknown"
+        assert "1 of 2 unique" in out["submodule-acme-controller/lib_x"][1]
     finally:
-        pres.PREBUILT_K = old
+        pres.K_YES = old
 
 
 def test_archive_only_module_is_no_without_enough_symbols(tmp_path):
@@ -156,9 +164,34 @@ def test_archive_only_module_is_no_without_enough_symbols(tmp_path):
     archives = {"components/acme_phy/lib/libphy.a": [f"phy_fn_{i}" for i in range(40)]}
     out = pres._idf_presence(item, truth, None, {"main"}, archives)
     assert out["submodule-acme_phy-lib"][0] == "no"
-    assert "< " in out["submodule-acme_phy-lib"][1]
+    assert "0 of 40 unique" in out["submodule-acme_phy-lib"][1]
     out = pres._idf_presence(item, truth, None, {f"phy_fn_{i}" for i in range(40)}, archives)
     assert out["submodule-acme_phy-lib"][0] == "yes"
+
+
+def test_archive_owner_is_most_specific_scope_and_siblings_drop_out(tmp_path):
+    item = _idf_item(tmp_path, {"acme_bt": {"dir": f"{IDF}/components/acme_bt"}})
+    modules = [
+        {"name": "component-acme_bt", "version": "", "purl": ""},
+        {"name": "submodule-acme_bt-lib_c3", "version": "", "purl": ""},
+        {"name": "submodule-acme_bt-lib_c5", "version": "", "purl": ""},
+    ]
+    archives = {
+        "components/acme_bt/common/y.a": ["acme_common"],
+        "components/acme_bt/lib_c3/x.a": ["acme_c3_only", "acme_shared"],
+        "components/acme_bt/lib_c5/z.a": ["acme_c5_only", "acme_shared"],
+    }
+    info = {"acme_bt": {"dir": f"{IDF}/components/acme_bt"}}
+    owners = pres.archive_owners(modules, info, archives)
+    assert owners["components/acme_bt/common/y.a"] == "component-acme_bt"
+    assert owners["components/acme_bt/lib_c3/x.a"] == "submodule-acme_bt-lib_c3"
+    uniq = pres.unique_symbols(owners, archives)
+    assert uniq["submodule-acme_bt-lib_c3"] == {"acme_c3_only"}  # acme_shared is also in the c5 library
+    assert uniq["component-acme_bt"] == {"acme_common"}
+    out = pres._idf_presence(item, {"family": "esp-idf", "modules": modules}, None,
+                             {"acme_c3_only", "acme_shared"}, archives)
+    # one unique symbol, fewer than K_YES: yes because it is defined in the ELF
+    assert out["submodule-acme_bt-lib_c3"][0] == "yes"
 
 
 def test_toolchain_without_source_is_build_tool_and_unknown_otherwise(tmp_path):

@@ -131,7 +131,7 @@
     "items/idf-5.4-esp32-bleprph/partition-table.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
     "items/idf-5.4-esp32-bleprph/project_description.json": "51df71c665e9d81ad33c6cf985da7fbeab016e9ddf2bb661c51a7147b9a8bf11",
     "items/idf-5.4-esp32-bleprph/truth.before-presence.json": "100d25be6f9670a39b774465443dccf4203f71a91526c3ce6361c8e3fcf89d70",
-    "items/idf-5.4-esp32-bleprph/truth.json": "a27a14082759e4d8405784b6e9f5865d189911e27c1438e4508d7f03bdcea36b"
+    "items/idf-5.4-esp32-bleprph/truth.json": "80b6557304c0ece352e65d23c5bf6a16503013b6f012da84ef133e5b2803e63d"
    },
    "headline": "merged-binary.bin"
   },
@@ -146,7 +146,7 @@
     "items/idf-5.4-esp32-https_request/partition-table.bin": "5295e8c42d6fb5f95e4e8a185932c6191d27cfc5078322475347e40e71af815a",
     "items/idf-5.4-esp32-https_request/project_description.json": "e30c04405535200122c860526332cb942afa6c407333856292469f3f4dcf6323",
     "items/idf-5.4-esp32-https_request/truth.before-presence.json": "da7e423aeedc00b096531395c298ead6c0df9ac64354c077884cc3da87506828",
-    "items/idf-5.4-esp32-https_request/truth.json": "4d9c3adfa4643cc43c45487de8eb70b1b3b7e28158f7b00d6d5b49d7a572bdce"
+    "items/idf-5.4-esp32-https_request/truth.json": "68e1a74f82a509124aa7cdbd9276f049deae4374b722221bfe9f4b51b6a079da"
    },
    "headline": "merged-binary.bin"
   },
@@ -161,7 +161,7 @@
     "items/idf-5.4-esp32-spiffs/spiffs.bin": "7c8a53b96f2ae91ae744d6b8d89420d140611c3e228bfa715100fa44963f9e29",
     "items/idf-5.4-esp32-spiffs/spiffs.elf": "4c13a1c324b4fc7b541309ece5150a193033c5ce30c47b7fb47a9798d832c682",
     "items/idf-5.4-esp32-spiffs/truth.before-presence.json": "3c0d66b32ff9c3224e8259372a5fac1d3fb58c9205af18e4f5a391ee27fbb5b2",
-    "items/idf-5.4-esp32-spiffs/truth.json": "0aebaf2ae66907c8c53f0f4142b77a53d8e3135f33663af43638ece05bc942bd"
+    "items/idf-5.4-esp32-spiffs/truth.json": "9958238540f58178a51ba00b4d50cd43211a84b2ecd636d6dde2c89f27e959e5"
    },
    "headline": "merged-binary.bin"
   },
@@ -174,7 +174,7 @@
     "items/idf-5.4-esp32-station/partition-table.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
     "items/idf-5.4-esp32-station/project_description.json": "600d18dfa73bbc6c8b171b49d37bfb0744722f201e981a2039bcf2710afbebae",
     "items/idf-5.4-esp32-station/truth.before-presence.json": "2055d92a725c223cf03b08c22c54cc143092146019ac9e02adc39e1336ee82c9",
-    "items/idf-5.4-esp32-station/truth.json": "17a5cc6c00296a86d507f0788da277ddb2a7ce7d2f3f3d985bd934b8e7d52076",
+    "items/idf-5.4-esp32-station/truth.json": "a5612e7824ffcab826747a7085807fb92449cea25579c803e78235ef5c258a8a",
     "items/idf-5.4-esp32-station/wifi_station.bin": "0b220dad91c8331248426ae3e9df64a4d9fbacc26131fb2a914e8e80017db7ef",
     "items/idf-5.4-esp32-station/wifi_station.elf": "1783a92aba988b285a1dbd8ef4d40e953c7985d26d1f81dfff27868df1904dc8"
    },
@@ -191,7 +191,7 @@
     "items/idf-5.4-esp32c3-bleprph/partition-table.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
     "items/idf-5.4-esp32c3-bleprph/project_description.json": "272c57cfcedd5d84ee884d44c7103a458e98bc355ba3e665c9c58e0739313370",
     "items/idf-5.4-esp32c3-bleprph/truth.before-presence.json": "9e57acd63425c2b3ca9bda44867dd074b86347e5ab4b8d7657b839b6bc8ff870",
-    "items/idf-5.4-esp32c3-bleprph/truth.json": "831401bd50b88bfa21327402329204d307c224a27f834b8706f10b4041c2b0e7"
+    "items/idf-5.4-esp32c3-bleprph/truth.json": "a21f5b8c151e15fbc58487e1e0847d0c90bb80425695ee866b76fdb8620f5ffa"
    },
    "headline": "merged-binary.bin"
   },
@@ -206,7 +206,7 @@
     "items/idf-5.4-esp32c3-https_request/partition-table.bin": "5295e8c42d6fb5f95e4e8a185932c6191d27cfc5078322475347e40e71af815a",
     "items/idf-5.4-esp32c3-https_request/project_description.json": "0edbaf9d69cb2ee0605880273b5e6d9927919e72e3ac035b7dfb0428c149292e",
     "items/idf-5.4-esp32c3-https_request/truth.before-presence.json": "7ede9f647fda3235a0e8783a2ef6517503b67d543b8fdce82a2d8dd0137d59ba",
-    "items/idf-5.4-esp32c3-https_request/truth.json": "4735780688ba34b9a86a226877a226860a1b23aff7d5ac2df65c712ad5c42da1"
+    "items/idf-5.4-esp32c3-https_request/truth.json": "69f8feed1a1571a26d7ce83f987b7cb3359f5ca073e79d127b05b8af33a48e19"
    },
    "headline": "merged-binary.bin"
   },
@@ -221,7 +221,7 @@
     "items/idf-5.4-esp32c3-spiffs/spiffs.bin": "a1d767c7dcfda48b3badc1634fc5adb5f2b18bd27ea23188641db91681f33cc0",
     "items/idf-5.4-esp32c3-spiffs/spiffs.elf": "55cf283c0535f93cb9d3c90eff61da2556d551907e304151b8f92d58a2206f14",
     "items/idf-5.4-esp32c3-spiffs/truth.before-presence.json": "0facb4c67030a348875235f4ff3ad80b5ecedae54aefd6129f697701a7032430",
-    "items/idf-5.4-esp32c3-spiffs/truth.json": "7cf8ff326549496e9c767b35530166714b45d784c2ad85caeaea3867cd3b4892"
+    "items/idf-5.4-esp32c3-spiffs/truth.json": "d66fa1f72ea5be0a93ac35ce39703ddb1395f0084024e747753a26639748db40"
    },
    "headline": "merged-binary.bin"
   },
@@ -234,7 +234,7 @@
     "items/idf-5.4-esp32c3-station/partition-table.bin": "7f00b6c042a89b15b0cac534f82ed988caf29278ff5700b0c511eb1b5bb7c820",
     "items/idf-5.4-esp32c3-station/project_description.json": "89d734f832942279169c506679acad9f45f960b42c4716f1e3c7d2624f31ac4d",
     "items/idf-5.4-esp32c3-station/truth.before-presence.json": "6470534d9ac2063d0d2e40af68b75c097a1a79158f1fff4446b9e7f2b361ccee",
-    "items/idf-5.4-esp32c3-station/truth.json": "92c3a319445c9afba71196b7f1d253ac60954eb0e2b39a56214fa8fc1920cf75",
+    "items/idf-5.4-esp32c3-station/truth.json": "c856c646c11f926cff6271a50b3f08c19f3e940335c062d41e239bf6107835bd",
     "items/idf-5.4-esp32c3-station/wifi_station.bin": "cd283680fe315cb26823fd8998e704e8082561cbbb277779e46f09e32dc503a3",
     "items/idf-5.4-esp32c3-station/wifi_station.elf": "24c53f04b88db4f77c526a80b13c9079927afbe2df8db3dfeff914440baae9bd"
    },

@@ -15,7 +15,7 @@ Evidence, in order (ESP-IDF; Zephyr below):
      the directory has a ``/`` (``submodule-bt-controller/lib_esp32`` is ``components/bt/controller/lib_esp32``).
   b. Prebuilt archives (no source, so no CU): the defined global function symbols of each archive of the module
      (collected once per IDF version from the IDF image, see ``collect_prebuilt``). The module is present when at
-     least ``PREBUILT_K`` of those symbols are defined in the item's ELF symbol table. Archive evidence reads the
+     least ``K_YES`` of its UNIQUE symbols (defined in its own archives and no other module's archives of the build) are defined in the item's ELF symbol table. Archive evidence reads the
      ELF symbol table, not DWARF, so it works without debug info.
   c. ``bootloader`` (component-bootloader): headline = the bytes of bootloader.bin occur in the headline image; ELF
      = no (the bootloader is a separate image, not in the application ELF).
@@ -55,7 +55,10 @@ PRESENCE_VERSION = 1
 # table. Measured on the 5 tuning ESP-IDF items (release v5.4.5 zip): archives not linked matched 0 to 6 symbols, with
 # one 26 (the ESP32 BT library against a C3 image, a name overlap with a sibling library); archives linked matched 57
 # and up (lowest real: esp_coex on ESP32 BLE). 30 lies in the gap.
-PREBUILT_K = 30
+# Measured on the 5 tuning ESP-IDF items (release v5.4.5 zip), unique symbols per module, M = of them defined in the ELF.
+# Clearly unlinked modules reach at most M = 29 (the C3 BT library on an ESP32 image); linked ones start at M = 63
+# (esp_coex on an ESP32 BLE image). A K_YES of 3 to 5 would call those 29 "yes", so K_YES = 30 lies in the gap.
+K_YES = 30
 BOOTLOADER_COMPONENT = "component-bootloader"
 
 YES, NO, UNKNOWN = "yes", "no", "unknown"
@@ -205,10 +208,72 @@ def _is_tool(mod: dict[str, Any]) -> bool:
 
 # ---------------------------------------------------------------- ESP-IDF
 
+def _scope(mod: dict[str, Any], info: dict[str, dict[str, Any]]) -> str | None:
+    """Archive scope of a module as a directory key below components/ ('bt/controller/lib_esp32'), or None."""
+    name = mod["name"]
+    if name.startswith("submodule-"):
+        return _pkey(name[len("submodule-"):])
+    dir_ = _idf_dir(mod, info)
+    rel = _idf_rel(dir_) if dir_ else None
+    if rel and rel.startswith("components/"):
+        return _pkey(rel[len("components/"):])
+    return None
+
+
+def archive_owners(modules: list[dict[str, Any]], info: dict[str, dict[str, Any]],
+                   archives: dict[str, list[str]]) -> dict[str, str]:
+    """{archive path: owning module}: the module with the most specific scope that contains the archive, so a
+    component's directory does not claim the archives of its own submodule. Ties go to the smaller module name."""
+    scopes = {}
+    for mod in modules:
+        if mod["name"] == BOOTLOADER_COMPONENT:
+            continue
+        s = _scope(mod, info)
+        if s:
+            scopes[mod["name"]] = s
+    owners: dict[str, str] = {}
+    for a in sorted(archives):
+        if not a.startswith("components/"):
+            continue
+        ak = _pkey(a[len("components/"):])
+        best = None
+        for name in sorted(scopes):
+            s = scopes[name]
+            if (ak == s or ak.startswith(s + "/")) and (best is None or len(s) > len(scopes[best])):
+                best = name
+        if best is not None:
+            owners[a] = best
+    return owners
+
+
+def unique_symbols(owners: dict[str, str], archives: dict[str, list[str]]) -> dict[str, set[str]]:
+    """{module: defined global symbols of the module's own archives that no other module's archives define}."""
+    by_module: dict[str, set[str]] = {}
+    for a, name in owners.items():
+        by_module.setdefault(name, set()).update(archives[a])
+    out: dict[str, set[str]] = {}
+    for name, syms in by_module.items():
+        others: set[str] = set()
+        for other, s2 in by_module.items():
+            if other != name:
+                others |= s2
+        out[name] = syms - others
+    return out
+
+
 def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
                   elf_defs: set[str], archives: dict[str, list[str]]) -> dict[str, tuple[str, str]]:
-    """{module name: (state, basis)} for the ELF view (headline is set by the caller)."""
+    """{module name: (state, basis)} for the ELF view (headline is set by the caller).
+
+    Prebuilt archives: a module's evidence is its UNIQUE symbols (defined in its own archives and in no other module's
+    archives of this build). With T unique symbols, M of them defined in the ELF:
+      T >= K_YES:  yes when M >= K_YES; no when M == 0; unknown in between
+      0 < T < K_YES: yes when all T are defined, otherwise unknown
+      T == 0:      unknown (every symbol is shared with another module)
+    """
     info = _idf_info(item_dir)
+    owners = archive_owners(truth["modules"], info, archives)
+    uniq = unique_symbols(owners, archives)
     out: dict[str, tuple[str, str]] = {}
     for mod in truth["modules"]:
         name = mod["name"]
@@ -217,18 +282,6 @@ def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
             continue
         dir_ = _idf_dir(mod, info)
         key = _pkey(name[len("submodule-"):]) if name.startswith("submodule-") else ""
-        if dir_:
-            rel = _idf_rel(dir_)
-            arch = [a for a in archives if rel and a.startswith(rel + "/")]
-        elif key:
-            arch = [a for a in archives if a.startswith("components/") and (
-                _pkey(a[len("components/"):]) == key or _pkey(a[len("components/"):]).startswith(key + "/"))]
-        else:
-            arch = []
-        syms: set[str] = set()
-        for a in arch:
-            syms.update(archives[a])
-        matched = len(syms & elf_defs)
         hit = None
         if cus is not None and (dir_ or key):
             if dir_:
@@ -240,11 +293,23 @@ def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
         if hit:
             out[name] = (YES, f"CU {hit}")
             continue
-        if arch and matched >= PREBUILT_K:
-            out[name] = (YES, f"{matched} archive symbols defined in ELF ({len(arch)} archives; release v5.4.5 archive)")
-            continue
-        if (key and not dir_) and arch:
-            out[name] = (NO, f"archive symbols defined in ELF {matched} < {PREBUILT_K} ({len(arch)} archives)")
+        owned = [a for a, o in owners.items() if o == name]
+        if owned:
+            u = uniq.get(name, set())
+            t = len(u)
+            m = len(u & elf_defs)
+            where = f"{m} of {t} unique archive symbols defined in ELF ({len(owned)} archives; K_YES={K_YES}; " \
+                    f"release v5.4.5 archive)"
+            if t == 0:
+                out[name] = (UNKNOWN, f"0 unique archive symbols ({len(owned)} archives, all shared); {m} defined")
+            elif t < K_YES:
+                out[name] = (YES if m == t else UNKNOWN, where)
+            elif m >= K_YES:
+                out[name] = (YES, where)
+            elif m == 0:
+                out[name] = (NO, where)
+            else:
+                out[name] = (UNKNOWN, where)
             continue
         if not dir_ and not key:
             if _is_tool(mod):
@@ -255,9 +320,19 @@ def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
         if cus is None:
             out[name] = (UNKNOWN, "ELF has no DWARF; no CU evidence")
             continue
-        where = dir_ or key
-        extra = f"; {matched} archive symbols < {PREBUILT_K}" if arch else ""
-        out[name] = (NO, f"no CU under {where}{extra}")
+        out[name] = (NO, f"no CU under {dir_ or key}")
+    # A directory-based component that holds a submodule library is present when that library is present
+    # (component-bt over the C3 controller library): the parent's own archives may hold no unique symbols.
+    scopes = {m["name"]: _scope(m, info) for m in truth["modules"] if m["name"] != BOOTLOADER_COMPONENT}
+    for mod in truth["modules"]:
+        name = mod["name"]
+        sc = scopes.get(name)
+        if out.get(name, (NO, ""))[0] == YES or not sc or name.startswith("submodule-"):
+            continue
+        for child, cs in scopes.items():
+            if cs and cs.startswith(sc + "/") and out.get(child, (NO, ""))[0] == YES:
+                out[name] = (YES, f"linked sub-library {child}: {out[child][1]}")
+                break
     return out
 
 
@@ -358,7 +433,7 @@ def presence_for(item_dir: Path, truth: dict[str, Any]) -> dict[str, Any]:
     out["modules"] = mods
     out["presence"] = {"version": PRESENCE_VERSION, "dwarf": cus is not None,
                        "cu_count": len(cus) if cus else 0,
-                       "prebuilt_k": PREBUILT_K if truth["family"] == "esp-idf" else None,
+                       "prebuilt_k": K_YES if truth["family"] == "esp-idf" else None,
                        "prebuilt_source": ("release v5.4.5 archive (version 5.4.5 confirmed in the zip's "
                                            "tools/cmake/version.cmake; the zip carries no IDF commit, so the "
                                            "purl commit is not confirmed)") if truth["family"] == "esp-idf" else None,

@@ -1,4 +1,4 @@
-"""Corpus D: defined global function symbols of every prebuilt static archive in an ESP-IDF tree.
+"""Corpus D: defined global function and object symbols of every prebuilt static archive in an ESP-IDF tree.
 
 Runs inside the espressif/idf image (mounted from bench/corpora at run time; standard library only):
 
@@ -6,8 +6,9 @@ Runs inside the espressif/idf image (mounted from bench/corpora at run time; sta
 
 Writes ``<out>/prebuilt-libs-idf-<version>.json``:
 ``{"idf_version": ..., "archives": {"components/esp_wifi/lib/esp32/libnet80211.a": ["fn", ...], ...}}``.
-Only archives (``*.a``) are read; for each ELF member the symbols that are defined (st_shndx != SHN_UNDEF), global or
-weak, and of type STT_FUNC are kept. No firmbom code is involved: this is the build's own prebuilt libraries.
+Only archives (``*.a``) are read. For each ELF member the symbols that are defined (st_shndx != SHN_UNDEF), GLOBAL
+(weak and local symbols are dropped), of type FUNC or OBJECT are kept. No firmbom code is involved: this is the
+build's own prebuilt libraries.
 """
 
 from __future__ import annotations
@@ -19,14 +20,14 @@ import struct
 from pathlib import Path
 
 SHT_SYMTAB = 2
+STT_OBJECT = 1
 STT_FUNC = 2
 STB_GLOBAL = 1
-STB_WEAK = 2
 SHN_UNDEF = 0
 
 
 def _elf_functions(data: bytes) -> list[str]:
-    """Defined global/weak function symbols of one ELF relocatable (ELF32 or ELF64, either byte order)."""
+    """Defined global FUNC/OBJECT symbols of one ELF relocatable (ELF32 or ELF64, either byte order)."""
     if len(data) < 52 or data[:4] != b"\x7fELF":
         return []
     is64 = data[4] == 2
@@ -62,7 +63,9 @@ def _elf_functions(data: bytes) -> list[str]:
             else:
                 st_name, st_value, st_size, st_info, st_other, st_shndx = struct.unpack_from(
                     endian + "IIIBBH", data, base)
-            if st_shndx == SHN_UNDEF or (st_info & 0xF) != STT_FUNC or (st_info >> 4) not in (STB_GLOBAL, STB_WEAK):
+            # defined, GLOBAL (weak and local symbols are left out: weak ones are overridable, locals never link
+            # across objects), of type FUNC or OBJECT
+            if st_shndx == SHN_UNDEF or (st_info >> 4) != STB_GLOBAL or (st_info & 0xF) not in (STT_FUNC, STT_OBJECT):
                 continue
             end = data.find(b"\x00", str_off + st_name)
             if end < 0:
@@ -111,7 +114,7 @@ def archive_functions(path: Path) -> list[str]:
 
 
 def collect_zip(zip_path: Path, zip_url: str, zip_sha256: str, zip_bytes: int, version: str) -> dict:
-    """Defined global function symbols of every ``*.a`` under ``components/`` in an ESP-IDF release zip.
+    """Defined global FUNC/OBJECT symbols of every ``*.a`` under ``components/`` in an ESP-IDF release zip.
 
     The zip is untrusted data: each member is read in memory with ``ZipFile.open`` and nothing is extracted to disk.
     Member names are used only as dictionary keys (no paths are built from them). The top-level folder of the zip
