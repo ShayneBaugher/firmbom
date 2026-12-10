@@ -1,4 +1,4 @@
-﻿"""Corpus C scorer: does the tool identify the statically linked library, its exact version and its minor release,
+"""Corpus C scorer: does the tool identify the statically linked library, its exact version and its minor release,
 and how many components does it report that are not there?
 
 ``score(split, commit, tool)``: runs the tool on the split's items when no run exists yet, matches its components
@@ -24,6 +24,7 @@ from bench.scorecard import save_result
 from bench.scorers._c_match import (aggregate, score_item, canon_name, component_canons, exact_version,
                                     is_neutral)
 from bench.scorers import _measure as ms
+from . import _tiers
 
 CORPUS = "C"
 BASELINES = ("cve-bin-tool",)
@@ -34,7 +35,7 @@ def _firmbom_components(out: Path) -> list[dict[str, Any]]:
     scan = out / "scan.json"
     if not scan.exists():
         return []
-    doc = json.loads(scan.read_text(encoding="utf-8"))
+    doc = _tiers.load_scan(scan)
     comps = []
     for c in doc.get("components") or []:
         comps.append({"name": c.get("name"), "version": c.get("version"), "purl": c.get("purl"),

@@ -49,6 +49,11 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         if not p.is_file():
             print(f"firmbom: {p}: no such OpenWrt index pack", file=sys.stderr)
             return 2
+    sdk_packs = [Path(p) for p in (getattr(a, "sdk_map", None) or [])]
+    for p in sdk_packs:
+        if not p.is_file():
+            print(f"firmbom: {p}: no such SDK map pack", file=sys.stderr)
+            return 2
     known = None
     if getattr(a, "known_files", None):
         from .known_files import load as kb_load, merge as kb_merge
@@ -61,6 +66,14 @@ def _cmd_scan(a: argparse.Namespace) -> int:
                 return 2
             # later databases add to earlier ones; a hash they give to different packages becomes ambiguous
             known = doc if known is None else kb_merge(known, doc)
+    analyst_doc = None
+    if getattr(a, "analyst_identities", None):
+        from . import analyst
+        try:
+            analyst_doc = analyst.load(Path(a.analyst_identities))
+        except (OSError, ValueError) as exc:
+            print(f"firmbom: {exc}", file=sys.stderr)
+            return 2
     tmp = None
     if a.workdir:
         work = Path(a.workdir)
@@ -73,7 +86,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     try:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known,
                    debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None,
-                   exclude=(out,), deep_extract=a.deep_extract, openwrt_packs=openwrt_packs)
+                   exclude=(out,), deep_extract=a.deep_extract, openwrt_packs=openwrt_packs,
+                   sdk_packs=sdk_packs, analyst_identities=analyst_doc)
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
@@ -83,14 +97,24 @@ def _cmd_scan(a: argparse.Namespace) -> int:
                 print(f"firmbom: {exc}", file=sys.stderr)
                 return 2
         written = write_outputs(res, out, formats, timings=a.timings, cdx_version=a.cdx_version)
+        if a.unidentified:
+            from .identification import write_unidentified
+            write_unidentified(Path(a.unidentified), res.unidentified)
+            written["unidentified"] = Path(a.unidentified)
     finally:
         if tmp and not a.keep_work:
             shutil.rmtree(tmp, ignore_errors=True)
-    oss = sum(1 for c in res.components if c.origin == "open-source")
-    prop = sum(1 for c in res.components if c.origin == "proprietary")
-    unk = len(res.components) - oss - prop
+    from .tiers import is_lead
+
+    # the default count leaves out the leads (tiers.py): listed separately, never silently dropped
+    counted = [c for c in res.components if not is_lead(c)]
+    leads = len(res.components) - len(counted)
+    oss = sum(1 for c in counted if c.origin == "open-source")
+    prop = sum(1 for c in counted if c.origin == "proprietary")
+    unk = len(counted) - oss - prop
     cov = res.coverage
-    print(f"{src.name}: {len(res.components)} components ({oss} open source, {prop} proprietary, {unk} unknown origin); "
+    print(f"{src.name}: {len(counted)} components ({oss} open source, {prop} proprietary, {unk} unknown origin, "
+          f"{leads} leads listed separately); "
           f"platform {res.info['platforms']}; executables identified {cov['executables_identified']}/{cov['executables']}; "
           f"{cov['unextracted_containers']} containers not extracted; {res.timings.get('seconds_total')} s")
     if a.deep_extract:
@@ -101,6 +125,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
               f"{deep['unverified_signatures']} unverified signatures")
         if deep["unavailable"]:
             print("  Unavailable: " + ", ".join(f"{n} ({why})" for n, why in deep["unavailable"].items()))
+    if res.coverage_identification:
+        print(_identification_line(res.coverage_identification))
     if res.vulnerabilities:
         print("  " + _vuln_line(res.vulnerabilities["summary"]))
     for k, p in written.items():
@@ -158,6 +184,19 @@ def _vulndb_problem(path: Path) -> str | None:
     except (sqlite3.Error, OSError, ValueError, KeyError) as exc:
         return f"not a firmbom vulnerability database ({type(exc).__name__}: {exc})"
     return None
+
+
+def _identification_line(c: dict) -> str:
+    """The default summary's identification line: the share of executable bytes a named component explains. It
+    mentions the boot count only when the scan recorded services and some unidentified binary starts at boot."""
+    if not c.get("executables"):
+        return "  no executables to identify"
+    share = "n/a" if c.get("explained_share") is None else f"{c['explained_share'] * 100:.1f}%"
+    line = (f"  identified {share} of executable bytes ({c['explained_files']} of "
+            f"{c['executables']} binaries); {c['unidentified']} not identified")
+    if c.get("unidentified_starting_at_boot"):
+        line += f", {c['unidentified_starting_at_boot']} of them start at boot"
+    return line
 
 
 def _vuln_line(s: dict) -> str:
@@ -792,15 +831,24 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=_cmd_scan)
     s.add_argument("--known-files", nargs="+", metavar="DB",
                    help="known-file databases (firmbom kb build): identify files by content hash")
+    s.add_argument("--analyst-identities", metavar="FILE",
+                   help="analyst-confirmed identities (firmbom-analyst-identities/1): a file whose SHA-256 has an entry "
+                        "is reported under that identity, basis analyst-confirmed; the scan records the entries' digest")
     s.add_argument("--openwrt-index", nargs="+", metavar="FILE",
                    help="extra OpenWrt file-list packs (tools/build_openwrt_index.py --scope tree), loaded after the "
                         "bundled pack and FIRMBOM_OPENWRT_INDEX; the scan records the pack hash it used")
+    s.add_argument("--sdk-map", nargs="+", metavar="FILE",
+                   help="extra SDK component map packs (tools/build_sdk_maps.py), loaded after the bundled pack and "
+                        "FIRMBOM_SDK_MAP; the scan records the pack hash it used")
     s.add_argument("--debuginfod", nargs="+", metavar="URL",
                    help="identify ELF files by build ID through these debuginfod servers (e.g. "
                         "https://debuginfod.ubuntu.com). Sends the build IDs to the servers: public builds only")
     s.add_argument("--debuginfod-cache", metavar="FILE", help="JSON cache of debuginfod answers (reused by later scans)")
     s.add_argument("--vulndb", metavar="FILE",
                    help="match the components against this vulnerability database (firmbom vulndb build); offline")
+    s.add_argument("--unidentified", metavar="FILE",
+                   help="write every executable that no confirmed or likely component explains, ranked by exposure "
+                        "then size (JSON; CSV when FILE ends in .csv). scan.json keeps only the first 200")
     _policy_args(s)
     from .scan import HARDENING_REQUIREMENTS
     s.add_argument("--require-hardening", nargs="+", metavar="MITIGATION", choices=sorted(HARDENING_REQUIREMENTS),

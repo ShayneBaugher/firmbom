@@ -39,6 +39,7 @@ from typing import Any
 from bench import common, scorecard
 from bench.corpora import A as corpus_a
 from bench.scorers import _measure as ms
+from . import _tiers
 
 CORPUS = "A"
 BASELINES = ("syft", "trivy")
@@ -86,7 +87,7 @@ def name_matches(pkg: dict[str, Any], comp_name: str | None) -> bool:
 
 def load_firmbom(run: Path) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
     """Components by bom_ref and the owner (bom_ref) of each regular file path (absolute, rootfs-relative)."""
-    scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
+    scan = _tiers.load_scan(run / "scan.json")
     comps: dict[str, dict[str, Any]] = {}
     for c in scan.get("components", []):
         ref = c.get("bom_ref") or c.get("purl")
@@ -287,6 +288,29 @@ def _phantoms(truth: dict[str, Any], idx: dict, owner: dict[str, str]) -> tuple[
     return found, majority
 
 
+def _phantoms_scanfiles(truth: dict[str, Any], idx: dict) -> list[dict[str, Any]]:
+    """M3 variant (scanfiles): the same verdict as ``_phantoms``, but over the file list scan.json reports for each
+    component (its ``files``), not over tree.jsonl ownership. A component is a phantom when every file it lists is
+    owned in the truth by installed packages, none of them the component's own project."""
+    file_pkgs, by_name = _file_pkgs(truth)
+
+    def name_match(pn: str, cn: str | None) -> bool:
+        return name_matches(by_name[pn], cn)
+
+    found: list[dict[str, Any]] = []
+    for ref, c in idx.items():
+        if c["type"] not in ms.PHANTOM_TYPES:
+            continue
+        files = ms.scan_files(c.get("files") or [])
+        if not files:
+            continue
+        verdict, det = ms.phantom_verdict(c["name"], files, file_pkgs, name_match)
+        if verdict == "phantom":
+            found.append({"ref": ref, "name": c["name"], "version": c["version"], "file_count": len(files),
+                          "files": sorted(files)[:5], "packages": det["packages"]})
+    return found
+
+
 def _labelled(item: str, truth: dict[str, Any], idx: dict, owner: dict[str, str]) -> list[dict[str, Any]]:
     """M4 labels: a reported library/application with a confidence, owning only truth-package files, is right when
     a package of its name owns those files at its upstream version; wrong when the name or version contradicts
@@ -344,6 +368,7 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
     detail: dict[str, Any] = {"item": item, "counted": len(counted), "rows": rows,
                               "binaries": truth.get("elf_file_count", 0), "phantoms": phantoms,
                               "phantom_majority_variant": phantom_majority,
+                              "phantoms_scanfiles": _phantoms_scanfiles(truth, idx),
                               "labelled": _labelled(item, truth, idx, owner), "truth_repairs": repaired}
     tally: dict[str, int] = {}
     for r in rows:
@@ -391,6 +416,9 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     binaries = sum(d["binaries"] for d in details)
     phantom_n = sum(len(d["phantoms"]) for d in details)
     metrics["A.phantom_per_100_binaries"] = ms.phantom_metric(phantom_n, binaries)
+    # variant: the file list each component reports in scan.json (see _phantoms_scanfiles)
+    metrics["A.phantom_scanfiles_per_100_binaries"] = ms.phantom_metric(
+        sum(len(d["phantoms_scanfiles"]) for d in details), binaries)
     causes = ms.cause_table(r["cause"] for d in details for r in d["rows"] if r["class"] != "ok")
     labelled = [x for d in details for x in d["labelled"]]
     phantom_examples = [dict(p, item=d["item"]) for d in details for p in d["phantoms"]]
@@ -400,5 +428,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         "phantom_majority_variant_per_100": ms.phantom_metric(sum(d["phantom_majority_variant"] for d in details),
                                                               binaries),
         "miss_causes": causes, "labelled_components": labelled,
+        # what the scan found, as item|package: a package only a lead names is missed in the headline (_tiers.py)
+        "found_units": sorted(f"{d['item']}|{r['package']}" for d in details for r in d["rows"] if r["class"] == "ok"),
         "per_item": {d["item"]: {k: v for k, v in d.items() if k not in ("rows", "labelled")} for d in details}})
     return metrics

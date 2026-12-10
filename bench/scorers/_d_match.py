@@ -54,6 +54,16 @@ _alias("mcuboot", "mcuboot", "mcu-boot")
 _alias("openthread", "openthread", "open-thread")
 _alias("lwip", "lwip", "lightweight-ip")
 _alias("nimble", "nimble", "apache-nimble", "mynewt-nimble")
+# ESP-IDF prebuilt libraries named by their upstream repository (tools/build_sdk_maps.py, from .gitmodules)
+_alias("bt-controller/lib-esp32", "esp32-bt-lib")
+_alias("bt-controller/lib-esp32c2/esp32c2-bt-lib", "esp32c2-bt-lib")
+_alias("bt-controller/lib-esp32c3-family", "esp32c3-bt-lib")
+_alias("bt-controller/lib-esp32c5/esp32c5-bt-lib", "esp32c5-bt-lib")
+_alias("bt-controller/lib-esp32c6/esp32c6-bt-lib", "esp32c6-bt-lib")
+_alias("bt-controller/lib-esp32h2/esp32h2-bt-lib", "esp32h2-bt-lib")
+_alias("bt-esp-ble-mesh/lib/lib", "esp-ble-mesh-lib")
+_alias("esp-wifi-lib", "esp32-wifi-lib")
+_alias("openthread-lib", "esp-thread-lib")
 
 # ESP-IDF components are named as in the IDF (esp-wifi, mbedtls, lwip, freertos, ...); esp-idf-sbom names them the
 # same way, so only the spelling pairs above are aliased for that family. Everything else is compared after norm().
@@ -102,23 +112,56 @@ def version_verdict(firmbom_version: str | None, truth_version: str | None) -> s
     return "contradict"
 
 
-def match_components(truth_modules: list[dict], components: list[dict]) -> dict:
-    """Score one item.
+PRESENCE_VIEWS = ("headline", "elf")
 
-    truth_modules: [{"name", "version", "commit"}]; components: [{"name", "version"}] from scan.json.
-    Returns the counts behind both metrics:
-      found            truth modules whose canonical key appears among the reported components (recall numerator)
-      total            truth modules (recall denominator)
-      wrong            distinct reported keys (not neutral) that contradict the manifest: version contradicts, or
-                       the key is not a truth module at all
-      answered         distinct reported keys that are not neutral (wrong_rate denominator)
-      per_module       [{"key","found","verdict"}] and wrong_examples for the detail
+
+def module_presence(module: dict, view: str) -> str:
+    """Presence of one truth module in a view: yes, no or unknown. A truth without presence is unknown everywhere."""
+    state = (module.get("present") or {}).get(view)
+    return state if state in ("yes", "no", "unknown") else "unknown"
+
+
+def match_components(truth_modules: list[dict], components: list[dict], view: str = "headline") -> dict:
+    """Score one item against the modules present in one view.
+
+    truth_modules: [{"name", "version", "commit", "present": {"headline", "elf"}}]; components: [{"name", "version"}]
+    from scan.json. Presence is per canonical key: a key is yes when any of its manifest modules is yes, unknown when
+    none is yes and one is unknown, and no when every module with that key is no.
+    Returns the counts behind the metrics:
+      found / total           keys in the view's denominator (yes or unknown) that are reported / that exist
+                              (D.module_recall = found / total)
+      found_all / total_all   the same over every manifest key (D.module_recall_build)
+      wrong                   distinct reported keys (not neutral) that contradict the manifest: version contradicts,
+                              the key is not a truth module, or the key's presence in this view is no
+      answered                distinct reported keys that are not neutral (wrong_rate denominator)
+      yes / no / unknown      key counts by presence
+      missing                 keys in the denominator that are not reported (full list)
+      excluded                keys whose presence is no: [{"key", "basis"}]
+      per_module              [{"key","found","presence"}]; wrong_examples: every wrong claim with its why
     """
     tkeys: dict[str, dict] = {}
+    tversions: dict[str, list[str]] = {}  # every version the manifest gives a key (an IDF wrapper component and the
+    kstates: dict[str, set[str]] = {}     # library it wraps share one: component-mbedtls v5.4.5, mbed_tls 3.6.7)
+    kbasis: dict[str, list[str]] = {}
     for m in truth_modules:
         k = canonical(m["name"])
-        if k and k not in tkeys:
+        if not k:
+            continue
+        # neutral on the manifest side as on the reported side: toolchain runtime (a reported newlib is ignored, so a
+        # manifest newlib cannot be found) and the application's own code (role set by corpora/_d_presence.py)
+        if k in NEUTRAL_RUNTIME or m.get("role") == "application":
+            continue
+        if k not in tkeys:
             tkeys[k] = m
+        v = m.get("version") or ""
+        if v and v not in tversions.setdefault(k, []):
+            tversions[k].append(v)
+        kstates.setdefault(k, set()).add(module_presence(m, view))
+        if module_presence(m, view) == "no":
+            kbasis.setdefault(k, []).append(f"{m['name']}: {(m.get('presence_basis') or 'no evidence text')}")
+    kstate: dict[str, str] = {}
+    for k, states in kstates.items():
+        kstate[k] = "yes" if "yes" in states else ("unknown" if "unknown" in states else "no")
     reported: dict[str, list[str]] = {}
     for c in components:
         name = c.get("name") or ""
@@ -128,17 +171,24 @@ def match_components(truth_modules: list[dict], components: list[dict]) -> dict:
             continue  # CBOM entries (algorithms, certificates) are inventory, not claimed modules: neutral
         k = canonical(name)
         reported.setdefault(k, []).append(c.get("version") or "")
-    found = [k for k in tkeys if k in reported]
     wrong_examples = []
     wrong = 0
-    per_module = []
     for k, versions in sorted(reported.items()):
         if k not in tkeys:
             wrong += 1
             wrong_examples.append({"key": k, "reported": versions[:3], "why": "not in manifest"})
             continue
-        tv = tkeys[k].get("version") or ""
-        verdicts = [version_verdict(v, tv) for v in versions if v]
+        if kstate[k] == "no":
+            wrong += 1
+            wrong_examples.append({"key": k, "reported": versions[:3], "why": "claims a component the image does not "
+                                                                             "contain",
+                                   "presence": "no", "basis": kbasis.get(k, [""])[0]})
+            continue
+        tvs = tversions.get(k) or [""]
+        tv = tvs[0] if len(tvs) == 1 else ", ".join(tvs)
+        # a reported version is judged against the manifest version it fits best (match > unknown > contradict)
+        rank = {"match": 0, "unknown": 1, "contradict": 2}
+        verdicts = [min((version_verdict(v, t) for t in tvs), key=rank.__getitem__) for v in versions if v]
         if "match" in verdicts or not verdicts:
             verdict = "match" if "match" in verdicts else "unknown"
         elif all(v == "contradict" for v in verdicts):
@@ -148,7 +198,19 @@ def match_components(truth_modules: list[dict], components: list[dict]) -> dict:
         if verdict == "contradict":
             wrong += 1
             wrong_examples.append({"key": k, "reported": versions[:3], "truth": tv, "why": "version contradicts"})
+    in_den = [k for k in tkeys if kstate[k] in ("yes", "unknown")]
+    found = [k for k in in_den if k in reported]
+    per_module = []
     for k in sorted(tkeys):
-        per_module.append({"key": k, "found": k in reported, "truth_version": tkeys[k].get("version", "")})
-    return {"found": len(found), "total": len(tkeys), "wrong": wrong, "answered": len(reported),
+        per_module.append({"key": k, "found": k in reported, "presence": kstate[k],
+                           "truth_version": tkeys[k].get("version", "")})
+    counts = {s: sum(1 for k in tkeys if kstate[k] == s) for s in ("yes", "no", "unknown")}
+    return {"found": len(found), "total": len(in_den),
+            "found_all": sum(1 for k in tkeys if k in reported), "total_all": len(tkeys),
+            "wrong": wrong, "answered": len(reported), "view": view,
+            "yes": counts["yes"], "no": counts["no"], "unknown": counts["unknown"],
+            "missing": sorted(k for k in in_den if k not in reported),
+            "excluded": [{"key": k, "basis": "; ".join(kbasis.get(k, []))} for k in sorted(tkeys)
+                         if kstate[k] == "no"],
+            "key_state": kstate,
             "per_module": per_module, "wrong_examples": wrong_examples}

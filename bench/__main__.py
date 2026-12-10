@@ -61,7 +61,16 @@ def main(argv: list[str] | None = None) -> int:
         return 1 if bad else 0
     if a.cmd == "score":
         commit = a.commit or git_commit()
-        m = _mod("scorers", a.corpus).score(a.split, commit, tool=a.tool)
+        scorer = _mod("scorers", a.corpus)
+        if a.tool == "firmbom" and a.corpus in ("A", "B", "C", "D", "F"):
+            # the lead policy (scorers/_tiers.py): headline without leads, with_leads for the same scans
+            from .common import runs_dir
+            from .scorers import _tiers
+            m = _tiers.two_pass(a.corpus, a.split, commit, lambda s, c: scorer.score(s, c, tool=a.tool),
+                                runs_dir(a.corpus, "firmbom", commit),
+                                units_key="found_units" if a.corpus == "A" else None)
+        else:
+            m = scorer.score(a.split, commit, tool=a.tool)
         print(json.dumps(m, indent=1, sort_keys=True))
         return 0
     if a.cmd == "card":

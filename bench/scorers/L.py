@@ -35,6 +35,7 @@ from ..common import data_root, run_firmbom, runs_dir, split_of
 from ..corpora.L import items as l_items
 from ..scorecard import save_result
 from ._l_match import expected_counts, relpath_in_tar, score_predictions
+from . import _tiers
 
 CORPUS = "L"
 VULNDB = Path(r"D:\firmbom-work\tmp\vulndb-all.sqlite")
@@ -104,7 +105,7 @@ def secret_predictions(sec: dict[str, Any], item: str) -> list[tuple[str, str, s
 
 
 def firmbom_predictions(run_dir: Path, item: str) -> list[tuple[str, str, str]]:
-    scan = json.loads((run_dir / "scan.json").read_text(encoding="utf-8"))
+    scan = _tiers.load_scan(run_dir / "scan.json")
     out: list[tuple[str, str, str]] = []
     for c in scan.get("components", []):
         if c.get("type") != "cryptographic-asset":

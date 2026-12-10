@@ -15,6 +15,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
+from . import _tiers
 
 CAUSES: dict[str, str] = {
     "truth_only": "the truth entry itself is uncertain: no source identity to match against",
@@ -148,11 +149,12 @@ def repair_truth(truth: dict[str, Any], rootfs_tar: Path) -> tuple[dict[str, Any
 # ---- scan outputs ----------------------------------------------------------------------------------------
 
 def load_scan(run: Path) -> dict[str, Any]:
-    return json.loads((run / "scan.json").read_text(encoding="utf-8"))
+    return _tiers.load_scan(run / "scan.json")
 
 
 def component_index(scan: dict[str, Any]) -> dict[str, dict[str, Any]]:
-    """bom_ref -> name, version, type, borrowed flag, the purls/names it contains (scan.json only)."""
+    """bom_ref -> name, version, type, borrowed flag, the purls/names it contains, and the file list it reports
+    in scan.json (``files``, archive-prefixed; see ``scan_files``)."""
     out: dict[str, dict[str, Any]] = {}
     for c in scan.get("components") or []:
         ref = c.get("bom_ref") or c.get("purl")
@@ -162,7 +164,18 @@ def component_index(scan: dict[str, Any]) -> dict[str, dict[str, Any]]:
         out[ref] = {"name": c.get("name"), "version": c.get("version"), "type": c.get("type") or "",
                     "purl": c.get("purl"), "cpe": c.get("cpe"), "confidence": c.get("confidence"),
                     "borrowed": "firmbom:embedded_in" in props, "contains": list(c.get("contains") or []),
-                    "licenses": [x for x in (c.get("licenses") or []) if x]}
+                    "licenses": [x for x in (c.get("licenses") or []) if x],
+                    "files": list(c.get("files") or [])}
+    return out
+
+
+def scan_files(paths: Iterable[str]) -> list[str]:
+    """The rootfs-absolute paths of scan.json's ``files`` entries (``rootfs-nodb.tar/usr/bin/x`` -> ``/usr/bin/x``)."""
+    import re
+    out = []
+    for p in paths:
+        q = re.sub(r"^[^/]*\.tar/", "", str(p)).lstrip("/")
+        out.append("/" + q)
     return out
 
 

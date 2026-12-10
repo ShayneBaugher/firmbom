@@ -115,7 +115,7 @@ def _licenses(lics: list[str], ack: str | None = None) -> list[dict[str, Any]]:
     return out
 
 
-def component_json(c: Component, max_occurrences: int = 200) -> dict[str, Any]:
+def component_json(c: Component, max_occurrences: int = 200, exposure: dict[str, str] | None = None) -> dict[str, Any]:
     d: dict[str, Any] = {"type": c.type if c.type in {
         "application", "framework", "library", "container", "platform", "operating-system", "device",
         "device-driver", "firmware", "file", "machine-learning-model", "data", "cryptographic-asset"} else "library",
@@ -155,6 +155,9 @@ def component_json(c: Component, max_occurrences: int = 200) -> dict[str, Any]:
         props.append({"name": k, "value": str(v)[:2000]})
     if c.version_conflicts:
         props.append({"name": "firmbom:version_conflicts", "value": ", ".join(c.version_conflicts)})
+    # firmbom:exposure:* (identification.component_exposure): ordering facts, never a tier, count or finding
+    for k, v in sorted((exposure or {}).items()):
+        props.append({"name": k, "value": str(v)[:2000]})
     if len(c.files) > max_occurrences:
         props.append({"name": "firmbom:file_count", "value": str(len(c.files))})
     d["properties"] = props
@@ -210,13 +213,15 @@ SPEC_VERSIONS = ("1.6", "1.7")  # --cdx-version; 1.6 stays the default
 
 def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, list[str]],
                  scan_info: dict[str, Any], vulnerabilities: list[dict[str, Any]] | None = None,
-                 spec_version: str = "1.6") -> dict[str, Any]:
+                 spec_version: str = "1.6", exposure: dict[str, dict[str, str]] | None = None) -> dict[str, Any]:
     if spec_version not in SPEC_VERSIONS:
         raise ValueError(f"unsupported CycloneDX version {spec_version!r} (choose from {', '.join(SPEC_VERSIONS)})")
     components = ordered(components)
     now = document_time(root)
     by_ref = {c.bom_ref: c for c in components}
-    comps_json = _nest_contained(components, {c.bom_ref: component_json(c) for c in components})
+    exposure = exposure or {}
+    comps_json = _nest_contained(components, {c.bom_ref: component_json(c, exposure=exposure.get(c.bom_ref))
+                                              for c in components})
     dep_list = [{"ref": root.bom_ref, "dependsOn": sorted(c.bom_ref for c in components)}]
     for c in components:
         # dependencies only: a copy compiled into a component is containment (nested above), not a dependency

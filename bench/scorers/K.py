@@ -37,6 +37,7 @@ from ..common import REPO, data_root, run_firmbom, runs_dir, split_of
 from ..corpora.K import items as k_items
 from ..corpora._k_debian import parse_dep5_all_licences, to_spdx
 from ..scorecard import save_result
+from . import _tiers
 
 CORPUS = "K"
 VULNDB = Path(r"D:\firmbom-work\tmp\vulndb-all.sqlite")
@@ -100,7 +101,7 @@ def summarise(rows: list[dict[str, Any]]) -> dict[str, float]:
 
 def _firmbom_licences(scan_json: Path, component: str) -> list[str] | None:
     """Licence strings of the component named ``component`` in a firmbom scan.json; None if absent."""
-    doc = json.loads(scan_json.read_text(encoding="utf-8"))
+    doc = _tiers.load_scan(scan_json)
     found = False
     lics: list[str] = []
     for c in doc.get("components", []):
@@ -112,7 +113,7 @@ def _firmbom_licences(scan_json: Path, component: str) -> list[str] | None:
 
 def _firmbom_copyright(scan_json: Path, component: str) -> list[str] | None:
     """Copyright statements of the component named ``component`` in a firmbom scan.json; None if absent."""
-    doc = json.loads(scan_json.read_text(encoding="utf-8"))
+    doc = _tiers.load_scan(scan_json)
     for c in doc.get("components", []):
         if c.get("name") == component:
             return list(c.get("copyright") or [])
