@@ -161,6 +161,29 @@ unlisted binaries of the same name, or their versions. When the bytes in the ima
 releases and nothing else in the image decides, the component is named without a version and
 `firmbom:possible_versions` lists the candidates; no release is guessed. The database is plain JSON (`firmbom-known-files/1`).
 
+### Packs
+
+A JSON database is loaded whole; a distribution suite is tens of megabytes of it. `firmbom kb convert` writes the
+same records to an indexed SQLite pack (`.kb`, `firmbom-kb/2`), about a quarter of the size, and a scan asks a pack
+only for the hashes, build IDs and symlinks of the image in front of it. `--known-files` takes JSON databases and
+packs in any mix; the answers are the same either way (the test suite runs every known-file test through a pack).
+
+```
+firmbom kb convert debian12.json ubuntu2404.json -o distro.kb
+firmbom kb info distro.kb
+firmbom scan product.img --known-files distro.kb more.json
+```
+
+Packs are distributed with a manifest (`firmbom-kb-manifest/1`: name, URL, SHA-256, size and row counts per pack),
+optionally signed with an Ed25519 key. `kb fetch` downloads each pack to a `.part` file and installs it only when its
+size and SHA-256 match; with `--pubkey` the manifest's signature must verify first.
+
+```
+firmbom kb manifest packs/ --base-url https://example.org/firmbom-kb --sign-key kb-signing.pem
+firmbom kb fetch https://example.org/firmbom-kb/manifest.json -d ~/.firmbom/kb --pubkey kb-signing.pub
+firmbom kb verify ~/.firmbom/kb --pubkey kb-signing.pub
+```
+
 ### Build IDs
 
 Most ELF files carry a GNU build ID, a hash the linker writes over the code, and distributions index their
