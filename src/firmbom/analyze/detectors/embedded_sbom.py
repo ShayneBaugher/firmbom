@@ -111,10 +111,39 @@ def _ours(doc: dict) -> bool:
     return any(isinstance(c, str) and c.startswith("Tool: firmbom") for c in creators or ())
 
 
+def _spdx3_packages(doc: dict) -> list[dict]:
+    """Packages of an SPDX 3 JSON-LD document (Yocto's create-spdx-3.0): ``software_Package`` elements with
+    ``software_packageVersion`` and ``software_packageUrl``; the subject of the document is the element its
+    SBOM names in ``rootElement``."""
+    graph = doc.get("@graph") or doc.get("element") or []
+    roots = set()
+    for el in graph:
+        if isinstance(el, dict) and str(el.get("type", "")).endswith("software_Sbom"):
+            roots.update(r for r in el.get("rootElement") or [] if isinstance(r, str))
+    out = []
+    for el in graph[:MAX_PACKAGES]:
+        if not isinstance(el, dict) or str(el.get("type", "")).split("/")[-1] != "software_Package":
+            continue
+        name = el.get("name")
+        if not isinstance(name, str):
+            continue
+        ext = {str(i.get("externalIdentifierType", "")): i.get("identifier") for i in el.get("externalIdentifier") or []
+               if isinstance(i, dict)}
+        out.append({"name": name, "version": el.get("software_packageVersion"),
+                    "purl": el.get("software_packageUrl") or ext.get("packageUrl"), "cpe": ext.get("cpe23"),
+                    "licenses": [], "supplier": None,
+                    "type": SPDX_PURPOSE.get(str(el.get("software_primaryPurpose") or "").upper()),
+                    "root": el.get("spdxId") in roots})
+    return out
+
+
 def sbom_packages(doc) -> tuple[str, list[dict]] | None:
     """("spdx"|"cyclonedx", declared packages) of a parsed SBOM document."""
     if not isinstance(doc, dict) or _ours(doc):
         return None
+    ctx = doc.get("@context")
+    if isinstance(doc.get("@graph"), list) and "spdx.org/rdf/3" in json.dumps(ctx if ctx is not None else "")[:400]:
+        return "spdx", _spdx3_packages(doc)
     if isinstance(doc.get("spdxVersion"), str) and doc["spdxVersion"].startswith("SPDX-2"):
         return "spdx", _spdx_packages(doc)
     if doc.get("bomFormat") == "CycloneDX":

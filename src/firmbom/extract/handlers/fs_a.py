@@ -41,6 +41,10 @@ class _Bad(Exception):
     """Internal: a structure inside the image is inconsistent. Never escapes extract()."""
 
 
+class Unreadable(Exception):
+    """A validated image no available reader can open (not a false carve: the engine reports it)."""
+
+
 class _Fallback(Exception):
     """Internal: the squashfs library cannot read this image; try the external tool."""
 
@@ -225,11 +229,69 @@ class Squashfs(Handler):
                     return
                 _squashfs_external(Path(src), offset, length, ctx,
                                    f"pure reader could not read it ({type(ex).__name__}: {ex})")
-        except (LimitExceeded, NotThisFormat):
+        except (LimitExceeded, NotThisFormat, Unreadable):
             raise
         except Exception as ex:  # noqa: BLE001 - never let a library crash escape as anything else
             raise NotThisFormat(f"squashfs: {type(ex).__name__}: {ex}") from ex
 
+
+class SquashfsLegacy(Handler):
+    """squashfs 1-3 and vendor-magic variants (``shsq``, ``qshs``, ``tqsh``, ``hsqt``, ``sqlz``), validated by their
+    version field. Versions 1-3 are read here (firmbom.extract.handlers.squashfs_legacy); what that cannot read goes to
+    ``unsquashfs``/``sasquatch`` when one is on PATH, and otherwise is reported as an image that could not be read (a
+    router's old rootfs, with every package in it), never dropped as plain data. The superblock puts the major version
+    at byte 28 in every release."""
+
+    name = "squashfs-legacy"
+    fmt = "squashfs"
+    magics = [(0, b"hsqs"), (0, b"sqsh"), (0, b"shsq"), (0, b"qshs"), (0, b"tqsh"), (0, b"hsqt"), (0, b"sqlz")]
+    is_filesystem = True
+    isolate = True
+    priority = 55  # below the v4 reader, which takes every image it can read
+
+    def probe(self, f, offset, size):
+        sb = read_at(f, offset, 119)
+        if len(sb) < 64:
+            return None
+        magic = sb[:4]
+        little = magic in (b"hsqs", b"shsq", b"hsqt", b"sqlz")
+        e = "<" if little else ">"
+        inodes, bytes_used = struct.unpack_from(e + "II", sb, 4)
+        major, minor = struct.unpack_from(e + "HH", sb, 28)
+        if magic in (b"hsqs", b"sqsh"):
+            if not 1 <= major <= 3:  # version 4 is the main handler's
+                return None
+        elif not 1 <= major <= 4:
+            return None
+        if major == 3 and len(sb) >= 71:
+            (bytes_used,) = struct.unpack_from(e + "Q", sb, 63)  # 3.x: the 64-bit field is the one that counts
+        if minor > 9 or not 0 < inodes < (1 << 24) or not 0x30 < bytes_used <= size - offset + (1 << 20):
+            return None
+        return self.match(offset, min(bytes_used, size - offset), endian=e, version=major,
+                          bytes_used=bytes_used, vendor_magic=magic.decode("latin-1"))
+
+    def extract(self, src, offset, length, ctx, m):
+        info = m.info
+        ctx.consumed = info.get("bytes_used")
+        ctx.meta["squashfs"] = {"version": info["version"], "bytes_used": info["bytes_used"],
+                                "vendor_magic": info["vendor_magic"]}
+        why = f"squashfs v{info['version']} ({info['vendor_magic']}, {'little' if info['endian'] == '<' else 'big'}-endian)"
+        if info["version"] <= 3:
+            from .squashfs_legacy import Corrupt, read_legacy
+            try:
+                with open(src, "rb") as fh:
+                    read_legacy(fh, offset, length if length else Path(src).stat().st_size - offset, ctx)
+                return
+            except (Corrupt, struct.error, OSError, ValueError, IndexError, zlib.error) as ex:
+                if ctx.entries:
+                    ctx.warn(f"{why} read only in part: {ex}")
+                    return
+                why = f"{why}; the built-in reader failed ({ex})"
+        try:
+            _squashfs_external(Path(src), offset, length, ctx, why)
+        except NotThisFormat as ex:
+            # a real, validated image that could not be read: not a false carve
+            raise RuntimeError(f"{ex}") from ex
 
 def _repair_truncated_squashfs(path: Path, avail: int, info: dict, ctx: ExtractContext) -> None:
     """Make a truncated (little-endian) squashfs mountable by the library.
@@ -274,11 +336,51 @@ def _repair_truncated_squashfs(path: Path, avail: int, info: dict, ctx: ExtractC
         f.write(sb)
 
 
+def _register_lzma_compressor() -> None:
+    """PySquashfsImage reads gzip, lzo, xz, lz4 and zstd but not LZMA1 (compression id 2), the compressor of D-Link,
+    TP-Link, OpenWrt-era and many other vendor images (a block is a complete .lzma stream, header included). Python's
+    lzma module reads it, so register it with the library."""
+    try:
+        from PySquashfsImage import compressor as comp
+    except ImportError:
+        return
+    if 2 in comp.compressors:
+        return
+    import lzma
+
+    class LzmaCompressor(comp.Compressor):
+        name = "lzma"
+
+        def uncompress(self, src, size, outsize):
+            data = bytes(src)
+            # a complete .lzma stream (13-byte header with the size) ...
+            try:
+                d = lzma.LZMADecompressor(lzma.FORMAT_ALONE)
+                out = d.decompress(data)
+                if d.eof or len(out) >= (outsize or 0):
+                    return out
+            except lzma.LZMAError:
+                pass
+            # ... or, as sasquatch/OpenWrt-era mksquashfs write it, props and dictionary size (5 bytes) and then a
+            # raw stream whose length is the block's known size
+            props = data[0]
+            if props >= 225 or len(data) < 6:
+                raise ValueError("not an lzma block")
+            dict_size = max(int.from_bytes(data[1:5], "little"), 4096)
+            filt = [{"id": lzma.FILTER_LZMA1, "dict_size": dict_size, "lc": props % 9, "lp": (props // 9) % 5,
+                     "pb": props // 45}]
+            d = lzma.LZMADecompressor(lzma.FORMAT_RAW, filters=filt)
+            return d.decompress(data[5:], max_length=outsize) if outsize else d.decompress(data[5:])
+
+    comp.compressors[2] = LzmaCompressor
+
+
 def _squashfs_library(src: Path, offset: int, ctx: ExtractContext) -> None:
     try:
         from PySquashfsImage import SquashFsImage
     except ImportError as ex:
         raise _Fallback(f"PySquashfsImage not importable: {ex}") from ex
+    _register_lzma_compressor()
     with open(src, "rb") as fh:
         try:
             img = SquashFsImage(fh, offset=offset, closefd=False)
@@ -353,7 +455,8 @@ def _copy_region(src: Path, offset: int, length: int | None, dst: Path, limit: i
 def _squashfs_external(src: Path, offset: int, length: int | None, ctx: ExtractContext, why: str) -> None:
     tool = shutil.which("unsquashfs") or shutil.which("sasquatch")
     if tool is None:
-        raise NotThisFormat(f"{why}; no unsquashfs or sasquatch on PATH")
+        # a superblock that validated is a real image: say so (a carved one is reported as failed, not dropped)
+        raise Unreadable(f"{why}; no unsquashfs or sasquatch on PATH")
     tool_name = Path(tool).name
     work = ctx.tempdir()
     image = work / "image.sqsh"
@@ -935,4 +1038,4 @@ def _romfs_chunks(R: _Region, start: int, size: int) -> Iterator[bytes]:
         pos += n
 
 
-HANDLERS = [Squashfs, Ext, Cramfs, Romfs]
+HANDLERS = [Squashfs, SquashfsLegacy, Ext, Cramfs, Romfs]

@@ -73,6 +73,7 @@ def detect_lang(view, facts) -> list[Candidate]:
         return index
 
     pkg_dirs: dict[str, list[str]] | None = None
+    lib_dirs: dict[str, list[str]] | None = None
 
     def npm_files() -> dict[str, list[str]]:
         """node_modules/<name> (or @scope/<name>) directory -> its files, nested node_modules excluded."""
@@ -111,7 +112,7 @@ def detect_lang(view, facts) -> list[Candidate]:
         try:
             if path.endswith("/METADATA") and ".dist-info/" in path:
                 c = _python(view, node, paths(), dist_info=True)
-            elif path.endswith("/PKG-INFO") and ".egg-info/" in path:
+            elif path.endswith("/PKG-INFO") and (".egg-info/" in path or path.endswith(".egg/EGG-INFO/PKG-INFO")):
                 c = _python(view, node, paths(), dist_info=False)
             elif path.endswith(".egg-info") and _PY_LIB_DIR.search(path):
                 c = _python(view, node, paths(), dist_info=False)  # setuptools/distutils: a single file
@@ -149,7 +150,9 @@ def detect_lang(view, facts) -> list[Candidate]:
                 out.extend(_npm_lock(view, node, paths()))
                 continue
             elif path.endswith(".pc") and "/pkgconfig/" in path:
-                c = _pkgconfig(view, node)
+                if lib_dirs is None:
+                    lib_dirs = _lib_dirs(paths())
+                c = _pkgconfig(view, node, lib_dirs)
             elif _ROCK_MANIFEST.search(path):
                 c = _rock_manifest(view, node)
             elif path.endswith(".rockspec"):
@@ -249,7 +252,8 @@ def _gms_properties(view, node: Node) -> Candidate | None:
 
 
 def _jar_of(path: str) -> str | None:
-    i = path.find(".jar/")
+    # the innermost jar: a nested jar (Spring Boot's BOOT-INF/lib/x.jar) is its own component, not its outer jar
+    i = path.rfind(".jar/")
     return path[: i + 4] if i >= 0 else None
 
 
@@ -774,15 +778,60 @@ def _npm_lock(view, node: Node, index: dict[str, Node]) -> list[Candidate]:
 
 # --- pkg-config ------------------------------------------------------------------------
 
-_PC_FIELD = re.compile(r"^(Name|Version)\s*:\s*(.*?)\s*$", re.M)
+_PC_FIELD = re.compile(r"^(Name|Version|Libs)\s*:\s*(.*?)\s*$", re.M)
 _PC_VAR = re.compile(r"^([A-Za-z_][\w.]*)\s*=\s*(.*?)\s*$", re.M)
 _PC_REF = re.compile(r"\$\{([A-Za-z_][\w.]*)\}")
 
 
-def _pkgconfig(view, node: Node) -> Candidate | None:
+def _pc_expand(value: str, variables: dict[str, str]) -> str:
+    for _ in range(6):  # Version: ${version} with version=1.2 defined above; libdir=${exec_prefix}/lib
+        if "${" not in value:
+            break
+        value = _PC_REF.sub(lambda m: variables.get(m.group(1), m.group(0)), value)
+    return "" if "${" in value else value
+
+
+# libraries of the C library and the compiler runtime: a module's Libs name them as what it links with
+_PC_SYSTEM_LIBS = frozenset({"c", "m", "dl", "rt", "pthread", "util", "resolv", "crypt_r", "stdc++", "gcc", "gcc_s",
+                             "atomic", "intl", "iconv", "nsl", "anl"})
+_PC_LIB = re.compile(r"(?:^|\s)-l(\S+)")
+
+
+def _lib_dirs(paths: dict[str, Node]) -> dict[str, list[str]]:
+    """Directory -> the lib*.so* / lib*.a files in it."""
+    out: dict[str, list[str]] = {}
+    for p, nd in paths.items():
+        d, _, b = p.rpartition("/")
+        if nd.kind == "file" and b.startswith("lib") and (".so" in b or b.endswith(".a")):
+            out.setdefault(d, []).append(p)
+    return out
+
+
+def _pc_libraries(module: str, title: str, libs: str, libdir: str, node: Node,
+                  lib_dirs: dict[str, list[str]]) -> list[str]:
+    """The library files of the module itself: ``Libs: -L${libdir} -lcrypt`` in libxcrypt.pc names
+    libcrypt.so.* and libcrypt.a in libdir. Libraries the module only links with (-lm, -lpthread, another
+    project's -lz) are not its own: a -l name counts only when it is part of the module's name or title."""
+    if not libdir.startswith("/") or not node.rel or not node.path.endswith(node.rel):
+        return []
+    prefix = node.path[: len(node.path) - len(node.rel)]
+    names = {re.sub(r"[^a-z0-9]", "", x.lower()) for x in (module, title) if x}
+    out: list[str] = []
+    for lib in dict.fromkeys(_PC_LIB.findall(libs)):
+        n = re.sub(r"[^a-z0-9]", "", lib.lower())
+        if lib in _PC_SYSTEM_LIBS or len(n) < 3 or not any(n in x for x in names):
+            continue
+        d = prefix + posixpath.normpath(libdir)
+        pat = re.compile(re.escape(d + "/lib" + lib) + r"(?:\.so(?:\.\d+)*|\.a)$")
+        out += sorted(p for p in lib_dirs.get(d, ()) if pat.match(p))
+    return out
+
+
+def _pkgconfig(view, node: Node, lib_dirs: dict[str, list[str]] | None = None) -> Candidate | None:
     """A pkg-config module, named by its file (``gio-2.0.pc`` is module ``gio-2.0``) as pkg-config itself
     does; the Name field is a display title. Reported only when no package owns the file: in an image with a
-    package database the .pc files are build metadata of packages already listed."""
+    package database the .pc files are build metadata of packages already listed. Its own libraries (Libs)
+    are its files too."""
     text = _text(view, node)
     variables = {m.group(1): m.group(2) for m in _PC_VAR.finditer(text)}
     vals: dict[str, str] = {}
@@ -791,17 +840,13 @@ def _pkgconfig(view, node: Node) -> Candidate | None:
     module = posixpath.basename(node.path)[: -len(".pc")]
     if not module or "Name" not in vals:
         return None
-    version = vals.get("Version", "")
-    for _ in range(4):  # Version: ${version} with version=1.2 defined above
-        if "${" not in version:
-            break
-        version = _PC_REF.sub(lambda m: variables.get(m.group(1), m.group(0)), version)
-    if "${" in version:
-        version = ""
+    version = _pc_expand(vals.get("Version", ""), variables)
+    libs = _pc_libraries(module, vals["Name"], _pc_expand(vals.get("Libs", ""), variables),
+                         _pc_expand(variables.get("libdir", ""), variables), node, lib_dirs or {})
     c = _candidate(
         name=module, version=version or None, purl_type="generic", namespace=None, supplier=None, licenses=[],
         method="package-metadata:pkg-config", location=node.path,
-        quote=f"Name: {vals['Name']}" + (f"\nVersion: {version}" if version else ""), files=[node.path],
+        quote=f"Name: {vals['Name']}" + (f"\nVersion: {version}" if version else ""), files=[node.path, *libs],
     )
     c.properties["firmbom:only_if_unowned"] = "true"
     if vals["Name"] and vals["Name"] != module:

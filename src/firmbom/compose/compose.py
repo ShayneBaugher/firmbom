@@ -25,6 +25,7 @@ from typing import Any, Iterable
 from ..analyze.facts import FactCache
 from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
+from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, fixed_cves
 from ..tiers import CONFIRMED_MIN, LEAD, tier_of
 from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
                      Candidate, Component, Evidence, Node)
@@ -260,6 +261,18 @@ def _app_dir(rel: str) -> str | None:
     return None
 
 
+VERSION_CONF_MARGIN = 0.25  # how much stronger a release's pooled evidence must be to replace a version already held
+
+
+def _pooled(methods: dict[str, float]) -> float:
+    """The support of one release: independent detectors that agree add up (noisy-OR); each counts once, however
+    many files it saw."""
+    miss = 1.0
+    for conf in methods.values():
+        miss *= 1.0 - min(max(conf, 0.0), 0.99)
+    return 1.0 - miss
+
+
 @dataclass
 class _Comp:
     key: tuple[str, str]
@@ -283,8 +296,32 @@ class _Comp:
     other_names: set[str] = field(default_factory=set)
     cpe_part: str | None = None
     copyright: list[str] = field(default_factory=list)
+    support: dict[str, dict[str, float]] = field(default_factory=dict)  # release -> {detector: confidence}
+
+    def __post_init__(self) -> None:
+        if self.version:
+            self._back(self.version, self.evidence)
+
+    def _back(self, version: str, evidence: list) -> None:
+        methods = self.support.setdefault(version, {})
+        for e in evidence:
+            methods[e.method] = max(e.confidence, methods.get(e.method, 0.0))
+
+    def _support(self, version: str) -> float:
+        """Pooled support of ``version``, counting the sightings of releases that agree with it."""
+        methods: dict[str, float] = {}
+        for v, m in self.support.items():
+            if v == version or versions_agree(v, version):
+                for k, conf in m.items():
+                    methods[k] = max(conf, methods.get(k, 0.0))
+        return _pooled(methods)
 
     def absorb(self, c: Candidate) -> None:
+        if self.version and not self.support.get(self.version):
+            # a release set, or evidence added, after the component was made: what it holds backs that release
+            self._back(self.version, self.evidence)
+        if c.version:
+            self._back(c.version, c.evidence)
         self.files.update(c.files)
         self.evidence.extend(c.evidence)
         for lic in c.licenses:
@@ -298,7 +335,14 @@ class _Comp:
         if self.origin == ORIGIN_UNKNOWN and c.origin != ORIGIN_UNKNOWN:
             self.origin = c.origin
         if c.version and self.version and not versions_agree(self.version, c.version):
-            self.conflicts.add(c.version)
+            if not self.owner and self._support(c.version) >= self._support(self.version) + VERSION_CONF_MARGIN:
+                # a release with clearly more support (a build path against a soname guess, or two detectors against
+                # one) wins whatever arrived first; the displaced one stays visible as a conflict
+                self.conflicts.add(self.version)
+                self.conflicts.discard(c.version)
+                self.version = c.version
+            else:
+                self.conflicts.add(c.version)
         elif c.version and not self.version:
             self.version = c.version
         elif (c.version and len(c.version) > len(self.version or "") and c.version.startswith(self.version or "")
@@ -400,6 +444,12 @@ _PKG_REV = re.compile(r"^(?P<up>\d[\w.~]*?)(?:[-+](?:r?\d+[\w.~+-]*|[a-z0-9.]*(?
 def upstream_version(v: str) -> str:
     """Strip epoch and distribution revision: '1:1.28.4-2' -> '1.28.4', '4.9.152-1-7887' -> '4.9.152'."""
     v = _strip_epoch_rev(v)
+    # a distribution's repack markers are not part of the upstream release: "2.58.0+dfsg-1", "1.2.3+ds2-1",
+    # "1.0.2k-fips"
+    v = re.sub(r"[+~.](?:dfsg|ds|repack|debian)\d*(?=$|[-+~.])", "", v)
+    v = re.sub(r"(?<=\d|[a-z])-fips$", "", v)
+    # Alpine/OpenWrt write a patch level with an underscore: OpenSSH "9.9_p2" is upstream's "9.9p2"
+    v = re.sub(r"(?<=\d)_(p\d+)(?=$|[-+~.])", r"\1", v)
     if re.match(r"^\d{4}-\d{2}-\d{2}", v):  # date-based snapshot versions stay as they are,
         snap = re.match(r"^(\d{4}-\d{2}-\d{2}-[0-9a-f]{7,40})-\d+$", v)
         return snap.group(1) if snap else v  # less a package release after the commit (OpenWrt "-1")
@@ -664,6 +714,8 @@ class Composer:
         self.declared: list[Candidate] = []  # packages listed by SBOMs shipped in the image
         # a build/name group that gave files to an identified project -> that project's component key
         self._yielded_to: dict[tuple[str, str], tuple[str, str]] = {}
+        self._doc_dirs: dict[tuple[str, str], set[str]] = {}  # component -> /usr/share/doc/<pkg> it was linked to
+        self._changelogs: dict[str, list[Node]] = {}  # /usr/share/doc/<pkg> -> its changelog.Debian[.<arch>].gz
 
     # --------------------------------------------------------------- helpers
     def _key(self, c: Candidate) -> tuple[str, str]:
@@ -789,9 +841,15 @@ class Composer:
                     if _other_series(c.files, versioned) or id(c) in line_blocked:
                         continue
                     c.version = next(iter(versions))
+                    if not set(c.files) & set(versioned):
+                        # the release was seen in other files only: a statically linked copy can be another
+                        # release than the shared library next to it, so say how this version was reached
+                        c.properties["firmbom:version_basis"] = "inferred-from-sibling-file"
         # 3. non-owning sightings; those that state a release first, so that an unversioned sighting of the
         #    same file folds into it instead of the release spreading to every unversioned file of the group
-        for c in sorted(others, key=lambda c: not c.version):
+        #    (among those, the better-evidenced first: a tie used to fall to detector module order, so a soname
+        #    guess could win over a build path; the sort is stable, so equal evidence keeps its order)
+        for c in sorted(others, key=lambda c: (not c.version, -max((e.confidence for e in c.evidence), default=0.0))):
             self._place(c)
         self._merge_module_twins()
         self._merge_same_package()
@@ -814,6 +872,8 @@ class Composer:
         self._license_files()
         self._binary_copyright()
         self._knowledge_declared()
+        self._doc_changelogs()
+        self._changelog_fixes()
         # 7. SBOMs shipped in the image: corroborate what was detected, report what was not
         self._reconcile_declared()
         # 8. a version below the release its own symbol versions require cannot be right
@@ -1057,7 +1117,17 @@ class Composer:
                     _add_prop(m, "firmbom:declared_in", where)
                     if c.cpe and not m.cpe:
                         m.cpe = c.cpe
+                if len(matches) == 1 and c.version and not matches[0].version:
+                    # one detected component of that name that states no release: the vendor's declaration gives it
+                    matches[0].version = c.version
+                    matches[0].properties["firmbom:version_basis"] = f"declared in {where}"
                 continue
+            if c.version:
+                # the same package detected with another release than the one declared: the two disagree, and a
+                # reader must see both, not a declared-only entry beside a detected one that look unrelated
+                for m in index.get(_base(c.name), []):
+                    if m.type != "cryptographic-asset" and names_match(c.name, m) and m.version:
+                        _add_prop(m, "firmbom:declared_version_conflict", f"{c.version} (declared in {where})")
             k = self._key(c)
             if k in self.comps:
                 self.comps[k].absorb(c)
@@ -1075,6 +1145,10 @@ class Composer:
             m = _LICENSE_FILE.search(n.rel or "")
             if m and 0 < (n.size or 0) <= MAX_LICENSE_TEXT:
                 index.setdefault(_base(m.group("pkg")), []).append(n)
+            elif 0 < (n.size or 0) <= MAX_LICENSE_TEXT:
+                cm = _DOC_CHANGELOG.search(n.path)  # the .gz, or the file unpacked from it
+                if cm:
+                    self._changelogs.setdefault(n.path[:cm.start("log")].rstrip("/"), []).append(n)
         if not index:
             return
         cache: dict[str, tuple[list[str], list[str]]] = {}
@@ -1098,6 +1172,8 @@ class Composer:
                         "copyright-format" in text[:300]
                     cache[n.path] = (licence_findings(text), copyright_statements(text), dep5)
                 found, statements, dep5 = cache[n.path]
+                if _DOC_COPYRIGHT.search(n.path):
+                    self._doc_dirs.setdefault(comp.key, set()).add(posixpath.dirname(n.path))
                 if dep5:
                     comp.properties.setdefault("firmbom:distro_copyright", n.path)
                 if statements:
@@ -1152,6 +1228,108 @@ class Composer:
             comp.evidence.append(Evidence(KNOWLEDGE_BASIS, f"licence of the {project} project in firmbom's knowledge base",
                                           comp.name, lic, 0.5))
             _add_basis(comp, lic, f"{KNOWLEDGE_BASIS}: licence of project {project}, not read from the image")
+
+    def _doc_changelogs(self) -> None:
+        """No package database, but a Debian-family package's doc directory keeps its changelog: the first entry
+        of ``/usr/share/doc/<pkg>/changelog.Debian.gz`` ("dash (0.5.12-12) unstable; ...") names the source
+        package and the exact version of the binary package (a binNMU's ``changelog.Debian.<arch>.gz`` the
+        rebuilt one). A component tied to that directory by its copyright file, whose names agree with the source
+        package and whose stated release (if any) is the one packaged, is that distribution package."""
+        if not self._doc_dirs or not self._changelogs:
+            return
+        os_ids = {c.properties["firmbom:os_id"].lower() for c in self.comps.values()
+                  if c.type == "operating-system" and c.properties.get("firmbom:os_id")}
+        if len(os_ids) != 1 or next(iter(os_ids)) not in _DEBIAN_FAMILY:
+            return
+        ns = next(iter(os_ids))
+        entries: dict[str, tuple[str, str, str, str] | None] = {}
+        for key, dirs in sorted(self._doc_dirs.items()):
+            comp = self.comps.get(key)
+            if comp is None or (comp.purl_type or "generic") != "generic" or \
+                    comp.type in ("cryptographic-asset", "operating-system", "firmware"):
+                continue
+            found = {}
+            for d in sorted(dirs):
+                if d not in entries:
+                    entries[d] = self._changelog_entry(d)
+                if entries[d]:
+                    found[d] = entries[d]
+            if len({(e[0], e[1]) for e in found.values()}) != 1:
+                continue  # none, or directories of two source packages: which one is unknown
+            src, version, where, line = next(iter(found.values()))
+            names = {_base(x) for x in (comp.name, *comp.other_names,
+                                        comp.properties.get("firmbom:source_package") or "") if x}
+            if _base(src) not in names | ALIASES.get(comp.name, set()):
+                continue
+            if comp.version:
+                # the binaries state a release: the package is theirs only when it packages that release
+                # (OpenSSH_10.0p2 is no build of 1:10.0p1-7); then its version carries the distribution's
+                # backported fixes, which the tracker knows and the NVD's upstream ranges do not
+                if not versions_agree(comp.version, upstream_version(version)):
+                    continue
+                comp.properties.setdefault("firmbom:binary_version", comp.version)
+            pkgs = sorted(posixpath.basename(d) for d in found)
+            pkg = next((p for p in pkgs if _base(p) in names), pkgs[0])
+            comp.version = version
+            comp.purl_type, comp.namespace = "deb", ns
+            comp.properties.setdefault("firmbom:source_package", src)
+            comp.properties["firmbom:upstream_version"] = upstream_version(version)
+            comp.properties["firmbom:version_basis"] = "distribution package changelog"
+            comp.properties["firmbom:purl"] = f"pkg:deb/{_pq(ns)}/{_pq(pkg)}@{_pq(version)}"
+            comp.evidence.append(Evidence("package-doc:debian-changelog", "first entry of the distribution "
+                                          "package's changelog: source package and package version", where,
+                                          line[:200], 0.85))
+
+    def _changelog_fixes(self) -> None:
+        """The CVEs each Debian-family package's own changelog says it fixed (firmbom.analyze.changelog)."""
+        import gzip
+        import zlib
+        if not self._changelogs:
+            return
+        by_pkg: dict[str, list[Node]] = {}
+        for doc_dir, nodes in self._changelogs.items():
+            by_pkg.setdefault(posixpath.basename(doc_dir), []).extend(nodes)
+        for comp in self.comps.values():
+            if comp.purl_type != "deb":
+                continue
+            text = []
+            for n in by_pkg.get(comp.name, [])[:3]:
+                try:
+                    with self.view.blob_path(n).open("rb") as fh:
+                        if n.path.endswith(".gz"):
+                            with gzip.GzipFile(fileobj=fh) as gz:
+                                raw = gz.read(MAX_CHANGELOG)
+                        else:
+                            raw = fh.read(MAX_CHANGELOG)
+                except (OSError, EOFError, zlib.error):
+                    continue
+                text.append(raw.decode("utf-8", "replace"))
+            ids = fixed_cves("\n".join(text))
+            if ids:
+                comp.properties[CHANGELOG_CVES] = " ".join(ids)
+
+    def _changelog_entry(self, doc_dir: str) -> tuple[str, str, str, str] | None:
+        import gzip
+        import zlib
+        # the binNMU changelog first: it carries the version of the rebuilt package
+        nodes = sorted(self._changelogs.get(doc_dir, ()),
+                       key=lambda n: (_DOC_CHANGELOG.search(n.path).group("log") == "changelog.Debian.gz", n.path))
+        for n in nodes[:1]:
+            try:
+                with self.view.blob_path(n).open("rb") as fh:
+                    if n.path.endswith(".gz"):  # not unpacked
+                        with gzip.GzipFile(fileobj=fh) as gz:
+                            head = gz.read(4096)
+                    else:
+                        head = fh.read(4096)
+            except (OSError, EOFError, zlib.error):
+                return None
+            head = head.decode("utf-8", "replace")
+            line = head.split("\n", 1)[0].strip()
+            m = _CHANGELOG_HEAD.match(line)
+            if m:
+                return m.group("src"), m.group("ver"), n.path, line
+        return None
 
     def _derived_ownership(self, listed: bool = False) -> None:
         """Files compiled on the device image from another shipped file belong to that file's owner:
@@ -1914,6 +2092,17 @@ class Composer:
             # package: one binary package, so the rest of its files are that project's too
             for c in self._dwz_projects().get(label, ()):
                 if _base(c.name) == _base(label):
+                    found[c.key] = c
+                    named.add(c.key)
+        if not found and package:
+            # dwz factored out only some of the package's programs (lessecho and lesskey link less.debug, less
+            # itself does not): the package's namesake program, identified by its own strings as the project of
+            # the package's name, is the rest of it
+            root = nodes[0].path[: len(nodes[0].path) - len(nodes[0].rel or "")] if nodes[0].rel else None
+            for c in sorted(self.comps.values(), key=lambda c: c.key):
+                if c.version and c.type != "cryptographic-asset" and _norm(c.name) == _norm(label) and root and any(
+                        f.startswith(root) and f.rsplit("/", 1)[-1] == label and (e.location or "").split("#", 1)[0] == f
+                        for f in c.files for e in c.evidence if e.method.startswith("signature:")):
                     found[c.key] = c
                     named.add(c.key)
         if len(found) != 1:
@@ -4029,6 +4218,10 @@ def _stem(base: str) -> str:
 
 _DISTRO_PURLS = {"opkg", "deb", "rpm", "apk", "alpm", "ebuild"}
 _DOC_COPYRIGHT = re.compile(r"/usr/share/doc/[^/]+/copyright$")
+_DOC_CHANGELOG = re.compile(r"/usr/share/doc/[^/]+/(?P<log>changelog\.Debian(?:\.[a-z0-9-]+)?\.gz)(?:/[^/]+)?$")
+# Debian policy 4.4: "package (version) distribution(s); urgency=urgency"
+_CHANGELOG_HEAD = re.compile(r"^(?P<src>[a-z0-9][a-z0-9+.-]+) \((?P<ver>(?:\d+:)?\d[A-Za-z0-9.+~-]*)\) "
+                             r"[A-Za-z0-9 .-]+;")
 _DEBIAN_FAMILY = {"debian", "ubuntu", "raspbian", "devuan", "kali", "linuxmint", "pop", "pureos", "trisquel"}
 # purl namespace of distribution packages -> the organisation that distributes them
 DISTRIBUTORS = {"openwrt": "OpenWrt", "lede": "OpenWrt", "debian": "Debian", "ubuntu": "Canonical Ltd.",
@@ -4197,6 +4390,10 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         # firmbom:tier (tiers.py): a lead names a file or a grouping, not an identity; it gets no findings
         props["firmbom:tier"] = tier_of([e.method for e in c.evidence], combined,
                                         shared_fingerprint=props.get("firmbom:fingerprint_shared") == "true")
+        release = _snapshot_release(c) if c.cpe else None
+        if release:
+            props["firmbom:upstream_version"] = release
+            props["firmbom:cpe_version_basis"] = "release stated by the files; the package version is a git snapshot"
         out.append(Component(bom_ref=ref, name=c.name, version=c.version or None, type=c.type, origin=c.origin,
                              supplier=supplier, licenses=c.licenses, purl=purl, cpe=make_cpe(c), files=sorted(c.files),
                              hashes=hashes, evidence=_dedupe_evidence(c.evidence), confidence=combined,
@@ -4819,6 +5016,21 @@ def _kernel_versions(comps: Iterable[_Comp]) -> None:
             c.properties.setdefault("firmbom:android_kmi_generation", g.group("kmi"))
 
 
+MAX_CHANGELOG = 4 << 20
+_GIT_SNAPSHOT = re.compile(r"\d{4}-\d{2}-\d{2}[-~][0-9a-f]{7,}")
+_NUMBERED_RELEASE = re.compile(r"\d{1,3}(?:\.\d{1,4}){1,3}[a-z]?")
+
+
+def _snapshot_release(c: "_Comp") -> str | None:
+    """The numbered release behind a package's git-snapshot version: OpenWrt packages hostapd as
+    "2022-01-16-cff80b4f-3" while the binary states "2.10". The package version stays the component's; NVD's ranges are
+    in upstream releases, so the CPE takes the one release the files state (none when they state several)."""
+    if not c.version or not _GIT_SNAPSHOT.match(c.version):
+        return None
+    releases = {v for v in c.conflicts if _NUMBERED_RELEASE.fullmatch(v)}
+    return releases.pop() if len(releases) == 1 else None
+
+
 def make_cpe(c: _Comp) -> str | None:
     if not c.cpe:
         return None
@@ -4829,7 +5041,12 @@ def make_cpe(c: _Comp) -> str | None:
     # escaped character stays, anything else outside the unreserved set becomes "_"
     vendor, product = (re.sub(r"(\\[^a-z0-9])|[^a-z0-9_.\-]", lambda m: m.group(1) or "_", p.lower()) for p in parts)
     part = c.cpe_part or ("o" if c.type == "operating-system" else ("h" if c.type == "device" else "a"))
-    v = c.properties.get("firmbom:upstream_version") or (upstream_version(c.version) if c.version else None)
+    v = (_snapshot_release(c) or c.properties.get("firmbom:upstream_version")
+         or (upstream_version(c.version) if c.version else None))
+    if v and product == "sqlite" and re.fullmatch(r"3\d{6}", v):
+        # SQLite packages carry its numeric release (3410200 = 3.41.2.0); NVD lists 3.41.2
+        major, minor, patch, build = v[0], int(v[1:3]), int(v[3:5]), int(v[5:7])
+        v = f"{major}.{minor}.{patch}" + (f".{build}" if build else "")
     # CPE 2.3 formatted string: printable characters other than letters, digits, "_", "-" and "." are quoted with
     # a backslash ("1.0~rc1" -> "1.0\~rc1"); whitespace and control characters cannot be bound and become "_"
     ver = re.sub(r"[^\x21-\x7e]", "_", re.sub(r"([^A-Za-z0-9._\-\s])", r"\\\1", v)) if v else "*"

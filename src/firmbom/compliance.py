@@ -302,6 +302,10 @@ def load(path: Path) -> tuple[list[dict], dict[str, list[str]], str]:
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
     if not isinstance(doc, dict):
         raise ValueError("expected a JSON SBOM object")
+    if str(doc.get("spdxVersion", "")).startswith("SPDX-2"):
+        from .sbomio import read
+        r = read(Path(path))
+        return r["components"], r["dependencies"], r["title"]
     if doc.get("bomFormat") == "CycloneDX":
         comps = []
 

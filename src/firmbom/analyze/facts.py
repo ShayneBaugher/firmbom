@@ -28,6 +28,8 @@ class FactCache:
         self.kernel_configs: list[dict] = []
         # what the applicability checks read (firmbom.applic.facts): kernel export tables, platform, ...
         self.applicability: dict[str, Any] = {}
+        # executables packed with a runtime packer (detectors.packers): their contents cannot be inspected
+        self.packed: list[dict] = []
 
     def _guard(self, kind: str, node: Node, *call: Any) -> Any:
         try:

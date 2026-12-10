@@ -1,6 +1,6 @@
 """What changed between two releases of a firmware: components added, removed and changed version, and the
 vulnerabilities each change brings in or fixes. Inputs are firmbom scan.json files (with or without matched
-vulnerabilities) or CycloneDX JSON documents."""
+vulnerabilities), CycloneDX JSON or SPDX 2 JSON documents."""
 
 from __future__ import annotations
 
@@ -23,6 +23,9 @@ def _key(c: dict) -> str:
 def load(path: Path) -> tuple[list[dict], list[dict], dict | None]:
     """Load components, findings, and any assessment provenance from a release report."""
     doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if isinstance(doc, dict) and str(doc.get("spdxVersion", "")).startswith("SPDX-2"):
+        from .sbomio import read
+        return read(Path(path))["components"], [], None  # SPDX 2 has no vulnerability section
     if not isinstance(doc, dict):
         raise ValueError(f"{path}: expected an SBOM object")
     if doc.get("bomFormat") == "CycloneDX":

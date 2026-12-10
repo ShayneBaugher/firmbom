@@ -91,8 +91,13 @@ class _Stream(io.RawIOBase):
             if self._eof_of(self.d):
                 unused = getattr(self.d, self.unused_attr, b"") or b""
                 self.consumed -= len(unused)
-                if self.multi and unused.lstrip(b"\x00")[:2] == b"\x1f\x8b":
-                    # concatenated gzip members
+                # concatenated gzip members, possibly separated by zero padding; any number of them in the
+                # bytes already read
+                while True:
+                    rest = unused.lstrip(b"\x00")
+                    if not (self.multi and rest[:3] == b"\x1f\x8b\x08"):
+                        self.eof = True
+                        break
                     self.d = self.make()
                     self.members += 1
                     self.consumed += len(unused)
@@ -263,7 +268,11 @@ class LzmaAlone(Handler):
     """Legacy .lzma (LZMA-alone) streams, common in kernels and router firmware."""
 
     name = "lzma"
-    magics = [(0, b"\x5d\x00\x00"), (0, b"\x6d\x00\x00"), (0, b"\x6c\x00\x00"), (0, b"\x5e\x00\x00")]
+    # properties byte + a dictionary size: the usual 64 KiB multiples start "00 00", the small ones some SDKs use
+    # (16, 32, 48 KiB ...) start "00 40/80/c0 00"; every hit is validated by decoding, so a short magic costs little
+    magics = [(0, b"\x5d\x00\x00"), (0, b"\x6d\x00\x00"), (0, b"\x6c\x00\x00"), (0, b"\x5e\x00\x00"),
+              (0, b"\x5d\x00\x80\x00"), (0, b"\x5d\x00\x40\x00"), (0, b"\x5d\x00\xc0\x00"),
+              (0, b"\x5d\x00\x20\x00"), (0, b"\x5d\x00\x10\x00")]
     priority = 20
 
     def probe(self, f, offset, size):
@@ -391,6 +400,43 @@ class Lz4Legacy(Handler):
         ctx.add_file(_out_name(m, (".lz4",)), _GenReader(gen()))
 
 
+def _lzop_header(f, offset: int, size: int) -> tuple[int, int]:
+    """(flags, offset of the first block) of the lzop file at ``offset``; ValueError when it is not one."""
+    f.seek(offset + 9)
+    version, _lib = struct.unpack(">HH", f.read(4))
+    if not 0x0900 <= version <= 0x1040:
+        raise ValueError("lzop version")
+    if version >= 0x0940:
+        f.read(2)  # version needed to extract
+    method = f.read(1)[0]
+    if not 1 <= method <= 3:
+        raise ValueError("lzop method")
+    if version >= 0x0940:
+        f.read(1)  # level
+    flags = struct.unpack(">I", f.read(4))[0]
+    if flags & 0x800:  # F_H_FILTER
+        f.read(4)
+    f.read(4)  # mode
+    f.read(4)  # mtime low
+    if version >= 0x0940:
+        f.read(4)  # mtime high
+    nlen = f.read(1)[0]
+    f.read(nlen)
+    f.read(4)  # header checksum
+    if flags & 0x40:  # F_H_EXTRA_FIELD
+        xl = struct.unpack(">I", f.read(4))[0]
+        if xl > 1 << 20:
+            raise ValueError("lzop extra field")
+        f.read(xl + 4)
+    pos = f.tell()
+    if pos + 8 > size:
+        raise ValueError("lzop truncated")
+    ulen, clen = struct.unpack(">II", f.read(8))
+    if ulen == 0 or ulen > (64 << 20) or clen > ulen + (ulen >> 4) + 1024:
+        raise ValueError("lzop first block")
+    return flags, pos
+
+
 class Lzop(Handler):
     uses_source_name = True
     name = "lzop"
@@ -402,7 +448,41 @@ class Lzop(Handler):
             import lzallright  # noqa: F401
         except ImportError:
             return None
+        # a real header (version, method, flags, name, first block sizes): the magic alone also appears as a
+        # constant in kernels' decompressor tables, and used to be carved there as a stream of its own
+        try:
+            _lzop_header(f, offset, size)
+        except (ValueError, struct.error, OSError):
+            return None
         return self.match(offset, None)
+
+    def measure(self, f, offset, size):
+        """Compressed length of the stream: the block headers are walked to the end marker (no decoding), so
+        magics inside the stream cannot cut it short."""
+        try:
+            flags, pos = _lzop_header(f, offset, size)
+            blocks = 0
+            while blocks < 50_000_000:
+                f.seek(pos)
+                hd = f.read(4)
+                if len(hd) < 4:
+                    return None
+                ulen = struct.unpack(">I", hd)[0]
+                if ulen == 0:
+                    return pos + 4 - offset
+                clen = struct.unpack(">I", f.read(4))[0]
+                if ulen > (64 << 20) or clen > ulen + (ulen >> 4) + 1024:
+                    return None
+                skip = (4 if flags & 0x1 else 0) + (4 if flags & 0x100 else 0)
+                if clen < ulen:
+                    skip += (4 if flags & 0x2 else 0) + (4 if flags & 0x200 else 0)
+                pos += 8 + skip + clen
+                if pos > size:
+                    return None
+                blocks += 1
+        except (ValueError, struct.error, OSError):
+            return None
+        return None
 
     def extract(self, src, offset, length, ctx, m):
         from lzallright import LZOCompressor

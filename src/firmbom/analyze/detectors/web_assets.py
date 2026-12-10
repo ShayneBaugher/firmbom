@@ -14,7 +14,10 @@ package names (lower case, a few well-known renames).
 
 from __future__ import annotations
 
+import json
 import re
+from functools import lru_cache
+from pathlib import Path
 
 from ...model import ORIGIN_OSS, Candidate, Evidence
 
@@ -87,6 +90,42 @@ def banners(text: str) -> list[tuple[str, str | None, str | None, int, str]]:
     return out
 
 
+@lru_cache(maxsize=1)
+def _js_libs() -> list[tuple[str, re.Pattern, list[re.Pattern], tuple[str, ...]]]:
+    """(npm name, file name pattern, content patterns, required strings) from data/js_libs.json."""
+    raw = json.loads((Path(__file__).resolve().parents[2] / "data" / "js_libs.json").read_text(encoding="utf-8"))
+    out = []
+    for name, e in raw.items():
+        if name.startswith("_"):
+            continue
+        stems = "|".join(re.escape(s) for s in e.get("file", []))
+        fre = re.compile(rf"^(?:{stems})[-._]v?(?P<v>\d+\.\d+(?:\.\d+)?)(?:[-.](?:min|slim|bundle|full|esm|umd|pkgd))*"
+                         rf"\.(?:m?js|css)$", re.I) if stems else None
+        out.append((name, fre, [re.compile(p) for p in e.get("content", [])], tuple(e.get("requires", []))))
+    return out
+
+
+def library_constants(rel: str, text: str) -> list[tuple[str, str, str, int, str]]:
+    """[(npm name, version, basis, offset, quote)]: a library named by a versioned file name or by the release
+    constant it defines (jquery-1.8.3.min.js; ``$.fn.jquery = "1.8.3"``)."""
+    out = []
+    base = rel.rsplit("/", 1)[-1]
+    for name, fre, pats, requires in _js_libs():
+        if fre is not None:
+            m = fre.match(base)
+            if m:
+                out.append((name, m.group("v"), "file name", 0, base))
+                continue
+        if requires and not all(r in text for r in requires):
+            continue
+        for p in pats:
+            m = p.search(text)
+            if m:
+                out.append((name, m.group("v"), "version constant", m.start(), " ".join(m.group(0).split())[:120]))
+                break
+    return out
+
+
 def detect_web_assets(view, facts) -> list[Candidate]:
     found: dict[tuple[str, str | None], Candidate] = {}
     for node in view.leaf_files():
@@ -97,6 +136,24 @@ def detect_web_assets(view, facts) -> list[Candidate]:
             text = view.read(node, MAX_READ).decode("utf-8", "replace")
         except OSError:
             continue
+        seen_here = {(n, v) for n, v, *_ in banners(text)}
+        for name, version, basis, off, quote in library_constants(rel, text):
+            if (name, version) in seen_here:
+                continue  # the banner of the same file already said it
+            key = (name, version)
+            ev = Evidence("web-asset:" + basis.replace(" ", "-"), f"{basis} of a bundled web asset",
+                          f"{node.path}#0x{off:x}", quote, 0.8 if basis == "version constant" else 0.6)
+            c = found.get(key)
+            if c is None:
+                found[key] = Candidate(
+                    name=name, version=version, type="library", origin=ORIGIN_OSS, licenses=[], purl_type="npm",
+                    files=[node.path], evidence=[ev], group_key=f"npm-asset:{name}", owns_files=False,
+                    properties={"firmbom:embedded": "true", "firmbom:category": "web"})
+            else:
+                if node.path not in c.files:
+                    c.files.append(node.path)
+                if len(c.evidence) < 5:
+                    c.evidence.append(ev)
         for name, version, lic, off, quote in banners(text):
             key = (name, version)
             c = found.get(key)

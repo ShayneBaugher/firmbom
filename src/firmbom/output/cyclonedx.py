@@ -14,6 +14,7 @@ from .licenses import SPDX_IDS, combine, normalize  # noqa: F401 - SPDX_IDS re-e
 TECHNIQUE = {
     "package-db": "manifest-analysis",
     "package-metadata": "manifest-analysis",
+    "package-doc": "manifest-analysis",
     "package-lock": "manifest-analysis",
     "license-manifest": "manifest-analysis",
     "embedded-sbom": "manifest-analysis",

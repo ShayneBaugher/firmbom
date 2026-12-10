@@ -98,6 +98,7 @@ class Subject:
     possible_versions: tuple[str, ...] = ()
     # the component's hashes as {algorithm: hex} (vex_io.norm_hashes); a VEX statement that names hashes is compared
     hashes: dict[str, str] | None = None
+    changelog_cves: frozenset[str] = frozenset()  # CVEs the package's own changelog says it fixed
 
 
 def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] | None:
@@ -206,6 +207,10 @@ class Matcher:
             m = re.match(r"(\d+\.\d+)", os_version)
             if m:
                 cands.append(f"Alpine:v{m.group(1)}")
+        elif os_id in ("almalinux", "rocky"):
+            m = re.match(r"(\d+)", os_version)
+            if m:
+                cands.append(f"{'AlmaLinux' if os_id == 'almalinux' else 'Rocky Linux'}:{m.group(1)}")
         return next((c for c in cands if c in self.ecosystems), None)
 
     # ---- lookups -------------------------------------------------------------------------------------------
@@ -359,17 +364,20 @@ class Matcher:
                                                       fixed=fixed, basis=f"Linux kernel CNA: {basis}"))
         rows = []
         for v, p in [(vendor, product), *_vendor_aliases().get((vendor, product), ())]:
-            rows += self.con.execute("SELECT cve, version, upd, vsi, vse, vei, vee FROM cpe WHERE product=? AND vendor=?",
-                                     (p, v)).fetchall()
+            rows += self.con.execute("SELECT cve, version, upd, vsi, vse, vei, vee, target_sw FROM cpe "
+                                     "WHERE product=? AND vendor=?", (p, v)).fetchall()
         # the NVD's own criteria for the CVEs the kernel CNA decides (V5: kept as claims, the CNA's verdict stands)
         nvd_claims: dict[str, list[dict[str, Any]]] = {}
-        for cid, cv, upd, vsi, vse, vei, vee in rows:
+        for cid, cv, upd, vsi, vse, vei, vee, tsw in rows:
             if cid in cna:
                 ok, _basis, fixed = _cpe_affected(version, cv, upd, vsi, vse, vei, vee)
                 nvd_claims.setdefault(cid, []).append({
                     "source": "NVD", "affected": ok, "fixed": fixed if ok else None,
                     "range": f"cpe:2.3:*:{vendor}:{product} {_cpe_range(cv, upd, vsi, vse, vei, vee)}"})
                 continue
+            if (tsw or "").lower() in _FOREIGN_TARGET_SW:
+                continue  # the criterion is for another runtime or platform (a Node.js or WordPress product of this
+                # name, a Windows build), not the native code a firmware image carries
             ok, basis, fixed = _cpe_affected(version, cv, upd, vsi, vse, vei, vee)
             if not ok:
                 continue
@@ -434,9 +442,17 @@ class Matcher:
         if p:
             t, ns, name, pver, quals = p
             version = pver or subj.version
-            if t in ("deb", "apk") and distro_eco and version and distro_eco.split(":")[0].lower() == \
-                    ("alpine" if t == "apk" else ns.lower()):
-                return "osv", ("osv", distro_eco, subj.source_package or name, version)
+            if t in ("deb", "apk", "rpm") and distro_eco and version and distro_eco.split(":")[0].lower() == \
+                    ("alpine" if t == "apk" else {"rocky": "rocky linux"}.get(ns.lower(), ns.lower())):
+                # the tracker keys on the source package: firmbom's property, else the purl's "upstream"
+                # qualifier other SBOM tools write ("upstream=pam", "upstream=shadow@1:4.13+dfsg1-1": a source
+                # version of its own after "@")
+                src, sver = subj.source_package, None
+                if not src and quals.get("upstream"):
+                    src, _, sver = quals["upstream"].strip().partition("@")
+                    src = src.split()[0] if src.split() else ""
+                    sver = sver.strip() or None
+                return "osv", ("osv", distro_eco, src or name, sver or version)
             eco = _LANG_ECO.get(t)
             if eco and eco in self.ecosystems:
                 if not version:
@@ -475,6 +491,25 @@ class Matcher:
                        f"newest: {ordered[-1]} {f.basis}").strip()
             out.append(f)
         return out
+
+    def nvd_key(self, subj: Subject) -> tuple | None:
+        """The NVD lookup of a component's CPE and upstream version, whatever else plan() chose for it."""
+        if not subj.cpe:
+            return None
+        parts = subj.cpe.split(":")
+        if len(parts) < 6:
+            return None
+        version = subj.upstream_version or (parts[5] if parts[5] not in ("*", "-", "") else None)
+        return ("nvd", parts[3], parts[4], version.replace("\\", "")) if version else None
+
+    def tracker_ids(self, ecosystem: str, name: str) -> set[str]:
+        """Every CVE a distribution's tracker states for a package, whether its fix reaches a version or not."""
+        ids: set[str] = set()
+        for aliases, rid in self.con.execute("SELECT a.aliases, o.id FROM osv o JOIN advisory a ON a.id = o.id "
+                                             "WHERE o.ecosystem=? AND o.name=?", (ecosystem, name)):
+            ids.update(a for a in (aliases or "").split(",") if a)
+            ids.add(rid)
+        return ids
 
     def lookup(self, key: tuple, subj: Subject) -> list[Finding]:
         if key[0] == "candidates":
@@ -606,6 +641,12 @@ def _also_cpes(name: str) -> list[tuple[str, str]]:
 def _severity_v2(score: float) -> str:
     """CVSS v2 qualitative bands (NVD): low 0.0-3.9, medium 4.0-6.9, high 7.0-10.0."""
     return "high" if score >= 7.0 else ("medium" if score >= 4.0 else "low")
+
+
+_FOREIGN_TARGET_SW = frozenset({
+    "node.js", "nodejs", "wordpress", "joomla\\!", "joomla!", "drupal", "moodle", "magento", "jenkins",
+    "windows", "microsoft_windows", "macos", "mac_os_x", "mac_os", "ios", "iphone_os", "ipados", "tvos", "watchos",
+    "chrome", "firefox", "safari", "edge", "internet_explorer"})
 
 
 def _severity(score: float | None) -> str | None:
@@ -963,8 +1004,27 @@ def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[
                             cpe=get("cpe"), source_package=props.get("firmbom:source_package"),
                             upstream_version=props.get("firmbom:upstream_version"), image=image,
                             possible_versions=_possible_versions(props.get("firmbom:possible_versions")),
-                            hashes=norm_hashes(get("hashes")) or None))
+                            hashes=norm_hashes(get("hashes")) or None,
+                            changelog_cves=frozenset((props.get("firmbom:changelog_cves") or "").split())))
     return subs, {"os_id": os_id, "os_version": os_ver, "distributions": distributions}
+
+
+def _purl_distro(subjects: Iterable[Subject]) -> tuple[str | None, str | None]:
+    """The distribution release the SBOM's distribution packages name in their purls' "distro" qualifier
+    ("debian-12", "ubuntu-24.04", "alpine-3.20.3"), when it does not list the operating system itself: the most
+    frequent one."""
+    from collections import Counter
+
+    seen: Counter = Counter()
+    for s in subjects:
+        p = _purl_parts(s.purl) if s.purl else None
+        if p and p[0] in ("deb", "apk"):
+            dm = re.match(r"^([a-z][a-z0-9]*)-(\d[\w.]*)$", (p[4].get("distro") or "").strip().lower())
+            if dm:
+                seen[(dm.group(1), dm.group(2))] += 1
+    if not seen:
+        return None, None
+    return min(seen.items(), key=lambda kv: (-kv[1], kv[0]))[0]
 
 
 def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | None = None,
@@ -977,6 +1037,8 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     from .vex import apply_vex, suppressed
 
     m = Matcher(con)
+    if not os_id:
+        os_id, os_version = _purl_distro(subjects)
     eco = m.distro_ecosystem(os_id, os_version)
     image_ecosystems = {k: m.distro_ecosystem(*v) for k, v in (distributions or {}).items()}
     by_image: dict[str | None, list[Subject]] = {}
@@ -1043,6 +1105,7 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     done = applic.run(con, findings, facts, applicability, trust_configured)
     if done["mode"] not in ("config", "standard") or set(done["ruled_out"]) - {"kernel-config"}:
         stats["applicability"] = done
+    stats["changelog_fixed"] = changelog_vex(findings, subjects)
     skipped: list[dict[str, Any]] = []
     stats["triaged"] = apply_vex(findings, vex, {s.ref: s for s in subjects}, skipped=skipped) if vex else 0  # the user's decisions override firmbom's
     if vex is not None:
@@ -1124,7 +1187,15 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
         m = re.match(r"v?(\d+\.\d+)[.\-+~_a-z]", (fs[0].version or "") + ".")
         branch = [x for x in fixes if m and x.startswith(m.group(1) + ".")]
         sev = {s: len({f.id for f in fs if f.severity == s}) for s in rank}
-        row = {"component": ref, "name": fs[0].name, "version": fs[0].version, "vulnerabilities": len(ids),
+        # named after the project when no component of that name carries it: "glibc (ldd and 14 more)", not "ldd"
+        label = fs[0].name
+        proj = next((f.project for f in fs if f.project), None)
+        shared = {a for f in fs for a in (f.affects or [f.component])}
+        pn, ln = (re.sub(r"[^a-z0-9]", "", (x or "").lower()) for x in (proj, label))
+        if pn and ln and pn not in ln and ln not in pn:  # "linux" for linux_kernel stays
+            label = f"{proj} ({label}" + (f" and {len(shared) - 1} more" if len(shared) > 1 else "") + ")"
+        row = {"component": ref, "name": fs[0].name, "label": label, "version": fs[0].version,
+               "vulnerabilities": len(ids),
                **{k: v for k, v in sev.items() if v}, "known_exploited": len({f.id for f in fs if f.kev}),
                "upgrade_to": (branch or fixes or [None])[-1], "without_fix": unfixed}
         if branch:
@@ -1133,3 +1204,19 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
     out.sort(key=lambda r: (-r["known_exploited"], -max((rank[s] for s in rank if r.get(s)), default=0),
                             -r["vulnerabilities"], r["name"], r["component"]))
     return out
+
+
+def changelog_vex(findings: list[Finding], subjects: list[Subject]) -> int:
+    """Resolve upstream-version findings that every affected package's own changelog says it fixed (a backport).
+    Findings a distribution tracker decided are left to the tracker."""
+    fixes = {s.ref: s.changelog_cves for s in subjects if s.changelog_cves}
+    if not fixes:
+        return 0
+    n = 0
+    for f in findings:
+        refs = f.affects or [f.component]
+        if f.analysis is None and str(f.basis).startswith("cpe:") and all(f.id in fixes.get(r, ()) for r in refs):
+            f.analysis = {"state": "resolved", "detail": "the package changelog states a fix for this CVE",
+                          "source": "package-changelog"}
+            n += 1
+    return n

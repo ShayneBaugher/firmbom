@@ -80,7 +80,7 @@ CREATE TABLE cve5_affected(cve TEXT, source TEXT, org TEXT, vendor TEXT, product
 CREATE INDEX cve5_aff_cpe ON cve5_affected(cpe_product, cpe_vendor);
 """
 # the ecosystems a firmware image's components come from (distributions and language package managers)
-DEFAULT_ECOSYSTEMS = ("Debian", "Ubuntu", "Alpine", "PyPI", "npm", "Go", "crates.io", "Maven", "RubyGems",
+DEFAULT_ECOSYSTEMS = ("Debian", "Ubuntu", "Alpine", "AlmaLinux", "Rocky Linux", "PyPI", "npm", "Go", "crates.io", "Maven", "RubyGems",
                       "Packagist", "NuGet", "Hex", "Pub", "OSS-Fuzz")
 _DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -285,6 +285,44 @@ def _metric(item: dict, key: str) -> dict | None:
     return rows[0] if rows else None
 
 
+_NO_VERSION = {"", "0", "*", "-", "n/a", "unspecified", "unknown"}
+
+
+def _cna_cpe_rows(item: dict, cid: str) -> list[tuple]:
+    """CPE rows from the CNA's own ``affected`` data, for a CVE the NVD has not (yet) given match criteria: since
+    2024 many CVEs wait months for analysis, and a CNA that states ``cpes`` and version ranges has said exactly
+    what the criteria would. Only entries that name CPEs count (a vendor/product name is no CPE); the Linux kernel
+    CNA is handled by its own tables."""
+    rows, seen = [], set()
+    for a in item.get("affected") or []:
+        for d in a.get("affectedData") or []:
+            if d.get("vendor") == "Linux" and d.get("product") == "Linux":
+                continue
+            cpes = [p for p in (_split_cpe(c) for c in d.get("cpes") or [] if isinstance(c, str)) if p and p[2] != "h"]
+            if not cpes:
+                continue
+            for v in d.get("versions") or []:
+                if not isinstance(v, dict) or v.get("status") != "affected" or v.get("versionType") == "git":
+                    continue
+                ver = str(v.get("version") or "")
+                lt, le = str(v.get("lessThan") or ""), str(v.get("lessThanOrEqual") or "")
+                lt = "" if lt.lower() in _NO_VERSION else lt
+                le = "" if le.lower() in _NO_VERSION else le
+                if lt or le:
+                    start = None if ver.lower() in _NO_VERSION else ver
+                    spec = (start, None, le or None, lt or None, "*")
+                elif ver.lower() not in _NO_VERSION and not ver.startswith("<"):
+                    spec = (None, None, None, None, ver)
+                else:
+                    continue
+                for p in cpes:
+                    row = (p[3], p[4], cid, p[2], spec[4], p[6], spec[0], spec[1], spec[2], spec[3], p[10])
+                    if row not in seen:
+                        seen.add(row)
+                        rows.append(row)
+    return rows
+
+
 def _nvd_rows(item: dict):
     cid = item.get("id")
     desc = next((d.get("value") for d in item.get("descriptions") or [] if d.get("lang") == "en"), "")
@@ -325,6 +363,8 @@ def _nvd_rows(item: dict):
                     cpes.append(row)
     # recorded only where every configuration naming the software restricts the platform
     cplat = [(cid, v, p, ",".join(sorted(ps))) for (v, p), ps in sorted(platforms.items()) if "" not in ps]
+    if not cpes:
+        cpes = _cna_cpe_rows(item, cid)
     # the Linux kernel CNA names the source files a fix touches (kernel configuration VEX needs them)
     kfiles = sorted({(cid, p) for a in item.get("affected") or [] for d in a.get("affectedData") or []
                      if d.get("vendor") == "Linux" and d.get("product") == "Linux"

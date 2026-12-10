@@ -127,6 +127,16 @@ def _cmd_scan(a: argparse.Namespace) -> int:
             print("  Unavailable: " + ", ".join(f"{n} ({why})" for n, why in deep["unavailable"].items()))
     if res.coverage_identification:
         print(_identification_line(res.coverage_identification))
+    from .scan import completeness_detail
+    comp = completeness_detail(res)
+    if comp["probably_encrypted_or_compressed_bytes"] >= 65536:
+        print(f"  {comp['probably_encrypted_or_compressed_bytes']} bytes of the image look encrypted or compressed "
+              f"with an unknown scheme and were not analysed")
+    if not comp["complete"]:
+        print(f"  incomplete: {comp['containers_not_extracted']} containers not extracted, "
+              f"{comp['carved_containers_failed']} carved containers failed to unpack, "
+              f"{comp['limits_hit']} limits hit, {comp['packed_executables']} packed executables; components "
+              f"inside them are not in the SBOM (see scan.json)")
     if res.vulnerabilities:
         print("  " + _vuln_line(res.vulnerabilities["summary"]))
     for k, p in written.items():
@@ -205,6 +215,8 @@ def _vuln_line(s: dict) -> str:
     return (f"vulnerabilities: {s['vulnerabilities']} ({', '.join(parts) or 'none'}); {s['known_exploited']} known "
             f"exploited; {s['matched_osv'] + s['matched_nvd']} components assessed, {s['unversioned']} without a "
             f"version not assessed"
+            + (f", {s['not_covered']} versioned but with no CPE or ecosystem to look up (not assessed)"
+               if s.get("not_covered") else "")
             + (f"; {s['not_affected']} not affected (VEX)" if s.get("not_affected") else ""))
 
 
@@ -223,6 +235,9 @@ def _load_vex(paths) -> list[dict] | None:
     for p in paths:
         path = Path(p)
         doc = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(doc, dict) and isinstance(doc.get("package"), list) and "bomFormat" not in doc:
+            rules.extend(load_vex(path))  # a Yocto cve-check summary (cve-summary.json)
+            continue
         fmt = detect(doc)
         if fmt is None:
             raise ValueError(f"{path}: not an OpenVEX, CSAF 2.0 or CycloneDX VEX document")
@@ -284,6 +299,10 @@ def _policy(a: argparse.Namespace, findings: list[dict]) -> int:
         bad += [f for f in live if f.get("severity") in _SEV_ORDER and _SEV_ORDER.index(f["severity"]) >= floor]
     if getattr(a, "fail_on_kev", False):
         bad += [f for f in live if f.get("kev")]
+    if getattr(a, "fail_on_unrated", False):
+        # advisories the NVD has not scored (or that only a distribution or GHSA states) never reach a severity
+        # threshold; this makes them fail the gate instead of passing it silently
+        bad += [f for f in live if f.get("severity") not in _SEV_ORDER]
     if not bad:
         return 0
     ids = sorted({f["id"] for f in bad})
@@ -387,6 +406,9 @@ def _sbom_components(path: Path) -> tuple[list[dict], list[dict], dict]:
     doc = json.loads(path.read_text(encoding="utf-8"))
     if not isinstance(doc, dict):
         raise ValueError("expected a JSON SBOM object")
+    if str(doc.get("spdxVersion", "")).startswith("SPDX-2"):
+        from .sbomio import read
+        return read(path)["components"], [], {}
     if doc.get("bomFormat") != "CycloneDX":
         if doc.get("bomFormat") or doc.get("spdxVersion") or not isinstance(doc.get("components"), list):
             raise ValueError("expected firmbom scan.json or CycloneDX JSON")
@@ -485,7 +507,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     if rem:
         print("remediation (worst first):")
     for x in rem[: a.limit]:
-        print(f"  {x['name']} {x['version']}: {x['vulnerabilities']} open"
+        print(f"  {x.get('label') or x['name']} {x['version']}: {x['vulnerabilities']} open"
               + (f", {x['known_exploited']} KEV" if x["known_exploited"] else "")
               + (f"; upgrade to {x['upgrade_to']}" if x["upgrade_to"] else "")
               + (f" ({x['newer_branch_only']} fixed only on a newer branch)" if x.get("newer_branch_only") else "")
@@ -569,6 +591,18 @@ def _cmd_formats(a: argparse.Namespace) -> int:
         print(f"{h.name:22} {flags}")
     for k, v in IMPORT_ERRORS.items():
         print(f"! {k}: {v}")
+    return 0
+
+
+def _cmd_vex_patches(a: argparse.Namespace) -> int:
+    from .vulns.patches import write
+
+    tree = Path(a.tree)
+    if not tree.is_dir():
+        print(f"firmbom: {tree} is not a directory", file=sys.stderr)
+        return 2
+    n = write(tree, Path(a.output))
+    print(f"{n} patched CVEs written to {a.output}")
     return 0
 
 
@@ -737,21 +771,31 @@ def _cmd_compare(a: argparse.Namespace) -> int:
     from .compare import compare
 
     try:
-        r = compare(Path(a.reference), Path(a.sbom))
+        r = compare(Path(a.reference), Path(a.sbom), partition=a.partition)
     except (OSError, ValueError) as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
+    # accuracy gates for CI: each names a metric of the strict view that must not fall below the given floor
+    floors = {"recall_strict": a.min_recall, "precision": a.min_precision, "f1": a.min_f1,
+              "version_exact_of_matched": a.min_version_exact}
+    failed = {k: (r.get(k), v) for k, v in floors.items() if v is not None and (r.get(k) is None or r[k] < v)}
     if a.json:
-        print(json.dumps(r, indent=1))
-        return 0
+        print(json.dumps({**r, "gate_failed": {k: {"value": x, "floor": y} for k, (x, y) in failed.items()}}, indent=1))
+        return 3 if failed else 0
     print(f"reference {r['truth_components']} components, ours {r['our_components']}")
     print(f"recall {r['recall']}, version accuracy (of found, versioned) {r['version_accuracy_of_found']}")
-    for k in ("missed", "version_mismatch"):
+    print(f"strict (one-to-one): precision {r['precision']}, recall {r['recall_strict']}, F1 {r['f1']}; "
+          f"version exact {r['version_exact_of_matched']}, prefix {r['version_prefix_of_matched']}; "
+          f"CPE correct {r['cpe_correct_of_comparable']} of {r['cpe_comparable']}, "
+          f"purl correct {r['purl_correct_of_comparable']} of {r['purl_comparable']}")
+    for k in ("missed", "version_mismatch", "wrong_version_pairs"):
         print(f"{k} ({len(r[k])}):")
         for x in r[k][: a.limit]:
             print(f"  {x}")
     print(f"extras: {len(r['extras'])}")
-    return 0
+    for k, (x, y) in failed.items():
+        print(f"firmbom: accuracy gate failed: {k} {x} is below {y}", file=sys.stderr)
+    return 3 if failed else 0
 
 
 def _policy_args(p: argparse.ArgumentParser) -> None:
@@ -769,6 +813,8 @@ def _policy_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--fail-on", choices=_SEV_ORDER, metavar="SEVERITY",
                    help="exit with status 3 when an affected vulnerability has this severity or higher "
                         "(low, medium, high, critical)")
+    p.add_argument("--fail-on-unrated", action="store_true",
+                   help="exit with status 3 when an affected vulnerability has no severity (not scored by the NVD)")
     p.add_argument("--fail-on-kev", action="store_true",
                    help="exit with status 3 when an affected vulnerability is known to be exploited (CISA KEV)")
 
@@ -894,7 +940,7 @@ def main(argv: list[str] | None = None) -> int:
     vk.add_argument("-o", "--output", help="output file (default: the packaged data file)")
     vd.set_defaults(fn=_cmd_vulndb)
 
-    vm = sub.add_parser("vulns", help="match an existing SBOM (firmbom scan.json or CycloneDX JSON) against the "
+    vm = sub.add_parser("vulns", help="match an existing SBOM (firmbom scan.json, CycloneDX or SPDX JSON) against the "
                                       "vulnerability database")
     vm.add_argument("sbom")
     vm.add_argument("--vulndb", required=True, metavar="FILE")
@@ -938,6 +984,12 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("sbom")
     c.add_argument("--json", action="store_true")
     c.add_argument("--limit", type=int, default=60)
+    c.add_argument("--partition", choices=("all", "tune", "heldout"), default="all",
+                   help="score only the names tuned against (tune, four fifths) or the held-out fifth, split by a "
+                        "stable hash of the component name")
+    for flag, what in (("min-recall", "strict recall"), ("min-precision", "precision"), ("min-f1", "F1"),
+                       ("min-version-exact", "exact-version share of matched components")):
+        c.add_argument(f"--{flag}", type=float, metavar="X", help=f"exit with status 3 when the {what} is below X")
     c.set_defaults(fn=_cmd_compare)
     sb = sub.add_parser("sbom", help="supplier SBOM operations: import, compare, merge, validate (CycloneDX 1.4-1.7, "
                                      "SPDX 2.3 JSON or tag-value)")
@@ -960,7 +1012,12 @@ def main(argv: list[str] | None = None) -> int:
     sv.add_argument("sbom")
     sv.add_argument("-o", "--output")
     sb.set_defaults(fn=_cmd_sbom)
-    lc = sub.add_parser("licenses", help="licence compliance of an SBOM (scan.json or CycloneDX): categories, "
+    vp = sub.add_parser("vex-patches", help="CVE fixes a build tree carries as patches (OpenWrt, Buildroot, Yocto "
+                                            "layers) as a document --vex accepts")
+    vp.add_argument("tree", help="the source or build tree to search for patches that name a CVE")
+    vp.add_argument("-o", "--output", required=True, metavar="FILE")
+    vp.set_defaults(fn=_cmd_vex_patches)
+    lc = sub.add_parser("licenses", help="licence compliance of an SBOM (scan.json, CycloneDX or SPDX): categories, "
                                          "obligations, potential conflicts, third-party notices")
     lc.add_argument("sbom")
     lc.add_argument("--json", metavar="FILE", help="write the analysis as JSON")
@@ -1006,7 +1063,7 @@ def main(argv: list[str] | None = None) -> int:
     bv.add_argument("--pubkey", metavar="PEM", help="Ed25519 public key (PEM) to check the signature with")
     bv.set_defaults(fn=_cmd_bundle_verify)
     df = sub.add_parser("diff", help="what changed between two releases: components added, removed, upgraded or "
-                                     "downgraded, and vulnerabilities introduced or fixed (scan.json or CycloneDX)")
+                                     "downgraded, and vulnerabilities introduced or fixed (scan.json, CycloneDX or SPDX)")
     df.add_argument("old")
     df.add_argument("new")
     df.add_argument("--json", metavar="FILE", help="write the differences as JSON")

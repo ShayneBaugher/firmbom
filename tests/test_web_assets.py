@@ -27,6 +27,20 @@ def test_banner_forms():
     assert _names("/*! For license information please see main.js.LICENSE.txt */") == []
 
 
+def test_file_name_and_version_constant():
+    from firmbom.analyze.detectors.web_assets import library_constants as lc
+    got = lambda rel, text="": {(n, v, b) for n, v, b, _o, _q in lc(rel, text)}  # noqa: E731
+    assert ("jquery", "1.8.3", "file name") in got("var/www/js/jquery-1.8.3.min.js")
+    assert ("bootstrap", "3.3.7", "file name") in got("a/bootstrap-3.3.7.js")
+    assert ("jquery", "3.6.0", "version constant") in got(
+        "a/x.js", 'var jQuery=function(){};jQuery.fn=jQuery.prototype={jquery:"3.6.0",constructor:jQuery}')
+    assert ("lodash", "4.17.21", "version constant") in got("a/y.js", "var lodash=1;lodash.VERSION = '4.17.21';")
+    assert ("moment", "2.10.6", "version constant") in got("a/m.js", "hooks.version = '2.10.6';")
+    # a version constant alone, without the library's own name in the text, names nothing
+    assert not got("a/z.js", "var VERSION = '4.17.21';")
+    assert not got("a/jquery-notes.js", "// nothing")
+
+
 def test_scan_reports_bundled_libraries(tmp_path):
     files = {
         "etc/hostname": b"box\n",

@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from . import __version__
+from .analyze.symbol_floors import annotate as annotate_symbol_floors
 from .analyze.detectors import run_all
 from .analyze.facts import FactCache
 from .analyze.raw_arch import identify_raw, msp430_vectors
@@ -69,6 +70,8 @@ class ScanResult:
     coverage_identification: dict[str, Any] = field(default_factory=dict)
     unidentified: list[dict[str, Any]] = field(default_factory=list)
     exposure: dict[str, dict[str, str]] = field(default_factory=dict)
+    # executables packed with a runtime packer (UPX): their contents were not inspected
+    packed: list[dict[str, Any]] = field(default_factory=list)
 
 
 def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None,
@@ -364,6 +367,31 @@ def raw_images(tree: Tree, facts: FactCache) -> list[tuple[str, dict[str, str]]]
     return out
 
 
+def _opaque_bytes(tree: Tree, leafs: list, min_size: int = 1 << 20, samples: int = 24, win: int = 1 << 16) -> int:
+    """Bytes of leaf files with no recognised format (and at least 1 MiB) estimated to be high-entropy: the share of
+    evenly spread 64 KiB windows at or above the entropy threshold, times the file size."""
+    from .extract.engine import HIGH_ENTROPY_BITS, shannon_entropy
+
+    total = 0
+    for n in leafs:
+        if n.fmt not in (None, "data") or (n.size or 0) < min_size or not n.sha256:
+            continue
+        try:
+            with open(tree.blob_path(n), "rb") as f:
+                hi = 0
+                step = max(win, n.size // samples)
+                taken = 0
+                for off in range(0, n.size - win + 1, step):
+                    f.seek(off)
+                    taken += 1
+                    hi += shannon_entropy(f.read(win)) >= HIGH_ENTROPY_BITS
+        except OSError:
+            continue
+        if taken:
+            total += n.size * hi // taken
+    return total
+
+
 def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]) -> dict[str, Any]:
     leafs = [n for n in tree.nodes if n.kind == "file" and not n.extracted and not n.meta.get("false_carve")]
     execs = [n for n in leafs if n.fmt in EXECUTABLE_FORMATS]
@@ -377,13 +405,20 @@ def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]
     # bytes of a carved container that no carve explains; when the container itself belongs to an identified
     # component (a kernel image with an embedded initramfs), the rest of it is that component's own content
     gap_bytes = sum(n.meta.get("gap_bytes", 0) for n in tree.nodes if not identified(n.path))
+    # unrecognised data files that look compressed or encrypted, whoever claims them: a kernel's decompressed image
+    # holding tens of megabytes of an unknown packed payload is not "the kernel's own content"
+    opaque = _opaque_bytes(tree, leafs) + sum(n.meta.get("gap_high_entropy_bytes", 0) for n in tree.nodes)
     return {
+        "opaque_high_entropy_bytes": opaque,
         "leaf_files": len(leafs),
         "leaf_files_attributed": sum(1 for n in leafs if n.path in file_owner),
         "executables": len(execs),
         "executables_identified": sum(1 for n in execs if identified(n.path)),
         "executables_unattributed_grouped": sum(1 for n in execs if n.path in file_owner and not identified(n.path)),
         "unexplained_bytes": gap_bytes,
+        # of those, the bytes that look encrypted or compressed with a scheme no handler knows
+        "unexplained_high_entropy_bytes": sum(n.meta.get("gap_high_entropy_bytes", 0) for n in tree.nodes
+                                              if not identified(n.path)),
         "unextracted_containers": len(tree.stats.unextracted_containers),
         # files whose content could not be read back (an antivirus blocking a security tool): listed, not analysed
         "unreadable_files": sum(1 for n in leafs if n.fmt == "unreadable"),
@@ -643,6 +678,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         from . import analyst
         cands, analyst_info = analyst.apply(cands, view.leaf_files(), analyst_identities)
     comps, extra, images = _compose_images(view, facts, cands)
+    annotate_symbol_floors(comps, view, facts)
     root = _root_component(input_path, tree, comps, exclude)
     errors.extend(facts.errors)
     plat = platform_summary(tree, facts, comps)
@@ -660,6 +696,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
             if first.get(k):
                 root.properties[f"firmbom:{k}"] = first[k]
     cov = coverage(tree, comps, extra["file_owner"])
+    cov["packed_executables"] = len(facts.packed)
     info = {
         "firmbom_version": __version__,
         "nodes": tree.stats.nodes,
@@ -702,7 +739,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
                                               for p, i in plat["raw_images"][:16])
     res = ScanResult(root=root, components=comps, dependencies=extra["dependencies"], file_owner=extra["file_owner"],
                      tree=tree, info=info, coverage=cov, errors=errors, images=images,
-                     kernel_configs=list(facts.kernel_configs), applicability_facts=dict(facts.applicability))
+                     kernel_configs=list(facts.kernel_configs), applicability_facts=dict(facts.applicability),
+                     packed=list(facts.packed))
     from .identification import component_exposure, identification as identify
     services = res.applicability_facts.get("services") or []
     try:
@@ -744,6 +782,26 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     if not keep_work:
         shutil.rmtree(workdir / "blobs", ignore_errors=True)
     return res
+
+
+def completeness_detail(res: "ScanResult") -> dict[str, Any]:
+    """What the scan could not look at: components missing from an SBOM are only as trustworthy as this is empty."""
+    st = res.tree.stats
+    cov = res.coverage
+    packed_data = max(cov.get("unexplained_high_entropy_bytes", 0), cov.get("opaque_high_entropy_bytes", 0))
+    # an image that is mostly encrypted or packed data is not "complete" however cleanly its parts unpacked
+    mostly_opaque = packed_data >= (1 << 20) or (st.input_bytes and packed_data * 20 >= st.input_bytes)
+    return {
+        "complete": not (st.limits_hit or st.unextracted_containers or st.carve_failures or res.packed
+                         or mostly_opaque),
+        "packed_executables": len(res.packed),
+        "unexplained_bytes": cov.get("unexplained_bytes", 0),
+        "probably_encrypted_or_compressed_bytes": max(cov.get("unexplained_high_entropy_bytes", 0),
+                                                      cov.get("opaque_high_entropy_bytes", 0)),
+        "containers_not_extracted": len(st.unextracted_containers),
+        "carved_containers_failed": len(st.carve_failures),
+        "limits_hit": len(st.limits_hit),
+    }
 
 
 def completeness(res: ScanResult) -> list[str]:
@@ -812,6 +870,9 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             # stay as they are
             **({"exposure": dict(sorted(exposure.items()))} if exposure else {}),
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
+            "carve_failures": res.tree.stats.carve_failures[:500],
+            "packed_executables": res.packed[:500],
+            "completeness": completeness_detail(res),
             "license_compliance": license_compliance(res),
             **({"hardening": res.hardening} if res.hardening else {}),
             **({"credentials": res.credentials} if res.credentials else {}),

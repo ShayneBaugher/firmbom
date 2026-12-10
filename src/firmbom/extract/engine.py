@@ -31,7 +31,7 @@ log = logging.getLogger("firmbom.extract")
 MIN_GAP = 256  # gaps smaller than this are not worth scanning separately
 UNKNOWN_BLOB_MIN = 64 << 10  # a firmware-level blob of this size that nothing explains is recorded as unknown data
 # Formats that are leaves for structure but may hide whole payloads inside (kernels, firmware).
-CARVE_LEAVES = {None, "mz", "data"}
+CARVE_LEAVES = {None, "mz", "data", "vdex"}  # (vdex: the pre-optimised app's dex files sit inside it)
 
 
 class Tree:
@@ -176,6 +176,9 @@ class Extractor:
         """Find embedded formats at any offset. Returns non-overlapping matches sorted by offset."""
         cands: dict[int, list[Any]] = {}
         scan_len = min(size, self.limits.max_carve_scan_bytes)
+        if scan_len < size:
+            self.tree.stats.limits_hit.append(
+                f"carve scan covers the first {scan_len} of {size} bytes of {path.name}")
         overlap = 64
         window = 16 << 20
         carvable = [(m, o, h) for (m, o, h) in self._magic_index if h.carvable]
@@ -268,6 +271,7 @@ class Extractor:
                              source_length=self._source_length(src, m))
         (self.workdir / "tmp").mkdir(exist_ok=True)
         err: str | None = None
+        weak = False  # the handler said "this is not my format" (as opposed to failing on what it accepted)
         try:
             h.extract(src, m.offset, m.length if m.length is not None else m.info.get("region_len"), ctx, m)
         except LimitExceeded as e:
@@ -275,6 +279,7 @@ class Extractor:
             self.tree.stats.limits_hit.append(f"{h.name}: {e}")
         except NotThisFormat as e:
             err = f"not {h.name}: {e}"
+            weak = True
         except RecursionError:
             err = "recursion limit"
         except MemoryError:
@@ -286,7 +291,7 @@ class Extractor:
         if err:
             ctx.warn(err)
             if not ctx.entries:
-                raise ExtractionFailed(err)
+                raise ExtractionFailed(err, weak=weak)
         return [ctx.entries[r] for r in ctx.order], ctx.meta, ctx.warnings, ctx.consumed
 
     def _run_isolated(self, h: Any, src: Path, m: Match, budget: int) -> tuple[list[Entry], dict[str, Any], list[str], int | None]:
@@ -307,7 +312,7 @@ class Extractor:
         if data.get("limit"):
             self.tree.stats.limits_hit.append(f"{h.name}: {data['limit']}")
         if data.get("error") and not entries:
-            raise ExtractionFailed(data["error"])
+            raise ExtractionFailed(data["error"], weak=str(data["error"]).startswith(f"not {h.name}"))
         warnings = data.get("warnings", [])
         if data.get("limit"):
             warnings.append(f"limit: {data['limit']}")
@@ -457,6 +462,7 @@ class Extractor:
             if ok:
                 if m0.length is not None and node.size - m0.length >= MIN_GAP:
                     self._record_gaps(node, [(m0.length, node.size - m0.length)])
+                self._carve_tail(node, path, depth, queue, m0)
                 self._deep_extract(node, path, depth, queue)
                 return
         if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
@@ -520,6 +526,36 @@ class Extractor:
             return b"Linux version " in data
         except OSError:
             return False
+
+    def _carve_tail(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]], m0: Match) -> None:
+        """What follows a compressed stream inside the same file: a vendor image often holds a compressed kernel and
+        then, back to back, its root filesystem (D-Link and SEAMA firmware: an LZMA kernel, then a squashfs). The
+        stream's own bytes end where the decoder stopped; formats found after that point become children."""
+        h = by_name(m0.handler)
+        start = node.meta.get("gaps", [[None]])[0][0] if node.meta.get("gaps") else None
+        if h.is_filesystem or not isinstance(start, int) or node.size - start < 4096 or depth >= self.limits.max_depth:
+            return
+        matches = [m for m in self.carve(path, node.size) if m.offset >= start]
+        covered: list[tuple[int, int]] = [(0, start)]
+        added = 0
+        for m in matches:
+            end = min(m.offset + m.length if m.length is not None else m.info.get("region_end", node.size), node.size)
+            if end <= m.offset:
+                continue
+            try:
+                sha, n = self.store.put_region(path, m.offset, end - m.offset, limit=self.limits.max_file_bytes)
+            except LimitExceeded:
+                self.tree.stats.limits_hit.append(f"carved region too large in {node.path}")
+                continue
+            child = self.tree.add(path=f"{node.path}/@{m.offset:#x}.{m.fmt}", kind="file", parent=node.id,
+                                  size=n, sha256=sha, root=None,
+                                  meta={"carved_from": node.path, "offset": m.offset, "format_hint": m.fmt})
+            covered.append((m.offset, end))
+            queue.append((child.id, depth + 1))
+            added += 1
+        if added:
+            node.meta["carved_after_stream"] = added
+            self._record_gaps(node, _gaps(covered, node.size))
 
     def _carve_children(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> None:
         matches = self.carve(path, node.size)
@@ -711,6 +747,16 @@ class Extractor:
                 merged.append([off, size])
         node.meta["gaps"] = merged[:4096]
         node.meta["gap_bytes"] = sum(size for _, size in merged)
+        self._gap_entropy(node, [tuple(g) for g in merged])
+
+    def _gap_entropy(self, node: Node, gaps: list[tuple[int, int]]) -> None:
+        """Unexplained bytes that look encrypted or compressed with an unknown scheme: no component can be found
+        inside them, and the report should say so rather than imply they were checked."""
+        hi = _high_entropy_bytes(self.tree.blob_path(node), gaps) if node.sha256 and gaps else 0
+        if hi:
+            node.meta["gap_high_entropy_bytes"] = hi
+        else:
+            node.meta.pop("gap_high_entropy_bytes", None)
 
     def _subtract_gap(self, node: Node, start: int, length: int) -> None:
         gaps = []
@@ -747,6 +793,7 @@ class Extractor:
         if kept:
             node.meta["gaps"] = kept[:4096]
             node.meta["gap_bytes"] = unexplained
+            self._gap_entropy(node, kept)
 
     FILL_CHUNK = 4096
 
@@ -805,6 +852,11 @@ class Extractor:
                     node.fmt = leaf_format(self._head(path)) or "data"
                     node.meta["false_carve"] = msg[:200]
                     self.tree.stats.carve_rejects += 1
+                    if not e.weak and node.size >= 4096 and len(self.tree.stats.carve_failures) < 500:
+                        # the handler accepted the header and then failed (corrupt data, timeout, crashed worker,
+                        # missing tool): content may be hidden here, so it is reported, not silently dropped
+                        self.tree.stats.carve_failures.append(
+                            {"path": node.path, "format": m.fmt, "size": node.size, "reason": msg[:300]})
                     parent = self.tree.nodes[node.parent] if node.parent is not None else None
                     if parent is not None and isinstance(node.meta.get("offset"), int):
                         self._merge_gap(parent, node.meta["offset"], node.size)
@@ -859,10 +911,49 @@ class Extractor:
                 queue.append((child.id, depth + 1))
 
 
+HIGH_ENTROPY_BITS = 7.2  # per byte: LZ-family streams (lz4, lzo) sit near 7.4, xz and encrypted data above 7.9;
+# machine code stays near 6, text and tables lower
+
+
+def shannon_entropy(data: bytes) -> float:
+    if not data:
+        return 0.0
+    import math
+    from collections import Counter
+    n = len(data)
+    return -sum(c / n * math.log2(c / n) for c in Counter(data).values())
+
+
+def _high_entropy_bytes(path: Path, gaps: list[tuple[int, int]], sample: int = 1 << 16, max_gaps: int = 256) -> int:
+    """Total length of the gaps (4 KiB and longer) whose sampled bytes look encrypted or compressed."""
+    total = 0
+    try:
+        with open(path, "rb") as f:
+            for off, ln in gaps[:max_gaps]:
+                if ln < 4096:
+                    continue
+                # up to 16 windows spread over the gap (a big gap mixes code, tables and packed data); the gap
+                # counts for the share of windows that look encrypted or compressed
+                n = max(1, min(16, ln // sample))
+                step = max(sample, ln // n)
+                hi = taken = 0
+                for k in range(n):
+                    pos = off + min(k * step, max(0, ln - sample))
+                    f.seek(pos)
+                    chunk = f.read(min(sample, ln))
+                    taken += 1
+                    hi += shannon_entropy(chunk) >= HIGH_ENTROPY_BITS
+                total += ln * hi // taken
+    except OSError:
+        return 0
+    return total
+
+
 class ExtractionFailed(Exception):
-    def __init__(self, message: str, *, limited: bool = False):
+    def __init__(self, message: str = "", *, limited: bool = False, weak: bool = False):
         super().__init__(message)
         self.limited = limited
+        self.weak = weak  # True: the handler rejected the data as not its format (a false carve)
 
 
 def _avb_image_size(path: Path, size: int) -> int | None:

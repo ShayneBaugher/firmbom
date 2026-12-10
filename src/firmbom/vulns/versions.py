@@ -196,6 +196,81 @@ def cmp_generic(a: str, b: str) -> int:
     return sign
 
 
+# ---------------------------------------------------------------------------------------------------------------
+# rpm (rpmvercmp): [epoch:]version[-release]; alternating digit and letter runs; digits beat letters; "~" sorts
+# before everything (even the end), "^" after the end but before anything else
+
+
+def _rpmvercmp(a: str, b: str) -> int:
+    i = j = 0
+    while i < len(a) or j < len(b):
+        while i < len(a) and not a[i].isalnum() and a[i] not in "~^":
+            i += 1
+        while j < len(b) and not b[j].isalnum() and b[j] not in "~^":
+            j += 1
+        ca, cb = a[i:i + 1], b[j:j + 1]
+        if ca == "~" or cb == "~":
+            if ca != "~":
+                return 1
+            if cb != "~":
+                return -1
+            i += 1
+            j += 1
+            continue
+        if ca == "^" or cb == "^":
+            if not ca:
+                return -1
+            if not cb:
+                return 1
+            if ca != "^":
+                return 1
+            if cb != "^":
+                return -1
+            i += 1
+            j += 1
+            continue
+        if not ca or not cb:
+            break
+        digits = ca.isdigit()
+        k, m = i, j
+        while k < len(a) and (a[k].isdigit() if digits else a[k].isalpha()):
+            k += 1
+        while m < len(b) and (b[m].isdigit() if digits else b[m].isalpha()):
+            m += 1
+        sa, sb = a[i:k], b[j:m]
+        if not sb:  # the other side is the other kind of run: a number is newer than letters
+            return 1 if digits else -1
+        if digits:
+            sa, sb = sa.lstrip("0"), sb.lstrip("0")
+            if len(sa) != len(sb):
+                return 1 if len(sa) > len(sb) else -1
+        if sa != sb:
+            return 1 if sa > sb else -1
+        i, j = k, m
+    if i >= len(a) and j >= len(b):
+        return 0
+    return 1 if i < len(a) else -1
+
+
+def _rpm_split(v: str) -> tuple[int, str, str]:
+    v = v.strip()
+    epoch = 0
+    if ":" in v:
+        e, rest = v.split(":", 1)
+        if e.isdigit():
+            epoch, v = int(e), rest
+    ver, _, rel = v.rpartition("-") if "-" in v else (v, "", "")
+    return epoch, ver, rel
+
+
+def cmp_rpm(a: str, b: str) -> int:
+    ea, va, ra = _rpm_split(a)
+    eb, vb, rb = _rpm_split(b)
+    if ea != eb:
+        return -1 if ea < eb else 1
+    return _rpmvercmp(va, vb) or (_rpmvercmp(ra, rb) if ra and rb else 0)
+
+
 def comparator(scheme: str):
     """The comparison function for an OSV ecosystem or "nvd"."""
     s = scheme.split(":", 1)[0].lower()
@@ -203,4 +278,6 @@ def comparator(scheme: str):
         return cmp_dpkg
     if s == "alpine":
         return cmp_apk
+    if s in ("almalinux", "rocky linux", "red hat", "suse", "opensuse"):
+        return cmp_rpm
     return cmp_generic

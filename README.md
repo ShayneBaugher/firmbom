@@ -50,6 +50,10 @@ virtual tree with file hashes and ownership. Directory scans exclude the work an
      `pom.properties` and jar manifests (version from the jar name as a last resort), Ruby gemspecs, PHP Composer,
      .NET `deps.json`, LuaRocks, ISO/IEC 19770-2 SWID tags, and pkg-config modules on images without a package
      database;
+   - dependency lockfiles (declared, not installed): Cargo.lock, poetry.lock, Pipfile.lock, yarn.lock, pnpm-lock.yaml,
+     composer.lock, Gemfile.lock and Go's `vendor/modules.txt`, merging with the same package found installed;
+   - front-end libraries bundled into JS/CSS: by licence banner, by a versioned file name (`jquery-1.8.3.min.js`) or
+     by the release constant the library defines (`data/js_libs.json`, ~20 libraries);
    - binary metadata: ELF (`DT_NEEDED`, soname, build-id, `.note.package`, `.note.android.ident` NDK release,
      kernel `.modinfo`, QNX `QNX_info`),
      Go build info, Rust `cargo auditable`, PE version resources and Authenticode signers, .NET assembly
@@ -199,10 +203,17 @@ firmbom vulns out/scan.json --vulndb vdb/vulndb.sqlite --cyclonedx vex.cdx.json 
 firmbom vulns out/scan.json --vulndb vdb/new.sqlite --since prev/findings.json --changes-out changes.json
 ```
 
+`firmbom vulns`, `licenses` and `diff` also take CycloneDX and SPDX 2 JSON documents other tools wrote (a
+supplier's SBOM, a container scanner's).
+
 - Packages a distribution installed (`pkg:deb`, `pkg:apk`) are looked up in that release's security tracker
   (OSV `Debian:12`, `Ubuntu:24.04:LTS`, `Alpine:v3.20`) by source package and full version, with dpkg/apk version
   ordering. The tracker knows the distribution's backported fixes, so the NVD's upstream ranges are not applied
-  to them.
+  to them. In another tool's SBOM the source package is the purl's `upstream` qualifier, and when the document
+  lists no operating system the release is the purls' `distro` qualifier (`distro=debian-12`), or `--distro`.
+- An image without a package database still keeps Debian's `/usr/share/doc/<pkg>/changelog.Debian.gz`: its first
+  entry gives the source package and exact package version of the binaries it belongs to, which makes them
+  distribution packages for this lookup.
 - Language packages (`pypi`, `npm`, `golang`, `cargo`, `maven`, `gem`, `composer`, `nuget`, `hex`, `pub`) are
   looked up in their ecosystem's OSV advisories.
 - Everything else with a CPE and a version (binaries identified by their own strings, OpenWrt/Yocto/Buildroot
@@ -233,7 +244,14 @@ firmbom scan fw-1.1.bin -o out/ --vulndb vulndb.sqlite --vex reviewed-1.0.cdx.js
 versions. Each decision applies to the matching reference, including when an advisory affects
 several packages. `--fail-on` and `--fail-on-kev` exit with status 3 when an affected finding meets
 the policy. A scan using these options or `--vex` requires `--vulndb`. The `vulns` and `licenses`
-commands accept firmbom scan JSON and CycloneDX JSON.
+commands accept firmbom scan JSON, CycloneDX JSON and SPDX 2 JSON.
+
+A CVE the NVD has not analysed yet is matched through the CNA's own CPEs and version ranges (`affected` data in the
+feed); NVD criteria for another runtime (`target_sw` node.js, windows, ...) are not matched against native code. A
+Yocto build's `cve-summary.json` (cve-check) is accepted by `--vex`: CVEs its recipes patch (backports) are resolved,
+those it ignores are not affected. On Alpine, CVEs the secdb never mentions are looked up in the NVD at the upstream
+version and the ones it states stay with the tracker. `--fail-on-unrated` also fails the gate on findings with no
+severity (advisories the NVD has not scored).
 
 Continuous monitoring: `firmbom vulns SBOM --vulndb NEW --since FILE` re-matches a stored SBOM against a newer
 database and reports only what changed since an earlier run. `FILE` is a `firmbom vulns -o` findings file or a
@@ -351,6 +369,27 @@ Tool failures are reported for the affected image and the scan continues.
 
 `scan.json` and the HTML report show each recovery's image path, tool, and offset within its parent image.
 They also show remaining gaps and unverified Binwalk signatures. Package versions still require component evidence.
+
+## Measuring accuracy
+
+```
+firmbom compare reference.cdx.json out/sbom.cdx.json --min-recall 0.9 --min-precision 0.8 --min-version-exact 0.9
+```
+
+`compare` reports two views. The lenient one (`recall`, `version_accuracy_of_found`) lets one of our components
+answer several reference rows and counts a version prefix as agreement. The strict one is a one-to-one assignment,
+best pairs first: `recall_strict`, `precision` (every component of ours that no reference row claims counts against
+it), `f1`, the exact and the prefix share of versions, and whether CPE vendor:product and purl names agree with the
+reference. The `--min-*` options exit with status 3 below a floor, for CI. A package database's own SBOM measures
+parsing, not detection: use a reference whose truth is independent of what the scan reads (a package list for an
+image whose database was removed, a build manifest, a hand-assessed set).
+
+`--partition tune|heldout` scores a stable hash split of the component names: tune signatures and rules against the
+four fifths, and check the held-out fifth to see whether a gain carries over to names nobody looked at.
+
+A scan states what it could not look at: `scan.json` has `completeness` (containers not extracted, carved containers
+that failed to unpack, limits hit, UPX-packed executables, unexplained bytes and how many of them look encrypted or
+compressed) and `carve_failures`, and the command prints an `incomplete:` line. Components inside those containers are not in the SBOM.
 
 ## Limits
 
