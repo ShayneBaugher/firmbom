@@ -49,6 +49,11 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         if not p.is_file():
             print(f"firmbom: {p}: no such OpenWrt index pack", file=sys.stderr)
             return 2
+    code_packs = [Path(p) for p in (getattr(a, "code_pack", None) or [])]
+    for p in code_packs:
+        if not p.is_file():
+            print(f"firmbom: {p}: no such code-level reference pack", file=sys.stderr)
+            return 2
     known = None
     if getattr(a, "known_files", None):
         from .known_files import load as kb_load, merge as kb_merge
@@ -73,7 +78,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     try:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known,
                    debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None,
-                   exclude=(out,), deep_extract=a.deep_extract, openwrt_packs=openwrt_packs)
+                   exclude=(out,), deep_extract=a.deep_extract, openwrt_packs=openwrt_packs,
+                   code_packs=code_packs)
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
@@ -795,6 +801,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--openwrt-index", nargs="+", metavar="FILE",
                    help="extra OpenWrt file-list packs (tools/build_openwrt_index.py --scope tree), loaded after the "
                         "bundled pack and FIRMBOM_OPENWRT_INDEX; the scan records the pack hash it used")
+    s.add_argument("--code-pack", nargs="+", metavar="FILE",
+                   help="extra code-level reference packs (tools/build_code_pack.py), loaded after the bundled pack "
+                        "and FIRMBOM_CODE_PACK")
     s.add_argument("--debuginfod", nargs="+", metavar="URL",
                    help="identify ELF files by build ID through these debuginfod servers (e.g. "
                         "https://debuginfod.ubuntu.com). Sends the build IDs to the servers: public builds only")

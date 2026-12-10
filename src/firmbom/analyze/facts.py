@@ -28,6 +28,10 @@ class FactCache:
         self.kernel_configs: list[dict] = []
         # what the applicability checks read (firmbom.applic.facts): kernel export tables, platform, ...
         self.applicability: dict[str, Any] = {}
+        # optional capabilities a detector could not use (name -> status): recorded in the scan's info
+        self.optional_capabilities: dict[str, dict[str, Any]] = {}
+        # extra code-level reference packs named on the command line (detectors.code_match)
+        self.code_packs: list = []
 
     def _guard(self, kind: str, node: Node, *call: Any) -> Any:
         try:

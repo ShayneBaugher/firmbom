@@ -528,7 +528,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
          isolate: bool = True, known_files: dict[str, Any] | None = None,
          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
-         openwrt_packs: list[Path] | None = None) -> ScanResult:
+         openwrt_packs: list[Path] | None = None, code_packs: list[Path] | None = None) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -536,6 +536,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     t_extract = time.monotonic() - t0
     view = ScanView(tree)
     facts = FactCache(view)
+    facts.code_packs = list(code_packs or [])
     errors: list[dict[str, Any]] = list(tree.stats.errors)
     timings: dict[str, float] = {}
     cands = run_all(view, facts, errors, timings)
@@ -590,6 +591,9 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         "elf_architectures": ", ".join(f"{k}:{v}" for k, v in plat["elf_architectures"].items()),
     }
     info["cpe_unmapped"] = cpe_unmapped(comps)  # open-source components with no CPE and no purl-keyed identity
+    # optional capabilities that were not available (e.g. Capstone for code-level matching) say so here
+    if facts.optional_capabilities:
+        info["optional_capabilities"] = dict(sorted(facts.optional_capabilities.items()))
     if deep_extract:
         recovered = set()
         payloads = 0
