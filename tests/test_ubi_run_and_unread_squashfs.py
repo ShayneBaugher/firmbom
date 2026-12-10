@@ -133,6 +133,22 @@ def test_unexplained_firmware_member_is_reported_as_unknown_format(tmp_path: Pat
     assert r.info["scan_status"] == "partial"
 
 
+def test_unexplained_regions_are_described_only_when_every_window_is_high_entropy(tmp_path: Path):
+    from types import SimpleNamespace
+
+    from firmbom.scan import _unexplained_entropy
+
+    p = tmp_path / "mixed.bin"
+    p.write_bytes(_rand(b"hi", 128 * 1024) + b"\x00" * (128 * 1024))
+    view = SimpleNamespace(tree=SimpleNamespace(blob_path=lambda n: p))
+    high = SimpleNamespace(meta={"gaps": [[0, 128 * 1024]]}, sha256="a")
+    flat = SimpleNamespace(meta={"gaps": [[128 * 1024, 128 * 1024]]}, sha256="a")
+    got = _unexplained_entropy(view, high)
+    assert got is not None and got["bytes"] == 128 * 1024 and got["min"] >= 7.5
+    assert _unexplained_entropy(view, flat) is None
+    assert _unexplained_entropy(view, SimpleNamespace(meta={"gaps": []}, sha256="a")) is None
+
+
 def test_entropy_helpers_measure_uniform_and_flat_data(tmp_path: Path):
     assert byte_entropy(bytes(range(256)) * 4) == 8.0
     assert byte_entropy(b"\x00" * 1000) == 0.0

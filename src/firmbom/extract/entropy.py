@@ -24,7 +24,7 @@ def byte_entropy(data: bytes) -> float:
     for b in data:
         counts[b] += 1
     n = len(data)
-    return -sum(c / n * math.log2(c / n) for c in counts if c)
+    return max(0.0, -sum(c / n * math.log2(c / n) for c in counts if c))  # 0.0, not -0.0, for one repeated value
 
 
 def window_summary(f: BinaryIO, offset: int, length: int, *, window: int = WINDOW, limit: int = LIMIT) -> dict:

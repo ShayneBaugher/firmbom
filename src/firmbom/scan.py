@@ -539,16 +539,18 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
                 and _opaque_blob(view, node)
                 and not _owned_by_identified(node.path, extra["file_owner"], components)):
             pct = 100.0 * gap / max(1, node.size or 0)
-            warnings = [*warnings, f"{gap} bytes ({pct:.1f}%) not explained by any format"]
+            # the unexplained bytes are data of a format nothing here decodes (the reason class "unknown format");
+            # when every window of them is high-entropy, the measurement is stated (not claimed as compressed or
+            # ciphered). The generic line stays after it, as it always was.
             unknown = _unexplained_entropy(view, node)
+            text = f"unknown format: {gap} bytes ({pct:.1f}%) of data that no format explains"
             if unknown is not None:
-                # the unexplained regions are measured: uniformly high-entropy data with no known magic is a
-                # format the tool does not decode (compressed or ciphered; not claimed as either here)
-                warnings = [*warnings, f"unknown format: {unknown['bytes']} bytes of high-entropy data with no "
-                                       f"known magic (window entropy min {unknown['min']} bits per byte over "
-                                       f"{unknown['windows']} windows of 64 KiB); not decoded"]
+                text += (f"; high-entropy with no known magic (window entropy min {unknown['min']} bits per byte "
+                         f"over {unknown['windows']} windows of 64 KiB); not decoded")
+            warnings = [*warnings, text, f"{gap} bytes ({pct:.1f}%) not explained by any format"]
             has_gap = True
-        if node.meta.get("unknown_blob") and not node.extracted and node.size:
+        if (node.meta.get("unknown_blob") and not node.extracted and node.size
+                and not _owned_by_identified(node.path, extra["file_owner"], components)):
             # no format and no carved magic: the whole blob is unknown data, and the measured entropy says what
             # kind of data it looks like (uniform high entropy: compressed or encrypted; not decoded here)
             with open(view.tree.blob_path(node), "rb") as fh:

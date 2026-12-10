@@ -471,16 +471,16 @@ class Extractor:
         self._deep_extract(node, path, depth, queue, opaque=True)
 
     def _firmware_level(self, node: Node) -> bool:
-        """True for the input file itself and for a member of an archive (a vendor update zip's image), the two
-        places where an unidentified blob is the firmware. Members of an extracted filesystem are not."""
-        if node.parent is None:
-            return True  # the input file itself
-        parent = node.parent
-        while self.tree.nodes[parent].kind == "dir":  # an archive's own folders; a scanned directory is no firmware
-            parent = self.tree.nodes[parent].parent
-            if parent is None:
+        """True when the blob is not inside an extracted file system: the input file, an archive's member (a vendor
+        update zip's image), or what a compression layer decoded from those. A blob inside a file system tree
+        (a squashfs rootfs, a scanned directory) is an ordinary file of that tree and is not claimed here."""
+        anc = node.parent
+        while anc is not None:
+            n = self.tree.nodes[anc]
+            if n.meta.get("is_root") and n.fmt not in ("zip", "tar"):
                 return False
-        return self.tree.nodes[parent].fmt in ("zip", "tar")
+            anc = n.parent
+        return True
 
     def _appended_archive(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> bool:
         """An archive appended to an executable (PyInstaller one-file apps): its members become children,
@@ -816,6 +816,11 @@ class Extractor:
                 if warnings:
                     node.meta["warnings"] = warnings[:20]
                 self._unextracted(node, m.fmt, "handler produced no entries")
+                return False
+            if not entries and h.is_filesystem:
+                # a file system the reader accepted but could not list: an empty tree would otherwise read as a
+                # complete extraction (the reason class of an unread layout is unknown format)
+                self._unextracted(node, m.fmt, f"unknown format: {m.fmt} image accepted, but no file could be read")
                 return False
             if not any(w.startswith("limit:") for w in warnings):
                 self._done_blobs[cache_key] = (entries, meta, warnings, consumed)
