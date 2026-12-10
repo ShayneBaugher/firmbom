@@ -44,8 +44,10 @@ from . import _tiers
 CORPUS = "F"
 A_CORPUS = "A"
 BASELINES = ("grype", "trivy")
-# the vulnerability database firmbom scores with; FIRMBOM_F_VULNDB overrides it (for an extended copy)
-VULNDB = os.environ.get("FIRMBOM_F_VULNDB") or r"D:\firmbom-work\tmp\vulndb-all.sqlite"
+# the vulnerability database firmbom scores with; FIRMBOM_F_VULNDB overrides it (for an extended copy). It is built
+# from feeds fetched on the day the tracker truth was downloaded (2026-12-10): a database older than the truth calls
+# CVEs affected that the tracker already lists as fixed, and the reverse; refresh both together (see the ledger)
+VULNDB = os.environ.get("FIRMBOM_F_VULNDB") or r"D:\firmbom-work\vulndb-20261210\vulndb.sqlite"
 
 
 # image architecture names (Docker platform style) -> the distribution's own architecture names

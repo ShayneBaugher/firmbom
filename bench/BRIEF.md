@@ -24,7 +24,9 @@ Read `bench/README.md` and `bench/common.py` first. They define the contract; fo
   `sbom.cdx.json`, `sbom.spdx.json`, and `tree.jsonl` (one JSON object per extracted file: `path`, `sha256`,
   `size`, `component` owning it, and more). Inspect a real output before writing a scorer; run one scan on a
   small item first.
-- The vulnerability database is `D:\firmbom-work\tmp\vulndb-all.sqlite` (pass `--vulndb` to the scan).
+- The vulnerability database is `D:\firmbom-work\tmp\vulndb-all.sqlite` (pass `--vulndb` to the scan). Corpus F
+  scores with `D:\firmbom-work\vulndb-20261210\vulndb.sqlite`, fetched the same day as F's tracker truth; refresh
+  the two together.
 - Do not commit, push, stash or switch branches. The coordinator reviews and commits.
 - Never delete anything under `D:\firmbom-bench\results` or `D:\firmbom-bench\runs` (other corpora's scores and
   cached scans live there); clean only your own scratch under `D:\firmbom-bench\tmp\`.
