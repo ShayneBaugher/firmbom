@@ -125,10 +125,19 @@ def _firmbom_reports(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str
     return reports, len(unmapped_rows)
 
 
-def _attributed(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str, set[str]], list[tuple[str, str, str]]]:
-    """Attributed reports per truth package, and the unmapped findings as (CVE, component name, component ref)."""
+def _distro_of(item: str) -> str:
+    """The distribution an item belongs to (debian12-amd64 -> debian, ubuntu2204-armv7 -> ubuntu)."""
+    return next((d for d in ("debian", "ubuntu") if item.startswith(d)), "other")
+
+
+def _attributed(run: Path, counted: list[dict[str, Any]], exclude_possible: bool = False
+                ) -> tuple[dict[str, set[str]], list[tuple[str, str, str]]]:
+    """Attributed reports per truth package, and the unmapped findings as (CVE, component name, component ref).
+    ``exclude_possible``: the "affected" tier only (V2/K5: a finding "possibly_affected" is left out)."""
     scan = _tiers.load_scan(run / "scan.json")
     findings = (scan.get("vulnerabilities") or {}).get("findings") or []
+    if exclude_possible:
+        findings = [fd for fd in findings if fd.get("tier") != "possibly_affected"]
     _, owner = load_firmbom(run)
     comp_to_pkgs: dict[str, set[str]] = {}
     for p in counted:
@@ -294,6 +303,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     base_key = "not-run" if off else _baseline_key()
     per_item: dict[str, Any] = {}
     agg: dict[str, dict[str, Any]] = {}
+    by_distro: dict[str, dict[str, dict[str, int]]] = {}
     all_causes: list[str] = []
     cve_findings_total = unscored_total = 0
     unscored_by_name: dict[str, dict[str, Any]] = {}
@@ -311,6 +321,13 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
             common.run_firmbom(img, run, args=["--vulndb", VULNDB] + _known_files_args(item))
         reports, unmapped_rows = _attributed(run, counted)
         unmapped = len(unmapped_rows)
+        # V2/K5 tiers per distribution: the affected tier alone, and both tiers together (the headline)
+        reports_aff, _unused = _attributed(run, counted, exclude_possible=True)
+        for tier_name, rep in (("affected", reports_aff), ("both", reports)):
+            m = _metrics(rep, counted, vt, False, set())
+            slot = by_distro.setdefault(_distro_of(item), {}).setdefault(tier_name, {"tp": 0, "fp": 0, "fn": 0})
+            for k in ("tp", "fp", "fn"):
+                slot[k] += m[k]
         scan_doc = ms.load_scan(run)
         idx = ms.component_index(scan_doc)
         _, owner = load_firmbom(run)
@@ -382,10 +399,18 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         # M5: firmbom CVE findings whose component maps to no counted package (not scored either way)
         "F.unscored_findings_share": (round(unscored_total / cve_findings_total, 4) if cve_findings_total else None),
     }
+    for distro, tiers_ in by_distro.items():
+        for tier_name, c in tiers_.items():
+            p = c["tp"] / (c["tp"] + c["fp"]) if c["tp"] + c["fp"] else 0.0
+            r = c["tp"] / (c["tp"] + c["fn"]) if c["tp"] + c["fn"] else 0.0
+            tiers_[tier_name] = {**c, "precision": p, "recall": r}
+            metrics[f"F.{distro}.{tier_name}.precision"] = p
+            metrics[f"F.{distro}.{tier_name}.recall"] = r
     top_unscored = sorted(({"component": k, "findings": v["findings"], "cves": len(v["cves"])}
                            for k, v in unscored_by_name.items()), key=lambda r: (-r["findings"], r["component"]))
     scorecard.save_result(split, commit, "F", metrics, {
         "items": sorted(per_item), "strict": strict, "with_unimportant": variant_all, "baseline_runs": base_key,
+        "by_distro": by_distro,  # "affected" tier alone, and "both" tiers, per distribution (V2/K5)
         "per_item": per_item, "cutoff": cutoff.isoformat(),
         "miss_causes": ms.cause_table(all_causes),
         "miss_definition": "one per truth CVE missed by firmbom in the strict variant (package-attributed)",

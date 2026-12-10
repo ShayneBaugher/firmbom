@@ -611,7 +611,30 @@ def save(path: Path, db: dict[str, Any]) -> None:
     for part in ("links", "build_ids"):
         if db.get(part):
             doc[part] = {k: db[part][k] for k in sorted(db[part])}
+    if db.get("distribution"):
+        # which release the packages are (K5): {"namespace", "release", "version", "arch"}; a pack has one
+        doc["distribution"] = db["distribution"]
     Path(path).write_text(json.dumps(doc, indent=0, sort_keys=True), encoding="utf-8", newline="\n")
+
+
+def shipped_index(db: dict[str, Any]) -> dict[str, set[str]]:
+    """Source package -> the source versions the database's packages were built as (K5: what a release ships).
+
+    A record names its source package by ``source`` (the binary name when it has none) and its source version by
+    ``source_version`` (its own version when that is absent). Ambiguous entries carry no record and count for nothing."""
+    out: dict[str, set[str]] = {}
+    for part in ("files", "links", "build_ids"):
+        for entry in (db.get(part) or {}).values():
+            if not isinstance(entry, dict):
+                continue
+            for rec in entry["alternatives"] if "alternatives" in entry else [entry]:
+                if not isinstance(rec, dict) or not rec.get("name"):
+                    continue
+                src = (rec.get("source") or rec["name"]).lower()
+                out.setdefault(src, set()).add(rec.get("source_version") or rec.get("version") or "")
+    for vs in out.values():
+        vs.discard("")
+    return {k: v for k, v in out.items() if v}
 
 
 def load(path: Path) -> dict[str, Any]:
