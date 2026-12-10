@@ -767,9 +767,10 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         parts = n.path.split("/")
         rec = next((links[k] for i in range(1, len(parts))
                     for k in [link_key("/".join(parts[i:]), n.link_target or "")] if k in links), None)
-        if rec is not None:
+        alts = _alts_of_path(rec)  # none for an entry that is not a record (an ambiguous link names nothing)
+        if alts:
             rec_of[n.path] = rec
-            pending.append((n, _same_time(rec["alternatives"] if "alternatives" in rec else [rec], mtime(n))))
+            pending.append((n, _same_time(alts, mtime(n))))
     while pending:  # until no symlink is added: a link to a link (lld -> lld-18 -> ../lib/llvm-18/bin/lld)
         left = []
         for n, alts in pending:
