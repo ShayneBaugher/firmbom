@@ -144,8 +144,71 @@ def _version_key(v: str) -> tuple[int, ...]:
     return tuple(out)
 
 
+_SHN_UNDEF, _SHN_ABS = 0, 0xFFF1
+_SHT_SYMTAB, _SHT_NOBITS, _SHF_ALLOC = 2, 8, 0x2
+
+
+def _elf_loaded(data: bytes) -> set[bytes] | None:
+    """The strings of an ELF file that are in the program itself: NUL-delimited strings of its loaded sections, and
+    the names of the symbols it defines in a section. None when ``data`` is not an ELF file with section headers
+    (the caller then takes every string of the file).
+
+    Left out on purpose: debug sections and string tables, which name every type, enumerator and function a header
+    declared whether or not any code of it was compiled in; undefined symbols; and absolute symbols, which on
+    microcontrollers are addresses of ROM functions given by linker scripts, not code of the image."""
+    import struct
+
+    if len(data) < 52 or data[:4] != b"\x7fELF" or data[4] not in (1, 2) or data[5] not in (1, 2):
+        return None
+    is64, e = data[4] == 2, "<" if data[5] == 1 else ">"
+    try:
+        if is64:
+            shoff, = struct.unpack_from(e + "Q", data, 0x28)
+            shentsize, shnum = struct.unpack_from(e + "HH", data, 0x3A)
+        else:
+            shoff, = struct.unpack_from(e + "I", data, 0x20)
+            shentsize, shnum = struct.unpack_from(e + "HH", data, 0x2E)
+    except struct.error:
+        return None
+    if not shoff or not shnum or shentsize < (64 if is64 else 40) or shoff + shentsize * shnum > len(data):
+        return None  # no section headers, or they lie beyond what was read
+    secs = []
+    for i in range(shnum):
+        p = shoff + i * shentsize
+        if is64:
+            _n, typ, flags, _a, off, size, link, _info, _al, entsize = struct.unpack_from(e + "IIQQQQIIQQ", data, p)
+        else:
+            _n, typ, flags, _a, off, size, link, _info, _al, entsize = struct.unpack_from(e + "IIIIIIIIII", data, p)
+        secs.append((typ, flags, off, size, link, entsize))
+    out: set[bytes] = set()
+    for typ, flags, off, size, _link, _es in secs:
+        if flags & _SHF_ALLOC and typ != _SHT_NOBITS and size:
+            for s in set(data[off:off + size].split(b"\x00")):
+                if 4 <= len(s) <= 200:
+                    out.add(s)
+    for typ, _flags, off, size, link, entsize in secs:
+        if typ != _SHT_SYMTAB or link >= len(secs):
+            continue
+        soff, ssize = secs[link][2], secs[link][3]
+        strtab = data[soff:soff + ssize]
+        step = entsize or (24 if is64 else 16)
+        for p in range(off, min(off + size, len(data)) - step + 1, step):
+            if is64:
+                name, _info, _other, shndx = struct.unpack_from(e + "IBBH", data, p)
+            else:
+                name, _value, _size, _info, _other, shndx = struct.unpack_from(e + "IIIBBH", data, p)
+            if shndx in (_SHN_UNDEF, _SHN_ABS) or not name or name >= len(strtab):
+                continue
+            end = strtab.find(b"\x00", name)
+            s = strtab[name:end if end >= 0 else len(strtab)]
+            if 4 <= len(s) <= 200:
+                out.add(s)
+    return out
+
+
 def _image_strings(view) -> tuple[set[bytes], dict[bytes, list[str]]]:
-    """NUL-delimited strings of the image's files, and the paths that carry them."""
+    """The strings of the image's files that can show a component's code is in it, and the paths that carry them:
+    NUL-delimited strings of a raw image; for an ELF file only those of the program itself (``_elf_loaded``)."""
     strs: set[bytes] = set()
     where: dict[bytes, list[str]] = {}
     for sha, nodes in view.unique_leaf_files().items():
@@ -156,10 +219,12 @@ def _image_strings(view) -> tuple[set[bytes], dict[bytes, list[str]]]:
             data = view.read(node, SCAN_LIMIT)
         except OSError:
             continue
-        for s in set(data.split(b"\x00")):
-            if 4 <= len(s) <= 200:
-                strs.add(s)
-                where.setdefault(s, []).append(node.path)
+        found = _elf_loaded(data)
+        if found is None:
+            found = {s for s in set(data.split(b"\x00")) if 4 <= len(s) <= 200}
+        for s in sorted(found):
+            strs.add(s)
+            where.setdefault(s, []).append(node.path)
     return strs, where
 
 
