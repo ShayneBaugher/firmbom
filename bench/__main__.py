@@ -104,6 +104,9 @@ def main(argv: list[str] | None = None) -> int:
             # thresholds are tried on the tuning split only; a gate run uses the ones committed in the source
             print("gate: unset FIRMBOM_FP_THRESHOLDS; commit the chosen thresholds instead", file=sys.stderr)
             return 2
+        if os.environ.get("FIRMBOM_BENCH_BASELINES", "").strip():
+            print("gate: unset FIRMBOM_BENCH_BASELINES; a gate run scores the baselines too", file=sys.stderr)
+            return 2
         label = with_kb(commit)
         for corpus in a.corpora or []:
             _mod("scorers", corpus).score("heldout", label)

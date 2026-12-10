@@ -33,6 +33,9 @@ claimed from **held-out** items, from a **clean commit**, and every gate run is 
    `A.wrong_rate_not_exact`) are computed over the rest. A gain that shows only in the exact-known column is a
    lookup gain, not a detection gain. Corpus A2 (the same packages rebuilt from source with another compiler and
    flags, so hashes and build IDs differ and strings stay) is where the fingerprint layer is measured.
+   Tuning-only switches, refused by `gate`: `FIRMBOM_FP_THRESHOLDS` (fingerprint thresholds, JSON) and
+   `FIRMBOM_BENCH_BASELINES=off` (corpus A without the Syft and Trivy runs, which need Docker; the margin metric
+   is then not computed). A run with a fingerprint pack is labelled `+fp-<id>`, with threshold overrides `+th-<id>`.
 
 ## Corpora
 

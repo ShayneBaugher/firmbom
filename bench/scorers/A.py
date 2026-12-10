@@ -30,6 +30,7 @@ A.licence_unknown_rate (share of ok packages whose component has no licence), A.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import time
@@ -400,7 +401,10 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     inside the detail for the margin."""
     if tool != "firmbom":
         raise ValueError("A scorer computes firmbom metrics; baselines run inside it")
-    details = [score_item(i, img, tr, commit) for i, img, tr in _items(split)]
+    # FIRMBOM_BENCH_BASELINES=off: tuning runs that compare firmbom with itself (knowledge base off and on) do
+    # not need Syft and Trivy, which run in Docker; the margin metric is then left out. The gate refuses it.
+    with_base = os.environ.get("FIRMBOM_BENCH_BASELINES", "").strip().lower() != "off"
+    details = [score_item(i, img, tr, commit, baselines=with_base) for i, img, tr in _items(split)]
     counted = sum(d["counted"] for d in details)
     tally: dict[str, int] = {}
     unknown_ok = ok_total = 0
@@ -415,15 +419,18 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     wrong = tally.get("wrong_version", 0) + tally.get("misnamed", 0)
     recall = ok / counted if counted else 0.0
     best_base = 0.0
-    for tool_name in BASELINES:
+    for tool_name in BASELINES if with_base else ():
         tot = sum(d[f"baseline_{tool_name}"]["ok"] for d in details)
         best_base = max(best_base, tot / counted if counted else 0.0)
     metrics = {
         "A.name_version_recall": recall,
         "A.wrong_rate": wrong / counted if counted else 0.0,
         "A.licence_unknown_rate": unknown_ok / ok_total if ok_total else 0.0,
-        "A.recall_margin_vs_best_open": recall - best_base,
     }
+    if with_base:
+        metrics["A.recall_margin_vs_best_open"] = recall - best_base
+    else:
+        best_base = None
     binaries = sum(d["binaries"] for d in details)
     phantom_n = sum(len(d["phantoms"]) for d in details)
     metrics["A.phantom_per_100_binaries"] = ms.phantom_metric(phantom_n, binaries)
