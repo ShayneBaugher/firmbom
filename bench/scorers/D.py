@@ -7,11 +7,18 @@ ELF (a second view, in the detail only). Components come from ``scan.json``. The
 ``esp-idf-sbom``).
 
 Metrics (pooled over the split's items, headline image):
-  D.module_recall  = manifest modules found by name / manifest modules
-  D.wrong_rate     = wrong reported components / reported components that are not toolchain runtime
+  D.module_recall          = found / manifest modules whose presence in the view is yes or unknown
+  D.module_recall_build    = found / all manifest modules (the figure before presence; kept for comparison)
+  D.presence_unknown_share = unknown / (yes + unknown) over the manifest modules
+  D.wrong_rate             = wrong reported components / reported components that are not toolchain runtime
 
-A wrong component is a reported module whose version contradicts the manifest, or a reported module that the
-manifest does not list (toolchain runtime such as newlib, picolibc and libgcc is neutral in both).
+Presence (corpora/_d_presence.py) is per view: a module the image does not contain (presence no) is not in the
+recall denominator, and a reported component of such a module is a wrong claim ("claims a component the image does
+not contain"). The ELF view is in the detail (elf_view).
+
+A wrong component is a reported module whose version contradicts the manifest, a reported module that the
+manifest does not list, or one whose presence is no (toolchain runtime such as newlib, picolibc and libgcc is neutral
+in both).
 The detail keeps the per-family and per-target breakdowns, the ELF view, per-item counts and the wrong examples.
 """
 
@@ -51,10 +58,7 @@ def _analyse(item: str, truth: dict[str, Any], comps: list[dict[str, Any]], res:
              ) -> tuple[list[str], list[dict[str, Any]]]:
     """M2 causes of the modules not found (one cause each), and M4 labels of the reported components."""
     causes = []
-    for p in res["per_module"]:
-        if p["found"]:
-            continue
-        key = p["key"]
+    for key in res["missing"]:  # modules in the view's denominator (yes or unknown) that are not reported
         elsewhere = any(m.canonical(s.rsplit("/", 1)[-1].split("@", 1)[0]) == key
                         for c in comps for s in c["contains"])
         causes.append("wrong_owner" if elsewhere else "undetermined")
@@ -69,8 +73,8 @@ def _analyse(item: str, truth: dict[str, Any], comps: list[dict[str, Any]], res:
         if (c["type"] == "cryptographic-asset"):
             continue
         key = m.canonical(c["name"])
-        if key not in truth_keys:
-            label = "wrong"
+        if key not in truth_keys or res["key_state"].get(key) == "no":
+            label = "wrong"  # not a manifest module, or a module the image does not contain in this view
         else:
             verdict = min((m.version_verdict(c["version"], tv) for tv in truth_keys[key]), key=rank.__getitem__)
             if verdict == "unknown":
@@ -89,10 +93,18 @@ def _usable(truth: dict[str, Any], comps: list[dict[str, Any]]) -> list[dict[str
 def _sum(parts: list[dict[str, Any]]) -> dict[str, Any]:
     found = sum(p["found"] for p in parts)
     total = sum(p["total"] for p in parts)
+    found_all = sum(p["found_all"] for p in parts)
+    total_all = sum(p["total_all"] for p in parts)
     wrong = sum(p["wrong"] for p in parts)
     answered = sum(p["answered"] for p in parts)
-    return {"found": found, "total": total, "wrong": wrong, "answered": answered,
+    yes = sum(p["yes"] for p in parts)
+    no = sum(p["no"] for p in parts)
+    unknown = sum(p["unknown"] for p in parts)
+    return {"found": found, "total": total, "found_all": found_all, "total_all": total_all,
+            "wrong": wrong, "answered": answered, "yes": yes, "no": no, "unknown": unknown,
             "module_recall": round(found / total, 4) if total else None,
+            "module_recall_build": round(found_all / total_all, 4) if total_all else None,
+            "presence_unknown_share": round(unknown / (yes + unknown), 4) if (yes + unknown) else None,
             "wrong_rate": round(wrong / answered, 4) if answered else None}
 
 
@@ -106,6 +118,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
     head_parts: list[dict[str, Any]] = []
     all_causes: list[str] = []
     all_labels: list[dict[str, Any]] = []
+    presence_claims: list[dict[str, Any]] = []
     elf_parts: list[dict[str, Any]] = []
     by_family: dict[str, list[dict[str, Any]]] = {}
     by_target: dict[str, list[dict[str, Any]]] = {}
@@ -113,7 +126,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
         truth = json.loads(tp.read_text(encoding="utf-8"))
         run = _run(item, img, commit, "headline")
         head_comps = _components(run)
-        res = m.match_components(truth["modules"], _usable(truth, head_comps))
+        res = m.match_components(truth["modules"], _usable(truth, head_comps), "headline")
         item_causes, item_labels = _analyse(item, truth, head_comps, res)
         all_causes += item_causes
         all_labels += item_labels
@@ -123,27 +136,44 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
         elf_rec: dict[str, Any] = {}
         if truth.get("elf"):
             elf_run = _run(item, Path(tp.parent / truth["elf"]), commit, "elf")
-            elf_res = m.match_components(truth["modules"], _usable(truth, _components(elf_run)))
+            elf_res = m.match_components(truth["modules"], _usable(truth, _components(elf_run)), "elf")
             elf_parts.append(elf_res)
             elf_rec = {"found": elf_res["found"], "total": elf_res["total"], "wrong": elf_res["wrong"],
-                       "answered": elf_res["answered"], "wrong_examples": elf_res["wrong_examples"][:10]}
+                       "answered": elf_res["answered"], "yes": elf_res["yes"], "no": elf_res["no"],
+                       "unknown": elf_res["unknown"], "missing": elf_res["missing"],
+                       "excluded": elf_res["excluded"],
+                       "presence_claims": [w for w in elf_res["wrong_examples"] if "presence" in w]}
+        claims = [w for w in res["wrong_examples"] if "presence" in w]
+        presence_claims.extend({"item": item, "view": "headline", **w} for w in claims)
         per_item[item] = {"family": truth["family"], "headline": truth["headline"],
-                          "found": res["found"], "total": res["total"], "wrong": res["wrong"],
-                          "answered": res["answered"], "missing": [p["key"] for p in res["per_module"]
-                                                                 if not p["found"]][:20],
-                          "wrong_examples": res["wrong_examples"][:10], "elf_view": elf_rec,
-                          "scan_components": len(_components(run))}
+                          "found": res["found"], "total": res["total"], "found_all": res["found_all"],
+                          "total_all": res["total_all"], "wrong": res["wrong"], "answered": res["answered"],
+                          "yes": res["yes"], "no": res["no"], "unknown": res["unknown"],
+                          "missing": res["missing"], "excluded": res["excluded"],
+                          "presence_claims": claims,
+                          "wrong_examples": [w for w in res["wrong_examples"] if "presence" not in w][:10],
+                          "elf_view": elf_rec, "scan_components": len(_components(run))}
     overall = _sum(head_parts)
+    elf_overall = _sum(elf_parts) if elf_parts else None
     metrics: dict[str, float] = {}
     if overall["module_recall"] is not None:
         metrics["D.module_recall"] = overall["module_recall"]
+    if overall["module_recall_build"] is not None:
+        metrics["D.module_recall_build"] = overall["module_recall_build"]
+    if overall["presence_unknown_share"] is not None:
+        metrics["D.presence_unknown_share"] = overall["presence_unknown_share"]
     if overall["wrong_rate"] is not None:
         metrics["D.wrong_rate"] = overall["wrong_rate"]
     detail = {
         "split": split, "commit": commit, "tool": TOOL, "items": sorted(i for i, _, _ in items),
         "firmbom_args": "-w only (default options)",
+        "denominator": ("D.module_recall = found / keys with presence yes or unknown in the view; "
+                        "D.module_recall_build = found / all manifest keys; D.presence_unknown_share = "
+                        "unknown / (yes + unknown); wrong also counts a reported key whose presence is no"),
         "headline": overall,
-        "elf_view": _sum(elf_parts) if elf_parts else None,
+        "elf_view": elf_overall,
+        "presence_claims": presence_claims,
+        "elf_presence_claims_count": sum(len(p["elf_view"].get("presence_claims", [])) for p in per_item.values()),
         "by_family": {k: _sum(v) for k, v in by_family.items()},
         "by_target": {k: _sum(v) for k, v in by_target.items()},
         "per_item": per_item,
