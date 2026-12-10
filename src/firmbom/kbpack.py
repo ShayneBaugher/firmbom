@@ -10,8 +10,9 @@ the pack changes where the records live, never what they say.
 Layout:
 
 * ``meta(key, value)``: ``format`` (``firmbom-kb/2``), ``created``, ``generator`` and free-form source notes.
-* ``pkgs(id, json)``: one row per distinct package entry (name, version, type, namespace, source) without the
-  per-file fields; a suite's records name a few thousand packages for millions of files.
+* ``pkgs(id, json)``: one row per distinct package entry (name, version, type, namespace, source, and any other
+  field the builder recorded, such as arch) without the per-file fields; a suite's records name a few thousand
+  packages for millions of files.
 * ``recs(id, json)``: one row per distinct record, a JSON list of ``[pkg id, installed file name, mtime]``
   (alternatives when several); id 0 is the ``ambiguous`` marker (more than ``MAX_ALTERNATIVES`` packages).
 * ``files(k, rec)``: SHA-256 (32 bytes) -> record; ``build_ids(k, rec)``: build ID bytes -> record;
@@ -34,7 +35,7 @@ from . import known_files as kf
 FORMAT = "firmbom-kb/2"
 SUFFIX = ".kb"
 PARTS = ("files", "build_ids", "links")
-_PKG_FIELDS = ("name", "version", "type", "namespace", "source")
+_FILE_FIELDS = ("file", "mtime")
 _BATCH = 500  # keys per IN (...) query: below SQLite's default variable limit on every supported version
 
 
@@ -92,7 +93,8 @@ class PackWriter:
         self.con.execute("INSERT OR REPLACE INTO meta(key, value) VALUES (?, ?)", (key, value))
 
     def _pkg(self, e: dict) -> int:
-        p = {k: e[k] for k in _PKG_FIELDS if e.get(k)}
+        # every field of the entry except the per-file ones (arch, source_version... are kept as written)
+        p = {k: v for k, v in e.items() if k not in _FILE_FIELDS and v not in (None, "")}
         j = json.dumps(p, sort_keys=True)
         i = self._pkg_ids.get(j)
         if i is None:

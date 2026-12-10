@@ -22,24 +22,32 @@ from firmbom import distro_pool as dp
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--distro", required=True, choices=sorted(dp.MIRRORS))
-    ap.add_argument("--release", required=True, help="suite name, e.g. bookworm, trixie, jammy, noble")
-    ap.add_argument("--arch", required=True, help="e.g. amd64, arm64")
+    ap.add_argument("--release", required=True,
+                    help="Debian/Ubuntu suite (bookworm, noble), Alpine release (3.20, edge), OpenWrt release (23.05.5)")
+    ap.add_argument("--arch", required=True,
+                    help="Debian/Ubuntu: amd64, arm64...; Alpine: x86_64, aarch64, armv7...; OpenWrt: mips_24kc...")
     ap.add_argument("--pockets", default=",".join(dp.POCKETS), help="base,updates,security (default: all)")
-    ap.add_argument("--budget", type=int, required=True, help="number of package names to take, in rank order")
+    ap.add_argument("--budget", type=int, required=True,
+                    help="number of package names to take, in rank order; 0 takes every name the indexes list")
     ap.add_argument("--state-dir", type=Path, required=True)
-    ap.add_argument("--output", type=Path, required=True)
+    ap.add_argument("--output", type=Path, required=True, help="a .kb pack, or a JSON database")
     ap.add_argument("--manifest", type=Path)
     ap.add_argument("--workers", type=int, default=4, help="parallel downloads (at most 4)")
+    ap.add_argument("--archive", action="store_true",
+                    help="Debian/Ubuntu: read an end-of-life release from archive.debian.org / old-releases.ubuntu.com")
+    ap.add_argument("--target", default="", help="OpenWrt: <target>/<subtarget> for the kernel module feed")
     args = ap.parse_args(argv)
     if not 1 <= args.workers <= 4:
         ap.error("--workers must be 1 to 4")
+    if args.budget < 0:
+        ap.error("--budget must be 0 (all) or more")
     pockets = tuple(p.strip() for p in args.pockets.split(",") if p.strip())
     if not set(pockets) <= set(dp.POCKETS):
         ap.error(f"--pockets must be among {','.join(dp.POCKETS)}")
 
     cfg = dp.Config(distro=args.distro, release=args.release, arch=args.arch, budget=args.budget,
                     state_dir=args.state_dir, output=args.output, pockets=pockets, workers=args.workers,
-                    manifest=args.manifest)
+                    manifest=args.manifest, archive=args.archive, target=args.target)
     fetch = dp.HttpFetcher()
     t0 = time.time()
 

@@ -496,6 +496,142 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
     return learned
 
 
+def apk_segments(data: bytes) -> list[tuple[int, int]]:
+    """(start, end) byte ranges of the gzip members an Alpine .apk (v2) is made of: signature (when signed),
+    control (.PKGINFO), data. ValueError when the file is not a series of gzip members."""
+    import zlib
+    out = []
+    pos = 0
+    step = 1 << 20
+    while pos < len(data):
+        if data[pos:pos + 2] != b"\x1f\x8b":
+            raise ValueError("not an .apk (v2): no gzip member at offset %d" % pos)
+        d = zlib.decompressobj(wbits=31)
+        i = pos
+        end = None
+        while end is None:
+            if i >= len(data):
+                raise ValueError("truncated gzip member")
+            chunk = data[i:i + step]
+            d.decompress(chunk, 1 << 24)  # the output is not needed: only where the member ends
+            while d.unconsumed_tail and not d.eof:
+                d.decompress(d.unconsumed_tail, 1 << 24)
+            i += len(chunk)
+            if d.eof:
+                # unused_data is the part of this chunk after the member
+                end = i - len(d.unused_data)
+        out.append((pos, end))
+        pos = end
+    return out
+
+
+def apk_control_checksum(data: bytes) -> str | None:
+    """The checksum an APKINDEX records for this package (``C:``): "Q1" + base64 SHA-1 of the gzip member that
+    holds .PKGINFO (the control segment, whose tar starts with it)."""
+    import base64
+    import hashlib
+    import zlib
+    for start, end in apk_segments(data):
+        head = zlib.decompressobj(wbits=31).decompress(data[start:end], 1 << 16)
+        if _first_tar_name(head) == ".PKGINFO":
+            return "Q1" + base64.b64encode(hashlib.sha1(data[start:end]).digest()).decode()
+    return None
+
+
+def _first_tar_name(head: bytes) -> str | None:
+    """The name of the first regular member of a tar's first bytes, past pax and GNU long-name headers."""
+    pos = 0
+    while pos + 512 <= len(head):
+        hdr = head[pos:pos + 512]
+        if not any(hdr):
+            return None
+        try:
+            size = int(hdr[124:136].split(b"\x00", 1)[0].strip() or b"0", 8)
+        except ValueError:
+            return None
+        if hdr[156:157] in (b"x", b"g", b"L", b"K"):
+            pos += 512 + (size + 511) // 512 * 512
+            continue
+        return _member_name(hdr[:100].split(b"\x00", 1)[0].decode("utf-8", "replace")) or None
+    return None
+
+
+def _member_name(name: str) -> str:
+    """A tar member name without a leading "./" or "/" (a leading dot of the name itself stays: .PKGINFO)."""
+    while name.startswith("./"):
+        name = name[2:]
+    return name.lstrip("/")
+
+
+def _pkginfo(text: str) -> dict[str, str]:
+    out: dict[str, str] = {}
+    for line in text.splitlines():
+        if line.startswith("#") or " = " not in line:
+            continue
+        k, _, v = line.partition(" = ")
+        out.setdefault(k.strip(), v.strip())
+    return out
+
+
+def learn_apk(path: Path, db: dict[str, Any], namespace: str = "alpine") -> int:
+    """Record the code files of one Alpine .apk (v2: concatenated gzip'd tar segments) for the package its
+    .PKGINFO names; the number of code files read. ValueError when it is not a readable .apk."""
+    import gzip as _gz
+    import hashlib
+    import tarfile
+
+    path = Path(path)
+    entry: dict[str, str] | None = None
+    learned = 0
+    files = db["files"]
+    build_ids = db.setdefault("build_ids", {})
+    links = db.setdefault("links", {})
+    # gzip reads concatenated members as one stream, and the segments' tars (without end blocks) read as one tar:
+    # signature files, then .PKGINFO, then the payload
+    with _gz.open(path, "rb") as raw, tarfile.open(fileobj=raw, mode="r|", tarinfo=_capped_tarinfo()) as tf:
+        for m in _walk(tf):
+            name = _member_name(m.name)
+            if name.startswith(".SIGN.") or (name.startswith(".") and name != ".PKGINFO" and "/" not in name):
+                continue
+            if name == ".PKGINFO":
+                info = _pkginfo(tf.extractfile(m).read(1 << 20).decode("utf-8", "replace"))
+                if not (info.get("pkgname") and info.get("pkgver")):
+                    raise ValueError(".PKGINFO names no pkgname and pkgver")
+                entry = {"name": info["pkgname"], "version": info["pkgver"], "type": "apk", "namespace": namespace}
+                if info.get("origin") and info["origin"] != info["pkgname"]:
+                    entry["source"] = info["origin"]
+                if info.get("arch"):
+                    entry["arch"] = info["arch"]
+                continue
+            if entry is None:
+                raise ValueError("payload before .PKGINFO: not an .apk (v2)")
+            stamped = dict(entry, mtime=int(m.mtime)) if m.mtime > 0 else entry
+            if m.issym():
+                _add(links, link_key(m.name, m.linkname), stamped)
+                continue
+            if not m.isfile() or m.size < MIN_SCRIPT_SIZE:
+                continue
+            fh = tf.extractfile(m)
+            head = fh.read(8)
+            if not is_code(m.name, m.size, head=head):
+                continue
+            h = hashlib.sha256(head)
+            first = b""
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                if not first:
+                    first = chunk
+                h.update(chunk)
+            _add(files, h.hexdigest(), stamped, m.name.rsplit("/", 1)[-1])
+            if head.startswith(b"\x7fELF"):
+                bid = elf_build_id(head + first)
+                if bid:
+                    _add(build_ids, bid, entry)
+            learned += 1
+    if entry is None:
+        raise ValueError("no .PKGINFO: not an .apk (v2)")
+    return learned
+
+
 _BUILD_ID = re.compile(r"[0-9a-f]{16,128}")
 _DEBUG_PATH = re.compile(r"/usr/lib/debug/\.build-id/([0-9a-f]{2})/([0-9a-f]{14,126})\.debug$")
 # the GNU build-ID note: namesz 4, descsz, type NT_GNU_BUILD_ID (3), "GNU\0" (little- or big-endian)

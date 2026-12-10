@@ -15,7 +15,7 @@ import importlib
 import json
 import sys
 
-from .common import append_ledger, git_commit, verify_manifest
+from .common import append_ledger, git_commit, kb_tag, verify_manifest, with_kb
 
 
 def _mod(kind: str, corpus: str):
@@ -60,7 +60,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{a.corpus}: {'OK' if not bad else f'{len(bad)} problems'}")
         return 1 if bad else 0
     if a.cmd == "score":
-        commit = a.commit or git_commit()
+        commit = with_kb(a.commit or git_commit())
         scorer = _mod("scorers", a.corpus)
         if a.tool == "firmbom" and a.corpus in ("A", "B", "C", "D", "F"):
             # the lead policy (scorers/_tiers.py): headline without leads, with_leads for the same scans
@@ -75,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd == "card":
         from .scorecard import main as card
-        return card(["--commit", a.commit or git_commit(), "--split", a.split])
+        return card(["--commit", with_kb(a.commit or git_commit()), "--split", a.split])
     if a.cmd == "fuzz":
         from .fuzz import run_cli
         return run_cli(a)
@@ -85,10 +85,11 @@ def main(argv: list[str] | None = None) -> int:
         if commit.endswith("-dirty"):
             print("gate: commit the source first; a gate run must name a clean commit", file=sys.stderr)
             return 2
+        label = with_kb(commit)
         for corpus in a.corpora or []:
-            _mod("scorers", corpus).score("heldout", commit)
-        areas = compute(load_metrics("heldout", commit))
-        append_ledger({"phase": a.phase, "commit": commit, "corpora": a.corpora,
+            _mod("scorers", corpus).score("heldout", label)
+        areas = compute(load_metrics("heldout", label))
+        append_ledger({"phase": a.phase, "commit": commit, "corpora": a.corpora, "kb": kb_tag(),
                        "scores": {k: v["score"] for k, v in areas.items()}})
         for k, v in areas.items():
             print(f"{k:16} {v['score']}")

@@ -38,6 +38,32 @@ def corpus_dir(corpus: str) -> Path:
     return p
 
 
+# ---- knowledge-base runs ---------------------------------------------------------------------------------
+# FIRMBOM_BENCH_KB names known-file packs (.kb) or databases (os.pathsep-separated). A run with them scans with
+# --known-files and is filed under "<commit>+kb-<id>", so results with and without the knowledge base are kept
+# apart and both can be reported (docs/KNOWLEDGE_BASE_PLAN.md, Phase 0).
+
+def kb_packs() -> list[Path]:
+    env = os.environ.get("FIRMBOM_BENCH_KB", "")
+    return [Path(p) for p in env.split(os.pathsep) if p.strip()]
+
+
+def kb_tag() -> str | None:
+    packs = kb_packs()
+    if not packs:
+        return None
+    h = hashlib.sha256()
+    for p in packs:
+        h.update(p.name.encode() + b"\0" + sha256_file(p).encode() + b"\n")
+    return "kb-" + h.hexdigest()[:10]
+
+
+def with_kb(commit: str) -> str:
+    """The label a run is filed under: the commit, plus the knowledge base when one is in use."""
+    tag = kb_tag()
+    return f"{commit}+{tag}" if tag and "+kb-" not in commit else commit
+
+
 def runs_dir(corpus: str, tool: str, commit: str) -> Path:
     p = data_root() / "runs" / corpus / tool / commit
     p.mkdir(parents=True, exist_ok=True)
@@ -145,6 +171,8 @@ def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: 
     out.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-c", "from firmbom.cli import main; raise SystemExit(main())", "scan", str(image),
            "-o", str(out), "-f", "json", "cyclonedx", "spdx", "tree"] + list(args or [])
+    if kb_packs():
+        cmd += ["--known-files", *[str(p) for p in kb_packs()], "--timings"]
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")
     t0 = time.time()

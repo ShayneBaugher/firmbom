@@ -47,7 +47,18 @@ USER_AGENT = "firmbom-kb-builder"
 MIRRORS = {
     "debian": {"base": "https://deb.debian.org/debian", "security": "https://security.debian.org/debian-security"},
     "ubuntu": {"base": "https://archive.ubuntu.com/ubuntu", "ports": "https://ports.ubuntu.com/ubuntu-ports"},
+    "alpine": {"base": "https://dl-cdn.alpinelinux.org/alpine"},
+    "openwrt": {"base": "https://downloads.openwrt.org"},
 }
+# releases that have left the mirrors: Debian's archive and Ubuntu's old-releases keep every suite and pocket
+ARCHIVE_MIRRORS = {
+    "debian": {"base": "https://archive.debian.org/debian", "security": "https://archive.debian.org/debian-security"},
+    "ubuntu": {"base": "https://old-releases.ubuntu.com/ubuntu", "ports": "https://old-releases.ubuntu.com/ubuntu"},
+}
+ALPINE_REPOS = ("main", "community")
+OPENWRT_FEEDS = ("base", "packages", "luci", "routing", "telephony")
+OPENWRT_HOSTS = ("https://downloads.openwrt.org", "https://mirror-03.infra.openwrt.org", "https://archive.openwrt.org")
+SUFFIX = {"deb": ".deb", "opkg": ".ipk", "apk": ".apk"}
 # popcon.ubuntu.com/by_inst(.gz) answers with an 8-byte stub ("Thanks!"): Ubuntu names are ranked by Debian's
 # by_inst, which names the same packages and is as independent of any image (recorded in the manifest)
 POPCON = {"debian": "https://popcon.debian.org/by_inst.gz", "ubuntu": "https://popcon.debian.org/by_inst.gz"}
@@ -205,6 +216,9 @@ class Item:
     source: str
     source_version: str
     suite: str
+    ptype: str = "deb"                # deb, opkg (OpenWrt .ipk) or apk (Alpine)
+    checksum: str = ""                # apk: the index's C: value (Q1 + base64 SHA-1 of the control segment)
+    depends: tuple[str, ...] = ()     # names this package depends on (ranks Alpine and OpenWrt packages)
 
 
 @dataclass
@@ -212,13 +226,15 @@ class Config:
     distro: str
     release: str
     arch: str
-    budget: int                       # number of package names to take, in rank order
+    budget: int                       # number of package names to take, in rank order (0: every name)
     state_dir: Path
-    output: Path
+    output: Path                      # .kb: a pack (written as parts are merged); otherwise JSON
     pockets: tuple[str, ...] = POCKETS
     workers: int = 4
     inflight_bytes: int = DEFAULT_INFLIGHT_BYTES
     manifest: Path | None = None
+    archive: bool = False             # Debian/Ubuntu: read from the archive mirrors (end-of-life releases)
+    target: str = ""                  # OpenWrt: "<target>/<subtarget>" for the kernel module feed (kmods)
 
 
 @dataclass
@@ -234,29 +250,41 @@ class Report:
     elf_records: int = 0
 
 
-def pocket_source(distro: str, release: str, pocket: str, arch: str) -> tuple[str, str]:
+def pocket_source(distro: str, release: str, pocket: str, arch: str, archive: bool = False) -> tuple[str, str]:
     """(mirror root, suite name) of a pocket."""
+    mirrors = ARCHIVE_MIRRORS if archive else MIRRORS
     if distro == "debian":
         if pocket == "security":
-            return MIRRORS["debian"]["security"], f"{release}-security"
-        return MIRRORS["debian"]["base"], release if pocket == "base" else f"{release}-updates"
+            # Debian 11 and later name the security suite "<release>-security", earlier ones "<release>/updates"
+            old = release in ("jessie", "stretch", "buster", "wheezy", "squeeze")
+            return mirrors["debian"]["security"], f"{release}/updates" if old else f"{release}-security"
+        return mirrors["debian"]["base"], release if pocket == "base" else f"{release}-updates"
     if distro == "ubuntu":
-        root = MIRRORS["ubuntu"]["base"] if arch in ("amd64", "i386") else MIRRORS["ubuntu"]["ports"]
+        root = mirrors["ubuntu"]["base"] if arch in ("amd64", "i386") else mirrors["ubuntu"]["ports"]
         return root, release if pocket == "base" else f"{release}-{pocket}"
     raise ValueError(f"unknown distribution {distro!r}")
 
 
 def rank_names(items: list[Item], popcon: dict[str, int]) -> list[str]:
+    """Names in rank order: Debian and Ubuntu by Priority then popularity; Alpine and OpenWrt (no popularity data)
+    by how many packages of the index depend on them. Independent of any scanned image."""
     prio: dict[str, int] = {}
     for it in items:
         prio[it.name] = min(prio.get(it.name, 99), PRIORITY_RANK.get(it.priority, 5))
+    if not popcon:
+        rdeps: dict[str, int] = {}
+        for it in {(it.name, it.depends) for it in items}:
+            for d in set(it[1]):
+                rdeps[d] = rdeps.get(d, 0) + 1
+        return sorted(prio, key=lambda n: (prio[n], -rdeps.get(n, 0), n))
     return sorted(prio, key=lambda n: (prio[n], popcon.get(n, 10 ** 9), n))
 
 
 def select(items: list[Item], popcon: dict[str, int], budget: int) -> tuple[list[str], list[Item]]:
-    """The first ``budget`` names in rank order and every listed item of them, in selection order."""
+    """The first ``budget`` names in rank order (every name when ``budget`` is 0) and every listed item of them,
+    in selection order."""
     names = rank_names(items, popcon)
-    chosen = names[:budget]
+    chosen = names[:budget] if budget > 0 else names
     order = {n: i for i, n in enumerate(chosen)}
     pocket_order = {p: i for i, p in enumerate(POCKETS)}
     picked = [it for it in items if it.name in order]
@@ -327,12 +355,136 @@ def _unlink(path: Path) -> None:
     path.unlink(missing_ok=True)
 
 
+def parse_apkindex(text: str) -> Iterator[dict[str, str]]:
+    """The records of an Alpine APKINDEX ("K:value" lines, a blank line between packages)."""
+    rec: dict[str, str] = {}
+    for line in text.splitlines():
+        if not line.strip():
+            if rec:
+                yield rec
+            rec = {}
+            continue
+        if len(line) > 2 and line[1] == ":":
+            rec.setdefault(line[0], line[2:])
+    if rec:
+        yield rec
+
+
+def _dep_names(field_value: str) -> tuple[str, ...]:
+    """Package names from a dependency field (Alpine "so:libc.musl-x86_64.so.1 busybox>=1.36", opkg "libc, zlib")."""
+    out = []
+    for tok in re.split(r"[\s,|]+", field_value or ""):
+        tok = tok.strip()
+        if not tok or tok.startswith(("!", "so:", "cmd:", "pc:", "(")):
+            continue
+        out.append(re.split(r"[<>=~(]", tok, 1)[0])
+    return tuple(n for n in out if n)
+
+
+def _load_alpine(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str], None]) -> list[Item]:
+    """Items of an Alpine release (``cfg.release`` "3.20" or "edge"): every repository's APKINDEX. Each package
+    is later checked against the index's C: field. The index's RSA signature is not checked here."""
+    import tarfile
+    idx = cfg.state_dir / "indexes"
+    rel = cfg.release if cfg.release == "edge" else "v" + cfg.release.lstrip("v")
+    items: list[Item] = []
+    for repo in ALPINE_REPOS:
+        root = f"{MIRRORS['alpine']['base']}/{rel}/{repo}/{cfg.arch}"
+        dest = idx / f"{rel}.{repo}.{cfg.arch}.APKINDEX.tar.gz"
+        try:
+            fetch(f"{root}/APKINDEX.tar.gz", dest)
+            with tarfile.open(dest, "r:gz") as tf:
+                m = tf.getmember("APKINDEX")
+                text = tf.extractfile(m).read(1 << 28).decode("utf-8", "replace")
+        except (FetchError, OSError, KeyError, tarfile.TarError) as e:
+            report.problems.append(f"alpine {rel} {repo} {cfg.arch}: APKINDEX not usable: {e}")
+            log(f"ERROR alpine {rel} {repo}: APKINDEX not usable: {e}")
+            continue
+        for r in parse_apkindex(text):
+            name, ver, csum = r.get("P"), r.get("V"), r.get("C", "")
+            if not (name and ver and csum.startswith("Q1") and r.get("S", "").isdigit()):
+                continue
+            if r.get("A") not in (cfg.arch, None):
+                continue
+            items.append(Item(
+                name=name, version=ver, arch=cfg.arch, namespace="alpine", pocket=repo,
+                url=f"{root}/{name}-{ver}.apk", sha256=hashlib.sha256(csum.encode()).hexdigest(),
+                size=int(r["S"]), priority="", source=r.get("o", "") if r.get("o") != name else "",
+                source_version=ver, suite=f"{rel}/{repo}", ptype="apk", checksum=csum,
+                depends=_dep_names(r.get("D", ""))))
+        _unlink(dest)
+    return items
+
+
+def _load_openwrt(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str], None]) -> list[Item]:
+    """Items of an OpenWrt release (``cfg.release`` "23.05.5", ``cfg.arch`` the package architecture such as
+    "mips_24kc"): every feed's Packages index, and the target's kernel modules when ``cfg.target`` is given.
+    Each .ipk is checked against the index's SHA256sum. The index's usign signature is not checked here."""
+    idx = cfg.state_dir / "indexes"
+    rel_paths = [(f, f"releases/{cfg.release}/packages/{cfg.arch}/{f}") for f in OPENWRT_FEEDS]
+    if cfg.target:
+        rel_paths.append(("kmods", f"releases/{cfg.release}/targets/{cfg.target}/packages"))
+    items: list[Item] = []
+    hosts = [MIRRORS["openwrt"]["base"], *[h for h in OPENWRT_HOSTS if h != MIRRORS["openwrt"]["base"]]]
+    for feed, rel in rel_paths:
+        dest = idx / f"openwrt-{cfg.release}.{cfg.arch}.{feed}.Packages.gz"
+        root = None
+        errors = []
+        # the mirrors carry the same bytes (the index's SHA256sum checks every package); the first that answers
+        # serves the feed and its packages
+        for host in hosts:
+            try:
+                fetch(f"{host}/{rel}/Packages.gz", dest)
+                root = f"{host}/{rel}"
+                break
+            except FetchError as e:
+                errors.append(str(e))
+        if root is None:
+            report.problems.append(f"openwrt {cfg.release} {feed}: index not usable: {'; '.join(errors)}")
+            log(f"ERROR openwrt {cfg.release} {feed}: {errors[-1] if errors else 'no host'}")
+            continue
+        recs = []
+        with gzip.open(dest, "rt", encoding="utf-8", errors="replace") as f:
+            rec: dict[str, str] = {}
+            for line in f:
+                line = line.rstrip("\r\n")
+                if not line:
+                    if rec:
+                        recs.append(rec)
+                    rec = {}
+                    continue
+                if line[0] in " \t":
+                    continue
+                k, _, v = line.partition(":")
+                rec.setdefault(k, v.strip())
+            if rec:
+                recs.append(rec)
+        for r in recs:
+            sha = r.get("SHA256sum", "")
+            if not (r.get("Package") and r.get("Filename") and _SHA256.fullmatch(sha) and r.get("Size", "").isdigit()):
+                continue
+            if r.get("Architecture") != cfg.arch:
+                continue  # "all" packages hold no code for an architecture
+            src = (r.get("Source") or "").rstrip("/").rsplit("/", 1)[-1]
+            items.append(Item(
+                name=r["Package"], version=r.get("Version", ""), arch=cfg.arch, namespace="openwrt", pocket=feed,
+                url=f"{root}/{r['Filename']}", sha256=sha, size=int(r["Size"]), priority="",
+                source=src if src and src != r["Package"] else "", source_version=r.get("Version", ""),
+                suite=f"{cfg.release}/{feed}", ptype="opkg", depends=_dep_names(r.get("Depends", ""))))
+        _unlink(dest)
+    return items
+
+
 def load_indexes(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str], None]) -> list[Item]:
     idx = cfg.state_dir / "indexes"
     idx.mkdir(parents=True, exist_ok=True)
+    if cfg.distro == "alpine":
+        return _load_alpine(cfg, fetch, report, log)
+    if cfg.distro == "openwrt":
+        return _load_openwrt(cfg, fetch, report, log)
     items: list[Item] = []
     for pocket in cfg.pockets:
-        root, suite = pocket_source(cfg.distro, cfg.release, pocket, cfg.arch)
+        root, suite = pocket_source(cfg.distro, cfg.release, pocket, cfg.arch, cfg.archive)
         rel_path = idx / f"{suite}.InRelease"
         try:
             fetch(f"{root}/dists/{suite}/InRelease", rel_path)
@@ -380,6 +532,8 @@ def load_indexes(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str],
 
 
 def load_popcon(cfg: Config, fetch: Fetch, log: Callable[[str], None]) -> tuple[dict[str, int], str]:
+    if cfg.distro not in POPCON:
+        return {}, ""  # ranked by reverse dependencies instead (rank_names)
     path = cfg.state_dir / "indexes" / "popcon-by_inst.gz"
     fetch(POPCON[cfg.distro], path)
     digest = hashlib.sha256(path.read_bytes()).hexdigest()
@@ -427,20 +581,24 @@ def run(cfg: Config, fetch: Fetch, log: Callable[[str], None] = print) -> Report
         if stop.is_set():
             return
         budget.take(it.size)
-        dl = tmp / f"{it.sha256}.deb"
+        dl = tmp / f"{it.sha256}{SUFFIX.get(it.ptype, '.deb')}"
         try:
             got, n = fetch(it.url, dl)
             with lock:
                 state["bytes"] = int(state.get("bytes", 0)) + n
-            if got != it.sha256 or n != it.size:
+            problem = check_item(it, dl, got, n)
+            if problem:
                 with lock:
-                    state["rejected"][it.sha256] = f"{it.url}: downloaded {got} ({n} bytes), index lists {it.sha256} ({it.size} bytes)"
+                    state["rejected"][it.sha256] = f"{it.url}: {problem}"
                     report.rejected += 1
                     consecutive[0] = 0
-                log(f"ERROR rejected {it.url}: hash or size does not match the index")
+                log(f"ERROR rejected {it.url}: {problem}")
                 return
             db = kf.empty()
-            kf.learn_package(dl, db)
+            if it.ptype == "apk":
+                kf.learn_apk(dl, db, namespace=it.namespace)
+            else:
+                kf.learn_package(dl, db)
             _annotate(db, it)
             _write_atomic(_part_path(cfg.state_dir, it.sha256), lambda p: kf.save(p, db))
             with lock:
@@ -480,18 +638,65 @@ def run(cfg: Config, fetch: Fetch, log: Callable[[str], None] = print) -> Report
         state["done"] = done_list(cfg.state_dir)
         save_state()
 
-    db = kf.empty()
-    for it in sorted(ok, key=lambda it: it.sha256):
-        kf.merge(db, kf.load(_part_path(cfg.state_dir, it.sha256)))
     cfg.output.parent.mkdir(parents=True, exist_ok=True)
-    kf.save(cfg.output, db)
-    report.elf_records = len(db.get("build_ids") or {})
-    usable = sum(1 for v in db["files"].values() if isinstance(v, dict))
-    log(f"{cfg.output}: {usable} known files, {len(db.get('build_ids') or {})} build IDs, "
-        f"{len(db['files']) - usable} ambiguous, from {len(ok)} package files")
+    if cfg.output.suffix == ".kb":
+        write_pack(cfg, ok, log, report)
+    else:
+        db = kf.empty()
+        for it in sorted(ok, key=lambda it: it.sha256):
+            kf.merge(db, kf.load(_part_path(cfg.state_dir, it.sha256)))
+        kf.save(cfg.output, db)
+        report.elf_records = len(db.get("build_ids") or {})
+        usable = sum(1 for v in db["files"].values() if isinstance(v, dict))
+        log(f"{cfg.output}: {usable} known files, {len(db.get('build_ids') or {})} build IDs, "
+            f"{len(db['files']) - usable} ambiguous, from {len(ok)} package files")
     if cfg.manifest is not None:
         write_manifest(cfg, report, rel_summary(items), popcon_sha, len(ok), state)
     return report
+
+
+def check_item(it: Item, path: Path, sha256: str, size: int) -> str | None:
+    """Why a downloaded package file is not the one its index lists (None when it is)."""
+    if size != it.size:
+        return f"{size} bytes, the index lists {it.size}"
+    if it.ptype == "apk":
+        try:
+            got = kf.apk_control_checksum(path.read_bytes())
+        except ValueError as e:
+            return f"not a readable .apk: {e}"
+        return None if got == it.checksum else f"control checksum {got}, the index lists {it.checksum}"
+    return None if sha256 == it.sha256 else f"SHA-256 {sha256}, the index lists {it.sha256}"
+
+
+def write_pack(cfg: Config, ok: list[Item], log: Callable[[str], None], report: Report) -> None:
+    """Merge the done parts into a pack, one part at a time (the suite is never held in memory whole)."""
+    from . import kbpack
+    tmp = cfg.output.with_name(cfg.output.name + ".tmp")
+    tmp.unlink(missing_ok=True)
+    notes = {"distro": cfg.distro, "release": cfg.release, "arch": cfg.arch, "package_files": str(len(ok)),
+             "trust": TRUST.get(cfg.distro, "")}
+    with kbpack.PackWriter(tmp, generator="firmbom distro_pool", notes=notes) as w:
+        for it in sorted(ok, key=lambda it: it.sha256):
+            w.add_db(kf.load(_part_path(cfg.state_dir, it.sha256)))
+    os.replace(tmp, cfg.output)
+    pk = kbpack.Pack(cfg.output)
+    try:
+        info = pk.info()
+    finally:
+        pk.close()
+    report.elf_records = info["rows"]["build_ids"]
+    log(f"{cfg.output}: {info['rows']['files']} files, {info['rows']['build_ids']} build IDs, "
+        f"{info['rows']['links']} links, {info['packages']} packages, from {len(ok)} package files")
+
+
+TRUST = {
+    "debian": "InRelease clear-signed body = Release; Release SHA256 = index; index SHA256 = .deb. OpenPGP signature "
+              "not checked.",
+    "ubuntu": "InRelease clear-signed body = Release; Release SHA256 = index; index SHA256 = .deb. OpenPGP signature "
+              "not checked.",
+    "alpine": "APKINDEX C: (SHA-1 of the control segment) and size = .apk. APKINDEX RSA signature not checked.",
+    "openwrt": "Packages SHA256sum and size = .ipk. Packages usign signature not checked.",
+}
 
 
 def rel_summary(items: list[Item]) -> dict[str, int]:
@@ -508,9 +713,10 @@ def write_manifest(cfg: Config, report: Report, listed: dict[str, int], popcon_s
         "distro": cfg.distro, "release": cfg.release, "arch": cfg.arch, "pockets": list(cfg.pockets),
         "names_budget": cfg.budget, "names_selected": report.names, "files_selected": report.selected,
         "files_done": ok, "files_rejected": len(state.get("rejected", {})), "files_failed": len(state.get("failed", {})),
-        "listed_per_suite": listed, "popcon_url": POPCON[cfg.distro], "popcon_by_inst_sha256": popcon_sha,
-        "trust": "InRelease clear-signed body = Release; Release SHA256 = index; index SHA256 = .deb. "
-                 "OpenPGP signature not checked.",
+        "listed_per_suite": listed, "popcon_url": POPCON.get(cfg.distro), "popcon_by_inst_sha256": popcon_sha,
+        "ranking": "Priority, then popularity (by_inst)" if cfg.distro in POPCON else "reverse dependencies",
+        "archive_mirrors": cfg.archive, "target": cfg.target or None,
+        "trust": TRUST.get(cfg.distro, ""),
         "stopped": report.stopped,
     }
     cfg.manifest.parent.mkdir(parents=True, exist_ok=True)
