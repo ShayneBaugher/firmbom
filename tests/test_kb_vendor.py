@@ -40,6 +40,7 @@ def test_names_drop_versions_and_generic_names():
     assert vc.norm_name("img/usr/lib/libwlcsm.so.1.2") == "libwlcsm.so"
     assert vc.norm_name("img/usr/lib/libwlcsm.so") == "libwlcsm.so"
     assert vc.norm_name("img/bin/wl_server_1.0") == "wl_server"
+    assert vc.norm_name("img/lib/libuClibc-0.9.33.2.so") == "libuclibc.so"
     assert vc.norm_name("img/sbin/init") is None
 
 

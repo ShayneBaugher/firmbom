@@ -157,3 +157,17 @@ If built: compile each pack release for ARM, AArch64, MIPS and x86 at `-O2` and 
 ## 6. Order and size
 
 About 15 weeks of work for one person through Phase 4 (estimate), with Phases 2 and 4 partly waiting on machine time. Phases 0 and 1 come first and are small. Phase 3 is where the identification numbers move; Phase 2 is the cheapest large gain for images built from stock distributions.
+
+## 7. Implementation status (branch `kb/scale`)
+
+What is built, and what still waits on machine time or a decision. Each line names the code.
+
+| Phase | Built | Waiting |
+|---|---|---|
+| 0 | Off/on reporting (`FIRMBOM_BENCH_KB`, `FIRMBOM_BENCH_FP`, runs labelled `+kb-`, `+fp-`, `+th-`); exact-known column and `KB.*` metrics (`bench/kb.py`, `bench/scorers/A.py`); leakage rule (`bench/README.md`, rule 4) | Corpus A2 (needs Docker or WSL, both unresponsive on this machine and shared with other sessions); the baseline held-out gate run |
+| 1 | `firmbom-kb/2` packs (`kbpack.py`), `kb convert/info/manifest/fetch/verify` (`kbdist.py`, Ed25519-signed manifests); scans ask a pack only for the image's keys; every known-file test re-runs through a pack. Measured: debian12.json 65.5 MB became a 17.8 MB pack; 120,000 lookups in 0.33 s | Moving packs out of the wheel (they are not published yet: decision 1) |
+| 2 | `distro_pool.py`: every package (budget 0), archive mirrors, Alpine `.apk` and APKINDEX, OpenWrt feeds with host fallback, reverse-dependency ranking; `tools/kb_targets.json` (49 targets, ARM and MIPS first); `tools/build_kb_all.py` | The full build (`D:\firmbom-work\packs\kb2`), then the Phase 2 gate on corpus A |
+| 3 | `firmbom-fp/2` database packs, `kb fp-convert`, `scan --fingerprint-pack`; generated projects (`tools/gen_fp_projects.py`: 852 from bookworm); source features (`tools/fp_source_features.py`, `tools/fingerprint_upstream.json`); family-aware feature cap (`tools/fingerprint_families.json`, `--df-share`); source-only features weigh but never penalise; a single surviving release of a complete upstream list is the lowest-tier version (`firmbom:fingerprint_version`, applied last in compose); threshold overrides for tuning (`FIRMBOM_FP_THRESHOLDS`) | The 250 / 1,000 / full pack builds (`D:\firmbom-work\fp`), the tuning runs at each size, the threshold choice, then the Phase 3 gate |
+| 4 | Unidentified records carry SHA-256; `tools/kb_vendor_clusters.py` (hash and name clusters across vendors); `tools/vendor_crawl.py` (corpus manifest, robots.txt honoured) | Scanning E and the closed-source corpus with `--unidentified`, naming the top clusters by hand |
+| 5 | Not started, by design: decided after the Phase 3 numbers | |
+| 6 | `tools/kb_refresh.py`: re-ingest, dated release with manifest and row counts, regression check of every gated tuning metric against the previous release | Registering the weekly job (a scheduled task on the build machine) |
