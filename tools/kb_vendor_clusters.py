@@ -26,7 +26,6 @@ import argparse
 import json
 import re
 import sys
-from collections import defaultdict
 from pathlib import Path
 
 GENERIC_NAMES = frozenset({"init", "main", "a.out", "app", "daemon", "server", "test", "run", "start", "busybox"})

@@ -762,7 +762,9 @@ def assemble(per_proj: dict[str, dict], family_of: dict[str, str], src_projects:
                 p["rows"].append({"version": ver, "feats": ks & bin_union, "from_source": True})
         p["rows"].sort(key=lambda r: version_key(r["version"]))
         p["src"] = src_all - bin_union
-        p["complete"] = bool(sp.get("complete"))
+        # upstream's list is complete only if it holds every release a distribution packaged: an index page that
+        # lists the latest releases alone would let a single survivor be named although older ones were never seen
+        p["complete"] = bool(sp.get("complete")) and have <= set(sp.get("releases", {}))
     proj_union: dict[str, set[int]] = {}
     for name, p in per_proj.items():
         u: set[int] = set()

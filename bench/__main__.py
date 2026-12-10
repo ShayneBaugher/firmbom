@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import os
 import sys
 
 from .common import append_ledger, git_commit, kb_tag, verify_manifest, with_kb
@@ -84,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
         commit = git_commit()
         if commit.endswith("-dirty"):
             print("gate: commit the source first; a gate run must name a clean commit", file=sys.stderr)
+            return 2
+        if os.environ.get("FIRMBOM_FP_THRESHOLDS", "").strip():
+            # thresholds are tried on the tuning split only; a gate run uses the ones committed in the source
+            print("gate: unset FIRMBOM_FP_THRESHOLDS; commit the chosen thresholds instead", file=sys.stderr)
             return 2
         label = with_kb(commit)
         for corpus in a.corpora or []:

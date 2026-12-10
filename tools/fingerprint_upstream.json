@@ -1,0 +1,29 @@
+{
+ "_doc": "Upstream release indexes for tools/fp_source_features.py (Phase 3b of docs/KNOWLEDGE_BASE_PLAN.md). Per project: the download index page(s) and the tarball name pattern (group v is the release). `list` fills releases; `fetch` pins each tarball's SHA-256. Project names are the fingerprint pack's.",
+ "projects": {
+  "zlib": {"index": "https://zlib.net/fossils/", "pattern": "zlib-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:gz|xz|bz2)"},
+  "curl": {"index": "https://curl.se/download/", "pattern": "curl-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:gz|xz|bz2)"},
+  "libgcrypt": {"index": "https://www.gnupg.org/ftp/gcrypt/libgcrypt/", "pattern": "libgcrypt-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:bz2|gz|xz)"},
+  "libgpg-error": {"index": "https://www.gnupg.org/ftp/gcrypt/libgpg-error/", "pattern": "libgpg-error-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:bz2|gz|xz)"},
+  "nettle": {"index": "https://ftp.gnu.org/gnu/nettle/", "pattern": "nettle-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"},
+  "readline": {"index": "https://ftp.gnu.org/gnu/readline/", "pattern": "readline-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"},
+  "libidn2": {"index": "https://ftp.gnu.org/gnu/libidn/", "pattern": "libidn2-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:gz|xz)"},
+  "libunistring": {"index": "https://ftp.gnu.org/gnu/libunistring/", "pattern": "libunistring-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:gz|xz)"},
+  "libtasn1": {"index": "https://ftp.gnu.org/gnu/libtasn1/", "pattern": "libtasn1-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"},
+  "libmicrohttpd": {"index": "https://ftp.gnu.org/gnu/libmicrohttpd/", "pattern": "libmicrohttpd-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"},
+  "dbus": {"index": "https://dbus.freedesktop.org/releases/dbus/", "pattern": "dbus-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:gz|xz)"},
+  "bzip2": {"index": "https://sourceware.org/pub/bzip2/", "pattern": "bzip2-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"},
+  "libffi": {"index": "https://sourceware.org/pub/libffi/", "pattern": "libffi-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"},
+  "libssh2": {"index": "https://libssh2.org/download/", "pattern": "libssh2-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:gz|xz)"},
+  "libarchive": {"index": "https://libarchive.org/downloads/", "pattern": "libarchive-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:gz|xz)"},
+  "lzo2": {"index": "https://www.oberhumer.com/opensource/lzo/download/", "pattern": "lzo-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"},
+  "mosquitto": {"index": "https://mosquitto.org/files/source/", "pattern": "mosquitto-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"},
+  "jansson": {"index": "https://digip.org/jansson/releases/", "pattern": "jansson-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:gz|bz2)"},
+  "libtiff": {"index": "https://download.osgeo.org/libtiff/", "pattern": "tiff-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:gz|xz)"},
+  "freetype": {"index": "https://download.savannah.gnu.org/releases/freetype/", "pattern": "freetype-(?P<v>[0-9][0-9.]*)\\.tar\\.(?:gz|xz|bz2)"},
+  "lua": {"index": "https://www.lua.org/ftp/", "pattern": "lua-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"},
+  "libyaml": {"index": "https://pyyaml.org/download/libyaml/", "pattern": "yaml-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"},
+  "libsodium": {"index": "https://download.libsodium.org/libsodium/releases/", "pattern": "libsodium-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"},
+  "ncurses": {"index": "https://invisible-mirror.net/archives/ncurses/", "pattern": "ncurses-(?P<v>[0-9][0-9.]*)\\.tar\\.gz"}
+ }
+}

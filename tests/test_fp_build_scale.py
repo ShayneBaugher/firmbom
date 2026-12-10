@@ -176,6 +176,10 @@ def test_source_features_fill_releases_and_form_the_source_set():
     assert p["src"] == [only_src] and p["complete"] is True
     pack = fp.Pack(*_load(doc))
     assert pack.project(0).src == frozenset({only_src}) and pack.project(0).complete
+    # an index that lacks a release a distribution packaged is not complete
+    per, s = _per_proj()
+    doc = bf.assemble(per, {}, {"acmecodec": {"complete": True, "releases": {"1.2": [s["e"]]}}})
+    assert "complete" not in next(x for x in doc["projects"] if x["name"] == "acmecodec")
 
 
 def _load(doc):

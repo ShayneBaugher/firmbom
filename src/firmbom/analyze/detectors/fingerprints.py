@@ -64,6 +64,27 @@ MIN_DISTINCT_WEIGHT = 8.0
 MIN_UNIQUE_FEATURES = 3
 _PLAIN_PHRASE = re.compile(r"[A-Za-z]+(?:[ \-][A-Za-z]+)*")
 MAX_QUOTES = 3
+# Re-tuning a larger pack (docs/KNOWLEDGE_BASE_PLAN.md, 3c): FIRMBOM_FP_THRESHOLDS, a JSON object, overrides the
+# thresholds above for one run, e.g. {"MIN_SCORE": 0.04, "MIN_MARGIN": 0.03}. The bench files such runs apart.
+TUNABLE = ("MIN_SCORE", "MIN_WEIGHT", "MIN_MARGIN", "MIN_FEATURES", "PENALTY_TOLERANCE", "MIN_DISTINCT_WEIGHT",
+           "MIN_UNIQUE_FEATURES")
+
+
+def _apply_threshold_overrides() -> dict[str, float]:
+    import os
+    raw = os.environ.get("FIRMBOM_FP_THRESHOLDS", "").strip()
+    if not raw:
+        return {}
+    given = json.loads(raw)
+    unknown = sorted(set(given) - set(TUNABLE))
+    if unknown:
+        raise ValueError(f"FIRMBOM_FP_THRESHOLDS: unknown thresholds {unknown} (known: {', '.join(TUNABLE)})")
+    for k, v in given.items():
+        globals()[k] = type(globals()[k])(v)
+    return given
+
+
+THRESHOLD_OVERRIDES = _apply_threshold_overrides()
 
 _BUILD_PATH = re.compile(r"(?:^|[\s'\"(=:,\[])(?:/home/|/tmp/|/var/tmp/|/build/|/usr/src/|/root/|/opt/build/)|[A-Za-z]:\\")
 _DISTRO = re.compile(r"\b(?:debian|ubuntu|fedora|alpine|gentoo|openwrt)\b", re.I)

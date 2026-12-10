@@ -80,6 +80,21 @@ def test_incomplete_release_list_or_a_version_literal_withholds_it(tmp_path, mon
         assert "firmbom:fingerprint_version" not in c.properties
 
 
+def test_threshold_overrides_for_tuning(monkeypatch):
+    import pytest
+    saved = {k: getattr(fp, k) for k in fp.TUNABLE}
+    try:
+        monkeypatch.setenv("FIRMBOM_FP_THRESHOLDS", '{"MIN_SCORE": 0.07, "MIN_FEATURES": 25}')
+        assert fp._apply_threshold_overrides() == {"MIN_SCORE": 0.07, "MIN_FEATURES": 25}
+        assert fp.MIN_SCORE == 0.07 and fp.MIN_FEATURES == 25 and isinstance(fp.MIN_FEATURES, int)
+        monkeypatch.setenv("FIRMBOM_FP_THRESHOLDS", '{"MAX_STRING": 9}')
+        with pytest.raises(ValueError):
+            fp._apply_threshold_overrides()
+    finally:
+        for k, v in saved.items():
+            setattr(fp, k, v)
+
+
 def test_compose_uses_the_fingerprint_version_only_when_nothing_else_gave_one():
     from firmbom.compose import compose as cm
 
