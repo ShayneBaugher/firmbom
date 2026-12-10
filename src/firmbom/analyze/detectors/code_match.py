@@ -33,9 +33,11 @@ the false-component count at zero, and they are not tuned to any one binary):
   variants of tinycbor matched generic constants in cJSON, expat, sqlite, mbedtls and others, 37 false components
   at 3). Half of a function's constants inside its own window is what a same-source function leaves after compiler
   differences.
-* Tuning limit (not solved here): zstd 1.5.x shares hash and match constants with lz4 (its functions match lz4
-  variants on 4 to 7 constants), so lz4 is reported in 8 of the 298 tuning items. No threshold removes these without
-  removing lz4 itself (see the report).
+* Result at this commit (corpus C tuning, label 1215c7c-fn, the tree that carries this text): 2.68 false components
+  per 100 binaries, all of them lz4 reported in 8 zstd items (zstd shares hash and match constants with lz4, on 4
+  to 7 constants per function); found recall 0.926 (0.8725 without this detector, label 9913df64ac). Zero false
+  components was not reached: no threshold tried removes the zstd cluster without removing lz4 (replay on the cached
+  constants, 298 items). The matched-function-count precision table is in the report.
 * MIN_MATCH_WEIGHT: a constant that many projects share (idf weight near zero) cannot, alone, make a match.
 * MIN_FUNCTIONS = 3 and MIN_PROJECT_WEIGHT: one or two functions of a library that another library also contains
   (shared helpers) do not make a component.
@@ -289,8 +291,16 @@ def _candidate(pack: CodePack, paths: list[str], rep: str, found: dict) -> Candi
                      files=paths, evidence=ev, properties=props, group_key=group, description=None)
 
 
+
+
+def _pack_identity(p: CodePack) -> dict:
+    """The pack by file name and content hash only (an absolute path would differ between machines)."""
+    return {"name": os.path.basename(p.source), "sha256": p.sha256}
+
+
 def detect_code_match(view, facts) -> list:
     caps = getattr(facts, "optional_capabilities", None)
+    timing = getattr(facts, "timing", None)
     if not cf.available():
         if caps is not None:
             caps["code_match"] = {"status": "unavailable", "reason": "capstone is not installed: code-level "
@@ -301,26 +311,32 @@ def detect_code_match(view, facts) -> list:
         if caps is not None:
             caps["code_match"] = {"status": "no pack", "reason": "no code-level reference pack loaded"}
         return []
-    if caps is not None:
-        caps["code_match"] = {"status": "ran", "packs": [p.source for p in packs]}
-    stats = {"files": 0, "code_bytes": 0, "not_swept": 0, "seconds_extract": 0.0}
+    stats = {"files": 0, "code_bytes": 0, "not_swept": 0, "not_swept_bytes": 0, "seconds_extract": 0.0}
     t0 = time.monotonic()
     cands = _sightings(view, facts, packs, stats)
     if caps is not None:
         caps["code_match"] = {
             "status": "ran",
-            "packs": [{"path": p.source, "sha256": p.sha256} for p in packs],
-            "files": stats["files"], "code_bytes": stats["code_bytes"], "not_swept": stats["not_swept"],
-            "seconds": round(time.monotonic() - t0, 2), "seconds_extract": round(stats["seconds_extract"], 2),
+            "packs": [_pack_identity(p) for p in packs],
+            "files": stats["files"], "code_bytes": stats["code_bytes"],
+            "not_swept": stats["not_swept"], "not_swept_bytes": stats["not_swept_bytes"],
+            "budget_bytes": SWEEP_BUDGET,
         }
+    if timing is not None:  # the scan's timing channel: wall-clock figures stay out of the documents
+        timing["code_match"] = {"seconds": round(time.monotonic() - t0, 2),
+                                "seconds_extract": round(stats["seconds_extract"], 2)}
     return _one_per_project(cands)
 
 
 def _sightings(view, facts, packs: list[CodePack], stats: dict) -> list[Candidate]:
-    """Sightings of every packed project in the scan's ELF files. Each file's constants are extracted once and
-    matched against every pack. Files past the scan's executable budget (SWEEP_BUDGET) are not swept: each is
-    named in facts.errors (never silent)."""
-    out = []
+    """Sightings of every packed project in the scan's ELF files.
+
+    Sweep order: the ELF files sorted by (executable bytes, first path), smallest first, so that a budget covers the
+    most files and the choice never depends on the order of the view's dictionaries. A file is swept when it is
+    within MAX_CODE_BYTES and the running total stays within SWEEP_BUDGET; the first file past the budget ends the
+    sweep (every later file is larger). Files not swept are recorded in ONE facts.errors entry with their count, their
+    executable bytes and the first 10 in sweep order; the count and bytes are in the capability record."""
+    pending = []  # (code bytes, first path, node, all paths)
     for sha, nodes in view.unique_leaf_files().items():
         node = nodes[0]
         if not sha or node.size < MIN_FILE or not _wanted(node) or node.fmt != "elf":
@@ -335,17 +351,18 @@ def _sightings(view, facts, packs: list[CodePack], stats: dict) -> list[Candidat
             continue
         code = sum(s.size for s in elf.sections if s.executable)
         paths = sorted({n.path for n in nodes})
-        if code > MAX_CODE_BYTES:
-            facts.errors.append({"where": node.path, "fact": "code_match",
-                                  "error": f"executable code {code} bytes over the per-file limit; not swept"})
-            stats["not_swept"] += 1
+        pending.append((code, paths[0], node, paths))
+    pending.sort(key=lambda t: (t[0], t[1]))
+    used = 0
+    skipped = []  # (code, path) in sweep order
+    out = []
+    for code, first, node, paths in pending:
+        if code > MAX_CODE_BYTES or used + code > SWEEP_BUDGET:
+            skipped.append((code, first))
             continue
-        if stats["code_bytes"] + code > SWEEP_BUDGET:
-            facts.errors.append({"where": node.path, "fact": "code_match",
-                                  "error": f"executable code budget of {SWEEP_BUDGET} bytes used up; this file "
-                                           f"({code} bytes) was not swept"})
-            stats["not_swept"] += 1
-            continue
+        used += code
+        with open(view.blob_path(node), "rb") as f:
+            elf = elfmap.parse(f.read())
         t0 = time.monotonic()
         hits = cf.extract(elf)
         stats["seconds_extract"] += time.monotonic() - t0
@@ -357,6 +374,15 @@ def _sightings(view, facts, packs: list[CodePack], stats: dict) -> list[Candidat
                 continue
             for found in decide(pack, matches):
                 out.append(_candidate(pack, paths, paths[0], found))
+    stats["not_swept"] = len(skipped)
+    stats["not_swept_bytes"] = sum(c for c, _ in skipped)
+    if skipped:
+        first10 = ", ".join(p for _c, p in skipped[:10])
+        facts.errors.append({
+            "where": "code_match", "fact": "code_match",
+            "error": f"{len(skipped)} ELF files ({stats['not_swept_bytes']} executable bytes) not swept by code-level "
+                     f"matching: budget {SWEEP_BUDGET} bytes, per-file limit {MAX_CODE_BYTES}; first 10 in sweep "
+                     f"order (smallest first): {first10}"[:2000]})
     return out
 
 

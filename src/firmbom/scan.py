@@ -648,7 +648,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
             log.exception("%s overview failed", name)
             res.errors.append({"where": f"{name} overview", "error": f"{type(e).__name__}: {e}"[:500]})
     res.timings = {"seconds_extract": round(t_extract, 1), "seconds_total": round(time.monotonic() - t0, 1),
-                   "detector_seconds": timings}
+                   "detector_seconds": timings, **facts.timing}
     reasons = completeness(res)
     res.info["scan_status"] = "partial" if reasons else "complete"
     if reasons:

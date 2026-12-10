@@ -30,6 +30,8 @@ class FactCache:
         self.applicability: dict[str, Any] = {}
         # optional capabilities a detector could not use (name -> status): recorded in the scan's info
         self.optional_capabilities: dict[str, dict[str, Any]] = {}
+        # wall-clock figures of detectors (kept out of the documents: the scan's timing channel)
+        self.timing: dict[str, dict[str, Any]] = {}
         # extra code-level reference packs named on the command line (detectors.code_match)
         self.code_packs: list = []
 
