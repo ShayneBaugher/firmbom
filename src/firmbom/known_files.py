@@ -603,7 +603,27 @@ def merge(db: dict[str, Any], other: dict[str, Any]) -> dict[str, Any]:
                 continue
             for alt in entry["alternatives"] if "alternatives" in entry else [entry]:
                 _add(db.setdefault(part, {}), key, alt)
+    _merge_distribution(db, other)
     return db
+
+
+def _merge_distribution(db: dict[str, Any], other: dict[str, Any]) -> None:
+    """The release the merged database describes (K5): the one its parts state, when they state the same release
+    (a part that states none adds packages of no stated release and changes nothing). Parts of two releases
+    describe no single release: the record becomes ``{"mixed": True}`` and stays so. Architectures that differ
+    leave the architecture empty."""
+    od = other.get("distribution")
+    cur = db.get("distribution")
+    if not od or (cur and cur.get("mixed")):
+        return
+    if od.get("mixed"):
+        db["distribution"] = {"mixed": True}
+    elif not cur:
+        db["distribution"] = dict(od)
+    elif any(cur.get(k) != od.get(k) for k in ("namespace", "release", "version")):
+        db["distribution"] = {"mixed": True}
+    elif cur.get("arch") != od.get("arch"):
+        db["distribution"] = {**cur, "arch": ""}
 
 
 def save(path: Path, db: dict[str, Any]) -> None:
@@ -611,7 +631,30 @@ def save(path: Path, db: dict[str, Any]) -> None:
     for part in ("links", "build_ids"):
         if db.get(part):
             doc[part] = {k: db[part][k] for k in sorted(db[part])}
+    if db.get("distribution"):
+        # which release the packages are (K5): {"namespace", "release", "version", "arch"}; a pack has one
+        doc["distribution"] = db["distribution"]
     Path(path).write_text(json.dumps(doc, indent=0, sort_keys=True), encoding="utf-8", newline="\n")
+
+
+def shipped_index(db: dict[str, Any]) -> dict[str, set[str]]:
+    """Source package -> the source versions the database's packages were built as (K5: what a release ships).
+
+    A record names its source package by ``source`` (the binary name when it has none) and its source version by
+    ``source_version`` (its own version when that is absent). Ambiguous entries carry no record and count for nothing."""
+    out: dict[str, set[str]] = {}
+    for part in ("files", "links", "build_ids"):
+        for entry in (db.get(part) or {}).values():
+            if not isinstance(entry, dict):
+                continue
+            for rec in entry["alternatives"] if "alternatives" in entry else [entry]:
+                if not isinstance(rec, dict) or not rec.get("name"):
+                    continue
+                src = (rec.get("source") or rec["name"]).lower()
+                out.setdefault(src, set()).add(rec.get("source_version") or rec.get("version") or "")
+    for vs in out.values():
+        vs.discard("")
+    return {k: v for k, v in out.items() if v}
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -724,9 +767,10 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         parts = n.path.split("/")
         rec = next((links[k] for i in range(1, len(parts))
                     for k in [link_key("/".join(parts[i:]), n.link_target or "")] if k in links), None)
-        if rec is not None:
+        alts = _alts_of_path(rec)  # none for an entry that is not a record (an ambiguous link names nothing)
+        if alts:
             rec_of[n.path] = rec
-            pending.append((n, _same_time(rec["alternatives"] if "alternatives" in rec else [rec], mtime(n))))
+            pending.append((n, _same_time(alts, mtime(n))))
     while pending:  # until no symlink is added: a link to a link (lld -> lld-18 -> ../lib/llvm-18/bin/lld)
         left = []
         for n, alts in pending:

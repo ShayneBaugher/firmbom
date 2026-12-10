@@ -287,6 +287,16 @@ def test_symlinks_a_package_installs(tmp_path: Path):
     lone = tar_with_links(tmp_path / "lone.tar", {"/etc/acme.conf": b"x" * 300}, {"/usr/bin/vi": "acmetool"})
     r = scan(lone, tmp_path / "w2", isolate=False, known_files=db)
     assert not any(c.name == "acme-vi" for c in r.components)
+    # a link more than MAX_ALTERNATIVES releases install is stored as "ambiguous": it names nothing, and the scan
+    # goes on (a history database has such links)
+    key = known_files.link_key("usr/bin/acme", "acmetool")
+    for i in range(known_files.MAX_ALTERNATIVES + 1):
+        known_files._add(db["links"], key, {"name": "acme-defaults", "version": f"1.{i}", "type": "deb",
+                                            "source": "acme-defaults"})
+    assert db["links"][key] == known_files.AMBIGUOUS
+    r = scan(img, tmp_path / "w3", isolate=False, known_files=db)
+    got = sorted((c.name, c.version) for c in r.components if c.properties.get("firmbom:identity_basis") == "known-file hash")
+    assert got == [("acme-tool", "9.1-2"), ("acme-tool-9", "9.1-2")], got
 
 
 def test_file_times_pick_among_releases_with_the_same_bytes(tmp_path: Path):

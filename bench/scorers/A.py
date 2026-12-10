@@ -30,6 +30,7 @@ A.licence_unknown_rate (share of ok packages whose component has no licence), A.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import time
@@ -43,6 +44,12 @@ from . import _tiers
 
 CORPUS = "A"
 BASELINES = ("syft", "trivy")
+BASELINES_NOT_RUN = "baselines not run"
+
+
+def no_baselines() -> bool:
+    """True when FIRMBOM_BENCH_NO_BASELINES=1: the scorer makes no docker call and saves the baselines as null."""
+    return os.environ.get("FIRMBOM_BENCH_NO_BASELINES") == "1"
 
 
 # ---- normalisation ------------------------------------------------------------------------------------
@@ -381,6 +388,11 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
             ok = sum(1 for p in counted if classify_baseline(p, rep) == "ok")
             detail[f"baseline_{tool}"] = {"ok": ok, "counted": len(counted),
                                           "recall": ok / len(counted) if counted else None}
+    else:
+        # FIRMBOM_BENCH_NO_BASELINES=1: no baseline tool runs (no docker call); the baseline values are null
+        for tool in BASELINES:
+            detail[f"baseline_{tool}"] = {"ok": None, "counted": len(counted), "recall": None,
+                                          "detail": BASELINES_NOT_RUN}
     return detail
 
 
@@ -389,7 +401,8 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     inside the detail for the margin."""
     if tool != "firmbom":
         raise ValueError("A scorer computes firmbom metrics; baselines run inside it")
-    details = [score_item(i, img, tr, commit) for i, img, tr in _items(split)]
+    off = no_baselines()
+    details = [score_item(i, img, tr, commit, baselines=not off) for i, img, tr in _items(split)]
     counted = sum(d["counted"] for d in details)
     tally: dict[str, int] = {}
     unknown_ok = ok_total = 0
@@ -403,15 +416,15 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     ok = tally.get("ok", 0)
     wrong = tally.get("wrong_version", 0) + tally.get("misnamed", 0)
     recall = ok / counted if counted else 0.0
-    best_base = 0.0
-    for tool_name in BASELINES:
+    best_base: float | None = None if off else 0.0
+    for tool_name in ([] if off else BASELINES):
         tot = sum(d[f"baseline_{tool_name}"]["ok"] for d in details)
         best_base = max(best_base, tot / counted if counted else 0.0)
     metrics = {
         "A.name_version_recall": recall,
         "A.wrong_rate": wrong / counted if counted else 0.0,
         "A.licence_unknown_rate": unknown_ok / ok_total if ok_total else 0.0,
-        "A.recall_margin_vs_best_open": recall - best_base,
+        "A.recall_margin_vs_best_open": None if best_base is None else recall - best_base,
     }
     binaries = sum(d["binaries"] for d in details)
     phantom_n = sum(len(d["phantoms"]) for d in details)

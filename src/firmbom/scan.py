@@ -46,6 +46,8 @@ class ScanResult:
     errors: list[dict[str, Any]] = field(default_factory=list)
     timings: dict[str, Any] = field(default_factory=dict)
     images: list[dict[str, Any]] = field(default_factory=list)
+    # K5: {"distribution": {...}, "shipped": {source package: [source versions]}} from the known-file packs
+    distro_pack: dict[str, Any] = field(default_factory=dict)
     # {"summary": ..., "findings": [...], "database": ...} when matched against a vulnerability database
     vulnerabilities: dict[str, Any] | None = None
     # kernel configurations found in the image (enabled and not-set options), for kernel configuration VEX
@@ -87,8 +89,14 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
                           "root": {"properties": dict(res.root.properties)}, "dependencies": res.dependencies,
                           "components": [{"bom_ref": c.bom_ref, "files": list(c.files),
                                           "properties": dict(c.properties)} for c in assessed]})
+        # K5 only when the pack's release is the image's (os-release names it: same ID and VERSION_ID)
+        shipped = None
+        dist = (res.distro_pack or {}).get("distribution") or {}
+        if dist and osinfo.get("os_id") and str(osinfo["os_id"]).lower() == dist.get("namespace") and \
+                osinfo.get("os_version") == dist.get("version"):
+            shipped = {k: set(v) for k, v in res.distro_pack["shipped"].items()}
         out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, applicability=applicability,
-                        facts=facts, trust_configured=trust_configured, **osinfo)
+                        facts=facts, trust_configured=trust_configured, distro_shipped=shipped, **osinfo)
         out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
     finally:
         con.close()
@@ -712,6 +720,11 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     except Exception as e:  # noqa: BLE001 - recorded: the scan goes on, and it is partial
         log.exception("identification coverage failed")
         res.errors.append({"where": "identification coverage", "error": f"{type(e).__name__}: {e}"[:500]})
+    # K5: the release the known-file packs describe and the source versions they ship (not written to the outputs)
+    if known_files and known_files.get("distribution"):
+        from .known_files import shipped_index
+        res.distro_pack = {"distribution": dict(known_files["distribution"]),
+                           "shipped": {k: sorted(v) for k, v in shipped_index(known_files).items()}}
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
     from .credentials import overview as credentials_overview
     from .secrets import overview as secrets_overview
