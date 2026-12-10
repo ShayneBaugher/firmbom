@@ -98,3 +98,18 @@ def test_all_stanza_ids_union_and_unmapped():
                    "License: GPL-2+\n On Debian systems...\n")
     assert all_stanza_ids(text) == {"MIT", "GPL-2.0-or-later"}
     assert all_stanza_ids(head + "Files: *\nLicense: Expat\n\nFiles: x/*\nLicense: Acme-Custom\n") is None
+
+
+def test_copyright_holder_name_is_the_scorers_own():
+    import bench.scorers.K as k
+    assert "firmbom" not in k.__dict__
+    assert k.holder_name("Copyright (C) 1995-2024 Jean-loup Gailly <jloup@gzip.org>") == "jean-loup gailly"
+    assert k.holder_name("2012-2020, gregor herrmann <gregoa@debian.org>") == "gregor herrmann"
+    assert k.holder_name("Copyright (c) 2001 Free Software Foundation, Inc.") == "free software foundation, inc"
+    assert k.holder_name("2009-2020, The Perl Foundation. See F<LICENSE>") == "the perl foundation"
+    assert k.holder_name("2001 John Q. Public") == "john q. public"
+    for none in ("none", "2014", "held by the contributors mentioned in debian/changelog", "Copyright holders", ""):
+        assert k.holder_name(none) is None
+    truth = k.copyright_truth_holders("Files: *\nCopyright: 2001 Acme Ltd.\n 2003 Foo Bar <f@b.org>\nLicense: MIT\n")
+    assert truth == {"acme ltd", "foo bar"}
+    assert k.copyright_holder_counts(truth, ["Copyright (c) 2001-2003 Acme Ltd", "Copyright (c) Other"]) == (1, 1, 1)

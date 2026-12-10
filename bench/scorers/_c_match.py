@@ -154,7 +154,20 @@ def score_item(truth: dict[str, Any], comps: Iterable[dict[str, Any]]) -> dict[s
         "matches": [{"name": c.get("name"), "version": c.get("version")} for c in matches],
         "false": [{"name": c.get("name"), "version": c.get("version")} for c in false],
         "crypto": crypto,
+        "duplicates": unversioned_duplicates(matches + false),
     }
+
+
+def unversioned_duplicates(comps: Iterable[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Components reported without a version whose library (a canonical name, see ``component_canons``) the
+    same scan also reports with a version: the same library twice. Each such unversioned component counts once."""
+    comps = list(comps)
+    versioned: set[str] = set()
+    for c in comps:
+        if (c.get("version") or "").strip():
+            versioned |= component_canons(c)
+    return [{"name": c.get("name"), "version": c.get("version")} for c in comps
+            if not (c.get("version") or "").strip() and component_canons(c) & versioned]
 
 
 def aggregate(per_item: dict[str, dict[str, Any]], truths: dict[str, dict[str, Any]]) -> dict[str, Any]:
@@ -168,6 +181,7 @@ def aggregate(per_item: dict[str, dict[str, Any]], truths: dict[str, dict[str, A
 
     false_total = sum(len(v["false"]) for v in per_item.values())
     crypto_total = sum(len(v.get("crypto", [])) for v in per_item.values())
+    dup_total = sum(len(v.get("duplicates", [])) for v in per_item.values())
     breakdown: dict[str, dict[str, dict[str, Any]]] = {"per_library": {}, "per_arch": {}, "per_opt": {}}
     for key, dim in (("library", "per_library"), ("arch", "per_arch"), ("opt", "per_opt")):
         groups: dict[str, list[str]] = {}
@@ -190,6 +204,7 @@ def aggregate(per_item: dict[str, dict[str, Any]], truths: dict[str, dict[str, A
         "minor_version": rate("minor"),
         "false_components_per_100": round(100 * false_total / n, 4),
         "crypto_assets_per_100": round(100 * crypto_total / n, 4),
+        "duplicate_components_per_100": round(100 * dup_total / n, 4),
         "breakdown": breakdown,
     }
 

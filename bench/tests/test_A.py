@@ -73,3 +73,24 @@ def test_baseline_matches_name_and_version_only():
     assert classify_baseline(PKG, [("curl", "7.0")]) == "wrong_version"
     assert classify_baseline(PKG, [("wget", "1.21")]) == "missing"
 
+
+
+def test_checksec_agreement_compares_listed_binaries_and_decided_features():
+    from bench.scorers.A import checksec_agreement
+    readings = {
+        "/usr/bin/a": {"nx": "yes", "pie": "no", "relro": "full", "canary": "yes", "fortify-able": "0"},
+        "/usr/bin/b": {"nx": "yes", "pie": "yes", "relro": "partial", "canary": "no", "fortify-able": "3",
+                       "fortify_source": "no"},
+        "/usr/bin/c": {"nx": "yes", "pie": "yes", "relro": "full", "canary": "yes"},  # not listed by firmbom
+    }
+    scan = {"hardening": {"binaries": [
+        {"path": "rootfs-nodb.tar/usr/bin/a", "missing": ["PIE"]},
+        {"path": "rootfs-nodb.tar/usr/bin/b", "missing": ["FORTIFY", "partial RELRO"], "unknown": ["canary"]},
+    ]}}
+    r = checksec_agreement(readings, scan)
+    assert r["covered"] == 2 and r["binaries"] == 3
+    # a: NX, PIE, RELRO, canary agree (4); b: NX, PIE, RELRO, FORTIFY agree, canary not decided by firmbom (4)
+    assert (r["compared"], r["agree"]) == (8, 8)
+    scan["hardening"]["binaries"][0]["missing"] = []
+    r = checksec_agreement(readings, scan)
+    assert r["agree"] == 7 and r["disagreements"][0]["feature"] == "PIE"

@@ -132,6 +132,7 @@ def _empty() -> dict[str, Any]:
         "arm_attributes": None,
         "build_id": None,
         "debugaltlink": None,
+        "debuglink": None,
         "abi_tag": None,
         "android_ident": None,
         "package_note": None,
@@ -387,6 +388,7 @@ class _Elf:
             self.step("comment", self.load_comment)
             self.step("arm attributes", self.load_arm_attributes)
             self.step("debugaltlink", self.load_debugaltlink)
+            self.step("debuglink", self.load_debuglink)
             self.step("modinfo", self.load_modinfo)
             self.step("qnx_info", self.load_qnx_info)
             self.step("go", self.load_go)
@@ -956,6 +958,17 @@ class _Elf:
         path = data.split(b"\0", 1)[0]
         if path:
             self.out["debugaltlink"] = path.decode("utf-8", "replace")
+
+    def load_debuglink(self) -> None:
+        """.gnu_debuglink: file name of the separate debug file (then padding and a CRC32). RPM builds name it
+        "<file>-<version>-<release>.<arch>.debug" (libstdc++.so.6.0.33-14.2.1-3.fc40.x86_64.debug); Debian's
+        are build-id names. Only the name is kept (distro_versions.parse_rpm_debuglink reads it)."""
+        sh = self.by_name.get(".gnu_debuglink")
+        if sh is None:
+            return
+        name = self.sec_bytes(sh, 1024).split(b"\0", 1)[0]
+        if name and len(name) < 512:
+            self.out["debuglink"] = name.decode("utf-8", "replace")
 
     def load_modinfo(self) -> None:
         sh = self.by_name.get(".modinfo")

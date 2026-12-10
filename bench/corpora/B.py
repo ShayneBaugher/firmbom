@@ -51,6 +51,8 @@ TRUTH_RULE_OPENWRT = ("packages = usr/lib/opkg/status entries; files = usr/lib/o
                       "the release (_b_srcmap.py: define Package/NAME and KernelPackage/NAME in the core and feed trees "
                       "at the tag and pinned commits; source_path, source_basename, src_pkg_name), with the ipk control "
                       "Source as fallback and cross-check; in_tree_kernel for kmod-* under package/kernel/linux; "
+                      "source_local when the package Makefile downloads nothing (no PKG_SOURCE*, only build-system "
+                      "includes; _b_srcmap.makefile_source_is_local); "
                       "kernel_version from the kmods; licence and cpe_product from the feed index")
 
 
@@ -84,6 +86,7 @@ def _build_openwrt_one(m: dict[str, Any], rel: str, target: str, src_root: Path,
     feed, feed_src = ow.feed_indexes(rel, doc["arch"], got["dir"])
     ctl = ow.fetch_controls(rel, doc["arch"], doc["packages"], feed, got["dir"])
     smap = _srcmap.build_release(rel, _root()).get("packages", {})
+    local_dirs = _srcmap.local_source_dirs(rel, _root())
     methods: dict[str, int] = {}
     disagreements = []
     for p in doc["packages"]:
@@ -121,6 +124,9 @@ def _build_openwrt_one(m: dict[str, Any], rel: str, target: str, src_root: Path,
         p["src_repo"] = repo
         p["ipk_source"] = ipk_src
         p["in_tree_kernel"] = bool(p["name"].startswith("kmod-") and src_dir.startswith("package/kernel/linux"))
+        # Makefile with no download (source kept in the tree): the version is OpenWrt's own (see
+        # _b_srcmap.makefile_source_is_local); None when the Makefile is not in the release trees
+        p["source_local"] = local_dirs.get(f"{repo}:{src_dir}") if repo else None
         p["source_name"] = c.get("source_name", "")
         p["ipk"] = {k: c[k] for k in ("ipk_url", "ipk_sha256", "control_version", "error") if k in c}
         # ``cpe_product`` (from ``CPE-ID``, where the feed gives one) is kept for the detail only

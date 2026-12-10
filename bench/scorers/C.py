@@ -7,6 +7,8 @@ against the truth of each item (bench/scorers/_c_match.py) and saves metrics wit
 - firmbom: ``C.found_recall``, ``C.exact_version``, ``C.minor_version``, ``C.false_components_per_100``; the
   thresholds file names two of them ``C.component_recall`` and ``C.false_per_100_binaries``, so the same values are
   saved under those names too. Per-library, per-architecture and per-optimisation breakdowns go to the detail.
+  ``C.duplicate_components_per_100`` (reported, not a threshold gate) counts, per 100 binaries, the components
+  reported without a version whose library the same scan also reports with one (``_c_match.unversioned_duplicates``).
 - a baseline tool (``cve-bin-tool``, see _c_baseline.py): the same metrics named ``C.<tool>.*`` in ``C-<tool>.json``.
 
 firmbom's output is read from its scan.json only (components). This module does not import firmbom.
@@ -133,6 +135,8 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
             "C.false_components_per_100": agg["false_components_per_100"],
             "C.false_per_100_binaries": agg["false_components_per_100"],
             "C.crypto_assets_per_100": agg["crypto_assets_per_100"],
+            # reported only (no threshold): unversioned copies of a library the same scan reports with a version
+            "C.duplicate_components_per_100": agg["duplicate_components_per_100"],
         }
         save_result(split, commit, "C", metrics, detail)
         return metrics

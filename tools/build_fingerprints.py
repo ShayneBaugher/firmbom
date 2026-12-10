@@ -4,6 +4,8 @@ Three steps, each re-runnable:
 
   resolve  query snapshot.debian.org for every (project, upstream release) and pin the amd64 runtime (.so)
            and development (.a) .deb of that release into ``tools/fingerprint_sources.json``
+  resolve-base  pin the newest releases of the base libraries (BASE_LIBRARIES: glibc, musl, libsystemd,
+           libdbus) into the pins file's "base" section
   resolve-apk  pin the Alpine .apk of every upstream release Debian lacks (v3.12-v3.22, x86_64, aarch64, armv7)
   fetch    download the pinned .deb files into the cache directory and record their sha256 in the pins file;
            a file whose sha256 differs from the pin is refused
@@ -12,7 +14,8 @@ Three steps, each re-runnable:
 Features (see ``firmbom.analyze.detectors.fingerprints``): printable string literals (>= 6 characters) of the
 read-only data sections, and the defined global symbol names of the shared object (.dynsym) or of the static
 archive members (.symtab). Strings and names pass the same normaliser the scanner uses. A feature present in more
-than MAX_PROJECTS_PER_FEATURE projects of the pack is dropped (generic strings and libc names). Per project the
+than MAX_PROJECTS_PER_FEATURE projects of the pack is dropped (generic strings and libc names), and so is every
+feature a base library (BASE_LIBRARIES) carries, from all projects but the base library's own. Per project the
 core features are those present in at least CORE_SHARE of its releases; each release stores only its own
 distinguishing features and the core features it lacks.
 
@@ -197,6 +200,20 @@ PROJECTS = [
      "cpe": ("eclipse", "paho_mqtt_c"), "license": "EPL-2.0 OR BSD-3-Clause", "supplier": "Eclipse Foundation"},
 ]
 
+# Base libraries nearly every program links or carries a copy of. They are not pack projects; their features are
+# subtracted from every project's (``build``): a string or symbol a C library or libsystemd also has (errno names,
+# D-Bus error names, locale and resolver messages) says nothing about which project a binary holds, and it made
+# false components (avahi through libsystemd's D-Bus error names, libuv through libc's errno names). MAX_PROJECTS_
+# PER_FEATURE does not catch them: a base library is not in the pack, so its strings count as one or two projects'.
+# "of": the pack project the base library is a release of (libdbus is the dbus project): that project keeps its own
+# features. "max_releases": only the newest releases are pinned; the shared vocabulary hardly changes between them.
+BASE_LIBRARIES = [
+    {"name": "glibc", "src": ["glibc"], "so": r"libc6", "dev": r"libc6-dev", "of": None, "max_releases": 3},
+    {"name": "musl", "src": ["musl"], "so": r"musl", "dev": r"musl-dev", "of": None, "max_releases": 3},
+    {"name": "libsystemd", "src": ["systemd"], "so": r"libsystemd0", "dev": None, "of": None, "max_releases": 3},
+    {"name": "libdbus", "src": ["dbus"], "so": r"libdbus-1-3(t64)?", "dev": None, "of": "dbus", "max_releases": 3},
+]
+
 
 # --- network -------------------------------------------------------------------------------------------------
 
@@ -264,9 +281,12 @@ def _pick(names_rx: str | None, name: str) -> bool:
     return bool(names_rx) and re.fullmatch(names_rx, name) is not None
 
 
-def resolve(only: set[str] | None = None) -> None:
+def resolve(only: set[str] | None = None, base: bool = False) -> None:
+    """Pin the pack projects' releases (``pins["projects"]``), or with ``base`` the base libraries' newest
+    releases (``pins["base"]``)."""
     pins = json.loads(SOURCES.read_text(encoding="utf-8")) if SOURCES.exists() else {"projects": {}}
-    for proj in PROJECTS:
+    section = pins.setdefault("base" if base else "projects", {})
+    for proj in (BASE_LIBRARIES if base else PROJECTS):
         if only and proj["name"] not in only:
             continue
         upstream: dict[str, tuple[str, str]] = {}
@@ -279,6 +299,8 @@ def resolve(only: set[str] | None = None) -> None:
                 up = upstream_of(entry["version"])
                 upstream.setdefault(up, (src, entry["version"]))
         keys = sorted(upstream, key=version_key)
+        if proj.get("max_releases"):
+            keys = keys[-proj["max_releases"]:]
         if len(keys) > MAX_RELEASES:
             step = (len(keys) - 1) / (MAX_RELEASES - 1)
             keys = sorted({keys[round(i * step)] for i in range(MAX_RELEASES)}, key=version_key)
@@ -310,8 +332,8 @@ def resolve(only: set[str] | None = None) -> None:
             if any(d["role"] == "so" for d in debs) or any(d["role"] == "a" for d in debs):
                 releases.append({"upstream": up, "source": src, "source_version": dver, "debs": sorted(debs, key=lambda d: d["role"])})
             print(f"  {proj['name']} {up} ({src} {dver}): {[d['name'] for d in debs]}", flush=True)
-        keep = [r for r in pins["projects"].get(proj["name"], []) if r.get("distro") == "alpine"]
-        pins["projects"][proj["name"]] = releases + keep
+        keep = [r for r in section.get(proj["name"], []) if r.get("distro") == "alpine"]
+        section[proj["name"]] = releases + keep
         SOURCES.write_text(json.dumps(pins, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     pins["snapshot"] = SNAP
     SOURCES.write_text(json.dumps(pins, indent=1, sort_keys=True) + "\n", encoding="utf-8")
@@ -472,26 +494,27 @@ def resolve_apk(only: set[str] | None = None) -> None:
 def fetch() -> None:
     CACHE.mkdir(parents=True, exist_ok=True)
     pins = json.loads(SOURCES.read_text(encoding="utf-8"))
-    for name in sorted(pins["projects"]):
-        for rel in pins["projects"][name]:
-            for d in rel["debs"]:
-                dest = CACHE / d["name"]
-                for attempt in range(3):
-                    if not dest.exists() or (d["size"] and dest.stat().st_size != d["size"]):
-                        _download(d["url"], dest)
-                    blob = dest.read_bytes()
-                    ok = (not d["size"] or len(blob) == d["size"]) and \
-                        (not d.get("sha1") or hashlib.sha1(blob).hexdigest() == d["sha1"])
-                    if ok:
-                        break
-                    dest.unlink()  # a truncated or altered download: fetch it again
-                else:
-                    raise SystemExit(f"{d['name']}: download does not match its size or sha1 after 3 tries")
-                digest = hashlib.sha256(blob).hexdigest()
-                if d["sha256"] and d["sha256"] != digest:
-                    raise SystemExit(f"sha256 mismatch for {d['name']}: pinned {d['sha256']} got {digest}")
-                d["sha256"] = digest
-            print(f"  fetched {name} {rel['upstream']}", flush=True)
+    entries = [(name, rel) for section in ("projects", "base") for name in sorted(pins.get(section) or {})
+               for rel in pins[section][name]]
+    for name, rel in entries:
+        for d in rel["debs"]:
+            dest = CACHE / d["name"]
+            for attempt in range(3):
+                if not dest.exists() or (d["size"] and dest.stat().st_size != d["size"]):
+                    _download(d["url"], dest)
+                blob = dest.read_bytes()
+                ok = (not d["size"] or len(blob) == d["size"]) and \
+                    (not d.get("sha1") or hashlib.sha1(blob).hexdigest() == d["sha1"])
+                if ok:
+                    break
+                dest.unlink()  # a truncated or altered download: fetch it again
+            else:
+                raise SystemExit(f"{d['name']}: download does not match its size or sha1 after 3 tries")
+            digest = hashlib.sha256(blob).hexdigest()
+            if d["sha256"] and d["sha256"] != digest:
+                raise SystemExit(f"sha256 mismatch for {d['name']}: pinned {d['sha256']} got {digest}")
+            d["sha256"] = digest
+        print(f"  fetched {name} {rel['upstream']}", flush=True)
         SOURCES.write_text(json.dumps(pins, indent=1, sort_keys=True) + "\n", encoding="utf-8")
 
 
@@ -673,6 +696,24 @@ def release_features(proj: dict, rel: dict) -> set[int]:
 
 # --- build ---------------------------------------------------------------------------------------------------
 
+def subtract_base(rows_by_project: dict[str, list[dict]], base_feats: dict[str, tuple[str | None, set[int]]]
+                  ) -> dict[str, int]:
+    """Remove from every release's features (``row["feats"]``) those a base library carries, except from the pack
+    project the base library is a release of (its "of"). In place; returns {project: distinct features dropped}."""
+    dropped: dict[str, int] = {}
+    for name, rows in rows_by_project.items():
+        shared: set[int] = set()
+        for _b, (of, feats) in sorted(base_feats.items()):
+            if of != name:
+                shared |= feats
+        gone: set[int] = set()
+        for r in rows:
+            gone |= r["feats"] & shared
+            r["feats"] -= shared
+        dropped[name] = len(gone)
+    return dropped
+
+
 def build() -> None:
     pins = json.loads(SOURCES.read_text(encoding="utf-8"))
     per_proj: dict[str, dict] = {}
@@ -694,6 +735,22 @@ def build() -> None:
         per_proj[proj["name"]] = {"proj": proj, "rows": rows}
         print(f"  extracted {proj['name']}: {len(rows)} releases, "
               f"{sum(len(r['feats']) for r in rows)} features", flush=True)
+
+    # features a base library carries name no project (BASE_LIBRARIES)
+    base_feats: dict[str, tuple[str | None, set[int]]] = {}
+    for b in BASE_LIBRARIES:
+        rels = (pins.get("base") or {}).get(b["name"], [])
+        if not rels:
+            print(f"  base {b['name']}: not pinned (run resolve-base and fetch); its features are not subtracted",
+                  flush=True)
+            continue
+        u: set[int] = set()
+        for rel in rels:
+            u |= release_features(b, rel)
+        base_feats[b["name"]] = (b.get("of"), u)
+    for name, n_dropped in sorted(subtract_base({n: p["rows"] for n, p in per_proj.items()}, base_feats).items()):
+        if n_dropped:
+            print(f"  {name}: {n_dropped} features shared with a base library dropped", flush=True)
 
     # document frequency over projects, then drop generic features
     proj_union: dict[str, set[int]] = {}
@@ -742,11 +799,13 @@ def build() -> None:
 
 
 def main(argv: list[str]) -> int:
-    if not argv or argv[0] not in ("resolve", "resolve-apk", "fetch", "build"):
+    if not argv or argv[0] not in ("resolve", "resolve-base", "resolve-apk", "fetch", "build"):
         print(__doc__)
         return 2
     if argv[0] == "resolve":
         resolve(set(argv[1:]) or None)
+    elif argv[0] == "resolve-base":
+        resolve(set(argv[1:]) or None, base=True)
     elif argv[0] == "resolve-apk":
         resolve_apk(set(argv[1:]) or None)
     elif argv[0] == "fetch":

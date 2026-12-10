@@ -163,15 +163,19 @@ def _excluded(rel: str) -> bool:
     return any(rel == p or rel.startswith(p + "/") for p in DB_PREFIXES)
 
 
-def strip_tar(src: Path, out: Path, truth_paths: set[str]) -> set[str]:
+def strip_tar(src: Path, out: Path, truth_paths: set[str], stored_dirs: set[str] | None = None) -> set[str]:
     """Copy ``src`` (a docker export) to ``out`` without the package database. Returns the truth paths
-    (absolute) that are ELF regular files."""
+    (absolute) that are ELF regular files. ``stored_dirs``, when given, receives the legacy directories (``/bin/``,
+    ``/sbin/``, ``/lib/``, ``/lib64/``) the export stores members under (they are not links into /usr)."""
+    from bench.scorers._measure import USR_MERGE_DIRS
     elf: set[str] = set()
     with tarfile.open(src, "r:") as rd, tarfile.open(out, "w", format=tarfile.PAX_FORMAT) as wr:
         for m in rd:
             rel = _rel(m.name)
             if _excluded(rel):
                 continue
+            if stored_dirs is not None:
+                stored_dirs.update(d for d, _ in USR_MERGE_DIRS if ("/" + rel).startswith(d))
             if m.isreg():
                 f = rd.extractfile(m)
                 if "/" + rel in truth_paths:
@@ -203,13 +207,16 @@ def _pkg(kind: str, f: list[str]) -> dict[str, Any] | None:
                 "source_version": None, "arch": arch, "licence": lic or None}
     if kind == "rpm":
         name, epoch, ver, rel, srpm, arch, lic = f[0], f[1], f[2], f[3], f[4], f[5], f[6]
+        from bench.scorers.A import rpm_upstream  # Release "2.p5": upstream's patch level (Fedora sudo)
         epoch = "" if epoch in ("", "(none)", "0") else epoch
         full = (epoch + ":" if epoch else "") + ver + "-" + rel
-        src = name
+        src, src_ver = name, None
         if srpm not in ("", "(none)"):
-            src = re.sub(r"\.src\.rpm$", "", srpm).rsplit("-", 2)[0]
-        return {"name": name, "version": full, "upstream": ver, "source": src, "source_version": None,
-                "arch": arch, "licence": None if lic in ("", "(none)") else lic}
+            parts = re.sub(r"\.src\.rpm$", "", srpm).rsplit("-", 2)
+            src = parts[0]
+            src_ver = "-".join(parts[1:]) if len(parts) == 3 else None
+        return {"name": name, "version": full, "upstream": rpm_upstream(full, ver), "source": src,
+                "source_version": src_ver, "arch": arch, "licence": None if lic in ("", "(none)") else lic}
     if kind == "pacman":
         name, ver, src, arch, lic = f[0], f[1], f[2], f[3], f[4]
         return {"name": name, "version": ver, "upstream": _upstream(ver), "source": src or name,
@@ -282,16 +289,22 @@ def build_item(fam: str, image: str, install: str, arch: str) -> dict[str, Any]:
     pkgs, files = parse_truth(kind, truth_raw)
     all_paths = {p for fl in files.values() for p in fl}
     out_tar = dest / "rootfs-nodb.tar"
-    elf = strip_tar(full, out_tar, all_paths)
+    # on a usr-merged image the package manager lists /bin/x and the file is stored at /usr/bin/x: both are probed
+    from bench.scorers._measure import USR_MERGE_DIRS, usr_merge
+    stored: set[str] = set()
+    elf = strip_tar(full, out_tar, all_paths | {usr_merge(p) for p in all_paths}, stored)
     full.unlink(missing_ok=True)
+    merged = [(d, real) for d, real in USR_MERGE_DIRS if d not in stored]
 
     packages = []
     for pname in sorted(pkgs):
         rec = pkgs[pname]
         fl = sorted(set(files.get(pname, [])))
         rec["files"] = fl
-        rec["elf_files"] = [p for p in fl if p in elf]
+        # every file of the package whose real path is an ELF file, under its real path
+        rec["elf_files"] = sorted({usr_merge(p, merged) for p in fl if usr_merge(p, merged) in elf})
         packages.append(rec)
+    elf = {p for rec in packages for p in rec["elf_files"]}
     truth = {"item": item, "family": fam, "install": install, "truth_source": f"{kind} queried in container",
              "image": image, "image_ref": ref, "image_digest": digest, "platform": plat, "arch": arch,
              "package_count": len(packages), "elf_file_count": len(elf), "packages": packages}
@@ -363,6 +376,54 @@ def build(limit: int | None = None, only: list[str] | None = None, parallel: int
     prev = json.loads(fail_path.read_text(encoding="utf-8")) if fail_path.exists() else {}
     prev.update(failures)
     fail_path.write_text(json.dumps(prev, indent=1, sort_keys=True), encoding="utf-8")
+
+
+CHECKSEC_IMAGE = "firmbom-bench-j:1"  # corpus J's builder: checksec 2.6.0 (Debian trixie)
+
+
+def add_checksec(only: list[str] | None = None) -> None:
+    """Write ``items/<id>/checksec.json``: the checksec reading of every ELF file of a truth package (the files
+    A's scorer counts), taken in the corpus J builder image on the item's extracted rootfs (the Docker volume
+    ``fbx-<id>`` that the A scorer's baselines use). Truth for ``A.checksec_agreement``; nothing comes from
+    firmbom. Items that already have the file are skipped; the manifest records the new file's hash."""
+    from bench.scorers.A import extract_volume  # the same volume layout as the baselines (no firmbom code)
+    m = common.load_manifest(CORPUS)
+    tmp = common.data_root() / "tmp" / "A-checksec"
+    tmp.mkdir(parents=True, exist_ok=True)
+    ver = _docker("run", "--rm", CHECKSEC_IMAGE, "checksec", "--version", timeout=600, check=False).stdout.strip()
+    for item, tar, truth_path in items():
+        if only and item not in only:
+            continue
+        out = truth_path.parent / "checksec.json"
+        if out.exists() or not truth_path.exists():
+            continue
+        truth = json.loads(truth_path.read_text(encoding="utf-8"))
+        rels = sorted({e.lstrip("/") for p in truth["packages"] for e in (p.get("elf_files") or [])})
+        vol = extract_volume(item, tar.parent)
+        script = tmp / f"{item}.sh"
+        with open(script, "w", encoding="utf-8", newline="\n") as fh:  # LF: run by sh in the container
+            fh.write("cd /w/root\n" + "\n".join(
+                f"echo '@@{r}'; checksec --format=json --file='{r}' 2>/dev/null | tr -d '\\n'; echo"
+                for r in rels) + "\n")
+        p = _docker("run", "--rm", "-v", f"{vol}:/w:ro", "-v", f"{tmp.as_posix()}:/s:ro", CHECKSEC_IMAGE,
+                    "sh", f"/s/{item}.sh", timeout=7200)
+        readings: dict[str, Any] = {}
+        cur = None
+        for line in p.stdout.splitlines():
+            if line.startswith("@@"):
+                cur = line[2:]
+            elif cur and line.strip().startswith("{"):
+                try:
+                    readings["/" + cur] = next(iter(json.loads(line.strip()).values()))
+                except (ValueError, StopIteration):
+                    readings["/" + cur] = {"error": "unreadable checksec output"}
+        out.write_text(json.dumps({"item": item, "tool": "checksec", "version": ver, "image": CHECKSEC_IMAGE,
+                                   "readings": readings}, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        rel = out.relative_to(common.corpus_dir(CORPUS)).as_posix()
+        if item in m["items"]:
+            m["items"][item].setdefault("files", {})[rel] = common.sha256_file(out)
+        print(f"[A] {item}: checksec readings for {len(readings)} of {len(rels)} ELF files", flush=True)
+    common.save_manifest(CORPUS, m)
 
 
 def items() -> list[tuple[str, Path, Path]]:

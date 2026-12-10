@@ -62,6 +62,9 @@ class Arch:
     caller_saved: frozenset
     kind: str  # x86 | aarch64 | arm | mips
     is_arm: bool = False
+    # further argument registers, read only for a call whose format argument lies past ``args`` (the FORTIFY
+    # __snprintf_chk family has it fifth); on arm and mips the fifth argument is on the stack and stays unknown
+    more_args: tuple = ()
 
 
 def _x86_canon(n: str) -> str:
@@ -116,13 +119,13 @@ def arch_for(elf: Elf) -> Arch | None:
     # registers in optimised code, and they become frame addresses only through an explicit copy from sp
     if m == EM_X86_64:
         return Arch("x86_64", CS_ARCH_X86, CS_MODE_64, 8, (1 << 64) - 1, frozenset({"rsp"}),
-                    ("rdi", "rsi", "rdx", "rcx"), "rax", _X86_CALLER, "x86")
+                    ("rdi", "rsi", "rdx", "rcx"), "rax", _X86_CALLER, "x86", more_args=("r8", "r9"))
     if m == EM_386:
         return Arch("i386", CS_ARCH_X86, CS_MODE_32, 4, (1 << 32) - 1, frozenset({"esp"}),
                     ("esp",), "eax", frozenset({"eax", "ecx", "edx"}), "x86")
     if m == EM_AARCH64:
         return Arch("aarch64", CS_ARCH_ARM64, CS_MODE_ARM, 8, (1 << 64) - 1, frozenset({"sp"}),
-                    ("x0", "x1", "x2", "x3"), "x0", _A64_CALLER, "aarch64")
+                    ("x0", "x1", "x2", "x3"), "x0", _A64_CALLER, "aarch64", more_args=("x4", "x5", "x6", "x7"))
     if m == EM_ARM and elf.bits == 32:
         return Arch("armv7", CS_ARCH_ARM, CS_MODE_ARM, 4, (1 << 32) - 1, frozenset({"sp"}),
                     ("r0", "r1", "r2", "r3"), "r0", _ARM_CALLER, "arm", is_arm=True)
@@ -627,10 +630,19 @@ class Simulator:
             return self.plt_name(v[1])
         return None
 
+    def _call_args(self, callee: str | None) -> tuple:
+        """The argument registers' values at a call: the arch's usual ones, and for a format API whose format
+        argument lies past them, the further registers up to it (where the arch passes it in one)."""
+        regs = self.arch.args
+        slot = FORMAT_APIS.get(callee, -1) if callee is not None else -1
+        if slot >= len(regs):
+            regs = regs + self.arch.more_args[:slot + 1 - len(regs)]
+        return tuple(self.regval(a) for a in regs)
+
     def _call(self, ins, ops) -> None:
         v, direct = self._target(ins, ops)
         callee = self._callee(v, direct)
-        args = tuple(self.regval(a) for a in self.arch.args)
+        args = self._call_args(callee)
         tainted = frozenset(self.tainted)
         if self.summary_mode:
             self._note_for_summary(callee, args)
@@ -642,7 +654,7 @@ class Simulator:
             summary = self.summary_of(direct)
         if summary is not None:
             for i, api, slot in summary["sinks"]:
-                synth = [None] * len(self.arch.args)
+                synth = [None] * max(len(self.arch.args), slot + 1)
                 synth[slot] = args[i] if i < len(args) else None
                 self.calls.append({"addr": ins.address, "callee": api, "args": tuple(synth), "tail": False,
                                    "frame_tainted": tainted, "via": direct})
@@ -674,7 +686,7 @@ class Simulator:
             slot = EXEC_APIS[callee]
         elif callee in COPY_APIS:
             slot = 0
-        if slot is not None and args[slot] is not None and args[slot][0] == "arg":
+        if slot is not None and slot < len(args) and args[slot] is not None and args[slot][0] == "arg":
             self.sum_sinks.append((args[slot][1], callee, slot))
 
     def _taint(self, callee: str | None, args: tuple) -> None:
@@ -710,7 +722,7 @@ class Simulator:
         if direct is not None:
             callee = self.plt_name(direct)
             if callee is not None:
-                args = tuple(self.regval(a) for a in self.arch.args)
+                args = self._call_args(callee)
                 self.calls.append({"addr": ins.address, "callee": callee, "args": args, "tail": True,
                                    "frame_tainted": frozenset(self.tainted)})
 
@@ -985,7 +997,25 @@ COPY_FILL = frozenset({"strcpy", "strncpy", "strcat", "strncat", "memcpy", "memm
 # sinks: the argument slot that must be a literal (format, command) or that bounds a copy destination
 FORMAT_APIS = {"printf": 0, "fprintf": 1, "sprintf": 1, "snprintf": 2, "dprintf": 1, "syslog": 1,
                "asprintf": 1, "vprintf": 0, "vfprintf": 1, "vsprintf": 1, "vsnprintf": 2,
-               "wprintf": 0, "fwprintf": 1, "swprintf": 2, "vwprintf": 0, "vfwprintf": 1, "vswprintf": 2}
+               "wprintf": 0, "fwprintf": 1, "swprintf": 2, "vwprintf": 0, "vfwprintf": 1, "vswprintf": 2,
+               # _FORTIFY_SOURCE builds call these instead (glibc debug/*_chk.c prototypes): a flag argument
+               # comes before the format, and for the s(n)printf family the buffer size(s) too
+               "__printf_chk": 1,  # (int flag, const char *fmt, ...)
+               "__vprintf_chk": 1,  # (int flag, fmt, va_list)
+               "__fprintf_chk": 2,  # (FILE *, int flag, fmt, ...)
+               "__vfprintf_chk": 2,  # (FILE *, int flag, fmt, va_list)
+               "__dprintf_chk": 2,  # (int fd, int flag, fmt, ...)
+               "__vdprintf_chk": 2,  # (int fd, int flag, fmt, va_list)
+               "__syslog_chk": 2,  # (int pri, int flag, fmt, ...)
+               "__vsyslog_chk": 2,  # (int pri, int flag, fmt, va_list)
+               "__asprintf_chk": 2,  # (char **, int flag, fmt, ...)
+               "__vasprintf_chk": 2,  # (char **, int flag, fmt, va_list)
+               "__sprintf_chk": 3,  # (char *s, int flag, size_t slen, fmt, ...)
+               "__vsprintf_chk": 3,  # (char *s, int flag, size_t slen, fmt, va_list)
+               "__snprintf_chk": 4,  # (char *s, size_t maxlen, int flag, size_t slen, fmt, ...)
+               "__vsnprintf_chk": 4,  # (char *s, size_t maxlen, int flag, size_t slen, fmt, va_list)
+               "__wprintf_chk": 1, "__vwprintf_chk": 1, "__fwprintf_chk": 2, "__vfwprintf_chk": 2,
+               "__swprintf_chk": 4, "__vswprintf_chk": 4}  # (wchar_t *s, size_t n, int flag, size_t slen, fmt, ...)
 EXEC_APIS = {"system": 0, "popen": 0, "execl": 0, "execlp": 0, "execle": 0, "execv": 0, "execvp": 0,
              "execve": 0}
 TEMP_APIS = frozenset({"tmpnam", "tempnam", "mktemp"})

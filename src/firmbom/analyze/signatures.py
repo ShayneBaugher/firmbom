@@ -113,6 +113,9 @@ class Signature:
     # plugin modules: e2fsprogs' badblocks, libxml2's xmllint): full match on the file name, or on the path's
     # tail when the pattern has a "/". An otherwise unattributed file joins the project when it was found.
     members: list[re.Pattern] = field(default_factory=list, repr=False)
+    # Member patterns (as written in ``members``) the project ships as scripts, never compiled: an ELF file of
+    # that name is another project's program (Alpine's C c_rehash from ca-certificates, not OpenSSL's Perl one).
+    scripts: list[str] = field(default_factory=list)
     # Strings compiled only from the project's own sources, never its headers (libvorbis's vendor string in
     # info.c): a file holding one carries a copy even when it also links the project's shared library.
     copy_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
@@ -130,6 +133,9 @@ class Signature:
     # printf formats (full match) with which the program prints its own release ("lzop %s", "GNU gperf %s");
     # the release itself is the file's only standalone release string
     version_formats: list[re.Pattern] = field(default_factory=list, repr=False)
+    # Full match on every release the project prints through its version formats (iproute2's "6.9.0"): a lone
+    # string of another shape in the program (tc's "0.1", ip's "802.1q") is not its release
+    release_form: re.Pattern | None = field(default=None, repr=False)
     # The version patterns match the project's package banner from its own build configuration (autoconf
     # PACKAGE_STRING, "util-linux 2.39.3"), which no public header carries: a program that holds it and
     # links the project's shared library is one of the project's programs, not merely a user of the library.
@@ -271,6 +277,12 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             instantiation_patterns.append(re.compile(p))
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    release_form = None
+    if entry.get("release_form"):
+        try:
+            release_form = re.compile(entry["release_form"])
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": entry["release_form"], "error": str(exc)})
     if hinted and not entry.get("file_hints"):
         raise ValueError("hint_patterns need file_hints")
     if near and not entry.get("anchors"):
@@ -317,11 +329,13 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         hint_files=hint_files,
         owner_files=owner_files,
         members=members,
+        scripts=_str_list(entry.get("scripts"), "scripts"),
         copy_patterns=copy_patterns,
         name_patterns=name_patterns,
         instantiation_patterns=instantiation_patterns,
         package_strings=_str_list(entry.get("package_strings"), "package_strings"),
         version_formats=vformats,
+        release_form=release_form,
         own_banner=bool(entry.get("own_banner", False)),
         own_identity=bool(entry.get("own_identity", False)),
         header_imports=_str_list(entry.get("header_imports"), "header_imports"),
@@ -351,6 +365,11 @@ _PRERELEASE = re.compile(r"[-~.]?(?:devel|rc\d*|alpha\d*|beta\d*|pre\d*)(?:-(?:g
 
 
 def _version(m: re.Match) -> str | None:
+    if "date" in m.re.groupindex and "commit" in m.re.groupindex and m.group("date") and m.group("commit"):
+        # a git snapshot of a project that makes no releases, stated as its commit and commit date ("c5dccea9...
+        # (2021-01-31)"): named the way distributions name such snapshots, the date then the abbreviated commit
+        # (OpenWrt's PKG_SOURCE_DATE-<8 hex>: "2021-01-31-c5dccea9")
+        return f"{m.group('date')}-{m.group('commit')[:8].lower()}"
     if "major" in m.re.groupindex and "minor" in m.re.groupindex:
         # a packed release number ("21503": LIBXML_VERSION 2.15.3): the groups give the parts
         parts = [m.group(k) for k in ("major", "minor", "patch") if k in m.re.groupindex and m.group(k)]
@@ -791,7 +810,7 @@ class Database:
             m = next(((o, t) for o, t in taken if any(rx.fullmatch(t) for rx in sig.version_formats)), None)
             if m is not None:
                 done.add(sig.id)
-                out.append(Hit(sig.id, lone_release(items), m[0], f"{RELEASE_FORMAT}{m[1]}"))
+                out.append(Hit(sig.id, lone_release(items, sig.release_form), m[0], f"{RELEASE_FORMAT}{m[1]}"))
         return out
 
 
@@ -829,22 +848,33 @@ def realname_encodes(basename: str, version: str) -> bool:
     return (a >= 100 and a + b == 100 * y + z) or a == 10000 * x + 100 * y + z
 
 
-def lone_release(items: Iterable[tuple[int, str]]) -> str | None:
-    """The file's only standalone release-shaped string ("9.4"), or None when it has none or several."""
-    releases = {t for _, t in items if _LONE_VERSION.fullmatch(t) and t.strip("0.")}
+def lone_release(items: Iterable[tuple[int, str]], shape: re.Pattern | None = None) -> str | None:
+    """The file's only standalone release-shaped string ("9.4"), or None when it has none or several
+    (only strings ``shape`` fully matches count when given)."""
+    releases = {t for _, t in items if _LONE_VERSION.fullmatch(t) and t.strip("0.")
+                and not _IEEE.fullmatch(t.encode()) and (shape is None or shape.fullmatch(t))}
     return next(iter(releases)) if len(releases) == 1 else None
 
 
-def lone_release_bytes(data: bytes, near: int | None = None) -> str | None:
+def lone_release_bytes(data: bytes, near: int | None = None, shape: re.Pattern | None = None) -> str | None:
     """lone_release over the file's NUL-terminated strings of any length ("9.4" is shorter than the usual
     string minimum; a release-shaped run of code bytes is not NUL-delimited). When no string is NUL-delimited
     on both sides, one that follows other data directly (flex's "\xff\xff\xff\xff2.6.4\0") counts.
 
     With several, ``near`` (the offset of the string that prints the release) picks the one stored beside it:
     within RELEASE_NEAR bytes while every other is RELEASE_FAR away (a GStreamer plugin's descriptor holds
-    "1.20.5" a few strings from "GStreamer Good Plug-ins source release"; libpng's "1.6.39" sits 300 bytes on)."""
+    "1.20.5" a few strings from "GStreamer Good Plug-ins source release"; libpng's "1.6.39" sits 300 bytes on).
+
+    ``shape`` (the signature's release_form) keeps only the strings of the project's release form: iproute2's
+    tc holds a NUL-delimited "0.1" and its "6.9.0" after other data; an IEEE 802 standard ("802.1q") is never a
+    release."""
+    def fits(t: bytes) -> bool:
+        if _IEEE.fullmatch(t):
+            return False
+        return shape is None or bool(shape.fullmatch(t.decode("ascii", "replace")))
+
     if near is not None:
-        fused = _fused_releases(data, near)
+        fused = {t for t in _fused_releases(data, near) if fits(t)}
         if len(fused) == 1:
             own = next(iter(fused))
             if all(m.group(0) == own or abs(m.start() - near) >= RELEASE_FAR for m in _NUL_RELEASE.finditer(data)):
@@ -853,7 +883,7 @@ def lone_release_bytes(data: bytes, near: int | None = None) -> str | None:
         found = [(m.start(), m.group(0)) for m in rx.finditer(data) if m.group(0).strip(b"0.")  # not "0.0.0.0"
                  and not _ADDRESS.fullmatch(m.group(0)) and not _TIMESTAMP.fullmatch(m.group(0))
                  and not _in_number_list(data, m.start(), m.end())
-                 and not _beside_requirement(data, m.start(), m.end())]
+                 and not _beside_requirement(data, m.start(), m.end()) and fits(m.group(0))]
         releases = {t for _, t in found}
         if not releases:
             continue
@@ -898,6 +928,8 @@ _ADDRESS = re.compile(rb"(?:127|10|169|172|192|224|239|255)\.\d{1,3}\.\d{1,3}\.\
 # a build stamp, date then time of day (cdrskin's "2023.06.07.143001"), is no release
 _TIMESTAMP = re.compile(rb"(?:19|20)\d\d\.(?:0[1-9]|1[0-2])\.(?:0[1-9]|[12]\d|3[01])\.[0-2]\d[0-5]\d[0-5]\d")
 _FUSED = re.compile(rb"(?<![\d.])\d+\.\d+\.\d+[a-z]?(?=\x00)")
+# an IEEE 802 standard ("802.1q", "802.11"), not a release
+_IEEE = re.compile(rb"802\.\d{1,2}[a-z]{0,2}")
 
 
 def _fused_releases(data: bytes, near: int) -> set[bytes]:
