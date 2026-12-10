@@ -19,6 +19,7 @@ from .analyze.detectors import run_all
 from .analyze.facts import FactCache
 from .analyze.raw_arch import identify_raw, msp430_vectors
 from .analyze.detectors.crypto_material import certificate_verdicts
+from .extract.entropy import window_summary
 from .analyze.detectors.toolchain_meta import toolchain_overview
 from .analyze.view import SYSTEM_METADATA, ScanView
 from .compose.compose import build_components, cpe_unmapped
@@ -402,6 +403,38 @@ def _opaque_blob(view: ScanView, node) -> bool:
     return leaf_format(head) in (None, "text") if head else False
 
 
+HIGH_ENTROPY_MIN = 7.5  # bits per byte: every 64 KiB window of an unexplained region at least this (uniform data)
+
+
+def _unexplained_entropy(view: ScanView, node) -> dict | None:
+    """Measured description of a blob's unexplained regions when every window of them is high-entropy (min window
+    entropy at least HIGH_ENTROPY_MIN, no known magic in them: the callers only reach here for unexplained bytes).
+    None when any window is lower, or nothing could be read. Reads are bounded by the entropy helper."""
+    gaps = [(int(o), int(n)) for o, n in node.meta.get("gaps", []) if int(n) >= (64 << 10)]
+    if not gaps or not node.sha256:
+        return None
+    total_bytes = 0
+    lo, windows = None, 0
+    budget = 16 << 20  # bytes examined across all the regions of one blob
+    try:
+        with open(view.tree.blob_path(node), "rb") as fh:
+            for off, length in gaps:
+                if budget <= 0:
+                    break
+                s = window_summary(fh, off, length, limit=min(length, budget))
+                budget -= min(length, budget)
+                if not s["windows"]:
+                    continue
+                windows += s["windows"]
+                total_bytes += length
+                lo = s["min"] if lo is None else min(lo, s["min"])
+    except OSError:
+        return None
+    if lo is None or lo < HIGH_ENTROPY_MIN:
+        return None
+    return {"bytes": total_bytes, "min": lo, "windows": windows}
+
+
 def _owned_by_identified(path: str, file_owner: dict[str, str], components: list[Component]) -> bool:
     ref = file_owner.get(path)
     if not ref:
@@ -484,6 +517,7 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
 
     images = []
     visible = {n.id for n in nodes if n.parent is None or n.extracted or n.meta.get("is_root") or n.path in roots
+               or n.meta.get("unknown_blob")
                or any(k in n.meta for k in ("unextracted", "unprocessed", "partial", "appended_archive",
                                              "deep_extraction"))}
     visible_parent = {}
@@ -506,6 +540,22 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
                 and not _owned_by_identified(node.path, extra["file_owner"], components)):
             pct = 100.0 * gap / max(1, node.size or 0)
             warnings = [*warnings, f"{gap} bytes ({pct:.1f}%) not explained by any format"]
+            unknown = _unexplained_entropy(view, node)
+            if unknown is not None:
+                # the unexplained regions are measured: uniformly high-entropy data with no known magic is a
+                # format the tool does not decode (compressed or ciphered; not claimed as either here)
+                warnings = [*warnings, f"unknown format: {unknown['bytes']} bytes of high-entropy data with no "
+                                       f"known magic (window entropy min {unknown['min']} bits per byte over "
+                                       f"{unknown['windows']} windows of 64 KiB); not decoded"]
+            has_gap = True
+        if node.meta.get("unknown_blob") and not node.extracted and node.size:
+            # no format and no carved magic: the whole blob is unknown data, and the measured entropy says what
+            # kind of data it looks like (uniform high entropy: compressed or encrypted; not decoded here)
+            with open(view.tree.blob_path(node), "rb") as fh:
+                ent = window_summary(fh, 0, node.size)
+            warnings = [*warnings, f"unknown format: {node.size} bytes of data that no format and no carved "
+                                   f"magic recognises (window entropy min {ent['min']} mean {ent['mean']} bits "
+                                   f"per byte over {ent['windows']} windows of 64 KiB)"]
             has_gap = True
         images.append({
             "id": node.id, "parent": parent, "path": node.path, "format": node.fmt,

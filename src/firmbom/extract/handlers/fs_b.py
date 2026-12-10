@@ -375,13 +375,43 @@ def _ubi_guess_peb(f: BinaryIO, offset: int, end: int) -> int | None:
     return best if best_n >= 1 else None
 
 
+def _ubi_run_end(f, offset: int, size: int, peb: int) -> int:
+    """End of the run of erase blocks that starts at ``offset``: every block is a valid UBI erase-counter header
+    (or erased, all 0xFF); the run ends at the first block that is neither, or at the end of the data. The run's
+    last block is the last one with a valid header, so trailing erased blocks are not counted."""
+    end = offset
+    i = 0
+    while True:
+        pos = offset + i * peb
+        if pos + 64 > size or i > size // peb + 1:
+            break
+        f.seek(pos)
+        blk = f.read(64)
+        if _ubi_ec_ok(blk):
+            end = pos + peb
+        elif blk != b"\xff" * 64:
+            break
+        i += 1
+    return min(end, size)
+
+
 class Ubi(Handler):
+    """UBI image (erase-counter headers, volume table in the data): the image is the run of consecutive erase
+    blocks that carry a valid erase-counter header with the "UBI!" volume header at its ``vid_off``.
+
+    The probe returns that run's length. Without it, the carver saw one candidate per erase block and cut the
+    image into one-block regions (none of which holds a volume). The run is cached per probe target, so the
+    carver's candidates inside one run cost one walk, not one walk each."""
+
     name = "ubi"
     fmt = "ubi"
     magics = [(0, UBI_EC_MAGIC)]
     is_filesystem = False
     isolate = True
     priority = 60
+
+    def __init__(self) -> None:
+        self._run: tuple[Any, int, int, int, int] | None = None  # (file key, size, peb, start, end)
 
     def probe(self, f, offset, size):
         ec = read_at(f, offset, 64)
@@ -392,7 +422,18 @@ class Ubi(Handler):
             return None
         if read_at(f, offset + vid_off, 4) != UBI_VID_MAGIC:
             return None
-        return self.match(offset, None)
+        peb = _ubi_guess_peb(f, offset, size)
+        if peb is None:
+            return self.match(offset, None)
+        key = (getattr(f, "name", None) or id(f), size, peb)
+        if self._run and self._run[:3] == key and self._run[3] <= offset < self._run[4]:
+            end = self._run[4]
+        else:
+            end = _ubi_run_end(f, offset, size, peb)
+            self._run = (*key, offset, end)
+        if end - offset < 2 * peb:  # a single block is not an image of its own: keep the old open-ended match
+            return self.match(offset, None)
+        return self.match(offset, end - offset)
 
     def extract(self, src, offset, length, ctx: ExtractContext, m: Match):
         from ubireader import settings

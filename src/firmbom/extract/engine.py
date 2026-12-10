@@ -29,6 +29,7 @@ APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
 log = logging.getLogger("firmbom.extract")
 
 MIN_GAP = 256  # gaps smaller than this are not worth scanning separately
+UNKNOWN_BLOB_MIN = 64 << 10  # a firmware-level blob of this size that nothing explains is recorded as unknown data
 # Formats that are leaves for structure but may hide whole payloads inside (kernels, firmware).
 CARVE_LEAVES = {None, "mz", "data"}
 
@@ -469,6 +470,18 @@ class Extractor:
         self._carve_children(node, path, depth, queue)
         self._deep_extract(node, path, depth, queue, opaque=True)
 
+    def _firmware_level(self, node: Node) -> bool:
+        """True for the input file itself and for a member of an archive (a vendor update zip's image), the two
+        places where an unidentified blob is the firmware. Members of an extracted filesystem are not."""
+        if node.parent is None:
+            return True  # the input file itself
+        parent = node.parent
+        while self.tree.nodes[parent].kind == "dir":  # an archive's own folders; a scanned directory is no firmware
+            parent = self.tree.nodes[parent].parent
+            if parent is None:
+                return False
+        return self.tree.nodes[parent].fmt in ("zip", "tar")
+
     def _appended_archive(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> bool:
         """An archive appended to an executable (PyInstaller one-file apps): its members become children,
         while the executable itself stays a leaf (it is the application's own binary)."""
@@ -519,6 +532,13 @@ class Extractor:
         if not matches:
             if node.fmt is None or node.fmt in ("data", "mz"):
                 node.fmt = node.fmt or "data"
+            # A firmware-level blob (the top-level input, or a member of an archive such as a vendor update zip)
+            # that no format and no carved magic explains is recorded as unknown data: its bytes are the
+            # unexplained region, so the scan cannot call the result complete without saying so.
+            if (node.size >= UNKNOWN_BLOB_MIN and "carved_from" not in node.meta and node.kind == "file"
+                    and self._firmware_level(node)):
+                node.meta["unknown_blob"] = True
+                self._record_gaps(node, [(0, node.size)])
             return
         covered: list[tuple[int, int]] = []
         for m in matches:
