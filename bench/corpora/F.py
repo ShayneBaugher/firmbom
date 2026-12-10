@@ -36,6 +36,9 @@ A_CORPUS = "A"
 
 SOURCES = {
     "debian-tracker.json": "https://security-tracker.debian.org/tracker/data/json",
+    "com.ubuntu.jammy.cve.oval.xml.bz2": "https://security-metadata.canonical.com/oval/com.ubuntu.jammy.cve.oval.xml.bz2",
+    "com.ubuntu.noble.cve.oval.xml.bz2": "https://security-metadata.canonical.com/oval/com.ubuntu.noble.cve.oval.xml.bz2",
+    "vex-all.tar.xz": "https://security-metadata.canonical.com/vex/vex-all.tar.xz",
 }
 # Ubuntu's OSV archive: used for Ubuntu truth (partial: see the rule written into each Ubuntu item).
 UBUNTU_OSV_ZIP = "ubuntu-all.zip"
@@ -43,6 +46,7 @@ UBUNTU_OSV_URL = "https://osv-vulnerabilities.storage.googleapis.com/Ubuntu/all.
 
 DEBIAN_RELEASE = {"debian12": "bookworm", "debian13": "trixie"}
 UBUNTU_ECOSYSTEM = {"ubuntu2204": "Ubuntu:22.04:LTS", "ubuntu2404": "Ubuntu:24.04:LTS"}
+UBUNTU_RELEASE = {"ubuntu2204": "jammy", "ubuntu2404": "noble"}
 
 
 def downloads_dir() -> Path:
@@ -188,6 +192,90 @@ def ubuntu_source_cves(index: dict[str, list[dict[str, Any]]], eco: str, src: st
 
 # ---- items ----------------------------------------------------------------------------------------------
 
+# ---- Ubuntu per-release CVE OVAL (Canonical's security metadata) --------------------------------------------------
+# One definition per CVE. Its criteria carry one comment per source package and release:
+#   "<src> source package in <release>, is affected and has been fixed (note: '<V>')."   -> released, fixed in V
+#   "<src> source package in <release>, might be affected and may need fixing."          -> open (see below)
+# Statuses not affecting the release (not-affected, DNE) have no criterion. The OVAL does not separate the open
+# statuses: needs-triage, needed, pending, deferred and ignored all read "might be affected". Rule:
+#   affected:     fixed in V and installed source version < V (dpkg ordering); unimportant instead when the CVE's
+#                 priority is negligible.
+#   undetermined: any open status (the OVAL cannot tell needs-triage from needed/pending/deferred/ignored).
+#   excluded:     fixed with installed >= V, and every CVE without a criterion for the package and release.
+UBUNTU_OVAL_URLS = {
+    "jammy": ("com.ubuntu.jammy.cve.oval.xml.bz2",
+              "https://security-metadata.canonical.com/oval/com.ubuntu.jammy.cve.oval.xml.bz2"),
+    "noble": ("com.ubuntu.noble.cve.oval.xml.bz2",
+              "https://security-metadata.canonical.com/oval/com.ubuntu.noble.cve.oval.xml.bz2"),
+}
+_OVAL_NS = "{http://oval.mitre.org/XMLSchema/oval-definitions-5}"
+
+
+def ubuntu_oval_index(bz2_path: Path, release: str, packages: set[str]) -> dict[str, list[dict[str, Any]]]:
+    """Per source package of ``packages``: its OVAL entries for ``release`` (cve, kind, fixed version, priority,
+    published date)."""
+    import bz2
+    import re
+    import xml.etree.ElementTree as ET
+    out: dict[str, list[dict[str, Any]]] = {}
+    pat = re.compile(rf"^(\S+) source package in {re.escape(release)}, (.*)$")
+    with bz2.open(bz2_path, "rb") as f:
+        for _ev, el in ET.iterparse(f, events=("end",)):
+            if el.tag != _OVAL_NS + "definition" or el.get("class") != "vulnerability":
+                continue
+            cve = None
+            for ref in el.iter(_OVAL_NS + "reference"):
+                if ref.get("source") == "CVE" and cve is None:
+                    cve = ref.get("ref_id")
+            priority = None
+            for cv in el.iter(_OVAL_NS + "cve"):
+                priority = cv.get("priority") or priority
+            published = None
+            for pd in el.iter(_OVAL_NS + "public_date"):
+                published = (pd.text or "").strip() or published
+            for crit in el.iter(_OVAL_NS + "criterion"):
+                m = pat.match(crit.get("comment") or "")
+                if not m or m.group(1) not in packages or not cve:
+                    continue
+                text = m.group(2)
+                if text.startswith("is affected and has been fixed"):
+                    mv = re.search(r"note: '([^']*)'", text)
+                    entry = {"cve": cve, "kind": "fixed", "version": mv.group(1) if mv else None}
+                elif text.startswith("might be affected"):
+                    entry = {"cve": cve, "kind": "open", "version": None}
+                else:
+                    continue
+                entry.update(priority=priority, published=published)
+                out.setdefault(m.group(1), []).append(entry)
+            el.clear()
+    return out
+
+
+def ubuntu_oval_source_cves(entries: list[dict[str, Any]], version: str) -> dict[str, Any]:
+    """CVE sets for one Ubuntu source package at one installed source version (the rule above)."""
+    inst = debian_support.Version(version)
+    affected: set[str] = set()
+    unimportant: set[str] = set()
+    undetermined: set[str] = set()
+    published: dict[str, str] = {}
+    for e in entries:
+        if e.get("published"):
+            published.setdefault(e["cve"], e["published"])
+        if e["kind"] == "open":
+            undetermined.add(e["cve"])
+        elif e["kind"] == "fixed" and e.get("version"):
+            try:
+                hit = inst < debian_support.Version(e["version"])
+            except Exception:
+                undetermined.add(e["cve"])
+                continue
+            if hit:
+                (unimportant if e.get("priority") == "negligible" else affected).add(e["cve"])
+    undetermined -= affected | unimportant
+    return {"affected": sorted(affected), "unimportant": sorted(unimportant),
+            "undetermined": sorted(undetermined), "published": published}
+
+
 def _sources_of(truth: dict[str, Any]) -> dict[str, str]:
     """Source package -> source version, from the A truth of one item."""
     out: dict[str, str] = {}
@@ -228,37 +316,43 @@ def build(limit: int | None = None, only: list[str] | None = None) -> None:
     if UBUNTU_OSV_ZIP in prior_sources:  # read, not re-downloaded or re-hashed here (~1 GB)
         manifest["sources"][UBUNTU_OSV_ZIP] = prior_sources[UBUNTU_OSV_ZIP]
     done = []
-    ubu_index: dict[str, list[dict[str, Any]]] = {}
-    published: dict[str, str] = {}
-    if any(fam in UBUNTU_ECOSYSTEM for _, fam in targets):
-        ubu_index, published = ubuntu_index(downloads_dir() / UBUNTU_OSV_ZIP, set(UBUNTU_ECOSYSTEM.values()))
+    # Ubuntu: per release, the OVAL entries of every source package the tuning items need
+    oval: dict[str, dict[str, list[dict[str, Any]]]] = {}
+    for rel in sorted({UBUNTU_RELEASE[fam] for _, fam in targets if fam in UBUNTU_RELEASE}):
+        pkgs: set[str] = set()
+        for item, fam in targets:
+            if UBUNTU_RELEASE.get(fam) == rel:
+                pkgs |= set(_sources_of(json.loads(
+                    (common.corpus_dir(A_CORPUS) / "items" / item / "truth.json").read_text(encoding="utf-8"))))
+        oval[rel] = ubuntu_oval_index(downloads_dir() / UBUNTU_OVAL_URLS[rel][0], rel, pkgs)
     for item, fam in targets:
         a_root = common.corpus_dir(A_CORPUS) / "items" / item
         truth = json.loads((a_root / "truth.json").read_text(encoding="utf-8"))
         src_versions = _sources_of(truth)
         per_source: dict[str, Any] = {}
+        pub: dict[str, str] = {}
         for src, ver in sorted(src_versions.items()):
             if fam in DEBIAN_RELEASE:
                 cves = debian_source_cves(tracker, src, ver, DEBIAN_RELEASE[fam])
                 per_source[src] = {"version": ver, **cves}
             else:
-                eco = UBUNTU_ECOSYSTEM[fam]
-                cves = ubuntu_source_cves(ubu_index, eco, src, ver)
-                per_source[src] = {"version": ver, "affected": cves, "unimportant": [], "undetermined": []}
+                res = ubuntu_oval_source_cves(oval[UBUNTU_RELEASE[fam]].get(src, []), ver)
+                pub.update(res.pop("published"))
+                per_source[src] = {"version": ver, **res}
         all_cves = {c for s in per_source.values() for c in s["affected"] + s["unimportant"]}
         doc = {
             "item": item, "family": fam, "a_item": item,
-            "tracker": "debian-security-tracker" if fam in DEBIAN_RELEASE else "ubuntu-osv-partial",
-            "release": DEBIAN_RELEASE.get(fam) or UBUNTU_ECOSYSTEM[fam],
+            "tracker": "debian-security-tracker" if fam in DEBIAN_RELEASE else "ubuntu-cve-oval",
+            "release": DEBIAN_RELEASE.get(fam) or UBUNTU_RELEASE[fam],
             "rule": ("open, or resolved with fixed_version > installed source version; "
                      "not-affected/undetermined excluded; urgency unimportant kept separately"
                      if fam in DEBIAN_RELEASE else
-                     "PARTIAL: Ubuntu OSV records for the release ecosystem only. A record's ECOSYSTEM ranges "
-                     "(introduced/fixed) decide, or its enumerated affected versions when it has them. Open "
-                     "issues (needs-triage, needed, pending, deferred, ignored) are NOT included: they are only in "
-                     "the Ubuntu CVE tracker, which this build could not read"),
+                     "Canonical per-release CVE OVAL: a 'fixed in V' criterion affects when the installed source "
+                     "version < V (dpkg), unimportant when the CVE priority is negligible; a 'might be affected' "
+                     "criterion (every open status: needs-triage, needed, pending, deferred, ignored) is "
+                     "undetermined; a CVE without a criterion for the release is excluded"),
             "source_packages": per_source,
-            "published": {c: published.get(c) for c in sorted(all_cves)} if fam in UBUNTU_ECOSYSTEM
+            "published": {c: pub.get(c) for c in sorted(all_cves)} if fam in UBUNTU_RELEASE
             else _previous_published(item, all_cves),
         }
         out_dir = common.corpus_dir(CORPUS) / "items" / item
