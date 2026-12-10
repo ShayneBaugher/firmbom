@@ -72,6 +72,7 @@ ESP_IMAGE_HEADER = 24
 BOOTLOADER_BANNER = b"2nd stage bootloader"
 BOOTLOADER_IDF_OFFSET = 0x28
 BOOTLOADER_SCAN = 0x8000  # the head of a file: the bootloader image lies below the partition table at 0x8000
+BOOTLOADER_MAX = 0x10000  # a bootloader image on its own is smaller than this (it must fit below the partition table)
 _IDF_VER_FIELD = re.compile(rb"^v?(\d+\.\d+(?:\.\d+)?)([\x20-\x7e]{0,20})$")
 
 
@@ -236,11 +237,16 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
         info = dfu_suffix(data[-16:], zlib.crc32(data[:-4]) ^ 0xFFFFFFFF)
         if info:
             out.append(_dfu(nodes, info))
-    # the second-stage bootloader sits before the partitions of a merged flash image, so it is not a leaf of the tree:
-    # every file's head is read (the bootloader lies below 0x8000, the partition table) and each distinct file once
+    # the second-stage bootloader sits before the partitions of a merged flash image, so it is not a leaf of the tree.
+    # Read the head (the bootloader lies below 0x8000, the partition table) of the files that can hold one, each
+    # distinct file once: a file a partition table was carved from, and a small file that is an ESP image or
+    # unrecognised data (a bootloader.bin on its own). Not every file: a root filesystem has tens of thousands.
+    flash = {n.parent for n in view.tree.nodes if n.fmt == "esp-partition-table" and n.parent is not None}
     seen: set[str] = set()
     for n in view.tree.nodes:
         if n.kind != "file" or not n.sha256 or n.sha256 in seen or (n.size or 0) < 0x1000:
+            continue
+        if n.id not in flash and not (n.fmt in (None, "data", "esp-image") and (n.size or 0) <= BOOTLOADER_MAX):
             continue
         seen.add(n.sha256)
         try:
