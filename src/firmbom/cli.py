@@ -440,6 +440,8 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
             from .analyze.detectors.kernel_config import config_record
             kconfigs = [r for p in a.kernel_config
                         for r in [config_record(Path(p).read_bytes(), Path(p).name)] if r is not None]
+        if not Path(a.vulndb).is_file():
+            raise OSError(f"no vulnerability database at {a.vulndb}")
         con = open_db(Path(a.vulndb))
     except (OSError, ValueError, KeyError) as exc:
         print(f"firmbom: {exc}", file=sys.stderr)

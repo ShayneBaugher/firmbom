@@ -860,7 +860,9 @@ class Composer:
                         # GCC_7.0.0 beside the system's gcc 4.5.3): another build of the project
                         continue
                     c.version = next(iter(versions))
-                    if not set(c.files) & set(versioned):
+                    if c.files and not set(c.files) & set(versioned):
+                        # (a fileless sighting, facts about the project such as kernel module signing, has no
+                        # file of its own to be another build: it keeps only facts, so it can join a package)
                         # the release was seen in other files only: a statically linked copy can be another
                         # release than the shared library next to it, so say how this version was reached
                         c.properties["firmbom:version_basis"] = "inferred-from-sibling-file"
@@ -2103,7 +2105,7 @@ class Composer:
                 if n is None or self.file_owner.get(f) != g.key:
                     continue
                 del self.file_owner[f]
-                if self._join_project_member(n) is True:
+                if self._join_project_member(n, any_series=True) is True:
                     comp = self.comps.get(self.file_owner.get(f, ""))
                     if comp is not None and comp is not g and not names_match(comp.name, g):
                         g.files.discard(f)
@@ -2154,11 +2156,12 @@ class Composer:
                                        properties=props), owner=True)
         return twin
 
-    def _join_project_member(self, n: Node) -> "bool | tuple[str, str] | None":
+    def _join_project_member(self, n: Node, any_series: bool = False) -> "bool | tuple[str, str] | None":
         """An unowned file that one project ships (its member file list names it): True when it joined that
         project's component (the image holds exactly one); a ("project", name) group key when the project
         was not identified but the file is one of its shared libraries (sonames are distinctive, program
-        names such as "locale" are not); None otherwise."""
+        names such as "locale" are not); None otherwise. ``any_series``: a library of another ABI series
+        joins too (the caller moves it to the project's unversioned twin itself)."""
         parts = n.path.split("/")
         # a panel or effect plugin directory (xfce4/panel/plugins/libcpufreq.so is xfce4-cpufreq-plugin) holds
         # plugins of many projects: a library name there is the plugin's, not that of a project's shared library
@@ -2326,7 +2329,7 @@ class Composer:
                 # inside other programs (a server banner in domoticz): the file is the installed build's
                 linked = [c for c in comps if any(self._is_member_file(sig, f) for f in c.files)]
             comps = linked
-        if comps and n.fmt == "elf":
+        if comps and n.fmt == "elf" and not any_series:
             # a library of another ABI series than the identified build's (uClibc 0.9's ld-uClibc.so.0 beside
             # uClibc-ng 1.0.22, whose loader is ld-uClibc.so.1) is another build of the project
             mine = self._with_sonames([n.path])

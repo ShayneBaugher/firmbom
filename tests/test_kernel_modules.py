@@ -87,10 +87,15 @@ def test_listed_module_files_are_owned_by_the_kernel(tmp_path: Path):
 
     In-tree modules are listed on the kernel by a sighting that does not claim them; with no other claimant the
     listing component owns them (a rootfs without a package database, as OpenWrt images are scanned)."""
-    from test_i8_evidence import _ko as _modinfo_ko
+    from test_i8_evidence import _elf
+
+    def _modinfo_ko(name: str) -> bytes:
+        # marked in-tree and named by the kernel's Makefiles: since 3.2 an unmarked module is out-of-tree
+        info = f"vermagic=6.1.0 SMP mod_unload aarch64\0name={name}\0license=GPL\0intree=Y\0".encode()
+        return _elf({".modinfo": info, ".gnu.linkonce.this_module": bytes(64)})
     img = tmp_path / "fw.tar"
-    _tar(img, {"/lib/modules/6.1.0/acme_net.ko": _modinfo_ko("6.1.0 SMP mod_unload aarch64", "acme_net"),
-               "/lib/modules/6.1.0/acme_can.ko": _modinfo_ko("6.1.0 SMP mod_unload aarch64", "acme_can")})
+    _tar(img, {"/lib/modules/6.1.0/tun.ko": _modinfo_ko("tun"),
+               "/lib/modules/6.1.0/bridge.ko": _modinfo_ko("bridge")})
     r = scan(img, tmp_path / "w", isolate=False)
     k = [c for c in r.components if c.name == "linux_kernel"]
     assert len(k) == 1

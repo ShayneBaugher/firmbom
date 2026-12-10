@@ -86,11 +86,11 @@ def test_unblob_recovers_nested_slots(tmp_path, monkeypatch):
     src.write_bytes(gzip.compress(_tar({"nested/release.zip": release})))
     original = Extractor.carve
 
-    def opaque_vendor(self, path, size):
+    def opaque_vendor(self, path, size, start=0):
         with path.open("rb") as f:
             if f.read(22).endswith(b"vendor"):
                 return []
-        return original(self, path, size)
+        return original(self, path, size, start)
 
     monkeypatch.setattr(Extractor, "carve", opaque_vendor)
     out = tmp_path / "out"

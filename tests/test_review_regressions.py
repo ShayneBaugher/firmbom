@@ -114,7 +114,8 @@ def test_policy_rejects_missing_database_and_unsupported_sbom(tmp_path):
     assert main(["scan", str(image), "--fail-on-kev"]) == 2
     spdx = tmp_path / "sbom.json"
     spdx.write_text(json.dumps({"spdxVersion": "SPDX-2.3", "packages": [{"name": "example"}]}))
-    assert main(["licenses", str(spdx), "--fail-on-category", "unknown"]) == 2
+    # SPDX 2 is read now (accuracy-plan): the policy runs and fails on the unknown licence (3), not a usage error
+    assert main(["licenses", str(spdx), "--fail-on-category", "unknown"]) == 3
     assert main(["vulns", str(spdx), "--vulndb", str(tmp_path / "missing.sqlite")]) == 2
 
 
