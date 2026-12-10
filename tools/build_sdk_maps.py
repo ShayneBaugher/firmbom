@@ -379,11 +379,22 @@ def canonical(doc: Any) -> bytes:
     return json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
 
 
-def build_pack(out: Path, dest: Path) -> dict[str, Any]:
-    """Merge the per-release index files into one pack (.json.xz) and write its build manifest."""
+def build_pack(out: Path, dest: Path, exclude_terms: Path | None = None) -> dict[str, Any]:
+    """Merge the per-release index files into one pack (.json.xz) and write its build manifest.
+
+    ``exclude_terms``: a text file, one term per line. A feature whose value contains a term (case-insensitive) is
+    left out of the pack, for words the publisher keeps out of what it ships. The manifest records how many
+    features that dropped and the hash of the term list; the terms themselves are not recorded."""
     releases: dict[str, Any] = {}
     sources: list[dict[str, Any]] = []
     dropped_non_ascii = 0
+    dropped_excluded = 0
+    terms: list[str] = []
+    terms_sha = None
+    if exclude_terms is not None:
+        raw = exclude_terms.read_bytes()
+        terms_sha = hashlib.sha256(raw).hexdigest()
+        terms = sorted({t.strip().lower() for t in raw.decode("utf-8").splitlines() if t.strip()})
     for p in sorted((out / "releases").glob("*.json")):
         doc = json.loads(p.read_text(encoding="utf-8"))
         key = f"{doc['family']}/{doc['release']}"
@@ -394,6 +405,10 @@ def build_pack(out: Path, dest: Path) -> dict[str, Any]:
         for comp, feats in releases[key]["components"].items():
             keep = [f for f in feats if f[1].isascii() and f[1]]
             dropped_non_ascii += len(feats) - len(keep)
+            if terms:
+                kept = [f for f in keep if not any(t in f[1].lower() for t in terms)]
+                dropped_excluded += len(keep) - len(kept)
+                keep = kept
             if keep:
                 comps[comp] = keep
         releases[key]["components"] = comps
@@ -408,7 +423,8 @@ def build_pack(out: Path, dest: Path) -> dict[str, Any]:
     blob = lzma.compress(canonical(pack), format=lzma.FORMAT_XZ, preset=9 | lzma.PRESET_EXTREME)
     dest.write_bytes(blob)
     manifest = {"pack": str(dest), "bytes_xz": len(blob), "pack_sha256": pack_sha, "releases": sorted(releases),
-                "dropped_non_ascii_features": dropped_non_ascii}
+                "dropped_non_ascii_features": dropped_non_ascii,
+                "dropped_excluded_features": dropped_excluded, "exclude_terms_sha256": terms_sha}
     dest.with_suffix("").with_suffix(".build.json").write_text(json.dumps(manifest, indent=1, sort_keys=True),
                                                                encoding="utf-8")
     return manifest
@@ -425,9 +441,11 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--keep", action="store_true", help="keep the downloaded archives")
     ap.add_argument("--jobs", type=int, default=MAX_JOBS)
     ap.add_argument("--pack-only", action="store_true", help="merge the existing release indexes, no download")
+    ap.add_argument("--exclude-terms", type=Path, metavar="FILE",
+                    help="leave out of the pack every feature whose value contains a term of this file (one per line)")
     args = ap.parse_args(argv)
     if args.pack_only:
-        m = build_pack(args.out, args.pack or args.out / "firmbom-sdk-map.json.xz")
+        m = build_pack(args.out, args.pack or args.out / "firmbom-sdk-map.json.xz", args.exclude_terms)
         print(json.dumps(m, sort_keys=True))
         return 0
     todo: list[tuple[str, str]] = []
@@ -448,7 +466,7 @@ def main(argv: list[str] | None = None) -> int:
             except Exception as exc:  # noqa: BLE001 - recorded; the other releases go on
                 failed.append(f"{f}:{t[1:]}: {type(exc).__name__}: {exc}")
     if args.pack:
-        m = build_pack(args.out, args.pack)
+        m = build_pack(args.out, args.pack, args.exclude_terms)
         print(json.dumps(m, sort_keys=True))
     if failed:
         print("failed:\n  " + "\n  ".join(failed), file=sys.stderr)

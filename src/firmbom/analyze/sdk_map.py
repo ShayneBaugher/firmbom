@@ -175,15 +175,19 @@ def _match_release(rel: dict[str, Any], strs: set[bytes], min_features: int):
 
 
 def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
-               min_features: int | None = None) -> list[Candidate]:
-    """SDK component sightings for ESP-IDF and Zephyr images; S2 and S3 adjust the versions of ``cands`` in place."""
-    if min_features is None:
-        min_features = int(os.environ.get(MIN_ENV, MIN_FEATURES))
-    pack = pack if pack is not None else load()
-    if not pack:
-        return []
+               min_features: int | None = None, extra: Iterable[Path] = ()) -> list[Candidate]:
+    """SDK component sightings for ESP-IDF and Zephyr images; S2 and S3 adjust the versions of ``cands`` in place.
+
+    ``pack``: an already loaded pack; without one the packs are loaded (the bundled one, ``FIRMBOM_SDK_MAP`` and
+    ``extra``), and only when the image is an ESP-IDF or Zephyr one: the pack is large and every other scan must
+    not pay for reading it."""
     family = _family_of(cands)
     if family is None:
+        return []
+    if min_features is None:
+        min_features = int(os.environ.get(MIN_ENV, MIN_FEATURES))
+    pack = pack if pack is not None else load(extra=extra)
+    if not pack:
         return []
     keys = [k for k, r in pack["releases"].items() if r.get("family") == family]
     if not keys:

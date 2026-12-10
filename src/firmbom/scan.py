@@ -566,7 +566,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     # (after the framework and vendored signatures, whose versions it may fill in: S2 and S3)
     from .analyze import sdk_map as smap
     try:
-        cands.extend(smap.candidates(view, cands, smap.load(extra=sdk_packs or ())))
+        cands.extend(smap.candidates(view, cands, extra=sdk_packs or ()))
     except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
         log.exception("SDK map lookup failed")
         errors.append({"where": "sdk map", "error": f"{type(e).__name__}: {e}"[:500]})
