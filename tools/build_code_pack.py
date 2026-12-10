@@ -93,13 +93,70 @@ def unpack(archive: Path, dest: Path) -> Path:
     return tops[0] if len(tops) == 1 else dest
 
 
-def config_names(sources: dict) -> list[tuple[str, str, list[str]]]:
-    """(config name, arch key, compiler flags) for every architecture and optimisation level, in sorted order."""
+CONTAINER_TOOLCHAINS = "/opt/toolchains/zephyr-sdk-0.16.9"
+
+
+def config_names(sources: dict, runner: str = "container") -> list[tuple[str, str, list[str]]]:
+    """(config name, arch key, compiler flags) for every architecture and optimisation level, in sorted order.
+    The native runner skips architectures whose toolchain is not unpacked natively (``"native": false``)."""
     out = []
     for arch in sorted(sources["configurations"]["archs"]):
         spec = sources["configurations"]["archs"][arch]
+        if runner == "native" and spec.get("native") is False:
+            continue
         for opt in sources["configurations"]["opts"]:
             out.append((f"{arch}{opt}", arch, spec["flags"] + [opt]))
+    return out
+
+
+def container_cc(triple: str) -> str:
+    return f"{CONTAINER_TOOLCHAINS}/{triple}/bin/{triple}-gcc"
+
+
+def native_cc(root: Path, triple: str) -> Path:
+    return root / triple / "bin" / f"{triple}-gcc.exe"
+
+
+def obj_base(work: Path, runner: str) -> Path:
+    return work / ("obj-native" if runner == "native" else "obj")
+
+
+def native_compile(work: Path, project: dict, version: str, tree: Path, sources: dict, root: Path) -> None:
+    """Compile the listed sources natively: the cross GCC is run directly (argument lists, no shell), one object per
+    file and configuration under obj-native/<project>/<version>/<config>/, the same status format as the container
+    runner. A failed compile is recorded as 'fail' and the build goes on."""
+    files = []
+    for pat in project["sources"]:
+        files += sorted(os.path.relpath(p, tree).replace("\\", "/") for p in glob.glob(str(tree / pat)))
+    files = sorted(set(files))
+    out = work / "obj-native" / project["name"] / version
+    out.mkdir(parents=True, exist_ok=True)
+    status = []
+    incs = []
+    for i in project.get("includes", ["."]):
+        incs += ["-I", str(tree / i)]
+    for cfg, arch, flags in config_names(sources, "native"):
+        spec = sources["configurations"]["archs"][arch]
+        cc = native_cc(root, spec["triple"])
+        (out / cfg).mkdir(exist_ok=True)
+        for rel in files:
+            obj = out / cfg / f"{rel}.o"
+            obj.parent.mkdir(parents=True, exist_ok=True)
+            cmd = [str(cc), "-c", "-w", *spec["flags"], flags[-1], *incs, rel, "-o", str(obj)]
+            r = subprocess.run(cmd, cwd=str(tree), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            status.append(f"{'ok' if r.returncode == 0 and obj.exists() else 'fail'} {cfg} {rel}")
+    (out / "status.txt").write_text("\n".join(status) + "\n", encoding="ascii")
+
+
+def compiler_banner(root: Path, sources: dict) -> dict[str, str]:
+    """First line of --version for each native toolchain used (recorded in the pack)."""
+    out = {}
+    for arch, spec in sorted(sources["configurations"]["archs"].items()):
+        if spec.get("native") is False:
+            continue
+        cc = native_cc(root, spec["triple"])
+        r = subprocess.run([str(cc), "--version"], capture_output=True, text=True)
+        out[spec["triple"]] = (r.stdout.splitlines() or [""])[0].strip()
     return out
 
 
@@ -116,7 +173,7 @@ def write_compile_script(work: Path, project: dict, version: str, tree: Path, so
              f"OUT={base}", "mkdir -p $OUT", ": > $OUT/status.txt"]
     for cfg, arch, flags in config_names(sources):
         spec = sources["configurations"]["archs"][arch]
-        cc = spec["cc"]
+        cc = container_cc(spec["triple"])
         incs = " ".join(f"-I$SRC/{i}" for i in project.get("includes", ["."]))
         cflags = " ".join(spec["flags"] + [flags[-1]])
         lines.append(f"mkdir -p $OUT/{cfg}")
@@ -130,13 +187,14 @@ def write_compile_script(work: Path, project: dict, version: str, tree: Path, so
     return script, files
 
 
-def _complete(work: Path, project: dict, version: str, sources: dict, files: list[str]) -> bool:
+def _complete(work: Path, project: dict, version: str, sources: dict, files: list[str],
+              runner: str = "container") -> bool:
     """True when a previous run compiled every file in every configuration (its status has one line each): the
     compile is then not repeated (an interrupted run is redone from its start)."""
-    status = work / "obj" / project["name"] / version / "status.txt"
+    status = obj_base(work, runner) / project["name"] / version / "status.txt"
     if not status.exists():
         return False
-    n = len(config_names(sources)) * len(files)
+    n = len(config_names(sources, runner)) * len(files)
     lines = status.read_text(encoding="ascii").splitlines()
     return n > 0 and len(lines) == n
 
@@ -205,16 +263,17 @@ def object_functions(path: Path, arch: str) -> dict[str, tuple[int, frozenset[in
     return out
 
 
-def collect_project(work: Path, project: dict, version: str, sources: dict, files: list[str]) -> dict:
+def collect_project(work: Path, project: dict, version: str, sources: dict, files: list[str],
+                    runner: str = "container") -> dict:
     """Variants per function for one release, from the object files of every configuration."""
-    obj_root = work / "obj" / project["name"] / version
+    obj_root = obj_base(work, runner) / project["name"] / version
     status = (obj_root / "status.txt").read_text(encoding="ascii").splitlines() if (obj_root / "status.txt").exists() else []
     ok = defaultdict(set)  # file -> configs that compiled
     for line in status:
         parts = line.split(" ", 2)
         if len(parts) == 3 and parts[0] == "ok":
             ok[parts[2]].add(parts[1])
-    cfgs = config_names(sources)
+    cfgs = config_names(sources, runner)
     compiled_all = [f for f in files if len(ok[f]) == len(cfgs)]
     variants: dict[str, dict[frozenset, int]] = defaultdict(dict)  # name -> {constants: size}
     for cfg, arch, _flags in cfgs:
@@ -252,7 +311,11 @@ def changed_names(prev: dict | None, cur: dict) -> list[str]:
 
 
 def build(work: Path, sources: dict, projects: list[str] | None, releases: dict[str, list[str]] | None,
-          do_docker: bool, do_download: bool) -> dict:
+          do_compile: bool, do_download: bool, runner: str = "container", root: Path | None = None) -> dict:
+    """The pack document. ``runner`` is 'container' (the firmbom-bench-d-zephyr image, docker run) or 'native' (the
+    unpacked SDK at ``root``, run directly); the document records which one built it and the compiler banner."""
+    if runner == "native" and root is None:
+        raise ValueError("native runner needs --toolchain-root")
     proj_out = []
     provenance = []
     for project in sources["projects"]:
@@ -270,10 +333,15 @@ def build(work: Path, sources: dict, projects: list[str] | None, releases: dict[
             provenance.append({"project": project["name"], "version": version, "url": url, "sha256": digest})
             tree = unpack(archive, work / "src" / project["name"] / version)
             script, files = write_compile_script(work, project, version, tree, sources)
-            if do_docker and not _complete(work, project, version, sources, files):
-                shutil.rmtree(work / "obj" / project["name"] / version, ignore_errors=True)
-                run_image(work, script)
-            built.append(collect_project(work, project, version, sources, files))
+            if do_compile:
+                if runner == "native":
+                    if not _complete(work, project, version, sources, files, runner):
+                        shutil.rmtree(obj_base(work, runner) / project["name"] / version, ignore_errors=True)
+                        native_compile(work, project, version, tree, sources, root)
+                elif not _complete(work, project, version, sources, files, runner):
+                    shutil.rmtree(obj_base(work, runner) / project["name"] / version, ignore_errors=True)
+                    run_image(work, script)
+            built.append(collect_project(work, project, version, sources, files, runner))
             print(f"  {project['name']} {version}: {built[-1]['files']['ok_all_configs']}/"
                   f"{built[-1]['files']['total']} files in all configs, {len(built[-1]['functions'])} variants",
                   flush=True)
@@ -284,10 +352,14 @@ def build(work: Path, sources: dict, projects: list[str] | None, releases: dict[
         cpe_vendor, cpe_product = project["cpe"]
         proj_out.append({"name": project["name"], "cpe": f"{cpe_vendor}:{cpe_product}",
                          "license": project["license"], "supplier": project["supplier"], "releases": built})
-    return {"format": FORMAT, "min_values": MIN_VALUES,
-            "configurations": [c for c, _a, _f in config_names(sources)],
+    if runner == "native":
+        banner = compiler_banner(root, sources)
+    else:
+        banner = {"runner": "docker run " + IMAGE, "compiler": "Zephyr SDK 0.16.9 GCC 12.2.0 (in the image)"}
+    build_info = {"runner": runner, "compilers": banner}
+    return {"format": FORMAT, "min_values": MIN_VALUES, "build": build_info,
+            "configurations": [c for c, _a, _f in config_names(sources, runner)],
             "projects": proj_out, "provenance": provenance}
-
 
 def encode(doc: dict) -> bytes:
     raw = json.dumps(doc, sort_keys=True, separators=(",", ":"), ensure_ascii=True).encode("ascii")
@@ -300,6 +372,10 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--projects", nargs="*", help="only these projects (default: all in the sources file)")
     ap.add_argument("--releases", nargs="*", default=None,
                     help="project=version,version ... to restrict releases (default: all listed)")
+    ap.add_argument("--runner", choices=["container", "native"], default="container",
+                    help="container: docker run of the reference image; native: the unpacked SDK run directly")
+    ap.add_argument("--toolchain-root", type=Path, default=None,
+                    help="native runner: directory holding <triple>/bin/<triple>-gcc.exe")
     ap.add_argument("--no-docker", action="store_true", help="reuse existing objects (no compile)")
     ap.add_argument("--no-download", action="store_true", help="reuse existing archives")
     ap.add_argument("--bundle", action="store_true", help="also write src/firmbom/data/code_pack.json.xz if < 3 MB")
@@ -313,7 +389,8 @@ def main(argv: list[str] | None = None) -> int:
             name, _, vs = item.partition("=")
             releases[name] = vs.split(",")
     work = a.work
-    doc = build(work, sources, a.projects, releases, not a.no_docker, not a.no_download)
+    doc = build(work, sources, a.projects, releases, not a.no_docker, not a.no_download,
+                runner=a.runner, root=a.toolchain_root)
     blob = encode(doc)
     out = a.out or (work / "out" / "code-pack.json.xz")
     out.parent.mkdir(parents=True, exist_ok=True)

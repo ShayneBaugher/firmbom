@@ -70,7 +70,7 @@ def test_function_constants_come_from_the_function_bytes(tmp_path):
 
 @needs_capstone
 def test_collect_release_on_a_synthetic_work_tree(tmp_path):
-    sources = {"configurations": {"archs": {"x86_64": {"cc": "unused", "flags": []}}, "opts": ["-O2"]}}
+    sources = {"configurations": {"archs": {"x86_64": {"triple": "x86_64-zephyr-elf", "flags": []}}, "opts": ["-O2"]}}
     project = {"name": "acme", "sources": ["acme.c"], "includes": ["."]}
     text = _movabs(0x123456789) + _movabs(0x2468ACE13579) + _movabs(0x1122334455667788) + b"\xc3"
     work = tmp_path / "work"
@@ -85,7 +85,7 @@ def test_collect_release_on_a_synthetic_work_tree(tmp_path):
 
 
 def test_failed_files_are_counted_not_patched(tmp_path):
-    sources = {"configurations": {"archs": {"x86_64": {"cc": "unused", "flags": []}}, "opts": ["-O2"]}}
+    sources = {"configurations": {"archs": {"x86_64": {"triple": "x86_64-zephyr-elf", "flags": []}}, "opts": ["-O2"]}}
     project = {"name": "acme", "sources": ["acme.c", "broken.c"], "includes": ["."]}
     work = tmp_path / "work"
     obj_root = work / "obj" / "acme" / "1.0.0"
@@ -109,7 +109,7 @@ def test_pack_bytes_are_identical_when_rebuilt(tmp_path):
 
 
 def test_compile_script_is_lf_only_and_lists_the_sources(tmp_path):
-    sources = {"configurations": {"archs": {"x86_64": {"cc": "/opt/gcc", "flags": []}}, "opts": ["-O2", "-Os"]}}
+    sources = {"configurations": {"archs": {"x86_64": {"triple": "x86_64-zephyr-elf", "flags": []}}, "opts": ["-O2", "-Os"]}}
     project = {"name": "acme", "sources": ["src/*.c"], "includes": ["src"]}
     tree = tmp_path / "src" / "acme" / "1.0.0" / "Acme-1.0.0"
     (tree / "src").mkdir(parents=True)

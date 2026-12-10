@@ -3,13 +3,13 @@
   "note": "Upstream release archives for tools/build_code_pack.py. Each archive is downloaded from the project's own release location, its SHA-256 is recorded in the pack's provenance, and its listed sources are compiled (object files only, never linked or run). 'sources' are globs relative to the unpacked release root; 'includes' are added with -I. Releases listed here are all compiled; a source that does not compile is counted in the pack, not patched.",
   "configurations": {
     "archs": {
-      "aarch64": {"cc": "/opt/toolchains/zephyr-sdk-0.16.9/aarch64-zephyr-elf/bin/aarch64-zephyr-elf-gcc", "flags": []},
-      "arm": {"cc": "/opt/toolchains/zephyr-sdk-0.16.9/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc", "flags": ["-marm", "-march=armv7-a", "-mfloat-abi=hard", "-mfpu=vfpv3-d16"]},
-      "thumb": {"cc": "/opt/toolchains/zephyr-sdk-0.16.9/arm-zephyr-eabi/bin/arm-zephyr-eabi-gcc", "flags": ["-mthumb", "-march=armv7-a", "-mfloat-abi=hard", "-mfpu=vfpv3-d16"]},
-      "x86_64": {"cc": "/opt/toolchains/zephyr-sdk-0.16.9/x86_64-zephyr-elf/bin/x86_64-zephyr-elf-gcc", "flags": []},
-      "mipsel": {"cc": "/opt/toolchains/zephyr-sdk-0.16.9/mips-zephyr-elf/bin/mips-zephyr-elf-gcc", "flags": ["-EL"]},
-      "mipseb": {"cc": "/opt/toolchains/zephyr-sdk-0.16.9/mips-zephyr-elf/bin/mips-zephyr-elf-gcc", "flags": ["-EB"]},
-      "riscv64": {"cc": "/opt/toolchains/zephyr-sdk-0.16.9/riscv64-zephyr-elf/bin/riscv64-zephyr-elf-gcc", "flags": ["-march=rv64gc", "-mabi=lp64d"]}
+      "aarch64": {"triple": "aarch64-zephyr-elf", "flags": []},
+      "arm": {"triple": "arm-zephyr-eabi", "flags": ["-marm", "-march=armv7-a", "-mfloat-abi=hard", "-mfpu=vfpv3-d16"]},
+      "thumb": {"triple": "arm-zephyr-eabi", "flags": ["-mthumb", "-march=armv7-a", "-mfloat-abi=hard", "-mfpu=vfpv3-d16"]},
+      "x86_64": {"triple": "x86_64-zephyr-elf", "flags": []},
+      "mipsel": {"triple": "mips-zephyr-elf", "flags": ["-EL"]},
+      "mipseb": {"triple": "mips-zephyr-elf", "flags": ["-EB"]},
+      "riscv64": {"triple": "riscv64-zephyr-elf", "flags": ["-march=rv64gc", "-mabi=lp64d"], "native": false}
     },
     "opts": ["-O1", "-O2", "-Os", "-O3"]
   },
