@@ -202,6 +202,13 @@ class Pack:
     def close(self) -> None:
         self.con.close()
 
+    @property
+    def label(self) -> str:
+        """How a component names the pack that identified it (``firmbom:kb_pack``): file name and build time, which
+        with the key (the file's SHA-256 or build ID, already in the SBOM) find the row again."""
+        created = self.meta.get("created")
+        return f"{self.path.name}@{created}" if created else self.path.name
+
     def _lookup(self, part: str, keys: Iterable[str]) -> dict[str, Any]:
         wanted = sorted({k for k in keys if k})
         out: dict[str, Any] = {}

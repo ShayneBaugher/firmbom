@@ -111,6 +111,8 @@ _CASES += [(test_known_files_versions, n) for n, fn in inspect.getmembers(test_k
 def test_known_file_tests_pass_through_a_pack(mod, name, tmp_path: Path, monkeypatch):
     real = mod.scan
     monkeypatch.setattr(mod, "scan", _through_pack(real, tmp_path / "packs"))
+    # each call builds its own pack file: the provenance label would differ between two scans a test compares
+    monkeypatch.setattr(kbpack.Pack, "label", property(lambda self: "pack"))
     (tmp_path / "packs").mkdir()
     (tmp_path / "t").mkdir()
     fn = getattr(mod, name)
@@ -132,6 +134,30 @@ def test_scan_asks_a_pack_only_for_the_image_keys(tmp_path: Path):
     from firmbom.scan import scan
     scan(img, tmp_path / "w", isolate=False, known_packs=[Spy()])
     assert len(calls) == 1 and _sha(b"\x7fELF" + bytes(400)) in calls[0][0]
+
+
+def test_components_name_the_pack_that_identified_them(tmp_path: Path):
+    body = b"\x7fELF" + bytes(400)
+    db = kf.empty()
+    kf._add(db["files"], _sha(body), {"name": "libx1", "version": "1.0-1", "type": "deb", "namespace": "debian",
+                                       "source": "x"}, "libx.so.1")
+    kf.save(tmp_path / "db.json", db)
+    kbpack.convert([tmp_path / "db.json"], tmp_path / "x.kb")
+    img = tmp_path / "root"
+    (img / "usr" / "lib").mkdir(parents=True)
+    (img / "usr" / "lib" / "libx.so.1").write_bytes(body)
+    from firmbom.scan import scan
+    pk = kbpack.Pack(tmp_path / "x.kb")
+    try:
+        res = scan(img, tmp_path / "w", isolate=False, known_packs=[pk])
+        label = pk.label
+    finally:
+        pk.close()
+    comp = next(c for c in res.components if c.name == "libx1")
+    assert comp.properties["firmbom:kb_pack"] == label and label.startswith("x.kb")
+    # the same database given as JSON names no pack
+    res = scan(img, tmp_path / "w2", isolate=False, known_files=kf.load(tmp_path / "db.json"))
+    assert "firmbom:kb_pack" not in next(c for c in res.components if c.name == "libx1").properties
 
 
 def test_manifest_fetch_and_verify(tmp_path: Path):
