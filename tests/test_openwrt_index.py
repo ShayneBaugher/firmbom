@@ -222,6 +222,21 @@ def test_listed_paths_get_the_listed_package_and_version(fake_root, pack):
     assert all("/usr/bin/unlisted" not in c.files for c in out.values())
 
 
+def test_an_architecture_the_pack_lacks_uses_a_sibling_of_the_same_family():
+    files = {"/usr/bin/ubus": 0}
+    entry = {"files": files, "packages": [["ubus", "2025.10.17~60e04048-r1", "ubus", "base"]]}
+    pack = {"packs": {"24.10.8|arm_cortex-a7_neon-vfpv4": entry, "24.10.8|mips_24kc": entry,
+                      "24.10.8|armsr/armv7": {"files": {}, "packages": []}}}
+    facts = {"release": "24.10.8", "arch": "arm_cortex-a15_neon-vfpv4", "target": "armsr/armv7"}
+    assert [k for k, _ in owi._lookup(pack, facts)] == ["24.10.8|armsr/armv7", "24.10.8|arm_cortex-a7_neon-vfpv4"]
+    # another family (mipsel against big-endian mips) or another release: nothing
+    assert [k for k, _ in owi._lookup(pack, {**facts, "arch": "mipsel_24kc", "target": ""})] == []
+    assert owi._lookup(pack, {**facts, "release": "23.05.5", "target": ""}) == []
+    # the image's own architecture, when present, is used alone
+    pack["packs"]["24.10.8|arm_cortex-a15_neon-vfpv4"] = entry
+    assert [k for k, _ in owi._lookup(pack, {**facts, "target": ""})] == ["24.10.8|arm_cortex-a15_neon-vfpv4"]
+
+
 def test_no_firing_on_a_non_openwrt_image(fake_root, pack):
     fake_root({"/etc/os-release": b"ID=debian\n", "/usr/bin/acme-tool": ELF})
     assert owi.candidates(None, [], pack) == []

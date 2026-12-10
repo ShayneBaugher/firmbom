@@ -9,7 +9,10 @@ lists, per release and architecture (feed packages) and per release and target (
 packages).
 
 Rules:
-  * Only when the image states an OpenWrt release and architecture that the pack has. Nothing else fires.
+  * Only when the image states an OpenWrt release that the pack has, for its architecture or, when the pack lacks
+    that architecture, for another of the same CPU family and byte order (arm_cortex-a7 for arm_cortex-a15:
+    one source tree builds a release's feeds for all of them; the basis names the list used and the evidence
+    confidence is lower). Nothing else fires.
   * A file at a listed path is assigned to the listed package at its listed version. The basis is
     "distribution file list for OpenWrt <release> <arch>", with evidence confidence below a package database.
   * A file a package database or known-file hash already owns is left alone.
@@ -140,7 +143,33 @@ def _lookup(pack: dict[str, Any], facts: dict[str, str]) -> list[tuple[str, dict
         entry = pack["packs"].get(key) if key else None
         if isinstance(entry, dict) and isinstance(entry.get("files"), dict):
             out.append((key, entry))
+    if not any(k == f"{rel}|{facts['arch']}" for k, _ in out):
+        sib = _sibling_arch(pack, rel, facts["arch"])
+        if sib:
+            out.append(sib)
     return out
+
+
+def _arch_family(arch: str) -> str:
+    """The CPU family and byte order of an OpenWrt package architecture: arm_cortex-a15_neon-vfpv4 -> arm,
+    mipsel_24kc -> mipsel (mips_24kc is big-endian: another family)."""
+    return arch.split("_", 1)[0]
+
+
+def _sibling_arch(pack: dict[str, Any], rel: str, arch: str) -> tuple[str, dict[str, Any]] | None:
+    """The feed file list of another architecture of the same family in the same release, for an architecture
+    the pack lacks. A release's feed packages are built from one source tree for every architecture: on OpenWrt
+    24.10.8 armsr/armv7 (arm_cortex-a15_neon-vfpv4) the arm_cortex-a7_neon-vfpv4 list names the same package and
+    upstream release for every file it lists, differing only in build revisions (-r1/-r2), as much as an image's
+    own architecture list does."""
+    fam = _arch_family(arch)
+    for key in sorted(pack["packs"]):
+        r, _, other = key.partition("|")
+        entry = pack["packs"][key]
+        if r == rel and "/" not in other and other != arch and _arch_family(other) == fam \
+                and isinstance(entry, dict) and isinstance(entry.get("files"), dict):
+            return key, entry
+    return None
 
 
 def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None) -> list[Candidate]:
@@ -202,7 +231,12 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                 files.append(vpath)
             if not files:
                 continue
+            listed = key.partition("|")[2]
+            sibling = "/" not in listed and listed != facts["arch"]
             basis = f"distribution file list for OpenWrt {facts['release']} {facts['arch']}"
+            if sibling:
+                basis = (f"distribution file list for OpenWrt {facts['release']} {listed} (same family as the "
+                         f"image's {facts['arch']}, which the index lacks)")
             props = {"firmbom:identity_basis": basis, "firmbom:version_basis": basis,
                      "firmbom:arch": facts["arch"], "firmbom:openwrt_feed": feed,
                      "firmbom:openwrt_list": key, "firmbom:openwrt_index_pack": source_hash(pack, key)}
@@ -216,5 +250,5 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                     detail=(f"{name} {version} installs these ELF files in OpenWrt {facts['release']} "
                             f"{facts['arch']} ({feed} feed); the image states that release"),
                     location=where, quote=f"DISTRIB_RELEASE={facts['release']}\nDISTRIB_ARCH={facts['arch']}",
-                    confidence=CONFIDENCE)]))
+                    confidence=CONFIDENCE - 0.1 if sibling else CONFIDENCE)]))
     return out
