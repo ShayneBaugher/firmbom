@@ -64,6 +64,28 @@ def test_elf_function_reader_reads_defined_global_functions_only(tmp_path):
     assert pb.archive_functions(arch) == ["acme_init", "acme_tick"]
 
 
+def test_zip_collector_reads_components_archives_only(tmp_path, monkeypatch):
+    import hashlib
+    import zipfile
+
+    zpath = tmp_path / "acme-release.zip"
+    lib = _ar({"acme.o": _elf64_object(["acme_start", "acme_stop"], undefined=["libc_write"])})
+    with zipfile.ZipFile(zpath, "w") as zf:
+        zf.writestr("esp-idf-v9.9.9/components/acme/lib/libacme.a", lib)
+        zf.writestr("esp-idf-v9.9.9/components/acme/src/x.c", "int x;")
+        zf.writestr("esp-idf-v9.9.9/docs/outside.a", lib)  # not under components/: ignored
+        zf.writestr("esp-idf-v9.9.9/components/../../escape.a", lib)  # odd member name: refused
+    monkeypatch.setattr(pres, "prebuilt_path", lambda v: tmp_path / f"prebuilt-libs-idf-{v}.json")
+    out = pres.collect_from_zip(zpath, "9.9.9", zip_url="https://example.invalid/acme.zip")
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    assert doc["archives"] == {"components/acme/lib/libacme.a": ["acme_start", "acme_stop"]}
+    assert doc["source"]["url"] == "https://example.invalid/acme.zip"
+    assert doc["source"]["sha256"] == hashlib.sha256(zpath.read_bytes()).hexdigest()
+    assert doc["source"]["bytes"] == zpath.stat().st_size
+    # the loader the presence code uses reads the same file
+    assert pres.load_prebuilt("9.9.9") == doc["archives"]
+
+
 def test_archive_reader_ignores_non_archives(tmp_path):
     p = tmp_path / "plain.a"
     p.write_bytes(b"not an archive")

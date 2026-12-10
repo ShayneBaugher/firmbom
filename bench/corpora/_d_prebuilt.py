@@ -99,12 +99,46 @@ def _ar_members(data: bytes):
         yield name, body
 
 
-def archive_functions(path: Path) -> list[str]:
-    data = path.read_bytes()
+def archive_bytes_functions(data: bytes) -> list[str]:
     out: set[str] = set()
     for _name, payload in _ar_members(data):
         out.update(_elf_functions(payload))
     return sorted(out)
+
+
+def archive_functions(path: Path) -> list[str]:
+    return archive_bytes_functions(path.read_bytes())
+
+
+def collect_zip(zip_path: Path, zip_url: str, zip_sha256: str, zip_bytes: int, version: str) -> dict:
+    """Defined global function symbols of every ``*.a`` under ``components/`` in an ESP-IDF release zip.
+
+    The zip is untrusted data: each member is read in memory with ``ZipFile.open`` and nothing is extracted to disk.
+    Member names are used only as dictionary keys (no paths are built from them). The top-level folder of the zip
+    (``esp-idf-v<version>/``) is stripped so the keys match the container collector (``components/...``).
+    """
+    import zipfile
+
+    archives: dict[str, list[str]] = {}
+    with zipfile.ZipFile(zip_path) as zf:
+        names = [i for i in zf.infolist() if not i.is_dir()]
+        for info in names:
+            name = info.filename.replace("\\", "/")
+            if not name.endswith(".a") or "/components/" not in "/" + name:
+                continue
+            rel = name.split("/components/", 1)[1]
+            if name.startswith("/") or ".." in name.split("/"):
+                continue  # refuse odd member names outright
+            key = "components/" + rel
+            try:
+                data = zf.read(info)
+                archives[key] = archive_bytes_functions(data)
+            except (OSError, ValueError, struct.error, zipfile.BadZipFile):
+                archives[key] = []
+    archives = dict(sorted(archives.items()))
+    return {"idf_version": version, "idf_root": "/opt/esp/idf", "archive_count": len(archives),
+            "source": {"kind": "release zip", "url": zip_url, "sha256": zip_sha256, "bytes": zip_bytes},
+            "archives": archives}
 
 
 def collect(idf_root: Path) -> dict[str, list[str]]:

@@ -114,6 +114,32 @@ def load_prebuilt(version: str) -> dict[str, list[str]]:
     return json.loads(p.read_text(encoding="utf-8"))["archives"]
 
 
+ZIP_URL = "https://github.com/espressif/esp-idf/releases/download/v{v}/esp-idf-v{v}.zip"
+
+
+def collect_from_zip(zip_file: Path, version: str, zip_url: str | None = None) -> Path:
+    """Write prebuilt-libs-idf-<version>.json from a local copy of the ESP-IDF release zip (no Docker).
+
+    The zip's SHA-256 and byte count are recorded in the file's ``source`` field. The URL is the release URL unless
+    given. Nothing is extracted; the zip is read member by member (see _d_prebuilt.collect_zip).
+    """
+    import hashlib
+
+    from . import _d_prebuilt as pb
+
+    h = hashlib.sha256()
+    size = 0
+    with zip_file.open("rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+            size += len(chunk)
+    url = zip_url or ZIP_URL.format(v=version)
+    doc = pb.collect_zip(zip_file, url, h.hexdigest(), size, version)
+    out = prebuilt_path(version)
+    out.write_text(json.dumps(doc, sort_keys=True), encoding="utf-8")
+    return out
+
+
 def collect_prebuilt(version: str) -> Path:
     """Run the IDF build image once and save the defined global function symbols of its prebuilt archives."""
     from . import D as corpus_d  # lazy: corpora.D imports this module
@@ -355,12 +381,18 @@ def annotate_item(item_dir: Path, truth: dict[str, Any]) -> dict[str, Any]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--collect", action="store_true", help="collect prebuilt archive symbols per IDF version first")
+    ap.add_argument("--from-zip", metavar="FILE", help="with --collect: read the ESP-IDF release zip FILE for each "
+                    "IDF version instead of running the IDF image (the zip must be the release of that version)")
+    ap.add_argument("--zip-url", help="with --from-zip: the URL the zip came from, recorded in the output")
     a = ap.parse_args()
     from . import D as corpus_d
 
     if a.collect:
         for v in sorted({i["version"] for i in corpus_d.idf_items()}):
-            print("prebuilt", v, collect_prebuilt(v))
+            if a.from_zip:
+                print("prebuilt (zip)", v, collect_from_zip(Path(a.from_zip), v, a.zip_url))
+            else:
+                print("prebuilt (container)", v, collect_prebuilt(v))
     corpus_d.retruth()
     return 0
 
