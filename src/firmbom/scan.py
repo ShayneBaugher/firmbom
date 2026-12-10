@@ -91,10 +91,11 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
                                           "properties": dict(c.properties)} for c in assessed]})
         # K5 only when the pack's release is the image's (os-release names it: same ID and VERSION_ID)
         shipped = None
-        dist = (res.distro_pack or {}).get("distribution") or {}
+        pack = getattr(res, "distro_pack", None) or {}  # a result built elsewhere may not carry one
+        dist = pack.get("distribution") or {}
         if dist and osinfo.get("os_id") and str(osinfo["os_id"]).lower() == dist.get("namespace") and \
                 osinfo.get("os_version") == dist.get("version"):
-            shipped = {k: set(v) for k, v in res.distro_pack["shipped"].items()}
+            shipped = {k: set(v) for k, v in pack["shipped"].items()}
         out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, applicability=applicability,
                         facts=facts, trust_configured=trust_configured, distro_shipped=shipped, **osinfo)
         out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
