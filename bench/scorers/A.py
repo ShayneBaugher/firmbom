@@ -14,10 +14,27 @@ Per counted package (firmbom):
 - missing: no component owns any of the package's ELF files.
 The best class over the owning components is taken (ok over unversioned over wrong_version).
 
-Name matching (after lower-casing): ``-``, ``_`` and ``.`` are the same; a leading ``lib`` is ignored; trailing
-digits (soname and major-version numbers such as ``lua5.4``, ``libxml2``, ``python3``) are ignored. Versions are
-compared after removing the epoch, a distribution revision (``-1``, ``-r0``, ``.fc40``, ``+deb12u1``,
-``+ubuntu...``) and any ``+`` suffix, on both sides.
+Truth: the ELF files of every package are completed on usr-merged images (``_measure.repair_truth``), and
+``prepare_truth`` rewrites upstream versions the package manager writes in a form the version rules cannot read
+(``TRUTH_FORMS``: Debian tcp-wrappers 7.6.q; ``rpm_upstream``: an rpm Release carrying upstream's patch level,
+Fedora sudo 1.9.15-2.p5 = 1.9.15p5) and records each package's source-package version.
+
+Name matching (after lower-casing): ``-``, ``_``, ``.`` and ``::`` are the same; a leading ``lib`` is ignored;
+trailing digits (soname and major-version numbers such as ``lua5.4``, ``libxml2``, ``python3``) are ignored. A
+component matches the package's name, its source package's name, an upstream name in ``NAME_ALIASES`` (xz for
+xz-utils, procps-ng for procps, berkeley-db for db5.3/libdb, linux-pam for pam, oniguruma for libonig, shadow for
+shadow-utils), or, for a Perl module package (Fedora ``perl-A-B``, Debian ``liba-b-perl``), the module ``A::B``.
+
+Versions (``version_key``, ``same_version``) are compared after removing, on both sides, the epoch, a distribution
+revision (``-1``, ``-r0``, ``.fc40``, ``+deb12u1``, ``+ubuntu...``) and any ``+`` suffix, with these spellings of
+one release made equal: Debian ``<a>+really<x>`` is x; Debian repack marks ``.dfsg``/``~ds1``; Alpine ``_p1`` is
+upstream ``p1`` and ``_git<date>`` is the snapshot of the named version; Ubuntu ``ubuntuN``/``buildN`` on a native
+version; a dated patch level ``X.Y_pDATE`` = ``X.Y+DATE`` = ``X.Y.DATE`` (the date stays significant); for ncurses,
+``X.Y`` = ``X.Y.<release date>`` (``NCURSES_RELEASES``: the patch level the release itself carries; any later
+patch level is a different release); for Perl modules, a decimal version and its dotted form (0.5018 = 0.501.800).
+A component named after the source package may also carry the source package's version (Fedora perl-B 1.88 is
+built from perl 5.38.4). Left wrong on purpose: a binary whose own version string disagrees with its package
+(openssh 10.0p2 in a 10.0p1 package, debianutils run-parts 5.23.1 in 5.23.2): the package manager is the truth.
 
 Baselines (syft, trivy) do not report file ownership, so they are matched by name and version only (name matches
 a package or its source; version equal after the same normalisation). This favours the baselines, so the margin is
@@ -60,24 +77,185 @@ BASELINES = ("syft", "trivy")
 def name_key(name: str | None) -> str:
     if not name:
         return ""
-    n = name.strip().lower().replace("_", "-").replace(".", "-")
+    n = name.strip().lower().replace("::", "-").replace("_", "-").replace(".", "-")
     if n.startswith("lib") and len(n) > 4:
         n = n[3:]
     return re.sub(r"-?\d+(-\d+)*$", "", n)
 
 
+# Distribution names of upstream projects (name_key forms) that neither the package nor its source package
+# spells like the project: distribution name -> upstream name. Each entry is one project under two names. Names
+# the truth's source package already carries (openssl for libssl3, util-linux for login ...) need no entry.
+NAME_ALIASES = {
+    "xz-utils": "xz",          # Debian/Ubuntu source of xz-utils and liblzma5: XZ Utils, named xz upstream
+    "procps": "procps-ng",     # Debian/Ubuntu keep the old name; the maintained upstream is procps-ng
+    "db": "berkeley-db",       # Berkeley DB: Debian db5.3 / libdb5.3, Fedora libdb (name_key drops the 5.3)
+    "pam": "linux-pam",        # Linux-PAM: Debian/Ubuntu source pam
+    "onig": "oniguruma",       # Oniguruma: Debian/Ubuntu source libonig
+    "shadow-utils": "shadow",  # shadow: Fedora source shadow-utils
+}
+
+
+def _canon(name: str | None) -> str:
+    k = name_key(name)
+    return NAME_ALIASES.get(k, k)
+
+
+def perl_dist_key(pkg_name: str | None) -> str | None:
+    """The CPAN distribution a Perl module package carries, as a name key: Fedora ``perl-A-B`` and Debian
+    ``liba-b-perl`` are the distribution ``A::B`` (``A-B``) that a scanner names after its main module."""
+    n = (pkg_name or "").strip().lower()
+    m = re.fullmatch(r"perl-(.+)", n) or re.fullmatch(r"lib(.+)-perl", n)
+    return name_key(m.group(1)) if m else None
+
+
+def name_match(pkg: dict[str, Any], comp_name: str | None) -> tuple[bool, bool]:
+    """(the component name names the package's project, it does so through the source package's name)."""
+    k = _canon(comp_name)
+    if not k:
+        return False, False
+    own = {_canon(pkg.get("name")), perl_dist_key(pkg.get("name"))}
+    via_source = k == _canon(pkg.get("source"))
+    return k in own or via_source, via_source
+
+
+_DATE = r"(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])"
+
+
 def version_key(v: str | None) -> str | None:
+    """The upstream release a version string denotes, in one written form. Each rule states that two spellings
+    name the same release (see the module docstring); none makes different releases equal."""
     if not v:
         return None
     v = v.strip()
     if ":" in v:
         v = v.split(":", 1)[1]
+    # Debian "<a>+really<x>": the package ships upstream x (a version rolled back under a higher number)
+    if "+really" in v:
+        v = v.split("+really", 1)[1]
+    # a dated patch level of an X.Y release (ncurses): 6.4_p20240420 (Alpine), 6.4+20240113 (Debian),
+    # 6.4.20240113 (the library's own string) are one release; the date stays significant
+    v = re.sub(rf"^(\d+\.\d+)(?:\.|\+|_p)({_DATE})(?=$|[-+~])", r"\1.\2", v)
     v = v.split("+", 1)[0]
     v = re.sub(r"\.fc\d+$", "", v)
     v = re.sub(r"-r\d+$", "", v)
     if "-" in v:
         v = v.rsplit("-", 1)[0]
+    # Debian repack markers of the upstream tarball (1.2.13.dfsg, 1.0~ds1); "+dfsg" went with the "+" suffix
+    v = re.sub(r"[.~](?:dfsg|ds)\d*$", "", v)
+    # Alpine: "_git<date>" marks the packaged snapshot of the named upstream version (gcc 13.2.1_git20240309 is
+    # what GCC calls 13.2.1); "_p<n>" is upstream's "p<n>" (openssh 9.7_p1 = 9.7p1)
+    v = re.sub(r"_git\d+$", "", v)
+    v = re.sub(r"_p(\d+)$", r"p\1", v)
+    # Ubuntu's change/rebuild marks on a native version: 2.4.15ubuntu0.1, 3.23ubuntu2, 5.17build1 are upstream
+    # 2.4.15, 3.23, 5.17 with Ubuntu's patches (the distribution revision of a native package)
+    v = re.sub(r"(?<=\d)(?:ubuntu|build)\d+(?:\.\d+)*$", "", v)
     return v.lower() or None
+
+
+# ncurses release dates: the patch level a release itself carries (the library reports X.Y.<date>; the X.Y
+# release is the X.Y.<release date> patch level). From the ncurses announcements.
+NCURSES_RELEASES = {"5.9": "20110404", "6.0": "20150808", "6.1": "20180127", "6.2": "20200212",
+                    "6.3": "20211021", "6.4": "20221231", "6.5": "20240427"}
+
+
+def _ncurses_release(k: str) -> str:
+    m = re.fullmatch(r"(\d+\.\d+)\.(\d{8})", k)
+    return m.group(1) if m and NCURSES_RELEASES.get(m.group(1)) == m.group(2) else k
+
+
+def same_version(pkg: dict[str, Any], a: str | None, b: str | None) -> bool:
+    """``a`` and ``b`` denote the same upstream release of ``pkg``'s project: equal ``version_key``, or, for
+    ncurses, X.Y and the X.Y.<release date> patch level (``NCURSES_RELEASES``)."""
+    ka, kb = version_key(a), version_key(b)
+    if ka is None or kb is None:
+        return False
+    if ka == kb:
+        return True
+    if name_key(pkg.get("source")) == "ncurses":
+        return _ncurses_release(ka) == _ncurses_release(kb)
+    if perl_dist_key(pkg.get("name")):
+        pa, pb = _perl_dotted(ka), _perl_dotted(kb)
+        return pa is not None and pa == pb
+    return False
+
+
+def _perl_dotted(k: str) -> tuple[int, ...] | None:
+    """Perl's normal (dotted) form of a module version: a decimal 0.5018 is v0.501.800 (three digits per part),
+    the form Fedora writes (perl-Math-BigInt-FastCalc 0.501.800); a dotted version is read as it is. At least
+    three parts, trailing zero parts beyond the third dropped."""
+    k = k.lstrip("v")
+    if re.fullmatch(r"\d+\.\d+", k):
+        whole, frac = k.split(".")
+        frac += "0" * (-len(frac) % 3)
+        parts = [int(whole)] + [int(frac[i:i + 3]) for i in range(0, len(frac), 3)]
+    elif re.fullmatch(r"\d+(\.\d+){2,}", k):
+        parts = [int(x) for x in k.split(".")]
+    else:
+        return None
+    parts += [0] * (3 - len(parts))
+    while len(parts) > 3 and parts[-1] == 0:
+        parts.pop()
+    return tuple(parts)
+
+
+# Truth versions a distribution writes in a form no rule above can read: (source package, upstream) -> the
+# upstream release. Debian's tcp-wrappers "7.6.q" is Wietse Venema's tcp_wrappers 7.6 (".q" only orders the
+# Debian repack after earlier "7.6.dbs" packaging).
+TRUTH_FORMS = {("tcp-wrappers", "7.6.q"): "7.6"}
+
+
+def rpm_upstream(version: str, upstream: str) -> str:
+    """The upstream release of an rpm whose Release carries upstream's patch level: Fedora's sudo is Version
+    1.9.15, Release 2.p5 (sudo 1.9.15p5, Source0 sudo-1.9.15p5.tar.gz)."""
+    rel = version.rsplit("-", 1)[1] if "-" in version else ""
+    m = re.match(r"\d+\.(p\d+)(?:\.|$)", rel)
+    if m and not re.search(r"p\d+$", upstream):
+        return upstream + m.group(1)
+    return upstream
+
+
+def prepare_truth(truth: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """A copy of the truth with upstream versions the package manager writes in a form the version rules cannot
+    read rewritten (``TRUTH_FORMS``, ``rpm_upstream``), and each package's ``source_upstream``: the version of
+    the source package it was built from (Debian ``source_version``; otherwise the version of the installed
+    package named like the source, such as Fedora's ``perl`` for ``perl-B``). Returns (copy, changes)."""
+    import copy
+    out = copy.deepcopy(truth)
+    changes = []
+    rpm = out.get("install") in ("dnf", "zypper")
+    by_name = {p["name"]: p for p in out["packages"]}
+    for p in out["packages"]:
+        new, rule = TRUTH_FORMS.get((p.get("source"), p.get("upstream"))), "truth_form"
+        if new is None and rpm and p.get("version") and p.get("upstream"):
+            new, rule = rpm_upstream(p["version"], p["upstream"]), "rpm_release_patch"
+            new = None if new == p["upstream"] else new
+        if new:
+            changes.append({"package": p["name"], "field": "upstream", "from": p["upstream"], "to": new,
+                            "rule": rule})
+            p["upstream"] = new
+    for p in out["packages"]:
+        sv = p.get("source_version")
+        if sv and rpm:  # an rpm source version is Version-Release: the upstream part, with a Release patch level
+            body = sv.split(":", 1)[-1]
+            sv = rpm_upstream(body, body.rsplit("-", 1)[0]) if "-" in body else body
+        if not sv:
+            sib = by_name.get(p.get("source") or "")
+            sv = sib.get("upstream") if sib is not None and sib is not p else None
+        p["source_upstream"] = sv
+    return out, changes
+
+
+def version_matches(pkg: dict[str, Any], comp_name: str | None, comp_version: str | None) -> bool:
+    """A component version names the package's upstream release, or, for a component named after the source
+    package, the source package's release (Fedora's perl-B 1.88 is built from perl 5.38.4: a component "perl
+    5.38.4" owning B.so is right about the file)."""
+    if not comp_version:
+        return False
+    if same_version(pkg, comp_version, pkg["upstream"]):
+        return True
+    su = pkg.get("source_upstream")
+    return bool(su) and name_match(pkg, comp_name)[1] and same_version(pkg, comp_version, su)
 
 
 def _purl_name_version(purl: str | None) -> tuple[str | None, str | None]:
@@ -89,8 +267,7 @@ def _purl_name_version(purl: str | None) -> tuple[str | None, str | None]:
 
 
 def name_matches(pkg: dict[str, Any], comp_name: str | None) -> bool:
-    k = name_key(comp_name)
-    return bool(k) and k in {name_key(pkg.get("name")), name_key(pkg.get("source"))}
+    return name_match(pkg, comp_name)[0]
 
 
 # ---- firmbom outputs ----------------------------------------------------------------------------------
@@ -140,7 +317,7 @@ def classify_firmbom(pkg: dict[str, Any], elf: list[str], comps: dict, owner: di
     for c in named:
         if not c["version"]:
             cls = "unversioned"
-        elif version_key(c["version"]) == version_key(pkg["upstream"]):
+        elif version_matches(pkg, c["name"], c["version"]):
             cls = "ok"
         else:
             cls = "wrong_version"
@@ -175,7 +352,7 @@ def classify_baseline(pkg: dict[str, Any], reported: list[tuple[str | None, str 
             continue
         if not ver:
             seen.add("unversioned")
-        elif version_key(ver) == version_key(pkg["upstream"]):
+        elif version_matches(pkg, name, ver):
             return "ok"
         else:
             seen.add("wrong_version")
@@ -323,7 +500,7 @@ def _owners(pkg: dict[str, Any], paths: list[str], owner: dict[str, str], idx: d
         out.append(ms.Owner(name=c["name"], version=c["version"],
                             borrowed=bool(idx.get(ref, {}).get("borrowed")),
                             name_ok=name_matches(pkg, c["name"]),
-                            version_ok=bool(c["version"]) and version_key(c["version"]) == version_key(pkg["upstream"])))
+                            version_ok=version_matches(pkg, c["name"], c["version"])))
     return out
 
 
@@ -405,8 +582,7 @@ def _labelled(item: str, truth: dict[str, Any], idx: dict, owner: dict[str, str]
         if matched:
             if not c["version"]:
                 continue
-            label = "right" if any(version_key(c["version"]) == version_key(p["upstream"]) for p in matched) \
-                else "wrong"
+            label = "right" if any(version_matches(p, c["name"], c["version"]) for p in matched) else "wrong"
         else:
             label = "wrong"
         out.append(ms.label_record(item, c["name"], c["version"], c["confidence"], label))
@@ -418,7 +594,9 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
     truth = json.loads(truth_path.read_text(encoding="utf-8"))
     # packages listed under /bin or /sbin on a usr-merged image own ELF files the builder did not see (M5)
     truth, repaired = ms.repair_truth(truth, truth_path.parent / "rootfs-nodb.tar")
-    run = common.runs_dir(CORPUS, "firmbom", commit) / item
+    # truth versions written in a form the version rules cannot read (TRUTH_FORMS) and source versions
+    truth, forms = prepare_truth(truth)
+    run =common.runs_dir(CORPUS, "firmbom", commit) / item
     if not (run / "scan.json").exists():
         if not run_missing:
             raise FileNotFoundError(run)
@@ -443,7 +621,8 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
                               "binaries": truth.get("elf_file_count", 0), "phantoms": phantoms,
                               "phantom_majority_variant": phantom_majority,
                               "phantoms_scanfiles": _phantoms_scanfiles(truth, idx),
-                              "labelled": _labelled(item, truth, idx, owner), "truth_repairs": repaired}
+                              "labelled": _labelled(item, truth, idx, owner), "truth_repairs": repaired,
+                              "truth_forms": forms}
     tally: dict[str, int] = {}
     for r in rows:
         tally[r["class"]] = tally.get(r["class"], 0) + 1
