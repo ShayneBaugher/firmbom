@@ -31,7 +31,8 @@
       "supplier": "Yann Collet",
       "url": "https://github.com/lz4/lz4/archive/refs/tags/v{version}.tar.gz",
       "releases": ["1.8.0", "1.8.1", "1.8.1.2", "1.8.2", "1.8.3", "1.9.0", "1.9.1", "1.9.2", "1.9.3", "1.9.4", "1.10.0", "1.11.0", "1.11.1"],
-      "sources": ["lib/lz4.c", "lib/lz4hc.c", "lib/lz4frame.c", "lib/xxhash.c"],
+      "sources": ["lib/lz4.c", "lib/lz4hc.c", "lib/lz4frame.c"],
+      "exclude_note": "lib/xxhash.c is not listed: xxHash is vendored by many projects (zstd among them), so its functions are not evidence of lz4",
       "includes": ["lib"]
     },
     {

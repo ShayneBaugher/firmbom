@@ -29,8 +29,13 @@ the false-component count at zero, and they are not tuned to any one binary):
 
 * MIN_VARIANT_VALUES = 3 and MIN_HITS_IN_VARIANT = 2: a function with one or two constants cannot be told from
   other code that happens to load the same value.
-* MIN_MATCH_VALUES = 3 and MIN_COVER = 0.5: one shared constant of a large function is coincidence; half of a
-  function's constants inside its own window is what a same-source function leaves after compiler differences.
+* MIN_MATCH_VALUES = 4 and MIN_COVER = 0.5: three shared constants are not a function (tuning: three-constant
+  variants of tinycbor matched generic constants in cJSON, expat, sqlite, mbedtls and others, 37 false components
+  at 3). Half of a function's constants inside its own window is what a same-source function leaves after compiler
+  differences.
+* Tuning limit (not solved here): zstd 1.5.x shares hash and match constants with lz4 (its functions match lz4
+  variants on 4 to 7 constants), so lz4 is reported in 8 of the 298 tuning items. No threshold removes these without
+  removing lz4 itself (see the report).
 * MIN_MATCH_WEIGHT: a constant that many projects share (idf weight near zero) cannot, alone, make a match.
 * MIN_FUNCTIONS = 3 and MIN_PROJECT_WEIGHT: one or two functions of a library that another library also contains
   (shared helpers) do not make a component.
@@ -49,6 +54,7 @@ import lzma
 import math
 import os
 import re
+import time
 from collections import defaultdict
 from functools import lru_cache
 from pathlib import Path
@@ -66,10 +72,14 @@ BUNDLED = Path(__file__).resolve().parents[2] / "data" / "code_pack.json.xz"
 PACK_ENV = "FIRMBOM_CODE_PACK"
 MIN_FILE = 2048
 MAX_CODE_BYTES = 32 * 1024 * 1024  # executable bytes per file; larger files are skipped and recorded
+#: executable bytes swept per scan. Measured on the debian12-386 rootfs (67 MB of code swept in 790 s: about 12 s per
+#: MB of extraction), 24 MB keeps the detector near 20% of a scan's wall time. Files past it are named in the scan's
+#: errors (never silent); the corpus C items are well under it, so their results do not depend on it.
+SWEEP_BUDGET = 24 * 1024 * 1024
 
 MIN_VARIANT_VALUES = 3
 MIN_HITS_IN_VARIANT = 2
-MIN_MATCH_VALUES = 3
+MIN_MATCH_VALUES = 4
 MIN_COVER = 0.5
 MIN_MATCH_WEIGHT = 1.5
 MIN_FUNCTIONS = 3
@@ -82,9 +92,9 @@ MAX_QUOTES = 3
 class CodePack:
     """A loaded pack: variants, their index by constant, and per-value rarity weights."""
 
-    def __init__(self, doc: dict, source: str):
+    def __init__(self, doc: dict, source: str, sha256: str = ""):
         self.source = source
-        self.sha256 = hashlib.sha256(source.encode("utf-8")).hexdigest()[:16]
+        self.sha256 = sha256  # of the decompressed pack document (its content, not its path)
         self.projects: list[dict] = []
         self.variants: list[tuple[int, int, str, int, tuple[int, ...]]] = []  # (project, release, name, size, values)
         self.release_names: list[list[str]] = []  # per project: release index -> version
@@ -113,10 +123,11 @@ def _load_file(path: str) -> CodePack | None:
     p = Path(path)
     if not p.exists():
         return None
-    doc = json.loads(lzma.decompress(p.read_bytes()).decode("utf-8"))
+    raw = lzma.decompress(p.read_bytes())
+    doc = json.loads(raw.decode("utf-8"))
     if doc.get("format") != FORMAT:
         raise ValueError(f"{path}: not a {FORMAT} pack")
-    return CodePack(doc, path)
+    return CodePack(doc, path, hashlib.sha256(raw).hexdigest())
 
 
 def packs_for(facts) -> list[CodePack]:
@@ -292,13 +303,23 @@ def detect_code_match(view, facts) -> list:
         return []
     if caps is not None:
         caps["code_match"] = {"status": "ran", "packs": [p.source for p in packs]}
-    cands = []
-    for pack in packs:
-        cands.extend(_sightings(view, facts, pack))
+    stats = {"files": 0, "code_bytes": 0, "not_swept": 0, "seconds_extract": 0.0}
+    t0 = time.monotonic()
+    cands = _sightings(view, facts, packs, stats)
+    if caps is not None:
+        caps["code_match"] = {
+            "status": "ran",
+            "packs": [{"path": p.source, "sha256": p.sha256} for p in packs],
+            "files": stats["files"], "code_bytes": stats["code_bytes"], "not_swept": stats["not_swept"],
+            "seconds": round(time.monotonic() - t0, 2), "seconds_extract": round(stats["seconds_extract"], 2),
+        }
     return _one_per_project(cands)
 
 
-def _sightings(view, facts, pack: CodePack) -> list[Candidate]:
+def _sightings(view, facts, packs: list[CodePack], stats: dict) -> list[Candidate]:
+    """Sightings of every packed project in the scan's ELF files. Each file's constants are extracted once and
+    matched against every pack. Files past the scan's executable budget (SWEEP_BUDGET) are not swept: each is
+    named in facts.errors (never silent)."""
     out = []
     for sha, nodes in view.unique_leaf_files().items():
         node = nodes[0]
@@ -313,17 +334,29 @@ def _sightings(view, facts, pack: CodePack) -> list[Candidate]:
         if elf is None:
             continue
         code = sum(s.size for s in elf.sections if s.executable)
+        paths = sorted({n.path for n in nodes})
         if code > MAX_CODE_BYTES:
             facts.errors.append({"where": node.path, "fact": "code_match",
-                                  "error": f"executable code {code} bytes over the limit; not matched"})
+                                  "error": f"executable code {code} bytes over the per-file limit; not swept"})
+            stats["not_swept"] += 1
             continue
+        if stats["code_bytes"] + code > SWEEP_BUDGET:
+            facts.errors.append({"where": node.path, "fact": "code_match",
+                                  "error": f"executable code budget of {SWEEP_BUDGET} bytes used up; this file "
+                                           f"({code} bytes) was not swept"})
+            stats["not_swept"] += 1
+            continue
+        t0 = time.monotonic()
         hits = cf.extract(elf)
-        matches = match_file(pack, hits)
-        if not matches:
-            continue
-        for found in decide(pack, matches):
-            paths = sorted({n.path for n in nodes})
-            out.append(_candidate(pack, paths, paths[0], found))
+        stats["seconds_extract"] += time.monotonic() - t0
+        stats["files"] += 1
+        stats["code_bytes"] += code
+        for pack in packs:
+            matches = match_file(pack, hits)
+            if not matches:
+                continue
+            for found in decide(pack, matches):
+                out.append(_candidate(pack, paths, paths[0], found))
     return out
 
 

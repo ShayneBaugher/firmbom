@@ -18,8 +18,8 @@ FMT = "firmbom-code-pack/1"
 # widget_parse changed in 1.2.0; widget_init and widget_close are unchanged in all three releases
 PARSE_V1 = [0x11110001, 0x22220002, 0x33330003, 0x44440004, 0x55550005]
 PARSE_V2 = [0x11110001, 0x22220002, 0x66660006, 0x77770007, 0x88880008]
-INIT = [0x0ABC0001, 0x0ABC0002, 0x0ABC0003]
-CLOSE = [0x0C105E01, 0x0C105E02, 0x0C105E03]
+INIT = [0x0ABC0001, 0x0ABC0002, 0x0ABC0003, 0x0ABC0004]
+CLOSE = [0x0C105E01, 0x0C105E02, 0x0C105E03, 0x0C105E04]
 CODEC_RUN = [0x9AB00001, 0x9AB00002, 0x9AB00003, 0x9AB00004]
 
 
@@ -104,8 +104,8 @@ def test_partial_explanation_gives_no_version(pack):
     doc = _pack_doc()
     fns = doc["projects"][0]["releases"][2]["functions"]  # sorted: widget_close, widget_init, widget_parse
     assert [f["n"] for f in fns] == ["widget_close", "widget_init", "widget_parse"]
-    fns[0] = _fn("widget_close", 96, [0x0C10F001, 0x0C10F002, 0x0C10F003])
-    fns[1] = _fn("widget_init", 128, [0x0ABC0009, 0x0ABC000A, 0x0ABC000B])
+    fns[0] = _fn("widget_close", 96, [0x0C10F001, 0x0C10F002, 0x0C10F003, 0x0C10F004])
+    fns[1] = _fn("widget_init", 128, [0x0ABC0009, 0x0ABC000A, 0x0ABC000B, 0x0ABC000C])
     p2 = cm.CodePack(doc, "partial")
     found = cm.decide(p2, cm.match_file(p2, hits))
     assert len(found) == 1
