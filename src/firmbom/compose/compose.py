@@ -782,8 +782,11 @@ class Composer:
         self._members_leave_build_groups()
         self._yield_to_exact()  # W4: a generic sighting never keeps a file an exact identity names
         self._realname_release_versions()
+        # (one component per identified project before unattributed files look for their project's component)
+        self._merge_split_projects()
         # 4. unattributed executables
         self._proprietary()
+        self._merge_split_projects()  # W4: one project's files sighted apart in one place are one component
         for f, labels in self.file_compilers.items():
             k = self.file_owner.get(f)
             if k in self.comps:
@@ -1047,7 +1050,171 @@ class Composer:
                 other.embedded_in = (other.embedded_in - hit) | {moved[k] for k in hit}
                 other.embedded_in.discard(other.key)
 
+    # properties that describe how a component was found, not the software: a split sighting folded into its
+    # project's component does not bring them along
+    _SIGHTING_PROPS = ("firmbom:origin_basis", "firmbom:grouping", "firmbom:version_basis", "firmbom:identity_basis",
+                       "firmbom:abi_version", "firmbom:cpe_basis", "firmbom:version_ambiguous", *FINGERPRINT_PROPS)
+
+    def _install_root(self, f: str) -> str:
+        """Where a file is installed, for telling copies apart: the filesystem it is in, and a self-contained
+        application tree under it (/opt/<app>, /srv/<app>, /home/<user>) as a place of its own."""
+        n = self.nodes_by_path.get(f)
+        rel = (n.rel or "").strip("/") if n is not None else ""
+        if not rel or not f.endswith(rel):
+            return f.rsplit("/", 1)[0]
+        parts = rel.split("/")
+        root = f[:len(f) - len(rel)]
+        if parts[0] in ("opt", "srv", "home", "app") and len(parts) > 2:
+            return root + "/".join(parts[:2])
+        return root
+
+    @staticmethod
+    def _lone_release(comp: "_Comp") -> bool:
+        """The component's release rests only on lone strings its signature read: a release-shaped string its
+        version format prints ("tc utility, iproute2-%s" with the file's only "0.1") or a bare release string in its
+        own file; not a banner that states the project and its release together, a package database, a file hash,
+        a fingerprint or a library's real name."""
+        from ..analyze.signatures import RELEASE_FORMAT
+        if not comp.version or _is_exact(comp):
+            return False
+        if str(comp.properties.get("firmbom:version_basis", "")).startswith(("fingerprint", "build-module")):
+            return False  # matched against a recorded release's code, or a platform build's module listing
+        lone = False
+        for e in comp.evidence:
+            q = (e.quote or "").strip()
+            if not e.method.startswith("signature:") or comp.version not in q:
+                continue
+            if q.startswith(RELEASE_FORMAT) or q == comp.version or re.fullmatch(r"v?[\d.]+[a-z]?", q):
+                lone = True
+                continue
+            return False
+        # (a release read another way, from a library's real name or a release directory, is no lone string)
+        return lone
+
+    def _merge_split_projects(self) -> None:
+        """W4, one component per real thing: one project's files in one place of an image are one component, though
+        they were sighted apart (iproute2's ip and tc unversioned beside the other iproute2 programs at 6.9.0, the
+        file group "perl" of /usr/bin/perl beside perl 5.38.5 identified in perl5.38.5 and libperl.so, the iproute2
+        programs a debug link names beside those its signature found).
+
+        Components merge when they have the same name, are installed in the same place (see ``_install_root``) and
+        are no copy inside other software (embedded in another component or file). Their releases are voted on: a
+        release that rests only on a lone string (see ``_lone_release``) and contradicts the release the project's
+        other files state is rejected when those files are more (tc's lone "0.1" against "6.9.0"); releases that
+        both rest on more evidence are two builds and stay apart. Unversioned sightings then join the one release
+        left, unless their libraries are another soname series of it (libnsl.so.1 is not libnsl.so.2's build). A
+        toolchain is left alone: "GCC: (...) 12.3.0" in some file says what compiled it, not which gcc ships. A
+        sighting found only by its file name (an unattributed group) joins only when its files are the project's
+        own by name (a member, hint file or file hint of the project's signature)."""
+        from ..analyze.signatures import get_database
+        sigs = get_database().signatures
+        groups: dict[tuple[str, str], list[_Comp]] = {}
+        for c in sorted(self.comps.values(), key=lambda c: str(c.key)):
+            if c.type in ("cryptographic-asset", "firmware", "operating-system") or not c.files or c.embedded_in \
+                    or c.purl_type in LANG_PURLS or c.properties.get(YIELDS_TO_IDENTIFIED) \
+                    or c.properties.get("firmbom:declared_only") or c.cpe == "linux:linux_kernel" \
+                    or c.properties.get("firmbom:identity_basis") == "header-instantiation":
+                continue
+            if any(self.file_owner.get(f, c.key) != c.key for f in c.files):
+                continue  # a sighting in files another component owns
+            roots = {self._install_root(f) for f in c.files}
+            if len(roots) != 1:
+                continue
+            groups.setdefault((_norm(c.name), roots.pop()), []).append(c)
+        moved: dict[tuple[str, str], tuple[str, str]] = {}
+        for (_name, _root), comps in sorted(groups.items()):
+            if len(comps) < 2 or not any(c.version for c in comps):
+                continue
+            toolchain = any(c.properties.get("firmbom:category") == "toolchain" or getattr(
+                sigs.get(c.properties.get("firmbom:signature") or ""), "category", None) == "toolchain" for c in comps)
+            if toolchain:
+                # a compiler's release seen in a file may say what compiled it: only sightings that state the
+                # same release merge, and no unversioned one takes it
+                comps = [c for c in comps if c.version]
+                if len(comps) < 2:
+                    continue
+            # release clusters: releases that agree ("5.15.0", "5.15.0-1ubuntu2") are one
+            clusters: list[list[_Comp]] = []
+            for c in sorted((c for c in comps if c.version), key=lambda c: (-len(c.files), str(c.key))):
+                for cl in clusters:
+                    if versions_agree(upstream_version(cl[0].version), upstream_version(c.version)):
+                        cl.append(c)
+                        break
+                else:
+                    clusters.append([c])
+            if len(clusters) > 1 and toolchain:
+                continue
+            if len(clusters) > 1:
+                strong = [cl for cl in clusters if any(not self._lone_release(c) for c in cl)]
+                size = sorted(((len(set().union(*(c.files for c in cl))), i) for i, cl in enumerate(clusters)),
+                              reverse=True)
+                if len(strong) == 1:
+                    # (lone strings that agree in more files than the banner's are no minority to reject)
+                    n_win = len(set().union(*(c.files for c in strong[0])))
+                    win = strong[0] if n_win >= size[0][0] else None
+                elif not strong:
+                    win = clusters[size[0][1]] if size[0][0] >= 2 and size[0][0] > size[1][0] else None
+                else:
+                    win = None
+                if win is None:
+                    continue  # several builds of the project, or no majority: nothing is merged
+                for cl in clusters:
+                    if cl is win:
+                        continue
+                    for c in cl:  # (every other cluster rests on lone strings only)
+                        c.properties["firmbom:rejected_version"] = (
+                            f"{c.version} (a lone string in {sorted(c.files)[0].rsplit('/', 1)[-1]}; the project's "
+                            f"other files state {win[0].version})")
+                        c.conflicts.add(c.version)
+                        c.version = None
+                clusters = [win]
+            cl = clusters[0]
+            target = min(cl, key=lambda c: (not _is_exact(c), not c.owner, -len(c.files),
+                                            c.properties.get("firmbom:origin_basis") is not None, str(c.key)))
+            sig = sigs.get(target.properties.get("firmbom:signature") or "")
+            for c in comps:
+                if c is target or c.key not in self.comps:
+                    continue
+                if not c.version:
+                    if _other_series(c.files, target.files):
+                        continue
+                    if c.properties.get("firmbom:origin_basis") and not c.properties.get("firmbom:signature") and \
+                            not all(self._named_own_file(sig, target, f) for f in c.files):
+                        continue
+                elif not any(c is x for x in cl):
+                    continue
+                for p in self._SIGHTING_PROPS:
+                    c.properties.pop(p, None)
+                if c.version and c.version != target.version and not versions_agree(c.version, target.version or ""):
+                    c.conflicts.add(c.version)
+                self._fold(target, c)
+                target.other_names.update(c.other_names)
+                moved[c.key] = target.key
+                target.evidence.append(Evidence("project-member", f"files of {target.name} sighted apart, in the same "
+                                                "place of the image", location=sorted(c.files)[0],
+                                                quote=sorted(c.files)[0].rsplit("/", 1)[-1], confidence=0.5))
+        for k, v in list(moved.items()):
+            while v in moved:
+                v = moved[v]
+            moved[k] = v
+        self._redirect(moved)
+
+    @staticmethod
+    def _named_own_file(sig: Any, comp: "_Comp", path: str) -> bool:
+        """``path`` is one of the project's own files by name: a member, hint file or file hint of its signature,
+        or (without one) a file named exactly as the component."""
+        base = path.rsplit("/", 1)[-1].lower()
+        if sig is None:
+            return _base(_SO_SUFFIX.sub("", base)) == _base(comp.name)
+        return Composer._is_member_file(sig, path) or any(rx.fullmatch(base) for rx in sig.hint_files) or \
+            any(h and _base(_SO_SUFFIX.sub("", base)) == _base(h) for h in sig.file_hints)
+
     def _check_version_floors(self) -> None:
+        """A version below the release the component's own symbol versions require cannot be its release. A
+        package database's version, or a release the component's own evidence states, stays (the conflict is
+        recorded); a release taken from elsewhere (gcc 11.4.0 from other files' compiler banners, given to a
+        libgcc_s.so.1 that defines GCC_12.0.0) is dropped for the one other stated release that satisfies the
+        floor, or for none."""
         from ..analyze.detectors.symbol_versions import vkey
         for comp in self.comps.values():
             floor = comp.properties.get("firmbom:version_floor")
@@ -1057,6 +1224,20 @@ class Composer:
                 comp.properties["firmbom:version_conflict"] = (
                     f"{comp.version} is older than {floor}, the release its symbol versions require "
                     f"({comp.properties.get('firmbom:version_floor_basis', 'ELF version node')})")
+                if _is_exact(comp) or any(comp.version in (e.quote or "") for e in comp.evidence):
+                    # (a release the component's own files state stays: a distribution backports symbol versions,
+                    # Ubuntu's OpenSSL 3.0.2 defines OPENSSL_3.0.3)
+                    continue
+                ok = sorted(v for v in comp.conflicts if not _older(vkey(upstream_version(v)), vkey(floor)))
+                comp.properties["firmbom:rejected_version"] = comp.version
+                comp.conflicts.add(comp.version)
+                comp.version = ok[0] if len(ok) == 1 else None
+                if comp.version:
+                    comp.conflicts.discard(comp.version)
+                    comp.properties["firmbom:version_basis"] = "the one stated release at or above the symbol-version floor"
+                else:
+                    comp.properties.pop("firmbom:upstream_version", None)
+                    comp.properties.pop("firmbom:version_basis", None)
 
     def _reconcile_declared(self) -> None:
         if not self.declared:
@@ -1606,6 +1787,21 @@ class Composer:
         return any(other.id != sig.id and any(rx.fullmatch(x) for rx in other.members for x in libs)
                    for other in get_database().signatures.values() if other.members)
 
+    def _other_runtime(self, n: Node, sig: Any) -> bool:
+        """``sig`` is a C runtime (its owner files name a dynamic loader) and ``n``'s program interpreter is
+        another runtime's loader (ld-musl-x86_64.so.1 is musl's, not glibc's): ``n`` was built against that
+        other runtime, so it is none of ``sig``'s programs."""
+        if not sig.owner_files:
+            return False
+        interp = ((self.facts.elf(n) or {}).get("interp") or "").rsplit("/", 1)[-1]
+        if not interp or any(rx.fullmatch(interp) for rx in (*sig.owner_files, *sig.members)):
+            return False
+        runtimes = getattr(self, "_runtime_sigs", None)
+        if runtimes is None:
+            from ..analyze.signatures import get_database
+            runtimes = self._runtime_sigs = [o for o in get_database().signatures.values() if o.owner_files]
+        return any(o.id != sig.id and any(rx.fullmatch(interp) for rx in o.owner_files) for o in runtimes)
+
     def _comps_in_file(self, path: str) -> list["_Comp"]:
         """Components with evidence located in ``path`` (indexed once, when first asked)."""
         idx = getattr(self, "_comps_by_loc", None)
@@ -1741,6 +1937,10 @@ class Composer:
             own = [rx for rx in sig.members if rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):]))]
             if own:
                 hits.append((sig, comps, max(own, key=lambda rx: rx.pattern.count("/"))))
+        if hits and n.fmt == "elf":
+            # a program loaded by one C library's dynamic loader (Alpine's getconf, run by ld-musl-x86_64.so.1)
+            # is not a program of another C library that names the same files (glibc's getconf)
+            hits = [h for h in hits if not self._other_runtime(n, h[0])]
         if hits:  # a pattern naming the directory ("lighttpd/mod_x.so") beats a bare file name ("mod_x.so")
             depth = max(h[2].pattern.count("/") for h in hits)
             hits = [h for h in hits if h[2].pattern.count("/") == depth]
@@ -1877,6 +2077,12 @@ class Composer:
                 # another release of the same series (libQt5Contacts.so.5.0.0 of a qtpim snapshot beside Qt
                 # 5.15.10) is a module's own number, not a second build of the project
                 return None
+        if len(comps) > 1:
+            # the project installed, beside sightings of it inside other files (glibc's code in a loader that
+            # an unattributed group owns): the installed one
+            installed = [c for c in comps if not c.embedded_in]
+            if len(installed) == 1:
+                comps = installed
         if len(comps) > 1 and n.fmt == "elf":
             # several builds of the project in the image (cross binutils next to the native one): the one
             # whose library this file links (libctf needs libbfd-2.42-system.so) is the file's build
@@ -2807,6 +3013,11 @@ class Composer:
             if xs:
                 # a Perl XS module is named by its module (XML::Parser::Expat), not its leaf file (Expat.so)
                 return ("file", xs.group(0)[len("/auto/"):].rsplit("/", 1)[0].replace("/", "::"))
+            ngx = _NGINX_MODULE.fullmatch(base)
+            if ngx:
+                # a third-party nginx dynamic module (nginx's own are members of nginx): named as distributions
+                # name its package, from the module's own name (ngx_http_echo_module.so: nginx-mod-http-echo)
+                return ("file", "nginx-mod-" + ngx.group(1).replace("_", "-"))
             so = ef.get("soname")
             if so:
                 return ("soname", _stem(so))
@@ -3987,6 +4198,8 @@ _UNREADABLE_PROGRAM = re.compile(r"(?:^|/)(?:s?bin|libexec)/[^/]+$|\.so(?:\.\d+)
 # a Tcl package directory directly under lib: the package's name glued to its release (tcltls1.7.22, nsf2.4.0)
 _TCL_PACKAGE_DIR = re.compile(r"(?:^|/)lib(?:64)?/([A-Za-z][A-Za-z_]*[A-Za-z])(\d+\.\d+(?:\.\d+){0,2})/[^/]+\.so$")
 _SO_SUFFIX = re.compile(r"\.so(?:\.\d+)*$")
+# an nginx dynamic module's file: ngx_<module>_module.so
+_NGINX_MODULE = re.compile(r"ngx_(\w+?)_module\.so")
 # a CPython extension module in a package directory: its top-level package (or the module itself)
 _PY_EXTENSION = re.compile(r"/(?:site|dist)-packages/([A-Za-z_][\w.-]*?)(?:/[\w.+-]+)*\.so$")
 _PY_ABI_TAG = re.compile(r"\.(?:cpython-\d+[\w-]*|abi3|pypy\d*[\w-]*)$")
@@ -4152,6 +4365,9 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         if c.type != "cryptographic-asset" and _not_a_release(c.version):
             c.properties["firmbom:stated_version"] = c.version
             c.version = None
+    # versions without a package database: Debian doc-directory changelogs, RPM debug-link names
+    from ..analyze.distro_versions import apply as _distro_versions
+    _distro_versions(comp, raw)
     _enrich_cpes(raw)
     _kernel_versions(raw)
     refs: dict[tuple[str, str], str] = {}

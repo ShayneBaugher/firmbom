@@ -165,16 +165,28 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
     if any(h.text.startswith(RELEASE_FORMAT) for h in hits):
         # a program printing its release from a separate string: the release may be a 3-character string
         # ("9.4") below the usual minimum, and only NUL-terminated strings count
-        version = None
+        # (per release shape: a signature's release_shape limits which lone string is its release)
+        versions: dict = {}
         if regions is None and (node.size or 0) <= MAX_RELEASE_READ:
             try:
                 near = min((h.offset for h in hits if h.text.startswith(RELEASE_FORMAT)), default=None)
-                version = lone_release_bytes(facts.view.blob_path(node).read_bytes(), near)
+                data = facts.view.blob_path(node).read_bytes()
+                for h in hits:
+                    if h.text.startswith(RELEASE_FORMAT):
+                        shape = db.signatures[h.sig].release_shape
+                        if shape not in versions:
+                            versions[shape] = lone_release_bytes(data, near, shape)
             except OSError:
-                version = None
+                versions = {}
+
         # a program that prints its own release through its own format is that program
-        hits = [Hit(h.sig, version, h.offset, h.text + (f" | {version}" if version else ""), own=True)
-                if h.text.startswith(RELEASE_FORMAT) else h for h in hits]
+        stated = []
+        for h in hits:
+            if h.text.startswith(RELEASE_FORMAT):
+                v = versions.get(db.signatures[h.sig].release_shape)
+                h = Hit(h.sig, v, h.offset, h.text + (f" | {v}" if v else ""), own=True)
+            stated.append(h)
+        hits = stated
         # a format that is only the program's name and the release ("hostname %s") is also a line other
         # programs print (frr's "hostname %s" configuration line): it is the program's own only in a file
         # named for it
