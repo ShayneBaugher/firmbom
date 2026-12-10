@@ -558,6 +558,12 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     # OpenWrt images that state their release: the official feed's file list names the package of each ELF file
     # (after the owners above, which it leaves alone; it never replaces a stated version)
     from .analyze import openwrt_index as owi
+    from .compose.compose import Composer
+    # a fingerprint's release that is another project's literal (nftables' "1.0.8" in libnftables.so read as
+    # libnftnl's) is no stated version, and that file is the other project's: settled before the file list
+    # compares versions with it
+    gone = {id(c) for c in Composer._drop_other_projects_literals([c for c in cands if not c.owns_files])}
+    cands[:] = [c for c in cands if id(c) not in gone]
     try:
         cands.extend(owi.candidates(view, cands, owi.load(extra=openwrt_packs or ())))
     except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence

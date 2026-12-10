@@ -61,10 +61,19 @@ def test_a_literal_another_project_states_in_the_file_is_not_the_fingerprints_re
                    properties={"firmbom:version_basis": "fingerprint-project-and-version-string"})
     nft = Candidate(name="nftables", version="1.1.1", files=[lib], group_key="sig:nftables")
     comps = Composer(ScanView(Tree(None)), facts=None).run([fp, nft])
-    got = {c.name: c for c in comps}
-    assert got["nftables"].version == "1.1.1"
-    assert got["libnftnl"].version is None
-    assert got["libnftnl"].properties["firmbom:literal_of_other_project"].startswith("1.1.1")
+    # the file is nftables': the weak libnftnl sighting there is withdrawn
+    assert [(c.name, c.version) for c in comps] == [("nftables", "1.1.1")]
+    # Debian 13's libnghttp3.so fingerprints as nghttp2 and holds nghttp3's "1.8.0"; libnghttp2 is installed
+    # too: the file stays nghttp3's and does not join nghttp2 1.64.0
+    n3 = "/usr/lib/x86_64-linux-gnu/libnghttp3.so.9.2.6"
+    n2 = "/usr/lib/x86_64-linux-gnu/libnghttp2.so.14.28.3"
+    basis = {"firmbom:version_basis": "fingerprint-and-version-string"}
+    cands = [Candidate(name="nghttp2", version="1.8.0", files=[n3], group_key="sig:nghttp2", properties=dict(basis)),
+             Candidate(name="nghttp3", version="1.8.0", files=[n3], group_key="sig:nghttp3"),
+             Candidate(name="nghttp2", version="1.64.0", files=[n2], group_key="sig:nghttp2")]
+    comps = Composer(ScanView(Tree(None)), facts=None).run(cands)
+    owner = {f: (c.name, c.version) for c in comps for f in c.files}
+    assert owner == {n3: ("nghttp3", "1.8.0"), n2: ("nghttp2", "1.64.0")}
 
 
 def test_the_files_own_package_or_project_does_not_take_the_literal_away():

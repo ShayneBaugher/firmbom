@@ -717,7 +717,8 @@ class Composer:
         self._inherit_ownership()
         self._derived_ownership()
         self._regroup_member_libraries(others)
-        self._drop_other_projects_literals(others)
+        gone = {id(c) for c in self._drop_other_projects_literals(others)}
+        others = [c for c in others if id(c) not in gone]
         # 2. versionless sightings merge into a single versioned sibling (an owner's version counts too)
         by_group: dict[str, list[Candidate]] = {}
         for c in others:
@@ -1946,7 +1947,7 @@ class Composer:
         return twin
 
     @staticmethod
-    def _drop_other_projects_literals(cands: list[Candidate]) -> None:
+    def _drop_other_projects_literals(cands: list[Candidate]) -> list[Candidate]:
         """A release a fingerprint took from a bare version literal ("1.1.1") in a file where a sighting of another
         project states that same release is the other project's number: libnftables.so.1.1.0 fingerprints weakly
         as libnftnl and holds nftables' "1.1.1", which is not libnftnl's 1.2.8. The sighting stays, unversioned."""
@@ -1958,19 +1959,35 @@ class Composer:
             if c.version and (c.group_key or "").startswith(("sig:", "fp:")):
                 for f in c.files:
                     by_file.setdefault(f, []).append(c)
+        from ..analyze.signatures import get_database
+        sigs = get_database().signatures
+
+        def same_project(o: Candidate, c: Candidate) -> bool:
+            # the other sighting's project ships the fingerprinted library (iptables lists libxtables.so)
+            s = sigs.get((o.group_key or "")[4:]) if (o.group_key or "").startswith("sig:") else None
+            return bool(s) and any(rx.fullmatch(f"{c.name}.so") for rx in s.members)
+
+        withdrawn: list[Candidate] = []
         for c in cands:
             basis = c.properties.get("firmbom:version_basis") or ""
             if not c.version or not (basis.startswith("fingerprint-") and basis.endswith("version-string")):
                 continue
-            other = next((o for f in c.files for o in by_file.get(f, ())
-                          if o is not c and o.group_key != c.group_key and _norm(o.name) != _norm(c.name)
-                          and versions_agree(o.version, c.version)), None)
-            if other is None:
+            taken = {f: o for f in c.files for o in by_file.get(f, ())
+                     if o is not c and o.group_key != c.group_key and _norm(o.name) != _norm(c.name)
+                     and versions_agree(o.version, c.version) and not same_project(o, c)}
+            if not taken:
                 continue
+            # the file is the other project's: the features shared with it (nghttp3's code beside nghttp2's,
+            # libnftables beside libnftnl) named the wrong project there, and the literal was that project's
+            other = next(iter(taken.values()))
             c.properties["firmbom:literal_of_other_project"] = (
-                f"{c.version}: the release {other.name} states in the same file")
+                f"{c.version}: the release {other.name} states in {', '.join(sorted(taken))}")
             c.properties["firmbom:version_basis"] = "fingerprint (literal belongs to another project)"
             c.version = None
+            c.files = [f for f in c.files if f not in taken]
+            if not c.files:
+                withdrawn.append(c)
+        return withdrawn
 
     @staticmethod
     def _regroup_member_libraries(cands: list[Candidate]) -> None:
