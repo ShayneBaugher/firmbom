@@ -10,6 +10,7 @@ Reads are bounded: at most ``limit`` bytes of the region are examined, sampled f
 
 from __future__ import annotations
 
+import collections
 import math
 from typing import BinaryIO
 
@@ -20,11 +21,9 @@ LIMIT = 16 << 20
 def byte_entropy(data: bytes) -> float:
     if not data:
         return 0.0
-    counts = [0] * 256
-    for b in data:
-        counts[b] += 1
+    counts = collections.Counter(data)  # counted at C speed; the result is the same as a per-byte loop
     n = len(data)
-    return max(0.0, -sum(c / n * math.log2(c / n) for c in counts if c))  # 0.0, not -0.0, for one repeated value
+    return max(0.0, -sum(c / n * math.log2(c / n) for c in counts.values()))  # 0.0, not -0.0, for one repeated value
 
 
 def window_summary(f: BinaryIO, offset: int, length: int, *, window: int = WINDOW, limit: int = LIMIT) -> dict:

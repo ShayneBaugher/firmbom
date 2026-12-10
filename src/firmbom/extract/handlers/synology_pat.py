@@ -169,6 +169,18 @@ def parse_header(head: bytes) -> dict | None:
             "payload_bytes": sum(s for s, _ in entries)}
 
 
+def _read_header(f, offset: int, avail: int) -> dict | None:
+    """Reads the 8-byte prefix, then exactly the header it announces (bounded by MAX_HEADER and the data), and
+    parses it. Nothing beyond the header is read here."""
+    pre = read_at(f, offset, 8)
+    if len(pre) < 8 or pre[1:4] != TAIL_MAGIC:
+        return None
+    hlen = struct.unpack_from("<I", pre, 4)[0]
+    if not MIN_HEADER <= hlen <= MAX_HEADER or 8 + hlen > avail:
+        return None
+    return parse_header(read_at(f, offset, 8 + hlen))
+
+
 class SynologyPat(Handler):
     name = "synology-pat"
     fmt = "synology-pat"
@@ -182,8 +194,7 @@ class SynologyPat(Handler):
         avail = size - offset
         if avail < 8 + MIN_HEADER:
             return None
-        head = read_at(f, offset, min(avail, 8 + MAX_HEADER))
-        info = parse_header(head)
+        info = _read_header(f, offset, avail)
         if info is None:
             return None
         # the match covers the rest of the file: the payload, and the bytes after it (64 bytes in every sample seen,
@@ -194,10 +205,10 @@ class SynologyPat(Handler):
         with open(src, "rb") as f:
             f.seek(0, 2)
             avail = (f.tell() - offset) if length is None else length
-            head = read_at(f, offset, min(avail, 8 + MAX_HEADER))
-        info = parse_header(head)
-        if info is None:
-            raise NotThisFormat("not a Synology .pat header")
+            info = _read_header(f, offset, avail)
+            if info is None:
+                raise NotThisFormat("not a Synology .pat header")
+            head = read_at(f, offset, 8 + info["header_len"])
         hlen = info["header_len"]
         payload_start = 8 + hlen
         declared = info["payload_bytes"]

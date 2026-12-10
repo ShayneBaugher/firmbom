@@ -426,8 +426,9 @@ class Ubi(Handler):
         if peb is None:
             return self.match(offset, None)
         key = (getattr(f, "name", None) or id(f), size, peb)
-        if self._run and self._run[:3] == key and self._run[3] <= offset < self._run[4]:
-            end = self._run[4]
+        run = self._run  # read once: the cache may be replaced by another probe between two reads
+        if run and run[:3] == key and run[3] <= offset < run[4]:
+            end = run[4]
         else:
             end = _ubi_run_end(f, offset, size, peb)
             self._run = (*key, offset, end)

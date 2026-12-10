@@ -129,7 +129,10 @@ def test_unexplained_firmware_member_is_reported_as_unknown_format(tmp_path: Pat
     member = [i for i in r.images if i["path"].endswith("acme.bin")]
     assert member, [i["path"] for i in r.images]
     assert member[0]["status"] != "complete"
-    assert any("unknown format" in w for w in member[0]["warnings"]), member[0]["warnings"]
+    warnings = member[0]["warnings"]
+    # one unknown-format line and one generic unexplained line for this node, nothing duplicated
+    assert sum("unknown format" in w for w in warnings) == 1, warnings
+    assert sum("not explained by any format" in w for w in warnings) == 1, warnings
     assert r.info["scan_status"] == "partial"
 
 

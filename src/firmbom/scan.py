@@ -536,6 +536,7 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
         # image around its carved initramfs) are that component's own content.
         gap = node.meta.get("gap_bytes", 0)
         if (node.extracted and not has_gap and gap > max(UNEXPLAINED_MIN_BYTES, UNEXPLAINED_RATIO * (node.size or 0))
+                and not node.meta.get("unknown_blob")  # that node gets its own single unknown-format line below
                 and _opaque_blob(view, node)
                 and not _owned_by_identified(node.path, extra["file_owner"], components)):
             pct = 100.0 * gap / max(1, node.size or 0)
@@ -552,12 +553,15 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
         if (node.meta.get("unknown_blob") and not node.extracted and node.size
                 and not _owned_by_identified(node.path, extra["file_owner"], components)):
             # no format and no carved magic: the whole blob is unknown data, and the measured entropy says what
-            # kind of data it looks like (uniform high entropy: compressed or encrypted; not decoded here)
+            # kind of data it looks like (uniform high entropy: compressed or encrypted; not decoded here). One
+            # "unknown format" line, then the generic unexplained line, and nothing else for this node.
             with open(view.tree.blob_path(node), "rb") as fh:
                 ent = window_summary(fh, 0, node.size)
-            warnings = [*warnings, f"unknown format: {node.size} bytes of data that no format and no carved "
-                                   f"magic recognises (window entropy min {ent['min']} mean {ent['mean']} bits "
-                                   f"per byte over {ent['windows']} windows of 64 KiB)"]
+            warnings = [*warnings,
+                        f"unknown format: {node.size} bytes of data that no format and no carved magic recognises "
+                        f"(window entropy min {ent['min']} mean {ent['mean']} bits per byte over {ent['windows']} "
+                        f"windows of 64 KiB)",
+                        f"{node.size} bytes (100.0%) not explained by any format"]
             has_gap = True
         images.append({
             "id": node.id, "parent": parent, "path": node.path, "format": node.fmt,
