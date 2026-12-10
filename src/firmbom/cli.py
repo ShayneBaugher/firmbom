@@ -54,6 +54,18 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         if not p.is_file():
             print(f"firmbom: {p}: no such SDK map pack", file=sys.stderr)
             return 2
+    fp_pack = getattr(a, "fingerprint_pack", None)
+    if fp_pack:
+        from .analyze.detectors import fingerprints as _fp
+        import lzma
+        try:
+            _fp.open_pack(Path(fp_pack))
+        except (OSError, ValueError, KeyError, lzma.LZMAError) as exc:
+            print(f"firmbom: {fp_pack}: not a fingerprint pack ({exc})", file=sys.stderr)
+            return 2
+        _fp.use_pack(Path(fp_pack))
+        # isolated workers are separate processes: they find the pack through the environment
+        os.environ["FIRMBOM_FP_PACK"] = str(Path(fp_pack).resolve())
     known = None
     packs: list = []
     if getattr(a, "known_files", None):
@@ -548,6 +560,26 @@ def _cmd_kb_convert(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_kb_fp_convert(a: argparse.Namespace) -> int:
+    import json
+    import lzma
+    from .analyze.detectors import fingerprints as fp
+    src = Path(a.pack) if a.pack else fp.PACK_FILE
+    out = Path(a.output)
+    if out.exists():
+        print(f"firmbom: {out} exists (a pack is written once; remove it first)", file=sys.stderr)
+        return 2
+    try:
+        doc = json.loads(lzma.decompress(src.read_bytes()).decode("utf-8"))
+        r = fp.write_db_pack(doc, out, {"source": src.name})
+    except (OSError, ValueError, KeyError, lzma.LZMAError) as exc:
+        out.unlink(missing_ok=True)
+        print(f"firmbom: {src}: {exc}", file=sys.stderr)
+        return 2
+    print(f"{out}: {r['projects']} projects, {r['features']} features")
+    return 0
+
+
 def _cmd_kb_info(a: argparse.Namespace) -> int:
     import json
     from . import kbpack
@@ -957,6 +989,9 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=_cmd_scan)
     s.add_argument("--known-files", nargs="+", metavar="DB",
                    help="known-file databases (firmbom kb build): identify files by content hash")
+    s.add_argument("--fingerprint-pack", metavar="FILE",
+                   help="feature fingerprint pack used instead of the bundled one: a firmbom-fp/2 database "
+                        "(firmbom kb fp-convert) or a JSON pack (tools/build_fingerprints.py); also FIRMBOM_FP_PACK")
     s.add_argument("--analyst-identities", metavar="FILE",
                    help="analyst-confirmed identities (firmbom-analyst-identities/1): a file whose SHA-256 has an entry "
                         "is reported under that identity, basis analyst-confirmed; the scan records the entries' digest")
@@ -1062,6 +1097,11 @@ def main(argv: list[str] | None = None) -> int:
     kc.add_argument("databases", nargs="+")
     kc.add_argument("-o", "--output", required=True, help="the pack to write (.kb; must not exist)")
     kc.set_defaults(fn=_cmd_kb_convert)
+    kfp = ksub.add_parser("fp-convert", help="write a fingerprint database pack (firmbom-fp/2) from a JSON "
+                                             "fingerprint pack (default: the bundled one)")
+    kfp.add_argument("pack", nargs="?", help="JSON fingerprint pack (.json.xz)")
+    kfp.add_argument("-o", "--output", required=True, help="the database to write (.fp)")
+    kfp.set_defaults(fn=_cmd_kb_fp_convert)
     ki = ksub.add_parser("info", help="describe known-file packs (.kb)")
     ki.add_argument("packs", nargs="+")
     ki.set_defaults(fn=_cmd_kb_info)

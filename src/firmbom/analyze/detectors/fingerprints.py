@@ -121,13 +121,171 @@ class _Project:
 
 
 class Pack:
+    """A pack held in memory (the bundled JSON pack). The matcher asks any pack two things: ``lookup`` (the idf and
+    owning projects of the features it knows, among the given keys) and ``project`` (a project by id)."""
+
     def __init__(self, projects: list[_Project], index: dict[int, tuple[float, tuple[int, ...]]]):
         self.projects = projects
         self.index = index
 
+    def lookup(self, keys: Iterable[int]) -> dict[int, tuple[float, tuple[int, ...]]]:
+        index = self.index
+        return {k: index[k] for k in keys if k in index}
+
+    def project(self, pid: int) -> _Project:
+        return self.projects[pid]
+
+
+DB_FORMAT = "firmbom-fp/2"
+_I64 = 1 << 63
+
+
+def _to_sql(f: int) -> int:
+    """A 64-bit feature key as SQLite's signed INTEGER."""
+    return f - (1 << 64) if f >= _I64 else f
+
+
+def _from_sql(v: int) -> int:
+    return v + (1 << 64) if v < 0 else v
+
+
+def _pack_ints(values: Iterable[int], code: str) -> bytes:
+    import array
+    return array.array(code, values).tobytes()
+
+
+def _unpack_ints(blob: bytes, code: str) -> list[int]:
+    import array
+    a = array.array(code)
+    a.frombytes(blob or b"")
+    return a.tolist()
+
+
+class DbPack:
+    """A pack on disk (``firmbom-fp/2``, SQLite): the feature index is queried per binary, never loaded whole, so a
+    pack of thousands of projects costs a scan what its binaries' features cost. Tables: ``meta``, ``projects``
+    (id, name, cpe, license, supplier, core weight, max weight), ``feats`` (feature key -> owning project ids;
+    idf from their count), ``core`` (project -> core feature keys), ``rels`` (project, order, version, origin,
+    distinguishing and missed core keys). Feature keys are stored as signed 64-bit integers; arrays as packed
+    machine integers (``q`` keys, ``I`` project ids, little-endian as written on the build host)."""
+
+    def __init__(self, path: Path):
+        import sqlite3
+        self.path = Path(path)
+        self.con = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True,
+                                   check_same_thread=False)
+        meta = dict(self.con.execute("SELECT key, value FROM meta"))
+        if meta.get("format") != DB_FORMAT:
+            raise ValueError(f"{path}: not a {DB_FORMAT} fingerprint pack")
+        self.meta = meta
+        self.n = int(meta["projects"])
+        self._projects: dict[int, _Project] = {}
+
+    @property
+    def projects(self) -> list[_Project]:
+        return [self.project(i) for i in range(self.n)]
+
+    def lookup(self, keys: Iterable[int]) -> dict[int, tuple[float, tuple[int, ...]]]:
+        out: dict[int, tuple[float, tuple[int, ...]]] = {}
+        ks = sorted({_to_sql(k) for k in keys})
+        for i in range(0, len(ks), 500):
+            chunk = ks[i:i + 500]
+            q = f"SELECT f, owners FROM feats WHERE f IN ({','.join('?' * len(chunk))})"
+            for f, owners in self.con.execute(q, chunk):
+                pids = tuple(_unpack_ints(owners, "I"))
+                out[_from_sql(f)] = (math.log((self.n + 1) / len(pids)), pids)
+        return out
+
+    def project(self, pid: int) -> _Project:
+        p = self._projects.get(pid)
+        if p is None:
+            name, cpe, lic, sup, core_w, max_w = self.con.execute(
+                "SELECT name, cpe, license, supplier, core_weight, max_weight FROM projects WHERE id=?",
+                (pid,)).fetchone()
+            (core_blob,) = self.con.execute("SELECT feats FROM core WHERE project=?", (pid,)).fetchone() or (b"",)
+            rels = [{"version": v, "origin": o, "dist": [_from_sql(x) for x in _unpack_ints(d, "q")],
+                     "miss": [_from_sql(x) for x in _unpack_ints(m, "q")]}
+                    for v, o, d, m in self.con.execute(
+                        "SELECT version, origin, dist, miss FROM rels WHERE project=? ORDER BY ord", (pid,))]
+            p = _Project(name, cpe or "", lic or "", sup or "",
+                         frozenset(_from_sql(x) for x in _unpack_ints(core_blob, "q")), core_w, max_w, rels)
+            self._projects[pid] = p
+        return p
+
+
+def write_db_pack(doc: dict, out: Path, notes: dict[str, str] | None = None) -> dict[str, int]:
+    """Write a pack document (the JSON pack's layout: ``projects`` with core and releases) as a ``firmbom-fp/2``
+    database. Weights are computed exactly as ``load_pack`` computes them, so both forms match the same way."""
+    import sqlite3
+    out = Path(out)
+    out.unlink(missing_ok=True)
+    raw = doc["projects"]
+    n = len(raw)
+    owners: dict[int, list[int]] = defaultdict(list)
+    for pid, p in enumerate(raw):
+        u = set(p["core"])
+        for r in p["releases"]:
+            u.update(r["dist"])
+        for f in u:
+            owners[f].append(pid)
+    idf = {f: math.log((n + 1) / len(pids)) for f, pids in owners.items()}
+    con = sqlite3.connect(str(out))
+    con.execute("PRAGMA journal_mode=OFF")
+    con.executescript(
+        "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);"
+        "CREATE TABLE projects(id INTEGER PRIMARY KEY, name TEXT NOT NULL, cpe TEXT, license TEXT, supplier TEXT,"
+        " core_weight REAL NOT NULL, max_weight REAL NOT NULL);"
+        "CREATE TABLE feats(f INTEGER PRIMARY KEY, owners BLOB NOT NULL) WITHOUT ROWID;"
+        "CREATE TABLE core(project INTEGER PRIMARY KEY, feats BLOB NOT NULL);"
+        "CREATE TABLE rels(project INTEGER NOT NULL, ord INTEGER NOT NULL, version TEXT NOT NULL, origin TEXT,"
+        " dist BLOB NOT NULL, miss BLOB NOT NULL, PRIMARY KEY(project, ord)) WITHOUT ROWID;")
+    weight = idf.__getitem__
+    for pid, p in enumerate(raw):
+        core_w = sum(map(weight, p["core"]))
+        max_w = max((core_w - sum(map(weight, r["miss"])) + sum(map(weight, r["dist"])) for r in p["releases"]),
+                    default=0.0)
+        con.execute("INSERT INTO projects VALUES (?, ?, ?, ?, ?, ?, ?)",
+                    (pid, p["name"], p.get("cpe"), p.get("license"), p.get("supplier"), core_w, max_w))
+        con.execute("INSERT INTO core VALUES (?, ?)", (pid, _pack_ints((_to_sql(f) for f in p["core"]), "q")))
+        for i, r in enumerate(p["releases"]):
+            con.execute("INSERT INTO rels VALUES (?, ?, ?, ?, ?, ?)",
+                        (pid, i, r["version"], r.get("origin"), _pack_ints((_to_sql(f) for f in r["dist"]), "q"),
+                         _pack_ints((_to_sql(f) for f in r["miss"]), "q")))
+    con.executemany("INSERT INTO feats VALUES (?, ?)",
+                    ((_to_sql(f), _pack_ints(pids, "I")) for f, pids in sorted(owners.items())))
+    meta = {"format": DB_FORMAT, "projects": str(n), "features": str(len(owners)),
+            "generator": str(doc.get("generator", "")), **{f"note:{k}": v for k, v in (notes or {}).items()}}
+    con.executemany("INSERT INTO meta VALUES (?, ?)", sorted(meta.items()))
+    con.commit()
+    con.execute("VACUUM")
+    con.close()
+    return {"projects": n, "features": len(owners)}
+
+
+# An extra pack chosen at run time (scan --fingerprint-pack, or FIRMBOM_FP_PACK): used instead of the bundled one.
+_OVERRIDE: list[Path] = []
+
+
+def use_pack(path: Path | None) -> None:
+    """Use this pack (a ``firmbom-fp/2`` database or a JSON pack) instead of the bundled one; None restores it."""
+    _OVERRIDE[:] = [Path(path)] if path else []
+    _pack.cache_clear()
+
+
+def open_pack(path: Path):
+    path = Path(path)
+    with open(path, "rb") as f:
+        head = f.read(16)
+    return DbPack(path) if head == b"SQLite format 3\x00" else load_pack(path)
+
 
 @lru_cache(maxsize=1)
-def _pack() -> Pack | None:
+def _pack() -> Pack | DbPack | None:
+    import os
+    chosen = _OVERRIDE[0] if _OVERRIDE else (Path(os.environ["FIRMBOM_FP_PACK"])
+                                            if os.environ.get("FIRMBOM_FP_PACK") else None)
+    if chosen is not None:
+        return open_pack(chosen)
     return load_pack(PACK_FILE) if PACK_FILE.exists() else None
 
 
@@ -167,12 +325,13 @@ def _minor(v: str) -> str:
     return ".".join(parts[:2]) if len(parts) >= 2 else v
 
 
-def _features(view, facts, node, index: dict | None = None) -> dict[int, str]:
+def _features(view, facts, node, index=None) -> dict[int, str]:
     """feature key -> text for one blob: normalised string literals and the defined symbols of an ELF.
 
-    With ``index`` (the pack's feature keys) only features the pack knows are kept, and the normaliser's filters
-    are skipped: the pack was built with the same normaliser, so a string they reject has no key in the pack and
-    a string whose key is in the pack passed them. Hashing first is several times cheaper than the regex filters."""
+    With ``index`` (a pack, or a mapping of its feature keys) only features the pack knows are kept, and the
+    normaliser's filters are skipped: the pack was built with the same normaliser, so a string they reject has no
+    key in the pack and a string whose key is in the pack passed them. Hashing first is several times cheaper than
+    the regex filters. A pack is asked once, for all of the blob's keys."""
     feats: dict[int, str] = {}
     for _off, text in facts.strings(node):
         if index is None:
@@ -184,24 +343,28 @@ def _features(view, facts, node, index: dict | None = None) -> dict[int, str]:
         if len(t) < MIN_STRING:
             continue
         t = t[:MAX_STRING]
-        h = feature_hash("s", t)
-        if h in index:
-            feats.setdefault(h, t)
+        feats.setdefault(feature_hash("s", t), t)
     if node.fmt == "elf":
         ef = facts.elf(node) or {}
         for name in ef.get("defined_symbols") or []:
-            h = feature_hash("y", name)
-            if index is None or h in index:
-                feats.setdefault(h, name)
-    return feats
+            feats.setdefault(feature_hash("y", name), name)
+    if index is None:
+        return feats
+    known = index.lookup(feats) if hasattr(index, "lookup") else {k: index[k] for k in feats if k in index}
+    return {k: feats[k] for k in feats if k in known}
 
 
-def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float, float, list[_Release], list[int], int] | None:
+def _identify(pack, feats: dict[int, str],
+              known: dict[int, tuple[float, tuple[int, ...]]] | None = None
+              ) -> tuple[_Project, float, float, float, list[_Release], list[int], int] | None:
     """(project, coverage, margin, matched weight, candidate releases, matched features, unique features) of the best
-    project, or None. The unique count is the matched features that no other pack project carries (W2)."""
+    project, or None. The unique count is the matched features that no other pack project carries (W2).
+    ``known``: the pack's entries for these features (asked of the pack when not given)."""
+    if known is None:
+        known = pack.lookup(feats)
     hits: dict[int, list[int]] = defaultdict(list)
     for f in sorted(feats):
-        e = pack.index.get(f)
+        e = known.get(f)
         if e is not None:
             for pid in e[1]:
                 hits[pid].append(f)
@@ -209,12 +372,12 @@ def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float
         return None
     scored = []
     for pid, fs in hits.items():
-        p = pack.projects[pid]
-        total = sum(pack.index[f][0] for f in sorted(fs))
-        distinct = sum(pack.index[f][0] for f in sorted(fs) if not _PLAIN_PHRASE.fullmatch(feats.get(f, "")))
+        p = pack.project(pid)
+        total = sum(known[f][0] for f in sorted(fs))
+        distinct = sum(known[f][0] for f in sorted(fs) if not _PLAIN_PHRASE.fullmatch(feats.get(f, "")))
         if distinct < MIN_DISTINCT_WEIGHT:
             continue
-        unique = sum(1 for f in fs if len(pack.index[f][1]) == 1)
+        unique = sum(1 for f in fs if len(known[f][1]) == 1)
         score = total / p.max_weight if p.max_weight > 0 else 0.0
         scored.append((score, total, pid, unique))
     if not scored:
@@ -223,13 +386,13 @@ def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float
     # order: when one project alone has features of its own and a shared-only project covers more, the margin is
     # negative and nothing is claimed. A few features of its own are not enough to name a project against a sibling
     # the sample covers better.
-    scored.sort(key=lambda t: (-(t[3] >= MIN_UNIQUE_FEATURES), -t[0], -t[1], pack.projects[t[2]].name))
+    scored.sort(key=lambda t: (-(t[3] >= MIN_UNIQUE_FEATURES), -t[0], -t[1], pack.project(t[2]).name))
     best_score, best_total, best, best_unique = scored[0]
     runner = scored[1][0] if len(scored) > 1 else 0.0
     margin = best_score - runner
     if best_score < MIN_SCORE or best_total < MIN_WEIGHT or margin < MIN_MARGIN:
         return None
-    p = pack.projects[best]
+    p = pack.project(best)
     matched = sorted(hits[best])
     if len(matched) < MIN_FEATURES:
         return None
@@ -238,8 +401,8 @@ def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float
     matched_other = [f for f in matched if f not in p.core]
     pens = []
     for r in p.releases:
-        pen = sum(pack.index[f][0] for f in matched_core if f in r.miss)
-        pen += sum(pack.index[f][0] for f in matched_other if f not in r.dist)
+        pen = sum(known[f][0] for f in matched_core if f in r.miss)
+        pen += sum(known[f][0] for f in matched_other if f not in r.dist)
         pens.append(pen)
     lowest = min(pens)
     survivors = [i for i, pen in enumerate(pens) if pen <= lowest + PENALTY_TOLERANCE]
@@ -336,7 +499,7 @@ def _sightings(view, facts, pack: Pack, keep: frozenset[str] | None = None) -> l
             continue
         if node.fmt is None and b"\0" not in _head(view, node):
             continue  # raw blobs are binary only: a text file's words are not a component's identity
-        feats = _features(view, facts, node, pack.index)
+        feats = _features(view, facts, node, pack)
         if len(feats) < MIN_FEATURES:
             continue
         found = _identify(pack, feats)

@@ -184,6 +184,16 @@ firmbom kb fetch https://example.org/firmbom-kb/manifest.json -d ~/.firmbom/kb -
 firmbom kb verify ~/.firmbom/kb --pubkey kb-signing.pub
 ```
 
+Feature fingerprints have the same split. The bundled fingerprint pack is JSON and loaded whole; `firmbom kb
+fp-convert` writes it (or a larger one from `tools/build_fingerprints.py`) as a SQLite database (`firmbom-fp/2`) that
+a scan queries per binary. `scan --fingerprint-pack FILE` (or `FIRMBOM_FP_PACK`) uses it instead of the bundled pack;
+the matcher's answers are the same from either form.
+
+```
+firmbom kb fp-convert big-pack.json.xz -o projects.fp
+firmbom scan product.img --fingerprint-pack projects.fp
+```
+
 ### Build IDs
 
 Most ELF files carry a GNU build ID, a hash the linker writes over the code, and distributions index their
