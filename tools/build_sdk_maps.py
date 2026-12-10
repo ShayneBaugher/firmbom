@@ -275,17 +275,26 @@ def parse_west(text: str) -> dict[str, dict[str, str]]:
 
 def uniqueness(per_comp: dict[str, set[tuple[str, str]]],
                groups: dict[str, str] | None = None) -> dict[str, list[list[str]]]:
-    """Keep the features that exactly one component of the release carries. ``groups`` maps a component to the IDF
-    component it belongs to (a prebuilt library to the component whose directory holds it): a feature is unique when
-    one group carries it, so a library and the source of its own component are one claimant, not two."""
+    """Keep the features that exactly one component of the release carries. ``groups`` maps a prebuilt library to the
+    IDF component whose directory holds it. A feature is unique to a component when every owner of it belongs to that
+    component's group and at most one upstream library is among the owners: a library and the source of its own
+    component are one claimant (the Wi-Fi library and esp_wifi), while two libraries are two claimants (the Bluetooth
+    libraries of two chips, which share strings, are not each other's evidence)."""
     grp = {c: (groups or {}).get(c, c) for c in per_comp}
     owners: dict[tuple[str, str], set[str]] = {}
     for comp, feats in per_comp.items():
         for f in feats:
-            owners.setdefault(f, set()).add(grp[comp])
+            owners.setdefault(f, set()).add(comp)
+
+    def unique_to(f: tuple[str, str], comp: str) -> bool:
+        who = owners[f]
+        if {grp[o] for o in who} != {grp[comp]}:
+            return False
+        return sum(1 for o in who if o in (groups or {})) <= 1
+
     out: dict[str, list[list[str]]] = {}
     for comp in sorted(per_comp):
-        keep = sorted(f for f in per_comp[comp] if owners[f] == {grp[comp]})
+        keep = sorted(f for f in per_comp[comp] if unique_to(f, comp))
         if keep:
             out[comp] = [[k, v] for k, v in keep]
     return out

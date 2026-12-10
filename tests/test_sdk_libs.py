@@ -298,6 +298,19 @@ def test_library_and_its_own_component_are_one_claimant_for_uniqueness():
     assert ["string", "acme radio ready"] not in flat.get("acme_wifi", [])
 
 
+def test_two_libraries_of_one_component_are_two_claimants():
+    # the Bluetooth libraries of two chips sit in one IDF directory and share a string: it is evidence for neither
+    per = {
+        "acme_bt": {("string", "acme bt source only")},
+        "acme-bt-lib": {("string", "acme chip link"), ("string", "acme bt lib only")},
+        "acme-bt-lib-2": {("string", "acme chip link"), ("string", "acme second lib only")},
+    }
+    kept = bs.uniqueness(per, {"acme-bt-lib": "acme_bt", "acme-bt-lib-2": "acme_bt"})
+    assert ["string", "acme chip link"] not in kept.get("acme-bt-lib", [])
+    assert ["string", "acme chip link"] not in kept.get("acme-bt-lib-2", [])
+    assert ["string", "acme bt lib only"] in kept["acme-bt-lib"]
+
+
 def test_pack_carries_the_library_records(tmp_path):
     cache, out = tmp_path / "cache", tmp_path / "out"
     (cache / "src").mkdir(parents=True)
