@@ -115,10 +115,16 @@ def match_components(truth_modules: list[dict], components: list[dict]) -> dict:
       per_module       [{"key","found","verdict"}] and wrong_examples for the detail
     """
     tkeys: dict[str, dict] = {}
-    for m in truth_modules:
+    tversions: dict[str, list[str]] = {}  # every version the manifest gives a key (an IDF wrapper component and the
+    for m in truth_modules:               # library it wraps share one: component-mbedtls v5.4.5, mbed_tls 3.6.7)
         k = canonical(m["name"])
-        if k and k not in tkeys:
+        if not k:
+            continue
+        if k not in tkeys:
             tkeys[k] = m
+        v = m.get("version") or ""
+        if v and v not in tversions.setdefault(k, []):
+            tversions[k].append(v)
     reported: dict[str, list[str]] = {}
     for c in components:
         name = c.get("name") or ""
@@ -137,8 +143,11 @@ def match_components(truth_modules: list[dict], components: list[dict]) -> dict:
             wrong += 1
             wrong_examples.append({"key": k, "reported": versions[:3], "why": "not in manifest"})
             continue
-        tv = tkeys[k].get("version") or ""
-        verdicts = [version_verdict(v, tv) for v in versions if v]
+        tvs = tversions.get(k) or [""]
+        tv = tvs[0] if len(tvs) == 1 else ", ".join(tvs)
+        # a reported version is judged against the manifest version it fits best (match > unknown > contradict)
+        rank = {"match": 0, "unknown": 1, "contradict": 2}
+        verdicts = [min((version_verdict(v, t) for t in tvs), key=rank.__getitem__) for v in versions if v]
         if "match" in verdicts or not verdicts:
             verdict = "match" if "match" in verdicts else "unknown"
         elif all(v == "contradict" for v in verdicts):

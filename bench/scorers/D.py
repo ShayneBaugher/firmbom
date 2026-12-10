@@ -58,7 +58,10 @@ def _analyse(item: str, truth: dict[str, Any], comps: list[dict[str, Any]], res:
         elsewhere = any(m.canonical(s.rsplit("/", 1)[-1].split("@", 1)[0]) == key
                         for c in comps for s in c["contains"])
         causes.append("wrong_owner" if elsewhere else "undetermined")
-    truth_keys = {m.canonical(mod["name"]): mod for mod in truth["modules"]}
+    truth_keys: dict[str, list[str]] = {}  # every version the manifest gives a key (see match_components)
+    for mod in truth["modules"]:
+        truth_keys.setdefault(m.canonical(mod["name"]), []).append(mod.get("version") or "")
+    rank = {"match": 0, "unknown": 1, "contradict": 2}
     labelled = []
     for c in _usable(truth, comps):
         if c["type"] not in ms.PHANTOM_TYPES or c["confidence"] is None or not c["version"]:
@@ -69,7 +72,7 @@ def _analyse(item: str, truth: dict[str, Any], comps: list[dict[str, Any]], res:
         if key not in truth_keys:
             label = "wrong"
         else:
-            verdict = m.version_verdict(c["version"], truth_keys[key].get("version") or "")
+            verdict = min((m.version_verdict(c["version"], tv) for tv in truth_keys[key]), key=rank.__getitem__)
             if verdict == "unknown":
                 continue
             label = "right" if verdict == "match" else "wrong"

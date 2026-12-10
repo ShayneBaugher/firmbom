@@ -75,6 +75,16 @@ def test_duplicate_reports_count_once():
     assert r["answered"] == 1 and r["found"] == 1 and r["wrong"] == 0
 
 
+def test_wrapper_component_and_its_library_share_a_key():
+    # esp-idf-sbom lists the IDF wrapper (the IDF release) and the library it wraps (its own version) under one key
+    truth = [{"name": "component-mbedtls", "version": "v5.4.5"}, {"name": "mbed_tls", "version": "3.6.7"}]
+    for reported in ("3.6.7", "5.4.5"):
+        r = match_components(truth, [{"name": "mbedtls", "version": reported}])
+        assert r["total"] == 1 and r["found"] == 1 and r["wrong"] == 0
+    r = match_components(truth, [{"name": "mbedtls", "version": "2.28.1"}])
+    assert r["wrong"] == 1 and r["wrong_examples"][0]["truth"] == "v5.4.5, 3.6.7"
+
+
 def test_unversioned_match_is_not_wrong():
     truth = [{"name": "littlefs", "version": "2.9.3"}]
     r = match_components(truth, [{"name": "littlefs", "version": ""}])
