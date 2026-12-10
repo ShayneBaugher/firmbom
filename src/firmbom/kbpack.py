@@ -37,6 +37,7 @@ SUFFIX = ".kb"
 PARTS = ("files", "build_ids", "links")
 _FILE_FIELDS = ("file", "mtime")
 _BATCH = 500  # keys per IN (...) query: below SQLite's default variable limit on every supported version
+CACHE_KIB = 1 << 20  # page cache of a PackWriter (1 GiB at most, used only as the pack grows)
 
 
 def is_pack(path: Path) -> bool:
@@ -67,6 +68,10 @@ class PackWriter:
         self.con = sqlite3.connect(str(self.path))
         self.con.execute("PRAGMA journal_mode=OFF")
         self.con.execute("PRAGMA synchronous=OFF")
+        # keys arrive in package order, not key order: with SQLite's default 8 MB cache a suite's millions of
+        # random-key inserts spill to disk all the time (a full Debian architecture took most of an hour to merge)
+        self.con.execute(f"PRAGMA cache_size=-{CACHE_KIB}")
+        self.con.execute("PRAGMA temp_store=MEMORY")
         if new:
             self.con.executescript(
                 "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);"
