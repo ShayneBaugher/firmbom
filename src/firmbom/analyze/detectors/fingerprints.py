@@ -351,11 +351,6 @@ def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str
              "firmbom:version_basis": basis}
     if versions:
         props["firmbom:possible_versions"] = ",".join(versions)
-    # the releases the pack holds that the features rule out: the only ones this sighting can speak against (a
-    # release the pack never saw is not excluded by it); compose reads and drops this
-    excluded = sorted({r.version for r in p.releases} - set(versions), key=_version_key)
-    if excluded:
-        props["firmbom:excluded_versions"] = ",".join(excluded)
     # a project the signature database knows merges with its signature sightings (compose keys by group and
     # version); the signature may be keyed by another spelling of the name (libjpeg_turbo for libjpeg-turbo)
     sigs = get_database().signatures
