@@ -51,10 +51,11 @@ CORPUS = "D"
 BENCH = Path(__file__).resolve().parent.parent
 IDF_ROOT = "/opt/esp/idf"
 PRESENCE_VERSION = 1
-# PROVISIONAL, not yet measured (the IDF image was unreachable when this was written): an archive module needs at
-# least this many of its archives' defined global function symbols defined in the ELF symbol table. Set it from the
-# measured distribution on the tuning items before any annotation is used for scoring.
-PREBUILT_K = 20
+# An archive module needs at least this many of its archives' defined global function symbols defined in the ELF symbol
+# table. Measured on the 5 tuning ESP-IDF items (release v5.4.5 zip): archives not linked matched 0 to 6 symbols, with
+# one 26 (the ESP32 BT library against a C3 image, a name overlap with a sibling library); archives linked matched 57
+# and up (lowest real: esp_coex on ESP32 BLE). 30 lies in the gap.
+PREBUILT_K = 30
 BOOTLOADER_COMPONENT = "component-bootloader"
 
 YES, NO, UNKNOWN = "yes", "no", "unknown"
@@ -240,7 +241,7 @@ def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
             out[name] = (YES, f"CU {hit}")
             continue
         if arch and matched >= PREBUILT_K:
-            out[name] = (YES, f"{matched} archive symbols defined in ELF ({len(arch)} archives)")
+            out[name] = (YES, f"{matched} archive symbols defined in ELF ({len(arch)} archives; release v5.4.5 archive)")
             continue
         if (key and not dir_) and arch:
             out[name] = (NO, f"archive symbols defined in ELF {matched} < {PREBUILT_K} ({len(arch)} archives)")
@@ -358,6 +359,9 @@ def presence_for(item_dir: Path, truth: dict[str, Any]) -> dict[str, Any]:
     out["presence"] = {"version": PRESENCE_VERSION, "dwarf": cus is not None,
                        "cu_count": len(cus) if cus else 0,
                        "prebuilt_k": PREBUILT_K if truth["family"] == "esp-idf" else None,
+                       "prebuilt_source": ("release v5.4.5 archive (version 5.4.5 confirmed in the zip's "
+                                           "tools/cmake/version.cmake; the zip carries no IDF commit, so the "
+                                           "purl commit is not confirmed)") if truth["family"] == "esp-idf" else None,
                        "rule": ("headline = ELF except bootloader; ELF = CU under the module directory, "
                                 "else archive symbols >= K (ESP-IDF), else no (CU absent) or unknown (no DWARF)")}
     return out
