@@ -718,8 +718,12 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
 
     outdir.mkdir(parents=True, exist_ok=True)
     written: dict[str, Path] = {}
+    # results built elsewhere (an imported SBOM, a test's stand-in) may not carry the identification coverage
+    ident = getattr(res, "coverage_identification", None) or {}
+    unidentified = getattr(res, "unidentified", None) or []
+    exposure = getattr(res, "exposure", None) or {}
     scan_info = {**{k: v for k, v in res.info.items() if not isinstance(v, dict)}, **{f"coverage.{k}": v for k, v in res.coverage.items()},
-                 **{f"coverage_identification.{k}": v for k, v in res.coverage_identification.items()
+                 **{f"coverage_identification.{k}": v for k, v in ident.items()
                     if v is not None and not isinstance(v, (dict, list))}}
     if res.vulnerabilities and res.vulnerabilities.get("database"):
         scan_info["vulnerability_database"] = json.dumps(res.vulnerabilities["database"], sort_keys=True)
@@ -727,7 +731,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
         p = outdir / "sbom.cdx.json"
         vulns = res.vulnerabilities["findings"] if res.vulnerabilities else None
         p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns,
-                                             spec_version=cdx_version, exposure=res.exposure), indent=1), encoding="utf-8")
+                                             spec_version=cdx_version, exposure=exposure), indent=1), encoding="utf-8")
         written["cyclonedx"] = p
     if "spdx" in formats:
         p = outdir / "sbom.spdx.json"
@@ -746,11 +750,11 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             "dependencies": res.dependencies, "images": res.images, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
             # the summary ("unidentified" is the count), and the first SUMMARY_LIST unidentified executables
             # (--unidentified writes all of them)
-            "coverage_identification": {**res.coverage_identification,
-                                        "unidentified_files": res.unidentified[:SUMMARY_LIST]},
+            **({"coverage_identification": {**ident, "unidentified_files": unidentified[:SUMMARY_LIST]}}
+               if ident else {}),
             # firmbom:exposure:* by bom-ref (the properties the CycloneDX components carry); the components above
             # stay as they are
-            **({"exposure": dict(sorted(res.exposure.items()))} if res.exposure else {}),
+            **({"exposure": dict(sorted(exposure.items()))} if exposure else {}),
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
             "license_compliance": license_compliance(res),
             **({"hardening": res.hardening} if res.hardening else {}),
