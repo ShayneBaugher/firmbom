@@ -748,6 +748,9 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             # (--unidentified writes all of them)
             "coverage_identification": {**res.coverage_identification,
                                         "unidentified_files": res.unidentified[:SUMMARY_LIST]},
+            # firmbom:exposure:* by bom-ref (the properties the CycloneDX components carry); the components above
+            # stay as they are
+            **({"exposure": dict(sorted(res.exposure.items()))} if res.exposure else {}),
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
             "license_compliance": license_compliance(res),
             **({"hardening": res.hardening} if res.hardening else {}),

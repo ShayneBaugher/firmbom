@@ -232,6 +232,9 @@ def test_cli_line_and_unidentified_round_trip(tmp_path, capsys):
     doc = json.loads(out.joinpath("scan.json").read_text(encoding="utf-8"))
     full = json.loads(unid_json.read_text(encoding="utf-8"))
     assert full["total"] == doc["coverage_identification"]["unidentified"] == 1  # "unidentified" is the count
+    # scan.json carries the exposure properties by bom-ref, the same ones the CycloneDX components get
+    assert doc["exposure"] and all(k.startswith("firmbom:exposure:") for v in doc["exposure"].values() for k in v)
+    assert set(doc["exposure"]) <= {c["bom_ref"] for c in doc["components"]}
     assert full["unidentified"] == doc["coverage_identification"]["unidentified_files"]
     # CSV round trip: the same rows, the same paths
     ident.write_unidentified(unid_csv, full["unidentified"])
