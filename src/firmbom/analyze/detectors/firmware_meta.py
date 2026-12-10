@@ -71,6 +71,7 @@ ESP_IMAGE_MAGIC = 0xE9
 ESP_IMAGE_HEADER = 24
 BOOTLOADER_BANNER = b"2nd stage bootloader"
 BOOTLOADER_IDF_OFFSET = 0x28
+BOOTLOADER_SCAN = 0x8000  # the head of a file: the bootloader image lies below the partition table at 0x8000
 _IDF_VER_FIELD = re.compile(rb"^v?(\d+\.\d+(?:\.\d+)?)([\x20-\x7e]{0,20})$")
 
 
@@ -235,6 +236,29 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
         info = dfu_suffix(data[-16:], zlib.crc32(data[:-4]) ^ 0xFFFFFFFF)
         if info:
             out.append(_dfu(nodes, info))
+    # the second-stage bootloader sits before the partitions of a merged flash image, so it is not a leaf of the tree:
+    # every file's head is read (the bootloader lies below 0x8000, the partition table) and each distinct file once
+    seen: set[str] = set()
+    for n in view.tree.nodes:
+        if n.kind != "file" or not n.sha256 or n.sha256 in seen or (n.size or 0) < 0x1000:
+            continue
+        seen.add(n.sha256)
+        try:
+            head = view.read(n, BOOTLOADER_SCAN)
+        except OSError:
+            continue
+        boot = _esp_bootloader(head)
+        if boot is not None:
+            out.append(Candidate(
+                name="bootloader", version=boot["stated"], type="library", supplier="Espressif Systems",
+                origin=ORIGIN_OSS, licenses=["Apache-2.0"], purl_type="generic", files=[n.path],
+                group_key="idf-component:bootloader", owns_files=False,
+                properties={"firmbom:embedded": "true", "firmbom:build_system": "esp-idf",
+                            "firmbom:idf_version": boot["idf"],
+                            "firmbom:version_basis": "second-stage bootloader image: its own IDF version field"},
+                evidence=[Evidence("firmware:esp_bootloader_desc", "IDF version in the second-stage bootloader's own "
+                                   "descriptor", f"{n.path}#0x{boot['offset'] + BOOTLOADER_IDF_OFFSET:x}",
+                                   boot["idf"], 0.9)]))
     for sha, nodes in view.unique_leaf_files().items():
         node = nodes[0]
         if node.fmt not in SCAN_FMTS or (node.size or 0) < 256:
@@ -249,18 +273,6 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
             data = view.read(node, SCAN_LIMIT)
         except OSError:
             continue
-        boot = _esp_bootloader(data)
-        if boot is not None:
-            out.append(Candidate(
-                name="bootloader", version=boot["stated"], type="library", supplier="Espressif Systems",
-                origin=ORIGIN_OSS, licenses=["Apache-2.0"], purl_type="generic", files=[node.path],
-                group_key="idf-component:bootloader", owns_files=False,
-                properties={"firmbom:embedded": "true", "firmbom:build_system": "esp-idf",
-                            "firmbom:idf_version": boot["idf"],
-                            "firmbom:version_basis": "second-stage bootloader image: its own IDF version field"},
-                evidence=[Evidence("firmware:esp_bootloader_desc", "IDF version in the second-stage bootloader's own "
-                                   "descriptor", f"{node.path}#0x{boot['offset'] + BOOTLOADER_IDF_OFFSET:x}",
-                                   boot["idf"], 0.9)]))
         comps = _idf_components(data)
         if ESP_MAGIC not in data and not comps:
             continue
