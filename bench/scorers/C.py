@@ -23,7 +23,9 @@ from typing import Any
 from bench import common
 from bench.corpora import C as corpus
 from bench.scorecard import save_result
-from bench.scorers._c_match import aggregate, score_item
+from bench.scorers._c_match import (aggregate, score_item, canon_name, component_canons, exact_version,
+                                    is_neutral)
+from bench.scorers import _measure as ms
 
 CORPUS = "C"
 BASELINES = ("cve-bin-tool",)
@@ -38,8 +40,46 @@ def _firmbom_components(out: Path) -> list[dict[str, Any]]:
     comps = []
     for c in doc.get("components") or []:
         comps.append({"name": c.get("name"), "version": c.get("version"), "purl": c.get("purl"),
-                      "cpe": c.get("cpe"), "type": c.get("type")})
+                      "cpe": c.get("cpe"), "type": c.get("type"), "confidence": c.get("confidence"),
+                      "borrowed": "firmbom:embedded_in" in (c.get("properties") or {}),
+                      "contains": list(c.get("contains") or [])})
     return comps
+
+
+def _analyse(item: str, truth: dict[str, Any], comps: list[dict[str, Any]]) -> tuple[str | None, list[dict[str, Any]]]:
+    """M2 and M4 for one item. Returns (cause of the miss or None when the exact version is found, labelled
+    components). A miss is any item whose library is not reported at its exact version: either not reported, or
+    reported with another version (one cause each)."""
+    lib = canon_name(truth["library"])
+    ver = truth["version"]
+    matches = [c for c in comps if c.get("type") != "cryptographic-asset" and not is_neutral(c)
+               and lib in component_canons(c)]
+    cause = None
+    if not any(exact_version(c.get("version") or "", ver) for c in matches):
+        if not matches:
+            elsewhere = any(canon_name((s.split("@", 1)[0]).rsplit("/", 1)[-1]) == lib
+                            for c in comps for s in c.get("contains") or [])
+            cause = "wrong_owner" if elsewhere else "undetermined"
+        elif any(not c.get("version") for c in matches):
+            cause = "found_no_version"
+        elif all(c.get("borrowed") for c in matches):
+            cause = "version_borrowed"
+        else:
+            cause = "version_wrong"
+    labelled = []
+    for c in comps:
+        if c.get("type") not in ms.PHANTOM_TYPES or c.get("confidence") is None or is_neutral(c):
+            continue
+        if c.get("type") == "cryptographic-asset":
+            continue
+        if lib in component_canons(c):
+            if not c.get("version"):
+                continue
+            label = "right" if exact_version(c["version"], ver) else "wrong"
+        else:
+            label = "wrong"  # a claimed library that is not the one in the binary
+        labelled.append(ms.label_record(item, c.get("name"), c.get("version"), c["confidence"], label))
+    return cause, labelled
 
 
 def _run_firmbom(binary: Path, out: Path) -> dict[str, Any]:
@@ -48,11 +88,12 @@ def _run_firmbom(binary: Path, out: Path) -> dict[str, Any]:
     return common.run_firmbom(binary, out, [])
 
 
-def _run_tool(tool: str, items: list[tuple[str, Path, Path]], commit: str) -> tuple[dict, dict, dict]:
+def _run_tool(tool: str, items: list[tuple[str, Path, Path]], commit: str) -> tuple[dict, dict, dict, dict]:
     runs = common.runs_dir(CORPUS, tool, commit)
     per_item: dict[str, dict[str, Any]] = {}
     truths: dict[str, dict[str, Any]] = {}
     runs_info: dict[str, Any] = {}
+    analysis: dict[str, Any] = {}
     for item, binary, truth_path in items:
         truth = json.loads(truth_path.read_text(encoding="utf-8"))
         truths[item] = truth
@@ -66,7 +107,8 @@ def _run_tool(tool: str, items: list[tuple[str, Path, Path]], commit: str) -> tu
             runs_info[item] = _c_baseline.run(tool, binary, out)
             comps = _c_baseline.components(out)
         per_item[item] = score_item(truth, comps)
-    return aggregate(per_item, truths), per_item, runs_info
+        analysis[item] = _analyse(item, truth, comps) if tool == "firmbom" else (None, [])
+    return aggregate(per_item, truths), per_item, runs_info, analysis
 
 
 def _split_items(split: str) -> list[tuple[str, Path, Path]]:
@@ -77,9 +119,12 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
     items = _split_items(split)
     if not items:
         raise RuntimeError(f"C: no items in split {split}")
-    agg, per_item, runs_info = _run_tool(tool, items, commit)
+    agg, per_item, runs_info, analysis = _run_tool(tool, items, commit)
+    causes = [c for c, _ in analysis.values() if c is not None]
+    labelled = [x for _, labs in analysis.values() for x in labs]
     detail = {"split": split, "commit": commit, "tool": tool, "items": len(items), "aggregate": agg,
-              "per_item": per_item, "runs": runs_info}
+              "per_item": per_item, "runs": runs_info, "miss_causes": ms.cause_table(causes),
+              "labelled_components": labelled}
     if tool == "firmbom":
         metrics = {
             "C.found_recall": agg["found_recall"],

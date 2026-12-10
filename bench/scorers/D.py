@@ -34,6 +34,7 @@ from ..corpora import D as corpus_d
 from ..corpora import _d_truth
 from ..scorecard import save_result
 from . import _d_match as m
+from . import _measure as ms
 
 CORPUS = "D"
 TOOL = "firmbom"
@@ -50,8 +51,39 @@ def _components(run: Path) -> list[dict[str, Any]]:
     if not (run / "scan.json").exists():
         return []
     scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
-    return [{"name": c.get("name") or "", "version": c.get("version") or "", "type": c.get("type") or ""}
+    return [{"name": c.get("name") or "", "version": c.get("version") or "", "type": c.get("type") or "",
+             "confidence": c.get("confidence"), "contains": list(c.get("contains") or [])}
             for c in (scan.get("components") or [])]
+
+
+def _analyse(item: str, truth: dict[str, Any], comps: list[dict[str, Any]], res: dict[str, Any]
+             ) -> tuple[list[str], list[dict[str, Any]]]:
+    """M2 causes of the modules not found (one cause each), and M4 labels of the reported components."""
+    causes = []
+    for p in res["per_module"]:
+        if p["found"] or not p.get("linked", True):
+            continue  # an unlinked module is out of the recall denominator: not a miss
+        key = p["key"]
+        elsewhere = any(m.canonical(s.rsplit("/", 1)[-1].split("@", 1)[0]) == key
+                        for c in comps for s in c["contains"])
+        causes.append("wrong_owner" if elsewhere else "undetermined")
+    truth_keys = {m.canonical(mod["name"]): mod for mod in truth["modules"]}
+    labelled = []
+    for c in _usable(truth, comps):
+        if c["type"] not in ms.PHANTOM_TYPES or c["confidence"] is None or not c["version"]:
+            continue
+        if (c["type"] == "cryptographic-asset"):
+            continue
+        key = m.canonical(c["name"])
+        if key not in truth_keys:
+            label = "wrong"
+        else:
+            verdict = m.version_verdict(c["version"], truth_keys[key].get("version") or "")
+            if verdict == "unknown":
+                continue
+            label = "right" if verdict == "match" else "wrong"
+        labelled.append(ms.label_record(item, c["name"], c["version"], c["confidence"], label))
+    return causes, labelled
 
 
 def _usable(truth: dict[str, Any], comps: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -96,6 +128,8 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
         raise RuntimeError(f"D: no built items in split {split}")
     per_item: dict[str, Any] = {}
     head_parts: list[dict[str, Any]] = []
+    all_causes: list[str] = []
+    all_labels: list[dict[str, Any]] = []
     elf_parts: list[dict[str, Any]] = []
     by_family: dict[str, list[dict[str, Any]]] = {}
     by_target: dict[str, list[dict[str, Any]]] = {}
@@ -103,7 +137,11 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
         truth = json.loads(tp.read_text(encoding="utf-8"))
         truth["modules"] = _with_linked(truth, tp.parent)
         run = _run(item, img, commit, "headline")
-        res = m.match_components(truth["modules"], _usable(truth, _components(run)))
+        head_comps = _components(run)
+        res = m.match_components(truth["modules"], _usable(truth, head_comps))
+        item_causes, item_labels = _analyse(item, truth, head_comps, res)
+        all_causes += item_causes
+        all_labels += item_labels
         head_parts.append(res)
         by_family.setdefault(truth["family"], []).append(res)
         by_target.setdefault(truth.get("target") or truth.get("board") or "?", []).append(res)
@@ -142,6 +180,10 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, Any]:
         "alias_table": m.ALIASES,
         "toolchain_neutral": sorted(m.NEUTRAL_RUNTIME),
         "neutral_keys": sorted(m.NEUTRAL_KEYS),
+        "miss_causes": ms.cause_table(all_causes),
+        "miss_definition": ("a manifest module linked into the ELF (recall denominator) not found by canonical "
+                            "name in the headline image's components"),
+        "labelled_components": all_labels,
     }
     save_result(split, commit, "D", metrics, detail)
     return metrics

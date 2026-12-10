@@ -1,0 +1,34 @@
+{
+ "_about": "Which compiled-in feature a vulnerability needs. A finding is ruled out when the component's build has none of the features listed (firmbom.applic.checks.build_features). One family per feature list a detector records as a component property. Every rule is reviewed by a person: 'needs' must name every feature through which the vulnerable code can run; when shared code is involved and that set is not certain, there is no rule.",
+ "busybox": {
+  "what": "applet",
+  "property": "firmbom:busybox_applets",
+  "min_features": 10,
+  "rules": {
+   "CVE-2018-1000500": {"needs": ["wget"], "basis": "NVD: missing TLS certificate validation in the busybox wget applet", "reviewed": "2026-12-05"},
+   "CVE-2018-1000517": {"needs": ["wget"], "basis": "NVD: heap buffer overflow in BusyBox wget", "reviewed": "2026-12-05"},
+   "CVE-2025-60876": {"needs": ["wget"], "basis": "NVD: BusyBox wget accepts control bytes in the request target", "reviewed": "2026-12-05"},
+   "CVE-2018-20679": {"needs": ["udhcpc", "udhcpc6", "udhcpd", "dhcprelay"], "basis": "NVD: out-of-bounds read in the udhcp components (DHCP server, client and relay)", "reviewed": "2026-12-05"},
+   "CVE-2019-5747": {"needs": ["udhcpc", "udhcpc6", "udhcpd", "dhcprelay"], "basis": "NVD: out-of-bounds read in the udhcp components (DHCP client, server and relay)", "reviewed": "2026-12-05"},
+   "CVE-2021-42376": {"needs": ["hush"], "basis": "NVD: NULL pointer dereference in Busybox's hush applet; a build whose sh is hush also has the hush applet", "reviewed": "2026-12-05"},
+   "CVE-2022-48174": {"needs": ["ash"], "basis": "NVD: stack overflow in ash.c; a build whose sh is ash also has the ash applet", "reviewed": "2026-12-05"},
+   "CVE-2021-42378": {"needs": ["awk"], "basis": "NVD: use-after-free in Busybox's awk applet (getvar_i)", "reviewed": "2026-12-05"},
+   "CVE-2021-42379": {"needs": ["awk"], "basis": "NVD: use-after-free in Busybox's awk applet (next_input_file)", "reviewed": "2026-12-05"},
+   "CVE-2021-42380": {"needs": ["awk"], "basis": "NVD: use-after-free in Busybox's awk applet (clrvar)", "reviewed": "2026-12-05"},
+   "CVE-2021-42381": {"needs": ["awk"], "basis": "NVD: use-after-free in Busybox's awk applet (hash_init)", "reviewed": "2026-12-05"},
+   "CVE-2021-42382": {"needs": ["awk"], "basis": "NVD: use-after-free in Busybox's awk applet (getvar_s)", "reviewed": "2026-12-05"},
+   "CVE-2021-42384": {"needs": ["awk"], "basis": "NVD: use-after-free in Busybox's awk applet (handle_special)", "reviewed": "2026-12-05"},
+   "CVE-2021-42385": {"needs": ["awk"], "basis": "NVD: use-after-free in Busybox's awk applet (evaluate)", "reviewed": "2026-12-05"},
+   "CVE-2021-42386": {"needs": ["awk"], "basis": "NVD: use-after-free in Busybox's awk applet (nvalloc)", "reviewed": "2026-12-05"},
+   "CVE-2023-42364": {"needs": ["awk"], "basis": "NVD: use-after-free via a crafted awk pattern in the awk.c evaluate function", "reviewed": "2026-12-05"},
+   "CVE-2023-42365": {"needs": ["awk"], "basis": "NVD: use-after-free via a crafted awk pattern in the awk.c copyvar function", "reviewed": "2026-12-05"},
+   "CVE-2023-42366": {"needs": ["awk"], "basis": "NVD: heap buffer overflow in next_token at awk.c", "reviewed": "2026-12-05"},
+   "CVE-2025-46394": {"needs": ["tar"], "basis": "NVD: tar in BusyBox hides file names in a listing through terminal escape sequences", "reviewed": "2026-12-05"}
+  },
+  "no_rule": {
+   "CVE-2021-42374": "unlzma code is reached by every applet that decompresses LZMA (tar, rpm, unzip, man, ...): the set is not certain",
+   "CVE-2022-28391": "the fix is in shared address-printing code used by netstat and other network applets",
+   "CVE-2023-42363": "xasprintf is library code used by many applets"
+  }
+ }
+}

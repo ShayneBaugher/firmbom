@@ -45,6 +45,8 @@ from ..corpora import B as corpus_b
 from ..corpora import _b_srcmap as _srcmap
 from ..scorecard import save_result
 from . import _b_match as m
+from . import _measure as ms
+from .A import name_key, version_key
 
 CORPUS = "B"
 OUTCOMES = (m.OK, m.UNVERSIONED, m.WRONG_VERSION, m.MISNAMED, m.MISSING)
@@ -122,9 +124,29 @@ def _split_neutral(truth: dict[str, Any], packages: list[dict[str, Any]]
     return scored, neutral
 
 
+def _file_owner_refs(run: Path, wanted: set[str]) -> dict[str, list[str]]:
+    """For each wanted rootfs path, the bom_refs owning it (tree.jsonl)."""
+    refs: dict[str, list[str]] = {}
+    with open(run / "tree.jsonl", encoding="utf-8") as f:
+        for line in f:
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            rel = row.get("rel")
+            if row.get("kind") == "file" and rel in wanted and row.get("component"):
+                refs.setdefault(rel, []).append(row["component"])
+    return refs
+
+
+def _same_name(name: str | None, names: list[str]) -> bool:
+    k = name_key(name)
+    return bool(k) and k in {name_key(n) for n in names}
+
+
 def _classify_all(truth: dict[str, Any], packages: list[dict[str, Any]],
-                  owners: dict[str, list[tuple[str, str]]]) -> list[dict[str, Any]]:
+                  owners: dict[str, list[tuple[str, str]]], idx: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     kernel_version = truth.get("kernel_version", "")
+    borrowed = {(c["name"], c["version"]) for c in idx.values() if c["borrowed"]}
     out = []
     for p in packages:
         names, version = m.truth_identity(
@@ -133,12 +155,46 @@ def _classify_all(truth: dict[str, Any], packages: list[dict[str, Any]],
         pair: list[tuple[str, str]] = []
         for e in p["elf_files"]:
             pair.extend(owners.get(e, []))
+        outcome = m.classify(names, version, pair)
+        cause = None
+        if outcome != m.OK:
+            seen = dict.fromkeys(pair)  # distinct (name, version) owners, in order
+            owner_list = [ms.Owner(name=n, version=v, borrowed=(n, v) in borrowed,
+                                   name_ok=_same_name(n, names),
+                                   version_ok=bool(v) and version_key(v) == version_key(version))
+                          for n, v in seen]
+            named_exist = any(_same_name(c["name"], names) for c in idx.values())
+            cause = ms.package_cause(p.get("source_method", "none") != "none", owner_list, named_exist)
         out.append({"name": p["name"], "version": p.get("version", ""), "category": _category(p["name"]),
                     "source_method": p.get("source_method", "none"),
                     "identity_names": names, "identity_version": version,
-                    "outcome": m.classify(names, version, pair),
+                    "outcome": outcome, "cause": cause,
                     "elf_files": p["elf_files"][:5],
                     "owners": sorted({f"{n}@{v}" for n, v in pair})[:6]})
+    return out
+
+
+def _labelled(item: str, truth: dict[str, Any], elf_pkgs: list[dict[str, Any]], refs: dict[str, list[str]],
+              idx: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """M4 labels, as in corpus A: a reported library/application with a confidence and a version is right when a
+    truth package it owns files of has its name and version; wrong otherwise."""
+    kernel_version = truth.get("kernel_version", "")
+    by_ref: dict[str, list[tuple[list[str], str]]] = {}
+    for p in elf_pkgs:
+        names, version = m.truth_identity(
+            p["name"], p.get("version", ""), p.get("source_basename", ""), p.get("src_pkg_name", ""),
+            bool(p.get("in_tree_kernel")), kernel_version, p.get("elf_files") or [])
+        for f in p["elf_files"]:
+            for ref in refs.get(f, []):
+                by_ref.setdefault(ref, []).append((names, version))
+    out = []
+    for ref, idents in by_ref.items():
+        c = idx.get(ref)
+        if not c or c["type"] not in ms.PHANTOM_TYPES or c["confidence"] is None or not c["version"]:
+            continue
+        right = any(_same_name(c["name"], names) and version_key(c["version"]) == version_key(v)
+                    for names, v in idents)
+        out.append(ms.label_record(item, c["name"], c["version"], c["confidence"], "right" if right else "wrong"))
     return out
 
 
@@ -154,14 +210,16 @@ def _score_item(truth: dict[str, Any], run: Path) -> dict[str, Any]:
         for key, pkgs in (("packages", elf_pkgs), ("neutral", neutral)):
             res[key] = [{"name": p["name"], "version": p.get("version", ""), "category": _category(p["name"]),
                          "source_method": p.get("source_method", "none"), "outcome": m.MISSING,
-                         "elf_files": p["elf_files"][:5], "owners": []} for p in pkgs]
+                         "cause": "undetermined", "elf_files": p["elf_files"][:5], "owners": []} for p in pkgs]
         return res
     scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
     comps = _load_components(scan)
+    idx = ms.component_index(scan)
     wanted = {e for p in elf_pkgs + neutral for e in p["elf_files"]}
     owners = _file_owners(run, comps, wanted)
-    res["packages"] = _classify_all(truth, elf_pkgs, owners)
-    res["neutral"] = _classify_all(truth, neutral, owners)
+    res["packages"] = _classify_all(truth, elf_pkgs, owners, idx)
+    res["neutral"] = _classify_all(truth, neutral, owners, idx)
+    res["labelled"] = _labelled(run.name, truth, elf_pkgs, _file_owner_refs(run, wanted), idx)
     return res
 
 
@@ -186,6 +244,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     items = [(i, img, tp) for i, img, tp in corpus_b.items() if common.split_of(CORPUS, i) == split]
     per_item: dict[str, Any] = {}
     all_main: list[dict[str, Any]] = []
+    labelled: list[dict[str, Any]] = []
     by_kind: dict[str, list[dict[str, Any]]] = {}
     by_cat: dict[str, list[dict[str, Any]]] = {}
     methods: dict[str, int] = {}
@@ -197,6 +256,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         kind = res["kind"] or "unknown"
         all_main += res["packages"]
         neutral += [{**r, "item": item} for r in res["neutral"]]
+        labelled += res.get("labelled", [])
         by_kind.setdefault(kind, []).extend(res["packages"])
         for r in res["packages"]:
             by_cat.setdefault(r["category"], []).append(r)
@@ -215,6 +275,8 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     detail = {
         "split": split, "commit": commit, "tool": tool, "items": sorted(i for i, _, _ in items),
         "firmbom_args": "default options (-w work dir only)",
+        "miss_causes": ms.cause_table(r["cause"] for r in all_main if r["outcome"] != m.OK),
+        "labelled_components": labelled,
         "combined": overall,
         "by_kind": {k: _rates(_counts(v)) for k, v in by_kind.items()},
         "by_category": {k: _rates(_counts(v)) for k, v in by_cat.items()},

@@ -296,8 +296,13 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
                                          purl_type=sig.purl_type, cpe=sig.cpe, files=files, group_key=f"sig:{sig.id}",
                                          owns_files=False, properties=props, description=sig.title, evidence=ev))
                     continue
-                # IDF's own components share its release, supplier and licence
-                out.append(Candidate(name=name, version=idf_release, type="library", supplier="Espressif Systems",
+                # IDF's own components take its supplier and licence. The framework's release is the host's, not
+                # the component's: a component's version comes only from evidence about that component (a vendored
+                # upstream such as http_parser is 2.7.0 in IDF 5.4.5), so the host release is kept as a property.
+                if idf_release:
+                    props = {**props, "firmbom:host_release": f"{idf_release} (ESP-IDF release of the host; "
+                                                             f"the component's own release is not stated)"}
+                out.append(Candidate(name=name, version=None, type="library", supplier="Espressif Systems",
                                      origin=ORIGIN_OSS, licenses=["Apache-2.0"], purl_type="generic", files=files,
                                      group_key=f"idf-component:{name}", owns_files=False, properties=props,
                                      evidence=ev))

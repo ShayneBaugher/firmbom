@@ -120,10 +120,10 @@
   },
   "ubuntu2204-armv7": {
    "a_item": "ubuntu2204-armv7",
-   "affected_cves": 0,
+   "affected_cves": 29,
    "family": "ubuntu2204",
    "files": {
-    "items/ubuntu2204-armv7/vulns-truth.json": "cca55facc5aa591038c7eab9bcfeb2611d63acc91ba62e33800d44891da756b2"
+    "items/ubuntu2204-armv7/vulns-truth.json": "45ebf1945e83d28213ec8a95591be33a78e9a371aa8f13c5bd426738456e32f1"
    },
    "unimportant_cves": 0
   },
@@ -147,10 +147,10 @@
   },
   "ubuntu2404-amd64": {
    "a_item": "ubuntu2404-amd64",
-   "affected_cves": 0,
+   "affected_cves": 12,
    "family": "ubuntu2404",
    "files": {
-    "items/ubuntu2404-amd64/vulns-truth.json": "60c1c5156da36c36d89f9b7bccffc23dd5dac27db1db9717fa1c353832b3e3c5"
+    "items/ubuntu2404-amd64/vulns-truth.json": "a4a9dba8d2a75f0ea88131a3e8370565a9c2cc30add7ee68afea2058c9481856"
    },
    "unimportant_cves": 0
   },
@@ -165,10 +165,10 @@
   },
   "ubuntu2404-armv7": {
    "a_item": "ubuntu2404-armv7",
-   "affected_cves": 0,
+   "affected_cves": 12,
    "family": "ubuntu2404",
    "files": {
-    "items/ubuntu2404-armv7/vulns-truth.json": "f1df2c41fc59ce61939397878dc254a376b0e0c959c882d712c73e0e04a3a710"
+    "items/ubuntu2404-armv7/vulns-truth.json": "961ae76cf1170c03fa8049a3bd0960f8dec5bab3a645a3589b10c604e1644c42"
    },
    "unimportant_cves": 0
   },
@@ -192,13 +192,29 @@
   }
  },
  "sources": {
+  "com.ubuntu.jammy.cve.oval.xml.bz2": {
+   "sha256": "a3f200be6705a261ed7efb43e468ffd7a65eeda9f4eab8043be510f5ba5c7686",
+   "size": 15021628,
+   "url": "https://security-metadata.canonical.com/oval/com.ubuntu.jammy.cve.oval.xml.bz2"
+  },
+  "com.ubuntu.noble.cve.oval.xml.bz2": {
+   "sha256": "e0207cfadcf3596ef31b85ec591acd8148e221396b8558c38271711dbe44ed36",
+   "size": 13306203,
+   "url": "https://security-metadata.canonical.com/oval/com.ubuntu.noble.cve.oval.xml.bz2"
+  },
   "debian-tracker.json": {
    "sha256": "72af9946710b8fc2e37cfb6d8ab892ea971d0db8649648c029c0b3b05721fcbf",
+   "size": 98390567,
    "url": "https://security-tracker.debian.org/tracker/data/json"
   },
   "ubuntu-all.zip": {
    "sha256": "52d2bbfc006f5437fd9577384f97cf5fbfba5017d9439f519b4a7595a8005fab",
    "url": "https://osv-vulnerabilities.storage.googleapis.com/Ubuntu/all.zip"
+  },
+  "vex-all.tar.xz": {
+   "sha256": "31a71d380f2f375835704563e5b885c9b4ff96f0b36f6b8e17bca8e265b7f1fa",
+   "size": 87336156,
+   "url": "https://security-metadata.canonical.com/vex/vex-all.tar.xz"
   }
  }
 }

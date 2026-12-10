@@ -1,0 +1,74 @@
+"""Applicability: does a matched vulnerability really apply to this image?
+
+Each finding is put through the checks of four layers, in order:
+
+  relevant      the vulnerable version is the one shipped
+  environment   the vulnerability can exist on this platform
+  built         the vulnerable code is compiled into the shipped binary
+  configured    the vulnerable feature is switched on by the shipped configuration
+
+A check answers with a :class:`Step`: it applies, it does not apply, or unknown, with a sentence a reviewer can
+verify and the evidence it rests on. The rules every check keeps:
+
+  * "does not apply" only on positive evidence of absence; anything else is "unknown", which changes nothing;
+  * a check states its preconditions and answers "unknown" when one fails;
+  * no code per vulnerability: what is specific to one CVE is data in the vulnerability database.
+
+:func:`run` is the only entry point. :mod:`firmbom.applic.decide` is the only place a verdict is derived.
+"""
+
+from __future__ import annotations
+
+import sqlite3
+from typing import Any, Callable
+
+from .decide import decide
+from .model import Facts, Step
+
+# off       no check runs
+# config    the kernel configuration check only (what firmbom did before this package)
+# standard  the checks whose verdicts rest on direct evidence in the image: the default
+# all       every check, and the reachability signals
+MODES = ("off", "config", "standard", "all")
+
+Check = Callable[[sqlite3.Connection, list, Facts], dict[int, Step]]
+
+
+def _checks(mode: str) -> list[Check]:
+    from .checks import kernel_config
+    if mode == "off":
+        return []
+    checks: list[Check] = [kernel_config.check]
+    if mode in ("standard", "all"):
+        from .checks import STANDARD
+        checks += STANDARD
+    if mode == "all":
+        from .checks import EXTRA
+        checks += EXTRA
+    return checks
+
+
+def run(con: sqlite3.Connection, findings: list, facts: Facts, mode: str = "standard",
+        trust_configured: bool = False) -> dict[str, Any]:
+    """Run the checks of ``mode`` over ``findings``: each finding gains its steps (``applicability``) and, when a
+    trusted step rules it out, its VEX ``analysis``. Returns counts per check for the summary."""
+    if mode not in MODES:
+        raise ValueError(f"applicability mode {mode!r}: expected one of {', '.join(MODES)}")
+    stats: dict[str, int] = {}
+    for check in _checks(mode):
+        steps = check(con, findings, facts)
+        for i in sorted(steps):
+            st = steps[i]
+            findings[i].applicability.append(st.to_dict())
+            if st.result == "does_not_apply":
+                stats[st.check] = stats.get(st.check, 0) + 1
+    for f in findings:
+        decide(f, trust_configured)
+    out: dict[str, Any] = {"mode": mode, "ruled_out": dict(sorted(stats.items()))}
+    if mode == "all":
+        from .signals import attach
+        out["with_signals"] = attach(findings, facts)
+    return out
+
+
+__all__ = ["Facts", "Step", "run", "MODES"]

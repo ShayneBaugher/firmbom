@@ -45,6 +45,26 @@ def _unsafe(name: str) -> bool:
     return name.startswith("/") or "\\" in name or ".." in name.split("/") or ":" in name
 
 
+def _derived_vex(sbom: dict, vulns: list) -> dict:
+    """The VEX document derived from the SBOM. It is a separate BOM with its own serial number, and it links to the
+    SBOM it describes with a BOM-Link (``urn:cdx:<serial>/<version>``, CycloneDX external reference type ``bom``)
+    on its subject component. The serial is derived from the SBOM's, so the same scan gives the same VEX."""
+    import uuid
+
+    from .output.docid import NAMESPACE
+
+    serial = str(sbom.get("serialNumber") or "")
+    version = sbom.get("version", 1)
+    subject = {k: v for k, v in (sbom.get("metadata") or {}).get("component", {}).items() if k != "evidence"}
+    subject.setdefault("type", "firmware")
+    subject["externalReferences"] = [{"type": "bom", "url": f"urn:cdx:{serial.removeprefix('urn:uuid:')}/{version}",
+                                      "comment": "the SBOM this document gives triage statements for"}]
+    return {"bomFormat": "CycloneDX", "specVersion": sbom.get("specVersion"),
+            "serialNumber": f"urn:uuid:{uuid.uuid5(NAMESPACE, f'{serial}|vex')}", "version": 1,
+            "metadata": {"timestamp": (sbom.get("metadata") or {}).get("timestamp"), "component": subject},
+            "vulnerabilities": vulns}
+
+
 def collect(scan_dir: Path, vex_paths: list[Path] | None = None) -> dict[str, bytes]:
     """The bundle's files, by archive path. Raises if the directory has no scan.json."""
     scan_dir = Path(scan_dir)
@@ -74,10 +94,7 @@ def collect(scan_dir: Path, vex_paths: list[Path] | None = None) -> dict[str, by
         doc = json.loads(files["sbom/sbom.cdx.json"].decode("utf-8"))
         vulns = doc.get("vulnerabilities") or []
         if vulns:
-            vex = {"bomFormat": "CycloneDX", "specVersion": doc.get("specVersion"),
-                   "serialNumber": doc.get("serialNumber"), "version": 1,
-                   "metadata": {"timestamp": (doc.get("metadata") or {}).get("timestamp")},
-                   "vulnerabilities": vulns}
+            vex = _derived_vex(doc, vulns)
             files["vex/vex.cdx.json"] = (json.dumps(vex, indent=1) + "\n").encode("utf-8")
             parts["vex"] = {"source": "derived from sbom.cdx.json", "statements": len(vulns)}
     ctx = load_context(scan_path, cdx_path if cdx_path.exists() else None, list(vex_paths or []))

@@ -137,14 +137,19 @@ def test_vendored_upstream_components_never_take_the_idf_release(tmp_path: Path)
                                                b"//IDF/components/console/commands.c",
                                                b"//IDF/components/acme_sensor/a.c"])
     by = {(c.name, c.version) for c in comps}
-    assert ("acme_sensor", "5.4.5") in by and ("console", "5.4.5") in by, sorted(by)
-    assert ("http_parser", None) in by and ("argtable3", None) in by, sorted(by)
+    # plan/to5 W5 (d5bd5c02): IDF's own components keep the host release as a property, never as their version
+    assert ("acme_sensor", None) in by and ("console", None) in by, sorted(by, key=str)
+    sensor = next(c for c in comps if c.name == "acme_sensor")
+    assert "5.4.5" in sensor.properties.get("firmbom:host_release", "")
+    assert ("http_parser", None) in by and ("argtable3", None) in by, sorted(by, key=str)
     hp = next(c for c in comps if c.name == "http_parser")
     assert hp.supplier != "Espressif Systems" and hp.licenses == ["MIT"]
+    assert "firmbom:host_release" not in hp.properties
 
 
 def test_the_app_descriptor_application_stays_apart_from_a_component_of_its_name(tmp_path: Path):
     comps = _idf_image(tmp_path, b"acme_store", [b"//IDF/components/acme_store/store.c",
                                                  b"//IDF/components/acme_sensor/a.c"])
-    named = sorted((c.name, c.version, c.type) for c in comps if c.name == "acme_store")
-    assert named == [("acme_store", "1", "application"), ("acme_store", "5.4.5", "library")], named
+    named = sorted(((c.name, c.version, c.type) for c in comps if c.name == "acme_store"), key=lambda t: t[2])
+    # the IDF component carries no version since plan/to5 W5 (d5bd5c02); the application keeps its own
+    assert named == [("acme_store", "1", "application"), ("acme_store", None, "library")], named

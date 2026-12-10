@@ -26,6 +26,8 @@ class FactCache:
         self.errors: list[dict[str, str]] = []
         # kernel configurations found in the image (detectors.kernel_config), for kernel configuration VEX
         self.kernel_configs: list[dict] = []
+        # what the applicability checks read (firmbom.applic.facts): kernel export tables, platform, ...
+        self.applicability: dict[str, Any] = {}
 
     def _guard(self, kind: str, node: Node, *call: Any) -> Any:
         try:

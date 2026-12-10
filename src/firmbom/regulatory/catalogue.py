@@ -20,8 +20,11 @@ from typing import Any
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "regulatory"
 JUDGEMENTS = ("scan", "partial", "manual")
-_TOP = {"framework", "title", "version", "catalogue_version", "source", "review_status", "controls"}
-_CONTROL = {"id", "clause", "title", "requirement", "judgement", "rules", "manual_evidence"}
+_TOP = {"framework", "title", "version", "catalogue_version", "source", "source_version", "source_url",
+        "review_status", "controls"}
+_CONTROL = {"id", "clause", "title", "requirement", "judgement", "rules", "manual_evidence", "verified",
+            "verified_against"}
+REVIEW_STATUSES = ("verified-public-text", "partially-verified", "unverified")
 _SLUG = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 
 
@@ -46,6 +49,12 @@ def validate(doc: Any, known_rules: set[str], origin: str = "catalogue") -> list
     if not isinstance(src, dict) or not isinstance(src.get("title"), str) \
             or not str(src.get("url", "")).startswith("https://"):
         errs.append(f"{origin}: source needs a title and an https url")
+    if not isinstance(doc.get("source_version"), str) or not doc.get("source_version", "").strip():
+        errs.append(f"{origin}: source_version must be a non-empty string")
+    if not str(doc.get("source_url", "")).startswith("https://"):
+        errs.append(f"{origin}: source_url must be an https url")
+    if doc.get("review_status") not in REVIEW_STATUSES:
+        errs.append(f"{origin}: review_status must be one of {REVIEW_STATUSES}")
     controls = doc.get("controls")
     if not isinstance(controls, list) or not controls:
         return errs + [f"{origin}: controls must be a non-empty list"]
@@ -67,6 +76,10 @@ def validate(doc: Any, known_rules: set[str], origin: str = "catalogue") -> list
         for k in ("clause", "title", "requirement", "manual_evidence"):
             if not isinstance(c.get(k), str) or not c.get(k, "").strip():
                 errs.append(f"{where}: {k} must be a non-empty string")
+        if not isinstance(c.get("verified"), bool):
+            errs.append(f"{where}: verified must be true or false")
+        if not isinstance(c.get("verified_against"), str) or not c.get("verified_against", "").strip():
+            errs.append(f"{where}: verified_against must say what was checked")
         if len(str(c.get("requirement", ""))) > 400:
             errs.append(f"{where}: requirement longer than 400 characters (paraphrase, keep it short)")
         j = c.get("judgement")

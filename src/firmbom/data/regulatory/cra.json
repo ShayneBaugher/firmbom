@@ -2,174 +2,245 @@
   "framework": "cra",
   "title": "EU Cyber Resilience Act: essential requirements and vulnerability handling",
   "version": "1",
-  "catalogue_version": "2026.12-1",
+  "catalogue_version": "2026.12-2",
   "source": {
-    "title": "Regulation (EU) 2024/2847 (Cyber Resilience Act), Annex I",
+    "title": "Regulation (EU) 2024/2847 (Cyber Resilience Act), Annex I Parts I and II",
     "url": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj"
   },
-  "review_status": "Drafted from the structure of the published regulation. Clause references and every requirement text are paraphrases, not quotations, and have not yet been checked line by line against the official text. A reviewer must sign these off before the output is used as evidence.",
+  "source_version": "Regulation (EU) 2024/2847, done at Strasbourg 23 October 2024; EUR-Lex HTML text (CELEX:32024R2847) read 2026-12-08",
+  "source_url": "https://eur-lex.europa.eu/eli/reg/2024/2847/oj",
+  "review_status": "verified-public-text",
   "controls": [
     {
       "id": "CRA-P1-1b",
-      "clause": "Annex I, Part I, point 1(b)",
+      "clause": "Annex I, Part I, point 2(a)",
       "title": "No known exploitable vulnerabilities at placing on the market",
-      "requirement": "The product is delivered without known exploitable vulnerabilities.",
+      "requirement": "The product is placed on the market without known exploitable vulnerabilities.",
       "judgement": "partial",
       "rules": ["vuln.kev_open"],
-      "manual_evidence": "A vulnerability assessment of the product as shipped, beyond the known-exploited list that firmbom checks."
+      "manual_evidence": "A vulnerability assessment of the product as shipped, beyond the known-exploited list that firmbom checks.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(a), EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P1-1c",
-      "clause": "Annex I, Part I, point 1(c)",
+      "clause": "Annex I, Part I, point 2(b)",
       "title": "Secure configuration by default",
-      "requirement": "The product is configured securely by default, and users can restore that secure state.",
+      "requirement": "The product is made available with a secure default configuration, and users can reset it to its original state.",
       "judgement": "partial",
       "rules": ["config.no_high_findings"],
-      "manual_evidence": "The factory default settings and the reset procedure, which firmbom reads only from the image."
+      "manual_evidence": "The factory default settings and the reset procedure, which firmbom reads only from the image.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(b), EUR-Lex HTML read 2026-12-08"
+    },
+    {
+      "id": "CRA-P1-1d",
+      "clause": "Annex I, Part I, point 2(c)",
+      "title": "Vulnerabilities addressed through security updates",
+      "requirement": "Vulnerabilities can be addressed through security updates, where applicable automatic updates enabled by default with a clear opt-out, with users notified of available updates and able to postpone them for a time.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "The update mechanism as the user experiences it: whether automatic updates are on by default, the opt-out, update notifications and postponement. A static image scan cannot observe this behaviour.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(c), EUR-Lex HTML read 2026-12-09"
     },
     {
       "id": "CRA-P1-1e",
-      "clause": "Annex I, Part I, point 1(e)",
+      "clause": "Annex I, Part I, point 2(d)",
       "title": "Protection against unauthorised access",
-      "requirement": "Access is protected by authentication and access control, and default accounts are not left open.",
+      "requirement": "Access to the product is protected by appropriate control mechanisms, such as authentication and identity or access management.",
       "judgement": "partial",
       "rules": ["cred.no_default_accounts"],
-      "manual_evidence": "How authentication works on the running device and how credentials are issued to the user."
+      "manual_evidence": "How authentication works on the running device and how credentials are issued to the user.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(d), EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P1-1f",
-      "clause": "Annex I, Part I, point 1(f)",
+      "clause": "Annex I, Part I, point 2(e)",
       "title": "Confidentiality of stored data",
-      "requirement": "Stored data that is confidential is protected, for example by encryption.",
+      "requirement": "Confidential data that is stored, transmitted or processed is protected, for example by encryption at rest or in transit.",
       "judgement": "partial",
       "rules": ["secrets.none_found"],
-      "manual_evidence": "Where keys are kept and how stored data is encrypted at run time."
+      "manual_evidence": "Where keys are kept and how stored data is encrypted at run time.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(e), EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P1-1g",
-      "clause": "Annex I, Part I, point 1(g)",
-      "title": "Integrity of stored data, commands and configuration",
-      "requirement": "Stored data, commands and programs are protected against unauthorised change.",
+      "clause": "Annex I, Part I, point 2(f)",
+      "title": "Integrity of data, commands, programs and configuration",
+      "requirement": "Data, commands, programs and configuration are protected against manipulation or modification not authorised by the user.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Run-time integrity checks, such as verified boot or signed updates, which a static image scan cannot observe."
+      "manual_evidence": "Run-time integrity checks, such as verified boot or signed updates, which a static image scan cannot observe.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(f), EUR-Lex HTML read 2026-12-08"
+    },
+    {
+      "id": "CRA-P1-1h",
+      "clause": "Annex I, Part I, point 2(g)",
+      "title": "Data minimisation",
+      "requirement": "The product processes only data, personal or other, that is adequate, relevant and limited to what its intended purpose needs.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "An inventory of the data the product collects and processes, set against its intended purpose.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(g), EUR-Lex HTML read 2026-12-09"
     },
     {
       "id": "CRA-P1-1i",
-      "clause": "Annex I, Part I, point 1(i)",
+      "clause": "Annex I, Part I, point 2(h)",
       "title": "Resilience and availability",
-      "requirement": "The product keeps its essential functions available and limits its own impact on other devices.",
+      "requirement": "Essential and basic functions stay available, including after an incident and under denial-of-service attack.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Behaviour under load and attack, tested on the running product."
+      "manual_evidence": "Behaviour under load and attack, tested on the running product.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(h), EUR-Lex HTML read 2026-12-08"
+    },
+    {
+      "id": "CRA-P1-1j",
+      "clause": "Annex I, Part I, point 2(i)",
+      "title": "Limited impact on other devices and networks",
+      "requirement": "The product and connected devices minimise their negative impact on the availability of services provided by other devices or networks.",
+      "judgement": "manual",
+      "rules": [],
+      "manual_evidence": "How the product behaves towards other devices and networks, such as traffic limits and behaviour when compromised or faulty, tested on the running product.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(i), EUR-Lex HTML read 2026-12-09"
     },
     {
       "id": "CRA-P1-1k",
-      "clause": "Annex I, Part I, point 1(k)",
+      "clause": "Annex I, Part I, point 2(j)",
       "title": "Limited attack surface",
-      "requirement": "External interfaces and running services are limited to those the product needs.",
+      "requirement": "The product is designed to limit attack surfaces, including external interfaces.",
       "judgement": "partial",
       "rules": ["config.no_high_findings"],
-      "manual_evidence": "The list of listening services and interfaces on the running product."
+      "manual_evidence": "The list of listening services and interfaces on the running product.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(j), EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P1-1l",
-      "clause": "Annex I, Part I, point 1(l)",
+      "clause": "Annex I, Part I, point 2(k)",
       "title": "Exploitation mitigation",
-      "requirement": "Binaries use the compiler and loader protections that limit how a vulnerability can be exploited.",
+      "requirement": "The product is designed to reduce the impact of an incident using appropriate exploitation mitigation mechanisms and techniques.",
       "judgement": "partial",
       "rules": ["hardening.exploit_mitigations"],
-      "manual_evidence": "Protections of components that firmbom did not analyse, and of the kernel configuration at run time."
+      "manual_evidence": "Protections of components that firmbom did not analyse, and of the kernel configuration at run time.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(k), EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P1-1m",
-      "clause": "Annex I, Part I, point 1(m)",
+      "clause": "Annex I, Part I, point 2(l)",
       "title": "Security event logging",
-      "requirement": "Security-relevant events are recorded and the records can be read by the user.",
+      "requirement": "Relevant internal activity is recorded and monitored, with an opt-out for the user, so that security-related information is available.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Logging configuration and log samples from the running product."
+      "manual_evidence": "Logging configuration and log samples from the running product.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(l), EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P1-1n",
-      "clause": "Annex I, Part I, point 1(n)",
+      "clause": "Annex I, Part I, point 2(m)",
       "title": "Secure removal of user data",
-      "requirement": "Users can remove their data securely from the product.",
+      "requirement": "Users can securely and permanently erase all data and settings from the product.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "The erase function and its test results."
+      "manual_evidence": "The erase function and its test results.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part I point 2(m), EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P2-1",
       "clause": "Annex I, Part II, point 1",
       "title": "Identify and document vulnerabilities and components, including an SBOM",
-      "requirement": "The manufacturer identifies and documents the vulnerabilities and components in the product, and lists the components in a machine-readable SBOM.",
+      "requirement": "The manufacturer identifies and documents the vulnerabilities and components in the product, including by drawing up a machine-readable SBOM.",
       "judgement": "scan",
       "rules": ["sbom.machine_readable", "sbom.ntia_minimum", "vuln.matching_run"],
-      "manual_evidence": "The process that keeps the SBOM current across releases."
+      "manual_evidence": "The process that keeps the SBOM current across releases.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part II point 1, EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P2-2",
       "clause": "Annex I, Part II, point 2",
       "title": "Address and remediate vulnerabilities without delay",
-      "requirement": "Vulnerabilities are remediated without delay, including by security updates.",
+      "requirement": "Vulnerabilities are addressed and remediated without delay, including by providing security updates.",
       "judgement": "partial",
       "rules": ["vuln.unreviewed_high", "vuln.remediation_available"],
-      "manual_evidence": "Triage decisions for each high or critical finding, and the release dates of the fixes."
+      "manual_evidence": "Triage decisions for each high or critical finding, and the release dates of the fixes.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part II point 2, EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P2-3",
       "clause": "Annex I, Part II, point 3",
       "title": "Regular testing and review",
-      "requirement": "The product is tested and reviewed for security at regular intervals.",
+      "requirement": "The product's security is tested and reviewed effectively and regularly.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Test plans, test reports and their dates."
+      "manual_evidence": "Test plans, test reports and their dates.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part II point 3, EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P2-4",
       "clause": "Annex I, Part II, point 4",
       "title": "Public disclosure of fixed vulnerabilities",
-      "requirement": "Fixed vulnerabilities are disclosed publicly with advisories that describe them and the fix.",
+      "requirement": "After a security update is available, fixed vulnerabilities are disclosed publicly with information about them and the fix.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "Published advisories and their dates."
+      "manual_evidence": "Published advisories and their dates.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part II point 4, EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P2-5",
       "clause": "Annex I, Part II, point 5",
       "title": "Coordinated vulnerability disclosure policy",
-      "requirement": "A policy for coordinated disclosure of vulnerabilities is in place.",
+      "requirement": "A policy for coordinated vulnerability disclosure is put in place and enforced.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "The published disclosure policy."
+      "manual_evidence": "The published disclosure policy.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part II point 5, EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P2-6",
       "clause": "Annex I, Part II, point 6",
       "title": "Contact point for vulnerability reports",
-      "requirement": "A contact address is published for reporting vulnerabilities.",
+      "requirement": "Information sharing about potential vulnerabilities is facilitated, including a published contact address for reports.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "The published contact address."
+      "manual_evidence": "The published contact address.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part II point 6, EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P2-7",
       "clause": "Annex I, Part II, point 7",
       "title": "Secure distribution of updates",
-      "requirement": "Security updates are distributed in a way that protects their integrity and authenticity.",
+      "requirement": "Mechanisms distribute security updates securely, so that vulnerabilities are fixed or mitigated in a timely manner.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "The update distribution design and its signing keys."
+      "manual_evidence": "The update distribution design and its signing keys.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part II point 7, EUR-Lex HTML read 2026-12-08"
     },
     {
       "id": "CRA-P2-8",
       "clause": "Annex I, Part II, point 8",
       "title": "Free security updates with advisories",
-      "requirement": "Security updates are provided free of charge with advisory messages that tell users what to do.",
+      "requirement": "Security updates are disseminated without delay and free of charge unless agreed otherwise, with advisory messages for users.",
       "judgement": "manual",
       "rules": [],
-      "manual_evidence": "The support policy and a sample advisory."
+      "manual_evidence": "The support policy and a sample advisory.",
+      "verified": true,
+      "verified_against": "Regulation (EU) 2024/2847, Annex I Part II point 8, EUR-Lex HTML read 2026-12-08"
     }
   ]
 }

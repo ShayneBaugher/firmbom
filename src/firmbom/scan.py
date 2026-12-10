@@ -47,6 +47,8 @@ class ScanResult:
     vulnerabilities: dict[str, Any] | None = None
     # kernel configurations found in the image (enabled and not-set options), for kernel configuration VEX
     kernel_configs: list[dict[str, Any]] = field(default_factory=list)
+    # what the applicability checks read (firmbom.applic.facts): kernel symbols, platform, imports, services
+    applicability_facts: dict[str, Any] = field(default_factory=dict)
     # exploit mitigations over the image's ELF files (hardening_overview)
     hardening: dict[str, Any] = field(default_factory=dict)
     # preset accounts, password hash schemes and SSH keys (firmbom.credentials)
@@ -61,15 +63,22 @@ class ScanResult:
     toolchain: dict[str, Any] = field(default_factory=dict)
 
 
-def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None) -> dict[str, Any]:
+def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None = None,
+                          applicability: str = "standard", trust_configured: bool = False) -> dict[str, Any]:
     """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
+    from .applic.facts import from_doc
     from .vulns.db import meta, open_db
     from .vulns.match import match_all, subjects_from_components
 
     con = open_db(vulndb)
     try:
         subs, osinfo = subjects_from_components(res.components)
-        out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, **osinfo)
+        facts = from_doc({"kernel_configs": res.kernel_configs, "applicability_facts": res.applicability_facts,
+                          "root": {"properties": dict(res.root.properties)}, "dependencies": res.dependencies,
+                          "components": [{"bom_ref": c.bom_ref, "files": list(c.files),
+                                          "properties": dict(c.properties)} for c in res.components]})
+        out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, applicability=applicability,
+                        facts=facts, trust_configured=trust_configured, **osinfo)
         out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
     finally:
         con.close()
@@ -518,7 +527,8 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
 def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
          isolate: bool = True, known_files: dict[str, Any] | None = None,
          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
-         exclude: tuple[Path, ...] = (), *, deep_extract: bool = False) -> ScanResult:
+         exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
+         openwrt_packs: list[Path] | None = None) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -536,7 +546,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
             bids = {n.sha256: b for n in view.leaf_files() if n.fmt == "elf" and n.sha256
                     for b in [(facts.elf(n) or {}).get("build_id")] if b}
         known_c = known_candidates(view.leaf_files(), known_files,
-                                   [n for n in view.tree.nodes if n.kind == "symlink"], bids)
+                                   [n for n in view.tree.nodes if n.kind == "symlink"], bids,
+                                   arch_of=lambda n: (facts.elf(n) or {}).get("arch") or "")
         cands.extend(known_c)
     if debuginfod:
         from .debuginfod import candidates as debuginfod_candidates
@@ -544,6 +555,14 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         # that debuginfod's archive names leave out)
         named = {f for c in (known_c if known_files else []) if c.version for f in c.files}
         cands.extend(debuginfod_candidates(view, facts, debuginfod, debuginfod_cache, errors, skip=named))
+    # OpenWrt images that state their release: the official feed's file list names the package of each ELF file
+    # (after the owners above, which it leaves alone; it never replaces a stated version)
+    from .analyze import openwrt_index as owi
+    try:
+        cands.extend(owi.candidates(view, cands, owi.load(extra=openwrt_packs or ())))
+    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
+        log.exception("OpenWrt file-list lookup failed")
+        errors.append({"where": "openwrt index", "error": f"{type(e).__name__}: {e}"[:500]})
     comps, extra, images = _compose_images(view, facts, cands)
     root = _root_component(input_path, tree, comps, exclude)
     errors.extend(facts.errors)
@@ -600,7 +619,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
                                               for p, i in plat["raw_images"][:16])
     res = ScanResult(root=root, components=comps, dependencies=extra["dependencies"], file_owner=extra["file_owner"],
                      tree=tree, info=info, coverage=cov, errors=errors, images=images,
-                     kernel_configs=list(facts.kernel_configs))
+                     kernel_configs=list(facts.kernel_configs), applicability_facts=dict(facts.applicability))
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
     from .credentials import overview as credentials_overview
     from .secrets import overview as secrets_overview
@@ -654,10 +673,12 @@ def completeness(res: ScanResult) -> list[str]:
     return out
 
 
-def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bool = False) -> dict[str, Path]:
+def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bool = False,
+                  cdx_version: str = "1.6") -> dict[str, Path]:
     from .output.cyclonedx import to_cyclonedx
     from .output.report import to_html
     from .output.spdx import to_spdx
+    from .output.spdx3 import to_spdx3
 
     outdir.mkdir(parents=True, exist_ok=True)
     written: dict[str, Path] = {}
@@ -667,14 +688,19 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
     if "cyclonedx" in formats:
         p = outdir / "sbom.cdx.json"
         vulns = res.vulnerabilities["findings"] if res.vulnerabilities else None
-        p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns), indent=1),
-                     encoding="utf-8")
+        p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns,
+                                             spec_version=cdx_version), indent=1), encoding="utf-8")
         written["cyclonedx"] = p
     if "spdx" in formats:
         p = outdir / "sbom.spdx.json"
         p.write_text(json.dumps(to_spdx(res.components, res.root, res.dependencies, res.root.name, res.info), indent=1),
                      encoding="utf-8")
         written["spdx"] = p
+    if "spdx3" in formats:
+        p = outdir / "sbom.spdx3.json"
+        p.write_text(json.dumps(to_spdx3(res.components, res.root, res.dependencies, res.root.name, res.info),
+                                indent=1), encoding="utf-8")
+        written["spdx3"] = p
     if "json" in formats:
         p = outdir / "scan.json"
         p.write_text(json.dumps({
@@ -691,6 +717,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             **({"weaknesses": res.weaknesses} if res.weaknesses.get("findings") or res.weaknesses.get("analysis")
                else {}),
             **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
+            **({"applicability_facts": res.applicability_facts} if res.applicability_facts else {}),
             **({"toolchain": res.toolchain} if res.toolchain else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),
@@ -701,6 +728,18 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
         p = outdir / "vulnerabilities.csv"
         p.write_text(findings_csv(res.vulnerabilities["findings"]), encoding="utf-8", newline="")
         written["csv"] = p
+    if res.vulnerabilities and ("openvex" in formats or "csaf" in formats):
+        from .output.docid import _input_key, document_time
+        from .vex_io import entries_from_findings, revise, write_document
+        comps = {c.bom_ref: {"name": c.name, "version": c.version, "purl": c.purl, "cpe": c.cpe,
+                             "hashes": c.hashes} for c in res.components}
+        entries, vmeta = revise(entries_from_findings(res.vulnerabilities["findings"], comps), None, None,
+                                document_time(res.root), _input_key(res.root))
+        for fmt, name in (("openvex", "vex.openvex.json"), ("csaf", "vex.csaf.json")):
+            if fmt in formats:
+                p = outdir / name
+                p.write_text(write_document(fmt, entries, vmeta), encoding="utf-8", newline="\n")
+                written[fmt] = p
     if "tree" in formats:
         p = outdir / "tree.jsonl"
         with open(p, "w", encoding="utf-8") as f:

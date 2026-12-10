@@ -73,6 +73,17 @@ def technique(method: str) -> str:
     return TECHNIQUE.get(method.split(":", 1)[0], "other")
 
 
+def ordered(components: list[Component]) -> list[Component]:
+    """Components in bom-ref order: writers never depend on the order the composer produced them in."""
+    return sorted(components, key=lambda c: c.bom_ref)
+
+
+def ordered_evidence(c: Component) -> list:
+    """A component's evidence in a fixed order (method, location, detail, quote, confidence)."""
+    return sorted(c.evidence, key=lambda e: (e.method, e.location or "", e.detail or "", e.quote or "",
+                                              e.confidence))
+
+
 def _licenses(lics: list[str], ack: str | None = None) -> list[dict[str, Any]]:
     """One SPDX id per entry when every declared licence is a single id (or a named text); otherwise one
     expression for all of them (CycloneDX forbids mixing an expression with other entries), free texts as
@@ -122,7 +133,7 @@ def component_json(c: Component, max_occurrences: int = 200) -> dict[str, Any]:
     if c.hashes.get("SHA-256"):
         d["hashes"] = [{"alg": "SHA-256", "content": c.hashes["SHA-256"]}]
     # declared: package metadata the supplier wrote says so; concluded: firmbom inferred it from the identity
-    ack = "declared" if any(technique(e.method) == "manifest-analysis" for e in c.evidence) else "concluded"
+    ack = "declared" if any(technique(e.method) == "manifest-analysis" for e in ordered_evidence(c)) else "concluded"
     lic = _licenses(c.licenses, ack)
     if lic:
         d["licenses"] = lic
@@ -148,20 +159,20 @@ def component_json(c: Component, max_occurrences: int = 200) -> dict[str, Any]:
         props.append({"name": "firmbom:file_count", "value": str(len(c.files))})
     d["properties"] = props
     methods: dict[str, float] = {}
-    for e in c.evidence:
+    for e in ordered_evidence(c):
         t = technique(e.method)
         methods[t] = max(methods.get(t, 0.0), e.confidence)
     identity = {
         "field": "purl" if c.purl else "name",
         "confidence": c.confidence,
         "methods": [{"technique": t, "confidence": round(cf, 3),
-                     "value": "; ".join(f"{e.method}: {e.quote or e.detail}" for e in c.evidence if technique(e.method) == t)[:1000]}
+                     "value": "; ".join(f"{e.method}: {e.quote or e.detail}" for e in ordered_evidence(c) if technique(e.method) == t)[:1000]}
                     for t, cf in sorted(methods.items(), key=lambda x: -x[1])],
     }
     if c.purl:
         identity["concludedValue"] = c.purl
     occ = []
-    for f in c.files[:max_occurrences]:
+    for f in sorted(c.files)[:max_occurrences]:
         occ.append({"location": f})
     d["evidence"] = {"identity": [identity]}
     if occ:
@@ -194,8 +205,15 @@ def _nest_contained(components: list[Component], js: dict[str, dict[str, Any]]) 
     return [js[c.bom_ref] for c in components if c.bom_ref not in nested]
 
 
+SPEC_VERSIONS = ("1.6", "1.7")  # --cdx-version; 1.6 stays the default
+
+
 def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, list[str]],
-                 scan_info: dict[str, Any], vulnerabilities: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+                 scan_info: dict[str, Any], vulnerabilities: list[dict[str, Any]] | None = None,
+                 spec_version: str = "1.6") -> dict[str, Any]:
+    if spec_version not in SPEC_VERSIONS:
+        raise ValueError(f"unsupported CycloneDX version {spec_version!r} (choose from {', '.join(SPEC_VERSIONS)})")
+    components = ordered(components)
     now = document_time(root)
     by_ref = {c.bom_ref: c for c in components}
     comps_json = _nest_contained(components, {c.bom_ref: component_json(c) for c in components})
@@ -208,12 +226,13 @@ def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, l
     root_json.pop("evidence", None)
     doc = {
         "bomFormat": "CycloneDX",
-        "specVersion": "1.6",
+        "specVersion": spec_version,
         "serialNumber": f"urn:uuid:{document_uuid(root, 'cyclonedx')}",
         "version": 1,
         "metadata": {
             "timestamp": now,
             "lifecycles": [{"phase": "post-build"}],
+            "authors": [{"name": f"firmbom {__version__} (automated analysis; no human author)"}],
             "tools": {"components": [{"type": "application", "name": "firmbom", "version": __version__}]},
             "component": root_json,
             "properties": [{"name": f"firmbom:scan:{k}", "value": str(v)} for k, v in scan_info.items()],

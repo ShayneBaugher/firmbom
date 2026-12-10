@@ -60,8 +60,11 @@ def test_cyclonedx_affects_lists_the_candidates_as_a_range(tmp_path):
 
     r = match_all(_con(tmp_path), [_lib(("2.4", "2.6"))])
     vulns = cdx_vulnerabilities(r["findings"])
+    # no version established: the status is unknown, and the analysis says the release is not determined
     assert vulns[0]["affects"] == [{"ref": "a", "versions": [{"range": "vers:generic/2.4|2.6",
-                                                              "status": "affected"}]}]
+                                                              "status": "unknown"}]}]
+    assert vulns[0]["analysis"] == {"state": "in_triage",
+                                    "detail": "matched on candidate versions 2.4, 2.6; release not determined"}
 
 
 def test_possible_versions_property_reaches_the_subject():

@@ -8,8 +8,10 @@ Attribution of reports to truth packages:
 - firmbom: a finding (CVE id, owning component) is attributed to every counted truth package that owns an ELF
   file of that component (tree.jsonl ``component`` -> ELF files of the package). Findings on components that own
   no counted package are "unmapped" and are not counted as false positives.
-- baselines (grype, trivy): a report (CVE, artifact name, artifact version) is attributed to counted packages whose
-  name (or source name) matches and whose version equals the installed binary version or source version.
+- baselines (grype, trivy): a report on a binary found by file content (grype's binary cataloger) is attributed,
+  like firmbom's, to the counted packages that own the file it names; a report on a package-database entry is
+  attributed to counted packages whose name (or source name) matches and whose version equals the installed binary
+  version or source version.
 
 Primary metrics exclude the tracker's ``unimportant`` set from both truth and reports (they are a separate set);
 the variant with them included in the truth is reported too.
@@ -31,12 +33,37 @@ from typing import Any
 from bench import common, scorecard
 from bench.corpora import F as corpus_f
 from bench.scorers.A import extract_volume, load_firmbom, name_matches, _trivy_cache
+from bench.scorers.A import _owners as a_owners, _phantoms as a_phantoms, _phantoms_scanfiles as a_phantoms_sf
+from bench.scorers import _measure as ms
 
 CORPUS = "F"
 A_CORPUS = "A"
 BASELINES = ("grype", "trivy")
 # the vulnerability database firmbom scores with; FIRMBOM_F_VULNDB overrides it (for an extended copy)
 VULNDB = os.environ.get("FIRMBOM_F_VULNDB") or r"D:\firmbom-work\tmp\vulndb-all.sqlite"
+
+
+# image architecture names (Docker platform style) -> the distribution's own architecture names
+_DEB_ARCH = {"386": "i386", "armv7": "armhf", "ppc64le": "ppc64el"}
+
+
+def _known_files_args(item: str) -> list[str]:
+    """``--known-files`` for an item when FIRMBOM_F_KNOWN_FILES_DIR names one or more directories (separated by
+    the platform's path separator) of known-file databases. Each directory gives ``<release>.json`` (every
+    architecture, e.g. debian12.json) and/or ``<release>-<arch>.json`` (e.g. debian12-i386.json for
+    debian12-386). A directory with neither is an error: no silent run without its database. Unset: no argument."""
+    dirs = [d for d in (os.environ.get("FIRMBOM_F_KNOWN_FILES_DIR") or "").split(os.pathsep) if d]
+    if not dirs:
+        return []
+    release, _, arch = item.partition("-")  # debian12-amd64 -> debian12, amd64; ubuntu2204-armv7 -> ubuntu2204
+    names = [f"{release}.json", f"{release}-{_DEB_ARCH.get(arch, arch)}.json"]
+    found: list[str] = []
+    for d in dirs:
+        here = [str(Path(d) / n) for n in names if (Path(d) / n).exists()]
+        if not here:
+            raise FileNotFoundError(f"no known-file database for {item} in {d} (looked for {', '.join(names)})")
+        found += here
+    return ["--known-files", *found]
 
 
 def _items(split: str) -> list[tuple[str, Path, Path]]:
@@ -46,8 +73,12 @@ def _items(split: str) -> list[tuple[str, Path, Path]]:
             if common.split_of(CORPUS, i) == split and common.split_of(A_CORPUS, i) == split]
 
 
-def _a_truth(item: str) -> dict[str, Any]:
-    return json.loads((common.corpus_dir(A_CORPUS) / "items" / item / "truth.json").read_text(encoding="utf-8"))
+def _a_truth(item: str) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """A's truth for the item, with the usr-merge ELF repair of ``measure.repair_truth`` (M5), and the packages the
+    repair changed."""
+    item_dir = common.corpus_dir(A_CORPUS) / "items" / item
+    truth = json.loads((item_dir / "truth.json").read_text(encoding="utf-8"))
+    return ms.repair_truth(truth, item_dir / "rootfs-nodb.tar")
 
 
 def _counted(truth: dict[str, Any]) -> list[dict[str, Any]]:
@@ -57,11 +88,14 @@ def _counted(truth: dict[str, Any]) -> list[dict[str, Any]]:
 def _truth_sets(vt: dict[str, Any], pkg: dict[str, Any], include_unimportant: bool) -> tuple[set[str], set[str]]:
     """(truth CVEs, excluded CVEs) for one counted package."""
     sp = vt["source_packages"].get(pkg["source"]) or {}
-    affected = set(sp.get("affected", []))
-    unimportant = set(sp.get("unimportant", []))
+    # only CVE ids are scored: a tracker's temporary ids (TEMP-...) name no CVE, and tool reports are read by CVE id
+    affected = {c for c in sp.get("affected", []) if c.startswith("CVE-")}
+    unimportant = {c for c in sp.get("unimportant", []) if c.startswith("CVE-")}
+    # the tracker has not decided these: a report of one is neither right nor wrong
+    undetermined = {c for c in sp.get("undetermined", []) if c.startswith("CVE-")} - affected - unimportant
     if include_unimportant:
-        return affected | unimportant, set()
-    return affected, unimportant
+        return affected | unimportant, undetermined
+    return affected, unimportant | undetermined
 
 
 def _metrics(reports: dict[str, set[str]], counted: list[dict[str, Any]], vt: dict[str, Any],
@@ -85,6 +119,13 @@ def _metrics(reports: dict[str, set[str]], counted: list[dict[str, Any]], vt: di
 
 
 def _firmbom_reports(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str, set[str]], int]:
+    """Attributed reports per truth package, and the number of unmapped findings."""
+    reports, unmapped_rows = _attributed(run, counted)
+    return reports, len(unmapped_rows)
+
+
+def _attributed(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str, set[str]], list[tuple[str, str, str]]]:
+    """Attributed reports per truth package, and the unmapped findings as (CVE, component name, component ref)."""
     scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
     findings = (scan.get("vulnerabilities") or {}).get("findings") or []
     _, owner = load_firmbom(run)
@@ -95,35 +136,74 @@ def _firmbom_reports(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str
             if ref is not None:
                 comp_to_pkgs.setdefault(ref, set()).add(p["name"])
     reports: dict[str, set[str]] = {}
-    unmapped = 0
+    unmapped: list[tuple[str, str, str]] = []
     for fd in findings:
         cve = fd.get("id", "")
         if not cve.startswith("CVE-"):
             continue
-        pkgs = comp_to_pkgs.get(fd.get("component"), set())
+        # one finding names every component it applies to in ``affects`` (the binary packages of one source share a
+        # finding); ``component`` is only the first of them
+        refs = {fd.get("component"), *(fd.get("affects") or [])}
+        pkgs = set().union(*(comp_to_pkgs.get(r, set()) for r in refs))
         if not pkgs:
-            unmapped += 1
+            unmapped.append((cve, fd.get("name") or "", fd.get("component") or ""))
         for name in pkgs:
             reports.setdefault(name, set()).add(cve)
     return reports, unmapped
 
 
+def _f_analysis(truth: dict[str, Any], counted: list[dict[str, Any]], vt: dict[str, Any],
+                reports: dict[str, set[str]], unmapped: list[tuple[str, str, str]], idx: dict[str, Any],
+                owner: dict[str, str]) -> list[str]:
+    """M2: one cause per missed truth CVE (strict variant). A CVE is ``not_mapped_to_vuln_source`` when firmbom
+    names it on a component of the package's own name that maps to no counted package; otherwise the package-level
+    cause decides (see ``measure.package_cause``)."""
+    causes: list[str] = []
+    for p in counted:
+        truth_set, _ = _truth_sets(vt, p, False)
+        missing = truth_set - reports.get(p["name"], set())
+        if not missing:
+            continue
+        unmapped_cves: set[str] = set()
+        for cve, name, _ref in unmapped:
+            if name_matches(p, name):
+                unmapped_cves.add(cve)
+        owners = a_owners(p, p.get("elf_files") or [], owner, idx, idx)
+        named_exist = any(name_matches(p, c.get("name")) for c in idx.values())
+        pkg_cause = ms.package_cause(True, owners, named_exist)
+        causes += ["not_mapped_to_vuln_source" if cve in unmapped_cves else pkg_cause for cve in sorted(missing)]
+    return causes
+
+
 def _baseline_reports(tool: str, raw: Path, counted: list[dict[str, Any]]) -> dict[str, set[str]]:
     doc = json.loads(raw.read_text(encoding="utf-8"))
-    rows: list[tuple[str, str | None, str | None, str]] = []  # cve, artifact name, artifact version, source?
+    # cve, artifact name, artifact version, source version, file paths the tool located the artifact at
+    rows: list[tuple[str, str | None, str | None, str, list[str]]] = []
     if tool == "grype":
         for m in doc.get("matches", []):
             vid = (m.get("vulnerability") or {}).get("id", "")
             art = m.get("artifact") or {}
-            rows.append((vid, art.get("name"), art.get("version"), ""))
+            paths = [loc.get("path") for loc in art.get("locations") or [] if loc.get("path")]
+            # a binary-cataloger artifact is attributed the way firmbom's findings are: to the packages that own the
+            # file it was found in (its version is the upstream one, never the packaged version)
+            rows.append((vid, art.get("name"), art.get("version"), "", paths if art.get("type") == "binary" else []))
     elif tool == "trivy":
         for r in doc.get("Results", []) or []:
             for v in r.get("Vulnerabilities", []) or []:
                 rows.append((v.get("VulnerabilityID", ""), v.get("PkgName"), v.get("InstalledVersion"),
-                             v.get("SrcVersion") or ""))
+                             v.get("SrcVersion") or "", []))
+    owner: dict[str, set[str]] = {}
+    for p in counted:
+        for f in p.get("elf_files", []):
+            owner.setdefault(f, set()).add(p["name"])
     reports: dict[str, set[str]] = {}
-    for cve, name, ver, src_ver in rows:
+    for cve, name, ver, src_ver, paths in rows:
         if not cve.startswith("CVE-"):
+            continue
+        if paths:
+            for path in paths:
+                for pkg in owner.get(path, ()):
+                    reports.setdefault(pkg, set()).add(cve)
             continue
         for p in counted:
             if not name_matches(p, name):
@@ -211,18 +291,48 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     base_key = _baseline_key()
     per_item: dict[str, Any] = {}
     agg: dict[str, dict[str, Any]] = {}
+    all_causes: list[str] = []
+    cve_findings_total = unscored_total = 0
+    unscored_by_name: dict[str, dict[str, Any]] = {}
+    binaries_total = phantom_total = phantom_majority_total = phantom_sf_total = 0
+    phantom_examples: list[dict[str, Any]] = []
+    repairs: dict[str, list[dict[str, Any]]] = {}
     for item, img, vt_path in _items(split):
-        truth = _a_truth(item)
+        truth, repaired = _a_truth(item)
+        repairs[item] = repaired
         counted = _counted(truth)
         vt = json.loads(vt_path.read_text(encoding="utf-8"))
         recent = {c for c, d in vt.get("published", {}).items() if d and dt.date.fromisoformat(d[:10]) >= cutoff}
         run = common.runs_dir(CORPUS, "firmbom", commit) / item
         if not (run / "scan.json").exists():
-            common.run_firmbom(img, run, args=["--vulndb", VULNDB])
-        reports, unmapped = _firmbom_reports(run, counted)
+            common.run_firmbom(img, run, args=["--vulndb", VULNDB] + _known_files_args(item))
+        reports, unmapped_rows = _attributed(run, counted)
+        unmapped = len(unmapped_rows)
+        scan_doc = ms.load_scan(run)
+        idx = ms.component_index(scan_doc)
+        _, owner = load_firmbom(run)
+        all_causes += _f_analysis(truth, counted, vt, reports, unmapped_rows, idx, owner)
+        phantoms, phantom_majority = a_phantoms(truth, idx, owner)
+        phantoms_sf = a_phantoms_sf(truth, idx)
+        phantom_sf_total += len(phantoms_sf)
+        n_cve = sum(1 for fd in (scan_doc.get("vulnerabilities") or {}).get("findings") or []
+                    if str(fd.get("id", "")).startswith("CVE-"))
+        cve_findings_total += n_cve
+        unscored_total += unmapped
+        for cve, name, _ref in unmapped_rows:
+            slot = unscored_by_name.setdefault(name or "?", {"findings": 0, "cves": set()})
+            slot["findings"] += 1
+            slot["cves"].add(cve)
+        binaries = int(truth.get("elf_file_count", 0))
+        binaries_total += binaries
+        phantom_total += len(phantoms)
+        phantom_majority_total += phantom_majority
+        phantom_examples.extend(dict(ph, item=item) for ph in phantoms)
         raws = _run_grype_trivy(item, img.parent, base_key)
         base = {t: _baseline_reports(t, raws[t], counted) for t in BASELINES}
-        det: dict[str, Any] = {"counted": len(counted), "unmapped_findings": unmapped}
+        det: dict[str, Any] = {"counted": len(counted), "unmapped_findings": unmapped, "cve_findings": n_cve,
+                               "binaries": binaries, "phantoms": phantoms,
+                               "phantom_majority_variant": phantom_majority}
         for variant, inc in (("strict", False), ("with_unimportant", True)):
             fb = _metrics(reports, counted, vt, inc, recent)
             det[f"firmbom_{variant}"] = fb
@@ -255,9 +365,28 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         # None (not measured) when no truth CVE has a known publication date in the tuning split
         "F.unanalysed_cve_coverage": fb["recent_coverage"],
         "F.margin_vs_best_open": fb["f1"] - best_base_f1,
+        # M3: phantom components per 100 binaries (A's rule, on F's images and runs)
+        "F.phantom_per_100_binaries": ms.phantom_metric(phantom_total, binaries_total),
+        # variant: the file list each component reports in scan.json (see A._phantoms_scanfiles)
+        "F.phantom_scanfiles_per_100_binaries": ms.phantom_metric(phantom_sf_total, binaries_total),
+        # M5: firmbom CVE findings whose component maps to no counted package (not scored either way)
+        "F.unscored_findings_share": (round(unscored_total / cve_findings_total, 4) if cve_findings_total else None),
     }
+    top_unscored = sorted(({"component": k, "findings": v["findings"], "cves": len(v["cves"])}
+                           for k, v in unscored_by_name.items()), key=lambda r: (-r["findings"], r["component"]))
     scorecard.save_result(split, commit, "F", metrics, {
         "items": sorted(per_item), "strict": strict, "with_unimportant": variant_all, "baseline_runs": base_key,
         "per_item": per_item, "cutoff": cutoff.isoformat(),
+        "miss_causes": ms.cause_table(all_causes),
+        "miss_definition": "one per truth CVE missed by firmbom in the strict variant (package-attributed)",
+        "truth_repairs": {k: v for k, v in repairs.items() if v},
+        "binaries": binaries_total, "phantoms": phantom_total,
+        "phantom_majority_variant_per_100": ms.phantom_metric(phantom_majority_total, binaries_total),
+        "phantom_examples": phantom_examples,
+        "unscored": {"cve_findings": cve_findings_total, "unmapped": unscored_total,
+                     "share": metrics["F.unscored_findings_share"], "top_components": top_unscored[:15],
+                     "rule": "a finding is unscored when its component owns no ELF file of a counted package "
+                             "(tree.jsonl owner); a component whose scan.json file list differs from the tree owner "
+                             "is therefore unscored"},
         "note": "unanalysed coverage uses the Ubuntu OSV published date; CVEs without a date are excluded"})
     return metrics

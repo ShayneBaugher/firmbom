@@ -44,6 +44,9 @@ CREATE TABLE advisory(id TEXT PRIMARY KEY, aliases TEXT, summary TEXT, severity 
 CREATE TABLE kfile(cve TEXT, path TEXT);
 CREATE TABLE kver(cve TEXT PRIMARY KEY, data TEXT);
 CREATE TABLE cpe_platform(cve TEXT, vendor TEXT, product TEXT, platforms TEXT);
+-- platforms a CVE is conditional on, per vulnerable product, for the CVEs that have such a condition:
+-- one row per NVD configuration; platforms '' = that configuration has none (the product is affected anywhere)
+CREATE TABLE env(cve TEXT, vendor TEXT, product TEXT, platforms TEXT);
 CREATE TABLE kevx(cve TEXT PRIMARY KEY, due TEXT, ransomware TEXT);
 CREATE TABLE exploit(cve TEXT, source TEXT, ref TEXT, title TEXT);
 CREATE TABLE eol(product TEXT, cycle TEXT, eol_from TEXT, release_date TEXT, latest TEXT, PRIMARY KEY(product, cycle));
@@ -51,6 +54,7 @@ CREATE TABLE eol(product TEXT, cycle TEXT, eol_from TEXT, release_date TEXT, lat
 INDEXES = """
 CREATE INDEX cpe_pv ON cpe(product, vendor);
 CREATE INDEX cpe_platform_cve ON cpe_platform(cve);
+CREATE INDEX env_cve ON env(cve);
 CREATE INDEX osv_en ON osv(ecosystem, name);
 CREATE INDEX kfile_cve ON kfile(cve);
 CREATE INDEX exploit_cve ON exploit(cve);
@@ -341,6 +345,38 @@ def _nvd_rows(item: dict):
     return cve, cpes, kfiles, kver, cplat
 
 
+def _nvd_env(item: dict) -> list[tuple]:
+    """(cve, vendor, product, platforms) rows: what each vulnerable product must be running on, per NVD
+    configuration ("cpe:... vulnerable" AND "cpe:... not vulnerable": the second is the platform). Only for a
+    CVE with at least one such condition; its unconditional configurations are kept too (platforms ''), so a
+    product with one of those is known to be affected anywhere."""
+    cid = item.get("id")
+    rows: set[tuple] = set()
+    conditional = False
+    for conf in item.get("configurations") or []:
+        vuln: set[tuple[str, str]] = set()
+        plat: set[str] = set()
+        clean = True
+        for node in conf.get("nodes") or []:
+            if node.get("negate"):
+                clean = False  # "not running on X": not modelled, so this configuration conditions nothing
+                continue
+            for m in node.get("cpeMatch") or []:
+                p = _split_cpe(m.get("criteria") or "")
+                if p is None:
+                    continue
+                if m.get("vulnerable"):
+                    if p[2] != "h":
+                        vuln.add((p[3], p[4]))
+                else:
+                    plat.add(f"{p[2]}:{p[3]}:{p[4]}")
+        cond = clean and plat and str(conf.get("operator") or "").upper() == "AND"
+        conditional = conditional or bool(cond and vuln)
+        for v, pr in vuln:
+            rows.add((cid, v, pr, ",".join(sorted(plat)) if cond else ""))
+    return sorted(rows) if conditional else []
+
+
 # ---------------------------------------------------------------------------------------------------------------
 # OSV
 
@@ -525,7 +561,7 @@ def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | Non
 def _populate(con, nvd, osv, kev, epss, progress, exploitdb=None, msf=None, eol=None, cve5=None,
               scratch=None) -> dict[str, int]:
     con.executescript(SCHEMA)
-    counts = {"cve": 0, "cpe": 0, "kfile": 0, "osv": 0, "kev": 0, "epss": 0, "exploit": 0, "eol": 0}
+    counts = {"cve": 0, "cpe": 0, "kfile": 0, "env": 0, "osv": 0, "kev": 0, "epss": 0, "exploit": 0, "eol": 0}
     meta = {"schema": SCHEMA_VERSION}
     # the feed files' provenance (URL, retrieval date, sha256, size, rows), written once per feed
     prov: dict[str, str] = {}
@@ -541,13 +577,14 @@ def _populate(con, nvd, osv, kev, epss, progress, exploitdb=None, msf=None, eol=
             if ts:
                 meta[f"nvd:{Path(path).name}"] = ts
         with _open_text(Path(path)) as f:
-            batch_c, batch_p, batch_k, batch_v, batch_pl = [], [], [], [], []
+            batch_c, batch_p, batch_k, batch_v, batch_pl, batch_e = [], [], [], [], [], []
             for item in _iter_json_array(f):
                 if (item.get("vulnStatus") or "").lower() == "rejected":
                     continue
                 c, p, k, kv, pl = _nvd_rows(item)
                 batch_v.extend(kv)
                 batch_pl.extend(pl)
+                batch_e.extend(_nvd_env(item))
                 batch_c.append(c)
                 batch_p.extend(p)
                 batch_k.extend(k)
@@ -559,10 +596,12 @@ def _populate(con, nvd, osv, kev, epss, progress, exploitdb=None, msf=None, eol=
                     con.executemany("INSERT INTO kfile VALUES (?,?)", batch_k)
                     con.executemany("INSERT OR REPLACE INTO kver VALUES (?,?)", batch_v)
                     con.executemany("INSERT INTO cpe_platform VALUES (?,?,?,?)", batch_pl)
+                    con.executemany("INSERT INTO env VALUES (?,?,?,?)", batch_e)
                     counts["cve"] += len(batch_c)
                     counts["cpe"] += len(batch_p)
                     counts["kfile"] += len(batch_k)
-                    batch_c, batch_p, batch_k, batch_v, batch_pl = [], [], [], [], []
+                    counts["env"] += len(batch_e)
+                    batch_c, batch_p, batch_k, batch_v, batch_pl, batch_e = [], [], [], [], [], []
                     if progress:
                         progress(f"nvd {counts['cve']} CVEs")
             con.executemany("INSERT OR REPLACE INTO cve(id,published,modified,status,description,cvss3_score,"
@@ -572,9 +611,11 @@ def _populate(con, nvd, osv, kev, epss, progress, exploitdb=None, msf=None, eol=
             con.executemany("INSERT INTO kfile VALUES (?,?)", batch_k)
             con.executemany("INSERT OR REPLACE INTO kver VALUES (?,?)", batch_v)
             con.executemany("INSERT INTO cpe_platform VALUES (?,?,?,?)", batch_pl)
+            con.executemany("INSERT INTO env VALUES (?,?,?,?)", batch_e)
             counts["cve"] += len(batch_c)
             counts["cpe"] += len(batch_p)
             counts["kfile"] += len(batch_k)
+            counts["env"] += len(batch_e)
         if counts["cve"] == before:
             raise ValueError(f"{path}: no usable CVE records")
         prov[f"source:{Path(path).name}"] = _provenance(Path(path), counts["cve"] - before)

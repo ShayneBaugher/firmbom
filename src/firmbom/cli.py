@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import os
 import shutil
 import sys
 import tempfile
@@ -43,6 +44,11 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         limits.max_depth = a.max_depth
     if a.max_bytes:
         limits.max_total_bytes = int(a.max_bytes * (1 << 30))
+    openwrt_packs = [Path(p) for p in (getattr(a, "openwrt_index", None) or [])]
+    for p in openwrt_packs:
+        if not p.is_file():
+            print(f"firmbom: {p}: no such OpenWrt index pack", file=sys.stderr)
+            return 2
     known = None
     if getattr(a, "known_files", None):
         from .known_files import load as kb_load, merge as kb_merge
@@ -67,15 +73,16 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     try:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known,
                    debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None,
-                   exclude=(out,), deep_extract=a.deep_extract)
+                   exclude=(out,), deep_extract=a.deep_extract, openwrt_packs=openwrt_packs)
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
-                match_vulnerabilities(res, Path(a.vulndb), vex=_load_vex(a.vex))
+                match_vulnerabilities(res, Path(a.vulndb), vex=_load_vex(a.vex), applicability=a.applicability,
+                                      trust_configured=a.trust_configured)
             except (OSError, ValueError) as exc:
                 print(f"firmbom: {exc}", file=sys.stderr)
                 return 2
-        written = write_outputs(res, out, formats, timings=a.timings)
+        written = write_outputs(res, out, formats, timings=a.timings, cdx_version=a.cdx_version)
     finally:
         if tmp and not a.keep_work:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -126,6 +133,8 @@ def _hardening_policy(required: list[str], hardening: dict) -> int:
 # Exit status of a scan that finished and wrote its outputs, but whose result is not complete: a detector or
 # parser failed, or a limit stopped extraction. A failed policy (3) takes precedence; 2 is a usage error.
 EXIT_INCOMPLETE = 4
+# `vulns --since`: the findings are new or changed since the earlier run (a failed --fail-on policy, 3, takes precedence)
+EXIT_CHANGED = 5
 
 
 def _incomplete(res) -> list[str]:
@@ -164,13 +173,66 @@ _SEV_ORDER = ["low", "medium", "high", "critical"]
 
 
 def _load_vex(paths) -> list[dict] | None:
+    """Triage rules from VEX documents: CycloneDX VEX, OpenVEX or CSAF 2.0 (detected from the content)."""
     if not paths:
         return None
+    import json
+
+    from .vex_io import detect, rules_from_entries, read_document
     from .vulns.vex import load_vex
     rules = []
     for p in paths:
-        rules.extend(load_vex(Path(p)))
+        path = Path(p)
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        fmt = detect(doc)
+        if fmt is None:
+            raise ValueError(f"{path}: not an OpenVEX, CSAF 2.0 or CycloneDX VEX document")
+        if fmt == "cdx":
+            rules.extend(load_vex(path))
+        else:
+            entries, _meta = read_document(doc)
+            rules.extend(rules_from_entries(entries, f"vex:{path.name}"))
     return rules
+
+
+def _sbom_reference_time(path: Path) -> str:
+    """The document time of the SBOM: SOURCE_DATE_EPOCH, else the input's recorded time, else the SBOM's own time.
+    Never the clock."""
+    import json
+
+    from .vex_io import iso_time
+    sde = os.environ.get("SOURCE_DATE_EPOCH", "").strip()
+    if sde.isdigit():
+        return iso_time(int(sde))
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    mtime = str(((doc.get("root") or {}).get("properties") or {}).get("firmbom:input_mtime", ""))
+    if mtime.isdigit():
+        return iso_time(int(mtime))
+    stamp = str(((doc.get("metadata") or {}).get("timestamp")) or "")
+    if stamp:
+        return stamp if stamp.endswith("Z") else stamp + "Z"
+    return iso_time(0)
+
+
+def _previous_state(paths):
+    """Entries and document metadata of the earlier VEX documents: the newest version's metadata, and the union of
+    their statements (the first one read wins where two name the same product)."""
+    import json
+
+    from .vex_io import detect, read_document
+    entries: dict[tuple, dict] = {}
+    meta = None
+    for p in paths or []:
+        path = Path(p)
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        if detect(doc) is None:
+            raise ValueError(f"{path}: not an OpenVEX, CSAF 2.0 or CycloneDX VEX document")
+        ents, m = read_document(doc)
+        for e in ents:
+            entries.setdefault((e["vulnerability"], e["product"]["id"]), e)
+        if meta is None or (m.get("version") or 0) > (meta.get("version") or 0):
+            meta = m
+    return [entries[k] for k in sorted(entries)], meta
 
 
 def _policy(a: argparse.Namespace, findings: list[dict]) -> int:
@@ -258,6 +320,12 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
         for series, n in kbuild.write_data([Path(p) for p in a.tarballs], out).items():
             print(f"  {series}: {n} gated objects and directories")
         print(out)
+        # the same tarballs give the export and build-structure data of the kernel export check
+        from .vulns import kexports
+        xout = out.with_name("kernel_exports.json.xz")
+        for series, n in kexports.write_data([Path(p) for p in a.tarballs], xout).items():
+            print(f"  {series}: {n} source files with exports")
+        print(xout)
         return 0
     try:
         con = vdb.open_db(Path(a.db))
@@ -272,9 +340,9 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
     return 0
 
 
-def _sbom_components(path: Path) -> tuple[list[dict], list[dict]]:
-    """Components of a firmbom scan.json or a CycloneDX JSON document, in scan.json's shape, and the kernel
-    configurations a scan.json recorded."""
+def _sbom_components(path: Path) -> tuple[list[dict], list[dict], dict]:
+    """Components of a firmbom scan.json or a CycloneDX JSON document, in scan.json's shape, the kernel
+    configurations a scan.json recorded, and the scan.json itself (for the applicability facts)."""
     import json
 
     doc = json.loads(path.read_text(encoding="utf-8"))
@@ -283,17 +351,19 @@ def _sbom_components(path: Path) -> tuple[list[dict], list[dict]]:
     if doc.get("bomFormat") != "CycloneDX":
         if doc.get("bomFormat") or doc.get("spdxVersion") or not isinstance(doc.get("components"), list):
             raise ValueError("expected firmbom scan.json or CycloneDX JSON")
-        return doc["components"], doc.get("kernel_configs") or []
+        return doc["components"], doc.get("kernel_configs") or [], doc
     out = []
 
     def walk(cs):
         for c in cs or []:
             props = {p.get("name"): p.get("value") for p in c.get("properties") or []}
             out.append({"bom_ref": c.get("bom-ref") or c.get("name"), "name": c.get("name"), "version": c.get("version"),
-                        "purl": c.get("purl"), "cpe": c.get("cpe"), "type": c.get("type"), "properties": props})
+                        "purl": c.get("purl"), "cpe": c.get("cpe"), "type": c.get("type"), "properties": props,
+                        "hashes": {h.get("alg"): h.get("content") for h in c.get("hashes") or []
+                                   if isinstance(h, dict)}})
             walk(c.get("components"))
     walk(doc.get("components"))
-    return out, []
+    return out, [], {}
 
 
 def _cmd_vulns(a: argparse.Namespace) -> int:
@@ -301,9 +371,10 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
 
     from .vulns.db import meta, open_db
     from .vulns.match import match_all, subjects_from_components
+    from .vulns.since import load_previous
 
     try:
-        comps, kconfigs = _sbom_components(Path(a.sbom))
+        comps, kconfigs, doc = _sbom_components(Path(a.sbom))
         if a.kernel_config:
             from .analyze.detectors.kernel_config import config_record
             kconfigs = [r for p in a.kernel_config
@@ -315,24 +386,58 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     subs, osinfo = subjects_from_components(comps)
     if a.distro:
         osinfo = {"os_id": a.distro.split(":")[0], "os_version": a.distro.split(":", 1)[1] if ":" in a.distro else None}
+    if a.format and not a.vex_out:
+        print("firmbom: -f/--format needs --vex-out FILE", file=sys.stderr)
+        return 2
+    if a.changes_out and not a.since:
+        print("firmbom: --changes-out needs --since FILE", file=sys.stderr)
+        return 2
     try:
-        vex = _load_vex(a.vex)
+        vex = _load_vex(list(a.vex or []) + list(a.previous or []))
+        prev_entries, prev_meta = _previous_state(a.previous) if a.previous else (None, None)
+        since = load_previous(Path(a.since)) if a.since else None
     except (OSError, ValueError) as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
-    r = match_all(con, subs, kernel_configs=kconfigs, vex=vex, **osinfo)
+    from .applic.facts import from_doc
+    facts = from_doc({**doc, "components": comps})
+    facts.kernel_configs = kconfigs
+    r = match_all(con, subs, kernel_configs=kconfigs, vex=vex, applicability=a.applicability, facts=facts,
+                  trust_configured=a.trust_configured, **osinfo)
     r["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
+    changes = None
+    if since is not None:
+        from .vulns.since import diff_findings, write_changes
+        purl_of = {c["bom_ref"]: c["purl"] for c in comps if c.get("bom_ref") and c.get("purl")}
+        changes = diff_findings(since[0], r["findings"], purl_of, since[1], r["database"])
+        if a.changes_out:
+            write_changes(Path(a.changes_out), changes)
     if a.output:
         Path(a.output).write_text(json.dumps(r, indent=1), encoding="utf-8")
+    if a.format or a.previous or a.cyclonedx:
+        # the document's version and revision history; identical input gives identical documents
+        import hashlib
+
+        from .vex_io import entries_from_findings, revise, write_document
+        sbom = Path(a.sbom)
+        comp_map = {c["bom_ref"]: c for c in comps if c.get("bom_ref")}
+        seed = hashlib.sha256(sbom.read_bytes()).hexdigest()
+        entries, vmeta = revise(entries_from_findings(r["findings"], comp_map), prev_entries, prev_meta,
+                                _sbom_reference_time(sbom), seed)
+        if a.format:
+            Path(a.vex_out).write_text(write_document(a.format, entries, vmeta), encoding="utf-8", newline="\n")
     if a.cyclonedx:
         from .output.vulns import cdx_vulnerabilities
-        Path(a.cyclonedx).write_text(json.dumps({"bomFormat": "CycloneDX", "specVersion": "1.6", "version": 1,
+        Path(a.cyclonedx).write_text(json.dumps({"bomFormat": "CycloneDX", "specVersion": "1.6",
+                                                  "version": vmeta["version"],
                                                   "vulnerabilities": cdx_vulnerabilities(r["findings"])}, indent=1),
                                      encoding="utf-8")
     if a.csv:
         from .output.vulns import findings_csv
         Path(a.csv).write_text(findings_csv(r["findings"]), encoding="utf-8", newline="")
     print(_vuln_line(r["summary"]))
+    if r.get("vex_not_carried_over"):
+        print(f"{len(r['vex_not_carried_over'])} inherited statement(s) not carried over (see vex_not_carried_over in -o)")
     from .vulns.vex import suppressed
     for f in [f for f in r["findings"] if not suppressed(f)][: a.limit]:
         print(f"  {f['id']:18} {str(f.get('severity') or '?'):8} {str(f.get('score') or ''):4} {f['name']} {f['version']}"
@@ -346,7 +451,15 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
               + (f"; upgrade to {x['upgrade_to']}" if x["upgrade_to"] else "")
               + (f" ({x['newer_branch_only']} fixed only on a newer branch)" if x.get("newer_branch_only") else "")
               + (f"; {x['without_fix']} without a fix" if x["without_fix"] else ""))
-    return _policy(a, r["findings"])
+    if changes is not None:
+        from .vulns.since import change_lines
+        print(f"since {Path(a.since).name}:")
+        for line in change_lines(changes, a.limit):
+            print("  " + line)
+    rc = _policy(a, r["findings"])
+    if not rc and changes is not None and changes["summary"]["actionable"]:
+        return EXIT_CHANGED
+    return rc
 
 
 def _cmd_kb(a: argparse.Namespace) -> int:
@@ -603,6 +716,15 @@ def _cmd_compare(a: argparse.Namespace) -> int:
 
 
 def _policy_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--applicability", choices=("off", "config", "standard", "all"), default="standard",
+                   help="which checks may show a vulnerability does not apply to this image: standard = those "
+                        "resting on direct evidence in the image (kernel configuration, kernel export tables, "
+                        "kernel architecture, compiled-in features; the default), config = the kernel "
+                        "configuration only, all = also the NVD's platform conditions, the shipped configuration "
+                        "and the reachability signals, off = none")
+    p.add_argument("--trust-configured", action="store_true",
+                   help="count a vulnerability the shipped configuration switches off as not affected (a device "
+                        "owner can change configuration, so by default it is only noted on the finding)")
     p.add_argument("--vex", nargs="+", metavar="FILE", help="CycloneDX VEX documents whose triage decisions (analysis "
                                                            "state) apply to the matching findings")
     p.add_argument("--fail-on", choices=_SEV_ORDER, metavar="SEVERITY",
@@ -612,6 +734,37 @@ def _policy_args(p: argparse.ArgumentParser) -> None:
                    help="exit with status 3 when an affected vulnerability is known to be exploited (CISA KEV)")
 
 
+def _cmd_sbom(a: argparse.Namespace) -> int:
+    import dataclasses
+    import json
+
+    from . import sbom_ops as so
+
+    try:
+        rc = 0
+        if a.sbom_cmd == "import":
+            doc = so.read_sbom(Path(a.sbom))
+            text = so.dump({"format": doc.format, "name": doc.name, "spec_version": doc.spec_version,
+                            "root": doc.root_key, "components": [dataclasses.asdict(c) for c in doc.components],
+                            "relationships": [list(r) for r in doc.relationships]})
+        elif a.sbom_cmd == "compare":
+            text = so.dump(so.compare(so.read_sbom(Path(a.a)), so.read_sbom(Path(a.b))))
+        elif a.sbom_cmd == "merge":
+            text = so.dump(so.merge(so.read_sbom(Path(a.supplier)), so.read_sbom(Path(a.scan))))
+        else:
+            r = so.validate(Path(a.sbom))
+            text = so.dump(r)
+            rc = 0 if r["valid"] else 1
+    except (OSError, ValueError, json.JSONDecodeError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    if a.output:
+        Path(a.output).write_text(text, encoding="utf-8")
+    else:
+        sys.stdout.write(text)
+    return rc
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="firmbom", description="Firmware binary composition analysis: SBOM of open-source and proprietary components.")
     p.add_argument("--version", action="version", version=f"firmbom {__version__}")
@@ -619,7 +772,12 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("scan", help="scan a firmware image (file) or an extracted root filesystem (directory)")
     s.add_argument("image")
     s.add_argument("-o", "--output", default="firmbom-out", help="output directory")
-    s.add_argument("-f", "--format", nargs="+", default=FORMATS, choices=FORMATS + ["all"])
+    # spdx3, openvex and csaf are written only when asked for (openvex and csaf need --vulndb)
+    s.add_argument("-f", "--format", nargs="+", default=FORMATS, choices=FORMATS + ["spdx3", "openvex", "csaf", "all"],
+                   help="outputs to write; spdx3 (SPDX 3.0.1 JSON-LD, sbom.spdx3.json), openvex and csaf (VEX "
+                        "documents) are written only when asked for")
+    s.add_argument("--cdx-version", default="1.6", choices=["1.6", "1.7"],
+                   help="CycloneDX specification version of sbom.cdx.json (default 1.6)")
     s.add_argument("-w", "--workdir", help="extraction work directory (default: temporary, deleted afterwards)")
     s.add_argument("--keep-work", action="store_true", help="keep the extraction work directory")
     s.add_argument("--timeout", type=float, help="per-container extraction timeout in seconds (default 1800)")
@@ -634,6 +792,9 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=_cmd_scan)
     s.add_argument("--known-files", nargs="+", metavar="DB",
                    help="known-file databases (firmbom kb build): identify files by content hash")
+    s.add_argument("--openwrt-index", nargs="+", metavar="FILE",
+                   help="extra OpenWrt file-list packs (tools/build_openwrt_index.py --scope tree), loaded after the "
+                        "bundled pack and FIRMBOM_OPENWRT_INDEX; the scan records the pack hash it used")
     s.add_argument("--debuginfod", nargs="+", metavar="URL",
                    help="identify ELF files by build ID through these debuginfod servers (e.g. "
                         "https://debuginfod.ubuntu.com). Sends the build IDs to the servers: public builds only")
@@ -692,8 +853,22 @@ def main(argv: list[str] | None = None) -> int:
     vm.add_argument("-o", "--output", metavar="FILE", help="write the findings as JSON")
     vm.add_argument("--cyclonedx", metavar="FILE", help="write the findings as a CycloneDX vulnerability document (VEX)")
     vm.add_argument("--csv", metavar="FILE", help="write the findings as CSV (one row per vulnerability and component)")
+    vm.add_argument("-f", "--format", choices=["openvex", "csaf"], help="write the findings as a VEX document in this "
+                                                                       "format (with --vex-out)")
+    vm.add_argument("--vex-out", metavar="FILE", help="the VEX document written by -f/--format")
+    vm.add_argument("--previous", nargs="+", metavar="FILE", help="earlier VEX documents (OpenVEX, CSAF or CycloneDX) "
+                                                                   "for this product set: their decisions are "
+                                                                   "inherited where version and hashes match, and the "
+                                                                   "document's version and revision history continue "
+                                                                   "from them")
     vm.add_argument("--distro", metavar="ID:VERSION", help="the image's distribution when the SBOM does not say "
                                                            "(debian:12, ubuntu:24.04, alpine:3.20)")
+    vm.add_argument("--since", metavar="FILE", help="an earlier findings file (firmbom vulns -o, or a scan.json) for "
+                                                    "this SBOM: report only what is new, resolved or changed since it. "
+                                                    "Exit status 5 when there are new or changed findings not marked "
+                                                    "not affected (3 for a failed policy still takes precedence)")
+    vm.add_argument("--changes-out", metavar="FILE", help="write the change report of --since as JSON (sorted, "
+                                                         "byte-identical for identical inputs)")
     vm.add_argument("--limit", type=int, default=25, help="findings to print")
     _policy_args(vm)
     vm.add_argument("--kernel-config", nargs="+", metavar="FILE", help="the image's kernel .config (when the SBOM is "
@@ -716,6 +891,27 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--json", action="store_true")
     c.add_argument("--limit", type=int, default=60)
     c.set_defaults(fn=_cmd_compare)
+    sb = sub.add_parser("sbom", help="supplier SBOM operations: import, compare, merge, validate (CycloneDX 1.4-1.7, "
+                                     "SPDX 2.3 JSON or tag-value)")
+    sbs = sb.add_subparsers(dest="sbom_cmd", required=True)
+    si = sbs.add_parser("import", help="read an SBOM into firmbom's neutral component records (JSON)")
+    si.add_argument("sbom")
+    si.add_argument("-o", "--output", help="write the JSON here instead of stdout")
+    sc_ = sbs.add_parser("compare", help="added, removed, version-changed components, licence and supplier changes "
+                                         "between two SBOMs (any supported format)")
+    sc_.add_argument("a", metavar="A", help="the base SBOM")
+    sc_.add_argument("b", metavar="B", help="the SBOM compared against A")
+    sc_.add_argument("-o", "--output")
+    sm = sbs.add_parser("merge", help="combine a supplier SBOM with a firmbom scan (its sbom.cdx.json); each field "
+                                      "names its source, and unsupported claims and omitted components carry evidence")
+    sm.add_argument("supplier")
+    sm.add_argument("scan", help="firmbom's CycloneDX output (sbom.cdx.json)")
+    sm.add_argument("-o", "--output")
+    sv = sbs.add_parser("validate", help="bundled published schema (exit 1 on violations), plus firmbom's quality "
+                                         "profiles")
+    sv.add_argument("sbom")
+    sv.add_argument("-o", "--output")
+    sb.set_defaults(fn=_cmd_sbom)
     lc = sub.add_parser("licenses", help="licence compliance of an SBOM (scan.json or CycloneDX): categories, "
                                          "obligations, potential conflicts, third-party notices")
     lc.add_argument("sbom")

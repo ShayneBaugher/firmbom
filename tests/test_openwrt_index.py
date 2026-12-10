@@ -1,0 +1,293 @@
+"""OpenWrt distribution file lists: pack build, release detection, path lookup and its guards.
+
+Synthetic packages only (Acme names). The pack is built with a stub fetcher, so no network is used.
+"""
+
+from __future__ import annotations
+
+import gzip
+import importlib.util
+import io
+import lzma
+import tarfile
+from pathlib import Path
+
+import pytest
+
+from firmbom.analyze import openwrt_index as owi
+from firmbom.model import Candidate, Evidence
+from firmbom.scan import scan
+
+_TOOL = Path(__file__).resolve().parents[1] / "tools" / "build_openwrt_index.py"
+_spec = importlib.util.spec_from_file_location("build_openwrt_index", _TOOL)
+bo = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(bo)
+
+REL, ARCH, TARGET = "23.05.5", "x86_64", "x86/64"
+ACME_VERSION = "2022-02-21-b32a0e17-1"
+ELF = b"\x7fELF\x02\x01\x01" + b"\0" * 9 + b"\x02\x00\x3e\x00" + b"\0" * 600 + b"acme payload\0" + b"\0" * 64
+
+
+def _tar_gz(files: dict[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+        for name, data in files.items():
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            ti.mode = 0o755
+            tf.addfile(ti, io.BytesIO(data))
+    return buf.getvalue()
+
+
+def make_ipk(payload: dict[str, bytes]) -> bytes:
+    """An OpenWrt-style .ipk: a gzip tar holding data.tar.gz (the payload) and debian-binary."""
+    data_tar = _tar_gz({"./" + k.lstrip("/"): v for k, v in payload.items()})
+    return _tar_gz({"./debian-binary": b"2.0\n", "./data.tar.gz": data_tar})
+
+
+def index_text(records: list[tuple[str, str, bytes]]) -> str:
+    """Packages file lines for (name, version, ipk bytes)."""
+    import hashlib
+    paras = []
+    for name, version, ipk in records:
+        fname = f"{name}_{version}_x86_64.ipk"
+        paras.append(f"Package: {name}\nVersion: {version}\nSource: {name}\nArchitecture: x86_64\n"
+                     f"Filename: {fname}\nSHA256sum: {hashlib.sha256(ipk).hexdigest()}\n")
+    return "\n".join(paras)
+
+
+class StubFetch:
+    def __init__(self, files: dict[str, bytes], dirs: dict[str, list[str]] | None = None):
+        self.files = files
+        self.dirs = dirs or {}
+        self.errors: list[str] = []
+
+    def get(self, rel: str, sha256: str | None = None, cache: bool = True, optional: bool = False) -> bytes | None:
+        return self.files.get(rel)
+
+    def get_text(self, rel: str, optional: bool = False) -> str | None:
+        data = self.files.get(rel)
+        return data.decode() if data is not None else None
+
+    def subdirs(self, rel: str) -> list[str]:
+        return self.dirs.get(rel, [])
+
+
+def stub_world() -> tuple[StubFetch, dict[str, bytes]]:
+    acme = make_ipk({"/usr/bin/acme-tool": ELF, "/usr/share/acme/readme.txt": b"not code\n"})
+    lib = make_ipk({"/usr/lib/libacme.so.1": ELF})
+    kmod = make_ipk({"/lib/modules/5.15.167/acme-dummy.ko": ELF})  # in-tree: the kernel's module
+    ext = make_ipk({"/lib/modules/5.15.167/acme-ext.ko": ELF})  # out-of-tree: its own package
+    base = f"{REL}/packages/{ARCH}/base/Packages.gz"
+    tgt = f"{REL}/targets/x86/64/kmods/5.15.167-1-abc/Packages.gz"
+    files = {
+        base: gzip.compress(index_text([("acme-tool", ACME_VERSION, acme), ("libacme", "1.2-1", lib)]).encode()),
+        tgt: gzip.compress(index_text([("kmod-acme-dummy", "5.15.167-1", kmod),
+                                       ("kmod-acme-ext", "2.1-1", ext)]).encode()),
+    }
+    ipks = {
+        f"{REL}/packages/{ARCH}/base/acme-tool_{ACME_VERSION}_x86_64.ipk": acme,
+        f"{REL}/packages/{ARCH}/base/libacme_1.2-1_x86_64.ipk": lib,
+        f"{REL}/targets/x86/64/kmods/5.15.167-1-abc/kmod-acme-dummy_5.15.167-1_x86_64.ipk": kmod,
+        f"{REL}/targets/x86/64/kmods/5.15.167-1-abc/kmod-acme-ext_2.1-1_x86_64.ipk": ext,
+    }
+    return StubFetch(files, {f"{REL}/targets/x86/64/kmods": ["5.15.167-1-abc"]}), ipks
+
+
+def build_stub_pack(tmp: Path) -> dict:
+    fetch, ipks = stub_world()
+    b = bo.Builder(tmp / "cache", jobs=2, fetcher=fetch, ipk_loader=lambda rec, rel: ipks.get(rel))
+    b.build_arch(REL, ARCH)
+    b.build_target(REL, "x86", "64")
+    return b.document()
+
+
+def write_pack(doc: dict, path: Path) -> Path:
+    path.write_bytes(lzma.compress(bo.canonical_json(doc), format=lzma.FORMAT_XZ))
+    return path
+
+
+# --- pipeline ------------------------------------------------------------------------------------------------
+
+
+def test_ipk_lists_only_elf_payload_files(tmp_path: Path):
+    ipk = make_ipk({"/usr/bin/acme-tool": ELF, "/etc/acme.conf": b"x=1\n", "/usr/lib/libacme.so.1": ELF})
+    assert bo.ipk_elf_paths(ipk) == ["/usr/bin/acme-tool", "/usr/lib/libacme.so.1"]
+
+
+def test_pack_is_deterministic(tmp_path: Path):
+    a = build_stub_pack(tmp_path / "a")
+    b = build_stub_pack(tmp_path / "b")
+    assert a["pack_sha256"] == b["pack_sha256"]
+    assert bo.canonical_json(a) == bo.canonical_json(b)
+    assert a["packs"][f"{REL}|{ARCH}"]["files"] == {"/usr/bin/acme-tool": 0, "/usr/lib/libacme.so.1": 1}
+    # the in-tree kmod (acme-dummy, kernel 5.15.167) is not carried: the lookup never names it
+    assert a["packs"][f"{REL}|{TARGET}"]["files"] == {"/lib/modules/5.15.167/acme-ext.ko": 0}
+    assert a["packs"][f"{REL}|{ARCH}"]["packages"][0] == ["acme-tool", ACME_VERSION, "acme-tool", "base"]
+
+
+def test_target_index_repeating_kmods_is_not_ambiguous(tmp_path: Path):
+    fetch, ipks = stub_world()
+    kmod_index = fetch.files[f"{REL}/targets/x86/64/kmods/5.15.167-1-abc/Packages.gz"]
+    # the target's package index lists the same kmod again (as OpenWrt's does)
+    fetch.files[f"{REL}/targets/x86/64/packages/Packages.gz"] = kmod_index
+    b = bo.Builder(tmp_path / "cache", jobs=2, fetcher=fetch, ipk_loader=lambda rec, rel: ipks.get(rel))
+    b.build_target(REL, "x86", "64")
+    entry = b.packs[f"{REL}|x86/64"]
+    assert entry["files"] == {"/lib/modules/5.15.167/acme-ext.ko": 0}
+    assert b.report["packs"][f"{REL}|x86/64"]["ambiguous_paths"] == 0
+
+
+def test_ambiguous_paths_are_dropped():
+    entry, stats = bo.build_entry([
+        ({"name": "acme-a", "Version": "1", "feed": "base"}, ["/usr/bin/x", "/usr/bin/a"]),
+        ({"name": "acme-b", "Version": "2", "feed": "packages"}, ["/usr/bin/x"]),
+    ])
+    assert entry["files"] == {"/usr/bin/a": 0}
+    assert stats["ambiguous_paths"] == 1
+
+
+# --- release detection and lookup (fake root) ---------------------------------------------------------------
+
+
+CONT = "/rootfs.tar"  # the container of a scanned image: node paths carry it, root-relative paths do not
+
+
+class FakeNode:
+    def __init__(self, path: str, kind: str = "file"):
+        self.path, self.kind = path, kind
+
+
+class FakeRoot:
+    """The subset of FsRoot the lookup uses: paths() (root-relative), lget() and text(). Nodes carry the container
+    prefix, as they do in a scan."""
+
+    prefix = ""
+
+    def __init__(self, files: dict[str, bytes]):
+        self.files = {("/" + p.lstrip("/")): v for p, v in files.items()}
+
+    def paths(self):
+        return self.files.keys()
+
+    def lget(self, path: str):
+        return FakeNode(CONT + path) if path in self.files else None
+
+    def text(self, path: str, limit: int = 0):
+        return self.files[path].decode() if path in self.files else None
+
+
+OPENWRT_RELEASE = (f"DISTRIB_ID='OpenWrt'\nDISTRIB_RELEASE='{REL}'\nDISTRIB_TARGET='{TARGET}'\n"
+                   f"DISTRIB_ARCH='{ARCH}'\n").encode()
+
+
+@pytest.fixture
+def pack(tmp_path: Path) -> dict:
+    return build_stub_pack(tmp_path)
+
+
+@pytest.fixture
+def fake_root(monkeypatch):
+    holder: dict = {}
+    monkeypatch.setattr(owi, "detection_roots", lambda view: holder.get("roots", []))
+
+    def use(files: dict[str, bytes]) -> FakeRoot:
+        root = FakeRoot(files)
+        holder["roots"] = [root]
+        return root
+    return use
+
+
+def test_release_is_detected_only_when_stated(fake_root):
+    root = fake_root({"/etc/openwrt_release": OPENWRT_RELEASE})
+    assert owi.release_facts(root) == {"release": REL, "arch": ARCH, "target": TARGET}
+    assert owi.release_facts(fake_root({"/etc/os-release": b"ID=debian\n"})) is None
+    assert owi.release_facts(fake_root({"/etc/openwrt_release": b"DISTRIB_ID='OpenWrt'\n"})) is None
+
+
+def test_listed_paths_get_the_listed_package_and_version(fake_root, pack):
+    fake_root({"/etc/openwrt_release": OPENWRT_RELEASE,
+               "/usr/bin/acme-tool": ELF, "/usr/lib/libacme.so.1": ELF,
+               "/lib/modules/5.15.167/acme-dummy.ko": ELF, "/lib/modules/5.15.167/acme-ext.ko": ELF,
+               "/usr/bin/unlisted": ELF})
+    out = {c.name: c for c in owi.candidates(None, [], pack)}
+    tool = out["acme-tool"]
+    assert tool.version == ACME_VERSION and tool.purl_type == "opkg" and tool.namespace == "openwrt"
+    assert tool.files == [CONT + "/usr/bin/acme-tool"]
+    assert tool.properties["firmbom:identity_basis"] == f"distribution file list for OpenWrt {REL} {ARCH}"
+    assert tool.evidence[0].confidence < 0.95 and tool.evidence[0].method == "openwrt-index"
+    assert out["kmod-acme-ext"].files == [CONT + "/lib/modules/5.15.167/acme-ext.ko"]  # out-of-tree: named
+    assert "kmod-acme-dummy" not in out  # in-tree: the kernel's module, identified through the kernel
+    assert out["libacme"].version == "1.2-1"
+    assert all("/usr/bin/unlisted" not in c.files for c in out.values())
+
+
+def test_no_firing_on_a_non_openwrt_image(fake_root, pack):
+    fake_root({"/etc/os-release": b"ID=debian\n", "/usr/bin/acme-tool": ELF})
+    assert owi.candidates(None, [], pack) == []
+
+
+def test_owner_left_alone_and_stated_version_never_replaced(fake_root, pack):
+    fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, "/usr/bin/acme-tool": ELF, "/usr/lib/libacme.so.1": ELF})
+    owner = Candidate(name="acme-tool", version="9.9-1", purl_type="opkg", files=[CONT + "/usr/bin/acme-tool"],
+                      owns_files=True)
+    stated = Candidate(name="libacme", version="7.0", purl_type="generic",
+                       files=[CONT + "/usr/lib/libacme.so.1"], owns_files=False)
+    out = owi.candidates(None, [owner, stated], pack)
+    assert out == [], out  # the owner keeps its file; the stated version is not replaced by the list
+    assert stated.version == "7.0" and stated.properties["firmbom:openwrt_index_version"] == "1.2-1"
+    assert any(e.method == "openwrt-index" for e in stated.evidence)
+
+
+def test_unversioned_claim_gets_the_listed_version(fake_root, pack):
+    fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, "/usr/lib/libacme.so.1": ELF})
+    vague = Candidate(name="libacme", version=None, purl_type="generic", files=[CONT + "/usr/lib/libacme.so.1"],
+                      owns_files=False, evidence=[Evidence("signature:x", "x", None, None, 0.5)])
+    out = owi.candidates(None, [vague], pack)
+    assert [c.version for c in out] == ["1.2-1"]
+
+
+def test_pack_path_from_environment(monkeypatch, tmp_path: Path, pack):
+    path = write_pack(pack, tmp_path / "pack.json.xz")
+    monkeypatch.setenv(owi.PACK_ENV, str(path))
+    owi._load.cache_clear()
+    loaded = owi.load()  # the bundled pack, then the one the environment names (later wins)
+    assert loaded is not None and loaded["pack_sha256s"][-1] == pack["pack_sha256"]
+    assert owi.source_hash(loaded, f"{REL}|{ARCH}") == pack["pack_sha256"]
+    monkeypatch.setenv(owi.PACK_ENV, "")
+    assert owi.load() is None
+    owi._load.cache_clear()
+
+
+# --- end to end through scan() -----------------------------------------------------------------------------
+
+
+def _elf_image(tmp_path: Path, with_release: bool) -> Path:
+    img = tmp_path / ("openwrt.tar" if with_release else "other.tar")
+    files = {"/etc/hostname": b"dev\n", "/usr/bin/acme-tool": ELF}
+    if with_release:
+        files["/etc/openwrt_release"] = OPENWRT_RELEASE
+    else:
+        files["/etc/os-release"] = b"ID=debian\nVERSION_ID=12\n"
+    with tarfile.open(img, "w") as tf:
+        for name, data in files.items():
+            ti = tarfile.TarInfo(name.lstrip("/"))
+            ti.size = len(data)
+            ti.mode = 0o755
+            tf.addfile(ti, io.BytesIO(data))
+    return img
+
+
+def test_scan_names_the_package_only_for_a_stated_openwrt_release(monkeypatch, tmp_path: Path, pack):
+    path = write_pack(pack, tmp_path / "pack.json.xz")
+    monkeypatch.setenv(owi.PACK_ENV, str(path))
+    owi._load.cache_clear()
+    try:
+        res = scan(_elf_image(tmp_path, True), tmp_path / "w1", isolate=False)
+        tools = [c for c in res.components if c.name == "acme-tool"]
+        assert len(tools) == 1 and tools[0].version == ACME_VERSION, [c.name for c in res.components]
+        assert tools[0].purl and tools[0].purl.startswith("pkg:opkg/openwrt/acme-tool@")
+        res2 = scan(_elf_image(tmp_path, False), tmp_path / "w2", isolate=False)
+        assert not [c for c in res2.components if c.name == "acme-tool" and c.version == ACME_VERSION]
+    finally:
+        owi._load.cache_clear()

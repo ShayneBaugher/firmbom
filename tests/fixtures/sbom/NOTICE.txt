@@ -1,0 +1,12 @@
+﻿Third-party SBOM test fixtures (not modified, copied from their public sources).
+
+cdx-vex-cisa-case7.json
+  https://github.com/CycloneDX/bom-examples/blob/master/VEX/CISA-Use-Cases/Case-7/bom-1.json
+cdx-vex-case6.json
+  https://github.com/CycloneDX/bom-examples/blob/master/VEX/Use-Cases/Case-6/bom-1.json
+cdx-cbom-with-dependencies.json
+  https://github.com/CycloneDX/bom-examples/blob/master/CBOM/Example-With-Dependencies/bom.json
+  Licence: CC0-1.0 (the bom-examples repository LICENSE, read on fetch 2026-12-09).
+
+Fetched 2026-12-09 from the master branch of CycloneDX/bom-examples.
+The SPDX examples (spdx/spdx-examples) are not copied here: their source files are GPL-3.0-or-later.

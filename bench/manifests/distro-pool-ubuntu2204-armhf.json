@@ -1,0 +1,26 @@
+{
+ "arch": "armhf",
+ "distro": "ubuntu",
+ "files_done": 2819,
+ "files_failed": 0,
+ "files_rejected": 0,
+ "files_selected": 2819,
+ "format": "firmbom-distro-pool-manifest/1",
+ "listed_per_suite": {
+  "jammy": 29737,
+  "jammy-security": 4781,
+  "jammy-updates": 5658
+ },
+ "names_budget": 2000,
+ "names_selected": 2000,
+ "pockets": [
+  "base",
+  "updates",
+  "security"
+ ],
+ "popcon_by_inst_sha256": "be4b7d0a61299d5c3073294a60cdfd8ab926ddd0040ab346c345afb600551366",
+ "popcon_url": "https://popcon.debian.org/by_inst.gz",
+ "release": "jammy",
+ "stopped": "",
+ "trust": "InRelease clear-signed body = Release; Release SHA256 = index; index SHA256 = .deb. OpenPGP signature not checked."
+}

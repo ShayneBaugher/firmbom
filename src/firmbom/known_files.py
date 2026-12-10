@@ -23,8 +23,9 @@ from __future__ import annotations
 import io
 import json
 import re
+from functools import cmp_to_key
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from .model import ORIGIN_OSS, Candidate, Evidence
 
@@ -216,6 +217,65 @@ def resolve(record: Any, basename: str, released: dict[str, set] | None = None,
         e["versions"] = sorted({a["version"] for a in alts})
         return e
     return None
+
+
+OTHER_FILES_BASIS = ("resolved from the package's other files in this image: their recorded releases agree on this "
+                     "one")
+ONE_OF_SEVERAL_BASIS = ("several releases install these bytes and no other file of this image says which: the "
+                        "candidates are the releases the database records for them")
+SHARED_BASIS = ("the releases every file of this package in the image records have these in common: none is "
+                "singled out")
+NONE_IN_COMMON = ("the package's files in this image record no release in common: the releases they record are "
+                  "listed, none is named")
+MIXED_ARCH = ("the package's files in this image are of several architectures: releases are not intersected across "
+              "them")
+
+
+def _release_order(ptype: str):
+    """The distribution's own version ordering for a package type, or None (text order)."""
+    from .vulns.versions import cmp_apk, cmp_dpkg
+    if ptype in ("deb", "opkg"):
+        return cmp_dpkg
+    if ptype == "apk":
+        return cmp_apk
+    return None
+
+
+def _sorted_releases(versions, ptype: str) -> list[str]:
+    cmp = _release_order(ptype)
+    return sorted(versions, key=cmp_to_key(cmp)) if cmp else sorted(versions)
+
+
+def _alts_of_path(rec: Any) -> list[dict[str, Any]]:
+    """The records a database entry gives (none for an entry that is not a record: ambiguous, absent)."""
+    if not isinstance(rec, dict):
+        return []
+    return rec["alternatives"] if "alternatives" in rec else [rec]
+
+
+def _shared_releases(known, arch_of: Callable | None) -> dict[tuple, dict]:
+    """Per package (type, namespace, name) in this image: the releases its files have in common. Only a file whose
+    record names this one package counts (a hash several packages install says nothing about each of them).
+    ``inter``: the releases every such file records; ``union``: those any of them records; ``mixed``: the files
+    are of more than one architecture (the database keeps none; an ELF file's machine type stands in, and
+    files of no known architecture are not split), so releases are not intersected across them."""
+    sets: dict[tuple, list[set]] = {}
+    arches: dict[tuple, set] = {}
+    for n, rec in known:
+        if not isinstance(rec, dict):
+            continue
+        alts = rec["alternatives"] if "alternatives" in rec else [rec]
+        pkgs = {_ident(a)[:3] for a in alts}
+        if len(pkgs) != 1:
+            continue
+        pkg = pkgs.pop()
+        sets.setdefault(pkg, []).append({a["version"] for a in alts})
+        arches.setdefault(pkg, set()).add((arch_of(n) if arch_of else "") or "")
+    out: dict[tuple, dict] = {}
+    for pkg, vs in sets.items():
+        out[pkg] = {"inter": set.intersection(*vs), "union": set().union(*vs),
+                    "mixed": len(arches[pkg] - {""}) > 1}
+    return out
 
 
 def _opener(name: str, raw):
@@ -572,9 +632,9 @@ def load(path: Path) -> dict[str, Any]:
 
 
 def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None = None,
-               build_id_of: dict[str, str] | None = None) -> list[Candidate]:
+               build_id_of: dict[str, str] | None = None, arch_of: Callable | None = None) -> list[Candidate]:
     """Owning candidates for the files whose content (or, for ELF files, build ID: ``build_id_of`` maps a
-    file's sha256 to it) the database knows."""
+    file's sha256 to it) the database knows. ``arch_of`` maps a node to its architecture ("" when unknown)."""
     files = db["files"]
     by_bid = db.get("build_ids") or {}
     build_id_of = build_id_of or {}
@@ -640,11 +700,14 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
     for key, (entry, found) in groups.items():  # a release the file times contradict decides nothing else
         if not contradicted(key, found):
             released.setdefault(entry.get("source") or entry["name"], set()).add(entry["version"])
+    from_others: set[tuple] = set()  # releases picked because the image's other files identify them
     for n, rec in later:
         entry = resolve(rec, n.path.rsplit("/", 1)[-1], released or {}, mtime=mtime(n),
                         times_credible=times_credible)
         if entry is not None:
             groups.setdefault(_ident(entry), (entry, []))[1].append(n)
+            if entry["version"] and len(alts_of(rec)) > 1 and not _timed(rec, mtime(n)):
+                from_others.add(_ident(entry))  # (a release the file times picked says so itself)
     # a symlink a package installs ("usr/bin/gcc-13" -> "x86_64-linux-gnu-gcc-13") names the package only
     # beside content of the same source package identified exactly: then the release is that one too
     # ... or, for a package whose source ships no content (clang, llvm, golang-go from the "-defaults"
@@ -682,6 +745,7 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         if len(left) == len(pending):
             break
         pending = left
+    shared = _shared_releases(known, arch_of)
     out: list[Candidate] = []
     for key in sorted(groups):
         entry, found = groups[key]
@@ -699,8 +763,36 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
                                               "a release the database does not have")
             props["firmbom:recorded_versions"] = ", ".join(sorted({a["version"] for n in found for a in (
                 rec_of[n.path].get("alternatives") or [rec_of[n.path]]) if _ident(a)[:3] == key[:3]})[:20])
-        elif entry.get("versions"):
-            props["firmbom:possible_versions"] = ", ".join(entry["versions"][:20])
+        elif version and key in from_others:
+            props["firmbom:version_basis"] = OTHER_FILES_BASIS
+        elif not version:
+            # several releases with these bytes and nothing picks one: the image's files of this package, each
+            # with its own recorded releases, decide what they have in common (one release names it)
+            info = shared.get(key[:3])
+            if info is not None and not info["mixed"] and len(info["inter"]) == 1:
+                version = next(iter(info["inter"]))
+                props["firmbom:version_basis"] = OTHER_FILES_BASIS
+            else:
+                if info is None or info["mixed"]:
+                    # the releases the group's own files record (each file's, not the first one's)
+                    versions = {a["version"] for n in found for a in _alts_of_path(rec_of.get(n.path))
+                                if _ident(a)[:3] == key[:3]}
+                    if info is not None:
+                        props["firmbom:version_note"] = MIXED_ARCH
+                    props["firmbom:version_basis"] = ONE_OF_SEVERAL_BASIS
+                elif info["inter"]:
+                    versions = info["inter"]
+                    props["firmbom:version_basis"] = SHARED_BASIS
+                else:
+                    versions = info["union"]
+                    props["firmbom:version_note"] = NONE_IN_COMMON
+                    props["firmbom:version_basis"] = ONE_OF_SEVERAL_BASIS
+                ordered = _sorted_releases(versions, entry["type"])
+                if ordered:
+                    props["firmbom:version_candidates"] = ", ".join(ordered)
+                    props["firmbom:possible_versions"] = ", ".join(ordered[:20])
+                    if len(ordered) > 1:
+                        props["firmbom:version_range"] = f"{ordered[0]} – {ordered[-1]}"
         out.append(Candidate(
             name=entry["name"], version=version, type="library", origin=ORIGIN_OSS,
             purl_type=entry["type"], namespace=entry.get("namespace") or None,
