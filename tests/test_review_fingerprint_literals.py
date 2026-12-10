@@ -41,15 +41,22 @@ def test_several_release_literals_abstain():
 
 
 def test_a_patch_release_on_a_known_line_is_the_version():
-    # xz 5.2.12 style: the pack has the 5.2 line (here 1.19), not that patch release
-    assert _ver(["1.23.0"], ["1.19.4"]) == ("1.19.4", "fingerprint-project-line-and-version-string")
+    # xz 5.2.12 style: the pack has the 5.2 line (here 1.20), not that patch release
+    assert _ver(["1.23.0"], ["1.20.4"]) == ("1.20.4", "fingerprint-project-line-and-version-string")
+
+
+def test_a_line_literal_far_from_the_survivors_is_another_projects_number():
+    # zlib's ZLIB_VERSION "1.2.13" in libssh2, whose features allow only 1.10.0: the 1.4 to 1.9 lines lie between
+    rels = ["1.2", "1.2.8", "1.4.0", "1.5.0", "1.7.0", "1.8.0", "1.9.0", "1.10.0", "1.11.0"]
+    assert fp._version_from_literals(_proj(rels), ["1.10.0"], {"1.2.13": "1.2.13"}) == (None, "")
+    assert _ver(["1.23.0"], ["1.19.4"]) == (None, "")  # the 1.20 line lies between
 
 
 def test_the_line_step_needs_three_parts_a_known_line_and_no_newer_than_the_pack():
     assert _ver(["1.23.0"], ["1.19"]) == (None, "")          # two parts: too loose
     assert _ver(["1.23.0"], ["1.21.3"]) == (None, "")        # the pack has no 1.21 line
     assert _ver(["1.23.0"], ["1.26.7"]) == (None, "")        # past the newest release the pack knows
-    assert _ver(["1.23.0"], ["1.19.4", "1.20.5"]) == (None, "")  # two line literals: abstain
+    assert _ver(["1.23.0"], ["1.20.5", "1.23.4"]) == (None, "")  # two line literals: abstain
 
 
 def test_a_release_literal_wins_over_a_line_literal():

@@ -257,6 +257,20 @@ def _line_key(v: str) -> tuple[str, ...] | None:
     return (m.group(1), m.group(2)) if m else None
 
 
+def _near_survivors(line: tuple[str, ...], lines: set, versions: list[str]) -> bool:
+    """True when no release line the pack knows lies strictly between ``line`` and the nearest line of the releases
+    the features allow. A literal on a distant line is another project's number that happens to fall on one of this
+    project's lines: zlib's ZLIB_VERSION "1.2.13", which deflateInit() compiles into every caller, beside libssh2
+    whose features allow only 1.10.0 (the pack's 1.4 to 1.9 lines lie between)."""
+    surv = {_line_key(v) for v in versions} - {None}
+    if not surv:
+        return True
+    key = lambda ln: tuple(int(x) for x in ln)  # noqa: E731
+    ordered = sorted(lines | surv | {line}, key=key)
+    pos = ordered.index(line)
+    return any(abs(ordered.index(s) - pos) <= 1 for s in surv)
+
+
 def _version_from_literals(p: _Project, versions: list[str], bare: dict[str, str] | None) -> tuple[str | None, str]:
     """The release a whole-string version literal states for the identified project ``p``, and how it was read:
 
@@ -289,7 +303,8 @@ def _version_from_literals(p: _Project, versions: list[str], bare: dict[str, str
     lines = {_line_key(r) for r in rels} - {None}
     newest = max(rels, key=_version_key) if rels else None
     on_line = sorted((v for v in lits if v.count(".") == 2 and _line_key(v) in lines
-                      and newest is not None and _version_key(v) <= _version_key(newest)), key=_version_key)
+                      and newest is not None and _version_key(v) <= _version_key(newest)
+                      and _near_survivors(_line_key(v), lines, versions)), key=_version_key)
     if len(on_line) == 1:
         return on_line[0], "fingerprint-project-line-and-version-string"
     return None, ""
