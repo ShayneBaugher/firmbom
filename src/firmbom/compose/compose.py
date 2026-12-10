@@ -1145,7 +1145,8 @@ class Composer:
         Only versionless components take it; no component is added, and a component with a release from any other
         evidence keeps it."""
         releases: dict[str, dict[str, Node]] = {}
-        for n in self.view.leaf_files():
+        # the changelog is a gzip file the scan unpacks (extracted): its own blob is the compressed file, read here
+        for n in self.view.files():
             if not _DOC_DEBIAN_CHANGELOG.search(n.rel or "") or not 0 < (n.size or 0) <= MAX_CHANGELOG_SIZE:
                 continue
             entry = _changelog_entry(self.view.blob_path(n))

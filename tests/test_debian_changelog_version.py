@@ -39,7 +39,11 @@ class _Node(SimpleNamespace):
 
 def _view(nodes):
     class V:
+        # the scan unpacks the gzip changelog: the .gz node is extracted, so it is not a leaf but is a file
         def leaf_files(self):
+            return [n for n in nodes if not n.extracted]
+
+        def files(self):
             return nodes
 
         def blob_path(self, n):
@@ -59,7 +63,7 @@ def _run(tmp_path, comps, changelogs):
     nodes = []
     for binary, text in changelogs.items():
         path = f"/usr/share/doc/{binary}/changelog.Debian.gz"
-        nodes.append(_Node(rel=path, path=path, size=100, blob=_gz(tmp_path, f"{binary}.gz", text)))
+        nodes.append(_Node(rel=path, path=path, size=100, extracted=True, blob=_gz(tmp_path, f"{binary}.gz", text)))
     fake = SimpleNamespace(view=_view(nodes), comps={c.name: c for c in comps})
     Composer._debian_changelog_versions(fake)
     return fake
