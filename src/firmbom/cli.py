@@ -79,7 +79,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known,
                    debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None,
                    exclude=(out,), deep_extract=a.deep_extract, openwrt_packs=openwrt_packs,
-                   code_packs=code_packs)
+                   code_packs=code_packs, no_code_pack=bool(getattr(a, "no_code_pack", False)))
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
@@ -804,7 +804,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--code-pack", nargs="+", metavar="FILE",
                    help="extra code-level reference packs (tools/build_code_pack.py), loaded after the bundled pack "
                         "and FIRMBOM_CODE_PACK")
-    s.add_argument("--debuginfod", nargs="+", metavar="URL",
+    s.add_argument("--no-code-pack", action="store_true",\n                   help="do not load the bundled code-level reference pack (FIRMBOM_CODE_PACK packs still load)")\n    s.add_argument("--debuginfod", nargs="+", metavar="URL",
                    help="identify ELF files by build ID through these debuginfod servers (e.g. "
                         "https://debuginfod.ubuntu.com). Sends the build IDs to the servers: public builds only")
     s.add_argument("--debuginfod-cache", metavar="FILE", help="JSON cache of debuginfod answers (reused by later scans)")

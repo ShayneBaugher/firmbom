@@ -15,9 +15,14 @@ Matching, per scanned ELF file (no execution, deterministic):
    of rarity weight. The window is the reference function's size times ``WINDOW_FACTOR`` plus ``WINDOW_SLACK``
    bytes: a function's constants sit close together in the binary, and loose constants scattered over a large
    program are not functions.
-2. A project is reported when at least ``MIN_FUNCTIONS`` distinct function names of it are matched and their rarity
+2. Sibling exclusivity: code shared with another packed project is not evidence for either. A matched variant is
+   dropped when a variant of a different project matches an overlapping address range with at least its weight
+   (ties count as shared). The project decision below sees only the variants that remain.
+3. A project is reported when at least ``MIN_FUNCTIONS`` distinct function names of it are matched and their rarity
    weight is at least ``MIN_PROJECT_WEIGHT``.
-3. The releases that explain the matched functions are the releases where every matched function name has a
+4. Confidence: 0.5 (a lead) with fewer than MIN_LIKELY_FUNCTIONS = 6 exclusive matched functions; from 6 on,
+   0.4 + 0.04 per function, capped at 0.8. The tier threshold (0.8) is applied by the tiers module, not here.
+5. The releases that explain the matched functions are the releases where every matched function name has a
    matched variant (the intersection). A function changed in some release carries a different constant set there,
    so the intersection narrows to the releases that share the file's versions of the functions it has. The component
    gets a version only when exactly one release explains the match (``firmbom:version_basis`` =
@@ -86,6 +91,7 @@ MIN_COVER = 0.5
 MIN_MATCH_WEIGHT = 1.5
 MIN_FUNCTIONS = 3
 MIN_PROJECT_WEIGHT = 4.0
+MIN_LIKELY_FUNCTIONS = 6  # exclusive matched functions before a match is more than a lead
 WINDOW_FACTOR = 1.25
 WINDOW_SLACK = 128
 MAX_QUOTES = 3
@@ -134,23 +140,24 @@ def _load_file(path: str) -> CodePack | None:
 
 def packs_for(facts) -> list[CodePack]:
     """The bundled pack, then the packs named by ``facts.code_packs`` (the scan's --code-pack) and by the
-    FIRMBOM_CODE_PACK environment variable (os.pathsep separated). An empty FIRMBOM_CODE_PACK disables the bundled
-    pack."""
+    FIRMBOM_CODE_PACK environment variable (os.pathsep separated). The bundled pack is left out when the scan says
+    so (--no-code-pack, ``facts.no_code_pack``) or when FIRMBOM_CODE_PACK is set to blank text (a single space: an
+    empty value cannot be set from PowerShell, where it removes the variable)."""
     out: list[CodePack] = []
     env = os.environ.get(PACK_ENV)
-    if env != "":
+    blank = env is not None and not env.strip()
+    if not getattr(facts, "no_code_pack", False) and not blank:
         p = _load_file(str(BUNDLED))
         if p is not None:
             out.append(p)
     extra = list(getattr(facts, "code_packs", ()) or ())
-    if env:
-        extra += [x for x in env.split(os.pathsep) if x]
+    if env and not blank:
+        extra += [x.strip() for x in env.split(os.pathsep) if x.strip()]
     for x in extra:
         p = _load_file(str(Path(x).resolve()))
         if p is not None:
             out.append(p)
     return out
-
 
 def _find_variants(pack: CodePack, hits: list[tuple[int, int]]) -> dict[int, list[tuple[int, int]]]:
     """variant id -> the (address, constant) hits that are its constants, for variants with enough hits."""
@@ -176,12 +183,13 @@ def _find_variants(pack: CodePack, hits: list[tuple[int, int]]) -> dict[int, lis
     return out
 
 
-def _best_window(pack: CodePack, vid: int, pts: list[tuple[int, int]]) -> tuple[int, float, list[int]]:
-    """(distinct constants, their weight, the constants) of the best window of the variant's own size."""
+def _best_window(pack: CodePack, vid: int, pts: list[tuple[int, int]]) -> tuple[int, float, list[int], int, int]:
+    """(distinct constants, their weight, the constants, first and last address) of the best window of the variant's
+    own size."""
     _p, _r, _n, size, _values = pack.variants[vid]
     span = int(size * WINDOW_FACTOR) + WINDOW_SLACK
     weight = pack.weight
-    best_n, best_w, best_vals = 0, 0.0, []
+    best_n, best_w, best_vals, best_lo, best_hi = 0, 0.0, [], 0, 0
     counts: dict[int, int] = {}
     w = 0.0  # weight of the distinct constants inside the window
     j = 0
@@ -195,29 +203,47 @@ def _best_window(pack: CodePack, vid: int, pts: list[tuple[int, int]]) -> tuple[
         n = len(counts)
         if n > best_n or (n == best_n and w > best_w):
             best_n, best_w, best_vals = n, w, sorted(counts)
+            best_lo, best_hi = pts[i][0], pts[j - 1][0]
         v = pts[i][1]
         counts[v] -= 1
         if counts[v] == 0:
             del counts[v]
             w -= weight.get(v, 0.0)
-    return best_n, best_w, best_vals
+    return best_n, best_w, best_vals, best_lo, best_hi
 
 
 def match_file(pack: CodePack, hits: list[tuple[int, int]]) -> list[dict]:
-    """Matched variants of one file: dicts with project, release, name, constants matched, coverage, weight."""
+    """Matched variants of one file: dicts with project, release, name, constants matched, coverage, weight and the
+    address range (lo, hi) of the window they matched in."""
     hits = sorted(hits)
     out = []
     for vid, pts in _find_variants(pack, hits).items():
         pid, rid, name, size, values = pack.variants[vid]
-        n, w, got = _best_window(pack, vid, pts)
+        n, w, _got, lo, hi = _best_window(pack, vid, pts)
         if n < MIN_MATCH_VALUES:
             continue
         cover = n / len(values)
         if cover < MIN_COVER or w < MIN_MATCH_WEIGHT:
             continue
-        out.append({"project": pid, "release": rid, "name": name, "values": n, "cover": cover, "weight": w})
+        out.append({"project": pid, "release": rid, "name": name, "values": n, "cover": cover, "weight": w,
+                    "lo": lo, "hi": hi})
     return out
 
+
+def exclusive(matches: list[dict]) -> list[dict]:
+    """Sibling exclusivity: code shared with another packed project is not evidence for either.
+
+    A matched variant is shared when a variant of a DIFFERENT project (the key ``pk``: pack and project) matches a
+    window that overlaps its own address range, with at least its weight (ties count as shared). Shared variants are
+    dropped before the project decision, so the function names that remain must meet MIN_FUNCTIONS and
+    MIN_PROJECT_WEIGHT on their own. Works for any pack: no project is named here."""
+    out = []
+    for m in matches:
+        shared = any(o["pk"] != m["pk"] and o["lo"] <= m["hi"] and m["lo"] <= o["hi"] and o["weight"] >= m["weight"]
+                     for o in matches)
+        if not shared:
+            out.append(m)
+    return out
 
 def decide(pack: CodePack, matches: list[dict]) -> list[dict]:
     """Projects with their explaining releases, from the matched variants of one file."""
@@ -275,7 +301,9 @@ def _candidate(pack: CodePack, paths: list[str], rep: str, found: dict) -> Candi
         basis = "code-match-no-release"
     detail = (f"{len(names)} functions of the project matched in the file's machine code "
               f"({found['covered']} of {len(names)} explained by the listed releases)")
-    conf = round(min(0.8, 0.4 + 0.04 * len(names)), 3)
+    # a lead (below the tier threshold of 0.8) unless it has at least MIN_LIKELY_FUNCTIONS exclusive matched
+    # functions; above that, 0.4 + 0.04 per function, capped at 0.8
+    conf = 0.5 if len(names) < MIN_LIKELY_FUNCTIONS else round(min(0.8, 0.4 + 0.04 * len(names)), 3)
     ev = [Evidence(method=f"binary:code:{p['name']}", detail=detail, location=rep, quote=q[:200], confidence=conf)
           for q in found["quotes"]] or [
         Evidence(method=f"binary:code:{p['name']}", detail=detail, location=rep, confidence=conf)]
@@ -368,11 +396,16 @@ def _sightings(view, facts, packs: list[CodePack], stats: dict) -> list[Candidat
         stats["seconds_extract"] += time.monotonic() - t0
         stats["files"] += 1
         stats["code_bytes"] += code
-        for pack in packs:
-            matches = match_file(pack, hits)
-            if not matches:
-                continue
-            for found in decide(pack, matches):
+        allm = []
+        for k, pack in enumerate(packs):
+            for m in match_file(pack, hits):
+                m["pk"] = (k, m["project"])
+                allm.append(m)
+        excl = exclusive(allm)
+        stats["shared_dropped"] = stats.get("shared_dropped", 0) + len(allm) - len(excl)
+        for k, pack in enumerate(packs):
+            mine = [m for m in excl if m["pk"][0] == k]
+            for found in decide(pack, mine):
                 out.append(_candidate(pack, paths, paths[0], found))
     stats["not_swept"] = len(skipped)
     stats["not_swept_bytes"] = sum(c for c, _ in skipped)

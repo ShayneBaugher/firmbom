@@ -121,32 +121,57 @@ def obj_base(work: Path, runner: str) -> Path:
     return work / ("obj-native" if runner == "native" else "obj")
 
 
-def native_compile(work: Path, project: dict, version: str, tree: Path, sources: dict, root: Path) -> None:
+def _read_status(path: Path) -> dict[tuple[str, str], str]:
+    """(config, file) -> 'ok' or 'fail' from a status file (empty when there is none)."""
+    out: dict[tuple[str, str], str] = {}
+    if path.exists():
+        for line in path.read_text(encoding="ascii").splitlines():
+            parts = line.split(" ", 2)
+            if len(parts) == 3:
+                out[(parts[1], parts[2])] = parts[0]
+    return out
+
+
+def native_compile(work: Path, project: dict, version: str, tree: Path, sources: dict, root: Path,
+                   jobs: int = 1) -> None:
     """Compile the listed sources natively: the cross GCC is run directly (argument lists, no shell), one object per
-    file and configuration under obj-native/<project>/<version>/<config>/, the same status format as the container
-    runner. A failed compile is recorded as 'fail' and the build goes on."""
+    file and configuration under obj-native/<project>/<version>/<config>/, status 'ok' or 'fail' per pair. A pair
+    already in the status file is not compiled again, so a new optimisation level or a new configuration only
+    compiles what is new. Up to ``jobs`` compiles run at once; a failed compile is recorded and the build goes on."""
+    from concurrent.futures import ThreadPoolExecutor
+
     files = []
     for pat in project["sources"]:
         files += sorted(os.path.relpath(p, tree).replace("\\", "/") for p in glob.glob(str(tree / pat)))
     files = sorted(set(files))
     out = work / "obj-native" / project["name"] / version
     out.mkdir(parents=True, exist_ok=True)
-    status = []
+    done = _read_status(out / "status.txt")
     incs = []
     for i in project.get("includes", ["."]):
         incs += ["-I", str(tree / i)]
+    todo = []
     for cfg, arch, flags in config_names(sources, "native"):
         spec = sources["configurations"]["archs"][arch]
         cc = native_cc(root, spec["triple"])
-        (out / cfg).mkdir(exist_ok=True)
         for rel in files:
-            obj = out / cfg / f"{rel}.o"
-            obj.parent.mkdir(parents=True, exist_ok=True)
-            cmd = [str(cc), "-c", "-w", *spec["flags"], flags[-1], *incs, rel, "-o", str(obj)]
-            r = subprocess.run(cmd, cwd=str(tree), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-            status.append(f"{'ok' if r.returncode == 0 and obj.exists() else 'fail'} {cfg} {rel}")
-    (out / "status.txt").write_text("\n".join(status) + "\n", encoding="ascii")
+            if (cfg, rel) not in done:
+                todo.append((cfg, rel, cc, spec, flags, incs))
 
+    def one(item):
+        cfg, rel, cc, spec, flags, incs_ = item
+        obj = out / cfg / f"{rel}.o"
+        obj.parent.mkdir(parents=True, exist_ok=True)
+        cmd = [str(cc), "-c", "-w", *spec["flags"], flags[-1], *incs_, rel, "-o", str(obj)]
+        r = subprocess.run(cmd, cwd=str(tree), stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return cfg, rel, "ok" if r.returncode == 0 and obj.exists() else "fail"
+
+    if todo:
+        with ThreadPoolExecutor(max_workers=max(1, jobs)) as ex:
+            for cfg, rel, st in ex.map(one, todo):
+                done[(cfg, rel)] = st
+    lines = [f"{st} {cfg} {rel}" for (cfg, rel), st in sorted(done.items())]
+    (out / "status.txt").write_text("\n".join(lines) + "\n", encoding="ascii")
 
 def compiler_banner(root: Path, sources: dict) -> dict[str, str]:
     """First line of --version for each native toolchain used (recorded in the pack)."""
@@ -311,7 +336,8 @@ def changed_names(prev: dict | None, cur: dict) -> list[str]:
 
 
 def build(work: Path, sources: dict, projects: list[str] | None, releases: dict[str, list[str]] | None,
-          do_compile: bool, do_download: bool, runner: str = "container", root: Path | None = None) -> dict:
+          do_compile: bool, do_download: bool, runner: str = "container", root: Path | None = None,
+          jobs: int = 1) -> dict:
     """The pack document. ``runner`` is 'container' (the firmbom-bench-d-zephyr image, docker run) or 'native' (the
     unpacked SDK at ``root``, run directly); the document records which one built it and the compiler banner."""
     if runner == "native" and root is None:
@@ -335,9 +361,7 @@ def build(work: Path, sources: dict, projects: list[str] | None, releases: dict[
             script, files = write_compile_script(work, project, version, tree, sources)
             if do_compile:
                 if runner == "native":
-                    if not _complete(work, project, version, sources, files, runner):
-                        shutil.rmtree(obj_base(work, runner) / project["name"] / version, ignore_errors=True)
-                        native_compile(work, project, version, tree, sources, root)
+                    native_compile(work, project, version, tree, sources, root, jobs)  # skips done pairs
                 elif not _complete(work, project, version, sources, files, runner):
                     shutil.rmtree(obj_base(work, runner) / project["name"] / version, ignore_errors=True)
                     run_image(work, script)
@@ -376,6 +400,7 @@ def main(argv: list[str] | None = None) -> int:
                     help="container: docker run of the reference image; native: the unpacked SDK run directly")
     ap.add_argument("--toolchain-root", type=Path, default=None,
                     help="native runner: directory holding <triple>/bin/<triple>-gcc.exe")
+    ap.add_argument("--jobs", type=int, default=1, help="native runner: compiles at once")
     ap.add_argument("--no-docker", action="store_true", help="reuse existing objects (no compile)")
     ap.add_argument("--no-download", action="store_true", help="reuse existing archives")
     ap.add_argument("--bundle", action="store_true", help="also write src/firmbom/data/code_pack.json.xz if < 3 MB")
@@ -390,7 +415,7 @@ def main(argv: list[str] | None = None) -> int:
             releases[name] = vs.split(",")
     work = a.work
     doc = build(work, sources, a.projects, releases, not a.no_docker, not a.no_download,
-                runner=a.runner, root=a.toolchain_root)
+                runner=a.runner, root=a.toolchain_root, jobs=a.jobs)
     blob = encode(doc)
     out = a.out or (work / "out" / "code-pack.json.xz")
     out.parent.mkdir(parents=True, exist_ok=True)
