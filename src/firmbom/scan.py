@@ -528,7 +528,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
          isolate: bool = True, known_files: dict[str, Any] | None = None,
          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
-         openwrt_packs: list[Path] | None = None, code_packs: list[Path] | None = None,\n         no_code_pack: bool = False) -> ScanResult:
+         openwrt_packs: list[Path] | None = None, code_packs: list[Path] | None = None,
+         no_code_pack: bool = False) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -536,7 +537,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     t_extract = time.monotonic() - t0
     view = ScanView(tree)
     facts = FactCache(view)
-    facts.code_packs = list(code_packs or [])\n    facts.no_code_pack = bool(no_code_pack)
+    facts.code_packs = list(code_packs or [])
+    facts.no_code_pack = bool(no_code_pack)
     errors: list[dict[str, Any]] = list(tree.stats.errors)
     timings: dict[str, float] = {}
     cands = run_all(view, facts, errors, timings)

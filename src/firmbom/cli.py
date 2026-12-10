@@ -804,7 +804,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--code-pack", nargs="+", metavar="FILE",
                    help="extra code-level reference packs (tools/build_code_pack.py), loaded after the bundled pack "
                         "and FIRMBOM_CODE_PACK")
-    s.add_argument("--no-code-pack", action="store_true",\n                   help="do not load the bundled code-level reference pack (FIRMBOM_CODE_PACK packs still load)")\n    s.add_argument("--debuginfod", nargs="+", metavar="URL",
+    s.add_argument("--no-code-pack", action="store_true",
+                   help="do not load the bundled code-level reference pack (FIRMBOM_CODE_PACK packs still load)")
+    s.add_argument("--debuginfod", nargs="+", metavar="URL",
                    help="identify ELF files by build ID through these debuginfod servers (e.g. "
                         "https://debuginfod.ubuntu.com). Sends the build IDs to the servers: public builds only")
     s.add_argument("--debuginfod-cache", metavar="FILE", help="JSON cache of debuginfod answers (reused by later scans)")

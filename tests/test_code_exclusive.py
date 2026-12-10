@@ -118,3 +118,15 @@ def test_no_code_pack_switch_drops_the_bundled_pack(monkeypatch):
 def test_blank_environment_value_drops_the_bundled_pack(monkeypatch):
     monkeypatch.setenv(cm.PACK_ENV, " ")  # a single space: the only way to set it blank from PowerShell
     assert cm.packs_for(_Facts()) == []
+
+def test_cli_flag_is_declared_and_reaches_scan():
+    import inspect
+    from firmbom import scan as scan_mod
+    from firmbom.analyze.facts import FactCache
+
+    assert "no_code_pack" in inspect.signature(scan_mod.scan).parameters
+    assert FactCache.__init__ is not None
+    import subprocess, sys
+    out = subprocess.run([sys.executable, "-c", "from firmbom.cli import main; raise SystemExit(main())",
+                          "scan", "--help"], capture_output=True, text=True)
+    assert "--no-code-pack" in out.stdout

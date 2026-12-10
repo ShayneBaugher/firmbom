@@ -33,7 +33,9 @@ class FactCache:
         # wall-clock figures of detectors (kept out of the documents: the scan's timing channel)
         self.timing: dict[str, dict[str, Any]] = {}
         # extra code-level reference packs named on the command line (detectors.code_match)
-        self.code_packs: list = []\n        # --no-code-pack: the bundled code-level reference pack is not loaded\n        self.no_code_pack: bool = False
+        self.code_packs: list = []
+        # --no-code-pack: the bundled code-level reference pack is not loaded
+        self.no_code_pack: bool = False
 
     def _guard(self, kind: str, node: Node, *call: Any) -> Any:
         try:
