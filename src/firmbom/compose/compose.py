@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import lzma
@@ -69,6 +70,12 @@ _LICENSE_FILE = re.compile(r"^/usr/share/(?:licenses|doc|licences)/(?P<pkg>[^/]+
                            r"(?:COPYING|LICEN[CS]E|NOTICE|COPYRIGHT|copyright|license|licence|generic_[^/]*)"
                            r"(?:[._-][^/]*)?$")
 MAX_LICENSE_TEXT = 1 << 20
+# a Debian-family package's own changelog: /usr/share/doc/<pkg>/changelog.Debian.gz, first entry
+# "<source> (<version>) <suite>; urgency=..."; only the head of the file is read
+_DOC_DEBIAN_CHANGELOG = re.compile(r"^/usr/share/doc/(?P<pkg>[^/]+)/changelog\.Debian\.gz$")
+_CHANGELOG_HEAD = re.compile(r"^[a-z0-9][a-z0-9+.\-]* \((?P<ver>[^()\s]+)\) [^;]+; urgency=")
+MAX_CHANGELOG_SIZE = 4 << 20
+MAX_CHANGELOG_HEAD = 512
 # copyright notices in binaries: the first files of a component, each scanned up to this size and string count
 MAX_BINARY_COPYRIGHT_FILES = 16
 MAX_BINARY_SCAN = 64 << 20
@@ -352,6 +359,17 @@ def _add_prop(comp: "_Comp", key: str, value: str) -> None:
     if value not in vals:
         vals.append(value)
     comp.properties[key] = ", ".join(vals[:10])
+
+
+def _changelog_release(path: Path) -> str | None:
+    """The version named by the first entry of a Debian changelog (gzip), or None when it has no such entry."""
+    try:
+        with gzip.open(path, "rb") as f:
+            head = f.read(MAX_CHANGELOG_HEAD).decode("utf-8", "replace")
+    except (OSError, EOFError):
+        return None
+    m = _CHANGELOG_HEAD.match(head.splitlines()[0]) if head.strip() else None
+    return m.group("ver") if m else None
 
 
 KNOWLEDGE_BASIS = "knowledge-base"
@@ -812,6 +830,7 @@ class Composer:
                     self.file_owner.setdefault(f, comp.key)
         # 6. licence texts shipped in the image (/usr/share/licenses/<pkg>/COPYING ...)
         self._license_files()
+        self._debian_changelog_versions()
         self._binary_copyright()
         self._knowledge_declared()
         # 7. SBOMs shipped in the image: corroborate what was detected, report what was not
@@ -1114,6 +1133,34 @@ class Composer:
                     _add_basis(comp, lic, f"{basis} in {n.path}")
                 comp.evidence.append(Evidence("license:file", "licence text shipped in the image", n.path,
                                               ", ".join(lic for lic, _ in found)[:200], 0.6))
+
+    def _debian_changelog_versions(self) -> None:
+        """A Debian-family package whose dpkg database is absent still states its release in its own changelog:
+        the first entry of /usr/share/doc/<pkg>/changelog.Debian.gz. A versionless component named exactly as that
+        documentation directory takes the release of the first entry (evidence method ``debian:changelog``).
+        Only versionless components take it; no component is added, and a component with a release from any other
+        evidence keeps it."""
+        index: dict[str, list[Node]] = {}
+        for n in self.view.leaf_files():
+            m = _DOC_DEBIAN_CHANGELOG.search(n.rel or "")
+            if m and 0 < (n.size or 0) <= MAX_CHANGELOG_SIZE:
+                index.setdefault(_norm(m.group("pkg")), []).append(n)
+        if not index:
+            return
+        for comp in self.comps.values():
+            if comp.version or comp.type in ("cryptographic-asset", "firmware") or comp.embedded_in:
+                continue
+            keys = [_norm(comp.name), _norm(comp.properties.get("firmbom:source_package", "") or "")]
+            nodes = next((index[k] for k in keys if k and k in index), None)
+            if not nodes:
+                continue
+            for n in sorted(nodes, key=lambda n: n.path):
+                release = _changelog_release(self.view.blob_path(n))
+                if release:
+                    comp.version = release
+                    comp.evidence.append(Evidence("debian:changelog", "release of the first entry in the package's "
+                                                  "Debian changelog", n.path, release, 0.7))
+                    break
 
     def _binary_copyright(self) -> None:
         """Copyright notices inside the executables a component owns ("deflate 1.2.13 Copyright 1995-2022 Jean-loup
