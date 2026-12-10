@@ -97,6 +97,7 @@ def test_policy_package_names():
     assert policy_package_names("libnovers-1.2.so") == ["libnovers-1.2", "libnovers-1.2t64", "libnovers1.2",
                                                          "libnovers1.2t64"]
     assert policy_package_names("pam_unix.so") == []
+    assert "libpam0g" in policy_package_names("libpam.so.0")  # the 2005 C++ ABI transition's name, kept
     assert _sonames_of_file("libfoo.so.1.2.3") == ["libfoo.so.1", "libfoo.so.1.2", "libfoo.so.1.2.3"]
     assert _sonames_of_file("dash") == []
 

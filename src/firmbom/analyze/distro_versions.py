@@ -85,7 +85,8 @@ def gzip_first_line(data: bytes, cap: int = 4096) -> str | None:
 
 def policy_package_names(soname: str) -> list[str]:
     """Binary package names Debian Policy 8.1 gives a shared library of SONAME ``soname``: the library name with
-    the SONAME version appended (a hyphen between them when the name ends in a digit), then the t64 variants.
+    the SONAME version appended (a hyphen between them when the name ends in a digit), then the t64 variants and the
+    "g" names of the 2005 C++ ABI transition that some libraries kept (libpam.so.0 -> libpam0g).
     libfoo.so.1 -> libfoo1; libfoo-2.5.so.0 -> libfoo-2.5-0 (and libfoo2.5-0, the form glib uses);
     libfoo2.so.1 -> libfoo2-1; libfoo-1.2.so -> libfoo-1.2."""
     base = posixpath.basename(soname or "").strip()
@@ -100,7 +101,8 @@ def policy_package_names(soname: str) -> list[str]:
     out: list[str] = []
     for s in stems:
         name = (s + ("-" if s[-1].isdigit() else "") + ver) if ver else s
-        for n in (name, name + "t64"):
+        # "g": the names the C++ ABI transition of 2005 gave libraries, kept since (libpam.so.0 is libpam0g)
+        for n in (name, name + "t64") + ((name + "g",) if ver else ()):
             if n not in out:
                 out.append(n)
     return out
