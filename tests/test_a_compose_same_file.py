@@ -32,6 +32,29 @@ def test_the_release_stated_in_the_file_beats_the_fingerprints_guess():
     assert comps[0].properties["firmbom:version_basis"] == "release stated in the same file"
 
 
+def test_a_fingerprinted_member_library_joins_its_identified_project():
+    # libxtables named by its Debian binary package, iptables 1.8.10 identified from xtables-nft-multi
+    from firmbom.analyze.view import ScanView
+    from firmbom.compose.compose import Composer
+    from firmbom.extract.engine import Tree
+    from firmbom.model import Candidate
+    fp = Candidate(name="libxtables", files=["/usr/lib/libxtables.so.12.7.0"], group_key="fp:libxtables",
+                   properties={"firmbom:possible_versions": "1.8.9,1.8.10"})
+    ipt = Candidate(name="iptables", version="1.8.10", files=["/sbin/xtables-nft-multi"], group_key="sig:iptables")
+    comps = Composer(ScanView(Tree(None)), facts=None).run([fp, ipt])
+    assert [(c.name, c.version, sorted(c.files)) for c in comps] == [
+        ("iptables", "1.8.10", ["/sbin/xtables-nft-multi", "/usr/lib/libxtables.so.12.7.0"])]
+    # a library no member list names keeps the fingerprint's own name
+    other = Candidate(name="libpopt", files=["/usr/lib/libpopt.so.0.0.2"], group_key="fp:libpopt")
+    comps = Composer(ScanView(Tree(None)), facts=None).run([other])
+    assert [(c.name, c.version) for c in comps] == [("libpopt", None)]
+
+
+def test_openssl_script_names_are_marked():
+    from firmbom.analyze.signatures import get_database
+    assert "c_rehash" in get_database().signatures["openssl"].scripts
+
+
 def test_two_releases_in_one_program_stay_unmerged(tmp_path):
     # a release the file's code states and another stated by a second copy elsewhere: the unversioned sighting of
     # the other program takes no release

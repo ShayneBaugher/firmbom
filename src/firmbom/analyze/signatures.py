@@ -113,6 +113,9 @@ class Signature:
     # plugin modules: e2fsprogs' badblocks, libxml2's xmllint): full match on the file name, or on the path's
     # tail when the pattern has a "/". An otherwise unattributed file joins the project when it was found.
     members: list[re.Pattern] = field(default_factory=list, repr=False)
+    # Member patterns (as written in ``members``) the project ships as scripts, never compiled: an ELF file of
+    # that name is another project's program (Alpine's C c_rehash from ca-certificates, not OpenSSL's Perl one).
+    scripts: list[str] = field(default_factory=list)
     # Strings compiled only from the project's own sources, never its headers (libvorbis's vendor string in
     # info.c): a file holding one carries a copy even when it also links the project's shared library.
     copy_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
@@ -296,6 +299,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         hint_files=hint_files,
         owner_files=owner_files,
         members=members,
+        scripts=_str_list(entry.get("scripts"), "scripts"),
         copy_patterns=copy_patterns,
         name_patterns=name_patterns,
         instantiation_patterns=instantiation_patterns,

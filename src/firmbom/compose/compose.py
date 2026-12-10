@@ -710,6 +710,7 @@ class Composer:
         #     image's decompressed payload) belong to the same component
         self._inherit_ownership()
         self._derived_ownership()
+        self._regroup_member_libraries(others)
         # 2. versionless sightings merge into a single versioned sibling (an owner's version counts too)
         by_group: dict[str, list[Candidate]] = {}
         for c in others:
@@ -1935,6 +1936,43 @@ class Composer:
                                        properties=props), owner=True)
         return twin
 
+    @staticmethod
+    def _regroup_member_libraries(cands: list[Candidate]) -> None:
+        """A shared library a fingerprint names by its distribution binary package (libxtables, from Debian's
+        libxtables12) that exactly one project's member list ships (iptables' libxtables.so.12) is a sighting of
+        that project: it groups with the project, so an identified release of it (xtables-nft-multi's 1.8.10)
+        covers the library too. Unversioned fingerprint sightings only; a sighting the pack already names as a
+        signature project keeps its group."""
+        from ..analyze.signatures import get_database
+        sigs = get_database().signatures
+        lib_members: list[tuple[str, re.Pattern]] | None = None
+        for c in cands:
+            if c.version or not (c.group_key or "").startswith("fp:") or not c.files:
+                continue
+            if lib_members is None:
+                lib_members = [(sid, rx) for sid, s in sorted(sigs.items()) for rx in s.members
+                               if r"\.so" in rx.pattern and "/" not in rx.pattern]
+            owners: set[str] = set()
+            for f in c.files:
+                base = f.rsplit("/", 1)[-1]
+                if not base.startswith("lib") or ".so" not in base:
+                    owners = set()
+                    break
+                hit = {sid for sid, rx in lib_members if rx.fullmatch(base)}
+                if len(hit) != 1:
+                    owners = set()
+                    break
+                owners |= hit
+            if len(owners) != 1:
+                continue
+            sig = sigs[owners.pop()]
+            if _norm(sig.name) == _norm(c.name):
+                continue
+            c.properties["firmbom:fingerprint_name"] = c.name
+            c.name, c.group_key = sig.name, f"sig:{sig.id}"
+            c.cpe = sig.cpe or c.cpe
+            c.supplier = sig.supplier or c.supplier
+
     def _join_project_member(self, n: Node) -> "bool | tuple[str, str] | None":
         """An unowned file that one project ships (its member file list names it): True when it joined that
         project's component (the image holds exactly one); a ("project", name) group key when the project
@@ -1956,6 +1994,9 @@ class Composer:
             own = [rx for rx in sig.members if rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):]))]
             if own:
                 hits.append((sig, comps, max(own, key=lambda rx: rx.pattern.count("/"))))
+        if hits and n.fmt == "elf":
+            # a name the project ships only as a script: a compiled program of that name is someone else's
+            hits = [h for h in hits if h[2].pattern not in h[0].scripts]
         if hits and n.fmt == "elf":
             # a program loaded by one C library's dynamic loader (Alpine's getconf, run by ld-musl-x86_64.so.1)
             # is not a program of another C library that names the same files (glibc's getconf)
