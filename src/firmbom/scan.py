@@ -610,7 +610,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
          openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
-         analyst_identities: dict[str, Any] | None = None) -> ScanResult:
+         analyst_identities: dict[str, Any] | None = None, code_packs: list[Path] | None = None,
+         no_code_pack: bool = False) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -618,6 +619,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     t_extract = time.monotonic() - t0
     view = ScanView(tree)
     facts = FactCache(view)
+    facts.code_packs = list(code_packs or [])
+    facts.no_code_pack = bool(no_code_pack)
     errors: list[dict[str, Any]] = list(tree.stats.errors)
     timings: dict[str, float] = {}
     cands = run_all(view, facts, errors, timings)
@@ -689,6 +692,9 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     info["leads"] = sum(1 for c in comps if is_lead(c))
     info["leads_not_assessed"] = info["leads"]
     info.update(analyst_info)
+    # optional capabilities that were not available (e.g. Capstone for code-level matching) say so here
+    if facts.optional_capabilities:
+        info["optional_capabilities"] = dict(sorted(facts.optional_capabilities.items()))
     if deep_extract:
         recovered = set()
         payloads = 0
@@ -757,7 +763,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
             log.exception("%s overview failed", name)
             res.errors.append({"where": f"{name} overview", "error": f"{type(e).__name__}: {e}"[:500]})
     res.timings = {"seconds_extract": round(t_extract, 1), "seconds_total": round(time.monotonic() - t0, 1),
-                   "detector_seconds": timings}
+                   "detector_seconds": timings, **facts.timing}
     reasons = completeness(res)
     res.info["scan_status"] = "partial" if reasons else "complete"
     if reasons:

@@ -1,0 +1,361 @@
+"""Code-level features of an executable: the constants its machine code loads, read with Capstone.
+
+A stripped static copy of a library keeps almost no strings or symbol names, but its machine code still carries the
+constants the source wrote into it (table sizes, magic numbers, initial state, protocol codes). This module reads the
+executable sections of an ELF file by a linear sweep (no execution, no relocation) and yields the constants each
+instruction stream loads, with the split loads re-joined:
+
+* ARM and Thumb-2: ``movw`` + ``movt`` pairs and ``ldr`` literal-pool words; any other immediate operand of a
+  non-branch instruction.
+* AArch64: ``movz``/``movk`` chains, ``ldr`` literal words, other immediate operands.
+* MIPS (both byte orders): ``lui`` + ``ori`` / ``addiu``, other immediates.
+* RISC-V (32 and 64 bit): ``lui`` + ``addi`` / ``addiw``, other immediates.
+* x86 and x86-64: immediate operands of non-branch instructions.
+
+Capstone is an OPTIONAL dependency. Without it :func:`available` is False and :func:`extract` raises
+:class:`CapstoneMissing`; the code-match detector then records that the capability is absent (see
+``detectors/code_match.py``) and the scan goes on without this evidence.
+
+The filter :func:`keep_value` drops values that say nothing about a library: below 0x10000, addresses inside the
+image, all-ones and low-ones masks, powers of two, and values with at most two distinct bytes. The same filter is
+used for the reference pack (``tools/build_code_pack.py``) and for the scanned file, so the two agree.
+"""
+
+from __future__ import annotations
+
+import struct
+from dataclasses import dataclass
+
+try:  # optional dependency
+    import capstone as _cs
+    from capstone import CS_ARCH_ARM, CS_ARCH_ARM64, CS_ARCH_MIPS, CS_ARCH_RISCV, CS_ARCH_X86
+    from capstone import (CS_GRP_CALL, CS_GRP_JUMP, CS_MODE_32, CS_MODE_64, CS_MODE_ARM, CS_MODE_BIG_ENDIAN,
+                          CS_MODE_LITTLE_ENDIAN, CS_MODE_MIPS32, CS_MODE_RISCV32, CS_MODE_RISCV64, CS_MODE_RISCVC,
+                          CS_MODE_THUMB)
+    from capstone.arm import ARM_OP_IMM, ARM_OP_MEM, ARM_OP_REG, ARM_REG_PC
+    from capstone.arm64 import ARM64_OP_IMM, ARM64_OP_REG
+    from capstone.mips import MIPS_OP_IMM, MIPS_OP_REG
+    from capstone.riscv import RISCV_OP_IMM, RISCV_OP_REG
+    from capstone.x86 import X86_OP_IMM
+    HAVE_CAPSTONE = True
+except ImportError:  # pragma: no cover - exercised by the no-Capstone test through monkeypatching
+    _cs = None
+    HAVE_CAPSTONE = False
+    ARM_OP_IMM = ARM_OP_MEM = ARM_OP_REG = ARM_REG_PC = ARM64_OP_IMM = ARM64_OP_REG = None
+    MIPS_OP_IMM = MIPS_OP_REG = RISCV_OP_IMM = RISCV_OP_REG = X86_OP_IMM = None
+
+EM_386 = 3
+EM_MIPS = 8
+EM_ARM = 40
+EM_X86_64 = 62
+EM_AARCH64 = 183
+EM_RISCV = 243
+
+SHF_EXECINSTR = 0x4
+SHF_ALLOC = 0x2
+SHT_NOBITS = 8
+PT_LOAD = 1
+
+# A pending load older than this many instructions is not re-joined (a split constant is built within a few).
+JOIN_WINDOW = 4
+# Immediate values are counted at this width per arch (bit width of the machine word).
+ARCHS_64 = frozenset({"x86_64", "aarch64", "riscv64"})
+
+
+class CapstoneMissing(RuntimeError):
+    """Raised by :func:`extract` when the optional Capstone dependency is not installed."""
+
+
+def available() -> bool:
+    return HAVE_CAPSTONE
+
+
+@dataclass(frozen=True)
+class Section:
+    """An executable section: its address (the object file's section offset for relocatable files), its file bytes
+    and whether it is loaded (its addresses are image addresses)."""
+
+    addr: int
+    data: bytes
+    loaded: bool
+
+
+def arch_keys(machine: int, bits: int, big_endian: bool) -> list[str]:
+    """The Capstone decodings to try for an ELF machine: an ARM file is decoded both as ARM and as Thumb, because
+    stripped firmware has no mapping symbols to tell the two apart (wrong-mode decodes add values the pack does not
+    carry, so they do not match)."""
+    if machine == EM_386 and bits == 32:
+        return ["x86"]
+    if machine == EM_X86_64 and bits == 64:
+        return ["x86_64"]
+    if machine == EM_ARM and bits == 32 and not big_endian:
+        return ["arm", "thumb"]
+    if machine == EM_AARCH64 and bits == 64 and not big_endian:
+        return ["aarch64"]
+    if machine == EM_MIPS and bits == 32:
+        return ["mipseb" if big_endian else "mipsel"]
+    if machine == EM_RISCV:
+        return ["riscv64" if bits == 64 else "riscv32"]
+    return []
+
+
+def word_bits(arch: str) -> int:
+    return 64 if arch in ARCHS_64 else 32
+
+
+def keep_value(value: int, bits: int, span: tuple[int, int] | None = None) -> bool:
+    """True for a constant that can identify a library. Dropped: values below 0x10000 (instruction-sized offsets),
+    values inside ``span`` (addresses of the image), all-ones and low-ones masks (``v & (v + 1) == 0``), powers of
+    two, and values whose word has at most two distinct bytes (zero-fill, byte patterns, sign-extended small
+    numbers)."""
+    v = value & ((1 << bits) - 1)
+    if v < 0x10000:
+        return False
+    if span is not None and span[0] <= v < span[1]:
+        return False
+    if v & (v + 1) == 0 or v & (v - 1) == 0:
+        return False
+    return len(set(v.to_bytes(bits // 8, "little"))) > 2
+
+
+def _mask(arch: str) -> int:
+    return (1 << word_bits(arch)) - 1
+
+
+def _ldr_literal_word(sec: Section, addr: int, size: int, big_endian: bool) -> int | None:
+    """The ``size``-byte word stored at address ``addr`` inside the section (None outside it)."""
+    off = addr - sec.addr
+    if off < 0 or off + size > len(sec.data):
+        return None
+    return int.from_bytes(sec.data[off:off + size], "big" if big_endian else "little")
+
+
+def _sext(value: int, bits: int) -> int:
+    value &= (1 << bits) - 1
+    return value - (1 << bits) if value >> (bits - 1) else value
+
+
+def section_constants(sec: Section, arch: str) -> list[tuple[int, int]]:
+    """(address, value) for every constant the section's linear sweep loads, in address order and without the
+    filter (see :func:`keep_value`). Addresses are the section's addresses plus the offset of the instruction."""
+    if not HAVE_CAPSTONE:
+        raise CapstoneMissing("capstone is not installed")
+    mode, cs_arch = _cs_mode(arch)
+    md = _cs.Cs(cs_arch, mode)
+    md.detail = True
+    out: list[tuple[int, int]] = []
+    add = out.append
+    mask = _mask(arch)
+    bits = word_bits(arch)
+    # pending split loads: register -> (instruction index, value so far, instruction address)
+    pending: dict[object, tuple[int, int]] = {}
+    index = 0
+    pc_bias = 4 if arch == "thumb" else 8
+    step = _STEP[arch]
+    data = sec.data
+    off = 0
+    while off < len(data):
+        # Capstone stops at the first word it cannot decode (data in the code section, padding): the sweep resumes
+        # after it, one minimum instruction length later. The slice is decoded in chunks; an instruction cut by the
+        # chunk's end is decoded again from its own start.
+        end = min(len(data), off + SWEEP_CHUNK)
+        for insn in md.disasm(data[off:end], sec.addr + off):
+            off = insn.address - sec.addr + insn.size
+            index += 1
+            ops = insn.operands
+            mn = insn.mnemonic
+            if insn.group(CS_GRP_JUMP) or insn.group(CS_GRP_CALL):
+                continue
+            if arch == "arm" or arch == "thumb":
+                _arm_constants(insn, ops, mn, index, pending, add, sec, pc_bias, mask)
+            elif arch == "aarch64":
+                _a64_constants(insn, ops, mn, index, pending, add, sec, mask)
+            elif arch in ("mipsel", "mipseb"):
+                _mips_constants(insn, ops, mn, index, pending, add, mask)
+            elif arch in ("riscv32", "riscv64"):
+                _riscv_constants(insn, ops, mn, index, pending, add, mask)
+            else:  # x86, x86_64
+                for op in ops:
+                    if op.type == X86_OP_IMM:
+                        size = op.size or (bits // 8)
+                        if size >= 4:
+                            add((insn.address, op.imm & ((1 << (8 * size)) - 1)))
+        if off < len(data):
+            if end < len(data) and off > end - 16:
+                continue  # an instruction cut by the chunk's end: decode it in the next chunk
+            off += step  # an undecodable word: skip one minimum instruction length
+    return out
+
+
+SWEEP_CHUNK = 1 << 16
+
+
+_STEP = {"x86": 1, "x86_64": 1, "arm": 4, "thumb": 2, "aarch64": 4, "mipsel": 4, "mipseb": 4, "riscv32": 2,
+         "riscv64": 2}
+
+
+def _cs_mode(arch: str):
+    if arch == "x86":
+        return CS_MODE_32, CS_ARCH_X86
+    if arch == "x86_64":
+        return CS_MODE_64, CS_ARCH_X86
+    if arch == "arm":
+        return CS_MODE_ARM, CS_ARCH_ARM
+    if arch == "thumb":
+        return CS_MODE_THUMB, CS_ARCH_ARM
+    if arch == "aarch64":
+        return CS_MODE_ARM, CS_ARCH_ARM64
+    if arch == "mipsel":
+        return CS_MODE_MIPS32 | CS_MODE_LITTLE_ENDIAN, CS_ARCH_MIPS
+    if arch == "mipseb":
+        return CS_MODE_MIPS32 | CS_MODE_BIG_ENDIAN, CS_ARCH_MIPS
+    if arch == "riscv64":  # rv64gc objects mix 16-bit (C extension) and 32-bit instructions
+        return CS_MODE_RISCV64 | CS_MODE_RISCVC, CS_ARCH_RISCV
+    if arch == "riscv32":
+        return CS_MODE_RISCV32 | CS_MODE_RISCVC, CS_ARCH_RISCV
+    raise ValueError(f"unknown architecture key {arch}")
+
+
+def _arm_constants(insn, ops, mn, index, pending, add, sec, pc_bias, mask):
+    IMM, MEM, REG = ARM_OP_IMM, ARM_OP_MEM, ARM_OP_REG
+    if mn == "movw" and len(ops) == 2 and ops[1].type == IMM and ops[0].type == REG:
+        pending[ops[0].reg] = (index, ops[1].imm & 0xFFFF)
+        return
+    if mn == "movt" and len(ops) == 2 and ops[1].type == IMM and ops[0].type == REG:
+        p = pending.get(ops[0].reg)
+        if p is not None and index - p[0] <= JOIN_WINDOW:
+            add((insn.address, ((ops[1].imm & 0xFFFF) << 16) | p[1]))
+        return
+    if mn.startswith("ldr") and not mn.startswith("ldrex") and len(ops) == 2 and ops[1].type == MEM:
+        m = ops[1].mem
+        if m.base == ARM_REG_PC and m.index == 0:
+            base = (insn.address + pc_bias) & ~3
+            word = _ldr_literal_word(sec, base + m.disp, 4, False)
+            if word is not None:
+                add((insn.address, word))
+        return
+    for op in ops:
+        if op.type == IMM:
+            add((insn.address, op.imm & 0xFFFFFFFF))
+
+
+def _a64_constants(insn, ops, mn, index, pending, add, sec, mask):
+    if mn in ("adr", "adrp"):
+        return
+    if (mn.startswith("ldr") or mn.startswith("ldrsw")) and len(ops) == 2 and ops[0].type == ARM64_OP_REG \
+            and ops[1].type == ARM64_OP_IMM:
+        size = 8 if mn == "ldr" and _is_x_reg(insn, ops[0].reg) else 4
+        word = _ldr_literal_word(sec, ops[1].imm, size, False)
+        if word is not None:
+            add((insn.address, word))
+        return
+    if mn in ("movz", "mov", "movk") and len(ops) == 2 and ops[0].type == ARM64_OP_REG \
+            and ops[1].type == ARM64_OP_IMM:
+        shift = ops[1].shift.value if ops[1].shift.type else 0
+        imm = ops[1].imm & 0xFFFF if mn != "mov" or shift else ops[1].imm
+        reg = ops[0].reg
+        if mn == "movk":
+            p = pending.get(reg)
+            base = p[1] if p is not None and index - p[0] <= JOIN_WINDOW else 0
+            value = (base & ~(0xFFFF << shift)) | ((imm & 0xFFFF) << shift)
+        else:
+            value = imm << shift
+        pending[reg] = (index, value & mask)
+        add((insn.address, value & mask))
+        return
+    for op in ops:
+        if op.type == ARM64_OP_IMM:
+            add((insn.address, op.imm & mask))
+
+
+def _is_x_reg(insn, reg) -> bool:
+    return "x" in insn.reg_name(reg) if reg else False
+
+
+def _mips_constants(insn, ops, mn, index, pending, add, mask):
+    REG = MIPS_OP_REG
+    if mn == "lui" and len(ops) == 2 and ops[0].type == REG and ops[1].type == MIPS_OP_IMM:
+        value = (ops[1].imm & 0xFFFF) << 16
+        pending[ops[0].reg] = (index, value)
+        add((insn.address, value))
+        return
+    if mn in ("ori", "addiu") and len(ops) == 3 and ops[0].type == REG and ops[1].type == REG \
+            and ops[2].type == MIPS_OP_IMM:
+        p = pending.get(ops[1].reg)
+        if p is not None and index - p[0] <= JOIN_WINDOW:
+            lo = ops[2].imm & 0xFFFF if mn == "ori" else _sext(ops[2].imm, 16)
+            value = (p[1] + lo) & 0xFFFFFFFF if mn == "addiu" else (p[1] | lo)
+            pending[ops[0].reg] = (index, value)
+            add((insn.address, value))
+            return
+    for op in ops:
+        if op.type == MIPS_OP_IMM:
+            add((insn.address, op.imm & 0xFFFFFFFF))
+
+
+def _riscv_constants(insn, ops, mn, index, pending, add, mask):
+    REG = RISCV_OP_REG
+    if mn.startswith("c."):  # compressed forms: c.lui rd, imm / c.addi rd, imm (rd is also the source)
+        mn = mn[2:]
+    if mn == "lui" and len(ops) == 2 and ops[0].type == REG and ops[1].type == RISCV_OP_IMM:
+        value = _sext((ops[1].imm & 0xFFFFF) << 12, 32) & mask
+        pending[ops[0].reg] = (index, value)
+        add((insn.address, value))
+        return
+    if mn in ("addi", "addiw") and ops and ops[0].type == REG and ops[-1].type == RISCV_OP_IMM:
+        if len(ops) == 3 and ops[1].type == REG:
+            src = ops[1].reg
+        elif len(ops) == 2:
+            src = ops[0].reg
+        else:
+            src = None
+        p = pending.get(src) if src is not None else None
+        if p is not None and index - p[0] <= JOIN_WINDOW:
+            value = (p[1] + _sext(ops[-1].imm, 12)) & mask
+            pending[ops[0].reg] = (index, value)
+            add((insn.address, value))
+            return
+    for op in ops:
+        if op.type == RISCV_OP_IMM:
+            add((insn.address, op.imm & mask))
+
+
+def sections_of(elf) -> list[Section]:
+    """Executable sections of a parsed ELF (``weakness.elfmap.Elf``) as :class:`Section` values. Loaded sections
+    keep their addresses; relocatable objects (no loaded segments) keep their section-relative addresses."""
+    out = []
+    for s in elf.sections:
+        if not s.executable or s.type == SHT_NOBITS or s.size == 0:
+            continue
+        data = elf.data[s.offset:s.offset + s.size]
+        if len(data) != s.size:
+            continue
+        out.append(Section(addr=s.addr, data=data, loaded=bool(s.flags & SHF_ALLOC)))
+    return out
+
+
+def image_span(elf) -> tuple[int, int] | None:
+    """[low, high) of the loaded image's addresses (the sections marked alloc), the span addresses are dropped
+    from."""
+    spans = [(s.addr, s.addr + s.size) for s in elf.sections if s.flags & SHF_ALLOC and s.size]
+    if not spans:
+        return None
+    return min(a for a, _ in spans), max(b for _, b in spans)
+
+
+def extract(elf) -> list[tuple[int, int]]:
+    """Filtered (address, value) constants of every executable section of a parsed ELF file, for each Capstone
+    decoding of its architecture. Raises :class:`CapstoneMissing` without Capstone."""
+    if not HAVE_CAPSTONE:
+        raise CapstoneMissing("capstone is not installed")
+    keys = arch_keys(elf.machine, elf.bits, elf.big_endian)
+    secs = sections_of(elf)
+    span = image_span(elf)
+    out: list[tuple[int, int]] = []
+    for arch in keys:
+        bits = word_bits(arch)
+        for sec in secs:
+            for addr, value in section_constants(sec, arch):
+                if keep_value(value, bits, span):
+                    out.append((addr, value))
+    return out
