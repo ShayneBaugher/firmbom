@@ -16,6 +16,10 @@ Attribution of reports to truth packages:
 Primary metrics exclude the tracker's ``unimportant`` set from both truth and reports (they are a separate set);
 the variant with them included in the truth is reported too.
 
+Primary metrics count firmbom's "affected" tier. A "possibly_affected" finding (the matcher could not tell the
+package's update level, so the release is only one of the candidates) is reported apart, like a lead in A:
+F.with_possible.* and the per-distribution "both" tier count it.
+
 Metrics (firmbom): F.recall, F.precision, F.unanalysed_cve_coverage (recall restricted to truth CVEs whose
 publication date is within the last 365 days, from the Ubuntu OSV published field; CVEs without a known date are
 excluded from this metric and counted in the detail), F.margin_vs_best_open (firmbom F1 minus the best baseline F1).
@@ -319,11 +323,13 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         run = common.runs_dir(CORPUS, "firmbom", commit) / item
         if not (run / "scan.json").exists():
             common.run_firmbom(img, run, args=["--vulndb", VULNDB] + _known_files_args(item))
-        reports, unmapped_rows = _attributed(run, counted)
+        # V2/K5: the headline is the affected tier; a "possibly_affected" finding (the update level of the package is
+        # unknown, so the release is only a candidate) is reported apart, like a lead in A, in the "with_possible"
+        # variant and in the per-distribution "both" tier
+        reports_all, _unused = _attributed(run, counted)
+        reports, unmapped_rows = _attributed(run, counted, exclude_possible=True)
         unmapped = len(unmapped_rows)
-        # V2/K5 tiers per distribution: the affected tier alone, and both tiers together (the headline)
-        reports_aff, _unused = _attributed(run, counted, exclude_possible=True)
-        for tier_name, rep in (("affected", reports_aff), ("both", reports)):
+        for tier_name, rep in (("affected", reports), ("both", reports_all)):
             m = _metrics(rep, counted, vt, False, set())
             slot = by_distro.setdefault(_distro_of(item), {}).setdefault(tier_name, {"tp": 0, "fp": 0, "fn": 0})
             for k in ("tp", "fp", "fn"):
@@ -355,6 +361,11 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         det: dict[str, Any] = {"counted": len(counted), "unmapped_findings": unmapped, "cve_findings": n_cve,
                                "binaries": binaries, "phantoms": phantoms,
                                "phantom_majority_variant": phantom_majority}
+        poss = _metrics(reports_all, counted, vt, False, recent)
+        det["firmbom_with_possible"] = poss
+        slot = agg.setdefault("with_possible", {"firmbom": {"tp": 0, "fp": 0, "fn": 0, "recent_tp": 0, "recent_fn": 0}})
+        for k in ("tp", "fp", "fn", "recent_tp", "recent_fn"):
+            slot["firmbom"][k] += poss[k]
         for variant, inc in (("strict", False), ("with_unimportant", True)):
             fb = _metrics(reports, counted, vt, inc, recent)
             det[f"firmbom_{variant}"] = fb
@@ -382,6 +393,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
 
     strict = {k: summarise(v) for k, v in agg.get("strict", {}).items()}
     variant_all = {k: summarise(v) for k, v in agg.get("with_unimportant", {}).items()}
+    with_possible = {k: summarise(v) for k, v in agg.get("with_possible", {}).items()}
     if not strict:
         strict = {"firmbom": {"recall": 0.0, "precision": 0.0, "f1": 0.0, "recent_coverage": None}}
     best_base_f1 = None if off else max(strict[t]["f1"] for t in BASELINES if t in strict)
@@ -389,6 +401,9 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     metrics = {
         "F.recall": fb["recall"],
         "F.precision": fb["precision"],
+        # the affected tier and the possibly_affected tier together (V2/K5; not the headline)
+        "F.with_possible.recall": (with_possible.get("firmbom") or {}).get("recall"),
+        "F.with_possible.precision": (with_possible.get("firmbom") or {}).get("precision"),
         # None (not measured) when no truth CVE has a known publication date in the tuning split
         "F.unanalysed_cve_coverage": fb["recent_coverage"],
         "F.margin_vs_best_open": None if best_base_f1 is None else fb["f1"] - best_base_f1,
@@ -409,7 +424,9 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     top_unscored = sorted(({"component": k, "findings": v["findings"], "cves": len(v["cves"])}
                            for k, v in unscored_by_name.items()), key=lambda r: (-r["findings"], r["component"]))
     scorecard.save_result(split, commit, "F", metrics, {
-        "items": sorted(per_item), "strict": strict, "with_unimportant": variant_all, "baseline_runs": base_key,
+        "items": sorted(per_item), "strict": strict, "with_unimportant": variant_all, "with_possible": with_possible,
+        "headline": "the affected tier; possibly_affected findings are in with_possible and by_distro.both",
+        "baseline_runs": base_key,
         "by_distro": by_distro,  # "affected" tier alone, and "both" tiers, per distribution (V2/K5)
         "per_item": per_item, "cutoff": cutoff.isoformat(),
         "miss_causes": ms.cause_table(all_causes),
