@@ -592,6 +592,9 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         "elf_architectures": ", ".join(f"{k}:{v}" for k, v in plat["elf_architectures"].items()),
     }
     info["cpe_unmapped"] = cpe_unmapped(comps)  # open-source components with no CPE and no purl-keyed identity
+    # leads (tiers.py) are listed, not counted, and get no vulnerability findings: the reader sees how many were left out
+    info["leads"] = sum(1 for c in comps if is_lead(c))
+    info["leads_not_assessed"] = info["leads"]
     if deep_extract:
         recovered = set()
         payloads = 0

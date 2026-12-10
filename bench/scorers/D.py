@@ -26,6 +26,7 @@ from ..corpora import D as corpus_d
 from ..scorecard import save_result
 from . import _d_match as m
 from . import _measure as ms
+from . import _tiers
 
 CORPUS = "D"
 TOOL = "firmbom"
@@ -41,7 +42,7 @@ def _run(item: str, image: Path, commit: str, view: str) -> Path:
 def _components(run: Path) -> list[dict[str, Any]]:
     if not (run / "scan.json").exists():
         return []
-    scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
+    scan = _tiers.load_scan(run / "scan.json")
     return [{"name": c.get("name") or "", "version": c.get("version") or "", "type": c.get("type") or "",
              "confidence": c.get("confidence"), "contains": list(c.get("contains") or [])}
             for c in (scan.get("components") or [])]

@@ -15,6 +15,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
+from . import _tiers
 
 CAUSES: dict[str, str] = {
     "truth_only": "the truth entry itself is uncertain: no source identity to match against",
@@ -140,7 +141,7 @@ def repair_truth(truth: dict[str, Any], rootfs_tar: Path) -> tuple[dict[str, Any
 # ---- scan outputs ----------------------------------------------------------------------------------------
 
 def load_scan(run: Path) -> dict[str, Any]:
-    return json.loads((run / "scan.json").read_text(encoding="utf-8"))
+    return _tiers.load_scan(run / "scan.json")
 
 
 def component_index(scan: dict[str, Any]) -> dict[str, dict[str, Any]]:

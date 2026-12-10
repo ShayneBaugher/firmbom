@@ -39,6 +39,7 @@ from ..scorecard import save_result
 from . import _b_match as m
 from . import _measure as ms
 from .A import name_key, version_key
+from . import _tiers
 
 CORPUS = "B"
 OUTCOMES = (m.OK, m.UNVERSIONED, m.WRONG_VERSION, m.MISNAMED, m.MISSING)
@@ -180,7 +181,7 @@ def _score_item(truth: dict[str, Any], run: Path) -> dict[str, Any]:
                             "cause": "undetermined", "elf_files": p["elf_files"][:5], "owners": []}
                            for p in elf_pkgs]
         return res
-    scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
+    scan = _tiers.load_scan(run / "scan.json")
     comps = _load_components(scan)
     idx = ms.component_index(scan)
     wanted = {e for p in elf_pkgs for e in p["elf_files"]}

@@ -39,6 +39,7 @@ from typing import Any
 from bench import common, scorecard
 from bench.corpora import A as corpus_a
 from bench.scorers import _measure as ms
+from . import _tiers
 
 CORPUS = "A"
 BASELINES = ("syft", "trivy")
@@ -86,7 +87,7 @@ def name_matches(pkg: dict[str, Any], comp_name: str | None) -> bool:
 
 def load_firmbom(run: Path) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
     """Components by bom_ref and the owner (bom_ref) of each regular file path (absolute, rootfs-relative)."""
-    scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
+    scan = _tiers.load_scan(run / "scan.json")
     comps: dict[str, dict[str, Any]] = {}
     for c in scan.get("components", []):
         ref = c.get("bom_ref") or c.get("purl")
@@ -398,5 +399,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
         "phantom_majority_variant_per_100": ms.phantom_metric(sum(d["phantom_majority_variant"] for d in details),
                                                               binaries),
         "miss_causes": causes, "labelled_components": labelled,
+        # what the scan found, as item|package: a package only a lead names is missed in the headline (_tiers.py)
+        "found_units": sorted(f"{d['item']}|{r['package']}" for d in details for r in d["rows"] if r["class"] == "ok"),
         "per_item": {d["item"]: {k: v for k, v in d.items() if k not in ("rows", "labelled")} for d in details}})
     return metrics

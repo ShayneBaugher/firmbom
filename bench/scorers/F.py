@@ -35,6 +35,7 @@ from bench.corpora import F as corpus_f
 from bench.scorers.A import extract_volume, load_firmbom, name_matches, _trivy_cache
 from bench.scorers.A import _owners as a_owners, _phantoms as a_phantoms
 from bench.scorers import _measure as ms
+from . import _tiers
 
 CORPUS = "F"
 A_CORPUS = "A"
@@ -126,7 +127,7 @@ def _firmbom_reports(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str
 
 def _attributed(run: Path, counted: list[dict[str, Any]]) -> tuple[dict[str, set[str]], list[tuple[str, str, str]]]:
     """Attributed reports per truth package, and the unmapped findings as (CVE, component name, component ref)."""
-    scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
+    scan = _tiers.load_scan(run / "scan.json")
     findings = (scan.get("vulnerabilities") or {}).get("findings") or []
     _, owner = load_firmbom(run)
     comp_to_pkgs: dict[str, set[str]] = {}
