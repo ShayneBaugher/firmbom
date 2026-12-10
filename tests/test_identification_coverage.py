@@ -89,7 +89,10 @@ def test_no_service_facts_means_no_service_keys():
     tree = _tree(_node(1, "img/a", 100))
     summary, unid = ident.identification(tree, [], {}, [], {})
     assert set(unid[0]) == {"path", "size", "tier"}
-    assert summary["services_recorded"] is False and summary["unidentified_starting_at_boot"] == 0
+    # no services and no file modes recorded: the counts are unknown (None), not zero
+    assert summary["services_recorded"] is False and summary["unidentified_starting_at_boot"] is None
+    assert summary["unidentified_listening"] is None
+    assert summary["modes_recorded"] is False and summary["unidentified_setuid"] is None
     # services are recorded, but not this program: still no service keys for it
     _, unid = ident.identification(tree, [], {}, [_svc("other", ["img/zz"], enabled=False)], {})
     assert set(unid[0]) == {"path", "size", "tier"}
@@ -101,7 +104,8 @@ def test_no_service_facts_means_no_service_keys():
 def test_setuid_only_when_the_mode_is_recorded():
     tree = _tree(_node(1, "img/su", 100, mode=0o104755), _node(2, "img/plain", 100, mode=0o100755),
                  _node(3, "img/unknown", 100))
-    _, unid = ident.identification(tree, [], {}, [], {})
+    summary, unid = ident.identification(tree, [], {}, [], {})
+    assert summary["modes_recorded"] is True and summary["unidentified_setuid"] == 1
     by = {r["path"]: r for r in unid}
     assert by["img/su"]["setuid"] is True and by["img/su"]["setgid"] is False
     assert by["img/plain"]["setuid"] is False
@@ -227,8 +231,8 @@ def test_cli_line_and_unidentified_round_trip(tmp_path, capsys):
     assert "identified 57.1% of executable bytes (1 of 2 binaries); 1 not identified" in text
     doc = json.loads(out.joinpath("scan.json").read_text(encoding="utf-8"))
     full = json.loads(unid_json.read_text(encoding="utf-8"))
-    assert full["total"] == doc["coverage_identification"]["unidentified_total"] == 1
-    assert full["unidentified"] == doc["coverage_identification"]["unidentified"]
+    assert full["total"] == doc["coverage_identification"]["unidentified"] == 1  # "unidentified" is the count
+    assert full["unidentified"] == doc["coverage_identification"]["unidentified_files"]
     # CSV round trip: the same rows, the same paths
     ident.write_unidentified(unid_csv, full["unidentified"])
     rows = list(csv.DictReader(unid_csv.open(encoding="utf-8", newline="")))
@@ -245,5 +249,5 @@ def test_summary_list_is_capped_and_the_total_is_stated(tmp_path, monkeypatch):
 
     write_outputs(res, tmp_path / "o", ["json"])
     doc = json.loads((tmp_path / "o" / "scan.json").read_text(encoding="utf-8"))
-    assert len(doc["coverage_identification"]["unidentified"]) == ident.SUMMARY_LIST
-    assert doc["coverage_identification"]["unidentified_total"] == ident.SUMMARY_LIST + 5
+    assert len(doc["coverage_identification"]["unidentified_files"]) == ident.SUMMARY_LIST
+    assert doc["coverage_identification"]["unidentified"] == ident.SUMMARY_LIST + 5

@@ -744,9 +744,10 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
         p.write_text(json.dumps({
             "root": _comp_dict(res.root), "components": [_comp_dict(c) for c in res.components],
             "dependencies": res.dependencies, "images": res.images, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
-            # the summary, and the first SUMMARY_LIST unidentified executables (--unidentified writes all of them)
-            "coverage_identification": {**res.coverage_identification, "unidentified_total": len(res.unidentified),
-                                        "unidentified": res.unidentified[:SUMMARY_LIST]},
+            # the summary ("unidentified" is the count), and the first SUMMARY_LIST unidentified executables
+            # (--unidentified writes all of them)
+            "coverage_identification": {**res.coverage_identification,
+                                        "unidentified_files": res.unidentified[:SUMMARY_LIST]},
             "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
             "license_compliance": license_compliance(res),
             **({"hardening": res.hardening} if res.hardening else {}),

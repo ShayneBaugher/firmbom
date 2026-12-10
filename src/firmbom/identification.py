@@ -121,11 +121,15 @@ def identification(tree, components, file_owner: dict[str, str], services: list[
         "explained_share": round(expl_bytes / total, 4) if total else None,
         "unidentified": len(unidentified),
         "unidentified_bytes": total - expl_bytes,
-        # counted only when the scan recorded the fact (services for the boot and listen counts, modes for setuid)
-        "unidentified_starting_at_boot": sum(1 for r in unidentified if r.get("starts_at_boot") is True),
-        "unidentified_listening": sum(1 for r in unidentified if r.get("listens")),
-        "unidentified_setuid": sum(1 for r in unidentified if r.get("setuid") or r.get("setgid")),
+        # a count is given only when the scan recorded its basis (services for the boot and listen counts, file
+        # modes for setuid): None says "not known", never "none"
+        "unidentified_starting_at_boot": (sum(1 for r in unidentified if r.get("starts_at_boot") is True)
+                                          if services else None),
+        "unidentified_listening": sum(1 for r in unidentified if r.get("listens")) if services else None,
+        "unidentified_setuid": (sum(1 for r in unidentified if r.get("setuid") or r.get("setgid"))
+                                if any(n.path in modes for n in execs) else None),
         "services_recorded": bool(services),
+        "modes_recorded": any(n.path in modes for n in execs),
         "by_tier": {k: {**v, "share": round(v["bytes"] / total, 4) if total else None} for k, v in buckets.items()},
     }
     return summary, unidentified
