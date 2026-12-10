@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import json
 import logging
+import re
 import tempfile
 import time
 from collections import deque
@@ -25,6 +26,10 @@ from .pool import WorkerDied
 from .registry import IMPORT_ERRORS, by_name, handlers
 
 APPENDED_ARCHIVE_HOSTS = frozenset({"elf", "pe", "mz", "macho"})
+# a file named as a kernel image (boot/kernel, vmlinuz, zImage-4.14, Image.gz) and the compressed streams a
+# kernel boot wrapper carries its image in (xz, gzip, lzma with the kernel's default properties)
+_KERNEL_FILE_NAME = re.compile(r"(?:^|/)(?:kernel|vmlinu[xz]|[zbu]?Image)(?:[.-][\w.-]*)?$")
+_KERNEL_PAYLOAD_MAGICS = (b"\xfd7zXZ\x00", b"\x1f\x8b\x08\x00", b"\x5d\x00\x00\x80\x00")
 
 log = logging.getLogger("firmbom.extract")
 
@@ -172,9 +177,10 @@ class Extractor:
                     best, best_prio = m, h.priority
         return best
 
-    def carve(self, path: Path, size: int) -> list[Match]:
-        """Find embedded formats at any offset. Returns non-overlapping matches sorted by offset."""
+    def carve(self, path: Path, size: int, start: int = 0) -> list[Match]:
+        """Find embedded formats at any offset from ``start``. Returns non-overlapping matches sorted by offset."""
         cands: dict[int, list[Any]] = {}
+        first = start
         scan_len = min(size, self.limits.max_carve_scan_bytes)
         if scan_len < size:
             self.tree.stats.limits_hit.append(
@@ -186,7 +192,7 @@ class Extractor:
         if not carvable:
             return []
         with open(path, "rb") as f:
-            pos = 0
+            pos = first
             while pos < scan_len:
                 f.seek(pos)
                 buf = f.read(min(window + overlap, scan_len - pos + overlap))
@@ -197,7 +203,7 @@ class Extractor:
                     while i != -1:
                         if i < window or pos + window >= scan_len:
                             start = pos + i - moff
-                            if 0 <= start < size:
+                            if first <= start < size:
                                 cands.setdefault(start, [])
                                 if h not in cands[start]:
                                     cands[start].append(h)
@@ -223,7 +229,7 @@ class Extractor:
                     matches.append(best)
             # Greedy non-overlapping selection, earliest first, known lengths respected.
             chosen: list[Match] = []
-            cursor = 0
+            cursor = first
             ordered = sorted(matches, key=lambda m: (m.offset, -by_name(m.handler).priority))
             measures = 0
             for idx, m in enumerate(ordered):
@@ -462,14 +468,18 @@ class Extractor:
             if ok:
                 if m0.length is not None and node.size - m0.length >= MIN_GAP:
                     self._record_gaps(node, [(m0.length, node.size - m0.length)])
-                self._carve_tail(node, path, depth, queue, m0)
+                consumed = node.meta.get("consumed")
+                if (isinstance(consumed, int) and 0 < consumed and node.size - consumed >= MIN_GAP
+                        and any(o + ln > consumed for o, ln in node.meta.get("gaps", []))):
+                    # the stream ended before the file did and what follows is not padding: carve it
+                    self._carve_children(node, path, depth, queue, start=consumed)
                 self._deep_extract(node, path, depth, queue)
                 return
         if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
             return
         if m0 is not None and m0.length is not None and m0.length < node.size - 4096:
             pass  # a format at 0 followed by more data: treat as a raw flash dump and carve
-        elif lf not in CARVE_LEAVES and not (lf == "elf" and self._is_kernel_elf(path)):
+        elif lf not in CARVE_LEAVES and not (lf == "elf" and self._is_kernel_elf(path, node.path)):
             if m0 is not None:
                 self._deep_extract(node, path, depth, queue)
             return
@@ -517,48 +527,26 @@ class Extractor:
         with open(path, "rb") as f:
             return f.read(HEAD)
 
-    def _is_kernel_elf(self, path: Path) -> bool:
+    def _is_kernel_elf(self, path: Path, name: str = "") -> bool:
+        """A kernel ELF (its payload is carved: initramfs, built-in firmware). Either it states the Linux banner,
+        or it is a boot wrapper named as a kernel whose image is compressed inside it (RouterOS 7's boot/kernel:
+        a loader stub with the xz-compressed kernel and initramfs, no plain banner)."""
         try:
             if path.stat().st_size < (1 << 20):
                 return False
             with open(path, "rb") as f:
                 data = f.read(64 << 20)
-            return b"Linux version " in data
+            if b"Linux version " in data:
+                return True
+            return bool(_KERNEL_FILE_NAME.search(name)) and any(m in data for m in _KERNEL_PAYLOAD_MAGICS)
         except OSError:
             return False
 
-    def _carve_tail(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]], m0: Match) -> None:
-        """What follows a compressed stream inside the same file: a vendor image often holds a compressed kernel and
-        then, back to back, its root filesystem (D-Link and SEAMA firmware: an LZMA kernel, then a squashfs). The
-        stream's own bytes end where the decoder stopped; formats found after that point become children."""
-        h = by_name(m0.handler)
-        start = node.meta.get("gaps", [[None]])[0][0] if node.meta.get("gaps") else None
-        if h.is_filesystem or not isinstance(start, int) or node.size - start < 4096 or depth >= self.limits.max_depth:
-            return
-        matches = [m for m in self.carve(path, node.size) if m.offset >= start]
-        covered: list[tuple[int, int]] = [(0, start)]
-        added = 0
-        for m in matches:
-            end = min(m.offset + m.length if m.length is not None else m.info.get("region_end", node.size), node.size)
-            if end <= m.offset:
-                continue
-            try:
-                sha, n = self.store.put_region(path, m.offset, end - m.offset, limit=self.limits.max_file_bytes)
-            except LimitExceeded:
-                self.tree.stats.limits_hit.append(f"carved region too large in {node.path}")
-                continue
-            child = self.tree.add(path=f"{node.path}/@{m.offset:#x}.{m.fmt}", kind="file", parent=node.id,
-                                  size=n, sha256=sha, root=None,
-                                  meta={"carved_from": node.path, "offset": m.offset, "format_hint": m.fmt})
-            covered.append((m.offset, end))
-            queue.append((child.id, depth + 1))
-            added += 1
-        if added:
-            node.meta["carved_after_stream"] = added
-            self._record_gaps(node, _gaps(covered, node.size))
-
-    def _carve_children(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> None:
-        matches = self.carve(path, node.size)
+    def _carve_children(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]],
+                        start: int = 0) -> None:
+        """Carve the file from ``start``: 0 for an unknown blob, or the end of what the container at offset 0
+        consumed (a compressed kernel followed by the root filesystem, in one vendor partition)."""
+        matches = self.carve(path, node.size, start)
         if self._carve_cut is not None:
             self.tree.stats.limits_hit.append(f"{node.path}: carve stopped early: {self._carve_cut}")
             node.meta.setdefault("partial", self._carve_cut[:300])
@@ -566,12 +554,13 @@ class Extractor:
         # A match covering the whole file at 0 was already tried above; skip it.
         matches = [m for m in matches if not (m.offset == 0 and (m.length or node.size) >= node.size - 4096)]
         if not matches:
-            if node.fmt is None or node.fmt in ("data", "mz"):
+            if start == 0 and (node.fmt is None or node.fmt in ("data", "mz")):
                 node.fmt = node.fmt or "data"
             # A firmware-level blob (the top-level input, or a member of an archive such as a vendor update zip)
             # that no format and no carved magic explains is recorded as unknown data: its bytes are the
             # unexplained region, so the scan cannot call the result complete without saying so.
-            if (node.size >= UNKNOWN_BLOB_MIN and "carved_from" not in node.meta and node.kind == "file"
+            # (a tail carve, ``start`` > 0, leaves the tail's gap as recorded: the container explains the rest)
+            if (start == 0 and node.size >= UNKNOWN_BLOB_MIN and "carved_from" not in node.meta and node.kind == "file"
                     and self._firmware_level(node)):
                 node.meta["unknown_blob"] = True
                 self._record_gaps(node, [(0, node.size)])
@@ -596,9 +585,9 @@ class Extractor:
                                   meta={"carved_from": node.path, "offset": m.offset, "format_hint": m.fmt})
             covered.append((m.offset, end))
             queue.append((child.id, depth + 1))
-        node.extracted = bool(covered)
+        node.extracted = node.extracted or bool(covered)
         node.meta["carved"] = len(covered)
-        self._record_gaps(node, _gaps(covered, node.size))
+        self._record_gaps(node, _gaps(covered + ([(0, start)] if start else []), node.size))
 
     def _deep_extract(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]],
                       *, opaque: bool = False) -> None:
@@ -879,6 +868,7 @@ class Extractor:
             self.total_bytes += sum(e.size for e in entries if e.kind == "file")
         if consumed and node.size - consumed >= MIN_GAP:
             self._record_gaps(node, [(consumed, node.size - consumed)])
+            node.meta["consumed"] = consumed
         node.extracted = True
         node.fmt = m.fmt
         if meta:

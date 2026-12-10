@@ -142,11 +142,34 @@ class Signature:
     # ``header_release``) that is the library's, not the program's own.
     header_imports: list[str] = field(default_factory=list)
     header_release: re.Pattern | None = field(default=None, repr=False)
+    # Version formats (full match, also in version_formats) whose release is no dotted number, with its shape
+    # (full match): iproute2's "ip utility, iproute2-ss%s" prints the snapshot date "111010". The file's only
+    # NUL-delimited string of that shape is the release.
+    shaped_formats: list[tuple[re.Pattern, re.Pattern]] = field(default_factory=list, repr=False)
+    # Signatures of the whole project this one is a part of: in a file where one of them is found, this part's
+    # own numbering is not reported beside it (FFmpeg's libavformat "Lavf58.12.100" next to "FFmpeg version 4.0.2")
+    superseded_by: list[str] = field(default_factory=list)
+    # The Linux kernel tree carries its own copy (lib/zlib_inflate, lib/xz, lib/lz4, lib/zstd, lib/lzo): in the
+    # kernel image itself the project's version-less markers are the kernel's code, reported with the kernel
+    in_kernel_tree: bool = False
+    # Patterns too plain to stand alone ("U-Boot 1.1.3", which tools that write U-Boot images also print) that
+    # count in a file holding at least ``markers_min`` of the signature's markers (the boot loader's own console
+    # messages)
+    marker_patterns: list[re.Pattern] = field(default_factory=list, repr=False)
+    # Small text files the project installs that state its release (Bitdefender's guster/sav/sav.version holds
+    # "1.0.1.396"): path pattern (full match on the path's last components) -> content pattern with a
+    # ``version`` group. The release is the project's in the image when its own files are identified there.
+    version_files: list[tuple[re.Pattern, re.Pattern]] = field(default_factory=list, repr=False)
+
+    def release_shape(self, format_text: str) -> re.Pattern | None:
+        return next((shape for fmt, shape in self.shaped_formats if fmt.fullmatch(format_text)), None)
 
 
 # gnulib version_etc's format: the file prints "<prog> (<package>) <version>"
 VERSION_ETC_FORMAT = "%s (%s) %s"
 _LONE_VERSION = re.compile(r"\d+\.\d+(?:\.\d+){0,2}[a-z]?")
+# a printf format that prints a version ("version: %s", "%s version %s"): the string stored after it is its argument
+_VERSION_FORMAT = re.compile(r"(?i)\bversion\b[^%]{0,8}%s\s*$")
 
 
 def _str_list(value, key: str) -> list[str]:
@@ -214,6 +237,13 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
     for p in _str_list(entry.get("version_formats"), "version_formats"):
         try:
             vformats.append(re.compile(p))
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    shaped: list[tuple[re.Pattern, re.Pattern]] = []
+    for p, shape in _str_map(entry.get("shaped_formats"), "shaped_formats").items():
+        try:
+            shaped.append((re.compile(p), re.compile(shape)))
+            vformats.append(shaped[-1][0])
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
     hint_files: list[re.Pattern] = []
@@ -296,14 +326,28 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         own_identity=bool(entry.get("own_identity", False)),
         header_imports=_str_list(entry.get("header_imports"), "header_imports"),
         header_release=re.compile(entry["header_release"]) if entry.get("header_release") else None,
+        shaped_formats=shaped,
+        superseded_by=_str_list(entry.get("superseded_by"), "superseded_by"),
+        in_kernel_tree=bool(entry.get("in_kernel_tree", False)),
+        marker_patterns=[re.compile(p) for p in _str_list(entry.get("marker_patterns"), "marker_patterns")],
+        version_files=[(re.compile(p), re.compile(c, re.M))
+                       for p, c in _str_map(entry.get("version_files"), "version_files").items()],
     )
+
+
+def shaped_release(data: bytes, shape: re.Pattern) -> str | None:
+    """The file's only NUL-delimited string of a signature's release shape, or None (none, or several)."""
+    found = {m.group(1).decode("latin-1") for m in re.finditer(rb"(?<=\x00)([\x21-\x7e]{1,40})(?=\x00)", data)
+             if shape.fullmatch(m.group(1).decode("latin-1"))}
+    return next(iter(found)) if len(found) == 1 else None
 
 
 _UNDERSCORED = re.compile(r"\d+(?:_\d+)+")
 _BARE_NUMBER = re.compile(r"v?\d+(?:\.\d+)+")
 # a pre-release marker right after the release a pattern captured ("wpa_supplicant v2.11-devel", "3.12.0rc1",
 # "1.4~beta2"): part of the version - without it a snapshot reads as the final release and its fixes
-_PRERELEASE = re.compile(r"[-~.]?(?:devel|rc\d*|alpha\d*|beta\d*|pre\d*)(?![A-Za-z0-9])", re.I)
+# (a snapshot of the development tree may say so too: libpcap's "1.9.0-PRE-GIT")
+_PRERELEASE = re.compile(r"[-~.]?(?:devel|rc\d*|alpha\d*|beta\d*|pre\d*)(?:-(?:git|svn))?(?![A-Za-z0-9])", re.I)
 
 
 def _version(m: re.Match) -> str | None:
@@ -333,6 +377,7 @@ class Database:
         self.signatures: dict[str, Signature] = {}
         # problems: invalid entries and invalid regexes, recorded instead of raised
         self.problems: list[dict] = []
+        self._bare_names: dict[str, set[str]] | None = None  # normalised project name -> signature ids
         for entry in entries:
             try:
                 sig = _build(entry, self.problems)
@@ -523,6 +568,8 @@ class Database:
         if not sigs:
             return hits
         taken = set(others)
+        printed: dict[str, set] = {}  # releases stored straight after the format that prints them
+        prev = ""
         seq = list(strings)
         for i, (off, text) in enumerate(seq):
             for s in sigs:
@@ -538,6 +585,9 @@ class Database:
                         # interface version stored beside its release)
                         continue
                     hits.append(Hit(s.id, _version(m), off, text[:200]))
+                    if _VERSION_FORMAT.search(prev):
+                        printed.setdefault(s.id, set()).add(_version(m))
+            prev = text
         # a program states its own release once: a file where a signature's hint patterns find two different
         # releases (a bare "2.11" and a protocol "1.0") gives none of them
         versions: dict[str, set] = {}
@@ -557,12 +607,17 @@ class Database:
         for h in hits:
             if h.version and h.text.strip() != h.version:
                 stated.setdefault(h.sig, set()).add(h.version)
+        # ... or the one stored right after the format that prints the program's version (sdparm's "version: %s"
+        # then "1.02 20071008", beside the "1.37 20071005" of the sg3_utils sources compiled in)
         return [h for h in hits if len(versions[h.sig]) == 1
                 or (len(named[h.sig]) == 1 and h.version == named[h.sig][0])
-                or (not named[h.sig] and len(stated.get(h.sig, ())) == 1 and h.version in stated[h.sig])]
+                or (not named[h.sig] and len(stated.get(h.sig, ())) == 1 and h.version in stated[h.sig])
+                or (not named[h.sig] and len(stated.get(h.sig, ())) != 1 and len(printed.get(h.sig, ())) == 1
+                    and h.version in printed[h.sig])]
 
     def scan(self, strings: Iterable[tuple[int, str]]) -> list[Hit]:
         hits: list[Hit] = []
+        pending: dict[str, Hit] = {}  # marker_patterns hits, kept when the file holds the markers too
         seen_markers: dict[str, dict[str, int]] = {}
         marker_re = self._marker_re
         marker_ids = self._marker_ids
@@ -643,9 +698,16 @@ class Database:
                         version = sig.version_keys.get(m.group("vkey") or "")
                     if sig.requires_version and version is None:
                         continue
+                    if version is None and m.group(0) == text.strip() and self._in_name_list(items, i, sid):
+                        continue
                     hits.append(Hit(sid, version, offset, m.group(0)[:MAX_TEXT]))
                     break
                 else:
+                    for pat in sig.marker_patterns:
+                        m = pat.search(text)
+                        if m is not None and _version(m):
+                            pending.setdefault(sid, Hit(sid, _version(m), offset, m.group(0)[:MAX_TEXT]))
+                            break
                     if sig.near_patterns:
                         lo, hi = max(0, i - sig.near_window), min(len(items), i + sig.near_window + 1)
                         window = "\n".join(t for _, t in items[lo:hi])
@@ -659,6 +721,10 @@ class Database:
                             hits.append(Hit(sid, version, offset, m.group(0).replace("\n", " | ")[:MAX_TEXT]))
                             break
         hits.extend(self._package_hits(items, {h.sig for h in hits if h.version}))
+        versioned = {h.sig for h in hits if h.version}
+        for sid, h in pending.items():
+            if sid not in versioned and len(seen_markers.get(sid, ())) >= signatures[sid].markers_min:
+                hits.append(h)
         found = {h.sig for h in hits}
         for sid, mk in seen_markers.items():
             sig = signatures[sid]
@@ -668,6 +734,30 @@ class Database:
             hits.append(Hit(sid, None, first, ("markers: " + ", ".join(sorted(mk)))[:MAX_TEXT]))
         return hits
 
+
+    NAME_LIST_SPAN = 3
+
+    def _in_name_list(self, items: list[tuple[int, str]], i: int, sid: str) -> bool:
+        """Is the bare name at ``items[i]`` one entry of a list of projects (strongSwan's curl plugin naming
+        libcurl's TLS backends: "OpenSSL", "LibreSSL", "GnuTLS", "NSS", "BoringSSL")? At least two neighbouring
+        strings are, whole, the names of other projects the signatures know."""
+        if self._bare_names is None:
+            names: dict[str, set[str]] = {}
+            for s in self.signatures.values():
+                for n in (s.name, s.id):
+                    k = re.sub(r"[^a-z0-9]", "", (n or "").lower())
+                    if len(k) >= 3:
+                        names.setdefault(k, set()).add(s.id)
+            self._bare_names = names
+        lo, hi = max(0, i - self.NAME_LIST_SPAN), min(len(items), i + self.NAME_LIST_SPAN + 1)
+        peers = 0
+        for j in range(lo, hi):
+            if j == i:
+                continue
+            ids = self._bare_names.get(re.sub(r"[^a-z0-9]", "", items[j][1].lower()))
+            if ids and sid not in ids:
+                peers += 1
+        return peers >= 2
 
     def _package_hits(self, items: list[tuple[int, str]], versioned: set[str]) -> list[Hit]:
         """Programs that print their release from a separate string (see Signature.package_strings and

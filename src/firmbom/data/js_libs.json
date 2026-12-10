@@ -14,13 +14,14 @@
   "d3": {"file": ["d3"], "content": ["\\bd3\\.version\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"']", "\\bversion\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"'];?\\s*exports\\.(?:version|bisect)"], "requires": ["d3"]},
   "chart.js": {"file": ["chart"], "content": ["\\bChart\\.version\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"']"], "requires": ["Chart"]},
   "highcharts": {"file": ["highcharts"], "content": ["\\bversion:\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"'],\\s*deg2rad"], "requires": ["Highcharts"]},
-  "jquery-validation": {"file": ["jquery.validate"], "content": ["\\bversion:\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"'],\\s*(?:\\w+:\\s*\\{|settings)"], "requires": ["validat"]},
+  "jquery-validation": {"file": ["jquery.validate"], "content": ["\\bjQuery Validation Plugin\\s+-?\\s*v?(?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []},
+  "jstree": {"file": ["jstree"], "content": ["\\bjsTree (?P<v>\\d+\\.\\d+\\.\\d+)\\b"], "requires": []},
+  "fancybox": {"file": ["jquery.fancybox", "fancybox"], "content": ["\\bFancyBox - jQuery Plugin[\\s\\S]{0,600}?\\bVersion: (?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []},
   "datatables.net": {"file": ["jquery.dataTables", "datatables"], "content": ["\\bversion\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"'];?\\s*\\w*\\.\\w*\\s*=\\s*\\[?\\s*\"?dataTables"], "requires": ["DataTable"]},
   "socket.io-client": {"file": ["socket.io"], "content": ["\\bsocket\\.io-client\\b[^\\n]{0,40}\\bv(?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []},
   "swiper": {"file": ["swiper"], "content": ["\\bSwiper\\s+(?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []},
   "modernizr": {"file": ["modernizr"], "content": ["\\b_version\\s*:\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"']", "\\bModernizr\\s+(?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []},
   "dompurify": {"file": ["purify", "dompurify"], "content": ["\\bDOMPurify\\.version\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"']"], "requires": []},
   "marked": {"file": ["marked"], "content": ["\\bmarked\\s+v(?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []},
-  "axios": {"file": ["axios"], "content": ["\\bVERSION\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"'];?[^;]{0,80}\\bAxios\\b", "\\bAxios\\s+v(?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []},
-  "fancybox": {"file": ["jquery.fancybox", "fancybox"], "content": [], "requires": []}
+  "axios": {"file": ["axios"], "content": ["\\bVERSION\\s*=\\s*[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"'];?[^;]{0,80}\\bAxios\\b", "\\bAxios\\s+v(?P<v>\\d+\\.\\d+\\.\\d+)"], "requires": []}
 }

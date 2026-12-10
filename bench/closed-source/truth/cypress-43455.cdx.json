@@ -1,0 +1,85 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:01da956f-aad4-5207-b288-5794d2b4c6c0",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/objdump/python)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "cypress-43455:image",
+      "name": "cyfmac43455-sdio-standard.bin",
+      "version": "7.45.265",
+      "supplier": {
+        "name": "Cypress Semiconductor / Infineon"
+      },
+      "description": "CYW43455 (BCM4345/6 c0) FullMAC SDIO dongle firmware for brcmfmac; ROM-linked (roml) RAM image"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "cypress-43455:0:cyw43455-firmware",
+      "name": "cyw43455-firmware",
+      "supplier": {
+        "name": "Cypress Semiconductor / Infineon"
+      },
+      "version": "7.45.265",
+      "purl": "pkg:generic/cyw43455-firmware@7.45.265",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "cyfmac43455-sdio-standard.bin (wl/wlc FullMAC, hndrte RTOS, sdpcmd, phy, d11 ucode, CLM blob)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "trailer (off 0x94afa): \"43455c0-roml/43455_sdio-pno-aoe-pktfilter-pktctx-wfds-mfp-dfsradar-wowlpf-noclminc-clm_min-obss-obssdump-swdiv-gtkoe-roamprof-txbf-ve-extsae-dpp-sr-okc-bpd Version: 7.45.265 (28bca26 CY) CRC: 68bafb8c Date: Tue 2023-08-29 01:51:02 PDT Ucode Ver: 1043.2170 FWID 01-b677b91b\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:fwid",
+          "value": "01-b677b91b"
+        },
+        {
+          "name": "truth:build_commit",
+          "value": "28bca26"
+        },
+        {
+          "name": "truth:ucode_version",
+          "value": "1043.2170"
+        },
+        {
+          "name": "truth:clm_data",
+          "value": "CLM DATA 9.10.136; ClmCompiler 1.29.4; ClmImport 1.36.3"
+        },
+        {
+          "name": "truth:dvid",
+          "value": "01-16dd0023"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "broadcom-wl-firmware"
+        }
+      ]
+    }
+  ]
+}

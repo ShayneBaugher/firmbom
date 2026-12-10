@@ -1,0 +1,68 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:1faee54a-c3dd-5667-bda0-3089c289b3fe",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/objdump/python)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "rpi-bootcode:image",
+      "name": "Raspberry Pi bootcode.bin",
+      "version": "1.20240529",
+      "supplier": {
+        "name": "Raspberry Pi Ltd / Broadcom"
+      },
+      "description": "VideoCore 2nd-stage bootloader (raw binary, 52476 bytes)"
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "rpi-bootcode:0:raspberrypi-bootcode",
+      "name": "raspberrypi-bootcode",
+      "supplier": {
+        "name": "Raspberry Pi Ltd / Broadcom"
+      },
+      "purl": "pkg:generic/raspberrypi-bootcode",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "bootcode.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (no build id / hash / date string present)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:external_version",
+          "value": "1.20240529 (release tag; not stated in image)"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "raspberrypi-firmware"
+        }
+      ]
+    }
+  ]
+}

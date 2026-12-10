@@ -126,6 +126,58 @@ def _upstream_project(name: str):
     return _SIGS.get(low) or _SIGS.get(low.replace("_", "-"))
 
 
+SD_MAGIC = b"\xdb\xe5\xb1\x51"  # 0x51B1E5DB, nrf_sdm.h SD_MAGIC_NUMBER
+SD_INFO_OFFSET = 0x2000  # the info struct's place in a SoftDevice (SD_INFO_STRUCT_OFFSET)
+MBR_SIZE = 0x1000
+
+
+def _softdevices(data: bytes) -> list[dict]:
+    """Nordic SoftDevice info structs: size byte, magic, SoftDevice size, FWID, SoftDevice ID (140 = S140) and
+    version (major * 1000000 + minor * 1000 + bugfix), at SoftDevice start + 0x2000. A SoftDevice placed after
+    the 4 KiB MBR (every SoftDevice since S1xx v2) has the MBR in front of it, which holds no version."""
+    out = []
+    pos = data.find(SD_MAGIC)
+    while pos != -1 and len(out) < 4:
+        st = pos - 4
+        if st >= SD_INFO_OFFSET and st % 4 == 0 and len(data) >= st + 0x18:
+            size_b = data[st]
+            sd_size, fwid, sd_id, ver = struct.unpack_from("<IHxxII", data, st + 8)
+            major, minor, bugfix = ver // 1000000, ver // 1000 % 1000, ver % 1000
+            if 0x10 <= size_b <= 0x80 and 0x8000 <= sd_size <= 0x80000 and 100 <= sd_id <= 999 \
+                    and 1 <= major <= 30 and (size_b > 0x14 or ver == 0):
+                start = st - SD_INFO_OFFSET
+                sp, reset = struct.unpack_from("<II", data, 0) if len(data) >= 8 else (0, 0)
+                mbr = start == MBR_SIZE and 0x20000000 <= sp < 0x20100000 and 0 < reset < MBR_SIZE and reset & 1
+                out.append({"offset": st, "start": start, "variant": f"S{sd_id}", "fwid": fwid, "size": sd_size,
+                            "version": f"{major}.{minor}.{bugfix}" if size_b > 0x14 else None, "mbr": bool(mbr)})
+        pos = data.find(SD_MAGIC, pos + 4)
+    return out
+
+
+def _softdevice_candidates(node, files: list[str], data: bytes) -> list[Candidate]:
+    out = []
+    for sd in _softdevices(data):
+        loc = f"{node.path}#0x{sd['offset']:x}"
+        quote = f"{sd['variant']} FWID 0x{sd['fwid']:04X} version {sd['version'] or '?'}"
+        out.append(Candidate(
+            name="nordic-softdevice", version=sd["version"], type="firmware", supplier="Nordic Semiconductor",
+            origin="proprietary", licenses=["LicenseRef-proprietary"], purl_type="generic",
+            cpe="nordicsemi:softdevice", files=files, group_key="sig:nordic_softdevice", owns_files=True,
+            evidence=[Evidence("firmware:softdevice_info", "Nordic SoftDevice info struct", loc, quote, 0.95)],
+            properties={"firmbom:softdevice_variant": sd["variant"], "firmbom:softdevice_fwid": f"0x{sd['fwid']:04X}",
+                        "firmbom:identity_basis": "image-header"}))
+        if sd["mbr"]:
+            out.append(Candidate(
+                name="nordic-mbr", version=None, type="firmware", supplier="Nordic Semiconductor",
+                origin="proprietary", licenses=["LicenseRef-proprietary"], purl_type="generic", files=files,
+                group_key="nordic-mbr", owns_files=False,
+                evidence=[Evidence("firmware:softdevice_info", "Nordic master boot record: the 4 KiB in front of a "
+                                   "SoftDevice that starts at 0x1000, with its own vector table", f"{node.path}#0x0",
+                                   "MBR at 0x0-0xfff", 0.8)],
+                properties={"firmbom:embedded": "true"}))
+    return out
+
+
 _SIGNED_SUFFIX = re.compile(r"(?i)(?:[._-](?:signed|confirmed|encrypted|update|app|image))+$")
 
 
@@ -280,9 +332,11 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
         except OSError:
             continue
         comps = _idf_components(data)
+        files = [n.path for n in nodes]
+        if SD_MAGIC in data and node.fmt != "elf":
+            out.extend(_softdevice_candidates(node, files, data))
         if ESP_MAGIC not in data and not comps:
             continue
-        files = [n.path for n in nodes]
         idf_release = None  # the dotted IDF release the app descriptor states ("v5.4.5-dirty" -> "5.4.5")
         for off, d in (_esp_descs(data) if ESP_MAGIC in data else []):
             quote = f"project={d['project']} version={d['version']} idf={d['idf']} built={d['date']} {d['time']}".strip()

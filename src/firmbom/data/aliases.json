@@ -67,5 +67,12 @@
   "net-snmp": ["libnetsnmp", "snmpd"],
   "libgcrypt": ["libgcrypt20"],
   "libgpg-error": ["libgpg-error0"],
-  "openvpn": ["openvpn-openssl", "openvpn-mbedtls"]
+  "openvpn": ["openvpn-openssl", "openvpn-mbedtls"],
+  "berkeley-db": ["libdb5.3", "libdb5.3++", "db5.3", "libdb4.8", "libdb4.8++", "db4.8", "libdb", "db"],
+  "linux-pam": ["libpam0g", "libpam-modules", "libpam-modules-bin", "libpam-runtime", "pam", "libpam"],
+  "procps-ng": ["procps", "libprocps", "libprocps6"],
+  "rp-pppoe": ["pppoe"],
+  "iperf2": ["iperf"],
+  "bash": ["vyatta-bash"],
+  "keepalived": ["vyatta-keepalived"]
 }

@@ -88,3 +88,51 @@ def test_msp430_from_ti_txt(tmp_path: Path):
     img.write_text("\n".join(lines) + "\n")
     r = scan(img, tmp_path / "w", isolate=False)
     assert r.root.properties["firmbom:cpu_architecture"] == "msp430"
+
+def _avr(n: int = 19, size: int = 4000) -> bytes:
+    """An rjmp vector table: reset to 0x22, every other vector to one default handler at word 0x32."""
+    words = [0xC000 | (0x22 - 1)] + [0xC000 | ((0x32 - (i + 1)) & 0x0FFF) for i in range(1, n)]
+    return struct.pack(f"<{n}H", *words) + bytes([0x11, 0x24]) * ((size - 2 * n) // 2)
+
+
+def _stm8(entries: int = 25) -> bytes:
+    vec = [0x88A7] + [0, 0, 0, 0, 0x8953, 0, 0x8960] + [0] * (entries - 8)
+    return b"".join(b"\x82" + a.to_bytes(3, "big") for a in vec) + bytes.fromhex("cc88ecae0098") * 200
+
+
+def test_coprocessor_images_without_executable_format():
+    """MikroTik ships its PoE, fan and switch controllers' firmware as bare images in /etc: AVR and STM8 vector
+    tables, Cortex-M tables behind a 64-byte header stating the payload length (a SysTick handler in SRAM),
+    and MIPS RouterBOOT images known by their function returns."""
+    from firmbom.analyze.raw_arch import avr_vectors, identify_code, mips_code, stm8_vectors
+    a = avr_vectors(_avr())
+    assert a["architecture"] == "avr" and a["reset_handler"] == "0x0044" and a["irq_vectors"] == "18"
+    assert avr_vectors(_avr(n=6)) is None  # too few vectors
+    s = identify_code(bytes(64) + _stm8())
+    assert s["architecture"] == "stm8" and s["header_bytes"] == "64" and s["reset_handler"] == "0x0088a7"
+    assert stm8_vectors(b"\x82" + bytes(3) + _stm8()[4:]) is None  # reset vector must point into flash
+    w = struct.unpack("<16I", cm_table(v7=False)[:64])
+    payload = struct.pack("<16I", *w[:15], 0x2000_04F9) + bytes(4096)  # SysTick running from SRAM
+    assert cortex_m(payload) is not None
+    header = struct.pack("<II", 0x40, len(payload)) + b"CCR2016".ljust(56, b"\0")
+    c = identify_code(header + payload)
+    assert c["architecture"] == "arm cortex-m (armv6-m)" and c["header_bytes"] == "64"
+    assert identify_code(struct.pack("<II", 0x40, 5) + bytes(56) + payload) is None  # length not the payload's
+    mips = (bytes.fromhex("27bdffe8afbf0014") + bytes.fromhex("03e0000800000000") + bytes(48)) * 9
+    assert mips_code(mips)["endianness"] == "big"
+    assert mips_code(bytes.fromhex("03e00008") * 3 + bytes(100)) is None
+    rng = random.Random(11)
+    assert not any(identify_code(bytes(rng.getrandbits(8) for _ in range(4096))) for _ in range(300))
+
+
+def test_coprocessor_firmware_in_a_file_system_is_a_firmware_component(tmp_path: Path):
+    from test_build_paths import _tar
+    mips = (bytes.fromhex("27bdffe8afbf0014") + bytes.fromhex("03e0000800000000") + bytes(48)) * 64
+    img = tmp_path / "fw.tar"
+    _tar(img, {"/etc/qca9531-7.16.2.fwf": b"0359" + bytes(28) + mips, "/etc/poeio.atflash": _avr(),
+               "/etc/notes.dat": bytes(range(256)) * 16})
+    r = scan(img, tmp_path / "w", isolate=False)
+    fw = [c for c in r.components if c.type == "firmware"]
+    files = {f.rsplit("/", 1)[-1] for c in fw for f in c.files}
+    assert files == {"qca9531-7.16.2.fwf", "poeio.atflash"}, [(c.name, c.type, c.files) for c in r.components]
+    assert "avr" in fw[0].properties["firmbom:code_architectures"]

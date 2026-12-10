@@ -62,6 +62,8 @@ def keys(c: dict[str, Any]) -> set[str]:
     first = re.split(r"[\s(/]", n.strip(), maxsplit=1)[0]
     if first:
         ks.add(_base(first))
+    if n.startswith("kmod-"):  # a packaged out-of-tree module (kmod-ipt_NETFLOW) is its project (ipt-netflow)
+        ks.add(_base(n[5:]))
     if c.get("purl"):
         m = re.match(r"pkg:[^/]+/(?:.*/)?([^@?#]+)", c["purl"])
         if m:

@@ -121,7 +121,7 @@ POSITIVE = [
     ("ethtool 5.4", "ethtool", "5.4"),
     ("mdadm - v4.1 - 2018-10-01", "mdadm", "4.1"),
     ("smartctl 7.1 2019-12-30", "smartmontools", "7.1"),
-    ("procps-ng 3.3.15", "procps", "3.3.15"),
+    ("procps-ng 3.3.15", "procps_ng", "3.3.15"),
     ("mtd-utils 2.1.0", "mtd_utils", "2.1.0"),
     ("tcpdump version 4.9.3", "tcpdump", "4.9.3"),
     ("libpcap version 1.9.1", "libpcap", "1.9.1"),

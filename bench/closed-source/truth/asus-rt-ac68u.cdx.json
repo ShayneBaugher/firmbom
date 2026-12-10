@@ -1,0 +1,4447 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:5dcc2bc0-d6d5-5c6c-a476-a08f750b88e9",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual-assessment",
+          "version": "1"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "image",
+      "name": "RT-AC68U",
+      "version": "3.0.0.4.386_40558-gc48f410",
+      "supplier": {
+        "name": "ASUSTeK"
+      },
+      "properties": [
+        {
+          "name": "truth:image",
+          "value": "asus-rt-ac68u"
+        },
+        {
+          "name": "truth:file",
+          "value": "unpack/asus-rt-ac68u/pkg/Firmware_Release/RT-AC68U_3.0.0.4_386_40558-gc48f410.trx"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "operating-system",
+      "bom-ref": "linux-5d82bde63d72d628",
+      "name": "linux",
+      "version": "2.6.36.4",
+      "cpe": "cpe:2.3:a:linux:linux_kernel:2.6.36.4:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/linux@2.6.36.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel"
+        },
+        {
+          "name": "truth:files",
+          "value": "RT-AC68U_3.0.0.4_386_40558-gc48f410.trx!/trx-partition0(lzma kernel),lib/modules/2.6.36.4brcmarm/kernel/drivers/cdrom/cdrom.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/connector/cn.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/mii.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/tun.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/usb/asix.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/usb/cdc_ether.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/usb/cdc_mbim.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/usb/cdc_ncm.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/usb/qmi_wwan.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/usb/rndis_host.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/usb/usbnet.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/scsi/scsi_mod.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/scsi/scsi_wait_scan.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/scsi/sd_mod.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/scsi/sg.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/scsi/sr_mod.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/cdc-acm.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/cdc-wdm.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/ehci-hcd.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/mon/usbmon.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/ohci-hcd.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/option.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/usb-storage.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/usb_wwan.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/usbcore.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/usblp.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/usbserial.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/usb/xhci-hcd.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/cuse.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/ext2.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/ext3.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/ext4/ext4.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/fat.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/hfs.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/hfsplus.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/jbd.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/jbd2/jbd2.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/jffs2.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/mbcache.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/nls_cp437.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/nls_cp850.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/nls_cp852.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/nls_cp866.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/nls_cp932.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/nls_cp936.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/nls_cp949.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/nls_cp950.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/nls_euc-jp.ko,lib/modules/2.6.36.4brcmarm/kernel/fs/vfat.ko,lib/modules/2.6.36.4brcmarm/kernel/lib/crc16.ko,lib/modules/2.6.36.4brcmarm/kernel/lib/libcrc32c.ko,lib/modules/2.6.36.4brcmarm/kernel/lib/zlib_deflate.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_arp.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_arpreply.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_dnat.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_ip.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_ip6.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_limit.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_log.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_mark.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_pkttype.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_redirect.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_skipctf.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_snat.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_stp.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebt_vlan.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebtable_broute.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebtable_filter.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebtable_nat.ko,lib/modules/2.6.36.4brcmarm/kernel/net/bridge/netfilter/ebtables.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/ipt_NETMAP.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/ipt_REDIRECT.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/ipt_ROUTE.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/ipt_TOS.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/ipt_ipp2p.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/ipt_time.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/ipt_tos.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/ipt_web.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/ipt_webmon.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/nf_nat_ftp.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/nf_nat_h323.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/nf_nat_rtsp.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/nf_nat_sip.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/tunnel4.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv6/netfilter/ip6t_LOG.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv6/netfilter/ip6t_REJECT.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv6/netfilter/ip6t_ROUTE.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv6/netfilter/ip6table_filter.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv6/netfilter/ip6table_mangle.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv6/sit.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/nf_conntrack_ftp.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/nf_conntrack_h323.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/nf_conntrack_rtsp.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/nf_conntrack_sip.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/xt_HL.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/xt_NFQUEUE.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/xt_condition.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/xt_dscp.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/xt_geoip.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/xt_hashlimit.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/xt_hl.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/xt_length.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/xt_quota.ko,lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/xt_recent.ko,lib/modules/2.6.36.4brcmarm/kernel/net/sched/sch_hfsc.ko,lib/modules/2.6.36.4brcmarm/kernel/net/sched/sch_tbf.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Linux version 2.6.36.4brcmarm (root@asus) (gcc version 4.5.3 (Buildroot 2012.02) ) #1 SMP PREEMPT Tue Oct 20 11:53:01 CST 2020\" in LZMA-decompressed TRX partition 0; modules vermagic=2.6.36.4brcmarm"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.6.36.4brcmarm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "broadcom-wl-4c628f0b9c312f4f",
+      "name": "broadcom-wl",
+      "supplier": {
+        "name": "Broadcom"
+      },
+      "version": "6.37.14.126",
+      "purl": "pkg:generic/broadcom-wl@6.37.14.126",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/2.6.36.4brcmarm/kernel/drivers/net/wl.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Broadcom BCM%04x 802.11 Wireless Controller 6.37.14.126 (r561982)\" in wl.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "broadcom-hnd-995a76f98b1ad683",
+      "name": "broadcom-hnd",
+      "supplier": {
+        "name": "Broadcom"
+      },
+      "version": "6.37.14.126",
+      "purl": "pkg:generic/broadcom-hnd@6.37.14.126",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/eapd,bin/wps_monitor,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/ctf.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/dpsta/dpsta.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/emf.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/et.ko,lib/modules/2.6.36.4brcmarm/kernel/drivers/net/igs.ko,usr/lib/libbcm.so,usr/lib/libbcmcrypto.so,usr/lib/libupnp.so,usr/sbin/acsd,usr/sbin/emf,usr/sbin/epi_ttcp,usr/sbin/et,usr/sbin/igs,usr/sbin/nas,usr/sbin/wl,usr/sbin/wlconf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"6.37.14.126 (r561982)\" in et.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "firmware",
+      "bom-ref": "broadcom-cfe-d1ba8307ce1d2c0e",
+      "name": "broadcom-cfe",
+      "supplier": {
+        "name": "Broadcom"
+      },
+      "version": "6.37.14.86",
+      "purl": "pkg:generic/broadcom-cfe@6.37.14.86",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/cfe/cfe_1.0.2.0.bin,rom/cfe/cfe_1.0.2.0_esmt.bin,rom/cfe/cfe_tmo.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"6.37.14.86 (r...)\" CFE version string inside the LZMA-compressed CFE body (decompressed at 0x1c004/0x24004); \"CFE version %s based on BBP\" format; bl_version= in embedded NVRAM defaults is the ASUS bootloader build number"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "firmware",
+      "bom-ref": "broadcom-cfe-410f7bcfd8c529f9",
+      "name": "broadcom-cfe",
+      "supplier": {
+        "name": "Broadcom"
+      },
+      "version": "7.14.131.56",
+      "purl": "pkg:generic/broadcom-cfe@7.14.131.56",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/cfe/cfe_ac66u_b1_1.1.2.0.bin,rom/cfe/cfe_rt-ac68u_5636_c0_1.3.0.7.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"7.14.131.56 (r...)\" CFE version string inside the LZMA-compressed CFE body (decompressed at 0x1c004/0x24004); \"CFE version %s based on BBP\" format; bl_version= in embedded NVRAM defaults is the ASUS bootloader build number"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "firmware",
+      "bom-ref": "broadcom-cfe-eb1448d5f7b09f6c",
+      "name": "broadcom-cfe",
+      "supplier": {
+        "name": "Broadcom"
+      },
+      "version": "7.14.164.303",
+      "purl": "pkg:generic/broadcom-cfe@7.14.164.303",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/cfe/cfe_rt-ac68u_v2_5003_1.0.2.9.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"7.14.164.303 (r...)\" CFE version string inside the LZMA-compressed CFE body (decompressed at 0x1c004/0x24004); \"CFE version %s based on BBP\" format; bl_version= in embedded NVRAM defaults is the ASUS bootloader build number"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tuxera-ntfs-13ff48ccefc932d5",
+      "name": "tuxera-ntfs",
+      "supplier": {
+        "name": "Tuxera"
+      },
+      "version": "3018.6.5.3",
+      "purl": "pkg:generic/tuxera-ntfs@3018.6.5.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/2.6.36.4brcmarm/kernel/fs/tntfs.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Tuxera NTFS driver 3018.6.5.3\" in tntfs.ko; rom/Tuxera-VERSION-INFO NTFS=3018.6.5.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tntfs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tuxera-fat-28b05c46b4d0ffa6",
+      "name": "tuxera-fat",
+      "supplier": {
+        "name": "Tuxera"
+      },
+      "version": "3015.1.29.5_1",
+      "purl": "pkg:generic/tuxera-fat@3015.1.29.5_1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/2.6.36.4brcmarm/kernel/fs/tfat.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Tuxera FAT 12/16/32 driver version 3015.1.29.5_1\" in tfat.ko; Tuxera-VERSION-INFO TFAT=3015.1.29.5_1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tfat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tuxera-hfsplus-742a9858611e63f5",
+      "name": "tuxera-hfsplus",
+      "supplier": {
+        "name": "Tuxera"
+      },
+      "version": "3017.6.20",
+      "purl": "pkg:generic/tuxera-hfsplus@3017.6.20",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/2.6.36.4brcmarm/kernel/fs/thfsplus.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Tuxera HFS+ driver 3017.6.20\" in thfsplus.ko; Tuxera-VERSION-INFO HFSPLUS=3017.6.20"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tuxera-ntfsprogs-e32603c7a82dca82",
+      "name": "tuxera-ntfsprogs",
+      "supplier": {
+        "name": "Tuxera"
+      },
+      "version": "3017.7.18.13",
+      "purl": "pkg:generic/tuxera-ntfsprogs@3017.7.18.13",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/mkntfs,usr/sbin/ntfsck"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"3017.7.18.13\" in mkntfs and ntfsck; Tuxera-VERSION-INFO NTFSPROGS=3017.7.18.13"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tuxera-fatprogs-144199a164230b60",
+      "name": "tuxera-fatprogs",
+      "supplier": {
+        "name": "Tuxera"
+      },
+      "version": "3014.9.11",
+      "purl": "pkg:generic/tuxera-fatprogs@3014.9.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/fatfsck,usr/sbin/mkfatfs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"3014.9.11\" in fatfsck and mkfatfs; Tuxera-VERSION-INFO TFATPROGS=3014.9.11"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tuxera-hfsprogs-6621463cbf489976",
+      "name": "tuxera-hfsprogs",
+      "supplier": {
+        "name": "Tuxera"
+      },
+      "version": "3014.7.28",
+      "purl": "pkg:generic/tuxera-hfsprogs@3014.7.28",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/fsck_hfs,usr/sbin/newfs_hfs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"3014.7.28\" in fsck_hfs and newfs_hfs (statically linked); Tuxera-VERSION-INFO HFSPROGS=3014.7.28"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "trend-micro-dpi-9765ccaff63f0e53",
+      "name": "trend-micro-dpi",
+      "supplier": {
+        "name": "Trend Micro"
+      },
+      "purl": "pkg:generic/trend-micro-dpi",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bwdpi/tdts.ko,usr/bwdpi/tdts_udb.ko,usr/bwdpi/tdts_udbfw.ko,usr/lib/libshn_pctrl.so,usr/lib/libshn_utils.so,usr/sbin/dcd,usr/sbin/shn_ctrl,usr/sbin/tcd,usr/sbin/tdts_rule_agent,usr/sbin/wred,usr/sbin/wred_set_conf,usr/sbin/wred_set_wbl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "busybox-14a07acbee288935",
+      "name": "busybox",
+      "version": "1.25.1",
+      "cpe": "cpe:2.3:a:busybox:busybox:1.25.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/busybox@1.25.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"BusyBox v1.25.1 (2020-10-20 11:47:29 CST)\" in bin/busybox"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "uclibc-276f8898af2c1893",
+      "name": "uclibc",
+      "cpe": "cpe:2.3:a:uclibc:uclibc:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/uclibc",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/ld-uClibc.so.0,lib/libc.so.0,lib/libcrypt.so.0,lib/libdl.so.0,lib/libm.so.0,lib/libnsl.so.0,lib/libpthread.so.0,lib/librt.so.0,lib/libutil.so.0,usr/lib/libresolv.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "gcc-0cefb0f758a2fdf2",
+      "name": "gcc",
+      "version": "4.5.3",
+      "cpe": "cpe:2.3:a:gnu:gcc:4.5.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/gcc@4.5.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libgcc_s.so.1,usr/lib/libstdc++.so.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"GCC: (Buildroot 2012.02) 4.5.3\" in lib/libgcc_s.so.1 and usr/lib/libstdc++.so.6 (+ gcc-4.5.3 build paths in libstdc++)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "e2fsprogs-f1f874e1942e552b",
+      "name": "e2fsprogs",
+      "version": "1.42.13",
+      "cpe": "cpe:2.3:a:e2fsprogs_project:e2fsprogs:1.42.13:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/e2fsprogs@1.42.13",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libblkid.so.1.0,usr/lib/libcom_err.so.2.1,usr/lib/libe2p.so.2.3,usr/lib/libext2fs.so.2.4,usr/lib/libuuid.so.1.2,usr/sbin/e2fsck,usr/sbin/mke2fs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"EXT2FS Library version 1.42.13\" in usr/lib/libext2fs.so.2.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "openssl-3e82dffded24759a",
+      "name": "openssl",
+      "version": "1.1.1g",
+      "cpe": "cpe:2.3:a:openssl:openssl:1.1.1g:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/openssl@1.1.1g",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcrypto.so.1.1,usr/lib/libssl.so.1.1,usr/sbin/openssl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"OpenSSL 1.1.1g  21 Apr 2020\" in libssl.so.1.1, libcrypto.so.1.1, usr/sbin/openssl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zlib-61a370132a62a64a",
+      "name": "zlib",
+      "version": "1.2.5",
+      "cpe": "cpe:2.3:a:zlib:zlib:1.2.5:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/zlib@1.2.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/zlib_1.2.5-1_arm.ipk!/opt/lib/libz.so.1.2.5,usr/lib/libz.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"deflate 1.2.5 Copyright 1995-2010\" / \"inflate 1.2.5\" in usr/lib/libz.so.1; ipk control Version 1.2.5-1 and same banners in rom/zlib_1.2.5-1_arm.ipk"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "curl-28a6af651a0c38a9",
+      "name": "curl",
+      "version": "7.67.0",
+      "cpe": "cpe:2.3:a:haxx:curl:7.67.0:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/curl@7.67.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcurl.so.4.6.0,usr/sbin/curl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"libcurl/7.67.0\" in libcurl.so.4.6.0; \"curl 7.67.0 (arm-unknown-linux-gnu)\" in usr/sbin/curl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dropbear-1ee9ac027557f535",
+      "name": "dropbear",
+      "version": "2019.78",
+      "cpe": "cpe:2.3:a:dropbear_ssh_project:dropbear_ssh:2019.78:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/dropbear@2019.78",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/dropbearmulti"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"SSH-2.0-dropbear_2019.78\" in usr/bin/dropbearmulti"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dnsmasq-359d7537dd75816f",
+      "name": "dnsmasq",
+      "version": "2.81",
+      "cpe": "cpe:2.3:a:thekelleys:dnsmasq:2.81:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/dnsmasq@2.81",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/dnsmasq"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Dnsmasq version %s\" followed by \"2.81\" and \"Copyright (c) 2000-2020 Simon Kelley\" in usr/sbin/dnsmasq"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "iptables-bf637fdc13e84951",
+      "name": "iptables",
+      "version": "1.4.12.2",
+      "cpe": "cpe:2.3:a:netfilter:iptables:1.4.12.2:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/iptables@1.4.12.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libip4tc.so,usr/lib/libip6tc.so,usr/lib/libiptc.so,usr/lib/libxtables.so,usr/lib/xtables/libip6t_HL.so,usr/lib/xtables/libip6t_LOG.so,usr/lib/xtables/libip6t_REJECT.so,usr/lib/xtables/libip6t_ROUTE.so,usr/lib/xtables/libip6t_ah.so,usr/lib/xtables/libip6t_dst.so,usr/lib/xtables/libip6t_eui64.so,usr/lib/xtables/libip6t_frag.so,usr/lib/xtables/libip6t_hbh.so,usr/lib/xtables/libip6t_hl.so,usr/lib/xtables/libip6t_icmp6.so,usr/lib/xtables/libip6t_ipv6header.so,usr/lib/xtables/libip6t_mh.so,usr/lib/xtables/libip6t_rt.so,usr/lib/xtables/libip6t_webstr.so,usr/lib/xtables/libipt_CLUSTERIP.so,usr/lib/xtables/libipt_DNAT.so,usr/lib/xtables/libipt_ECN.so,usr/lib/xtables/libipt_LOG.so,usr/lib/xtables/libipt_MASQUERADE.so,usr/lib/xtables/libipt_MIRROR.so,usr/lib/xtables/libipt_NETMAP.so,usr/lib/xtables/libipt_REDIRECT.so,usr/lib/xtables/libipt_REJECT.so,usr/lib/xtables/libipt_ROUTE.so,usr/lib/xtables/libipt_SAME.so,usr/lib/xtables/libipt_SNAT.so,usr/lib/xtables/libipt_TOS.so,usr/lib/xtables/libipt_TRIGGER.so,usr/lib/xtables/libipt_TTL.so,usr/lib/xtables/libipt_ULOG.so,usr/lib/xtables/libipt_addrtype.so,usr/lib/xtables/libipt_ah.so,usr/lib/xtables/libipt_ecn.so,usr/lib/xtables/libipt_geoip.so,usr/lib/xtables/libipt_icmp.so,usr/lib/xtables/libipt_ipp2p.so,usr/lib/xtables/libipt_layer7.so,usr/lib/xtables/libipt_realm.so,usr/lib/xtables/libipt_tos.so,usr/lib/xtables/libipt_ttl.so,usr/lib/xtables/libipt_unclean.so,usr/lib/xtables/libipt_web.so,usr/lib/xtables/libipt_webstr.so,usr/lib/xtables/libxt_AUDIT.so,usr/lib/xtables/libxt_CHECKSUM.so,usr/lib/xtables/libxt_CLASSIFY.so,usr/lib/xtables/libxt_CONNMARK.so,usr/lib/xtables/libxt_CONNSECMARK.so,usr/lib/xtables/libxt_CT.so,usr/lib/xtables/libxt_DSCP.so,usr/lib/xtables/libxt_IDLETIMER.so,usr/lib/xtables/libxt_IMQ.so,usr/lib/xtables/libxt_LED.so,usr/lib/xtables/libxt_MARK.so,usr/lib/xtables/libxt_NFLOG.so,usr/lib/xtables/libxt_NFQUEUE.so,usr/lib/xtables/libxt_NOTRACK.so,usr/lib/xtables/libxt_RATEEST.so,usr/lib/xtables/libxt_SECMARK.so,usr/lib/xtables/libxt_SET.so,usr/lib/xtables/libxt_TCPMSS.so,usr/lib/xtables/libxt_TCPOPTSTRIP.so,usr/lib/xtables/libxt_TEE.so,usr/lib/xtables/libxt_TOS.so,usr/lib/xtables/libxt_TPROXY.so,usr/lib/xtables/libxt_TRACE.so,usr/lib/xtables/libxt_cluster.so,usr/lib/xtables/libxt_comment.so,usr/lib/xtables/libxt_connbytes.so,usr/lib/xtables/libxt_connlimit.so,usr/lib/xtables/libxt_connmark.so,usr/lib/xtables/libxt_conntrack.so,usr/lib/xtables/libxt_cpu.so,usr/lib/xtables/libxt_dccp.so,usr/lib/xtables/libxt_devgroup.so,usr/lib/xtables/libxt_dscp.so,usr/lib/xtables/libxt_esp.so,usr/lib/xtables/libxt_ethport.so,usr/lib/xtables/libxt_hashlimit.so,usr/lib/xtables/libxt_helper.so,usr/lib/xtables/libxt_iprange.so,usr/lib/xtables/libxt_ipvs.so,usr/lib/xtables/libxt_length.so,usr/lib/xtables/libxt_limit.so,usr/lib/xtables/libxt_mac.so,usr/lib/xtables/libxt_mark.so,usr/lib/xtables/libxt_multiport.so,usr/lib/xtables/libxt_osf.so,usr/lib/xtables/libxt_owner.so,usr/lib/xtables/libxt_physdev.so,usr/lib/xtables/libxt_pkttype.so,usr/lib/xtables/libxt_policy.so,usr/lib/xtables/libxt_quota.so,usr/lib/xtables/libxt_rateest.so,usr/lib/xtables/libxt_recent.so,usr/lib/xtables/libxt_sctp.so,usr/lib/xtables/libxt_set.so,usr/lib/xtables/libxt_socket.so,usr/lib/xtables/libxt_standard.so,usr/lib/xtables/libxt_state.so,usr/lib/xtables/libxt_statistic.so,usr/lib/xtables/libxt_string.so,usr/lib/xtables/libxt_tcp.so,usr/lib/xtables/libxt_tcpmss.so,usr/lib/xtables/libxt_time.so,usr/lib/xtables/libxt_tos.so,usr/lib/xtables/libxt_u32.so,usr/lib/xtables/libxt_udp.so,usr/sbin/xtables-multi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"1.4.12.2\" (IPTABLES_VERSION) in usr/sbin/xtables-multi"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "ebtables-d5f24f7355b266ef",
+      "name": "ebtables",
+      "version": "2.0.10-4",
+      "cpe": "cpe:2.3:a:netfilter:ebtables:2.0.10-4:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/ebtables@2.0.10-4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/ebtables/libebt_ip.so,usr/lib/ebtables/libebt_mark.so,usr/lib/ebtables/libebt_redirect.so,usr/lib/ebtables/libebt_skipctf.so,usr/lib/ebtables/libebt_standard.so,usr/lib/ebtables/libebtable_broute.so,usr/lib/ebtables/libebtable_filter.so,usr/lib/ebtables/libebtable_nat.so,usr/lib/libebtc.so,usr/sbin/ebtables"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"ebtables v2.0.10-4 (December 2011)\" in usr/lib/libebtc.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "iproute2-2b1059b534a5f510",
+      "name": "iproute2",
+      "version": "ss111010",
+      "cpe": "cpe:2.3:a:iproute2_project:iproute2:ss111010:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/iproute2@ss111010",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ip,usr/sbin/tc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"ip utility, iproute2-ss%s\" + \"111010\" in usr/sbin/ip (same in tc)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "111010"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "bridge-utils-469874129065d1cf",
+      "name": "bridge-utils",
+      "version": "1.0.6",
+      "cpe": "cpe:2.3:a:linuxfoundation:bridge-utils:1.0.6:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/bridge-utils@1.0.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/brctl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"1.0.6\" (BRCTL_VERSION) in usr/sbin/brctl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "conntrack-tools-f44342ebebbca093",
+      "name": "conntrack-tools",
+      "version": "1.4.5",
+      "cpe": "cpe:2.3:a:netfilter:conntrack-tools:1.4.5:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/conntrack-tools@1.4.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/conntrack"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"%s v%s (conntrack-tools)\" + \"1.4.5\" in usr/sbin/conntrack"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libnetfilter_conntrack-d4b855cbe5d1a361",
+      "name": "libnetfilter_conntrack",
+      "cpe": "cpe:2.3:a:netfilter:libnetfilter_conntrack:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libnetfilter_conntrack",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnetfilter_conntrack.so.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libnetfilter_cttimeout-3746b13bcd11929a",
+      "name": "libnetfilter_cttimeout",
+      "purl": "pkg:generic/libnetfilter_cttimeout",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnetfilter_cttimeout.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libnfnetlink-0fa9b02159b1fb43",
+      "name": "libnfnetlink",
+      "purl": "pkg:generic/libnfnetlink",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnfnetlink.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libmnl-aeaadb5360956d83",
+      "name": "libmnl",
+      "purl": "pkg:generic/libmnl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libmnl.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "ppp-d224bb11dc5423d7",
+      "name": "ppp",
+      "version": "2.4.7",
+      "cpe": "cpe:2.3:a:point-to-point_protocol_project:point-to-point_protocol:2.4.7:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/ppp@2.4.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/pppd/pppol2tp.so,usr/sbin/chat,usr/sbin/pppd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"2.4.7\" next to \"pppd %s started by %s\" in usr/sbin/pppd; plugins state pppd 2.4.7"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "rp-pppoe-3c79c53addf73a0c",
+      "name": "rp-pppoe",
+      "version": "3.11",
+      "cpe": "cpe:2.3:a:roaringpenguin:rp-pppoe:3.11:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/rp-pppoe@3.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/pppd/rp-pppoe.so,usr/sbin/pppoe-relay"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"3.11\" in usr/sbin/pppoe-relay and usr/lib/pppd/rp-pppoe.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "accel-pptp-18103c4f0fb088e6",
+      "name": "accel-pptp",
+      "version": "0.8.5",
+      "purl": "pkg:generic/accel-pptp@0.8.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/pppd/pptp.so,usr/sbin/bcrelay,usr/sbin/pptpctrl,usr/sbin/pptpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"accel-pptpd v%s\" + \"0.8.5\" in usr/sbin/pptpd; \"0.8.5\" in usr/lib/pppd/pptp.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "rp-l2tp-ab9e3256922aea87",
+      "name": "rp-l2tp",
+      "version": "0.5-rtn",
+      "purl": "pkg:generic/rp-l2tp@0.5-rtn",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/l2tp/cmd.so,usr/lib/l2tp/sync-pppd.so,usr/sbin/l2tp-control,usr/sbin/l2tpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"0.5-rtn\" in usr/sbin/l2tpd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "openvpn-20e9a76ec63f47ed",
+      "name": "openvpn",
+      "version": "2.4.7",
+      "cpe": "cpe:2.3:a:openvpn:openvpn:2.4.7:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/openvpn@2.4.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/openvpn-plugin-auth-pam.so,usr/sbin/openvpn"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"OpenVPN 2.4.7 arm-unknown-linux-gnu [SSL (OpenSSL)] [LZO] [LZ4]\" in usr/sbin/openvpn"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "openpam-e0c91bf73e727a81",
+      "name": "openpam",
+      "cpe": "cpe:2.3:a:openpam:openpam:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/openpam",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpam.so.2,usr/lib/pam_unix.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lzo-5e450006f14486b5",
+      "name": "lzo",
+      "version": "2.03",
+      "cpe": "cpe:2.3:a:oberhumer:lzo:2.03:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/lzo@2.03",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/liblzo2.so.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"2.03\" (LZO_VERSION_STRING) in usr/lib/liblzo2.so.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "lz4-fbea0d186dcca40a",
+      "name": "lz4",
+      "version": "1.8.3",
+      "cpe": "cpe:2.3:a:lz4_project:lz4:1.8.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/lz4@1.8.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/liblz4.so.1.8.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "file name usr/lib/liblz4.so.1.8.3 (lz4 uses release number as library version)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "wpa_supplicant-4564f07802f60e9f",
+      "name": "wpa_supplicant",
+      "version": "0.6.10",
+      "cpe": "cpe:2.3:a:w1.fi:wpa_supplicant:0.6.10:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/wpa_supplicant@0.6.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/wpa_cli,usr/sbin/wpa_supplicant"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"wpa_supplicant v0.6.10\" / \"wpa_cli v0.6.10\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "quagga-19e16b0de9784b70",
+      "name": "quagga",
+      "version": "0.99.24",
+      "cpe": "cpe:2.3:a:quagga:quagga:0.99.24:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/quagga@0.99.24",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libzebra.so.0.0.0,usr/sbin/ripd,usr/sbin/watchquagga,usr/sbin/zebra"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Hello, this is Quagga (version 0.99.24).\" in usr/lib/libzebra.so.0.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "igmpproxy-11135dd46ac29580",
+      "name": "igmpproxy",
+      "version": "0.1.2",
+      "cpe": "cpe:2.3:a:igmpproxy_project:igmpproxy:0.1.2:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/igmpproxy@0.1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/igmpproxy"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"igmpproxy 0.1.2\" in usr/sbin/igmpproxy"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "miniupnpd-e22e098287c7ccca",
+      "name": "miniupnpd",
+      "version": "1.9",
+      "cpe": "cpe:2.3:a:miniupnp_project:miniupnpd:1.9:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/miniupnpd@1.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/miniupnpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"AsusWRT/3.0.0.4 UPnP/1.1 MiniUPnPd/1.9\", \"version 1.9 started\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "lldpd-a84395dc7e91d600",
+      "name": "lldpd",
+      "version": "0.9.8",
+      "cpe": "cpe:2.3:a:lldpd_project:lldpd:0.9.8:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/lldpd@0.9.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/liblldpctl.so.4.8.0,usr/sbin/lldpcli,usr/sbin/lldpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"lldpd 0.9.8\" in usr/sbin/lldpd and lldpcli"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "lltd-96a0620adc6ebb3a",
+      "name": "lltd",
+      "supplier": {
+        "name": "Microsoft"
+      },
+      "version": "1.2",
+      "purl": "pkg:generic/lltd@1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/lld2c,usr/sbin/lld2d"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"RELEASE 1.2\" in usr/sbin/lld2d and lld2c"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "lld2d"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "ez-ipupdate-0e7eafb4fc599ef9",
+      "name": "ez-ipupdate",
+      "version": "3.0.11b5",
+      "cpe": "cpe:2.3:a:ez-ipupdate:ez-ipupdate:3.0.11b5:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/ez-ipupdate@3.0.11b5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ez-ipupdate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"ez-ipupdate Version %s\" + \"3.0.11b5\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "ntpclient-e7fd65b9df042bda",
+      "name": "ntpclient",
+      "purl": "pkg:generic/ntpclient",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ntpclient"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "odhcp6c-e02d73077984688e",
+      "name": "odhcp6c",
+      "supplier": {
+        "name": "OpenWrt"
+      },
+      "purl": "pkg:generic/odhcp6c",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/odhcp6c"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "6relayd-a9e2b52ea3d89852",
+      "name": "6relayd",
+      "supplier": {
+        "name": "OpenWrt"
+      },
+      "purl": "pkg:generic/6relayd",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/6relayd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "uqmi-2eac7ccb046c89b3",
+      "name": "uqmi",
+      "supplier": {
+        "name": "OpenWrt"
+      },
+      "purl": "pkg:generic/uqmi",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/uqmi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "usbmode-a459961db018c5b4",
+      "name": "usbmode",
+      "supplier": {
+        "name": "OpenWrt"
+      },
+      "purl": "pkg:generic/usbmode",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/usbmode"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libubox-0dc447308655bd18",
+      "name": "libubox",
+      "supplier": {
+        "name": "OpenWrt"
+      },
+      "purl": "pkg:generic/libubox",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libblobmsg_json.so,usr/lib/libubox.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "json-c-b82f464ce33422e5",
+      "name": "json-c",
+      "version": "0.12.1",
+      "cpe": "cpe:2.3:a:json-c_project:json-c:0.12.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/json-c@0.12.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libjson-c.so.2.0.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"0.12.1\" (json_c_version) in usr/lib/libjson-c.so.2.0.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "jansson-5f964010159ec05c",
+      "name": "jansson",
+      "cpe": "cpe:2.3:a:jansson_project:jansson:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/jansson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libjansson.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "sqlite-f4b9266a43c87a87",
+      "name": "sqlite",
+      "version": "3.25.3",
+      "cpe": "cpe:2.3:a:sqlite:sqlite:3.25.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/sqlite@3.25.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsqlite3.so.0.8.6,usr/sbin/sqlite3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"3.25.3\" and source id \"2018-11-05 20:37:38 89e099fb...\" in libsqlite3.so.0.8.6; \"3.25.3\" in usr/sbin/sqlite3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pcre-299275174765bd4d",
+      "name": "pcre",
+      "version": "8.31",
+      "cpe": "cpe:2.3:a:pcre:pcre:8.31:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/pcre@8.31",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/pcre_8.31-1_arm.ipk!/opt/bin/pcregrep,rom/pcre_8.31-1_arm.ipk!/opt/bin/pcretest,rom/pcre_8.31-1_arm.ipk!/opt/lib/libpcre.so.1.0.1,rom/pcre_8.31-1_arm.ipk!/opt/lib/libpcrecpp.so.0.0.0,rom/pcre_8.31-1_arm.ipk!/opt/lib/libpcreposix.so.0.0.1,usr/lib/libpcre.so.1.0.1,usr/lib/libpcreposix.so.0.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"8.31 2012-07-06\" in usr/lib/libpcre.so.1.0.1; ipk control Version 8.31-1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libxml2-edcaa60981e05dbc",
+      "name": "libxml2",
+      "version": "2.7.7",
+      "cpe": "cpe:2.3:a:xmlsoft:libxml2:2.7.7:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libxml2@2.7.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libxml2.so.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"20707\" (xmlParserVersion) in usr/lib/libxml2.so.2; libneon banner \"libxml 2.7.7\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libxml2-90b57f9423cc57b5",
+      "name": "libxml2",
+      "version": "2.7.8",
+      "cpe": "cpe:2.3:a:xmlsoft:libxml2:2.7.8:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libxml2@2.7.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/libxml2_2.7.8-1_arm.ipk!/opt/bin/xmlcatalog,rom/libxml2_2.7.8-1_arm.ipk!/opt/bin/xmllint,rom/libxml2_2.7.8-1_arm.ipk!/opt/lib/libxml2.so.2.7.8"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "ipk control \"Version: 2.7.8-1\"; \"20708\" in libxml2.so.2.7.8"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "expat-b60df8a765a234e3",
+      "name": "expat",
+      "version": "2.0.1",
+      "cpe": "cpe:2.3:a:libexpat_project:libexpat:2.0.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/expat@2.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/expat_2.0.1-1_arm.ipk!/opt/lib/libexpat.so.1.5.2,usr/lib/libexpat.so.1.5.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"expat_2.0.1\" in usr/lib/libexpat.so.1.5.2; ipk Version 2.0.1-1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libevent-eff4a8e308a5ba4c",
+      "name": "libevent",
+      "version": "2.0.21-stable",
+      "cpe": "cpe:2.3:a:libevent_project:libevent:2.0.21-stable:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libevent@2.0.21-stable",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libevent-2.0.so.5"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"2.0.21-stable\" in usr/lib/libevent-2.0.so.5"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.0.21"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libevent-ad1d2b5f679b64d1",
+      "name": "libevent",
+      "version": "2.0.20-stable",
+      "cpe": "cpe:2.3:a:libevent_project:libevent:2.0.20-stable:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libevent@2.0.20-stable",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/libevent_2.0.20-1_arm.ipk!/opt/lib/libevent-2.0.so.5.1.8,rom/libevent_2.0.20-1_arm.ipk!/opt/lib/libevent_core-2.0.so.5.1.8,rom/libevent_2.0.20-1_arm.ipk!/opt/lib/libevent_extra-2.0.so.5.1.8,rom/libevent_2.0.20-1_arm.ipk!/opt/lib/libevent_openssl-2.0.so.5.1.8,rom/libevent_2.0.20-1_arm.ipk!/opt/lib/libevent_pthreads-2.0.so.5.1.8"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"2.0.20-stable\" in libevent-2.0.so.5.1.8; ipk Version 2.0.20-1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.0.20,2.0.20-1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "neon-f343f50e21bd1787",
+      "name": "neon",
+      "version": "0.30.2",
+      "cpe": "cpe:2.3:a:webdav:neon:0.30.2:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/neon@0.30.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libneon.so.27.3.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"neon 0.30.2: Library build, IPv6, libxml 2.7.7, zlib 1.2.5, OpenSSL 1.1.1g\" in libneon.so.27.3.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libgcrypt-a9e91323ca24a217",
+      "name": "libgcrypt",
+      "version": "1.5.1",
+      "cpe": "cpe:2.3:a:gnupg:libgcrypt:1.5.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libgcrypt@1.5.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgcrypt.so.11.8.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"This is Libgcrypt 1.5.1 - The GNU Crypto Library\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libgpg-error-095ef73d391910e3",
+      "name": "libgpg-error",
+      "cpe": "cpe:2.3:a:gnupg:libgpg-error:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libgpg-error",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgpg-error.so.0.8.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "netatalk-8e723dd0af020bac",
+      "name": "netatalk",
+      "version": "3.0.5",
+      "cpe": "cpe:2.3:a:netatalk:netatalk:3.0.5:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/netatalk@3.0.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ad,usr/bin/afppasswd,usr/bin/dbd,usr/bin/uniconv,usr/lib/libatalk.so.6.0.0,usr/lib/netatalk/uams_dhx2_passwd.so,usr/lib/netatalk/uams_dhx_passwd.so,usr/lib/netatalk/uams_guest.so,usr/lib/netatalk/uams_passwd.so,usr/lib/netatalk/uams_randnum.so,usr/sbin/afpd,usr/sbin/cnid_dbd,usr/sbin/cnid_metad"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"3.0.5\" in usr/sbin/afpd and libatalk.so.6.0.0 (and ad/dbd/uniconv/cnid_*)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "berkeley-db-e1d07cc2783d0542",
+      "name": "berkeley-db",
+      "version": "4.8.30",
+      "cpe": "cpe:2.3:a:oracle:berkeley_db:4.8.30:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/berkeley-db@4.8.30",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libdb-4.8.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Berkeley DB 4.8.30: (April  9, 2010)\" in usr/lib/libdb-4.8.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "samba-d4e98f3ad0807926",
+      "name": "samba",
+      "version": "3.5.8",
+      "cpe": "cpe:2.3:a:samba:samba:3.5.8:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/samba@3.5.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsmbclient.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"3.5.8\" (SAMBA_VERSION_STRING) in usr/lib/libsmbclient.so.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "samba-5730c017db3fd0e9",
+      "name": "samba",
+      "version": "3.6.25",
+      "cpe": "cpe:2.3:a:samba:samba:3.6.25:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/samba@3.6.25",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/samba_multicall"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"3.6.25\" next to \"Version %s\"/\"smbd version %s started.\" in usr/sbin/samba_multicall"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "vsftpd-b3ab92e4b76a1a89",
+      "name": "vsftpd",
+      "version": "2.0.4",
+      "cpe": "cpe:2.3:a:beasts:vsftpd:2.0.4:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/vsftpd@2.0.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/vsftpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"vsftpd: version 2.0.4\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "wget-abc4cf005adac4bf",
+      "name": "wget",
+      "version": "1.20.1",
+      "cpe": "cpe:2.3:a:gnu:wget:1.20.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/wget@1.20.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/wget"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"GNU Wget %s\" format + \"1.20.1\" in usr/sbin/wget"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "socat-66f0b6636e8b1691",
+      "name": "socat",
+      "version": "1.7.3.2",
+      "cpe": "cpe:2.3:a:dest-unreach:socat:1.7.3.2:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/socat@1.7.3.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/socat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"socat version %s on %s\" + \"1.7.3.2\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "udpxy-2161e4a0177800c1",
+      "name": "udpxy",
+      "purl": "pkg:generic/udpxy",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/udpxy"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "usb_modeswitch-6370fb957f2c1c6e",
+      "name": "usb_modeswitch",
+      "version": "2.4.0",
+      "cpe": "cpe:2.3:a:draisberghof:usb_modeswitch:2.4.0:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/usb_modeswitch@2.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/usb_modeswitch"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"2.4.0\" next to \"usb_modeswitch: handle USB devices with multiple modes\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libusb-49632f035edb8b90",
+      "name": "libusb",
+      "cpe": "cpe:2.3:a:libusb:libusb:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libusb",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libusb-1.0.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libusb-compat-06eb7be6d8922a8d",
+      "name": "libusb-compat",
+      "purl": "pkg:generic/libusb-compat",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libusb-0.1.so.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "hub-ctrl-54d09ae92649020f",
+      "name": "hub-ctrl",
+      "purl": "pkg:generic/hub-ctrl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/hub-ctrl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "sd-idle-3d0d0934b84bfc18",
+      "name": "sd-idle",
+      "version": "1.00",
+      "purl": "pkg:generic/sd-idle@1.00",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/sd-idle-2.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"%s version %s\" + \"1.00\" in usr/sbin/sd-idle-2.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "sdparm-c8f9b47a38a52427",
+      "name": "sdparm",
+      "version": "1.02",
+      "cpe": "cpe:2.3:a:sg:sdparm:1.02:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/sdparm@1.02",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/sdparm"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"version: %s\" + \"1.02 20071008\" in usr/bin/sdparm"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "schedutils-999ed2e38d855202",
+      "name": "schedutils",
+      "purl": "pkg:generic/schedutils",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/taskset"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "hotplug2-e68cecd3297d5a92",
+      "name": "hotplug2",
+      "purl": "pkg:generic/hotplug2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/hotplug2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "udev-ffea197e1e9834be",
+      "name": "udev",
+      "purl": "pkg:generic/udev",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/udevtrigger"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "comgt-8fc328dd93196374",
+      "name": "comgt",
+      "version": "0.32",
+      "purl": "pkg:generic/comgt@0.32",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/comgt"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"comgt version %s Copyright Paul Hardwick\" + \"0.32\" in bin/comgt"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "ntfs-3g-b42a710fdbc3f15d",
+      "name": "ntfs-3g",
+      "version": "2010.10.2",
+      "cpe": "cpe:2.3:a:tuxera:ntfs-3g:2010.10.2:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/ntfs-3g@2010.10.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/ntfs-3g"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"2010.10.2\" next to \"ntfs-3g\" / \"integrated FUSE\" in bin/ntfs-3g"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "hfsprogs-28d8c0a3198faca2",
+      "name": "hfsprogs",
+      "purl": "pkg:generic/hfsprogs",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/fsck.hfsplus,usr/sbin/mkfs.hfsplus"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "minidlna-4701f95f5197157e",
+      "name": "minidlna",
+      "version": "1.2.1",
+      "cpe": "cpe:2.3:a:readymedia_project:readymedia:1.2.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/minidlna@1.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/minidlna"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Starting MiniDLNA version 1.2.1.\", \"MiniDLNA/1.2.1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "mt-daapd-a12e8e36a34990bd",
+      "name": "mt-daapd",
+      "version": "0.2.4.2",
+      "cpe": "cpe:2.3:a:firefly:mt-daapd:0.2.4.2:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/mt-daapd@0.2.4.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/mt-daapd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"mt-daapd 0.2.4.2\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "ministun-6b03151abe5cc408",
+      "name": "ministun",
+      "version": "0.4",
+      "purl": "pkg:generic/ministun@0.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ministun"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"ministun v0.4\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "netstat-nat-708efaa56c5855df",
+      "name": "netstat-nat",
+      "version": "1.4.10",
+      "purl": "pkg:generic/netstat-nat@1.4.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/netstat-nat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"1.4.10\" in usr/sbin/netstat-nat"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "lprng-05e5166b4d498c0f",
+      "name": "lprng",
+      "purl": "pkg:generic/lprng",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/lpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "robocfg-8f7c5885fc65135b",
+      "name": "robocfg",
+      "purl": "pkg:generic/robocfg",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/robocfg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "phddns-04ee07ff3f2afc4f",
+      "name": "phddns",
+      "supplier": {
+        "name": "Oray"
+      },
+      "purl": "pkg:generic/phddns",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/phddns"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "email-cb7a971d39c68bfc",
+      "name": "email",
+      "version": "3.1.3",
+      "purl": "pkg:generic/email@3.1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/email"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "bare \"3.1.3\" string in usr/sbin/email (Dean Jones email client usage text)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "avahi-4b07267db89bf0a9",
+      "name": "avahi",
+      "version": "0.7",
+      "cpe": "cpe:2.3:a:avahi:avahi:0.7:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/avahi@0.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libavahi-common.so.3.5.3,usr/lib/libavahi-core.so.7.0.2,usr/sbin/avahi-daemon"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"%s 0.7 starting up.\" in usr/sbin/avahi-daemon"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libdaemon-21e685513380894a",
+      "name": "libdaemon",
+      "purl": "pkg:generic/libdaemon",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libdaemon.so.0.5.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "ffmpeg-c13146a5fa6c48cb",
+      "name": "ffmpeg",
+      "version": "4.0.2",
+      "cpe": "cpe:2.3:a:ffmpeg:ffmpeg:4.0.2:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/ffmpeg@4.0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libavcodec.so.58,usr/lib/libavformat.so.58,usr/lib/libavutil.so.56"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"FFmpeg version 4.0.2\" in libavcodec/libavformat/libavutil"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "flac-26582cb6f85c676f",
+      "name": "flac",
+      "version": "1.2.1",
+      "cpe": "cpe:2.3:a:flac_project:flac:1.2.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/flac@1.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libFLAC.so.8"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"reference libFLAC 1.2.1 20070917\" in libFLAC.so.8"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libogg-4280ec160d7b7ee0",
+      "name": "libogg",
+      "cpe": "cpe:2.3:a:xiph:libogg:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libogg",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libogg.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libvorbis-0c61b0d5ba8f06ff",
+      "name": "libvorbis",
+      "version": "1.2.3",
+      "cpe": "cpe:2.3:a:xiph:libvorbis:1.2.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libvorbis@1.2.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libvorbis.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Xiph.Org libVorbis 1.2.3\" in libvorbis.so.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libid3tag-bbd1148889d80d40",
+      "name": "libid3tag",
+      "version": "0.15.1b",
+      "cpe": "cpe:2.3:a:underbit:libid3tag:0.15.1b:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libid3tag@0.15.1b",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libid3tag.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"ID3 Tag Library 0.15.1 (beta)\" in libid3tag.so.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libexif-72d7f5ce46209fb9",
+      "name": "libexif",
+      "cpe": "cpe:2.3:a:libexif_project:libexif:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libexif",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libexif.so.12"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libjpeg-e01209cbc0b4fc3b",
+      "name": "libjpeg",
+      "version": "6b",
+      "cpe": "cpe:2.3:a:ijg:libjpeg:6b:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libjpeg@6b",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libjpeg.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"6b  27-Mar-1998\" (JVERSION) in usr/lib/libjpeg.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "gdbm-db4ed5d57619298b",
+      "name": "gdbm",
+      "version": "1.8.3",
+      "cpe": "cpe:2.3:a:gnu:gdbm:1.8.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/gdbm@1.8.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgdbm.so.3.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"GDBM version 1.8.3. 10/15/2002\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libiconv-9be67c82fc77491c",
+      "name": "libiconv",
+      "cpe": "cpe:2.3:a:gnu:libiconv:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libiconv",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libiconv.so.2.5.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "ookla-speedtest-8d4577e7fbfe9c73",
+      "name": "ookla-speedtest",
+      "supplier": {
+        "name": "Ookla"
+      },
+      "version": "3.6.5.2",
+      "purl": "pkg:generic/ookla-speedtest@3.6.5.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ookla"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path \"/home/jenkins/workspace/d_release-speedtest-nano-3.6.5.2/...\" and \"3.6.5.2\" in usr/sbin/ookla"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "openssl-014726b66bd7cb88",
+      "name": "openssl",
+      "version": "1.0.2a",
+      "cpe": "cpe:2.3:a:openssl:openssl:1.0.2a:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/openssl@1.0.2a",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libshn_pctrl.so,usr/lib/libshn_utils.so,usr/sbin/dcd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"... part of OpenSSL 1.0.2a 19 Mar 2015\" (RSA/AES/ASN.1/MD5/SHA1 ...) in libshn_pctrl.so, libshn_utils.so, dcd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "openssl-7c020dd05cc36afb",
+      "name": "openssl",
+      "version": "1.1.0e",
+      "cpe": "cpe:2.3:a:openssl:openssl:1.1.0e:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/openssl@1.1.0e",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/wred"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"OpenSSL 1.1.0e  16 Feb 2017\" in usr/sbin/wred (statically linked, ENGINESDIR /usr/local/lib/engines-1.1)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zlib-8820e0300a500015",
+      "name": "zlib",
+      "version": "1.2.3",
+      "cpe": "cpe:2.3:a:zlib:zlib:1.2.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/zlib@1.2.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/dcd,usr/sbin/wred"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"deflate 1.2.3 Copyright 1995-2005 Jean-loup Gailly\" / \"inflate 1.2.3\" in usr/sbin/dcd and usr/sbin/wred"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zlib-cfe24e29de799939",
+      "name": "zlib",
+      "version": "1.2.8",
+      "cpe": "cpe:2.3:a:zlib:zlib:1.2.8:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/zlib@1.2.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bwdpi/tdts.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"inflate 1.2.8 Copyright 1995-2013 Mark Adler\" in usr/bwdpi/tdts.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "curl-f1d37aa49f6e24ed",
+      "name": "curl",
+      "version": "7.57.0-DEV",
+      "cpe": "cpe:2.3:a:haxx:curl:7.57.0-DEV:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/curl@7.57.0-DEV",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ookla"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"libcurl/7.57.0-DEV\" in usr/sbin/ookla"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "mbedtls-d8bf527e30814dc6",
+      "name": "mbedtls",
+      "version": "2.16.0",
+      "cpe": "cpe:2.3:a:arm:mbed_tls:2.16.0:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/mbedtls@2.16.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ookla"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"mbed TLS 2.16.0\" in usr/sbin/ookla"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "polarssl-d412fe4f95ab4a95",
+      "name": "polarssl",
+      "version": "1.2.3",
+      "cpe": "cpe:2.3:a:polarssl:polarssl:1.2.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/polarssl@1.2.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/booster"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"PolarSSL 1.2.3\" and \"PolarSSL/%d.%d.%d\" in bin/booster"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "pjproject-40dd6110585b59a4",
+      "name": "pjproject",
+      "cpe": "cpe:2.3:a:teluu:pjsip:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/pjproject",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libasusnatnl.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "speex-158cbe4cd972b9fa",
+      "name": "speex",
+      "version": "1.2beta3",
+      "cpe": "cpe:2.3:a:xiph:speex:1.2beta3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/speex@1.2beta3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libasusnatnl.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"speex-1.2beta3\" (SPEEX_VERSION) in usr/lib/libasusnatnl.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "uclibc-35e990e57c594c5a",
+      "name": "uclibc",
+      "version": "0.9.28",
+      "cpe": "cpe:2.3:a:uclibc:uclibc:0.9.28:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/uclibc@0.9.28",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/asus_base_apps_arm.tgz!/lib/ld-uClibc-0.9.28.so,rom/asus_base_apps_arm.tgz!/lib/libcrypt-0.9.28.so,rom/asus_base_apps_arm.tgz!/lib/libm-0.9.28.so,rom/asus_base_apps_arm.tgz!/lib/libpthread-0.9.28.so,rom/asus_base_apps_arm.tgz!/lib/libresolv-0.9.28.so,rom/asus_base_apps_arm.tgz!/lib/librt-0.9.28.so,rom/asus_base_apps_arm.tgz!/lib/libthread_db-0.9.28.so,rom/asus_base_apps_arm.tgz!/lib/libuClibc-0.9.28.so,rom/asus_base_apps_arm.tgz!/lib/libutil-0.9.28.so,rom/asus_base_apps_arm.tgz!/sbin/ldconfig"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "file names libuClibc-0.9.28.so, ld-uClibc-0.9.28.so ... in rom/asus_base_apps_arm.tgz; ipkg status \"Package: uclibc-opt Version: 0.9.28-1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "gcc-274eeadff72f3ee8",
+      "name": "gcc",
+      "version": "3.4.2",
+      "cpe": "cpe:2.3:a:gnu:gcc:3.4.2:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/gcc@3.4.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/asus_base_apps_arm.tgz!/lib/libgcc_s.so.1,rom/asus_base_apps_arm.tgz!/lib/libstdc++.so.6.0.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"GCC: (GNU) 3.4.2\" in tgz lib/libgcc_s.so.1; ipkg status \"Package: libstdc++ Version: 6.0.2-6\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "ipkg-967d18b559f618d0",
+      "name": "ipkg",
+      "version": "0.99.163",
+      "purl": "pkg:generic/ipkg@0.99.163",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/asus_base_apps_arm.tgz!/bin/ipkg,rom/asus_base_apps_arm.tgz!/lib/libipkg.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "ipkg status \"Package: ipkg-opt Version: 0.99.163-10\" in rom/asus_base_apps_arm.tgz"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "curl-321755e69986704e",
+      "name": "curl",
+      "version": "7.24.0",
+      "cpe": "cpe:2.3:a:haxx:curl:7.24.0:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/curl@7.24.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/asuslibcurl_7.24.0-1_arm.ipk!/opt/tmp/bin/curl,rom/asuslibcurl_7.24.0-1_arm.ipk!/opt/tmp/lib/libcurl.so.4.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"libcurl/7.24.0\" and \"curl 7.24.0 (arm-unknown-linux-gnu)\"; ipk \"Package: asuslibcurl Version: 7.24.0-1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "openssl-2ec200a68231f215",
+      "name": "openssl",
+      "version": "1.0.2j",
+      "cpe": "cpe:2.3:a:openssl:openssl:1.0.2j:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/openssl@1.0.2j",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/asusopenssl_1.0.2j.v001_arm.ipk!/opt/tmp/bin/openssl,rom/asusopenssl_1.0.2j.v001_arm.ipk!/opt/tmp/lib/libcrypto.so.1.0.0,rom/asusopenssl_1.0.2j.v001_arm.ipk!/opt/tmp/lib/libssl.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"OpenSSL 1.0.2j  26 Sep 2016\" in libssl.so.1.0.0 / openssl; ipk \"Package: asusopenssl Version: 1.0.2j.v001\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "bzip2-12f52e884f255eb5",
+      "name": "bzip2",
+      "version": "1.0.6",
+      "cpe": "cpe:2.3:a:bzip:bzip2:1.0.6:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/bzip2@1.0.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/bzip2_1.0.6-1_arm.ipk!/opt/bin/bzip2-bzip2,rom/bzip2_1.0.6-1_arm.ipk!/opt/bin/bzip2recover,rom/bzip2_1.0.6-1_arm.ipk!/opt/lib/libbz2.so.1.0.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"1.0.6, 6-Sept-2010\" in libbz2.so.1.0.6; ipk Version 1.0.6-1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libpar2-4fd388625a57a80b",
+      "name": "libpar2",
+      "version": "0.2",
+      "purl": "pkg:generic/libpar2@0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/libpar2_0.2-5_arm.ipk!/opt/lib/libpar2.so.0.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "ipk control \"Package: libpar2 Version: 0.2-5\" (Source libpar2-0.2.tar.gz)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "libsigc++-6d1a76aed929c5f1",
+      "name": "libsigc++",
+      "version": "2.2.3",
+      "purl": "pkg:generic/libsigc++@2.2.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/libsigc++_2.2.3-1_arm.ipk!/opt/lib/libsigc-2.0.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "ipk control \"Package: libsigc++ Version: 2.2.3-1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "ncurses-130efa756647ea1c",
+      "name": "ncurses",
+      "version": "5.7",
+      "cpe": "cpe:2.3:a:gnu:ncurses:5.7:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/ncurses@5.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/ncurses_5.7-3_arm.ipk!/opt/bin/infocmp,rom/ncurses_5.7-3_arm.ipk!/opt/bin/ncurses-clear,rom/ncurses_5.7-3_arm.ipk!/opt/bin/tic,rom/ncurses_5.7-3_arm.ipk!/opt/bin/toe,rom/ncurses_5.7-3_arm.ipk!/opt/bin/tput,rom/ncurses_5.7-3_arm.ipk!/opt/bin/tset,rom/ncurses_5.7-3_arm.ipk!/opt/lib/libform.so.5.7,rom/ncurses_5.7-3_arm.ipk!/opt/lib/libmenu.so.5.7,rom/ncurses_5.7-3_arm.ipk!/opt/lib/libncurses.so.5.7,rom/ncurses_5.7-3_arm.ipk!/opt/lib/libpanel.so.5.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"ncurses 5.7.20081102\" in libncurses.so.5.7; ipk Version 5.7-3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "readline-6c09cae86caddadf",
+      "name": "readline",
+      "version": "6.1",
+      "cpe": "cpe:2.3:a:gnu:readline:6.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/readline@6.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/readline_6.1-2_arm.ipk!/opt/lib/libhistory.so.6.1,rom/readline_6.1-2_arm.ipk!/opt/lib/libreadline.so.6.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "ipk control \"Package: readline Version: 6.1-2\"; file names libreadline.so.6.1, libhistory.so.6.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "spawn-fcgi-c0ca62d888c41305",
+      "name": "spawn-fcgi",
+      "version": "1.6.3",
+      "cpe": "cpe:2.3:a:lighttpd:spawn-fcgi:1.6.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/spawn-fcgi@1.6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/spawn-fcgi_1.6.3-1_arm.ipk!/opt/bin/spawn-fcgi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "ipk control \"Package: spawn-fcgi Version: 1.6.3-1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wxwidgets-94bc3eff9e12c9ff",
+      "name": "wxwidgets",
+      "version": "2.8.12",
+      "cpe": "cpe:2.3:a:wxwidgets:wxwidgets:2.8.12:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/wxwidgets@2.8.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/wxbase_2.8.12-1_arm.ipk!/opt/lib/libwx_baseu-2.8.so.0.8.0,rom/wxbase_2.8.12-1_arm.ipk!/opt/lib/libwx_baseu_net-2.8.so.0.8.0,rom/wxbase_2.8.12-1_arm.ipk!/opt/lib/libwx_baseu_xml-2.8.so.0.8.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "ipk control \"Package: wxbase Version: 2.8.12-1\" (Source wxWidgets-2.8.12)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wxbase"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.8.12-1"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "lighttpd-5c29f68aebb0f511",
+      "name": "lighttpd",
+      "version": "1.4.39",
+      "cpe": "cpe:2.3:a:lighttpd:lighttpd:1.4.39:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/lighttpd@1.4.39",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/tmp/bin/asus_lighttpd,rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/tmp/lib/mod_access.so,rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/tmp/lib/mod_alias.so,rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/tmp/lib/mod_auth.so,rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/tmp/lib/mod_cgi.so,rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/tmp/lib/mod_compress.so,rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/tmp/lib/mod_dirlisting.so,rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/tmp/lib/mod_indexfile.so,rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/tmp/lib/mod_rewrite.so,rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/tmp/lib/mod_staticfile.so,usr/lib/mod_access.so,usr/lib/mod_alias.so,usr/lib/mod_auth.so,usr/lib/mod_compress.so,usr/lib/mod_dirlisting.so,usr/lib/mod_indexfile.so,usr/lib/mod_redirect.so,usr/lib/mod_rewrite.so,usr/lib/mod_staticfile.so,usr/lib/mod_userdir.so,usr/lib/mod_usertrack.so,usr/lib/mod_webdav.so,usr/sbin/lighttpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"lighttpd/1.4.39 (ssl) (Oct 20 2020 12:27:33)\" in usr/sbin/lighttpd; \"lighttpd/1.4.39 (ssl) (Feb 22 2017 ...)\" in asuslighttpd ipk asus_lighttpd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "transmission-33b17c16c5acd36e",
+      "name": "transmission",
+      "version": "2.92",
+      "cpe": "cpe:2.3:a:transmissionbt:transmission:2.92:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/transmission@2.92",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/downloadmaster_3.1.0.101_arm.ipk!/opt/tmp/bin/dm2_transmission-daemon"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Transmission 2.92 (14714)\" in dm2_transmission-daemon (rom/downloadmaster_3.1.0.101_arm.ipk)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "nzbget-a7bc7eccc197d67a",
+      "name": "nzbget",
+      "version": "0.7.0",
+      "cpe": "cpe:2.3:a:nzbget:nzbget:0.7.0:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/nzbget@0.7.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/downloadmaster_3.1.0.101_arm.ipk!/opt/tmp/bin/dm2_nzbget"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "bare \"0.7.0\" string alongside \"nzbget version: %s\" in dm2_nzbget"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "amule-d8424b6ce65ea5c6",
+      "name": "amule",
+      "cpe": "cpe:2.3:a:amule:amule:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/amule",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/downloadmaster_3.1.0.101_arm.ipk!/opt/tmp/bin/dm2_amulecmd,rom/downloadmaster_3.1.0.101_arm.ipk!/opt/tmp/bin/dm2_amuled"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "snarf-d5a46c28a3104916",
+      "name": "snarf",
+      "version": "7.0",
+      "purl": "pkg:generic/snarf@7.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/downloadmaster_3.1.0.101_arm.ipk!/opt/tmp/bin/dm2_snarf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"snarf/7.0 (http://www.xach.com/snarf)\" in dm2_snarf"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "asus rc/httpd core (asuswrt 3.0.0.4.386)-61e45164d6b768fd",
+      "name": "asus rc/httpd core (asuswrt 3.0.0.4.386)",
+      "supplier": {
+        "name": "ASUSTeK"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/rstats,lib/libasuslog.so,lib/libdisk.so,lib/libws.so,rom/cfe/mtd-write,sbin/rc,sbin/test_disk1,sbin/test_disk2,sbin/test_share,sbin/write_smb_conf,sbin/write_webdav_conf,usr/bin/asd,usr/lib/libasc.so,usr/lib/libasusnatnl.so,usr/lib/libbwdpi.so,usr/lib/libbwdpi_sql.so,usr/lib/libconn_diag.so,usr/lib/libletsencrypt.so,usr/lib/libmssl.so,usr/lib/libnt.so,usr/lib/libnvram.so,usr/lib/libpasswd.so,usr/lib/libptcsrv.so,usr/lib/libshared.so,usr/lib/libvpn.so,usr/lib/libwlc_nt_client.so,usr/lib/libws.so,usr/sbin/Notify_Event2NC,usr/sbin/Send_Event2ptcsrv,usr/sbin/aaews,usr/sbin/ahs,usr/sbin/arpstorm,usr/sbin/asusdiscovery,usr/sbin/asuslog,usr/sbin/bwdpi_sqlite,usr/sbin/colog,usr/sbin/dblog,usr/sbin/dblogcmd,usr/sbin/httpd,usr/sbin/hwinfo,usr/sbin/infosvr,usr/sbin/mastiff,usr/sbin/networkmap,usr/sbin/nt_actMail,usr/sbin/nt_center,usr/sbin/nt_db,usr/sbin/nt_monitor,usr/sbin/nvram,usr/sbin/protect_srv,usr/sbin/req_ptcsrv,usr/sbin/scsi-start,usr/sbin/snooper,usr/sbin/sysstate,usr/sbin/u2ec,usr/sbin/wlc_nt,usr/sbin/wlceventd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "asus aimesh (cfg_mnt)-396de2acf344fdf0",
+      "name": "asus aimesh (cfg_mnt)",
+      "supplier": {
+        "name": "ASUSTeK"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libamas-utils.so,usr/lib/libcfgmnt.so,usr/sbin/amas-utils-cli,usr/sbin/cfg_client,usr/sbin/cfg_reportstatus,usr/sbin/cfg_server"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "asus aicloud / smartsync-7f96434cd0a3235c",
+      "name": "asus aicloud / smartsync",
+      "supplier": {
+        "name": "ASUSTeK"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/tmp/lib/mod_auth_ticket.so,usr/lib/liblightsql.so,usr/lib/libsmartsync_api.so,usr/lib/mod_aicloud_auth.so,usr/lib/mod_aicloud_invite.so,usr/lib/mod_aicloud_sharelink.so,usr/lib/mod_aidisk_access.so,usr/lib/mod_captive_portal_uam.so,usr/lib/mod_create_captcha_image.so,usr/lib/mod_query_field_json.so,usr/lib/mod_smbdav.so,usr/lighttpd/css/CloudUtil.jar,usr/sbin/asuswebstorage,usr/sbin/dropbox_client,usr/sbin/ftpclient,usr/sbin/google_client,usr/sbin/inotify,usr/sbin/lighttpd-arpping,usr/sbin/lighttpd-monitor,usr/sbin/sambaclient,usr/sbin/usbclient,usr/sbin/webdav_client"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "asuslighttpd"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "asus download master-9ba1ca44916f3457",
+      "name": "asus download master",
+      "supplier": {
+        "name": "ASUSTeK"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/downloadmaster_3.1.0.101_arm.ipk!/opt/etc/downloadmaster/downloadmaster/dm_apply.cgi,rom/downloadmaster_3.1.0.101_arm.ipk!/opt/etc/downloadmaster/downloadmaster/dm_disk_info.cgi,rom/downloadmaster_3.1.0.101_arm.ipk!/opt/etc/downloadmaster/downloadmaster/dm_print_status.cgi,rom/downloadmaster_3.1.0.101_arm.ipk!/opt/etc/downloadmaster/downloadmaster/dm_uploadbt.cgi,rom/downloadmaster_3.1.0.101_arm.ipk!/opt/tmp/bin/dm2_detect,rom/downloadmaster_3.1.0.101_arm.ipk!/opt/tmp/bin/dm2_snarfmaster"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "downloadmaster"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "booster agent-307e068d2013835d",
+      "name": "booster agent",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/booster,bin/booster_watchdog"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery",
+      "version": "1.11.1",
+      "purl": "pkg:npm/jquery@1.11.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lighttpd/js/jquery-1.11.1.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery v1.11.1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery",
+      "version": "1.7.1",
+      "purl": "pkg:npm/jquery@1.7.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lighttpd/js/jquery-1.7.1.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery v1.7.1\", jquery:\"1.7.1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery",
+      "version": "1.10.2",
+      "purl": "pkg:npm/jquery@1.10.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/jquery.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery v1.10.2\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery",
+      "version": "1.3.1",
+      "purl": "pkg:npm/jquery@1.3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "rom/downloadmaster_3.1.0.101_arm.ipk!/opt/etc/downloadmaster/downloadmaster/jquery.js,rom/asuslighttpd_3.1.0.97_arm.ipk!/opt/etc/downloadmaster/jquery.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery JavaScript Library v1.3.1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery-ui",
+      "version": "1.11.4",
+      "purl": "pkg:npm/jquery-ui@1.11.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lighttpd/js/jquery-ui-1.11.4.min.js,usr/lighttpd/css/jquery-ui-1.11.4.min.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery UI - v1.11.4\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery-ui",
+      "version": "1.10.3",
+      "purl": "pkg:npm/jquery-ui@1.10.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/calendar/jquery-ui.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery UI - v1.10.3\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jstree",
+      "version": "3.3.8",
+      "purl": "pkg:npm/jstree@3.3.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "www/js/jstree/jstree.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"jsTree 3.3.8\" and version : '3.3.8' in jstree.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "curl",
+      "purl": "pkg:generic/curl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/booster"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "nf_conntrack_rtsp",
+      "version": "0.6.21",
+      "purl": "pkg:generic/nf_conntrack_rtsp@0.6.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/2.6.36.4brcmarm/kernel/net/netfilter/nf_conntrack_rtsp.ko,lib/modules/2.6.36.4brcmarm/kernel/net/ipv4/netfilter/nf_nat_rtsp.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"nf_conntrack_rtsp v0.6.21 loading\" / \"nf_nat_rtsp v0.6.21 loading\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jstree",
+      "version": "3.0.0",
+      "purl": "pkg:npm/jstree@3.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lighttpd/js/jstree.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"/*! jsTree - v3.0.0 - 2014-04-16 - (MIT) */\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cjson",
+      "purl": "pkg:generic/cjson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsmartsync_api.so,usr/sbin/google_client"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (defined cJSON_* API in both files)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "udhcp",
+      "version": "0.9.8-pre",
+      "purl": "pkg:generic/udhcp@0.9.8-pre",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libshared.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"udhcp 0.9.8-pre\" in usr/lib/libshared.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    }
+  ]
+}

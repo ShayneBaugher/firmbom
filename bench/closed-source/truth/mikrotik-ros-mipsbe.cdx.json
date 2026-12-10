@@ -1,0 +1,860 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:b8c7c38d-8c80-5518-a359-6c8082d7110c",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual-assessment",
+          "version": "1"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "image",
+      "name": "MikroTik RouterOS system package (mipsbe)",
+      "version": "7.16.2",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:image_file",
+          "value": "routeros-7.16.2-mipsbe.npk"
+        },
+        {
+          "name": "truth:npk_channel",
+          "value": "stable"
+        },
+        {
+          "name": "truth:npk_arch",
+          "value": "mips"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "operating-system",
+      "name": "linux",
+      "version": "5.6.3",
+      "cpe": "cpe:2.3:a:linux:linux_kernel:5.6.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/linux@5.6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel"
+        },
+        {
+          "name": "truth:files",
+          "value": "npk:FileContainer/boot/kernel,bndl/ppp/lib/modules/5.6.3/kernel/drivers/net/ppp/ppp_async.ko,bndl/ppp/lib/modules/5.6.3/kernel/drivers/net/ppp/ppp_deflate.ko,bndl/ppp/lib/modules/5.6.3/kernel/drivers/net/ppp/ppp_generic.ko,bndl/ppp/lib/modules/5.6.3/kernel/drivers/net/ppp/ppp_mppe.ko,bndl/ppp/lib/modules/5.6.3/kernel/drivers/net/ppp/ppp_synctty.ko,bndl/ppp/lib/modules/5.6.3/kernel/drivers/net/ppp/pppoe.ko,bndl/ppp/lib/modules/5.6.3/kernel/drivers/net/ppp/pppox.ko,bndl/security/lib/modules/5.6.3/kernel/crypto/blowfish_common.ko,bndl/security/lib/modules/5.6.3/kernel/crypto/blowfish_generic.ko,bndl/security/lib/modules/5.6.3/kernel/crypto/camellia_generic.ko,bndl/security/lib/modules/5.6.3/kernel/crypto/chacha20poly1305.ko,bndl/security/lib/modules/5.6.3/kernel/crypto/echainiv.ko,bndl/security/lib/modules/5.6.3/kernel/crypto/twofish_common.ko,bndl/security/lib/modules/5.6.3/kernel/crypto/twofish_generic.ko,bndl/security/lib/modules/5.6.3/kernel/net/ipv4/ah4.ko,bndl/security/lib/modules/5.6.3/kernel/net/ipv4/esp4.ko,bndl/security/lib/modules/5.6.3/kernel/net/key/af_key.ko,bndl/security/lib/modules/5.6.3/kernel/net/xfrm/xfrm_user.ko,lib/modules/5.6.3/drivers/net/usb/fp_usbnet.ko,lib/modules/5.6.3/drivers/net/usb/mbim.ko,lib/modules/5.6.3/drivers/net/via-velocity.ko,lib/modules/5.6.3/drivers/net/vxlan2.ko,lib/modules/5.6.3/kernel/arch/mips/crypto/chacha-mips.ko,lib/modules/5.6.3/kernel/arch/mips/crypto/poly1305-mips.ko,lib/modules/5.6.3/kernel/arch/mips/oprofile/oprofile.ko,lib/modules/5.6.3/kernel/crypto/arc4.ko,lib/modules/5.6.3/kernel/crypto/ccm.ko,lib/modules/5.6.3/kernel/crypto/cmac.ko,lib/modules/5.6.3/kernel/crypto/des_generic.ko,lib/modules/5.6.3/kernel/crypto/md4.ko,lib/modules/5.6.3/kernel/crypto/sha1_generic.ko,lib/modules/5.6.3/kernel/crypto/sha512_generic.ko,lib/modules/5.6.3/kernel/drivers/hid/hid.ko,lib/modules/5.6.3/kernel/drivers/mmc/core/mmc_block.ko,lib/modules/5.6.3/kernel/drivers/mmc/core/mmc_core.ko,lib/modules/5.6.3/kernel/drivers/mmc/host/mmc_spi.ko,lib/modules/5.6.3/kernel/drivers/mmc/host/of_mmc_spi.ko,lib/modules/5.6.3/kernel/drivers/net/bonding/bonding.ko,lib/modules/5.6.3/kernel/drivers/net/ethernet/intel/e100.ko,lib/modules/5.6.3/kernel/drivers/net/macsec.ko,lib/modules/5.6.3/kernel/drivers/net/macvlan.ko,lib/modules/5.6.3/kernel/drivers/net/slip/slhc.ko,lib/modules/5.6.3/kernel/drivers/net/usb/ax88179_178a.ko,lib/modules/5.6.3/kernel/drivers/net/usb/hso.ko,lib/modules/5.6.3/kernel/drivers/net/usb/sierra_net.ko,lib/modules/5.6.3/kernel/drivers/net/usb/smsc95xx.ko,lib/modules/5.6.3/kernel/drivers/net/usb/usbnet.ko,lib/modules/5.6.3/kernel/drivers/net/veth.ko,lib/modules/5.6.3/kernel/drivers/net/vrf.ko,lib/modules/5.6.3/kernel/drivers/net/wireguard/wireguard.ko,lib/modules/5.6.3/kernel/drivers/scsi/scsi_mod.ko,lib/modules/5.6.3/kernel/drivers/scsi/sd_mod.ko,lib/modules/5.6.3/kernel/drivers/usb/class/cdc-acm.ko,lib/modules/5.6.3/kernel/drivers/usb/common/usb-common.ko,lib/modules/5.6.3/kernel/drivers/usb/core/usbcore.ko,lib/modules/5.6.3/kernel/drivers/usb/gadget/function/u_ether.ko,lib/modules/5.6.3/kernel/drivers/usb/gadget/function/u_serial.ko,lib/modules/5.6.3/kernel/drivers/usb/gadget/function/usb_f_mass_storage.ko,lib/modules/5.6.3/kernel/drivers/usb/gadget/function/usb_f_rndis.ko,lib/modules/5.6.3/kernel/drivers/usb/gadget/libcomposite.ko,lib/modules/5.6.3/kernel/drivers/usb/gadget/udc/udc-core.ko,lib/modules/5.6.3/kernel/drivers/usb/host/ehci-hcd.ko,lib/modules/5.6.3/kernel/drivers/usb/host/ohci-hcd.ko,lib/modules/5.6.3/kernel/drivers/usb/serial/ch341.ko,lib/modules/5.6.3/kernel/drivers/usb/serial/cp210x.ko,lib/modules/5.6.3/kernel/drivers/usb/serial/ftdi_sio.ko,lib/modules/5.6.3/kernel/drivers/usb/serial/ipw.ko,lib/modules/5.6.3/kernel/drivers/usb/serial/option.ko,lib/modules/5.6.3/kernel/drivers/usb/serial/pl2303.ko,lib/modules/5.6.3/kernel/drivers/usb/serial/qcserial.ko,lib/modules/5.6.3/kernel/drivers/usb/serial/sierra.ko,lib/modules/5.6.3/kernel/drivers/usb/serial/usb_wwan.ko,lib/modules/5.6.3/kernel/drivers/usb/serial/usbserial.ko,lib/modules/5.6.3/kernel/drivers/usb/storage/usb-storage.ko,lib/modules/5.6.3/kernel/fs/cifs/cifs.ko,lib/modules/5.6.3/kernel/fs/configfs/configfs.ko,lib/modules/5.6.3/kernel/fs/exfat/exfat.ko,lib/modules/5.6.3/kernel/fs/ext4/ext4.ko,lib/modules/5.6.3/kernel/fs/fat/fat.ko,lib/modules/5.6.3/kernel/fs/fat/vfat.ko,lib/modules/5.6.3/kernel/fs/jbd2/jbd2.ko,lib/modules/5.6.3/kernel/fs/ksmbd/ksmbd.ko,lib/modules/5.6.3/kernel/fs/mbcache.ko,lib/modules/5.6.3/kernel/fs/nls/nls_base.ko,lib/modules/5.6.3/kernel/fs/nls/nls_cp437.ko,lib/modules/5.6.3/kernel/fs/nls/nls_iso8859-1.ko,lib/modules/5.6.3/kernel/fs/nls/nls_utf8.ko,lib/modules/5.6.3/kernel/fs/ntfs3/ntfs3.ko,lib/modules/5.6.3/kernel/lib/asn1_decoder.ko,lib/modules/5.6.3/kernel/lib/crc-ccitt.ko,lib/modules/5.6.3/kernel/lib/crc16.ko,lib/modules/5.6.3/kernel/lib/crypto/libarc4.ko,lib/modules/5.6.3/kernel/lib/crypto/libblake2s-generic.ko,lib/modules/5.6.3/kernel/lib/crypto/libblake2s.ko,lib/modules/5.6.3/kernel/lib/crypto/libchacha20poly1305.ko,lib/modules/5.6.3/kernel/lib/crypto/libcurve25519-generic.ko,lib/modules/5.6.3/kernel/lib/crypto/libcurve25519.ko,lib/modules/5.6.3/kernel/lib/crypto/libdes.ko,lib/modules/5.6.3/kernel/lib/oid_registry.ko,lib/modules/5.6.3/kernel/lib/ts_bm.ko,lib/modules/5.6.3/kernel/lib/ts_kmp.ko,lib/modules/5.6.3/kernel/lib/zlib_deflate/zlib_deflate.ko,lib/modules/5.6.3/kernel/lib/zlib_inflate/zlib_inflate.ko,lib/modules/5.6.3/kernel/net/802/mrp.ko,lib/modules/5.6.3/kernel/net/8021q/8021q.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_802_3.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_arp.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_arpreply.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_dnat.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_ip.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_ip6.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_limit.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_mark.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_mark_m.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_pkttype.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_redirect.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_snat.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_stp.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebt_vlan.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebtable_filter.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebtable_nat.ko,lib/modules/5.6.3/kernel/net/bridge/netfilter/ebtables.ko,lib/modules/5.6.3/kernel/net/ipv4/ip_tunnel.ko,lib/modules/5.6.3/kernel/net/ipv4/netfilter/ip_tables.ko,lib/modules/5.6.3/kernel/net/ipv4/netfilter/ipt_REJECT.ko,lib/modules/5.6.3/kernel/net/ipv4/netfilter/iptable_filter.ko,lib/modules/5.6.3/kernel/net/ipv4/netfilter/iptable_mangle.ko,lib/modules/5.6.3/kernel/net/ipv4/netfilter/iptable_nat.ko,lib/modules/5.6.3/kernel/net/ipv4/netfilter/iptable_raw.ko,lib/modules/5.6.3/kernel/net/ipv4/netfilter/nf_defrag_ipv4.ko,lib/modules/5.6.3/kernel/net/ipv4/netfilter/nf_nat_h323.ko,lib/modules/5.6.3/kernel/net/ipv4/netfilter/nf_nat_pptp.ko,lib/modules/5.6.3/kernel/net/ipv4/netfilter/nf_reject_ipv4.ko,lib/modules/5.6.3/kernel/net/ipv4/udp_tunnel.ko,lib/modules/5.6.3/kernel/net/ipv6/ah6.ko,lib/modules/5.6.3/kernel/net/ipv6/esp6.ko,lib/modules/5.6.3/kernel/net/ipv6/ip6_udp_tunnel.ko,lib/modules/5.6.3/kernel/net/ipv6/ipv6.ko,lib/modules/5.6.3/kernel/net/ipv6/netfilter/ip6_tables.ko,lib/modules/5.6.3/kernel/net/ipv6/netfilter/ip6t_NPT.ko,lib/modules/5.6.3/kernel/net/ipv6/netfilter/ip6t_REJECT.ko,lib/modules/5.6.3/kernel/net/ipv6/netfilter/ip6t_eui64.ko,lib/modules/5.6.3/kernel/net/ipv6/netfilter/ip6t_ipv6header.ko,lib/modules/5.6.3/kernel/net/ipv6/netfilter/ip6table_filter.ko,lib/modules/5.6.3/kernel/net/ipv6/netfilter/ip6table_mangle.ko,lib/modules/5.6.3/kernel/net/ipv6/netfilter/ip6table_nat.ko,lib/modules/5.6.3/kernel/net/ipv6/netfilter/ip6table_raw.ko,lib/modules/5.6.3/kernel/net/ipv6/netfilter/nf_defrag_ipv6.ko,lib/modules/5.6.3/kernel/net/ipv6/netfilter/nf_reject_ipv6.ko,lib/modules/5.6.3/kernel/net/ipv6/tunnel6.ko,lib/modules/5.6.3/kernel/net/mpls/mpls_iptunnel.ko,lib/modules/5.6.3/kernel/net/mpls/mpls_router.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_conntrack.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_conntrack_ftp.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_conntrack_h323.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_conntrack_irc.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_conntrack_netlink.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_conntrack_pptp.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_conntrack_rtsp.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_conntrack_sip.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_conntrack_tftp.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_nat.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_nat_ftp.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_nat_irc.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_nat_rtsp.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_nat_sip.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_nat_tftp.ko,lib/modules/5.6.3/kernel/net/netfilter/nfnetlink.ko,lib/modules/5.6.3/kernel/net/netfilter/x_tables.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_CT.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_DSCP.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_HL.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_MASQUERADE.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_NETMAP.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_REDIRECT.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_TCPMSS.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_addrtype.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_connbytes.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_connmark.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_conntrack.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_dscp.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_hashlimit.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_helper.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_hl.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_length.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_mac.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_mark.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_multiport.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_nat.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_physdev.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_policy.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_realm.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_statistic.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_string.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_tcpmss.ko,lib/modules/5.6.3/kernel/net/netfilter/xt_tcpudp.ko,lib/modules/5.6.3/kernel/net/rfkill/rfkill.ko,lib/modules/5.6.3/kernel/net/sched/sch_cake.ko,lib/modules/5.6.3/kernel/net/sched/sch_codel.ko,lib/modules/5.6.3/kernel/net/sched/sch_fq_codel.ko,lib/modules/5.6.3/kernel/net/sched/sch_htb.ko,lib/modules/5.6.3/kernel/net/sched/sch_red.ko,lib/modules/5.6.3/kernel/net/unix/unix.ko,lib/modules/5.6.3/kernel/net/xfrm/xfrm_algo.ko,lib/modules/5.6.3/misc/lte_gct_eth.ko,lib/modules/5.6.3/misc/lte_gct_tty.ko,lib/modules/5.6.3/misc/prestera_8250.ko,lib/modules/5.6.3/misc/ulog.ko,lib/modules/5.6.3/net/bridge/bridge2_netfilter.ko,lib/modules/5.6.3/net/ipv4/netfilter/ipt_SAME.ko,lib/modules/5.6.3/net/sched/cls_fw.ko,lib/modules/5.6.3/net/sched/sch_sfq.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "npk FileContainer boot/kernel, ELF section \"initrd\" @0x12ea4 xz-compressed vmlinux: \"Linux version 5.6.3 (agent@cicd-a09.mt.lv) (gcc version 11.1.0 (GCC)) #2 Tue Nov 26 12:44:39 UTC 2024\"; module dirs lib/modules/5.6.3, vermagic=5.6.3 mod_unload MIPS32_R2 32BIT"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "includes 200 upstream-path modules (*/kernel/*) plus 12 MikroTik-tree forks of upstream kernel drivers identified by upstream modinfo author/description or upstream module name: bridge2_netfilter.ko,cls_fw.ko,fp_usbnet.ko,ipt_SAME.ko,lte_gct_eth.ko,lte_gct_tty.ko,mbim.ko,prestera_8250.ko,sch_sfq.ko,ulog.ko,via-velocity.ko,vxlan2.ko"
+        }
+      ],
+      "bom-ref": "c000-linux"
+    },
+    {
+      "type": "library",
+      "name": "musl",
+      "version": "1.1.6",
+      "cpe": "cpe:2.3:a:musl-libc:musl:1.1.6:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/musl@1.1.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libc.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "lib/libc.so: strings \"musl libc\" / \"Version %s\" / \"Dynamic Program Loader\" (ldso banner) and version string \"1.1.6\" adjacent to ldso strings (\"/proc/self/fd/\", \"Invalid library handle %p\"); also PT_INTERP=/lib/libc.so of every program"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ],
+      "bom-ref": "c001-musl"
+    },
+    {
+      "type": "library",
+      "name": "zlib",
+      "version": "1.2.3",
+      "cpe": "cpe:2.3:a:zlib:zlib:1.2.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/zlib@1.2.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libz.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "lib/libz.so: \" deflate 1.2.3 Copyright 1995-2005 Jean-loup Gailly \", \" inflate 1.2.3 Copyright 1995-2005 Mark Adler \""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ],
+      "bom-ref": "c002-zlib"
+    },
+    {
+      "type": "library",
+      "name": "e2fsprogs",
+      "version": "1.46.5",
+      "cpe": "cpe:2.3:a:e2fsprogs_project:e2fsprogs:1.46.5:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/e2fsprogs@1.46.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/mke2fs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "sbin/mke2fs: \"EXT2FS Library version 1.46.5\", \"1.46.5\", \"30-Dec-2021\", source paths ../../../../e2fsprogs/lib/support/*.c"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ],
+      "bom-ref": "c003-e2fsprogs"
+    },
+    {
+      "type": "library",
+      "name": "exfat-utils",
+      "version": "1.4.0",
+      "cpe": "cpe:2.3:a:exfat_project:exfat:1.4.0:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/exfat-utils@1.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/mkexfatfs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "bin/mkexfatfs: \"mkexfatfs %s\" + \"1.4.0\", \"Copyright (C) 2011-2023  Andrew Nayenko\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "relan/exfat project (exfat-utils mkexfatfs); CPE product naming uncertain"
+        }
+      ],
+      "bom-ref": "c004-exfat-utils"
+    },
+    {
+      "type": "library",
+      "name": "openssl",
+      "purl": "pkg:generic/openssl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "nova/bin/cerm,bndl/wifi/nova/bin/ww2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (no \"OpenSSL x.y.z\" banner). Identity: \"You need to read the OpenSSL FAQ, http://www.openssl.org/support/faq.html\", \"OpenSSL RSA method\", \"OpenSSL X9.42 DH method\", OpenSSL source file names (bn_lib.c, ec_ameth.c, ...), CRYPTO_THREADID_*/CRYPTO_get_dynlock_value API names"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "1.0.2-series API (X9.42 DH method added in 1.0.2; CRYPTO_THREADID/dynlock removed in 1.1.0) - exact release letter not stated; recorded as truth:external_version_hint"
+        },
+        {
+          "name": "truth:external_version_hint",
+          "value": "1.0.2 series (API inference, not a banner)"
+        }
+      ],
+      "bom-ref": "c005-openssl"
+    },
+    {
+      "type": "library",
+      "name": "qrcodegen",
+      "purl": "pkg:generic/qrcodegen",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libumsg.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (exported qrcodegen_encodeSegmentsAdvanced/qrcodegen_getSize/qrcodegen_getModule and assertion strings with qrcodegen_VERSION_MIN/MAX - Nayuki QR Code generator C library)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ],
+      "bom-ref": "c006-qrcodegen"
+    },
+    {
+      "type": "library",
+      "name": "xt_tls",
+      "purl": "pkg:generic/xt_tls",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/5.6.3/net/netfilter/xt_tls.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (modinfo description=Xtables: TLS (SNI) matching, author=Nils Andreas Svee <nils@stokkdalen.no>, alias=ipt_tls)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ],
+      "bom-ref": "c007-xt-tls"
+    },
+    {
+      "type": "library",
+      "name": "imq",
+      "purl": "pkg:generic/imq",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/5.6.3/drivers/net/imq.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (strings \"imq.c\", \"imq%d\", \"imq_reinject\", \"per_cpu_imq_depth\"; license=GPL)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:note",
+          "value": "Linux IMQ (intermediate queueing device) patch; identity from identifiers only, no author/version metadata"
+        }
+      ],
+      "bom-ref": "c008-imq"
+    },
+    {
+      "type": "library",
+      "name": "l7-filter",
+      "purl": "pkg:generic/l7-filter",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/5.6.3/net/netfilter/xt_layer7.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (xt_layer7.ko: \"layer7 match failed, regexp too complex (%s)\", \"layer7: could not get pattern\", Henry Spencer regexp error strings \"Regexp: corrupted program\")"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:note",
+          "value": "netfilter layer7 match from the l7-filter project; identity from strings only"
+        }
+      ],
+      "bom-ref": "c009-l7-filter"
+    },
+    {
+      "type": "library",
+      "name": "patch-o-matic-ng",
+      "purl": "pkg:generic/patch-o-matic-ng",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/5.6.3/net/ipv4/netfilter/ipt_TARPIT.ko,lib/modules/5.6.3/net/ipv4/netfilter/ipt_psd.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (ipt_TARPIT.ko author=Aaron Hopkins <tools@die.net>; ipt_psd.ko author=Dennis Koslowski <koslowski@astaro.com>, \"netfilter PSD loaded - (c) astaro AG\")"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:note",
+          "value": "TARPIT and psd netfilter targets originate from netfilter patch-o-matic(-ng) (later xtables-addons); which upstream drop was used is not stated"
+        }
+      ],
+      "bom-ref": "c010-patch-o-matic-ng"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik routeros core (nova programs)",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/catlog,bin/pakp,nova/bin/agent,nova/bin/arpd,nova/bin/backup,nova/bin/bridge2,nova/bin/btest,nova/bin/bth,nova/bin/cerm,nova/bin/cloud,nova/bin/crossfig,nova/bin/detnet,nova/bin/discover,nova/bin/diskd,nova/bin/dot1x,nova/bin/email,nova/bin/fileman,nova/bin/ftpd,nova/bin/graphing,nova/bin/havecardbus,nova/bin/igmpproxy,nova/bin/installer,nova/bin/ippool,nova/bin/keyman,nova/bin/kidcontrol,nova/bin/lcdstat,nova/bin/led,nova/bin/letsencrypt,nova/bin/loader,nova/bin/log,nova/bin/login,nova/bin/logmaker,nova/bin/macping,nova/bin/mactel,nova/bin/mepty,nova/bin/mesh,nova/bin/mode,nova/bin/moduler,nova/bin/mproxy,nova/bin/mtget,nova/bin/natpmp,nova/bin/net,nova/bin/ntp,nova/bin/panicsl,nova/bin/parser,nova/bin/partd,nova/bin/ping,nova/bin/poeupdatefw,nova/bin/portman,nova/bin/profiler,nova/bin/ptp,nova/bin/quickset,nova/bin/radius,nova/bin/resolver,nova/bin/romon,nova/bin/route,nova/bin/rtrace,nova/bin/sermgr,nova/bin/sertcp,nova/bin/sniffer,nova/bin/snmp,nova/bin/socks,nova/bin/ssld,nova/bin/sstore,nova/bin/sys2,nova/bin/telnet,nova/bin/telser,nova/bin/tftpd,nova/bin/traceroute,nova/bin/trafficgen,nova/bin/trafflow,nova/bin/undo,nova/bin/upnp,nova/bin/user,nova/bin/vrrp,nova/bin/watchdog,nova/bin/wproxy,nova/bin/www,nova/lib/profiler/system.p,sbin/nandfix,sbin/sysinit,npk:FileContainer/bin/bash"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "MikroTik proprietary daemons /nova/bin/*, /bin/catlog,/bin/pakp,/sbin/sysinit,/sbin/nandfix, profiler plugin nova/lib/profiler/system.p; npk FileContainer bin/bash is a 13 KB static MikroTik first-stage stub (\"installed first stage\"), not GNU bash"
+        }
+      ],
+      "bom-ref": "c011-mikrotik-routeros-core-nova-programs-"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik routeros libraries",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libeap.so,lib/libjson.so,lib/librappsup.so,lib/libubox.so,lib/libuc++.so,lib/libucrypto.so,lib/libufiber.so,lib/libuhttp.so,lib/libumsg.so,lib/liburadius.so,lib/libuxml++.so,lib/libwww.so,lib/libxml.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "libuc++ (MikroTik C++ runtime: global string/vector/istream classes), libumsg, libubox, libucrypto (MikroTik own crypto: BigNum/AES/X509 C++ classes), libuhttp, libwww, libjson, libxml, libuxml++, libufiber, librappsup, liburadius, libeap"
+        }
+      ],
+      "bom-ref": "c012-mikrotik-routeros-libraries"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik routeros bundle advanced-tools",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bndl/advanced-tools/nova/bin/ddns,bndl/advanced-tools/nova/bin/fping,bndl/advanced-tools/nova/bin/macscan,bndl/advanced-tools/nova/bin/netwatch,bndl/advanced-tools/nova/bin/pspeed,bndl/advanced-tools/nova/bin/scanner,bndl/advanced-tools/nova/bin/wakeonlan"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "bndl/advanced-tools (RouterOS feature bundle inside the system package)"
+        }
+      ],
+      "bom-ref": "c013-mikrotik-routeros-bundle-advanced-tools"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik routeros bundle dhcp",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bndl/dhcp/lib/libudhcp.so,bndl/dhcp/nova/bin/dhcp,bndl/dhcp/nova/bin/dhcpclient"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "bndl/dhcp (RouterOS feature bundle inside the system package)"
+        }
+      ],
+      "bom-ref": "c014-mikrotik-routeros-bundle-dhcp"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik routeros bundle hotspot",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bndl/hotspot/nova/bin/hotspot"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "bndl/hotspot (RouterOS feature bundle inside the system package)"
+        }
+      ],
+      "bom-ref": "c015-mikrotik-routeros-bundle-hotspot"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik routeros bundle ipv6",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bndl/ipv6/nova/bin/ippool6,bndl/ipv6/nova/bin/radvd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "bndl/ipv6 (RouterOS feature bundle inside the system package)"
+        }
+      ],
+      "bom-ref": "c016-mikrotik-routeros-bundle-ipv6"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik routeros bundle ppp",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bndl/ppp/nova/bin/ppp,bndl/ppp/nova/lib/profiler/ppp.p"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "bndl/ppp (RouterOS feature bundle inside the system package)"
+        }
+      ],
+      "bom-ref": "c017-mikrotik-routeros-bundle-ppp"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik routeros bundle security",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bndl/security/nova/bin/ipsec,bndl/security/nova/bin/ssh"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "bndl/security (RouterOS feature bundle inside the system package)"
+        }
+      ],
+      "bom-ref": "c018-mikrotik-routeros-bundle-security"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik routeros bundle wifi",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bndl/wifi/nova/bin/ww2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "bndl/wifi (RouterOS feature bundle inside the system package)"
+        }
+      ],
+      "bom-ref": "c019-mikrotik-routeros-bundle-wifi"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik kernel modules",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "bndl/hotspot/lib/modules/5.6.3/net/ipv4/unicl.ko,bndl/ppp/lib/modules/5.6.3/misc/ovpn.ko,bndl/ppp/lib/modules/5.6.3/misc/pppoefp.ko,bndl/ppp/lib/modules/5.6.3/misc/sstp.ko,bndl/ppp/lib/modules/5.6.3/net/l2tp.ko,bndl/ppp/lib/modules/5.6.3/net/pptp.ko,lib/modules/5.6.3/drivers/char/ar7100wdt.ko,lib/modules/5.6.3/drivers/char/music_dog.ko,lib/modules/5.6.3/drivers/char/ticker.ko,lib/modules/5.6.3/drivers/char/usbler.ko,lib/modules/5.6.3/drivers/net/ag7100.ko,lib/modules/5.6.3/drivers/net/ag7240.ko,lib/modules/5.6.3/drivers/net/ath8327.ko,lib/modules/5.6.3/drivers/net/aths16.ko,lib/modules/5.6.3/drivers/net/icplus.ko,lib/modules/5.6.3/drivers/net/mpls_fp.ko,lib/modules/5.6.3/drivers/net/music_gmac.ko,lib/modules/5.6.3/drivers/net/music_support.ko,lib/modules/5.6.3/drivers/net/music_switch.ko,lib/modules/5.6.3/drivers/net/packet_hook.ko,lib/modules/5.6.3/drivers/net/phy_amcc_qt2025.ko,lib/modules/5.6.3/drivers/net/phy_helper.ko,lib/modules/5.6.3/drivers/net/prestera_dx_mac.ko,lib/modules/5.6.3/drivers/net/sram.ko,lib/modules/5.6.3/drivers/net/switch.ko,lib/modules/5.6.3/misc/btest.ko,lib/modules/5.6.3/misc/dot1x.ko,lib/modules/5.6.3/misc/fan_i2c.ko,lib/modules/5.6.3/misc/fancon.ko,lib/modules/5.6.3/misc/flash.ko,lib/modules/5.6.3/misc/jiffies.ko,lib/modules/5.6.3/misc/lcd.ko,lib/modules/5.6.3/misc/ledgroup.ko,lib/modules/5.6.3/misc/logring.ko,lib/modules/5.6.3/misc/mesh.ko,lib/modules/5.6.3/misc/panics.ko,lib/modules/5.6.3/misc/poe_simple.ko,lib/modules/5.6.3/misc/poe_v4.ko,lib/modules/5.6.3/misc/poeupdate.ko,lib/modules/5.6.3/misc/prestera_pci.ko,lib/modules/5.6.3/misc/rb.ko,lib/modules/5.6.3/misc/romon.ko,lib/modules/5.6.3/misc/snif.ko,lib/modules/5.6.3/misc/stm8_fan.ko,lib/modules/5.6.3/misc/traffic_gen.ko,lib/modules/5.6.3/misc/ts.ko,lib/modules/5.6.3/misc/voltage.ko,lib/modules/5.6.3/net/bridge/bridge2.ko,lib/modules/5.6.3/net/bridge/ebt_snif.ko,lib/modules/5.6.3/net/bridge/ebt_ulog.ko,lib/modules/5.6.3/net/ipv4/netfilter/ipt_snif.ko,lib/modules/5.6.3/net/ipv4/netfilter/ipt_ulog.ko,lib/modules/5.6.3/net/netfilter/nf_conntrack_ipv4.ko,lib/modules/5.6.3/net/netfilter/nf_conntrack_ipv6.ko,lib/modules/5.6.3/net/netfilter/xt_ein.ko,lib/modules/5.6.3/net/netfilter/xt_misc.ko,lib/modules/5.6.3/net/sched/cls_linear.ko,lib/modules/5.6.3/net/sched/proto_agr.ko,lib/modules/5.6.3/net/sched/sch_agr.ko,lib/modules/5.6.3/net/sched/sch_pcq.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "MikroTik additions to their 5.6.3 kernel tree (intree=Y but not upstream paths/names): RouterBOARD platform, switch (Atheros ag71xx/ar8327/Marvell Prestera/\"music\"), PoE, fan, LCD, bridge2, PCQ, packet_hook, sstp/ovpn/pppoefp/l2tp/pptp fastpath, etc."
+        }
+      ],
+      "bom-ref": "c020-mikrotik-kernel-modules"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik boot loader stub and initrd init",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "npk:FileContainer/boot/kernel#loader-stub(.text 0x80000000+0x2e20),npk:FileContainer/boot/kernel#initrd.cpio.xz(@0x169ea4)/init"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "ELF wrapper .text of boot/kernel (decompresses the xz kernel, passes rd_start/rd_size) and static /init (202480 bytes) of the embedded initramfs"
+        }
+      ],
+      "bom-ref": "c021-mikrotik-boot-loader-stub-and-initrd-init"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik routerboot firmware",
+      "version": "7.16.2",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "etc/ar7100-7.16.2.fwf,etc/ar7240-7.16.2.fwf,etc/ar9330-7.16.2.fwf,etc/ar9330L-7.16.2.fwf,etc/ar9340-7.16.2.fwf,etc/ar9340L-7.16.2.fwf,etc/ar9344-7.16.2.fwf,etc/ar9344L-7.16.2.fwf,etc/qca8513-7.16.2.fwf,etc/qca8513L-7.16.2.fwf,etc/qca8719L-7.16.2.fwf,etc/qca9531-7.16.2.fwf,etc/qca9531L-7.16.2.fwf,etc/qca9550-7.16.2.fwf,etc/qca9550L-7.16.2.fwf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "file names *-7.16.2.fwf and embedded string \"7.16.2\" (vendor; not scored for version)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "RouterBOOT bootloader images for Atheros/QCA SoCs (ar7100, ar7240, ar9330, ar9340, ar9344, qca8513, qca8719, qca9531, qca9550)"
+        }
+      ],
+      "bom-ref": "c022-mikrotik-routerboot-firmware"
+    },
+    {
+      "type": "application",
+      "name": "mikrotik peripheral mcu firmware",
+      "supplier": {
+        "name": "MikroTik (Mikrotikls SIA)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "etc/fan_i2c.stm32,etc/poe-pse-proxy.stm32,etc/poeio.atflash,etc/pse-ch4-RB960.samd20,etc/pse-ch8-CRS112.samd20,etc/pse-ch8-CRS328.samd20,etc/stm8_hw_monitor.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "vendor; not scored for version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:note",
+          "value": "STM32 (fan_i2c \"CCR2016\", poe-pse-proxy \"CRS354_proxy\"), SAMD20 PoE PSE controllers (RB960/CRS112/CRS328), STM8 hw monitor, AT poeio flash image"
+        }
+      ],
+      "bom-ref": "c023-mikrotik-peripheral-mcu-firmware"
+    },
+    {
+      "type": "library",
+      "name": "nf_conntrack_rtsp",
+      "version": "0.7",
+      "purl": "pkg:generic/nf_conntrack_rtsp@0.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/5.6.3/kernel/net/netfilter/nf_conntrack_rtsp.ko,lib/modules/5.6.3/kernel/net/netfilter/nf_nat_rtsp.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"nf_conntrack_rtsp v0.7 loading\" / \"nf_nat_rtsp v0.7 loading\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    }
+  ]
+}

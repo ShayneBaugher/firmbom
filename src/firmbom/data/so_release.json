@@ -12,5 +12,6 @@
   "minor_release": {"drm": "2.4", "drm_amdgpu": "2.4", "drm_etnaviv": "2.4", "drm_exynos": "2.4", "drm_freedreno": "2.4", "drm_intel": "2.4", "drm_nouveau": "2.4", "drm_omap": "2.4", "drm_radeon": "2.4", "drm_tegra": "2.4"},
   "binary_age": ["sdl2", "sdl2_image", "sdl2_mixer", "sdl2_ttf", "sdl2_net", "json-glib", "glib", "gio", "gobject", "gmodule", "gthread", "pango", "pangocairo", "pangoft2", "pangoxft", "gdk_pixbuf", "clutter-gtk", "graphene", "git2-glib", "peas", "peas-gtk", "gdk_pixbuf_xlib", "clutter", "decor", "gweather", "tinysparql"],
   "zero_major": {"wayland-client": "1", "wayland-server": "1", "wayland-cursor": "1", "sdl3": "3", "sdl3_mixer": "3", "sdl3_net": "3", "sdl3_image": "3", "sdl3_ttf": "3", "sdl3_rtf": "3"},
-  "revision_minor": {"lcms2": "2"}
+  "revision_minor": {"lcms2": "2"},
+  "soname_release": ["iw"]
 }

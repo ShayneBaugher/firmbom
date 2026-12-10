@@ -1,0 +1,1003 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:fca70293-a8a6-59d3-be3a-183a598c1eef",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T00:00:00Z",
+    "component": {
+      "type": "firmware",
+      "bom-ref": "tplink-wr841n-v14",
+      "name": "TL-WR841N v14 (US)",
+      "version": "0.9.1 4.19 Build 260521 Rel.4725",
+      "supplier": {
+        "name": "TP-Link"
+      },
+      "description": "TP-Link \"ver. 2.0\" header; U-Boot at 0x0-0x10400, LZMA kernel at 0x10400, squashfs at 0x100200",
+      "properties": [
+        {
+          "name": "truth:image_file",
+          "value": "TL-WR841Nv14_US_0.9.1_4.19_up_boot[260521-rel4725]_2026-05-20_10.19.37.bin"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "truth:method",
+        "value": "hand assessment (strings/readelf/objdump/modinfo/debug-info), blind to firmbom"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "operating-system",
+      "bom-ref": "tplink-wr841n-v14-0-linux",
+      "name": "linux",
+      "version": "2.6.36",
+      "cpe": "cpe:2.3:o:linux:linux_kernel:2.6.36:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/linux@2.6.36",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel"
+        },
+        {
+          "name": "truth:files",
+          "value": "@image:0x10400 (LZMA vmlinux),lib/modules/kmdir/kernel/net/netfilter/nf_conntrack_ftp.ko,lib/modules/kmdir/kernel/net/netfilter/nf_conntrack_h323.ko,lib/modules/kmdir/kernel/net/netfilter/nf_conntrack_pptp.ko,lib/modules/kmdir/kernel/net/netfilter/nf_conntrack_proto_gre.ko,lib/modules/kmdir/kernel/net/netfilter/nf_conntrack_sip.ko,lib/modules/kmdir/kernel/net/netfilter/nf_conntrack_tftp.ko,lib/modules/kmdir/kernel/net/ipv4/netfilter/nf_nat_ftp.ko,lib/modules/kmdir/kernel/net/ipv4/netfilter/nf_nat_h323.ko,lib/modules/kmdir/kernel/net/ipv4/netfilter/nf_nat_pptp.ko,lib/modules/kmdir/kernel/net/ipv4/netfilter/nf_nat_proto_gre.ko,lib/modules/kmdir/kernel/net/ipv4/netfilter/nf_nat_sip.ko,lib/modules/kmdir/kernel/net/ipv4/netfilter/nf_nat_tftp.ko,lib/modules/l2tp_ppp.ko,lib/modules/pppol2tp.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Linux version 2.6.36 (tplink@2363eaf3e4ef) (gcc version 4.6.3 (Buildroot 2012.11.1) ) #1 Thu May 21 01:13:26 CST 2026\" in decompressed kernel; modules vermagic=2.6.36"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "firmware",
+      "bom-ref": "tplink-wr841n-v14-1-u-boot",
+      "name": "u-boot",
+      "version": "1.1.3",
+      "cpe": "cpe:2.3:a:denx:u-boot:1.1.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/u-boot@1.1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "@image:0x0-0x10400 (bootloader region)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"U-Boot 1.1.3 (May 21 2026 - 01:11:33)\" in .bin bytes 0x0-0x10400; \"Ralink UBoot Version: %s\" followed by \"4.3.0.0\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:sdk_version",
+          "value": "Ralink UBoot Version 4.3.0.0"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-2-busybox",
+      "name": "busybox",
+      "version": "1.19.2",
+      "cpe": "cpe:2.3:a:busybox:busybox:1.19.2:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/busybox@1.19.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"BusyBox v1.19.2 (2026-05-21 01:15:41 CST)\" in bin/busybox"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tplink-wr841n-v14-3-uclibc",
+      "name": "uclibc",
+      "version": "0.9.33.2",
+      "cpe": "cpe:2.3:a:uclibc:uclibc:0.9.33.2:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/uclibc@0.9.33.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/ld-uClibc-0.9.33.2.so,lib/libuClibc-0.9.33.2.so,lib/libcrypt-0.9.33.2.so,lib/libdl-0.9.33.2.so,lib/libm-0.9.33.2.so,lib/libnsl-0.9.33.2.so,lib/libpthread-0.9.33.2.so,lib/libresolv-0.9.33.2.so,lib/librt-0.9.33.2.so,lib/libutil-0.9.33.2.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names lib*-0.9.33.2.so (e.g. lib/libuClibc-0.9.33.2.so, SONAME libc.so.0)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-4-dropbear",
+      "name": "dropbear",
+      "version": "2012.55",
+      "cpe": "cpe:2.3:a:dropbear_ssh_project:dropbear_ssh:2012.55:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/dropbear@2012.55",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/dropbearmulti"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"SSH-2.0-dropbear_2012.55\" and \"2012.55\" in usr/bin/dropbearmulti"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tplink-wr841n-v14-5-openssl",
+      "name": "openssl",
+      "version": "0.9.8zh",
+      "cpe": "cpe:2.3:a:openssl:openssl:0.9.8zh:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/openssl@0.9.8zh",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libgdpr.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"RSA part of OpenSSL 0.9.8zh 3 Dec 2015\" etc. in lib/libgdpr.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-6-ppp",
+      "name": "ppp",
+      "version": "2.4.5",
+      "cpe": "cpe:2.3:a:samba:ppp:2.4.5:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/ppp@2.4.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/pppd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"/lib/pppd/2.4.5\" and \"2.4.5\" in usr/sbin/pppd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-7-accel-pptp",
+      "name": "accel-pptp",
+      "version": "0.8.5",
+      "purl": "pkg:generic/accel-pptp@0.8.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/pptp.ko,usr/sbin/pppd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"<6>PPTP driver version 0.8.5\" in lib/modules/pptp.ko; \"PPTP plugin version %s compiled for pppd-%s, linux-%s\" with \"0.8.5\" in usr/sbin/pppd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-8-xl2tpd",
+      "name": "xl2tpd",
+      "version": "1.1.12",
+      "cpe": "cpe:2.3:a:xelerance:xl2tpd:1.1.12:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/xl2tpd@1.1.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/xl2tpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"xl2tpd version xl2tpd-1.1.12 started on %s PID:%d\" in usr/sbin/xl2tpd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-9-iptables",
+      "name": "iptables",
+      "version": "1.4.17",
+      "cpe": "cpe:2.3:a:netfilter:iptables:1.4.17:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/iptables@1.4.17",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/xtables-multi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"1.4.17\" next to iptables-restore/iptables-xml strings in usr/bin/xtables-multi (\"iptables-save v%s\")"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-10-ebtables",
+      "name": "ebtables",
+      "version": "2.0.10-4",
+      "purl": "pkg:generic/ebtables@2.0.10-4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ebtables"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"ebtables v2.0.10-4 (December 2011)\" in usr/bin/ebtables"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-11-iproute2",
+      "name": "iproute2",
+      "version": "ss110629",
+      "purl": "pkg:generic/iproute2@ss110629",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"ip utility, iproute2-ss%s\" with SNAPSHOT string \"110629\" (file offset 0x35050) in usr/bin/ip"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "110629"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-12-iproute2",
+      "name": "iproute2",
+      "version": "ss080108",
+      "purl": "pkg:generic/iproute2@ss080108",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/tc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"tc utility, iproute2-ss%s\" with SNAPSHOT string \"080108\" (offset 0x19ac0) in usr/bin/tc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "080108"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-13-radvd",
+      "name": "radvd",
+      "version": "1.5",
+      "cpe": "cpe:2.3:a:litech:radvd:1.5:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/radvd@1.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/radvd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Version: %s\" immediately followed by \"1.5\" in usr/sbin/radvd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-14-wide-dhcpv6",
+      "name": "wide-dhcpv6",
+      "purl": "pkg:generic/wide-dhcpv6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/dhcp6c,usr/sbin/dhcp6s"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-15-traceroute",
+      "name": "traceroute",
+      "version": "2.0.3",
+      "purl": "pkg:generic/traceroute@2.0.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/traceroute"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Modern traceroute for Linux, version 2.0.3, May 21 2026\" in usr/bin/traceroute"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-16-wireless_tools",
+      "name": "wireless_tools",
+      "version": "29",
+      "purl": "pkg:generic/wireless_tools@29",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libiw.so.29,usr/bin/iwconfig,usr/bin/iwpriv"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "SONAME/file lib/libiw.so.29 and iw_print_version_info() in libiw.so.29 loads WT_VERSION constant 29 (\"li a2,29\" for \"Wireless-Tools version %d\")"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tplink-wr841n-v14-17-libupnp",
+      "name": "libupnp",
+      "version": "1.6.19",
+      "cpe": "cpe:2.3:a:libupnp_project:libupnp:1.6.19:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libupnp@1.6.19",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libupnp.so,lib/libixml.so,lib/libthreadutil.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"%s/%s, UPnP/1.0, Portable SDK for UPnP devices/1.6.19\" in lib/libupnp.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tplink-wr841n-v14-18-libupnp",
+      "name": "libupnp",
+      "version": "1.3.1",
+      "cpe": "cpe:2.3:a:libupnp_project:libupnp:1.3.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libupnp@1.3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/wscd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"%s/%s, UPnP/1.0, Portable SDK for UPnP devices/1.3.1\" in usr/bin/wscd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-19-udhcp",
+      "name": "udhcp",
+      "purl": "pkg:generic/udhcp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/dhcpc,usr/bin/dhcpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-20-nf_conntrack_rtsp",
+      "name": "nf_conntrack_rtsp",
+      "version": "0.6.21",
+      "purl": "pkg:generic/nf_conntrack_rtsp@0.6.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/kmdir/kernel/net/netfilter/nf_conntrack_rtsp.ko,lib/modules/kmdir/kernel/net/ipv4/netfilter/nf_nat_rtsp.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"nf_nat_rtsp v0.6.21 loading\" in nf_nat_rtsp.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-21-shortcut-fe",
+      "name": "shortcut-fe",
+      "purl": "pkg:generic/shortcut-fe",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/kmdir/kernel/net/shortcut-fe/shortcut-fe.ko,lib/modules/kmdir/kernel/net/shortcut-fe/shortcut-fe-cm.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-22-mediatek-mt7628-wifi-driver",
+      "name": "mediatek-mt7628-wifi-driver",
+      "version": "4.1.0.0",
+      "supplier": {
+        "name": "MediaTek"
+      },
+      "purl": "pkg:generic/mediatek-mt7628-wifi-driver@4.1.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/kmdir/kernel/drivers/net/wireless/mt_wifi_ap/mt_wifi.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "string \"4.1.0.0\" in mt_wifi.ko referenced from RTMPAPQueryInformation (driver-version OID handler, relocation at .text.RTMPAPQueryInformation+0x2bc)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-23-ralink-raeth",
+      "name": "ralink-raeth",
+      "version": "3.1",
+      "supplier": {
+        "name": "MediaTek"
+      },
+      "purl": "pkg:generic/ralink-raeth@3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/kmdir/kernel/drivers/net/raeth/raeth.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Raeth %s (\" format with \"v3.1\" in raeth.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-24-mediatek-apsoc-sdk-tools",
+      "name": "mediatek-apsoc-sdk-tools",
+      "supplier": {
+        "name": "MediaTek"
+      },
+      "purl": "pkg:generic/mediatek-apsoc-sdk-tools",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/mii_mgr,sbin/mii_mgr_cl45,sbin/switch,lib/modules/kmdir/kernel/drivers/net/rt_rdm/rt_rdm.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ralink-sdk-tools"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-25-ralink-rtdot1xd",
+      "name": "ralink-rtdot1xd",
+      "version": "2.6.0.0",
+      "supplier": {
+        "name": "MediaTek"
+      },
+      "purl": "pkg:generic/ralink-rtdot1xd@2.6.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/rt2860apd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Ralink DOT1X daemon, version = '%s' \" followed by \"2.6.0.0\" in usr/bin/rt2860apd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-26-ralink-wscd",
+      "name": "ralink-wscd",
+      "supplier": {
+        "name": "MediaTek"
+      },
+      "purl": "pkg:generic/ralink-wscd",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/wscd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-27-tp-link_cmm_framework_+_daemons",
+      "name": "tp-link cmm framework + daemons",
+      "supplier": {
+        "name": "TP-Link"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libcmm.so,lib/libcutil.so,lib/libos.so,lib/libxml.so,lib/libgdpr.so,usr/bin/httpd,usr/bin/cos,usr/bin/afcd,usr/bin/cmxdns,usr/bin/dnsProxy,usr/bin/dyndns,usr/bin/igmpd,usr/bin/noipdns,usr/bin/ntpc,usr/bin/pwdog,usr/bin/tddp,usr/bin/tdpd,usr/bin/tmpd,usr/bin/wanType"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-28-tp-link_utilities",
+      "name": "tp-link utilities",
+      "supplier": {
+        "name": "TP-Link"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ipping,usr/bin/wlNetlinkTool,usr/bin/ated_tp,usr/bin/upnpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "tplink-wr841n-v14-29-tp-link_kernel_modules",
+      "name": "tp-link kernel modules",
+      "supplier": {
+        "name": "TP-Link"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/afc.ko,lib/modules/ipt_STAT.ko,lib/modules/tp_domain.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "noip2",
+      "version": "2.1.3",
+      "purl": "pkg:generic/noip2@2.1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "noip,no-ip-duc"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/noipdns"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"User-Agent: Linux-DUC/2.1.3\" (noip2.c: USER_AGENT \"Linux-DUC/\" VERSION)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cjson",
+      "purl": "pkg:generic/cjson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/tmpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (defined cJSON_* API)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    }
+  ]
+}

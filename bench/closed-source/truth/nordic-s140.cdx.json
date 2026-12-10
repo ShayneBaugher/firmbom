@@ -1,0 +1,104 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:e0a54451-f693-5aa7-974d-a6bd2dd5a8ac",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/objdump/python)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "nordic-s140:image",
+      "name": "s140_nrf52_6.1.1_softdevice.hex",
+      "version": "6.1.1",
+      "supplier": {
+        "name": "Nordic Semiconductor"
+      },
+      "description": "Intel HEX: MBR 0x00000000-0x00000AFF, SoftDevice 0x00001000-0x00025DE7"
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "nordic-s140:0:nordic-softdevice-s140",
+      "name": "nordic-softdevice-s140",
+      "supplier": {
+        "name": "Nordic Semiconductor"
+      },
+      "version": "6.1.1",
+      "purl": "pkg:generic/nordic-softdevice-s140@6.1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "s140_nrf52_6.1.1_softdevice.hex @0x1000-0x25de7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "SoftDevice info struct @0x3000: magic 0x51B1E5DB, size 0x26000, FWID 0x00B6, SD ID 0x8C (140), version 0x005B9169 = 6001001 => 6.1.1, unique hash 935ffeeda0843c73f87462145e06c0cb72f21360"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:fwid",
+          "value": "0x00B6"
+        },
+        {
+          "name": "truth:sd_unique_str",
+          "value": "935ffeeda0843c73f87462145e06c0cb72f21360"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "nordic-softdevice,softdevice,s140"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "nordic-s140:1:nordic-mbr",
+      "name": "nordic-mbr",
+      "supplier": {
+        "name": "Nordic Semiconductor"
+      },
+      "purl": "pkg:generic/nordic-mbr",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "s140_nrf52_6.1.1_softdevice.hex @0x0-0xaff"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (MBR has no version field; only vector table/forwarding code)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    }
+  ]
+}

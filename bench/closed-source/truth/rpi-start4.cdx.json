@@ -1,0 +1,161 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:1e14c8f0-6dd3-5aa9-8c5a-e37778cd5ba9",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/objdump/python)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "rpi-start4:image",
+      "name": "Raspberry Pi VideoCore firmware start4.elf",
+      "version": "1.20240529",
+      "supplier": {
+        "name": "Raspberry Pi Ltd / Broadcom"
+      },
+      "description": "VideoCore IV ELF (stripped), VC_BUILD_ID_VERSION 4942b7633c0ff1af1ee95a51a33b56a9dae47529, branch bcm2711_2, May 24 2024"
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "rpi-start4:0:raspberrypi-videocore-firmware",
+      "name": "raspberrypi-videocore-firmware",
+      "supplier": {
+        "name": "Raspberry Pi Ltd / Broadcom"
+      },
+      "version": "4942b7633c0ff1af1ee95a51a33b56a9dae47529",
+      "purl": "pkg:generic/raspberrypi-videocore-firmware@4942b7633c0ff1af1ee95a51a33b56a9dae47529",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "start4.elf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"VC_BUILD_ID_VERSION: 4942b7633c0ff1af1ee95a51a33b56a9dae47529 (clean)\", \"VC_BUILD_ID_TIME: May 24 2024 15:30:04\", \"VC_BUILD_ID_BRANCH: bcm2711_2\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:external_version",
+          "value": "1.20240529 (release tag; not stated in image)"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "raspberrypi-firmware"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "rpi-start4:1:threadx",
+      "name": "threadx",
+      "supplier": {
+        "name": "Express Logic"
+      },
+      "version": "5.3.5.2",
+      "purl": "pkg:generic/threadx@G5.3.5.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "start4.elf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Copyright (c) 1996-2009 Express Logic Inc. * ThreadX/SMP VideoCore Version G5.3.5.2 (SP1) SN: 3009-115-1301 *\" (file off 0x205f04); vcfw/rtos/threadx/rtos_threadx.c"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "rpi-start4:2:libpng",
+      "name": "libpng",
+      "version": "1.2.12",
+      "cpe": "cpe:2.3:a:libpng:libpng:1.2.12:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libpng@1.2.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "start4.elf (png.vll / PNG encoder+decoder)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "libpng-1.2.x messages \"Application was compiled with png.h from libpng-%.20s\"; png_digit \"0123456789ABCDEF\" immediately followed by 18-byte png_libpng_ver \"1.2.12\" (off 0x1f15fc); \"1.2.12\" literals beside png create-struct/app code (0x145a58, 0x146db0)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "rpi-start4:3:zlib",
+      "name": "zlib",
+      "version": "1.2.11",
+      "cpe": "cpe:2.3:a:zlib:zlib:1.2.11:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/zlib@1.2.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "start4.elf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "zlib error table (\"incorrect header check\",\"invalid distance too far back\",\"need dictionary\"...); ZLIB_VERSION literal \"1.2.11\" in png_create_read_struct pool between \"zlib version error\" and \"Unknown zlib error\" (0x1456a8) and beside kernel/dt-blob loaders (0x111380, 0x1405c0), plus 0x1f0730"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    }
+  ]
+}

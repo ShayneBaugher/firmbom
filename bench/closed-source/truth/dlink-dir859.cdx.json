@@ -1,0 +1,1367 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:6cb9da3b-dcab-52ba-bb71-61331ce2e65f",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T00:00:00Z",
+    "component": {
+      "type": "firmware",
+      "bom-ref": "dlink-dir859",
+      "name": "DIR-859 Rev A",
+      "version": "1.03.B04",
+      "supplier": {
+        "name": "D-Link"
+      },
+      "description": "SEAMA image (signature wrgac37_dlink.2013gui_dir859); LZMA kernel at 0x74, squashfs at 0x140094 (corrupt last block). ODM: Alpha Networks.",
+      "properties": [
+        {
+          "name": "truth:image_file",
+          "value": "DIR-859_REVA_FIRMWARE_1.03.B04.bin"
+        }
+      ]
+    },
+    "properties": [
+      {
+        "name": "truth:method",
+        "value": "hand assessment (strings/readelf/objdump/modinfo/debug-info), blind to firmbom"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "operating-system",
+      "bom-ref": "dlink-dir859-0-linux",
+      "name": "linux",
+      "version": "2.6.31",
+      "cpe": "cpe:2.3:o:linux:linux_kernel:2.6.31:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/linux@2.6.31",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel"
+        },
+        {
+          "name": "truth:files",
+          "value": "@image:0x74 (LZMA vmlinux),lib/modules/nf_conntrack_ipv6.ko,lib/modules/nf_conntrack_pptp.ko,lib/modules/nf_conntrack_proto_gre.ko,lib/modules/nf_conntrack_sip.ko,lib/modules/nf_nat_pptp.ko,lib/modules/nf_nat_proto_gre.ko,lib/modules/nf_nat_sip.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Linux version 2.6.31-g6cc8052 (clone@localhost.localdomain) (gcc version 4.3.3 (GCC) ) #1 Wed May 6 16:09:45 CST 2015\" in decompressed kernel; modules vermagic 2.6.31-g6cc8052"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-1-busybox",
+      "name": "busybox",
+      "version": "1.14.1",
+      "cpe": "cpe:2.3:a:busybox:busybox:1.14.1:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/busybox@1.14.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"BusyBox v1.14.1 (2015-05-06 18:37:01 CST)\" in bin/busybox"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dir859-2-uclibc",
+      "name": "uclibc",
+      "version": "0.9.30",
+      "cpe": "cpe:2.3:a:uclibc:uclibc:0.9.30:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/uclibc@0.9.30",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/ld-uClibc.so.0,lib/libc.so.0,lib/libcrypt.so.0,lib/libdl.so.0,lib/libnsl.so.0,lib/libpthread-0.9.30.so,lib/libresolv.so.0,lib/librt.so.0,lib/libm.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "lib/libpthread-0.9.30.so file name; toolchain path \"/opt/mips-gcc-4.3.3-uClibc-0.9.30\" in debug info of several binaries"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dir859-3-gcc",
+      "name": "gcc",
+      "version": "4.3.3",
+      "cpe": "cpe:2.3:a:gnu:gcc:4.3.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/gcc@4.3.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libgcc_s.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "DWARF producer \"GNU C 4.3.3 -g\" and comp dir \".../toolchain_build_mips/gcc-4.3.3-final/mips-linux-uclibc/libgcc\" in lib/libgcc_s.so.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dir859-4-openssl",
+      "name": "openssl",
+      "version": "0.9.8zc",
+      "cpe": "cpe:2.3:a:openssl:openssl:0.9.8zc:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/openssl@0.9.8zc",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libcrypto.so.0.9.8,lib/libssl.so.0.9.8"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"OpenSSL 0.9.8zc 15 Oct 2014\" in libcrypto.so.0.9.8 and libssl.so.0.9.8"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dir859-5-zlib",
+      "name": "zlib",
+      "version": "1.2.3",
+      "cpe": "cpe:2.3:a:zlib:zlib:1.2.3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/zlib@1.2.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libz.so.1.2.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\" deflate 1.2.3 Copyright 1995-2005 Jean-loup Gailly \" in lib/libz.so.1.2.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dir859-6-libiconv",
+      "name": "libiconv",
+      "version": "1.9",
+      "cpe": "cpe:2.3:a:gnu:libiconv:1.9:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/libiconv@1.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libiconv.so.2.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "exported data symbol _libiconv_version = 0x0109 (big-endian word in .data) in lib/libiconv.so.2.2.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dir859-7-lzo",
+      "name": "lzo",
+      "version": "2.06",
+      "cpe": "cpe:2.3:a:oberhumer:lzo:2.06:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/lzo@2.06",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/liblzo2.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"2.06\" and \"Aug 12 2011\" (LZO_VERSION_STRING / LZO_VERSION_DATE) in lib/liblzo2.so.2.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dir859-8-e2fsprogs",
+      "name": "util-linux",
+      "purl": "pkg:generic/e2fsprogs",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libuuid.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (libuuid.so.1.0.0 exports random_get_bytes/random_get_fd and __uuid_generate_time/__uuid_generate_random)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libuuid"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dir859-9-libnl-tiny",
+      "name": "libnl-tiny",
+      "purl": "pkg:generic/libnl-tiny",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnl-tiny.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-10-dnsmasq",
+      "name": "dnsmasq",
+      "version": "2.45",
+      "cpe": "cpe:2.3:a:thekelleys:dnsmasq:2.45:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/dnsmasq@2.45",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/dnsmasq"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"dnsmasq-2.45\" in usr/sbin/dnsmasq"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-11-hostapd",
+      "name": "hostapd",
+      "version": "0.5.9",
+      "cpe": "cpe:2.3:a:w1.fi:hostapd:0.5.9:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/hostapd@0.5.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/hostapd,lib/libwpa_common.so,lib/libwpa_ctrl.so,usr/sbin/wpatalk"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"hostapd v0.5.9\" in usr/sbin/hostapd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-12-iproute2",
+      "name": "iproute2",
+      "version": "ss100224",
+      "purl": "pkg:generic/iproute2@ss100224",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ip,usr/sbin/tc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"ip utility, iproute2-ss%s\" / \"tc utility, iproute2-ss%s\" with SNAPSHOT \"100224\" in usr/sbin/ip and usr/sbin/tc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "100224"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-13-iptables",
+      "name": "iptables",
+      "version": "1.4.7",
+      "cpe": "cpe:2.3:a:netfilter:iptables:1.4.7:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/iptables@1.4.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/iptables-multi,usr/sbin/ip6tables-multi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"1.4.7\" with \"%s v%s\" / \"iptables-save v%s\" in usr/sbin/iptables-multi and ip6tables-multi"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-14-wireless_tools",
+      "name": "wireless_tools",
+      "version": "29",
+      "purl": "pkg:generic/wireless_tools@29",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/iwconfig,usr/sbin/iwlist,usr/sbin/iwpriv"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "code loading \"Wireless-Tools version %d\" passes constant 29 (\"li a2,29\") in iwconfig, iwlist and iwpriv"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-15-ppp",
+      "name": "ppp",
+      "version": "2.4.2b3",
+      "cpe": "cpe:2.3:a:samba:ppp:2.4.2b3:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/ppp@2.4.2b3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/pppd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"pppd %s started by %s, uid %d\" followed by \"2.4.2b3\" in usr/sbin/pppd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-16-radvd",
+      "name": "radvd",
+      "version": "1.8",
+      "cpe": "cpe:2.3:a:litech:radvd:1.8:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/radvd@1.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/radvd,usr/sbin/radvdump"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"Version: %s\" followed by \"1.8\" in radvd and radvdump"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-17-ndisc6",
+      "name": "ndisc6",
+      "version": "0.9.9",
+      "purl": "pkg:generic/ndisc6@0.9.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/rdisc6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"ndisc6: IPv6 Neighbor/Router Discovery userland tool %s (%s)\" followed by \"0.9.9\" and \"$Rev: 625 $\" in usr/sbin/rdisc6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-18-wide-dhcpv6",
+      "name": "wide-dhcpv6",
+      "purl": "pkg:generic/wide-dhcpv6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/dhcp6-multi"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-19-udhcp",
+      "name": "udhcp",
+      "version": "0.9.8",
+      "purl": "pkg:generic/udhcp@0.9.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/udhcpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"udhcpcd, version %s\" followed by \"0.9.8\" in usr/sbin/udhcpd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-20-mdnsresponder",
+      "name": "mdnsresponder",
+      "cpe": "cpe:2.3:a:apple:mdnsresponder:*:*:*:*:*:*:*:*",
+      "purl": "pkg:generic/mdnsresponder",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/mDNSResponderPosix"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-21-mtd-utils",
+      "name": "mtd-utils",
+      "version": "1.4.5",
+      "purl": "pkg:generic/mtd-utils@1.4.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ubiattach,usr/sbin/ubidetach,usr/sbin/ubiformat,usr/sbin/ubimkvol,usr/sbin/ubirmvol,usr/sbin/ubiupdatevol"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "DWARF comp dir \"/opt/clone/dir859/progs.gpl/mtd-utils/mtd-utils-1.4.5/ubi-utils\" in usr/sbin/ubi* (also \"ubiformat version 1.5\", \"ubiattach version 1.1\" tool versions)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-22-email",
+      "name": "email",
+      "version": "3.1.2",
+      "purl": "pkg:generic/email@3.1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/email"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"email - By: Dean Jones. Email: deanjones@cleancode.org.\" and \"Version %s - Date %s\" with \"3.1.2\" in usr/sbin/email"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-23-lld2d",
+      "name": "lld2d",
+      "version": "1.2",
+      "purl": "pkg:generic/lld2d@1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/lld2d"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"RELEASE 1.2\" in usr/sbin/lld2d"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dir859-24-bridge-utils",
+      "name": "bridge-utils",
+      "purl": "pkg:generic/bridge-utils",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/nsbbox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dir859-25-ntpclient",
+      "name": "ntpclient",
+      "purl": "pkg:generic/ntpclient",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/nsbbox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "dlink-dir859-26-smtpclient",
+      "name": "smtpclient",
+      "purl": "pkg:generic/smtpclient",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/nsbbox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-27-nf_conntrack_rtsp",
+      "name": "nf_conntrack_rtsp",
+      "version": "0.6.21",
+      "purl": "pkg:generic/nf_conntrack_rtsp@0.6.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/nf_conntrack_rtsp.ko,lib/modules/nf_nat_rtsp.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"nf_conntrack_rtsp v0.6.21 loading\" / \"nf_nat_rtsp v0.6.21 loading\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-28-qca-lsdk-wlan",
+      "name": "qca-lsdk-wlan",
+      "version": "10.2-00082-4",
+      "supplier": {
+        "name": "Qualcomm Atheros"
+      },
+      "purl": "pkg:generic/qca-lsdk-wlan@10.2-00082-4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/umac.ko,lib/modules/ath_dev.ko,lib/modules/ath_hal.ko,lib/modules/ath_rate_atheros.ko,lib/modules/ath_dfs.ko,lib/modules/ath_pktlog.ko,lib/modules/adf.ko,lib/modules/asf.ko,sbin/wlanconfig,sbin/80211stats,sbin/athstats,sbin/radartool"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "etc/config/drvver = \"LSDK-WLAN-10.2-00082-4\"; sources under \"/opt/clone/dir859/progs.priv/madwifi_LSDK-WLAN-10.x/\" in umac.ko and tools"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "firmware",
+      "bom-ref": "dlink-dir859-29-qca9880-firmware",
+      "name": "qca9880-firmware",
+      "supplier": {
+        "name": "Qualcomm Atheros"
+      },
+      "purl": "pkg:generic/qca9880-firmware",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "firmware-blob"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/umac.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-30-qca-art2",
+      "name": "qca-art2",
+      "supplier": {
+        "name": "Qualcomm Atheros"
+      },
+      "purl": "pkg:generic/qca-art2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/art.ko,sbin/nart.out,lib/libanwi.so,lib/libar9287.so,lib/libar9300.so,lib/libcal-2p.so,lib/libfield.so,lib/libLinkQc9K.so,lib/liblinkAr9k.so,lib/libpart.so,lib/libqc98xx.so,lib/libtlvtemplate.so,lib/libtlvutil.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-31-qca-ssdk",
+      "name": "qca-ssdk",
+      "version": "1.2.2",
+      "supplier": {
+        "name": "Qualcomm Atheros"
+      },
+      "purl": "pkg:generic/qca-ssdk@1.2.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ssdk_sh"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\" Welcome to SSDK Shell version: %s, at %s.\" with \"1.2.2\" and build date \"2015-05-06-10:41:30\" adjacent in usr/sbin/ssdk_sh"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-32-qca-lsdk",
+      "name": "qca-lsdk",
+      "supplier": {
+        "name": "Qualcomm Atheros"
+      },
+      "purl": "pkg:generic/qca-lsdk",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/athrs_gmac.ko,usr/sbin/ethreg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-33-alpha_networks_web_config_framework",
+      "name": "alpha networks web/config framework",
+      "supplier": {
+        "name": "D-Link (ODM Alpha Networks)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/cgibin,htdocs/fileaccess.cgi,sbin/httpd,usr/sbin/xmldb,usr/sbin/servd,usr/sbin/rgbin,usr/sbin/widget,usr/sbin/fileaccessd,usr/sbin/stunnel,usr/sbin/nsbbox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-34-alpha_networks_daemons_utilities",
+      "name": "alpha networks daemons/utilities",
+      "supplier": {
+        "name": "D-Link (ODM Alpha Networks)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/arpmonitor,usr/sbin/cwmHelper,usr/sbin/ddnsd,usr/sbin/gdataclient,usr/sbin/gpioc,usr/sbin/gpiod,usr/sbin/klogd,usr/sbin/logd,usr/sbin/logger,usr/sbin/mrd,usr/sbin/nameresolv,usr/sbin/peanut,usr/sbin/portt,usr/sbin/proxyd,usr/sbin/rndimage,usr/sbin/telnetd,usr/sbin/trigger,usr/sbin/ubcfg,usr/sbin/updateleases"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "dlink-dir859-35-alpha_networks_kernel_modules",
+      "name": "alpha networks kernel modules",
+      "supplier": {
+        "name": "D-Link (ODM Alpha Networks)"
+      },
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/gpio.ko,lib/modules/rebootm.ko,lib/modules/nf_conntrack_ipsec_pass.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery-ui",
+      "version": "1.9.2",
+      "purl": "pkg:npm/jquery-ui@1.9.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/css/jquery-ui.min.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery UI - v1.9.2\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery-ui",
+      "version": "1.10.4",
+      "purl": "pkg:npm/jquery-ui@1.10.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/jquery-ui.custom.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery UI - v1.10.4\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery",
+      "version": "1.4.3",
+      "purl": "pkg:npm/jquery@1.4.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/webaccess/fancybox/jquery-1.4.3.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery JavaScript Library v1.4.3\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery",
+      "version": "1.11.1",
+      "purl": "pkg:npm/jquery@1.11.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/jquery-1.11.1.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery v1.11.1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery",
+      "version": "1.8.2",
+      "purl": "pkg:npm/jquery@1.8.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/jquery-1.8.2.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery v1.8.2\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "bootstrap",
+      "version": "3.3.1",
+      "purl": "pkg:npm/bootstrap@3.3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/bootstrap/css/bootstrap.min.css,htdocs/web/js/bootstrap/js/bootstrap.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"Bootstrap v3.3.1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "normalize.css",
+      "version": "3.0.2",
+      "purl": "pkg:npm/normalize.css@3.0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/bootstrap/css/bootstrap.min.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"normalize.css v3.0.2\" bundled in bootstrap.min.css"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery-validation",
+      "version": "1.11.1",
+      "purl": "pkg:npm/jquery-validation@1.11.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/jquery.validate.js,htdocs/web/js/jquery.validate1.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "banner \"jQuery Validation Plugin 1.11.1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "fancybox",
+      "version": "1.3.4",
+      "purl": "pkg:npm/fancybox@1.3.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/webaccess/fancybox/jquery.fancybox-1.3.4.pack.js,htdocs/web/webaccess/fancybox/jquery.fancybox-1.3.4.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header \"FancyBox - jQuery Plugin ... Version: 1.3.4\" and file names"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    }
+  ]
+}

@@ -150,9 +150,11 @@ class Tar(Handler):
             if len(hdr) < 512:
                 return None
             if not any(hdr):
-                # end of archive: this and the following zero block
+                # end of archive: this and the following zero blocks, through the zero padding that fills the
+                # last record (tar writes whole records of 20 blocks, 10240 bytes): the archive owns that padding
                 end = pos + 512
-                if end + 512 <= size and not any(read_at(f, end, 512)):
+                while end + 512 <= size and end - offset < _align(pos - offset + 1024, 10240) \
+                        and not any(read_at(f, end, 512)):
                     end += 512
                 return end - offset
             try:

@@ -38,6 +38,8 @@ def cortex_m(data: bytes) -> dict | None:
     if not (_thumb(w[2]) and _thumb(w[3])):
         return None
     near = lambda h: abs((h & ~1) - (reset & ~1)) < 0x0100_0000  # noqa: E731 - handlers live in the same image
+    # a handler copied to and run from SRAM below the initial stack (an STM32's SysTick in .ramfunc)
+    in_ram = lambda h: 0x2000_0000 <= (h & ~1) < sp  # noqa: E731
     faults = w[4:7]
     if all(f == 0 for f in faults):
         arch = "armv6-m"
@@ -51,7 +53,7 @@ def cortex_m(data: bytes) -> dict | None:
     if not (_thumb(w[11]) and near(w[11])):
         return None  # SVCall
     for i in (12, 14, 15):  # DebugMon, PendSV, SysTick (SysTick and DebugMon may be absent)
-        if w[i] and not (_thumb(w[i]) and near(w[i])):
+        if w[i] and not (_thumb(w[i]) and (near(w[i]) or in_ram(w[i]))):
             return None
     if arch == "armv6-m" and w[12]:
         arch = "armv7-m"  # a DebugMonitor vector with zero fault vectors: a v7-M part whose faults are unused
@@ -60,7 +62,7 @@ def cortex_m(data: bytes) -> dict | None:
     irqs = 0
     tail = data[64:64 + 4 * 496]
     for (h,) in struct.iter_unpack("<I", tail[:len(tail) & ~3]):
-        if h == 0 or (_thumb(h) and near(h)):
+        if h == 0 or (_thumb(h) and (near(h) or in_ram(h))):
             irqs += 1
         else:
             break
@@ -143,6 +145,102 @@ def msp430_vectors(data: bytes, base: int) -> dict | None:
     return {"architecture": "msp430", "isa": "msp430", "reset_handler": f"0x{reset:04x}",
             "irq_vectors": str(len(used) - 1), "boot_structure": "msp430 interrupt vector table",
             "load_address": f"0x{base:08x}"}
+
+
+def avr_vectors(data: bytes) -> dict | None:
+    """Microchip/Atmel AVR: flash starts with the interrupt vector table, one ``rjmp`` (1100 kkkk kkkk kkkk,
+    relative) per vector on parts up to 8 KiB, or one ``jmp`` (1001 010k kkkk 110k + 16-bit address) on larger
+    ones. Unused vectors all jump to the same default handler (avr-libc's __bad_interrupt), so at least ten
+    vectors, all landing inside the image, with half or more of them on one target."""
+    nwords = len(data) // 2
+    if nwords < 32:
+        return None
+    words = struct.unpack_from(f"<{min(nwords, 256)}H", data)
+    targets: list[int] = []
+    for i, w in enumerate(words):  # rjmp table
+        if w & 0xF000 != 0xC000:
+            break
+        k = w & 0x0FFF
+        targets.append(i + 1 + (k - 0x1000 if k & 0x800 else k))
+    kind = "rjmp"
+    if len(targets) < 10:
+        targets, kind = [], "jmp"
+        for i in range(0, len(words) - 1, 2):  # jmp table
+            w = words[i]
+            if w & 0xFE0E != 0x940C:
+                break
+            targets.append(((w & 0x01F0) << 13 | (w & 1) << 16 | words[i + 1]))
+    n = len(targets)
+    if n < 10 or not all((n if kind == "rjmp" else 2 * n) <= t < nwords for t in targets):
+        return None
+    if max(targets[1:].count(t) for t in set(targets[1:])) < (n - 1) // 2:
+        return None
+    return {"architecture": "avr", "isa": "avr", "reset_handler": f"0x{targets[0] * 2:04x}",
+            "irq_vectors": str(n - 1), "boot_structure": f"avr interrupt vector table ({kind})"}
+
+
+def stm8_vectors(data: bytes) -> dict | None:
+    """ST STM8: flash (from 0x8000) starts with the interrupt vector table, 4-byte entries of the INT opcode
+    0x82 and a 24-bit handler address; unused vectors are left at address 0. Sixteen or more such entries in a
+    row, the reset entry pointing into flash and every other one at 0 or into flash."""
+    if len(data) < 64 or data[0] != 0x82:
+        return None
+    entries = []
+    for i in range(0, min(len(data), 128) - 3, 4):
+        if data[i] != 0x82:
+            break
+        entries.append(int.from_bytes(data[i + 1:i + 4], "big"))
+    flash = lambda a: 0x8000 <= a < 0x28000  # noqa: E731
+    if len(entries) < 16 or not flash(entries[0]) or not all(a == 0 or flash(a) for a in entries[1:]):
+        return None
+    if sum(1 for a in entries[1:] if a) < 2:
+        return None
+    return {"architecture": "stm8", "isa": "stm8", "reset_handler": f"0x{entries[0]:06x}",
+            "irq_vectors": str(len(entries) - 1), "boot_structure": "stm8 interrupt vector table"}
+
+
+_JR_RA = {"big": bytes.fromhex("03e00008"), "little": bytes.fromhex("0800e003")}
+
+
+def mips_code(data: bytes, minimum: int = 8) -> dict | None:
+    """MIPS code without a header: every function returns with ``jr ra`` (0x03E00008), one fixed word at a
+    4-byte-aligned position. Eight or more of them do not occur by chance (across seven router images' 5,800
+    non-ELF files of 2 KiB or more, none but MikroTik's MIPS boot loader images held more than one)."""
+    for label, word in _JR_RA.items():
+        n, i = 0, data.find(word)
+        while i != -1:
+            n += i % 4 == 0
+            if n >= minimum:
+                return {"architecture": "mips", "isa": "mips", "endianness": label,
+                        "boot_structure": "mips code (function returns)"}
+            i = data.find(word, i + 1)
+    return None
+
+
+_HEADER_SIZES = (0x10, 0x20, 0x40, 0x80, 0x100, 0x200)
+
+
+def identify_code(data: bytes, size: int | None = None) -> dict | None:
+    """Architecture of a file that holds code for some CPU but no executable format: a raw image (see
+    identify_raw), an AVR or STM8 flash image, MIPS code, or one of these behind a vendor header that states
+    the length of what follows it (a u32 at offset 4, 8 or 12, either byte order, equal to the file size minus
+    the header). An STM8 vector table is distinctive enough to be looked for behind any header of those sizes
+    (MikroTik's stm8_hw_monitor.bin: 64 bytes, likely a signature). ``data`` is the file's start (pass the
+    whole file for the MIPS check); ``size`` its full size."""
+    size = len(data) if size is None else size
+    found = identify_raw(data) or avr_vectors(data) or stm8_vectors(data)
+    if found:
+        return found
+    for h in _HEADER_SIZES:
+        if h + 64 > len(data):
+            break
+        found = None
+        if any(struct.unpack_from(e + "I", data, o)[0] == size - h for e in "<>" for o in (4, 8, 12)):
+            found = identify_raw(data[h:]) or avr_vectors(data[h:])
+        found = found or stm8_vectors(data[h:])
+        if found:
+            return {**found, "header_bytes": str(h)}
+    return mips_code(data)
 
 
 def identify_raw(data: bytes) -> dict | None:

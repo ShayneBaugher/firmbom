@@ -1,0 +1,179 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:62a68a1e-b759-5cc5-bdd3-292cac2c19b5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-05T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/objdump/python)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "zstack-cc2652p:image",
+      "name": "Z-Stack ZNP coordinator for CC1352P2/CC2652P launchpad",
+      "version": "20240710",
+      "supplier": {
+        "name": "Koenkk/Z-Stack-firmware (built from TI SimpleLink SDK)"
+      },
+      "description": "Intel HEX: app 0x0-0x2bae4 + 0x2bae8-0x2bf37 (const/init tables), CCFG 0x57fa8-0x57fff; entry 0x20009f21. ROM (driverlib/RTOS ROM at 0x1000xxxx) is referenced, not contained."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "zstack-cc2652p:0:z-stack-coordinator",
+      "name": "z-stack-coordinator",
+      "supplier": {
+        "name": "Koenkk"
+      },
+      "version": "20240710",
+      "purl": "pkg:generic/z-stack-coordinator@20240710",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "CC1352P2_CC2652P_launchpad_coordinator_20240710.hex"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "MT_SYS version struct at 0x2b9f0: transportRev=2 product=1 major=2 minor=7 maint=1 revision=0x0134D946 (20240710)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zstack-cc2652p:1:simplelink-cc13xx-cc26xx-sdk",
+      "name": "simplelink-cc13xx-cc26xx-sdk",
+      "supplier": {
+        "name": "Texas Instruments"
+      },
+      "version": "7.41.00.17",
+      "purl": "pkg:generic/simplelink-cc13xx-cc26xx-sdk@7.41.00.17",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "CC1352P2_CC2652P_launchpad_coordinator_20240710.hex: flash 0x00000000-0x0002BF37 (TI Drivers AESCCM/AESECB/TRNG/UART, driverlib flash part, NVOCMP, power/RF drivers)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "assert path \"/Users/koenkk/Git/SIMPLELINK-CC13X2-26X2-SDK-ZNP/simplelink_cc13xx_cc26xx_sdk_7_41_00_17/kernel/tirtos7/...\" (0x2ab50)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "simplelink,simplelink-sdk"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zstack-cc2652p:2:z-stack",
+      "name": "z-stack",
+      "supplier": {
+        "name": "Texas Instruments"
+      },
+      "purl": "pkg:generic/z-stack",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "CC1352P2_CC2652P_launchpad_coordinator_20240710.hex: flash 0x00000000-0x0002BF37 (TI Z-Stack Zigbee 3.0 stack + ZNP/MT)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated separately (ships in SimpleLink SDK 7.41.00.17 per path; MT reports Z-Stack product 1 = Z-Stack 3.x.0, release 2.7.1)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:sdk_version",
+          "value": "7.41.00.17"
+        },
+        {
+          "name": "truth:mt_release",
+          "value": "2.7.1"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ti-zstack,zstack"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "zstack-cc2652p:3:ti-rtos7",
+      "name": "ti-rtos7",
+      "supplier": {
+        "name": "Texas Instruments"
+      },
+      "purl": "pkg:generic/ti-rtos7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "CC1352P2_CC2652P_launchpad_coordinator_20240710.hex: flash 0x00000000-0x0002BF37 (TI-RTOS7 kernel / SYS/BIOS: ti.sysbios Hwi, Task, Memory)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated separately (path .../simplelink_cc13xx_cc26xx_sdk_7_41_00_17/kernel/tirtos7/packages/ti/sysbios/...)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:sdk_version",
+          "value": "7.41.00.17"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tirtos7,ti-rtos,sys/bios,sysbios"
+        }
+      ]
+    }
+  ]
+}

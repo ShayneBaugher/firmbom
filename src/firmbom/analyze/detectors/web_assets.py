@@ -26,9 +26,11 @@ MAX_READ = 4 << 20
 MAX_COMMENTS = 400
 
 _COMMENT = re.compile(r"/\*(?P<body>[!*].{0,800}?)\*/", re.S)
-_LICENSE_TAG = re.compile(r"@license\s+(?P<name>[A-Za-z@][\w.@/-]*)\s+v?(?P<ver>\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)\b")
+# a release with a pre-release tag, attached ("2.0.0beta12") or hyphenated ("3.0.0-rc.1")
+_VER = r"(?P<ver>\d+\.\d+(?:\.\d+)?(?:-[\w.]+|(?:alpha|beta|rc|pre)\d*)?)\b"
+_LICENSE_TAG = re.compile(r"@license\s+(?P<name>[A-Za-z@][\w.@/-]*)\s+v?" + _VER)
 _TITLE = re.compile(r"^[\s*!]*(?:@(?:license|preserve)\s+)?(?P<name>[A-Za-z@][\w.@/-]*(?:\s+[A-Za-z][\w.-]*){0,3}?)"
-                    r"\s+(?:-\s+)?v(?P<ver>\d+\.\d+(?:\.\d+)?(?:-[\w.]+)?)\b")
+                    r"\s+(?:-\s+)?v" + _VER)
 _WEBPACK = re.compile(r"^!\s*(?P<name>@?[a-z0-9][\w.-]*(?:/[\w.-]+)?)\s+--\s+Copyright.*?--\s+license\s+\((?P<lic>[^)]+)\)",
                       re.S)
 _SPDX = re.compile(r"(?i)(?:\b(?:licen[cs]e[sd]?(?:\s+under)?|released\s+under)|\|)\s*(?:the\s+)?\(?"
@@ -99,7 +101,7 @@ def _js_libs() -> list[tuple[str, re.Pattern, list[re.Pattern], tuple[str, ...]]
         if name.startswith("_"):
             continue
         stems = "|".join(re.escape(s) for s in e.get("file", []))
-        fre = re.compile(rf"^(?:{stems})[-._]v?(?P<v>\d+\.\d+(?:\.\d+)?)(?:[-.](?:min|slim|bundle|full|esm|umd|pkgd))*"
+        fre = re.compile(rf"^(?:{stems})[-._]v?(?P<v>\d+\.\d+(?:\.\d+)?)(?:[-.](?:min|slim|bundle|full|esm|umd|pkgd|pack))*"
                          rf"\.(?:m?js|css)$", re.I) if stems else None
         out.append((name, fre, [re.compile(p) for p in e.get("content", [])], tuple(e.get("requires", []))))
     return out
@@ -111,18 +113,19 @@ def library_constants(rel: str, text: str) -> list[tuple[str, str, str, int, str
     out = []
     base = rel.rsplit("/", 1)[-1]
     for name, fre, pats, requires in _js_libs():
-        if fre is not None:
-            m = fre.match(base)
-            if m:
-                out.append((name, m.group("v"), "file name", 0, base))
-                continue
-        if requires and not all(r in text for r in requires):
-            continue
-        for p in pats:
-            m = p.search(text)
-            if m:
-                out.append((name, m.group("v"), "version constant", m.start(), " ".join(m.group(0).split())[:120]))
-                break
+        fm = fre.match(base) if fre is not None else None
+        const = None
+        if not (requires and not all(r in text for r in requires)):
+            for p in pats:
+                m = p.search(text)
+                if m:
+                    const = (name, m.group("v"), "version constant", m.start(), " ".join(m.group(0).split())[:120])
+                    break
+        # the file name's release unless the constant inside states it more fully (jquery-1.8.js defining 1.8.3)
+        if fm and not (const and const[1].startswith(fm.group("v") + ".")):
+            out.append((name, fm.group("v"), "file name", 0, base))
+        elif const:
+            out.append(const)
     return out
 
 
@@ -138,8 +141,9 @@ def detect_web_assets(view, facts) -> list[Candidate]:
             continue
         seen_here = {(n, v) for n, v, *_ in banners(text)}
         for name, version, basis, off, quote in library_constants(rel, text):
-            if (name, version) in seen_here:
-                continue  # the banner of the same file already said it
+            if any(n == name and (v == version or (v and version and v.startswith(version + ".")))
+                   for n, v in seen_here):
+                continue  # the banner of the same file already said it (or said it more fully)
             key = (name, version)
             ev = Evidence("web-asset:" + basis.replace(" ", "-"), f"{basis} of a bundled web asset",
                           f"{node.path}#0x{off:x}", quote, 0.8 if basis == "version constant" else 0.6)

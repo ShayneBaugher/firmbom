@@ -375,12 +375,35 @@ def _register_lzma_compressor() -> None:
     comp.compressors[2] = LzmaCompressor
 
 
+class _SquashLZO:
+    """squashfs compression 3 through lzallright (PySquashfsImage expects the python-lzo module)."""
+    name = "lzo"
+
+    def uncompress(self, src, size, outsize):
+        from lzallright import LZOCompressor
+        return LZOCompressor.decompress(bytes(src), output_size_hint=outsize)[:outsize]
+
+
+def _register_squashfs_compressors() -> None:
+    """LZO for PySquashfsImage when python-lzo is missing (LZMA: _register_lzma_compressor)."""
+    try:
+        from PySquashfsImage import compressor
+        from PySquashfsImage.const import Compression
+    except ImportError:
+        return
+    import importlib.util
+    # the library's own LZO class needs python-lzo; lzallright (a firmbom dependency) stands in for it
+    if importlib.util.find_spec("lzo") is None and importlib.util.find_spec("lzallright") is not None:
+        compressor.compressors[Compression.LZO] = _SquashLZO
+
+
 def _squashfs_library(src: Path, offset: int, ctx: ExtractContext) -> None:
     try:
         from PySquashfsImage import SquashFsImage
     except ImportError as ex:
         raise _Fallback(f"PySquashfsImage not importable: {ex}") from ex
     _register_lzma_compressor()
+    _register_squashfs_compressors()
     with open(src, "rb") as fh:
         try:
             img = SquashFsImage(fh, offset=offset, closefd=False)
