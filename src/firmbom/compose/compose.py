@@ -697,7 +697,7 @@ EXACT_BASES = frozenset({"known-file hash", "build-id (debuginfod)"})
 # Properties a fingerprint sighting states about its own evidence; recounted when that evidence changes.
 FINGERPRINT_PROPS = ("firmbom:fingerprint", "firmbom:fingerprint_score", "firmbom:fingerprint_margin",
                      "firmbom:fingerprint_matched", "firmbom:fingerprint_unique", "firmbom:fingerprint_shared",
-                     "firmbom:possible_versions")
+                     "firmbom:possible_versions", "firmbom:fingerprint_version", "firmbom:fingerprint_family")
 
 
 def _is_exact(comp: "_Comp") -> bool:
@@ -4660,6 +4660,17 @@ def _not_a_release(v: str | None, after: str = "") -> bool:
     return False
 
 
+def _fingerprint_versions(raw) -> None:
+    """The lowest tier of version evidence, applied last: one release of upstream's full release list explains the
+    binary's features (fingerprints.py). Only where nothing else gave the component a version, and only while the
+    release is still among the candidates the remaining evidence allows."""
+    for c in raw:
+        fv = c.properties.get("firmbom:fingerprint_version")
+        if fv and not c.version and fv in str(c.properties.get("firmbom:possible_versions", "")).split(","):
+            c.version = fv
+            c.properties["firmbom:version_basis"] = "fingerprint-single-release"
+
+
 def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
                      options: dict[str, Any] | None = None, *, image: str = "") -> tuple[list[Component], dict[str, Any]]:
     comp = Composer(view, facts, options)
@@ -4668,6 +4679,7 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         if c.type != "cryptographic-asset" and _not_a_release(c.version):
             c.properties["firmbom:stated_version"] = c.version
             c.version = None
+    _fingerprint_versions(raw)
     _enrich_cpes(raw)
     _kernel_versions(raw)
     refs: dict[tuple[str, str], str] = {}

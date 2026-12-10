@@ -52,6 +52,12 @@ MAX_RELEASES = 1000  # every upstream release Debian packaged (the pack is small
 MAX_PROJECTS_PER_FEATURE = 4
 CORE_SHARE = 0.8
 MIN_SYMBOL = 4
+# Phase 3 (docs/KNOWLEDGE_BASE_PLAN.md); the defaults build the bundled pack exactly as before
+GENERATED: Path | None = None  # generated project list (tools/gen_fp_projects.py)
+GENERATED_MAX_RELEASES = 12  # releases sampled per generated project (evenly over its history)
+FAMILIES: Path | None = None  # tools/fingerprint_families.json: forks and bundled copies counted as one project
+SOURCE_FEATURES: Path | None = None  # tools/fp_source_features.py output: features of upstream release tarballs
+DF_SHARE = 0.0  # a feature is kept while carried by at most max(MAX_PROJECTS_PER_FEATURE, DF_SHARE * families)
 
 # name: canonical project name (matches the corpus aliases and the CPE/purl product used in the pack)
 # src: Debian source packages carrying the project (the first that has a version is used per upstream release)
@@ -264,11 +270,24 @@ def _pick(names_rx: str | None, name: str) -> bool:
     return bool(names_rx) and re.fullmatch(names_rx, name) is not None
 
 
+def all_projects() -> list[dict]:
+    """The hand-written table, then the generated projects (tools/gen_fp_projects.py) it does not already cover."""
+    out = list(PROJECTS)
+    if GENERATED is not None:
+        hand = {p["name"] for p in PROJECTS} | {s for p in PROJECTS for s in p["src"]}
+        doc = json.loads(GENERATED.read_text(encoding="utf-8"))
+        out += [p for p in doc["projects"] if p["name"] not in hand and not set(p["src"]) & hand]
+    return out
+
+
 def resolve(only: set[str] | None = None) -> None:
     pins = json.loads(SOURCES.read_text(encoding="utf-8")) if SOURCES.exists() else {"projects": {}}
-    for proj in PROJECTS:
+    for proj in all_projects():
         if only and proj["name"] not in only:
             continue
+        if not only and proj["name"] in pins["projects"]:
+            continue  # resumable: a project pinned in an earlier run is kept (name it to resolve it again)
+        max_releases = GENERATED_MAX_RELEASES if proj.get("generated") else MAX_RELEASES
         upstream: dict[str, tuple[str, str]] = {}
         for src in proj["src"]:
             try:
@@ -279,9 +298,9 @@ def resolve(only: set[str] | None = None) -> None:
                 up = upstream_of(entry["version"])
                 upstream.setdefault(up, (src, entry["version"]))
         keys = sorted(upstream, key=version_key)
-        if len(keys) > MAX_RELEASES:
-            step = (len(keys) - 1) / (MAX_RELEASES - 1)
-            keys = sorted({keys[round(i * step)] for i in range(MAX_RELEASES)}, key=version_key)
+        if len(keys) > max_releases:
+            step = (len(keys) - 1) / (max_releases - 1)
+            keys = sorted({keys[round(i * step)] for i in range(max_releases)}, key=version_key)
         releases = []
         for up in keys:
             src, dver = upstream[up]
@@ -476,9 +495,14 @@ def fetch() -> None:
         for rel in pins["projects"][name]:
             for d in rel["debs"]:
                 dest = CACHE / d["name"]
+                blob = None
                 for attempt in range(3):
                     if not dest.exists() or (d["size"] and dest.stat().st_size != d["size"]):
-                        _download(d["url"], dest)
+                        try:
+                            _download(d["url"], dest)
+                        except RuntimeError as e:  # one unreachable file must not stop a thousand projects
+                            print(f"  FAILED {d['name']}: {e}", flush=True)
+                            break
                     blob = dest.read_bytes()
                     ok = (not d["size"] or len(blob) == d["size"]) and \
                         (not d.get("sha1") or hashlib.sha1(blob).hexdigest() == d["sha1"])
@@ -487,6 +511,8 @@ def fetch() -> None:
                     dest.unlink()  # a truncated or altered download: fetch it again
                 else:
                     raise SystemExit(f"{d['name']}: download does not match its size or sha1 after 3 tries")
+                if blob is None:
+                    continue  # not fetched: build skips the project (generated) or stops (hand-written)
                 digest = hashlib.sha256(blob).hexdigest()
                 if d["sha256"] and d["sha256"] != digest:
                     raise SystemExit(f"sha256 mismatch for {d['name']}: pinned {d['sha256']} got {digest}")
@@ -676,9 +702,14 @@ def release_features(proj: dict, rel: dict) -> set[int]:
 def build() -> None:
     pins = json.loads(SOURCES.read_text(encoding="utf-8"))
     per_proj: dict[str, dict] = {}
-    for proj in PROJECTS:
+    for proj in all_projects():
         releases = pins["projects"].get(proj["name"], [])
         if not releases:
+            continue
+        if any(not (CACHE / d["name"]).exists() for r in releases for d in r["debs"]):
+            if not proj.get("generated"):
+                raise SystemExit(f"{proj['name']}: missing downloads; run fetch")
+            print(f"  skipped {proj['name']}: not fetched", flush=True)
             continue
         seen: set[str] = set()
         rows = []
@@ -695,18 +726,57 @@ def build() -> None:
         print(f"  extracted {proj['name']}: {len(rows)} releases, "
               f"{sum(len(r['feats']) for r in rows)} features", flush=True)
 
-    # document frequency over projects, then drop generic features
+    families = json.loads(FAMILIES.read_text(encoding="utf-8"))["families"] if FAMILIES else {}
+    family_of = {m: fam for fam, members in families.items() for m in members}
+    src_doc = json.loads(lzma.decompress(SOURCE_FEATURES.read_bytes())) if SOURCE_FEATURES else {"projects": {}}
+    doc_out = assemble(per_proj, family_of, src_doc["projects"])
+    raw = json.dumps(doc_out, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    PACK.parent.mkdir(parents=True, exist_ok=True)
+    PACK.write_bytes(lzma.compress(raw, format=lzma.FORMAT_XZ, preset=9 | lzma.PRESET_EXTREME, check=lzma.CHECK_CRC64))
+    print(f"wrote {PACK} ({PACK.stat().st_size} bytes, {len(raw)} bytes raw)", flush=True)
+
+
+def assemble(per_proj: dict[str, dict], family_of: dict[str, str], src_projects: dict[str, dict]) -> dict:
+    """The pack document from each project's per-release binary features (``per_proj``: name -> {"proj",
+    "rows": [{"version", "feats"}]}), the declared families and the source features.
+
+    Document frequency is counted over families (a project outside any family is its own): a string that OpenSSL,
+    LibreSSL and BoringSSL all carry is one family's string, kept but never a feature of its own (the matcher's
+    unique count still sees three owners). A feature carried by more families than the cap is generic and dropped.
+
+    Source features (``src_projects``: name -> {"complete": bool, "releases": {version: [keys]}}): a release Debian
+    never packaged gets the project's binary-seen features that its source carries (a string compiled in some
+    release and present in this release's source is taken as compiled in here); features seen only in source become
+    the project's ``src`` set (weight when found, no penalty when missing)."""
+    for name, sp in src_projects.items():
+        p = per_proj.get(name)
+        if p is None:
+            continue
+        have = {r["version"] for r in p["rows"]}
+        bin_union = set().union(*(r["feats"] for r in p["rows"])) if p["rows"] else set()
+        src_all: set[int] = set()
+        for ver, keys in sp.get("releases", {}).items():
+            ks = set(keys)
+            src_all |= ks
+            if ver not in have and bin_union:
+                p["rows"].append({"version": ver, "feats": ks & bin_union, "from_source": True})
+        p["rows"].sort(key=lambda r: version_key(r["version"]))
+        p["src"] = src_all - bin_union
+        p["complete"] = bool(sp.get("complete"))
     proj_union: dict[str, set[int]] = {}
     for name, p in per_proj.items():
         u: set[int] = set()
         for r in p["rows"]:
             u |= r["feats"]
-        proj_union[name] = u
-    df: dict[int, int] = defaultdict(int)
-    for u in proj_union.values():
+        proj_union[name] = u | p.get("src", set())
+    fam_df: dict[int, set[str]] = defaultdict(set)
+    for name, u in proj_union.items():
+        fam = family_of.get(name, name)
         for f in u:
-            df[f] += 1
-    keep = {f for f, c in df.items() if c <= MAX_PROJECTS_PER_FEATURE}
+            fam_df[f].add(fam)
+    n_fam = len({family_of.get(n, n) for n in per_proj})
+    cap = max(MAX_PROJECTS_PER_FEATURE, int(DF_SHARE * n_fam))
+    keep = {f for f, fams in fam_df.items() if len(fams) <= cap}
 
     out_projects = []
     for name in sorted(per_proj):
@@ -727,29 +797,55 @@ def build() -> None:
             dist = sorted(r["feats"] - core_set)
             miss = sorted(core_set - r["feats"])
             releases.append({"version": r["version"], "dist": dist, "miss": miss})
-        cpe = "%s:%s" % p["proj"]["cpe"]
-        out_projects.append({"name": name, "cpe": cpe, "license": p["proj"]["license"],
-                             "supplier": p["proj"]["supplier"], "core": core, "releases": releases})
+        cpe = "%s:%s" % tuple(p["proj"]["cpe"]) if p["proj"].get("cpe") else ""
+        entry = {"name": name, "cpe": cpe, "license": p["proj"].get("license") or "",
+                 "supplier": p["proj"].get("supplier") or "", "core": core, "releases": releases}
+        src = sorted((p.get("src") or set()) & keep)
+        if src:
+            entry["src"] = src
+        if p.get("complete"):
+            entry["complete"] = True
+        if name in family_of:
+            entry["family"] = family_of[name]
+        out_projects.append(entry)
         print(f"  pack {name}: {n} releases, core {len(core)}, dist "
-              f"{sum(len(x['dist']) for x in releases)}", flush=True)
+              f"{sum(len(x['dist']) for x in releases)}" + (f", source-only {len(src)}" if src else ""), flush=True)
 
     doc = {"format": 1, "generator": "tools/build_fingerprints.py", "max_projects_per_feature": MAX_PROJECTS_PER_FEATURE,
            "projects": out_projects}
-    raw = json.dumps(doc, sort_keys=True, separators=(",", ":")).encode("utf-8")
-    PACK.parent.mkdir(parents=True, exist_ok=True)
-    PACK.write_bytes(lzma.compress(raw, format=lzma.FORMAT_XZ, preset=9 | lzma.PRESET_EXTREME, check=lzma.CHECK_CRC64))
-    print(f"wrote {PACK} ({PACK.stat().st_size} bytes, {len(raw)} bytes raw)", flush=True)
+    if family_of or DF_SHARE:
+        doc["families"] = sorted(set(family_of.values()))
+        doc["feature_cap"] = cap
+    return doc
 
 
 def main(argv: list[str]) -> int:
-    if not argv or argv[0] not in ("resolve", "resolve-apk", "fetch", "build"):
-        print(__doc__)
-        return 2
-    if argv[0] == "resolve":
-        resolve(set(argv[1:]) or None)
-    elif argv[0] == "resolve-apk":
-        resolve_apk(set(argv[1:]) or None)
-    elif argv[0] == "fetch":
+    import argparse  # noqa: PLC0415
+    global SOURCES, PACK, CACHE, GENERATED, GENERATED_MAX_RELEASES, FAMILIES, SOURCE_FEATURES, DF_SHARE
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("cmd", choices=["resolve", "resolve-apk", "fetch", "build"])
+    ap.add_argument("names", nargs="*", help="only these projects (resolve, resolve-apk)")
+    ap.add_argument("--projects", type=Path, help="generated project list (tools/gen_fp_projects.py)")
+    ap.add_argument("--max-releases", type=int, default=GENERATED_MAX_RELEASES,
+                    help="releases sampled per generated project")
+    ap.add_argument("--sources", type=Path, help="pins file (default tools/fingerprint_sources.json)")
+    ap.add_argument("--pack", type=Path, help="pack to write (default the bundled pack)")
+    ap.add_argument("--cache", type=Path, help="download directory")
+    ap.add_argument("--families", type=Path, help="tools/fingerprint_families.json")
+    ap.add_argument("--source-features", type=Path, help="tools/fp_source_features.py output (.json.xz)")
+    ap.add_argument("--df-share", type=float, default=DF_SHARE,
+                    help="feature cap as a share of the families in the pack (0: the fixed cap)")
+    a = ap.parse_args(argv)
+    SOURCES = a.sources or SOURCES
+    PACK = a.pack or PACK
+    CACHE = a.cache or CACHE
+    GENERATED, GENERATED_MAX_RELEASES = a.projects, a.max_releases
+    FAMILIES, SOURCE_FEATURES, DF_SHARE = a.families, a.source_features, a.df_share
+    if a.cmd == "resolve":
+        resolve(set(a.names) or None)
+    elif a.cmd == "resolve-apk":
+        resolve_apk(set(a.names) or None)
+    elif a.cmd == "fetch":
         fetch()
     else:
         build()

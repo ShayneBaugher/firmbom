@@ -111,6 +111,13 @@ class _Project:
     max_weight: float  # idf weight of the project's largest release
     raw_releases: list  # the pack's release records; the sets are built on first use (matched projects only)
     _rels: list | None = field(default=None, repr=False)
+    # features seen only in the project's source (string literals and function names of the release tarballs):
+    # a source string need not be compiled in, so finding one adds weight and missing one costs nothing
+    src: frozenset = frozenset()
+    family: str = ""  # forks and bundled copies of one code base (openssl, libressl, boringssl): "" for none
+    # the release list is upstream's own (release index or tags), not one distribution's subset: a single surviving
+    # release can then be named (as the lowest tier of version evidence)
+    complete: bool = False
 
     @property
     def releases(self) -> list[_Release]:
@@ -199,18 +206,34 @@ class DbPack:
     def project(self, pid: int) -> _Project:
         p = self._projects.get(pid)
         if p is None:
-            name, cpe, lic, sup, core_w, max_w = self.con.execute(
-                "SELECT name, cpe, license, supplier, core_weight, max_weight FROM projects WHERE id=?",
-                (pid,)).fetchone()
-            (core_blob,) = self.con.execute("SELECT feats FROM core WHERE project=?", (pid,)).fetchone() or (b"",)
+            name, cpe, lic, sup, core_w, max_w, family, complete = self.con.execute(
+                "SELECT name, cpe, license, supplier, core_weight, max_weight, family, complete FROM projects "
+                "WHERE id=?", (pid,)).fetchone()
+            core_blob, src_blob = self.con.execute("SELECT feats, src FROM core WHERE project=?",
+                                                   (pid,)).fetchone() or (b"", b"")
             rels = [{"version": v, "origin": o, "dist": [_from_sql(x) for x in _unpack_ints(d, "q")],
                      "miss": [_from_sql(x) for x in _unpack_ints(m, "q")]}
                     for v, o, d, m in self.con.execute(
                         "SELECT version, origin, dist, miss FROM rels WHERE project=? ORDER BY ord", (pid,))]
             p = _Project(name, cpe or "", lic or "", sup or "",
-                         frozenset(_from_sql(x) for x in _unpack_ints(core_blob, "q")), core_w, max_w, rels)
+                         frozenset(_from_sql(x) for x in _unpack_ints(core_blob, "q")), core_w, max_w, rels,
+                         src=frozenset(_from_sql(x) for x in _unpack_ints(src_blob, "q")), family=family or "",
+                         complete=bool(complete))
             self._projects[pid] = p
         return p
+
+
+def _owners(raw: list[dict]) -> dict[int, list[int]]:
+    """feature -> ids of the pack projects that carry it (core, any release, or source only)."""
+    owners: dict[int, list[int]] = defaultdict(list)
+    for pid, p in enumerate(raw):
+        u = set(p["core"])
+        for r in p["releases"]:
+            u.update(r["dist"])
+        u.update(p.get("src") or ())
+        for f in u:
+            owners[f].append(pid)
+    return owners
 
 
 def write_db_pack(doc: dict, out: Path, notes: dict[str, str] | None = None) -> dict[str, int]:
@@ -221,22 +244,16 @@ def write_db_pack(doc: dict, out: Path, notes: dict[str, str] | None = None) -> 
     out.unlink(missing_ok=True)
     raw = doc["projects"]
     n = len(raw)
-    owners: dict[int, list[int]] = defaultdict(list)
-    for pid, p in enumerate(raw):
-        u = set(p["core"])
-        for r in p["releases"]:
-            u.update(r["dist"])
-        for f in u:
-            owners[f].append(pid)
+    owners = _owners(raw)
     idf = {f: math.log((n + 1) / len(pids)) for f, pids in owners.items()}
     con = sqlite3.connect(str(out))
     con.execute("PRAGMA journal_mode=OFF")
     con.executescript(
         "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);"
         "CREATE TABLE projects(id INTEGER PRIMARY KEY, name TEXT NOT NULL, cpe TEXT, license TEXT, supplier TEXT,"
-        " core_weight REAL NOT NULL, max_weight REAL NOT NULL);"
+        " core_weight REAL NOT NULL, max_weight REAL NOT NULL, family TEXT, complete INTEGER NOT NULL DEFAULT 0);"
         "CREATE TABLE feats(f INTEGER PRIMARY KEY, owners BLOB NOT NULL) WITHOUT ROWID;"
-        "CREATE TABLE core(project INTEGER PRIMARY KEY, feats BLOB NOT NULL);"
+        "CREATE TABLE core(project INTEGER PRIMARY KEY, feats BLOB NOT NULL, src BLOB);"
         "CREATE TABLE rels(project INTEGER NOT NULL, ord INTEGER NOT NULL, version TEXT NOT NULL, origin TEXT,"
         " dist BLOB NOT NULL, miss BLOB NOT NULL, PRIMARY KEY(project, ord)) WITHOUT ROWID;")
     weight = idf.__getitem__
@@ -244,9 +261,11 @@ def write_db_pack(doc: dict, out: Path, notes: dict[str, str] | None = None) -> 
         core_w = sum(map(weight, p["core"]))
         max_w = max((core_w - sum(map(weight, r["miss"])) + sum(map(weight, r["dist"])) for r in p["releases"]),
                     default=0.0)
-        con.execute("INSERT INTO projects VALUES (?, ?, ?, ?, ?, ?, ?)",
-                    (pid, p["name"], p.get("cpe"), p.get("license"), p.get("supplier"), core_w, max_w))
-        con.execute("INSERT INTO core VALUES (?, ?)", (pid, _pack_ints((_to_sql(f) for f in p["core"]), "q")))
+        con.execute("INSERT INTO projects VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (pid, p["name"], p.get("cpe"), p.get("license"), p.get("supplier"), core_w, max_w,
+                     p.get("family") or None, int(bool(p.get("complete")))))
+        con.execute("INSERT INTO core VALUES (?, ?, ?)", (pid, _pack_ints((_to_sql(f) for f in p["core"]), "q"),
+                                                         _pack_ints((_to_sql(f) for f in p.get("src") or ()), "q")))
         for i, r in enumerate(p["releases"]):
             con.execute("INSERT INTO rels VALUES (?, ?, ?, ?, ?, ?)",
                         (pid, i, r["version"], r.get("origin"), _pack_ints((_to_sql(f) for f in r["dist"]), "q"),
@@ -294,13 +313,7 @@ def load_pack(path: Path) -> Pack:
     doc = json.loads(lzma.decompress(path.read_bytes()).decode("utf-8"))
     raw = doc["projects"]
     n = len(raw)
-    owners: dict[int, list[int]] = defaultdict(list)  # feature -> the projects carrying it (document frequency)
-    for pid, p in enumerate(raw):
-        u = set(p["core"])
-        for r in p["releases"]:
-            u.update(r["dist"])
-        for f in u:
-            owners[f].append(pid)
+    owners = _owners(raw)  # feature -> the projects carrying it (document frequency)
     idf = {f: math.log((n + 1) / len(pids)) for f, pids in owners.items()}
     projects: list[_Project] = []
     weight = idf.__getitem__
@@ -311,7 +324,8 @@ def load_pack(path: Path) -> Pack:
         max_w = max((core_w - sum(map(weight, r["miss"])) + sum(map(weight, r["dist"])) for r in p["releases"]),
                     default=0.0)
         projects.append(_Project(p["name"], p["cpe"], p["license"], p["supplier"], core, core_w, max_w,
-                                 p["releases"]))
+                                 p["releases"], src=frozenset(p.get("src") or ()), family=p.get("family") or "",
+                                 complete=bool(p.get("complete"))))
     index = {f: (idf[f], tuple(pids)) for f, pids in owners.items()}  # tuple of owners: the same as before
     return Pack(projects, index)
 
@@ -398,7 +412,8 @@ def _identify(pack, feats: dict[int, str],
         return None
     # version: releases whose feature set does not lack what the binary has
     matched_core = [f for f in matched if f in p.core]
-    matched_other = [f for f in matched if f not in p.core]
+    # a source-only feature says nothing about the release (no release's binary was seen to carry it)
+    matched_other = [f for f in matched if f not in p.core and f not in p.src]
     pens = []
     for r in p.releases:
         pen = sum(known[f][0] for f in matched_core if f in r.miss)
@@ -469,6 +484,14 @@ def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str
         props["firmbom:fingerprint_shared"] = "true"  # a sibling family's strings only: a lead (tiers.py)
     if versions:
         props["firmbom:possible_versions"] = ",".join(versions)
+    if p.family:
+        props["firmbom:fingerprint_family"] = p.family
+    if version is None and len(versions) == 1 and p.complete and not bare:
+        # one release of upstream's own list explains the features and its neighbours do not. This is the lowest tier
+        # of version evidence: compose uses it only for a component that ends with no version from anything else
+        # (a version string, a package database, a file name, a hash), and a version literal in the binary that is
+        # not this release (``bare``) withholds it.
+        props["firmbom:fingerprint_version"] = versions[0]
     # a project the signature database knows merges with its signature sightings (compose keys by group and version)
     group = f"sig:{p.name}" if p.name in get_database().signatures else f"fp:{p.name}"
     return Candidate(name=p.name, version=version, type="library", supplier=p.supplier, origin=ORIGIN_OSS,
