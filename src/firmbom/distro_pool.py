@@ -54,6 +54,9 @@ POPCON = {"debian": "https://popcon.debian.org/by_inst.gz", "ubuntu": "https://p
 COMPONENTS = {"debian": ("main",), "ubuntu": ("main", "universe")}
 POCKETS = ("base", "updates", "security")
 PRIORITY_RANK = {"required": 0, "important": 1, "standard": 2, "optional": 3, "extra": 4}
+# the release's os-release VERSION_ID (what an image states): a pack's "distribution" carries it (K5)
+RELEASE_VERSIONS = {"ubuntu": {"focal": "20.04", "jammy": "22.04", "noble": "24.04"},
+                    "debian": {"bullseye": "11", "bookworm": "12", "trixie": "13"}}
 DEFAULT_INFLIGHT_BYTES = 2 << 30
 MAX_CONSECUTIVE_FAILURES = 8
 STATE_FORMAT = "firmbom-distro-pool-state/1"
@@ -219,6 +222,7 @@ class Config:
     workers: int = 4
     inflight_bytes: int = DEFAULT_INFLIGHT_BYTES
     manifest: Path | None = None
+    history_names: int = 0           # >0: also index the published builds (Launchpad) of this many top names
 
 
 @dataclass
@@ -479,16 +483,26 @@ def run(cfg: Config, fetch: Fetch, log: Callable[[str], None] = print) -> Report
     with lock:
         state["done"] = done_list(cfg.state_dir)
         save_state()
+    hist_parts: list[str] = []
+    if cfg.history_names > 0:
+        # history mode: the builds of the first names (rank order) that Launchpad lists and the pack lacks
+        from . import distro_history
+        known = {(it.name, it.version) for it in ok}
+        hist_parts = distro_history.fetch_history(cfg, names[:cfg.history_names], known, log, report)
 
     db = kf.empty()
-    for it in sorted(ok, key=lambda it: it.sha256):
-        kf.merge(db, kf.load(_part_path(cfg.state_dir, it.sha256)))
+    shas = sorted({it.sha256 for it in ok} | set(hist_parts))
+    for sha in shas:
+        kf.merge(db, kf.load(_part_path(cfg.state_dir, sha)))
+    # the release the packages are (os-release's VERSION_ID), for K5: a pack without a version names no release
+    db["distribution"] = {"namespace": cfg.distro, "release": cfg.release, "arch": cfg.arch,
+                          "version": RELEASE_VERSIONS.get(cfg.distro, {}).get(cfg.release, "")}
     cfg.output.parent.mkdir(parents=True, exist_ok=True)
     kf.save(cfg.output, db)
     report.elf_records = len(db.get("build_ids") or {})
     usable = sum(1 for v in db["files"].values() if isinstance(v, dict))
     log(f"{cfg.output}: {usable} known files, {len(db.get('build_ids') or {})} build IDs, "
-        f"{len(db['files']) - usable} ambiguous, from {len(ok)} package files")
+        f"{len(db['files']) - usable} ambiguous, from {len(ok)} package files and {len(hist_parts)} history builds")
     if cfg.manifest is not None:
         write_manifest(cfg, report, rel_summary(items), popcon_sha, len(ok), state)
     return report

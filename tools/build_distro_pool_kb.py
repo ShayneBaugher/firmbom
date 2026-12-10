@@ -30,16 +30,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--output", type=Path, required=True)
     ap.add_argument("--manifest", type=Path)
     ap.add_argument("--workers", type=int, default=4, help="parallel downloads (at most 4)")
+    ap.add_argument("--history-names", type=int, default=0,
+                    help="Ubuntu only: also index every build Launchpad published (any status, Release/Updates/"
+                         "Security) for the first N names of the pool, in rank order; the pack lacks these builds "
+                         "when the mirrors dropped them (0: off)")
     args = ap.parse_args(argv)
     if not 1 <= args.workers <= 4:
         ap.error("--workers must be 1 to 4")
+    if args.history_names and args.distro != "ubuntu":
+        ap.error("--history-names is served for ubuntu only (Launchpad)")
     pockets = tuple(p.strip() for p in args.pockets.split(",") if p.strip())
     if not set(pockets) <= set(dp.POCKETS):
         ap.error(f"--pockets must be among {','.join(dp.POCKETS)}")
 
     cfg = dp.Config(distro=args.distro, release=args.release, arch=args.arch, budget=args.budget,
                     state_dir=args.state_dir, output=args.output, pockets=pockets, workers=args.workers,
-                    manifest=args.manifest)
+                    manifest=args.manifest, history_names=args.history_names)
     fetch = dp.HttpFetcher()
     t0 = time.time()
 
