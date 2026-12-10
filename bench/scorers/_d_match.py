@@ -137,6 +137,10 @@ def match_components(truth_modules: list[dict], components: list[dict], view: st
         k = canonical(m["name"])
         if not k:
             continue
+        # neutral on the manifest side as on the reported side: toolchain runtime (a reported newlib is ignored, so a
+        # manifest newlib cannot be found) and the application's own code (role set by corpora/_d_presence.py)
+        if k in NEUTRAL_RUNTIME or m.get("role") == "application":
+            continue
         if k not in tkeys:
             tkeys[k] = m
         v = m.get("version") or ""

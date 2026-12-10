@@ -18,15 +18,19 @@ import _d_prebuilt as pb  # noqa: E402  (the container-side reader; standard lib
 
 # ---------------------------------------------------------------- synthetic ELF and ar builders
 
-def _elf64_object(defined_funcs: list[str], undefined: list[str] = (), infos: dict[str, int] | None = None) -> bytes:
-    """A minimal little-endian ELF64 relocatable with a .symtab (global FUNC defined symbols and undefined ones)."""
+def _elf64_object(defined_funcs: list[str], undefined: list[str] = (), infos: dict[str, int] | None = None,
+                  absolute: list[str] = ()) -> bytes:
+    """A minimal little-endian ELF64 relocatable with a .symtab (global FUNC defined symbols, undefined ones and
+    absolute ones)."""
     strtab = b"\x00"
     names = {}
-    for n in list(defined_funcs) + list(undefined):
+    for n in list(defined_funcs) + list(undefined) + list(absolute):
         names[n] = len(strtab)
         strtab += n.encode() + b"\x00"
     syms = b"\x00" * 24  # null symbol
     infos = infos or {}
+    for n in absolute:  # SHN_ABS = 0xfff1: an address given by a linker script (a ROM function)
+        syms += struct.pack("<IBBHQQ", names[n], 0x12, 0, 0xFFF1, 0x40001000, 0)
     for n in defined_funcs:  # st_name, st_info (GLOBAL FUNC = 0x12), st_other, st_shndx (1 = a section), value, size
         syms += struct.pack("<IBBHQQ", names[n], infos.get(n, 0x12), 0, 1, 0, 0)
     for n in undefined:  # SHN_UNDEF = 0
@@ -167,6 +171,46 @@ def test_archive_only_module_is_no_without_enough_symbols(tmp_path):
     assert "0 of 40 unique" in out["submodule-acme_phy-lib"][1]
     out = pres._idf_presence(item, truth, None, {f"phy_fn_{i}" for i in range(40)}, archives)
     assert out["submodule-acme_phy-lib"][0] == "yes"
+
+
+def test_small_library_with_no_symbol_in_the_image_is_no(tmp_path):
+    item = _idf_item(tmp_path, {})
+    truth = {"family": "esp-idf", "modules": [{"name": "submodule-acme_bt-lib_c5", "version": "", "purl": ""}]}
+    archives = {"components/acme_bt/lib_c5/libc5.a": [f"c5_fn_{i}" for i in range(6)]}  # fewer than K_YES in all
+    out = pres._idf_presence(item, truth, None, {"main"}, archives)
+    assert out["submodule-acme_bt-lib_c5"][0] == "no" and "0 of 6 unique" in out["submodule-acme_bt-lib_c5"][1]
+    out = pres._idf_presence(item, truth, None, {"c5_fn_0"}, archives)
+    assert out["submodule-acme_bt-lib_c5"][0] == "unknown"
+
+
+def test_absolute_symbols_are_rom_addresses_not_code_in_the_image(tmp_path):
+    elf = tmp_path / "acme.elf"
+    elf.write_bytes(_elf64_object(["acme_linked"], undefined=["acme_missing"], absolute=["acme_in_rom"]))
+    assert pres.elf_defined_symbols(elf) == {"acme_linked"}
+
+
+def test_application_modules_are_the_projects_own_code(tmp_path):
+    proj = "/work/acme-proj"
+    item = _idf_item(tmp_path, {"main": {"dir": f"{proj}/main"},
+                                "acme_fetched": {"dir": f"{proj}/managed_components/acme__fetched"},
+                                "acme_net": {"dir": f"{IDF}/components/acme_net"}})
+    pd = json.loads((item / "project_description.json").read_text(encoding="utf-8"))
+    pd["project_path"] = proj
+    (item / "project_description.json").write_text(json.dumps(pd), encoding="utf-8")
+    truth = {"family": "esp-idf", "modules": [{"name": "component-main", "version": "1", "purl": ""},
+                                              {"name": "component-acme_fetched", "version": "2", "purl": ""},
+                                              {"name": "component-acme_net", "version": "v1", "purl": ""}]}
+    assert pres.application_modules(item, truth) == {"component-main"}
+
+
+def test_application_and_toolchain_runtime_modules_are_neutral_in_the_manifest():
+    truth = [{"name": "component-main", "version": "1", "role": "application",
+              "present": {"headline": "yes", "elf": "yes"}},
+             {"name": "newlib", "version": "4.3.0", "present": {"headline": "yes", "elf": "yes"}},
+             {"name": "component-acme_net", "version": "v1", "present": {"headline": "yes", "elf": "yes"}}]
+    r = match_components(truth, [{"name": "acme_net", "version": "1"}, {"name": "newlib", "version": "4.3.0"}])
+    assert r["total"] == 1 and r["found"] == 1 and r["total_all"] == 1 and r["missing"] == []
+    assert r["answered"] == 1 and r["wrong"] == 0
 
 
 def test_archive_owner_is_most_specific_scope_and_siblings_drop_out(tmp_path):

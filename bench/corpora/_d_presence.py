@@ -55,10 +55,32 @@ PRESENCE_VERSION = 1
 # table. Measured on the 5 tuning ESP-IDF items (release v5.4.5 zip): archives not linked matched 0 to 6 symbols, with
 # one 26 (the ESP32 BT library against a C3 image, a name overlap with a sibling library); archives linked matched 57
 # and up (lowest real: esp_coex on ESP32 BLE). 30 lies in the gap.
-# Measured on the 5 tuning ESP-IDF items (release v5.4.5 zip), unique symbols per module, M = of them defined in the ELF.
-# Clearly unlinked modules reach at most M = 29 (the C3 BT library on an ESP32 image); linked ones start at M = 63
-# (esp_coex on an ESP32 BLE image). A K_YES of 3 to 5 would call those 29 "yes", so K_YES = 30 lies in the gap.
+# Measured on the 5 tuning ESP-IDF items (release v5.4.5 zip), unique symbols per module, M = of them defined in a
+# section of the ELF (absolute symbols, which are ROM addresses, not counted). Unlinked modules reach at most M = 19
+# (the C3 BT library on an ESP32 BLE image, names its own controller library also defines in source); every other
+# unlinked module has M of 0 or 1. Linked ones start at M = 63 (esp_coex on an ESP32 BLE image). K_YES = 30 lies in
+# the gap.
 K_YES = 30
+
+
+def application_modules(item_dir: Path, truth: dict[str, Any]) -> set[str]:
+    """Names of the manifest modules that are the application's own code: their source directory is inside the
+    project and not under its managed_components (third-party code the component manager fetched). The application
+    is what the image is, not a module to find in it, so the scorer leaves these out of both metrics."""
+    pd_file = item_dir / "project_description.json"
+    if not pd_file.exists():
+        return set()
+    pd = json.loads(pd_file.read_text(encoding="utf-8"))
+    project = (pd.get("project_path") or "").rstrip("/")
+    if not project:
+        return set()
+    info = pd.get("build_component_info", {}) or {}
+    out = set()
+    for mod in truth["modules"]:
+        d = _idf_dir(mod, info)
+        if d and (d == project or d.startswith(project + "/")) and not d.startswith(project + "/managed_components/"):
+            out.add(mod["name"])
+    return out
 BOOTLOADER_COMPONENT = "component-bootloader"
 
 YES, NO, UNKNOWN = "yes", "no", "unknown"
@@ -95,6 +117,9 @@ def elf_cu_paths(elf: Path) -> list[str] | None:
 
 
 def elf_defined_symbols(elf: Path) -> set[str]:
+    """Names of the symbols defined in a section of the ELF. Absolute symbols are left out: on these chips they are
+    addresses of functions in the chip's ROM, given by linker scripts, so the code is not in the image (on an
+    ESP32-C3 image without Bluetooth, 887 controller-library names are such ROM addresses and none is in a section)."""
     from elftools.elf.elffile import ELFFile
 
     with elf.open("rb") as f:
@@ -102,7 +127,7 @@ def elf_defined_symbols(elf: Path) -> set[str]:
         sec = e.get_section_by_name(".symtab")
         if sec is None:
             return set()
-        return {s.name for s in sec.iter_symbols() if s.name and s["st_shndx"] != "SHN_UNDEF"}
+        return {s.name for s in sec.iter_symbols() if s.name and s["st_shndx"] not in ("SHN_UNDEF", "SHN_ABS")}
 
 
 # ---------------------------------------------------------------- prebuilt archive symbols
@@ -266,10 +291,11 @@ def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
     """{module name: (state, basis)} for the ELF view (headline is set by the caller).
 
     Prebuilt archives: a module's evidence is its UNIQUE symbols (defined in its own archives and in no other module's
-    archives of this build). With T unique symbols, M of them defined in the ELF:
-      T >= K_YES:  yes when M >= K_YES; no when M == 0; unknown in between
+    archives of this build). With T unique symbols, M of them defined in a section of the ELF:
+      M == 0 (T > 0): no
+      T >= K_YES:    yes when M >= K_YES; unknown for 0 < M < K_YES
       0 < T < K_YES: yes when all T are defined, otherwise unknown
-      T == 0:      unknown (every symbol is shared with another module)
+      T == 0:        unknown (every symbol is shared with another module)
     """
     info = _idf_info(item_dir)
     owners = archive_owners(truth["modules"], info, archives)
@@ -302,12 +328,12 @@ def _idf_presence(item_dir: Path, truth: dict[str, Any], cus: list[str] | None,
                     f"release v5.4.5 archive)"
             if t == 0:
                 out[name] = (UNKNOWN, f"0 unique archive symbols ({len(owned)} archives, all shared); {m} defined")
+            elif m == 0:
+                out[name] = (NO, where)
             elif t < K_YES:
                 out[name] = (YES if m == t else UNKNOWN, where)
             elif m >= K_YES:
                 out[name] = (YES, where)
-            elif m == 0:
-                out[name] = (NO, where)
             else:
                 out[name] = (UNKNOWN, where)
             continue
@@ -416,6 +442,7 @@ def presence_for(item_dir: Path, truth: dict[str, Any]) -> dict[str, Any]:
     else:
         view = _zephyr_presence(item_dir, truth, cus)
     boot_head = _bootloader_in_headline(item_dir, truth) if truth["family"] == "esp-idf" else None
+    app = application_modules(item_dir, truth) if truth["family"] == "esp-idf" else set()
     mods = []
     for mod in truth["modules"]:
         st, basis = view.get(mod["name"], (UNKNOWN, "not evaluated"))
@@ -423,6 +450,9 @@ def presence_for(item_dir: Path, truth: dict[str, Any]) -> dict[str, Any]:
         if mod["name"] == BOOTLOADER_COMPONENT and boot_head is not None:
             head_st, head_basis = boot_head
         mod = dict(mod)
+        mod.pop("role", None)
+        if mod["name"] in app:
+            mod["role"] = "application"
         mod["present"] = {"headline": head_st, "elf": st}
         if head_st == st and head_basis == "same build as the ELF":
             mod["presence_basis"] = f"elf: {basis}"
