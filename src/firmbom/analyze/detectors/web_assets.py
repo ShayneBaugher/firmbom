@@ -93,9 +93,21 @@ def banners(text: str) -> list[tuple[str, str | None, str | None, int, str]]:
 
 
 @lru_cache(maxsize=1)
+def _js_libs_raw() -> dict:
+    return json.loads((Path(__file__).resolve().parents[2] / "data" / "js_libs.json").read_text(encoding="utf-8"))
+
+
+def _purl_type(name: str) -> str:
+    """The package type of a library's purl: npm unless its js_libs.json entry says otherwise (a script that
+    was never published as a package, such as Paul Johnston's md5.js)."""
+    e = _js_libs_raw().get(name)
+    return (e.get("purl_type") if isinstance(e, dict) else None) or "npm"
+
+
+@lru_cache(maxsize=1)
 def _js_libs() -> list[tuple[str, re.Pattern, list[re.Pattern], tuple[str, ...]]]:
     """(npm name, file name pattern, content patterns, required strings) from data/js_libs.json."""
-    raw = json.loads((Path(__file__).resolve().parents[2] / "data" / "js_libs.json").read_text(encoding="utf-8"))
+    raw = _js_libs_raw()
     out = []
     for name, e in raw.items():
         if name.startswith("_"):
@@ -107,9 +119,11 @@ def _js_libs() -> list[tuple[str, re.Pattern, list[re.Pattern], tuple[str, ...]]
     return out
 
 
-def library_constants(rel: str, text: str) -> list[tuple[str, str, str, int, str]]:
+def library_constants(rel: str, text: str) -> list[tuple[str, str | None, str, int, str]]:
     """[(npm name, version, basis, offset, quote)]: a library named by a versioned file name or by the release
-    constant it defines (jquery-1.8.3.min.js; ``$.fn.jquery = "1.8.3"``)."""
+    constant it defines (jquery-1.8.3.min.js; ``$.fn.jquery = "1.8.3"``). A content pattern without a ``v``
+    group is text only that library defines (ExplorerCanvas's ``G_vmlCanvasManager = G_vmlCanvasManager_``):
+    it names the library without a release."""
     out = []
     base = rel.rsplit("/", 1)[-1]
     for name, fre, pats, requires in _js_libs():
@@ -119,10 +133,12 @@ def library_constants(rel: str, text: str) -> list[tuple[str, str, str, int, str
             for p in pats:
                 m = p.search(text)
                 if m:
-                    const = (name, m.group("v"), "version constant", m.start(), " ".join(m.group(0).split())[:120])
+                    v = m.groupdict().get("v")
+                    const = (name, v, "version constant" if v else "identifying text", m.start(),
+                             " ".join(m.group(0).split())[:120])
                     break
         # the file name's release unless the constant inside states it more fully (jquery-1.8.js defining 1.8.3)
-        if fm and not (const and const[1].startswith(fm.group("v") + ".")):
+        if fm and not (const and const[1] and const[1].startswith(fm.group("v") + ".")):
             out.append((name, fm.group("v"), "file name", 0, base))
         elif const:
             out.append(const)
@@ -146,11 +162,13 @@ def detect_web_assets(view, facts) -> list[Candidate]:
                 continue  # the banner of the same file already said it (or said it more fully)
             key = (name, version)
             ev = Evidence("web-asset:" + basis.replace(" ", "-"), f"{basis} of a bundled web asset",
-                          f"{node.path}#0x{off:x}", quote, 0.8 if basis == "version constant" else 0.6)
+                          f"{node.path}#0x{off:x}", quote,
+                          {"version constant": 0.8, "identifying text": 0.7}.get(basis, 0.6))
             c = found.get(key)
             if c is None:
                 found[key] = Candidate(
-                    name=name, version=version, type="library", origin=ORIGIN_OSS, licenses=[], purl_type="npm",
+                    name=name, version=version, type="library", origin=ORIGIN_OSS, licenses=[],
+                    purl_type=_purl_type(name),
                     files=[node.path], evidence=[ev], group_key=f"npm-asset:{name}", owns_files=False,
                     properties={"firmbom:embedded": "true", "firmbom:category": "web"})
             else:

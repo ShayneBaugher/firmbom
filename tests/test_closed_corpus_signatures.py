@@ -161,6 +161,51 @@ def test_release_of_three_characters_beside_its_format(tmp_path):
     assert ("rp-pppoe", "3.5") in _found(tmp_path, blob, "fw/usr/sbin/IPv6-relay")
 
 
+def test_statically_linked_libraries_found_by_the_blind_audit(tmp_path):
+    """DCS-932L links an early libxml into sbin/ucp and MatrixSSL into bin/alphapd: neither says its name
+    with a release, but each exports its own API; a vendor XML library with its own API is not libxml2."""
+    def found(name, exports):
+        p = tmp_path / name
+        p.write_bytes(_ELF + bytes(64))
+        view = FakeView([_node(1, f"fw/sbin/{name}", f"sha-{name}")], {f"sha-{name}": p})
+        facts = FakeFacts(view, {f"sha-{name}": {"defined_symbols": exports, "needed": ["libc.so.0"]}})
+        return {c.name for c in SS.detect_signatures(view, facts)}
+    assert "libxml2" in found("ucp", ["xmlParseDocument", "xmlParseElement", "xmlParseStartTag", "xmlParseEndTag",
+                                      "xmlNewDocNode", "xmlFreeDoc", "xmlSAXParseMemory", "UCPSearchClose"])
+    assert "matrixssl" in found("alphapd", ["matrixSslOpenWithConfig", "matrixSslNewServerSession",
+                                            "matrixSslLoadRsaKeys", "matrixSslReceivedData", "websSSLAccept"])
+    assert not found("libxml.so", ["xml_parseFile", "xml_parseString", "xml_newNode", "xml_delNode", "xml_getAttr"])
+
+
+def test_layer7_match_of_the_netfilter_patch(tmp_path):
+    """The xt_layer7 match built into the DIR-859 kernel prints other messages than the older ipt_layer7."""
+    blob = (b"<4>layer7: num_packets can't be > 99.\x00<4>layer7: num_packets can't be < 1.\x00"
+            b"<3>layer7: failed to linearize packet, bailing.\x00")
+    assert ("l7-filter", None) in _found(tmp_path, blob, "fw/vmlinux")
+
+
+def test_a_program_that_writes_a_daemons_config_is_not_the_daemon(tmp_path):
+    """ASUS's rc writes lld2d.conf and Netgear's httpd writes bftpd.conf: the config keys they carry are no copy of
+    the daemon. The daemons are found by their own messages."""
+    rc = b"/tmp/lld2d.conf\x00lld2d_hostname\x00cp /usr/sbin/lltd/icon%s.ico /tmp/icon.ico\x00"
+    assert "lld2d" not in {n for n, _ in _found(tmp_path, rc, "fw/sbin/rc")}
+    lld2d = (b"link-layer topology discovery daemon\x00packetio_recv_handler: runt frame (%d bytes < %d); ignoring\x00"
+             b"osl_interface_open: binding to interface %s (index %d): %s\x00")
+    assert "lld2d" in {n for n, _ in _found(tmp_path, lld2d, "fw/usr/sbin/lld2d")}
+    httpd = b"HELLO_STRING\x00MOTD_GLOBAL\x00XFER_BUFSIZE\x00ALLOWCOMMAND_DELE\x00/etc/bftpd.conf\x00bftpd\x00"
+    assert "bftpd" not in {n for n, _ in _found(tmp_path, httpd, "fw/usr/sbin/httpd")}
+    bftpd = b"221 See you later...\x00202 Logfile transmission stopped.\x00230 Administrative login successful.\x00"
+    assert "bftpd" in {n for n, _ in _found(tmp_path, bftpd, "fw/usr/sbin/bftpd")}
+
+
+def test_boost_release_from_the_regex_detail_namespace():
+    """Boost.Regex names its detail namespace after BOOST_VERSION: boost::re_detail_106900 is Boost 1.69.0
+    (Ookla's speedtest client in ASUS and Netgear firmware)."""
+    from firmbom.analyze import signatures as S
+    hits = S.scan_strings([(0, "N5boost16re_detail_10690013perl_matcherIPKcSaINS_9sub_matchIS3_EEEE")])
+    assert ("boost", "1.69.0") in {(h.sig, h.version) for h in hits}
+
+
 def test_dsp_library_built_from_the_old_speex_tree_is_speex(tmp_path):
     """Before 1.2rc2 Speex built libspeexdsp itself: its resampler exports there are Speex's (DCS-932L)."""
     p = tmp_path / "dsp.so"

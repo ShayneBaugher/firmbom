@@ -78,3 +78,29 @@ def test_closed_corpus_web_libraries():
     assert ("jquery-validation", "1.9.0") in got("a/v.js", "/**\n * jQuery Validation Plugin 1.9.0\n */")
     # a packed build's file name ("jquery-1.4.2.pack.js") still names its release
     assert ("jquery", "1.4.2") in got("www/js/jquery-1.4.2.pack.js")
+
+
+def test_blind_audit_web_libraries():
+    """Libraries the independent audit of the closed-source bench found in D-Link DIR-859 and TP-Link WR841N
+    web roots: plugins named only in a plain comment header, and three that state no release."""
+    from firmbom.analyze.detectors.web_assets import _purl_type, library_constants as lc
+    got = lambda rel, text: {(n, v) for n, v, _b, _o, _q in lc(rel, text)}  # noqa: E731
+    assert ("jquery-cookie", "1.4.1") in got("js/jquery.cookie.js", "/*!\n * jQuery Cookie Plugin v1.4.1\n")
+    assert ("jquery-ui-touch-punch", "0.2.2") in got("js/t.js", "/*\n * jQuery UI Touch Punch 0.2.2\n")
+    assert ("stylish-select", "0.4.9") in got("js/s.js", "/**\n* Stylish Select 0.4.9 - jQuery plugin to replace")
+    assert ("jquery-selectbox", "0.2") in got("js/jquery.selectbox-0.2_new.js", "/*!\n * jQuery Selectbox plugin 0.2\n")
+    assert ("jsaes", "0.1") in got("js/AES.js", "/*\n *  jsaes version 0.1  -  Copyright 2006 B. Poettering\n")
+    md5 = ("/*\n * A JavaScript implementation of the RSA Data Security, Inc. MD5 Message\n * Digest Algorithm, as "
+           "defined in RFC 1321.\n * Version 2.2 Copyright (C) Paul Johnston 1999 - 2009\n")
+    assert ("paj-md5", "2.2") in got("js/md5.js", md5)
+    # the same author's SHA-1 script is not md5.js
+    assert not got("js/sha1.js", "/*\n * A JavaScript implementation of the Secure Hash Algorithm, SHA-1, as defined"
+                                 "\n * in FIPS 180-1\n * Version 2.2 Copyright Paul Johnston 2000 - 2009.\n")
+    assert ("json2", "2011-10-19") in got("js/json2.js", "/*\n    http://www.JSON.org/json2.js\n    2011-10-19\n")
+    # no release stated: named without one
+    assert ("rgraph", None) in got("js/RGraph.line.js", "/**\n * | This file is part of the RGraph package - you")
+    assert ("excanvas", None) in got("js/excanvas.js", "  // set up externs\n  G_vmlCanvasManager = G_vmlCanvasManager_;")
+    # a page that only tests for ExplorerCanvas is not it
+    assert not got("js/page.js", "if (typeof G_vmlCanvasManager != 'undefined') G_vmlCanvasManager.initElement(c);")
+    assert ("crypto-js", None) in got("js/cryptoJS.min.js", "var CryptoJS=CryptoJS||function(f,t){var e=1}")
+    assert _purl_type("paj-md5") == "generic" and _purl_type("crypto-js") == "npm"

@@ -618,7 +618,7 @@
         },
         {
           "name": "truth:files",
-          "value": "@image:0x50040 (LZMA vmlinux)"
+          "value": "@image:0x50040 (LZMA vmlinux),etc_ro/wlan/RT5350_AP_1T1R_V1_0.bin"
         },
         {
           "name": "truth:version_basis",
@@ -789,6 +789,64 @@
         {
           "name": "truth:aliases",
           "value": "Video device ActiveX Control +Audio,aplug,xplugLite"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "libxml2",
+      "purl": "pkg:generic/libxml2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/ucp,sbin/udev"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image (early libxml API: xmlParseNamespace, xmlUpgradeOldNs)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libxml"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "matrixssl",
+      "purl": "pkg:generic/matrixssl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/alphapd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
         }
       ]
     }
