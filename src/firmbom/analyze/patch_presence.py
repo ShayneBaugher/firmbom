@@ -237,24 +237,31 @@ def functions(code_elf, sym_elf) -> tuple[dict[str, Fn], dict[str, str]]:
 class Index:
     """The sweep of one scanned file, per decoding mode: rows, constants and window hashes (built on demand)."""
 
-    def __init__(self, elf):
+    def __init__(self, elf, *more):
+        """The sweep of one file, or of several objects of one build (``more``): each object's addresses are moved
+        to a region of their own, so no window can run from one object into the next."""
         self.modes: dict[str, tuple[list[Row], list[int], list[int]]] = {}
         self._windows: dict[tuple[str, int], dict[int, list[int]]] = {}
+        self._asked: dict[tuple[str, int], set[int]] = {}
         self._prefix: dict[str, tuple[list[int], list[int]]] = {}
-        self.swept_bytes = 0
-        secs = _exec_sections(elf)
-        self.swept_bytes = sum(len(d) for _n, _a, d in secs)
+        files = (elf,) + more
+        self.swept_bytes = sum(len(d) for e in files for _n, _a, d in _exec_sections(e))
         if self.swept_bytes > MAX_SECTION_BYTES or not cf.available():
             return
-        bits = cf.word_bits(_arch_keys(elf)[0]) if _arch_keys(elf) else 32
-        span = cf.image_span(elf)
-        for mode in _arch_keys(elf):
+        keys = _arch_keys(elf)
+        if not keys:
+            return
+        bits = cf.word_bits(keys[0])
+        for mode in keys:
             rows: list[Row] = []
             pts: list[tuple[int, int]] = []
-            for _n, addr, data in secs:
-                rows += _sweep(addr, data, mode)
-                sec = cf.Section(addr=addr, data=data, loaded=True)
-                pts += [(a, v) for a, v in cf.section_constants(sec, mode) if cf.keep_value(v, bits, span)]
+            for i, e in enumerate(files):
+                base = i << 40
+                span = cf.image_span(e)
+                for _n, addr, data in _exec_sections(e):
+                    rows += [Row(r.addr + base, r.size, r.tid) for r in _sweep(addr, data, mode)]
+                    sec = cf.Section(addr=addr, data=data, loaded=True)
+                    pts += [(a + base, v) for a, v in cf.section_constants(sec, mode) if cf.keep_value(v, bits, span)]
             pts.sort()
             self.modes[mode] = (rows, [a for a, _v in pts], [v for _a, v in pts])
 
@@ -269,24 +276,33 @@ class Index:
             self._prefix[mode] = (ph, ps)
         return self._prefix[mode]
 
-    def _window_table(self, mode: str, k: int) -> dict[int, list[int]]:
-        key = (mode, k)
-        if key not in self._windows:
-            table: dict[int, list[int]] = {}
+    def prepare(self, fns: Iterable[Fn]) -> None:
+        """Window positions of the given functions only, one pass per (mode, length): memory stays proportional to
+        the functions asked for, not to the file (a whole library has a window per instruction and length)."""
+        want: dict[tuple[str, int], set[int]] = {}
+        for fn in fns:
+            if fn.mode in self.modes and fn.seq not in self._asked.get((fn.mode, fn.insns), set()):
+                want.setdefault((fn.mode, fn.insns), set()).add(fn.seq)
+        for (mode, k), hs in want.items():
             ph, _ps = self._prefix_of(mode)
-            n = len(ph) - 1
             pw = pow(_B, k, _M)
-            for i in range(n - k + 1):
+            table = self._windows.setdefault((mode, k), {})
+            for i in range(len(ph) - k):
                 h = (ph[i + k] - ph[i] * pw) % _M
-                table.setdefault(h, []).append(i)
-            self._windows[key] = table
-        return self._windows[key]
+                if h in hs:
+                    table.setdefault(h, []).append(i)
+            self._asked.setdefault((mode, k), set()).update(hs)
+
+    def _window_table(self, mode: str, k: int) -> dict[int, list[int]]:
+        return self._windows.setdefault((mode, k), {})
 
     def matches(self, fn: Fn) -> list[int]:
         """Addresses of the windows of the scanned file that are this function, exactly: same masked sequence,
         same size in bytes, same constants."""
         if fn.mode not in self.modes:
             return []
+        if fn.seq not in self._asked.get((fn.mode, fn.insns), set()):
+            self.prepare([fn])
         rows, c_addr, c_val = self.modes[fn.mode]
         _ph, ps = self._prefix_of(fn.mode)
         out = []
@@ -318,6 +334,10 @@ def judge(pairs: list[tuple[str, Fn, Fn | list[Fn]]], index: Index) -> dict:
         return {"decision": UNKNOWN, "detail": "the update changed no function both builds share",
                 "functions": []}
     states = []
+    everything = []
+    for _n, b, a in pairs:
+        everything += [b] + (list(a) if isinstance(a, (list, tuple)) else [a])
+    index.prepare(everything)
     for name, before, after in pairs:
         forms = list(after) if isinstance(after, (list, tuple)) else [after]
         mb = index.matches(before)

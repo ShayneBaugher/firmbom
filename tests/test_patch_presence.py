@@ -9,6 +9,7 @@ the linear sweep gives the same instructions whatever the chunk size.
 from __future__ import annotations
 
 import struct
+from pathlib import Path
 
 import pytest
 
@@ -17,6 +18,7 @@ from firmbom.analyze import patch_presence as pp
 from firmbom.weakness import elfmap
 
 needs_capstone = pytest.mark.skipif(not cf.HAVE_CAPSTONE, reason="capstone is not installed")
+ROOT = Path(__file__).resolve().parents[1]
 
 
 def _movabs(value: int) -> bytes:
@@ -150,6 +152,50 @@ def test_short_functions_are_not_fingerprinted():
     obj = elfmap.parse(_elf64_object([("tiny", b"\x48\xb8" + (0x123456789).to_bytes(8, "little") + b"\xc3")]))
     fns, skipped = pp.functions(obj, obj)
     assert "tiny" not in fns and skipped["tiny"] == "too short to identify"
+
+
+@needs_capstone
+def test_a_function_is_found_in_the_second_object_and_not_across_objects():
+    o1 = elfmap.parse(_elf64_object([("acme_a", BEFORE_B)]))
+    o2 = elfmap.parse(_elf64_object([("acme_b", AFTER_B)]))
+    fn_b = pp.functions(o2, o2)[0]["acme_b"]
+    assert pp.Index(o1, o2).matches(fn_b), "found in the second object"
+    # a function whose bytes are the first object's tail followed by the second's head matches nowhere
+    straddle = _elf64_object([("acme_c", BEFORE_B[: len(BEFORE_B) // 2] + AFTER_B[: len(AFTER_B) // 2])])
+    fn_c = pp.functions(elfmap.parse(straddle), elfmap.parse(straddle))[0].get("acme_c")
+    if fn_c is not None:
+        assert pp.Index(o1, o2).matches(fn_c) == []
+
+
+@needs_capstone
+def test_later_fixed_forms_count_as_fixed():
+    b, a, bf, af = _pair([("acme_parse", BEFORE_B)], [("acme_parse", AFTER_B)])
+    _b2, later, _bf2, later_f = _pair([("acme_parse", BEFORE_B)], [("acme_parse", THIRD_B)])
+    third = later_f["acme_parse"]
+    pairs = [("acme_parse", bf["acme_parse"], [af["acme_parse"], third])]
+    # the file is the later build: its form is one of the fixed forms, so the decision is fix_present
+    assert pp.judge(pairs, pp.Index(later))["decision"] == pp.FIX_PRESENT
+
+
+def test_changelog_cut_stops_at_the_fixed_version(tmp_path):
+    import importlib.util
+    import tarfile
+    spec = importlib.util.spec_from_file_location("bpp", ROOT / "tools" / "build_patch_pack.py")
+    bpp = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bpp)
+    text = ("acme (1.0-3) x; urgency=medium\n\n  * fix CVE-2099-0003.\n\n -- A <a@x> Mon, 1 Jan 2024 00:00:00 +0000\n\n"
+            "acme (1.0-2) x; urgency=medium\n\n  * fix CVE-2099-0002.\n\n -- A <a@x> Mon, 1 Jan 2024 00:00:00 +0000\n\n"
+            "acme (1.0-1) x; urgency=medium\n\n  * fix CVE-2099-0001.\n\n -- A <a@x> Mon, 1 Jan 2024 00:00:00 +0000\n\n"
+            "acme (1.0) unstable; urgency=low\n\n  * release.\n\n -- A <a@x> Mon, 1 Jan 2024 00:00:00 +0000\n")
+    src = tmp_path / "acme.debian.tar"
+    data = text.encode()
+    with tarfile.open(src, "w") as tf:
+        info = tarfile.TarInfo("acme-1.0/debian/changelog")
+        info.size = len(data)
+        import io
+        tf.addfile(info, io.BytesIO(data))
+    assert bpp.changelog_cves(src, "1.0", "1.0-2") == ["CVE-2099-0001", "CVE-2099-0002"]
+    assert bpp.changelog_cves(src, "1.0", "1.0-3") == ["CVE-2099-0001", "CVE-2099-0002", "CVE-2099-0003"]
 
 
 def test_load_rejects_another_format(tmp_path):

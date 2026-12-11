@@ -103,16 +103,22 @@ def load_side(deb: Path, dbg: Path, name_re: str) -> dict:
             "files": {"package": deb.name, "debug_package": dbg.name}}
 
 
-def changelog_cves(path: Path, from_version: str) -> list[str]:
-    """CVE ids named in the changelog entries newer than ``from_version`` (the source package's debian.tar)."""
+def changelog_cves(path: Path, from_version: str, fixed_in: str) -> list[str]:
+    """CVE ids named in the changelog entries after ``from_version`` up to and including ``fixed_in`` (the source
+    package's debian.tar may be a later release: its newer entries belong to later fixes, not to this pair)."""
     with tarfile.open(path, "r:*") as tf:
         m = next(x for x in tf.getmembers() if x.name.endswith("debian/changelog"))
         text = tf.extractfile(m).read().decode("utf-8", "replace")
     out: set[str] = set()
+    started = False
     for entry in re.split(r"\n(?=\S+ \(\S+\) )", text):
         head = re.match(r"\S+ \(([^)]+)\)", entry)
         if not head:
             continue
+        if not started:
+            if head.group(1) != fixed_in:
+                continue
+            started = True
         if head.group(1) == from_version:
             break
         out.update(re.findall(r"CVE-\d{4}-\d+", entry))
@@ -126,9 +132,14 @@ def _count(reasons: list[str]) -> dict[str, int]:
     return dict(sorted(out.items()))
 
 
-def entry_for(pair: dict, arch: str, spec: dict, dl: Path, use_chain: bool = True) -> dict:
+def entry_for(pair: dict, arch: str, spec: dict, dl: Path, use_chain: bool = True,
+              exclude: frozenset = frozenset()) -> dict:
+    """One pack entry. ``exclude`` holds GNU build-ids to leave out (leave-one-build-out): a before or fix build in
+    it makes the pair unavailable (ValueError), a later build in it is not added as a fixed form."""
     before = load_side(dl / spec["before"], dl / spec["before_dbg"], pair["name_re"])
     after = load_side(dl / spec["after"], dl / spec["after_dbg"], pair["name_re"])
+    if {before["build_id"], after["build_id"]} & exclude:
+        raise ValueError("a build of the pair is excluded")
     b_lib, a_lib = before["lib"], after["lib"]
     if (b_lib.machine, b_lib.bits, b_lib.big_endian) != (a_lib.machine, a_lib.bits, a_lib.big_endian):
         raise ValueError(f"{pair['source']} {arch}: the two builds differ in machine")
@@ -151,6 +162,8 @@ def entry_for(pair: dict, arch: str, spec: dict, dl: Path, use_chain: bool = Tru
         if not sides:
             continue
         side = load_side(dl / sides["package"], dl / sides["debug"], pair["name_re"])
+        if side["build_id"] in exclude:
+            continue
         if (side["lib"].machine, side["lib"].bits, side["lib"].big_endian) != (b_lib.machine, b_lib.bits,
                                                                               b_lib.big_endian):
             raise ValueError(f"{link['version']} {arch}: a different machine")
@@ -191,14 +204,21 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--report", type=Path, default=None, help="optional JSON report (self-tests, counts)")
     ap.add_argument("--no-chain", action="store_true",
                     help="only the fix pair: later builds of the same version are not added as fixed forms")
+    ap.add_argument("--arch", action="append", default=[], metavar="ARCH",
+                    help="only these Debian architectures (repeatable; default all)")
+    ap.add_argument("--exclude-build", action="append", default=[], metavar="BUILD_ID",
+                    help="leave this GNU build-id out of the pack (repeatable): leave-one-build-out")
     a = ap.parse_args(argv)
     spec = json.loads(SOURCES.read_text(encoding="utf-8"))
+    exclude = frozenset(x.lower() for x in a.exclude_build)
     entries, report = [], []
     for pair in spec["pairs"]:
-        pair = dict(pair, cves=changelog_cves(a.dl / pair["changelog"], pair["from"]))
+        pair = dict(pair, cves=changelog_cves(a.dl / pair["changelog"], pair["from"], pair["fixed_in"]))
         for arch, sides in sorted(pair["arches"].items()):
+            if a.arch and arch not in a.arch:
+                continue
             try:
-                e = entry_for(pair, arch, sides, a.dl, use_chain=not a.no_chain)
+                e = entry_for(pair, arch, sides, a.dl, use_chain=not a.no_chain, exclude=exclude)
             except (ValueError, OSError) as exc:
                 report.append({"id": f"{pair['source']}|{pair['fixed_in']}|{arch}", "error": str(exc)})
                 print(f"skip {pair['source']} {arch}: {exc}")

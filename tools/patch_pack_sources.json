@@ -1,62 +1,276 @@
 {
-  "_comment": "Fix pairs for tools/build_patch_pack.py. Paths are relative to the download root (--dl). Each pair is two builds of one source package at one upstream version: 'from' (before the fix) and 'fixed_in' (after). The CVE ids come from the debian/changelog of the 'changelog' source archive, the entries newer than 'from'. Binaries: snapshot.debian.org (before), deb.debian.org pool and debian-debug pool (after); see the manifest.json next to the files.",
-  "pairs": [
-    {
-      "source": "expat",
-      "name_re": "^libexpat\\.so\\.[0-9.]+$",
-      "soname": "libexpat.so",
-      "from": "2.5.0-1",
-      "fixed_in": "2.5.0-1+deb12u2",
-      "changelog": "expat/src/expat_2.5.0-1+deb12u2.debian.tar.xz",
-      "chain": [
-        {
-          "version": "2.5.0-1+deb12u3",
-          "arches": {
-            "amd64": {"package": "expat/chain/2.5.0-1+deb12u3/libexpat1_2.5.0-1+deb12u3_amd64.deb", "debug": "expat/chain/2.5.0-1+deb12u3/libexpat1-dbgsym_2.5.0-1+deb12u3_amd64.ddeb"},
-            "i386": {"package": "expat/chain/2.5.0-1+deb12u3/libexpat1_2.5.0-1+deb12u3_i386.deb", "debug": "expat/chain/2.5.0-1+deb12u3/libexpat1-dbgsym_2.5.0-1+deb12u3_i386.ddeb"}
-          }
-        },
-        {
-          "version": "2.5.0-1+deb12u4",
-          "arches": {
-            "amd64": {"package": "expat/chain/2.5.0-1+deb12u4/libexpat1_2.5.0-1+deb12u4_amd64.deb", "debug": "expat/chain/2.5.0-1+deb12u4/libexpat1-dbgsym_2.5.0-1+deb12u4_amd64.ddeb"},
-            "i386": {"package": "expat/chain/2.5.0-1+deb12u4/libexpat1_2.5.0-1+deb12u4_i386.deb", "debug": "expat/chain/2.5.0-1+deb12u4/libexpat1-dbgsym_2.5.0-1+deb12u4_i386.ddeb"}
-          }
-        },
-        {
-          "version": "2.5.0-1+deb12u5",
-          "arches": {
-            "amd64": {"package": "expat/chain/2.5.0-1+deb12u5/libexpat1_2.5.0-1+deb12u5_amd64.deb", "debug": "expat/chain/2.5.0-1+deb12u5/libexpat1-dbgsym_2.5.0-1+deb12u5_amd64.ddeb"},
-            "i386": {"package": "expat/chain/2.5.0-1+deb12u5/libexpat1_2.5.0-1+deb12u5_i386.deb", "debug": "expat/chain/2.5.0-1+deb12u5/libexpat1-dbgsym_2.5.0-1+deb12u5_i386.ddeb"}
-          }
-        }
-      ],
-      "arches": {
-        "amd64": {
-          "before": "expat/before/libexpat1_2.5.0-1_amd64.deb",
-          "before_dbg": "expat/before/libexpat1-dbgsym_2.5.0-1_amd64.ddeb",
-          "after": "expat/after/libexpat1_2.5.0-1+deb12u2_amd64.deb",
-          "after_dbg": "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_amd64.deb"
-        },
-        "i386": {
-          "before": "expat/before/libexpat1_2.5.0-1_i386.deb",
-          "before_dbg": "expat/before/libexpat1-dbgsym_2.5.0-1_i386.ddeb",
-          "after": "expat/after/libexpat1_2.5.0-1+deb12u2_i386.deb",
-          "after_dbg": "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_i386.deb"
-        },
-        "arm64": {
-          "before": "expat/before/libexpat1_2.5.0-1_arm64.deb",
-          "before_dbg": "expat/before/libexpat1-dbgsym_2.5.0-1_arm64.ddeb",
-          "after": "expat/after/libexpat1_2.5.0-1+deb12u2_arm64.deb",
-          "after_dbg": "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_arm64.deb"
-        },
-        "ppc64el": {
-          "before": "expat/before/libexpat1_2.5.0-1_ppc64el.deb",
-          "before_dbg": "expat/before/libexpat1-dbgsym_2.5.0-1_ppc64el.ddeb",
-          "after": "expat/after/libexpat1_2.5.0-1+deb12u2_ppc64el.deb",
-          "after_dbg": "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_ppc64el.deb"
-        }
-      }
-    }
-  ]
+    "_comment":  "Fix pairs for tools/build_patch_pack.py. Paths are relative to the download root (--dl). Each pair is two builds of one source package at one upstream version: \u0027from\u0027 (before the fix) and \u0027fixed_in\u0027 (after). The CVE ids come from the debian/changelog of the \u0027changelog\u0027 source archive, the entries newer than \u0027from\u0027. Binaries: snapshot.debian.org (before), deb.debian.org pool and debian-debug pool (after); see the manifest.json next to the files.",
+    "pairs":  [
+                  {
+                      "source":  "expat",
+                      "name_re":  "^libexpat\\.so\\.[0-9.]+$",
+                      "soname":  "libexpat.so",
+                      "from":  "2.5.0-1",
+                      "fixed_in":  "2.5.0-1+deb12u2",
+                      "changelog":  "expat/src/expat_2.5.0-1+deb12u2.debian.tar.xz",
+                      "chain":  [
+                                    {
+                                        "version":  "2.5.0-1+deb12u3",
+                                        "arches":  {
+                                                       "amd64":  {
+                                                                     "package":  "expat/chain/2.5.0-1+deb12u3/libexpat1_2.5.0-1+deb12u3_amd64.deb",
+                                                                     "debug":  "expat/chain/2.5.0-1+deb12u3/libexpat1-dbgsym_2.5.0-1+deb12u3_amd64.ddeb"
+                                                                 },
+                                                       "i386":  {
+                                                                    "package":  "expat/chain/2.5.0-1+deb12u3/libexpat1_2.5.0-1+deb12u3_i386.deb",
+                                                                    "debug":  "expat/chain/2.5.0-1+deb12u3/libexpat1-dbgsym_2.5.0-1+deb12u3_i386.ddeb"
+                                                                }
+                                                   }
+                                    },
+                                    {
+                                        "version":  "2.5.0-1+deb12u4",
+                                        "arches":  {
+                                                       "amd64":  {
+                                                                     "package":  "expat/chain/2.5.0-1+deb12u4/libexpat1_2.5.0-1+deb12u4_amd64.deb",
+                                                                     "debug":  "expat/chain/2.5.0-1+deb12u4/libexpat1-dbgsym_2.5.0-1+deb12u4_amd64.ddeb"
+                                                                 },
+                                                       "i386":  {
+                                                                    "package":  "expat/chain/2.5.0-1+deb12u4/libexpat1_2.5.0-1+deb12u4_i386.deb",
+                                                                    "debug":  "expat/chain/2.5.0-1+deb12u4/libexpat1-dbgsym_2.5.0-1+deb12u4_i386.ddeb"
+                                                                }
+                                                   }
+                                    },
+                                    {
+                                        "version":  "2.5.0-1+deb12u5",
+                                        "arches":  {
+                                                       "amd64":  {
+                                                                     "package":  "expat/chain/2.5.0-1+deb12u5/libexpat1_2.5.0-1+deb12u5_amd64.deb",
+                                                                     "debug":  "expat/chain/2.5.0-1+deb12u5/libexpat1-dbgsym_2.5.0-1+deb12u5_amd64.ddeb"
+                                                                 },
+                                                       "i386":  {
+                                                                    "package":  "expat/chain/2.5.0-1+deb12u5/libexpat1_2.5.0-1+deb12u5_i386.deb",
+                                                                    "debug":  "expat/chain/2.5.0-1+deb12u5/libexpat1-dbgsym_2.5.0-1+deb12u5_i386.ddeb"
+                                                                }
+                                                   }
+                                    }
+                                ],
+                      "arches":  {
+                                     "amd64":  {
+                                                   "before":  "expat/before/libexpat1_2.5.0-1_amd64.deb",
+                                                   "before_dbg":  "expat/before/libexpat1-dbgsym_2.5.0-1_amd64.ddeb",
+                                                   "after":  "expat/after/libexpat1_2.5.0-1+deb12u2_amd64.deb",
+                                                   "after_dbg":  "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_amd64.deb"
+                                               },
+                                     "i386":  {
+                                                  "before":  "expat/before/libexpat1_2.5.0-1_i386.deb",
+                                                  "before_dbg":  "expat/before/libexpat1-dbgsym_2.5.0-1_i386.ddeb",
+                                                  "after":  "expat/after/libexpat1_2.5.0-1+deb12u2_i386.deb",
+                                                  "after_dbg":  "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_i386.deb"
+                                              },
+                                     "arm64":  {
+                                                   "before":  "expat/before/libexpat1_2.5.0-1_arm64.deb",
+                                                   "before_dbg":  "expat/before/libexpat1-dbgsym_2.5.0-1_arm64.ddeb",
+                                                   "after":  "expat/after/libexpat1_2.5.0-1+deb12u2_arm64.deb",
+                                                   "after_dbg":  "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_arm64.deb"
+                                               },
+                                     "ppc64el":  {
+                                                     "before":  "expat/before/libexpat1_2.5.0-1_ppc64el.deb",
+                                                     "before_dbg":  "expat/before/libexpat1-dbgsym_2.5.0-1_ppc64el.ddeb",
+                                                     "after":  "expat/after/libexpat1_2.5.0-1+deb12u2_ppc64el.deb",
+                                                     "after_dbg":  "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_ppc64el.deb"
+                                                 }
+                                 }
+                  },
+                  {
+                      "source":  "sqlite3",
+                      "name_re":  "^libsqlite3\\.so\\.0\\.[0-9.]+$",
+                      "soname":  "libsqlite3.so",
+                      "from":  "3.40.1-2",
+                      "fixed_in":  "3.40.1-2+deb12u1",
+                      "changelog":  "sqlite3/src/sqlite3_3.40.1-2+deb12u2.debian.tar.xz",
+                      "arches":  {
+                                     "amd64":  {
+                                                   "before":  "sqlite3/before/libsqlite3-0_3.40.1-2_amd64.deb",
+                                                   "before_dbg":  "sqlite3/before/libsqlite3-0-dbgsym_3.40.1-2_amd64.ddeb",
+                                                   "after":  "sqlite3/fix/libsqlite3-0_3.40.1-2+deb12u1_amd64.deb",
+                                                   "after_dbg":  "sqlite3/fix/libsqlite3-0-dbgsym_3.40.1-2+deb12u1_amd64.ddeb"
+                                               },
+                                     "i386":  {
+                                                  "before":  "sqlite3/before/libsqlite3-0_3.40.1-2_i386.deb",
+                                                  "before_dbg":  "sqlite3/before/libsqlite3-0-dbgsym_3.40.1-2_i386.ddeb",
+                                                  "after":  "sqlite3/fix/libsqlite3-0_3.40.1-2+deb12u1_i386.deb",
+                                                  "after_dbg":  "sqlite3/fix/libsqlite3-0-dbgsym_3.40.1-2+deb12u1_i386.ddeb"
+                                              },
+                                     "arm64":  {
+                                                   "before":  "sqlite3/before/libsqlite3-0_3.40.1-2_arm64.deb",
+                                                   "before_dbg":  "sqlite3/before/libsqlite3-0-dbgsym_3.40.1-2_arm64.ddeb",
+                                                   "after":  "sqlite3/fix/libsqlite3-0_3.40.1-2+deb12u1_arm64.deb",
+                                                   "after_dbg":  "sqlite3/fix/libsqlite3-0-dbgsym_3.40.1-2+deb12u1_arm64.ddeb"
+                                               }
+                                 }
+                  },
+                  {
+                      "source":  "sqlite3",
+                      "name_re":  "^libsqlite3\\.so\\.0\\.[0-9.]+$",
+                      "soname":  "libsqlite3.so",
+                      "from":  "3.40.1-2+deb12u1",
+                      "fixed_in":  "3.40.1-2+deb12u2",
+                      "changelog":  "sqlite3/src/sqlite3_3.40.1-2+deb12u2.debian.tar.xz",
+                      "arches":  {
+                                     "amd64":  {
+                                                   "before":  "sqlite3/fix/libsqlite3-0_3.40.1-2+deb12u1_amd64.deb",
+                                                   "before_dbg":  "sqlite3/fix/libsqlite3-0-dbgsym_3.40.1-2+deb12u1_amd64.ddeb",
+                                                   "after":  "sqlite3/chain/3.40.1-2+deb12u2/libsqlite3-0_3.40.1-2+deb12u2_amd64.deb",
+                                                   "after_dbg":  "sqlite3/chain/3.40.1-2+deb12u2/libsqlite3-0-dbgsym_3.40.1-2+deb12u2_amd64.ddeb"
+                                               },
+                                     "i386":  {
+                                                  "before":  "sqlite3/fix/libsqlite3-0_3.40.1-2+deb12u1_i386.deb",
+                                                  "before_dbg":  "sqlite3/fix/libsqlite3-0-dbgsym_3.40.1-2+deb12u1_i386.ddeb",
+                                                  "after":  "sqlite3/chain/3.40.1-2+deb12u2/libsqlite3-0_3.40.1-2+deb12u2_i386.deb",
+                                                  "after_dbg":  "sqlite3/chain/3.40.1-2+deb12u2/libsqlite3-0-dbgsym_3.40.1-2+deb12u2_i386.ddeb"
+                                              },
+                                     "arm64":  {
+                                                   "before":  "sqlite3/fix/libsqlite3-0_3.40.1-2+deb12u1_arm64.deb",
+                                                   "before_dbg":  "sqlite3/fix/libsqlite3-0-dbgsym_3.40.1-2+deb12u1_arm64.ddeb",
+                                                   "after":  "sqlite3/chain/3.40.1-2+deb12u2/libsqlite3-0_3.40.1-2+deb12u2_arm64.deb",
+                                                   "after_dbg":  "sqlite3/chain/3.40.1-2+deb12u2/libsqlite3-0-dbgsym_3.40.1-2+deb12u2_arm64.ddeb"
+                                               }
+                                 }
+                  },
+                  {
+                      "source":  "libxml2",
+                      "name_re":  "^libxml2\\.so\\.2\\.[0-9.]+$",
+                      "soname":  "libxml2.so",
+                      "from":  "2.9.14+dfsg-1.3~deb12u1",
+                      "fixed_in":  "2.9.14+dfsg-1.3~deb12u2",
+                      "changelog":  "libxml2/src/libxml2_2.9.14+dfsg-1.3~deb12u6.debian.tar.xz",
+                      "arches":  {
+                                     "amd64":  {
+                                                   "before":  "libxml2/fix/libxml2_2.9.14+dfsg-1.3~deb12u1_amd64.deb",
+                                                   "before_dbg":  "libxml2/fix/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u1_amd64.ddeb",
+                                                   "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2_2.9.14+dfsg-1.3~deb12u2_amd64.deb",
+                                                   "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u2_amd64.ddeb"
+                                               },
+                                     "i386":  {
+                                                  "before":  "libxml2/fix/libxml2_2.9.14+dfsg-1.3~deb12u1_i386.deb",
+                                                  "before_dbg":  "libxml2/fix/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u1_i386.ddeb",
+                                                  "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2_2.9.14+dfsg-1.3~deb12u2_i386.deb",
+                                                  "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u2_i386.ddeb"
+                                              },
+                                     "arm64":  {
+                                                   "before":  "libxml2/fix/libxml2_2.9.14+dfsg-1.3~deb12u1_arm64.deb",
+                                                   "before_dbg":  "libxml2/fix/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u1_arm64.ddeb",
+                                                   "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2_2.9.14+dfsg-1.3~deb12u2_arm64.deb",
+                                                   "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u2_arm64.ddeb"
+                                               }
+                                 }
+                  },
+                  {
+                      "source":  "libxml2",
+                      "name_re":  "^libxml2\\.so\\.2\\.[0-9.]+$",
+                      "soname":  "libxml2.so",
+                      "from":  "2.9.14+dfsg-1.3~deb12u2",
+                      "fixed_in":  "2.9.14+dfsg-1.3~deb12u3",
+                      "changelog":  "libxml2/src/libxml2_2.9.14+dfsg-1.3~deb12u6.debian.tar.xz",
+                      "arches":  {
+                                     "amd64":  {
+                                                   "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2_2.9.14+dfsg-1.3~deb12u2_amd64.deb",
+                                                   "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u2_amd64.ddeb",
+                                                   "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2_2.9.14+dfsg-1.3~deb12u3_amd64.deb",
+                                                   "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u3_amd64.ddeb"
+                                               },
+                                     "i386":  {
+                                                  "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2_2.9.14+dfsg-1.3~deb12u2_i386.deb",
+                                                  "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u2_i386.ddeb",
+                                                  "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2_2.9.14+dfsg-1.3~deb12u3_i386.deb",
+                                                  "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u3_i386.ddeb"
+                                              },
+                                     "arm64":  {
+                                                   "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2_2.9.14+dfsg-1.3~deb12u2_arm64.deb",
+                                                   "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u2/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u2_arm64.ddeb",
+                                                   "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2_2.9.14+dfsg-1.3~deb12u3_arm64.deb",
+                                                   "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u3_arm64.ddeb"
+                                               }
+                                 }
+                  },
+                  {
+                      "source":  "libxml2",
+                      "name_re":  "^libxml2\\.so\\.2\\.[0-9.]+$",
+                      "soname":  "libxml2.so",
+                      "from":  "2.9.14+dfsg-1.3~deb12u3",
+                      "fixed_in":  "2.9.14+dfsg-1.3~deb12u4",
+                      "changelog":  "libxml2/src/libxml2_2.9.14+dfsg-1.3~deb12u6.debian.tar.xz",
+                      "arches":  {
+                                     "amd64":  {
+                                                   "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2_2.9.14+dfsg-1.3~deb12u3_amd64.deb",
+                                                   "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u3_amd64.ddeb",
+                                                   "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2_2.9.14+dfsg-1.3~deb12u4_amd64.deb",
+                                                   "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u4_amd64.ddeb"
+                                               },
+                                     "i386":  {
+                                                  "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2_2.9.14+dfsg-1.3~deb12u3_i386.deb",
+                                                  "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u3_i386.ddeb",
+                                                  "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2_2.9.14+dfsg-1.3~deb12u4_i386.deb",
+                                                  "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u4_i386.ddeb"
+                                              },
+                                     "arm64":  {
+                                                   "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2_2.9.14+dfsg-1.3~deb12u3_arm64.deb",
+                                                   "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u3/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u3_arm64.ddeb",
+                                                   "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2_2.9.14+dfsg-1.3~deb12u4_arm64.deb",
+                                                   "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u4_arm64.ddeb"
+                                               }
+                                 }
+                  },
+                  {
+                      "source":  "libxml2",
+                      "name_re":  "^libxml2\\.so\\.2\\.[0-9.]+$",
+                      "soname":  "libxml2.so",
+                      "from":  "2.9.14+dfsg-1.3~deb12u4",
+                      "fixed_in":  "2.9.14+dfsg-1.3~deb12u5",
+                      "changelog":  "libxml2/src/libxml2_2.9.14+dfsg-1.3~deb12u6.debian.tar.xz",
+                      "arches":  {
+                                     "amd64":  {
+                                                   "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2_2.9.14+dfsg-1.3~deb12u4_amd64.deb",
+                                                   "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u4_amd64.ddeb",
+                                                   "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2_2.9.14+dfsg-1.3~deb12u5_amd64.deb",
+                                                   "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u5_amd64.ddeb"
+                                               },
+                                     "i386":  {
+                                                  "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2_2.9.14+dfsg-1.3~deb12u4_i386.deb",
+                                                  "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u4_i386.ddeb",
+                                                  "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2_2.9.14+dfsg-1.3~deb12u5_i386.deb",
+                                                  "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u5_i386.ddeb"
+                                              },
+                                     "arm64":  {
+                                                   "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2_2.9.14+dfsg-1.3~deb12u4_arm64.deb",
+                                                   "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u4/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u4_arm64.ddeb",
+                                                   "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2_2.9.14+dfsg-1.3~deb12u5_arm64.deb",
+                                                   "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u5_arm64.ddeb"
+                                               }
+                                 }
+                  },
+                  {
+                      "source":  "libxml2",
+                      "name_re":  "^libxml2\\.so\\.2\\.[0-9.]+$",
+                      "soname":  "libxml2.so",
+                      "from":  "2.9.14+dfsg-1.3~deb12u5",
+                      "fixed_in":  "2.9.14+dfsg-1.3~deb12u6",
+                      "changelog":  "libxml2/src/libxml2_2.9.14+dfsg-1.3~deb12u6.debian.tar.xz",
+                      "arches":  {
+                                     "amd64":  {
+                                                   "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2_2.9.14+dfsg-1.3~deb12u5_amd64.deb",
+                                                   "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u5_amd64.ddeb",
+                                                   "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u6/libxml2_2.9.14+dfsg-1.3~deb12u6_amd64.deb",
+                                                   "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u6/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u6_amd64.ddeb"
+                                               },
+                                     "i386":  {
+                                                  "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2_2.9.14+dfsg-1.3~deb12u5_i386.deb",
+                                                  "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u5_i386.ddeb",
+                                                  "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u6/libxml2_2.9.14+dfsg-1.3~deb12u6_i386.deb",
+                                                  "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u6/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u6_i386.ddeb"
+                                              },
+                                     "arm64":  {
+                                                   "before":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2_2.9.14+dfsg-1.3~deb12u5_arm64.deb",
+                                                   "before_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u5/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u5_arm64.ddeb",
+                                                   "after":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u6/libxml2_2.9.14+dfsg-1.3~deb12u6_arm64.deb",
+                                                   "after_dbg":  "libxml2/chain/2.9.14+dfsg-1.3~deb12u6/libxml2-dbgsym_2.9.14+dfsg-1.3~deb12u6_arm64.ddeb"
+                                               }
+                                 }
+                  }
+              ]
 }
