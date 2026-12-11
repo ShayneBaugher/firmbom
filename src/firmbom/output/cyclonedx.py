@@ -54,6 +54,7 @@ TECHNIQUE = {
     "linker-map": "manifest-analysis",
     "vxworks": "binary-analysis",
     "package-file": "manifest-analysis",
+    "debian": "manifest-analysis",  # debian:changelog: a source package's own changelog
     "a2l": "manifest-analysis",
     "firmware-header": "binary-analysis",
     "arxml": "manifest-analysis",
