@@ -270,7 +270,8 @@ def bare_versions(strings) -> dict[str, str]:
 
 
 def named_releases(name: str, strings) -> set[str]:
-    """Three-part releases a string states right after the project's name ("libssh2_1.6.0", "libssh2 1.6.0",`n    "libssh2/1.6.0"; a two-part number after the name is often a feature level, "acme 1.1 extension")."""
+    """Three-part releases a string states right after the project's name ("libssh2_1.6.0", "libssh2 1.6.0",
+    "libssh2/1.6.0"; a two-part number after the name is often a feature level, "acme 1.1 extension")."""
     rx = re.compile(r"(?<![A-Za-z0-9])" + re.escape(name) + r"[ _/-]v?(\d+\.\d+\.\d+(?:\.\d+)?)(?![\d.])", re.I)
     return {m.group(1) for _off, text in strings if name.lower() in text.lower() for m in rx.finditer(text)}
 

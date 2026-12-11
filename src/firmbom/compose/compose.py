@@ -2634,7 +2634,9 @@ class Composer:
                 continue
             taken = {f: o for f in c.files for o in by_file.get(f, ())
                      if o is not c and o.group_key != c.group_key and _norm(o.name) != _norm(c.name)
-                     and versions_agree(o.version, c.version) and not same_project(o, c)}
+                     and o.version.strip().lower() == c.version.strip().lower() and not same_project(o, c)}
+            # (the very release string: OpenSSL's "1.0.2a" in dcd is not protobuf-c's literal "1.0.2", though the
+            # two agree as a less and a more precise form of one release elsewhere)
             if not taken:
                 continue
             # the file is the other project's: the features shared with it (nghttp3's code beside nghttp2's,

@@ -76,6 +76,18 @@ def test_a_literal_another_project_states_in_the_file_is_not_the_fingerprints_re
     assert owner == {n3: ("nghttp3", "1.8.0"), n2: ("nghttp2", "1.64.0")}
 
 
+def test_another_projects_more_precise_release_is_not_the_literal():
+    # Asus RT-AC68U usr/sbin/dcd: protobuf-c's "1.0.2" beside OpenSSL's "1.0.2a"
+    from firmbom.compose.compose import Composer
+    from firmbom.model import Candidate
+    dcd = "/usr/sbin/dcd"
+    pb = Candidate(name="protobuf-c", version="1.0.2", files=[dcd], group_key="sig:protobuf_c",
+                   properties={"firmbom:version_basis": "fingerprint-and-version-string"})
+    ossl = Candidate(name="openssl", version="1.0.2a", files=[dcd], group_key="sig:openssl")
+    assert Composer._drop_other_projects_literals([pb, ossl]) == []
+    assert pb.version == "1.0.2" and pb.files == [dcd]
+
+
 def test_the_files_own_package_or_project_does_not_take_the_literal_away():
     from firmbom.analyze.view import ScanView
     from firmbom.compose.compose import Composer
