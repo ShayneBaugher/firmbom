@@ -206,3 +206,8 @@ def test_gnu_downloads_fall_back_to_the_mirror_network():
     assert sf.mirror_urls("https://ftp.gnu.org/gnu/bc/bc-1.07.tar.gz") == [
         "https://ftp.gnu.org/gnu/bc/bc-1.07.tar.gz", "https://ftpmirror.gnu.org/gnu/bc/bc-1.07.tar.gz"]
     assert sf.mirror_urls("https://zlib.net/zlib-1.3.tar.gz") == ["https://zlib.net/zlib-1.3.tar.gz"]
+
+
+def test_null_preprocessor_directives_do_not_recurse():
+    strs, _ = sf.scan_c('#\n# 12 "file.c"\n#  \nconst char *m = "null directives around this literal";\n')
+    assert "null directives around this literal" in strs

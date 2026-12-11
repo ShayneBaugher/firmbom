@@ -130,7 +130,8 @@ def scan_c(text: str) -> tuple[list[str], list[str]]:
                 break
             directive = text[i:e]
             if not re.match(r"#\s*(include|import|pragma|error|warning|line)\b", directive):
-                s, _ = scan_c(re.sub(r"^#\s*\w+\s*", "", directive).replace("\\\n", " "))
+                # \w* (not \w+): a null directive ("#" alone, "# 12") is stripped too, so the body always shrinks
+                s, _ = scan_c(re.sub(r"^#\s*\w*\s*", "", directive).replace("\\\n", " "))
                 strings.extend(s)
             i = e
             continue
@@ -218,7 +219,11 @@ def tarball_keys(path: Path) -> set[int]:
             if f is None:
                 continue
             text = f.read().decode("utf-8", "replace")
-            strs, funcs = scan_c(text)
+            try:
+                strs, funcs = scan_c(text)
+            except (RecursionError, ValueError) as e:  # one file the tokenizer cannot read is skipped, not fatal
+                print(f"  skipped {path.name}:{m.name}: {type(e).__name__}", flush=True)
+                continue
             for s in strs:
                 v = normalize_string(s)
                 if v is not None:
