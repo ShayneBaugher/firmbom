@@ -200,3 +200,16 @@ def test_static_library_member_takes_the_archive_hint_and_siblings_join(tmp_path
     r = scan(img, tmp_path / "w", isolate=False)
     named = [(c.name, c.version) for c in r.components if "lzo" in c.name]
     assert named == [("lzo", "2.06")], [(c.name, c.version, c.files) for c in r.components]
+
+
+def test_whole_unknown_blob_is_reported_unexplained_not_a_crash(tmp_path: Path):
+    """ESP-AT's factory image: a partition of no known format has no gap record (the whole blob is the gap); the
+    scan used to stop with KeyError 'gap_bytes' while building its image list."""
+    import random
+
+    rnd = random.Random(1)
+    blob = tmp_path / "blob.bin"
+    blob.write_bytes(bytes(rnd.getrandbits(8) for _ in range(300000)))
+    r = scan(blob, tmp_path / "w", isolate=False)
+    (img,) = [i for i in r.images if i["path"] == "blob.bin"]
+    assert img["unexplained_bytes"] == 300000 and [tuple(g) for g in img["gaps"]] == [(0, 300000)]

@@ -62,6 +62,11 @@ MIN_DISTINCT_WEIGHT = 8.0
 # it is a lead (tiers.py: binary:fingerprint-shared). Among candidates a project with its own features is preferred
 # to one whose whole match is shared, so a family's shared strings cannot hide the member that owns them.
 MIN_UNIQUE_FEATURES = 3
+# A project reached by less than WEAK_COVERAGE of its largest release is reported only on at least
+# WEAK_UNIQUE_FEATURES features of its own: closed-source vendor firmware (bench/closed-source) held libmicrohttpd at
+# coverage 0.06 on 3-4 features in four unrelated programs (reason phrases and "Authorization").
+WEAK_COVERAGE = 0.10
+WEAK_UNIQUE_FEATURES = 10
 _PLAIN_PHRASE = re.compile(r"[A-Za-z]+(?:[ \-][A-Za-z]+)*")
 MAX_QUOTES = 3
 
@@ -342,8 +347,12 @@ def _sightings(view, facts, pack: Pack, keep: frozenset[str] | None = None) -> l
         found = _identify(pack, feats)
         if found is None:
             continue
-        paths = sorted({n.path for n in nodes})
         bare = bare_versions(facts.strings(node))
+        if found[1] < WEAK_COVERAGE and found[6] < WEAK_UNIQUE_FEATURES and not any(v in found[4] for v in bare):
+            # a resemblance of a few strings in a large project is no embedded copy of it (unless the binary also
+            # states one of the releases the features allow: zlib 1.2.8 in a kernel module)
+            continue
+        paths = sorted({n.path for n in nodes})
         entries.append((_candidate(pack, paths, paths[0], feats, found, bare), found[1]))
     return entries
 

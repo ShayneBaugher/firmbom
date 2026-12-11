@@ -707,6 +707,37 @@ def _is_exact(comp: "_Comp") -> bool:
     return any(e.method == "known-file" or e.method.startswith("package-db") for e in comp.evidence)
 
 
+def _fingerprint_only(x: "Candidate | _Comp") -> bool:
+    """A sighting made by feature fingerprints (it names a project, but not a release). A component keeps the mark
+    when other sightings of the same project joined it (a signature's sighting of its library file); the mark
+    goes when the fingerprint evidence does (``_recount``)."""
+    return x.properties.get("firmbom:fingerprint") == "true"
+
+
+def _identified_by_more(c: "_Comp") -> bool:
+    """A component some other kind of sighting names too (a signature, a package record, a version string), not
+    a fingerprint sighting alone."""
+    return not _fingerprint_only(c) or any(not e.method.startswith("binary:fingerprint:") for e in c.evidence)
+
+
+def _same_upstream(a: "_Comp", b: "_Comp") -> bool:
+    """Two components of one upstream project: the same CPE vendor and product (libxtables, a part of the
+    netfilter iptables source, is "netfilter:iptables" like iptables itself)."""
+    def vp(c: "_Comp") -> tuple[str, str] | None:
+        # (a full CPE name "cpe:2.3:a:vendor:product:...", or the signature pack's "vendor:product")
+        parts = (c.cpe or "").split(":")
+        if parts[0] == "cpe":
+            parts = parts[3:]
+        return (parts[0], parts[1]) if len(parts) > 1 and parts[0] and parts[1] not in ("", "*") else None
+    x, y = vp(a), vp(b)
+    return x is not None and x == y
+
+
+# A fingerprint sighting whose coverage of its project is below this is a weak resemblance (HTTP reason phrases,
+# option names): on a file another component already names it adds nothing (libmicrohttpd in lighttpd).
+WEAK_FINGERPRINT = 0.15
+
+
 def _evidence_file(e: Evidence) -> str:
     """The file an evidence item is located in ("path#0x<offset>" or "path")."""
     return (e.location or "").split("#0x", 1)[0]
@@ -848,6 +879,8 @@ class Composer:
             for c in lst:
                 if c.properties.get("firmbom:identity_basis") == "header-instantiation":
                     continue  # headers compiled into this program: another file's release is not this one's
+                if _fingerprint_only(c):
+                    continue  # a fingerprint names the project only: a sibling's release is not read into it
                 if not c.version and c.files and self._in_code(c) and not release_file and \
                         not any(file_relates(c, f) for f in c.files):
                     continue  # a copy compiled into another program: the system library's release is not its own
@@ -882,6 +915,8 @@ class Composer:
         self._derived_ownership(listed=True)  # again: sources placed in step 3 (a jar named by its own manifest)
         self._members_leave_build_groups()
         self._yield_to_exact()  # W4: a generic sighting never keeps a file an exact identity names
+        self._yield_fingerprints()
+        self._read_fingerprint_releases()
         # 4. unattributed executables
         self._proprietary()
         for f, labels in self.file_compilers.items():
@@ -1174,6 +1209,139 @@ class Composer:
                 self._recount(g)
                 if g.key not in self.comps:
                     break
+
+    def _yield_fingerprints(self) -> None:
+        """A fingerprint sighting claims the files nothing else names. It gives up a file that
+        (a) another identified component of the same project holds (openssl's 1.0.2a copy found by its version
+            string beside the fingerprint of OpenSSL in the same file),
+        (b) is a library named for the sighted project that another identified component owns or lists as its
+            member (Debian's iptables package ships libxtables.so.10; a kernel module is no member file of
+            "zlib" for being listed by the kernel's signature, so only a file named for the project counts), or
+        (c) is not named for the sighted project, when the fingerprint is a weak resemblance (coverage below
+            WEAK_FINGERPRINT): a few shared strings make no embedded copy (libxtables in the iptables program,
+            libmicrohttpd in lighttpd), and the file is left to the project that ships it.
+        A sighting left with no file is removed. A fingerprint on a file nothing else names, or a strong one in
+        another project's file (a static copy of readline in bash), stays."""
+        from ..analyze.signatures import get_database
+        db = get_database()
+        sightings = [g for g in sorted(self.comps.values(), key=lambda c: str(c.key))
+                     if _fingerprint_only(g)]
+        if not sightings:
+            return
+        identified = [h for h in self.comps.values() if _identified_by_more(h) and h.type != "cryptographic-asset"]
+        for g in sightings:
+            if g.key not in self.comps:
+                continue
+            try:
+                weak = float(g.properties.get("firmbom:fingerprint_score", "1")) < WEAK_FINGERPRINT
+            except ValueError:
+                weak = False
+            # a release the binary states and the features allow is a second reading: not a weak resemblance
+            stated = g.properties.get("firmbom:version_basis", "").startswith("fingerprint-and-version-string")
+            weak = weak and not stated
+            # files another kind of sighting also names (a signature's sighting merged into this component) stay
+            solid = {_evidence_file(e) for e in g.evidence if not e.method.startswith("binary:fingerprint:")}
+            give_up: set[str] = set()
+            files = sorted(g.files | {_evidence_file(e) for e in g.evidence})
+            for f in files:
+                if f in solid:
+                    continue
+                named = file_relates(Candidate(name=g.name), f)
+                if not named and not weak and not stated and 1 < len(files) <= 200:
+                    # the sighting's coverage is its best file's; this file alone may be a weak resemblance
+                    # (the iptables program beside the libxtables library)
+                    from ..analyze.detectors import fingerprints
+                    try:
+                        own = fingerprints.reidentify(self.view, self.facts, [f], g.name)
+                        file_weak = not own or float(
+                            own[0].properties.get("firmbom:fingerprint_score", "1")) < WEAK_FINGERPRINT
+                    except Exception:  # noqa: BLE001 - the file's own coverage is unknown: the sighting's stands
+                        file_weak = False
+                    if file_weak:
+                        give_up.add(f)
+                        continue
+                if weak and not named:
+                    give_up.add(f)
+                    continue
+                holder = self.comps.get(self.file_owner.get(f))
+                if named and holder is not None and holder is not g and _identified_by_more(holder) \
+                        and holder.type != "cryptographic-asset":
+                    give_up.add(f)
+                    continue
+                for h in identified:
+                    if h is g:
+                        continue
+                    if (names_match(g.name, h) or _same_upstream(g, h)) and (
+                            f in h.files or any(_evidence_file(e) == f for e in h.evidence)):
+                        give_up.add(f)
+                        break
+                    sig = db.signatures.get(h.group_key[4:]) if h.group_key.startswith("sig:") else None
+                    if sig is not None and sig.members and not names_match(g.name, h) \
+                            and self._is_member_file(sig, f) and named:
+                        give_up.add(f)
+                        break
+            if not give_up:
+                continue
+            g.files -= give_up
+            g.evidence = [ev for ev in g.evidence if _evidence_file(ev) not in give_up]
+            for f in give_up:
+                if self.file_owner.get(f) == g.key:
+                    del self.file_owner[f]
+            self._recount(g)
+
+    def _read_fingerprint_releases(self) -> None:
+        """A fingerprint names the project, not its release (the pack holds one distribution's releases). When the
+        project's own strings state the release beside its name ("SSH-2.0-libssh2_1.6.0"), the sighting has that
+        release: what the binary says outranks a feature count."""
+        for g in sorted(self.comps.values(), key=lambda c: str(c.key)):
+            if g.version or not g.files or not _fingerprint_only(g) or g.key not in self.comps:
+                continue
+            labels = [g.name]
+            for f in sorted(g.files)[:20]:
+                n = self.nodes_by_path.get(f)
+                so = (self.facts.elf(n) or {}).get("soname") if n is not None and n.fmt == "elf" else None
+                for alt in (_stem(so) if so else None, _stem(f.rsplit("/", 1)[-1])):
+                    if alt and alt not in labels:
+                        labels.append(alt)
+            found: tuple[str, str, str] | None = None
+            for f in sorted(g.files)[:20]:
+                n = self.nodes_by_path.get(f)
+                if n is None or (n.size or 0) >= (256 << 20):
+                    continue
+                strs = [s for _, s in self.facts.strings(n)][:200000]
+                for lab in labels:
+                    v = self._guess_version(lab, strs)
+                    if v:
+                        quote = next((s for s in strs if v in s and lab.split("-", 1)[0].lower() in s.lower()), "")
+                        found = (v, f, quote[:200])
+                        break
+                if found:
+                    break
+            method, basis, why = "version-string", "version-string", \
+                "release stated next to the project's name in its strings"
+            if found is None:
+                # the library files' own names state one release the features allow (libmbedtls.so.2.13.0)
+                allowed = set(g.properties.get("firmbom:possible_versions", "").split(","))
+                named = {m.group(1): f for f in sorted(g.files) for m in [_SO_FULL_RELEASE.search(f)] if m}
+                if len(named) != 1 or next(iter(named)) not in allowed:
+                    continue
+                v = next(iter(named))
+                found = (v, named[v], named[v].rsplit("/", 1)[-1])
+                method, basis, why = "filename-version", "library file name", \
+                    "release in the file name of the project's library, one the features allow"
+            version, path, quote = found
+            old, new = g.key, (g.group_key, version)
+            g.version = version
+            g.properties["firmbom:version_basis"] = basis
+            g.evidence.append(Evidence(method, why, location=path, quote=quote, confidence=0.5))
+            twin = self.comps.get(new)
+            if twin is not None and twin is not g:
+                self._fold(twin, g)
+            else:
+                del self.comps[old]
+                g.key = new
+                self.comps[new] = g
+            self._redirect({old: new})
 
     def _recount(self, g: "_Comp") -> None:
         """Recount a generic sighting from the evidence it keeps (see ``_yield_to_exact``)."""

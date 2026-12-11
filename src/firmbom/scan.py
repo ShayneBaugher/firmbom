@@ -617,7 +617,9 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
             **({"deep_extraction": attempts} if attempts else {}),
             **({"extraction_tool": tool, "offset": node.meta["offset"], "source_length": node.meta["source_length"]}
                if tool else {}),
-            **({"unexplained_bytes": node.meta["gap_bytes"], "gaps": node.meta["gaps"]} if has_gap else {}),
+            # a whole unknown blob has no gap record: all of its bytes are the unexplained ones
+            **({"unexplained_bytes": node.meta.get("gap_bytes", node.size or 0),
+                "gaps": node.meta.get("gaps", [(0, node.size or 0)])} if has_gap else {}),
             **({"executables": executable_counts[node.path], "executables_attributed": attributed_counts[node.path]}
                if node.path in roots else {}),
         })
