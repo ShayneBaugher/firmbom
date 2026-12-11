@@ -13,12 +13,12 @@ from test_closed_corpus_signatures import _found
 
 PROGRAMS = [
     # (component, path, strings of the program's own)
-    ("qca-wifi-tools", "usr/sbin/wifitool", b"usage: wifitool athX cmd args\x00usage: wifitool athX acsreport\x00"),
-    ("qca-wifi-tools", "usr/sbin/wlanconfig",
+    ("qca-lsdk-wlan", "usr/sbin/wifitool", b"usage: wifitool athX cmd args\x00usage: wifitool athX acsreport\x00"),
+    ("qca-lsdk-wlan", "usr/sbin/wlanconfig",
      b"usage: wlanconfig athX create wlandev wifiX\x00usage: wlanconfig athX destroy\x00"),
-    ("qca-wifi-tools", "usr/sbin/apstats",
+    ("qca-lsdk-wlan", "usr/sbin/apstats",
      b"apstats v0.1: Display Access Point Statistics.\x00-i wifiX or --ifname=wifiX\x00"),
-    ("qca-wifi-tools", "usr/sbin/pktlogdump", b":::: PKTLOG START ::::\x00:::: PKTLOG END ::::\x00"),
+    ("qca-lsdk-wlan", "usr/sbin/pktlogdump", b":::: PKTLOG START ::::\x00:::: PKTLOG END ::::\x00"),
     ("qca-ssdk", "usr/sbin/ssdk_sh", b" Welcome to SSDK Shell version: %s, at %s.\x00 SSDK Init OK!\x00"),
     ("netifd", "sbin/netifd", b"Failed to load network config\x00/lib/netifd\x00Path to resolv.conf\x00"),
     ("opkg", "bin/opkg", b"list-changed-conffiles\x00compare-versions <v1> <op> <v2>\x00"),
@@ -28,7 +28,6 @@ PROGRAMS = [
     ("uqmi", "sbin/uqmi", b"Set device name to NAME (required)\x00Get service versions\x00"),
     ("comgt", "usr/bin/comgt", b"comgt doesn't speak spanish\x00Type 'comgt help' for more information\x00"),
     ("udpxy", "usr/sbin/udpxy", b"UDPXY_SOCKBUF_LEN\x00UDPXY_ALLOW_PAUSES\x00UDPXY_PAUSE_MSEC\x00"),
-    ("radvd", "usr/sbin/radvd", b"version %s started\x00/var/log/radvd.log\x00"),
     ("wireless-tools", "usr/sbin/iwconfig",
      b"%-8.16s  Driver has no Wireless Extension version information.\x00"
      b"%-8.16s  Wireless Extension version too old.\x00"),
@@ -49,6 +48,7 @@ def test_one_text_alone_names_nothing(tmp_path, name, path, blob):
 
 def test_versions_stated_beside_the_name(tmp_path):
     assert ("bpalogin", "2.0.2") in _found(tmp_path, b"BPALogin v2.0.2 - portable BigPond Broadband login client\x00")
+    assert ("comgt", "0.32") in _found(tmp_path, b"comgt version %s Copyright Paul Hardwick (c) %s\x000.32\x002005,2006\x00")
     assert ("luasocket", "2.0.2") in _found(tmp_path, b"_VERSION\x00LuaSocket 2.0.2\x00")
 
 
@@ -77,10 +77,11 @@ def test_library_is_named_by_the_symbols_it_defines(name, symbols):
 def test_no_function_name_among_the_new_markers():
     """Markers are texts a program prints; API names belong to exports (programs that import a library carry them)."""
     import re
-    new = {"qca_wifi_tools", "swconfig", "hotplug2", "uqmi", "comgt", "udpxy", "openwrt_netifd", "openwrt_opkg",
-           "radvd", "qca_ssdk", "wireless_tools"}
+    new = {"swconfig", "hotplug2", "uqmi", "comgt", "udpxy", "openwrt_netifd", "openwrt_opkg",
+           "qca_lsdk_wlan", "qca_ssdk", "wireless_tools"}
     fn = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*_[A-Za-z0-9_]+$")
     for sid in new:
         sig = S.get_database().signatures[sid]
         words = [m for m in sig.markers if fn.match(m) and not m.isupper() and not m.startswith("UDPXY_")]
         assert not words, (sid, words)
+
