@@ -182,8 +182,11 @@ def git_commit() -> str:
         return "unknown"
 
 
-def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: int = 7200) -> dict[str, Any]:
-    """Scan one image with the firmbom in this repository; returns exit code and wall time."""
+def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: int | None = None) -> dict[str, Any]:
+    """Scan one image with the firmbom in this repository; returns exit code and wall time. The time limit is
+    ``FIRMBOM_BENCH_TIMEOUT`` seconds (default 7200): on a loaded shared machine a scan can wait far longer."""
+    if timeout is None:
+        timeout = int(os.environ.get("FIRMBOM_BENCH_TIMEOUT", "7200"))
     out.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-c", "from firmbom.cli import main; raise SystemExit(main())", "scan", str(image),
            "-o", str(out), "-f", "json", "cyclonedx", "spdx", "tree"] + list(args or [])
