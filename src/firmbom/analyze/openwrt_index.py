@@ -24,8 +24,8 @@ Rules:
   * luci-base whose build is not a listed one takes the LuCI revision its own version file states (version.uc,
     version.lua: the package's version is that revision), when the file writes it as the feed writes the version.
   * An image whose LuCI version file states another revision than the feed's luci-base is an older build of the
-    LuCI feed: a LuCI package's file unchanged between the builds matches the listed digest, so the listed version is
-    not taken (the package is named, version unknown; luci-base takes the stated revision as above). A name without a
+    LuCI feed: a LuCI package's file unchanged between the builds matches the listed digest, so a listed version dated
+    after the image's LuCI revision is not taken (the package is named, version unknown; luci-base takes the stated revision as above). A name without a
     build has the same evidence confidence as a versioned listing: only its version is unknown.
   * A file a package database or known-file hash already owns is left alone.
   * A version a binary or another detector states is never replaced: a different listed version is recorded
@@ -229,6 +229,26 @@ def _luci_revision(root, listed_versions: list[str]) -> tuple[str, str] | None:
     return None
 
 
+_LUCI_DAY = re.compile(r"^(?:git-)?(\d{2})\.(\d{3})\.\d+")  # LuCI's git-24.264.56413-c7a3562 / 26.205.85413~cac97ed
+_ISO_DAY = re.compile(r"^(\d{4})[-.](\d{2})[-.](\d{2})")    # a snapshot date: 2023-03-15-9b5b683f-1, 2023.03.15~...
+
+
+def _version_day(v: str) -> tuple[int, int] | None:
+    """(year, day of year) a LuCI-feed version is dated by, None when it carries no date."""
+    import datetime
+    m = _LUCI_DAY.match(v)
+    if m:
+        return 2000 + int(m.group(1)), int(m.group(2))
+    m = _ISO_DAY.match(v)
+    if m:
+        try:
+            d = datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            return None
+        return d.year, d.timetuple().tm_yday
+    return None
+
+
 def _luci_stated(root) -> tuple[str, str] | None:
     """(revision, file) the image's LuCI version file states, in whatever form."""
     for path in _LUCI_VERSION_FILES:
@@ -285,7 +305,9 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                 name, version, source, feed = entry["packages"][ref]
                 luci = _luci_stated(root) if feed == "luci" else None
                 base = [r[1] for r in entry["packages"] if r[0] == "luci-base"]
-                if luci and base and not any(v == luci[0] or v.startswith(luci[0] + "-") for v in base):
+                built, listed_day = (_version_day(luci[0]) if luci else None), _version_day(version or "")
+                if luci and base and not any(v == luci[0] or v.startswith(luci[0] + "-") for v in base) and not (
+                        built and listed_day and listed_day <= built):
                     # the image's LuCI is an older build of the feed than the listed one (its version file states
                     # another revision): a LuCI package's file unchanged between the two builds matches the listed
                     # build's digest, but its version is the older build's, which the list does not give

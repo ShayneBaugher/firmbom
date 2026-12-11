@@ -203,11 +203,15 @@ def test_luci_files_unchanged_since_an_older_build_do_not_take_the_listed_versio
                "/usr/share/ucode/luci/version.uc": uc})
     got = {c.name: c.version for c in owi.candidates(None, [], pack)}
     assert got == {"luci-base": "26.205.85413~cac97ed", "luci-mod-status": None}
+    # a package whose listed version predates the image's LuCI revision is the release the image built
+    pack["packs"][f"{REL}|{ARCH}"]["packages"][1] = ["luci-mod-status", "2023.03.15~9b5b683f-r1", "luci", "luci"]
+    got = {c.name: c.version for c in owi.candidates(None, [], pack)}
+    assert got == {"luci-base": "26.205.85413~cac97ed", "luci-mod-status": "2023.03.15~9b5b683f-r1"}
     # the same build as the feed's: the listed versions stand
     fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, so: ELF, base_so: other,
                "/usr/share/ucode/luci/version.uc": uc.replace(b"26.205.85413~cac97ed", b"26.342.72844~3e7785d")})
     got = {c.name: c.version for c in owi.candidates(None, [], pack)}
-    assert got == {"luci-base": "26.342.72844~3e7785d", "luci-mod-status": "26.342.72844~3e7785d"}
+    assert got == {"luci-base": "26.342.72844~3e7785d", "luci-mod-status": "2023.03.15~9b5b683f-r1"}
 
 
 # --- release detection and lookup (fake root) ---------------------------------------------------------------
