@@ -85,6 +85,9 @@ def load_ours(path: Path) -> list[dict]:
         p = _props(c)
         r["group"] = (p.get("firmbom:origin_basis") or "").startswith("unattributed")
         r["skip"] = (c.get("type") or "") in SKIP_TYPES
+        # the lead policy of the other scorers (bench/scorers/_tiers.py): a lead names a file or a grouping, not an
+        # identity, so it is neither a found component nor a wrong one. A scan made before tiers has no leads.
+        r["lead"] = p.get("firmbom:tier") == "lead"
         r["file_count"] = int(p.get("firmbom:file_count") or len(r["files"]))
         out.append(r)
     return out
@@ -101,6 +104,10 @@ def _covered(truth_file: str, our_files: set[str]) -> bool:
         # a file of a RouterOS package outside its SquashFS ("npk:FileContainer/boot/kernel"): ours runs through
         # the package ("routeros-7.16.2-mipsbe.npk/FileContainer/boot/kernel")
         t = t[4:]
+        if t.startswith("FileContainer/"):
+            # the package's file records are "FileContainer/..." in a generic carving of the package and
+            # "npk-files/..." from the RouterOS handler (extract/handlers/mikrotik_npk.py): either names the file
+            return _covered(t, our_files) or _covered("npk-files/" + t[len("FileContainer/"):], our_files)
     if "#" in t:
         # a region of a file: "boot/kernel#initrd.cpio.xz(@0x169ea4)/init" is a file inside the stream at that
         # offset of the kernel file; "boot/kernel#loader-stub(.text ...)" is code of the file itself (covered
@@ -142,9 +149,9 @@ def _owned_files(sbom_path: Path) -> set[str]:
     return out
 
 
-def score_image(truth_path: Path, sbom_path: Path) -> dict:
+def score_image(truth_path: Path, sbom_path: Path, with_leads: bool = True) -> dict:
     third, vendor = load_truth(truth_path)
-    ours = [o for o in load_ours(sbom_path) if not o["skip"]]
+    ours = [o for o in load_ours(sbom_path) if not o["skip"] and (with_leads or not o["lead"])]
     index: dict[str, list[int]] = {}
     for i, o in enumerate(ours):
         for k in keys(o):
@@ -217,6 +224,9 @@ def main(argv=None) -> int:
     ap.add_argument("--truth", type=Path, default=here / "truth")
     ap.add_argument("--json", type=Path)
     ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--no-leads", action="store_true",
+                    help="leave leads out (firmbom:tier lead: neither found nor wrong, as bench/scorers/_tiers.py does); "
+                         "the default scores every component, as before tiers")
     ap.add_argument("--only", nargs="*")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
@@ -229,7 +239,7 @@ def main(argv=None) -> int:
         if not sb.exists():
             results[name] = {"error": "no scan"}
             continue
-        results[name] = score_image(tp, sb)
+        results[name] = score_image(tp, sb, not a.no_leads)
     tot = {"third_party": 0, "matched": 0, "version_bad": 0, "false_identities": 0, "vendor_files": 0, "vendor_uncovered": 0}
     print(f"{'image':22} {'recall':>13} {'version':>8} {'falseID':>7} {'vendor':>7}")
     ok = True
