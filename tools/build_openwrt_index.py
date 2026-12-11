@@ -88,11 +88,11 @@ REQUIRED = (
     ("22.03.7", "armvirt", "32", "arm_cortex-a15_neon-vfpv4"),
     ("22.03.7", "malta", "be", "mips_24kc"),
     ("22.03.7", "x86", "64", "x86_64"),
-    ("23.05.5", "armsr", "armv7", "arm_cortex-a7_neon-vfpv4"),
+    ("23.05.5", "armsr", "armv7", "arm_cortex-a15_neon-vfpv4"),  # the images state a15 (DISTRIB_ARCH)
     ("23.05.5", "armsr", "armv8", "aarch64_generic"),
     ("23.05.5", "malta", "be", "mips_24kc"),
     ("23.05.5", "x86", "64", "x86_64"),
-    ("24.10.8", "armsr", "armv7", "arm_cortex-a7_neon-vfpv4"),
+    ("24.10.8", "armsr", "armv7", "arm_cortex-a15_neon-vfpv4"),
     ("24.10.8", "armsr", "armv8", "aarch64_generic"),
     ("24.10.8", "malta", "be", "mips_24kc"),
     ("24.10.8", "x86", "64", "x86_64"),

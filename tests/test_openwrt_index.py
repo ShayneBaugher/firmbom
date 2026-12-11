@@ -249,16 +249,17 @@ def test_listed_paths_get_the_listed_package_and_version(fake_root, pack):
     assert all("/usr/bin/unlisted" not in c.files for c in out.values())
 
 
-def test_a_kmod_of_the_kernels_version_that_nothing_claims_is_its_packages(fake_root):
+def test_a_kmod_of_the_kernels_version_that_nothing_claims_is_a_kernel_sighting(fake_root):
     # OpenWrt's own kernel packages (button-hotplug) carry the kernel's version; the kernel identification leaves
-    # them out (modinfo: not in tree), so the listed package names them
+    # them out (modinfo: not in tree), so the file list reports them as the kernel they were built with
     path = "/lib/modules/5.15.167/button-hotplug.ko"
     pack = {"packs": {f"{REL}|{TARGET}": {"files": {path: 0},
                                           "packages": [["kmod-button-hotplug", "5.15.167-3", "button-hotplug",
                                                         "kmods"]]}}}
     fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, path: ELF})
-    out = {c.name: c for c in owi.candidates(None, [], pack)}
-    assert out["kmod-button-hotplug"].version == "5.15.167-3"
+    (c,) = owi.candidates(None, [], pack)
+    assert (c.name, c.version, c.owns_files) == ("linux_kernel", "5.15.167", False)
+    assert c.files == [CONT + path] and c.properties["firmbom:kernel_module"] == "kmod-button-hotplug"
 
 
 def test_an_architecture_the_pack_lacks_uses_a_sibling_of_the_same_family():

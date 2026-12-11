@@ -239,6 +239,7 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                     hits.setdefault((key, pick[0], pick[1]), (entry, []))[1].append(rel_path)
                 break
         sighted = {c.name for c in cands if c.name}
+        kernel_files: list[tuple[str, str, str]] = []  # (image path, kernel release, kmod package)
         for (key, ref, exact), (entry, rel_paths) in sorted(hits.items(), key=lambda kv: (kv[0][0], str(kv[0][1]),
                                                                                          kv[0][2])):
             if exact:
@@ -256,9 +257,12 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                     continue
                 vpath = node.path  # the image's path, with its container: "image.tar/usr/bin/x"
                 claimed = claims.get(vpath, [])
-                if _in_tree_kmod(rel_path, name, version or "") and claimed:
-                    # the kernel's module: identified through the kernel, not its package. A module nothing
-                    # claims (out of the kernel tree by its own modinfo: button-hotplug) is its package's
+                if _in_tree_kmod(rel_path, name, version or ""):
+                    # the kernel's module (OpenWrt versions it with the kernel): identified through the kernel, not
+                    # its package. One the kernel identification left out (button-hotplug: OpenWrt's own module,
+                    # not flagged in-tree) is reported as a sighting of that kernel
+                    if not claimed:
+                        kernel_files.append((vpath, _KERNEL_DIR.match(rel_path).group(1), name))
                     continue
                 if any(c.owns_files for c in claimed):
                     continue  # a package database or known-file hash owns it: left alone
@@ -309,4 +313,18 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                     method="openwrt-index", detail=detail, location=where,
                     quote=f"DISTRIB_RELEASE={facts['release']}\nDISTRIB_ARCH={facts['arch']}",
                     confidence=conf if version is not None else conf - 0.2)]))
+        by_release: dict[str, list[tuple[str, str]]] = {}
+        for vpath, kver, pkg in kernel_files:
+            by_release.setdefault(kver, []).append((vpath, pkg))
+        for kver, rows in sorted(by_release.items()):
+            out.append(Candidate(
+                name="linux_kernel", version=kver, type="operating-system", supplier="kernel.org", origin=ORIGIN_OSS,
+                licenses=["GPL-2.0-only"], purl_type="generic", cpe="linux:linux_kernel",
+                files=sorted(v for v, _ in rows), group_key="sig:linux_kernel", owns_files=False,
+                properties={"firmbom:kernel_module": " ".join(sorted({p for _, p in rows}))},
+                evidence=[Evidence(
+                    method="openwrt-index",
+                    detail=(f"OpenWrt {facts['release']} builds these modules with kernel {kver} and versions them "
+                            f"with it ({', '.join(sorted({p for _, p in rows}))[:200]})"),
+                    location=where, quote=f"DISTRIB_RELEASE={facts['release']}", confidence=CONFIDENCE)]))
     return out
