@@ -302,6 +302,7 @@ def resolve(only: set[str] | None = None) -> None:
             step = (len(keys) - 1) / (max_releases - 1)
             keys = sorted({keys[round(i * step)] for i in range(max_releases)}, key=version_key)
         releases = []
+        incomplete = False
         for up in keys:
             src, dver = upstream[up]
             try:
@@ -313,7 +314,14 @@ def resolve(only: set[str] | None = None) -> None:
                 for f in g.get("files", []):
                     if f.get("architecture") != ARCH:
                         continue
-                    info = _get_json(f"/mr/file/{f['hash']}/info")["result"]
+                    try:
+                        info = _get_json(f"/mr/file/{f['hash']}/info")["result"]
+                    except RuntimeError as e:
+                        # a lookup that failed after its retries: the project is left unpinned, so the next run
+                        # (resumable) resolves it again instead of keeping a release with a deb missing
+                        print(f"  {proj['name']} {up}: {e}", flush=True)
+                        incomplete = True
+                        continue
                     if not info:
                         continue
                     fn = info[0]["name"]
@@ -329,6 +337,9 @@ def resolve(only: set[str] | None = None) -> None:
             if any(d["role"] == "so" for d in debs) or any(d["role"] == "a" for d in debs):
                 releases.append({"upstream": up, "source": src, "source_version": dver, "debs": sorted(debs, key=lambda d: d["role"])})
             print(f"  {proj['name']} {up} ({src} {dver}): {[d['name'] for d in debs]}", flush=True)
+        if incomplete:
+            print(f"  {proj['name']}: not pinned (a lookup failed); the next run resolves it again", flush=True)
+            continue
         keep = [r for r in pins["projects"].get(proj["name"], []) if r.get("distro") == "alpine"]
         pins["projects"][proj["name"]] = releases + keep
         SOURCES.write_text(json.dumps(pins, indent=1, sort_keys=True) + "\n", encoding="utf-8")
