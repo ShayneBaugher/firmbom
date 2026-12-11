@@ -16,8 +16,11 @@ def _cpe(name):
 
 
 def test_distinct_projects_are_not_mapped_to_a_similar_name():
-    for n in ("wget2", "bzip3", "tinyxml2", "lz", "open2300"):
+    for n in ("wget2", "bzip3", "lz", "open2300"):
         assert _cpe(n) is None, n
+    # tinyxml2 is its own NVD product (tinyxml2_project:tinyxml2), not tinyxml's
+    assert _cpe("tinyxml2") == "tinyxml2_project:tinyxml2"
+    assert _cpe("tinyxml") != _cpe("tinyxml2")
 
 
 def test_major_number_names_still_resolve():

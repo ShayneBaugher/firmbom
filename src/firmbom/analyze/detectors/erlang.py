@@ -80,7 +80,7 @@ def detect_erlang(view, facts) -> list[Candidate]:
         files = sorted(f for f in by_dir.get(d, []))
         out.append(Candidate(
             name="erts", version=v, type="framework", supplier="Ericsson", origin=ORIGIN_OSS,
-            licenses=["Apache-2.0"], purl_type="generic", namespace="erlang-otp", cpe="erlang:erlang/otp",
+            licenses=["Apache-2.0"], purl_type="generic", namespace="erlang-otp", cpe="erlang:erlang\\/otp",
             files=files, owns_files=bool(files), group_key="pkg:erlang:erts",
             evidence=[Evidence("package-metadata:erlang", f"Erlang runtime system erts-{v}", d, f"erts-{v}", 0.9)]))
     return out
@@ -105,7 +105,7 @@ def _app(view, m: re.Match, node: Node, by_dir: dict[str, list[str]]) -> Candida
     app_dir = f"{m.group('lib')}/{d}"
     files = sorted(by_dir.get(app_dir, []))
     if name in OTP_APPS:
-        purl_type, ns, supplier, lic, cpe = "generic", "erlang-otp", "Ericsson", ["Apache-2.0"], "erlang:erlang/otp"
+        purl_type, ns, supplier, lic, cpe = "generic", "erlang-otp", "Ericsson", ["Apache-2.0"], "erlang:erlang\\/otp"
     elif name in ELIXIR_APPS:
         purl_type, ns, supplier, lic, cpe = "generic", "elixir", "The Elixir Team", ["Apache-2.0"], "elixir-lang:elixir"
     else:

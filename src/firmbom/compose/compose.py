@@ -5012,10 +5012,12 @@ def _cpe_map_products() -> dict[str, str]:
     the names whose sources agree. Two names that normalise alike with different CPEs are left out."""
     with lzma.open(DATA / "cpe_map.json.xz", "rt", encoding="utf-8") as f:
         products = json.load(f)["products"]
+    # the sources' vendor names predate NVD's re-filing: data/cpe_map_rewrites.json maps them to what NVD uses
+    from ..cpe_rewrites import rewrite
     seen: dict[str, set[str]] = {}
     for name, entry in products.items():
         if _norm(name):
-            seen.setdefault(_norm(name), set()).add(entry["cpe"].lower())
+            seen.setdefault(_norm(name), set()).add(rewrite(entry["cpe"]))
     return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1}
 
 
