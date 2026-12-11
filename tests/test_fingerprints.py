@@ -210,6 +210,34 @@ def test_static_program_names_each_component(tmp_path, monkeypatch):
     assert all(float(c.properties["firmbom:fingerprint_margin"]) >= fp.MIN_MARGIN for c in cands)
 
 
+def test_tied_pair_does_not_hide_another_component(tmp_path, monkeypatch):
+    # two C libraries sharing their symbol names tie, so neither is named; the codec in the same static program is
+    libc = [f"acmelibc runtime message {i} for the loader" for i in range(40)]
+    own1 = [f"acmelibc private table {i} entry" for i in range(5)]
+    own2 = [f"acmeklibc private table {i} entry" for i in range(5)]
+    one = {"name": "acmelibc", "releases": [("2.0", libc + own1), ("2.1", libc + own1)]}
+    two = {"name": "acmeklibc", "releases": [("1.0", libc + own2), ("1.1", libc + own2)]}
+    pack = _pack(tmp_path, extra=[one, two])
+    # the C libraries are matched in full and the codec only in part, so the tied pair ranks first
+    cands = _run(pack, CORE + libc + own1 + own2 + COMMON, monkeypatch=monkeypatch)
+    assert [c.name for c in cands] == ["acmecodec"]
+
+
+def _fillers(n: int = 20) -> list[dict]:
+    """Unrelated projects, so that feature weights (idf) are those of a pack of some size."""
+    return [{"name": f"acmefill{k}", "releases": [("1.0", [f"acmefill{k} message {i} text" for i in range(20)])]}
+            for k in range(n)]
+
+
+def test_small_project_with_few_matches_is_no_rival(tmp_path, monkeypatch):
+    # a small library whose four strings also occur in the codec covers its own tiny feature set better than the
+    # sample covers the codec, but four features could never name it: it does not block the codec
+    tiny = {"name": "acmetiny", "releases": [("0.1", CORE[:4] + ["acmetiny only string one"])]}
+    pack = _pack(tmp_path, extra=[tiny] + _fillers())
+    cands = _run(pack, CORE + COMMON, monkeypatch=monkeypatch)
+    assert [c.name for c in cands] == ["acmecodec"]
+
+
 def test_common_strings_only_give_no_component(tmp_path, monkeypatch):
     pack = _pack(tmp_path)
     strings = COMMON + [f"generic message {i} about files" for i in range(40)]

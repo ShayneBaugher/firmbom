@@ -408,11 +408,13 @@ def _features(view, facts, node, index=None) -> dict[int, str]:
 
 
 def _identify(pack, feats: dict[int, str],
-              known: dict[int, tuple[float, tuple[int, ...]]] | None = None
+              known: dict[int, tuple[float, tuple[int, ...]]] | None = None,
+              exclude: frozenset[int] = frozenset(), why: dict | None = None,
               ) -> tuple[_Project, float, float, float, list[_Release], list[int], int] | None:
     """(project, coverage, margin, matched weight, candidate releases, matched features, unique features) of the best
     project, or None. The unique count is the matched features that no other pack project carries (W2).
-    ``known``: the pack's entries for these features (asked of the pack when not given)."""
+    ``known``: the pack's entries for these features (asked of the pack when not given). ``exclude``: project ids
+    left out. ``why``: when the best project is not named, receives its id and its rivals' ids."""
     if known is None:
         known = pack.lookup(feats)
     hits: dict[int, list[int]] = defaultdict(list)
@@ -420,7 +422,8 @@ def _identify(pack, feats: dict[int, str],
         e = known.get(f)
         if e is not None:
             for pid in e[1]:
-                hits[pid].append(f)
+                if pid not in exclude:
+                    hits[pid].append(f)
     if not hits:
         return None
     scored = []
@@ -444,15 +447,21 @@ def _identify(pack, feats: dict[int, str],
     # A rival shares most of what it matched with the best. A project whose matched features are mostly its own is
     # another component of the same file (a statically linked program carries its C library beside the library it
     # was built from), so it does not narrow the margin; _identify_all names it in a later round.
+    # A runner-up with too few matched features to be named itself (two strings of a small library, whose coverage
+    # of its tiny feature set is high) is no rival either.
     best_set = set(hits[best])
     runner = 0.0
+    rivals = []
     for s, _total, pid, _unique in scored[1:]:
         mine = hits[pid]
         weight = sum(known[f][0] for f in mine)
         shared = sum(known[f][0] for f in mine if f in best_set)
-        if weight > 0 and shared / weight >= RIVAL_OVERLAP:
-            runner = s
-            break
+        if weight > 0 and shared / weight >= RIVAL_OVERLAP and len(mine) >= MIN_FEATURES:
+            if not rivals:
+                runner = s
+            rivals.append(pid)
+    if why is not None:
+        why.update(best=best, rivals=rivals)
     margin = best_score - runner
     if best_score < MIN_SCORE or best_total < MIN_WEIGHT or margin < MIN_MARGIN:
         return None
@@ -477,14 +486,24 @@ def _identify(pack, feats: dict[int, str],
 
 def _identify_all(pack, feats: dict[int, str]) -> list[tuple]:
     """Every project one file carries, best first: after a project is named, the features it matched are set aside
-    and the rest is identified again (a statically linked program holds several components)."""
+    and the rest is identified again (a statically linked program holds several components). A best project that
+    cannot be named (glibc against klibc, which shares its C library symbols) is left out with its rivals, so that it
+    does not hide another component of the same file (zstd beside them)."""
     known = pack.lookup(feats)
     out: list[tuple] = []
     rest = dict(feats)
-    while len(out) < MAX_PER_FILE and len(rest) >= MIN_FEATURES:
-        found = _identify(pack, rest, known)
-        if found is None:
+    excluded: set[int] = set()
+    for _round in range(2 * MAX_PER_FILE):
+        if len(out) >= MAX_PER_FILE or len(rest) < MIN_FEATURES:
             break
+        why: dict = {}
+        found = _identify(pack, rest, known, frozenset(excluded), why)
+        if found is None:
+            if "best" not in why:
+                break
+            excluded.add(why["best"])
+            excluded.update(why["rivals"])
+            continue
         out.append(found)
         for f in found[5]:
             rest.pop(f, None)
