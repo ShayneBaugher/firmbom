@@ -392,7 +392,13 @@ def _file_packages(n: Any, rel: str, ef: dict, idx: DocIndex) -> list[tuple[str,
 def _version_bump_ok(new_up: str, comp: Any) -> bool:
     """A changelog release may replace a component's version only when the component's symbol versions already
     contradict that version and the changelog's release satisfies them, or when the component's own fingerprint
-    candidates hold the changelog's release and not the component's version (two sources against one)."""
+    candidates hold the changelog's release and not the component's version (two sources against one), or when no file of the`n    component states its version (inferred from the project's other sightings)."""
+    if comp.properties.get("firmbom:version_basis") == "inferred-from-sibling-file":
+        # the version no file of the component states, taken from the project's other sightings (the system
+        # compiler's gcc 11.4.0 for libgcc_s from gcc-12 on Ubuntu 22.04 arm64): the changelog of the files' own
+        # binary package says more
+        floor = comp.properties.get("firmbom:version_floor")
+        return not floor or _num_tuple(new_up) >= _num_tuple(floor)
     possible = [v.strip() for v in (comp.properties.get("firmbom:possible_versions") or "").split(",") if v.strip()]
     if possible and new_up in possible and comp.version not in possible:
         return True
@@ -443,8 +449,10 @@ def _apply_debian(comp: Any, hits: list[tuple[str, str, str, str, str, str]], ns
             return "conflict"
     path, line = chosen[0][6], chosen[0][5]
     if action == "replaced":
-        why = comp.properties.pop("firmbom:version_conflict", None) or \
-            f"not among the fingerprint candidates {comp.properties.get('firmbom:possible_versions')}"
+        why = comp.properties.pop("firmbom:version_conflict", None) or (
+            "no file of the component states it: inferred from the project's other sightings"
+            if comp.properties.get("firmbom:version_basis") == "inferred-from-sibling-file" else
+            f"not among the fingerprint candidates {comp.properties.get('firmbom:possible_versions')}")
         comp.properties["firmbom:superseded_version"] = f"{old} ({why})"
         comp.properties["firmbom:upstream_version"] = up
     elif action == "confirmed":

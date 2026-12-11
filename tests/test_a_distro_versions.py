@@ -225,6 +225,16 @@ def test_version_decisions():
     assert c.properties["firmbom:superseded_version"].startswith("11.4.0")
     c = _Comp("gcc", "11.4.0", **{"firmbom:version_floor": "13.0.0", "firmbom:version_conflict": "x"})
     assert _apply_debian(c, [_hit("libstdc++6", "gcc-12", "12.3.0-1")], "ubuntu", None, "r") == "conflict"
+    # ... or when no file of the component states its version (Ubuntu 22.04 arm64: libgcc_s's GCC_11.0 floor
+    # admits the system compiler's 11.4.0, taken from the project's other sightings)
+    c = _Comp("gcc", "11.4.0", **{"firmbom:version_floor": "11.0",
+                                   "firmbom:version_basis": "inferred-from-sibling-file"})
+    assert _apply_debian(c, [_hit("libgcc-s1", "gcc-12", "12.3.0-1ubuntu1~22.04.3")], "ubuntu", "arm64", "r") \
+        == "replaced"
+    assert c.version == "12.3.0-1ubuntu1~22.04.3" and "other sightings" in c.properties["firmbom:superseded_version"]
+    c = _Comp("gcc", "11.4.0", **{"firmbom:version_floor": "13.0",
+                                   "firmbom:version_basis": "inferred-from-sibling-file"})
+    assert _apply_debian(c, [_hit("libgcc-s1", "gcc-12", "12.3.0-1")], "ubuntu", None, "r") == "conflict"
     # ... or when its own fingerprint candidates hold the changelog's release and not its version
     c = _Comp("libssh2", "1.2.13", **{"firmbom:possible_versions": "1.10.0"})
     assert _apply_debian(c, [_hit("libssh2-1", "libssh2", "1.10.0-3+b1")], "debian", None, "r") == "replaced"
