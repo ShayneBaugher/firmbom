@@ -986,7 +986,7 @@ def main(argv: list[str] | None = None) -> int:
     sk.add_argument("supplier", help="the supplier's SBOM (CycloneDX 1.4 to 1.7, SPDX 2.3 JSON or tag-value)")
     sk.add_argument("scan", help="a firmbom scan directory (scan.json, tree.jsonl) or its scan.json")
     sk.add_argument("--format", choices=("json", "md"), default="json", help="output format (default json)")
-    sk.add_argument("--out", dest="output", help="write the report here instead of stdout")
+    sk.add_argument("--out", dest="output", metavar="FILE", help="write the report here instead of stdout")
     sk.add_argument("--annotate", metavar="OUT.cdx.json",
                     help="also write the supplier's CycloneDX 1.6 SBOM with one firmbom annotation per claim "
                          "(needs a CycloneDX 1.6 supplier SBOM)")
