@@ -3608,7 +3608,7 @@
         },
         {
           "name": "truth:files",
-          "value": "rom/bzip2_1.0.6-1_arm.ipk!/opt/bin/bzip2-bzip2,rom/bzip2_1.0.6-1_arm.ipk!/opt/bin/bzip2recover,rom/bzip2_1.0.6-1_arm.ipk!/opt/lib/libbz2.so.1.0.6"
+          "value": "rom/bzip2_1.0.6-1_arm.ipk!/opt/bin/bzip2-bzip2,rom/bzip2_1.0.6-1_arm.ipk!/opt/bin/bzip2recover,rom/bzip2_1.0.6-1_arm.ipk!/opt/lib/libbz2.so.1.0.6,usr/lib/libasusnatnl.so"
         },
         {
           "name": "truth:version_basis",
@@ -4440,6 +4440,89 @@
         {
           "name": "truth:confidence",
           "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "protobuf-c",
+      "version": "1.0.2",
+      "purl": "pkg:generic/protobuf-c@1.0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/dcd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"1.0.2\" at .rodata 0x83324 directly before \"protobuf-c/protobuf-c.c\" (PROTOBUF_C_VERSION in protobuf-c.c)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "protobuf-c",
+      "purl": "pkg:generic/protobuf-c",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/booster"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "boost",
+      "version": "1.69.0",
+      "purl": "pkg:generic/boost@1.69.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ookla"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "Boost.Regex namespace re_detail_106900 (BOOST_VERSION 106900)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
         }
       ]
     }
