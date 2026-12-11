@@ -1,0 +1,62 @@
+{
+  "_comment": "Fix pairs for tools/build_patch_pack.py. Paths are relative to the download root (--dl). Each pair is two builds of one source package at one upstream version: 'from' (before the fix) and 'fixed_in' (after). The CVE ids come from the debian/changelog of the 'changelog' source archive, the entries newer than 'from'. Binaries: snapshot.debian.org (before), deb.debian.org pool and debian-debug pool (after); see the manifest.json next to the files.",
+  "pairs": [
+    {
+      "source": "expat",
+      "name_re": "^libexpat\\.so\\.[0-9.]+$",
+      "soname": "libexpat.so",
+      "from": "2.5.0-1",
+      "fixed_in": "2.5.0-1+deb12u2",
+      "changelog": "expat/src/expat_2.5.0-1+deb12u2.debian.tar.xz",
+      "chain": [
+        {
+          "version": "2.5.0-1+deb12u3",
+          "arches": {
+            "amd64": {"package": "expat/chain/2.5.0-1+deb12u3/libexpat1_2.5.0-1+deb12u3_amd64.deb", "debug": "expat/chain/2.5.0-1+deb12u3/libexpat1-dbgsym_2.5.0-1+deb12u3_amd64.ddeb"},
+            "i386": {"package": "expat/chain/2.5.0-1+deb12u3/libexpat1_2.5.0-1+deb12u3_i386.deb", "debug": "expat/chain/2.5.0-1+deb12u3/libexpat1-dbgsym_2.5.0-1+deb12u3_i386.ddeb"}
+          }
+        },
+        {
+          "version": "2.5.0-1+deb12u4",
+          "arches": {
+            "amd64": {"package": "expat/chain/2.5.0-1+deb12u4/libexpat1_2.5.0-1+deb12u4_amd64.deb", "debug": "expat/chain/2.5.0-1+deb12u4/libexpat1-dbgsym_2.5.0-1+deb12u4_amd64.ddeb"},
+            "i386": {"package": "expat/chain/2.5.0-1+deb12u4/libexpat1_2.5.0-1+deb12u4_i386.deb", "debug": "expat/chain/2.5.0-1+deb12u4/libexpat1-dbgsym_2.5.0-1+deb12u4_i386.ddeb"}
+          }
+        },
+        {
+          "version": "2.5.0-1+deb12u5",
+          "arches": {
+            "amd64": {"package": "expat/chain/2.5.0-1+deb12u5/libexpat1_2.5.0-1+deb12u5_amd64.deb", "debug": "expat/chain/2.5.0-1+deb12u5/libexpat1-dbgsym_2.5.0-1+deb12u5_amd64.ddeb"},
+            "i386": {"package": "expat/chain/2.5.0-1+deb12u5/libexpat1_2.5.0-1+deb12u5_i386.deb", "debug": "expat/chain/2.5.0-1+deb12u5/libexpat1-dbgsym_2.5.0-1+deb12u5_i386.ddeb"}
+          }
+        }
+      ],
+      "arches": {
+        "amd64": {
+          "before": "expat/before/libexpat1_2.5.0-1_amd64.deb",
+          "before_dbg": "expat/before/libexpat1-dbgsym_2.5.0-1_amd64.ddeb",
+          "after": "expat/after/libexpat1_2.5.0-1+deb12u2_amd64.deb",
+          "after_dbg": "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_amd64.deb"
+        },
+        "i386": {
+          "before": "expat/before/libexpat1_2.5.0-1_i386.deb",
+          "before_dbg": "expat/before/libexpat1-dbgsym_2.5.0-1_i386.ddeb",
+          "after": "expat/after/libexpat1_2.5.0-1+deb12u2_i386.deb",
+          "after_dbg": "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_i386.deb"
+        },
+        "arm64": {
+          "before": "expat/before/libexpat1_2.5.0-1_arm64.deb",
+          "before_dbg": "expat/before/libexpat1-dbgsym_2.5.0-1_arm64.ddeb",
+          "after": "expat/after/libexpat1_2.5.0-1+deb12u2_arm64.deb",
+          "after_dbg": "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_arm64.deb"
+        },
+        "ppc64el": {
+          "before": "expat/before/libexpat1_2.5.0-1_ppc64el.deb",
+          "before_dbg": "expat/before/libexpat1-dbgsym_2.5.0-1_ppc64el.ddeb",
+          "after": "expat/after/libexpat1_2.5.0-1+deb12u2_ppc64el.deb",
+          "after_dbg": "expat/after/libexpat1-dbgsym_2.5.0-1+deb12u2_ppc64el.deb"
+        }
+      }
+    }
+  ]
+}
