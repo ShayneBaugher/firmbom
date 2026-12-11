@@ -43,6 +43,7 @@ def check(bench: Path, corpus: str, label: str, vulndb: Path, split: str = "tuni
     scanned = 0
     con = open_db(vulndb) if vulndb.is_file() else None
     matcher = report.Matcher(con) if con is not None else None
+    feed = report.FeedLookup(con) if con is not None else None
     try:
         for _key, path in report.scan_files(bench, corpus, label, items):
             scan = json.loads(path.read_text(encoding="utf-8"))
@@ -53,7 +54,7 @@ def check(bench: Path, corpus: str, label: str, vulndb: Path, split: str = "tuni
             else:
                 if con is None:
                     raise SystemExit(f"{path}: no recorded not_assessed list and no vulnerability database")
-                ref_reason = report.reasons(scan["components"], matcher, use_map=True)
+                ref_reason = report.reasons(scan["components"], matcher, feed, use_map=True)
                 byc = {c["bom_ref"]: c for c in scan["components"]}
                 rows = [{"name": byc[r].get("name")} for r, why in ref_reason.items() if why == TARGET]
             for r in rows:
