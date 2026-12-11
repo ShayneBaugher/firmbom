@@ -285,8 +285,11 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                 and all(_REL_TUPLE.fullmatch(v) for v in vs):
             top = max(vs, key=lambda v: tuple(int(x) for x in v.split(".")))
             hits = [h for h in hits if h.sig != sid or not h.version or h.version == top]
-    return [Hit(h.sig, h.version, h.offset, h.text, own=True) if db.signatures[h.sig].own_identity and h.version
-            else h for h in hits]
+    # an entry that sets own_identity states the file's own identity in its release or, versionless, in its markers
+    # (a program's own usage and error texts: "usage: wifitool athX cmd args"), not in a consumer's mention of it
+    return [Hit(h.sig, h.version, h.offset, h.text, own=True)
+            if db.signatures[h.sig].own_identity and (h.version or h.text.startswith("markers: ")) else h
+            for h in hits]
 
 
 _ARCHIVE_MEMBER = re.compile(r"(?:^|/)([^/]+\.a)/[^/]+\.o$")
