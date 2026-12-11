@@ -2079,7 +2079,7 @@
         },
         {
           "name": "truth:files",
-          "value": "bin/upAgent,usr/lib/libacos_shared.so,usr/sbin/dev_id_api,usr/sbin/trafficUsageDetailsD"
+          "value": "usr/lib/libacos_shared.so,usr/sbin/dev_id_api,usr/sbin/trafficUsageDetailsD"
         },
         {
           "name": "truth:version_basis",
@@ -4218,6 +4218,38 @@
         {
           "name": "truth:aliases",
           "value": "l7-protocols,netfilter-layer7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "cjson",
+      "version": "1.5.0",
+      "purl": "pkg:github/davegamble/cjson@1.5.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/upAgent"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "cJSON_Version() formats the constants 1, 5, 0 with \"%i.%i.%i\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cJSON,davegamble-cjson"
         }
       ]
     }
