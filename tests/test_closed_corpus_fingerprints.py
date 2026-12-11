@@ -236,3 +236,24 @@ def test_header_instantiation_yields_the_files_a_release_of_the_project_names():
     left = sorted((c.version or "-", tuple(sorted(c.files))) for c in comp.comps.values())
     assert left == [("-", ("opt/rcagent/rclibrary.so",)), ("1.56.0", ("opt/rcagent/rcagentd",)),
                     ("1.69.0", ("usr/sbin/ookla",))]
+
+
+def test_esp_idf_own_components_nest_in_the_framework():
+    """ESP-AT on the ESP32-C3: ESP-IDF's own component directories (hal, esp_wifi) are parts of esp-idf 5.0.6,
+    nested in it; lwip, which IDF vendors, keeps its own identity and place beside it."""
+    image = "factory_MINI-1.bin"
+    comp = _composer([image])
+    app = comp._new(Candidate(name="esp-at", version="3.3.0.0", type="application", origin=ORIGIN_OSS,
+                              purl_type="generic", files=[image], group_key="esp-app:esp-at"), owner=True)
+    idf = comp._new(Candidate(name="esp-idf", version="5.0.6", type="framework", origin=ORIGIN_OSS,
+                              purl_type="generic", files=[image], group_key="sig:esp_idf"), owner=False)
+    parts = [comp._new(Candidate(name=n, version=None, type="library", origin=ORIGIN_OSS, purl_type="generic",
+                                 files=[image], group_key=f"idf-component:{n}"), owner=False) for n in ("hal", "esp_wifi")]
+    lwip = comp._new(_sig("lwip", None, [image]), owner=False)
+    for c in [idf, lwip, *parts]:
+        c.embedded_in = {app.key}
+    comp._nest_framework_parts()
+    for p in parts:
+        assert p.embedded_in == {idf.key} and p.properties["firmbom:part_of"] == "esp-idf"
+    assert lwip.embedded_in == {app.key} and "firmbom:part_of" not in lwip.properties
+    assert idf.embedded_in == {app.key}

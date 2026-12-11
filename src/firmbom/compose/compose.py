@@ -987,7 +987,27 @@ class Composer:
         self._check_version_floors()
         # 9. a package's library whose file name states another release of the same series
         self._file_name_releases()
+        # 10. a framework's own component directories are parts of the framework
+        self._nest_framework_parts()
         return list(self.comps.values())
+
+    def _nest_framework_parts(self) -> None:
+        """ESP-IDF's own component directories (hal, esp_wifi, nvs_flash: idf-component:* sightings) are parts of
+        the framework, not projects of their own. Each sits in the one esp-idf component that shares its file or
+        its host, so the SBOM nests it there (CycloneDX containment, firmbom:part_of) instead of listing it beside
+        the framework as a separate identity. Upstream projects IDF vendors (lwip, mbedtls, freertos) keep their
+        own identity and place."""
+        frameworks = [c for c in self.comps.values() if c.group_key == "sig:esp_idf"]
+        if not frameworks:
+            return
+        for c in self.comps.values():
+            if not c.group_key.startswith("idf-component:"):
+                continue
+            hosts = [h for h in frameworks if (h.files & c.files) or (h.embedded_in & c.embedded_in)]
+            if len(hosts) != 1:
+                continue
+            c.embedded_in = {hosts[0].key}
+            c.properties["firmbom:part_of"] = hosts[0].name
 
     def _realname_release_versions(self) -> None:
         """An identified project without a release (found by its code or symbols, not a version string) owning its

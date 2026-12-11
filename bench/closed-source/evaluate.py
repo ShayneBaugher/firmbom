@@ -10,7 +10,8 @@ SCANS_DIR holds one firmbom output directory per image (``<name>/sbom.cdx.json``
 * version exact: of the matched truth components with a version, the share whose version we state identically
   (upstream form); a version we state where the truth says the image states none is an error too;
 * false identities: components of ours that claim an identity (anything but the unattributed groups of
-  unclaimed files, cryptographic assets, data and devices) that match no truth component;
+  unclaimed files, cryptographic assets, data and devices) that match no truth component; a part of a found
+  component (``firmbom:part_of``: ESP-IDF's own hal or esp_wifi nested in esp-idf) is not one;
 * vendor coverage: the share of the vendor components' files that some component of ours lists.
 
 ``--strict`` exits with status 3 unless every image scores 100% / 100% / 0 / 100%.
@@ -88,6 +89,8 @@ def load_ours(path: Path) -> list[dict]:
         # the lead policy of the other scorers (bench/scorers/_tiers.py): a lead names a file or a grouping, not an
         # identity, so it is neither a found component nor a wrong one. A scan made before tiers has no leads.
         r["lead"] = p.get("firmbom:tier") == "lead"
+        # a part of another component (ESP-IDF's hal inside esp-idf): no identity of its own
+        r["part_of"] = p.get("firmbom:part_of")
         r["file_count"] = int(p.get("firmbom:file_count") or len(r["files"]))
         out.append(r)
     return out
@@ -202,8 +205,14 @@ def score_image(truth_path: Path, sbom_path: Path, with_leads: bool = True) -> d
     duplicates = [label(o) for i, o in enumerate(ours)
                   if i not in o_taken and not o["group"]
                   and any(keys(o) & keys(t) and t.get("version") and tier_of(t, o) == 2 for t in found_rows)]
+    # a part nested in a found component (ESP-IDF's own hal, esp_wifi inside esp-idf) is that component's content,
+    # not a separate identity: neither found nor false while its parent is right
+    found_keys = set().union(*(keys(t) for t in found_rows)) if found_rows else set()
+    parts = [label(o) for i, o in enumerate(ours)
+             if i not in o_taken and o["part_of"] and keys({"name": o["part_of"]}) & found_keys]
     false_ids = [label(o) for i, o in enumerate(ours)
-                 if i not in o_taken and not o["group"] and not (keys(o) & vendor_keys) and label(o) not in duplicates]
+                 if i not in o_taken and not o["group"] and not (keys(o) & vendor_keys) and label(o) not in duplicates
+                 and label(o) not in parts]
     our_files = _owned_files(sbom_path)
     vfiles = [f for v in vendor for f in v["files"]]
     uncovered = [f for f in vfiles if not _covered(f, our_files)]
@@ -218,7 +227,8 @@ def score_image(truth_path: Path, sbom_path: Path, with_leads: bool = True) -> d
         "vendor_files": len(vfiles),
         "vendor_coverage": round(1 - len(uncovered) / len(vfiles), 4) if vfiles else None,
         "missed": missed, "wrong_version": wrong_version, "unsupported_version": unsupported_version,
-        "false_identity_list": false_ids, "duplicate_list": duplicates, "vendor_uncovered": uncovered[:50],
+        "false_identity_list": false_ids, "duplicate_list": duplicates, "part_list": parts,
+        "vendor_uncovered": uncovered[:50],
         "groups_unmatched": [label(o) for i, o in enumerate(ours) if o["group"] and i not in o_taken][:80],
     }
 
