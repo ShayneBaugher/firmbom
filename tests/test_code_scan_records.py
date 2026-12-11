@@ -1,5 +1,6 @@
 """What the code-match detector records in a scan: a deterministic capability record (no timings, no absolute pack
-paths), a deterministic sweep order under the executable budget, and ONE error entry for the files not swept.
+paths), a deterministic sweep order under the executable budget, and the files not swept named in that record (not
+as a scan error: the pass is supplementary, and its budget is always reached on a Linux root file system).
 
 The view is a small fake (unique_leaf_files, blob_path) over relocatable ELF objects written by the pack-build test
 helper; the pack is synthetic. No Docker, no network.
@@ -83,18 +84,17 @@ def test_capability_record_is_identical_for_two_runs(tmp_path, wide_open):
 
 
 @needs_capstone
-def test_budget_names_unswept_files_in_one_error(tmp_path, wide_open, monkeypatch):
+def test_budget_names_unswept_files_in_the_record_not_as_an_error(tmp_path, wide_open, monkeypatch):
     small = _helpers._elf64_object(b"\xc3" * 8, "f_small")
     large = _helpers._elf64_object(b"\xc3" * 4096, "f_large")
     monkeypatch.setattr(cm, "SWEEP_BUDGET", 16)  # the small file fits, the large one does not
     view = _View({str(tmp_path / "small.o"): small, str(tmp_path / "large.o"): large})
     facts = _facts(_pack(tmp_path))
     cm.detect_code_match(view, facts)
-    assert len(facts.errors) == 1
-    entry = facts.errors[0]
-    assert "1 ELF files" in entry["error"] and "large.o" in entry["error"] and "small.o" not in entry["error"]
+    assert facts.errors == []  # a reached budget does not make the scan incomplete
     rec = facts.optional_capabilities["code_match"]
     assert rec["files"] == 1 and rec["not_swept"] == 1 and rec["not_swept_bytes"] == 4096
+    assert [Path(p).name for p in rec["not_swept_first"]] == ["large.o"]
 
 
 @needs_capstone

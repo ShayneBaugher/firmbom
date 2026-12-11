@@ -348,7 +348,9 @@ def detect_code_match(view, facts) -> list:
             "packs": [_pack_identity(p) for p in packs],
             "files": stats["files"], "code_bytes": stats["code_bytes"],
             "not_swept": stats["not_swept"], "not_swept_bytes": stats["not_swept_bytes"],
-            "budget_bytes": SWEEP_BUDGET,
+            "budget_bytes": SWEEP_BUDGET, "per_file_limit_bytes": MAX_CODE_BYTES,
+            # the first files past the budget, in sweep order (smallest first)
+            **({"not_swept_first": stats["not_swept_first"]} if stats.get("not_swept_first") else {}),
         }
     if timing is not None:  # the scan's timing channel: wall-clock figures stay out of the documents
         timing["code_match"] = {"seconds": round(time.monotonic() - t0, 2),
@@ -362,8 +364,8 @@ def _sightings(view, facts, packs: list[CodePack], stats: dict) -> list[Candidat
     Sweep order: the ELF files sorted by (executable bytes, first path), smallest first, so that a budget covers the
     most files and the choice never depends on the order of the view's dictionaries. A file is swept when it is
     within MAX_CODE_BYTES and the running total stays within SWEEP_BUDGET; the first file past the budget ends the
-    sweep (every later file is larger). Files not swept are recorded in ONE facts.errors entry with their count, their
-    executable bytes and the first 10 in sweep order; the count and bytes are in the capability record."""
+    sweep (every later file is larger). Files not swept are recorded in the capability record (count, executable
+    bytes, the first 10 in sweep order), not as a scan error."""
     pending = []  # (code bytes, first path, node, all paths)
     for sha, nodes in view.unique_leaf_files().items():
         node = nodes[0]
@@ -409,13 +411,10 @@ def _sightings(view, facts, packs: list[CodePack], stats: dict) -> list[Candidat
                 out.append(_candidate(pack, paths, paths[0], found))
     stats["not_swept"] = len(skipped)
     stats["not_swept_bytes"] = sum(c for c, _ in skipped)
-    if skipped:
-        first10 = ", ".join(p for _c, p in skipped[:10])
-        facts.errors.append({
-            "where": "code_match", "fact": "code_match",
-            "error": f"{len(skipped)} ELF files ({stats['not_swept_bytes']} executable bytes) not swept by code-level "
-                     f"matching: budget {SWEEP_BUDGET} bytes, per-file limit {MAX_CODE_BYTES}; first 10 in sweep "
-                     f"order (smallest first): {first10}"[:2000]})
+    # the files past the budget are named in the capability record, not as a scan error: code-level matching is a
+    # supplementary pass, and on a Linux root file system its budget is always reached (every such scan then read
+    # as incomplete, exit 4, although extraction and identification were complete)
+    stats["not_swept_first"] = [p for _c, p in skipped[:10]]
     return out
 
 
