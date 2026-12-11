@@ -101,11 +101,11 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
                         facts=facts, trust_configured=trust_configured, distro_shipped=shipped, plans=plans,
                         **osinfo)
         out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
-        feed = FeedLookup(con)
+        # V3: every component is either assessed (its plan is in ``plans``) or listed here with one reason; the feed
+        # lookup reads the database, so the rows are made before it is closed
+        rows = not_assessed_rows(res.components, plans, FeedLookup(con))
     finally:
         con.close()
-    # V3: every component is either assessed (its plan is in ``plans``) or listed here with one reason
-    rows = not_assessed_rows(res.components, plans, feed)
     out["not_assessed"] = rows
     counts = {r: sum(1 for x in rows if x["reason"] == r) for r in NOT_ASSESSED_REASONS}
     out["summary"]["not_assessed"] = {r: n for r, n in counts.items() if n}

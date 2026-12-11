@@ -251,6 +251,7 @@ def test_leads_get_no_vulnerability_findings(monkeypatch, tmp_path):
     monkeypatch.setattr(vdb, "open_db", fake_open)
     monkeypatch.setattr(vdb, "meta", lambda con: {})
     monkeypatch.setattr(vmatch, "match_all", fake_match_all)
+    monkeypatch.setattr(vmatch, "FeedLookup", lambda con: None)  # the stub database has no tables
     comps = [_component("acmecodec", "confirmed", "binary:fingerprint:acmecodec"),
              _component("bridge", "lead", "unattributed")]
     res = _stub_result(comps)
@@ -261,6 +262,36 @@ def test_leads_get_no_vulnerability_findings(monkeypatch, tmp_path):
     scan_mod.match_vulnerabilities(res, tmp_path / "db.sqlite")
     assert "bridge" not in seen["names"]
     assert "acmecodec" in seen["names"]
+
+
+def test_not_assessed_rows_read_the_database_before_it_is_closed(monkeypatch, tmp_path):
+    """The V1 feed lookup reads the vulnerability database: match_vulnerabilities makes the not-assessed rows while
+    the connection is open (a lookup after close raised sqlite3.ProgrammingError on every real scan)."""
+    import sqlite3
+
+    from firmbom import scan as scan_mod
+    from firmbom.vulns import db as vdb
+    from firmbom.vulns import match as vmatch
+
+    path = tmp_path / "db.sqlite"
+    con = sqlite3.connect(path)
+    con.executescript("CREATE TABLE cpe (vendor TEXT, product TEXT); CREATE TABLE osv (ecosystem TEXT, name TEXT);"
+                      "CREATE TABLE meta (key TEXT, value TEXT); INSERT INTO cpe VALUES ('acme', 'acmewidget');")
+    con.commit()
+    con.close()
+    monkeypatch.setattr(vdb, "open_db", lambda p: sqlite3.connect(p))
+    monkeypatch.setattr(vdb, "meta", lambda con: {})
+    monkeypatch.setattr(vmatch, "match_all", lambda con, subjects, **kw: {"findings": [], "summary": {}})
+    comps = [_component("acmecodec", "confirmed", "binary:fingerprint:acmecodec")]
+    for c in comps:
+        c.version = "1.0"
+    res = _stub_result(comps)
+    res.root = types.SimpleNamespace(properties={})
+    res.kernel_configs = []
+    res.applicability_facts = {}
+    res.dependencies = {}
+    out = scan_mod.match_vulnerabilities(res, path)
+    assert [r["reason"] for r in out["not_assessed"]] == ["no_feed_entry"]
 
 
 # --- interpreter library trees (coordinator: perl-modules directories) ----------------------------------------
