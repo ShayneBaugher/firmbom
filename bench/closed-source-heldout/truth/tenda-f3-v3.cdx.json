@@ -1,0 +1,264 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:45d12db2-5504-5f3f-8cba-2bf3d39edd02",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-11T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/python, held-out set)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "tenda-f3-v3:image",
+      "name": "Tenda F3 v3.0 router (eCos, Realtek)",
+      "version": "V12.01.01.55",
+      "supplier": {
+        "name": "Tenda"
+      },
+      "description": "RTK0 container, 2.79 MB LZMA stream at 0x2834 holding one MIPS eCos image (no IPv6 daemons, no cJSON in this build)."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "tenda-f3-v3:0:tenda-f3v3-firmware",
+      "name": "tenda-f3v3-firmware",
+      "supplier": {
+        "name": "Tenda"
+      },
+      "version": "V12.01.01.55",
+      "purl": "pkg:generic/tenda-f3v3-firmware@V12.01.01.55",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_F3V3.0re_V12.01.01.55_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "string 'softWare ... V12.01.01.55 ... multi ... softVersion' in the web handler data; build path /home/work/workspace/ECOSV2.0_RTK_F3_multi/..."
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-f3-v3:1:ecos",
+      "name": "ecos",
+      "supplier": {
+        "name": "eCos"
+      },
+      "version": "3.0",
+      "purl": "pkg:generic/ecos@3.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_F3V3.0re_V12.01.01.55_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build paths '.../ecos-work/../ecos-3.0/packages/devs/eth/rltk/819x/switch/v3_0/src/swNic_poll.c'; 'eCos Release: %d.%d.%d'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ecos-3.0,ecoscentric"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-f3-v3:2:openssl",
+      "name": "openssl",
+      "version": "0.9.8b",
+      "purl": "pkg:generic/openssl@0.9.8b",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_F3V3.0re_V12.01.01.55_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Big Number part of OpenSSL 0.9.8b-fips 04 May 2006' (and SHA1, SHA-256, MD4, DES, libdes)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libssl,libcrypto"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.9.8b-fips"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-f3-v3:3:inadyn",
+      "name": "inadyn",
+      "version": "1.96.2",
+      "purl": "pkg:generic/inadyn@1.96.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_F3V3.0re_V12.01.01.55_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'User-Agent: inadyn/1.96.2 inarcis2002@hotpop.com'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-f3-v3:4:respond.js",
+      "name": "respond.js",
+      "version": "1.4.2",
+      "purl": "pkg:generic/respond.js@1.4.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_F3V3.0re_V12.01.01.55_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'/*! Respond.js v1.4.2: min/max-width media query polyfill * Copyright 2013 Scott Jehl'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "respond,respondjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-f3-v3:5:html5shiv",
+      "name": "html5shiv",
+      "purl": "pkg:generic/html5shiv",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_F3V3.0re_V12.01.01.55_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: web asset './js/libs/html5shiv.min.js'; no version in the minified file"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-f3-v3:6:goahead",
+      "name": "goahead",
+      "purl": "pkg:generic/goahead",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_F3V3.0re_V12.01.01.55_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: HTTP header string 'GoAhead-Webs'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "goahead-webs"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}

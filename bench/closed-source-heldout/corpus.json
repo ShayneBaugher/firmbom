@@ -1,0 +1,25 @@
+{
+  "description": "HELD-OUT closed-source, publicly downloadable embedded firmware. The images are not redistributed. 'scan' is the file or directory firmbom scans, relative to the unpacked download ('' = the download itself). Downloads are from the vendors' own sites/CDNs; sizes and SHA-256 were recorded at download time (2026-12-11).",
+  "images": [
+    {"name": "tenda-ac6-v5", "vendor": "Tenda", "product": "AC6 v5.0 router (eCos, Realtek RTL8197F)", "version": "V02.03.01.109",
+     "url": "https://static.tenda.com.cn/tdeweb/download/AC6/AC6v5.0%20Firmware%20V02.03.01.109.zip",
+     "size": 1694249, "sha256": "2976e8e7b12152b6da0cbcf05238e85a484e20b8a6b0e4748fcbbce6b622c8c9",
+     "scan": "AC6v5.0/US_AC6V5.0re_V02.03.01.109_multi_TDE01.bin", "kind": "rtos"},
+    {"name": "tenda-f3-v3", "vendor": "Tenda", "product": "F3 v3.0 router (eCos, Realtek)", "version": "V12.01.01.55",
+     "url": "https://static.tenda.com.cn/tdeweb/download/F3/F3v3.0%20Firmware%20V12.01.01.55.zip",
+     "size": 901247, "sha256": "a02c3e6f99b543712986d7fdb1d6cfc3117de50e087c1f247faa4f41802a9348",
+     "scan": "F3v3.0/US_F3V3.0re_V12.01.01.55_multi_TDE01.bin", "kind": "rtos"},
+    {"name": "wyze-cam-v3", "vendor": "Wyze Labs", "product": "Wyze Cam v3 IP camera (Ingenic T31)", "version": "4.36.11.8391",
+     "url": "https://download.wyzecam.com/firmware/v3/demo_wcv3_4.36.11.8391.bin.zip",
+     "size": 8156581, "sha256": "61444c1ab4aa672b2f438e0627c81029e1a6d0b51a9ac611af94b35d34df981e",
+     "scan": "demo_wcv3.bin", "kind": "linux"},
+    {"name": "shelly-shsw1", "vendor": "Allterco (Shelly)", "product": "Shelly 1 (SHSW-1) Gen1 relay (ESP8266, Mongoose OS)", "version": "1.14.0",
+     "url": "http://firmware.shelly.cloud/gen1/SHSW-1.zip",
+     "size": 880214, "sha256": "2490c3f6a9b9f243fe9e00112f22baa36f9e240cb8c9e6dca5be58d946ad146f",
+     "scan": "switch1-1.0", "kind": "rtos"},
+    {"name": "synology-ds218play", "vendor": "Synology", "product": "DSM 6.2.4-25556 for DS218play (Realtek RTD1296, ARM64 NAS)", "version": "6.2.4-25556",
+     "url": "https://global.download.synology.com/download/DSM/release/6.2.4/25556/DSM_DS218play_25556.pat",
+     "size": 247654400, "sha256": "6efd5a26c1df80b5a0c6c3ca29960ee44fa8867ad65bf35b666be8b4423cec96",
+     "scan": "", "kind": "linux"}
+  ]
+}

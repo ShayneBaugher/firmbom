@@ -1,0 +1,306 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:20e7f069-a11e-53d8-b759-b535460d39b1",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-11T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/python, held-out set)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "shelly-shsw1:image",
+      "name": "Shelly 1 (SHSW-1) Gen1 relay firmware 1.14.0 (ESP8266, Mongoose OS)",
+      "version": "1.14.0",
+      "supplier": {
+        "name": "Allterco (Shelly)"
+      },
+      "description": "Vendor zip 'switch1-1.0': manifest.json (build_id 20230913-112003/v1.14.0-gcb84623), rboot.bin (0x0), switch1.bin (fw, 613504 B at 0x8000), fs.bin (SPIFFS 256 KiB), esp_init_data_default_v08.bin. The scan target is the extracted directory."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "shelly-shsw1:0:shelly-switch1-firmware",
+      "name": "shelly-switch1-firmware",
+      "supplier": {
+        "name": "Allterco"
+      },
+      "version": "1.14.0",
+      "purl": "pkg:generic/shelly-switch1-firmware@1.14.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "switch1.bin,fs.bin,manifest.json"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "manifest.json build_id '20230913-112003/v1.14.0-gcb84623'; api.shelly.cloud lists SHSW-1 as v1.14.0-gcb84623; source paths '.../She/shelly/devices/switch1/src/...'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "shelly-shsw1:1:mongoose-os",
+      "name": "mongoose-os",
+      "version": "2.20.0-54-g139759ae",
+      "purl": "pkg:generic/mongoose-os@2.20.0-54-g139759ae",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "switch1.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "string '20230913-112003/2.20.0-54-g139759ae' next to the app build id; 'Mongoose OS %s (%s)', paths '/mongoose-os/src/mgos_*.c'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mgos,mongoose os"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.20.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "shelly-shsw1:2:mongoose",
+      "name": "mongoose",
+      "version": "6.18",
+      "purl": "pkg:generic/mongoose@6.18",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "switch1.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Mongoose/6.18' in the HTTP client User-Agent / server string; '.../mos-libs/mongoose/src/mongoose.c'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cesanta mongoose"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "shelly-shsw1:3:mbedtls",
+      "name": "mbedtls",
+      "version": "2.16.6",
+      "purl": "pkg:generic/mbedtls@2.16.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "switch1.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "string '2.16.6-cesanta1' beside 'mbedtls_module' / 'mbedtls_level' config keys"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mbed tls,polarssl"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.16.6-cesanta1"
+        }
+      ]
+    },
+    {
+      "type": "firmware",
+      "bom-ref": "shelly-shsw1:4:rboot",
+      "name": "rboot",
+      "version": "1.2.1",
+      "purl": "pkg:generic/rboot@1.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "rboot.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'rBoot v1.2.1-cesanta1 - richardaburton' in rboot.bin"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.2.1-cesanta1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "shelly-shsw1:5:esp8266-nonos-sdk",
+      "name": "esp8266-nonos-sdk",
+      "version": "3.0.6-dev",
+      "purl": "pkg:generic/esp8266-nonos-sdk@3.0.6-dev",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "switch1.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "SDK version string '3.0.6-dev(865fa65)' at switch1.bin+0x10 and 'SDK ver: %s compiled @ Jan 24 2022 08:56:07', 'phy_version: %d.%d, ..., NONOS'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "esp8266 sdk,esp-sdk,espressif sdk,esp8266_nonos_sdk"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.0.6,3.0.6-dev(865fa65)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "shelly-shsw1:6:lwip",
+      "name": "lwip",
+      "purl": "pkg:generic/lwip",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "switch1.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Mongoose %s, LwIP %u.%u.%u' format and 'eagle_lwip_if.c', 'lwip_mdns.c'; release only formed at run time"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "lwIP"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "shelly-shsw1:7:spiffs",
+      "name": "spiffs",
+      "purl": "pkg:generic/spiffs",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "switch1.bin,fs.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'esp_spiffs_erase', 'SPIFFS mount failed', 'vfs-fs-spiffs'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}

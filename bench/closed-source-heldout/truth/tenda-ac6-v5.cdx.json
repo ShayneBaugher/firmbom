@@ -1,0 +1,296 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:cf5df7ee-b8f9-59eb-9939-17c2ce0dfaf5",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-11T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/python, held-out set)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "tenda-ac6-v5:image",
+      "name": "Tenda AC6 v5.0 router (eCos, Realtek RTL8197F)",
+      "version": "V02.03.01.109",
+      "supplier": {
+        "name": "Tenda"
+      },
+      "description": "RTK0 container (Realtek 'cs6c' segment header at 0x1c), 5.47 MB LZMA stream at 0x2834 (props 5d, dict 0x800000) holding a single MIPS eCos image (kernel, apps and the web UI in one blob; no filesystem, no Linux)."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "tenda-ac6-v5:0:tenda-ac6v5-firmware",
+      "name": "tenda-ac6v5-firmware",
+      "supplier": {
+        "name": "Tenda"
+      },
+      "version": "V02.03.01.109",
+      "purl": "pkg:generic/tenda-ac6v5-firmware@V02.03.01.109",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_AC6V5.0re_V02.03.01.109_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "strings 'V02.03.01.109', 'hard version:%s' / 'soft version:%s' in the decompressed image; build path /home/work/workspace/ECOSV2.0_11AC_TRUNK/userSpace/prod/..."
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-ac6-v5:1:ecos",
+      "name": "ecos",
+      "supplier": {
+        "name": "eCos"
+      },
+      "version": "3.0",
+      "purl": "pkg:generic/ecos@3.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_AC6V5.0re_V02.03.01.109_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build paths '.../ecos-work/../ecos-3.0/packages/net/bsd_tcpip/v3_0/src/...' and 'ecos-3.0/packages/devs/eth/rltk/...'; 'eCos Release: %d.%d.%d' format string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ecos-3.0,ecoscentric,bsd_tcpip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-ac6-v5:2:openssl",
+      "name": "openssl",
+      "version": "0.9.8b",
+      "purl": "pkg:generic/openssl@0.9.8b",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_AC6V5.0re_V02.03.01.109_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Big Number part of OpenSSL 0.9.8b-fips 04 May 2006' (and DH, SHA1, SHA-256, MD4, DES, libdes variants)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libssl,libcrypto"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.9.8b-fips"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-ac6-v5:3:inadyn",
+      "name": "inadyn",
+      "version": "1.96.2",
+      "purl": "pkg:generic/inadyn@1.96.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_AC6V5.0re_V02.03.01.109_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'User-Agent: inadyn/1.96.2 inarcis2002@hotpop.com' (DDNS client)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-ac6-v5:4:respond.js",
+      "name": "respond.js",
+      "version": "1.4.2",
+      "purl": "pkg:generic/respond.js@1.4.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_AC6V5.0re_V02.03.01.109_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "web asset header '/*! Respond.js v1.4.2: min/max-width media query polyfill * Copyright 2013 Scott Jehl'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "respond,respondjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-ac6-v5:5:html5shiv",
+      "name": "html5shiv",
+      "purl": "pkg:generic/html5shiv",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_AC6V5.0re_V02.03.01.109_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: web asset reference './js/libs/html5shiv.min.js' and minified body ('_html5shiv'); no version in the minified file"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-ac6-v5:6:goahead",
+      "name": "goahead",
+      "purl": "pkg:generic/goahead",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_AC6V5.0re_V02.03.01.109_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: HTTP header string 'GoAhead-Webs' (embedded web server); no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "goahead-webs,goahead webserver"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-ac6-v5:7:cjson",
+      "name": "cjson",
+      "purl": "pkg:generic/cjson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_AC6V5.0re_V02.03.01.109_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: source path '.../app_parse/src/cjson_wan.c' and 'cJSON_Ext.c', cJSON API names; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}
