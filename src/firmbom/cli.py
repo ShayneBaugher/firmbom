@@ -798,6 +798,15 @@ def _cmd_sbom(a: argparse.Namespace) -> int:
             text = so.dump(so.compare(so.read_sbom(Path(a.a)), so.read_sbom(Path(a.b))))
         elif a.sbom_cmd == "merge":
             text = so.dump(so.merge(so.read_sbom(Path(a.supplier)), so.read_sbom(Path(a.scan))))
+        elif a.sbom_cmd == "check":
+            from . import supplier_check as sc
+
+            result, annotated = sc.run(Path(a.supplier), Path(a.scan),
+                                       annotate_to=Path(a.annotate) if a.annotate else None,
+                                       include_crypto=a.include_crypto)
+            text = sc.to_markdown(result) + "\n" if a.format == "md" else sc.dump(result)
+            if annotated is not None:
+                Path(a.annotate).write_text(annotated, encoding="utf-8")
         else:
             r = so.validate(Path(a.sbom))
             text = so.dump(r)
@@ -972,6 +981,19 @@ def main(argv: list[str] | None = None) -> int:
                                          "profiles")
     sv.add_argument("sbom")
     sv.add_argument("-o", "--output")
+    sk = sbs.add_parser("check", help="what a supplier SBOM claims that the binary does not support (confirmed, "
+                                      "version_differs, hash_matches, not_found / not_found_undetectable, "
+                                      "lead_only), and the scan components the supplier SBOM lacks")
+    sk.add_argument("supplier", help="the supplier's SBOM (CycloneDX 1.4 to 1.7, SPDX 2.3 JSON or tag-value)")
+    sk.add_argument("scan", help="a firmbom scan directory (scan.json, tree.jsonl) or its scan.json")
+    sk.add_argument("--format", choices=("json", "md"), default="json", help="output format (default json)")
+    sk.add_argument("--out", dest="output", metavar="FILE", help="write the report here instead of stdout")
+    sk.add_argument("--include-crypto", action="store_true",
+                    help="also list cryptographic assets (certificates, keys) the SBOM does not list (they are "
+                         "counted either way)")
+    sk.add_argument("--annotate", metavar="OUT.cdx.json",
+                    help="also write the supplier's CycloneDX 1.6 SBOM with one firmbom annotation per claim "
+                         "(needs a CycloneDX 1.6 supplier SBOM)")
     sb.set_defaults(fn=_cmd_sbom)
     lc = sub.add_parser("licenses", help="licence compliance of an SBOM (scan.json or CycloneDX): categories, "
                                          "obligations, potential conflicts, third-party notices")
