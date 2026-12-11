@@ -172,6 +172,23 @@ def test_a_later_build_at_a_listed_path_keeps_the_name_not_the_version(fake_root
     assert c.properties["firmbom:openwrt_index_versions"] == "2025-10-04-r1"
 
 
+def test_a_later_luci_base_build_takes_the_revision_its_version_file_states(fake_root):
+    path = "/usr/lib/lua/luci/template/parser.so"
+    pack = {"packs": {f"{REL}|{ARCH}": {"packages": [["luci-base", "26.301.70438~aa4865e", "luci", "luci"]],
+                                        "files": {path: [[0, bo.sha256_hex(ELF)[:32]]]}}}}
+    uc = b"export const revision = '26.205.85413~cac97ed', branch = 'LuCI openwrt-24.10 branch';\n"
+    fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, path: ELF + b"older\0", "/usr/share/ucode/luci/version.uc": uc})
+    (c,) = owi.candidates(None, [], pack)
+    assert (c.name, c.version) == ("luci-base", "26.205.85413~cac97ed")
+    assert "version.uc" in c.properties["firmbom:version_basis"]
+    # a revision written without the release the feed appends (19.07: "git-...-786ebc9" vs "git-...-712bc8e-1")
+    pack["packs"][f"{REL}|{ARCH}"]["packages"][0][1] = "git-22.115.68448-712bc8e-1"
+    lua = b'luciname    = "LuCI openwrt-19.07 branch"\nluciversion = "git-22.099.58928-786ebc9"\n'
+    fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, path: ELF + b"older\0", "/usr/lib/lua/luci/version.lua": lua})
+    (c,) = owi.candidates(None, [], pack)
+    assert (c.name, c.version) == ("luci-base", None)
+
+
 # --- release detection and lookup (fake root) ---------------------------------------------------------------
 
 
