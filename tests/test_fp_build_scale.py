@@ -200,3 +200,9 @@ def _load(doc):
     names = [p.name for p in pack.projects]
     i = names.index("acmecodec")
     return [pack.projects[i]], {}
+
+
+def test_gnu_downloads_fall_back_to_the_mirror_network():
+    assert sf.mirror_urls("https://ftp.gnu.org/gnu/bc/bc-1.07.tar.gz") == [
+        "https://ftp.gnu.org/gnu/bc/bc-1.07.tar.gz", "https://ftpmirror.gnu.org/gnu/bc/bc-1.07.tar.gz"]
+    assert sf.mirror_urls("https://zlib.net/zlib-1.3.tar.gz") == ["https://zlib.net/zlib-1.3.tar.gz"]

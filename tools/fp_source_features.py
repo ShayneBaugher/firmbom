@@ -231,16 +231,28 @@ def tarball_keys(path: Path) -> set[int]:
 
 # --- release lists and downloads ----------------------------------------------------------------------------
 
+# Hosts with an official mirror network tried when the primary does not answer (same paths; the sha256 pinned on
+# first fetch still decides).
+MIRRORS = {"ftp.gnu.org": "ftpmirror.gnu.org"}
+
+
+def mirror_urls(url: str) -> list[str]:
+    parts = urllib.parse.urlsplit(url)
+    alt = MIRRORS.get(parts.hostname or "")
+    return [url] + ([urllib.parse.urlunsplit(parts._replace(netloc=alt))] if alt else [])
+
+
 def _get(url: str, timeout: int = 120) -> bytes:
     last: Exception | None = None
-    for attempt in range(4):
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "firmbom-kb-builder"})
-            with urllib.request.urlopen(req, timeout=timeout) as r:
-                return r.read()
-        except (urllib.error.URLError, TimeoutError) as e:
-            last = e
-            time.sleep(2 + 4 * attempt)
+    for u in mirror_urls(url):
+        for attempt in range(4 if u == url and len(mirror_urls(url)) == 1 else 2):
+            try:
+                req = urllib.request.Request(u, headers={"User-Agent": "firmbom-kb-builder"})
+                with urllib.request.urlopen(req, timeout=timeout) as r:
+                    return r.read()
+            except (urllib.error.URLError, TimeoutError) as e:
+                last = e
+                time.sleep(2 + 4 * attempt)
     raise RuntimeError(f"{url}: {last}")
 
 
