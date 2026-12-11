@@ -78,7 +78,7 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
     """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
     from .applic.facts import from_doc
     from .vulns.db import meta, open_db
-    from .vulns.match import NOT_ASSESSED_REASONS, match_all, not_assessed_rows, subjects_from_components
+    from .vulns.match import NOT_ASSESSED_REASONS, FeedLookup, match_all, not_assessed_rows, subjects_from_components
 
     con = open_db(vulndb)
     try:
@@ -101,10 +101,11 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
                         facts=facts, trust_configured=trust_configured, distro_shipped=shipped, plans=plans,
                         **osinfo)
         out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
+        feed = FeedLookup(con)
     finally:
         con.close()
     # V3: every component is either assessed (its plan is in ``plans``) or listed here with one reason
-    rows = not_assessed_rows(res.components, plans)
+    rows = not_assessed_rows(res.components, plans, feed)
     out["not_assessed"] = rows
     counts = {r: sum(1 for x in rows if x["reason"] == r) for r in NOT_ASSESSED_REASONS}
     out["summary"]["not_assessed"] = {r: n for r, n in counts.items() if n}

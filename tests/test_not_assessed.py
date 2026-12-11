@@ -71,6 +71,21 @@ def test_match_vulnerabilities_lists_components_the_match_left_out(monkeypatch, 
     monkeypatch.setattr(vdb, "open_db", lambda path: types.SimpleNamespace(close=lambda: None))
     monkeypatch.setattr(vdb, "meta", lambda con: {})
     monkeypatch.setattr(vmatch, "match_all", fake_match_all)
+
+    class _Feed:  # the database is a stub here: every name counts as having an entry (no no_feed_entry claim)
+        def __init__(self, con):
+            pass
+
+        def found(self, name):
+            return True
+
+        def describe(self, name):
+            return ""
+
+        def candidates(self, name):
+            return []
+
+    monkeypatch.setattr(vmatch, "FeedLookup", _Feed)
     comps = [_comp("acmecodec"), _comp("bridge", tier="lead"), _comp("libacme", version=None),
              _comp("acmekit", origin="proprietary"), _comp("acmeutil"), _comp("acmecrypt", type_="cryptographic-asset")]
     res = types.SimpleNamespace(

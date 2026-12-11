@@ -27,6 +27,7 @@ from ..analyze.facts import FactCache
 from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
 from ..tiers import CONFIRMED_MIN, LEAD, tier_of
+from ..vulns import product_map
 from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
                      Candidate, Component, Evidence, Node)
 
@@ -4769,8 +4770,10 @@ def _cpe_by_name(c: _Comp) -> str | None:
         if _norm(n) in _NO_CPE:
             return None
         for _ in range(3):
+            # the reviewed product map (V1) follows the same gate as the generated map: a package-database component
+            # only, so a name taken from a file ("builder") is never named by it
             hit = exact.get(_norm(n)) or exact.get(_norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", n))) \
-                or (pkgdb and _mapped(n)) or base.get(_base(n))
+                or (pkgdb and (product_map.cpe_for(n) or _mapped(n))) or base.get(_base(n))
             if hit:
                 return hit
             stripped = _SPLIT_SUFFIX.sub("", n)
