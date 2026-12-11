@@ -199,6 +199,17 @@ def test_runner_up_with_weaker_match_does_not_block(tmp_path, monkeypatch):
     assert float(cands[0].properties["firmbom:fingerprint_margin"]) >= fp.MIN_MARGIN
 
 
+def test_static_program_names_each_component(tmp_path, monkeypatch):
+    # a statically linked program carries its C library beside the library it was built from: the two match about
+    # as well and share nothing, so neither is the other's rival and both are named
+    libc = [f"acmelibc runtime message {i} for the loader" for i in range(40)]
+    runtime = {"name": "acmelibc", "releases": [("2.0", libc), ("2.1", libc)]}
+    pack = _pack(tmp_path, extra=[runtime])
+    cands = _run(pack, CORE + F1 + F2 + libc + COMMON, monkeypatch=monkeypatch)
+    assert sorted(c.name for c in cands) == ["acmecodec", "acmelibc"]
+    assert all(float(c.properties["firmbom:fingerprint_margin"]) >= fp.MIN_MARGIN for c in cands)
+
+
 def test_common_strings_only_give_no_component(tmp_path, monkeypatch):
     pack = _pack(tmp_path)
     strings = COMMON + [f"generic message {i} about files" for i in range(40)]

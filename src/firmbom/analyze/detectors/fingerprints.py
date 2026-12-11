@@ -62,12 +62,16 @@ MIN_DISTINCT_WEIGHT = 8.0
 # it is a lead (tiers.py: binary:fingerprint-shared). Among candidates a project with its own features is preferred
 # to one whose whole match is shared, so a family's shared strings cannot hide the member that owns them.
 MIN_UNIQUE_FEATURES = 3
+# a runner-up is a rival of the best project only when this share of its matched weight is matched by the best too
+RIVAL_OVERLAP = 0.5
+# projects named in one file at most (a static program: its own code, the libraries it was built from, its C library)
+MAX_PER_FILE = 4
 _PLAIN_PHRASE = re.compile(r"[A-Za-z]+(?:[ \-][A-Za-z]+)*")
 MAX_QUOTES = 3
 # Re-tuning a larger pack (docs/KNOWLEDGE_BASE_PLAN.md, 3c): FIRMBOM_FP_THRESHOLDS, a JSON object, overrides the
 # thresholds above for one run, e.g. {"MIN_SCORE": 0.04, "MIN_MARGIN": 0.03}. The bench files such runs apart.
 TUNABLE = ("MIN_SCORE", "MIN_WEIGHT", "MIN_MARGIN", "MIN_FEATURES", "PENALTY_TOLERANCE", "MIN_DISTINCT_WEIGHT",
-           "MIN_UNIQUE_FEATURES")
+           "MIN_UNIQUE_FEATURES", "RIVAL_OVERLAP")
 
 
 def _apply_threshold_overrides() -> dict[str, float]:
@@ -423,7 +427,18 @@ def _identify(pack, feats: dict[int, str],
     # the sample covers better.
     scored.sort(key=lambda t: (-(t[3] >= MIN_UNIQUE_FEATURES), -t[0], -t[1], pack.project(t[2]).name))
     best_score, best_total, best, best_unique = scored[0]
-    runner = scored[1][0] if len(scored) > 1 else 0.0
+    # A rival shares most of what it matched with the best. A project whose matched features are mostly its own is
+    # another component of the same file (a statically linked program carries its C library beside the library it
+    # was built from), so it does not narrow the margin; _identify_all names it in a later round.
+    best_set = set(hits[best])
+    runner = 0.0
+    for s, _total, pid, _unique in scored[1:]:
+        mine = hits[pid]
+        weight = sum(known[f][0] for f in mine)
+        shared = sum(known[f][0] for f in mine if f in best_set)
+        if weight > 0 and shared / weight >= RIVAL_OVERLAP:
+            runner = s
+            break
     margin = best_score - runner
     if best_score < MIN_SCORE or best_total < MIN_WEIGHT or margin < MIN_MARGIN:
         return None
@@ -444,6 +459,22 @@ def _identify(pack, feats: dict[int, str],
     survivors = [i for i, pen in enumerate(pens) if pen <= lowest + PENALTY_TOLERANCE]
     versions = sorted((p.releases[i].version for i in survivors), key=_version_key)
     return p, best_score, margin, best_total, versions, matched, best_unique
+
+
+def _identify_all(pack, feats: dict[int, str]) -> list[tuple]:
+    """Every project one file carries, best first: after a project is named, the features it matched are set aside
+    and the rest is identified again (a statically linked program holds several components)."""
+    known = pack.lookup(feats)
+    out: list[tuple] = []
+    rest = dict(feats)
+    while len(out) < MAX_PER_FILE and len(rest) >= MIN_FEATURES:
+        found = _identify(pack, rest, known)
+        if found is None:
+            break
+        out.append(found)
+        for f in found[5]:
+            rest.pop(f, None)
+    return out
 
 
 _BARE_VERSION = re.compile(r"^v?(\d+(?:\.\d+){1,3})(?:\s+\(?\d{4}-\d{2}-\d{2}\)?)?$")
@@ -546,12 +577,13 @@ def _sightings(view, facts, pack: Pack, keep: frozenset[str] | None = None) -> l
         feats = _features(view, facts, node, pack)
         if len(feats) < MIN_FEATURES:
             continue
-        found = _identify(pack, feats)
-        if found is None:
+        founds = _identify_all(pack, feats)
+        if not founds:
             continue
         paths = sorted({n.path for n in nodes})
         bare = bare_versions(facts.strings(node))
-        entries.append((_candidate(pack, paths, paths[0], feats, found, bare), found[1]))
+        for found in founds:
+            entries.append((_candidate(pack, paths, paths[0], feats, found, bare), found[1]))
     return entries
 
 
