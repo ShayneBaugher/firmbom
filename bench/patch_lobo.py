@@ -52,12 +52,15 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--dl", type=Path, required=True)
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--item", action="append", default=[], help="only these tuning items (repeatable)")
     a = ap.parse_args(argv)
     bp = builder()
     results = []
     tmp = Path("D:/firmbom-work/tmp-int/patch/lobo")
     tmp.mkdir(parents=True, exist_ok=True)
     for item, _img, _tr in scorer_f._items("tuning"):
+        if a.item and item not in a.item:
+            continue
         rootfs = common.corpus_dir("A") / "items" / item / "rootfs-nodb.tar"
         libs = {}  # lib -> (library path, ELF, own build-id)
         for lib, name_re in LIBS.items():
