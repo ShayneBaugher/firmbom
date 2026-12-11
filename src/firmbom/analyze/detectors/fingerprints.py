@@ -32,6 +32,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+from ...cpe_rewrites import rewrite as rewrite_cpe
 from ...model import ORIGIN_OSS, Candidate, Evidence
 from ..signatures import get_database
 from .signature_scan import _wanted
@@ -158,7 +159,7 @@ def load_pack(path: Path) -> Pack:
         core_w = sum(map(weight, p["core"]))
         max_w = max((core_w - sum(map(weight, r["miss"])) + sum(map(weight, r["dist"])) for r in p["releases"]),
                     default=0.0)
-        projects.append(_Project(p["name"], p["cpe"], p["license"], p["supplier"], core, core_w, max_w,
+        projects.append(_Project(p["name"], rewrite_cpe(p["cpe"]), p["license"], p["supplier"], core, core_w, max_w,
                                  p["releases"]))
     index = {f: (idf[f], tuple(pids)) for f, pids in owners.items()}  # tuple of owners: the same as before
     return Pack(projects, index)
