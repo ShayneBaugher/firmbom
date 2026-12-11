@@ -99,7 +99,7 @@ def build(result, db: dict[str, Any] | None = None) -> dict[str, Any]:
     return db
 
 
-PACKAGE_SUFFIXES = (".deb", ".udeb", ".ipk", ".opk")
+PACKAGE_SUFFIXES = (".deb", ".udeb", ".ipk", ".opk", ".apk")
 _CODE_MAGIC = (b"\x7fELF", b"#!", b"MZ", b"!<arch>\n", b"dex\n", b"\xca\xfe\xba\xbe", b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf",
                b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe")
 
@@ -427,6 +427,8 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
     from .analyze.detectors._util import parse_paragraphs
 
     path = Path(path)
+    if path.name.lower().endswith(".apk"):
+        return learn_apk(path, db)
     ptype = "deb" if path.name.lower().endswith((".deb", ".udeb")) else "opkg"
     parts = _parts(path)
 
@@ -493,6 +495,74 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
             if bid:
                 _add(build_ids, bid, entry)
         learned += 1
+    return learned
+
+
+def _apk_entry(info: dict[str, str]) -> dict[str, str] | None:
+    """The package and version an Alpine .PKGINFO names (``pkgname``, ``pkgver``, ``origin``)."""
+    if not (info.get("pkgname") and info.get("pkgver")):
+        return None
+    entry = {"name": info["pkgname"], "version": info["pkgver"], "type": "apk"}
+    origin = info.get("origin", "")
+    if origin and origin != info["pkgname"]:
+        entry["source"] = origin
+    return entry
+
+
+def learn_apk(path: Path, db: dict[str, Any]) -> int:
+    """Record the code files of one Alpine .apk (apk-tools 2: gzip members whose tar stream starts with
+    ``.PKGINFO``, which names the package and version). Read as a stream, like :func:`learn_package`; the
+    number of code files read. ValueError when the file is not gzip or has no .PKGINFO before its files."""
+    import gzip
+    import hashlib
+    import tarfile
+
+    path = Path(path)
+    files = db["files"]
+    build_ids = db.setdefault("build_ids", {})
+    links = db.setdefault("links", {})
+    entry = None
+    learned = 0
+    with gzip.open(path, "rb") as g, tarfile.open(fileobj=g, mode="r|", ignore_zeros=True,
+                                                  tarinfo=_capped_tarinfo()) as tf:
+        for m in _walk(tf):
+            name = m.name.removeprefix("./")  # (lstrip would also eat the dot of ".PKGINFO")
+            if name == ".PKGINFO":
+                info = dict(re.findall(r"(?m)^([\w.+-]+) = (.*)$", tf.extractfile(m).read(1 << 20).decode("utf-8", "replace")))
+                entry = _apk_entry(info)
+                if entry is None:
+                    raise ValueError(".PKGINFO names no package and version")
+                continue
+            if name.split("/", 1)[0].startswith("."):
+                continue  # the signature segment (.SIGN.*) and package scripts (.pre-install): not package files
+            if entry is None:
+                raise ValueError("no .PKGINFO before the files of the package")
+            if m.isdir():
+                continue
+            stamped = dict(entry, mtime=int(m.mtime)) if m.mtime > 0 else entry
+            if m.issym():
+                _add(links, link_key(name, m.linkname), stamped)
+                continue
+            if not m.isfile() or m.size < MIN_SCRIPT_SIZE:
+                continue
+            fh = tf.extractfile(m)
+            head = fh.read(8)
+            if not is_code(name, m.size, head=head):
+                continue
+            h = hashlib.sha256(head)
+            first = b""
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                if not first:
+                    first = chunk
+                h.update(chunk)
+            _add(files, h.hexdigest(), stamped, name.rsplit("/", 1)[-1])
+            if head.startswith(b"\x7fELF"):
+                bid = elf_build_id(head + first)
+                if bid:
+                    _add(build_ids, bid, entry)
+            learned += 1
+    if entry is None:
+        raise ValueError("no .PKGINFO in the package")
     return learned
 
 
