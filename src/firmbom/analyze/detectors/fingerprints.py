@@ -377,8 +377,9 @@ def reidentify(view, facts, paths: Iterable[str], name: str) -> list[Candidate]:
 def _one_per_project(entries: list[tuple[Candidate, float]]) -> list[Candidate]:
     """One sighting per project and stated release. A version here rests on two agreeing readings (features and a
     version literal), so copies stating different releases are separate sightings: an image can carry an old
-    static copy beside the current library. Copies with no stated release join the best-supported sighting of the
-    project (a stated release first, then the coverage)."""
+    static copy beside the current library. Copies with no stated release are one sighting of their own: another
+    program's stated release is not theirs (ASUS's dcd states protobuf-c 1.0.2, the unrelated booster agent's
+    static copy states none)."""
     by_name: dict[str, list[tuple[Candidate, float]]] = {}
     for cand, score in entries:
         by_name.setdefault(cand.name, []).append((cand, score))
@@ -388,7 +389,7 @@ def _one_per_project(entries: list[tuple[Candidate, float]]) -> list[Candidate]:
         heads: dict[str | None, Candidate] = {}
         files: dict[str | None, set[str]] = {}
         for cand, _score in lst:
-            key = cand.version if cand.version is not None else (next(iter(heads)) if heads else None)
+            key = cand.version
             if key not in heads:
                 heads[key], files[key] = cand, set(cand.files)
                 continue

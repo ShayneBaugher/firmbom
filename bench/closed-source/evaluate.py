@@ -196,8 +196,14 @@ def score_image(truth_path: Path, sbom_path: Path, with_leads: bool = True) -> d
     vendor_keys = set()
     for v in vendor:
         vendor_keys |= keys(v)
+    # the truth states one component per name and release (load_truth): a second listing of a found component's
+    # release (an ipk's "bzip2 1.0.6-1" beside a static copy of bzip2 1.0.6) is a duplicate, not a false identity
+    found_rows = [third[ti] for ti in t_taken]
+    duplicates = [label(o) for i, o in enumerate(ours)
+                  if i not in o_taken and not o["group"]
+                  and any(keys(o) & keys(t) and t.get("version") and tier_of(t, o) == 2 for t in found_rows)]
     false_ids = [label(o) for i, o in enumerate(ours)
-                 if i not in o_taken and not o["group"] and not (keys(o) & vendor_keys)]
+                 if i not in o_taken and not o["group"] and not (keys(o) & vendor_keys) and label(o) not in duplicates]
     our_files = _owned_files(sbom_path)
     vfiles = [f for v in vendor for f in v["files"]]
     uncovered = [f for f in vfiles if not _covered(f, our_files)]
@@ -212,7 +218,7 @@ def score_image(truth_path: Path, sbom_path: Path, with_leads: bool = True) -> d
         "vendor_files": len(vfiles),
         "vendor_coverage": round(1 - len(uncovered) / len(vfiles), 4) if vfiles else None,
         "missed": missed, "wrong_version": wrong_version, "unsupported_version": unsupported_version,
-        "false_identity_list": false_ids, "vendor_uncovered": uncovered[:50],
+        "false_identity_list": false_ids, "duplicate_list": duplicates, "vendor_uncovered": uncovered[:50],
         "groups_unmatched": [label(o) for i, o in enumerate(ours) if o["group"] and i not in o_taken][:80],
     }
 
@@ -261,7 +267,8 @@ def main(argv=None) -> int:
                    and r["vendor_coverage"] in (None, 1.0))
         ok &= perfect
         if a.verbose and not perfect:
-            for k in ("missed", "wrong_version", "unsupported_version", "false_identity_list", "vendor_uncovered"):
+            for k in ("missed", "wrong_version", "unsupported_version", "false_identity_list", "duplicate_list",
+                  "vendor_uncovered"):
                 if r[k]:
                     print(f"    {k}: {r[k]}")
     print(f"TOTAL third-party {tot['matched']}/{tot['third_party']}, version errors {tot['version_bad']}, "

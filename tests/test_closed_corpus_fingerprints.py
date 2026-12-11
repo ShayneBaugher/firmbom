@@ -180,3 +180,14 @@ def test_weak_fingerprint_with_a_stated_release_stays():
     comp._new(g, owner=True)
     comp._yield_fingerprints()
     assert [(c.name, c.version) for c in comp.comps.values()] == [("zlib", "1.2.8")]
+
+def test_a_copy_without_a_stated_release_keeps_none():
+    """ASUS's dcd states protobuf-c 1.0.2; the unrelated booster agent's static copy states no release and is a
+    sighting of its own, not a second file of dcd's release."""
+    from firmbom.analyze.detectors.fingerprints import _one_per_project
+    dcd = _fp("protobuf-c", ["fw/usr/sbin/dcd"])
+    dcd.version = "1.0.2"
+    booster = _fp("protobuf-c", ["fw/bin/booster"])
+    other = _fp("protobuf-c", ["fw/bin/other"])
+    got = {(c.version, tuple(c.files)) for c in _one_per_project([(dcd, 0.6), (booster, 0.5), (other, 0.4)])}
+    assert got == {("1.0.2", ("fw/usr/sbin/dcd",)), (None, ("fw/bin/booster", "fw/bin/other"))}

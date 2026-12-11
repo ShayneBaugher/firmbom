@@ -252,9 +252,11 @@ def test_one_sighting_per_project_and_stated_release(tmp_path, monkeypatch):
                                cand("p", "2.0.0", "c", 0.5), cand("p", "1.0.0", "d", 0.4),
                                cand("q", None, "e", 0.3)])
     by = {(c.name, c.version): c for c in out}
-    # same release and unstated copies join the best-supported release; another stated release stands alone
-    assert by[("p", "2.0.0")].files == ["a", "b", "c"]
+    # copies of the same stated release join; another stated release stands alone; a copy that states no release
+    # is a sighting of its own (another program's release is not read into it)
+    assert by[("p", "2.0.0")].files == ["a", "c"]
     assert by[("p", "1.0.0")].files == ["d"]
+    assert by[("p", None)].files == ["b"]
     assert by[("q", None)].files == ["e"]
 
 

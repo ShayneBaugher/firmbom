@@ -917,6 +917,9 @@ class Composer:
         self._yield_to_exact()  # W4: a generic sighting never keeps a file an exact identity names
         self._yield_fingerprints()
         self._read_fingerprint_releases()
+        # again: a fingerprint sighting that held a file outside the archive (libcurl.a's url.o beside ookla) is
+        # left with archive members only once the fingerprints yielded
+        self._merge_archive_members()
         # 4. unattributed executables
         self._proprietary()
         for f, labels in self.file_compilers.items():

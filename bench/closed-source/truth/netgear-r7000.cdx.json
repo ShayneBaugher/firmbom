@@ -4189,6 +4189,37 @@
           "value": "high"
         }
       ]
+    },
+    {
+      "type": "library",
+      "name": "l7-filter",
+      "purl": "pkg:generic/l7-filter",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/2.6.36.4brcmarm+/kernel/lib/l7_filter.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "l7-protocols,netfilter-layer7"
+        }
+      ]
     }
   ]
 }

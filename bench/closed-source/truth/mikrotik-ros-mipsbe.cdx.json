@@ -855,6 +855,38 @@
           "value": "high"
         }
       ]
+    },
+    {
+      "type": "library",
+      "name": "paj-md5",
+      "version": "1.1",
+      "purl": "pkg:generic/paj-md5@1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "bndl/hotspot/home/web/hotspot/md5.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header \"Version 1.1 Copyright (C) Paul Johnston 1999 - 2002\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "md5.js,pajhome-md5,javascript-md5"
+        }
+      ]
     }
   ]
 }

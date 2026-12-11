@@ -184,6 +184,28 @@ def test_layer7_match_of_the_netfilter_patch(tmp_path):
     assert ("l7-filter", None) in _found(tmp_path, blob, "fw/vmlinux")
 
 
+def test_a_program_that_writes_a_daemons_config_is_not_the_daemon(tmp_path):
+    """ASUS's rc writes lld2d.conf and Netgear's httpd writes bftpd.conf: the config keys they carry are no copy of
+    the daemon. The daemons are found by their own messages."""
+    rc = b"/tmp/lld2d.conf\x00lld2d_hostname\x00cp /usr/sbin/lltd/icon%s.ico /tmp/icon.ico\x00"
+    assert "lld2d" not in {n for n, _ in _found(tmp_path, rc, "fw/sbin/rc")}
+    lld2d = (b"link-layer topology discovery daemon\x00packetio_recv_handler: runt frame (%d bytes < %d); ignoring\x00"
+             b"osl_interface_open: binding to interface %s (index %d): %s\x00")
+    assert "lld2d" in {n for n, _ in _found(tmp_path, lld2d, "fw/usr/sbin/lld2d")}
+    httpd = b"HELLO_STRING\x00MOTD_GLOBAL\x00XFER_BUFSIZE\x00ALLOWCOMMAND_DELE\x00/etc/bftpd.conf\x00bftpd\x00"
+    assert "bftpd" not in {n for n, _ in _found(tmp_path, httpd, "fw/usr/sbin/httpd")}
+    bftpd = b"221 See you later...\x00202 Logfile transmission stopped.\x00230 Administrative login successful.\x00"
+    assert "bftpd" in {n for n, _ in _found(tmp_path, bftpd, "fw/usr/sbin/bftpd")}
+
+
+def test_boost_release_from_the_regex_detail_namespace():
+    """Boost.Regex names its detail namespace after BOOST_VERSION: boost::re_detail_106900 is Boost 1.69.0
+    (Ookla's speedtest client in ASUS and Netgear firmware)."""
+    from firmbom.analyze import signatures as S
+    hits = S.scan_strings([(0, "N5boost16re_detail_10690013perl_matcherIPKcSaINS_9sub_matchIS3_EEEE")])
+    assert ("boost", "1.69.0") in {(h.sig, h.version) for h in hits}
+
+
 def test_dsp_library_built_from_the_old_speex_tree_is_speex(tmp_path):
     """Before 1.2rc2 Speex built libspeexdsp itself: its resampler exports there are Speex's (DCS-932L)."""
     p = tmp_path / "dsp.so"
