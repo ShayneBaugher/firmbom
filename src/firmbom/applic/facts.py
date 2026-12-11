@@ -31,6 +31,8 @@ def from_doc(doc: dict[str, Any] | None) -> Facts:
     f.elf = {str(k): v for k, v in (af.get("elf") or {}).items() if isinstance(v, dict)}
     f.services = [s for s in af.get("services") or [] if isinstance(s, dict)]
     f.configs = [c for c in af.get("configs") or [] if isinstance(c, dict)]
+    pres = af.get("patch_presence")
+    f.patch_presence = pres if isinstance(pres, dict) else {}
     deps = doc.get("dependencies")
     f.dependencies = deps if isinstance(deps, dict) else {}
     from .checks.build_features import load as feature_families

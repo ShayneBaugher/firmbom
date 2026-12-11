@@ -46,6 +46,14 @@ def default_components(components: list[dict[str, Any]]) -> list[dict[str, Any]]
     return [c for c in components if not is_lead(c)]
 
 
+def lead_refs(path: Path) -> set[str]:
+    """The references (bom_ref, else purl) of a scan's leads: a scorer that reads file owners from tree.jsonl drops
+    the files these own in the headline, as load_scan drops the components."""
+    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    return {c.get("bom_ref") or c.get("purl") for c in doc.get("components") or []
+            if isinstance(c, dict) and is_lead(c) and (c.get("bom_ref") or c.get("purl"))}
+
+
 def load_scan(path: Path) -> dict[str, Any]:
     """A firmbom scan.json as the scorers read it: its components leave the leads out unless MODE says otherwise."""
     doc = json.loads(Path(path).read_text(encoding="utf-8"))

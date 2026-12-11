@@ -101,11 +101,14 @@ def load_firmbom(run: Path) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
         if ref:
             comps[ref] = {"name": c.get("name"), "version": c.get("version"), "purl": c.get("purl"),
                           "licenses": [x for x in (c.get("licenses") or []) if x]}
+    # the headline leaves leads out (_tiers.py): a file a lead owns has no owner here, or _component would rebuild
+    # the lead from its purl and the headline would count what only a lead names (found 2026-12-11)
+    hidden = _tiers.lead_refs(run / "scan.json") if not _tiers.MODE["leads"] else set()
     owner: dict[str, str] = {}
     with open(run / "tree.jsonl", encoding="utf-8") as f:
         for line in f:
             rec = json.loads(line)
-            if rec.get("kind") != "file" or not rec.get("component"):
+            if rec.get("kind") != "file" or not rec.get("component") or rec["component"] in hidden:
                 continue
             rel = rec.get("rel")
             if rel is None:
