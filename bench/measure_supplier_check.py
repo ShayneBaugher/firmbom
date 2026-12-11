@@ -49,10 +49,13 @@ def _purl(kind: str, ns: str, name: str, version: str) -> str:
 
 
 def _bump(version: str) -> str:
-    m = re.match(r"(\d+)(.*)$", version)
+    """A new upstream version: the leading number plus 100, after any epoch (an epoch is packaging, not version)."""
+    epoch, sep, rest = version.rpartition(":")
+    prefix = f"{epoch}:" if sep else ""
+    m = re.match(r"(\d+)(.*)$", rest)
     if m:
-        return f"{int(m.group(1)) + 100}{m.group(2)}"
-    return f"99.{version}"
+        return f"{prefix}{int(m.group(1)) + 100}{m.group(2)}"
+    return f"{prefix}99.{rest}"
 
 
 def _scan_dir(item: str) -> Path:
