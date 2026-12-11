@@ -101,7 +101,7 @@ def test_hash_matches_a_file_of_the_image(tmp_path):
 
 def test_hash_without_a_file_is_not_a_match(tmp_path):
     res = _check(tmp_path, [_claim("c1", "Acme Thing", sha="cd" * 32)], [], tree=[])
-    assert _row(res, "c1")["verdict"] == sc.NOT_FOUND_DETECTABLE
+    assert _row(res, "c1")["verdict"] == sc.NOT_FOUND
 
 
 def test_lead_only_names_a_claim_no_identity_settles(tmp_path):
@@ -114,13 +114,38 @@ def test_lead_only_names_a_claim_no_identity_settles(tmp_path):
     assert res["missing_from_sbom"] == []
 
 
-def test_not_found_detectable_for_a_library_with_no_file(tmp_path):
+def test_not_found_with_no_evidence_of_kind(tmp_path):
+    # a generic purl with no hash and no shared-object name does not show its kind: no evidence either way
     res = _check(tmp_path, [_claim("c1", "Acme Widget Lib 1", "1.0.0", purl="pkg:generic/acme-widget-lib-1@1.0.0")],
                  [_scan_comp("z", "zlib", "1.2.13")])
     row = _row(res, "c1")
-    assert row["verdict"] == sc.NOT_FOUND_DETECTABLE
+    assert row["verdict"] == sc.NOT_FOUND
+    assert row["kind_known_detectable"] is False
     assert row["reason"] is None
-    assert res["summary"]["verdicts"][sc.NOT_FOUND_DETECTABLE] == 1
+    assert res["summary"]["contradicted"] == 0
+    assert res["summary"]["no_evidence_kind_unknown"] == 1
+    assert res["summary"]["not_found_kind_known"] == 0
+    # the same absence where the claim shows a kind (a library with a file hash) is a contradiction
+    res = _check(tmp_path / "k", [_claim("c1", "Acme Widget Lib 1", "1.0.0", sha="ef" * 32)],
+                 [_scan_comp("z", "zlib", "1.2.13")])
+    assert _row(res, "c1")["kind_known_detectable"] is True
+    assert res["summary"]["contradicted"] == 1
+    assert res["summary"]["no_evidence_kind_unknown"] == 0
+
+
+@pytest.mark.parametrize("name, purl, sha, ctype, known", [
+    ("Acme Thing", None, "ab" * 32, "library", True),          # CycloneDX library with a file hash
+    ("Acme Thing", None, None, "application", False),         # a kind without a hash does not show a file
+    ("Acme Thing", "pkg:pypi/acme-thing@1.0", None, "library", True),   # a code-shipping ecosystem
+    ("Acme Thing", "pkg:deb/debian/acme-thing@1.0", None, "library", False),  # a binary package may be data only
+    ("libacme1", None, None, "library", True),                # a shared-library name
+    ("acme.so.1", None, None, "library", True),               # a shared-object file name
+    ("acme", None, None, "library", False),
+])
+def test_kind_known_detectable_rules(tmp_path, name, purl, sha, ctype, known):
+    row = _row(_check(tmp_path, [_claim("c1", name, "1.0", purl=purl, sha=sha, ctype=ctype)], []), "c1")
+    assert row["verdict"] == sc.NOT_FOUND
+    assert row["kind_known_detectable"] is known
 
 
 @pytest.mark.parametrize("claim, kind, scope, reason_part", [
@@ -192,7 +217,7 @@ def test_cpe_with_another_vendor_does_not_match(tmp_path):
     comps = [_scan_comp("ssl-1", "openssl", "3.0.8", cpe="cpe:2.3:a:openssl:openssl:3.0.8:*:*:*:*:*:*:*")]
     row = _row(_check(tmp_path, [_claim("c1", "Acme TLS", "3.0.8", cpe="cpe:2.3:a:acme:openssl:3.0.8:*:*:*:*:*:*:*")],
                       comps), "c1")
-    assert row["verdict"] == sc.NOT_FOUND_DETECTABLE
+    assert row["verdict"] == sc.NOT_FOUND
 
 
 def test_purl_type_and_namespace_must_match_for_the_purl_level(tmp_path):
@@ -218,7 +243,7 @@ def test_source_package_identifies_a_binary_package(tmp_path):
     assert row["matched_by"] == "source-package"
     # without the source the same claim is not identified
     row = _row(_check(tmp_path, [claim], comps), "c1")
-    assert row["verdict"] == sc.NOT_FOUND_DETECTABLE
+    assert row["verdict"] == sc.NOT_FOUND
 
 
 def test_a_source_package_claim_identifies_its_binary_package_components(tmp_path):
@@ -300,9 +325,10 @@ def test_summary_counts_every_verdict(tmp_path):
     s = _check(tmp_path, claims, comps)["summary"]
     assert s["claims"] == 4
     assert s["verdicts"] == {sc.CONFIRMED: 1, sc.VERSION_DIFFERS: 1, sc.HASH_MATCHES: 0,
-                             sc.NOT_FOUND_DETECTABLE: 1, sc.NOT_FOUND_UNDETECTABLE: 1, sc.LEAD_ONLY: 0}
+                             sc.NOT_FOUND: 1, sc.NOT_FOUND_UNDETECTABLE: 1, sc.LEAD_ONLY: 0}
     assert s["confirmed_share"] == 0.25
-    assert s["contradicted"] == 2
+    assert s["contradicted"] == 1  # the version; the absence has no kind shown
+    assert s["no_evidence_kind_unknown"] == 1
     assert s["undetectable_reasons"] == {"header-only package (development files; no shipped binary carries them)": 1}
 
 
@@ -343,6 +369,64 @@ def test_markdown_renders_the_summary_and_the_sections(tmp_path):
     assert "| zlib | 1.3.1 | zlib 1.2.13 |" in md
 
 
+def _deb(name: str, version: str, source: str | None = None, tier: str = "confirmed") -> dict:
+    c = _scan_comp(f"deb-{name}", name, version, tier=tier, purl=f"pkg:deb/debian/{name}@{version}", source=source)
+    return c
+
+
+def test_package_level_a_sibling_binary_package_does_not_account_for_this_one(tmp_path):
+    # both sides name binary packages: the scan's util-linux binary is not in the SBOM, although the SBOM lists its
+    # source (through the sibling libmount1, built from util-linux)
+    comps = [_deb("util-linux", "2.38", source="util-linux")]
+    claim = _claim("c1", "libmount1", "2.38", purl="pkg:deb/debian/libmount1@2.38")
+    res = _check(tmp_path, [claim], comps, info={"c1": {"source_package": "util-linux"}})
+    assert _row(res, "c1")["verdict"] == sc.CONFIRMED
+    assert len(res["missing_from_sbom"]) == 1
+    m = res["missing_from_sbom"][0]
+    assert m["verdict"] == sc.MISSING_BINARY_PACKAGE
+    assert m["listed_source"] == "util-linux"
+    assert m["via_claim"] == "libmount1"
+    assert res["summary"]["missing_binary_package"] == 1
+    assert res["summary"]["missing_from_sbom"] == 0
+
+
+def test_package_level_the_same_binary_package_accounts_for_it(tmp_path):
+    comps = [_deb("libmount1", "2.38", source="util-linux")]
+    claim = _claim("c1", "libmount1", "2.38", purl="pkg:deb/debian/libmount1@2.38")
+    assert _check(tmp_path, [claim], comps)["missing_from_sbom"] == []
+
+
+def test_package_level_with_no_source_in_the_sbom_is_plain_missing(tmp_path):
+    # libacme1 is no sibling of util-linux (the alias table would make libmount1 one): nothing lists the source
+    comps = [_deb("util-linux", "2.38", source="util-linux")]
+    claim = _claim("c1", "libacme1", "2.38", purl="pkg:deb/debian/libacme1@2.38")
+    m = _check(tmp_path, [claim], comps)["missing_from_sbom"]
+    assert [x["verdict"] for x in m] == [sc.MISSING_FROM_SBOM]
+    assert "listed_source" not in m[0]
+
+
+def test_product_level_when_the_claim_has_no_binary_identity(tmp_path):
+    # the SBOM names the product only: a binary package of it accounts for the product
+    comps = [_deb("util-linux", "2.38", source="util-linux")]
+    claim = _claim("c1", "util-linux", "2.38")
+    assert _check(tmp_path, [claim], comps)["missing_from_sbom"] == []
+
+
+def test_crypto_assets_are_counted_and_listed_only_on_request(tmp_path):
+    comps = [_scan_comp("zlib-1", "zlib", "1.2.13"),
+             _scan_comp("cert-1", "Acme Root CA", None, ctype="cryptographic-asset", tier="confirmed")]
+    claims = [_claim("c1", "zlib", "1.2.13")]
+    res = _check(tmp_path, claims, comps)
+    assert res["missing_from_sbom"] == []
+    assert res["summary"]["crypto_assets_not_in_sbom"] == 1
+    scan = sc.load_scan(_scan_dir(tmp_path, comps))
+    doc = sbom_ops.SbomDoc(format="cyclonedx-1.6", name="supplier", components=claims)
+    listed = sc.check(doc, scan, {}, include_crypto=True)
+    assert [m["name"] for m in listed["missing_from_sbom"]] == ["Acme Root CA"]
+    assert listed["summary"]["crypto_assets_not_in_sbom"] == 1
+    assert listed["options"]["include_crypto"] is True
+
+
 # --- CycloneDX annotations ----------------------------------------------------------------------------
 
 def _supplier_cdx16(tmp_path: Path, extra: list[dict] | None = None) -> Path:
@@ -374,7 +458,7 @@ def test_annotations_validate_against_the_cyclonedx_1_6_schema(tmp_path, monkeyp
     assert subjects["pkg-zlib"]["annotator"] == {"organization": {"name": "firmbom"}}
     assert subjects["pkg-zlib"]["timestamp"] == "2026-12-01T00:00:00Z"
     assert subjects["pkg-zlib"]["text"].startswith("firmbom supplier check: version_differs.")
-    assert subjects["pkg-acme"]["text"].startswith("firmbom supplier check: not_found_detectable.")
+    assert subjects["pkg-acme"]["text"].startswith("firmbom supplier check: not_found.")
     # the supplier's own content is kept
     assert doc["components"][0]["name"] == "zlib"
 

@@ -9,18 +9,25 @@ For each supplier claim one verdict, with its evidence:
 - ``hash_matches``: the claim states file hashes and a file in the image has the same SHA-256 (and no identity verdict
   above applies);
 - ``lead_only``: only a lead (tiers.py) names the claim: the scan has a name, not an identity;
-- ``not_found_detectable``: no scan component, and the claim's kind is one firmbom detects from binaries (a shared
-  library, a program, a package-db entry);
+- ``not_found``: no scan component identifies the claim. ``kind_known_detectable`` says whether the claim itself shows
+  a binary kind (a CycloneDX application, library or firmware with file hashes, a purl of a code-shipping ecosystem, or
+  a shared-object name). When false the kind is unknown: the SBOM alone cannot say whether the package has a binary
+  to find, so the absence is no evidence;
 - ``not_found_undetectable``: no scan component, and the kind is one firmbom does not detect from binaries (header
   only, static library, host build tool, test dependency, data, ...). The reason is named. Not a contradiction.
 
-The reverse: each confirmed or likely scan component that no claim matches is ``missing_from_sbom``, with its evidence
-and its vulnerability count when the scan has vulnerability findings.
+The reverse: each confirmed or likely scan component that no claim accounts for is ``missing_from_sbom``, with its
+evidence and its vulnerability count when the scan has vulnerability findings. When both the scan component and the
+claims carry binary package identity (a deb, rpm or apk purl), the match is package-level: a binary package that is not
+in the SBOM is not accounted for by its sibling binary packages. If its source package is in the SBOM the row is
+``missing_binary_package`` with ``listed_source``. Cryptographic assets (certificates, keys) are counted in
+``crypto_assets_not_in_sbom`` and listed only with ``include_crypto``.
 
 Identity matching is generic, in this order: purl (type, namespace and name, normalised); CPE vendor and product;
 normalised name (lib prefix, trailing release digits and the alias table of compose/aliases.json), where the
-binary's name, its source package (``firmbom:source_package``) and its purl name all count; and last the claim's
-name with a -dev, -devel, -headers or -bin suffix removed.
+binary's name, its source package (``firmbom:source_package``) and its purl name all count; the claim's source package
+(CycloneDX property ``firmbom:source_package``); and last the claim's name with a -dev, -devel, -headers or -bin suffix
+removed.
 
 Everything is sorted; the output is byte-identical for the same inputs (no clock is read).
 """
@@ -42,11 +49,12 @@ CONFIRMED = "confirmed"
 VERSION_DIFFERS = "version_differs"
 HASH_MATCHES = "hash_matches"
 LEAD_ONLY = "lead_only"
-NOT_FOUND_DETECTABLE = "not_found_detectable"
+NOT_FOUND = "not_found"
 NOT_FOUND_UNDETECTABLE = "not_found_undetectable"
-VERDICTS = (CONFIRMED, VERSION_DIFFERS, HASH_MATCHES, NOT_FOUND_DETECTABLE, NOT_FOUND_UNDETECTABLE, LEAD_ONLY)
-# verdicts that say the binary contradicts the supplier's claim (the others are agreement, a lead, or out of reach)
-CONTRADICTIONS = (VERSION_DIFFERS, NOT_FOUND_DETECTABLE)
+VERDICTS = (CONFIRMED, VERSION_DIFFERS, HASH_MATCHES, NOT_FOUND, NOT_FOUND_UNDETECTABLE, LEAD_ONLY)
+# reverse-list verdicts
+MISSING_FROM_SBOM = "missing_from_sbom"
+MISSING_BINARY_PACKAGE = "missing_binary_package"
 
 MATCH_LEVELS = ("purl", "cpe", "name", "source-package", "stripped-name")
 # levels a claim of an undetectable kind may be identified by (a -dev package's runtime name is not its identity)
@@ -55,6 +63,16 @@ TIER_PROPERTY = "firmbom:tier"
 SOURCE_PROPERTY = "firmbom:source_package"
 LEAD = "lead"
 EVIDENCE_LIMIT = 3
+CRYPTO_TYPE = "cryptographic-asset"
+
+# purl types whose packages are binary packages (a deb, rpm or apk name is a binary package identity)
+BINARY_PURL_TYPES = frozenset({"deb", "rpm", "apk"})
+# purl types whose packages ship code (a claim of these shows a binary kind); binary package types do not, since a
+# deb or rpm package can be data only
+CODE_PURL_TYPES = frozenset({"maven", "npm", "pypi", "gem", "cargo", "golang", "nuget", "hex", "composer", "cocoapods",
+                             "pub", "swift", "conan", "hackage", "cran"})
+# a shared object's file name, or a shared-library package name (lib prefix, release digit at the end)
+_SHARED_OBJECT_RE = re.compile(r"\.so(\.\d+)*$|^lib[a-z0-9+_.-]*\d$")
 
 # claim kinds firmbom does not read from binaries (CycloneDX component types)
 _UNDETECTABLE_TYPES = {
@@ -89,6 +107,11 @@ def purl_identity(purl: str | None) -> tuple[str, str, str] | None:
         return None
     ns = "/".join(_nname(p) for p in parts[:-1])
     return kind.lower(), ns, _nname(parts[-1])
+
+
+def _binary_name(pid: tuple[str, str, str] | None) -> str | None:
+    """The binary package name of a purl identity (deb, rpm or apk), else None."""
+    return pid[2] if pid and pid[0] in BINARY_PURL_TYPES else None
 
 
 def _cnorm(s: str) -> str:
@@ -207,6 +230,17 @@ def undetectable_reason(name: str, purl_name: str | None, kind: str | None, scop
     return None
 
 
+def kind_known_detectable(c: SbomComponent, pid: tuple[str, str, str] | None) -> bool:
+    """Whether the claim itself shows a binary kind: a CycloneDX application, library or firmware with a file hash, a
+    purl of a code-shipping ecosystem, or a shared-object name. Anything else is an unknown kind."""
+    if c.type in ("application", "library", "firmware") and c.sha256:
+        return True
+    if pid and pid[0] in CODE_PURL_TYPES:
+        return True
+    names = [c.name] + ([pid[2]] if pid else [])
+    return any(_SHARED_OBJECT_RE.search(n.strip().lower()) for n in names if n)
+
+
 # --- the scan ---------------------------------------------------------------------------------------
 
 @dataclass
@@ -227,6 +261,10 @@ class ScanComp:
     @property
     def lead(self) -> bool:
         return self.tier == LEAD
+
+    @property
+    def binary(self) -> str | None:
+        return _binary_name(self.pid)
 
 
 @dataclass
@@ -254,7 +292,7 @@ def _evidence_rows(c: dict[str, Any]) -> list[dict[str, str]]:
 def _scan_comp(c: dict[str, Any]) -> ScanComp:
     props = c.get("properties") or {}
     pid = purl_identity(c.get("purl"))
-    src = props.get("firmbom:source_package") or None
+    src = props.get(SOURCE_PROPERTY) or None
     sc = ScanComp(ref=str(c.get("bom_ref") or c.get("purl") or c.get("name")), name=str(c.get("name") or ""),
                   version=c.get("version") or None, purl=c.get("purl") or None, cpe=c.get("cpe") or None,
                   type=str(c.get("type") or "library"), tier=props.get(TIER_PROPERTY), source=src,
@@ -362,6 +400,10 @@ class _Claim:
     reason: str | None
     hash_hits: list[tuple[str, str | None]]
 
+    @property
+    def binary(self) -> str | None:
+        return _binary_name(self.pid)
+
 
 def _claim(c: SbomComponent, info: dict[str, str], scan: ScanInput) -> _Claim:
     pid = purl_identity(c.purl)
@@ -405,16 +447,19 @@ def _binary_block(s: ScanComp) -> dict[str, Any]:
             "evidence": _ev(s)}
 
 
-def check(supplier: SbomDoc, scancomps: ScanInput, info: dict[str, dict[str, str]] | None = None) -> dict[str, Any]:
+def check(supplier: SbomDoc, scancomps: ScanInput, info: dict[str, dict[str, str]] | None = None,
+          include_crypto: bool = False) -> dict[str, Any]:
     """The check of one supplier document against one scan. ``info`` is per claim key: ``scope`` (CycloneDX) and
-    ``source_package`` (the claim's source package, when the supplier states it). Pure: the same inputs give the
-    same result."""
+    ``source_package`` (the claim's source package, when the supplier states it). Pure: the same inputs give the same
+    result."""
     info = info or {}
     rows: list[dict[str, Any]] = []
     covered: set[str] = set()
     reason_counts: dict[str, int] = {}
+    claim_groups: list[tuple[str, set[str]]] = []  # (claim name, its identity groups) for the reverse's source test
     for comp in sorted(supplier.components, key=lambda c: (c.key, c.name, c.version or "")):
         cl = _claim(comp, info.get(comp.key, {}), scancomps)
+        claim_groups.append((comp.name, cl.groups | cl.source_groups))
         matches = []
         for s in scancomps.components:
             lvl = _level(cl, s)
@@ -443,6 +488,10 @@ def check(supplier: SbomDoc, scancomps: ScanInput, info: dict[str, dict[str, str
             row["matched_by"] = MATCH_LEVELS[lvl]
             row["binary"] = _binary_block(best)
             for _, s in nonlead:
+                # package level when both sides name a binary package: a sibling binary package does not account for
+                # this one; a claim without binary identity (or a scan component without it) is product level
+                if cl.binary and s.binary and cl.binary != s.binary:
+                    continue
                 covered.add(s.ref)
             if not agree and differ:
                 row["verdict"] = VERSION_DIFFERS
@@ -473,29 +522,54 @@ def check(supplier: SbomDoc, scancomps: ScanInput, info: dict[str, dict[str, str
             row["detail"] = f"not expected in a binary image: {cl.reason}"
             reason_counts[cl.reason] = reason_counts.get(cl.reason, 0) + 1
         else:
-            row["verdict"] = NOT_FOUND_DETECTABLE
-            row["detail"] = ("no file in the image identifies it, though its kind is one firmbom reads from "
-                             "binaries")
+            known = kind_known_detectable(comp, cl.pid)
+            row["verdict"] = NOT_FOUND
+            row["kind_known_detectable"] = known
+            row["detail"] = ("no file in the image identifies it; its kind is known to be a binary"
+                             if known else "no file in the image identifies it; the claim does not show its kind "
+                                           "(no evidence either way)")
         rows.append(row)
 
-    missing = []
+    missing: list[dict[str, Any]] = []
+    crypto_not_in_sbom = 0
     for s in sorted(scancomps.components, key=lambda s: (s.name.lower(), s.version or "", s.ref)):
         if s.lead or s.ref in covered:
             continue
+        crypto = s.type == CRYPTO_TYPE
+        if crypto:
+            crypto_not_in_sbom += 1
+            if not include_crypto:
+                continue
         count = None
         if scancomps.vulnerability_counts is not None:
             count = scancomps.vulnerability_counts.get(s.ref, 0)
-        missing.append({"bom_ref": s.ref, "name": s.name, "version": s.version, "purl": s.purl, "type": s.type,
-                        "tier": s.tier or None, "evidence": _ev(s), "vulnerabilities": count})
+        out = {"bom_ref": s.ref, "name": s.name, "version": s.version, "purl": s.purl, "type": s.type,
+               "tier": s.tier or None, "evidence": _ev(s), "vulnerabilities": count,
+               "verdict": MISSING_FROM_SBOM}
+        if s.binary and s.source:
+            # its binary package is not listed, but its source package is: the SBOM lists the product
+            src = name_group(s.source)
+            via = sorted(name for name, groups in claim_groups if src in groups)
+            if via:
+                out["verdict"] = MISSING_BINARY_PACKAGE
+                out["listed_source"] = s.source
+                out["via_claim"] = via[0]
+        missing.append(out)
 
     verdicts = {v: sum(1 for r in rows if r["verdict"] == v) for v in VERDICTS}
+    not_found_known = sum(1 for r in rows if r["verdict"] == NOT_FOUND and r.get("kind_known_detectable"))
     n = len(rows)
     summary = {
         "claims": n,
         "verdicts": verdicts,
         "confirmed_share": round(verdicts[CONFIRMED] / n, 3) if n else None,
-        "contradicted": sum(verdicts[v] for v in CONTRADICTIONS),
-        "missing_from_sbom": len(missing),
+        # a contradiction is a version the binary shows otherwise, or an absence where the claim shows a binary kind
+        "contradicted": verdicts[VERSION_DIFFERS] + not_found_known,
+        "not_found_kind_known": not_found_known,
+        "no_evidence_kind_unknown": verdicts[NOT_FOUND] - not_found_known,
+        "missing_from_sbom": sum(1 for m in missing if m["verdict"] == MISSING_FROM_SBOM),
+        "missing_binary_package": sum(1 for m in missing if m["verdict"] == MISSING_BINARY_PACKAGE),
+        "crypto_assets_not_in_sbom": crypto_not_in_sbom,
         "undetectable_reasons": dict(sorted(reason_counts.items())),
     }
     return {
@@ -503,6 +577,7 @@ def check(supplier: SbomDoc, scancomps: ScanInput, info: dict[str, dict[str, str
         "scan": {"name": scancomps.name, "source": scancomps.source, "components": scancomps.default_count,
                  "leads_not_counted": scancomps.lead_count,
                  "vulnerability_findings": scancomps.vulnerability_counts is not None},
+        "options": {"include_crypto": include_crypto},
         "summary": summary,
         "claims": sorted(rows, key=lambda r: (r["key"], r["name"], r["version"] or "")),
         "missing_from_sbom": missing,
@@ -527,8 +602,15 @@ def to_markdown(result: dict[str, Any]) -> str:
     for v in VERDICTS:
         lines.append(f"| {v} | {s['verdicts'][v]} |")
     share = "-" if s["confirmed_share"] is None else f"{s['confirmed_share'] * 100:.1f}%"
-    lines += ["", f"Claims confirmed: {share} of {s['claims']}. Contradicted by the binary: {s['contradicted']}. "
-              f"In the scan but not in the supplier SBOM: {s['missing_from_sbom']}.", ""]
+    lines += ["", f"Claims confirmed: {share} of {s['claims']}.",
+              f"Contradicted: {s['contradicted']} (version differs, plus not found where the claim shows a binary "
+              f"kind: {s['not_found_kind_known']}).",
+              f"No evidence (kind unknown): {s['no_evidence_kind_unknown']}.",
+              f"In the scan but not accounted for by the supplier SBOM: {s['missing_from_sbom']} components, "
+              f"{s['missing_binary_package']} binary packages whose source the SBOM lists.",
+              f"Cryptographic assets not in the SBOM: {s['crypto_assets_not_in_sbom']}"
+              + ("" if result["options"]["include_crypto"] else " (not listed; --include-crypto lists them)")
+              + ".", ""]
     for v in VERDICTS:
         rows = [r for r in result["claims"] if r["verdict"] == v]
         if not rows:
@@ -540,11 +622,12 @@ def to_markdown(result: dict[str, Any]) -> str:
             lines.append(f"| {_cell(r['name'])} | {_cell(r['version'])} | {_cell(binary)} | {_cell(r['detail'])} |")
         lines.append("")
     if result["missing_from_sbom"]:
-        lines += [f"## missing_from_sbom ({len(result['missing_from_sbom'])})", "",
-                  "| component | version | tier | vulnerabilities |", "|---|---|---|---|"]
+        lines += [f"## missing from the SBOM ({len(result['missing_from_sbom'])})", "",
+                  "| component | version | tier | verdict | listed source | vulnerabilities |",
+                  "|---|---|---|---|---|---|"]
         for m in result["missing_from_sbom"]:
             lines.append(f"| {_cell(m['name'])} | {_cell(m['version'])} | {_cell(m['tier'])} | "
-                         f"{_cell(m['vulnerabilities'])} |")
+                         f"{_cell(m['verdict'])} | {_cell(m.get('listed_source'))} | {_cell(m['vulnerabilities'])} |")
         lines.append("")
     return "\n".join(lines)
 
@@ -606,11 +689,12 @@ def dump(obj: Any) -> str:
     return json.dumps(obj, indent=1, sort_keys=True, ensure_ascii=False) + "\n"
 
 
-def run(supplier_path: Path, scan_path: Path, *, annotate_to: Path | None = None) -> tuple[dict[str, Any], str | None]:
+def run(supplier_path: Path, scan_path: Path, *, annotate_to: Path | None = None,
+        include_crypto: bool = False) -> tuple[dict[str, Any], str | None]:
     """Load both inputs and check. Returns (result, annotated document as text or None)."""
     sup = load_supplier(supplier_path)
     scan = load_scan(scan_path)
-    result = check(sup.doc, scan, sup.info)
+    result = check(sup.doc, scan, sup.info, include_crypto=include_crypto)
     annotated = None
     if annotate_to is not None:
         ts = _reference_time(sup, scan_path)
