@@ -126,3 +126,9 @@ def test_every_shipped_cpe_is_a_wellformed_vendor_product():
     for k, v in json.loads((DATA / "cpe_products.json").read_text(encoding="utf-8")).items():
         if v and not k.startswith("_"):
             assert _VP.match(v), (k, v)
+
+
+def test_rewrite_keeps_a_missing_cpe_missing():
+    from firmbom.cpe_rewrites import rewrite
+    assert rewrite(None) is None and rewrite('') is None
+

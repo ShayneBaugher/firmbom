@@ -20,6 +20,9 @@ def _table() -> dict[str, str]:
     return {k.lower(): v.lower() for k, v in raw.items() if not k.startswith("_")}
 
 
-def rewrite(cpe: str) -> str:
-    """The vendor:product NVD files the project's CVEs under, for a generated vendor:product."""
+def rewrite(cpe: str | None) -> str | None:
+    """The vendor:product NVD files the project's CVEs under, for a generated vendor:product (None stays None:
+    a generated pack project may have no CPE)."""
+    if not cpe:
+        return None
     return _table().get(cpe.lower(), cpe.lower())
