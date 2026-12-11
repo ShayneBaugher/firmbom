@@ -115,7 +115,9 @@ def test_target_indexes_take_their_checksum_from_the_target_directory(tmp_path: 
     assert any(i["sha256"] == digest for i in b.index_files)
 
 
-def test_in_tree_kmods_are_not_downloaded(tmp_path: Path):
+def test_in_tree_kmods_are_read_and_left_out(tmp_path: Path):
+    # every kmod is read (a kernel-version kmod may be OpenWrt's own module: button-hotplug); one whose modules
+    # all say intree=Y is the kernel's and is not carried
     fetch, ipks = stub_world()
     asked = []
     inner = ipks.copy()
@@ -125,7 +127,7 @@ def test_in_tree_kmods_are_not_downloaded(tmp_path: Path):
         return inner.get(rel)
     b = bo.Builder(tmp_path / "cache", fetcher=fetch, ipk_loader=loader)
     b.build_target(REL, "x86", "64")
-    assert not any("kmod-acme-dummy" in r for r in asked)  # skipped before the download
+    assert any("kmod-acme-dummy" in r for r in asked)
     assert b.report["in_tree_kmods_skipped"] == 1
 
 

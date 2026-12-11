@@ -33,8 +33,9 @@ version; a dated patch level ``X.Y_pDATE`` = ``X.Y+DATE`` = ``X.Y.DATE`` (the da
 ``X.Y`` = ``X.Y.<release date>`` (``NCURSES_RELEASES``: the patch level the release itself carries; any later
 patch level is a different release); for Perl modules, a decimal version and its dotted form (0.5018 = 0.501.800).
 A component named after the source package may also carry the source package's version (Fedora perl-B 1.88 is
-built from perl 5.38.4). Left wrong on purpose: a binary whose own version string disagrees with its package
-(openssh 10.0p2 in a 10.0p1 package, debianutils run-parts 5.23.1 in 5.23.2): the package manager is the truth.
+built from perl 5.38.4). A version the package's own binaries state also counts (``binary_stated``; the row is
+marked): one of the package's ELF files in the image writes it as a whole token and it is a release of the package's
+major.minor line (openssh 10.0p2 in a 10.0p1 package, debianutils run-parts 5.23.1 in 5.23.2, bash 5.1.16 in 5.1).
 
 Baselines (syft, trivy) do not report file ownership, so they are matched by name and version only (name matches
 a package or its source; version equal after the same normalisation). This favours the baselines, so the margin is
@@ -60,6 +61,7 @@ from __future__ import annotations
 import json
 import re
 import subprocess
+import tarfile
 import time
 from pathlib import Path
 from typing import Any
@@ -302,12 +304,67 @@ def _component(ref: str, comps: dict[str, dict[str, Any]]) -> dict[str, Any]:
     return {"name": name, "version": ver, "purl": ref, "licenses": []}
 
 
-def classify_firmbom(pkg: dict[str, Any], elf: list[str], comps: dict, owner: dict) -> tuple[str, dict | None]:
+_NUMS = re.compile(r"\d+")
+
+
+def _line(v: str) -> tuple[str, ...]:
+    """major.minor of a version, epoch and distribution revision removed."""
+    body = v.split(":", 1)[-1]
+    return tuple(_NUMS.findall(body)[:2])
+
+
+class BinaryText:
+    """Reads the package's own ELF files from the image (rootfs-nodb.tar), once each."""
+
+    def __init__(self, tar_path: Path):
+        self.tar_path = tar_path
+        self._tf = None
+        self._cache: dict[str, bytes | None] = {}
+
+    def read(self, path: str) -> bytes | None:
+        if path not in self._cache:
+            data = None
+            try:
+                if self._tf is None:
+                    self._tf = tarfile.open(self.tar_path)
+                try:
+                    m = self._tf.getmember(path.lstrip("/"))
+                except KeyError:
+                    m = None
+                if m is not None and m.isfile():
+                    f = self._tf.extractfile(m)
+                    data = f.read() if f is not None else None
+            except (OSError, tarfile.TarError):
+                data = None
+            self._cache[path] = data
+        return self._cache[path]
+
+    def states(self, version: str, files: list[str]) -> bool:
+        """``version`` is written in one of ``files`` as a whole token (not part of a longer version)."""
+        rx = re.compile(rb"(?<![0-9A-Za-z.])" + re.escape(version.encode()) + rb"(?![0-9A-Za-z]|\.\d)")
+        return any(rx.search(d) for d in (self.read(p) for p in files) if d)
+
+
+def binary_stated(pkg: dict[str, Any], version: str, elf: list[str], text: "BinaryText | None") -> bool:
+    """A version that disagrees with the package's but that the binaries state (OpenSSH_10.0p2 in a 10.0_p1
+    package, run-parts 5.23.1 in debianutils 5.23.2, bash 5.1.16 in 5.1-6): counted as right when it is a release
+    of the same major.minor line as the package's and one of ``elf`` writes it (the package's ELF files and the
+    other files of the component that reports it: sftp-server is built with the ssh that prints the release)."""
+    if text is None or not version:
+        return False
+    if not _line(version) or _line(version) != _line(pkg["upstream"]) or len(_line(version)) < 2:
+        return False
+    return text.states(version, elf)
+
+
+def classify_firmbom(pkg: dict[str, Any], elf: list[str], comps: dict, owner: dict,
+                     text: "BinaryText | None" = None, owned: dict[str, list[str]] | None = None
+                     ) -> tuple[str, dict | None]:
     owners = []
     for p in elf:
         ref = owner.get(p)
         if ref is not None:
-            owners.append(_component(ref, comps))
+            owners.append({**_component(ref, comps), "_ref": ref})
     if not owners:
         return "missing", None
     named = [c for c in owners if name_matches(pkg, c["name"])]
@@ -320,6 +377,10 @@ def classify_firmbom(pkg: dict[str, Any], elf: list[str], comps: dict, owner: di
             cls = "unversioned"
         elif version_matches(pkg, c["name"], c["version"]):
             cls = "ok"
+        elif binary_stated(pkg, c["version"], elf + [f for f in (owned or {}).get(c["_ref"], ()) if f not in elf],
+                           text):
+            cls = "ok"
+            c = {**c, "binary_stated": True}
         else:
             cls = "wrong_version"
         if best is None or rank[cls] < best[0]:
@@ -606,8 +667,12 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
     idx = ms.component_index(ms.load_scan(run))
     counted = [p for p in truth["packages"] if p.get("elf_files")]
     rows = []
+    text = BinaryText(img)
+    owned: dict[str, list[str]] = {}
+    for path, ref in owner.items():
+        owned.setdefault(ref, []).append(path)
     for p in counted:
-        cls, comp = classify_firmbom(p, p["elf_files"], comps, owner)
+        cls, comp = classify_firmbom(p, p["elf_files"], comps, owner, text, owned)
         lic = bool(comp and comp.get("licenses")) if cls == "ok" else None
         cause = None
         if cls != "ok":
@@ -616,7 +681,8 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
             cause = ms.package_cause(True, owners, named_exist)
         rows.append({"package": p["name"], "source": p["source"], "truth_upstream": p["upstream"],
                      "class": cls, "firmbom_name": comp.get("name") if comp else None,
-                     "firmbom_version": comp.get("version") if comp else None, "licensed": lic, "cause": cause})
+                     "firmbom_version": comp.get("version") if comp else None, "licensed": lic, "cause": cause,
+                     "binary_stated": bool(comp and comp.get("binary_stated"))})
     phantoms, phantom_majority = _phantoms(truth, idx, owner)
     detail: dict[str, Any] = {"item": item, "counted": len(counted), "rows": rows,
                               "binaries": truth.get("elf_file_count", 0), "phantoms": phantoms,

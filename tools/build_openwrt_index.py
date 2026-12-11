@@ -2,7 +2,11 @@
 """Build the OpenWrt distribution file-list pack (``firmbom-openwrt-index/1``).
 
 For every OpenWrt release and architecture in scope, the pack maps the install paths of the ELF files in the
-official package feeds to the package (name, version, source package, feed) that installs them. Kernel modules
+official package feeds to the packages (name, version, source package, feed) that install them, each with the
+SHA-256 of that file's content (format 2: ``files`` maps a path to ``[[package index, digest], ...]``; a path that
+several packages install, such as odhcpd and odhcpd-ipv6only, keeps all of them and the scan picks the one whose
+content the image holds). The feeds of a release directory keep being rebuilt after the release (LuCI, the
+packages feed): the digest is how a scan tells the build an image holds from a later one. Kernel modules
 and target packages are kept per target (``<release>|<target>/<subtarget>``): their versions depend on the kernel
 build of that target. Feed packages are kept per architecture (``<release>|<arch>``).
 
@@ -25,7 +29,8 @@ targets (ath79, ramips, mediatek, ipq40xx, bcm27xx) of the same releases.
 
 ``--scope tree`` enumerates the release tree from the mirrors' directory listings: every point release (RCs are
 not enumerated) of every series from 17.01 up, or the ``--releases`` given. For each: every target/subtarget
-(target packages and out-of-tree kmods; in-tree kmods are never named by the lookup and are not read). The feed
+(target packages and kmods; a kmod whose modules all say ``intree=Y`` in their modinfo is the kernel's and is
+not carried: OpenWrt's own kernel packages, such as button-hotplug, carry the kernel's version and are kept). The feed
 packages of the newest point release of each series are read for every architecture, with ``--feeds full`` (all
 feeds) or ``--feeds base`` (the base feed only) or not at all (``--feeds none``).
 
@@ -60,7 +65,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
-FORMAT = "firmbom-openwrt-index/1"
+FORMAT = "firmbom-openwrt-index/2"
+HASH_HEX = 32  # 128 bits of each ELF file's SHA-256: enough to tell builds apart, half the size
 # The mirrors carry identical bytes and each has its own bandwidth, so requests start at a rotating host.
 HOSTS = ("https://mirror-03.infra.openwrt.org", "https://archive.openwrt.org", "https://downloads.openwrt.org")
 # feed order matters: the first feed that lists a package name decides its record
@@ -366,6 +372,43 @@ def norm_path(name: str) -> str | None:
     return "/" + p
 
 
+_INTREE = b"intree=Y\x00"
+
+
+def ipk_elf_files(ipk: bytes) -> tuple[list[list[str]], bool]:
+    """[[install path, digest]] of the regular ELF files in an .ipk, and whether it holds kernel modules that all
+    say they were built in the kernel tree (modinfo ``intree=Y``). The payload is walked, not kept."""
+    members = _ipk_members(ipk)
+    data_name = next((n for n in members if n.startswith("data.tar")), None)
+    if data_name is None:
+        raise ValueError("no data member")
+    raw = members[data_name]
+    if data_name.endswith(".gz"):
+        raw = gzip.decompress(raw)
+    elif data_name.endswith(".xz"):
+        raw = lzma.decompress(raw)
+    elif data_name.endswith(".zst"):
+        raise ValueError("zstd data member is not supported")
+    out: dict[str, str] = {}
+    modules = intree = 0
+    with tarfile.open(fileobj=io.BytesIO(raw), mode="r:") as tf:
+        for m in tf:
+            if not m.isreg():
+                continue
+            path = norm_path(m.name)
+            f = tf.extractfile(m)
+            if path is None or f is None:
+                continue
+            body = f.read()
+            if body[:4] != ELF_MAGIC:
+                continue
+            out[path] = sha256_hex(body)[:HASH_HEX]
+            if path.endswith(".ko"):
+                modules += 1
+                intree += _INTREE in body
+    return [[p, out[p]] for p in sorted(out)], bool(modules) and intree == modules
+
+
 def ipk_elf_paths(ipk: bytes) -> list[str]:
     """Install paths of the regular ELF files in an .ipk. The payload is walked, not kept."""
     members = _ipk_members(ipk)
@@ -396,29 +439,21 @@ def ipk_elf_paths(ipk: bytes) -> list[str]:
 # --- pack assembly ---------------------------------------------------------------------------------------------
 
 
-def build_entry(scanned: Iterable[tuple[dict[str, str], list[str]]]) -> tuple[dict[str, Any], dict[str, int]]:
-    """One pack entry from (index record, ELF install paths) pairs.
-
-    A path listed by two different packages is ambiguous and is dropped: the pack assigns only what it knows.
-    """
+def build_entry(scanned: Iterable[tuple[dict[str, str], list[list[str]]]]) -> tuple[dict[str, Any], dict[str, int]]:
+    """One pack entry from (index record, [[ELF install path, digest]]) pairs. A path several packages install
+    keeps every one of them with its digest (``shared_paths`` counts those)."""
     rows = sorted(scanned, key=lambda r: (r[0]["name"], r[0]["feed"]))
     packages: list[list[str]] = []
-    owners: dict[str, list[int]] = {}
-    for rec, paths in rows:
+    owners: dict[str, list[list]] = {}
+    for rec, files in rows:
         idx = len(packages)
         packages.append([rec["name"], rec.get("Version", ""), rec.get("Source") or rec["name"], rec["feed"]])
-        for p in paths:
-            owners.setdefault(p, []).append(idx)
-    files: dict[str, int] = {}
-    ambiguous = 0
-    for p in sorted(owners):
-        idxs = sorted(set(owners[p]))
-        if len(idxs) == 1:
-            files[p] = idxs[0]
-        else:
-            ambiguous += 1
-    return {"packages": packages, "files": files}, {
-        "packages": len(packages), "files": len(files), "ambiguous_paths": ambiguous}
+        for p, digest in files:
+            owners.setdefault(p, []).append([idx, digest])
+    out = {p: sorted(owners[p]) for p in sorted(owners)}
+    shared = sum(1 for v in out.values() if len({i for i, _ in v}) > 1)
+    return {"packages": packages, "files": out}, {
+        "packages": len(packages), "files": len(out), "shared_paths": shared}
 
 
 def pack_hash(packs: dict[str, Any], index_files: list[dict[str, str]]) -> str:
@@ -439,6 +474,7 @@ class Builder:
         self.index_files: list[dict[str, str]] = []
         self.packs: dict[str, dict[str, Any]] = {}
         self.report: dict[str, Any] = {"packs": {}, "missing": [], "errors": [], "unverified": []}
+        self.lock = threading.Lock()
 
     def _index(self, rel: str, sha: str | None) -> list[dict[str, str]] | None:
         data = self.fetch.get(rel, sha)
@@ -474,32 +510,40 @@ class Builder:
         for arch in self.list_arches(release):
             self.build_arch(release, arch, FEEDS if feeds == "full" else ("base",))
 
-    def _scan(self, recs: list[dict[str, str]]) -> list[tuple[dict[str, str], list[str]]]:
-        """ELF paths of each record's .ipk (``rec['_dir']`` is the directory the Filename is relative to)."""
-        def one(rec: dict[str, str]) -> tuple[dict[str, str], list[str]] | None:
+    def _scan(self, recs: list[dict[str, str]]) -> list[tuple[dict[str, str], list[list[str]]]]:
+        """[[ELF path, digest]] of each record's .ipk (``rec['_dir']`` is the directory the Filename is relative
+        to). A kmod whose modules are all built in the kernel tree is left out (counted)."""
+        def one(rec: dict[str, str]) -> tuple[dict[str, str], list[list[str]]] | None:
             sha = rec.get("SHA256sum") or None
-            cached = self.cache / "elf" / f"{sha}.json" if sha else None
+            cached = self.cache / "elf2" / f"{sha}.json" if sha else None
+            got = None
             if cached is not None and cached.is_file():
                 try:
-                    return rec, json.loads(cached.read_text(encoding="utf-8"))
+                    got = json.loads(cached.read_text(encoding="utf-8"))
                 except ValueError:
                     cached.unlink()  # a cache file cut short by an interrupted run: read the package again
-            rel = f"{rec['_dir']}/{rec['Filename']}"
-            data = self.ipk_loader(rec, rel)
-            if data is None:
-                self.report["missing"].append(rel)
-                return None
-            try:
-                paths = ipk_elf_paths(data)
-            except (ValueError, OSError, EOFError, tarfile.TarError, lzma.LZMAError, gzip.BadGzipFile) as exc:
-                self.report["errors"].append(f"{rel}: {exc}")
-                return None
-            if cached is not None:
-                cached.parent.mkdir(parents=True, exist_ok=True)
-                tmp = cached.with_name(cached.name + ".part")
-                tmp.write_text(json.dumps(paths), encoding="utf-8")
-                tmp.replace(cached)
-            return rec, paths
+            if got is None:
+                rel = f"{rec['_dir']}/{rec['Filename']}"
+                data = self.ipk_loader(rec, rel)
+                if data is None:
+                    self.report["missing"].append(rel)
+                    return None
+                try:
+                    files, intree = ipk_elf_files(data)
+                except (ValueError, OSError, EOFError, tarfile.TarError, lzma.LZMAError, gzip.BadGzipFile) as exc:
+                    self.report["errors"].append(f"{rel}: {exc}")
+                    return None
+                got = {"files": files, "intree": intree}
+                if cached is not None:
+                    cached.parent.mkdir(parents=True, exist_ok=True)
+                    tmp = cached.with_name(cached.name + ".part")
+                    tmp.write_text(json.dumps(got), encoding="utf-8")
+                    tmp.replace(cached)
+            if got["intree"] and rec.get("feed") == "kmods":
+                with self.lock:
+                    self.report["in_tree_kmods_skipped"] = self.report.get("in_tree_kmods_skipped", 0) + 1
+                return None  # the kernel's own module: the kernel identifies it
+            return rec, got["files"]
 
         with ThreadPoolExecutor(max_workers=self.jobs) as pool:
             return [d for d in pool.map(one, recs) if d is not None]
@@ -544,10 +588,8 @@ class Builder:
             for r in self._index(f"{kdir}/Packages.gz", ksha) or []:
                 if r.get("Package") and r.get("Filename"):
                     kmod_names.add(r["Package"])
-                    if in_tree_kmod(r["Package"], r.get("Version", ""), kver):
-                        self.report["in_tree_kmods_skipped"] = self.report.get("in_tree_kmods_skipped", 0) + 1
-                        continue  # never named by the lookup (the kernel identifies it): not downloaded
-                    r.update(name=r["Package"], feed="kmods", _dir=kdir)
+                    # read whatever its version: an in-tree module says so in its modinfo (_scan leaves it out)
+                    r.update(name=r["Package"], feed="kmods", _dir=kdir, _kver=kver)
                     kmod_recs.append(r)
         # the target's package index repeats the kmods it lists: one record per name, the kmods one first
         tgt_recs: list[dict[str, str]] = []
@@ -658,7 +700,7 @@ def merge_packs(paths: list[Path], out: Path) -> dict[str, Any]:
     for p in paths:
         doc = json.loads(lzma.decompress(Path(p).read_bytes()).decode("utf-8"))
         if doc.get("format") != FORMAT:
-            raise ValueError(f"{p}: not a {FORMAT} pack")
+            raise ValueError(f"{p}: not a {FORMAT} pack")  # format 1 packs (no digests) are rebuilt, not merged
         merged_from.append(doc["pack_sha256"])
         for key, entry in doc["packs"].items():
             if key in packs:

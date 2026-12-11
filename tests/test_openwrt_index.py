@@ -26,17 +26,19 @@ _spec.loader.exec_module(bo)
 REL, ARCH, TARGET = "23.05.5", "x86_64", "x86/64"
 ACME_VERSION = "2022-02-21-b32a0e17-1"
 ELF = b"\x7fELF\x02\x01\x01" + b"\0" * 9 + b"\x02\x00\x3e\x00" + b"\0" * 600 + b"acme payload\0" + b"\0" * 64
+D = bo.sha256_hex(ELF)[:32]  # the pack's digest of ELF
 
 
 def _tar_gz(files: dict[str, bytes]) -> bytes:
     buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w:gz") as tf:
+    with tarfile.open(fileobj=buf, mode="w") as tf:
         for name, data in files.items():
             ti = tarfile.TarInfo(name)
             ti.size = len(data)
             ti.mode = 0o755
             tf.addfile(ti, io.BytesIO(data))
-    return buf.getvalue()
+    # a fixed gzip timestamp: the same payload gives the same bytes (and index digests) in any second
+    return gzip.compress(buf.getvalue(), mtime=0)
 
 
 def make_ipk(payload: dict[str, bytes]) -> bytes:
@@ -76,14 +78,14 @@ class StubFetch:
 def stub_world() -> tuple[StubFetch, dict[str, bytes]]:
     acme = make_ipk({"/usr/bin/acme-tool": ELF, "/usr/share/acme/readme.txt": b"not code\n"})
     lib = make_ipk({"/usr/lib/libacme.so.1": ELF})
-    kmod = make_ipk({"/lib/modules/5.15.167/acme-dummy.ko": ELF})  # in-tree: the kernel's module
+    kmod = make_ipk({"/lib/modules/5.15.167/acme-dummy.ko": ELF + b"intree=Y\0"})  # in-tree: the kernel's
     ext = make_ipk({"/lib/modules/5.15.167/acme-ext.ko": ELF})  # out-of-tree: its own package
     base = f"{REL}/packages/{ARCH}/base/Packages.gz"
     tgt = f"{REL}/targets/x86/64/kmods/5.15.167-1-abc/Packages.gz"
     files = {
-        base: gzip.compress(index_text([("acme-tool", ACME_VERSION, acme), ("libacme", "1.2-1", lib)]).encode()),
+        base: gzip.compress(index_text([("acme-tool", ACME_VERSION, acme), ("libacme", "1.2-1", lib)]).encode(), mtime=0),
         tgt: gzip.compress(index_text([("kmod-acme-dummy", "5.15.167-1", kmod),
-                                       ("kmod-acme-ext", "2.1-1", ext)]).encode()),
+                                       ("kmod-acme-ext", "2.1-1", ext)]).encode(), mtime=0),
     }
     ipks = {
         f"{REL}/packages/{ARCH}/base/acme-tool_{ACME_VERSION}_x86_64.ipk": acme,
@@ -120,9 +122,9 @@ def test_pack_is_deterministic(tmp_path: Path):
     b = build_stub_pack(tmp_path / "b")
     assert a["pack_sha256"] == b["pack_sha256"]
     assert bo.canonical_json(a) == bo.canonical_json(b)
-    assert a["packs"][f"{REL}|{ARCH}"]["files"] == {"/usr/bin/acme-tool": 0, "/usr/lib/libacme.so.1": 1}
-    # the in-tree kmod (acme-dummy, kernel 5.15.167) is not carried: the lookup never names it
-    assert a["packs"][f"{REL}|{TARGET}"]["files"] == {"/lib/modules/5.15.167/acme-ext.ko": 0}
+    assert a["packs"][f"{REL}|{ARCH}"]["files"] == {"/usr/bin/acme-tool": [[0, D]], "/usr/lib/libacme.so.1": [[1, D]]}
+    # the in-tree kmod (acme-dummy: modinfo intree=Y) is not carried: the kernel identifies it
+    assert a["packs"][f"{REL}|{TARGET}"]["files"] == {"/lib/modules/5.15.167/acme-ext.ko": [[0, D]]}
     assert a["packs"][f"{REL}|{ARCH}"]["packages"][0] == ["acme-tool", ACME_VERSION, "acme-tool", "base"]
 
 
@@ -134,17 +136,40 @@ def test_target_index_repeating_kmods_is_not_ambiguous(tmp_path: Path):
     b = bo.Builder(tmp_path / "cache", jobs=2, fetcher=fetch, ipk_loader=lambda rec, rel: ipks.get(rel))
     b.build_target(REL, "x86", "64")
     entry = b.packs[f"{REL}|x86/64"]
-    assert entry["files"] == {"/lib/modules/5.15.167/acme-ext.ko": 0}
-    assert b.report["packs"][f"{REL}|x86/64"]["ambiguous_paths"] == 0
+    assert entry["files"] == {"/lib/modules/5.15.167/acme-ext.ko": [[0, D]]}
+    assert b.report["packs"][f"{REL}|x86/64"]["shared_paths"] == 0
 
 
-def test_ambiguous_paths_are_dropped():
+def test_shared_paths_keep_every_package_with_its_digest():
     entry, stats = bo.build_entry([
-        ({"name": "acme-a", "Version": "1", "feed": "base"}, ["/usr/bin/x", "/usr/bin/a"]),
-        ({"name": "acme-b", "Version": "2", "feed": "packages"}, ["/usr/bin/x"]),
+        ({"name": "acme-a", "Version": "1", "feed": "base"}, [["/usr/bin/x", "aa"], ["/usr/bin/a", "bb"]]),
+        ({"name": "acme-b", "Version": "2", "feed": "packages"}, [["/usr/bin/x", "cc"]]),
     ])
-    assert entry["files"] == {"/usr/bin/a": 0}
-    assert stats["ambiguous_paths"] == 1
+    assert entry["files"] == {"/usr/bin/a": [[0, "bb"]], "/usr/bin/x": [[0, "aa"], [1, "cc"]]}
+    assert stats["shared_paths"] == 1
+
+
+def test_a_shared_path_takes_the_package_whose_build_the_file_is(fake_root):
+    other = ELF + b"ipv6only\0"
+    path = "/usr/sbin/odhcpd"
+    pack = {"packs": {f"{REL}|{ARCH}": {
+        "packages": [["odhcpd", "2024-05-08-r1", "odhcpd", "base"], ["odhcpd-ipv6only", "2024-05-08-r1", "odhcpd",
+                                                                     "base"]],
+        "files": {path: [[0, bo.sha256_hex(ELF)[:32]], [1, bo.sha256_hex(other)[:32]]]}}}}
+    fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, path: other})
+    assert [c.name for c in owi.candidates(None, [], pack)] == ["odhcpd-ipv6only"]
+    fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, path: b"\x7fELF another build"})
+    assert owi.candidates(None, [], pack) == []  # neither build: which variant is unknown
+
+
+def test_a_later_build_at_a_listed_path_keeps_the_name_not_the_version(fake_root):
+    path = "/usr/bin/jsonfilter"
+    pack = {"packs": {f"{REL}|{ARCH}": {"packages": [["jsonfilter", "2025-10-04-r1", "jsonfilter", "base"]],
+                                        "files": {path: [[0, bo.sha256_hex(ELF)[:32]]]}}}}
+    fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, path: ELF + b"older build\0"})
+    (c,) = owi.candidates(None, [], pack)
+    assert (c.name, c.version) == ("jsonfilter", None)
+    assert c.properties["firmbom:openwrt_index_versions"] == "2025-10-04-r1"
 
 
 # --- release detection and lookup (fake root) ---------------------------------------------------------------
@@ -154,8 +179,8 @@ CONT = "/rootfs.tar"  # the container of a scanned image: node paths carry it, r
 
 
 class FakeNode:
-    def __init__(self, path: str, kind: str = "file"):
-        self.path, self.kind = path, kind
+    def __init__(self, path: str, kind: str = "file", sha256: str | None = None):
+        self.path, self.kind, self.sha256 = path, kind, sha256
 
 
 class FakeRoot:
@@ -171,7 +196,7 @@ class FakeRoot:
         return self.files.keys()
 
     def lget(self, path: str):
-        return FakeNode(CONT + path) if path in self.files else None
+        return FakeNode(CONT + path, sha256=bo.sha256_hex(self.files[path])) if path in self.files else None
 
     def text(self, path: str, limit: int = 0):
         return self.files[path].decode() if path in self.files else None
@@ -210,7 +235,9 @@ def test_listed_paths_get_the_listed_package_and_version(fake_root, pack):
                "/usr/bin/acme-tool": ELF, "/usr/lib/libacme.so.1": ELF,
                "/lib/modules/5.15.167/acme-dummy.ko": ELF, "/lib/modules/5.15.167/acme-ext.ko": ELF,
                "/usr/bin/unlisted": ELF})
-    out = {c.name: c for c in owi.candidates(None, [], pack)}
+    from firmbom.model import Candidate
+    kernel = Candidate(name="linux_kernel", version="5.15.167", files=[CONT + "/lib/modules/5.15.167/acme-dummy.ko"])
+    out = {c.name: c for c in owi.candidates(None, [kernel], pack)}
     tool = out["acme-tool"]
     assert tool.version == ACME_VERSION and tool.purl_type == "opkg" and tool.namespace == "openwrt"
     assert tool.files == [CONT + "/usr/bin/acme-tool"]
@@ -220,6 +247,18 @@ def test_listed_paths_get_the_listed_package_and_version(fake_root, pack):
     assert "kmod-acme-dummy" not in out  # in-tree: the kernel's module, identified through the kernel
     assert out["libacme"].version == "1.2-1"
     assert all("/usr/bin/unlisted" not in c.files for c in out.values())
+
+
+def test_a_kmod_of_the_kernels_version_that_nothing_claims_is_its_packages(fake_root):
+    # OpenWrt's own kernel packages (button-hotplug) carry the kernel's version; the kernel identification leaves
+    # them out (modinfo: not in tree), so the listed package names them
+    path = "/lib/modules/5.15.167/button-hotplug.ko"
+    pack = {"packs": {f"{REL}|{TARGET}": {"files": {path: 0},
+                                          "packages": [["kmod-button-hotplug", "5.15.167-3", "button-hotplug",
+                                                        "kmods"]]}}}
+    fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, path: ELF})
+    out = {c.name: c for c in owi.candidates(None, [], pack)}
+    assert out["kmod-button-hotplug"].version == "5.15.167-3"
 
 
 def test_an_architecture_the_pack_lacks_uses_a_sibling_of_the_same_family():

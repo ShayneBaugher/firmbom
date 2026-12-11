@@ -15,12 +15,19 @@ Rules:
     confidence is lower). Nothing else fires.
   * A file at a listed path is assigned to the listed package at its listed version. The basis is
     "distribution file list for OpenWrt <release> <arch>", with evidence confidence below a package database.
+  * Packs of format 2 give each listed file's content digest. A release directory's feeds keep being rebuilt
+    after the release (LuCI, the packages feed), and variants install the same path (odhcpd, odhcpd-ipv6only):
+    the version is assigned only to a file whose content is a listed build's, and of several packages listing a
+    path, the one whose content the file has. A file at a path one package lists whose content no listed build has
+    is that package, version unknown (``firmbom:openwrt_index_versions`` records the listed version), unless the
+    image's own sightings name the package's project (they say more).
   * A file a package database or known-file hash already owns is left alone.
   * A version a binary or another detector states is never replaced: a different listed version is recorded
     as a conflict (evidence and a property on the stated sighting) and the file is not assigned.
   * Paths absent from the pack are left alone.
   * A kernel module built from the kernel tree (kmod-* whose version's upstream part is the kernel version of
-    its /lib/modules/<kver>/ directory) is left to the kernel identification: it is the kernel's module.
+    its /lib/modules/<kver>/ directory) that a sighting claims is left to the kernel identification: it is the
+    kernel's module. One nothing claims (its modinfo says it is out of tree) takes its package.
 
 Packs: the bundled data file (a small default) plus any packs named by ``FIRMBOM_OPENWRT_INDEX`` (os.pathsep
 separated; an empty value disables the bundled default) and by ``scan --openwrt-index FILE``. Later packs win a
@@ -29,6 +36,7 @@ key they share. Each assignment records the hash of the pack it came from (``fir
 
 from __future__ import annotations
 
+import itertools
 import logging
 import os
 import re
@@ -41,7 +49,8 @@ from .detectors._util import detection_roots, guess_type, parse_kv, read_text
 
 log = logging.getLogger("firmbom.openwrt_index")
 
-FORMAT = "firmbom-openwrt-index/1"
+FORMAT = "firmbom-openwrt-index/2"
+FORMATS = ("firmbom-openwrt-index/1", FORMAT)  # 1: no file digests
 PACK_ENV = "FIRMBOM_OPENWRT_INDEX"
 BUNDLED = Path(__file__).resolve().parents[1] / "data" / "openwrt_index.json.xz"
 RELEASE_FILE = "/etc/openwrt_release"
@@ -74,7 +83,7 @@ def _load(path_str: str) -> dict[str, Any] | None:
     except (OSError, ValueError, lzma.LZMAError) as exc:
         log.warning("OpenWrt index %s unreadable: %s", path_str, exc)
         return None
-    if not isinstance(doc, dict) or doc.get("format") != FORMAT or not isinstance(doc.get("packs"), dict):
+    if not isinstance(doc, dict) or doc.get("format") not in FORMATS or not isinstance(doc.get("packs"), dict):
         log.warning("OpenWrt index %s has an unknown format", path_str)
         return None
     return doc
@@ -172,6 +181,26 @@ def _sibling_arch(pack: dict[str, Any], rel: str, arch: str) -> tuple[str, dict[
     return None
 
 
+def _has_digests(entry: dict[str, Any]) -> bool:
+    return any(isinstance(v, list) for v in itertools.islice(entry["files"].values(), 1))
+
+
+def _pick(listed: Any, entry: dict[str, Any], node) -> tuple[Any, bool] | None:
+    """What a listed path says about the image's file: (package index, True) for the listed build it is (format 1:
+    the one package listing it), (package name, False) when the one package listing the path is not that build,
+    None when it cannot say (several packages list the path and none has the file's content)."""
+    if isinstance(listed, int):
+        return listed, True
+    digest = (getattr(node, "sha256", None) or "")[:len(listed[0][1])] if node is not None and listed else ""
+    exact = sorted({i for i, d in listed if d == digest})
+    if len({tuple(entry["packages"][i][:2]) for i in exact}) == 1:
+        return exact[0], True
+    names = {entry["packages"][i][0] for i, _ in listed}
+    if not exact and len(names) == 1:
+        return next(iter(names)), False
+    return None
+
+
 def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None) -> list[Candidate]:
     """Package sightings for the files of OpenWrt images that state a release the pack covers.
 
@@ -179,6 +208,7 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
     stated version gets evidence and a property; they are not otherwise changed.
     """
     from ..compose.compose import versions_agree  # compose imports this package's siblings: import late
+    from .distro_versions import related
 
     pack = pack if pack is not None else load()
     if not pack:
@@ -197,28 +227,48 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
             continue
         release_node = root.lget(RELEASE_FILE)
         where = release_node.path if release_node is not None else RELEASE_FILE
-        # (entry key, package index) -> root-relative paths the image has
-        hits: dict[tuple[str, int], tuple[dict[str, Any], list[str]]] = {}
+        # (entry key, package index or name, exact build) -> root-relative paths the image has
+        hits: dict[tuple[str, Any, bool], tuple[dict[str, Any], list[str]]] = {}
         for rel_path in root.paths():
             for key, entry in entries:
-                idx = entry["files"].get(rel_path)
-                if idx is not None:
-                    hits.setdefault((key, idx), (entry, []))[1].append(rel_path)
-                    break
-        for (key, idx), (entry, rel_paths) in sorted(hits.items()):
-            name, version, source, feed = entry["packages"][idx]
+                listed = entry["files"].get(rel_path)
+                if listed is None:
+                    continue
+                pick = _pick(listed, entry, root.lget(rel_path))
+                if pick is not None:
+                    hits.setdefault((key, pick[0], pick[1]), (entry, []))[1].append(rel_path)
+                break
+        sighted = {c.name for c in cands if c.name}
+        for (key, ref, exact), (entry, rel_paths) in sorted(hits.items(), key=lambda kv: (kv[0][0], str(kv[0][1]),
+                                                                                         kv[0][2])):
+            if exact:
+                name, version, source, feed = entry["packages"][ref]
+            else:
+                name = ref
+                recs = [r for r in entry["packages"] if r[0] == name]
+                version, source, feed = None, recs[0][2], recs[0][3]
+                if any(related(x, name, source) or related(name, x) for x in sighted):
+                    continue  # the image's own sightings of the project say more than a name without a build
             files: list[str] = []
             for rel_path in sorted(rel_paths):
                 node = root.lget(rel_path)
                 if node is None or node.kind != "file":
                     continue
                 vpath = node.path  # the image's path, with its container: "image.tar/usr/bin/x"
-                if _in_tree_kmod(rel_path, name, version):
-                    continue  # the kernel's module: identified through the kernel, not its package
                 claimed = claims.get(vpath, [])
+                if _in_tree_kmod(rel_path, name, version or "") and claimed:
+                    # the kernel's module: identified through the kernel, not its package. A module nothing
+                    # claims (out of the kernel tree by its own modinfo: button-hotplug) is its package's
+                    continue
                 if any(c.owns_files for c in claimed):
                     continue  # a package database or known-file hash owns it: left alone
-                conflict = [c for c in claimed if c.version and not versions_agree(c.version, version)]
+                if version is None:
+                    if any(c.version for c in claimed):
+                        continue  # a stated version stays with its sighting
+                    files.append(vpath)
+                    continue
+                conflict = [c for c in claimed if c.version and not versions_agree(c.version, version)
+                            and (related(c.name, name, source) or related(name, c.name))]
                 if conflict:
                     for c in conflict:
                         c.evidence.append(Evidence(
@@ -237,18 +287,26 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
             if sibling:
                 basis = (f"distribution file list for OpenWrt {facts['release']} {listed} (same family as the "
                          f"image's {facts['arch']}, which the index lacks)")
-            props = {"firmbom:identity_basis": basis, "firmbom:version_basis": basis,
-                     "firmbom:arch": facts["arch"], "firmbom:openwrt_feed": feed,
+            props = {"firmbom:identity_basis": basis, "firmbom:arch": facts["arch"], "firmbom:openwrt_feed": feed,
                      "firmbom:openwrt_list": key, "firmbom:openwrt_index_pack": source_hash(pack, key)}
+            if version is not None:
+                props["firmbom:version_basis"] = basis + (" (file content matches the listed build)"
+                                                          if _has_digests(entry) else "")
+            else:
+                props["firmbom:openwrt_index_versions"] = " ".join(sorted({r[1] for r in entry["packages"]
+                                                                          if r[0] == name}))
             if source:
                 props["firmbom:source_package"] = source
+            conf = CONFIDENCE - 0.1 if sibling else CONFIDENCE
+            detail = (f"{name} {version} installs these ELF files in OpenWrt {facts['release']} {facts['arch']} "
+                      f"({feed} feed); the image states that release" if version is not None else
+                      f"{name} installs these paths in OpenWrt {facts['release']} {facts['arch']} ({feed} feed); "
+                      f"the image's build of them is not the listed one, so its version is unknown")
             out.append(Candidate(
-                name=name, version=version or None, type=guess_type(files), origin=ORIGIN_OSS,
+                name=name, version=version, type=guess_type(files), origin=ORIGIN_OSS,
                 purl_type="opkg", namespace="openwrt", files=sorted(files), owns_files=True, properties=props,
                 evidence=[Evidence(
-                    method="openwrt-index",
-                    detail=(f"{name} {version} installs these ELF files in OpenWrt {facts['release']} "
-                            f"{facts['arch']} ({feed} feed); the image states that release"),
-                    location=where, quote=f"DISTRIB_RELEASE={facts['release']}\nDISTRIB_ARCH={facts['arch']}",
-                    confidence=CONFIDENCE - 0.1 if sibling else CONFIDENCE)]))
+                    method="openwrt-index", detail=detail, location=where,
+                    quote=f"DISTRIB_RELEASE={facts['release']}\nDISTRIB_ARCH={facts['arch']}",
+                    confidence=conf if version is not None else conf - 0.2)]))
     return out

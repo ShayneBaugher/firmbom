@@ -670,6 +670,14 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
         log.exception("OpenWrt file-list lookup failed")
         errors.append({"where": "openwrt index", "error": f"{type(e).__name__}: {e}"[:500]})
+    # Alpine images that state their release: the branch's file list names the package of each ELF file whose
+    # content is the listed build's (same rules as the OpenWrt list)
+    from .analyze import alpine_index as api
+    try:
+        cands.extend(api.candidates(view, cands))
+    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
+        log.exception("Alpine file-list lookup failed")
+        errors.append({"where": "alpine index", "error": f"{type(e).__name__}: {e}"[:500]})
     # ESP-IDF and Zephyr images: the SDK's own components, by the features its release archives make unique
     # (after the framework and vendored signatures, whose versions it may fill in: S2 and S3)
     from .analyze import sdk_map as smap
