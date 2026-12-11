@@ -161,6 +161,29 @@ def test_release_of_three_characters_beside_its_format(tmp_path):
     assert ("rp-pppoe", "3.5") in _found(tmp_path, blob, "fw/usr/sbin/IPv6-relay")
 
 
+def test_statically_linked_libraries_found_by_the_blind_audit(tmp_path):
+    """DCS-932L links an early libxml into sbin/ucp and MatrixSSL into bin/alphapd: neither says its name
+    with a release, but each exports its own API; a vendor XML library with its own API is not libxml2."""
+    def found(name, exports):
+        p = tmp_path / name
+        p.write_bytes(_ELF + bytes(64))
+        view = FakeView([_node(1, f"fw/sbin/{name}", f"sha-{name}")], {f"sha-{name}": p})
+        facts = FakeFacts(view, {f"sha-{name}": {"defined_symbols": exports, "needed": ["libc.so.0"]}})
+        return {c.name for c in SS.detect_signatures(view, facts)}
+    assert "libxml2" in found("ucp", ["xmlParseDocument", "xmlParseElement", "xmlParseStartTag", "xmlParseEndTag",
+                                      "xmlNewDocNode", "xmlFreeDoc", "xmlSAXParseMemory", "UCPSearchClose"])
+    assert "matrixssl" in found("alphapd", ["matrixSslOpenWithConfig", "matrixSslNewServerSession",
+                                            "matrixSslLoadRsaKeys", "matrixSslReceivedData", "websSSLAccept"])
+    assert not found("libxml.so", ["xml_parseFile", "xml_parseString", "xml_newNode", "xml_delNode", "xml_getAttr"])
+
+
+def test_layer7_match_of_the_netfilter_patch(tmp_path):
+    """The xt_layer7 match built into the DIR-859 kernel prints other messages than the older ipt_layer7."""
+    blob = (b"<4>layer7: num_packets can't be > 99.\x00<4>layer7: num_packets can't be < 1.\x00"
+            b"<3>layer7: failed to linearize packet, bailing.\x00")
+    assert ("l7-filter", None) in _found(tmp_path, blob, "fw/vmlinux")
+
+
 def test_dsp_library_built_from_the_old_speex_tree_is_speex(tmp_path):
     """Before 1.2rc2 Speex built libspeexdsp itself: its resampler exports there are Speex's (DCS-932L)."""
     p = tmp_path / "dsp.so"
