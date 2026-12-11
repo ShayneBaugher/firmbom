@@ -59,6 +59,15 @@ def test_lone_release_against_the_projects_other_files_is_rejected(tmp_path):
     assert "134.5" in cu[0].properties.get("firmbom:rejected_version", "")
 
 
+def test_one_lone_release_against_one_other_file_is_not_rejected(tmp_path):
+    # Netgear R7000: /bin/ipset's own "6.29" and one kernel module built in ipset-6.30: two builds, not a minority
+    comps = scan_image(tmp_path, {
+        "/usr/bin/cat": _gnu("cat", b"9.1"),
+        "/usr/bin/stty": _gnu("stty", b"134.5"),
+    })
+    assert sorted(c.version for c in by_name(comps, "coreutils")) == ["134.5", "9.1"]
+
+
 def _perl(version: str) -> bytes:
     major, minor, patch = version.split(".")
     return elf(f"This is perl {major}, version {minor}, subversion {patch} (v{version}) built for x86_64-linux"

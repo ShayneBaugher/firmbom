@@ -1652,7 +1652,10 @@ class Composer:
                 if len(strong) == 1:
                     # (lone strings that agree in more files than the banner's are no minority to reject)
                     n_win = len(set().union(*(c.files for c in strong[0])))
-                    win = strong[0] if n_win >= size[0][0] else None
+                    # (strictly more: one file's lone "6.29" against one kernel module's build path "ipset-6.30" is
+                    # two builds, the userland tool and the module, not a minority to reject)
+                    lone_files = len(set().union(*(c.files for cl in clusters if cl is not strong[0] for c in cl)))
+                    win = strong[0] if n_win >= size[0][0] and n_win > lone_files else None
                 elif not strong:
                     win = clusters[size[0][1]] if size[0][0] >= 2 and size[0][0] > size[1][0] else None
                 else:

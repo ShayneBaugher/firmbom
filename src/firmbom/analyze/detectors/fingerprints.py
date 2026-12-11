@@ -269,6 +269,12 @@ def bare_versions(strings) -> dict[str, str]:
     return out
 
 
+def named_releases(name: str, strings) -> set[str]:
+    """Three-part releases a string states right after the project's name ("libssh2_1.6.0", "libssh2 1.6.0",`n    "libssh2/1.6.0"; a two-part number after the name is often a feature level, "acme 1.1 extension")."""
+    rx = re.compile(r"(?<![A-Za-z0-9])" + re.escape(name) + r"[ _/-]v?(\d+\.\d+\.\d+(?:\.\d+)?)(?![\d.])", re.I)
+    return {m.group(1) for _off, text in strings if name.lower() in text.lower() for m in rx.finditer(text)}
+
+
 def _line_key(v: str) -> tuple[str, ...] | None:
     """(major, minor) of a numeric dotted release ("5.2.12" -> ("5", "2")), None for anything else."""
     m = re.fullmatch(r"(\d+)\.(\d+)(?:\.\d+){0,2}", v)
@@ -331,7 +337,7 @@ def _version_from_literals(p: _Project, versions: list[str], bare: dict[str, str
 
 
 def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str], found,
-               bare: dict[str, str] | None = None) -> Candidate:
+               bare: dict[str, str] | None = None, strings=None) -> Candidate:
     p, score, margin, total, versions, matched, unique = found
     # The feature sets name the project well, but not its release: the pack holds only the releases one
     # distribution shipped (a release it lacks is matched to a neighbour: Alpine's openssl 3.3.7 read as 3.6.2), and
@@ -340,6 +346,11 @@ def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str
     # version is left to version-string evidence: a whole-string version literal in the binary (what the library's
     # version function returns) that is a release of the identified project (see _version_from_literals).
     version, basis = _version_from_literals(p, versions, bare)
+    named = named_releases(p.name, strings or ())
+    if version is not None and named and version not in named:
+        # the binary names its release beside the project's name ("SSH-2.0-libssh2_1.6.0"): a bare literal giving
+        # another release is another library's number (zlib's ZLIB_VERSION "1.2.8" compiled into libssh2)
+        version, basis = None, ""
     if version is not None:
         pass
     elif len(versions) == 1:
@@ -419,7 +430,7 @@ def _sightings(view, facts, pack: Pack, keep: frozenset[str] | None = None) -> l
             # states one of the releases the features allow: zlib 1.2.8 in a kernel module)
             continue
         paths = sorted({n.path for n in nodes})
-        entries.append((_candidate(pack, paths, paths[0], feats, found, bare), found[1]))
+        entries.append((_candidate(pack, paths, paths[0], feats, found, bare, facts.strings(node)), found[1]))
     return entries
 
 

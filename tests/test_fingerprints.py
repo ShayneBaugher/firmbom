@@ -279,6 +279,13 @@ def test_a_version_literal_that_is_a_release_of_the_project_names_it_even_outsid
     assert c.properties["firmbom:version_basis"] == "fingerprint-project-and-version-string"
 
 
+def test_a_literal_is_not_read_when_the_binary_names_another_release_beside_the_project(tmp_path, monkeypatch):
+    # Netgear R7000's Bitdefender libssh2: zlib's "1.2.8" (a libssh2 release too) beside "SSH-2.0-libssh2_1.6.0"
+    pack = _pack(tmp_path)
+    (c,) = _run(pack, CORE + F1 + ["1.0.0", "SSH-2.0-acmecodec_2.0.0"], monkeypatch=monkeypatch)
+    assert c.version != "1.0.0"
+
+
 def test_a_version_literal_that_is_no_release_of_the_project_is_ignored(tmp_path, monkeypatch):
     pack = _pack(tmp_path)
     (c,) = _run(pack, CORE + F1 + ["7.3.1"], monkeypatch=monkeypatch)
