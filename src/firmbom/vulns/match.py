@@ -24,6 +24,7 @@ from functools import cmp_to_key, lru_cache
 from typing import Any, Callable, Iterable
 
 from ..vex_io import norm_hashes
+from . import product_map
 from .versions import cmp_generic, comparator
 
 _LANG_ECO = {"pypi": "PyPI", "npm": "npm", "golang": "Go", "cargo": "crates.io", "maven": "Maven",
@@ -471,6 +472,15 @@ class Matcher:
             if subj.possible_versions:
                 return "candidates", ("candidates", nk[1], nk[2], subj.possible_versions)
             return "unversioned", None
+        if subj.version:
+            # V1: a name the reviewed product map gives an OSV package is judged by that ecosystem, and one it gives a
+            # distribution source package by the image's own distribution (the same key the distribution plans use)
+            osv = product_map.osv_for(subj.name)
+            if osv and osv[0] in self.ecosystems:
+                return "osv", ("osv", osv[0], osv[1], subj.version)
+            src = product_map.distro_source_for(subj.name)
+            if src and distro_eco and distro_eco.split(":")[0].lower() == src[0]:
+                return "osv", ("osv", distro_eco, src[1], subj.version)
         return ("unversioned" if not subj.version else "unmatched"), None
 
     def candidates(self, subj: Subject, vendor: str, product: str, versions: tuple[str, ...]) -> list[Finding]:
@@ -1254,9 +1264,12 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
 # V3: why a component got no vulnerability assessment. The first reason that holds, in this order, is reported:
 # a lead names a file or grouping, not an identity; a cryptographic asset is not software; an unattributed
 # grouping has no owner; a component without a version cannot be matched; a proprietary component has no identity
-# the public databases are keyed by; any other has no CPE and no purl the database is keyed by.
-NOT_ASSESSED_REASONS = ("lead", "cryptographic_asset", "unattributed", "no_version", "proprietary",
-                        "no_vulnerability_identity")
+# the public databases are keyed by; a name the reviewed product map lists as unmappable (V1) has none either;
+# a name the map lists with an identity that this image's distribution does not cover (V1) has no database for it
+# here ("reviewed_no_feed"); any other has no CPE and no purl the database is keyed by, and no reviewed mapping yet
+# ("no_vulnerability_identity" means not reviewed yet).
+NOT_ASSESSED_REASONS = ("lead", "cryptographic_asset", "unattributed", "no_version", "proprietary", "unmappable",
+                        "reviewed_no_feed", "no_vulnerability_identity")
 _ASSESSED_HOW = frozenset({"osv", "osv_candidates", "nvd", "candidates"})
 
 
@@ -1281,6 +1294,10 @@ def not_assessed_reason(c: Any, how: str | None) -> str | None:
         return "no_version"
     if _field(c, "origin") == "proprietary":
         return "proprietary"
+    if product_map.unmappable_reason(_field(c, "name")):
+        return "unmappable"
+    if product_map.is_mapped(_field(c, "name")):
+        return "reviewed_no_feed"
     return "no_vulnerability_identity"
 
 
@@ -1292,7 +1309,9 @@ def not_assessed_rows(components: Iterable[Any], plans: dict[str, str]) -> list[
         ref = _field(c, "bom_ref")
         reason = not_assessed_reason(c, plans.get(ref))
         if reason:
-            rows.append({"component": ref, "name": _field(c, "name"), "version": _field(c, "version"),
-                         "reason": reason})
+            row = {"component": ref, "name": _field(c, "name"), "version": _field(c, "version"), "reason": reason}
+            if reason == "unmappable":
+                row["detail"] = product_map.unmappable_reason(row["name"])  # the reviewed reason, for the reader
+            rows.append(row)
     rows.sort(key=lambda r: (r["name"] or "", r["component"] or ""))
     return rows
