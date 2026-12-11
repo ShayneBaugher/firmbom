@@ -222,17 +222,23 @@ def compare(truth_path: Path, ours_path: Path, partition: str = "all") -> dict[s
                     used.add(i)
                     break
 
+    # by name: one of ours answers one reference row. Several components may share a row's name keys (OpenWrt's
+    # dropbear and dropbearconvert share the dropbear CPE, openssh-client and openssh-server the openssh one), so
+    # every candidate pair is ranked (the same name first, then the same release, upstream form, then the same
+    # version string) and taken best first; reference order and our order break what still ties
+    ranked = []
     for j, component in enumerate(truth):
         if j in matches:
             continue
         package = identity(component)
-        candidates = {i for key in keys(component) for i in names.get(key, ()) if i not in used
-                      and (not package or not identity(ours[i]))
-                      and (not by_image or component.get("image") == ours[i].get("image"))}
-        same_version = {i for i in candidates if component.get("version") == ours[i].get("version")}
-        candidates = same_version or candidates
-        if len(candidates) == 1:
-            i = candidates.pop()
+        name = _base(component["name"])
+        for i in {i for key in keys(component) for i in names.get(key, ()) if i not in used
+                  and (not package or not identity(ours[i]))
+                  and (not by_image or component.get("image") == ours[i].get("image"))}:
+            ranked.append((_base(ours[i]["name"]) != name, -_version_tier(component.get("version"), ours[i]),
+                           component.get("version") != ours[i].get("version"), j, i))
+    for *_, j, i in sorted(ranked):
+        if j not in matches and i not in used:
             matches[j] = i
             used.add(i)
 

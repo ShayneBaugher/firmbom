@@ -54,6 +54,29 @@ def test_one_of_ours_answers_one_reference_row(tmp_path: Path):
     assert r["matched_strict"] == 1
 
 
+def test_subpackages_sharing_a_cpe_pair_by_their_own_names(tmp_path: Path):
+    # OpenWrt's dropbear and dropbearconvert carry the same CPE: each reference row takes the one of its own name,
+    # in whichever order the rows come, instead of neither being scored for want of a single candidate
+    cpe = "cpe:2.3:a:dropbear_ssh_project:dropbear_ssh:2022.82:*:*:*:*:*:*:*"
+    rows = [_c("dropbearconvert", "2022.82", cpe=cpe), _c("dropbear", "2022.82", cpe=cpe)]
+    for order in (rows, rows[::-1]):
+        truth = _cdx(tmp_path / "t.json", order)
+        ours = _cdx(tmp_path / "o.json", [_c("dropbear", "2022.82", cpe=cpe),
+                                          _c("dropbearconvert", "2022.82", cpe=cpe)])
+        r = compare(truth, ours)
+        assert r["matched_strict"] == 2 and r["missed"] == []
+        assert r["version_exact_of_matched"] == 1.0
+
+
+def test_a_shared_name_key_prefers_the_matching_release(tmp_path: Path):
+    # openssh's packages share its CPE; with no package of the row's own name, the one of its release answers it
+    cpe = "cpe:2.3:a:openbsd:openssh:*:*:*:*:*:*:*:*"
+    truth = _cdx(tmp_path / "t.json", [_c("openssh", "9.9p2", cpe=cpe)])
+    ours = _cdx(tmp_path / "o.json", [_c("openssh-keygen", "9.8p1", cpe=cpe), _c("openssh-client", "9.9p2", cpe=cpe)])
+    r = compare(truth, ours)
+    assert r["matched_strict"] == 1 and r["wrong_version_count"] == 0
+
+
 def test_partitions_split_names_stably_and_disjointly(tmp_path: Path):
     from firmbom.compare import in_heldout
     names = [f"pkg{chr(97 + i)}{chr(97 + j)}x" for i in range(26) for j in range(10)]
