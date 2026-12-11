@@ -134,3 +134,34 @@ def test_version_stated_by_a_remaining_file_stays(monkeypatch):
     c.comps = {exact.key: exact, gen.key: gen}
     c._yield_to_exact()
     assert gen.version == "2.7.0" and gen.files == {TOOL}
+
+
+def _krb5(files, version, evidence):
+    key = ("sig:krb5", version or "")
+    comp = _Comp(key=key, name="krb5", version=version, type="library", origin=ORIGIN_OSS, purl_type="generic",
+                 files=set(files), group_key="sig:krb5")
+    comp.evidence = evidence
+    return comp
+
+
+def test_fingerprint_sighting_of_the_projects_own_library_folds_into_its_component():
+    # krb5 from its soname, and a versionless fingerprint sighting of krb5 in another of krb5's own libraries:
+    # one build, so one component (left apart, krb5's other libraries joined neither)
+    lib = "rootfs/usr/lib/x86_64-linux-gnu/libkrb5.so.3.3"
+    gss = "rootfs/usr/lib/x86_64-linux-gnu/libgssapi_krb5.so.2.2"
+    prog = "rootfs/usr/bin/acme-static"
+    c = _composer()
+    named = _krb5({lib}, "1.20.1", [Evidence("elf:soname-version", "soname", lib, "", 0.7)])
+    sighting = _krb5({gss}, None, [_fp("krb5", gss, "krb5_gss_init")])
+    c.comps = {named.key: named, sighting.key: sighting}
+    c.file_owner = {gss: sighting.key}
+    c._fold_fingerprint_members()
+    assert list(c.comps) == [named.key] and named.files == {lib, gss}
+    assert c.file_owner[gss] == named.key
+    # a copy compiled into another program is not one of krb5's files: it can be another release, so it stays
+    c = _composer()
+    named = _krb5({lib}, "1.20.1", [Evidence("elf:soname-version", "soname", lib, "", 0.7)])
+    static = _krb5({prog}, None, [_fp("krb5", prog, "krb5_gss_init")])
+    c.comps = {named.key: named, static.key: static}
+    c._fold_fingerprint_members()
+    assert set(c.comps) == {named.key, static.key}

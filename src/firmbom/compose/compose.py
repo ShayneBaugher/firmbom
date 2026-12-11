@@ -882,6 +882,7 @@ class Composer:
         self._derived_ownership(listed=True)  # again: sources placed in step 3 (a jar named by its own manifest)
         self._members_leave_build_groups()
         self._yield_to_exact()  # W4: a generic sighting never keeps a file an exact identity names
+        self._fold_fingerprint_members()
         # 4. unattributed executables
         self._proprietary()
         for f, labels in self.file_compilers.items():
@@ -1174,6 +1175,42 @@ class Composer:
                 self._recount(g)
                 if g.key not in self.comps:
                     break
+
+    def _fold_fingerprint_members(self) -> None:
+        """A versionless fingerprint sighting of a project in the project's own library (libgssapi_krb5.so named
+        krb5 by its features) beside the project's one other component (krb5 from its soname and changelog) is
+        that component, not a second build: it folds in. Left apart, the image held two krb5 components and the
+        project's other libraries (libk5crypto, libkrb5support) joined neither. Only when every file of the
+        sighting is one of the project's member files: a copy compiled into another program can be another
+        release and stays apart."""
+        from ..analyze.signatures import get_database
+
+        def fingerprint_only(c: "_Comp") -> bool:
+            return (not c.version and not c.owner and bool(c.files)
+                    and any(e.method.startswith("binary:fingerprint:") for e in c.evidence)
+                    and all(e.method.startswith("binary:fingerprint:") or e.method == "project-member"
+                            for e in c.evidence))
+
+        moved: dict = {}
+        for sid, sig in sorted(get_database().signatures.items()):
+            if not sig.members:
+                continue
+            comps = [c for c in self.comps.values() if c.type != "cryptographic-asset"
+                     and c.purl_type not in LANG_PURLS
+                     and (c.properties.get("firmbom:signature") == sid or _norm(c.name) == _norm(sig.name))]
+            if len(comps) < 2:
+                continue
+            fp = [c for c in comps if fingerprint_only(c) and all(self._is_member_file(sig, f) for f in c.files)]
+            rest = [c for c in comps if c not in fp]
+            if not fp or len(rest) != 1:
+                continue
+            for c in fp:
+                if c.key in self.comps and rest[0].key in self.comps:
+                    self._fold(rest[0], c)
+                    moved[c.key] = rest[0].key
+        if moved:
+            self._redirect(moved)
+            self._members = None  # the member index lists components that are gone
 
     def _recount(self, g: "_Comp") -> None:
         """Recount a generic sighting from the evidence it keeps (see ``_yield_to_exact``)."""
