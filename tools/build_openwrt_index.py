@@ -245,8 +245,9 @@ class Fetcher:
         order = self.hosts[start:] + self.hosts[:start]
         if self._prefer.get(top) in order:
             order = [self._prefer[top]] + [h for h in order if h != self._prefer[top]]
+        absent = unavailable = 0
         for attempt in range(self.retries):
-            absent = 0
+            absent = unavailable = 0
             for host in order:
                 try:
                     status, data = _keepalive_get(host, f"/releases/{rel}", self.timeout)
@@ -268,6 +269,7 @@ class Fetcher:
                     continue
                 if status != 200:
                     last = f"{host}: HTTP {status}"
+                    unavailable += status >= 500
                     continue
                 if sha256 is not None and sha256_hex(data) != sha256:
                     last = f"{host}: digest mismatch for {rel}"
@@ -283,6 +285,10 @@ class Fetcher:
             if absent == len(order):
                 return None  # absent everywhere: not an error
             time.sleep(2 * (attempt + 1))
+        if absent >= 2 and absent + unavailable == len(order):
+            # two mirrors say absent and the rest only refuse (downloads.openwrt.org answers 503 for releases it has
+            # dropped): absent, not a failed fetch
+            return None
         if optional:
             with self._lock:
                 self.optional_failures.append(f"{rel}: {last}")

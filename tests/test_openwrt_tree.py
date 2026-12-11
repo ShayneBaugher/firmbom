@@ -154,6 +154,22 @@ def test_absent_everywhere_is_absent_not_an_error(tmp_path: Path, monkeypatch):
     assert f.errors == []
 
 
+def test_absent_on_two_mirrors_while_another_refuses_is_absent(tmp_path: Path, monkeypatch):
+    # downloads.openwrt.org answers 503 for a release it dropped; mirror-03 and the archive say 404
+    def fake(host, path, timeout):
+        return (503, b"") if host == "https://c.test" else (404, b"")
+    monkeypatch.setattr(bo, "_keepalive_get", fake)
+    monkeypatch.setattr(bo.time, "sleep", lambda s: None)
+    f = bo.Fetcher(tmp_path / "cache", hosts=("https://a.test", "https://b.test", "https://c.test"), retries=2)
+    assert f.get("19.07.10/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz") is None
+    assert f.errors == []
+    # one 404 beside a refusal is not enough to call it absent
+    f = _fetcher(tmp_path, monkeypatch, lambda host, path, timeout: (404, b"") if host == "https://a.test"
+                 else (503, b""))
+    assert f.get("19.07.10/x/Packages.gz") is None
+    assert f.errors
+
+
 def test_an_optional_checksum_failure_is_not_a_build_error(tmp_path: Path, monkeypatch):
     f = _fetcher(tmp_path, monkeypatch, lambda host, path, timeout: (503, b""))
     assert f.get("x/sha256sums", optional=True) is None
