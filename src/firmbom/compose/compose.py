@@ -2945,8 +2945,12 @@ class Composer:
                                                            tool_labels=tool_labels)
                     # (one module's XS_VERSION is no release of a group holding several: List::Util's "1.70"
                     # beside Text::Soundex in a perl project group)
-                    if version is None and len({m.group(1) for x in nodes
-                                                for m in [_PERL_AUTO_DIR.search(x.path)] if m}) <= 1:
+                    # (a distribution's sub-modules grouped under it: the parent module's own XS_VERSION is the
+                    # distribution's release; Encode::CN's "2.03" is not Encode's 3.21)
+                    xd = _PERL_AUTO_DIR.search(n.path)
+                    if version is None and (len({m.group(1) for x in nodes
+                                                 for m in [_PERL_AUTO_DIR.search(x.path)] if m}) <= 1
+                                            or (xd and xd.group(1) == label.replace("::", "/"))):
                         version = self._perl_xs_version(n)
                         if version is not None:
                             xs_version = (n.path, version)
@@ -3687,8 +3691,16 @@ class Composer:
                 return ("distro-package", m.group(1))
             xs = _PERL_XS_PATH.search(n.path)
             if xs:
-                # a Perl XS module is named by its module (XML::Parser::Expat), not its leaf file (Expat.so)
-                return ("file", xs.group(0)[len("/auto/"):].rsplit("/", 1)[0].replace("/", "::"))
+                # a Perl XS module is named by its module (XML::Parser::Expat), not its leaf file (Expat.so); a
+                # sub-module whose parent module's XS file is in the same library tree is part of the parent's
+                # distribution (auto/Encode/CN/CN.so beside auto/Encode/Encode.so: Encode::CN is Encode's)
+                mod = xs.group(0)[len("/auto/"):].rsplit("/", 1)[0].replace("/", "::")
+                tree = n.path[:xs.start()]
+                parts = mod.split("::")
+                for i in range(1, len(parts)):
+                    if "::".join(parts[:i]) in self._perl_xs_modules().get(tree, ()):
+                        return ("file", "::".join(parts[:i]))
+                return ("file", mod)
             ngx = _NGINX_MODULE.fullmatch(base)
             if ngx:
                 # a third-party nginx dynamic module (nginx's own are members of nginx): named as distributions
@@ -4092,6 +4104,18 @@ class Composer:
             if b"Version" not in fm.group(1) and b"Release" not in fm.group(1):
                 return None
         return rel
+
+    def _perl_xs_modules(self) -> dict[str, set[str]]:
+        """Perl library tree (the path before /auto/) -> the XS modules it holds (Encode, Encode::CN)."""
+        if getattr(self, "_perl_xs_cache", None) is None:
+            out: dict[str, set[str]] = {}
+            for x in self.view.leaf_files():
+                m = _PERL_XS_PATH.search(x.path)
+                if m:
+                    out.setdefault(x.path[:m.start()], set()).add(
+                        m.group(0)[len("/auto/"):].rsplit("/", 1)[0].replace("/", "::"))
+            self._perl_xs_cache = out
+        return self._perl_xs_cache
 
     def _perl_xs_version(self, n: Node) -> str | None:
         """A Perl XS module (auto/Text/CharWidth/CharWidth.so) checks its own XS_VERSION against the .pm at
