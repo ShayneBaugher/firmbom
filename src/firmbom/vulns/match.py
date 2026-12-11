@@ -107,6 +107,9 @@ class Subject:
     # K5: (ecosystem, source package) when the component is the distribution's build with an unknown update level;
     # its possible_versions are then the source versions the release ships with its upstream version
     distro_inferred: tuple[str, str] | None = None
+    # the component came from a package database (a source package or a package-db evidence method): the gate the
+    # reviewed product map follows too (compose._cpe_by_name); a file-named grouping is not judged by a name map
+    package_db: bool = False
 
 
 def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] | None:
@@ -465,6 +468,12 @@ class Matcher:
             # K5: the distribution's build, update level unknown: its tracker decides, never NVD ranges by upstream
             eco, src = subj.distro_inferred
             return "osv_candidates", ("osv_candidates", eco, src, tuple(subj.possible_versions))
+        if subj.version and subj.package_db:
+            # V1: a package-database component the reviewed product map gives a distribution source package is judged
+            # by its own distribution's tracker, before any NVD match by upstream version (false positives there)
+            src = product_map.distro_source_for(subj.name)
+            if src and distro_eco and distro_eco.split(":")[0].lower() == src[0]:
+                return "osv", ("osv", distro_eco, src[1], subj.version)
         nk = _nvd_key(subj)
         if nk is not None:
             if nk[3]:
@@ -472,15 +481,11 @@ class Matcher:
             if subj.possible_versions:
                 return "candidates", ("candidates", nk[1], nk[2], subj.possible_versions)
             return "unversioned", None
-        if subj.version:
-            # V1: a name the reviewed product map gives an OSV package is judged by that ecosystem, and one it gives a
-            # distribution source package by the image's own distribution (the same key the distribution plans use)
+        if subj.version and subj.package_db:
+            # V1: a package-database component the reviewed product map gives an OSV package is judged by that ecosystem
             osv = product_map.osv_for(subj.name)
             if osv and osv[0] in self.ecosystems:
                 return "osv", ("osv", osv[0], osv[1], subj.version)
-            src = product_map.distro_source_for(subj.name)
-            if src and distro_eco and distro_eco.split(":")[0].lower() == src[0]:
-                return "osv", ("osv", distro_eco, src[1], subj.version)
         return ("unversioned" if not subj.version else "unmatched"), None
 
     def candidates(self, subj: Subject, vendor: str, product: str, versions: tuple[str, ...]) -> list[Finding]:
@@ -1015,12 +1020,16 @@ def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[
                 os_id, os_ver = distro
         if get("type") == "cryptographic-asset":
             continue
+        methods = [(e.get("method") if isinstance(e, dict) else getattr(e, "method", None)) or ""
+                   for e in (get("evidence") or [])]
         subs.append(Subject(ref=get("bom_ref"), name=get("name"), version=get("version"), purl=get("purl"),
                             cpe=get("cpe"), source_package=props.get("firmbom:source_package"),
                             upstream_version=props.get("firmbom:upstream_version"), image=image,
                             possible_versions=_possible_versions(props.get("firmbom:possible_versions")),
                             hashes=norm_hashes(get("hashes")) or None,
-                            recorded_versions=_csv(props.get("firmbom:recorded_versions"))))
+                            recorded_versions=_csv(props.get("firmbom:recorded_versions")),
+                            package_db=bool(props.get("firmbom:source_package")) or
+                            any(str(m).startswith("package-db:") for m in methods)))
     return subs, {"os_id": os_id, "os_version": os_ver, "distributions": distributions}
 
 
@@ -1269,7 +1278,8 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
 # here ("reviewed_no_feed"); any other has no CPE and no purl the database is keyed by, and no reviewed mapping yet
 # ("no_vulnerability_identity" means not reviewed yet).
 NOT_ASSESSED_REASONS = ("lead", "cryptographic_asset", "unattributed", "no_version", "proprietary", "unmappable",
-                        "reviewed_no_feed", "no_vulnerability_identity")
+                        "reviewed_no_feed", "covered_by_kernel", "covered_by_sdk", "no_feed_entry",
+                        "no_vulnerability_identity")
 _ASSESSED_HOW = frozenset({"osv", "osv_candidates", "nvd", "candidates"})
 
 
@@ -1277,9 +1287,82 @@ def _field(c: Any, key: str) -> Any:
     return c.get(key) if isinstance(c, dict) else getattr(c, key, None)
 
 
-def not_assessed_reason(c: Any, how: str | None) -> str | None:
+def _feed_keys(name: str | None) -> list[str]:
+    """The spellings of a component name and its aliases searched in the vulnerability database: lower case, with
+    "-" and "_" exchanged, with the separators removed, and each without a "lib" prefix."""
+    n = (name or "").strip().lower()
+    keys = {n, n.replace("-", "_"), n.replace("_", "-"), re.sub(r"[^a-z0-9+]", "", n)}
+    keys |= {re.sub(r"^lib(?=[a-z0-9]{2})", "", k) for k in list(keys)}
+    return sorted(k for k in keys if k)
+
+
+class FeedLookup:
+    """Whether the vulnerability database names a component's name or aliases at all: a CPE product, an OSV package
+    or a distribution source package. Only indexed lookups (cpe(product), osv(ecosystem, name)); cached per name."""
+
+    def __init__(self, con: sqlite3.Connection):
+        self.con = con
+        self._cache: dict[str, bool] = {}
+        self._ready = False
+
+    def _setup(self) -> None:
+        """The tables, the OSV ecosystems and the build date: read on the first lookup, not at construction."""
+        con = self.con
+        self.tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        self.ecosystems = sorted(r[0] for r in con.execute("SELECT DISTINCT ecosystem FROM osv")) \
+            if "osv" in self.tables else []
+        row = con.execute("SELECT value FROM meta WHERE key='nvd:nvd-CVE-all.json.xz'").fetchone()
+        self.build = row[0] if row else "unknown"
+        self._ready = True
+
+    def found(self, name: str | None) -> bool:
+        if not name:
+            return True  # nothing to search: no claim that the database lacks it
+        if not self._ready:
+            self._setup()
+        if name not in self._cache:
+            keys = _feed_keys(name)
+            ph = ",".join("?" * len(keys))
+            hit = "cpe" in self.tables and self.con.execute(
+                f"SELECT 1 FROM cpe WHERE product IN ({ph}) LIMIT 1", keys).fetchone() is not None
+            if not hit and self.ecosystems:
+                eph = ",".join("?" * len(self.ecosystems))
+                hit = self.con.execute(f"SELECT 1 FROM osv WHERE ecosystem IN ({eph}) AND name IN ({ph}) LIMIT 1",
+                                       [*self.ecosystems, *keys]).fetchone() is not None
+            self._cache[name] = hit
+        return self._cache[name]
+
+    def describe(self, name: str | None) -> str:
+        if not self._ready:
+            self._setup()
+        return (f"searched the vulnerability database (NVD data {self.build}) for the names {', '.join(_feed_keys(name))}: "
+                f"no CPE product, OSV package or distribution source package of any of them")
+
+
+def _is_kernel(c: Any) -> bool:
+    """The image's Linux kernel component (its CPE is linux:linux_kernel)."""
+    return "linux:linux_kernel" in str(_field(c, "cpe") or "")
+
+
+def _is_kernel_module(c: Any) -> bool:
+    """A module of the kernel, found in the image (firmbom:kernel_module, set by the kernel module detector)."""
+    return bool((_field(c, "properties") or {}).get("firmbom:kernel_module"))
+
+
+def _is_sdk(c: Any) -> bool:
+    """An SDK or RTOS framework component (type "framework": ESP-IDF, Zephyr)."""
+    return _field(c, "type") == "framework"
+
+
+def _is_sdk_module(c: Any) -> bool:
+    """A component of an SDK, released with the SDK's release (firmbom:host_release says which)."""
+    return bool((_field(c, "properties") or {}).get("firmbom:host_release"))
+
+
+def not_assessed_reason(c: Any, how: str | None, feed: FeedLookup | None = None) -> str | None:
     """The reason a component (model object or scan.json dict) was not assessed, given its match plan ``how``
-    (None when it had none: a lead or a cryptographic asset); None when it was assessed, whatever it found."""
+    (None when it had none: a lead or a cryptographic asset); None when it was assessed, whatever it found. ``feed``
+    (a FeedLookup) tells a name the vulnerability database has no entry for; without it that is not known."""
     from ..tiers import is_lead
 
     if how in _ASSESSED_HOW:
@@ -1294,24 +1377,46 @@ def not_assessed_reason(c: Any, how: str | None) -> str | None:
         return "no_version"
     if _field(c, "origin") == "proprietary":
         return "proprietary"
-    if product_map.unmappable_reason(_field(c, "name")):
+    name = _field(c, "name")
+    if product_map.unmappable_reason(name):
         return "unmappable"
-    if product_map.is_mapped(_field(c, "name")):
+    if product_map.is_mapped(name):
         return "reviewed_no_feed"
+    if feed is not None and not feed.found(name):
+        return "no_feed_entry"
     return "no_vulnerability_identity"
 
 
-def not_assessed_rows(components: Iterable[Any], plans: dict[str, str]) -> list[dict[str, Any]]:
+def not_assessed_rows(components: Iterable[Any], plans: dict[str, str],
+                      feed: FeedLookup | None = None) -> list[dict[str, Any]]:
     """One row per component that got no vulnerability assessment (see NOT_ASSESSED_REASONS), by name then bom-ref.
-    Every component of a scan is in exactly one of: these rows, or assessed (its plan is in ``plans``)."""
+    Every component of a scan is in exactly one of: these rows, or assessed (its plan is in ``plans``).
+    A kernel module is covered_by_kernel when the image's kernel component is assessed, and a module of an SDK is
+    covered_by_sdk when the SDK component is assessed: the release they ship with is judged there, not per module."""
+    comps = list(components)
+    assessed = [c for c in comps if plans.get(_field(c, "bom_ref")) in _ASSESSED_HOW]
+    kernel_up = any(_is_kernel(c) for c in assessed)
+    sdk_up = any(_is_sdk(c) for c in assessed)
     rows = []
-    for c in components:
+    for c in comps:
         ref = _field(c, "bom_ref")
-        reason = not_assessed_reason(c, plans.get(ref))
+        reason = not_assessed_reason(c, plans.get(ref), feed)
+        if reason in ("no_vulnerability_identity", "no_feed_entry"):
+            if kernel_up and _is_kernel_module(c):
+                reason = "covered_by_kernel"
+            elif sdk_up and _is_sdk_module(c):
+                reason = "covered_by_sdk"
         if reason:
-            row = {"component": ref, "name": _field(c, "name"), "version": _field(c, "version"), "reason": reason}
+            name = _field(c, "name")
+            row = {"component": ref, "name": name, "version": _field(c, "version"), "reason": reason}
             if reason == "unmappable":
-                row["detail"] = product_map.unmappable_reason(row["name"])  # the reviewed reason, for the reader
+                row["detail"] = product_map.unmappable_reason(name)
+            elif reason == "no_feed_entry" and feed is not None:
+                row["detail"] = feed.describe(name)
+            elif reason == "covered_by_kernel":
+                row["detail"] = "a kernel module; the image's linux_kernel component is assessed"
+            elif reason == "covered_by_sdk":
+                row["detail"] = "a component of an SDK released with the image; the SDK component is assessed"
             rows.append(row)
     rows.sort(key=lambda r: (r["name"] or "", r["component"] or ""))
     return rows
