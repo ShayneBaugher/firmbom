@@ -1279,7 +1279,8 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
 # ("no_vulnerability_identity" means not reviewed yet).
 NOT_ASSESSED_REASONS = ("lead", "cryptographic_asset", "unattributed", "no_version", "proprietary", "unmappable",
                         "reviewed_no_feed", "covered_by_kernel", "covered_by_sdk", "no_feed_entry",
-                        "no_vulnerability_identity")
+                        "ambiguous_name", "no_vulnerability_identity")
+DETAIL_CANDIDATES = 5  # the candidate vendor:product pairs an ambiguous_name row lists at most
 _ASSESSED_HOW = frozenset({"osv", "osv_candidates", "nvd", "candidates"})
 
 
@@ -1331,6 +1332,23 @@ class FeedLookup:
                                        [*self.ecosystems, *keys]).fetchone() is not None
             self._cache[name] = hit
         return self._cache[name]
+
+    def candidates(self, name: str | None) -> list[tuple[str, str]]:
+        """The (vendor, product) CPE pairs the database names with this name or an alias, sorted. Empty when none."""
+        if not name or "cpe" not in self._tables_or_setup():
+            return []
+        key = ("cand", name)
+        if key not in self._cache:
+            keys = _feed_keys(name)
+            ph = ",".join("?" * len(keys))
+            rows = self.con.execute(f"SELECT DISTINCT vendor, product FROM cpe WHERE product IN ({ph})", keys).fetchall()
+            self._cache[key] = sorted((v, p) for v, p in rows if v and p)
+        return self._cache[key]
+
+    def _tables_or_setup(self) -> set[str]:
+        if not self._ready:
+            self._setup()
+        return self.tables
 
     def describe(self, name: str | None) -> str:
         if not self._ready:
@@ -1384,7 +1402,29 @@ def not_assessed_reason(c: Any, how: str | None, feed: FeedLookup | None = None)
         return "reviewed_no_feed"
     if feed is not None and not feed.found(name):
         return "no_feed_entry"
+    if feed is not None and feed.candidates(name) and not _tied(c, feed.candidates(name)):
+        return "ambiguous_name"
     return "no_vulnerability_identity"
+
+
+def _norm_vendor(s: str | None) -> str:
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def _tied(c: Any, candidates: list[tuple[str, str]]) -> bool:
+    """True when the component's own metadata names one of the candidates' vendors: its supplier, its purl
+    namespace, or the vendor of its own CPE. Only then could a candidate be its identity (none is taken here)."""
+    vendors = {_norm_vendor(v) for v, _p in candidates}
+    # a supplier is compared word by word ("Espressif Systems" names the vendor "espressif")
+    words = set(re.findall(r"[a-z0-9]+", str(_field(c, "supplier") or "").lower()))
+    if _field(c, "purl"):
+        parts = _purl_parts(_field(c, "purl"))
+        if parts and parts[1]:
+            words |= set(re.findall(r"[a-z0-9]+", parts[1].lower()))
+    cpe_parts = re.split(r"(?<!\\):", str(_field(c, "cpe") or ""))
+    if len(cpe_parts) >= 5 and cpe_parts[3]:
+        words.add(_norm_vendor(cpe_parts[3]))
+    return any(v in words for v in vendors if v)
 
 
 def not_assessed_rows(components: Iterable[Any], plans: dict[str, str],
@@ -1417,6 +1457,12 @@ def not_assessed_rows(components: Iterable[Any], plans: dict[str, str],
                 row["detail"] = "a kernel module; the image's linux_kernel component is assessed"
             elif reason == "covered_by_sdk":
                 row["detail"] = "a component of an SDK released with the image; the SDK component is assessed"
+            elif reason == "ambiguous_name" and feed is not None:
+                cands = feed.candidates(name)
+                shown = ", ".join(f"{v}:{p}" for v, p in cands[:DETAIL_CANDIDATES])
+                more = f" (+{len(cands) - DETAIL_CANDIDATES} more)" if len(cands) > DETAIL_CANDIDATES else ""
+                row["detail"] = (f"the name matches {len(cands)} vulndb CPE product(s): {shown}{more}; the component's "
+                                 f"supplier, purl namespace and CPE vendor tie it to none of them, so none is taken")
             rows.append(row)
     rows.sort(key=lambda r: (r["name"] or "", r["component"] or ""))
     return rows

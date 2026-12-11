@@ -68,7 +68,7 @@ def test_data_file_holds_only_positive_mappings_and_public_unmappable_projects()
     data = _load_raw()
     assert len(data["mapped"]) == 45
     # the unmappable section is for well-known public projects only; every other name is judged at match time
-    assert sorted(data["unmappable"]) == ["backports", "fedora"]
+    assert sorted(data["unmappable"]) == ["backports", "fedora", "libb2", "libcbor", "libev", "materialdesignicons"]
 
 
 def test_validate_reports_each_kind_of_problem():
@@ -194,9 +194,51 @@ def test_rows_carry_the_reviewed_reason_for_unmappable_components():
 
 def test_reason_vocabulary():
     assert "unmappable" in vmatch.NOT_ASSESSED_REASONS
-    for r in ("no_feed_entry", "covered_by_kernel", "covered_by_sdk", "reviewed_no_feed"):
+    for r in ("no_feed_entry", "covered_by_kernel", "covered_by_sdk", "reviewed_no_feed", "ambiguous_name"):
         assert r in vmatch.NOT_ASSESSED_REASONS
     assert vmatch.NOT_ASSESSED_REASONS[-1] == "no_vulnerability_identity"
+
+
+def test_ambiguous_name_when_products_match_and_nothing_ties_the_component(tmp_path):
+    con = _feed_db(tmp_path)
+    try:
+        con.execute("INSERT INTO cpe VALUES ('other', 'widget', 'CVE-2001-0002', 'a', '*', '*', '', '', '', '', '')")
+        con.execute("INSERT INTO cpe VALUES ('acme', 'widget', 'CVE-2001-0003', 'a', '*', '*', '', '', '', '', '')")
+        con.commit()
+        _use({"mapped": {}, "unmappable": {}})
+        feed = FeedLookup(con)
+        assert feed.candidates("widget") == [("acme", "widget"), ("other", "widget")]
+        # no supplier, purl namespace or CPE vendor: nothing ties it to a candidate
+        plain = _comp("widget")
+        assert vmatch.not_assessed_reason(plain, "unmatched", feed) == "ambiguous_name"
+        rows = vmatch.not_assessed_rows([plain], {plain["bom_ref"]: "unmatched"}, feed)
+        assert rows[0]["reason"] == "ambiguous_name"
+        assert rows[0]["detail"].startswith("the name matches 2 vulndb CPE product(s): acme:widget, other:widget")
+        # its own supplier names one of the vendors: the tie is evidence, but still no match here
+        tied = _comp("widget", supplier="Other Corp")
+        assert vmatch.not_assessed_reason(tied, "unmatched", feed) == "no_vulnerability_identity"
+        # a product only found as an OSV package has no CPE candidates: not ambiguous
+        assert vmatch.not_assessed_reason(_comp("acm-tool"), "unmatched", feed) == "no_vulnerability_identity"
+    finally:
+        con.close()
+
+
+def test_ambiguous_detail_lists_at_most_five_candidates(tmp_path):
+    con = _feed_db(tmp_path)
+    try:
+        for i in range(7):
+            con.execute("INSERT INTO cpe VALUES (?, 'widget', 'CVE-2002-000' || ?, 'a', '*', '*', '', '', '', '', '')",
+                        (f"vendor{i}", i))
+        con.commit()
+        _use({"mapped": {}, "unmappable": {}})
+        feed = FeedLookup(con)
+        comp = _comp("widget")
+        row = vmatch.not_assessed_rows([comp], {comp["bom_ref"]: "unmatched"}, feed)[0]
+        assert row["reason"] == "ambiguous_name"
+        assert "(+3 more)" in row["detail"]
+        assert row["detail"].count(":widget") == 5
+    finally:
+        con.close()
 
 
 # ---- the feed lookup on a small vulnerability database --------------------------------------------------------
@@ -240,8 +282,9 @@ def test_no_feed_entry_is_the_reason_when_the_database_has_no_entry(tmp_path):
         rows = vmatch.not_assessed_rows([_comp("kmodsomething"), _comp("widget")],
                                         {"pkg:generic/kmodsomething": "unmatched",
                                          "pkg:generic/widget": "unmatched"}, feed)
+        # the product acme:widget matches the name "widget" and nothing ties the component to it: ambiguous
         assert [(r["name"], r["reason"]) for r in rows] == [("kmodsomething", "no_feed_entry"),
-                                                           ("widget", "no_vulnerability_identity")]
+                                                           ("widget", "ambiguous_name")]
         assert "searched the vulnerability database" in rows[0]["detail"]
         # without the feed the same name is not claimed to be missing from the database
         assert vmatch.not_assessed_reason(_comp("kmodsomething"), "unmatched") == "no_vulnerability_identity"

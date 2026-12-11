@@ -82,6 +82,9 @@ def test_match_vulnerabilities_lists_components_the_match_left_out(monkeypatch, 
         def describe(self, name):
             return ""
 
+        def candidates(self, name):
+            return []
+
     monkeypatch.setattr(vmatch, "FeedLookup", _Feed)
     comps = [_comp("acmecodec"), _comp("bridge", tier="lead"), _comp("libacme", version=None),
              _comp("acmekit", origin="proprietary"), _comp("acmeutil"), _comp("acmecrypt", type_="cryptographic-asset")]

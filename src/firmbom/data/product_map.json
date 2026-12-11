@@ -260,6 +260,26 @@
    "basis": "Fedora is a public distribution; its vulndb entries are the distribution as a whole (fedoraproject:fedora, redhat:fedora) and it has no tracker feed here, so the image's OS is not assessed by a package name (reviewed 2026-12-11)",
    "reason": "operating system (Fedora) as a whole: no tracker feed in this vulndb, so it is not assessed by name",
    "reviewed": true
+  },
+  "libb2": {
+   "basis": "vulndb build 2026-12-10: the products of the name b2 are cafelog:b2 (4 CVEs) and michel_valdrighi:b2 (1 CVE), both a blog engine; no BLAKE2 product (reviewed 2026-12-11)",
+   "reason": "BLAKE2 reference library (public project): the vulndb's only products of this name are the b2 blog engine, a different project",
+   "reviewed": true
+  },
+  "libcbor": {
+   "basis": "vulndb build 2026-12-10: the product cbor is peteroupc:cbor (2 CVEs), a different library; no libcbor product (reviewed 2026-12-11)",
+   "reason": "libcbor, the CBOR C library (public project): the vulndb's only product of this name is peteroupc:cbor, a different project",
+   "reviewed": true
+  },
+  "libev": {
+   "basis": "vulndb build 2026-12-10: the product ev is php-nuke:ev (1 CVE), a different project; no libev product (reviewed 2026-12-11)",
+   "reason": "libev, the event loop library (public project): the vulndb's only same-named product is php-nuke:ev, a PHP-Nuke module",
+   "reviewed": true
+  },
+  "materialdesignicons": {
+   "basis": "vulndb build 2026-12-10: the product material_design_icons is braginteractive:material_design_icons (1 CVE), a WordPress plugin (CVE-2024-9024); no product of the icon font (reviewed 2026-12-11)",
+   "reason": "Material Design Icons font (public project): the vulndb's only same-named product is a WordPress plugin by another vendor",
+   "reviewed": true
   }
  }
 }

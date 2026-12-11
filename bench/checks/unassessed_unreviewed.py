@@ -3,6 +3,8 @@
 ``unassessed_unreviewed`` is the number of components whose not-assessed reason is ``no_vulnerability_identity``:
 a component with no CPE and no purl the databases are keyed by, and no reviewed product-map entry (data/product_map.json),
 so nobody has decided whether it has a public identity. The goal is 0 on the tuning split of corpora A-F.
+A name whose vulndb products are of other vendors, with nothing tying the component to them, is ambiguous_name: a
+judged state, counted in by_reason but not in this metric.
 
 A scan that carries ``vulnerabilities.not_assessed`` (V3 and later) is counted from that list. An older scan is
 recounted with the same code (tools/product_map_report.py), so the figure is comparable; the official figure
@@ -40,6 +42,7 @@ def check(bench: Path, corpus: str, label: str, vulndb: Path, split: str = "tuni
         k for k, v in json.loads((REPO / "bench" / "splits" / f"{corpus}.json").read_text(encoding="utf-8"))["items"].items()
         if v == split)
     count: Counter = Counter()
+    by_reason: Counter = Counter()  # every not-assessed reason, for the reader (the metric is the one reason)
     scanned = 0
     con = open_db(vulndb) if vulndb.is_file() else None
     matcher = report.Matcher(con) if con is not None else None
@@ -50,21 +53,23 @@ def check(bench: Path, corpus: str, label: str, vulndb: Path, split: str = "tuni
             scanned += 1
             recorded = (scan.get("vulnerabilities") or {}).get("not_assessed")
             if recorded is not None:
-                rows = [r for r in recorded if r["reason"] == TARGET]
+                all_rows = recorded
             else:
                 if con is None:
                     raise SystemExit(f"{path}: no recorded not_assessed list and no vulnerability database")
                 ref_reason = report.reasons(scan["components"], matcher, feed, use_map=True)
                 byc = {c["bom_ref"]: c for c in scan["components"]}
-                rows = [{"name": byc[r].get("name")} for r, why in ref_reason.items() if why == TARGET]
-            for r in rows:
-                count[(r.get("name") or "").lower()] += 1
+                all_rows = [{"name": byc[r].get("name"), "reason": why} for r, why in ref_reason.items()]
+            by_reason.update(r["reason"] for r in all_rows)
+            for r in all_rows:
+                if r["reason"] == TARGET:
+                    count[(r.get("name") or "").lower()] += 1
     finally:
         if con is not None:
             con.close()
     return {"metric": "unassessed_unreviewed", "corpus": corpus, "label": label, "split": split,
             "items": len(items), "scanned": scanned, "count": sum(count.values()),
-            "names": dict(sorted(count.items()))}
+            "names": dict(sorted(count.items())), "by_reason": dict(sorted(by_reason.items()))}
 
 
 def main() -> None:
