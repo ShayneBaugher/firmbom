@@ -165,3 +165,23 @@ def test_fingerprint_sighting_of_the_projects_own_library_folds_into_its_compone
     c.comps = {named.key: named, static.key: static}
     c._fold_fingerprint_members()
     assert set(c.comps) == {named.key, static.key}
+
+
+def test_fingerprint_sighting_gives_its_projects_own_library_and_keeps_the_rest(monkeypatch):
+    # libtirpc named in libtirpc.so and in glibc's libc.so.6 (Sun RPC code): the library joins libtirpc's
+    # component, the libc sighting stays and is recounted from what it keeps
+    own = "rootfs/usr/lib/x86_64-linux-gnu/libtirpc.so.3.0.0"
+    libc = "rootfs/usr/lib/x86_64-linux-gnu/libc.so.6"
+    monkeypatch.setattr(fingerprints, "reidentify", lambda view, facts, paths, name: [])
+    c = _composer()
+    named = _Comp(key=("sig:libtirpc", "1.3.3"), name="libtirpc", version="1.3.3", type="library",
+                  origin=ORIGIN_OSS, purl_type="generic", files=set(), group_key="sig:libtirpc")
+    named.evidence = [Evidence("package-doc:debian-changelog", "changelog", "rootfs/usr/share/doc/x", "", 0.7)]
+    sighting = _Comp(key=("sig:libtirpc", ""), name="libtirpc", version=None, type="library", origin=ORIGIN_OSS,
+                     purl_type="generic", files={own, libc}, group_key="sig:libtirpc")
+    sighting.evidence = [_fp("libtirpc", own, "clnt_create"), _fp("libtirpc", libc, "svc_register")]
+    c.comps = {named.key: named, sighting.key: sighting}
+    c.file_owner = {own: sighting.key, libc: sighting.key}
+    c._fold_fingerprint_members()
+    assert named.files == {own} and c.file_owner[own] == named.key
+    assert sighting.key in c.comps and sighting.files == {libc}

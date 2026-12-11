@@ -1180,9 +1180,9 @@ class Composer:
         """A versionless fingerprint sighting of a project in the project's own library (libgssapi_krb5.so named
         krb5 by its features) beside the project's one other component (krb5 from its soname and changelog) is
         that component, not a second build: it folds in. Left apart, the image held two krb5 components and the
-        project's other libraries (libk5crypto, libkrb5support) joined neither. Only when every file of the
-        sighting is one of the project's member files: a copy compiled into another program can be another
-        release and stays apart."""
+        project's other libraries (libk5crypto, libkrb5support) joined neither. Only the project's own files move
+        (a member file its signature lists, or a shared library named for the project, libtirpc.so.3 for
+        libtirpc): a copy compiled into another program can be another release and stays apart."""
         from ..analyze.signatures import get_database
 
         def fingerprint_only(c: "_Comp") -> bool:
@@ -1191,23 +1191,45 @@ class Composer:
                     and all(e.method.startswith("binary:fingerprint:") or e.method == "project-member"
                             for e in c.evidence))
 
-        moved: dict = {}
+        sigs_by_name: dict[str, list] = {}
         for sid, sig in sorted(get_database().signatures.items()):
-            if not sig.members:
+            sigs_by_name.setdefault(_norm(sig.name), []).append(sig)
+
+        def own_file(name: str, sigs: list, path: str) -> bool:
+            if any(sig.members and self._is_member_file(sig, path) for sig in sigs):
+                return True
+            base = path.rsplit("/", 1)[-1].lower()
+            m = re.fullmatch(r"(.+?)(?:-[\d.]+)?\.so(?:\.\d+)*", base)
+            return bool(m) and _norm(m.group(1)) in (_norm(name), "lib" + _norm(name))
+
+        moved: dict = {}
+        for c in sorted(self.comps.values(), key=lambda c: str(c.key)):
+            if c.key not in self.comps or not fingerprint_only(c):
                 continue
-            comps = [c for c in self.comps.values() if c.type != "cryptographic-asset"
-                     and c.purl_type not in LANG_PURLS
-                     and (c.properties.get("firmbom:signature") == sid or _norm(c.name) == _norm(sig.name))]
-            if len(comps) < 2:
+            sigs = sigs_by_name.get(_norm(c.name), [])
+            ids = {s.id for s in sigs}
+            rest = [o for o in self.comps.values() if o.key != c.key and o.type != "cryptographic-asset"
+                    and o.purl_type not in LANG_PURLS and not fingerprint_only(o)
+                    and (_norm(o.name) == _norm(c.name) or o.properties.get("firmbom:signature") in ids)]
+            if len(rest) != 1:
                 continue
-            fp = [c for c in comps if fingerprint_only(c) and all(self._is_member_file(sig, f) for f in c.files)]
-            rest = [c for c in comps if c not in fp]
-            if not fp or len(rest) != 1:
-                continue
-            for c in fp:
-                if c.key in self.comps and rest[0].key in self.comps:
-                    self._fold(rest[0], c)
-                    moved[c.key] = rest[0].key
+            target = rest[0]
+            own = {f for f in c.files if own_file(c.name, sigs, f)}
+            if own:
+                if own == c.files:
+                    self._fold(target, c)
+                    moved[c.key] = target.key
+                    continue
+                # the project's own files go to its component; the sighting keeps the rest (libtirpc's features
+                # also in glibc's libc.so.6, which carries Sun RPC code) and is recounted from what it keeps
+                target.files |= own
+                target.evidence.extend(e for e in c.evidence if _evidence_file(e) in own)
+                for f in own:
+                    if self.file_owner.get(f) == c.key:
+                        self.file_owner[f] = target.key
+                c.files -= own
+                c.evidence = [e for e in c.evidence if _evidence_file(e) not in own]
+                self._recount(c)
         if moved:
             self._redirect(moved)
             self._members = None  # the member index lists components that are gone
