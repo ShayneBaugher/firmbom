@@ -23,6 +23,10 @@ Rules:
     image's own sightings name the package's project (they say more).
   * luci-base whose build is not a listed one takes the LuCI revision its own version file states (version.uc,
     version.lua: the package's version is that revision), when the file writes it as the feed writes the version.
+  * An image whose LuCI version file states another revision than the feed's luci-base is an older build of the
+    LuCI feed: a LuCI package's file unchanged between the builds matches the listed digest, so the listed version is
+    not taken (the package is named, version unknown; luci-base takes the stated revision as above). A name without a
+    build has the same evidence confidence as a versioned listing: only its version is unknown.
   * A file a package database or known-file hash already owns is left alone.
   * A version a binary or another detector states is never replaced: a different listed version is recorded
     as a conflict (evidence and a property on the stated sighting) and the file is not assigned.
@@ -225,6 +229,16 @@ def _luci_revision(root, listed_versions: list[str]) -> tuple[str, str] | None:
     return None
 
 
+def _luci_stated(root) -> tuple[str, str] | None:
+    """(revision, file) the image's LuCI version file states, in whatever form."""
+    for path in _LUCI_VERSION_FILES:
+        text = read_text(root, path, 65536)
+        if text:
+            m = _LUCI_REVISION.search(text)
+            return (m.group(1), path) if m else None
+    return None
+
+
 def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None) -> list[Candidate]:
     """Package sightings for the files of OpenWrt images that state a release the pack covers.
 
@@ -269,6 +283,14 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
             stated = None  # (version, file): the version the package's own file states
             if exact:
                 name, version, source, feed = entry["packages"][ref]
+                luci = _luci_stated(root) if feed == "luci" else None
+                base = [r[1] for r in entry["packages"] if r[0] == "luci-base"]
+                if luci and base and not any(v == luci[0] or v.startswith(luci[0] + "-") for v in base):
+                    # the image's LuCI is an older build of the feed than the listed one (its version file states
+                    # another revision): a LuCI package's file unchanged between the two builds matches the listed
+                    # build's digest, but its version is the older build's, which the list does not give
+                    stated = _luci_revision(root, base) if name == "luci-base" else None
+                    version = stated[0] if stated else None
             else:
                 name = ref
                 recs = [r for r in entry["packages"] if r[0] == name]
@@ -289,7 +311,8 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                     # the kernel's module (OpenWrt versions it with the kernel): identified through the kernel, not
                     # its package. One the kernel identification left out (button-hotplug: OpenWrt's own module,
                     # not flagged in-tree) is reported as a sighting of that kernel
-                    if not claimed:
+                    # (a sighting by the file's name alone, unversioned and owning nothing, is no identification)
+                    if not any(c.version or c.owns_files for c in claimed):
                         kernel_files.append((vpath, _KERNEL_DIR.match(rel_path).group(1), name))
                     continue
                 if any(c.owns_files for c in claimed):
@@ -347,7 +370,9 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                 evidence=[Evidence(
                     method="openwrt-index", detail=detail, location=where,
                     quote=f"DISTRIB_RELEASE={facts['release']}\nDISTRIB_ARCH={facts['arch']}",
-                    confidence=conf if version is not None else conf - 0.2)]))
+                    # (a name without a build rests on the same listing as a versioned one: the version is left
+                    # out, not the identity in doubt)
+                    confidence=conf)]))
         by_release: dict[str, list[tuple[str, str]]] = {}
         for vpath, kver, pkg in kernel_files:
             by_release.setdefault(kver, []).append((vpath, pkg))

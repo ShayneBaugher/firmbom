@@ -189,6 +189,27 @@ def test_a_later_luci_base_build_takes_the_revision_its_version_file_states(fake
     assert (c.name, c.version) == ("luci-base", None)
 
 
+def test_luci_files_unchanged_since_an_older_build_do_not_take_the_listed_version(fake_root):
+    # OpenWrt 24.10.8 x86-64: the image's LuCI is 26.205.85413~cac97ed; the feed was rebuilt (26.342.72844~3e7785d)
+    # and luci-mod-status' ELF file did not change, so its digest is the listed build's
+    so, base_so = "/usr/lib/lua/luci/x.so", "/usr/lib/lua/luci/template/parser.so"
+    other = ELF + b"base\0"
+    pack = {"packs": {f"{REL}|{ARCH}": {
+        "packages": [["luci-base", "26.342.72844~3e7785d", "luci", "luci"],
+                     ["luci-mod-status", "26.342.72844~3e7785d", "luci", "luci"]],
+        "files": {base_so: [[0, bo.sha256_hex(other)[:32]]], so: [[1, bo.sha256_hex(ELF)[:32]]]}}}}
+    uc = b"export const revision = '26.205.85413~cac97ed', branch = 'LuCI openwrt-24.10 branch';\n"
+    fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, so: ELF, base_so: other,
+               "/usr/share/ucode/luci/version.uc": uc})
+    got = {c.name: c.version for c in owi.candidates(None, [], pack)}
+    assert got == {"luci-base": "26.205.85413~cac97ed", "luci-mod-status": None}
+    # the same build as the feed's: the listed versions stand
+    fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, so: ELF, base_so: other,
+               "/usr/share/ucode/luci/version.uc": uc.replace(b"26.205.85413~cac97ed", b"26.342.72844~3e7785d")})
+    got = {c.name: c.version for c in owi.candidates(None, [], pack)}
+    assert got == {"luci-base": "26.342.72844~3e7785d", "luci-mod-status": "26.342.72844~3e7785d"}
+
+
 # --- release detection and lookup (fake root) ---------------------------------------------------------------
 
 
