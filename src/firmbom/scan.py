@@ -612,7 +612,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
          openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
          analyst_identities: dict[str, Any] | None = None, code_packs: list[Path] | None = None,
-         no_code_pack: bool = False) -> ScanResult:
+         no_code_pack: bool = False, pack_dir: Path | None = None, no_packs: bool = False,
+         known_paths: list[Path] | None = None) -> ScanResult:
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -625,6 +626,21 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     errors: list[dict[str, Any]] = list(tree.stats.errors)
     timings: dict[str, float] = {}
     cands = run_all(view, facts, errors, timings)
+    # K6: the installed known-file packs that describe this image, merged with the --known-files databases given
+    # (known_paths names those files, for the record). The selection is recorded in info["packs"].
+    from . import packs as pack_store
+    pack_info, pack_paths = pack_store.select_for_scan(
+        view, lambda n: (facts.elf(n) or {}).get("arch") or "", pack_dir or pack_store.default_dir(),
+        no_packs=no_packs, explicit=known_paths or [])
+    if pack_paths:
+        from .known_files import load as kb_load, merge as kb_merge
+        for pp in pack_paths:
+            try:
+                doc = kb_load(pp)
+            except (OSError, ValueError) as exc:
+                errors.append({"where": "pack store", "error": str(exc)[:500]})
+                continue
+            known_files = doc if known_files is None else kb_merge(known_files, doc)
     if known_files:
         from .known_files import candidates as known_candidates
         bids = None
@@ -693,6 +709,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     info["leads"] = sum(1 for c in comps if is_lead(c))
     info["leads_not_assessed"] = info["leads"]
     info.update(analyst_info)
+    info["packs"] = pack_info  # K6: the packs used and skipped, by name, kind, version and sha256 (never a path)
     # optional capabilities that were not available (e.g. Capstone for code-level matching) say so here
     if facts.optional_capabilities:
         info["optional_capabilities"] = dict(sorted(facts.optional_capabilities.items()))
@@ -817,7 +834,8 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
         not_assessed = {r["component"]: r["reason"] for r in (res.vulnerabilities or {}).get("not_assessed", [])}
         p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns,
                                              spec_version=cdx_version, exposure=exposure,
-                                             not_assessed=not_assessed or None), indent=1), encoding="utf-8")
+                                             not_assessed=not_assessed or None, packs=res.info.get("packs")),
+                                   indent=1), encoding="utf-8")
         written["cyclonedx"] = p
     if "spdx" in formats:
         p = outdir / "sbom.spdx.json"

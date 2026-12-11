@@ -140,11 +140,25 @@ def git_commit() -> str:
         return "unknown"
 
 
+PACK_DIR_ENV = "FIRMBOM_BENCH_PACK_DIR"
+
+
+def pack_args() -> tuple[list[str], str]:
+    """The pack-store arguments for a bench scan: the store named by FIRMBOM_BENCH_PACK_DIR (its packs load as they
+    would for a user), or --no-packs when it is unset, which keeps the runs to the packs they name. Returns the
+    arguments and the label the run records ("no packs", or the store directory)."""
+    d = os.environ.get(PACK_DIR_ENV, "").strip()
+    if d:
+        return ["--pack-dir", d], d
+    return ["--no-packs"], "no packs"
+
+
 def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: int = 7200) -> dict[str, Any]:
     """Scan one image with the firmbom in this repository; returns exit code and wall time."""
     out.mkdir(parents=True, exist_ok=True)
+    packs, packs_label = pack_args()
     cmd = [sys.executable, "-c", "from firmbom.cli import main; raise SystemExit(main())", "scan", str(image),
-           "-o", str(out), "-f", "json", "cyclonedx", "spdx", "tree"] + list(args or [])
+           "-o", str(out), "-f", "json", "cyclonedx", "spdx", "tree"] + list(args or []) + packs
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")
     t0 = time.time()
@@ -153,7 +167,7 @@ def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: 
         code, err = p.returncode, p.stderr[-4000:]
     except subprocess.TimeoutExpired:
         code, err = -9, "timeout"
-    rec = {"exit": code, "seconds": round(time.time() - t0, 1), "stderr_tail": err}
+    rec = {"exit": code, "seconds": round(time.time() - t0, 1), "stderr_tail": err, "packs": packs_label}
     (out / "run.json").write_text(json.dumps(rec, indent=1), encoding="utf-8")
     return rec
 
