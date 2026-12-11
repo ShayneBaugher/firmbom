@@ -293,6 +293,23 @@ def test_debian_changelog_versions_a_package_without_a_database(tmp_path: Path):
     u = next(c for c in res.components if c.name == "acmeutil")
     assert u.version is None
 
+
+def test_debian_copyright_template_name_does_not_disown_the_changelog(tmp_path: Path):
+    import gzip
+    # libtirpc in Debian 13: "Upstream-Name: package" is the template's unfilled field; Source names the project
+    cr = (b"Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/\nUpstream-Name: package\n"
+          b"Source: https://sourceforge.net/projects/acmerpc/\n\nFiles: *\nCopyright: 2005 Acme\nLicense: MIT\n")
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {"/etc/os-release": b'NAME="Debian GNU/Linux"\nID=debian\nVERSION_ID="13"\n',
+               "/usr/lib/libacmerpc.so.3": _elf(b"acmerpc library"),
+               "/usr/share/doc/libacmerpc3/copyright": cr,
+               "/usr/share/doc/libacmerpc3/changelog.Debian.gz": gzip.compress(
+                   b"acmerpc (1.3.6+ds-1) unstable; urgency=medium\n\n  * New.\n")})
+    res = scan(img, tmp_path / "w", isolate=False)
+    c = next(c for c in res.components if "acmerpc" in (c.name or ""))
+    assert c.version == "1.3.6+ds-1"
+
+
 def test_debian_changelog_takes_over_only_the_release_the_binary_states(tmp_path: Path):
     import gzip
     cr = (b"Copyright 2020 Acme\nLicense: MIT\n Permission is hereby granted, free of charge, to any person "

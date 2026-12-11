@@ -48,6 +48,9 @@ DOC = "/usr/share/doc"
 _CHANGELOG_HEAD = re.compile(r"^([a-z0-9][a-z0-9+.\-]*) \(([0-9A-Za-z.+~:\-]+)\) ([^;()]*);\s*urgency=", re.I)
 _ARCH_CHANGELOG = re.compile(r"^changelog\.Debian\.([a-z0-9\-]+)\.gz$")
 _UPSTREAM_NAME = re.compile(rb"^Upstream-Name:[ \t]*(\S[^\r\n]*)", re.M)
+_UPSTREAM_SOURCE = re.compile(rb"^Source:[ \t]*(\S[^\r\n]*)", re.M)
+# the copyright template's unfilled field (debhelper's dh_make writes these)
+_PLACEHOLDER_NAMES = {"package", "<package>", "<name>", "name", "upstream", "#upstream_name#"}
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.\-]+)\.debug$")
 _EXEC_DIRS = ("/bin/", "/sbin/", "/usr/bin/", "/usr/sbin/", "/usr/games/", "/usr/libexec/")
 _SKIP_TYPES = frozenset({"cryptographic-asset", "operating-system", "file", "data", "device"})
@@ -295,7 +298,14 @@ class DocIndex:
         if m is None:
             return False
         name = m.group(1).decode("utf-8", "replace").strip()
-        return bool(name) and " " not in name and not related(name, source) and not related(source, name)
+        if not name or " " in name or name.lower() in _PLACEHOLDER_NAMES:
+            return False
+        if related(name, source) or related(source, name):
+            return False
+        # a Source: URL naming the package's source ("Upstream-Name: package" left from the template beside
+        # "Source: https://sourceforge.net/projects/libtirpc/") owns the directory
+        s = _UPSTREAM_SOURCE.search(data)
+        return not (s and source.lower().encode() in s.group(1).lower())
 
     def all_heads(self) -> dict[str, tuple[str, str, str, str]]:
         out = {}
