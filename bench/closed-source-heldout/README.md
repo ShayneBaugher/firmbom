@@ -1,4 +1,4 @@
-# Closed-source held-out set
+﻿# Closed-source held-out set
 
 Five publicly downloadable, closed-source firmware images that firmbom had never been run on or tuned against when
 the truth was built. Same method and format as `bench/closed-source` (CycloneDX truth with `truth:*` properties, scored
@@ -8,8 +8,7 @@ by `bench/closed-source/evaluate.py`).
 
 - **No firmbom code or data was changed because of these images**, and none may be changed to improve their score
   while they are used as held-out. A fix made from these misses makes the images tuned-on: record them as such.
-- Each truth file was written **before** firmbom was run on that image (see git history: truth commit precedes the
-  scan results).
+- Each truth file was written to disk **before** firmbom was run on that image (the commit was made after the first four scans; the corpus file timestamps show the order).
 - A truth entry may be changed afterwards only on re-checked image evidence, logged in `NOTES.md` with that
   evidence, never because of what firmbom reports.
 - Scored once, with the code at commit c7d7e721 (main plus the closed-source regression fixes).
@@ -22,7 +21,7 @@ by `bench/closed-source/evaluate.py`).
 | tenda-f3-v3 | Tenda F3 v3.0 router V12.01.01.55 | eCos RTOS, Realtek (RTK0 container, LZMA) |
 | wyze-cam-v3 | Wyze Cam v3 IP camera 4.36.11.8391 | Linux 3.10.14, Ingenic T31, uClibc (jz_fw uImage + 2 squashfs) |
 | shelly-shsw1 | Shelly 1 (SHSW-1) Gen1 relay 1.14.0 | ESP8266, Mongoose OS (rboot + fw + SPIFFS) |
-| synology-ds218play | Synology DSM 6.2.4-25556 for DS218play | Linux 4.4.59, Realtek RTD1296 ARM64 NAS (.pat tar, 674 MB rootfs) |
+| synology-ds218play (unscored: scan hangs) | Synology DSM 6.2.4-25556 for DS218play | Linux 4.4.59, Realtek RTD1296 ARM64 NAS (.pat tar, 674 MB rootfs) |
 
 Not included: Zyxel NAS326 (root file system encrypted, no public tool) and ST STM32WB BLE stack (encrypted
 coprocessor binary) were downloaded, found unusable and skipped.
@@ -37,3 +36,5 @@ coprocessor binary) were downloaded, found unusable and skipped.
 
 Score: `python bench\closed-source\evaluate.py SCANS --truth bench\closed-source-heldout\truth -v`
 (`SCANS/<image>/sbom.cdx.json`).
+
+
