@@ -220,7 +220,7 @@ SPEC_VERSIONS = ("1.6", "1.7")  # --cdx-version; 1.6 stays the default
 def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, list[str]],
                  scan_info: dict[str, Any], vulnerabilities: list[dict[str, Any]] | None = None,
                  spec_version: str = "1.6", exposure: dict[str, dict[str, str]] | None = None,
-                 not_assessed: dict[str, str] | None = None) -> dict[str, Any]:
+                 not_assessed: dict[str, str] | None = None, packs: dict[str, Any] | None = None) -> dict[str, Any]:
     if spec_version not in SPEC_VERSIONS:
         raise ValueError(f"unsupported CycloneDX version {spec_version!r} (choose from {', '.join(SPEC_VERSIONS)})")
     components = ordered(components)
@@ -249,7 +249,13 @@ def to_cyclonedx(components: list[Component], root: Component, deps: dict[str, l
             "authors": [{"name": f"firmbom {__version__} (automated analysis; no human author)"}],
             "tools": {"components": [{"type": "application", "name": "firmbom", "version": __version__}]},
             "component": root_json,
-            "properties": [{"name": f"firmbom:scan:{k}", "value": str(v)} for k, v in scan_info.items()],
+            "properties": [{"name": f"firmbom:scan:{k}", "value": str(v)} for k, v in scan_info.items()] + [
+                # K6: the pack store's packs this scan used, and those it skipped with the reason (info.packs)
+                *[{"name": "firmbom:pack", "value": f"{u['name']} kind={u['kind']} version={u['version']} "
+                                                    f"sha256={u['sha256']}"} for u in (packs or {}).get("used", [])],
+                *[{"name": "firmbom:pack-skipped", "value": f"{s['name']}: {s['reason']}"}
+                  for s in (packs or {}).get("skipped", [])],
+            ],
         },
         "components": comps_json,
         "dependencies": dep_list,

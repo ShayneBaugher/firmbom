@@ -59,6 +59,9 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         if not p.is_file():
             print(f"firmbom: {p}: no such code-level reference pack", file=sys.stderr)
             return 2
+    if getattr(a, "pack_dir", None) and not Path(a.pack_dir).is_dir():
+        print(f"firmbom: {a.pack_dir}: no such pack store directory", file=sys.stderr)
+        return 2
     known = None
     if getattr(a, "known_files", None):
         from .known_files import load as kb_load, merge as kb_merge
@@ -93,7 +96,10 @@ def _cmd_scan(a: argparse.Namespace) -> int:
                    debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None,
                    exclude=(out,), deep_extract=a.deep_extract, openwrt_packs=openwrt_packs,
                    sdk_packs=sdk_packs, analyst_identities=analyst_doc,
-                   code_packs=code_packs, no_code_pack=bool(getattr(a, "no_code_pack", False)))
+                   code_packs=code_packs, no_code_pack=bool(getattr(a, "no_code_pack", False)),
+                   pack_dir=Path(a.pack_dir) if getattr(a, "pack_dir", None) else None,
+                   no_packs=bool(getattr(a, "no_packs", False)),
+                   known_paths=[Path(p) for p in (getattr(a, "known_files", None) or [])])
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
@@ -509,6 +515,73 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     return rc
 
 
+def _pack_dir(a: argparse.Namespace) -> Path:
+    from .packs import default_dir
+
+    return Path(a.pack_dir) if getattr(a, "pack_dir", None) else default_dir()
+
+
+def _cmd_kb_pull(a: argparse.Namespace) -> int:
+    from .packs import PackError, pull
+
+    store = _pack_dir(a)
+    try:
+        got = pull(a.source, store)
+    except PackError as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    print(f"pulled {len(got)} pack(s) into {store} ({sum(e['size'] for e in got)} bytes)")
+    return 0
+
+
+def _cmd_kb_list(a: argparse.Namespace) -> int:
+    from .packs import PackError, read_index
+
+    store = _pack_dir(a)
+    try:
+        rows = read_index(store)
+    except PackError as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    if not rows:
+        print(f"no packs in {store}")
+        return 0
+    for e in sorted(rows, key=lambda e: e["name"]):
+        d = e.get("distribution") or {}
+        dist = " ".join(str(d[k]) for k in ("namespace", "version", "arch") if d.get(k)) or "-"
+        print(f"{e['name']}\t{e['kind']}\t{e['version']}\t{dist}\t{e['size']}\t{e['sha256'][:16]}")
+    return 0
+
+
+def _cmd_kb_verify(a: argparse.Namespace) -> int:
+    from .packs import PackError, verify
+
+    store = _pack_dir(a)
+    try:
+        res = verify(store)
+    except PackError as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    for r in res["packs"]:
+        print(f"{'ok  ' if r['ok'] else 'FAIL'} {r['name']}" + (f": {r['problem']}" if r["problem"] else ""))
+    for name in res["untracked"]:
+        print(f"FAIL {name}: not listed in {store / 'store.json'}")
+    print("verified" if res["ok"] else "verification failed")
+    return 0 if res["ok"] else 1
+
+
+def _cmd_kb_add(a: argparse.Namespace) -> int:
+    from .packs import PackError, add
+
+    try:
+        e = add(Path(a.file), a.kind, _pack_dir(a), a.version)
+    except PackError as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    print(f"added {e['name']} ({e['kind']}, sha256 {e['sha256']})")
+    return 0
+
+
 def _cmd_kb(a: argparse.Namespace) -> int:
     """Learn file content -> package from images that have a package database."""
     from .known_files import build, empty, is_package_index, learn_index, learn_package, load, package_files, save
@@ -848,6 +921,11 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=_cmd_scan)
     s.add_argument("--known-files", nargs="+", metavar="DB",
                    help="known-file databases (firmbom kb build): identify files by content hash")
+    s.add_argument("--pack-dir", metavar="DIR",
+                   help="pack store (firmbom kb pull/add): its known-file packs that match the image are used "
+                        "(default: FIRMBOM_PACK_DIR, else %%LOCALAPPDATA%%\\firmbom\\packs)")
+    s.add_argument("--no-packs", action="store_true",
+                   help="do not load the pack store (--known-files databases still load)")
     s.add_argument("--analyst-identities", metavar="FILE",
                    help="analyst-confirmed identities (firmbom-analyst-identities/1): a file whose SHA-256 has an entry "
                         "is reported under that identity, basis analyst-confirmed; the scan records the entries' digest")
@@ -954,6 +1032,27 @@ def main(argv: list[str] | None = None) -> int:
     kb.add_argument("--namespace", help="distribution of the packages (purl namespace), e.g. ubuntu or debian")
     kb.add_argument("--no-isolate", action="store_true")
     kb.set_defaults(fn=_cmd_kb)
+    from .packs import KIND_FORMATS
+
+    store_help = "pack store directory (default: FIRMBOM_PACK_DIR, else %%LOCALAPPDATA%%\\firmbom\\packs)"
+    kp = ksub.add_parser("pull", help="fetch a pack set (firmbom-packset/1, an https URL or a local manifest) into the "
+                                      "pack store; every pack is checked against its size and sha256 first")
+    kp.add_argument("source")
+    kp.add_argument("--pack-dir", metavar="DIR", help=store_help)
+    kp.set_defaults(fn=_cmd_kb_pull)
+    kl = ksub.add_parser("list", help="the packs in the pack store")
+    kl.add_argument("--pack-dir", metavar="DIR", help=store_help)
+    kl.set_defaults(fn=_cmd_kb_list)
+    kvf = ksub.add_parser("verify", help="rehash every pack in the store and find pack files its index does not list "
+                                         "(exit 1 on any problem)")
+    kvf.add_argument("--pack-dir", metavar="DIR", help=store_help)
+    kvf.set_defaults(fn=_cmd_kb_verify)
+    ka = ksub.add_parser("add", help="install a local pack file into the pack store")
+    ka.add_argument("file")
+    ka.add_argument("--kind", required=True, choices=sorted(KIND_FORMATS))
+    ka.add_argument("--version", help="the pack's version string (default: the first 12 digits of its sha256)")
+    ka.add_argument("--pack-dir", metavar="DIR", help=store_help)
+    ka.set_defaults(fn=_cmd_kb_add)
 
     c = sub.add_parser("compare", help="compare an SBOM with a reference SBOM (CycloneDX or SPDX JSON)")
     c.add_argument("reference")

@@ -1,0 +1,495 @@
+"""The pack store (K6): installed known-file, code, patch, OpenWrt-index and SDK packs, which a scan uses by default.
+
+A store is a directory of pack files plus ``store.json`` (``firmbom-pack-store/1``): one entry per pack with its name,
+kind, version, sha256, size, the distribution it describes (``distribution``, or null), and its source (a URL, or the
+relative path it came from in its manifest; ``local`` for a pack added by hand). Nothing in the index depends on the
+time or on the machine, so the same packs give the same ``store.json``.
+
+``firmbom kb pull`` fills a store from a pack set (``firmbom-packset/1``, written by ``tools/make_packset.py``). Every
+pack is fetched and checked (size, sha256, kind, and the distribution the manifest states) before any is installed; a
+failure installs nothing. ``firmbom kb add`` installs one local pack, ``firmbom kb verify`` rehashes the store,
+and ``firmbom kb list`` shows it.
+
+A scan (``select_for_scan``) loads the known-file packs that describe the image: the same namespace as the image's
+os-release ``ID``, the same release (``VERSION_ID``; a pack release also matches a point release of it, so Alpine
+3.20.3 takes the 3.20 pack), and an architecture that the image's ELF files have. Every other pack is listed as skipped
+with its reason. The scan records the packs it used and skipped (by name, kind, version and sha256) in ``info.packs``.
+The store path is never written into a scan output.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import re
+import shutil
+import sys
+import urllib.error
+import urllib.parse
+import urllib.request
+import uuid
+from fnmatch import fnmatch
+from pathlib import Path, PurePosixPath
+from typing import Any, Callable, Iterable
+
+from . import known_files as kf
+
+STORE_FORMAT = "firmbom-pack-store/1"
+SET_FORMAT = "firmbom-packset/1"
+INDEX = "store.json"
+ENV_DIR = "FIRMBOM_PACK_DIR"
+KIND_FORMATS = {
+    "known-files": kf.FORMAT,
+    "code": "firmbom-code-pack/1",
+    "patch": "firmbom-patch-pack/1",
+    "openwrt-index": "firmbom-openwrt-index/1",
+    "sdk": "firmbom-sdk-map/1",
+}
+FORMAT_KINDS = {v: k for k, v in KIND_FORMATS.items()}
+# the kinds a scan loads from the store by default (the others are listed as skipped, with the reason)
+DEFAULT_KINDS = frozenset({"known-files"})
+MAX_MANIFEST = 16 << 20
+_CHUNK = 1 << 20
+_HEX64 = re.compile(r"[0-9a-f]{64}")
+_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*\.json")
+# ELF machine names (analyze/elf.py) -> the architecture names the packs use (dpkg names, Alpine's names)
+ELF_PACK_ARCHES = {
+    "x86_64": {"amd64", "x86_64"},
+    "x86": {"i386"},
+    "aarch64": {"arm64", "aarch64"},
+    "arm": {"armhf", "armel", "armv7", "armv7l", "armv7hl"},
+    "riscv": {"riscv64"},
+    "riscv64": {"riscv64"},
+    "ppc64": {"ppc64el", "ppc64le", "ppc64"},
+}
+
+
+class PackError(Exception):
+    """A pack, manifest or store that cannot be used. The message names the file and the reason."""
+
+
+def default_dir() -> Path:
+    """The store directory when none is given: FIRMBOM_PACK_DIR, else %LOCALAPPDATA%\\firmbom\\packs on Windows,
+    else ~/.local/share/firmbom/packs."""
+    env = os.environ.get(ENV_DIR)
+    if env:
+        return Path(env)
+    if sys.platform == "win32":
+        base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
+        return Path(base) / "firmbom" / "packs"
+    return Path.home() / ".local" / "share" / "firmbom" / "packs"
+
+
+def _sha256(path: Path) -> tuple[str, int]:
+    h = hashlib.sha256()
+    n = 0
+    with open(path, "rb") as f:
+        while chunk := f.read(_CHUNK):
+            h.update(chunk)
+            n += len(chunk)
+    return h.hexdigest(), n
+
+
+def _check_name(name: Any) -> str:
+    if not isinstance(name, str) or not _NAME.fullmatch(name) or name == INDEX:
+        raise PackError(f"{name!r}: a pack file name must be a plain name ending in .json")
+    return name
+
+
+def read_pack(path: Path) -> dict[str, Any]:
+    """What a pack file is: its kind (from its format) and the distribution it describes (None when it names none).
+    A known-file pack is loaded in full, so a damaged one is refused here."""
+    p = Path(path)
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise PackError(f"{p.name}: not a JSON pack: {exc}") from exc
+    kind = FORMAT_KINDS.get(doc.get("format")) if isinstance(doc, dict) else None
+    if kind is None:
+        fmt = doc.get("format") if isinstance(doc, dict) else None
+        raise PackError(f"{p.name}: not a firmbom pack (format {fmt!r})")
+    if kind == "known-files":
+        try:
+            kf.load(p)
+        except (OSError, ValueError) as exc:
+            raise PackError(str(exc)) from exc
+    dist = doc.get("distribution")
+    if dist is not None and not isinstance(dist, dict):
+        raise PackError(f"{p.name}: distribution is not a mapping")
+    return {"kind": kind, "distribution": dict(dist) if dist else None}
+
+
+# --- the index -----------------------------------------------------------------------------------------------
+
+def read_index(store: Path) -> list[dict[str, Any]]:
+    p = Path(store) / INDEX
+    if not p.exists():
+        return []
+    try:
+        doc = json.loads(p.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise PackError(f"{p}: {exc}") from exc
+    if not isinstance(doc, dict) or doc.get("format") != STORE_FORMAT or not isinstance(doc.get("packs"), list):
+        raise PackError(f"{p}: not a {STORE_FORMAT} index")
+    return [dict(e) for e in doc["packs"]]
+
+
+def _write_atomic(path: Path, data: bytes) -> None:
+    tmp = path.with_name(f".{path.name}.{uuid.uuid4().hex}.tmp")
+    try:
+        tmp.write_bytes(data)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+def write_index(store: Path, entries: Iterable[dict[str, Any]]) -> None:
+    rows = sorted(entries, key=lambda e: e["name"])
+    text = json.dumps({"format": STORE_FORMAT, "packs": rows}, indent=1, sort_keys=True) + "\n"
+    _write_atomic(Path(store) / INDEX, text.encode("ascii"))
+
+
+def _entry(name: str, info: dict[str, Any], sha: str, size: int, version: str, source: str) -> dict[str, Any]:
+    return {"name": name, "kind": info["kind"], "version": version, "sha256": sha, "size": size,
+            "distribution": info["distribution"], "source": source}
+
+
+# --- pack sets (manifests) -----------------------------------------------------------------------------------
+
+def _fetch_bytes(url: str, limit: int) -> bytes:
+    req = urllib.request.Request(url, headers={"User-Agent": "firmbom-pack-pull"})
+    try:
+        with urllib.request.urlopen(req, timeout=120) as r:
+            data = r.read(limit + 1)
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise PackError(f"{url}: {exc}") from exc
+    if len(data) > limit:
+        raise PackError(f"{url}: larger than {limit} bytes")
+    return data
+
+
+def _load_manifest(source: str) -> tuple[dict[str, Any], Path | str]:
+    """The manifest, and where its relative paths resolve: a URL (https) or the manifest's directory."""
+    if source.startswith("http://"):
+        raise PackError("plain http is refused: give an https URL or a local path")
+    if source.startswith("https://"):
+        data, base = _fetch_bytes(source, MAX_MANIFEST), source
+    else:
+        p = Path(source)
+        try:
+            data = p.read_bytes()
+        except OSError as exc:
+            raise PackError(f"{source}: {exc}") from exc
+        base = p.resolve().parent
+    try:
+        doc = json.loads(data.decode("utf-8"))
+    except (UnicodeDecodeError, ValueError) as exc:
+        raise PackError(f"{source}: not a JSON manifest: {exc}") from exc
+    return doc, base
+
+
+def _validate_manifest(doc: Any) -> list[dict[str, Any]]:
+    if not isinstance(doc, dict) or doc.get("format") != SET_FORMAT or not isinstance(doc.get("packs"), list):
+        raise PackError(f"not a {SET_FORMAT} manifest")
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for e in doc["packs"]:
+        if not isinstance(e, dict):
+            raise PackError("a manifest entry is not a mapping")
+        name = _check_name(e.get("name"))
+        if name in seen:
+            raise PackError(f"{name}: listed twice")
+        seen.add(name)
+        sha, size, kind = e.get("sha256"), e.get("size"), e.get("kind")
+        if not isinstance(sha, str) or not _HEX64.fullmatch(sha):
+            raise PackError(f"{name}: sha256 is not 64 lowercase hex digits")
+        if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+            raise PackError(f"{name}: size is not a byte count")
+        if kind not in KIND_FORMATS:
+            raise PackError(f"{name}: kind {kind!r} is not one of {', '.join(sorted(KIND_FORMATS))}")
+        if ("url" in e) == ("path" in e):
+            raise PackError(f"{name}: give exactly one of url and path")
+        if "url" in e and not (isinstance(e["url"], str) and e["url"].startswith("https://")):
+            raise PackError(f"{name}: url must be an https URL")
+        if "path" in e:
+            rel = e["path"]
+            if (not isinstance(rel, str) or not rel or PurePosixPath(rel).is_absolute() or "\\" in rel
+                    or ":" in rel or ".." in PurePosixPath(rel).parts):
+                raise PackError(f"{name}: path must be relative and stay inside the manifest's directory")
+        dist = e.get("distribution")
+        if dist is not None and not isinstance(dist, dict):
+            raise PackError(f"{name}: distribution is not a mapping")
+        version = e.get("version")
+        if version is not None and not isinstance(version, str):
+            raise PackError(f"{name}: version is not a string")
+        rows.append({"name": name, "sha256": sha, "size": size, "kind": kind, "distribution": dist,
+                     "version": version, **({"url": e["url"]} if "url" in e else {"path": e["path"]})})
+    return rows
+
+
+def _copy_limited(src, out, limit: int, name: str) -> None:
+    n = 0
+    while chunk := src.read(_CHUNK):
+        n += len(chunk)
+        if n > limit:
+            raise PackError(f"{name}: more bytes than the manifest lists ({limit})")
+        out.write(chunk)
+
+
+def _stage(row: dict[str, Any], base: Path | str, dest: Path) -> str:
+    """Copy or download one pack into ``dest``, never more than its listed size. Returns where it came from."""
+    if "url" in row:
+        src_url = row["url"]
+    elif isinstance(base, str):
+        src_url = urllib.parse.urljoin(base, row["path"])
+    else:
+        src_url = None
+    if src_url is None:
+        src = Path(base) / row["path"]
+        try:
+            with open(src, "rb") as f, open(dest, "wb") as out:
+                _copy_limited(f, out, row["size"], row["name"])
+        except OSError as exc:
+            raise PackError(f"{row['name']}: {exc}") from exc
+        return row["path"]
+    if not src_url.startswith("https://"):
+        raise PackError(f"{row['name']}: url must be an https URL")
+    req = urllib.request.Request(src_url, headers={"User-Agent": "firmbom-pack-pull"})
+    try:
+        with urllib.request.urlopen(req, timeout=300) as r, open(dest, "wb") as out:
+            _copy_limited(r, out, row["size"], row["name"])
+    except (urllib.error.URLError, OSError, ValueError) as exc:
+        raise PackError(f"{row['name']}: {src_url}: {exc}") from exc
+    return src_url
+
+
+def _staging(store: Path) -> Path:
+    stage = store / f".stage-{uuid.uuid4().hex}"
+    stage.mkdir()
+    return stage
+
+
+def pull(source: str, store: Path) -> list[dict[str, Any]]:
+    """Install the packs of a pack set into ``store``. Every pack is fetched and checked (size, sha256, kind, and the
+    distribution the manifest states) before any is installed, so a failure installs nothing and leaves no partial
+    file behind. A pack whose name is already in the store replaces it."""
+    doc, base = _load_manifest(source)
+    rows = _validate_manifest(doc)
+    store = Path(store)
+    store.mkdir(parents=True, exist_ok=True)
+    stage = _staging(store)
+    try:
+        checked = []
+        for row in rows:
+            dest = stage / row["name"]
+            origin = _stage(row, base, dest)
+            sha, n = _sha256(dest)
+            if sha != row["sha256"] or n != row["size"]:
+                raise PackError(f"{row['name']}: sha256 or size does not match the manifest (got {sha} and {n} bytes, "
+                                f"listed {row['sha256']} and {row['size']}); nothing was installed")
+            info = read_pack(dest)
+            if info["kind"] != row["kind"]:
+                raise PackError(f"{row['name']}: is a {info['kind']} pack, the manifest says {row['kind']}")
+            if row["distribution"] is not None and row["distribution"] != info["distribution"]:
+                raise PackError(f"{row['name']}: its distribution is not the one the manifest states")
+            checked.append((row, info, sha, n, origin, dest))
+        index = {e["name"]: e for e in read_index(store)}
+        out = []
+        for row, info, sha, n, origin, dest in checked:
+            os.replace(dest, store / row["name"])
+            index[row["name"]] = _entry(row["name"], info, sha, n, row["version"] or sha[:12], origin)
+            out.append(index[row["name"]])
+        write_index(store, index.values())
+        return sorted(out, key=lambda e: e["name"])
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+def add(file: Path, kind: str, store: Path, version: str | None = None) -> dict[str, Any]:
+    """Install one local pack of the given kind into ``store`` (a pack of the same name replaces it)."""
+    src = Path(file)
+    name = _check_name(src.name)
+    info = read_pack(src)
+    if info["kind"] != kind:
+        raise PackError(f"{name} is a {info['kind']} pack, not {kind}")
+    store = Path(store)
+    store.mkdir(parents=True, exist_ok=True)
+    stage = _staging(store)
+    try:
+        shutil.copyfile(src, stage / name)
+        sha, n = _sha256(stage / name)
+        entry = _entry(name, info, sha, n, version or sha[:12], "local")
+        os.replace(stage / name, store / name)
+        index = {e["name"]: e for e in read_index(store)}
+        index[name] = entry
+        write_index(store, index.values())
+        return entry
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
+def verify(store: Path) -> dict[str, Any]:
+    """Rehash every pack the index lists and find the pack files the index does not list."""
+    store = Path(store)
+    entries = sorted(read_index(store), key=lambda e: e["name"])
+    rows = []
+    for e in entries:
+        p = store / e["name"]
+        if not p.is_file():
+            rows.append({"name": e["name"], "ok": False, "problem": "missing"})
+            continue
+        sha, n = _sha256(p)
+        if sha != e["sha256"] or n != e["size"]:
+            rows.append({"name": e["name"], "ok": False, "problem": f"changed: sha256 {sha}, {n} bytes"})
+        else:
+            rows.append({"name": e["name"], "ok": True, "problem": None})
+    listed = {e["name"] for e in entries}
+    untracked = sorted(p.name for p in store.glob("*.json") if p.name != INDEX and p.name not in listed) \
+        if store.is_dir() else []
+    return {"ok": all(r["ok"] for r in rows) and not untracked, "packs": rows, "untracked": untracked}
+
+
+def make_packset(dirs: Iterable[Path], out: Path, exclude: Iterable[str] = ()) -> dict[str, Any]:
+    """Write a ``firmbom-packset/1`` manifest for the pack files (``*.json``) in ``dirs``. Files that are not firmbom
+    packs, and names matching ``exclude``, are left out and listed. Paths are relative to the manifest's directory.
+    The manifest depends only on the bytes and names of the packs, so the same packs give the same file."""
+    out = Path(out)
+    base = Path(os.path.abspath(out)).parent
+    rows: dict[str, dict[str, Any]] = {}
+    skipped: list[dict[str, str]] = []
+    patterns = list(exclude)
+    for d in dirs:
+        for p in sorted(Path(d).glob("*.json")):
+            if p.name == INDEX or any(fnmatch(p.name, pat) for pat in patterns):
+                skipped.append({"name": p.name, "reason": "excluded"})
+                continue
+            try:
+                info = read_pack(p)
+            except PackError as exc:
+                skipped.append({"name": p.name, "reason": str(exc)})
+                continue
+            if p.name in rows:
+                raise PackError(f"{p.name}: in more than one directory")
+            sha, n = _sha256(p)
+            try:
+                rel = os.path.relpath(os.path.abspath(p), base).replace("\\", "/")
+            except ValueError as exc:
+                raise PackError(f"{p}: cannot be given relative to {base}; write the manifest on the same drive") from exc
+            row: dict[str, Any] = {"name": p.name, "path": rel, "sha256": sha, "size": n, "kind": info["kind"],
+                                   "version": sha[:12]}
+            if info["distribution"] is not None:
+                row["distribution"] = info["distribution"]
+            rows[p.name] = row
+    doc = {"format": SET_FORMAT, "packs": [rows[k] for k in sorted(rows)]}
+    out.write_bytes((json.dumps(doc, indent=1, sort_keys=True) + "\n").encode("ascii"))
+    return {"packs": len(rows), "skipped": skipped}
+
+
+# --- selection for a scan --------------------------------------------------------------------------------------
+
+def image_distribution(view) -> dict[str, Any]:
+    """The distribution the image's os-release states: {"namespace", "release"}, or a reason it cannot say."""
+    from .analyze.detectors._util import SMALL_LIMIT, detection_roots, parse_kv, read_text
+
+    stated: set[tuple[str, str]] = set()
+    for root in detection_roots(view):
+        for path in ("/etc/os-release", "/usr/lib/os-release"):
+            text = read_text(root, path, SMALL_LIMIT)
+            if text is None:
+                continue
+            kv = parse_kv(text)
+            ident = (kv.get("ID") or "").strip().lower()
+            if ident:
+                stated.add((ident, (kv.get("VERSION_ID") or "").strip()))
+            break
+    if not stated:
+        return {"namespace": None, "release": None, "reason": "no os-release names a distribution"}
+    if len(stated) > 1:
+        names = ", ".join(f"{i} {v}".strip() for i, v in sorted(stated))
+        return {"namespace": None, "release": None, "reason": f"several distributions in the image: {names}"}
+    (ident, version), = stated
+    if not version:
+        return {"namespace": ident, "release": None, "reason": "os-release has no VERSION_ID"}
+    return {"namespace": ident, "release": version}
+
+
+def _same_release(pack: str, image: str) -> bool:
+    return bool(pack) and (image == pack or image.startswith(pack + "."))
+
+
+def _mismatch(entry: dict[str, Any], image: dict[str, Any], arches: set[str]) -> str | None:
+    dist = entry.get("distribution")
+    if not dist:
+        return "no distribution recorded, so its release is unknown"
+    if image.get("namespace") is None:
+        return image.get("reason") or "the image's distribution is unknown"
+    if dist.get("namespace") != image["namespace"]:
+        return f"a {dist.get('namespace')} pack; the image is {image['namespace']}"
+    if not image.get("release") or not _same_release(str(dist.get("version") or ""), image["release"]):
+        return f"release {dist.get('version')}; the image is {image.get('release') or 'of no stated release'}"
+    if dist.get("arch") not in arches:
+        have = ", ".join(sorted(arches)) or "no executable of a known architecture"
+        return f"architecture {dist.get('arch')}; the image has {have}"
+    return None
+
+
+def select_for_scan(view, elf_arch: Callable[[Any], str], store: Path | None, *, no_packs: bool = False,
+                    explicit: Iterable[Path] = ()) -> tuple[dict[str, Any], list[Path]]:
+    """What a scan loads from the store, and what it records (``info.packs``).
+
+    Returns ``(info, paths)``: the paths are the store's known-file packs that match the image, in name order. The
+    ``--known-files`` databases (``explicit``) are not chosen here; they are recorded as used, with their sha256, and a
+    store pack with the same bytes is skipped. ``elf_arch`` gives a file's ELF architecture name ("" when unknown)."""
+    used: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
+    explicit_sha: dict[str, str] = {}
+    for p in explicit:
+        sha, n = _sha256(Path(p))
+        explicit_sha[sha] = Path(p).name
+        used.append({"name": Path(p).name, "kind": "known-files", "version": "explicit", "sha256": sha,
+                     "source": "--known-files"})
+    if no_packs:
+        return {"disabled": "--no-packs", "used": _sorted(used), "skipped": []}, []
+    entries = read_index(store) if store is not None else []
+    known = [e for e in sorted(entries, key=lambda e: e["name"]) if e.get("kind") in DEFAULT_KINDS]
+    for e in entries:
+        if e.get("kind") not in DEFAULT_KINDS:
+            skipped.append({"name": e["name"], "kind": e.get("kind") or "", "reason":
+                            f"kind {e.get('kind')} is not loaded by default; pass it with its option"})
+    image: dict[str, Any] = {"namespace": None, "release": None, "reason": "no known-file pack in the store"}
+    arches: set[str] = set()
+    if known:
+        image = image_distribution(view)
+        if image.get("namespace") is not None:
+            for n in view.leaf_files():
+                if n.fmt == "elf":
+                    arches |= ELF_PACK_ARCHES.get(elf_arch(n), set())
+    paths: list[Path] = []
+    for e in known:
+        reason = _mismatch(e, image, arches)
+        path = store / e["name"]
+        if reason is None and not path.is_file():
+            reason = "missing from the store (kb verify)"
+        if reason is None:
+            sha, n = _sha256(path)
+            if sha != e["sha256"] or n != e["size"]:
+                reason = "changed since it was installed (kb verify)"
+            elif sha in explicit_sha:
+                reason = f"the same bytes as --known-files {explicit_sha[sha]}"
+        if reason is not None:
+            skipped.append({"name": e["name"], "kind": e["kind"], "reason": reason})
+            continue
+        paths.append(path)
+        used.append({"name": e["name"], "kind": e["kind"], "version": e["version"], "sha256": e["sha256"],
+                     "distribution": e.get("distribution")})
+    info = {"image": {"namespace": image.get("namespace"), "release": image.get("release"),
+                      "architectures": sorted(arches)},
+            "used": _sorted(used), "skipped": sorted(skipped, key=lambda s: s["name"])}
+    if image.get("namespace") is None and known:
+        info["image"]["reason"] = image.get("reason")
+    return info, paths
+
+
+def _sorted(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(rows, key=lambda r: (r["name"], r.get("sha256", "")))
