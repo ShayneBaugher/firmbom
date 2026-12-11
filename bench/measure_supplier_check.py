@@ -8,9 +8,10 @@ perturbations are injected, then the check is run against the item's existing sc
   classification: ok, unversioned or wrong_version) and the package owns an ELF file (the scorer's counted set).
 - version_change: 5% of the packages (disjoint from the drops) get a new version (major number + 100). Caught when
   the verdict is ``version_differs``. Catchable when the scorer classes the package ok.
-- invented: 5 components named "Acme Widget Lib N" are added. Caught when the verdict is ``not_found_detectable``.
+- invented: 5 hashed library components named "Acme Widget Lib N" are added. Caught when the verdict is ``not_found``
+  with ``kind_known_detectable``.
 
-Unperturbed claims are the others. A flagged unperturbed claim (version_differs or not_found_detectable) is a
+Unperturbed claims are the others. A flagged unperturbed claim (version_differs or not_found) is a
 check false flag when the scorer finds the package with its name and version (ok or unversioned); when the scorer
 finds it wrong or not at all, the flag is propagated from the scan and counted apart.
 
@@ -22,6 +23,7 @@ Usage (from the repository root, with FIRMBOM_BENCH set):
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import random
 import re
@@ -41,6 +43,9 @@ COMMIT = "dc9f244-tip"
 INVENTED = 5
 RATE = 0.05
 PRESENT = ("ok", "unversioned", "wrong_version")
+# verdicts that flag a claim: a version the binary shows otherwise, or an absence (not_found is flagged here whatever
+# its kind; the summary's "contradicted" is the narrower kind-known count)
+FLAGGED = (sc.VERSION_DIFFERS, sc.NOT_FOUND)
 
 
 def _purl(kind: str, ns: str, name: str, version: str) -> str:
@@ -103,8 +108,10 @@ def measure_item(item: str, truth_path: Path, with_source: bool) -> dict[str, An
     for j in range(1, INVENTED + 1):
         key = f"invented-{j}"
         role[key] = ("invented", -1)
+        # a library with a file hash: its kind is shown by the claim, so an absence of it is a contradiction
         claims.append(sbom_ops.SbomComponent(key=key, name=f"Acme Widget Lib {j}", version="1.0.0", type="library",
-                                             purl=f"pkg:generic/acme-widget-lib-{j}@1.0.0"))
+                                             purl=f"pkg:generic/acme-widget-lib-{j}@1.0.0",
+                                             sha256=hashlib.sha256(f"acme-{j}".encode()).hexdigest()))
     doc = sbom_ops.SbomDoc(format="truth-package-list", name=item, components=claims)
     result = sc.check(doc, scan, info)
     rows = {r["key"]: r for r in result["claims"]}
@@ -166,7 +173,7 @@ def measure_item(item: str, truth_path: Path, with_source: bool) -> dict[str, An
         verdict = rows[f"invented-{j}"]["verdict"]
         inv["total"] += 1
         inv[f"verdict:{verdict}"] += 1
-        if verdict == sc.NOT_FOUND_DETECTABLE:
+        if verdict == sc.NOT_FOUND and rows[f"invented-{j}"].get("kind_known_detectable"):
             inv["caught"] += 1
     out["invented"] = dict(inv)
 
@@ -183,9 +190,9 @@ def measure_item(item: str, truth_path: Path, with_source: bool) -> dict[str, An
         if counted(i):
             flags["claims_counted"] += 1
             flags[f"counted:verdict:{verdict}"] += 1
-        if verdict in sc.CONTRADICTIONS:
+        if verdict in FLAGGED:
             # a false flag: the scorer finds the package with its version (a version_differs needs that version
-            # ok) or at least by name (a not_found_detectable against an ok or unversioned owner). Otherwise the
+            # ok) or at least by name (a not_found against an ok or unversioned owner). Otherwise the
             # scan's own identity or version is what the check reports, and the flag is counted apart.
             if verdict == sc.VERSION_DIFFERS:
                 own = present(i) and cls == "ok"
@@ -203,7 +210,8 @@ def measure_item(item: str, truth_path: Path, with_source: bool) -> dict[str, An
     types = Counter(m["type"] for m in missing)
     out["reverse"] = {"missing_total": len(missing), "from_drops": dropped_missing,
                       "other": len(missing) - dropped_missing, "other_by_type": dict(sorted(types.items())),
-                      "other_leads": sum(1 for m in missing if m["tier"] == "lead")}
+                      "binary_package_rows": sum(1 for m in missing if m["verdict"] == sc.MISSING_BINARY_PACKAGE),
+                      "crypto_not_in_sbom": result["summary"]["crypto_assets_not_in_sbom"]}
     out["confirmed_share"] = result["summary"]["confirmed_share"]
     return out
 
