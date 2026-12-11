@@ -27,3 +27,19 @@ No two stated versions disagreed. Every version difference was the reference sta
 - **mt_wifi "4.1.0.0" as weak evidence.** RTMPAPQueryInformation loads the string (relocation `$LC133` at +0x2bc to .rodata.str1.4+0xbd0 = "4.1.0.0") for strlen, then snprintf(…, "%s", …): it is the driver-version query. The version and its high confidence stand.
 
 Effect on the score: the reference grew from 735 to 748 third-party components. Before the matching firmbom changes, the r8 scans found 735/748 (the 13 additions missed). Versions stayed exact, with no false IDs and no vendor files uncovered.
+
+## Second round: what firmbom then reported beyond the reference
+
+The firmbom changes above made it report further components on the other images. Each was re-checked in the image before it was added (ADJUDICATION.md):
+
+- **asus-rt-ac68u:** protobuf-c 1.0.2 in usr/sbin/dcd, and a second static protobuf-c in bin/booster that states no release; Boost 1.69.0 in usr/sbin/ookla (Boost.Regex's `re_detail_106900`); a static bzip2 1.0.6 in usr/lib/libasusnatnl.so; Paul Johnston's md5.js 1.1 in www/md5.js.
+- **netgear-r7000:** Boost 1.69.0 in usr/sbin/ookla; l7-filter in the l7_filter.ko QoS module.
+- **mikrotik-ros-mipsbe:** md5.js 1.1 in the hotspot pages.
+
+The reference is now 755 third-party components. The `blind3` scans find 755/755 with every version exact and no vendor file uncovered. The 29 remaining false identities are all ESP-IDF's internal modules on esp-at-c3, which are still waiting on a decision about how to report them.
+
+Four false identities were fixed along the way, not by changing the reference:
+
+- a versionless Boost read from compiled-in templates beside a versioned Boost in the same files;
+- lld2d's mapper client usr/sbin/lld2c, which now joins lld2d 1.2;
+- a partial libtasn1 fingerprint on Debian's libksba.so.

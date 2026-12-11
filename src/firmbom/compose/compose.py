@@ -736,6 +736,9 @@ def _same_upstream(a: "_Comp", b: "_Comp") -> bool:
 # A fingerprint sighting whose coverage of its project is below this is a weak resemblance (HTTP reason phrases,
 # option names): on a file another component already names it adds nothing (libmicrohttpd in lighttpd).
 WEAK_FINGERPRINT = 0.15
+# Below this a fingerprint is a partial resemblance: it yields a file that a package record of another project
+# names exactly (the package database is the better reading of what that file is).
+PARTIAL_FINGERPRINT = 0.3
 
 
 def _evidence_file(e: Evidence) -> str:
@@ -916,6 +919,7 @@ class Composer:
         self._members_leave_build_groups()
         self._yield_to_exact()  # W4: a generic sighting never keeps a file an exact identity names
         self._yield_fingerprints()
+        self._yield_instantiations()
         self._read_fingerprint_releases()
         # again: a fingerprint sighting that held a file outside the archive (libcurl.a's url.o beside ookla) is
         # left with archive members only once the fingerprints yielded
@@ -1242,6 +1246,13 @@ class Composer:
             # a release the binary states and the features allow is a second reading: not a weak resemblance
             stated = g.properties.get("firmbom:version_basis", "").startswith("fingerprint-and-version-string")
             weak = weak and not stated
+            # a partial resemblance (libksba's ASN.1 code read as a fifth of libtasn1) or a sibling family's strings
+            # only: no claim on a file a package record names exactly. A static copy covers most of its project.
+            try:
+                partial = float(g.properties.get("firmbom:fingerprint_score", "1")) < PARTIAL_FINGERPRINT
+            except ValueError:
+                partial = False
+            ambiguous = not stated and (partial or g.properties.get("firmbom:fingerprint_shared") == "true")
             # files another kind of sighting also names (a signature's sighting merged into this component) stay
             solid = {_evidence_file(e) for e in g.evidence if not e.method.startswith("binary:fingerprint:")}
             give_up: set[str] = set()
@@ -1271,6 +1282,9 @@ class Composer:
                         and holder.type != "cryptographic-asset":
                     give_up.add(f)
                     continue
+                if ambiguous and holder is not None and holder is not g and _is_exact(holder):
+                    give_up.add(f)
+                    continue
                 for h in identified:
                     if h is g:
                         continue
@@ -1288,6 +1302,30 @@ class Composer:
             g.files -= give_up
             g.evidence = [ev for ev in g.evidence if _evidence_file(ev) not in give_up]
             for f in give_up:
+                if self.file_owner.get(f) == g.key:
+                    del self.file_owner[f]
+            self._recount(g)
+
+    def _yield_instantiations(self) -> None:
+        """A versionless header-instantiation sighting (Boost's templates compiled into a program) gives up a file
+        that a sighting of the same project with a release names (ookla's "re_detail_106900" is Boost 1.69.0): the
+        file's headers are that release's. A sighting left with no file is removed."""
+        inst = [g for g in sorted(self.comps.values(), key=lambda c: str(c.key))
+                if not g.version and g.properties.get("firmbom:identity_basis") == "header-instantiation"]
+        if not inst:
+            return
+        versioned = [h for h in self.comps.values() if h.version]
+        for g in inst:
+            held: set[str] = set()
+            for h in versioned:
+                if h is not g and names_match(g.name, h):
+                    held |= h.files | {_evidence_file(e) for e in h.evidence}
+            gone = (g.files | {_evidence_file(e) for e in g.evidence}) & held
+            if not gone:
+                continue
+            g.files -= gone
+            g.evidence = [ev for ev in g.evidence if _evidence_file(ev) not in gone]
+            for f in gone:
                 if self.file_owner.get(f) == g.key:
                     del self.file_owner[f]
             self._recount(g)

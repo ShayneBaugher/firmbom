@@ -191,3 +191,48 @@ def test_a_copy_without_a_stated_release_keeps_none():
     other = _fp("protobuf-c", ["fw/bin/other"])
     got = {(c.version, tuple(c.files)) for c in _one_per_project([(dcd, 0.6), (booster, 0.5), (other, 0.4)])}
     assert got == {("1.0.2", ("fw/usr/sbin/dcd",)), (None, ("fw/bin/booster", "fw/bin/other"))}
+
+
+def _pkg(name: str, version: str, files: list[str]) -> Candidate:
+    return Candidate(
+        name=name, version=version, type="library", origin=ORIGIN_OSS, purl_type="deb", files=files,
+        group_key=f"pkg:{name}", evidence=[Evidence("package-db:dpkg", "status", files[0], name, 1.0)])
+
+
+def test_partial_fingerprint_yields_a_file_a_package_record_names():
+    """Ubiquiti ER-X: libksba.so.8.11.6 is Debian's libksba8 1.3.5-2. Its ASN.1 code covers a fifth of libtasn1's
+    features (0.212): no libtasn1 in libksba."""
+    path = "usr/lib/mipsel-linux-gnu/libksba.so.8.11.6"
+    comp = _composer([path])
+    k = comp._new(_pkg("libksba8", "1.3.5-2", [path]), owner=True).key
+    comp.file_owner[path] = k
+    comp._new(_fp("libtasn1", [path], score="0.212"), owner=True)
+    comp._yield_fingerprints()
+    assert [c.name for c in comp.comps.values()] == ["libksba8"]
+
+
+def test_static_copy_in_a_packaged_program_stays():
+    """A fingerprint covering most of its project (readline in Debian's bash) is a static copy, package or not."""
+    comp = _composer(["bin/bash"])
+    k = comp._new(_pkg("bash", "5.1-2", ["bin/bash"]), owner=True).key
+    comp.file_owner["bin/bash"] = k
+    comp._new(_fp("readline", ["bin/bash"], score="0.864"), owner=True)
+    comp._yield_fingerprints()
+    assert sorted(c.name for c in comp.comps.values()) == ["bash", "readline"]
+
+
+def test_header_instantiation_yields_the_files_a_release_of_the_project_names():
+    """Netgear R7000: Boost's templates in ookla and the ReadyCLOUD programs, beside Boost 1.69.0 (ookla's
+    re_detail_106900) and 1.56.0 / 1.54.0 read in the others: no versionless boost is left."""
+    files = ["usr/sbin/ookla", "opt/rcagent/rcagentd", "opt/rcagent/rclibrary.so"]
+    comp = _composer(files)
+    inst = _sig("boost", None, files)
+    inst.properties["firmbom:identity_basis"] = "header-instantiation"
+    inst.evidence = [Evidence("signature:boost", "templates", f, "x", 0.7) for f in files]
+    comp._new(inst, owner=False)
+    comp._new(_sig("boost", "1.69.0", ["usr/sbin/ookla"]), owner=False)
+    comp._new(_sig("boost", "1.56.0", ["opt/rcagent/rcagentd"]), owner=False)
+    comp._yield_instantiations()
+    left = sorted((c.version or "-", tuple(sorted(c.files))) for c in comp.comps.values())
+    assert left == [("-", ("opt/rcagent/rclibrary.so",)), ("1.56.0", ("opt/rcagent/rcagentd",)),
+                    ("1.69.0", ("usr/sbin/ookla",))]
