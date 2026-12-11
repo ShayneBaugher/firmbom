@@ -72,7 +72,7 @@ _LICENSE_FILE = re.compile(r"^/usr/share/(?:licenses|doc|licences)/(?P<pkg>[^/]+
 MAX_LICENSE_TEXT = 1 << 20
 # a Debian-family package's own changelog: /usr/share/doc/<binary>/changelog.Debian.gz, whose first entry is
 # "<source> (<version>) <suite>; urgency=..."; only the head of the file is read
-_DOC_DEBIAN_CHANGELOG = re.compile(r"^/usr/share/doc/[^/]+/changelog\.Debian\.gz$")
+_DOC_DEBIAN_CHANGELOG = re.compile(r"^/usr/share/doc/(?P<binary>[^/]+)/changelog\.Debian\.gz$")
 _CHANGELOG_HEAD = re.compile(r"^(?P<src>[a-z0-9][a-z0-9+.\-]*) \((?P<ver>[^()\s]+)\) [^;]+; urgency=")
 MAX_CHANGELOG_SIZE = 4 << 20
 MAX_CHANGELOG_HEAD = 512
@@ -359,6 +359,17 @@ def _add_prop(comp: "_Comp", key: str, value: str) -> None:
     if value not in vals:
         vals.append(value)
     comp.properties[key] = ", ".join(vals[:10])
+
+
+def _soname_agrees(binary: str, files: Iterable[str]) -> bool:
+    """False when the binary package's name ends in a SONAME major (libnsl2 -> .so.2) and the component's shared
+    objects carry only other majors (libnsl.so.1). Components without shared objects, and binary packages whose
+    name has no trailing number, agree."""
+    m = re.search(r"(\d+)$", binary)
+    if not m:
+        return True
+    majors = {mm.group(1) for f in files for mm in re.finditer(r"\.so\.(\d+)(?=\.|$)", str(f).rsplit("/", 1)[-1])}
+    return not majors or m.group(1) in majors
 
 
 def _changelog_entry(path: Path) -> tuple[str, str] | None:
@@ -1144,25 +1155,33 @@ class Composer:
         ``debian:changelog``). A source with several releases in the image (gcc-12 and gcc-13) gives no release.
         Only versionless components take it; no component is added, and a component with a release from any other
         evidence keeps it."""
-        releases: dict[str, dict[str, Node]] = {}
+        # source base name -> [(release, binary package name, node)]
+        releases: dict[str, list[tuple[str, str, Node]]] = {}
         # the changelog is a gzip file the scan unpacks (extracted): its own blob is the compressed file, read here
         for n in self.view.files():
-            if not _DOC_DEBIAN_CHANGELOG.search(n.rel or "") or not 0 < (n.size or 0) <= MAX_CHANGELOG_SIZE:
+            m = _DOC_DEBIAN_CHANGELOG.search(n.rel or "")
+            if not m or not 0 < (n.size or 0) <= MAX_CHANGELOG_SIZE:
                 continue
             entry = _changelog_entry(self.view.blob_path(n))
             if entry:
                 src, ver = entry
-                releases.setdefault(_base(src), {}).setdefault(ver, n)
+                releases.setdefault(_base(src), []).append((ver, m.group("binary"), n))
         if not releases:
             return
         for comp in self.comps.values():
             if comp.version or comp.type in ("cryptographic-asset", "firmware") or comp.embedded_in:
                 continue
             keys = [_base(comp.name), _base(comp.properties.get("firmbom:source_package", "") or "")]
-            found = next((releases[k] for k in keys if k and k in releases), None)
-            if not found or len(found) != 1:
-                continue  # no changelog of that source, or several releases of it in the image
-            release, n = next(iter(found.items()))
+            entries = next((releases[k] for k in keys if k and k in releases), None)
+            if not entries:
+                continue
+            # a binary package named by its SONAME ("libnsl2" ships libnsl.so.2): a component whose shared objects
+            # all carry another major is not that package's library
+            shown = [e for e in entries if _soname_agrees(e[1], comp.files)]
+            versions = {ver for ver, _, _ in shown}
+            if len(versions) != 1:
+                continue  # no changelog of that source, several releases of it, or no agreeing package
+            release, _, n = shown[0]
             comp.version = release
             comp.evidence.append(Evidence("debian:changelog", "release of the first entry in the source package's "
                                           "Debian changelog", n.path, release, 0.7))

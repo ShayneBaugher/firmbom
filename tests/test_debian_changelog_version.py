@@ -53,7 +53,7 @@ def _view(nodes):
 
 
 def _comp(name, version=None, **kw):
-    base = dict(name=name, version=version, type="library", embedded_in=None, properties={}, evidence=[])
+    base = dict(name=name, version=version, type="library", embedded_in=None, properties={}, evidence=[], files=[])
     base.update(kw)
     return SimpleNamespace(**base)
 
@@ -114,6 +114,25 @@ def test_embedded_copies_and_firmware_are_left_alone(tmp_path):
 
 def test_source_package_property_can_name_the_source(tmp_path):
     c = _comp("acme-runtime", properties={"firmbom:source_package": "acme-lib"})
+    _run(tmp_path, [c], {"acme-lib": ENTRY})
+    assert c.version == "1:2.3.4-1+b1"
+
+
+NSL = "acme-nsl (1.3.0-2) unstable; urgency=medium\n"
+
+
+def test_soname_major_in_binary_name_must_match_the_component_library(tmp_path):
+    # a copy of the other major (libacme.so.1 owned by another package) is not the library the package ships
+    other = _comp("acme-lib", files=["/usr/lib/x86_64-linux-gnu/libacme.so.1"])
+    _run(tmp_path, [other], {"acme-nsl2": NSL.replace("acme-nsl", "acme-lib")})
+    assert other.version is None
+    own = _comp("acme-lib", files=["/usr/lib/x86_64-linux-gnu/libacme.so.2.0.1"])
+    _run(tmp_path, [own], {"acme-nsl2": NSL.replace("acme-nsl", "acme-lib")})
+    assert own.version == "1.3.0-2"
+
+
+def test_binary_without_trailing_number_is_not_checked(tmp_path):
+    c = _comp("acme-lib", files=["/usr/lib/libacme.so.1"])
     _run(tmp_path, [c], {"acme-lib": ENTRY})
     assert c.version == "1:2.3.4-1+b1"
 
