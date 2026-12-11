@@ -169,6 +169,7 @@ class Pack:
 
 
 DB_FORMAT = "firmbom-fp/2"
+MEMORY_MAX = 512 << 20  # a database pack up to this size is read into memory when opened
 _I64 = 1 << 63
 
 
@@ -201,11 +202,24 @@ class DbPack:
     distinguishing and missed core keys). Feature keys are stored as signed 64-bit integers; arrays as packed
     machine integers (``q`` keys, ``I`` project ids, little-endian as written on the build host)."""
 
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, in_memory: bool | None = None):
         import sqlite3
         self.path = Path(path)
         self.con = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True,
                                    check_same_thread=False)
+        if in_memory is None:
+            in_memory = self.path.stat().st_size <= MEMORY_MAX
+        if in_memory:
+            # one sequential read instead of a random page read per feature: on a loaded machine whose file cache
+            # is evicted, a scan of a full image spent hours waiting on the disk for a 155 MB pack
+            mem = sqlite3.connect(":memory:", check_same_thread=False)
+            if hasattr(mem, "deserialize"):  # Python 3.11+: the file in one read (the backup API reads page by page)
+                self.con.close()
+                mem.deserialize(self.path.read_bytes())
+            else:
+                self.con.backup(mem)
+                self.con.close()
+            self.con = mem
         meta = dict(self.con.execute("SELECT key, value FROM meta"))
         if meta.get("format") != DB_FORMAT:
             raise ValueError(f"{path}: not a {DB_FORMAT} fingerprint pack")

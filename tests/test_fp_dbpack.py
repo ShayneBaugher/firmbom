@@ -25,9 +25,10 @@ def _through_db(real_load, root: Path):
 
     def load(path):
         doc = json.loads(lzma.decompress(Path(path).read_bytes()).decode("utf-8"))
-        out = root / f"p{next(counter)}.fp"
+        n = next(counter)
+        out = root / f"p{n}.fp"
         fp.write_db_pack(doc, out)
-        db = fp.DbPack(out)
+        db = fp.DbPack(out, in_memory=bool(n % 2))  # both forms: read from disk, and copied into memory
         ref = real_load(path)
         # same projects and weights as the JSON form
         assert db.n == len(ref.projects)
