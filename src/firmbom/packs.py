@@ -159,7 +159,7 @@ def read_pack(path: Path) -> dict[str, Any]:
         if yr.available():
             from .analyze.signatures import load_database
             try:
-                yr.compile_files([p], load_database(None, "").signatures)
+                yr.compile_files([p], yr.base_ids(load_database(None, "")))
             except yr.RuleError as exc:
                 raise PackError(str(exc)) from exc
         return {"kind": "yara", "distribution": None}

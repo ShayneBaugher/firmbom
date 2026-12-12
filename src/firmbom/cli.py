@@ -719,7 +719,7 @@ def _cmd_yara_check(a: argparse.Namespace) -> int:
         print("firmbom: no .yar files found", file=sys.stderr)
         return 1
     try:
-        rs = yr.compile_files(files, load_database(None, "").signatures)
+        rs = yr.compile_files(files, yr.base_ids(load_database(None, "")))
     except yr.RuleError as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 1

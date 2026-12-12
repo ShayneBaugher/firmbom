@@ -123,6 +123,19 @@ def test_a_bad_rule_is_left_out_and_the_rest_of_its_file_runs(tmp_path):
         yr.compile_files([f], S.load_database(None, "").signatures)
 
 
+def test_a_later_file_redefining_an_id_replaces_the_earlier_rule(tmp_path):
+    old, new = tmp_path / "a_bundled.yar", tmp_path / "b_store.yar"
+    old.write_text('rule r { meta: name = "acmeold" id = "kb:acme" strings: $a = "acme old marker" condition: $a }',
+                   encoding="utf-8")
+    new.write_text('rule r { meta: name = "acmenew" id = "kb:acme" strings: $a = "acme new marker" condition: $a }',
+                   encoding="utf-8")
+    db = S.load_database(None, "")
+    rs = yr.compile_files([old, new], yr.base_ids(db))
+    assert [ri.entry["name"] for ri in rs.info.values()] == ["acmenew"]
+    assert not rs.match_data(b"\x00acme old marker\x00")
+    assert rs.match_data(b"\x00acme new marker\x00")[0][0] == "kb:acme"
+
+
 def _image(tmp_path) -> Path:
     from test_build_paths import _tar
     img = tmp_path / "img.tar"

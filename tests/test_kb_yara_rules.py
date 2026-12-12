@@ -78,6 +78,31 @@ def test_bundled_copy_keeps_the_rule_and_is_reported(tmp_path):
     assert "rule kb_acmexml" in out.read_text()
 
 
+def test_a_project_no_string_names_needs_many_unique_strings(tmp_path):
+    many = [f"block checksum mismatch number {i:02d}" for i in range(14)]
+    _raw(tmp_path, "zenithcore", [(v, many + SHARED) for v in ("1.0", "1.1")])
+    _raw(tmp_path, "otherlib", [("3.1", SHARED + ["otherlib: init failed"] + [f"unique message {i:02d} printed here"
+                                                                              for i in range(7)])])
+    _raw(tmp_path, "zenithzip", [("1.0", SHARED)])
+    out = tmp_path / "kb.yar"
+    assert gen.build(tmp_path / "s.json", tmp_path, _pack(tmp_path / "fp.fp"), out) == 0
+    report = json.loads(out.with_suffix(".report.json").read_text())
+    assert report["nameless"] == ["zenithcore"]
+    rs = yr.compile_files([out], S.load_database(None, "").signatures)
+    hit = lambda strs: [sid for sid, *_ in rs.match_data(b"\x00".join(s.encode() for s in strs))]  # noqa: E731
+    assert "kb:zenithcore" in hit(many[:7])  # half of them
+    assert "kb:zenithcore" not in hit(many[:5])
+
+
+def test_work_directories_merge_by_project_and_release(tmp_path):
+    a, b = tmp_path / "libs", tmp_path / "progs"
+    _raw(a, "acmecodec", [("2.0", ["lib string one here"])])
+    _raw(b, "acmecodec", [("2.0", ["prog string two here"]), ("2.1", ["prog string three"])])
+    got = gen.load_raws([a, b])
+    assert got == {"acmecodec": [{"version": "2.0", "strings": ["lib string one here", "prog string two here"]},
+                                 {"version": "2.1", "strings": ["prog string three"]}]}
+
+
 def test_bare_identifiers_are_not_rule_strings():
     # a library's function names (from __func__) are the import names of every program that links it
     assert not gen._usable("acmecodec_open_stream")

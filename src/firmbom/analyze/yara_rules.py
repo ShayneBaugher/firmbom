@@ -147,6 +147,13 @@ def _meta_bool(v: Any) -> bool:
     return v is True or (isinstance(v, str) and v.strip().lower() in ("true", "yes", "1")) or v == 1
 
 
+def base_ids(db) -> set[str]:
+    """The ids of a database's own signatures (signatures.json), without those its rule files defined: a rule file
+    is checked against these, so a newer copy of a rule set (a store pack) may reuse the bundled set's ids."""
+    made = {ri.sig for ri in db.yara.info.values() if ri.entry} if db.yara is not None else set()
+    return set(db.signatures) - made
+
+
 def compile_files(files: list[Path], known_ids: Iterable[str] = (), problems: list | None = None) -> RuleSet | None:
     """Compile the rule files (one YARA namespace per file, so identifiers may repeat across files).
 
@@ -169,14 +176,28 @@ def compile_files(files: list[Path], known_ids: Iterable[str] = (), problems: li
     if not compiled:
         return None
     rs = RuleSet(rules=compiled, files=[f.name for f in names])
+    defined: dict[str, str] = {}  # signature id -> the key of the rule that defines it
     for i, (f, rules) in enumerate(zip(names, compiled)):
         for r in rules:
+            key = f"{i}:{r.identifier}"
             try:
-                _register(rs, known, f"{i}:{r.identifier}", r, f.name)
+                _register(rs, known, key, r, f.name)
             except RuleError as exc:
                 if problems is None:
                     raise
                 problems.append({"id": None, "error": str(exc)})
+                continue
+            ri = rs.info.get(key)
+            if ri is not None and ri.entry is not None:
+                # a later file that defines the same id replaces the earlier rule (a store pack's newer copy of
+                # the bundled rule set); within one file the first rule keeps it
+                old = defined.get(ri.sig)
+                if old is not None and old.split(":", 1)[0] == str(i):
+                    del rs.info[key]
+                    continue
+                if old is not None:
+                    del rs.info[old]
+                defined[ri.sig] = key
     return rs
 
 
