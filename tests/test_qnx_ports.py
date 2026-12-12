@@ -7,7 +7,7 @@ from __future__ import annotations
 from test_compose_e2e import _qnx_elf, _scan, _tar
 from test_qnx_erofs import IFS_ITEMS, QNX6_ITEMS, ifs_image, qnx6_image
 
-NET = {"NAME": "x", "VERSION": "1935", "TAGID": "PSP_networking_br650"}
+NET = {"NAME": "x", "VERSION": "1935", "TAGID": "PSP_networking_br700"}
 CORE = {"NAME": "libc.so", "DESCRIPTION": "C library", "VERSION": "6.5.0", "TAGID": "650SP1-166"}
 
 
@@ -26,7 +26,7 @@ def test_ports_inside_the_networking_line_are_their_own_projects(tmp_path):
         "/usr/sbin/omshell": _net("omshell"),
         "/sbin/pfctl": _net("pfctl", b"\x00DIOCGETRULESETS\x00"),
         # (the database line's only file: no qnx-qdb component is left)
-        "/usr/lib/libexpat.so.7": _qnx_elf({"NAME": "libexpat.so", "VERSION": "1", "TAGID": "PSP_qdb_br650"})
+        "/usr/lib/libexpat.so.7": _qnx_elf({"NAME": "libexpat.so", "VERSION": "1", "TAGID": "PSP_qdb_br700"})
         + b"\x00expat_2.1.0\x00",
         "/usr/lib/libexpat.so.2": _qnx_elf({**CORE, "NAME": "libexpat.so"}),
     }

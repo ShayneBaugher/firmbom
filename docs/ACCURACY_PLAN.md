@@ -8,7 +8,7 @@ result unless it says so.
 | Truth | What it measures | Latest |
 |---|---|---|
 | Distro images with the package database removed (Debian, Ubuntu, Alpine, Arch, Void, OpenWrt feed) | strings-only detection and versions | Debian 334/360 ok, Ubuntu 314/435, x86 feed 1920/2528, Alpine 2708/4156, Arch 857/1325, Void 647/1093 |
-| Liteon Series 2 image vs Cybellum SBOM (326 components) | real vendor firmware, components and CVEs | strict recall 0.887, precision 0.81 (understated), F1 0.846; userland CVEs match (openssl 19/19, curl 16/17, mbedtls 25/26) |
+| A private EV-charger image vs a commercial tool's SBOM (326 components) | real vendor firmware, components and CVEs | strict recall 0.887, precision 0.81 (understated), F1 0.846; userland CVEs match (openssl 19/19, curl 16/17, mbedtls 25/26) |
 | Closed-source bench, 13 vendor images (hand-built truth) | closed firmware | EdgeRouter X 0.979 recall / 0.864 precision; ASUS 0.782 / 0.32; Netgear 0.757 / 0.27; DIR-859 0.60 (was 0.02: LZMA squashfs after an LZMA kernel stream, both now read) |
 
 `firmbom compare` scores one-to-one (precision, recall, F1, exact and prefix versions, CPE/purl agreement) with CI floors
@@ -17,7 +17,7 @@ result unless it says so.
 ## Done
 
 - Silent losses: patch-letter versions (1.1.1b), failed carves reported, carved zip/tar/cpio measured, gzip members and bad
-  trailers, lzop validated and measured (the Liteon rootfs), small-dictionary LZMA, legacy squashfs recognised and reported.
+  trailers, lzop validated and measured (the private EV-charger rootfs), small-dictionary LZMA, legacy squashfs recognised and reported.
 - Vendor squashfs: LZMA1 blocks (compression 2, both the 13-byte and the 5-byte-plus-raw framing; PySquashfsImage has no
   LZMA decoder) and formats that follow a compressed stream in the same file are found; found by unpacking the DIR-859
   image the bench scored at 0.02.
@@ -36,7 +36,7 @@ result unless it says so.
   `IGNORE_CVES` and patch files (`vex-patches`), `--fail-on-unrated`.
 
 - Git-snapshot package versions (OpenWrt "2022-01-16-cff80b4f-3") keep their identity; the CPE takes the one release the
-  files state, so NVD ranges apply (Liteon: hostapd/wpa_supplicant CVEs 0 -> 4).
+  files state, so NVD ranges apply (the private EV-charger image: hostapd/wpa_supplicant CVEs 0 -> 4).
 
 - Backports stated inside a finished image: CVEs named in `changelog.Debian.gz` and RPM changelogs resolve
   upstream-version findings where no distribution tracker decides (Debian check: 2824 of 2828 claims agree with the
@@ -44,7 +44,7 @@ result unless it says so.
   `vex-patches` and a build tree.
 
 - Pooled-evidence merge: independent detectors that agree on a release add up; a package database's version never
-  changes. Gate: Liteon, ASUS, Netgear and Debian (334/360) show no regression. Measured headroom was small: on five
+  changes. Gate: the private EV-charger image, ASUS, Netgear and Debian (334/360) show no regression. Measured headroom was small: on five
   images the right version had been rejected only 3 times.
 - Symbol-set lower bounds (`data/symbol_floors.json`, `tools/build_symbol_floors.py`): 32 libraries. A bound annotates a
   component and flags a version below it; it never sets one. Leave-one-distribution-out: 12 bounds, none false, with the

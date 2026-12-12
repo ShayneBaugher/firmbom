@@ -125,7 +125,7 @@ def test_qnx_product_lines_and_ports_leave_the_platform(tmp_path):
         "/proc/boot/libc.so.3": _qnx_elf(core),
         "/usr/lib/libmm.so.1": _qnx_elf({"NAME": "libmm.so", "VERSION": "Media 1.0.72", "TAGID": "9999@846801"}),
         "/usr/lib/libmmx.so.1": _qnx_elf({"NAME": "libmmx.so", "VERSION": "Media 1.0.72", "TAGID": "9999@846801"}),
-        "/sbin/io-pkt-v4": _qnx_elf({"NAME": "io-pkt-v4", "VERSION": "1935", "TAGID": "PSP_networking_br650"}),
+        "/sbin/io-pkt-v4": _qnx_elf({"NAME": "io-pkt-v4", "VERSION": "1935", "TAGID": "PSP_networking_br700"}),
         "/bin/ksh": _qnx_elf({**core, "NAME": "ksh", "VERSION": "650-316", "TAGID": "5015"})
         + b"\0@(#)PD KSH v5.2.14 99/07/13.2\0",
     }

@@ -1,4 +1,4 @@
-"""Defects the Liteon Series 2 reference SBOM exposed: SQLite numeric releases and OpenSSH patch levels in CPEs."""
+"""Defects a vendor's reference SBOM exposed: SQLite numeric releases and OpenSSH patch levels in CPEs."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ def _comp(name, version, cpe):
 def test_underscore_patch_level_is_upstreams():
     assert upstream_version("9.9_p2-1") == "9.9p2"
     assert upstream_version("9.9_p2") == "9.9p2"
-    assert upstream_version("2.1.21_liteon") == "2.1.21_liteon"  # a vendor tag is not a patch level
+    assert upstream_version("2.1.21_acme") == "2.1.21_acme"  # a vendor tag is not a patch level
 
 
 def test_cpe_versions():
