@@ -735,6 +735,9 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         # how many of the image's file hashes and build IDs each store pack holds (a pack holding none is
         # still listed as used: it was asked)
         by_name = {store_db[lbl]: n for lbl, n in hits_per_pack.items() if lbl in store_db}
+        if store_db:
+            # what each pack's keys_found is out of: the image's file hashes and build IDs asked of every pack
+            pack_info["keys_asked"] = len(set(keys[0])) + len(set(keys[1]))
         for u in pack_info.get("used", []):
             if u["name"] in by_name:
                 u["keys_found"] = by_name[u["name"]]

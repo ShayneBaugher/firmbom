@@ -63,6 +63,7 @@ def test_a_database_pack_names_files_of_an_image_without_os_release(tmp_path: Pa
     assert c is not None and c.version == "4.7.2-1"
     used = res.info["packs"]["used"]
     assert [(u["name"], u["selection"], u["keys_found"]) for u in used] == [("acmeos-rel7-arm64.kb", "by key", 1)]
+    assert res.info["packs"]["keys_asked"] == 1
 
 
 def test_a_database_pack_is_asked_even_when_os_release_names_another_distribution(tmp_path: Path):
