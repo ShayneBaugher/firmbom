@@ -103,9 +103,24 @@ def test_bad_rules_are_problems_not_crashes(tmp_path, monkeypatch):
     S.load_database.cache_clear()
     try:
         db = S.get_database()
-        assert db.yara is None and any("do not compile" in str(p.get("error")) for p in db.problems)
+        assert any("bad.yar: YARA rules do not compile" in str(p.get("error")) for p in db.problems)
+        # the broken file is left out; the other rule files (bundled) still run
+        assert db.yara is None or "bad.yar" not in db.yara.files
     finally:
         S.load_database.cache_clear()
+
+
+def test_a_bad_rule_is_left_out_and_the_rest_of_its_file_runs(tmp_path):
+    f = tmp_path / "mixed.yar"
+    f.write_text('rule bad { meta: extends = "no-such-signature" strings: $a = "zzzz_bad_marker" condition: $a }\n'
+                 'rule good { meta: name = "acmegood" strings: $a = "acmegood engine ready" condition: $a }\n',
+                 encoding="utf-8")
+    problems: list = []
+    rs = yr.compile_files([f], S.load_database(None, "").signatures, problems)
+    assert [p["error"] for p in problems] == ["mixed.yar: rule bad: extends unknown signature 'no-such-signature'"]
+    assert [sid for sid, *_ in rs.match_data(b"\x00acmegood engine ready\x00zzzz_bad_marker\x00")] == ["yara:good"]
+    with pytest.raises(yr.RuleError):  # firmbom yara check stays strict
+        yr.compile_files([f], S.load_database(None, "").signatures)
 
 
 def _image(tmp_path) -> Path:

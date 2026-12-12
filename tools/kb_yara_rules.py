@@ -158,12 +158,20 @@ def package_tokens(packages) -> set[str]:
     return {t for t in out if len(t) >= 4 and t not in _GENERIC_TOKENS}
 
 
+def yara_made(db) -> set[str]:
+    """Signature ids that YARA rule files define (rules with a name), as opposed to signatures.json."""
+    return {ri.sig for ri in db.yara.info.values() if ri.entry} if db.yara is not None else set()
+
+
 def signature_index(db) -> dict[str, str]:
     """Normalised project spelling -> firmbom signature id, through signature ids, names and the alias table
     (data/aliases.json, "procps-ng": ["procps", ...]). Spellings that would name two signatures are left out."""
     from firmbom.compose.compose import ALIASES, _base
     by: dict[str, set[str]] = {}
+    made = yara_made(db)
     for sid, sig in db.signatures.items():
+        if sid in made:
+            continue
         for k in {_base(sid), _base(sig.name or "")}:
             if k:
                 by.setdefault(k, set()).add(sid)
@@ -232,7 +240,8 @@ def _template(rels: list[dict]) -> tuple[str, str] | None:
     return pre, suf
 
 
-def build(sources: Path, work: Path, pack: Path, out: Path) -> int:
+def build(sources: Path, work: Path, pack: Path, out: Path, exclude: str | None = None) -> int:
+    drop = re.compile(exclude, re.I) if exclude else None
     raws = {}
     for p in sorted((work / "raw").glob("*.json.xz")):
         with lzma.open(p, "rt", encoding="utf-8") as f:
@@ -257,8 +266,9 @@ def build(sources: Path, work: Path, pack: Path, out: Path) -> int:
             df[s] = df.get(s, 0) + 1
     from firmbom.analyze.signatures import load_database
     from firmbom.compose.compose import _base
-    sig_ids = set(load_database(None, "").signatures)
-    sig_index = signature_index(load_database(None, ""))
+    db = load_database(None, "")
+    sig_ids = set(db.signatures) - yara_made(db)  # never extend an identity a (bundled, earlier) rule file made
+    sig_index = signature_index(db)
     # name spellings per project; a spelling that is a common word in other projects' strings ("file") names nothing
     tokens_of = {name: name_tokens(name) | package_tokens(d["name"].split("_")[0] for r in sources_p.get(name, [])
                                                           for d in r.get("debs", []))
@@ -284,7 +294,7 @@ def build(sources: Path, work: Path, pack: Path, out: Path) -> int:
             continue
         cnt = per_proj[name]
         cands = [s for s, c in cnt.items() if df[s] <= MAX_DF and c >= max(1, math.ceil(MIN_SHARE * len(rels)))
-                 and _usable(s)]
+                 and _usable(s) and not (drop and drop.search(s))]
         cands.sort(key=lambda s: (df[s], -cnt[s], -len(s), s))
         # name anchors: rare strings that carry the project's own name. Code a project vendors (an HTTP parser
         # inside a client) has rare strings too, but never the host's name
@@ -378,10 +388,11 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("--work", type=Path, required=True)
     b.add_argument("--pack", type=Path, required=True)
     b.add_argument("-o", "--output", type=Path, required=True)
+    b.add_argument("--exclude", help="regex (case-insensitive): strings it finds are never rule strings")
     a = ap.parse_args(argv)
     if a.cmd == "extract":
         return extract(a.sources, a.cache, a.work, a.workers)
-    return build(a.sources, a.work, a.pack, a.output)
+    return build(a.sources, a.work, a.pack, a.output, a.exclude)
 
 
 if __name__ == "__main__":

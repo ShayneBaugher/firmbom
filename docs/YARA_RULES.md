@@ -51,6 +51,28 @@ generated from the knowledge base (`tools/kb_yara_rules.py`) use only strings th
 and every rule also needs one string that names the project (or one of its packages): code a project vendors has
 unique strings too, but never its host's name.
 
+## The generated rule set
+
+`src/firmbom/data/rules/kb-generated.yar` is generated from the fingerprint sources (the Debian, Ubuntu and other
+distribution builds of about 900 open-source projects) by `tools/kb_yara_rules.py`:
+
+```
+python tools/kb_yara_rules.py extract --sources SOURCES.json --cache DEBS --work DIR --workers 2
+python tools/kb_yara_rules.py build --sources SOURCES.json --work DIR --pack FP.fp -o kb-generated.yar
+```
+
+Each rule holds rare data strings of one project's libraries plus at least one that names the project. A project
+firmbom already has a signature for (through its id, name or `data/aliases.json`) is extended, so the hit keeps that
+signature's name and CPE; a name that spells two signatures gets no rule. `kb-generated.report.json` lists
+the projects left out and why: too few strings, no name anchor, self-check, ambiguous identity. It also lists
+projects found to bundle another's copy (`bundled_in`) and releases a rule misses (`partial`).
+
+Measured on 2026-12-12 (454 rules) against the bench truth:
+- corpora A/B: no hit named a component the file does not hold; hits outside the file's own package were bundled
+  copies (expat in Python) or a sibling built from the same source (libblkid from util-linux);
+- corpus C: 0 wrong versions; every library with a rule was found except mbedtls and pcre2. Those static programs
+  link only a few functions, so the library's strings are not all there.
+
 ## Exporting firmbom's signatures
 
 `firmbom yara export -o firmbom.yar` writes the signatures that translate exactly (anchored version banners) as

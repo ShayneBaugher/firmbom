@@ -1084,6 +1084,19 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
     return written
 
 
+def _scan_signature():
+    """scan's signature: _scan's parameters plus yara_rules (for callers that inspect what scan accepts)."""
+    import inspect
+    sig = inspect.signature(_scan)
+    params = [p for p in sig.parameters.values() if p.kind is not p.VAR_KEYWORD]
+    params.append(inspect.Parameter("yara_rules", inspect.Parameter.KEYWORD_ONLY, default=None,
+                                    annotation="list[Path] | None"))
+    return sig.replace(parameters=params)
+
+
+scan.__signature__ = _scan_signature()
+
+
 def _comp_dict(c: Component) -> dict[str, Any]:
     d = asdict(c)
     d["evidence"] = [e.to_dict() for e in c.evidence]

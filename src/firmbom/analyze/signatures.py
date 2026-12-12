@@ -407,11 +407,7 @@ class Database:
             self.problems.append({"id": None, "error": f"{len(files)} YARA rule file(s) skipped: yara-python is "
                                                        "not installed"})
             return
-        try:
-            rs = yr.compile_files(files, self.signatures)
-        except yr.RuleError as exc:
-            self.problems.append({"id": None, "error": str(exc)})
-            return
+        rs = yr.compile_files(files, self.signatures, self.problems)  # a bad file or rule is skipped and recorded
         if rs is None:
             return
         for entry in rs.entries():

@@ -147,22 +147,36 @@ def _meta_bool(v: Any) -> bool:
     return v is True or (isinstance(v, str) and v.strip().lower() in ("true", "yes", "1")) or v == 1
 
 
-def compile_files(files: list[Path], known_ids: Iterable[str] = ()) -> RuleSet | None:
-    """Compile the rule files (one YARA namespace per file, so identifiers may repeat across files)."""
+def compile_files(files: list[Path], known_ids: Iterable[str] = (), problems: list | None = None) -> RuleSet | None:
+    """Compile the rule files (one YARA namespace per file, so identifiers may repeat across files).
+
+    Without ``problems`` any bad file or rule raises RuleError (``firmbom yara check``). With it, a file that does
+    not compile or a rule with bad meta is recorded there and left out, and the other rules still run."""
     if not files:
         return None
     import yara
     known = set(known_ids)
-    compiled = []
+    compiled, names = [], []
     for f in files:
         try:
             compiled.append(yara.compile(filepath=str(f)))
+            names.append(f)
         except yara.Error as exc:
-            raise RuleError(f"{f.name}: YARA rules do not compile: {exc}") from exc
-    rs = RuleSet(rules=compiled, files=[f.name for f in files])
-    for i, (f, rules) in enumerate(zip(files, compiled)):
+            err = RuleError(f"{f.name}: YARA rules do not compile: {exc}")
+            if problems is None:
+                raise err from exc
+            problems.append({"id": None, "error": str(err)})
+    if not compiled:
+        return None
+    rs = RuleSet(rules=compiled, files=[f.name for f in names])
+    for i, (f, rules) in enumerate(zip(names, compiled)):
         for r in rules:
-            _register(rs, known, f"{i}:{r.identifier}", r, f.name)
+            try:
+                _register(rs, known, f"{i}:{r.identifier}", r, f.name)
+            except RuleError as exc:
+                if problems is None:
+                    raise
+                problems.append({"id": None, "error": str(exc)})
     return rs
 
 
