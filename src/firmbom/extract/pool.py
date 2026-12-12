@@ -44,7 +44,10 @@ class WorkerPool:
         self.log = self.workdir / f"worker-{os.getpid()}-{self.started}.log"
         err = open(self.log, "wb")
         try:
-            self.proc = subprocess.Popen([sys.executable, "-m", "firmbom.extract.worker", "--serve", str(self.memory)],
+            # the worker ends itself when this process ends (worker.exit_with): when a scan is killed while a handler
+            # is stuck in a loop, the worker never reads the end of its input, and on Windows nothing ends it
+            self.proc = subprocess.Popen([sys.executable, "-m", "firmbom.extract.worker", "--serve", str(self.memory),
+                                          str(os.getpid())],
                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
                                          env=env, cwd=str(self.workdir), text=True, encoding="utf-8", bufsize=1)
         finally:

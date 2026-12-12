@@ -35,7 +35,7 @@ from typing import Any
 
 import psutil
 
-from ..common import REPO, runs_dir, split_of
+from ..common import REPO, pack_args, runs_dir, split_of
 from ..corpora import E as corpus
 from ..scorecard import results_dir, save_result
 from . import _e_match as M
@@ -102,7 +102,7 @@ def _run_firmbom_item(item_id: str, image: Path, truth: dict[str, Any], run_root
     shutil.rmtree(out, ignore_errors=True)
     out.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-c", "from firmbom.cli import main; raise SystemExit(main())", "scan", str(image),
-           "-o", str(out), "-f", "json", "cyclonedx", "spdx", "tree"]
+           "-o", str(out), "-f", "json", "cyclonedx", "spdx", "tree"] + pack_args()[0]
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")
     so_path, se_path = item_dir / "stdout.txt", item_dir / "stderr.txt"

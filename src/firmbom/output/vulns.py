@@ -134,6 +134,11 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
         basis = f.get("basis")
         if basis:
             _add_prop(v, "firmbom:vuln:match", f"{f['component']}: {basis}")
+        for st in f.get("applicability") or []:  # the fix-presence decision and the evidence it rests on
+            if st.get("check") == "patch-presence":
+                ev = "; ".join(f"{k}={val}" for k, val in (st.get("evidence") or []))
+                _add_prop(v, "firmbom:patch-presence",
+                          f"{st['result']}: {st['detail']}" + (f" [{ev}]" if ev else ""))
         if f.get("eol"):
             _add_prop(v, "firmbom:vuln:component_release", f"{f['component']}: {_eol_text(f['eol'])}")
         for d in f.get("range_disagreements") or []:

@@ -75,6 +75,12 @@ from . import _tiers
 
 CORPUS = "A"
 BASELINES = ("syft", "trivy")
+BASELINES_NOT_RUN = "baselines not run"
+
+
+def no_baselines() -> bool:
+    """True when FIRMBOM_BENCH_NO_BASELINES=1: the scorer makes no docker call and saves the baselines as null."""
+    return os.environ.get("FIRMBOM_BENCH_NO_BASELINES") == "1"
 
 
 # ---- normalisation ------------------------------------------------------------------------------------
@@ -286,11 +292,14 @@ def load_firmbom(run: Path) -> tuple[dict[str, dict[str, Any]], dict[str, str]]:
         if ref:
             comps[ref] = {"name": c.get("name"), "version": c.get("version"), "purl": c.get("purl"),
                           "licenses": [x for x in (c.get("licenses") or []) if x]}
+    # the headline leaves leads out (_tiers.py): a file a lead owns has no owner here, or _component would rebuild
+    # the lead from its purl and the headline would count what only a lead names (found 2026-12-11)
+    hidden = _tiers.lead_refs(run / "scan.json") if not _tiers.MODE["leads"] else set()
     owner: dict[str, str] = {}
     with open(run / "tree.jsonl", encoding="utf-8") as f:
         for line in f:
             rec = json.loads(line)
-            if rec.get("kind") != "file" or not rec.get("component"):
+            if rec.get("kind") != "file" or not rec.get("component") or rec["component"] in hidden:
                 continue
             rel = rec.get("rel")
             if rel is None:
@@ -723,6 +732,11 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
             ok = sum(1 for p in counted if classify_baseline(p, rep) == "ok")
             detail[f"baseline_{tool}"] = {"ok": ok, "counted": len(counted),
                                           "recall": ok / len(counted) if counted else None}
+    else:
+        # FIRMBOM_BENCH_NO_BASELINES=1: no baseline tool runs (no docker call); the baseline values are null
+        for tool in BASELINES:
+            detail[f"baseline_{tool}"] = {"ok": None, "counted": len(counted), "recall": None,
+                                          "detail": BASELINES_NOT_RUN}
     return detail
 
 
@@ -731,9 +745,11 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     inside the detail for the margin."""
     if tool != "firmbom":
         raise ValueError("A scorer computes firmbom metrics; baselines run inside it")
-    # FIRMBOM_BENCH_BASELINES=off: tuning runs that compare firmbom with itself (knowledge base off and on) do
-    # not need Syft and Trivy, which run in Docker; the margin metric is then left out. The gate refuses it.
-    with_base = os.environ.get("FIRMBOM_BENCH_BASELINES", "").strip().lower() != "off"
+    # no baselines: FIRMBOM_BENCH_NO_BASELINES=1 (no_baselines) or FIRMBOM_BENCH_BASELINES=off. Tuning runs that
+    # compare firmbom with itself (knowledge base off and on) need no Syft and Trivy, which run in Docker; the margin
+    # metric is then left out. The gate refuses both.
+    off = no_baselines() or os.environ.get("FIRMBOM_BENCH_BASELINES", "").strip().lower() == "off"
+    with_base = not off
     key = _baseline_key() if with_base else None
     details = [score_item(i, img, tr, commit, baselines=with_base, baseline_key=key) for i, img, tr in _items(split)]
     counted = sum(d["counted"] for d in details)

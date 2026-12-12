@@ -29,7 +29,7 @@ from typing import Any
 
 import psutil
 
-from ..common import REPO, data_root, runs_dir, split_of
+from ..common import REPO, data_root, pack_args, runs_dir, split_of
 from ..corpora import H as corpus
 from ..scorecard import results_dir, save_result as _save_result
 
@@ -132,7 +132,7 @@ def run_item(item_id: str, image: Path, truth_path: Path, run_root: Path) -> dic
     work.mkdir(parents=True, exist_ok=True)
     out.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-c", "from firmbom.cli import main; raise SystemExit(main())", "scan", str(image),
-           "-o", str(out), "-f", "json", "tree", "-w", str(work), "--timeout", "60"]
+           "-o", str(out), "-f", "json", "tree", "-w", str(work), "--timeout", "60"] + pack_args()[0]
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")
     so_path, se_path = item_dir / "stdout.txt", item_dir / "stderr.txt"

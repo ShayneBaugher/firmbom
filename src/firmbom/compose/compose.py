@@ -10,6 +10,7 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import json
 import lzma
@@ -27,6 +28,7 @@ from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
 from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, fixed_cves
 from ..tiers import CONFIRMED_MIN, LEAD, tier_of
+from ..vulns import product_map
 from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
                      Candidate, Component, Evidence, Node)
 
@@ -70,6 +72,12 @@ _LICENSE_FILE = re.compile(r"^/usr/share/(?:licenses|doc|licences)/(?P<pkg>[^/]+
                            r"(?:COPYING|LICEN[CS]E|NOTICE|COPYRIGHT|copyright|license|licence|generic_[^/]*)"
                            r"(?:[._-][^/]*)?$")
 MAX_LICENSE_TEXT = 1 << 20
+# a Debian-family package's own changelog: /usr/share/doc/<binary>/changelog.Debian.gz, whose first entry is
+# "<source> (<version>) <suite>; urgency=..."; only the head of the file is read
+_DOC_DEBIAN_CHANGELOG = re.compile(r"^/usr/share/doc/(?P<binary>[^/]+)/changelog\.Debian\.gz$")
+_CHANGELOG_HEAD = re.compile(r"^(?P<src>[a-z0-9][a-z0-9+.\-]*) \((?P<ver>[^()\s]+)\) [^;]+; urgency=")
+MAX_CHANGELOG_SIZE = 4 << 20
+MAX_CHANGELOG_HEAD = 512
 # copyright notices in binaries: the first files of a component, each scanned up to this size and string count
 MAX_BINARY_COPYRIGHT_FILES = 16
 MAX_BINARY_SCAN = 64 << 20
@@ -396,6 +404,30 @@ def _add_prop(comp: "_Comp", key: str, value: str) -> None:
     if value not in vals:
         vals.append(value)
     comp.properties[key] = ", ".join(vals[:10])
+
+
+def _soname_agrees(binary: str, files: Iterable[str]) -> bool:
+    """False when the binary package's name ends in a SONAME major (libnsl2 -> .so.2) and the component's shared
+    objects carry only other majors (libnsl.so.1). Components without shared objects, and binary packages whose
+    name has no trailing number, agree."""
+    m = re.search(r"(\d+)$", binary)
+    if not m:
+        return True
+    majors = {mm.group(1) for f in files for mm in re.finditer(r"\.so\.(\d+)(?=\.|$)", str(f).rsplit("/", 1)[-1])}
+    return not majors or m.group(1) in majors
+
+
+def _changelog_entry(path: Path) -> tuple[str, str] | None:
+    """(source package, version) named by the first entry of a Debian changelog (gzip), or None without such an
+    entry. The source is the package the changelog belongs to: a binary package's documentation directory carries
+    its source's changelog (libaudit1 ships the "audit" changelog)."""
+    try:
+        with gzip.open(path, "rb") as f:
+            head = f.read(MAX_CHANGELOG_HEAD).decode("utf-8", "replace")
+    except (OSError, EOFError):
+        return None
+    m = _CHANGELOG_HEAD.match(head.splitlines()[0]) if head.strip() else None
+    return (m.group("src"), m.group("ver")) if m else None
 
 
 KNOWLEDGE_BASIS = "knowledge-base"
@@ -981,6 +1013,7 @@ class Composer:
                     self.file_owner.setdefault(f, comp.key)
         # 6. licence texts shipped in the image (/usr/share/licenses/<pkg>/COPYING ...)
         self._license_files()
+        self._debian_changelog_versions()
         self._binary_copyright()
         self._knowledge_declared()
         self._doc_changelogs()
@@ -1971,6 +2004,45 @@ class Composer:
                     _add_basis(comp, lic, f"{basis} in {n.path}")
                 comp.evidence.append(Evidence("license:file", "licence text shipped in the image", n.path,
                                               ", ".join(lic for lic, _ in found)[:200], 0.6))
+
+    def _debian_changelog_versions(self) -> None:
+        """A Debian-family package whose dpkg database is absent still states its release in its own changelog: the
+        first entry of /usr/share/doc/<binary>/changelog.Debian.gz, which names the source package and its version.
+        A versionless component named as that source (base name, as the licence pass matches: libcap-ng0 ships
+        "libcap-ng", the component "libcap-ng") takes the release of the first entry (evidence method
+        ``debian:changelog``). A source with several releases in the image (gcc-12 and gcc-13) gives no release.
+        Only versionless components take it; no component is added, and a component with a release from any other
+        evidence keeps it."""
+        # source base name -> [(release, binary package name, node)]
+        releases: dict[str, list[tuple[str, str, Node]]] = {}
+        # the changelog is a gzip file the scan unpacks (extracted): its own blob is the compressed file, read here
+        for n in self.view.files():
+            m = _DOC_DEBIAN_CHANGELOG.search(n.rel or "")
+            if not m or not 0 < (n.size or 0) <= MAX_CHANGELOG_SIZE:
+                continue
+            entry = _changelog_entry(self.view.blob_path(n))
+            if entry:
+                src, ver = entry
+                releases.setdefault(_base(src), []).append((ver, m.group("binary"), n))
+        if not releases:
+            return
+        for comp in self.comps.values():
+            if comp.version or comp.type in ("cryptographic-asset", "firmware") or comp.embedded_in:
+                continue
+            keys = [_base(comp.name), _base(comp.properties.get("firmbom:source_package", "") or "")]
+            entries = next((releases[k] for k in keys if k and k in releases), None)
+            if not entries:
+                continue
+            # a binary package named by its SONAME ("libnsl2" ships libnsl.so.2): a component whose shared objects
+            # all carry another major is not that package's library
+            shown = [e for e in entries if _soname_agrees(e[1], comp.files)]
+            versions = {ver for ver, _, _ in shown}
+            if len(versions) != 1:
+                continue  # no changelog of that source, several releases of it, or no agreeing package
+            release, _, n = shown[0]
+            comp.version = release
+            comp.evidence.append(Evidence("debian:changelog", "release of the first entry in the source package's "
+                                          "Debian changelog", n.path, release, 0.7))
 
     def _binary_copyright(self) -> None:
         """Copyright notices inside the executables a component owns ("deflate 1.2.13 Copyright 1995-2022 Jean-loup
@@ -5991,8 +6063,10 @@ def _cpe_by_name(c: _Comp) -> str | None:
         if _norm(n) in _NO_CPE:
             return None
         for _ in range(3):
+            # the reviewed product map (V1) follows the same gate as the generated map: a package-database component
+            # only, so a name taken from a file ("builder") is never named by it
             hit = exact.get(_norm(n)) or exact.get(_norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", n))) \
-                or (pkgdb and _mapped(n)) or base.get(_base(n))
+                or (pkgdb and (product_map.cpe_for(n) or _mapped(n))) or base.get(_base(n))
             if hit:
                 return hit
             stripped = _SPLIT_SUFFIX.sub("", n)

@@ -1,13 +1,15 @@
 """Child-process entry point: run one handler in isolation and write its entries as JSON.
 
 Usage: python -m firmbom.extract.worker JOB.json      (one job; result written to job["result"])
-       python -m firmbom.extract.worker --serve MEMORY  (jobs as JSON lines on stdin; see pool.py)
+       python -m firmbom.extract.worker --serve MEMORY [PARENT_PID]  (jobs as JSON lines on stdin; see pool.py)
 """
 
 from __future__ import annotations
 
 import json
+import os
 import sys
+import threading
 import time
 from dataclasses import asdict
 from pathlib import Path
@@ -62,6 +64,8 @@ def cap_memory(limit: int) -> bool:
 
 def main(argv: list[str]) -> int:
     if argv and argv[0] == "--serve":
+        if len(argv) > 2:
+            exit_with(int(argv[2]))
         return serve(int(argv[1]) if len(argv) > 1 else 0)
     job = json.loads(Path(argv[0]).read_text())  # one job from a file, its result to job["result"]
     limits = Limits(**job["limits"])
@@ -71,6 +75,43 @@ def main(argv: list[str]) -> int:
     tmp.write_text(json.dumps(out))
     tmp.replace(job["result"])
     return 0
+
+
+EXIT_PARENT_GONE = 3
+
+
+def exit_with(pid: int, poll_s: float = 2.0) -> bool:
+    """End this process when process ``pid`` (the scan that started the worker) ends, from a daemon thread. When a
+    scan is killed while a handler is stuck in a loop, the worker never reads end of input, and on Windows nothing
+    ends a child with its parent: without this the worker outlives its scan and keeps a core busy (seen: three
+    workers for eight hours). Windows waits on a process handle (opened now, so a
+    reused process id cannot stand in for the scan); elsewhere the parent id is polled. Returns whether it watches."""
+    if pid <= 0:
+        return False
+    if sys.platform == "win32":
+        import ctypes
+
+        kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        kernel32.OpenProcess.restype = ctypes.c_void_p
+        handle = kernel32.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+        if not handle:
+            return False
+
+        def wait() -> None:
+            kernel32.WaitForSingleObject(ctypes.c_void_p(handle), 0xFFFFFFFF)
+            os._exit(EXIT_PARENT_GONE)
+    else:
+        def wait() -> None:
+            while True:
+                try:
+                    os.kill(pid, 0)
+                except ProcessLookupError:
+                    os._exit(EXIT_PARENT_GONE)
+                except PermissionError:
+                    pass  # it exists, owned by someone else
+                time.sleep(poll_s)
+    threading.Thread(target=wait, name="exit-with-parent", daemon=True).start()
+    return True
 
 
 RESULT = "firmbom-result "  # protocol prefix: anything else on stdout (a C library writing to fd 1) is skipped

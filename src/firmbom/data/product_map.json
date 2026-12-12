@@ -1,0 +1,285 @@
+{
+ "_comment": "V1 product map (see firmbom/vulns/product_map.py). mapped: a name's reviewed NVD CPE and/or Debian/Ubuntu source package, evidence from the vulndb build 2026-12-10. unmappable: only well-known public projects that a name cannot identify. Any other name is judged at match time (no_feed_entry, covered_by_kernel, covered_by_sdk, or not reviewed yet).",
+ "mapped": {
+  "acl": {
+   "basis": "NVD product xfs:acl in the vulndb build (1 CVEs); debian source package acl in the vulndb OSV records (3 releases)",
+   "cpe": "xfs:acl",
+   "distro_source": "debian:acl",
+   "reviewed": true
+  },
+  "attr": {
+   "basis": "debian source package attr in the vulndb OSV records (3 releases)",
+   "distro_source": "debian:attr",
+   "reviewed": true
+  },
+  "basefiles": {
+   "basis": "NVD product base-files_project:base-files in the vulndb build (1 CVEs); ubuntu source package base-files in the vulndb OSV records (1 releases); the CVE on it is the Ubuntu base-files package",
+   "cpe": "base-files_project:base-files",
+   "distro_source": "ubuntu:base-files",
+   "reviewed": true
+  },
+  "cacertificates": {
+   "basis": "debian source package ca-certificates in the vulndb OSV records (7 releases)",
+   "distro_source": "debian:ca-certificates",
+   "reviewed": true
+  },
+  "cracklib": {
+   "basis": "NVD product cracklib_project:cracklib in the vulndb build (1 CVEs)",
+   "cpe": "cracklib_project:cracklib",
+   "reviewed": true
+  },
+  "dbusbroker": {
+   "basis": "NVD product dbus-broker_project:dbus-broker in the vulndb build (2 CVEs); debian source package dbus-broker in the vulndb OSV records (3 releases)",
+   "cpe": "dbus-broker_project:dbus-broker",
+   "distro_source": "debian:dbus-broker",
+   "reviewed": true
+  },
+  "fdkaac": {
+   "basis": "NVD product fdkaac_project:fdkaac in the vulndb build (4 CVEs); debian source package fdkaac in the vulndb OSV records (3 releases); the CVEs are on the fdkaac encoder, the package the name is",
+   "cpe": "fdkaac_project:fdkaac",
+   "distro_source": "debian:fdkaac",
+   "reviewed": true
+  },
+  "fontawesome": {
+   "basis": "NVD product fontawesome:font_awesome in the vulndb build (1 CVEs)",
+   "cpe": "fontawesome:font_awesome",
+   "reviewed": true
+  },
+  "gperftools": {
+   "basis": "NVD product gperftools_project:gperftools in the vulndb build (1 CVEs)",
+   "cpe": "gperftools_project:gperftools",
+   "reviewed": true
+  },
+  "groff": {
+   "basis": "NVD product gnu:groff in the vulndb build (10 CVEs); debian source package groff in the vulndb OSV records (3 releases)",
+   "cpe": "gnu:groff",
+   "distro_source": "debian:groff",
+   "reviewed": true
+  },
+  "httpparser": {
+   "basis": "debian source package http-parser in the vulndb OSV records (4 releases)",
+   "distro_source": "debian:http-parser",
+   "reviewed": true
+  },
+  "hwloc": {
+   "basis": "NVD product open-mpi:hwloc in the vulndb build (1 CVEs); debian source package hwloc in the vulndb OSV records (3 releases)",
+   "cpe": "open-mpi:hwloc",
+   "distro_source": "debian:hwloc",
+   "reviewed": true
+  },
+  "kbd": {
+   "basis": "NVD product kbd-project:kbd in the vulndb build (1 CVEs); debian source package kbd in the vulndb OSV records (3 releases)",
+   "cpe": "kbd-project:kbd",
+   "distro_source": "debian:kbd",
+   "reviewed": true
+  },
+  "kmod": {
+   "basis": "ubuntu source package kmod in the vulndb OSV records (7 releases)",
+   "distro_source": "ubuntu:kmod",
+   "reviewed": true
+  },
+  "libattr1": {
+   "basis": "debian source package attr in the vulndb OSV records (3 releases); binary package of attr",
+   "distro_source": "debian:attr",
+   "reviewed": true
+  },
+  "libbsd": {
+   "basis": "NVD product freedesktop:libbsd in the vulndb build (2 CVEs); debian source package libbsd in the vulndb OSV records (5 releases)",
+   "cpe": "freedesktop:libbsd",
+   "distro_source": "debian:libbsd",
+   "reviewed": true
+  },
+  "libcomps": {
+   "basis": "NVD product rpm:libcomps in the vulndb build (1 CVEs)",
+   "cpe": "rpm:libcomps",
+   "reviewed": true
+  },
+  "libdnf": {
+   "basis": "NVD product rpm:libdnf in the vulndb build (1 CVEs); debian source package libdnf in the vulndb OSV records (2 releases)",
+   "cpe": "rpm:libdnf",
+   "distro_source": "debian:libdnf",
+   "reviewed": true
+  },
+  "libeconf": {
+   "basis": "NVD product opensuse:libeconf in the vulndb build (2 CVEs); debian source package libeconf in the vulndb OSV records (4 releases)",
+   "cpe": "opensuse:libeconf",
+   "distro_source": "debian:libeconf",
+   "reviewed": true
+  },
+  "libmaxminddb": {
+   "basis": "NVD product maxmind:libmaxminddb in the vulndb build (1 CVEs); debian source package libmaxminddb in the vulndb OSV records (4 releases)",
+   "cpe": "maxmind:libmaxminddb",
+   "distro_source": "debian:libmaxminddb",
+   "reviewed": true
+  },
+  "libmodulemd": {
+   "basis": "NVD product redhat:modulemd in the vulndb build (1 CVEs); debian source package libmodulemd in the vulndb OSV records (3 releases); the Red Hat modulemd product whose CVE describes libmodulemd",
+   "cpe": "redhat:modulemd",
+   "distro_source": "debian:libmodulemd",
+   "reviewed": true
+  },
+  "librepo": {
+   "basis": "NVD product redhat:librepo in the vulndb build (1 CVEs)",
+   "cpe": "redhat:librepo",
+   "reviewed": true
+  },
+  "libsepol": {
+   "basis": "debian source package libsepol in the vulndb OSV records (4 releases)",
+   "distro_source": "debian:libsepol",
+   "reviewed": true
+  },
+  "libtommath": {
+   "basis": "NVD product libtom:libtommath in the vulndb build (1 CVEs); debian source package libtommath in the vulndb OSV records (4 releases)",
+   "cpe": "libtom:libtommath",
+   "distro_source": "debian:libtommath",
+   "reviewed": true
+  },
+  "libunwind": {
+   "basis": "NVD product libunwind_project:libunwind in the vulndb build (1 CVEs); debian source package libunwind in the vulndb OSV records (4 releases)",
+   "cpe": "libunwind_project:libunwind",
+   "distro_source": "debian:libunwind",
+   "reviewed": true
+  },
+  "libutempter": {
+   "basis": "NVD product utempter:utempter in the vulndb build (1 CVEs)",
+   "cpe": "utempter:utempter",
+   "reviewed": true
+  },
+  "libxcrypt": {
+   "basis": "debian source package libxcrypt in the vulndb OSV records (3 releases)",
+   "distro_source": "debian:libxcrypt",
+   "reviewed": true
+  },
+  "lmsensors": {
+   "basis": "NVD product lm_sensors:lm_sensors in the vulndb build (1 CVEs); debian source package lm-sensors in the vulndb OSV records (5 releases)",
+   "cpe": "lm_sensors:lm_sensors",
+   "distro_source": "debian:lm-sensors",
+   "reviewed": true
+  },
+  "minidlna": {
+   "basis": "NVD product minidlna_project:minidlna in the vulndb build (1 CVEs); debian source package minidlna in the vulndb OSV records (6 releases)",
+   "cpe": "minidlna_project:minidlna",
+   "distro_source": "debian:minidlna",
+   "reviewed": true
+  },
+  "neon": {
+   "basis": "NVD product webdav:neon in the vulndb build (5 CVEs); the neon HTTP library",
+   "cpe": "webdav:neon",
+   "reviewed": true
+  },
+  "ngtcp2": {
+   "basis": "NVD product tatsuhiro-t:ngtcp2 in the vulndb build (1 CVEs); debian source package ngtcp2 in the vulndb OSV records (3 releases)",
+   "cpe": "tatsuhiro-t:ngtcp2",
+   "distro_source": "debian:ngtcp2",
+   "reviewed": true
+  },
+  "noip2": {
+   "basis": "NVD product no-ip:no-ip2 in the vulndb build (1 CVEs)",
+   "cpe": "no-ip:no-ip2",
+   "reviewed": true
+  },
+  "ntpd": {
+   "basis": "NVD product dave_mills:ntpd in the vulndb build (2 CVEs); the reference NTP daemon",
+   "cpe": "dave_mills:ntpd",
+   "reviewed": true
+  },
+  "openswan": {
+   "basis": "NVD product xelerance:openswan in the vulndb build (16 CVEs); debian source package openswan in the vulndb OSV records (4 releases); the Openswan IPsec project (openswan:openswan is its older name)",
+   "cpe": "xelerance:openswan",
+   "distro_source": "debian:openswan",
+   "reviewed": true
+  },
+  "pam": {
+   "basis": "NVD product pam:pam in the vulndb build (3 CVEs); debian source package pam in the vulndb OSV records (5 releases); Linux-PAM; the CVEs describe it",
+   "cpe": "pam:pam",
+   "distro_source": "debian:pam",
+   "reviewed": true
+  },
+  "pkgconf": {
+   "basis": "NVD product pkgconf:pkgconf in the vulndb build (2 CVEs); debian source package pkgconf in the vulndb OSV records (3 releases)",
+   "cpe": "pkgconf:pkgconf",
+   "distro_source": "debian:pkgconf",
+   "reviewed": true
+  },
+  "polarssl": {
+   "basis": "NVD product polarssl:polarssl in the vulndb build (15 CVEs); PolarSSL, the mbedTLS predecessor",
+   "cpe": "polarssl:polarssl",
+   "reviewed": true
+  },
+  "popt": {
+   "basis": "debian source package popt in the vulndb OSV records (3 releases)",
+   "distro_source": "debian:popt",
+   "reviewed": true
+  },
+  "rrdtool": {
+   "basis": "NVD product rrdtool_project:rrdtool in the vulndb build (1 CVEs); debian source package rrdtool in the vulndb OSV records (4 releases)",
+   "cpe": "rrdtool_project:rrdtool",
+   "distro_source": "debian:rrdtool",
+   "reviewed": true
+  },
+  "rustrpmsequoia": {
+   "basis": "debian source package rust-rpm-sequoia in the vulndb OSV records (2 releases)",
+   "distro_source": "debian:rust-rpm-sequoia",
+   "reviewed": true
+  },
+  "sysklogd": {
+   "basis": "NVD product sysklogd_project:sysklogd in the vulndb build (2 CVEs)",
+   "cpe": "sysklogd_project:sysklogd",
+   "reviewed": true
+  },
+  "tpm2tss": {
+   "basis": "debian source package tpm2-tss in the vulndb OSV records (3 releases)",
+   "distro_source": "debian:tpm2-tss",
+   "reviewed": true
+  },
+  "traceroute": {
+   "basis": "NVD product traceroute_project:traceroute in the vulndb build (1 CVEs); debian source package traceroute in the vulndb OSV records (3 releases)",
+   "cpe": "traceroute_project:traceroute",
+   "distro_source": "debian:traceroute",
+   "reviewed": true
+  },
+  "x264": {
+   "basis": "debian source package x264 in the vulndb OSV records (3 releases)",
+   "distro_source": "debian:x264",
+   "reviewed": true
+  },
+  "zchunk": {
+   "basis": "NVD product zchunk:zchunk in the vulndb build (1 CVEs); debian source package zchunk in the vulndb OSV records (3 releases)",
+   "cpe": "zchunk:zchunk",
+   "distro_source": "debian:zchunk",
+   "reviewed": true
+  }
+ },
+ "unmappable": {
+  "backports": {
+   "basis": "vulndb build 2026-12-10: the only products of this name are opensuse:backports, suse:backports; none is this component (reviewed 2026-12-11)",
+   "reason": "Linux kernel compatibility backports: no CVE names this project in the vulndb (the vulndb's backports product is another package)",
+   "reviewed": true
+  },
+  "fedora": {
+   "basis": "Fedora is a public distribution; its vulndb entries are the distribution as a whole (fedoraproject:fedora, redhat:fedora) and it has no tracker feed here, so the image's OS is not assessed by a package name (reviewed 2026-12-11)",
+   "reason": "operating system (Fedora) as a whole: no tracker feed in this vulndb, so it is not assessed by name",
+   "reviewed": true
+  },
+  "libb2": {
+   "basis": "vulndb build 2026-12-10: the products of the name b2 are cafelog:b2 (4 CVEs) and michel_valdrighi:b2 (1 CVE), both a blog engine; no BLAKE2 product (reviewed 2026-12-11)",
+   "reason": "BLAKE2 reference library (public project): the vulndb's only products of this name are the b2 blog engine, a different project",
+   "reviewed": true
+  },
+  "libcbor": {
+   "basis": "vulndb build 2026-12-10: the product cbor is peteroupc:cbor (2 CVEs), a different library; no libcbor product (reviewed 2026-12-11)",
+   "reason": "libcbor, the CBOR C library (public project): the vulndb's only product of this name is peteroupc:cbor, a different project",
+   "reviewed": true
+  },
+  "libev": {
+   "basis": "vulndb build 2026-12-10: the product ev is php-nuke:ev (1 CVE), a different project; no libev product (reviewed 2026-12-11)",
+   "reason": "libev, the event loop library (public project): the vulndb's only same-named product is php-nuke:ev, a PHP-Nuke module",
+   "reviewed": true
+  },
+  "materialdesignicons": {
+   "basis": "vulndb build 2026-12-10: the product material_design_icons is braginteractive:material_design_icons (1 CVE), a WordPress plugin (CVE-2024-9024); no product of the icon font (reviewed 2026-12-11)",
+   "reason": "Material Design Icons font (public project): the vulndb's only same-named product is a WordPress plugin by another vendor",
+   "reviewed": true
+  }
+ }
+}

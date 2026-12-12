@@ -181,7 +181,7 @@ size and SHA-256 match; with `--pubkey` the manifest's signature must verify fir
 ```
 firmbom kb manifest packs/ --base-url https://example.org/firmbom-kb --sign-key kb-signing.pem
 firmbom kb fetch https://example.org/firmbom-kb/manifest.json -d ~/.firmbom/kb --pubkey kb-signing.pub
-firmbom kb verify ~/.firmbom/kb --pubkey kb-signing.pub
+firmbom kb verify-manifest ~/.firmbom/kb --pubkey kb-signing.pub
 firmbom kb update ~/.firmbom/kb --pubkey kb-signing.pub   # later: new and changed packs only
 ```
 

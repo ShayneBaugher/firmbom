@@ -38,6 +38,28 @@ def test_ok_when_file_owned_name_and_version_match():
     assert cls == "ok" and comp["licenses"] == ["curl"]
 
 
+def test_headline_does_not_count_a_file_only_a_lead_owns(tmp_path):
+    """load_firmbom leaves the leads' files without an owner in the headline: classify_firmbom must not rebuild the
+    lead from its purl (it counted lead-owned packages as found until 2026-12-11)."""
+    import json
+
+    from bench.scorers import A, _tiers
+
+    lead = {"bom_ref": "pkg:generic/curl@7.88.1", "name": "curl", "version": "7.88.1", "purl": "pkg:generic/curl@7.88.1",
+            "properties": {"firmbom:tier": "lead"}}
+    (tmp_path / "scan.json").write_text(json.dumps({"components": [lead]}), encoding="utf-8")
+    (tmp_path / "tree.jsonl").write_text(json.dumps({"kind": "file", "rel": "usr/bin/curl",
+                                                     "component": lead["bom_ref"]}) + "\n", encoding="utf-8")
+    comps, owner = A.load_firmbom(tmp_path)
+    assert classify_firmbom(PKG, ["/usr/bin/curl"], comps, owner)[0] == "missing"
+    _tiers.MODE["leads"] = True
+    try:
+        comps, owner = A.load_firmbom(tmp_path)
+        assert classify_firmbom(PKG, ["/usr/bin/curl"], comps, owner)[0] == "ok"
+    finally:
+        _tiers.MODE["leads"] = False
+
+
 def test_unversioned_when_component_has_no_version():
     comps = {"pkg:generic/curl": {"name": "curl", "version": None, "licenses": []}}
     owner = {"/usr/bin/curl": "pkg:generic/curl"}

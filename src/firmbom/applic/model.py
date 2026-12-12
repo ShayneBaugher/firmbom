@@ -66,3 +66,5 @@ class Facts:
     configs: list[dict] = field(default_factory=list)
     # compiled-in feature lists by component and family: {bom-ref: {"busybox": {"awk", "ash", ...}}}
     features: dict[str, dict] = field(default_factory=dict)
+    # patch presence decided per library file by the fix packs: {"packs": [...], "files": {path: [decisions]}}
+    patch_presence: dict = field(default_factory=dict)

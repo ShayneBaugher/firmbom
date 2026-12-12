@@ -66,6 +66,14 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         _fp.use_pack(Path(fp_pack))
         # isolated workers are separate processes: they find the pack through the environment
         os.environ["FIRMBOM_FP_PACK"] = str(Path(fp_pack).resolve())
+    code_packs = [Path(p) for p in (getattr(a, "code_pack", None) or [])]
+    for p in code_packs:
+        if not p.is_file():
+            print(f"firmbom: {p}: no such code-level reference pack", file=sys.stderr)
+            return 2
+    if getattr(a, "pack_dir", None) and not Path(a.pack_dir).is_dir():
+        print(f"firmbom: {a.pack_dir}: no such pack store directory", file=sys.stderr)
+        return 2
     known = None
     packs: list = []
     if getattr(a, "known_files", None):
@@ -105,7 +113,11 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known,
                    debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None,
                    exclude=(out,), deep_extract=a.deep_extract, openwrt_packs=openwrt_packs,
-                   sdk_packs=sdk_packs, analyst_identities=analyst_doc, known_packs=packs or None)
+                   sdk_packs=sdk_packs, analyst_identities=analyst_doc, known_packs=packs or None,
+                   code_packs=code_packs, no_code_pack=bool(getattr(a, "no_code_pack", False)),
+                   pack_dir=Path(a.pack_dir) if getattr(a, "pack_dir", None) else None,
+                   no_packs=bool(getattr(a, "no_packs", False)),
+                   known_paths=[Path(p) for p in (getattr(a, "known_files", None) or [])])
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
@@ -235,7 +247,9 @@ def _vuln_line(s: dict) -> str:
             f"version not assessed"
             + (f", {s['not_covered']} versioned but with no CPE or ecosystem to look up (not assessed)"
                if s.get("not_covered") else "")
-            + (f"; {s['not_affected']} not affected (VEX)" if s.get("not_affected") else ""))
+            + (f"; {s['not_affected']} not affected (VEX)" if s.get("not_affected") else "")
+            + (f"; not assessed: {', '.join(f'{n} {k}' for k, n in s['not_assessed'].items())}"
+               if s.get("not_assessed") else ""))
 
 
 _SEV_ORDER = ["low", "medium", "high", "critical"]
@@ -529,7 +543,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     for x in rem[: a.limit]:
         print(f"  {x.get('label') or x['name']} {x['version']}: {x['vulnerabilities']} open"
               + (f", {x['known_exploited']} KEV" if x["known_exploited"] else "")
-              + (f"; upgrade to {x['upgrade_to']}" if x["upgrade_to"] else "")
+              + (f"; upgrade to {x['upgrade_to']} clears {x.get('clears', 0)}" if x["upgrade_to"] else "")
               + (f" ({x['newer_branch_only']} fixed only on a newer branch)" if x.get("newer_branch_only") else "")
               + (f"; {x['without_fix']} without a fix" if x["without_fix"] else ""))
     if changes is not None:
@@ -637,7 +651,7 @@ def _cmd_kb_update(a: argparse.Namespace) -> int:
     return 1 if any(p["status"] == "failed" for p in r["packs"]) else 0
 
 
-def _cmd_kb_verify(a: argparse.Namespace) -> int:
+def _cmd_kb_verify_manifest(a: argparse.Namespace) -> int:
     from . import kbdist
     try:
         r = kbdist.verify(Path(a.directory), Path(a.pubkey) if a.pubkey else None)
@@ -648,6 +662,73 @@ def _cmd_kb_verify(a: argparse.Namespace) -> int:
     for p in r["problems"]:
         print(f"  {p}")
     return 0 if r["ok"] else 1
+
+
+def _pack_dir(a: argparse.Namespace) -> Path:
+    from .packs import default_dir
+
+    return Path(a.pack_dir) if getattr(a, "pack_dir", None) else default_dir()
+
+
+def _cmd_kb_pull(a: argparse.Namespace) -> int:
+    from .packs import PackError, pull
+
+    store = _pack_dir(a)
+    try:
+        got = pull(a.source, store)
+    except PackError as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    print(f"pulled {len(got)} pack(s) into {store} ({sum(e['size'] for e in got)} bytes)")
+    return 0
+
+
+def _cmd_kb_list(a: argparse.Namespace) -> int:
+    from .packs import PackError, read_index
+
+    store = _pack_dir(a)
+    try:
+        rows = read_index(store)
+    except PackError as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    if not rows:
+        print(f"no packs in {store}")
+        return 0
+    for e in sorted(rows, key=lambda e: e["name"]):
+        d = e.get("distribution") or {}
+        dist = " ".join(str(d[k]) for k in ("namespace", "version", "arch") if d.get(k)) or "-"
+        print(f"{e['name']}\t{e['kind']}\t{e['version']}\t{dist}\t{e['size']}\t{e['sha256'][:16]}")
+    return 0
+
+
+def _cmd_kb_verify(a: argparse.Namespace) -> int:
+    from .packs import PackError, verify
+
+    store = _pack_dir(a)
+    try:
+        res = verify(store)
+    except PackError as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    for r in res["packs"]:
+        print(f"{'ok  ' if r['ok'] else 'FAIL'} {r['name']}" + (f": {r['problem']}" if r["problem"] else ""))
+    for name in res["untracked"]:
+        print(f"FAIL {name}: not listed in {store / 'store.json'}")
+    print("verified" if res["ok"] else "verification failed")
+    return 0 if res["ok"] else 1
+
+
+def _cmd_kb_add(a: argparse.Namespace) -> int:
+    from .packs import PackError, add
+
+    try:
+        e = add(Path(a.file), a.kind, _pack_dir(a), a.version)
+    except PackError as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    print(f"added {e['name']} ({e['kind']}, sha256 {e['sha256']})")
+    return 0
 
 
 def _cmd_kb(a: argparse.Namespace) -> int:
@@ -963,6 +1044,15 @@ def _cmd_sbom(a: argparse.Namespace) -> int:
             text = so.dump(so.compare(so.read_sbom(Path(a.a)), so.read_sbom(Path(a.b))))
         elif a.sbom_cmd == "merge":
             text = so.dump(so.merge(so.read_sbom(Path(a.supplier)), so.read_sbom(Path(a.scan))))
+        elif a.sbom_cmd == "check":
+            from . import supplier_check as sc
+
+            result, annotated = sc.run(Path(a.supplier), Path(a.scan),
+                                       annotate_to=Path(a.annotate) if a.annotate else None,
+                                       include_crypto=a.include_crypto)
+            text = sc.to_markdown(result) + "\n" if a.format == "md" else sc.dump(result)
+            if annotated is not None:
+                Path(a.annotate).write_text(annotated, encoding="utf-8")
         else:
             r = so.validate(Path(a.sbom))
             text = so.dump(r)
@@ -1007,6 +1097,11 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--fingerprint-pack", metavar="FILE",
                    help="feature fingerprint pack used instead of the bundled one: a firmbom-fp/2 database "
                         "(firmbom kb fp-convert) or a JSON pack (tools/build_fingerprints.py); also FIRMBOM_FP_PACK")
+    s.add_argument("--pack-dir", metavar="DIR",
+                   help="pack store (firmbom kb pull/add): its known-file packs that match the image are used "
+                        "(default: FIRMBOM_PACK_DIR, else %%LOCALAPPDATA%%\\firmbom\\packs)")
+    s.add_argument("--no-packs", action="store_true",
+                   help="do not load the pack store (--known-files databases still load)")
     s.add_argument("--analyst-identities", metavar="FILE",
                    help="analyst-confirmed identities (firmbom-analyst-identities/1): a file whose SHA-256 has an entry "
                         "is reported under that identity, basis analyst-confirmed; the scan records the entries' digest")
@@ -1016,6 +1111,11 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--sdk-map", nargs="+", metavar="FILE",
                    help="extra SDK component map packs (tools/build_sdk_maps.py), loaded after the bundled pack and "
                         "FIRMBOM_SDK_MAP; the scan records the pack hash it used")
+    s.add_argument("--code-pack", nargs="+", metavar="FILE",
+                   help="extra code-level reference packs (tools/build_code_pack.py), loaded after the bundled pack "
+                        "and FIRMBOM_CODE_PACK")
+    s.add_argument("--no-code-pack", action="store_true",
+                   help="do not load the bundled code-level reference pack (FIRMBOM_CODE_PACK packs still load)")
     s.add_argument("--debuginfod", nargs="+", metavar="URL",
                    help="identify ELF files by build ID through these debuginfod servers (e.g. "
                         "https://debuginfod.ubuntu.com). Sends the build IDs to the servers: public builds only")
@@ -1135,10 +1235,31 @@ def main(argv: list[str] | None = None) -> int:
     ku.add_argument("directory")
     ku.add_argument("--pubkey", metavar="PEM", help="Ed25519 public key the manifest signature must verify with")
     ku.set_defaults(fn=_cmd_kb_update)
-    kv = ksub.add_parser("verify", help="check a pack directory against its manifest")
+    kv = ksub.add_parser("verify-manifest", help="check a pack directory (kb fetch) against its manifest")
     kv.add_argument("directory")
     kv.add_argument("--pubkey", metavar="PEM")
-    kv.set_defaults(fn=_cmd_kb_verify)
+    kv.set_defaults(fn=_cmd_kb_verify_manifest)
+    from .packs import KIND_FORMATS
+
+    store_help = "pack store directory (default: FIRMBOM_PACK_DIR, else %%LOCALAPPDATA%%\\firmbom\\packs)"
+    kp = ksub.add_parser("pull", help="fetch a pack set (firmbom-packset/1, an https URL or a local manifest) into the "
+                                      "pack store; every pack is checked against its size and sha256 first")
+    kp.add_argument("source")
+    kp.add_argument("--pack-dir", metavar="DIR", help=store_help)
+    kp.set_defaults(fn=_cmd_kb_pull)
+    kl = ksub.add_parser("list", help="the packs in the pack store")
+    kl.add_argument("--pack-dir", metavar="DIR", help=store_help)
+    kl.set_defaults(fn=_cmd_kb_list)
+    kvf = ksub.add_parser("verify", help="rehash every pack in the store and find pack files its index does not list "
+                                         "(exit 1 on any problem)")
+    kvf.add_argument("--pack-dir", metavar="DIR", help=store_help)
+    kvf.set_defaults(fn=_cmd_kb_verify)
+    ka = ksub.add_parser("add", help="install a local pack file into the pack store")
+    ka.add_argument("file")
+    ka.add_argument("--kind", required=True, choices=sorted(KIND_FORMATS))
+    ka.add_argument("--version", help="the pack's version string (default: the first 12 digits of its sha256)")
+    ka.add_argument("--pack-dir", metavar="DIR", help=store_help)
+    ka.set_defaults(fn=_cmd_kb_add)
 
     c = sub.add_parser("compare", help="compare an SBOM with a reference SBOM (CycloneDX or SPDX JSON)")
     c.add_argument("reference")
@@ -1172,6 +1293,19 @@ def main(argv: list[str] | None = None) -> int:
                                          "profiles")
     sv.add_argument("sbom")
     sv.add_argument("-o", "--output")
+    sk = sbs.add_parser("check", help="what a supplier SBOM claims that the binary does not support (confirmed, "
+                                      "version_differs, hash_matches, not_found / not_found_undetectable, "
+                                      "lead_only), and the scan components the supplier SBOM lacks")
+    sk.add_argument("supplier", help="the supplier's SBOM (CycloneDX 1.4 to 1.7, SPDX 2.3 JSON or tag-value)")
+    sk.add_argument("scan", help="a firmbom scan directory (scan.json, tree.jsonl) or its scan.json")
+    sk.add_argument("--format", choices=("json", "md"), default="json", help="output format (default json)")
+    sk.add_argument("--out", dest="output", metavar="FILE", help="write the report here instead of stdout")
+    sk.add_argument("--include-crypto", action="store_true",
+                    help="also list cryptographic assets (certificates, keys) the SBOM does not list (they are "
+                         "counted either way)")
+    sk.add_argument("--annotate", metavar="OUT.cdx.json",
+                    help="also write the supplier's CycloneDX 1.6 SBOM with one firmbom annotation per claim "
+                         "(needs a CycloneDX 1.6 supplier SBOM)")
     sb.set_defaults(fn=_cmd_sbom)
     vp = sub.add_parser("vex-patches", help="CVE fixes a build tree carries as patches (OpenWrt, Buildroot, Yocto "
                                             "layers) as a document --vex accepts")

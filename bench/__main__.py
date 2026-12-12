@@ -111,7 +111,7 @@ def main(argv: list[str] | None = None) -> int:
             # thresholds are tried on the tuning split only; a gate run uses the ones committed in the source
             print("gate: unset FIRMBOM_FP_THRESHOLDS; commit the chosen thresholds instead", file=sys.stderr)
             return 2
-        if os.environ.get("FIRMBOM_BENCH_BASELINES", "").strip():
+        if os.environ.get("FIRMBOM_BENCH_BASELINES", "").strip() or os.environ.get("FIRMBOM_BENCH_NO_BASELINES"):
             print("gate: unset FIRMBOM_BENCH_BASELINES; a gate run scores the baselines too", file=sys.stderr)
             return 2
         label = with_kb(commit)

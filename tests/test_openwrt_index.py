@@ -30,6 +30,8 @@ D = bo.sha256_hex(ELF)[:32]  # the pack's digest of ELF
 
 
 def _tar_gz(files: dict[str, bytes]) -> bytes:
+    """A gzip tar with a fixed gzip header time: two builds of the same stub world give the same bytes (the default
+    header holds the current time, so builds a second apart differed)."""
     buf = io.BytesIO()
     with tarfile.open(fileobj=buf, mode="w") as tf:
         for name, data in files.items():

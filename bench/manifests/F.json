@@ -3,208 +3,208 @@
  "items": {
   "debian12-386": {
    "a_item": "debian12-386",
-   "affected_cves": 292,
+   "affected_cves": 308,
    "family": "debian12",
    "files": {
-    "items/debian12-386/vulns-truth.json": "6e85d923bda0c1fbd24ab49e270fa11cdb1ad4b795983d1845df7c60b06defa5"
+    "items/debian12-386/vulns-truth.json": "3543250faed6190e8db4e5b764b633e00e0d615ffdeb05a150b3b9bcfee4cfce"
    },
-   "unimportant_cves": 114
+   "unimportant_cves": 115
   },
   "debian12-amd64": {
    "a_item": "debian12-amd64",
-   "affected_cves": 292,
+   "affected_cves": 308,
    "family": "debian12",
    "files": {
-    "items/debian12-amd64/vulns-truth.json": "74de4e6c0f227133de1ae255b3a3e96e931c414c3c16610ca3ea03818848fed1"
+    "items/debian12-amd64/vulns-truth.json": "3a9b68469b21f212a75cfbdbe82140143c68bf30e7e2493c8e7395275b112bdc"
    },
-   "unimportant_cves": 114
+   "unimportant_cves": 115
   },
   "debian12-arm64": {
    "a_item": "debian12-arm64",
-   "affected_cves": 292,
+   "affected_cves": 308,
    "family": "debian12",
    "files": {
-    "items/debian12-arm64/vulns-truth.json": "725cb83508c65e88bdf6b26afe2934efc914384f83a7b8137c1a31716b58d9f2"
+    "items/debian12-arm64/vulns-truth.json": "314f935f510f8af149d404473d673f3323f34af32993adc30e76d485de502268"
    },
-   "unimportant_cves": 114
+   "unimportant_cves": 115
   },
   "debian12-armv7": {
    "a_item": "debian12-armv7",
-   "affected_cves": 292,
+   "affected_cves": 308,
    "family": "debian12",
    "files": {
-    "items/debian12-armv7/vulns-truth.json": "3c24802a18fba9526bf1c940191a2201a592913286002b0a131cf0ed05b1f3b9"
+    "items/debian12-armv7/vulns-truth.json": "813005bef19c50b9423139750a865dffaa813df1b7df498ff8c23a1a3c3d426e"
    },
-   "unimportant_cves": 114
+   "unimportant_cves": 115
   },
   "debian12-ppc64le": {
    "a_item": "debian12-ppc64le",
-   "affected_cves": 292,
+   "affected_cves": 308,
    "family": "debian12",
    "files": {
-    "items/debian12-ppc64le/vulns-truth.json": "e2da5d7cc257933832a05de91e1d353f901eaa937e5f7fc4083f182327b53056"
+    "items/debian12-ppc64le/vulns-truth.json": "972e9c6a199d3a20d20fff827b0c9b6bf3a26a5d1ba0227511362d1580977d6e"
    },
-   "unimportant_cves": 114
+   "unimportant_cves": 115
   },
   "debian13-386": {
    "a_item": "debian13-386",
-   "affected_cves": 248,
+   "affected_cves": 274,
    "family": "debian13",
    "files": {
-    "items/debian13-386/vulns-truth.json": "a1ca39cc8ccd1486e4b7620c55e5ab7f81b815f884efd090abb139da61421942"
+    "items/debian13-386/vulns-truth.json": "0152858173b425c772de092c77738311ba15b28ad26d6ef4ec718898cc025dd1"
    },
    "unimportant_cves": 98
   },
   "debian13-amd64": {
    "a_item": "debian13-amd64",
-   "affected_cves": 248,
+   "affected_cves": 274,
    "family": "debian13",
    "files": {
-    "items/debian13-amd64/vulns-truth.json": "d7039c6646f6611dfea1e5718648c2d8c68d79715e2a9778800d0d55aee55013"
+    "items/debian13-amd64/vulns-truth.json": "016068dd7a264e5b36e2fae3f808f0116b6d0e5462ea5e6da2ecbeaf80695ee9"
    },
    "unimportant_cves": 98
   },
   "debian13-arm64": {
    "a_item": "debian13-arm64",
-   "affected_cves": 248,
+   "affected_cves": 274,
    "family": "debian13",
    "files": {
-    "items/debian13-arm64/vulns-truth.json": "7bb68590d7ca58adeb6f2c7da6d68f1d639f0429596489ebcfcdb8a98fda31e0"
+    "items/debian13-arm64/vulns-truth.json": "fc54eb1d16c59cfb1724f0b3dc727a9c62d6b99941978e26976c0ae971bb738c"
    },
    "unimportant_cves": 98
   },
   "debian13-armv7": {
    "a_item": "debian13-armv7",
-   "affected_cves": 248,
+   "affected_cves": 274,
    "family": "debian13",
    "files": {
-    "items/debian13-armv7/vulns-truth.json": "659ae056678fb63f2736850ed5fbbac58da85b373c69c07513ced0acef9039e5"
+    "items/debian13-armv7/vulns-truth.json": "322d03e66fa7e11f3ba92cca675d2693efa2bf679c5afeef2554c0fa2f44d4dc"
    },
    "unimportant_cves": 98
   },
   "debian13-ppc64le": {
    "a_item": "debian13-ppc64le",
-   "affected_cves": 248,
+   "affected_cves": 274,
    "family": "debian13",
    "files": {
-    "items/debian13-ppc64le/vulns-truth.json": "f2b3972f1f0bcd3597efa58135f332616c27e09b2c0b01aac2cf8656915215b1"
+    "items/debian13-ppc64le/vulns-truth.json": "bb3ae502c36d00e2a60444a2276fbc9d8f55b4677d04262713cb98059e33ba99"
    },
    "unimportant_cves": 98
   },
   "debian13-s390x": {
    "a_item": "debian13-s390x",
-   "affected_cves": 248,
+   "affected_cves": 274,
    "family": "debian13",
    "files": {
-    "items/debian13-s390x/vulns-truth.json": "7a46d3f92e6552014d48e6a36c58404cf44113fabb8be92ed1cfcf3bd59ca3bb"
+    "items/debian13-s390x/vulns-truth.json": "c7cfbc70c3822a079360e35284174621029a138fc3da487c613f87cd9243b070"
    },
    "unimportant_cves": 98
   },
   "ubuntu2204-amd64": {
    "a_item": "ubuntu2204-amd64",
-   "affected_cves": 0,
+   "affected_cves": 37,
    "family": "ubuntu2204",
    "files": {
-    "items/ubuntu2204-amd64/vulns-truth.json": "bd6871e59b5e93a8d9e9582c906c70f7a33222e4f8008f08a28928542b495d48"
+    "items/ubuntu2204-amd64/vulns-truth.json": "d11c9814407f4088b164a16703f595a29a8fc8d5e59011e509c0bbc936b82542"
    },
    "unimportant_cves": 0
   },
   "ubuntu2204-arm64": {
    "a_item": "ubuntu2204-arm64",
-   "affected_cves": 0,
+   "affected_cves": 37,
    "family": "ubuntu2204",
    "files": {
-    "items/ubuntu2204-arm64/vulns-truth.json": "0a682a58fa371afcd1440f84696e59a9e45fefd85f67b60671f0b9c2588049eb"
+    "items/ubuntu2204-arm64/vulns-truth.json": "baaed223adf8b9c69bcda4f6cf13e6569683973f3f760dcf109c52f37f04d8db"
    },
    "unimportant_cves": 0
   },
   "ubuntu2204-armv7": {
    "a_item": "ubuntu2204-armv7",
-   "affected_cves": 29,
+   "affected_cves": 37,
    "family": "ubuntu2204",
    "files": {
-    "items/ubuntu2204-armv7/vulns-truth.json": "45ebf1945e83d28213ec8a95591be33a78e9a371aa8f13c5bd426738456e32f1"
+    "items/ubuntu2204-armv7/vulns-truth.json": "5d65f883e6dd37ead3628a8ff861981f0db1de5da9f168f1220a36b3d22e3b04"
    },
    "unimportant_cves": 0
   },
   "ubuntu2204-ppc64le": {
    "a_item": "ubuntu2204-ppc64le",
-   "affected_cves": 0,
+   "affected_cves": 37,
    "family": "ubuntu2204",
    "files": {
-    "items/ubuntu2204-ppc64le/vulns-truth.json": "e2cdcd2a59e07779462a2d7b4c975274cda77dbc2a4e247f1f1afe07dd3e4432"
+    "items/ubuntu2204-ppc64le/vulns-truth.json": "7ebc248861773a37d22eb49b88dccfa8eaabde75d01264d4b1002b65909e6529"
    },
    "unimportant_cves": 0
   },
   "ubuntu2204-riscv64": {
    "a_item": "ubuntu2204-riscv64",
-   "affected_cves": 0,
+   "affected_cves": 39,
    "family": "ubuntu2204",
    "files": {
-    "items/ubuntu2204-riscv64/vulns-truth.json": "8c452cb8d2f94cae7d886b2f78170efd841d3e66dee786aa4e353ea29cc7370e"
+    "items/ubuntu2204-riscv64/vulns-truth.json": "14ad5ef83103f726a0fbdf67ae8567e33ef2dd9b522b4d8ead31bfd4bcdb8a0d"
    },
    "unimportant_cves": 0
   },
   "ubuntu2404-amd64": {
    "a_item": "ubuntu2404-amd64",
-   "affected_cves": 12,
+   "affected_cves": 15,
    "family": "ubuntu2404",
    "files": {
-    "items/ubuntu2404-amd64/vulns-truth.json": "a4a9dba8d2a75f0ea88131a3e8370565a9c2cc30add7ee68afea2058c9481856"
+    "items/ubuntu2404-amd64/vulns-truth.json": "50dab45dfca88c58931e0fb777e320e74465db3ffdd769d92acf72c2051a153a"
    },
    "unimportant_cves": 0
   },
   "ubuntu2404-arm64": {
    "a_item": "ubuntu2404-arm64",
-   "affected_cves": 0,
+   "affected_cves": 15,
    "family": "ubuntu2404",
    "files": {
-    "items/ubuntu2404-arm64/vulns-truth.json": "a7ddc1866fec6f52a6ff3d26ee6fa3a63a67c2f6f052ba4efa66c909d0db860c"
+    "items/ubuntu2404-arm64/vulns-truth.json": "5b4bf4f72c91e849c1c3891d65cf4df62edd3b6b249576cdf3072cc82c162286"
    },
    "unimportant_cves": 0
   },
   "ubuntu2404-armv7": {
    "a_item": "ubuntu2404-armv7",
-   "affected_cves": 12,
+   "affected_cves": 15,
    "family": "ubuntu2404",
    "files": {
-    "items/ubuntu2404-armv7/vulns-truth.json": "961ae76cf1170c03fa8049a3bd0960f8dec5bab3a645a3589b10c604e1644c42"
+    "items/ubuntu2404-armv7/vulns-truth.json": "f2a760f02baee813f68088cb91884fbc659f76e1031fd3745f859c4fe131484c"
    },
    "unimportant_cves": 0
   },
   "ubuntu2404-ppc64le": {
    "a_item": "ubuntu2404-ppc64le",
-   "affected_cves": 0,
+   "affected_cves": 15,
    "family": "ubuntu2404",
    "files": {
-    "items/ubuntu2404-ppc64le/vulns-truth.json": "529e760192ce7858cba9777e431b52e40b19b52f106026220d5a176bc140f189"
+    "items/ubuntu2404-ppc64le/vulns-truth.json": "a5e98cc57c20fd8d8dc325671a80a01fd2c0b06ef8a98eb660738a34c71b33cd"
    },
    "unimportant_cves": 0
   },
   "ubuntu2404-riscv64": {
    "a_item": "ubuntu2404-riscv64",
-   "affected_cves": 0,
+   "affected_cves": 15,
    "family": "ubuntu2404",
    "files": {
-    "items/ubuntu2404-riscv64/vulns-truth.json": "fb7e14fa7679c32c83c7ed306f0d19ae9bc178eea3173da8235ca1bf8e94ff71"
+    "items/ubuntu2404-riscv64/vulns-truth.json": "6f20f9bd30541551bfe353fc7c49c052d62699987c6e6bd2c5c695a12531091e"
    },
    "unimportant_cves": 0
   }
  },
  "sources": {
   "com.ubuntu.jammy.cve.oval.xml.bz2": {
-   "sha256": "a3f200be6705a261ed7efb43e468ffd7a65eeda9f4eab8043be510f5ba5c7686",
-   "size": 15021628,
+   "sha256": "ccb520f1a7071a6df3c03b59d6df14e56d534fe653294e91e6eaa56f2d6afe5d",
+   "size": 15047670,
    "url": "https://security-metadata.canonical.com/oval/com.ubuntu.jammy.cve.oval.xml.bz2"
   },
   "com.ubuntu.noble.cve.oval.xml.bz2": {
-   "sha256": "e0207cfadcf3596ef31b85ec591acd8148e221396b8558c38271711dbe44ed36",
-   "size": 13306203,
+   "sha256": "ac7646427e61644748c5646206edc86f5d591991304cf764fb4629bc90c7a1ad",
+   "size": 13341430,
    "url": "https://security-metadata.canonical.com/oval/com.ubuntu.noble.cve.oval.xml.bz2"
   },
   "debian-tracker.json": {
-   "sha256": "72af9946710b8fc2e37cfb6d8ab892ea971d0db8649648c029c0b3b05721fcbf",
-   "size": 98390567,
+   "sha256": "ee47828ec2ca65d165ebe518609ee2a8bf7eacb1bfa6cc9ab51137a05b915858",
+   "size": 99165888,
    "url": "https://security-tracker.debian.org/tracker/data/json"
   },
   "ubuntu-all.zip": {
@@ -212,8 +212,8 @@
    "url": "https://osv-vulnerabilities.storage.googleapis.com/Ubuntu/all.zip"
   },
   "vex-all.tar.xz": {
-   "sha256": "31a71d380f2f375835704563e5b885c9b4ff96f0b36f6b8e17bca8e265b7f1fa",
-   "size": 87336156,
+   "sha256": "8dc94d4b1432b3352eb4737ed14d0e3d7e8ea5d137a104dffdece88b9030b761",
+   "size": 87497708,
    "url": "https://security-metadata.canonical.com/vex/vex-all.tar.xz"
   }
  }

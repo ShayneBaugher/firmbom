@@ -47,6 +47,8 @@ class ScanResult:
     errors: list[dict[str, Any]] = field(default_factory=list)
     timings: dict[str, Any] = field(default_factory=dict)
     images: list[dict[str, Any]] = field(default_factory=list)
+    # K5: {"distribution": {...}, "shipped": {source package: [source versions]}} from the known-file packs
+    distro_pack: dict[str, Any] = field(default_factory=dict)
     # {"summary": ..., "findings": [...], "database": ...} when matched against a vulnerability database
     vulnerabilities: dict[str, Any] | None = None
     # kernel configurations found in the image (enabled and not-set options), for kernel configuration VEX
@@ -79,7 +81,7 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
     """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
     from .applic.facts import from_doc
     from .vulns.db import meta, open_db
-    from .vulns.match import match_all, subjects_from_components
+    from .vulns.match import NOT_ASSESSED_REASONS, FeedLookup, match_all, not_assessed_rows, subjects_from_components
 
     con = open_db(vulndb)
     try:
@@ -90,11 +92,26 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
                           "root": {"properties": dict(res.root.properties)}, "dependencies": res.dependencies,
                           "components": [{"bom_ref": c.bom_ref, "files": list(c.files),
                                           "properties": dict(c.properties)} for c in assessed]})
+        # K5 only when the pack's release is the image's (os-release names it: same ID and VERSION_ID)
+        shipped = None
+        pack = getattr(res, "distro_pack", None) or {}  # a result built elsewhere may not carry one
+        dist = pack.get("distribution") or {}
+        if dist and osinfo.get("os_id") and str(osinfo["os_id"]).lower() == dist.get("namespace") and \
+                osinfo.get("os_version") == dist.get("version"):
+            shipped = {k: set(v) for k, v in pack["shipped"].items()}
+        plans: dict[str, str] = {}
         out = match_all(con, subs, kernel_configs=res.kernel_configs, vex=vex, applicability=applicability,
-                        facts=facts, trust_configured=trust_configured, **osinfo)
+                        facts=facts, trust_configured=trust_configured, distro_shipped=shipped, plans=plans,
+                        **osinfo)
         out["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
+        # V3: every component is either assessed (its plan is in ``plans``) or listed here with one reason; the feed
+        # lookup reads the database, so the rows are made before it is closed
+        rows = not_assessed_rows(res.components, plans, FeedLookup(con))
     finally:
         con.close()
+    out["not_assessed"] = rows
+    counts = {r: sum(1 for x in rows if x["reason"] == r) for r in NOT_ASSESSED_REASONS}
+    out["summary"]["not_assessed"] = {r: n for r, n in counts.items() if n}
     res.vulnerabilities = out
     return out
 
@@ -645,9 +662,12 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
          openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
-         analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None) -> ScanResult:
+         analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None,
+         code_packs: list[Path] | None = None, no_code_pack: bool = False, pack_dir: Path | None = None,
+         no_packs: bool = False, known_paths: list[Path] | None = None) -> ScanResult:
     """``known_files``: a ``firmbom-known-files/1`` mapping; ``known_packs``: ``kbpack.Pack`` objects, asked
-    only for this image's keys and merged after ``known_files`` in the order given."""
+    only for this image's keys and merged after ``known_files`` in the order given. ``pack_dir``/``no_packs``: the
+    installed pack store (packs.select_for_scan), merged after both."""
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -655,6 +675,8 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     t_extract = time.monotonic() - t0
     view = ScanView(tree)
     facts = FactCache(view)
+    facts.code_packs = list(code_packs or [])
+    facts.no_code_pack = bool(no_code_pack)
     errors: list[dict[str, Any]] = list(tree.stats.errors)
     timings: dict[str, float] = {}
     cands = run_all(view, facts, errors, timings)
@@ -676,6 +698,21 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
             combined = part if combined is None else kb_merge(combined, part)
         known_files = combined
         timings["known_packs"] = round(time.monotonic() - t_kb, 3)
+    # K6: the installed known-file packs that describe this image, merged with the --known-files databases given
+    # (known_paths names those files, for the record). The selection is recorded in info["packs"].
+    from . import packs as pack_store
+    pack_info, pack_paths = pack_store.select_for_scan(
+        view, lambda n: (facts.elf(n) or {}).get("arch") or "", pack_dir or pack_store.default_dir(),
+        no_packs=no_packs, explicit=known_paths or [])
+    if pack_paths:
+        from .known_files import load as kb_load, merge as kb_merge
+        for pp in pack_paths:
+            try:
+                doc = kb_load(pp)
+            except (OSError, ValueError) as exc:
+                errors.append({"where": "pack store", "error": str(exc)[:500]})
+                continue
+            known_files = doc if known_files is None else kb_merge(known_files, doc)
     if known_files:
         from .known_files import candidates as known_candidates
         bids = None
@@ -761,6 +798,10 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     info["leads"] = sum(1 for c in comps if is_lead(c))
     info["leads_not_assessed"] = info["leads"]
     info.update(analyst_info)
+    info["packs"] = pack_info  # K6: the packs used and skipped, by name, kind, version and sha256 (never a path)
+    # optional capabilities that were not available (e.g. Capstone for code-level matching) say so here
+    if facts.optional_capabilities:
+        info["optional_capabilities"] = dict(sorted(facts.optional_capabilities.items()))
     if deep_extract:
         recovered = set()
         payloads = 0
@@ -801,6 +842,11 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     except Exception as e:  # noqa: BLE001 - recorded: the scan goes on, and it is partial
         log.exception("identification coverage failed")
         res.errors.append({"where": "identification coverage", "error": f"{type(e).__name__}: {e}"[:500]})
+    # K5: the release the known-file packs describe and the source versions they ship (not written to the outputs)
+    if known_files and known_files.get("distribution"):
+        from .known_files import shipped_index
+        res.distro_pack = {"distribution": dict(known_files["distribution"]),
+                           "shipped": {k: sorted(v) for k, v in shipped_index(known_files).items()}}
     # Wall-clock figures vary run to run; they stay out of the documents unless asked for (--timings).
     from .credentials import overview as credentials_overview
     from .secrets import overview as secrets_overview
@@ -825,7 +871,7 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
             log.exception("%s overview failed", name)
             res.errors.append({"where": f"{name} overview", "error": f"{type(e).__name__}: {e}"[:500]})
     res.timings = {"seconds_extract": round(t_extract, 1), "seconds_total": round(time.monotonic() - t0, 1),
-                   "detector_seconds": timings}
+                   "detector_seconds": timings, **facts.timing}
     reasons = completeness(res)
     res.info["scan_status"] = "partial" if reasons else "complete"
     if reasons:
@@ -895,8 +941,11 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
     if "cyclonedx" in formats:
         p = outdir / "sbom.cdx.json"
         vulns = res.vulnerabilities["findings"] if res.vulnerabilities else None
+        not_assessed = {r["component"]: r["reason"] for r in (res.vulnerabilities or {}).get("not_assessed", [])}
         p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns,
-                                             spec_version=cdx_version, exposure=exposure), indent=1), encoding="utf-8")
+                                             spec_version=cdx_version, exposure=exposure,
+                                             not_assessed=not_assessed or None, packs=res.info.get("packs")),
+                                   indent=1), encoding="utf-8")
         written["cyclonedx"] = p
     if "spdx" in formats:
         p = outdir / "sbom.spdx.json"

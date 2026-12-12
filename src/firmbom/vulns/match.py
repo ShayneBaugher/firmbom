@@ -21,9 +21,10 @@ import re
 import sqlite3
 from dataclasses import dataclass, field
 from functools import cmp_to_key, lru_cache
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from ..vex_io import norm_hashes
+from . import product_map
 from .versions import cmp_generic, comparator
 
 _LANG_ECO = {"pypi": "PyPI", "npm": "npm", "golang": "Go", "cargo": "crates.io", "maven": "Maven",
@@ -75,6 +76,9 @@ class Finding:
     priority: int | None = None
     # an unversioned component matched on every release its fingerprint allows (version is then ""), oldest first
     candidate_versions: list[str] = field(default_factory=list)
+    # V2/K5: a distribution's package matched on the release's candidate versions: "affected" when every candidate
+    # has the CVE, "possibly_affected" when only some do (update level unknown); None for a single known version
+    tier: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         d = {k: v for k, v in self.__dict__.items() if v not in (None, "", [], False)}
@@ -99,6 +103,14 @@ class Subject:
     # the component's hashes as {algorithm: hex} (vex_io.norm_hashes); a VEX statement that names hashes is compared
     hashes: dict[str, str] | None = None
     changelog_cves: frozenset[str] = frozenset()  # CVEs the package's own changelog says it fixed
+    # the versions a distribution's package recorded by its files (firmbom:recorded_versions, contradicted builds)
+    recorded_versions: tuple[str, ...] = ()
+    # K5: (ecosystem, source package) when the component is the distribution's build with an unknown update level;
+    # its possible_versions are then the source versions the release ships with its upstream version
+    distro_inferred: tuple[str, str] | None = None
+    # the component came from a package database (a source package or a package-db evidence method): the gate the
+    # reviewed product map follows too (compose._cpe_by_name); a file-named grouping is not judged by a name map
+    package_db: bool = False
 
 
 def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] | None:
@@ -463,6 +475,11 @@ class Matcher:
                     src = src.split()[0] if src.split() else ""
                     sver = sver.strip() or None
                 return "osv", ("osv", distro_eco, src or name, sver or version)
+            if t == "deb" and distro_eco and not version and subj.possible_versions and \
+                    distro_eco.split(":")[0].lower() == ns.lower():
+                # V2: a distribution's package with no single version is judged by its tracker on the candidates
+                return "osv_candidates", ("osv_candidates", distro_eco, subj.source_package or name,
+                                          tuple(subj.possible_versions))
             eco = _LANG_ECO.get(t)
             if eco and eco in self.ecosystems:
                 if not version:
@@ -473,6 +490,16 @@ class Matcher:
                 elif t in ("golang", "npm", "composer") and ns:
                     full = f"{ns}/{name}"
                 return "osv", ("osv", eco, full, version)
+        if subj.distro_inferred and subj.possible_versions:
+            # K5: the distribution's build, update level unknown: its tracker decides, never NVD ranges by upstream
+            eco, src = subj.distro_inferred
+            return "osv_candidates", ("osv_candidates", eco, src, tuple(subj.possible_versions))
+        if subj.version and subj.package_db:
+            # V1: a package-database component the reviewed product map gives a distribution source package is judged
+            # by its own distribution's tracker, before any NVD match by upstream version (false positives there)
+            src = product_map.distro_source_for(subj.name)
+            if src and distro_eco and distro_eco.split(":")[0].lower() == src[0]:
+                return "osv", ("osv", distro_eco, src[1], subj.version)
         nk = _nvd_key(subj)
         if nk is not None:
             if nk[3]:
@@ -480,6 +507,11 @@ class Matcher:
             if subj.possible_versions:
                 return "candidates", ("candidates", nk[1], nk[2], subj.possible_versions)
             return "unversioned", None
+        if subj.version and subj.package_db:
+            # V1: a package-database component the reviewed product map gives an OSV package is judged by that ecosystem
+            osv = product_map.osv_for(subj.name)
+            if osv and osv[0] in self.ecosystems:
+                return "osv", ("osv", osv[0], osv[1], subj.version)
         return ("unversioned" if not subj.version else "unmatched"), None
 
     def candidates(self, subj: Subject, vendor: str, product: str, versions: tuple[str, ...],
@@ -538,9 +570,38 @@ class Matcher:
             ids.add(rid)
         return ids
 
+    def osv_candidates(self, subj: Subject, ecosystem: str, name: str, versions: tuple[str, ...]) -> list[Finding]:
+        """A distribution's package whose release is one of ``versions`` (source versions): the tracker's advisories
+        for each candidate. A CVE every candidate has is "affected" (fixed in none of them, or above the highest);
+        one only some have is "possibly_affected" (the fix lies inside the candidate range: update level unknown).
+        A CVE fixed at or below the lowest candidate is in no candidate's list, so it is not reported."""
+        cmp = comparator(ecosystem)
+        ordered = sorted(set(versions), key=cmp_to_key(cmp))
+        per = [{f.id: f for f in self.osv(subj, ecosystem, name, v)} for v in ordered]
+        union = set().union(*per) if per else set()
+        common = set(per[0]).intersection(*per[1:]) if per else set()
+        shown = ", ".join(ordered) if len(ordered) <= 6 else f"{ordered[0]} … {ordered[-1]} ({len(ordered)} versions)"
+        out = []
+        for cid in sorted(union):
+            newest = next(p[cid] for p in reversed(per) if cid in p)  # the newest candidate that has it
+            newest.version = ""
+            newest.candidate_versions = list(ordered)
+            newest.tier = "affected" if cid in common else "possibly_affected"
+            if newest.tier == "affected":
+                newest.basis = (f"{ecosystem} advisory for {name}: affects every candidate ({shown}); "
+                                f"{newest.basis}").strip()
+            else:
+                have = [v for v, p in zip(ordered, per) if cid in p]
+                newest.basis = (f"{ecosystem} advisory for {name}: affects {', '.join(have)} of the candidates "
+                                f"({shown}); the update level is unknown: possibly affected. {newest.basis}").strip()
+            out.append(newest)
+        return out
+
     def lookup(self, key: tuple, subj: Subject) -> list[Finding]:
         if key[0] == "candidates":
             return self.candidates(subj, key[1], key[2], key[3])
+        if key[0] == "osv_candidates":
+            return self.osv_candidates(subj, key[1], key[2], key[3])
         if key[0] == "osv":
             found = self.osv(subj, key[1], key[2], key[3])
             if key[1].startswith("Alpine:"):
@@ -1107,12 +1168,17 @@ def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[
                 os_id, os_ver = distro
         if get("type") == "cryptographic-asset":
             continue
+        methods = [(e.get("method") if isinstance(e, dict) else getattr(e, "method", None)) or ""
+                   for e in (get("evidence") or [])]
         subs.append(Subject(ref=get("bom_ref"), name=get("name"), version=get("version"), purl=get("purl"),
                             cpe=get("cpe"), source_package=props.get("firmbom:source_package"),
                             upstream_version=props.get("firmbom:upstream_version"), image=image,
                             possible_versions=_possible_versions(props.get("firmbom:possible_versions")),
                             hashes=norm_hashes(get("hashes")) or None,
-                            changelog_cves=frozenset((props.get("firmbom:changelog_cves") or "").split())))
+                            changelog_cves=frozenset((props.get("firmbom:changelog_cves") or "").split()),
+                            recorded_versions=_csv(props.get("firmbom:recorded_versions")),
+                            package_db=bool(props.get("firmbom:source_package")) or
+                            any(str(m).startswith("package-db:") for m in methods)))
     return subs, {"os_id": os_id, "os_version": os_ver, "distributions": distributions}
 
 
@@ -1137,9 +1203,14 @@ def _purl_distro(subjects: Iterable[Subject]) -> tuple[str | None, str | None]:
 def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | None = None,
               os_version: str | None = None, kernel_configs: list[dict] | None = None,
               vex: list[dict] | None = None, distributions: dict | None = None, applicability: str = "standard",
-              facts: Any = None, trust_configured: bool = False) -> dict[str, Any]:
+              facts: Any = None, trust_configured: bool = False,
+              distro_shipped: dict[str, set[str]] | None = None,
+              plans: dict[str, str] | None = None) -> dict[str, Any]:
     """``applicability`` picks the checks that may rule a finding out (firmbom.applic.MODES); ``facts`` is what
-    the scan recorded for them (firmbom.applic.Facts; built from ``kernel_configs`` when absent)."""
+    the scan recorded for them (firmbom.applic.Facts; built from ``kernel_configs`` when absent).
+    ``distro_shipped``: source package -> the source versions the identified release ships (K5, see
+    infer_distribution); None when the release's package set is not known. ``plans``: when given, filled with
+    each subject's match plan (component bom-ref -> how it was matched, see Matcher.plan)."""
     from .. import applic
     from .vex import apply_vex, suppressed
 
@@ -1158,11 +1229,18 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     stats = {"components": 0, "matched_osv": 0, "matched_nvd": 0, "unversioned": 0, "not_covered": 0}
     groups: dict[tuple, list[Subject]] = {}
     versionless: dict[str, Subject] = {}  # W6: no release established, so no affected finding (see needs_version)
+    if distro_shipped:
+        stats["distro_inferred"] = infer_distribution(subjects, distro_shipped,
+                                                      lambda s: image_ecosystems.get(s.image, eco))
     for s in subjects:
         stats["components"] += 1
         how, key = m.plan(s, image_ecosystems.get(s.image, eco))
+        if plans is not None:
+            plans[s.ref] = how
         if how == "osv":
             stats["matched_osv"] += 1
+        elif how == "osv_candidates":
+            stats["matched_distro_candidates"] = stats.get("matched_distro_candidates", 0) + 1
         elif how == "nvd":
             stats["matched_nvd"] += 1
         elif how == "candidates":
@@ -1249,6 +1327,57 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     return out
 
 
+def upstream_of(version: str) -> str:
+    """The upstream part of a distribution version: no epoch, no Debian or Ubuntu revision (2.35-0ubuntu3.18 -> 2.35)."""
+    v = version.split(":", 1)[1] if ":" in version else version
+    return v.rsplit("-", 1)[0] if "-" in v else v
+
+
+def infer_distribution(subjects: list[Subject], shipped: dict[str, set[str]], eco_of: Callable[[Subject], str | None]) -> int:
+    """K5: a component the identified release can explain, with no hash of its own, gets the release's candidates.
+
+    ``shipped`` maps a source package to the source versions the release ships (the known-file pack of the release).
+    A generic component whose project name is such a source package, and whose upstream version equals the upstream
+    part of a shipped version, is that package's build with an unknown update level: its possible_versions are the
+    shipped versions with that upstream version, and its distro_inferred is (ecosystem, source package). A distribution
+    component with no single version gets the shipped versions of its source package, narrowed to the upstream
+    versions its recorded files name when the pack records them. Returns how many components were inferred."""
+    n = 0
+    for s in subjects:
+        eco = eco_of(s)
+        if not eco or s.distro_inferred:
+            continue
+        p = _purl_parts(s.purl) if s.purl else None
+        ptype = p[0] if p else None
+        if ptype in (None, "generic") and s.version and not s.possible_versions:
+            src = s.name.lower()
+            if src not in shipped:
+                continue
+            cands = _ordered((v for v in shipped[src] if upstream_of(v) == s.version), eco)
+            if cands:
+                s.possible_versions, s.distro_inferred = cands, (eco, src)
+                n += 1
+        elif ptype == "deb" and not s.version and not s.possible_versions:
+            src = (s.source_package or (p[2] if p else s.name)).lower()
+            if src not in shipped:
+                continue
+            ups = {upstream_of(v) for v in s.recorded_versions}
+            cands = _ordered((v for v in shipped[src] if not ups or upstream_of(v) in ups), eco)
+            if cands:
+                s.possible_versions, s.distro_inferred = cands, (eco, src)
+                n += 1
+    return n
+
+
+def _ordered(versions: Iterable[str], eco: str) -> tuple[str, ...]:
+    """The versions in the ecosystem's version order, oldest first."""
+    return tuple(sorted(set(versions), key=cmp_to_key(comparator(eco))))
+
+
+def _csv(raw: str | None) -> tuple[str, ...]:
+    return tuple(x.strip() for x in (raw or "").split(",") if x.strip())
+
+
 _DECIDES = ("a version string, a package-database record or a known-file match in the component's own files")
 
 
@@ -1288,8 +1417,8 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
     out = []
     for ref, fs in by.items():
         ids = {f.id for f in fs}
-        key = cmp_to_key(comparator(fs[0].source))
-        fixes = sorted({f.fixed for f in fs if f.fixed}, key=key)
+        cmp = comparator(fs[0].source)
+        fixes = sorted({f.fixed for f in fs if f.fixed}, key=cmp_to_key(cmp))
         unfixed = len(ids - {f.id for f in fs if f.fixed})
         # the release branch the component is on (5.10 for 5.10.110): its newest listed fix is the upgrade that
         # stays on the branch; CVEs fixed only on a later branch are counted apart
@@ -1303,10 +1432,16 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
         pn, ln = (re.sub(r"[^a-z0-9]", "", (x or "").lower()) for x in (proj, label))
         if pn and ln and pn not in ln and ln not in pn:  # "linux" for linux_kernel stays
             label = f"{proj} ({label}" + (f" and {len(shared) - 1} more" if len(shared) > 1 else "") + ")"
+        upgrade = (branch or fixes or [None])[-1]
+        # the distinct CVEs that upgrading to the target fixes (a fix at or below it, by the same comparator)
+        clears = len({f.id for f in fs if f.fixed and upgrade and cmp(f.fixed, upgrade) <= 0}) if upgrade else 0
+        # the target is a distribution's package when the findings come from a distribution tracker
+        fix_kind = "distribution_update" if any(f.source.split(":")[0] in _DISTRO_SOURCES for f in fs) \
+            else "upstream_release"
         row = {"component": ref, "name": fs[0].name, "label": label, "version": fs[0].version,
                "vulnerabilities": len(ids),
                **{k: v for k, v in sev.items() if v}, "known_exploited": len({f.id for f in fs if f.kev}),
-               "upgrade_to": (branch or fixes or [None])[-1], "without_fix": unfixed}
+               "upgrade_to": upgrade, "without_fix": unfixed, "clears": clears, "fix_kind": fix_kind}
         if branch:
             row["newer_branch_only"] = len({f.id for f in fs if f.fixed and not f.fixed.startswith(m.group(1) + ".")})
         out.append(row)
@@ -1329,3 +1464,201 @@ def changelog_vex(findings: list[Finding], subjects: list[Subject]) -> int:
                           "source": "package-changelog"}
             n += 1
     return n
+
+
+# V3: why a component got no vulnerability assessment. The first reason that holds, in this order, is reported:
+# a lead names a file or grouping, not an identity; a cryptographic asset is not software; an unattributed
+# grouping has no owner; a component without a version cannot be matched; a proprietary component has no identity
+# the public databases are keyed by; a name the reviewed product map lists as unmappable (V1) has none either;
+# a name the map lists with an identity that this image's distribution does not cover (V1) has no database for it
+# here ("reviewed_no_feed"); any other has no CPE and no purl the database is keyed by, and no reviewed mapping yet
+# ("no_vulnerability_identity" means not reviewed yet).
+NOT_ASSESSED_REASONS = ("lead", "cryptographic_asset", "unattributed", "no_version", "proprietary", "unmappable",
+                        "reviewed_no_feed", "covered_by_kernel", "covered_by_sdk", "no_feed_entry",
+                        "ambiguous_name", "no_vulnerability_identity")
+DETAIL_CANDIDATES = 5  # the candidate vendor:product pairs an ambiguous_name row lists at most
+_ASSESSED_HOW = frozenset({"osv", "osv_candidates", "nvd", "candidates"})
+
+
+def _field(c: Any, key: str) -> Any:
+    return c.get(key) if isinstance(c, dict) else getattr(c, key, None)
+
+
+def _feed_keys(name: str | None) -> list[str]:
+    """The spellings of a component name and its aliases searched in the vulnerability database: lower case, with
+    "-" and "_" exchanged, with the separators removed, and each without a "lib" prefix."""
+    n = (name or "").strip().lower()
+    keys = {n, n.replace("-", "_"), n.replace("_", "-"), re.sub(r"[^a-z0-9+]", "", n)}
+    keys |= {re.sub(r"^lib(?=[a-z0-9]{2})", "", k) for k in list(keys)}
+    return sorted(k for k in keys if k)
+
+
+class FeedLookup:
+    """Whether the vulnerability database names a component's name or aliases at all: a CPE product, an OSV package
+    or a distribution source package. Only indexed lookups (cpe(product), osv(ecosystem, name)); cached per name."""
+
+    def __init__(self, con: sqlite3.Connection):
+        self.con = con
+        self._cache: dict[str, bool] = {}
+        self._ready = False
+
+    def _setup(self) -> None:
+        """The tables, the OSV ecosystems and the build date: read on the first lookup, not at construction."""
+        con = self.con
+        self.tables = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+        self.ecosystems = sorted(r[0] for r in con.execute("SELECT DISTINCT ecosystem FROM osv")) \
+            if "osv" in self.tables else []
+        row = con.execute("SELECT value FROM meta WHERE key='nvd:nvd-CVE-all.json.xz'").fetchone()
+        self.build = row[0] if row else "unknown"
+        self._ready = True
+
+    def found(self, name: str | None) -> bool:
+        if not name:
+            return True  # nothing to search: no claim that the database lacks it
+        if not self._ready:
+            self._setup()
+        if name not in self._cache:
+            keys = _feed_keys(name)
+            ph = ",".join("?" * len(keys))
+            hit = "cpe" in self.tables and self.con.execute(
+                f"SELECT 1 FROM cpe WHERE product IN ({ph}) LIMIT 1", keys).fetchone() is not None
+            if not hit and self.ecosystems:
+                eph = ",".join("?" * len(self.ecosystems))
+                hit = self.con.execute(f"SELECT 1 FROM osv WHERE ecosystem IN ({eph}) AND name IN ({ph}) LIMIT 1",
+                                       [*self.ecosystems, *keys]).fetchone() is not None
+            self._cache[name] = hit
+        return self._cache[name]
+
+    def candidates(self, name: str | None) -> list[tuple[str, str]]:
+        """The (vendor, product) CPE pairs the database names with this name or an alias, sorted. Empty when none."""
+        if not name or "cpe" not in self._tables_or_setup():
+            return []
+        key = ("cand", name)
+        if key not in self._cache:
+            keys = _feed_keys(name)
+            ph = ",".join("?" * len(keys))
+            rows = self.con.execute(f"SELECT DISTINCT vendor, product FROM cpe WHERE product IN ({ph})", keys).fetchall()
+            self._cache[key] = sorted((v, p) for v, p in rows if v and p)
+        return self._cache[key]
+
+    def _tables_or_setup(self) -> set[str]:
+        if not self._ready:
+            self._setup()
+        return self.tables
+
+    def describe(self, name: str | None) -> str:
+        if not self._ready:
+            self._setup()
+        return (f"searched the vulnerability database (NVD data {self.build}) for the names {', '.join(_feed_keys(name))}: "
+                f"no CPE product, OSV package or distribution source package of any of them")
+
+
+def _is_kernel(c: Any) -> bool:
+    """The image's Linux kernel component (its CPE is linux:linux_kernel)."""
+    return "linux:linux_kernel" in str(_field(c, "cpe") or "")
+
+
+def _is_kernel_module(c: Any) -> bool:
+    """A module of the kernel, found in the image (firmbom:kernel_module, set by the kernel module detector)."""
+    return bool((_field(c, "properties") or {}).get("firmbom:kernel_module"))
+
+
+def _is_sdk(c: Any) -> bool:
+    """An SDK or RTOS framework component (type "framework": ESP-IDF, Zephyr)."""
+    return _field(c, "type") == "framework"
+
+
+def _is_sdk_module(c: Any) -> bool:
+    """A component of an SDK, released with the SDK's release (firmbom:host_release says which)."""
+    return bool((_field(c, "properties") or {}).get("firmbom:host_release"))
+
+
+def not_assessed_reason(c: Any, how: str | None, feed: FeedLookup | None = None) -> str | None:
+    """The reason a component (model object or scan.json dict) was not assessed, given its match plan ``how``
+    (None when it had none: a lead or a cryptographic asset); None when it was assessed, whatever it found. ``feed``
+    (a FeedLookup) tells a name the vulnerability database has no entry for; without it that is not known."""
+    from ..tiers import is_lead
+
+    if how in _ASSESSED_HOW:
+        return None
+    if is_lead(c):
+        return "lead"
+    if _field(c, "type") == "cryptographic-asset":
+        return "cryptographic_asset"
+    if str(((_field(c, "properties") or {}).get("firmbom:origin_basis")) or "").startswith("unattributed"):
+        return "unattributed"
+    if how == "unversioned":
+        return "no_version"
+    if _field(c, "origin") == "proprietary":
+        return "proprietary"
+    name = _field(c, "name")
+    if product_map.unmappable_reason(name):
+        return "unmappable"
+    if product_map.is_mapped(name):
+        return "reviewed_no_feed"
+    if feed is not None and not feed.found(name):
+        return "no_feed_entry"
+    if feed is not None and feed.candidates(name) and not _tied(c, feed.candidates(name)):
+        return "ambiguous_name"
+    return "no_vulnerability_identity"
+
+
+def _norm_vendor(s: str | None) -> str:
+    return re.sub(r"[^a-z0-9]", "", (s or "").lower())
+
+
+def _tied(c: Any, candidates: list[tuple[str, str]]) -> bool:
+    """True when the component's own metadata names one of the candidates' vendors: its supplier, its purl
+    namespace, or the vendor of its own CPE. Only then could a candidate be its identity (none is taken here)."""
+    vendors = {_norm_vendor(v) for v, _p in candidates}
+    # a supplier is compared word by word ("Espressif Systems" names the vendor "espressif")
+    words = set(re.findall(r"[a-z0-9]+", str(_field(c, "supplier") or "").lower()))
+    if _field(c, "purl"):
+        parts = _purl_parts(_field(c, "purl"))
+        if parts and parts[1]:
+            words |= set(re.findall(r"[a-z0-9]+", parts[1].lower()))
+    cpe_parts = re.split(r"(?<!\\):", str(_field(c, "cpe") or ""))
+    if len(cpe_parts) >= 5 and cpe_parts[3]:
+        words.add(_norm_vendor(cpe_parts[3]))
+    return any(v in words for v in vendors if v)
+
+
+def not_assessed_rows(components: Iterable[Any], plans: dict[str, str],
+                      feed: FeedLookup | None = None) -> list[dict[str, Any]]:
+    """One row per component that got no vulnerability assessment (see NOT_ASSESSED_REASONS), by name then bom-ref.
+    Every component of a scan is in exactly one of: these rows, or assessed (its plan is in ``plans``).
+    A kernel module is covered_by_kernel when the image's kernel component is assessed, and a module of an SDK is
+    covered_by_sdk when the SDK component is assessed: the release they ship with is judged there, not per module."""
+    comps = list(components)
+    assessed = [c for c in comps if plans.get(_field(c, "bom_ref")) in _ASSESSED_HOW]
+    kernel_up = any(_is_kernel(c) for c in assessed)
+    sdk_up = any(_is_sdk(c) for c in assessed)
+    rows = []
+    for c in comps:
+        ref = _field(c, "bom_ref")
+        reason = not_assessed_reason(c, plans.get(ref), feed)
+        if reason in ("no_vulnerability_identity", "no_feed_entry"):
+            if kernel_up and _is_kernel_module(c):
+                reason = "covered_by_kernel"
+            elif sdk_up and _is_sdk_module(c):
+                reason = "covered_by_sdk"
+        if reason:
+            name = _field(c, "name")
+            row = {"component": ref, "name": name, "version": _field(c, "version"), "reason": reason}
+            if reason == "unmappable":
+                row["detail"] = product_map.unmappable_reason(name)
+            elif reason == "no_feed_entry" and feed is not None:
+                row["detail"] = feed.describe(name)
+            elif reason == "covered_by_kernel":
+                row["detail"] = "a kernel module; the image's linux_kernel component is assessed"
+            elif reason == "covered_by_sdk":
+                row["detail"] = "a component of an SDK released with the image; the SDK component is assessed"
+            elif reason == "ambiguous_name" and feed is not None:
+                cands = feed.candidates(name)
+                shown = ", ".join(f"{v}:{p}" for v, p in cands[:DETAIL_CANDIDATES])
+                more = f" (+{len(cands) - DETAIL_CANDIDATES} more)" if len(cands) > DETAIL_CANDIDATES else ""
+                row["detail"] = (f"the name matches {len(cands)} vulndb CPE product(s): {shown}{more}; the component's "
+                                 f"supplier, purl namespace and CPE vendor tie it to none of them, so none is taken")
+            rows.append(row)
+    rows.sort(key=lambda r: (r["name"] or "", r["component"] or ""))
+    return rows

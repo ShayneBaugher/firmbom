@@ -99,7 +99,7 @@ def build(result, db: dict[str, Any] | None = None) -> dict[str, Any]:
     return db
 
 
-PACKAGE_SUFFIXES = (".deb", ".udeb", ".ipk", ".opk")
+PACKAGE_SUFFIXES = (".deb", ".udeb", ".ipk", ".opk", ".apk")
 _CODE_MAGIC = (b"\x7fELF", b"#!", b"MZ", b"!<arch>\n", b"dex\n", b"\xca\xfe\xba\xbe", b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf",
                b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe")
 
@@ -427,6 +427,8 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
     from .analyze.detectors._util import parse_paragraphs
 
     path = Path(path)
+    if path.name.lower().endswith(".apk"):
+        return learn_apk(path, db)
     ptype = "deb" if path.name.lower().endswith((".deb", ".udeb")) else "opkg"
     parts = _parts(path)
 
@@ -573,47 +575,60 @@ def _pkginfo(text: str) -> dict[str, str]:
     return out
 
 
+def _apk_entry(info: dict[str, str], namespace: str = "alpine") -> dict[str, str] | None:
+    """The package and version an Alpine .PKGINFO names (``pkgname``, ``pkgver``, ``origin``, ``arch``)."""
+    if not (info.get("pkgname") and info.get("pkgver")):
+        return None
+    entry = {"name": info["pkgname"], "version": info["pkgver"], "type": "apk", "namespace": namespace}
+    origin = info.get("origin", "")
+    if origin and origin != info["pkgname"]:
+        entry["source"] = origin
+    if info.get("arch"):
+        entry["arch"] = info["arch"]
+    return entry
+
+
 def learn_apk(path: Path, db: dict[str, Any], namespace: str = "alpine") -> int:
-    """Record the code files of one Alpine .apk (v2: concatenated gzip'd tar segments) for the package its
-    .PKGINFO names; the number of code files read. ValueError when it is not a readable .apk."""
-    import gzip as _gz
+    """Record the code files of one Alpine .apk (apk-tools 2: gzip members whose tar stream starts with
+    ``.PKGINFO``, which names the package and version) for that package. Read as a stream, like
+    :func:`learn_package`; the number of code files read. ValueError when the file is not gzip or has no .PKGINFO
+    before its files."""
+    import gzip
     import hashlib
     import tarfile
 
     path = Path(path)
-    entry: dict[str, str] | None = None
-    learned = 0
     files = db["files"]
     build_ids = db.setdefault("build_ids", {})
     links = db.setdefault("links", {})
-    # gzip reads concatenated members as one stream, and the segments' tars (without end blocks) read as one tar:
-    # signature files, then .PKGINFO, then the payload
-    with _gz.open(path, "rb") as raw, tarfile.open(fileobj=raw, mode="r|", tarinfo=_capped_tarinfo()) as tf:
+    entry: dict[str, str] | None = None
+    learned = 0
+    # gzip reads concatenated members as one stream; the segments' tars read as one tar (ignore_zeros: a segment
+    # may end with end blocks): signature files, then .PKGINFO, then the payload
+    with gzip.open(path, "rb") as g, tarfile.open(fileobj=g, mode="r|", ignore_zeros=True,
+                                                  tarinfo=_capped_tarinfo()) as tf:
         for m in _walk(tf):
             name = _member_name(m.name)
-            if name.startswith(".SIGN.") or (name.startswith(".") and name != ".PKGINFO" and "/" not in name):
-                continue
             if name == ".PKGINFO":
-                info = _pkginfo(tf.extractfile(m).read(1 << 20).decode("utf-8", "replace"))
-                if not (info.get("pkgname") and info.get("pkgver")):
+                entry = _apk_entry(_pkginfo(tf.extractfile(m).read(1 << 20).decode("utf-8", "replace")), namespace)
+                if entry is None:
                     raise ValueError(".PKGINFO names no pkgname and pkgver")
-                entry = {"name": info["pkgname"], "version": info["pkgver"], "type": "apk", "namespace": namespace}
-                if info.get("origin") and info["origin"] != info["pkgname"]:
-                    entry["source"] = info["origin"]
-                if info.get("arch"):
-                    entry["arch"] = info["arch"]
                 continue
+            if name.split("/", 1)[0].startswith("."):
+                continue  # the signature segment (.SIGN.*) and package scripts (.pre-install): not package files
             if entry is None:
-                raise ValueError("payload before .PKGINFO: not an .apk (v2)")
+                raise ValueError("no .PKGINFO before the files of the package: not an .apk (v2)")
+            if m.isdir():
+                continue
             stamped = dict(entry, mtime=int(m.mtime)) if m.mtime > 0 else entry
             if m.issym():
-                _add(links, link_key(m.name, m.linkname), stamped)
+                _add(links, link_key(name, m.linkname), stamped)
                 continue
             if not m.isfile() or m.size < MIN_SCRIPT_SIZE:
                 continue
             fh = tf.extractfile(m)
             head = fh.read(8)
-            if not is_code(m.name, m.size, head=head):
+            if not is_code(name, m.size, head=head):
                 continue
             h = hashlib.sha256(head)
             first = b""
@@ -621,17 +636,15 @@ def learn_apk(path: Path, db: dict[str, Any], namespace: str = "alpine") -> int:
                 if not first:
                     first = chunk
                 h.update(chunk)
-            _add(files, h.hexdigest(), stamped, m.name.rsplit("/", 1)[-1])
+            _add(files, h.hexdigest(), stamped, name.rsplit("/", 1)[-1])
             if head.startswith(b"\x7fELF"):
                 bid = elf_build_id(head + first)
                 if bid:
                     _add(build_ids, bid, entry)
             learned += 1
     if entry is None:
-        raise ValueError("no .PKGINFO: not an .apk (v2)")
+        raise ValueError("no .PKGINFO in the package: not an .apk (v2)")
     return learned
-
-
 _BUILD_ID = re.compile(r"[0-9a-f]{16,128}")
 _DEBUG_PATH = re.compile(r"/usr/lib/debug/\.build-id/([0-9a-f]{2})/([0-9a-f]{14,126})\.debug$")
 # the GNU build-ID note: namesz 4, descsz, type NT_GNU_BUILD_ID (3), "GNU\0" (little- or big-endian)
@@ -739,7 +752,27 @@ def merge(db: dict[str, Any], other: dict[str, Any]) -> dict[str, Any]:
                 continue
             for alt in entry["alternatives"] if "alternatives" in entry else [entry]:
                 _add(db.setdefault(part, {}), key, alt)
+    _merge_distribution(db, other)
     return db
+
+
+def _merge_distribution(db: dict[str, Any], other: dict[str, Any]) -> None:
+    """The release the merged database describes (K5): the one its parts state, when they state the same release
+    (a part that states none adds packages of no stated release and changes nothing). Parts of two releases
+    describe no single release: the record becomes ``{"mixed": True}`` and stays so. Architectures that differ
+    leave the architecture empty."""
+    od = other.get("distribution")
+    cur = db.get("distribution")
+    if not od or (cur and cur.get("mixed")):
+        return
+    if od.get("mixed"):
+        db["distribution"] = {"mixed": True}
+    elif not cur:
+        db["distribution"] = dict(od)
+    elif any(cur.get(k) != od.get(k) for k in ("namespace", "release", "version")):
+        db["distribution"] = {"mixed": True}
+    elif cur.get("arch") != od.get("arch"):
+        db["distribution"] = {**cur, "arch": ""}
 
 
 def save(path: Path, db: dict[str, Any]) -> None:
@@ -747,7 +780,30 @@ def save(path: Path, db: dict[str, Any]) -> None:
     for part in ("links", "build_ids"):
         if db.get(part):
             doc[part] = {k: db[part][k] for k in sorted(db[part])}
+    if db.get("distribution"):
+        # which release the packages are (K5): {"namespace", "release", "version", "arch"}; a pack has one
+        doc["distribution"] = db["distribution"]
     Path(path).write_text(json.dumps(doc, indent=0, sort_keys=True), encoding="utf-8", newline="\n")
+
+
+def shipped_index(db: dict[str, Any]) -> dict[str, set[str]]:
+    """Source package -> the source versions the database's packages were built as (K5: what a release ships).
+
+    A record names its source package by ``source`` (the binary name when it has none) and its source version by
+    ``source_version`` (its own version when that is absent). Ambiguous entries carry no record and count for nothing."""
+    out: dict[str, set[str]] = {}
+    for part in ("files", "links", "build_ids"):
+        for entry in (db.get(part) or {}).values():
+            if not isinstance(entry, dict):
+                continue
+            for rec in entry["alternatives"] if "alternatives" in entry else [entry]:
+                if not isinstance(rec, dict) or not rec.get("name"):
+                    continue
+                src = (rec.get("source") or rec["name"]).lower()
+                out.setdefault(src, set()).add(rec.get("source_version") or rec.get("version") or "")
+    for vs in out.values():
+        vs.discard("")
+    return {k: v for k, v in out.items() if v}
 
 
 def load(path: Path) -> dict[str, Any]:
@@ -860,9 +916,10 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         parts = n.path.split("/")
         rec = next((links[k] for i in range(1, len(parts))
                     for k in [link_key("/".join(parts[i:]), n.link_target or "")] if k in links), None)
-        if rec is not None:
+        alts = _alts_of_path(rec)  # none for an entry that is not a record (an ambiguous link names nothing)
+        if alts:
             rec_of[n.path] = rec
-            pending.append((n, _same_time(rec["alternatives"] if "alternatives" in rec else [rec], mtime(n))))
+            pending.append((n, _same_time(alts, mtime(n))))
     while pending:  # until no symlink is added: a link to a link (lld -> lld-18 -> ../lib/llvm-18/bin/lld)
         left = []
         for n, alts in pending:

@@ -5,7 +5,7 @@ the shipped configuration, whose verdicts are not counted unless trusted."""
 
 from __future__ import annotations
 
-from . import build_features, environment, kernel_exports, runtime_config
+from . import build_features, environment, kernel_exports, patch_presence, runtime_config
 
-STANDARD: list = [environment.check_kernel_arch, kernel_exports.check, build_features.check]
+STANDARD: list = [environment.check_kernel_arch, kernel_exports.check, build_features.check, patch_presence.check]
 EXTRA: list = [environment.check_platform, runtime_config.check]
