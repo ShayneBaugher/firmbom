@@ -4252,6 +4252,96 @@
           "value": "cJSON,davegamble-cjson"
         }
       ]
+    },
+    {
+      "type": "library",
+      "name": "libyaml",
+      "purl": "pkg:generic/libyaml@0.1.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "opt/bit/bitdefender.tar!/bitdefender/guster/guster"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"0.1.7\" (yaml_get_version_string) directly before libyaml's assertion function names in guster"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ],
+      "version": "0.1.7",
+      "cpe": "cpe:2.3:a:pyyaml:libyaml:0.1.7:*:*:*:*:*:*:*"
+    },
+    {
+      "type": "library",
+      "name": "pcre2",
+      "purl": "pkg:generic/pcre2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "opt/bit/bitdefender.tar!/bitdefender/guster/guster"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ],
+      "cpe": "cpe:2.3:a:pcre:pcre2:*:*:*:*:*:*:*:*"
+    },
+    {
+      "type": "library",
+      "name": "libevent",
+      "purl": "pkg:generic/libevent@2.1.10-stable",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "opt/bit/bitdefender.tar!/bitdefender/lib/libbdnc.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"2.1.10-stable\" (event_get_version) in libbdnc.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.1.10"
+        }
+      ],
+      "version": "2.1.10-stable",
+      "cpe": "cpe:2.3:a:libevent_project:libevent:2.1.10:*:*:*:*:*:*:*"
     }
   ]
 }
