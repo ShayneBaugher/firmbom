@@ -89,14 +89,20 @@ Items whose exact files are in a pack are reported in a separate "exact-known" c
 ## Source terms
 
 Before any pack is published, each source's terms for bulk download and for redistributing derived data
-(package names, versions, file hashes) are read and recorded here. Status: **not yet checked for any source**;
-packs are built and used locally only.
+(package names, versions, file hashes) are read and recorded here. First reading, 2026-12-12, of the public policy
+pages only (not legal advice; packs are built and used locally until this is settled). **No page read states a
+rule on redistributing file hashes or package name/version tables, either way.**
 
-| Source | Terms read | Bulk download | Redistributing derived data |
-|---|---|---|---|
-| Debian | no | | |
-| Ubuntu | no | | |
-| Raspbian | no | | |
-| Alpine | no | | |
-| OpenWrt | no | | |
-| Entware | no | | |
+| Source | Pages read | Bulk / automated download | Derived data | Open points |
+|---|---|---|---|---|
+| Debian | debian.org/mirror, mirror/ftpmirror, legal, deb.debian.org, distrib/archive | rules address mirror operators only (ftpsync, a nearby mirror); no rate limit or User-Agent rule for clients | nothing stated | trademark page not read ("Debian" is an SPI trademark) |
+| snapshot.debian.org | front page and news | no written policy; news mentions HTTP-layer rate limiting | nothing stated | machine API not read; file identities are SHA-1 |
+| Ubuntu | canonical.com/legal/intellectual-property-policy, /terms | nothing on automated download in what was read | unmodified redistribution allowed; trademark use in product names needs written permission; hashes not addressed | page text partly read through a summary: re-read before relying on it |
+| Launchpad | Launchpad policies page (migrated doc) | scripts allowed if identified in the User-Agent; may throttle frequent requesters | bug data reusable with attribution; hashes not addressed | API docs not reachable (login); the builder sends User-Agent `firmbom-kb-builder` and pauses 1 s between API calls |
+| Raspbian | raspbian.org, RaspbianMirrors | mirror-operator rules only | nothing stated | not affiliated with the Raspberry Pi Foundation |
+| Alpine | alpinelinux.org, mirrors.alpinelinux.org (partly) | nothing in the part read | nothing stated | rest of the mirror page unread |
+| OpenWrt | downloads.openwrt.org (openwrt.org blocked the fetch) | nothing stated | nothing stated | openwrt.org policy pages unread |
+| Entware | bin.entware.net, Readme, GitHub repo | nothing stated | nothing stated | repository licence files unread |
+
+Before publishing: ask the projects directly (or their legal contacts) about redistributing hash tables, and read
+the open points above.
