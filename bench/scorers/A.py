@@ -673,7 +673,7 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
     if not (run / "scan.json").exists():
         if not run_missing:
             raise FileNotFoundError(run)
-        common.run_firmbom(img, run)
+        common.run_firmbom(img, run, truth=truth_path)
     comps, owner = load_firmbom(run)
     idx = ms.component_index(ms.load_scan(run))
     counted = [p for p in truth["packages"] if p.get("elf_files")]

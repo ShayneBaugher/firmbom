@@ -10,6 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import sys
 import time
@@ -195,13 +196,65 @@ def pack_args() -> tuple[list[str], str]:
     return ["--no-packs"], "no packs"
 
 
-def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: int | None = None) -> dict[str, Any]:
+PACKS_MODE_ENV = "FIRMBOM_BENCH_PACKS"
+
+
+def item_distribution(truth: dict[str, Any]) -> tuple[str, str] | None:
+    """The distribution release an item was built from, (namespace, version), from its truth's container image
+    reference (``debian:12`` -> ("debian", "12"), ``ubuntu:24.04`` -> ("ubuntu", "24.04")); None when it names none."""
+    ref = str(truth.get("image") or "")
+    if ":" not in ref:
+        return None
+    name, tag = ref.rsplit(":", 1)
+    return name.rsplit("/", 1)[-1].lower(), tag.lower()
+
+
+def _same_release(pack_dist: dict[str, Any] | None, dist: tuple[str, str]) -> bool:
+    if not pack_dist:
+        return False
+    ns, ver = dist
+    pv = str(pack_dist.get("version") or "").lower()
+    return str(pack_dist.get("namespace") or "").lower() == ns and bool(pv) and (ver == pv or ver.startswith(pv + "."))
+
+
+def loo_store(store: Path, truth_path: Path, dest: Path) -> tuple[Path, list[str]]:
+    """Leave-release-out (W9.1): a copy of ``store`` at ``dest`` without the packs of the item's own distribution
+    release, so a pack is credited only for what it adds beyond the image it was built from. Packs are hard-linked
+    (copied when the store is on another drive). Returns the store and the names left out."""
+    from firmbom import packs as fp
+    truth = json.loads(Path(truth_path).read_text(encoding="utf-8"))
+    dist = item_distribution(truth)
+    if dist is None:
+        raise ValueError(f"{truth_path}: names no distribution image, so leave-release-out cannot apply")
+    entries = fp.read_index(store)
+    keep = [e for e in entries if not _same_release(e.get("distribution"), dist)]
+    left_out = sorted(e["name"] for e in entries if e not in keep)
+    if dest.exists():
+        shutil.rmtree(dest)
+    dest.mkdir(parents=True)
+    for e in keep:
+        try:
+            os.link(store / e["name"], dest / e["name"])
+        except OSError:
+            shutil.copyfile(store / e["name"], dest / e["name"])
+    fp.write_index(dest, keep)
+    return dest, left_out
+
+
+def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: int | None = None,
+                truth: Path | None = None) -> dict[str, Any]:
     """Scan one image with the firmbom in this repository; returns exit code and wall time. The time limit is
-    ``FIRMBOM_BENCH_TIMEOUT`` seconds (default 7200): on a loaded shared machine a scan can wait far longer."""
+    ``FIRMBOM_BENCH_TIMEOUT`` seconds (default 7200): on a loaded shared machine a scan can wait far longer.
+    ``FIRMBOM_BENCH_PACKS=loo`` with a pack store scans with the store minus the item's own release (``loo_store``;
+    the truth is ``truth``, else ``truth.json`` beside the image)."""
     if timeout is None:
         timeout = int(os.environ.get("FIRMBOM_BENCH_TIMEOUT", "7200"))
     out.mkdir(parents=True, exist_ok=True)
     packs, packs_label = pack_args()
+    if os.environ.get(PACKS_MODE_ENV, "").strip() == "loo" and packs[0] == "--pack-dir":
+        store, left_out = loo_store(Path(packs[1]), truth or Path(image).parent / "truth.json",
+                                    data_root() / "tmp" / f"loo-store-{out.parent.name}-{out.name}")
+        packs, packs_label = ["--pack-dir", str(store)], f"{packs_label} leave-release-out without {left_out}"
     cmd = [sys.executable, "-c", "from firmbom.cli import main; raise SystemExit(main())", "scan", str(image),
            "-o", str(out), "-f", "json", "cyclonedx", "spdx", "tree"] + list(args or []) + packs
     if kb_packs():
