@@ -1,5 +1,5 @@
 {
- "_doc": "Phase 2 of docs/KNOWLEDGE_BASE_PLAN.md: the archives built into exact-layer packs, in build order (ARM and MIPS firmware first). Each entry is one pack: distro, release, arch, and for OpenWrt the targets whose kernel-module feed is added. budget 0 takes every package built for the architecture. archive: an end-of-life release read from the archive mirrors. feeds: the OpenWrt package feeds read ([] reads only the target feed: a point release adds only that, its branch's package feeds roll). history_names: Ubuntu only, also index every build Launchpad published for the release (updates and security pockets) of this many top-ranked names, so superseded point releases are known.",
+ "_doc": "Phase 2 of docs/KNOWLEDGE_BASE_PLAN.md: the archives built into exact-layer packs, in build order (ARM and MIPS firmware first). Each entry is one pack: distro, release, arch, and for OpenWrt the targets whose kernel-module feed is added. budget 0 takes every package built for the architecture. archive: an end-of-life release read from the archive mirrors. feeds: the OpenWrt package feeds read ([] reads only the target feed: a point release adds only that, its branch's package feeds roll). history_names: Ubuntu only, also index every build Launchpad published for the release (updates and security pockets) of this many top-ranked names, so superseded point releases are known. arch \"all\": the architecture-independent packages (scripts, modules) of the release, once for every architecture. budget: names taken, by popularity (0: all).",
  "targets": [
   {
    "distro": "debian",
@@ -164,6 +164,50 @@
    "distro": "alpine",
    "release": "3.12",
    "arch": "armv7"
+  },
+  {
+   "distro": "debian",
+   "release": "bookworm",
+   "arch": "all",
+   "budget": 10000
+  },
+  {
+   "distro": "debian",
+   "release": "trixie",
+   "arch": "all",
+   "budget": 10000
+  },
+  {
+   "distro": "debian",
+   "release": "bullseye",
+   "arch": "all",
+   "budget": 10000,
+   "archive": true
+  },
+  {
+   "distro": "debian",
+   "release": "buster",
+   "arch": "all",
+   "budget": 10000,
+   "archive": true
+  },
+  {
+   "distro": "ubuntu",
+   "release": "noble",
+   "arch": "all",
+   "budget": 10000
+  },
+  {
+   "distro": "ubuntu",
+   "release": "jammy",
+   "arch": "all",
+   "budget": 10000
+  },
+  {
+   "distro": "raspbian",
+   "release": "bookworm",
+   "arch": "all",
+   "budget": 10000
   },
   {
    "distro": "openwrt",

@@ -244,6 +244,8 @@ def prepare_truth(truth: dict[str, Any]) -> tuple[dict[str, Any], list[dict[str,
         if new:
             changes.append({"package": p["name"], "field": "upstream", "from": p["upstream"], "to": new,
                             "rule": rule})
+            # the package manager's own form stays right too: an exact-hash pack names Debian's 7.6.q-32
+            p["upstream_as_packaged"] = p["upstream"]
             p["upstream"] = new
     for p in out["packages"]:
         sv = p.get("source_version")
@@ -264,6 +266,8 @@ def version_matches(pkg: dict[str, Any], comp_name: str | None, comp_version: st
     if not comp_version:
         return False
     if same_version(pkg, comp_version, pkg["upstream"]):
+        return True
+    if pkg.get("upstream_as_packaged") and same_version(pkg, comp_version, pkg["upstream_as_packaged"]):
         return True
     su = pkg.get("source_upstream")
     return bool(su) and name_match(pkg, comp_name)[1] and same_version(pkg, comp_version, su)

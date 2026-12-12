@@ -69,7 +69,7 @@ def main(argv: list[str] | None = None) -> int:
         if out.exists() and not a.rebuild and not a.retry_failed:
             log(f"{name}: pack exists, skipped")
             continue
-        cfg = dp.Config(distro=t["distro"], release=t["release"], arch=t["arch"], budget=a.budget,
+        cfg = dp.Config(distro=t["distro"], release=t["release"], arch=t["arch"], budget=int(t.get("budget", a.budget)),
                         state_dir=a.root / "state" / name, output=out, workers=a.workers,
                         manifest=a.root / "manifests" / f"{name}.json", archive=bool(t.get("archive")),
                         feeds=tuple(t["feeds"]) if "feeds" in t else None,

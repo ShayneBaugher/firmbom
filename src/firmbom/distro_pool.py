@@ -582,8 +582,15 @@ def load_indexes(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str],
             log(f"{suite}: no usable InRelease; the plain Release file was used")
         listed = release_sha256(release)
         for comp in COMPONENTS[cfg.distro]:
-            base = f"{comp}/binary-{cfg.arch}/Packages"
-            choice = next((p for p in (base + ".xz", base + ".gz") if p in listed), None)
+            choice = None
+            # arch "all": the architecture-independent packages, the same on every architecture, so one pack per
+            # release; from binary-all when the Release lists it, else from a common architecture's index (every
+            # binary-<arch> index lists the "all" packages too)
+            for arch_dir in ((cfg.arch,) if cfg.arch != "all" else ("all", "amd64", "arm64", "armhf")):
+                base = f"{comp}/binary-{arch_dir}/Packages"
+                choice = next((p for p in (base + ".xz", base + ".gz") if p in listed), None)
+                if choice is not None:
+                    break
             if choice is None:
                 report.problems.append(f"{suite} {comp}: the Release lists no {cfg.arch} index")
                 continue

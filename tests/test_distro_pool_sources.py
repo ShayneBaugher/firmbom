@@ -63,6 +63,31 @@ def test_raspbian_reads_one_suite_of_every_component(tmp_path: Path, monkeypatch
                                                            "version": "12", "arch": "armhf"}
 
 
+def test_arch_all_reads_the_architecture_independent_packages_once(tmp_path: Path, monkeypatch):
+    base = "https://mirror.test/debian"
+    monkeypatch.setitem(dp.MIRRORS, "debian", {"base": base, "security": base + "-security"})
+    monkeypatch.setitem(dp.POPCON, "debian", "https://mirror.test/popcon/by_inst.gz")
+    script = b"#!/usr/bin/perl\n" + b"print 'acme big module';\n" * 8
+    deb_all = make_deb("acme-perl-modules", "1.0-1", "acme-perl", [("/usr/share/perl5/Acme/Big.pm", script)],
+                       arch="all")
+    deb_arm = make_deb("acme-tool", "1.0-1", "acme-tool", [("/usr/bin/acme-tool", _elf(b"\x09" * 20))], arch="amd64")
+    fn_all, fn_arm = "pool/main/a/acme-perl/acme-perl-modules_1.0-1_all.deb", "pool/main/a/acme-tool/acme-tool_1.0-1_amd64.deb"
+    idx = gzip.compress((packages_entry("acme-perl-modules", "1.0-1", "acme-perl", fn_all, deb_all, arch="all")
+                         + packages_entry("acme-tool", "1.0-1", "acme-tool", fn_arm, deb_arm, arch="amd64")).encode())
+    # no binary-all index in this Release: the amd64 index is read for its "all" packages
+    rel = clearsigned(f"Suite: acme\nSHA256:\n {hashlib.sha256(idx).hexdigest()} {len(idx)} "
+                      f"main/binary-amd64/Packages.gz\n".encode())
+    urls = {"https://mirror.test/popcon/by_inst.gz": _popcon(tmp_path, ["acme-perl-modules", "acme-tool"]),
+            f"{base}/dists/bookworm/InRelease": rel, f"{base}/dists/bookworm/main/binary-amd64/Packages.gz": idx,
+            f"{base}/{fn_all}": deb_all, f"{base}/{fn_arm}": deb_arm}
+    cfg = dp.Config(distro="debian", release="bookworm", arch="all", budget=0, state_dir=tmp_path / "s",
+                    output=tmp_path / "all.json", workers=1)
+    rep = dp.run(cfg, Mirror(urls), log=lambda m: None)
+    assert rep.selected == 1 and rep.done_now == 1
+    recs = kf.load(cfg.output)["files"]
+    assert [r["name"] for r in recs.values()] == ["acme-perl-modules"]
+
+
 def test_entware_reads_its_architecture_feed(tmp_path: Path, monkeypatch):
     monkeypatch.setitem(dp.MIRRORS, "entware", {"base": ENTWARE})
     ipk = _ipk("acme-tool", "1.2-1", "mipsel-3.4", [("/opt/bin/acme-tool", _elf(b"\x05" * 20))])
