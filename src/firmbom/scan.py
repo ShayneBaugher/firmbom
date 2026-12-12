@@ -626,12 +626,28 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
     return components, extra, images
 
 
+def _record_pack_rows(cands, view, build_id_of: dict[str, str], hits: dict[str, set[str]]) -> None:
+    """``firmbom:kb_pack`` on each known-file sighting: the packs whose rows named its files (by SHA-256 or build
+    ID). With the file hashes the SBOM already carries, the rows can be found again: the result is reproducible."""
+    sha_of = {n.path: n.sha256 for n in view.leaf_files() if n.sha256}
+    for c in cands:
+        labels: set[str] = set()
+        for f in c.files:
+            sha = sha_of.get(f)
+            labels |= hits.get(sha, set()) | hits.get(build_id_of.get(sha, ""), set())
+        labels.discard("")
+        if labels:
+            c.properties["firmbom:kb_pack"] = ", ".join(sorted(labels))
+
+
 def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
          isolate: bool = True, known_files: dict[str, Any] | None = None,
          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
          openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
-         analyst_identities: dict[str, Any] | None = None) -> ScanResult:
+         analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None) -> ScanResult:
+    """``known_files``: a ``firmbom-known-files/1`` mapping; ``known_packs``: ``kbpack.Pack`` objects, asked
+    only for this image's keys and merged after ``known_files`` in the order given."""
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -642,15 +658,34 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     errors: list[dict[str, Any]] = list(tree.stats.errors)
     timings: dict[str, float] = {}
     cands = run_all(view, facts, errors, timings)
+    link_nodes = [n for n in view.tree.nodes if n.kind == "symlink"]
+    if known_packs:
+        from . import kbpack
+        from .known_files import empty as kb_empty, merge as kb_merge
+        t_kb = time.monotonic()
+        pack_bids = {n.sha256: b for n in view.leaf_files() if n.fmt == "elf" and n.sha256
+                     for b in [(facts.elf(n) or {}).get("build_id")] if b}
+        keys = kbpack.scan_keys(view.leaf_files(), link_nodes, pack_bids)
+        # a copy: the caller's mapping is not changed by what the packs add
+        combined = kb_merge(kb_empty(), known_files) if known_files else None
+        pack_hits: dict[str, set[str]] = {}  # file SHA-256 or build ID -> labels of the packs that hold it
+        for pack in known_packs:
+            part = pack.subset(*keys)
+            for k in list(part["files"]) + list(part.get("build_ids") or {}):
+                pack_hits.setdefault(k, set()).add(getattr(pack, "label", ""))
+            combined = part if combined is None else kb_merge(combined, part)
+        known_files = combined
+        timings["known_packs"] = round(time.monotonic() - t_kb, 3)
     if known_files:
         from .known_files import candidates as known_candidates
         bids = None
         if known_files.get("build_ids"):
             bids = {n.sha256: b for n in view.leaf_files() if n.fmt == "elf" and n.sha256
                     for b in [(facts.elf(n) or {}).get("build_id")] if b}
-        known_c = known_candidates(view.leaf_files(), known_files,
-                                   [n for n in view.tree.nodes if n.kind == "symlink"], bids,
+        known_c = known_candidates(view.leaf_files(), known_files, link_nodes, bids,
                                    arch_of=lambda n: (facts.elf(n) or {}).get("arch") or "")
+        if known_packs and pack_hits:
+            _record_pack_rows(known_c, view, pack_bids, pack_hits)
         cands.extend(known_c)
     if debuginfod:
         from .debuginfod import candidates as debuginfod_candidates

@@ -70,6 +70,25 @@ def save_result(split: str, commit: str, name: str, metrics: dict[str, float], d
     return p
 
 
+def compare(split: str, base: str, other: str, prefixes: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+    """Every metric of two result labels side by side (rule 4 of bench/README.md: a knowledge-base run beside the
+    run without it), with the gated direction where the scorecard gates the metric."""
+    a, b = load_metrics(split, base), load_metrics(split, other)
+    th = json.loads(THRESHOLDS.read_text(encoding="utf-8"))
+    dirs = {m["id"]: m["dir"] for area, ms in th.items() if not area.startswith("_") for m in ms}
+    rows = []
+    for mid in sorted(set(a) | set(b)):
+        if prefixes and not mid.startswith(prefixes):
+            continue
+        va, vb = a.get(mid), b.get(mid)
+        delta = vb - va if isinstance(va, (int, float)) and isinstance(vb, (int, float)) else None
+        better = None
+        if delta is not None and mid in dirs and delta:
+            better = (delta > 0) == (dirs[mid] == "up")
+        rows.append({"id": mid, base: va, other: vb, "delta": delta, "gated": mid in dirs, "better": better})
+    return rows
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="bench.scorecard")
     ap.add_argument("--commit", required=True)

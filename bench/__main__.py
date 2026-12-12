@@ -13,9 +13,10 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import os
 import sys
 
-from .common import append_ledger, git_commit, verify_manifest
+from .common import append_ledger, git_commit, kb_tag, verify_manifest, with_kb
 
 
 def _mod(kind: str, corpus: str):
@@ -45,6 +46,11 @@ def main(argv: list[str] | None = None) -> int:
     c = sub.add_parser("card")
     c.add_argument("--split", default="tuning", choices=["tuning", "heldout"])
     c.add_argument("--commit")
+    cmp_ = sub.add_parser("compare", help="two result labels side by side (knowledge base off and on)")
+    cmp_.add_argument("base", help="label, e.g. the commit")
+    cmp_.add_argument("other", help="label, e.g. <commit>+kb-<id>")
+    cmp_.add_argument("--split", default="tuning", choices=["tuning", "heldout"])
+    cmp_.add_argument("--only", nargs="*", default=[], help="metric id prefixes (A. KB. C.)")
     g = sub.add_parser("gate")
     g.add_argument("--phase", type=int, required=True)
     g.add_argument("--corpora", nargs="*", help="default: every corpus with a scorer")
@@ -67,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{a.corpus}: {'OK' if not bad else f'{len(bad)} problems'}")
         return 1 if bad else 0
     if a.cmd == "score":
-        commit = a.commit or git_commit()
+        commit = with_kb(a.commit or git_commit())
         scorer = _mod("scorers", a.corpus)
         if a.tool == "firmbom" and a.corpus in ("A", "B", "C", "D", "F"):
             # the lead policy (scorers/_tiers.py): headline without leads, with_leads for the same scans
@@ -82,7 +88,16 @@ def main(argv: list[str] | None = None) -> int:
         return 0
     if a.cmd == "card":
         from .scorecard import main as card
-        return card(["--commit", a.commit or git_commit(), "--split", a.split])
+        return card(["--commit", with_kb(a.commit or git_commit()), "--split", a.split])
+    if a.cmd == "compare":
+        from .scorecard import compare
+        rows = compare(a.split, a.base, a.other, tuple(a.only))
+        print(f"{'metric':44} {a.base[:18]:>18} {a.other[:18]:>18} {'delta':>9}")
+        for r in rows:
+            fmt = lambda v: "-" if v is None else (f"{v:.4f}" if isinstance(v, float) else str(v))  # noqa: E731
+            mark = {True: " better", False: " WORSE", None: ""}[r["better"]]
+            print(f"{r['id'][:44]:44} {fmt(r[a.base]):>18} {fmt(r[a.other]):>18} {fmt(r['delta']):>9}{mark}")
+        return 0
     if a.cmd == "fuzz":
         from .fuzz import run_cli
         return run_cli(a)
@@ -92,11 +107,19 @@ def main(argv: list[str] | None = None) -> int:
         if commit.endswith("-dirty"):
             print("gate: commit the source first; a gate run must name a clean commit", file=sys.stderr)
             return 2
+        if os.environ.get("FIRMBOM_FP_THRESHOLDS", "").strip():
+            # thresholds are tried on the tuning split only; a gate run uses the ones committed in the source
+            print("gate: unset FIRMBOM_FP_THRESHOLDS; commit the chosen thresholds instead", file=sys.stderr)
+            return 2
+        if os.environ.get("FIRMBOM_BENCH_BASELINES", "").strip():
+            print("gate: unset FIRMBOM_BENCH_BASELINES; a gate run scores the baselines too", file=sys.stderr)
+            return 2
+        label = with_kb(commit)
         corpora = a.corpora if a.corpora is not None else available_corpora()
         for corpus in corpora:
-            _mod("scorers", corpus).score("heldout", commit)
-        areas = compute(load_metrics("heldout", commit))
-        append_ledger({"phase": a.phase, "commit": commit, "corpora": corpora,
+            _mod("scorers", corpus).score("heldout", label)
+        areas = compute(load_metrics("heldout", label))
+        append_ledger({"phase": a.phase, "commit": commit, "corpora": corpora, "kb": kb_tag(),
                        "scores": {k: v["score"] for k, v in areas.items()}})
         for k, v in areas.items():
             print(f"{k:16} {v['score']}")

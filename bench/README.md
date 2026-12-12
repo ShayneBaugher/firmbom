@@ -24,6 +24,18 @@ claimed from **held-out** items, from a **clean commit**, and every gate run is 
 2. Tune on `tuning` only. Held-out results are computed only by `python -m bench gate`, at most three times
    per phase; each run is in the ledger.
 3. Scorers may not import `firmbom`.
+4. Knowledge-base leakage. Packs are built from the same distribution archives corpus A is drawn from, so with
+   packs a corpus A item can be named by lookup instead of detection. Every identification metric is therefore
+   reported twice: without packs, and with them (`FIRMBOM_BENCH_KB=<pack> [<pack> ...]`; the run is labelled
+   `<commit>+kb-<id>` and the ledger records the packs). With packs, an item package whose files the packs hold
+   by exact hash or build ID (`bench/kb.py`, read by the scorer without firmbom) is scored in a separate
+   exact-known column (`A.kb_exact_known_share`); the headline metrics (`A.name_version_recall_not_exact`,
+   `A.wrong_rate_not_exact`) are computed over the rest. A gain that shows only in the exact-known column is a
+   lookup gain, not a detection gain. Corpus A2 (the same packages rebuilt from source with another compiler and
+   flags, so hashes and build IDs differ and strings stay) is where the fingerprint layer is measured.
+   Tuning-only switches, refused by `gate`: `FIRMBOM_FP_THRESHOLDS` (fingerprint thresholds, JSON) and
+   `FIRMBOM_BENCH_BASELINES=off` (corpus A without the Syft and Trivy runs, which need Docker; the margin metric
+   is then not computed). A run with a fingerprint pack is labelled `+fp-<id>`, with threshold overrides `+th-<id>`.
 
 ## Corpora
 

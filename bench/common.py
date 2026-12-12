@@ -38,6 +38,48 @@ def corpus_dir(corpus: str) -> Path:
     return p
 
 
+# ---- knowledge-base runs ---------------------------------------------------------------------------------
+# FIRMBOM_BENCH_KB names known-file packs (.kb) or databases (os.pathsep-separated). A run with them scans with
+# --known-files and is filed under "<commit>+kb-<id>", so results with and without the knowledge base are kept
+# apart and both can be reported (docs/KNOWLEDGE_BASE_PLAN.md, Phase 0).
+
+def kb_packs() -> list[Path]:
+    env = os.environ.get("FIRMBOM_BENCH_KB", "")
+    return [Path(p) for p in env.split(os.pathsep) if p.strip()]
+
+
+def fp_pack() -> Path | None:
+    """FIRMBOM_BENCH_FP: a fingerprint pack used instead of the bundled one (scan --fingerprint-pack); the run is
+    filed under "+fp-<id>" (Phase 3c: the matcher is tuned at each pack size on the tuning split)."""
+    env = os.environ.get("FIRMBOM_BENCH_FP", "").strip()
+    return Path(env) if env else None
+
+
+def kb_tag() -> str | None:
+    packs = kb_packs()
+    tags = []
+    if packs:
+        h = hashlib.sha256()
+        for p in packs:
+            h.update(p.name.encode() + b"\0" + sha256_file(p).encode() + b"\n")
+        tags.append("kb-" + h.hexdigest()[:10])
+    fp = fp_pack()
+    if fp is not None:
+        tags.append("fp-" + sha256_file(fp)[:10])
+    th = os.environ.get("FIRMBOM_FP_THRESHOLDS", "").strip()
+    if th:  # matcher thresholds tried on the tuning split (fingerprints.TUNABLE)
+        norm = json.dumps(json.loads(th), sort_keys=True)
+        tags.append("th-" + hashlib.sha256(norm.encode()).hexdigest()[:8])
+    return "+".join(tags) or None
+
+
+def with_kb(commit: str) -> str:
+    """The label a run is filed under: the commit, plus the knowledge base when one is in use."""
+    tag = kb_tag()
+    tagged = any(f"+{k}-" in commit for k in ("kb", "fp", "th"))
+    return f"{commit}+{tag}" if tag and not tagged else commit
+
+
 def runs_dir(corpus: str, tool: str, commit: str) -> Path:
     p = data_root() / "runs" / corpus / tool / commit
     p.mkdir(parents=True, exist_ok=True)
@@ -140,11 +182,18 @@ def git_commit() -> str:
         return "unknown"
 
 
-def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: int = 7200) -> dict[str, Any]:
-    """Scan one image with the firmbom in this repository; returns exit code and wall time."""
+def run_firmbom(image: Path, out: Path, args: list[str] | None = None, timeout: int | None = None) -> dict[str, Any]:
+    """Scan one image with the firmbom in this repository; returns exit code and wall time. The time limit is
+    ``FIRMBOM_BENCH_TIMEOUT`` seconds (default 7200): on a loaded shared machine a scan can wait far longer."""
+    if timeout is None:
+        timeout = int(os.environ.get("FIRMBOM_BENCH_TIMEOUT", "7200"))
     out.mkdir(parents=True, exist_ok=True)
     cmd = [sys.executable, "-c", "from firmbom.cli import main; raise SystemExit(main())", "scan", str(image),
            "-o", str(out), "-f", "json", "cyclonedx", "spdx", "tree"] + list(args or [])
+    if kb_packs():
+        cmd += ["--known-files", *[str(p) for p in kb_packs()], "--timings"]
+    if fp_pack() is not None:
+        cmd += ["--fingerprint-pack", str(fp_pack())]
     env = dict(os.environ)
     env["PYTHONPATH"] = str(REPO / "src") + os.pathsep + env.get("PYTHONPATH", "")
     t0 = time.time()

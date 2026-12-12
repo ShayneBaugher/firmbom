@@ -1,0 +1,21 @@
+{
+ "_doc": "Forks and bundled copies of one code base (Phase 3c of docs/KNOWLEDGE_BASE_PLAN.md). tools/build_fingerprints.py --families counts a family as one project when it decides whether a feature is generic, so the strings the members share stay in the pack; the matcher still names a member only on features of its own (fingerprints.MIN_UNIQUE_FEATURES), and reports the family as firmbom:fingerprint_family.",
+ "families": {
+  "openssl": ["openssl", "libressl", "boringssl", "quictls", "aws-lc"],
+  "mbedtls": ["mbedtls", "polarssl"],
+  "wolfssl": ["wolfssl", "cyassl"],
+  "zlib": ["zlib", "zlib-ng", "minizip", "minizip-ng"],
+  "libjpeg": ["libjpeg", "libjpeg-turbo", "libjpeg9"],
+  "pcre": ["pcre", "pcre2"],
+  "lua": ["lua", "luajit"],
+  "busybox": ["busybox", "toybox"],
+  "readline": ["readline", "libedit"],
+  "ncurses": ["ncurses", "pdcurses"],
+  "xz": ["xz", "lzma-sdk"],
+  "libubox": ["libubox", "ubus", "uci"],
+  "libnl": ["libnl", "libnl-tiny"],
+  "gnutls": ["gnutls", "nettle"],
+  "libgcrypt": ["libgcrypt", "libgpg-error"],
+  "json-c": ["json-c", "libfastjson"]
+ }
+}

@@ -36,7 +36,7 @@ SUMMARY_LIST = 200  # unidentified entries kept in scan.json; the full list is -
 REPORT_TOP = 25  # unidentified entries in the HTML report
 LOADERS_NAMED = 5  # executables named in a component's firmbom:exposure:loaded_by
 SETUID, SETGID = 0o4000, 0o2000
-CSV_FIELDS = ("path", "size", "tier", "lead", "service", "starts_at_boot", "listens", "setuid", "setgid")
+CSV_FIELDS = ("path", "size", "tier", "lead", "service", "starts_at_boot", "listens", "setuid", "setgid", "sha256")
 
 
 def executables(tree) -> list:
@@ -103,6 +103,8 @@ def identification(tree, components, file_owner: dict[str, str], services: list[
         if tier in EXPLAINED_TIERS:
             continue
         rec: dict[str, Any] = {"path": n.path, "size": size, "tier": tier}
+        if n.sha256:  # the same file across images is one cluster (tools/kb_vendor_clusters.py)
+            rec["sha256"] = n.sha256
         if comp is not None:
             rec["lead"] = comp.name
         if svc.get(n.path):

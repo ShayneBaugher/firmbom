@@ -69,8 +69,33 @@ MIN_UNIQUE_FEATURES = 3
 # coverage 0.06 on 3-4 features in four unrelated programs (reason phrases and "Authorization").
 WEAK_COVERAGE = 0.10
 WEAK_UNIQUE_FEATURES = 10
+# a runner-up is a rival of the best project only when this share of its matched weight is matched by the best too
+RIVAL_OVERLAP = 0.5
+# projects named in one file at most (a static program: its own code, the libraries it was built from, its C library)
+MAX_PER_FILE = 4
 _PLAIN_PHRASE = re.compile(r"[A-Za-z]+(?:[ \-][A-Za-z]+)*")
 MAX_QUOTES = 3
+# Re-tuning a larger pack (docs/KNOWLEDGE_BASE_PLAN.md, 3c): FIRMBOM_FP_THRESHOLDS, a JSON object, overrides the
+# thresholds above for one run, e.g. {"MIN_SCORE": 0.04, "MIN_MARGIN": 0.03}. The bench files such runs apart.
+TUNABLE = ("MIN_SCORE", "MIN_WEIGHT", "MIN_MARGIN", "MIN_FEATURES", "PENALTY_TOLERANCE", "MIN_DISTINCT_WEIGHT",
+           "MIN_UNIQUE_FEATURES", "RIVAL_OVERLAP")
+
+
+def _apply_threshold_overrides() -> dict[str, float]:
+    import os
+    raw = os.environ.get("FIRMBOM_FP_THRESHOLDS", "").strip()
+    if not raw:
+        return {}
+    given = json.loads(raw)
+    unknown = sorted(set(given) - set(TUNABLE))
+    if unknown:
+        raise ValueError(f"FIRMBOM_FP_THRESHOLDS: unknown thresholds {unknown} (known: {', '.join(TUNABLE)})")
+    for k, v in given.items():
+        globals()[k] = type(globals()[k])(v)
+    return given
+
+
+THRESHOLD_OVERRIDES = _apply_threshold_overrides()
 
 _BUILD_PATH = re.compile(r"(?:^|[\s'\"(=:,\[])(?:/home/|/tmp/|/var/tmp/|/build/|/usr/src/|/root/|/opt/build/)|[A-Za-z]:\\")
 _DISTRO = re.compile(r"\b(?:debian|ubuntu|fedora|alpine|gentoo|openwrt)\b", re.I)
@@ -118,6 +143,13 @@ class _Project:
     max_weight: float  # idf weight of the project's largest release
     raw_releases: list  # the pack's release records; the sets are built on first use (matched projects only)
     _rels: list | None = field(default=None, repr=False)
+    # features seen only in the project's source (string literals and function names of the release tarballs):
+    # a source string need not be compiled in, so finding one adds weight and missing one costs nothing
+    src: frozenset = frozenset()
+    family: str = ""  # forks and bundled copies of one code base (openssl, libressl, boringssl): "" for none
+    # the release list is upstream's own (release index or tags), not one distribution's subset: a single surviving
+    # release can then be named (as the lowest tier of version evidence)
+    complete: bool = False
 
     @property
     def releases(self) -> list[_Release]:
@@ -128,13 +160,197 @@ class _Project:
 
 
 class Pack:
+    """A pack held in memory (the bundled JSON pack). The matcher asks any pack two things: ``lookup`` (the idf and
+    owning projects of the features it knows, among the given keys) and ``project`` (a project by id)."""
+
     def __init__(self, projects: list[_Project], index: dict[int, tuple[float, tuple[int, ...]]]):
         self.projects = projects
         self.index = index
 
+    def lookup(self, keys: Iterable[int]) -> dict[int, tuple[float, tuple[int, ...]]]:
+        index = self.index
+        return {k: index[k] for k in keys if k in index}
+
+    def project(self, pid: int) -> _Project:
+        return self.projects[pid]
+
+
+DB_FORMAT = "firmbom-fp/2"
+MEMORY_MAX = 512 << 20  # a database pack up to this size is read into memory when opened
+_I64 = 1 << 63
+
+
+def _to_sql(f: int) -> int:
+    """A 64-bit feature key as SQLite's signed INTEGER."""
+    return f - (1 << 64) if f >= _I64 else f
+
+
+def _from_sql(v: int) -> int:
+    return v + (1 << 64) if v < 0 else v
+
+
+def _pack_ints(values: Iterable[int], code: str) -> bytes:
+    import array
+    return array.array(code, values).tobytes()
+
+
+def _unpack_ints(blob: bytes, code: str) -> list[int]:
+    import array
+    a = array.array(code)
+    a.frombytes(blob or b"")
+    return a.tolist()
+
+
+class DbPack:
+    """A pack on disk (``firmbom-fp/2``, SQLite): the feature index is queried per binary, never loaded whole, so a
+    pack of thousands of projects costs a scan what its binaries' features cost. Tables: ``meta``, ``projects``
+    (id, name, cpe, license, supplier, core weight, max weight), ``feats`` (feature key -> owning project ids;
+    idf from their count), ``core`` (project -> core feature keys), ``rels`` (project, order, version, origin,
+    distinguishing and missed core keys). Feature keys are stored as signed 64-bit integers; arrays as packed
+    machine integers (``q`` keys, ``I`` project ids, little-endian as written on the build host)."""
+
+    def __init__(self, path: Path, in_memory: bool | None = None):
+        import sqlite3
+        self.path = Path(path)
+        self.con = sqlite3.connect(self.path.resolve().as_uri() + "?mode=ro&immutable=1", uri=True,
+                                   check_same_thread=False)
+        if in_memory is None:
+            in_memory = self.path.stat().st_size <= MEMORY_MAX
+        if in_memory:
+            # one sequential read instead of a random page read per feature: on a loaded machine whose file cache
+            # is evicted, a scan of a full image spent hours waiting on the disk for a 155 MB pack
+            mem = sqlite3.connect(":memory:", check_same_thread=False)
+            if hasattr(mem, "deserialize"):  # Python 3.11+: the file in one read (the backup API reads page by page)
+                self.con.close()
+                mem.deserialize(self.path.read_bytes())
+            else:
+                self.con.backup(mem)
+                self.con.close()
+            self.con = mem
+        meta = dict(self.con.execute("SELECT key, value FROM meta"))
+        if meta.get("format") != DB_FORMAT:
+            raise ValueError(f"{path}: not a {DB_FORMAT} fingerprint pack")
+        self.meta = meta
+        self.n = int(meta["projects"])
+        self._projects: dict[int, _Project] = {}
+
+    @property
+    def projects(self) -> list[_Project]:
+        return [self.project(i) for i in range(self.n)]
+
+    def lookup(self, keys: Iterable[int]) -> dict[int, tuple[float, tuple[int, ...]]]:
+        out: dict[int, tuple[float, tuple[int, ...]]] = {}
+        ks = sorted({_to_sql(k) for k in keys})
+        for i in range(0, len(ks), 500):
+            chunk = ks[i:i + 500]
+            q = f"SELECT f, owners FROM feats WHERE f IN ({','.join('?' * len(chunk))})"
+            for f, owners in self.con.execute(q, chunk):
+                pids = tuple(_unpack_ints(owners, "I"))
+                out[_from_sql(f)] = (math.log((self.n + 1) / len(pids)), pids)
+        return out
+
+    def project(self, pid: int) -> _Project:
+        p = self._projects.get(pid)
+        if p is None:
+            name, cpe, lic, sup, core_w, max_w, family, complete = self.con.execute(
+                "SELECT name, cpe, license, supplier, core_weight, max_weight, family, complete FROM projects "
+                "WHERE id=?", (pid,)).fetchone()
+            core_blob, src_blob = self.con.execute("SELECT feats, src FROM core WHERE project=?",
+                                                   (pid,)).fetchone() or (b"", b"")
+            rels = [{"version": v, "origin": o, "dist": [_from_sql(x) for x in _unpack_ints(d, "q")],
+                     "miss": [_from_sql(x) for x in _unpack_ints(m, "q")]}
+                    for v, o, d, m in self.con.execute(
+                        "SELECT version, origin, dist, miss FROM rels WHERE project=? ORDER BY ord", (pid,))]
+            p = _Project(name, cpe or "", lic or "", sup or "",
+                         frozenset(_from_sql(x) for x in _unpack_ints(core_blob, "q")), core_w, max_w, rels,
+                         src=frozenset(_from_sql(x) for x in _unpack_ints(src_blob, "q")), family=family or "",
+                         complete=bool(complete))
+            self._projects[pid] = p
+        return p
+
+
+def _owners(raw: list[dict]) -> dict[int, list[int]]:
+    """feature -> ids of the pack projects that carry it (core, any release, or source only)."""
+    owners: dict[int, list[int]] = defaultdict(list)
+    for pid, p in enumerate(raw):
+        u = set(p["core"])
+        for r in p["releases"]:
+            u.update(r["dist"])
+        u.update(p.get("src") or ())
+        for f in u:
+            owners[f].append(pid)
+    return owners
+
+
+def write_db_pack(doc: dict, out: Path, notes: dict[str, str] | None = None) -> dict[str, int]:
+    """Write a pack document (the JSON pack's layout: ``projects`` with core and releases) as a ``firmbom-fp/2``
+    database. Weights are computed exactly as ``load_pack`` computes them, so both forms match the same way."""
+    import sqlite3
+    out = Path(out)
+    out.unlink(missing_ok=True)
+    raw = doc["projects"]
+    n = len(raw)
+    owners = _owners(raw)
+    idf = {f: math.log((n + 1) / len(pids)) for f, pids in owners.items()}
+    con = sqlite3.connect(str(out))
+    con.execute("PRAGMA journal_mode=OFF")
+    con.executescript(
+        "CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);"
+        "CREATE TABLE projects(id INTEGER PRIMARY KEY, name TEXT NOT NULL, cpe TEXT, license TEXT, supplier TEXT,"
+        " core_weight REAL NOT NULL, max_weight REAL NOT NULL, family TEXT, complete INTEGER NOT NULL DEFAULT 0);"
+        "CREATE TABLE feats(f INTEGER PRIMARY KEY, owners BLOB NOT NULL) WITHOUT ROWID;"
+        "CREATE TABLE core(project INTEGER PRIMARY KEY, feats BLOB NOT NULL, src BLOB);"
+        "CREATE TABLE rels(project INTEGER NOT NULL, ord INTEGER NOT NULL, version TEXT NOT NULL, origin TEXT,"
+        " dist BLOB NOT NULL, miss BLOB NOT NULL, PRIMARY KEY(project, ord)) WITHOUT ROWID;")
+    weight = idf.__getitem__
+    for pid, p in enumerate(raw):
+        core_w = sum(map(weight, p["core"]))
+        max_w = max((core_w - sum(map(weight, r["miss"])) + sum(map(weight, r["dist"])) for r in p["releases"]),
+                    default=0.0)
+        con.execute("INSERT INTO projects VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                    (pid, p["name"], p.get("cpe"), p.get("license"), p.get("supplier"), core_w, max_w,
+                     p.get("family") or None, int(bool(p.get("complete")))))
+        con.execute("INSERT INTO core VALUES (?, ?, ?)", (pid, _pack_ints((_to_sql(f) for f in p["core"]), "q"),
+                                                         _pack_ints((_to_sql(f) for f in p.get("src") or ()), "q")))
+        for i, r in enumerate(p["releases"]):
+            con.execute("INSERT INTO rels VALUES (?, ?, ?, ?, ?, ?)",
+                        (pid, i, r["version"], r.get("origin"), _pack_ints((_to_sql(f) for f in r["dist"]), "q"),
+                         _pack_ints((_to_sql(f) for f in r["miss"]), "q")))
+    con.executemany("INSERT INTO feats VALUES (?, ?)",
+                    ((_to_sql(f), _pack_ints(pids, "I")) for f, pids in sorted(owners.items())))
+    meta = {"format": DB_FORMAT, "projects": str(n), "features": str(len(owners)),
+            "generator": str(doc.get("generator", "")), **{f"note:{k}": v for k, v in (notes or {}).items()}}
+    con.executemany("INSERT INTO meta VALUES (?, ?)", sorted(meta.items()))
+    con.commit()
+    con.execute("VACUUM")
+    con.close()
+    return {"projects": n, "features": len(owners)}
+
+
+# An extra pack chosen at run time (scan --fingerprint-pack, or FIRMBOM_FP_PACK): used instead of the bundled one.
+_OVERRIDE: list[Path] = []
+
+
+def use_pack(path: Path | None) -> None:
+    """Use this pack (a ``firmbom-fp/2`` database or a JSON pack) instead of the bundled one; None restores it."""
+    _OVERRIDE[:] = [Path(path)] if path else []
+    _pack.cache_clear()
+
+
+def open_pack(path: Path):
+    path = Path(path)
+    with open(path, "rb") as f:
+        head = f.read(16)
+    return DbPack(path) if head == b"SQLite format 3\x00" else load_pack(path)
+
 
 @lru_cache(maxsize=1)
-def _pack() -> Pack | None:
+def _pack() -> Pack | DbPack | None:
+    import os
+    chosen = _OVERRIDE[0] if _OVERRIDE else (Path(os.environ["FIRMBOM_FP_PACK"])
+                                            if os.environ.get("FIRMBOM_FP_PACK") else None)
+    if chosen is not None:
+        return open_pack(chosen)
     return load_pack(PACK_FILE) if PACK_FILE.exists() else None
 
 
@@ -143,13 +359,7 @@ def load_pack(path: Path) -> Pack:
     doc = json.loads(lzma.decompress(path.read_bytes()).decode("utf-8"))
     raw = doc["projects"]
     n = len(raw)
-    owners: dict[int, list[int]] = defaultdict(list)  # feature -> the projects carrying it (document frequency)
-    for pid, p in enumerate(raw):
-        u = set(p["core"])
-        for r in p["releases"]:
-            u.update(r["dist"])
-        for f in u:
-            owners[f].append(pid)
+    owners = _owners(raw)  # feature -> the projects carrying it (document frequency)
     idf = {f: math.log((n + 1) / len(pids)) for f, pids in owners.items()}
     projects: list[_Project] = []
     weight = idf.__getitem__
@@ -160,7 +370,8 @@ def load_pack(path: Path) -> Pack:
         max_w = max((core_w - sum(map(weight, r["miss"])) + sum(map(weight, r["dist"])) for r in p["releases"]),
                     default=0.0)
         projects.append(_Project(p["name"], rewrite_cpe(p["cpe"]), p["license"], p["supplier"], core, core_w, max_w,
-                                 p["releases"]))
+                                 p["releases"], src=frozenset(p.get("src") or ()), family=p.get("family") or "",
+                                 complete=bool(p.get("complete"))))
     index = {f: (idf[f], tuple(pids)) for f, pids in owners.items()}  # tuple of owners: the same as before
     return Pack(projects, index)
 
@@ -174,12 +385,13 @@ def _minor(v: str) -> str:
     return ".".join(parts[:2]) if len(parts) >= 2 else v
 
 
-def _features(view, facts, node, index: dict | None = None) -> dict[int, str]:
+def _features(view, facts, node, index=None) -> dict[int, str]:
     """feature key -> text for one blob: normalised string literals and the defined symbols of an ELF.
 
-    With ``index`` (the pack's feature keys) only features the pack knows are kept, and the normaliser's filters
-    are skipped: the pack was built with the same normaliser, so a string they reject has no key in the pack and
-    a string whose key is in the pack passed them. Hashing first is several times cheaper than the regex filters."""
+    With ``index`` (a pack, or a mapping of its feature keys) only features the pack knows are kept, and the
+    normaliser's filters are skipped: the pack was built with the same normaliser, so a string they reject has no
+    key in the pack and a string whose key is in the pack passed them. Hashing first is several times cheaper than
+    the regex filters. A pack is asked once, for all of the blob's keys."""
     feats: dict[int, str] = {}
     for _off, text in facts.strings(node):
         if index is None:
@@ -191,37 +403,44 @@ def _features(view, facts, node, index: dict | None = None) -> dict[int, str]:
         if len(t) < MIN_STRING:
             continue
         t = t[:MAX_STRING]
-        h = feature_hash("s", t)
-        if h in index:
-            feats.setdefault(h, t)
+        feats.setdefault(feature_hash("s", t), t)
     if node.fmt == "elf":
         ef = facts.elf(node) or {}
         for name in ef.get("defined_symbols") or []:
-            h = feature_hash("y", name)
-            if index is None or h in index:
-                feats.setdefault(h, name)
-    return feats
+            feats.setdefault(feature_hash("y", name), name)
+    if index is None:
+        return feats
+    known = index.lookup(feats) if hasattr(index, "lookup") else {k: index[k] for k in feats if k in index}
+    return {k: feats[k] for k in feats if k in known}
 
 
-def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float, float, list[_Release], list[int], int] | None:
+def _identify(pack, feats: dict[int, str],
+              known: dict[int, tuple[float, tuple[int, ...]]] | None = None,
+              exclude: frozenset[int] = frozenset(), why: dict | None = None,
+              ) -> tuple[_Project, float, float, float, list[_Release], list[int], int] | None:
     """(project, coverage, margin, matched weight, candidate releases, matched features, unique features) of the best
-    project, or None. The unique count is the matched features that no other pack project carries (W2)."""
+    project, or None. The unique count is the matched features that no other pack project carries (W2).
+    ``known``: the pack's entries for these features (asked of the pack when not given). ``exclude``: project ids
+    left out. ``why``: when the best project is not named, receives its id and its rivals' ids."""
+    if known is None:
+        known = pack.lookup(feats)
     hits: dict[int, list[int]] = defaultdict(list)
     for f in sorted(feats):
-        e = pack.index.get(f)
+        e = known.get(f)
         if e is not None:
             for pid in e[1]:
-                hits[pid].append(f)
+                if pid not in exclude:
+                    hits[pid].append(f)
     if not hits:
         return None
     scored = []
     for pid, fs in hits.items():
-        p = pack.projects[pid]
-        total = sum(pack.index[f][0] for f in sorted(fs))
-        distinct = sum(pack.index[f][0] for f in sorted(fs) if not _PLAIN_PHRASE.fullmatch(feats.get(f, "")))
+        p = pack.project(pid)
+        total = sum(known[f][0] for f in sorted(fs))
+        distinct = sum(known[f][0] for f in sorted(fs) if not _PLAIN_PHRASE.fullmatch(feats.get(f, "")))
         if distinct < MIN_DISTINCT_WEIGHT:
             continue
-        unique = sum(1 for f in fs if len(pack.index[f][1]) == 1)
+        unique = sum(1 for f in fs if len(known[f][1]) == 1)
         score = total / p.max_weight if p.max_weight > 0 else 0.0
         scored.append((score, total, pid, unique))
     if not scored:
@@ -230,28 +449,72 @@ def _identify(pack: Pack, feats: dict[int, str]) -> tuple[_Project, float, float
     # order: when one project alone has features of its own and a shared-only project covers more, the margin is
     # negative and nothing is claimed. A few features of its own are not enough to name a project against a sibling
     # the sample covers better.
-    scored.sort(key=lambda t: (-(t[3] >= MIN_UNIQUE_FEATURES), -t[0], -t[1], pack.projects[t[2]].name))
+    scored.sort(key=lambda t: (-(t[3] >= MIN_UNIQUE_FEATURES), -t[0], -t[1], pack.project(t[2]).name))
     best_score, best_total, best, best_unique = scored[0]
-    runner = scored[1][0] if len(scored) > 1 else 0.0
+    # A rival shares most of what it matched with the best. A project whose matched features are mostly its own is
+    # another component of the same file (a statically linked program carries its C library beside the library it
+    # was built from), so it does not narrow the margin; _identify_all names it in a later round.
+    # A runner-up with too few matched features to be named itself (two strings of a small library, whose coverage
+    # of its tiny feature set is high) is no rival either.
+    best_set = set(hits[best])
+    runner = 0.0
+    rivals = []
+    for s, _total, pid, _unique in scored[1:]:
+        mine = hits[pid]
+        weight = sum(known[f][0] for f in mine)
+        shared = sum(known[f][0] for f in mine if f in best_set)
+        if weight > 0 and shared / weight >= RIVAL_OVERLAP and len(mine) >= MIN_FEATURES:
+            if not rivals:
+                runner = s
+            rivals.append(pid)
+    if why is not None:
+        why.update(best=best, rivals=rivals)
     margin = best_score - runner
     if best_score < MIN_SCORE or best_total < MIN_WEIGHT or margin < MIN_MARGIN:
         return None
-    p = pack.projects[best]
+    p = pack.project(best)
     matched = sorted(hits[best])
     if len(matched) < MIN_FEATURES:
         return None
     # version: releases whose feature set does not lack what the binary has
     matched_core = [f for f in matched if f in p.core]
-    matched_other = [f for f in matched if f not in p.core]
+    # a source-only feature says nothing about the release (no release's binary was seen to carry it)
+    matched_other = [f for f in matched if f not in p.core and f not in p.src]
     pens = []
     for r in p.releases:
-        pen = sum(pack.index[f][0] for f in matched_core if f in r.miss)
-        pen += sum(pack.index[f][0] for f in matched_other if f not in r.dist)
+        pen = sum(known[f][0] for f in matched_core if f in r.miss)
+        pen += sum(known[f][0] for f in matched_other if f not in r.dist)
         pens.append(pen)
     lowest = min(pens)
     survivors = [i for i, pen in enumerate(pens) if pen <= lowest + PENALTY_TOLERANCE]
     versions = sorted((p.releases[i].version for i in survivors), key=_version_key)
     return p, best_score, margin, best_total, versions, matched, best_unique
+
+
+def _identify_all(pack, feats: dict[int, str]) -> list[tuple]:
+    """Every project one file carries, best first: after a project is named, the features it matched are set aside
+    and the rest is identified again (a statically linked program holds several components). A best project that
+    cannot be named (glibc against klibc, which shares its C library symbols) is left out with its rivals, so that it
+    does not hide another component of the same file (zstd beside them)."""
+    known = pack.lookup(feats)
+    out: list[tuple] = []
+    rest = dict(feats)
+    excluded: set[int] = set()
+    for _round in range(2 * MAX_PER_FILE):
+        if len(out) >= MAX_PER_FILE or len(rest) < MIN_FEATURES:
+            break
+        why: dict = {}
+        found = _identify(pack, rest, known, frozenset(excluded), why)
+        if found is None:
+            if "best" not in why:
+                break
+            excluded.add(why["best"])
+            excluded.update(why["rivals"])
+            continue
+        out.append(found)
+        for f in found[5]:
+            rest.pop(f, None)
+    return out
 
 
 _BARE_VERSION = re.compile(r"^v?(\d+(?:\.\d+){1,3})(?:\s+\(?\d{4}-\d{2}-\d{2}\)?)?$")
@@ -387,6 +650,14 @@ def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str
         props["firmbom:fingerprint_shared"] = "true"  # a sibling family's strings only: a lead (tiers.py)
     if versions:
         props["firmbom:possible_versions"] = ",".join(versions)
+    if p.family:
+        props["firmbom:fingerprint_family"] = p.family
+    if version is None and len(versions) == 1 and p.complete and not bare:
+        # one release of upstream's own list explains the features and its neighbours do not. This is the lowest tier
+        # of version evidence: compose uses it only for a component that ends with no version from anything else
+        # (a version string, a package database, a file name, a hash), and a version literal in the binary that is
+        # not this release (``bare``) withholds it.
+        props["firmbom:fingerprint_version"] = versions[0]
     # a project the signature database knows merges with its signature sightings (compose keys by group and
     # version); the signature may be keyed by another spelling of the name (libjpeg_turbo for libjpeg-turbo)
     sigs = get_database().signatures
@@ -420,19 +691,20 @@ def _sightings(view, facts, pack: Pack, keep: frozenset[str] | None = None) -> l
             continue
         if node.fmt is None and b"\0" not in _head(view, node):
             continue  # raw blobs are binary only: a text file's words are not a component's identity
-        feats = _features(view, facts, node, pack.index)
+        feats = _features(view, facts, node, pack)
         if len(feats) < MIN_FEATURES:
             continue
-        found = _identify(pack, feats)
-        if found is None:
+        founds = _identify_all(pack, feats)
+        if not founds:
             continue
         bare = bare_versions(facts.strings(node))
-        if found[1] < WEAK_COVERAGE and found[6] < WEAK_UNIQUE_FEATURES and not any(v in found[4] for v in bare):
-            # a resemblance of a few strings in a large project is no embedded copy of it (unless the binary also
-            # states one of the releases the features allow: zlib 1.2.8 in a kernel module)
-            continue
         paths = sorted({n.path for n in nodes})
-        entries.append((_candidate(pack, paths, paths[0], feats, found, bare, facts.strings(node)), found[1]))
+        for found in founds:
+            if found[1] < WEAK_COVERAGE and found[6] < WEAK_UNIQUE_FEATURES and not any(v in found[4] for v in bare):
+                # a resemblance of a few strings in a large project is no embedded copy of it (unless the binary
+                # also states one of the releases the features allow: zlib 1.2.8 in a kernel module)
+                continue
+            entries.append((_candidate(pack, paths, paths[0], feats, found, bare, facts.strings(node)), found[1]))
     return entries
 
 

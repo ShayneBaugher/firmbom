@@ -711,7 +711,7 @@ EXACT_BASES = frozenset({"known-file hash", "build-id (debuginfod)"})
 # Properties a fingerprint sighting states about its own evidence; recounted when that evidence changes.
 FINGERPRINT_PROPS = ("firmbom:fingerprint", "firmbom:fingerprint_score", "firmbom:fingerprint_margin",
                      "firmbom:fingerprint_matched", "firmbom:fingerprint_unique", "firmbom:fingerprint_shared",
-                     "firmbom:possible_versions")
+                     "firmbom:possible_versions", "firmbom:fingerprint_version", "firmbom:fingerprint_family")
 
 
 def _is_exact(comp: "_Comp") -> bool:
@@ -956,6 +956,9 @@ class Composer:
         self._yield_to_exact()  # W4: a generic sighting never keeps a file an exact identity names
         self._yield_fingerprints()
         self._yield_instantiations()
+        # a versionless sighting in the project's own library joins the project's one other component before
+        # sightings read releases of their own
+        self._fold_fingerprint_members()
         self._read_fingerprint_releases()
         self._realname_release_versions()
         # again: a fingerprint sighting that held a file outside the archive (libcurl.a's url.o beside ookla) is
@@ -1492,6 +1495,64 @@ class Composer:
                 g.key = new
                 self.comps[new] = g
             self._redirect({old: new})
+
+    def _fold_fingerprint_members(self) -> None:
+        """A versionless fingerprint sighting of a project in the project's own library (libgssapi_krb5.so named
+        krb5 by its features) beside the project's one other component (krb5 from its soname and changelog) is
+        that component, not a second build: it folds in. Left apart, the image held two krb5 components and the
+        project's other libraries (libk5crypto, libkrb5support) joined neither. Only the project's own files move
+        (a member file its signature lists, or a shared library named for the project, libtirpc.so.3 for
+        libtirpc): a copy compiled into another program can be another release and stays apart."""
+        from ..analyze.signatures import get_database
+
+        def fingerprint_only(c: "_Comp") -> bool:
+            return (not c.version and not c.owner and bool(c.files)
+                    and any(e.method.startswith("binary:fingerprint:") for e in c.evidence)
+                    and all(e.method.startswith("binary:fingerprint:") or e.method == "project-member"
+                            for e in c.evidence))
+
+        sigs_by_name: dict[str, list] = {}
+        for sid, sig in sorted(get_database().signatures.items()):
+            sigs_by_name.setdefault(_norm(sig.name), []).append(sig)
+
+        def own_file(name: str, sigs: list, path: str) -> bool:
+            if any(sig.members and self._is_member_file(sig, path) for sig in sigs):
+                return True
+            base = path.rsplit("/", 1)[-1].lower()
+            m = re.fullmatch(r"(.+?)(?:-[\d.]+)?\.so(?:\.\d+)*", base)
+            return bool(m) and _norm(m.group(1)) in (_norm(name), "lib" + _norm(name))
+
+        moved: dict = {}
+        for c in sorted(self.comps.values(), key=lambda c: str(c.key)):
+            if c.key not in self.comps or not fingerprint_only(c):
+                continue
+            sigs = sigs_by_name.get(_norm(c.name), [])
+            ids = {s.id for s in sigs}
+            rest = [o for o in self.comps.values() if o.key != c.key and o.type != "cryptographic-asset"
+                    and o.purl_type not in LANG_PURLS and not fingerprint_only(o)
+                    and (_norm(o.name) == _norm(c.name) or o.properties.get("firmbom:signature") in ids)]
+            if len(rest) != 1:
+                continue
+            target = rest[0]
+            own = {f for f in c.files if own_file(c.name, sigs, f)}
+            if own:
+                if own == c.files:
+                    self._fold(target, c)
+                    moved[c.key] = target.key
+                    continue
+                # the project's own files go to its component; the sighting keeps the rest (libtirpc's features
+                # also in glibc's libc.so.6, which carries Sun RPC code) and is recounted from what it keeps
+                target.files |= own
+                target.evidence.extend(e for e in c.evidence if _evidence_file(e) in own)
+                for f in own:
+                    if self.file_owner.get(f) == c.key:
+                        self.file_owner[f] = target.key
+                c.files -= own
+                c.evidence = [e for e in c.evidence if _evidence_file(e) not in own]
+                self._recount(c)
+        if moved:
+            self._redirect(moved)
+            self._members = None  # the member index lists components that are gone
 
     def _recount(self, g: "_Comp") -> None:
         """Recount a generic sighting from the evidence it keeps (see ``_yield_to_exact``)."""
@@ -5318,6 +5379,17 @@ def _not_a_release(v: str | None, after: str = "") -> bool:
     return False
 
 
+def _fingerprint_versions(raw) -> None:
+    """The lowest tier of version evidence, applied last: one release of upstream's full release list explains the
+    binary's features (fingerprints.py). Only where nothing else gave the component a version, and only while the
+    release is still among the candidates the remaining evidence allows."""
+    for c in raw:
+        fv = c.properties.get("firmbom:fingerprint_version")
+        if fv and not c.version and fv in str(c.properties.get("firmbom:possible_versions", "")).split(","):
+            c.version = fv
+            c.properties["firmbom:version_basis"] = "fingerprint-single-release"
+
+
 def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
                      options: dict[str, Any] | None = None, *, image: str = "") -> tuple[list[Component], dict[str, Any]]:
     comp = Composer(view, facts, options)
@@ -5329,6 +5401,8 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
     # versions without a package database: Debian doc-directory changelogs, RPM debug-link names
     from ..analyze.distro_versions import apply as _distro_versions
     _distro_versions(comp, raw)
+    # the lowest tier: a fingerprint's single release, for components still without a version
+    _fingerprint_versions(raw)
     _enrich_cpes(raw)
     _kernel_versions(raw)
     refs: dict[tuple[str, str], str] = {}

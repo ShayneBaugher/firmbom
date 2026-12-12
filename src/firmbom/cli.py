@@ -54,12 +54,30 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         if not p.is_file():
             print(f"firmbom: {p}: no such SDK map pack", file=sys.stderr)
             return 2
+    fp_pack = getattr(a, "fingerprint_pack", None)
+    if fp_pack:
+        from .analyze.detectors import fingerprints as _fp
+        import lzma
+        try:
+            _fp.open_pack(Path(fp_pack))
+        except (OSError, ValueError, KeyError, lzma.LZMAError) as exc:
+            print(f"firmbom: {fp_pack}: not a fingerprint pack ({exc})", file=sys.stderr)
+            return 2
+        _fp.use_pack(Path(fp_pack))
+        # isolated workers are separate processes: they find the pack through the environment
+        os.environ["FIRMBOM_FP_PACK"] = str(Path(fp_pack).resolve())
     known = None
+    packs: list = []
     if getattr(a, "known_files", None):
+        from . import kbpack
         from .known_files import load as kb_load, merge as kb_merge
         known = None
         for kp in a.known_files:
             try:
+                if kbpack.is_pack(Path(kp)):
+                    # an indexed pack: asked only for the image's own keys during the scan
+                    packs.append(kbpack.Pack(Path(kp)))
+                    continue
                 doc = kb_load(Path(kp))
             except (OSError, ValueError) as exc:
                 print(f"firmbom: {exc}", file=sys.stderr)
@@ -87,7 +105,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
         res = scan(src, work, limits=limits, isolate=not a.no_isolate, known_files=known,
                    debuginfod=a.debuginfod, debuginfod_cache=Path(a.debuginfod_cache) if a.debuginfod_cache else None,
                    exclude=(out,), deep_extract=a.deep_extract, openwrt_packs=openwrt_packs,
-                   sdk_packs=sdk_packs, analyst_identities=analyst_doc)
+                   sdk_packs=sdk_packs, analyst_identities=analyst_doc, known_packs=packs or None)
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
@@ -525,6 +543,113 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     return rc
 
 
+def _cmd_kb_convert(a: argparse.Namespace) -> int:
+    from . import kbpack
+    out = Path(a.output)
+    if out.exists():
+        print(f"firmbom: {out} exists (a pack is written once; remove it first)", file=sys.stderr)
+        return 2
+    try:
+        info = kbpack.convert([Path(p) for p in a.databases], out)
+    except (OSError, ValueError) as exc:
+        out.unlink(missing_ok=True)
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    r = info["rows"]
+    print(f"{out}: {r['files']} files, {r['build_ids']} build IDs, {r['links']} links, {info['packages']} packages")
+    return 0
+
+
+def _cmd_kb_fp_convert(a: argparse.Namespace) -> int:
+    import json
+    import lzma
+    from .analyze.detectors import fingerprints as fp
+    src = Path(a.pack) if a.pack else fp.PACK_FILE
+    out = Path(a.output)
+    if out.exists():
+        print(f"firmbom: {out} exists (a pack is written once; remove it first)", file=sys.stderr)
+        return 2
+    try:
+        doc = json.loads(lzma.decompress(src.read_bytes()).decode("utf-8"))
+        r = fp.write_db_pack(doc, out, {"source": src.name})
+    except (OSError, ValueError, KeyError, lzma.LZMAError) as exc:
+        out.unlink(missing_ok=True)
+        print(f"firmbom: {src}: {exc}", file=sys.stderr)
+        return 2
+    print(f"{out}: {r['projects']} projects, {r['features']} features")
+    return 0
+
+
+def _cmd_kb_info(a: argparse.Namespace) -> int:
+    import json
+    from . import kbpack
+    status = 0
+    for p in a.packs:
+        try:
+            pk = kbpack.Pack(Path(p))
+        except (OSError, ValueError) as exc:
+            print(f"firmbom: {exc}", file=sys.stderr)
+            status = 2
+            continue
+        try:
+            print(json.dumps(pk.info(), indent=1, sort_keys=True))
+        finally:
+            pk.close()
+    return status
+
+
+def _cmd_kb_manifest(a: argparse.Namespace) -> int:
+    from . import kbdist
+    try:
+        r = kbdist.build_manifest(Path(a.directory), a.base_url, Path(a.sign_key) if a.sign_key else None)
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    print(f"{r['path']}: {r['packs']} packs" + (", signed" if r["signed"] else ", unsigned"))
+    return 0
+
+
+def _cmd_kb_fetch(a: argparse.Namespace) -> int:
+    from . import kbdist
+    try:
+        r = kbdist.fetch(a.manifest, Path(a.directory), Path(a.pubkey) if a.pubkey else None, a.only)
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    print(f"manifest: {r['trust']}")
+    for p in r["packs"]:
+        print(f"  {p['name']}: {p['status']}" + (f" ({p['error']})" if p.get("error") else ""))
+    return 1 if any(p["status"] == "failed" for p in r["packs"]) else 0
+
+
+def _cmd_kb_update(a: argparse.Namespace) -> int:
+    from . import kbdist
+    try:
+        r = kbdist.update(Path(a.directory), Path(a.pubkey) if a.pubkey else None)
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    print(f"manifest: {r['trust']}")
+    for p in r["packs"]:
+        print(f"  {p['name']}: {p['status']}" + (f" ({p['error']})" if p.get("error") else ""))
+    for name in r["stale"]:
+        print(f"  {name}: no longer in the manifest (kept)")
+    return 1 if any(p["status"] == "failed" for p in r["packs"]) else 0
+
+
+def _cmd_kb_verify(a: argparse.Namespace) -> int:
+    from . import kbdist
+    try:
+        r = kbdist.verify(Path(a.directory), Path(a.pubkey) if a.pubkey else None)
+    except (OSError, ValueError) as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 2
+    print(f"{a.directory}: {r['packs']} packs, manifest {r['trust']}" + ("" if r["ok"] else ": PROBLEMS"))
+    for p in r["problems"]:
+        print(f"  {p}")
+    return 0 if r["ok"] else 1
+
+
 def _cmd_kb(a: argparse.Namespace) -> int:
     """Learn file content -> package from images that have a package database."""
     from .known_files import build, empty, is_package_index, learn_index, learn_package, load, package_files, save
@@ -879,6 +1004,9 @@ def main(argv: list[str] | None = None) -> int:
     s.set_defaults(fn=_cmd_scan)
     s.add_argument("--known-files", nargs="+", metavar="DB",
                    help="known-file databases (firmbom kb build): identify files by content hash")
+    s.add_argument("--fingerprint-pack", metavar="FILE",
+                   help="feature fingerprint pack used instead of the bundled one: a firmbom-fp/2 database "
+                        "(firmbom kb fp-convert) or a JSON pack (tools/build_fingerprints.py); also FIRMBOM_FP_PACK")
     s.add_argument("--analyst-identities", metavar="FILE",
                    help="analyst-confirmed identities (firmbom-analyst-identities/1): a file whose SHA-256 has an entry "
                         "is reported under that identity, basis analyst-confirmed; the scan records the entries' digest")
@@ -980,6 +1108,37 @@ def main(argv: list[str] | None = None) -> int:
     kb.add_argument("--namespace", help="distribution of the packages (purl namespace), e.g. ubuntu or debian")
     kb.add_argument("--no-isolate", action="store_true")
     kb.set_defaults(fn=_cmd_kb)
+    kc = ksub.add_parser("convert", help="write an indexed pack (.kb) from known-file JSON databases")
+    kc.add_argument("databases", nargs="+")
+    kc.add_argument("-o", "--output", required=True, help="the pack to write (.kb; must not exist)")
+    kc.set_defaults(fn=_cmd_kb_convert)
+    kfp = ksub.add_parser("fp-convert", help="write a fingerprint database pack (firmbom-fp/2) from a JSON "
+                                             "fingerprint pack (default: the bundled one)")
+    kfp.add_argument("pack", nargs="?", help="JSON fingerprint pack (.json.xz)")
+    kfp.add_argument("-o", "--output", required=True, help="the database to write (.fp)")
+    kfp.set_defaults(fn=_cmd_kb_fp_convert)
+    ki = ksub.add_parser("info", help="describe known-file packs (.kb)")
+    ki.add_argument("packs", nargs="+")
+    ki.set_defaults(fn=_cmd_kb_info)
+    km = ksub.add_parser("manifest", help="write manifest.json for the packs in a directory")
+    km.add_argument("directory")
+    km.add_argument("--base-url", default="", help="URL the packs will be served from (default: relative)")
+    km.add_argument("--sign-key", metavar="PEM", help="Ed25519 private key (PEM) to sign the manifest with")
+    km.set_defaults(fn=_cmd_kb_manifest)
+    kf_ = ksub.add_parser("fetch", help="download the packs a manifest lists (checked by size and SHA-256)")
+    kf_.add_argument("manifest", help="manifest.json URL or path")
+    kf_.add_argument("-d", "--directory", required=True)
+    kf_.add_argument("--pubkey", metavar="PEM", help="Ed25519 public key the manifest signature must verify with")
+    kf_.add_argument("--only", nargs="+", metavar="NAME", help="fetch only these packs")
+    kf_.set_defaults(fn=_cmd_kb_fetch)
+    ku = ksub.add_parser("update", help="fetch new and changed packs from the manifest a directory was filled from")
+    ku.add_argument("directory")
+    ku.add_argument("--pubkey", metavar="PEM", help="Ed25519 public key the manifest signature must verify with")
+    ku.set_defaults(fn=_cmd_kb_update)
+    kv = ksub.add_parser("verify", help="check a pack directory against its manifest")
+    kv.add_argument("directory")
+    kv.add_argument("--pubkey", metavar="PEM")
+    kv.set_defaults(fn=_cmd_kb_verify)
 
     c = sub.add_parser("compare", help="compare an SBOM with a reference SBOM (CycloneDX or SPDX JSON)")
     c.add_argument("reference")

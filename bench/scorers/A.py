@@ -59,6 +59,7 @@ the bench documents do not give.
 from __future__ import annotations
 
 import json
+import os
 import re
 import subprocess
 import tarfile
@@ -67,6 +68,7 @@ from pathlib import Path
 from typing import Any
 
 from bench import common, scorecard
+from bench import kb as kbm
 from bench.corpora import A as corpus_a
 from bench.scorers import _measure as ms
 from . import _tiers
@@ -698,6 +700,16 @@ def score_item(item: str, img: Path, truth_path: Path, commit: str, baselines: b
     if ck.exists():
         scan = json.loads((run / "scan.json").read_text(encoding="utf-8"))
         detail["checksec"] = checksec_agreement(json.loads(ck.read_text(encoding="utf-8")).get("readings", {}), scan)
+    if kbm.active():
+        # Phase 0 of the knowledge-base plan: which packages the pack can answer by lookup alone, and how the
+        # scan named the owners of the truth's ELF files
+        detail["exact_known"] = sorted(kbm.exact_known_packages(counted, run, truth_path.parent / "rootfs-nodb.tar",
+                                                                kbm.KnownKeys(common.kb_packs())))
+        bases = kbm.identity_bases(run)
+        detail["owner_rows"] = [{"basis": bases.get(owner[f]) if f in owner else None,
+                                 "right": f in owner and name_matches(p, _component(owner[f], comps)["name"])}
+                                for p in counted for f in p["elf_files"]]
+        detail["lookup_ms_per_file"] = kbm.lookup_ms_per_file(run)
     if baselines:
         key = baseline_key or _baseline_key()
         for tool in BASELINES:
@@ -719,8 +731,11 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     inside the detail for the margin."""
     if tool != "firmbom":
         raise ValueError("A scorer computes firmbom metrics; baselines run inside it")
-    key = _baseline_key()
-    details = [score_item(i, img, tr, commit, baseline_key=key) for i, img, tr in _items(split)]
+    # FIRMBOM_BENCH_BASELINES=off: tuning runs that compare firmbom with itself (knowledge base off and on) do
+    # not need Syft and Trivy, which run in Docker; the margin metric is then left out. The gate refuses it.
+    with_base = os.environ.get("FIRMBOM_BENCH_BASELINES", "").strip().lower() != "off"
+    key = _baseline_key() if with_base else None
+    details = [score_item(i, img, tr, commit, baselines=with_base, baseline_key=key) for i, img, tr in _items(split)]
     counted = sum(d["counted"] for d in details)
     tally: dict[str, int] = {}
     unknown_ok = ok_total = 0
@@ -737,7 +752,7 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     # margin: per baseline, over the items where that baseline ran, firmbom's recall on the same items minus the
     # baseline's; the best (smallest) margin counts. An item whose baseline failed is listed, not counted.
     margins: dict[str, dict[str, Any]] = {}
-    for tool_name in BASELINES:
+    for tool_name in BASELINES if with_base else ():
         ran = [d for d in details if "ok" in d.get(f"baseline_{tool_name}", {})]
         n = sum(d["counted"] for d in ran)
         if not n:
@@ -764,6 +779,14 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     # variant: the file list each component reports in scan.json (see _phantoms_scanfiles)
     metrics["A.phantom_scanfiles_per_100_binaries"] = ms.phantom_metric(
         sum(len(d["phantoms_scanfiles"]) for d in details), binaries)
+    if kbm.active():
+        metrics.update(kbm.split_metrics(
+            "A", [dict(r, item=d["item"]) for d in details for r in d["rows"]],
+            {(d["item"], p) for d in details for p in d.get("exact_known", [])}))
+        metrics.update(kbm.owner_metrics([r for d in details for r in d.get("owner_rows", [])]))
+        lk = [d["lookup_ms_per_file"] for d in details if d.get("lookup_ms_per_file") is not None]
+        if lk:
+            metrics["KB.lookup_ms_per_file"] = max(lk)
     causes = ms.cause_table(r["cause"] for d in details for r in d["rows"] if r["class"] != "ok")
     labelled = [x for d in details for x in d["labelled"]]
     phantom_examples = [dict(p, item=d["item"]) for d in details for p in d["phantoms"]]
