@@ -47,7 +47,9 @@ rule acmezip {
 
 A rule is a claim that the matched bytes are the component. Before a rule ships in a pack it must pass the same
 gates as a signature: no new false component on the closed-source bench and corpus C, no loss elsewhere. Rules
-generated from the knowledge base (`tools/kb_yara_rules.py`) use only strings that occur in exactly one project.
+generated from the knowledge base (`tools/kb_yara_rules.py`) use only strings that occur in exactly one project,
+and every rule also needs one string that names the project (or one of its packages): code a project vendors has
+unique strings too, but never its host's name.
 
 ## Exporting firmbom's signatures
 

@@ -10,15 +10,23 @@ and release, in ``DIR/raw/<project>.json.xz``. A rerun skips projects already ex
 
 ``build`` writes one rule per project:
 
-* strings: those that occur in this project and in no other project of the sources, at least 10 characters with
+* strings: those that occur in this project and in at most ``MAX_DF`` - 1 other projects of the sources (bundled
+  copies; the rarest first), at least 10 characters with
   at least 4 letters, in at least half of the project's releases (``MIN_SHARE``); the most widespread first, at
   most ``MAX_STRINGS``. Only data strings are used, never symbol names: a program that links a library carries the
   library's symbol names as imports, but not its data strings.
-* condition: ``N of`` them, N = max(``MIN_MATCH``, a quarter of them).
+* name anchors: up to ``MAX_NAMED`` of those unique strings that carry the project's own name, spelled as the project
+  or as one of its binary packages ("libbluetooth3" -> "bluetooth"). Code a project vendors (an HTTP parser inside
+  a client library) has strings unique among the known projects too, but never the host's name, so a project
+  without a name anchor gets no rule (listed in the report as ``no_name_anchor``).
+* condition: ``N of`` the other strings, N = max(``MIN_MATCH``, a quarter of them), and any name anchor.
 * version: a banner that holds each release's own upstream version (the same text around it in at least two
   releases, and in at least half of them) becomes the rule's version regex and a version string.
-* self-check: every release of the project must satisfy the rule and no release of any other project may; a
-  project that fails, or has fewer than ``MIN_STRINGS`` usable strings, gets no rule (listed in the report).
+* self-check: every release of the project must satisfy the rule; a project that fails, or has fewer than
+  ``MIN_STRINGS`` usable strings, gets no rule (listed in the report). Another project whose release satisfies the
+  rule holds the project's own named strings, so it bundles a copy: the report lists it under ``bundled_in``.
+* a name spelling that occurs as a word in the strings of more than ``COMMON_TOKEN_SHARE`` of the projects ("file")
+  is not an anchor.
 
 Rules carry meta name, cpe, license from the fingerprint pack's project table, and ``generator`` /
 ``origin = "open-source"``. The output depends only on the inputs (sorted everywhere).
@@ -46,6 +54,11 @@ MIN_SHARE = 0.5
 MIN_STRINGS = 6
 MAX_STRINGS = 24
 MIN_MATCH = 3
+SELF_SHARE = 0.75  # a rule must match at least this share of its project's releases
+MAX_DF = 3  # a rule string occurs in at most this many projects (bundled copies)
+COMMON_TOKEN_SHARE = 0.01  # a name spelling found as a word in more projects than this names nothing
+_WORD = re.compile(r"[a-z0-9][a-z0-9_+.-]*")
+_SUBWORD = re.compile(r"[-_.]")
 _VERSIONISH = re.compile(r"\d+\.\d+")
 _LETTER = re.compile(r"[A-Za-z]")
 # strings that say nothing of a project: format strings made mostly of conversions, paths of the build machine
@@ -108,6 +121,62 @@ def _usable(s: str) -> bool:
     return True
 
 
+# name parts too common to anchor a project ("duo_unix": "unix" says nothing)
+_GENERIC_TOKENS = frozenset({"unix", "linux", "tools", "utils", "util", "common", "core", "python", "perl", "ruby",
+                             "server", "client", "data", "base", "plugin", "plugins", "devel", "library", "light",
+                             "mini", "simple", "extra", "extras", "open", "free", "libs", "gnome", "kde"})
+MAX_NAMED = 6
+
+
+def name_tokens(name: str) -> set[str]:
+    """Lower-case spellings of a project's name that its own strings carry ("libfoo" -> "libfoo", "foo")."""
+    n = name.lower()
+    out = {n, n.replace("-", "_"), n.replace("_", "-"), n.replace("-", " "), n.replace("_", " ")}
+    if n.startswith("lib") and len(n) > 6:
+        out.add(n[3:])
+    out |= {t for t in re.split(r"[-_.+ ]", n) if len(t) >= 4 and t not in _GENERIC_TOKENS}
+    return {t for t in out if len(t) >= 4}
+
+
+def package_tokens(packages) -> set[str]:
+    """Name spellings from a project's binary package names ("libbluetooth3" -> "libbluetooth", "bluetooth")."""
+    out: set[str] = set()
+    for p in packages:
+        stem = re.sub(r"-(?:dev|bin|utils|tools|common|data|doc|dbg)$", "", p.lower())
+        stem = re.sub(r"(?:t64)?$", "", stem)
+        stem = re.sub(r"[-.\d]+$", "", stem)
+        if not re.fullmatch(r"[a-z][a-z0-9+-]*", stem or "-"):
+            continue
+        out |= {stem, stem.replace("-", "_")}
+        if stem.startswith("lib") and len(stem) > 3:
+            out |= {stem[3:], stem[3:].replace("-", "_")}
+    return {t for t in out if len(t) >= 4 and t not in _GENERIC_TOKENS}
+
+
+def _cover(cands: list[str], rsets: list[set[str]], limit: int, per_release: int = 1) -> list[str]:
+    """Greedy pick (in ``cands`` order on ties) so that each release holds ``per_release`` of the picked strings,
+    then fill up to ``limit`` in order."""
+    picked: list[str] = []
+    need = [per_release] * len(rsets)
+    pool = list(cands)
+    while pool and len(picked) < limit and any(need):
+        best = max(pool, key=lambda s: sum(1 for i, rs in enumerate(rsets) if need[i] and s in rs))
+        if not any(need[i] and best in rs for i, rs in enumerate(rsets)):
+            break
+        picked.append(best)
+        pool.remove(best)
+        for i, rs in enumerate(rsets):
+            if need[i] and best in rs:
+                need[i] -= 1
+    picked += [s for s in pool if s not in picked][:limit - len(picked)]
+    return picked
+
+
+def _named(s: str, tokens: set[str]) -> bool:
+    low = s.lower()
+    return any(re.search(r"(?<![a-z0-9])" + re.escape(t) + r"(?![a-z])", low) for t in tokens)
+
+
 def _yara_text(s: str) -> str:
     return s.replace("\\", "\\\\").replace('"', '\\"')
 
@@ -144,6 +213,7 @@ def build(sources: Path, work: Path, pack: Path, out: Path) -> int:
         with lzma.open(p, "rt", encoding="utf-8") as f:
             d = json.load(f)
         raws[d["project"]] = d["releases"]
+    sources_p = json.loads(Path(sources).read_text(encoding="utf-8"))["projects"] if Path(sources).exists() else {}
     meta = {}
     con = sqlite3.connect(Path(pack).resolve().as_uri() + "?mode=ro", uri=True)
     for name, cpe, lic, supplier in con.execute("SELECT name, cpe, license, supplier FROM projects"):
@@ -162,38 +232,66 @@ def build(sources: Path, work: Path, pack: Path, out: Path) -> int:
             df[s] = df.get(s, 0) + 1
     from firmbom.analyze.signatures import load_database
     sig_ids = set(load_database(None, "").signatures)
-    rules, report = [], {"rules": 0, "few_strings": [], "self_check": [], "no_releases": []}
-    chosen: dict[str, tuple[list[str], int]] = {}
+    # name spellings per project; a spelling that is a common word in other projects' strings ("file") names nothing
+    tokens_of = {name: name_tokens(name) | package_tokens(d["name"].split("_")[0] for r in sources_p.get(name, [])
+                                                          for d in r.get("debs", []))
+                 for name in raws}
+    wanted = {t for ts in tokens_of.values() for t in ts}
+    tok_df: dict[str, int] = {}
+    for name in raws:
+        words: set[str] = set()
+        for s in per_proj[name]:
+            for w in _WORD.findall(s.lower()):
+                words.add(w)
+                words.update(_SUBWORD.split(w))
+        for t in words & wanted:
+            tok_df[t] = tok_df.get(t, 0) + 1
+    common = max(5, math.ceil(COMMON_TOKEN_SHARE * len(raws)))
+    rules, report = [], {"rules": 0, "few_strings": [], "self_check": [], "no_releases": [], "no_name_anchor": [],
+                         "bundled_in": {}, "partial": {}}
+    chosen: dict[str, tuple[list[str], int, list[str]]] = {}
     for name in sorted(raws):
         rels = [r for r in raws[name] if r["strings"]]
         if not rels:
             report["no_releases"].append(name)
             continue
         cnt = per_proj[name]
-        cands = [s for s, c in cnt.items() if df[s] == 1 and c >= max(1, math.ceil(MIN_SHARE * len(rels)))
+        cands = [s for s, c in cnt.items() if df[s] <= MAX_DF and c >= max(1, math.ceil(MIN_SHARE * len(rels)))
                  and _usable(s)]
-        cands.sort(key=lambda s: (-cnt[s], -len(s), s))
-        picked = cands[:MAX_STRINGS]
+        cands.sort(key=lambda s: (df[s], -cnt[s], -len(s), s))
+        # name anchors: rare strings that carry the project's own name. Code a project vendors (an HTTP parser
+        # inside a client) has rare strings too, but never the host's name
+        tokens = {t for t in tokens_of[name] if tok_df.get(t, 0) - 1 < common}
+        rsets = [set(r["strings"]) for r in rels]
+        named = _cover([s for s in cands if _named(s, tokens)], rsets, MAX_NAMED)
+        if not named:
+            report["no_name_anchor"].append(name)
+            continue
+        picked = _cover([s for s in cands if s not in named], rsets, MAX_STRINGS, per_release=MIN_MATCH)
         if len(picked) < MIN_STRINGS:
             report["few_strings"].append(name)
             continue
-        n = max(MIN_MATCH, len(picked) // 4)
-        # self-check: each release holds n of them (as whole data strings or inside one)
-        sp = set(picked)
-        if any(len(sp & set(r["strings"])) < n for r in rels):
-            # lower n to what every release has, but never below MIN_MATCH
-            n = min(len(sp & set(r["strings"])) for r in rels)
-            if n < MIN_MATCH:
-                report["self_check"].append(name)
-                continue
-        chosen[name] = (picked, n)
-    # cross-check: no other project's release satisfies a rule (strings unique by construction; kept as a guard)
-    for name, (picked, n) in sorted(chosen.items()):
-        sp = set(picked)
-        clash = [o for o, rels in raws.items() if o != name and any(len(sp & set(r["strings"])) >= n for r in rels)]
-        if clash:
+        sp, sn = set(picked), set(named)
+        # self-check: n = what SELF_SHARE of the releases hold (never below MIN_MATCH); the rule must then match
+        # at least SELF_SHARE of the releases (old or reworked releases may fall out; the report lists them)
+        have = sorted((len(sp & rs) for rs in rsets), reverse=True)
+        n = min(max(MIN_MATCH, len(picked) // 4), have[max(0, math.ceil(SELF_SHARE * len(rsets)) - 1)])
+        hit = [len(sp & rs) >= n and bool(sn & rs) for rs in rsets]
+        if n < MIN_MATCH or sum(hit) < SELF_SHARE * len(rsets):
             report["self_check"].append(name)
             continue
+        missed = [r["version"] for r, h in zip(rels, hit) if not h]
+        if missed:
+            report["partial"][name] = missed
+        chosen[name] = (picked, n, named)
+    # cross-check: another project's release that satisfies the whole rule (strings and a name anchor) carries this
+    # project's own named strings, so it bundles a copy; the rule stays and the report lists where
+    for name, (picked, n, named) in sorted(chosen.items()):
+        sp, sn = set(picked), set(named)
+        clash = sorted(o for o, rels in raws.items() if o != name
+                       and any(len(sp & set(r["strings"])) >= n and sn & set(r["strings"]) for r in rels))
+        if clash:
+            report["bundled_in"][name] = clash
         rels = [r for r in raws[name] if r["strings"]]
         tpl = _template(rels)
         m = meta.get(name, {})
@@ -216,9 +314,11 @@ def build(sources: Path, work: Path, pack: Path, out: Path) -> int:
         lines.append("  strings:")
         for i, s in enumerate(picked):
             lines.append(f'    $s{i} = "{_yara_text(s)}" ascii')
+        for i, s in enumerate(named):
+            lines.append(f'    $n{i} = "{_yara_text(s)}" ascii')
         if vstr:
             lines.append(f'    $v0 = "{_yara_text(vstr)}" ascii')
-        cond = f"{n} of ($s*)" + (" and #v0 >= 0" if vstr else "")
+        cond = f"{n} of ($s*) and any of ($n*)" + (" and #v0 >= 0" if vstr else "")
         lines += ["  condition:", f"    {cond}", "}", ""]
         rules.append("\n".join(lines))
     report["rules"] = len(rules)
