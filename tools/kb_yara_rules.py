@@ -1,0 +1,257 @@
+#!/usr/bin/env python3
+"""Generate YARA rules from the fingerprint sources (knowledge base -> rule database).
+
+    python tools/kb_yara_rules.py extract --sources SOURCES.json --cache DEBS --work DIR [--workers N]
+    python tools/kb_yara_rules.py build   --sources SOURCES.json --work DIR --pack FP.fp -o rules.yar
+
+``extract`` reads every release's packages (the same .deb files ``tools/build_fingerprints.py`` builds the
+fingerprint pack from) and keeps the read-only data strings of each shared object and static library, per project
+and release, in ``DIR/raw/<project>.json.xz``. A rerun skips projects already extracted.
+
+``build`` writes one rule per project:
+
+* strings: those that occur in this project and in no other project of the sources, at least 10 characters with
+  at least 4 letters, in at least half of the project's releases (``MIN_SHARE``); the most widespread first, at
+  most ``MAX_STRINGS``. Only data strings are used, never symbol names: a program that links a library carries the
+  library's symbol names as imports, but not its data strings.
+* condition: ``N of`` them, N = max(``MIN_MATCH``, a quarter of them).
+* version: a banner that holds each release's own upstream version (the same text around it in at least two
+  releases, and in at least half of them) becomes the rule's version regex and a version string.
+* self-check: every release of the project must satisfy the rule and no release of any other project may; a
+  project that fails, or has fewer than ``MIN_STRINGS`` usable strings, gets no rule (listed in the report).
+
+Rules carry meta name, cpe, license from the fingerprint pack's project table, and ``generator`` /
+``origin = "open-source"``. The output depends only on the inputs (sorted everywhere).
+"""
+
+from __future__ import annotations
+
+import argparse
+import concurrent.futures as cf
+import json
+import lzma
+import math
+import re
+import sqlite3
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+MIN_LEN = 10
+MIN_LETTERS = 4
+MAX_LEN = 120
+MIN_SHARE = 0.5
+MIN_STRINGS = 6
+MAX_STRINGS = 24
+MIN_MATCH = 3
+_VERSIONISH = re.compile(r"\d+\.\d+")
+_LETTER = re.compile(r"[A-Za-z]")
+# strings that say nothing of a project: format strings made mostly of conversions, paths of the build machine
+_FORMATTY = re.compile(r"%[-+ #0]*\d*(?:\.\d+)?[a-zA-Z]")
+_BUILD_PATH = re.compile(r"^/(?:build|tmp|home|usr/src|usr/include)/|/build/|\.\./")
+
+
+def _release_strings(cache: Path, rel: dict) -> list[str]:
+    import build_fingerprints as bf
+    out: set[str] = set()
+    for d in rel["debs"]:
+        path = cache / d["name"]
+        if not path.exists():
+            continue
+        for member, data in bf._deb_data_tar(path.read_bytes()):
+            if d["role"] == "so" and member.endswith(".a"):
+                continue
+            if d["role"] == "a" and not member.endswith(".a"):
+                continue
+            objs = [b for _n, b in bf.ar_members(data) if b[:4] == bf.ELF_MAGIC] if data[:8] == b"!<arch>\n" else [data]
+            for obj in objs:
+                strs, _syms = bf.elf_features(obj)
+                out |= {s for s in strs if len(s) <= MAX_LEN}
+    return sorted(out)
+
+
+def _extract_one(args) -> str:
+    name, releases, cache, work = args
+    dest = work / "raw" / f"{re.sub(r'[^A-Za-z0-9._+-]', '_', name)}.json.xz"
+    if dest.exists():
+        return f"{name}: cached"
+    rows = []
+    for rel in releases:
+        rows.append({"version": rel.get("upstream") or rel.get("source_version") or "",
+                     "strings": _release_strings(cache, rel)})
+    tmp = dest.with_suffix(".tmp")
+    with lzma.open(tmp, "wt", encoding="utf-8") as f:
+        json.dump({"project": name, "releases": rows}, f, sort_keys=True)
+    tmp.replace(dest)
+    return f"{name}: {len(rows)} releases"
+
+
+def extract(sources: Path, cache: Path, work: Path, workers: int) -> int:
+    projects = json.loads(sources.read_text(encoding="utf-8"))["projects"]
+    (work / "raw").mkdir(parents=True, exist_ok=True)
+    jobs = [(n, projects[n], cache, work) for n in sorted(projects)]
+    with cf.ProcessPoolExecutor(max_workers=workers) as ex:
+        for i, msg in enumerate(ex.map(_extract_one, jobs), 1):
+            print(f"[{i}/{len(jobs)}] {msg}", flush=True)
+    return 0
+
+
+def _usable(s: str) -> bool:
+    if len(s) < MIN_LEN or len(_LETTER.findall(s)) < MIN_LETTERS:
+        return False
+    if _BUILD_PATH.search(s):
+        return False
+    if len(_FORMATTY.findall(s)) * 4 > len(s.split()) + 1:  # mostly conversions: "%s: %s (%d)"
+        return False
+    return True
+
+
+def _yara_text(s: str) -> str:
+    return s.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def _template(rels: list[dict]) -> tuple[str, str] | None:
+    """(prefix, suffix) around each release's own version that at least two and half of the releases share."""
+    counts: dict[tuple[str, str], set[str]] = {}
+    for r in rels:
+        v = r["version"]
+        if not v or not _VERSIONISH.match(v):
+            continue
+        for s in r["strings"]:
+            i = s.find(v)
+            if i < 0:
+                continue
+            j = i + len(v)
+            if (i > 0 and s[i - 1].isdigit()) or (j < len(s) and (s[j].isdigit() or s[j] == ".")):
+                continue  # "1.2.3" inside "11.2.3" or "1.2.3.4"
+            pre, suf = s[max(0, i - 24):i], s[j:j + 8]
+            if len(_LETTER.findall(pre)) < 3:
+                continue
+            counts.setdefault((pre, suf), set()).add(v)
+    best = sorted(((len(vs), -len(pre), pre, suf) for (pre, suf), vs in counts.items()
+                   if len(vs) >= 2 and len(vs) * 2 >= len(rels)), reverse=True)
+    if not best:
+        return None
+    _n, _l, pre, suf = best[0]
+    return pre, suf
+
+
+def build(sources: Path, work: Path, pack: Path, out: Path) -> int:
+    raws = {}
+    for p in sorted((work / "raw").glob("*.json.xz")):
+        with lzma.open(p, "rt", encoding="utf-8") as f:
+            d = json.load(f)
+        raws[d["project"]] = d["releases"]
+    meta = {}
+    con = sqlite3.connect(Path(pack).resolve().as_uri() + "?mode=ro", uri=True)
+    for name, cpe, lic, supplier in con.execute("SELECT name, cpe, license, supplier FROM projects"):
+        meta[name] = {"cpe": cpe, "license": lic, "supplier": supplier}
+    con.close()
+    # document frequency over projects
+    df: dict[str, int] = {}
+    per_proj: dict[str, dict[str, int]] = {}
+    for name, rels in raws.items():
+        cnt: dict[str, int] = {}
+        for r in rels:
+            for s in set(r["strings"]):
+                cnt[s] = cnt.get(s, 0) + 1
+        per_proj[name] = cnt
+        for s in cnt:
+            df[s] = df.get(s, 0) + 1
+    from firmbom.analyze.signatures import load_database
+    sig_ids = set(load_database(None, "").signatures)
+    rules, report = [], {"rules": 0, "few_strings": [], "self_check": [], "no_releases": []}
+    chosen: dict[str, tuple[list[str], int]] = {}
+    for name in sorted(raws):
+        rels = [r for r in raws[name] if r["strings"]]
+        if not rels:
+            report["no_releases"].append(name)
+            continue
+        cnt = per_proj[name]
+        cands = [s for s, c in cnt.items() if df[s] == 1 and c >= max(1, math.ceil(MIN_SHARE * len(rels)))
+                 and _usable(s)]
+        cands.sort(key=lambda s: (-cnt[s], -len(s), s))
+        picked = cands[:MAX_STRINGS]
+        if len(picked) < MIN_STRINGS:
+            report["few_strings"].append(name)
+            continue
+        n = max(MIN_MATCH, len(picked) // 4)
+        # self-check: each release holds n of them (as whole data strings or inside one)
+        sp = set(picked)
+        if any(len(sp & set(r["strings"])) < n for r in rels):
+            # lower n to what every release has, but never below MIN_MATCH
+            n = min(len(sp & set(r["strings"])) for r in rels)
+            if n < MIN_MATCH:
+                report["self_check"].append(name)
+                continue
+        chosen[name] = (picked, n)
+    # cross-check: no other project's release satisfies a rule (strings unique by construction; kept as a guard)
+    for name, (picked, n) in sorted(chosen.items()):
+        sp = set(picked)
+        clash = [o for o, rels in raws.items() if o != name and any(len(sp & set(r["strings"])) >= n for r in rels)]
+        if clash:
+            report["self_check"].append(name)
+            continue
+        rels = [r for r in raws[name] if r["strings"]]
+        tpl = _template(rels)
+        m = meta.get(name, {})
+        ident = "kb_" + re.sub(r"[^A-Za-z0-9_]", "_", name)
+        lines = [f"rule {ident} {{", "  meta:"]
+        if name in sig_ids:  # firmbom already knows the project: the rule's hits are that signature's
+            lines += [f'    extends = "{_yara_text(name)}"', '    generator = "tools/kb_yara_rules.py"']
+        else:
+            lines += [f'    name = "{_yara_text(name)}"',
+                      f'    license = "{_yara_text(m.get("license") or "NOASSERTION")}"', '    origin = "open-source"',
+                      '    generator = "tools/kb_yara_rules.py"', f'    id = "kb:{_yara_text(name)}"']
+            if m.get("cpe"):
+                lines.append(f'    cpe = "{_yara_text(m["cpe"])}"')
+        vstr = None
+        if tpl:
+            pre, suf = tpl
+            lines.append(f'    version = "{_yara_text(re.escape(pre))}(?P<version>\\\\d+(?:\\\\.\\\\d+)+[a-z]?)'
+                         f'{_yara_text(re.escape(suf[:1])) if suf[:1] and not suf[:1].isalnum() else ""}"')
+            vstr = pre
+        lines.append("  strings:")
+        for i, s in enumerate(picked):
+            lines.append(f'    $s{i} = "{_yara_text(s)}" ascii')
+        if vstr:
+            lines.append(f'    $v0 = "{_yara_text(vstr)}" ascii')
+        cond = f"{n} of ($s*)" + (" and #v0 >= 0" if vstr else "")
+        lines += ["  condition:", f"    {cond}", "}", ""]
+        rules.append("\n".join(lines))
+    report["rules"] = len(rules)
+    head = ("// Generated by tools/kb_yara_rules.py from the fingerprint sources: one rule per project, strings\n"
+            "// unique to the project among the sources' projects. Do not edit; regenerate.\n\n")
+    out.write_text(head + "\n".join(rules), encoding="utf-8", newline="\n")
+    import yara
+    yara.compile(filepath=str(out))  # the whole file must compile
+    rep = out.with_suffix(".report.json")
+    rep.write_text(json.dumps(report, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"{out}: {len(rules)} rules; {len(report['few_strings'])} projects with too few unique strings, "
+          f"{len(report['self_check'])} failing the self-check, {len(report['no_releases'])} without strings")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    e = sub.add_parser("extract")
+    e.add_argument("--sources", type=Path, required=True)
+    e.add_argument("--cache", type=Path, required=True)
+    e.add_argument("--work", type=Path, required=True)
+    e.add_argument("--workers", type=int, default=2)
+    b = sub.add_parser("build")
+    b.add_argument("--sources", type=Path, required=True)
+    b.add_argument("--work", type=Path, required=True)
+    b.add_argument("--pack", type=Path, required=True)
+    b.add_argument("-o", "--output", type=Path, required=True)
+    a = ap.parse_args(argv)
+    if a.cmd == "extract":
+        return extract(a.sources, a.cache, a.work, a.workers)
+    return build(a.sources, a.work, a.pack, a.output)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

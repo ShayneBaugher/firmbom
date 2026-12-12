@@ -1,0 +1,58 @@
+"""tools/kb_yara_rules.py build: rules from per-project data strings (invented projects)."""
+
+from __future__ import annotations
+
+import json
+import lzma
+import sqlite3
+import sys
+from pathlib import Path
+
+import pytest
+
+from firmbom.analyze import signatures as S
+from firmbom.analyze import yara_rules as yr
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
+import kb_yara_rules as gen  # noqa: E402
+
+pytestmark = pytest.mark.skipif(not yr.available(), reason="yara-python not installed")
+
+SHARED = ["out of memory error", "invalid argument given"]
+
+
+def _raw(work: Path, name: str, releases: list[tuple[str, list[str]]]) -> None:
+    (work / "raw").mkdir(parents=True, exist_ok=True)
+    with lzma.open(work / "raw" / f"{name}.json.xz", "wt", encoding="utf-8") as f:
+        json.dump({"project": name, "releases": [{"version": v, "strings": s} for v, s in releases]}, f)
+
+
+def _pack(path: Path) -> Path:
+    con = sqlite3.connect(path)
+    con.execute("CREATE TABLE projects(id INTEGER PRIMARY KEY, name TEXT NOT NULL, cpe TEXT, license TEXT, "
+                "supplier TEXT, core_weight REAL NOT NULL, max_weight REAL NOT NULL, family TEXT, complete INTEGER)")
+    con.execute("INSERT INTO projects VALUES (1, 'acmecodec', 'cpe:2.3:a:acme:acmecodec', 'MIT', NULL, 1, 1, NULL, 0)")
+    con.commit()
+    con.close()
+    return path
+
+
+def test_rules_use_unique_strings_find_their_version_and_skip_thin_projects(tmp_path):
+    own = [f"acmecodec_frame_error_{i:02d} occurred" for i in range(8)]
+    _raw(tmp_path, "acmecodec", [(v, own + SHARED + [f"AcmeCodec library v{v} ready"]) for v in ("2.0.1", "2.1.0", "2.2.3")])
+    _raw(tmp_path, "zenithzip", [("1.0", SHARED + ["zenithzip block too short"])])  # too few unique strings
+    _raw(tmp_path, "otherlib", [("3.1", SHARED + [f"otherlib unique message {i:02d} here" for i in range(7)])])
+    out = tmp_path / "kb.yar"
+    assert gen.build(tmp_path / "s.json", tmp_path, _pack(tmp_path / "fp.fp"), out) == 0
+    report = json.loads(out.with_suffix(".report.json").read_text())
+    assert report["few_strings"] == ["zenithzip"] and report["rules"] == 2
+    text = out.read_text()
+    assert "out of memory error" not in text  # shared by several projects: never a rule string
+    rs = yr.compile_files([out], S.load_database(None, "").signatures)
+    acme = next(ri for ri in rs.info.values() if ri.sig == "kb:acmecodec")
+    assert acme.entry["cpe"] == "cpe:2.3:a:acme:acmecodec"
+    blob = b"\x00".join(s.encode() for s in own[:5] + ["AcmeCodec library v2.3.0 ready"]) + b"\x00"
+    got = [(sid, v) for sid, v, _o, _t in rs.match_data(blob)]
+    assert ("kb:acmecodec", "2.3.0") in got
+    # two of its strings are not enough (its condition needs more)
+    assert not rs.match_data(b"\x00".join(s.encode() for s in own[:2]))
