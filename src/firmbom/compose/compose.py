@@ -623,6 +623,7 @@ def file_relates(sig: Candidate, path: str) -> bool:
 
 
 _SO_FULL_RELEASE = re.compile(r"/lib[\w+-]+\.so\.((\d+)\.(\d+)\.\d+)$")
+_SHARED_LIB_NAME = re.compile(r"\.(?:so|dll|dylib)(?:\.[\d.]+)?$|\.so\.", re.I)
 _SO_NUMBER = re.compile(r"(lib[\w+-]+?)\.so\.(\d+)(?:\.[\d.]+)?$")
 _MAJOR_ONLY = re.compile(r"\d{2,3}")
 _EXEC_FMTS = frozenset({"elf", "pe", "mz", "macho", "macho-fat", "coff"})
@@ -1384,7 +1385,11 @@ class Composer:
             for f in sorted(g.files)[:20]:
                 n = self.nodes_by_path.get(f)
                 so = (self.facts.elf(n) or {}).get("soname") if n is not None and n.fmt == "elf" else None
-                for alt in (_stem(so) if so else None, _stem(f.rsplit("/", 1)[-1])):
+                base = f.rsplit("/", 1)[-1]
+                # a library's file name is the project's (libssh2.so.1.0.1); a program's is its own: bash holding a
+                # static readline states "Bash version 5.2.15", which is no release of readline
+                lib = so or _SHARED_LIB_NAME.search(base)
+                for alt in (_stem(so) if so else None, _stem(base) if lib else None):
                     if alt and alt not in labels:
                         labels.append(alt)
             found: tuple[str, str, str] | None = None
@@ -3865,13 +3870,18 @@ class Composer:
             xs = _PERL_XS_PATH.search(n.path)
             if xs:
                 # a Perl XS module is named by its module (XML::Parser::Expat), not its leaf file (Expat.so); a
-                # sub-module whose parent module's XS file is in the same library tree is part of the parent's
-                # distribution (auto/Encode/CN/CN.so beside auto/Encode/Encode.so: Encode::CN is Encode's)
+                # sub-module whose parent module's XS file is in the same library tree, both built by one RPM
+                # build (their debug links state one version-release), is part of the parent's distribution
+                # (auto/Encode/CN/CN.so beside auto/Encode/Encode.so, both perl-Encode 3.21: Encode::CN is
+                # Encode's). A parent alone is no proof: threads::shared (1.68) is a distribution of its own
+                # beside threads (2.36)
                 mod = xs.group(0)[len("/auto/"):].rsplit("/", 1)[0].replace("/", "::")
                 tree = n.path[:xs.start()]
                 parts = mod.split("::")
+                built = self._rpm_build(n)
                 for i in range(1, len(parts)):
-                    if "::".join(parts[:i]) in self._perl_xs_modules().get(tree, ()):
+                    parent = self._perl_xs_modules().get(tree, {}).get("::".join(parts[:i]))
+                    if parent is not None and built is not None and self._rpm_build(parent) == built:
                         return ("file", "::".join(parts[:i]))
                 return ("file", mod)
             ngx = _NGINX_MODULE.fullmatch(base)
@@ -4278,17 +4288,27 @@ class Composer:
                 return None
         return rel
 
-    def _perl_xs_modules(self) -> dict[str, set[str]]:
-        """Perl library tree (the path before /auto/) -> the XS modules it holds (Encode, Encode::CN)."""
+    def _perl_xs_modules(self) -> dict[str, dict[str, Node]]:
+        """Perl library tree (the path before /auto/) -> the XS modules it holds (Encode, Encode::CN) -> the
+        module's XS file."""
         if getattr(self, "_perl_xs_cache", None) is None:
-            out: dict[str, set[str]] = {}
+            out: dict[str, dict[str, Node]] = {}
             for x in self.view.leaf_files():
                 m = _PERL_XS_PATH.search(x.path)
                 if m:
-                    out.setdefault(x.path[:m.start()], set()).add(
-                        m.group(0)[len("/auto/"):].rsplit("/", 1)[0].replace("/", "::"))
+                    out.setdefault(x.path[:m.start()], {}).setdefault(
+                        m.group(0)[len("/auto/"):].rsplit("/", 1)[0].replace("/", "::"), x)
             self._perl_xs_cache = out
         return self._perl_xs_cache
+
+    def _rpm_build(self, n: Node) -> tuple[str, str, str] | None:
+        """(version, release, arch) of the RPM build an ELF file's .gnu_debuglink names, if it names one."""
+        from firmbom.analyze.distro_versions import parse_rpm_debuglink
+        try:
+            link = (self.facts.elf(n) or {}).get("debuglink") if self.facts is not None else None
+        except Exception:  # noqa: BLE001 - an unreadable file names no build
+            return None
+        return parse_rpm_debuglink(link, (n.rel or n.path).rsplit("/", 1)[-1]) if link else None
 
     def _perl_xs_version(self, n: Node) -> str | None:
         """A Perl XS module (auto/Text/CharWidth/CharWidth.so) checks its own XS_VERSION against the .pm at
