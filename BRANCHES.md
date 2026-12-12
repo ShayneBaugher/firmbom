@@ -1,14 +1,21 @@
 # Branches
 
-`main` moves only through a passing gate (see `bench/README.md`). Every other branch is listed here with its
-owner and purpose; `git branch --no-merged main` must show nothing that is not in this table.
+`main` is the only branch. Work happens on short-lived branches from `main`, each in its own worktree under
+`D:\firmbom-work\`, merged back within a day (see `D:\firmbom-work\plan-20261211\PLAN-MERGE-GATE-FOCUS.md`).
+`git branch --no-merged main` must show nothing that is not listed here.
 
-| Branch | Owner | Purpose | Status (2026-12-07) |
+| Branch | Owner | Purpose | Status (2026-12-11) |
 |---|---|---|---|
-| `plan/to5` | plan-to-5 session | The plan to bring every review area to 5 (`D:\firmbom-work\review-20261207\PLAN-TO-5.md`) | active, worktree `D:\firmbom-work\to5` |
-| `accuracy-plan` | SBOM session in `D:\firmbom` | accuracy work | active in another session; not touched by plan/to5 |
-| `accuracy/closed-source-gt` | SBOM session | closed-source ground truth | owned elsewhere |
-| `applicability` | earlier applicability goal | branch applicability (unmerged, `D:\firmbom-work\applic`) | to be rebased into plan/to5 Phase 4 |
-| `continuous/hardening-and-refactor` | earlier continuous run | 858 commits ahead, 419 behind main; its app/super/QNX work was replayed into main | archive after checking nothing else is missing |
-| `dev` | earlier SBOM goal | 6 commits ahead | owned elsewhere |
-| `architecture/firmbom-refactor` | architecture review | 3 commits ahead | input to Phase 2 (compose restructure) |
+| `main` | all | the trunk | consolidated 2026-12-11 |
+
+## Consolidation of 2026-12-11
+
+Every branch was merged into `main` through `integrate/all-20261211`, except two that were archived:
+
+| Archived branch | Why not merged |
+|---|---|
+| `architecture/firmbom-refactor` | 3 commits from 2026-12-06, 314 behind `main`, 98 uncommitted files; superseded by the work merged since |
+| `continuous/hardening-and-refactor` | its app/super/QNX work was replayed into `main` earlier |
+
+Every branch head of that day is kept as a local tag `archive/20261211/<branch>` (not pushed). A bundle of the
+whole repository and patch files of the uncommitted work are in `D:\firmbom-work\backups\20261211\`.
