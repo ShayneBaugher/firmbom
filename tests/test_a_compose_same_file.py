@@ -88,6 +88,26 @@ def test_another_projects_more_precise_release_is_not_the_literal():
     assert pb.version == "1.0.2" and pb.files == [dcd]
 
 
+def test_a_static_copy_keeps_its_file_when_its_literal_is_another_projects():
+    # Asus RT-AC68U bin/booster: protobuf-c's features (0.53, 24 of its own) read PolarSSL's "1.2.3" as its release
+    from firmbom.compose.compose import Composer
+    from firmbom.model import Candidate
+    booster = "/bin/booster"
+    props = {"firmbom:version_basis": "fingerprint-project-line-and-version-string",
+             "firmbom:fingerprint_score": "0.533", "firmbom:fingerprint_matched": "24",
+             "firmbom:fingerprint_unique": "24"}
+    pb = Candidate(name="protobuf-c", version="1.2.3", files=[booster], group_key="sig:protobuf_c",
+                   properties=dict(props))
+    ssl = Candidate(name="polarssl", version="1.2.3", files=[booster], group_key="sig:polarssl")
+    assert Composer._drop_other_projects_literals([pb, ssl]) == []
+    assert pb.version is None and pb.files == [booster]
+    assert "polarssl" in pb.properties["firmbom:literal_of_other_project"]
+    # a resemblance through shared code (few features of its own) still gives the file to the other project
+    weak = Candidate(name="protobuf-c", version="1.2.3", files=[booster], group_key="sig:protobuf_c",
+                     properties=dict(props, **{"firmbom:fingerprint_unique": "3"}))
+    assert Composer._drop_other_projects_literals([weak, ssl]) == [weak]
+
+
 def test_the_files_own_package_or_project_does_not_take_the_literal_away():
     from firmbom.analyze.view import ScanView
     from firmbom.compose.compose import Composer

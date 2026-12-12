@@ -793,6 +793,18 @@ _LITERAL_BASES = ("fingerprint-and-version-string", "fingerprint-project-and-ver
                   "fingerprint-project-line-and-version-string")
 
 
+def _static_copy(c) -> bool:
+    """A fingerprint that covers most of its project (PARTIAL_FINGERPRINT) with features mostly its own: an embedded
+    copy of the project, not a resemblance through code it shares with another one."""
+    p = c.properties
+    try:
+        score = float(p.get("firmbom:fingerprint_score", ""))
+        matched, unique = int(p.get("firmbom:fingerprint_matched", "")), int(p.get("firmbom:fingerprint_unique", ""))
+    except ValueError:
+        return False
+    return score >= PARTIAL_FINGERPRINT and matched > 0 and unique >= 0.5 * matched
+
+
 def _evidence_file(e: Evidence) -> str:
     """The file an evidence item is located in ("path#0x<offset>" or "path")."""
     return (e.location or "").split("#0x", 1)[0]
@@ -2887,13 +2899,17 @@ class Composer:
             if not taken:
                 continue
             # the file is the other project's: the features shared with it (nghttp3's code beside nghttp2's,
-            # libnftables beside libnftnl) named the wrong project there, and the literal was that project's
+            # libnftables beside libnftnl) named the wrong project there, and the literal was that project's.
+            # A static copy is not: most of the project's features, mostly its own, name it whatever release
+            # number the file also holds (ASUS bin/booster: protobuf-c at 0.53 with 24 features of its own, beside
+            # PolarSSL's version string "1.2.3"); only the release was the other project's.
             other = next(iter(taken.values()))
             c.properties["firmbom:literal_of_other_project"] = (
                 f"{c.version}: the release {other.name} states in {', '.join(sorted(taken))}")
             c.properties["firmbom:version_basis"] = "fingerprint (literal belongs to another project)"
             c.version = None
-            c.files = [f for f in c.files if f not in taken]
+            if not _static_copy(c):
+                c.files = [f for f in c.files if f not in taken]
             if not c.files:
                 withdrawn.append(c)
         return withdrawn
