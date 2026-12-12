@@ -58,8 +58,10 @@ of the image's keys it found) and each pack skipped, with the reason.
 `tools/build_kb_all.py --root DIR` builds every target in `tools/kb_targets.json` into `DIR/packs/<name>.kb`, one
 after another, from the distributions' own package archives (`firmbom.distro_pool`). The per-target state in
 `DIR/state/<name>` makes a rerun resume: packages already read are not fetched again. `--retry-failed` rebuilds
-only the targets whose last run failed, stopped, or had downloads rejected. Index signatures are checked against
-the distribution's keyring (`InRelease`, else `Release` + `Release.gpg`).
+only the targets whose last run failed, stopped, or had downloads rejected. Every package is checked by the hash
+chain `Release` -> index -> package (`InRelease`, else `Release`); the OpenPGP signature on `Release` is not checked
+yet, and each target's manifest says so. `tools/kb_check.py --root DIR` lists each target's acceptance: pack present
+and readable, packages and rows, downloads failed or rejected (a target is accepted under 0.1%).
 
 | Source | Target fields | Notes |
 |---|---|---|
