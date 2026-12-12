@@ -681,6 +681,25 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     timings: dict[str, float] = {}
     cands = run_all(view, facts, errors, timings)
     link_nodes = [n for n in view.tree.nodes if n.kind == "symlink"]
+    # K6: the installed known-file packs this scan uses, merged with the --known-files databases given
+    # (known_paths names those files, for the record). The selection is recorded in info["packs"].
+    from . import packs as pack_store
+    pack_info, pack_paths = pack_store.select_for_scan(
+        view, lambda n: (facts.elf(n) or {}).get("arch") or "", pack_dir or pack_store.default_dir(),
+        no_packs=no_packs, explicit=known_paths or [])
+    known_packs = list(known_packs or [])
+    store_db: dict[str, str] = {}  # label of a store database pack -> its store name
+    if any(pack_store.is_db(pp) for pp in pack_paths):
+        from . import kbpack
+        for pp in [pp for pp in pack_paths if pack_store.is_db(pp)]:
+            try:
+                pk = kbpack.Pack(pp)
+            except ValueError as exc:
+                errors.append({"where": "pack store", "error": str(exc)[:500]})
+                continue
+            store_db[pk.label] = pp.name
+            known_packs.append(pk)
+        pack_paths = [pp for pp in pack_paths if not pack_store.is_db(pp)]
     if known_packs:
         from . import kbpack
         from .known_files import empty as kb_empty, merge as kb_merge
@@ -691,19 +710,22 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         # a copy: the caller's mapping is not changed by what the packs add
         combined = kb_merge(kb_empty(), known_files) if known_files else None
         pack_hits: dict[str, set[str]] = {}  # file SHA-256 or build ID -> labels of the packs that hold it
+        hits_per_pack: dict[str, int] = {}
         for pack in known_packs:
             part = pack.subset(*keys)
-            for k in list(part["files"]) + list(part.get("build_ids") or {}):
+            found = list(part["files"]) + list(part.get("build_ids") or {})
+            hits_per_pack[getattr(pack, "label", "")] = len(found)
+            for k in found:
                 pack_hits.setdefault(k, set()).add(getattr(pack, "label", ""))
             combined = part if combined is None else kb_merge(combined, part)
         known_files = combined
         timings["known_packs"] = round(time.monotonic() - t_kb, 3)
-    # K6: the installed known-file packs that describe this image, merged with the --known-files databases given
-    # (known_paths names those files, for the record). The selection is recorded in info["packs"].
-    from . import packs as pack_store
-    pack_info, pack_paths = pack_store.select_for_scan(
-        view, lambda n: (facts.elf(n) or {}).get("arch") or "", pack_dir or pack_store.default_dir(),
-        no_packs=no_packs, explicit=known_paths or [])
+        # how many of the image's file hashes and build IDs each store pack holds (a pack holding none is
+        # still listed as used: it was asked)
+        by_name = {store_db[lbl]: n for lbl, n in hits_per_pack.items() if lbl in store_db}
+        for u in pack_info.get("used", []):
+            if u["name"] in by_name:
+                u["keys_found"] = by_name[u["name"]]
     if pack_paths:
         from .known_files import load as kb_load, merge as kb_merge
         for pp in pack_paths:

@@ -186,6 +186,21 @@ def _expand(rows: list, pkg_of: dict[int, dict]) -> Any:
     return alts[0] if len(alts) == 1 else {"alternatives": alts}
 
 
+class _LazyPkgs(dict):
+    """Package id -> entry, read from the pack the first time an id is asked for."""
+
+    def __init__(self, con: sqlite3.Connection):
+        super().__init__()
+        self._con = con
+
+    def __missing__(self, pid: int) -> dict:
+        row = self._con.execute("SELECT json FROM pkgs WHERE id=?", (pid,)).fetchone()
+        if row is None:
+            raise KeyError(pid)
+        self[pid] = v = json.loads(row[0])
+        return v
+
+
 class Pack:
     """A pack opened read-only. ``subset`` answers a scan's keys; ``info`` describes the pack."""
 
@@ -202,7 +217,9 @@ class Pack:
         if meta.get("format") != FORMAT:
             raise ValueError(f"{path}: not a {FORMAT} pack (format {meta.get('format')!r})")
         self.meta = meta
-        self._pkg_of = {i: json.loads(j) for i, j in self.con.execute("SELECT id, json FROM pkgs")}
+        # package rows are read when a record names them: a scan asks every installed pack, and a pack holds tens
+        # of thousands of packages of which an image hits a few
+        self._pkg_of = _LazyPkgs(self.con)
 
     def close(self) -> None:
         self.con.close()
@@ -264,6 +281,7 @@ class Pack:
     def dump(self) -> dict[str, Any]:
         """The whole pack as a ``firmbom-known-files/1`` mapping (for checks and small packs only)."""
         db = kf.empty()
+        self._pkg_of.update({i: json.loads(j) for i, j in self.con.execute("SELECT id, json FROM pkgs")})
         recs = {i: _expand(json.loads(j), self._pkg_of) for i, j in self.con.execute("SELECT id, json FROM recs")
                 if i != 0}
         recs[0] = kf.AMBIGUOUS

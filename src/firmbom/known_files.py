@@ -216,7 +216,49 @@ def resolve(record: Any, basename: str, released: dict[str, set] | None = None,
         e = dict(min(alts, key=_canon), version="")
         e["versions"] = sorted({a["version"] for a in alts})
         return e
+    if released is not None and len({(a["type"], a["name"]) for a in alts}) == 1:
+        # the same package name in several distributions (Debian and Ubuntu ship some files byte for byte) and
+        # nothing in the image says which: the package is known, its distribution and release are not
+        e = dict(min(alts, key=_canon), version="", namespace="")
+        e["versions"] = sorted({a["version"] for a in alts})
+        e["namespaces"] = sorted({a.get("namespace") or "" for a in alts} - {""})
+        e.pop("source_version", None)
+        return e
     return None
+
+
+# A database names the distribution of each record (namespace). When the image's files that only one distribution
+# installs mostly name one, the image is taken to be that distribution, and a file several distributions install
+# byte for byte is resolved among that distribution's records only.
+NAMESPACE_SHOWN = 3
+NAMESPACE_SHARE = 0.6
+NAMESPACE_BASIS = "the image's other files are {ns}'s: of the distributions that install these bytes, {ns} is taken"
+
+
+def _prefer_namespace(known: list) -> tuple[list, str | None, set]:
+    """``known`` with records narrowed to the image's distribution where it is shown (see ``NAMESPACE_SHOWN``), the
+    distribution (or None), and the paths whose record was narrowed."""
+    votes: dict[str, int] = {}
+    for _n, rec in known:
+        ns = {a.get("namespace") or "" for a in _alts_of_path(rec)} - {""}
+        if len(ns) == 1:
+            k = ns.pop()
+            votes[k] = votes.get(k, 0) + 1
+    if not votes:
+        return known, None, set()
+    top = max(sorted(votes), key=lambda k: votes[k])
+    if votes[top] < NAMESPACE_SHOWN or votes[top] < NAMESPACE_SHARE * sum(votes.values()):
+        return known, None, set()
+    out, narrowed = [], set()
+    for n, rec in known:
+        alts = _alts_of_path(rec)
+        nss = {a.get("namespace") or "" for a in alts}
+        if len(nss) > 1 and top in nss:
+            keep = [a for a in alts if (a.get("namespace") or "") == top]
+            rec = keep[0] if len(keep) == 1 else {"alternatives": keep}
+            narrowed.add(n.path)
+        out.append((n, rec))
+    return out, top, narrowed
 
 
 OTHER_FILES_BASIS = ("resolved from the package's other files in this image: their recorded releases agree on this "
@@ -845,6 +887,7 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         return by_bid.get(build_id_of.get(n.sha256, ""))
 
     known = [(n, rec) for n in sorted(nodes, key=lambda n: n.path) if n.sha256 for rec in [record(n)] if rec is not None]
+    known, image_ns, ns_narrowed = _prefer_namespace(known)
     # first the files whose content one package and release installs; the releases they show decide the rest
     released: dict[str, set] = {}
     later = []
@@ -950,6 +993,10 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         entry, found = groups[key]
         found.sort(key=lambda n: n.path)
         props = {"firmbom:identity_basis": "known-file hash"}
+        if image_ns and any(n.path in ns_narrowed for n in found):
+            props["firmbom:namespace_basis"] = NAMESPACE_BASIS.format(ns=image_ns)
+        if entry.get("namespaces"):
+            props["firmbom:namespace_candidates"] = ", ".join(entry["namespaces"])
         if any(_timed(rec_of.get(n.path), mtime(n)) for n in found):
             props["firmbom:release_basis"] = "file modification times match this release's build"
         if entry.get("source"):
@@ -964,6 +1011,13 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
                 rec_of[n.path].get("alternatives") or [rec_of[n.path]]) if _ident(a)[:3] == key[:3]})[:20])
         elif version and key in from_others:
             props["firmbom:version_basis"] = OTHER_FILES_BASIS
+        elif not version and entry.get("namespaces"):
+            # (a package of several distributions: their releases are listed, not intersected)
+            ordered = sorted(set(entry.get("versions") or ()))
+            props["firmbom:version_basis"] = ONE_OF_SEVERAL_BASIS
+            if ordered:
+                props["firmbom:version_candidates"] = ", ".join(ordered)
+                props["firmbom:possible_versions"] = ", ".join(ordered[:20])
         elif not version:
             # several releases with these bytes and nothing picks one: the image's files of this package, each
             # with its own recorded releases, decide what they have in common (one release names it)

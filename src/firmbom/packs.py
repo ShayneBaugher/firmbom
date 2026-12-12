@@ -45,14 +45,26 @@ KIND_FORMATS = {
     "patch": "firmbom-patch-pack/1",
     "openwrt-index": "firmbom-openwrt-index/1",
     "sdk": "firmbom-sdk-map/1",
+    "fingerprints": "firmbom-fp/2",
 }
 FORMAT_KINDS = {v: k for k, v in KIND_FORMATS.items()}
+# database packs (SQLite): their format is in their meta table, not in a JSON document
+DB_FORMAT_KINDS = {"firmbom-kb/2": "known-files", "firmbom-fp/2": "fingerprints"}
 # the kinds a scan loads from the store by default (the others are listed as skipped, with the reason)
 DEFAULT_KINDS = frozenset({"known-files"})
 MAX_MANIFEST = 16 << 20
 _CHUNK = 1 << 20
 _HEX64 = re.compile(r"[0-9a-f]{64}")
-_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*\.json")
+_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*\.(?:json|kb|fp)")
+PACK_GLOBS = ("*.json", "*.kb", "*.fp")
+# release code names -> the VERSION_ID an image's os-release states for them (a database pack records the name)
+RELEASE_VERSIONS = {
+    "debian": {"jessie": "8", "stretch": "9", "buster": "10", "bullseye": "11", "bookworm": "12", "trixie": "13",
+               "forky": "14"},
+    "raspbian": {"jessie": "8", "stretch": "9", "buster": "10", "bullseye": "11", "bookworm": "12", "trixie": "13"},
+    "ubuntu": {"xenial": "16.04", "bionic": "18.04", "focal": "20.04", "jammy": "22.04", "noble": "24.04",
+               "oracular": "24.10", "plucky": "25.04", "questing": "25.10"},
+}
 # ELF machine names (analyze/elf.py) -> the architecture names the packs use (dpkg names, Alpine's names)
 ELF_PACK_ARCHES = {
     "x86_64": {"amd64", "x86_64"},
@@ -93,14 +105,63 @@ def _sha256(path: Path) -> tuple[str, int]:
 
 def _check_name(name: Any) -> str:
     if not isinstance(name, str) or not _NAME.fullmatch(name) or name == INDEX:
-        raise PackError(f"{name!r}: a pack file name must be a plain name ending in .json")
+        raise PackError(f"{name!r}: a pack file name must be a plain name ending in .json, .kb or .fp")
     return name
+
+
+def is_db(path: Path) -> bool:
+    """A database pack (SQLite file), asked by key instead of loaded whole."""
+    try:
+        with open(path, "rb") as f:
+            return f.read(16) == b"SQLite format 3\x00"
+    except OSError:
+        return False
+
+
+def _db_meta(p: Path) -> dict[str, str]:
+    import sqlite3
+    try:
+        con = sqlite3.connect(p.resolve().as_uri() + "?mode=ro&immutable=1", uri=True)
+        try:
+            return dict(con.execute("SELECT key, value FROM meta"))
+        finally:
+            con.close()
+    except sqlite3.DatabaseError as exc:
+        raise PackError(f"{p.name}: not a database pack: {exc}") from exc
+
+
+def db_distribution(meta: dict[str, str]) -> dict[str, Any] | None:
+    """The distribution a database pack describes: its ``distribution`` meta entry (JSON), else the builder's notes
+    (``note:distro``, ``note:release``, ``note:arch``); the release code name gives the version os-release states."""
+    if meta.get("distribution"):
+        try:
+            d = json.loads(meta["distribution"])
+        except ValueError:
+            d = None
+        return dict(d) if isinstance(d, dict) else None
+    ns, rel, arch = meta.get("note:distro"), meta.get("note:release"), meta.get("note:arch")
+    if not ns or not rel:
+        return None
+    version = RELEASE_VERSIONS.get(ns, {}).get(rel, rel)
+    return {"namespace": ns, "release": rel, "version": version, "arch": arch or ""}
 
 
 def read_pack(path: Path) -> dict[str, Any]:
     """What a pack file is: its kind (from its format) and the distribution it describes (None when it names none).
-    A known-file pack is loaded in full, so a damaged one is refused here."""
+    A JSON known-file pack is loaded in full and a database pack opened, so a damaged one is refused here."""
     p = Path(path)
+    if is_db(p):
+        meta = _db_meta(p)
+        kind = DB_FORMAT_KINDS.get(meta.get("format", ""))
+        if kind is None:
+            raise PackError(f"{p.name}: not a firmbom database pack (format {meta.get('format')!r})")
+        if kind == "known-files":
+            from . import kbpack
+            try:
+                kbpack.Pack(p).close()
+            except ValueError as exc:
+                raise PackError(str(exc)) from exc
+        return {"kind": kind, "distribution": db_distribution(meta)}
     try:
         doc = json.loads(p.read_text(encoding="utf-8"))
     except (OSError, ValueError) as exc:
@@ -345,13 +406,13 @@ def verify(store: Path) -> dict[str, Any]:
         else:
             rows.append({"name": e["name"], "ok": True, "problem": None})
     listed = {e["name"] for e in entries}
-    untracked = sorted(p.name for p in store.glob("*.json") if p.name != INDEX and p.name not in listed) \
+    untracked = sorted(p.name for g in PACK_GLOBS for p in store.glob(g) if p.name != INDEX and p.name not in listed) \
         if store.is_dir() else []
     return {"ok": all(r["ok"] for r in rows) and not untracked, "packs": rows, "untracked": untracked}
 
 
 def make_packset(dirs: Iterable[Path], out: Path, exclude: Iterable[str] = ()) -> dict[str, Any]:
-    """Write a ``firmbom-packset/1`` manifest for the pack files (``*.json``) in ``dirs``. Files that are not firmbom
+    """Write a ``firmbom-packset/1`` manifest for the pack files (``*.json``, ``*.kb``, ``*.fp``) in ``dirs``. Files that are not firmbom
     packs, and names matching ``exclude``, are left out and listed. Paths are relative to the manifest's directory.
     The manifest depends only on the bytes and names of the packs, so the same packs give the same file."""
     out = Path(out)
@@ -360,7 +421,7 @@ def make_packset(dirs: Iterable[Path], out: Path, exclude: Iterable[str] = ()) -
     skipped: list[dict[str, str]] = []
     patterns = list(exclude)
     for d in dirs:
-        for p in sorted(Path(d).glob("*.json")):
+        for p in sorted(q for g in PACK_GLOBS for q in Path(d).glob(g)):
             if p.name == INDEX or any(fnmatch(p.name, pat) for pat in patterns):
                 skipped.append({"name": p.name, "reason": "excluded"})
                 continue
@@ -438,9 +499,13 @@ def select_for_scan(view, elf_arch: Callable[[Any], str], store: Path | None, *,
                     explicit: Iterable[Path] = ()) -> tuple[dict[str, Any], list[Path]]:
     """What a scan loads from the store, and what it records (``info.packs``).
 
-    Returns ``(info, paths)``: the paths are the store's known-file packs that match the image, in name order. The
-    ``--known-files`` databases (``explicit``) are not chosen here; they are recorded as used, with their sha256, and a
-    store pack with the same bytes is skipped. ``elf_arch`` gives a file's ELF architecture name ("" when unknown)."""
+    Returns ``(info, paths)``: the paths are the store's known-file packs the scan uses, in name order. A database
+    pack (``.kb``) is asked only for the image's own keys, so every one is used whatever the image's os-release says:
+    firmware rarely states a distribution, and a file hash names its package on its own (``selection: "by key"``). A
+    JSON pack is loaded whole, so it is used only when it describes the image (``selection: "distribution"``).
+    The ``--known-files`` databases (``explicit``) are not chosen here; they are recorded as used, with their sha256,
+    and a store pack with the same bytes is skipped. ``elf_arch`` gives a file's ELF architecture name ("" when
+    unknown). A database pack is checked against its recorded size on every scan; ``kb verify`` rehashes it."""
     used: list[dict[str, Any]] = []
     skipped: list[dict[str, str]] = []
     explicit_sha: dict[str, str] = {}
@@ -467,22 +532,31 @@ def select_for_scan(view, elf_arch: Callable[[Any], str], store: Path | None, *,
                     arches |= ELF_PACK_ARCHES.get(elf_arch(n), set())
     paths: list[Path] = []
     for e in known:
-        reason = _mismatch(e, image, arches)
         path = store / e["name"]
+        by_key = path.suffix == ".kb"
+        reason = None if by_key else _mismatch(e, image, arches)
         if reason is None and not path.is_file():
             reason = "missing from the store (kb verify)"
         if reason is None:
-            sha, n = _sha256(path)
-            if sha != e["sha256"] or n != e["size"]:
-                reason = "changed since it was installed (kb verify)"
-            elif sha in explicit_sha:
-                reason = f"the same bytes as --known-files {explicit_sha[sha]}"
+            if by_key:
+                # (rehashing every database pack on every scan would read gigabytes; the size catches a
+                # replaced or truncated file, kb verify the rest)
+                if path.stat().st_size != e["size"]:
+                    reason = "changed since it was installed (kb verify)"
+                elif e["sha256"] in explicit_sha:
+                    reason = f"the same bytes as --known-files {explicit_sha[e['sha256']]}"
+            else:
+                sha, n = _sha256(path)
+                if sha != e["sha256"] or n != e["size"]:
+                    reason = "changed since it was installed (kb verify)"
+                elif sha in explicit_sha:
+                    reason = f"the same bytes as --known-files {explicit_sha[sha]}"
         if reason is not None:
             skipped.append({"name": e["name"], "kind": e["kind"], "reason": reason})
             continue
         paths.append(path)
         used.append({"name": e["name"], "kind": e["kind"], "version": e["version"], "sha256": e["sha256"],
-                     "distribution": e.get("distribution")})
+                     "distribution": e.get("distribution"), "selection": "by key" if by_key else "distribution"})
     info = {"image": {"namespace": image.get("namespace"), "release": image.get("release"),
                       "architectures": sorted(arches)},
             "used": _sorted(used), "skipped": sorted(skipped, key=lambda s: s["name"])}
