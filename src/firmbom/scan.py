@@ -711,8 +711,20 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         combined = kb_merge(kb_empty(), known_files) if known_files else None
         pack_hits: dict[str, set[str]] = {}  # file SHA-256 or build ID -> labels of the packs that hold it
         hits_per_pack: dict[str, int] = {}
-        for pack in known_packs:
-            part = pack.subset(*keys)
+        prepared = kbpack.Keys(*keys)  # once: every pack is asked the same keys
+
+        def ask(pack):
+            return pack.subset(prepared) if isinstance(pack, kbpack.Pack) else pack.subset(*keys)
+
+        # packs are asked in parallel (each has its own connection; SQLite releases the GIL while it searches) and
+        # merged in their given order, so the result does not depend on which answers first
+        if len(known_packs) > 1:
+            import concurrent.futures as _cf
+            with _cf.ThreadPoolExecutor(max_workers=min(4, len(known_packs))) as ex:
+                parts = list(ex.map(ask, known_packs))
+        else:
+            parts = [ask(p) for p in known_packs]
+        for pack, part in zip(known_packs, parts):
             found = list(part["files"]) + list(part.get("build_ids") or {})
             hits_per_pack[getattr(pack, "label", "")] = len(found)
             for k in found:

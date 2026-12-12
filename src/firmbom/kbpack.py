@@ -36,7 +36,8 @@ FORMAT = "firmbom-kb/2"
 SUFFIX = ".kb"
 PARTS = ("files", "build_ids", "links")
 _FILE_FIELDS = ("file", "mtime")
-_BATCH = 500  # keys per IN (...) query: below SQLite's default variable limit on every supported version
+# keys per IN (...) query: below SQLite's default variable limit (999 before 3.32, 32766 since)
+_BATCH = 4000 if sqlite3.sqlite_version_info >= (3, 32, 0) else 500
 CACHE_KIB = 1 << 20  # page cache of a PackWriter (1 GiB at most, used only as the pack grows)
 
 
@@ -57,6 +58,27 @@ def _key(part: str, key: str) -> Any:
 
 def _unkey(part: str, key: Any) -> str:
     return key if part == "links" else bytes(key).hex()
+
+
+def _chunks(part: str, keys: Iterable[str]) -> list[list[Any]]:
+    """The keys of one part, encoded, sorted (index order) and cut into IN (...) batches."""
+    enc = []
+    for k in {k for k in keys if k}:
+        try:
+            enc.append(_key(part, k))
+        except ValueError:
+            continue  # not hex: no such key
+    enc.sort()
+    return [enc[i:i + _BATCH] for i in range(0, len(enc), _BATCH)]
+
+
+class Keys:
+    """A scan's keys prepared once (encoded, sorted, batched) and asked of every pack: preparing them again per pack
+    cost more than the queries themselves."""
+
+    def __init__(self, shas: Iterable[str] = (), build_ids: Iterable[str] = (), link_keys: Iterable[str] = ()):
+        self.parts = {"files": _chunks("files", shas), "build_ids": _chunks("build_ids", build_ids),
+                      "links": _chunks("links", link_keys)}
 
 
 class PackWriter:
@@ -231,20 +253,12 @@ class Pack:
         created = self.meta.get("created")
         return f"{self.path.name}@{created}" if created else self.path.name
 
-    def _lookup(self, part: str, keys: Iterable[str]) -> dict[str, Any]:
-        wanted = sorted({k for k in keys if k})
+    def _lookup(self, part: str, chunks: list[list[Any]]) -> dict[str, Any]:
         out: dict[str, Any] = {}
         recs: dict[str, int] = {}
-        for i in range(0, len(wanted), _BATCH):
-            chunk = []
-            for k in wanted[i:i + _BATCH]:
-                try:
-                    chunk.append(_key(part, k))
-                except ValueError:
-                    continue  # not hex: no such key
-            if not chunk:
-                continue
-            q = f"SELECT k, rec FROM {part} WHERE k IN ({','.join('?' * len(chunk))})"
+        full_q = f"SELECT k, rec FROM {part} WHERE k IN ({','.join('?' * _BATCH)})"
+        for chunk in chunks:
+            q = full_q if len(chunk) == _BATCH else f"SELECT k, rec FROM {part} WHERE k IN ({','.join('?' * len(chunk))})"
             for k, rec in self.con.execute(q, chunk):
                 recs[_unkey(part, k)] = rec
         cache: dict[int, Any] = {}
@@ -258,15 +272,16 @@ class Pack:
             out[k] = cache[rec]
         return out
 
-    def subset(self, shas: Iterable[str] = (), build_ids: Iterable[str] = (),
+    def subset(self, shas: "Iterable[str] | Keys" = (), build_ids: Iterable[str] = (),
                link_keys: Iterable[str] = ()) -> dict[str, Any]:
-        """A ``firmbom-known-files/1`` mapping holding only the records of these keys."""
+        """A ``firmbom-known-files/1`` mapping holding only the records of these keys (or of a prepared ``Keys``)."""
+        prepared = shas if isinstance(shas, Keys) else Keys(shas, build_ids, link_keys)
         db = kf.empty()
-        db["files"] = self._lookup("files", shas)
-        bids = self._lookup("build_ids", build_ids)
+        db["files"] = self._lookup("files", prepared.parts["files"])
+        bids = self._lookup("build_ids", prepared.parts["build_ids"])
         if bids:
             db["build_ids"] = bids
-        links = self._lookup("links", link_keys)
+        links = self._lookup("links", prepared.parts["links"])
         if links:
             db["links"] = links
         return db
