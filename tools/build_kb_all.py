@@ -36,6 +36,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--budget", type=int, default=0, help="names per target (0: every package; for trial runs)")
     ap.add_argument("--workers", type=int, default=4)
     ap.add_argument("--rebuild", action="store_true", help="rebuild packs that exist (state is kept: no refetch)")
+    ap.add_argument("--retry-failed", action="store_true",
+                    help="only the targets the summary records as failed, stopped, or done with downloads that failed "
+                         "or were rejected, rebuilt (packages already read are not fetched again)")
     ap.add_argument("--manifest", action="store_true", help="write packs/manifest.json at the end")
     ap.add_argument("--base-url", default="")
     ap.add_argument("--sign-key", type=Path)
@@ -54,10 +57,16 @@ def main(argv: list[str] | None = None) -> int:
         with open(a.root / "build.log", "a", encoding="utf-8") as f:
             f.write(line + "\n")
 
+    def needs_retry(name: str) -> bool:
+        s = summary.get(name) or {}
+        return s.get("status") in ("failed", "stopped") or bool(s.get("failed")) or bool(s.get("rejected"))
+
     for t in targets:
         name = name_of(t)
         out = packs / f"{name}.kb"
-        if out.exists() and not a.rebuild:
+        if a.retry_failed and not needs_retry(name):
+            continue
+        if out.exists() and not a.rebuild and not a.retry_failed:
             log(f"{name}: pack exists, skipped")
             continue
         cfg = dp.Config(distro=t["distro"], release=t["release"], arch=t["arch"], budget=a.budget,

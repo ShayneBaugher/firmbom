@@ -29,6 +29,7 @@ def _test_mirrors(monkeypatch):
     monkeypatch.setitem(dp.MIRRORS["debian"], "base", BASE)
     monkeypatch.setitem(dp.MIRRORS["debian"], "security", SECURITY)
     monkeypatch.setitem(dp.POPCON, "debian", POPCON_URL)
+    monkeypatch.setattr(dp, "REJECT_PAUSE_S", 0.0)
 
 
 def _elf(build_id: bytes, body: bytes = b"") -> bytes:

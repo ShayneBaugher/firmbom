@@ -66,10 +66,15 @@ COMPONENTS = {"debian": ("main",), "ubuntu": ("main", "universe")}
 POCKETS = ("base", "updates", "security")
 PRIORITY_RANK = {"required": 0, "important": 1, "standard": 2, "optional": 3, "extra": 4}
 # the release's os-release VERSION_ID (what an image states): a pack's "distribution" carries it (K5)
-RELEASE_VERSIONS = {"ubuntu": {"focal": "20.04", "jammy": "22.04", "noble": "24.04"},
-                    "debian": {"bullseye": "11", "bookworm": "12", "trixie": "13"}}
+RELEASE_VERSIONS = {"ubuntu": {"xenial": "16.04", "bionic": "18.04", "focal": "20.04", "jammy": "22.04",
+                               "noble": "24.04"},
+                    "debian": {"jessie": "8", "stretch": "9", "buster": "10", "bullseye": "11", "bookworm": "12",
+                               "trixie": "13"},
+                    "raspbian": {"buster": "10", "bullseye": "11", "bookworm": "12", "trixie": "13"}}
 DEFAULT_INFLIGHT_BYTES = 2 << 30
 MAX_CONSECUTIVE_FAILURES = 8
+REJECT_RETRIES = 2      # downloads that differ from the index are fetched again this many times
+REJECT_PAUSE_S = 5.0
 STATE_FORMAT = "firmbom-distro-pool-state/1"
 _SHA256 = re.compile(r"[0-9a-f]{64}")
 _KEEP = frozenset({"Package", "Version", "Architecture", "Priority", "Filename", "Size", "SHA256", "Source"})
@@ -506,14 +511,23 @@ def load_indexes(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str],
     items: list[Item] = []
     for pocket in cfg.pockets:
         root, suite = pocket_source(cfg.distro, cfg.release, pocket, cfg.arch, cfg.archive)
-        rel_path = idx / f"{suite}.InRelease"
+        local = suite.replace("/", "_")  # ("stretch/updates": one file name, not a directory)
+        rel_path = idx / f"{local}.InRelease"
         try:
             fetch(f"{root}/dists/{suite}/InRelease", rel_path)
             release = release_body(rel_path.read_bytes())
         except (FetchError, IndexProblem, OSError) as e:
-            report.problems.append(f"{suite}: InRelease not usable: {e}")
-            log(f"ERROR {suite}: InRelease not usable: {e}")
-            continue
+            # archived suites (Debian 9 and older on archive.debian.org) publish Release and Release.gpg only
+            plain = idx / f"{local}.Release"
+            try:
+                fetch(f"{root}/dists/{suite}/Release", plain)
+                release = plain.read_bytes()
+            except (FetchError, OSError) as e2:
+                report.problems.append(f"{suite}: InRelease not usable: {e}; Release not usable: {e2}")
+                log(f"ERROR {suite}: InRelease not usable: {e}; Release not usable: {e2}")
+                continue
+            report.problems.append(f"{suite}: no usable InRelease ({e}); the plain Release file was used")
+            log(f"{suite}: no usable InRelease; the plain Release file was used")
         listed = release_sha256(release)
         for comp in COMPONENTS[cfg.distro]:
             base = f"{comp}/binary-{cfg.arch}/Packages"
@@ -522,7 +536,7 @@ def load_indexes(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str],
                 report.problems.append(f"{suite} {comp}: the Release lists no {cfg.arch} index")
                 continue
             want, _size = listed[choice]
-            dest = idx / f"{suite}.{comp}.{choice.rsplit('/', 1)[-1]}"
+            dest = idx / f"{local}.{comp}.{choice.rsplit('/', 1)[-1]}"
             try:
                 got, _n = fetch(f"{root}/dists/{suite}/{choice}", dest)
             except FetchError as e:
@@ -604,10 +618,18 @@ def run(cfg: Config, fetch: Fetch, log: Callable[[str], None] = print) -> Report
         budget.take(it.size)
         dl = tmp / f"{it.sha256}{SUFFIX.get(it.ptype, '.deb')}"
         try:
-            got, n = fetch(it.url, dl)
-            with lock:
-                state["bytes"] = int(state.get("bytes", 0)) + n
-            problem = check_item(it, dl, got, n)
+            for attempt in range(1 + REJECT_RETRIES):
+                got, n = fetch(it.url, dl)
+                with lock:
+                    state["bytes"] = int(state.get("bytes", 0)) + n
+                problem = check_item(it, dl, got, n)
+                if not problem or stop.is_set():
+                    break
+                if attempt < REJECT_RETRIES:
+                    # a mirror that cut the transfer short (ports.ubuntu.com does) usually serves it whole next time
+                    log(f"retry {it.url}: {problem}")
+                    _unlink_quiet(dl)
+                    time.sleep(REJECT_PAUSE_S * (attempt + 1))
             if problem:
                 with lock:
                     state["rejected"][it.sha256] = f"{it.url}: {problem}"
@@ -635,6 +657,8 @@ def run(cfg: Config, fetch: Fetch, log: Callable[[str], None] = print) -> Report
         except FetchError as e:
             with lock:
                 state["failed"][it.sha256] = str(e)
+                if not getattr(e, "permanent", False):
+                    transient.add(it.sha256)
                 report.failed += 1
                 consecutive[0] += 1
                 if consecutive[0] >= MAX_CONSECUTIVE_FAILURES and not stop.is_set():
@@ -652,8 +676,17 @@ def run(cfg: Config, fetch: Fetch, log: Callable[[str], None] = print) -> Report
             _unlink_quiet(dl)
             budget.give(it.size)
 
+    transient: set[str] = set()
     with cf.ThreadPoolExecutor(max_workers=cfg.workers) as ex:
         list(ex.map(process, pending))  # ex.map keeps submission (rank) order for the start of each download
+    again = [it for it in pending if it.sha256 in transient]
+    if again and not stop.is_set():
+        # one more pass over downloads that failed for a reason that may pass (timeouts, resets, 5xx)
+        log(f"retry pass: {len(again)} downloads that failed transiently")
+        transient.clear()
+        report.failed -= len(again)
+        with cf.ThreadPoolExecutor(max_workers=cfg.workers) as ex:
+            list(ex.map(process, again))
     ok = [it for it in selected if _part_path(cfg.state_dir, it.sha256).exists()]
     with lock:
         state["done"] = done_list(cfg.state_dir)
