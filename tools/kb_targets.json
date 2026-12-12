@@ -1,5 +1,5 @@
 {
- "_doc": "Phase 2 of docs/KNOWLEDGE_BASE_PLAN.md: the archives built into exact-layer packs, in build order (ARM and MIPS firmware first). Each entry is one pack: distro, release, arch, and for OpenWrt the targets whose kernel-module feed is added. budget 0 takes every package built for the architecture. archive: an end-of-life release read from the archive mirrors. feeds: the OpenWrt package feeds read ([] reads only the target feed: a point release adds only that, its branch's package feeds roll).",
+ "_doc": "Phase 2 of docs/KNOWLEDGE_BASE_PLAN.md: the archives built into exact-layer packs, in build order (ARM and MIPS firmware first). Each entry is one pack: distro, release, arch, and for OpenWrt the targets whose kernel-module feed is added. budget 0 takes every package built for the architecture. archive: an end-of-life release read from the archive mirrors. feeds: the OpenWrt package feeds read ([] reads only the target feed: a point release adds only that, its branch's package feeds roll). history_names: Ubuntu only, also index every build Launchpad published for the release (updates and security pockets) of this many top-ranked names, so superseded point releases are known.",
  "targets": [
   {
    "distro": "debian",
@@ -82,32 +82,38 @@
   {
    "distro": "ubuntu",
    "release": "noble",
-   "arch": "arm64"
+   "arch": "arm64",
+   "history_names": 2000
   },
   {
    "distro": "ubuntu",
    "release": "noble",
-   "arch": "armhf"
+   "arch": "armhf",
+   "history_names": 2000
   },
   {
    "distro": "ubuntu",
    "release": "jammy",
-   "arch": "arm64"
+   "arch": "arm64",
+   "history_names": 2000
   },
   {
    "distro": "ubuntu",
    "release": "jammy",
-   "arch": "armhf"
+   "arch": "armhf",
+   "history_names": 2000
   },
   {
    "distro": "ubuntu",
    "release": "focal",
-   "arch": "arm64"
+   "arch": "arm64",
+   "history_names": 2000
   },
   {
    "distro": "ubuntu",
    "release": "focal",
-   "arch": "armhf"
+   "arch": "armhf",
+   "history_names": 2000
   },
   {
    "distro": "alpine",
@@ -251,7 +257,8 @@
   {
    "distro": "ubuntu",
    "release": "noble",
-   "arch": "amd64"
+   "arch": "amd64",
+   "history_names": 2000
   },
   {
    "distro": "alpine",
@@ -352,7 +359,8 @@
   {
    "distro": "ubuntu",
    "release": "jammy",
-   "arch": "amd64"
+   "arch": "amd64",
+   "history_names": 2000
   },
   {
    "distro": "alpine",

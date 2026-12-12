@@ -73,7 +73,7 @@ def main(argv: list[str] | None = None) -> int:
                         state_dir=a.root / "state" / name, output=out, workers=a.workers,
                         manifest=a.root / "manifests" / f"{name}.json", archive=bool(t.get("archive")),
                         feeds=tuple(t["feeds"]) if "feeds" in t else None,
-                        target=t.get("target", ""))
+                        target=t.get("target", ""), history_names=int(t.get("history_names", 0)))
         log(f"{name}: start")
         t0 = time.time()
         fetch = dp.HttpFetcher()

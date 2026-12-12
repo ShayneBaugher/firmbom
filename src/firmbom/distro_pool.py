@@ -39,7 +39,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Callable, Iterator
+from typing import Callable, Iterable, Iterator
 
 from . import known_files as kf
 
@@ -752,8 +752,7 @@ def run(cfg: Config, fetch: Fetch, log: Callable[[str], None] = print) -> Report
 
     cfg.output.parent.mkdir(parents=True, exist_ok=True)
     if cfg.output.suffix == ".kb":
-        # (an indexed pack holds the pool's package files; the Launchpad history builds go to JSON databases only)
-        write_pack(cfg, ok, log, report)
+        write_pack(cfg, ok, log, report, hist_parts)
     else:
         db = kf.empty()
         shas = sorted({it.sha256 for it in ok} | set(hist_parts))
@@ -784,16 +783,23 @@ def check_item(it: Item, path: Path, sha256: str, size: int) -> str | None:
     return None if sha256 == it.sha256 else f"SHA-256 {sha256}, the index lists {it.sha256}"
 
 
-def write_pack(cfg: Config, ok: list[Item], log: Callable[[str], None], report: Report) -> None:
-    """Merge the done parts into a pack, one part at a time (the suite is never held in memory whole)."""
+def write_pack(cfg: Config, ok: list[Item], log: Callable[[str], None], report: Report,
+               history: Iterable[str] = ()) -> None:
+    """Merge the done parts into a pack, one part at a time (the suite is never held in memory whole). ``history``:
+    the SHA-256 of the history builds' parts (superseded versions the index no longer lists), merged the same way."""
     from . import kbpack
     tmp = cfg.output.with_name(cfg.output.name + ".tmp")
     tmp.unlink(missing_ok=True)
+    pool = {it.sha256 for it in ok}
+    hist = sorted(set(history) - pool)
     notes = {"distro": cfg.distro, "release": cfg.release, "arch": cfg.arch, "package_files": str(len(ok)),
              "trust": TRUST.get(cfg.distro, "")}
+    if hist:
+        notes["history_files"] = str(len(hist))
+        notes["history_trust"] = HISTORY_TRUST.get(cfg.distro, "")
     with kbpack.PackWriter(tmp, generator="firmbom distro_pool", notes=notes) as w:
-        for it in sorted(ok, key=lambda it: it.sha256):
-            w.add_db(kf.load(_part_path(cfg.state_dir, it.sha256)))
+        for sha in sorted(pool | set(hist)):
+            w.add_db(kf.load(_part_path(cfg.state_dir, sha)))
     os.replace(tmp, cfg.output)
     pk = kbpack.Pack(cfg.output)
     try:
@@ -802,8 +808,14 @@ def write_pack(cfg: Config, ok: list[Item], log: Callable[[str], None], report: 
         pk.close()
     report.elf_records = info["rows"]["build_ids"]
     log(f"{cfg.output}: {info['rows']['files']} files, {info['rows']['build_ids']} build IDs, "
-        f"{info['rows']['links']} links, {info['packages']} packages, from {len(ok)} package files")
+        f"{info['rows']['links']} links, {info['packages']} packages, from {len(ok)} package files"
+        + (f" and {len(hist)} history builds" if hist else ""))
 
+
+HISTORY_TRUST = {
+    "ubuntu": "History builds: HTTPS to Launchpad only (no signed index lists superseded builds); the .deb's own "
+              "control file states its name and version.",
+}
 
 TRUST = {
     "debian": "InRelease clear-signed body = Release; Release SHA256 = index; index SHA256 = .deb. OpenPGP signature "
