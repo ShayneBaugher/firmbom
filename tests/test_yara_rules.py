@@ -108,6 +108,48 @@ def test_bad_rules_are_problems_not_crashes(tmp_path, monkeypatch):
         S.load_database.cache_clear()
 
 
+def _image(tmp_path) -> Path:
+    from test_build_paths import _tar
+    img = tmp_path / "img.tar"
+    blob = b"\x7fELF" + b"\x00" * 60 + b"\x00AcmeZip v3.1.4 (c) Acme\x00acmezip_inflate_fast\x00" + b"\x00" * 300
+    _tar(img, {"/usr/lib/libacmezip.so.3": blob})
+    return img
+
+
+def test_a_scan_runs_rule_files_given_and_records_them(tmp_path):
+    from firmbom.scan import scan
+    d = tmp_path / "rules"
+    d.mkdir()
+    (d / "acme.yar").write_text(RULES, encoding="utf-8")
+    res = scan(_image(tmp_path), tmp_path / "w", isolate=False, no_packs=True, yara_rules=[d])
+    c = next(c for c in res.components if c.name == "acmezip")
+    assert c.version == "3.1.4"
+    used = [u for u in res.info["packs"]["used"] if u["kind"] == "yara"]
+    assert [(u["name"], u["source"]) for u in used] == [("acme.yar", "--yara-rules")]
+    assert yr.ENV not in __import__("os").environ  # restored after the scan
+    # without the rules: not named
+    res2 = scan(_image(tmp_path), tmp_path / "w2", isolate=False, no_packs=True)
+    assert not any(c.name == "acmezip" for c in res2.components)
+
+
+def test_a_store_yara_pack_is_used_by_default(tmp_path):
+    from firmbom import packs
+    from firmbom.scan import scan
+    rule = tmp_path / "acme-rules.yar"
+    rule.write_text(RULES, encoding="utf-8")
+    store = tmp_path / "store"
+    packs.add(rule, "yara", store)
+    res = scan(_image(tmp_path), tmp_path / "w", isolate=False, pack_dir=store)
+    assert any(c.name == "acmezip" and c.version == "3.1.4" for c in res.components)
+    assert any(u["name"] == "acme-rules.yar" and u["kind"] == "yara" for u in res.info["packs"]["used"])
+    # a rule file changed after it was installed is skipped, with the reason
+    rule_in_store = store / "acme-rules.yar"
+    rule_in_store.write_text(RULES + "\n// changed\n", encoding="utf-8")
+    res = scan(_image(tmp_path), tmp_path / "w2", isolate=False, pack_dir=store)
+    assert not any(c.name == "acmezip" for c in res.components)
+    assert any(s["name"] == "acme-rules.yar" for s in res.info["packs"]["skipped"])
+
+
 def test_hits_are_ordered_and_reproducible(rules):
     db = S.get_database()
     data = b"\x00Zenith RTOS 4.2\x00" * 3

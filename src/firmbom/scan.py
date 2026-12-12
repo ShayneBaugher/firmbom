@@ -657,14 +657,41 @@ def _record_pack_rows(cands, view, build_id_of: dict[str, str], hits: dict[str, 
             c.properties["firmbom:kb_pack"] = ", ".join(sorted(labels))
 
 
-def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
-         isolate: bool = True, known_files: dict[str, Any] | None = None,
-         debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
-         exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
-         openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
-         analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None,
-         code_packs: list[Path] | None = None, no_code_pack: bool = False, pack_dir: Path | None = None,
-         no_packs: bool = False, known_paths: list[Path] | None = None) -> ScanResult:
+def scan(input_path: Path, workdir: Path, *args, yara_rules: list[Path] | None = None, **kw) -> ScanResult:
+    """Scan an image (see ``_scan``). ``yara_rules``: YARA rule files or directories run beside the bundled rules
+    and the store's ``yara`` packs (unless ``no_packs``); the rule files used are recorded in ``info.packs``."""
+    from . import packs as pack_store
+    from .analyze import yara_rules as yr
+    store = kw.get("pack_dir") or pack_store.default_dir()
+    used, skipped, paths = pack_store.yara_for_scan(store, no_packs=bool(kw.get("no_packs")),
+                                                    explicit=yara_rules or [])
+    old = os.environ.get(yr.ENV)
+    if paths:
+        os.environ[yr.ENV] = os.pathsep.join(str(p) for p in paths)
+    else:
+        os.environ.pop(yr.ENV, None)
+    try:
+        res = _scan(input_path, workdir, *args, **kw)
+    finally:
+        if old is None:
+            os.environ.pop(yr.ENV, None)
+        else:
+            os.environ[yr.ENV] = old
+    if used or skipped:
+        info = res.info.setdefault("packs", {})
+        info["used"] = sorted(info.get("used", []) + used, key=lambda r: (r["name"], r.get("sha256", "")))
+        info["skipped"] = sorted(info.get("skipped", []) + skipped, key=lambda s: s["name"])
+    return res
+
+
+def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
+          isolate: bool = True, known_files: dict[str, Any] | None = None,
+          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
+          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
+          openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
+          analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None,
+          code_packs: list[Path] | None = None, no_code_pack: bool = False, pack_dir: Path | None = None,
+          no_packs: bool = False, known_paths: list[Path] | None = None) -> ScanResult:
     """``known_files``: a ``firmbom-known-files/1`` mapping; ``known_packs``: ``kbpack.Pack`` objects, asked
     only for this image's keys and merged after ``known_files`` in the order given. ``pack_dir``/``no_packs``: the
     installed pack store (packs.select_for_scan), merged after both."""

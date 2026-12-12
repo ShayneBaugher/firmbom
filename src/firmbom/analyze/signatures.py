@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from bisect import bisect_right
 from dataclasses import dataclass, field
@@ -1109,8 +1110,9 @@ def _trie_regex(words: Iterable[str]) -> str:
 
 
 @lru_cache(maxsize=None)
-def load_database(path: str | None = None) -> Database:
-    """Load and compile a signature file (default: the packaged data pack)."""
+def load_database(path: str | None = None, rules: str | None = None) -> Database:
+    """Load and compile a signature file (default: the packaged data pack), with the bundled YARA rules and the
+    rule files ``rules`` names (``os.pathsep``-separated; None: the ``FIRMBOM_YARA_RULES`` environment)."""
     src = Path(path) if path else DATA_FILE
     try:
         data = json.loads(src.read_text(encoding="utf-8"))
@@ -1119,14 +1121,18 @@ def load_database(path: str | None = None) -> Database:
     if not isinstance(data, list):
         raise RuntimeError(f"signature data {src} must be a JSON list")
     db = Database(data)
-    db.attach_yara()
+    from . import yara_rules as yr
+    extra = os.environ.get(yr.ENV, "") if rules is None else rules
+    db.attach_yara([yr.BUNDLED, *[x for x in extra.split(os.pathsep) if x.strip()]])
     for problem in db.problems:
         log.warning("signature problem: %s", problem)
     return db
 
 
 def get_database() -> Database:
-    return load_database(None)
+    """The signatures with the YARA rules currently configured (a scan sets them before detection)."""
+    from .yara_rules import ENV
+    return load_database(None, os.environ.get(ENV, ""))
 
 
 def _bounded(text: str, start: int, end: int, word: str) -> bool:

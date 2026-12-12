@@ -117,7 +117,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
                    code_packs=code_packs, no_code_pack=bool(getattr(a, "no_code_pack", False)),
                    pack_dir=Path(a.pack_dir) if getattr(a, "pack_dir", None) else None,
                    no_packs=bool(getattr(a, "no_packs", False)),
-                   known_paths=[Path(p) for p in (getattr(a, "known_files", None) or [])])
+                   known_paths=[Path(p) for p in (getattr(a, "known_files", None) or [])],
+                   yara_rules=[Path(p) for p in (getattr(a, "yara_rules", None) or [])])
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
@@ -1116,6 +1117,9 @@ def main(argv: list[str] | None = None) -> int:
                         "(default: FIRMBOM_PACK_DIR, else %%LOCALAPPDATA%%\\firmbom\\packs)")
     s.add_argument("--no-packs", action="store_true",
                    help="do not load the pack store (--known-files databases still load)")
+    s.add_argument("--yara-rules", nargs="+", metavar="PATH",
+                   help="YARA rule files or directories (.yar) whose rules name components: meta name, version "
+                        "regex, cpe, license, origin; or extends=<signature id> (see docs/YARA_RULES.md)")
     s.add_argument("--analyst-identities", metavar="FILE",
                    help="analyst-confirmed identities (firmbom-analyst-identities/1): a file whose SHA-256 has an entry "
                         "is reported under that identity, basis analyst-confirmed; the scan records the entries' digest")

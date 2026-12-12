@@ -47,17 +47,20 @@ KIND_FORMATS = {
     "openwrt-index": "firmbom-openwrt-index/1",
     "sdk": "firmbom-sdk-map/1",
     "fingerprints": "firmbom-fp/2",
+    "yara": "yara",  # YARA rule files (.yar): signatures a scan runs on every file
 }
+YARA_SUFFIXES = (".yar", ".yara")
 FORMAT_KINDS = {v: k for k, v in KIND_FORMATS.items()}
 # database packs (SQLite): their format is in their meta table, not in a JSON document
 DB_FORMAT_KINDS = {"firmbom-kb/2": "known-files", "firmbom-fp/2": "fingerprints"}
 # the kinds a scan loads from the store by default (the others are listed as skipped, with the reason)
+# (YARA packs are loaded by default too, before detection: see yara_for_scan)
 DEFAULT_KINDS = frozenset({"known-files"})
 MAX_MANIFEST = 16 << 20
 _CHUNK = 1 << 20
 _HEX64 = re.compile(r"[0-9a-f]{64}")
-_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*\.(?:json|kb|fp)")
-PACK_GLOBS = ("*.json", "*.kb", "*.fp")
+_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._+-]*\.(?:json|kb|fp|yar|yara)")
+PACK_GLOBS = ("*.json", "*.kb", "*.fp", "*.yar", "*.yara")
 # release code names -> the VERSION_ID an image's os-release states for them (a database pack records the name)
 RELEASE_VERSIONS = {
     "debian": {"jessie": "8", "stretch": "9", "buster": "10", "bullseye": "11", "bookworm": "12", "trixie": "13",
@@ -151,6 +154,15 @@ def read_pack(path: Path) -> dict[str, Any]:
     """What a pack file is: its kind (from its format) and the distribution it describes (None when it names none).
     A JSON known-file pack is loaded in full and a database pack opened, so a damaged one is refused here."""
     p = Path(path)
+    if p.suffix.lower() in YARA_SUFFIXES:
+        from .analyze import yara_rules as yr
+        if yr.available():
+            from .analyze.signatures import load_database
+            try:
+                yr.compile_files([p], load_database(None, "").signatures)
+            except yr.RuleError as exc:
+                raise PackError(str(exc)) from exc
+        return {"kind": "yara", "distribution": None}
     if is_db(p):
         meta = _db_meta(p)
         kind = DB_FORMAT_KINDS.get(meta.get("format", ""))
@@ -614,7 +626,7 @@ def select_for_scan(view, elf_arch: Callable[[Any], str], store: Path | None, *,
     entries = read_index(store) if store is not None else []
     known = [e for e in sorted(entries, key=lambda e: e["name"]) if e.get("kind") in DEFAULT_KINDS]
     for e in entries:
-        if e.get("kind") not in DEFAULT_KINDS:
+        if e.get("kind") not in DEFAULT_KINDS and e.get("kind") != "yara":  # (yara: yara_for_scan)
             skipped.append({"name": e["name"], "kind": e.get("kind") or "", "reason":
                             f"kind {e.get('kind')} is not loaded by default; pass it with its option"})
     image: dict[str, Any] = {"namespace": None, "release": None, "reason": "no known-file pack in the store"}
@@ -658,6 +670,34 @@ def select_for_scan(view, elf_arch: Callable[[Any], str], store: Path | None, *,
     if image.get("namespace") is None and known:
         info["image"]["reason"] = image.get("reason")
     return info, paths
+
+
+def yara_for_scan(store: Path | None, *, no_packs: bool = False,
+                  explicit: Iterable[Path] = ()) -> tuple[list[dict[str, Any]], list[dict[str, str]], list[Path]]:
+    """The YARA rule files a scan runs (before detection): the store's ``yara`` packs, each rehashed (rule files
+    are small), and the ``--yara-rules`` files and directories (``explicit``). Returns (used, skipped, paths)."""
+    from .analyze import yara_rules as yr
+    used: list[dict[str, Any]] = []
+    skipped: list[dict[str, str]] = []
+    paths: list[Path] = []
+    for p in yr.rule_files(list(explicit)):
+        sha, _n = _sha256(p)
+        used.append({"name": p.name, "kind": "yara", "version": "explicit", "sha256": sha, "source": "--yara-rules"})
+        paths.append(p)
+    if no_packs or store is None:
+        return used, skipped, paths
+    for e in sorted((e for e in read_index(store) if e.get("kind") == "yara"), key=lambda e: e["name"]):
+        path = Path(store) / e["name"]
+        if not path.is_file():
+            skipped.append({"name": e["name"], "kind": "yara", "reason": "missing from the store (kb verify)"})
+            continue
+        sha, n = _sha256(path)
+        if sha != e["sha256"] or n != e["size"]:
+            skipped.append({"name": e["name"], "kind": "yara", "reason": "changed since it was installed (kb verify)"})
+            continue
+        used.append({"name": e["name"], "kind": "yara", "version": e["version"], "sha256": sha})
+        paths.append(path)
+    return used, skipped, paths
 
 
 def _sorted(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
