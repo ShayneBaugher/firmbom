@@ -150,17 +150,26 @@ def test_perl_xs_module_named_by_module_with_its_xs_version(tmp_path: Path):
 
 
 def test_perl_xs_sub_module_is_its_parent_distributions(tmp_path: Path):
-    # Fedora's perl-Encode: auto/Encode/CN/CN.so (XS_VERSION 2.03) beside auto/Encode/Encode.so (3.21)
+    # Fedora's perl-Encode: auto/Encode/CN/CN.so (XS_VERSION 2.03) beside auto/Encode/Encode.so (3.21), both
+    # perl-Encode-3.21's build (their debug links); threads::shared (1.68) beside threads (2.36) is its own
+    from test_a_distro_versions import _debuglink, _elf
+
+    def xs(rodata: bytes, link: str) -> bytes:
+        return _elf({".rodata": rodata + bytes(64), ".gnu_debuglink": _debuglink(link)})
+    lib = "/usr/lib64/perl5/vendor_perl/auto/"
     img = tmp_path / "img.tar"
-    _tar(img, {"/usr/lib64/perl5/vendor_perl/auto/Acme/CN/CN.so": ELF + b"\x00Acme::CN::x\x002.03\x00v5.38.0\x00"
-               + bytes(400),
-               "/usr/lib64/perl5/vendor_perl/auto/Acme/Acme.so": ELF + b"\x00Acme::y\x003.21\x00v5.38.0\x00" + bytes(400),
-               "/usr/lib64/perl5/vendor_perl/auto/Other/Zip/Zip.so": ELF + b"\x00Other::Zip::z\x001.5\x00v5.38.0\x00"
-               + bytes(400)})
+    _tar(img, {lib + "Acme/CN/CN.so": xs(b"\x00Acme::CN::x\x002.03\x00v5.38.0\x00", "CN.so-3.21-5.fc40.x86_64.debug"),
+               lib + "Acme/Acme.so": xs(b"\x00Acme::y\x003.21\x00v5.38.0\x00", "Acme.so-3.21-5.fc40.x86_64.debug"),
+               lib + "Thr/Thr.so": xs(b"\x00Thr::y\x002.36\x00v5.38.0\x00", "Thr.so-2.36-3.fc40.x86_64.debug"),
+               lib + "Thr/Shared/Shared.so": xs(b"\x00Thr::Shared::x\x001.68\x00v5.38.0\x00",
+                                                "Shared.so-1.68-3.fc40.x86_64.debug"),
+               lib + "Other/Zip/Zip.so": ELF + b"\x00Other::Zip::z\x001.5\x00v5.38.0\x00" + bytes(400)})
     r = scan(img, tmp_path / "w", isolate=False)
     got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
     assert got["CN.so"] == ("Acme", "3.21"), got
     assert got["Acme.so"] == ("Acme", "3.21"), got
+    assert got["Thr.so"] == ("Thr", "2.36"), got
+    assert got["Shared.so"] == ("Thr::Shared", "1.68"), got
     assert got["Zip.so"] == ("Other::Zip", "1.5"), got  # no parent module: its own name
 
 

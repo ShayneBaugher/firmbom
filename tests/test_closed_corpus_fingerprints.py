@@ -98,6 +98,17 @@ def test_fingerprint_takes_the_release_the_project_states_in_its_own_strings():
     assert c.key == ("sig:libssh2", "1.6.0")
 
 
+def test_a_programs_own_name_is_no_label_of_the_project_it_holds():
+    """Debian 12: readline's features in /usr/bin/bash, which states "@(#)Bash version 5.2.15(1) release GNU":
+    5.2.15 is bash's release, not readline's."""
+    path = "usr/bin/bash"
+    comp = _composer([path], {path: ["@(#)Bash version 5.2.15(1) release GNU", "rl_tab_insert"]})
+    comp._new(_fp("readline", [path]), owner=True)
+    comp._read_fingerprint_releases()
+    (c,) = comp.comps.values()
+    assert c.version is None
+
+
 def test_fingerprint_without_a_stated_release_stays_versionless():
     path = "lib/libfoo.so.1"
     comp = _composer([path], {path: ["nothing about a release here"]})
