@@ -150,6 +150,29 @@ def test_a_store_yara_pack_is_used_by_default(tmp_path):
     assert any(s["name"] == "acme-rules.yar" for s in res.info["packs"]["skipped"])
 
 
+def test_export_translates_signatures_and_loads_back_as_the_same_signatures(tmp_path, monkeypatch):
+    assert yr.to_yara_regex(r"zlib (?P<version>\d+\.\d+(?:\.\d+)?)") == r"zlib (\d+\.\d+(\d+)?)".replace(
+        r"(\d+)?", r"(\.\d+)?")
+    assert yr.to_yara_regex(r"(?<![\w])foo") is None and yr.to_yara_regex(r"(?i)foo") is None
+    text, counts = yr.export_signatures(S.load_database(None, ""))
+    assert counts["exported"] > 100 and counts["exported"] + counts["untranslatable"] + counts["no_patterns"] == \
+        counts["signatures"]
+    out = tmp_path / "fb.yar"
+    out.write_text(text, encoding="utf-8")
+    monkeypatch.setenv(yr.ENV, str(out))
+    S.load_database.cache_clear()
+    try:
+        db = S.get_database()
+        assert db.yara is not None and not [p for p in db.problems if "YARA" in str(p.get("error"))]
+        assert not any(s.startswith("yara:") for s in db.signatures)  # every exported rule extends its signature
+        # the exported zlib rule finds zlib's banner and its release
+        got = {(h.sig, h.version) for h in db.yara_hits(b"\x00deflate 1.2.13 Copyright 1995-2022 Jean-loup Gailly "
+                                                         b"and Mark Adler\x00")}
+        assert ("zlib", "1.2.13") in got
+    finally:
+        S.load_database.cache_clear()
+
+
 def test_hits_are_ordered_and_reproducible(rules):
     db = S.get_database()
     data = b"\x00Zenith RTOS 4.2\x00" * 3

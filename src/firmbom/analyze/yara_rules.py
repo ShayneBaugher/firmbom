@@ -51,7 +51,7 @@ class RuleInfo:
     identifier: str
     sig: str                   # the signature id its matches are hits of
     entry: dict[str, Any] | None  # a signature entry to register (None when the rule extends an existing one)
-    version: re.Pattern | None
+    version: tuple[re.Pattern, ...] | None  # meta version, version_1, ...: tried in order
     requires_version: bool
     source: str                # the rule file (name only: no machine path in any output)
 
@@ -82,10 +82,13 @@ class RuleSet:
                 for inst in s.instances:
                     text = _around(data, inst.offset, inst.matched_length)
                     version = None
-                    if ri.version is not None:
-                        vm = ri.version.search(text)
+                    for vp in ri.version or ():
+                        vm = vp.search(text)
                         if vm:
-                            version = vm.groupdict().get("version") or (vm.group(1) if vm.groups() else None)
+                            gd = vm.groupdict()
+                            version = gd.get("version") if "version" in gd else (vm.group(1) if vm.groups() else None)
+                            if version:
+                                break
                     per_rule.append((inst.offset, version, text))
             per_rule.sort(key=lambda t: (t[0], t[1] or "", t[2]))
             if ri.requires_version and not any(v for _, v, _ in per_rule):
@@ -163,16 +166,92 @@ def compile_files(files: list[Path], known_ids: Iterable[str] = ()) -> RuleSet |
     return rs
 
 
+# Python regex constructs YARA's regex dialect lacks: lookaround, inline flags, backreferences, named references
+_UNTRANSLATABLE = re.compile(r"\(\?[=!<]|\(\?[aiLmsux-]+[:)]|\\[1-9]|\(\?P=|\\[AZz]|\[\^?\]|\\[pP]\{|\{,\d")
+
+
+def to_yara_regex(py: str) -> str | None:
+    """A Python pattern in YARA's regex dialect, or None when it uses something YARA does not have. Named and
+    non-capturing groups become plain groups; ``/`` is escaped. The translation never widens what matches except
+    that YARA scans bytes, not one extracted string at a time."""
+    if _UNTRANSLATABLE.search(py):
+        return None
+    out = re.sub(r"\(\?P<\w+>", "(", py)
+    out = out.replace("(?:", "(")
+    if "(?" in out:
+        return None
+    out = re.sub(r"(?<!\\)/", r"\\/", out)
+    # YARA requires a quantifier's bounds to be at most 32767 and has no possessive or lazy-after-brace forms
+    if re.search(r"\{\d{6,}", out) or re.search(r"[*+?}]\+", out):
+        return None
+    return out
+
+
+def _yara_str(s: str) -> str:
+    return s.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n")
+
+
+def export_signatures(db) -> tuple[str, dict[str, int]]:
+    """YARA rules for the signatures whose version patterns translate (one rule per signature, its patterns as
+    regex strings, any of them). Each rule ``extends`` its signature, so loading the file back into firmbom feeds
+    the same signature; other YARA tools see the name, CPE and licence in the meta. Returns (text, counts)."""
+    import yara
+    rules, counts = [], {"signatures": 0, "exported": 0, "untranslatable": 0, "no_patterns": 0}
+    for sid, sig in sorted(db.signatures.items()):
+        if sid.startswith("yara:"):
+            continue
+        counts["signatures"] += 1
+        if not sig.patterns:
+            counts["no_patterns"] += 1
+            continue
+        strs = []
+        for p in sig.patterns:
+            y = to_yara_regex(p.pattern)
+            if y is None:
+                strs = []
+                break
+            strs.append(y)
+        ident = "fb_" + re.sub(r"[^A-Za-z0-9_]", "_", sid)
+        text = None
+        if strs:
+            meta = [f'extends = "{_yara_str(sid)}"', f'name = "{_yara_str(sig.name)}"',
+                    f'license = "{_yara_str(sig.license)}"', f'origin = "{sig.origin}"']
+            if sig.cpe:
+                meta.append(f'cpe = "{_yara_str(sig.cpe)}"')
+            for i, p in enumerate(sig.patterns):
+                meta.append(f'version{"" if i == 0 else f"_{i}"} = "{_yara_str(p.pattern)}"')
+            if sig.requires_version:
+                meta.append('requires_version = "true"')
+            body = "\n".join(f"    $p{i} = /{y}/" for i, y in enumerate(strs))
+            text = (f"rule {ident} {{\n  meta:\n" + "\n".join(f"    {m}" for m in meta)
+                    + f"\n  strings:\n{body}\n  condition:\n    any of them\n}}\n")
+            try:
+                yara.compile(source=text)
+            except yara.Error:
+                text = None
+        if text is None:
+            counts["untranslatable"] += 1
+            continue
+        counts["exported"] += 1
+        rules.append(text)
+    head = ("// firmbom signatures exported as YARA rules (firmbom yara export). Each rule extends the firmbom\n"
+            "// signature of the same id; meta.version is the Python pattern that extracts the release.\n\n")
+    return head + "\n".join(rules), counts
+
+
 def _register(rs: "RuleSet", known: set[str], key: str, r: Any, fname: str) -> None:
     """Record what one compiled rule identifies (nothing for a helper rule without ``name`` or ``extends``)."""
     meta = dict(r.meta)
     where = f"{fname}: rule {r.identifier}"
-    vpat = None
-    if meta.get("version"):
+    vkeys = sorted((k for k in meta if re.fullmatch(r"version(?:_\d+)?", k) and meta[k]),
+                   key=lambda k: int(k[8:] or 0) if k != "version" else -1)
+    pats = []
+    for k in vkeys:
         try:
-            vpat = re.compile(str(meta["version"]))
+            pats.append(re.compile(str(meta[k])))
         except re.error as exc:
-            raise RuleError(f"{where}: version regex: {exc}") from exc
+            raise RuleError(f"{where}: {k} regex: {exc}") from exc
+    vpat = tuple(pats) or None
     needs = _meta_bool(meta.get("requires_version"))
     ext = meta.get("extends")
     if ext:

@@ -694,6 +694,42 @@ def _cmd_kb_pull(a: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_yara_export(a: argparse.Namespace) -> int:
+    from .analyze import yara_rules as yr
+    from .analyze.signatures import load_database
+    if not yr.available():
+        print("firmbom: yara-python is not installed", file=sys.stderr)
+        return 2
+    text, counts = yr.export_signatures(load_database(None, ""))
+    Path(a.output).write_text(text, encoding="utf-8", newline="\n")
+    print(f"{a.output}: {counts['exported']} of {counts['signatures']} signatures as YARA rules "
+          f"({counts['untranslatable']} use regex features YARA lacks, {counts['no_patterns']} have no version "
+          f"pattern: markers, exports or file names only)")
+    return 0
+
+
+def _cmd_yara_check(a: argparse.Namespace) -> int:
+    from .analyze import yara_rules as yr
+    from .analyze.signatures import load_database
+    if not yr.available():
+        print("firmbom: yara-python is not installed", file=sys.stderr)
+        return 2
+    files = yr.rule_files(a.paths)
+    if not files:
+        print("firmbom: no .yar files found", file=sys.stderr)
+        return 1
+    try:
+        rs = yr.compile_files(files, load_database(None, "").signatures)
+    except yr.RuleError as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 1
+    for key, ri in sorted(rs.info.items(), key=lambda kv: (kv[1].source, kv[1].identifier)):
+        what = f"extends {ri.sig}" if ri.entry is None else f"names {ri.entry['name']} ({ri.sig})"
+        print(f"{ri.source}: {ri.identifier}: {what}" + ("" if ri.version else ", no version pattern"))
+    print(f"{len(files)} file(s), {len(rs.info)} rule(s) naming components")
+    return 0
+
+
 def _deprecated(old: str, new: str) -> None:
     print(f"firmbom: `kb {old}` is deprecated and will be removed in the next release; use `{new}`", file=sys.stderr)
 
@@ -1283,6 +1319,15 @@ def main(argv: list[str] | None = None) -> int:
     ka.add_argument("--version", help="the pack's version string (default: the first 12 digits of its sha256)")
     ka.add_argument("--pack-dir", metavar="DIR", help=store_help)
     ka.set_defaults(fn=_cmd_kb_add)
+
+    y = sub.add_parser("yara", help="YARA rules: export firmbom's signatures, check rule files")
+    ysub = y.add_subparsers(dest="yara_cmd", required=True)
+    ye = ysub.add_parser("export", help="write the signatures whose version patterns translate as YARA rules")
+    ye.add_argument("-o", "--output", required=True)
+    ye.set_defaults(fn=_cmd_yara_export)
+    yc = ysub.add_parser("check", help="compile rule files and list the components they name (exit 1 on a problem)")
+    yc.add_argument("paths", nargs="+")
+    yc.set_defaults(fn=_cmd_yara_check)
 
     c = sub.add_parser("compare", help="compare an SBOM with a reference SBOM (CycloneDX or SPDX JSON)")
     c.add_argument("reference")
