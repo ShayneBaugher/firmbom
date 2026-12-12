@@ -1385,8 +1385,12 @@ class Composer:
                 weak = float(g.properties.get("firmbom:fingerprint_score", "1")) < WEAK_FINGERPRINT
             except ValueError:
                 weak = False
-            # a release the binary states and the features allow is a second reading: not a weak resemblance
-            stated = g.properties.get("firmbom:version_basis", "").startswith("fingerprint-and-version-string")
+            # a release the binary states, which the features allow or which is the project's own (a release or
+            # a release line the pack has for it), is a second reading: not a weak resemblance (a static xz 5.4.6
+            # in a program covers 0.07 of the pack's xz builds and states "5.4.6" on xz's 5.4 line)
+            basis = g.properties.get("firmbom:version_basis", "")
+            stated = basis.startswith(("fingerprint-and-version-string", "fingerprint-project-and-version-string",
+                                       "fingerprint-project-line-and-version-string"))
             weak = weak and not stated
             # a partial resemblance (libksba's ASN.1 code read as a fifth of libtasn1) or a sibling family's strings
             # only: no claim on a file a package record names exactly. A static copy covers most of its project.

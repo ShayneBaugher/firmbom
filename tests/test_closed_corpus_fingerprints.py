@@ -64,6 +64,25 @@ def test_weak_fingerprint_does_not_add_a_project_to_a_file_another_component_own
     assert [c.name for c in comp.comps.values()] == ["lighttpd"]
 
 
+def test_weak_fingerprint_with_a_release_on_the_projects_own_line_stays():
+    """Corpus C xz-5.4.6 static program: 15 features of its own (coverage 0.066 of the pack's xz builds) and the
+    literal "5.4.6" on xz's 5.4 line: two readings, not a weak resemblance, whichever literal rule read it."""
+    for basis in ("fingerprint-and-version-string", "fingerprint-project-and-version-string",
+                  "fingerprint-project-line-and-version-string"):
+        comp = _composer(["prog"])
+        g = _fp("xz", ["prog"], score="0.066")
+        g.version = "5.4.6"
+        g.properties["firmbom:version_basis"] = basis
+        comp._new(g, owner=True)
+        comp._yield_fingerprints()
+        assert [(c.name, c.version) for c in comp.comps.values()] == [("xz", "5.4.6")], basis
+    # with no release read, the weak resemblance still gives the program up
+    comp = _composer(["prog"])
+    comp._new(_fp("xz", ["prog"], score="0.066"), owner=True)
+    comp._yield_fingerprints()
+    assert not comp.comps
+
+
 def test_strong_fingerprint_of_another_project_in_an_owned_file_stays():
     """A static copy found by its features (readline in bash) is a second component of the same file."""
     comp = _composer(["bin/bash"])
