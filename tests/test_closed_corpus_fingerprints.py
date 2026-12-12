@@ -66,9 +66,9 @@ def test_weak_fingerprint_does_not_add_a_project_to_a_file_another_component_own
 
 def test_weak_fingerprint_with_a_release_on_the_projects_own_line_stays():
     """Corpus C xz-5.4.6 static program: 15 features of its own (coverage 0.066 of the pack's xz builds) and the
-    literal "5.4.6" on xz's 5.4 line: two readings, not a weak resemblance, whichever literal rule read it."""
-    for basis in ("fingerprint-and-version-string", "fingerprint-project-and-version-string",
-                  "fingerprint-project-line-and-version-string"):
+    literal "5.4.6" on xz's 5.4 line: two readings, not a weak resemblance, whether the literal is a release the
+    features allow or one on a line next to theirs."""
+    for basis in ("fingerprint-and-version-string", "fingerprint-project-line-and-version-string"):
         comp = _composer(["prog"])
         g = _fp("xz", ["prog"], score="0.066")
         g.version = "5.4.6"
@@ -79,6 +79,18 @@ def test_weak_fingerprint_with_a_release_on_the_projects_own_line_stays():
     # with no release read, the weak resemblance still gives the program up
     comp = _composer(["prog"])
     comp._new(_fp("xz", ["prog"], score="0.066"), owner=True)
+    comp._yield_fingerprints()
+    assert not comp.comps
+
+
+def test_weak_fingerprint_with_a_distant_release_number_is_given_up():
+    """EdgeRouter X: OpenSSH's sshd resembles libssh2 (coverage 0.09, the SSH protocol's names) and carries zlib's
+    ZLIB_VERSION "1.2.8", which is also a libssh2 release far from what the features allow: no second reading."""
+    comp = _composer(["usr/sbin/sshd"])
+    g = _fp("libssh2", ["usr/sbin/sshd"], score="0.088")
+    g.version = "1.2.8"
+    g.properties["firmbom:version_basis"] = "fingerprint-project-and-version-string"
+    comp._new(g, owner=True)
     comp._yield_fingerprints()
     assert not comp.comps
 

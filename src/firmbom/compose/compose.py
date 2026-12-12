@@ -785,6 +785,12 @@ WEAK_FINGERPRINT = 0.15
 # Below this a fingerprint is a partial resemblance: it yields a file that a package record of another project
 # names exactly (the package database is the better reading of what that file is).
 PARTIAL_FINGERPRINT = 0.3
+# The version bases of a release read from the fingerprinted file's own version literal (fingerprints.
+# _version_from_literals): one of the releases the features allow, a release of the project the pack knows, a release
+# on one of its lines next to what the features allow. The first and last tie the literal to the features' releases.
+_LITERAL_BASES = ("fingerprint-and-version-string", "fingerprint-project-and-version-string",
+                  "fingerprint-project-line-and-version-string")
+_NEAR_LITERAL_BASES = ("fingerprint-and-version-string", "fingerprint-project-line-and-version-string")
 
 
 def _evidence_file(e: Evidence) -> str:
@@ -1385,12 +1391,13 @@ class Composer:
                 weak = float(g.properties.get("firmbom:fingerprint_score", "1")) < WEAK_FINGERPRINT
             except ValueError:
                 weak = False
-            # a release the binary states, which the features allow or which is the project's own (a release or
-            # a release line the pack has for it), is a second reading: not a weak resemblance (a static xz 5.4.6
-            # in a program covers 0.07 of the pack's xz builds and states "5.4.6" on xz's 5.4 line)
+            # a release the binary states, which the features allow or which lies on a release line next to theirs,
+            # is a second reading: not a weak resemblance (a static xz 5.4.6 in a program covers 0.07 of the pack's
+            # xz builds and states "5.4.6" on xz's 5.4 line). A literal that is merely some release of the project,
+            # however far from what the features allow, is not: OpenSSH's sshd resembles libssh2 (0.09, the SSH
+            # protocol's names) and carries zlib's ZLIB_VERSION "1.2.8", a libssh2 release too
             basis = g.properties.get("firmbom:version_basis", "")
-            stated = basis.startswith(("fingerprint-and-version-string", "fingerprint-project-and-version-string",
-                                       "fingerprint-project-line-and-version-string"))
+            stated = basis.startswith(_NEAR_LITERAL_BASES)
             weak = weak and not stated
             # a partial resemblance (libksba's ASN.1 code read as a fifth of libtasn1) or a sibling family's strings
             # only: no claim on a file a package record names exactly. A static copy covers most of its project.
@@ -1633,7 +1640,7 @@ class Composer:
             paths = sorted({_evidence_file(ev) for ev in fp})
             cands = fingerprints.reidentify(self.view, self.facts, paths, g.name)
             best = min(cands, key=lambda c: (-len(c.files), c.version or "")) if cands else None
-            if g.properties.get("firmbom:version_basis", "").startswith("fingerprint-and-version-string"):
+            if g.properties.get("firmbom:version_basis", "").startswith(_LITERAL_BASES):
                 g.version = best.version if best else None  # the release rested on the removed evidence
             for k in FINGERPRINT_PROPS:
                 g.properties.pop(k, None)
