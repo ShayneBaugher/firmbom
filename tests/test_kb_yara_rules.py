@@ -78,6 +78,22 @@ def test_bundled_copy_keeps_the_rule_and_is_reported(tmp_path):
     assert "rule kb_acmexml" in out.read_text()
 
 
+def test_bare_identifiers_are_not_rule_strings():
+    # a library's function names (from __func__) are the import names of every program that links it
+    assert not gen._usable("acmecodec_open_stream")
+    assert gen._usable("ACMECODEC_DEBUG_LEVEL")  # environment variable name: not an import
+    assert gen._usable("acmecodec_open_stream: bad header")
+
+
+def test_signature_index_resolves_aliases_and_names():
+    idx = gen.signature_index(S.load_database(None, ""))
+    from firmbom.compose.compose import _base
+    # "procps" names procps_legacy and, through the alias table, procps-ng: ambiguous, so no rule of its own
+    assert idx[_base("procps")] == gen.AMBIGUOUS
+    assert idx[_base("procps-ng")] == "procps_ng"
+    assert idx[_base("libexpat")] == idx[_base("expat")] != gen.AMBIGUOUS
+
+
 def test_name_tokens():
     assert gen.name_tokens("duo_unix") == {"duo_unix", "duo-unix", "duo unix"}
     assert "png" not in gen.name_tokens("libpng") and "libpng" in gen.name_tokens("libpng")

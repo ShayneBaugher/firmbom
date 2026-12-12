@@ -59,6 +59,7 @@ MAX_DF = 3  # a rule string occurs in at most this many projects (bundled copies
 COMMON_TOKEN_SHARE = 0.01  # a name spelling found as a word in more projects than this names nothing
 _WORD = re.compile(r"[a-z0-9][a-z0-9_+.-]*")
 _SUBWORD = re.compile(r"[-_.]")
+_IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 _VERSIONISH = re.compile(r"\d+\.\d+")
 _LETTER = re.compile(r"[A-Za-z]")
 # strings that say nothing of a project: format strings made mostly of conversions, paths of the build machine
@@ -116,6 +117,10 @@ def _usable(s: str) -> bool:
         return False
     if _BUILD_PATH.search(s):
         return False
+    if _IDENT.fullmatch(s) and any(c.islower() for c in s):
+        # a bare C identifier ("assuan_pipe_connect", from __func__ in a log call) is also the import name in
+        # every program that links the library
+        return False
     if len(_FORMATTY.findall(s)) * 4 > len(s.split()) + 1:  # mostly conversions: "%s: %s (%d)"
         return False
     return True
@@ -151,6 +156,26 @@ def package_tokens(packages) -> set[str]:
         if stem.startswith("lib") and len(stem) > 3:
             out |= {stem[3:], stem[3:].replace("-", "_")}
     return {t for t in out if len(t) >= 4 and t not in _GENERIC_TOKENS}
+
+
+def signature_index(db) -> dict[str, str]:
+    """Normalised project spelling -> firmbom signature id, through signature ids, names and the alias table
+    (data/aliases.json, "procps-ng": ["procps", ...]). Spellings that would name two signatures are left out."""
+    from firmbom.compose.compose import ALIASES, _base
+    by: dict[str, set[str]] = {}
+    for sid, sig in db.signatures.items():
+        for k in {_base(sid), _base(sig.name or "")}:
+            if k:
+                by.setdefault(k, set()).add(sid)
+    for canon, alts in ALIASES.items():
+        sids = by.get(_base(canon), set())
+        if len(sids) == 1:
+            for a in alts:
+                by.setdefault(a, set()).update(sids)
+    return {k: (next(iter(v)) if len(v) == 1 else AMBIGUOUS) for k, v in by.items()}
+
+
+AMBIGUOUS = "\0ambiguous"
 
 
 def _cover(cands: list[str], rsets: list[set[str]], limit: int, per_release: int = 1) -> list[str]:
@@ -231,7 +256,9 @@ def build(sources: Path, work: Path, pack: Path, out: Path) -> int:
         for s in cnt:
             df[s] = df.get(s, 0) + 1
     from firmbom.analyze.signatures import load_database
+    from firmbom.compose.compose import _base
     sig_ids = set(load_database(None, "").signatures)
+    sig_index = signature_index(load_database(None, ""))
     # name spellings per project; a spelling that is a common word in other projects' strings ("file") names nothing
     tokens_of = {name: name_tokens(name) | package_tokens(d["name"].split("_")[0] for r in sources_p.get(name, [])
                                                           for d in r.get("debs", []))
@@ -248,7 +275,7 @@ def build(sources: Path, work: Path, pack: Path, out: Path) -> int:
             tok_df[t] = tok_df.get(t, 0) + 1
     common = max(5, math.ceil(COMMON_TOKEN_SHARE * len(raws)))
     rules, report = [], {"rules": 0, "few_strings": [], "self_check": [], "no_releases": [], "no_name_anchor": [],
-                         "bundled_in": {}, "partial": {}}
+                         "bundled_in": {}, "partial": {}, "ambiguous_identity": []}
     chosen: dict[str, tuple[list[str], int, list[str]]] = {}
     for name in sorted(raws):
         rels = [r for r in raws[name] if r["strings"]]
@@ -297,8 +324,12 @@ def build(sources: Path, work: Path, pack: Path, out: Path) -> int:
         m = meta.get(name, {})
         ident = "kb_" + re.sub(r"[^A-Za-z0-9_]", "_", name)
         lines = [f"rule {ident} {{", "  meta:"]
-        if name in sig_ids:  # firmbom already knows the project: the rule's hits are that signature's
-            lines += [f'    extends = "{_yara_text(name)}"', '    generator = "tools/kb_yara_rules.py"']
+        known = name if name in sig_ids else sig_index.get(_base(name))
+        if known == AMBIGUOUS:  # the name spells two firmbom projects (procps: legacy or procps-ng): a third
+            report["ambiguous_identity"].append(name)  # identity would duplicate one of them
+            continue
+        if known:  # firmbom already knows the project: the rule's hits are that signature's
+            lines += [f'    extends = "{_yara_text(known)}"', '    generator = "tools/kb_yara_rules.py"']
         else:
             lines += [f'    name = "{_yara_text(name)}"',
                       f'    license = "{_yara_text(m.get("license") or "NOASSERTION")}"', '    origin = "open-source"',
