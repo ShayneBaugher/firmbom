@@ -38,6 +38,7 @@ from . import known_files as kf
 STORE_FORMAT = "firmbom-pack-store/1"
 SET_FORMAT = "firmbom-packset/1"
 INDEX = "store.json"
+PULLED_FROM = ".pulled-from"
 ENV_DIR = "FIRMBOM_PACK_DIR"
 KIND_FORMATS = {
     "known-files": kf.FORMAT,
@@ -205,10 +206,23 @@ def _write_atomic(path: Path, data: bytes) -> None:
         tmp.unlink(missing_ok=True)
 
 
-def write_index(store: Path, entries: Iterable[dict[str, Any]]) -> None:
+def read_pulled_from(store: Path) -> str | None:
+    """The pack set the store was last pulled from (what ``kb pull --update`` reads again), or None."""
+    try:
+        src = (Path(store) / PULLED_FROM).read_text(encoding="utf-8").strip()
+    except OSError:
+        return None
+    return src or None
+
+
+def write_index(store: Path, entries: Iterable[dict[str, Any]], pulled_from: str | None = None) -> None:
+    """Write ``store.json``. ``pulled_from`` (a URL or local path) goes to its own file, ``.pulled-from``, so the
+    index itself never holds a machine path."""
     rows = sorted(entries, key=lambda e: e["name"])
     text = json.dumps({"format": STORE_FORMAT, "packs": rows}, indent=1, sort_keys=True) + "\n"
     _write_atomic(Path(store) / INDEX, text.encode("ascii"))
+    if pulled_from is not None:
+        _write_atomic(Path(store) / PULLED_FROM, (pulled_from + "\n").encode("utf-8"))
 
 
 def _entry(name: str, info: dict[str, Any], sha: str, size: int, version: str, source: str) -> dict[str, Any]:
@@ -230,24 +244,61 @@ def _fetch_bytes(url: str, limit: int) -> bytes:
     return data
 
 
-def _load_manifest(source: str) -> tuple[dict[str, Any], Path | str]:
-    """The manifest, and where its relative paths resolve: a URL (https) or the manifest's directory."""
+def _read_source(source: str, limit: int) -> bytes:
     if source.startswith("http://"):
         raise PackError("plain http is refused: give an https URL or a local path")
     if source.startswith("https://"):
-        data, base = _fetch_bytes(source, MAX_MANIFEST), source
-    else:
-        p = Path(source)
+        return _fetch_bytes(source, limit)
+    try:
+        return Path(source).read_bytes()
+    except OSError as exc:
+        raise PackError(f"{source}: {exc}") from exc
+
+
+def _load_manifest(source: str, pubkey: Path | None = None) -> tuple[dict[str, Any], Path | str, str]:
+    """The manifest, where its relative paths resolve (a URL, https, or the manifest's directory), and how far it is
+    trusted. With a public key the signature beside the manifest (``<manifest>.sig``, ``ed25519 <hex>`` over the
+    manifest's bytes) must verify first, or nothing is read from it."""
+    data = _read_source(source, MAX_MANIFEST)
+    base: Path | str = source if source.startswith("https://") else Path(source).resolve().parent
+    trust = "unsigned: not verified"
+    if pubkey is not None:
+        from . import kbdist
+        sig_src = source + ".sig"
         try:
-            data = p.read_bytes()
-        except OSError as exc:
-            raise PackError(f"{source}: {exc}") from exc
-        base = p.resolve().parent
+            sig = _read_source(sig_src, 4096)
+        except PackError as exc:
+            raise PackError(f"no manifest signature at {sig_src}: {exc}") from exc
+        try:
+            kbdist._check_signature(data, sig, Path(pubkey))
+        except (OSError, ValueError) as exc:
+            raise PackError(f"{source}: {exc}; nothing was installed") from exc
+        trust = "signature verified"
     try:
         doc = json.loads(data.decode("utf-8"))
     except (UnicodeDecodeError, ValueError) as exc:
         raise PackError(f"{source}: not a JSON manifest: {exc}") from exc
-    return doc, base
+    return _from_kb_manifest(doc), base, trust
+
+
+def _from_kb_manifest(doc: Any) -> Any:
+    """A ``firmbom-kb-manifest/1`` document (written by ``kb manifest`` / ``build_kb_all.py --manifest``) read as a
+    pack set: every entry is a known-file database pack; a relative url is a path beside the manifest."""
+    if not (isinstance(doc, dict) and doc.get("format") == "firmbom-kb-manifest/1" and isinstance(doc.get("packs"), list)):
+        return doc
+    rows = []
+    for e in doc["packs"]:
+        if not isinstance(e, dict):
+            raise PackError("a manifest entry is not a mapping")
+        url = e.get("url")
+        row = {k: e.get(k) for k in ("name", "sha256", "size")}
+        row["kind"] = "known-files"
+        if isinstance(url, str) and "://" in url:
+            row["url"] = url
+        else:
+            row["path"] = url
+        rows.append(row)
+    return {"format": SET_FORMAT, "packs": rows}
 
 
 def _validate_manifest(doc: Any) -> list[dict[str, Any]]:
@@ -331,14 +382,35 @@ def _staging(store: Path) -> Path:
     return stage
 
 
-def pull(source: str, store: Path) -> list[dict[str, Any]]:
-    """Install the packs of a pack set into ``store``. Every pack is fetched and checked (size, sha256, kind, and the
-    distribution the manifest states) before any is installed, so a failure installs nothing and leaves no partial
-    file behind. A pack whose name is already in the store replaces it."""
-    doc, base = _load_manifest(source)
-    rows = _validate_manifest(doc)
+def pull(source: str, store: Path, pubkey: Path | None = None, only: Iterable[str] | None = None) -> list[dict[str, Any]]:
+    """Install the packs of a pack set into ``store`` (the packs it installed or replaced; see ``pull_report``)."""
+    return pull_report(source, store, pubkey, only)["packs"]
+
+
+def pull_report(source: str | None, store: Path, pubkey: Path | None = None,
+                only: Iterable[str] | None = None) -> dict[str, Any]:
+    """Install the packs of a pack set (``firmbom-packset/1``, or a ``firmbom-kb-manifest/1``) into ``store``. With
+    ``pubkey`` the manifest's signature must verify first. Every pack is fetched and checked (size, sha256, kind, and
+    the distribution the manifest states) before any is installed, so a failure installs nothing and leaves no partial
+    file behind. A pack whose name is already in the store replaces it; one already installed with the listed sha256
+    is not fetched again ("up to date"). ``only`` keeps the packs whose names start with one of the prefixes. A
+    ``source`` of None reads again the pack set the store was last pulled from (``kb pull --update``).
+    Returns {"packs": installed entries, "current": names up to date, "trust": ..., "source": ...}."""
     store = Path(store)
+    if source is None:
+        source = read_pulled_from(store)
+        if source is None:
+            raise PackError(f"{store}: was never filled by kb pull, so there is nothing to update from")
+    doc, base, trust = _load_manifest(source, pubkey)
+    rows = _validate_manifest(doc)
+    if only:
+        prefixes = list(only)
+        rows = [r for r in rows if any(r["name"].startswith(o) for o in prefixes)]
     store.mkdir(parents=True, exist_ok=True)
+    have = {e["name"]: e for e in read_index(store)}
+    current = [r["name"] for r in rows if have.get(r["name"], {}).get("sha256") == r["sha256"]
+               and (store / r["name"]).is_file()]
+    rows = [r for r in rows if r["name"] not in current]
     stage = _staging(store)
     try:
         checked = []
@@ -361,8 +433,9 @@ def pull(source: str, store: Path) -> list[dict[str, Any]]:
             os.replace(dest, store / row["name"])
             index[row["name"]] = _entry(row["name"], info, sha, n, row["version"] or sha[:12], origin)
             out.append(index[row["name"]])
-        write_index(store, index.values())
-        return sorted(out, key=lambda e: e["name"])
+        write_index(store, index.values(), pulled_from=source)
+        return {"packs": sorted(out, key=lambda e: e["name"]), "current": sorted(current), "trust": trust,
+                "source": source}
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
@@ -411,7 +484,19 @@ def verify(store: Path) -> dict[str, Any]:
     return {"ok": all(r["ok"] for r in rows) and not untracked, "packs": rows, "untracked": untracked}
 
 
-def make_packset(dirs: Iterable[Path], out: Path, exclude: Iterable[str] = ()) -> dict[str, Any]:
+def _db_counts(p: Path) -> dict[str, Any]:
+    """Row and package counts and the build date a known-file database pack records (W1.3), for the manifest."""
+    from . import kbpack
+    pk = kbpack.Pack(p)
+    try:
+        info = pk.info()
+    finally:
+        pk.close()
+    return {k: info[k] for k in ("rows", "packages", "created") if info.get(k) is not None}
+
+
+def make_packset(dirs: Iterable[Path], out: Path, exclude: Iterable[str] = (),
+                 sign_key: Path | None = None) -> dict[str, Any]:
     """Write a ``firmbom-packset/1`` manifest for the pack files (``*.json``, ``*.kb``, ``*.fp``) in ``dirs``. Files that are not firmbom
     packs, and names matching ``exclude``, are left out and listed. Paths are relative to the manifest's directory.
     The manifest depends only on the bytes and names of the packs, so the same packs give the same file."""
@@ -441,10 +526,20 @@ def make_packset(dirs: Iterable[Path], out: Path, exclude: Iterable[str] = ()) -
                                    "version": sha[:12]}
             if info["distribution"] is not None:
                 row["distribution"] = info["distribution"]
+            if info["kind"] == "known-files" and is_db(p):
+                row.update(_db_counts(p))
             rows[p.name] = row
     doc = {"format": SET_FORMAT, "packs": [rows[k] for k in sorted(rows)]}
-    out.write_bytes((json.dumps(doc, indent=1, sort_keys=True) + "\n").encode("ascii"))
-    return {"packs": len(rows), "skipped": skipped}
+    data = (json.dumps(doc, indent=1, sort_keys=True) + "\n").encode("ascii")
+    out.write_bytes(data)
+    sig = Path(str(out) + ".sig")
+    if sign_key is not None:
+        from .bundle import _load_private_key
+        key = _load_private_key(Path(sign_key))
+        sig.write_bytes(f"ed25519 {key.sign(data).hex()}\n".encode("ascii"))
+    elif sig.exists():
+        sig.unlink()  # a signature of the old bytes would no longer verify
+    return {"packs": len(rows), "skipped": skipped, "signed": sign_key is not None}
 
 
 # --- selection for a scan --------------------------------------------------------------------------------------

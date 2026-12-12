@@ -625,6 +625,7 @@ def _cmd_kb_manifest(a: argparse.Namespace) -> int:
 
 def _cmd_kb_fetch(a: argparse.Namespace) -> int:
     from . import kbdist
+    _deprecated("fetch", "firmbom kb pull MANIFEST --pack-dir DIR")
     try:
         r = kbdist.fetch(a.manifest, Path(a.directory), Path(a.pubkey) if a.pubkey else None, a.only)
     except (OSError, ValueError) as exc:
@@ -638,6 +639,7 @@ def _cmd_kb_fetch(a: argparse.Namespace) -> int:
 
 def _cmd_kb_update(a: argparse.Namespace) -> int:
     from . import kbdist
+    _deprecated("update", "firmbom kb pull --update --pack-dir DIR")
     try:
         r = kbdist.update(Path(a.directory), Path(a.pubkey) if a.pubkey else None)
     except (OSError, ValueError) as exc:
@@ -653,6 +655,7 @@ def _cmd_kb_update(a: argparse.Namespace) -> int:
 
 def _cmd_kb_verify_manifest(a: argparse.Namespace) -> int:
     from . import kbdist
+    _deprecated("verify-manifest", "firmbom kb verify --pack-dir DIR")
     try:
         r = kbdist.verify(Path(a.directory), Path(a.pubkey) if a.pubkey else None)
     except (OSError, ValueError) as exc:
@@ -671,16 +674,27 @@ def _pack_dir(a: argparse.Namespace) -> Path:
 
 
 def _cmd_kb_pull(a: argparse.Namespace) -> int:
-    from .packs import PackError, pull
+    from .packs import PackError, pull_report
 
+    if (a.source is None) != bool(a.update):
+        print("firmbom: give a pack set to pull, or --update to read again the one the store came from",
+              file=sys.stderr)
+        return 2
     store = _pack_dir(a)
     try:
-        got = pull(a.source, store)
+        r = pull_report(a.source, store, Path(a.pubkey) if a.pubkey else None, a.only)
     except PackError as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
-    print(f"pulled {len(got)} pack(s) into {store} ({sum(e['size'] for e in got)} bytes)")
+    got = r["packs"]
+    print(f"manifest: {r['trust']}")
+    print(f"pulled {len(got)} pack(s) into {store} ({sum(e['size'] for e in got)} bytes); "
+          f"{len(r['current'])} already up to date")
     return 0
+
+
+def _deprecated(old: str, new: str) -> None:
+    print(f"firmbom: `kb {old}` is deprecated and will be removed in the next release; use `{new}`", file=sys.stderr)
 
 
 def _cmd_kb_list(a: argparse.Namespace) -> int:
@@ -1244,8 +1258,13 @@ def main(argv: list[str] | None = None) -> int:
     store_help = "pack store directory (default: FIRMBOM_PACK_DIR, else %%LOCALAPPDATA%%\\firmbom\\packs)"
     kp = ksub.add_parser("pull", help="fetch a pack set (firmbom-packset/1, an https URL or a local manifest) into the "
                                       "pack store; every pack is checked against its size and sha256 first")
-    kp.add_argument("source")
+    kp.add_argument("source", nargs="?", help="the pack set (firmbom-packset/1 or firmbom-kb-manifest/1)")
     kp.add_argument("--pack-dir", metavar="DIR", help=store_help)
+    kp.add_argument("--pubkey", metavar="PEM", help="Ed25519 public key the manifest's signature (SOURCE.sig) must "
+                                                    "verify with")
+    kp.add_argument("--only", nargs="+", metavar="PREFIX", help="pull only the packs whose names start with these")
+    kp.add_argument("--update", action="store_true", help="read again the pack set the store was last pulled from; "
+                                                          "packs already current are not fetched")
     kp.set_defaults(fn=_cmd_kb_pull)
     kl = ksub.add_parser("list", help="the packs in the pack store")
     kl.add_argument("--pack-dir", metavar="DIR", help=store_help)

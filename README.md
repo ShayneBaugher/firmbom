@@ -174,19 +174,22 @@ firmbom kb info distro.kb
 firmbom scan product.img --known-files distro.kb more.json
 ```
 
-Packs are distributed with a manifest (`firmbom-kb-manifest/1`: name, URL, SHA-256, size and row counts per pack),
-optionally signed with an Ed25519 key. `kb fetch` downloads each pack to a `.part` file and installs it only when its
-size and SHA-256 match; with `--pubkey` the manifest's signature must verify first.
+Packs are distributed with a pack set (`firmbom-packset/1`: name, path or URL, SHA-256, size, kind, distribution and,
+for `.kb` packs, row and package counts), optionally signed with an Ed25519 key (`<manifest>.sig`). `kb pull` installs
+them into the pack store, which a scan uses by default: every pack is fetched and checked for size, SHA-256 and kind
+before any is installed; with `--pubkey` the manifest's signature must verify first. `kb pull --update` reads the same
+pack set again and fetches only packs whose hash changed. `kb pull` also reads the older `firmbom-kb-manifest/1`.
 
 ```
-firmbom kb manifest packs/ --base-url https://example.org/firmbom-kb --sign-key kb-signing.pem
-firmbom kb fetch https://example.org/firmbom-kb/manifest.json -d ~/.firmbom/kb --pubkey kb-signing.pub
-firmbom kb verify-manifest ~/.firmbom/kb --pubkey kb-signing.pub
-firmbom kb update ~/.firmbom/kb --pubkey kb-signing.pub   # later: new and changed packs only
+python tools/make_packset.py packs/ -o packs/packset.json --sign-key kb-signing.pem
+firmbom kb pull https://example.org/firmbom-kb/packset.json --pubkey kb-signing.pub
+firmbom kb verify                                          # rehash the store
+firmbom kb pull --update --pubkey kb-signing.pub           # later: new and changed packs only
 ```
 
-`kb update` reads the manifest from where `kb fetch` got it; a pack the new manifest no longer lists is reported
-and kept. Each component a pack names carries `firmbom:kb_pack` (the pack's file name and build time).
+`kb fetch`, `kb update` and `kb verify-manifest` (a plain directory instead of the store) still work for this release
+and print a notice. Each component a pack names carries `firmbom:kb_pack` (the pack's file name and build time).
+See `docs/KNOWLEDGE_PACKS.md` for the pack kinds, how a scan chooses packs and how to build your own.
 
 Feature fingerprints have the same split. The bundled fingerprint pack is JSON and loaded whole; `firmbom kb
 fp-convert` writes it (or a larger one from `tools/build_fingerprints.py`) as a SQLite database (`firmbom-fp/2`) that
