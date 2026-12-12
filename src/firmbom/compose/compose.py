@@ -743,7 +743,8 @@ EXACT_BASES = frozenset({"known-file hash", "build-id (debuginfod)"})
 # Properties a fingerprint sighting states about its own evidence; recounted when that evidence changes.
 FINGERPRINT_PROPS = ("firmbom:fingerprint", "firmbom:fingerprint_score", "firmbom:fingerprint_margin",
                      "firmbom:fingerprint_matched", "firmbom:fingerprint_unique", "firmbom:fingerprint_shared",
-                     "firmbom:possible_versions", "firmbom:fingerprint_version", "firmbom:fingerprint_family")
+                     "firmbom:possible_versions", "firmbom:fingerprint_version", "firmbom:fingerprint_family",
+                     "firmbom:fingerprint_literal_near")
 
 
 def _is_exact(comp: "_Comp") -> bool:
@@ -790,7 +791,6 @@ PARTIAL_FINGERPRINT = 0.3
 # on one of its lines next to what the features allow. The first and last tie the literal to the features' releases.
 _LITERAL_BASES = ("fingerprint-and-version-string", "fingerprint-project-and-version-string",
                   "fingerprint-project-line-and-version-string")
-_NEAR_LITERAL_BASES = ("fingerprint-and-version-string", "fingerprint-project-line-and-version-string")
 
 
 def _evidence_file(e: Evidence) -> str:
@@ -1397,7 +1397,8 @@ class Composer:
             # however far from what the features allow, is not: OpenSSH's sshd resembles libssh2 (0.09, the SSH
             # protocol's names) and carries zlib's ZLIB_VERSION "1.2.8", a libssh2 release too
             basis = g.properties.get("firmbom:version_basis", "")
-            stated = basis.startswith(_NEAR_LITERAL_BASES)
+            stated = basis.startswith("fingerprint-and-version-string") or (
+                g.properties.get("firmbom:fingerprint_literal_near") == "true" and basis.startswith(_LITERAL_BASES))
             weak = weak and not stated
             # a partial resemblance (libksba's ASN.1 code read as a fifth of libtasn1) or a sibling family's strings
             # only: no claim on a file a package record names exactly. A static copy covers most of its project.
@@ -1441,11 +1442,14 @@ class Composer:
                 for h in identified:
                     if h is g:
                         continue
-                    if (names_match(g.name, h) or _same_upstream(g, h)) and (
+                    sig = db.signatures.get(h.group_key[4:]) if h.group_key.startswith("sig:") else None
+                    # (a project's later name: mbed TLS features in a file stating "PolarSSL 1.2.3")
+                    renamed = sig is not None and h.version is not None and any(
+                        names_match(n, g) for n in sig.renamed_to)
+                    if (names_match(g.name, h) or _same_upstream(g, h) or renamed) and (
                             f in h.files or any(_evidence_file(e) == f for e in h.evidence)):
                         give_up.add(f)
                         break
-                    sig = db.signatures.get(h.group_key[4:]) if h.group_key.startswith("sig:") else None
                     if sig is not None and sig.members and not names_match(g.name, h) \
                             and self._is_member_file(sig, f) and named:
                         give_up.add(f)

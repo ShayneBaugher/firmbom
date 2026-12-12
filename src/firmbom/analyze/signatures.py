@@ -155,6 +155,9 @@ class Signature:
     # Signatures of the whole project this one is a part of: in a file where one of them is found, this part's
     # own numbering is not reported beside it (FFmpeg's libavformat "Lavf58.12.100" next to "FFmpeg version 4.0.2")
     superseded_by: list[str] = field(default_factory=list)
+    # Names the project took later for the same source tree (PolarSSL became mbed TLS in 2015): a feature fingerprint
+    # of the later name in a file that states this project's release is this project's code, read as its successor.
+    renamed_to: list[str] = field(default_factory=list)
     # The Linux kernel tree carries its own copy (lib/zlib_inflate, lib/xz, lib/lz4, lib/zstd, lib/lzo): in the
     # kernel image itself the project's version-less markers are the kernel's code, reported with the kernel
     in_kernel_tree: bool = False
@@ -342,6 +345,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         header_release=re.compile(entry["header_release"]) if entry.get("header_release") else None,
         shaped_formats=shaped,
         superseded_by=_str_list(entry.get("superseded_by"), "superseded_by"),
+        renamed_to=_str_list(entry.get("renamed_to"), "renamed_to"),
         in_kernel_tree=bool(entry.get("in_kernel_tree", False)),
         marker_patterns=[re.compile(p) for p in _str_list(entry.get("marker_patterns"), "marker_patterns")],
         version_files=[(re.compile(p), re.compile(c, re.M))

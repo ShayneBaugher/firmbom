@@ -54,6 +54,17 @@ def test_fingerprint_gives_up_the_file_a_same_project_identification_names():
     assert [(c.name, c.version) for c in comp.comps.values()] == [("mbedtls", "2.16.0")]
 
 
+def test_fingerprint_of_a_projects_later_name_gives_up_the_file_its_old_name_states():
+    """ASUS bin/booster: "PolarSSL 1.2.3" stated, and the same code read as a sixth of mbed TLS (the name PolarSSL
+    took in 2015): one component, PolarSSL at its release. Another project's fingerprint there stays."""
+    comp = _composer(["bin/booster"])
+    comp._new(_sig("polarssl", "1.2.3", ["bin/booster"]), owner=True)
+    comp._new(_fp("mbedtls", ["bin/booster"], score="0.154"), owner=True)
+    comp._new(_fp("protobuf-c", ["bin/booster"], score="0.600"), owner=True)
+    comp._yield_fingerprints()
+    assert sorted((c.name, c.version) for c in comp.comps.values()) == [("polarssl", "1.2.3"), ("protobuf-c", None)]
+
+
 def test_weak_fingerprint_does_not_add_a_project_to_a_file_another_component_owns():
     """ASUS sbin/lighttpd: 54 shared HTTP strings (coverage 0.076) are not libmicrohttpd inside lighttpd."""
     comp = _composer(["sbin/lighttpd"])
@@ -68,11 +79,13 @@ def test_weak_fingerprint_with_a_release_on_the_projects_own_line_stays():
     """Corpus C xz-5.4.6 static program: 15 features of its own (coverage 0.066 of the pack's xz builds) and the
     literal "5.4.6" on xz's 5.4 line: two readings, not a weak resemblance, whether the literal is a release the
     features allow or one on a line next to theirs."""
-    for basis in ("fingerprint-and-version-string", "fingerprint-project-line-and-version-string"):
+    for basis in ("fingerprint-and-version-string", "fingerprint-project-and-version-string",
+                  "fingerprint-project-line-and-version-string"):
         comp = _composer(["prog"])
         g = _fp("xz", ["prog"], score="0.066")
         g.version = "5.4.6"
         g.properties["firmbom:version_basis"] = basis
+        g.properties["firmbom:fingerprint_literal_near"] = "true"
         comp._new(g, owner=True)
         comp._yield_fingerprints()
         assert [(c.name, c.version) for c in comp.comps.values()] == [("xz", "5.4.6")], basis
@@ -81,6 +94,18 @@ def test_weak_fingerprint_with_a_release_on_the_projects_own_line_stays():
     comp._new(_fp("xz", ["prog"], score="0.066"), owner=True)
     comp._yield_fingerprints()
     assert not comp.comps
+
+
+def test_a_literal_agrees_with_the_features_only_on_a_line_next_to_theirs():
+    from firmbom.analyze.detectors import fingerprints as fpm
+    rel = lambda *vs: SimpleNamespace(releases=[SimpleNamespace(version=v) for v in vs])  # noqa: E731
+    xz = rel("5.2.5", "5.2.10", "5.4.1", "5.6.2")
+    # corpus C's static xz 5.2.10: a pack release, its features allow 5.2.5 only
+    assert fpm._literal_near(xz, "5.2.10", ["5.2.5"], "fingerprint-project-and-version-string")
+    assert fpm._literal_near(xz, "5.2.5", ["5.2.5"], "fingerprint-and-version-string")
+    ssh2 = rel("1.2.8", "1.4.3", "1.8.0", "1.9.0", "1.10.0")
+    # zlib's "1.2.8" in sshd beside libssh2 features allowing 1.10.0: the 1.4 to 1.9 lines lie between
+    assert not fpm._literal_near(ssh2, "1.2.8", ["1.10.0"], "fingerprint-project-and-version-string")
 
 
 def test_weak_fingerprint_with_a_distant_release_number_is_given_up():
