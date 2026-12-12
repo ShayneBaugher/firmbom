@@ -785,6 +785,8 @@ def score(split: str, commit: str, tool: str = "firmbom") -> dict[str, float]:
     }
     if margins:
         metrics["A.recall_margin_vs_best_open"] = min(v["margin"] for v in margins.values())
+    elif off:
+        metrics["A.recall_margin_vs_best_open"] = None  # not measured: baselines were switched off
     ck = [d["checksec"] for d in details if "checksec" in d]
     ck_compared = sum(c["compared"] for c in ck)
     if ck_compared:
