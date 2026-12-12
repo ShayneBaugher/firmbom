@@ -249,6 +249,47 @@ def _version_day(v: str) -> tuple[int, int] | None:
     return None
 
 
+STAMP_MIN_DATED = 5       # dated listed builds the image must hold before its file times can date it
+STAMP_AGREE = 0.8         # the share of them dated on or before the files' times
+
+
+def _stamp(root, rel_paths: Iterable[str]) -> int | None:
+    """The newest modification time of the image's files at ``rel_paths`` (OpenWrt stamps every file of an image
+    with its build's SOURCE_DATE_EPOCH), None when the extraction kept none."""
+    times = [m for p in rel_paths for n in [root.lget(p)] if n is not None
+             for m in [(getattr(n, "meta", None) or {}).get("mtime")] if isinstance(m, int) and m > 0]
+    return max(times) if times else None
+
+
+def _day(ts: int) -> tuple[int, int]:
+    import datetime
+    d = datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).date()
+    return d.year, d.timetuple().tm_yday
+
+
+def _after(day: tuple[int, int], ts: int) -> bool:
+    """``day`` is later than the day after the time ``ts`` (a day of slack for time zones)."""
+    import datetime
+    return datetime.date(day[0], 1, 1) + datetime.timedelta(days=day[1] - 1) > \
+        datetime.datetime.fromtimestamp(ts, datetime.timezone.utc).date() + datetime.timedelta(days=1)
+
+
+def _times_date_builds(root, hits) -> bool:
+    """True when the image's file times date the listed builds it holds: most of its digest-matched builds whose
+    versions carry a date are dated on or before their files' times. A fixed constant older than the packages
+    (Yocto's 2018 default) or times a copy reset fail it."""
+    dated = agree = 0
+    for (_key, ref, exact), (entry, rel_paths) in hits.items():
+        if not exact:
+            continue
+        day, ts = _version_day(entry["packages"][ref][1] or ""), _stamp(root, rel_paths)
+        if day is None or ts is None:
+            continue
+        dated += 1
+        agree += not _after(day, ts)
+    return dated >= STAMP_MIN_DATED and agree >= STAMP_AGREE * dated
+
+
 def _luci_stated(root) -> tuple[str, str] | None:
     """(revision, file) the image's LuCI version file states, in whatever form."""
     for path in _LUCI_VERSION_FILES:
@@ -297,10 +338,12 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                     hits.setdefault((key, pick[0], pick[1]), (entry, []))[1].append(rel_path)
                 break
         sighted = {c.name for c in cands if c.name}
+        dates_builds = _times_date_builds(root, hits)
         kernel_files: list[tuple[str, str, str]] = []  # (image path, kernel release, kmod package)
         for (key, ref, exact), (entry, rel_paths) in sorted(hits.items(), key=lambda kv: (kv[0][0], str(kv[0][1]),
                                                                                          kv[0][2])):
             stated = None  # (version, file): the version the package's own file states
+            rebuilt = None  # the listed version of a build matching the file but dated after the image's build
             if exact:
                 name, version, source, feed = entry["packages"][ref]
                 luci = _luci_stated(root) if feed == "luci" else None
@@ -313,6 +356,12 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                     # build's digest, but its version is the older build's, which the list does not give
                     stated = _luci_revision(root, base) if name == "luci-base" else None
                     version = stated[0] if stated else None
+                ts = _stamp(root, rel_paths) if dates_builds and not stated else None
+                if ts is not None and listed_day is not None and _after(listed_day, ts):
+                    # the listed build is dated after the image was built: the release's feed was rebuilt later with
+                    # a version whose file did not change (OpenWrt 23.05.5's jsonfilter 2025-04-18 is byte-identical
+                    # to the image's 2024-01-23), so the digest matches but the version is an older build's
+                    version, rebuilt = None, entry["packages"][ref][1]
             else:
                 name = ref
                 recs = [r for r in entry["packages"] if r[0] == name]
@@ -386,6 +435,10 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
             if stated:
                 detail = (f"{name} installs these paths in OpenWrt {facts['release']} {facts['arch']} ({feed} feed); "
                           f"the image's build is not the listed one, and {stated[1]} states revision {version}")
+            elif rebuilt:
+                detail = (f"{name} installs these paths in OpenWrt {facts['release']} {facts['arch']} ({feed} feed); "
+                          f"the listed build {rebuilt} has the same content but is dated after the image's files, "
+                          f"so the image holds an earlier build whose version the list does not give")
             out.append(Candidate(
                 name=name, version=version, type=guess_type(files), origin=ORIGIN_OSS,
                 purl_type="opkg", namespace="openwrt", files=sorted(files), owns_files=True, properties=props,

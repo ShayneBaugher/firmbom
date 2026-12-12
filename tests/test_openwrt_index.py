@@ -174,6 +174,32 @@ def test_a_later_build_at_a_listed_path_keeps_the_name_not_the_version(fake_root
     assert c.properties["firmbom:openwrt_index_versions"] == "2025-10-04-r1"
 
 
+def test_a_listed_build_dated_after_the_image_build_gives_no_version(fake_root):
+    # OpenWrt 23.05.5 x86-64 (built 2024-09-23): the release's base feed was rebuilt with jsonfilter
+    # 2025-04-18-8a86fb78-1, whose binary is byte-identical to the image's 2024-01-23-594cfa86-1
+    import datetime
+    stamp = int(datetime.datetime(2024, 9, 23, 12, tzinfo=datetime.timezone.utc).timestamp())
+    early = [(f"/usr/bin/t{i}", f"tool{i}", f"2023-0{i + 1}-01-abc{i}-1") for i in range(5)]
+    path = "/usr/bin/jsonfilter"
+    rows = [[n, v, n, "base"] for _, n, v in early] + [["jsonfilter", "2025-04-18-8a86fb78-1", "jsonfilter", "base"]]
+    files = {p: ELF + p.encode() for p, _, _ in early}
+    files[path] = ELF
+    listed = {p: [[i, bo.sha256_hex(files[p])[:32]]] for i, (p, _, _) in enumerate(early)}
+    listed[path] = [[len(early), bo.sha256_hex(ELF)[:32]]]
+    pack = {"packs": {f"{REL}|{ARCH}": {"packages": rows, "files": listed}}}
+
+    def got(times):
+        root = fake_root({"/etc/openwrt_release": OPENWRT_RELEASE, **files})
+        root.times = times
+        return {c.name: c.version for c in owi.candidates(None, [], pack)}
+    v = got({p: stamp for p in files})
+    assert v["jsonfilter"] is None and v["tool0"] == "2023-01-01-abc0-1"
+    # no times kept, or one constant older than the packages it holds (Yocto's 2018 default): nothing is dated
+    assert got({})["jsonfilter"] == "2025-04-18-8a86fb78-1"
+    old = int(datetime.datetime(2018, 3, 9, tzinfo=datetime.timezone.utc).timestamp())
+    assert got({p: old for p in files})["jsonfilter"] == "2025-04-18-8a86fb78-1"
+
+
 def test_a_later_luci_base_build_takes_the_revision_its_version_file_states(fake_root):
     path = "/usr/lib/lua/luci/template/parser.so"
     pack = {"packs": {f"{REL}|{ARCH}": {"packages": [["luci-base", "26.301.70438~aa4865e", "luci", "luci"]],
@@ -223,8 +249,9 @@ CONT = "/rootfs.tar"  # the container of a scanned image: node paths carry it, r
 
 
 class FakeNode:
-    def __init__(self, path: str, kind: str = "file", sha256: str | None = None):
+    def __init__(self, path: str, kind: str = "file", sha256: str | None = None, mtime: int | None = None):
         self.path, self.kind, self.sha256 = path, kind, sha256
+        self.meta = {"mtime": mtime} if mtime else {}
 
 
 class FakeRoot:
@@ -235,12 +262,14 @@ class FakeRoot:
 
     def __init__(self, files: dict[str, bytes]):
         self.files = {("/" + p.lstrip("/")): v for p, v in files.items()}
+        self.times: dict[str, int] = {}
 
     def paths(self):
         return self.files.keys()
 
     def lget(self, path: str):
-        return FakeNode(CONT + path, sha256=bo.sha256_hex(self.files[path])) if path in self.files else None
+        return FakeNode(CONT + path, sha256=bo.sha256_hex(self.files[path]),
+                        mtime=self.times.get(path)) if path in self.files else None
 
     def text(self, path: str, limit: int = 0):
         return self.files[path].decode() if path in self.files else None
