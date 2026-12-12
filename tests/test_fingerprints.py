@@ -303,6 +303,9 @@ def test_bare_version_literals():
     strings = [(0, "1.19.1"), (9, "10.42 2022-12-11"), (30, "v2.0.0"), (40, "Acme 1.2.3 build"), (60, "3.1")]
     assert fp.bare_versions(strings) == {"1.19.1": "1.19.1", "10.42": "10.42 2022-12-11", "2.0.0": "v2.0.0",
                                          "3.1": "3.1"}
+    # libevent's event_get_version() for a stable release (NETGEAR R7000 libbdnc.so); other suffixes stay unread
+    assert fp.bare_versions([(0, "2.1.10-stable"), (20, "2.2.1-alpha"), (40, "1.2.3-rc1")]) == {
+        "2.1.10": "2.1.10-stable"}
 
 
 def test_a_version_literal_among_the_candidates_becomes_the_version(tmp_path, monkeypatch):

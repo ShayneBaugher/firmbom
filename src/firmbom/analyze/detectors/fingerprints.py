@@ -517,12 +517,13 @@ def _identify_all(pack, feats: dict[int, str]) -> list[tuple]:
     return out
 
 
-_BARE_VERSION = re.compile(r"^v?(\d+(?:\.\d+){1,3})(?:\s+\(?\d{4}-\d{2}-\d{2}\)?)?$")
+_BARE_VERSION = re.compile(r"^v?(\d+(?:\.\d+){1,3})(?:-stable)?(?:\s+\(?\d{4}-\d{2}-\d{2}\)?)?$")
 
 
 def bare_versions(strings) -> dict[str, str]:
     """Version numbers that stand alone as a whole string literal (``"1.19.1"``, ``"10.42 2022-12-11"``): what a
-    library's version function returns. {version: the literal}."""
+    library's version function returns. {version: the literal}. A stable-series mark names the release itself
+    (libevent's event_get_version() "2.1.10-stable" is release 2.1.10)."""
     out: dict[str, str] = {}
     for _off, text in strings:
         t = text.strip()
