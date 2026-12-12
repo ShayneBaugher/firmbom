@@ -99,7 +99,7 @@ def build(result, db: dict[str, Any] | None = None) -> dict[str, Any]:
     return db
 
 
-PACKAGE_SUFFIXES = (".deb", ".udeb", ".ipk", ".opk", ".apk")
+PACKAGE_SUFFIXES = (".deb", ".udeb", ".ipk", ".opk", ".apk", ".rpm", ".pkg.tar.zst", ".pkg.tar.xz", ".pkg.tar.gz")
 _CODE_MAGIC = (b"\x7fELF", b"#!", b"MZ", b"!<arch>\n", b"dex\n", b"\xca\xfe\xba\xbe", b"\xfe\xed\xfa\xce", b"\xfe\xed\xfa\xcf",
                b"\xce\xfa\xed\xfe", b"\xcf\xfa\xed\xfe")
 
@@ -429,6 +429,12 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
     path = Path(path)
     if path.name.lower().endswith(".apk"):
         return learn_apk(path, db)
+    if path.name.lower().endswith(".rpm"):
+        from .distro_rpm import learn_rpm
+        return learn_rpm(path, db)
+    if path.name.lower().endswith((".pkg.tar.zst", ".pkg.tar.xz", ".pkg.tar.gz", ".pkg.tar")):
+        from .distro_alpm import learn_alpm
+        return learn_alpm(path, db)
     ptype = "deb" if path.name.lower().endswith((".deb", ".udeb")) else "opkg"
     parts = _parts(path)
 
