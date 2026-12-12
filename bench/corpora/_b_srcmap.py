@@ -120,6 +120,57 @@ def index_tree(tar_path: Path, repo_name: str, packages: dict[str, dict[str, Any
     return n
 
 
+_PKG_SOURCE = re.compile(r"^\s*PKG_SOURCE(?:_URL|_PROTO)?\s*[:?+]?=", re.M)
+_INCLUDE = re.compile(r"^\s*-?include\s+(\S+)", re.M)
+
+
+def makefile_source_is_local(text: str) -> bool:
+    """True when a package Makefile builds from source kept in the OpenWrt tree itself: it assigns no
+    PKG_SOURCE, PKG_SOURCE_URL or PKG_SOURCE_PROTO, and every file it includes is one of the build system's own
+    (``$(TOPDIR)/...``, ``$(INCLUDE_DIR)/...``), so no included file can name a download either. Such a package
+    has no upstream release; its version is OpenWrt's own (a PKG_RELEASE number, or a PKG_VERSION chosen in
+    the tree)."""
+    if _PKG_SOURCE.search(text):
+        return False
+    for inc in _INCLUDE.findall(text):
+        if not inc.startswith(("$(TOPDIR)/", "$(INCLUDE_DIR)/")):
+            return False
+    return True
+
+
+_LOCAL_CACHE: dict[str, dict[str, bool]] = {}
+
+
+def local_source_dirs(rel: str, root: Path) -> dict[str, bool]:
+    """``"<repo>:<dir>" -> makefile_source_is_local`` for every package Makefile of a release's source trees
+    (the tarballs that ``build_release`` downloaded; read only, cached per process). Empty when the trees are
+    not on disk."""
+    if rel in _LOCAL_CACHE:
+        return _LOCAL_CACHE[rel]
+    out: dict[str, bool] = {}
+    mp = root / "srcs" / rel / "source-map.json"
+    if mp.exists():
+        doc = json.loads(mp.read_text(encoding="utf-8"))
+        for tr in doc.get("trees", []):
+            repo_tail = tr["repo"].split("/", 1)[-1]
+            fname = (f"openwrt-{doc['tag']}.tar.gz" if tr["name"] == "core"
+                     else f"{repo_tail}-{tr['ref']}.tar.gz")
+            tar_path = root / "srcs" / rel / fname
+            if not tar_path.exists():
+                continue
+            with tarfile.open(tar_path, "r:gz") as t:
+                for m in t:
+                    if not (m.isreg() and posixpath.basename(m.name) == "Makefile"):
+                        continue
+                    parts = m.name.split("/", 1)
+                    if len(parts) != 2:
+                        continue
+                    text = t.extractfile(m).read().decode("utf-8", "replace")
+                    out[f"{tr['name']}:{posixpath.dirname(parts[1])}"] = makefile_source_is_local(text)
+    _LOCAL_CACHE[rel] = out
+    return out
+
+
 def build_release(rel: str, root: Path) -> dict[str, Any]:
     """Source map for one release (downloads the trees on first use, reuses them afterwards)."""
     tag = TAGS[rel]

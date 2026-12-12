@@ -165,24 +165,33 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
     if any(h.text.startswith(RELEASE_FORMAT) for h in hits):
         # a program printing its release from a separate string: the release may be a 3-character string
         # ("9.4") below the usual minimum, and only NUL-terminated strings count
-        version = None
+        # (per release form: a signature's release_form limits which lone string is its release; a shaped format,
+        # iproute2's "iproute2-ss%s", takes the file's only string of its own shape)
+        versions: dict = {}
         shaped: dict[str, str | None] = {}
         if regions is None and (node.size or 0) <= MAX_RELEASE_READ:
             try:
                 near = min((h.offset for h in hits if h.text.startswith(RELEASE_FORMAT)), default=None)
                 data = facts.view.blob_path(node).read_bytes()
-                version = lone_release_bytes(data, near)
                 for h in hits:
                     if h.text.startswith(RELEASE_FORMAT):
-                        shape = db.signatures[h.sig].release_shape(h.text[len(RELEASE_FORMAT):])
+                        sig = db.signatures[h.sig]
+                        if sig.release_form not in versions:
+                            versions[sig.release_form] = lone_release_bytes(data, near, sig.release_form)
+                        shape = sig.release_shape(h.text[len(RELEASE_FORMAT):])
                         if shape is not None:
                             shaped[h.sig] = shaped_release(data, shape)
             except OSError:
-                version = None
+                versions, shaped = {}, {}
+
         # a program that prints its own release through its own format is that program
-        hits = [Hit(h.sig, shaped.get(h.sig, version), h.offset,
-                    h.text + (f" | {shaped.get(h.sig, version)}" if shaped.get(h.sig, version) else ""), own=True)
-                if h.text.startswith(RELEASE_FORMAT) else h for h in hits]
+        stated = []
+        for h in hits:
+            if h.text.startswith(RELEASE_FORMAT):
+                v = shaped[h.sig] if h.sig in shaped else versions.get(db.signatures[h.sig].release_form)
+                h = Hit(h.sig, v, h.offset, h.text + (f" | {v}" if v else ""), own=True)
+            stated.append(h)
+        hits = stated
         # a format that is only the program's name and the release ("hostname %s") is also a line other
         # programs print (frr's "hostname %s" configuration line): it is the program's own only in a file
         # named for it
@@ -285,8 +294,11 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                 and all(_REL_TUPLE.fullmatch(v) for v in vs):
             top = max(vs, key=lambda v: tuple(int(x) for x in v.split(".")))
             hits = [h for h in hits if h.sig != sid or not h.version or h.version == top]
-    return [Hit(h.sig, h.version, h.offset, h.text, own=True) if db.signatures[h.sig].own_identity and h.version
-            else h for h in hits]
+    # an entry that sets own_identity states the file's own identity in its release or, versionless, in its markers
+    # (a program's own usage and error texts: "usage: wifitool athX cmd args"), not in a consumer's mention of it
+    return [Hit(h.sig, h.version, h.offset, h.text, own=True)
+            if db.signatures[h.sig].own_identity and (h.version or h.text.startswith("markers: ")) else h
+            for h in hits]
 
 
 _ARCHIVE_MEMBER = re.compile(r"(?:^|/)([^/]+\.a)/[^/]+\.o$")

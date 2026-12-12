@@ -13,8 +13,9 @@ Per project the core features (present in nearly all its releases) give the scor
 A project is reported only when the score reaches MIN_SCORE, the matched idf weight reaches MIN_WEIGHT, and the score
 beats the runner-up project's by MIN_MARGIN. The releases whose feature set explains the binary's features (a release
 is out when the binary has a feature it lacks, weighted penalty) are listed in ``firmbom:possible_versions``; the
-component carries no version from this evidence (see ``_candidate``: the pack's release set is one distribution's,
-and backports make a release look newer).
+component carries no version from the features alone (see ``_candidate``: the pack's release set is one
+distribution's, and backports make a release look newer), only from a whole-string version literal that is a
+release of the identified project (``_version_from_literals``).
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
 
+from ...cpe_rewrites import rewrite as rewrite_cpe
 from ...model import ORIGIN_OSS, Candidate, Evidence
 from ..signatures import get_database
 from .signature_scan import _wanted
@@ -62,6 +64,11 @@ MIN_DISTINCT_WEIGHT = 8.0
 # it is a lead (tiers.py: binary:fingerprint-shared). Among candidates a project with its own features is preferred
 # to one whose whole match is shared, so a family's shared strings cannot hide the member that owns them.
 MIN_UNIQUE_FEATURES = 3
+# A project reached by less than WEAK_COVERAGE of its largest release is reported only on at least
+# WEAK_UNIQUE_FEATURES features of its own: closed-source vendor firmware (bench/closed-source) held libmicrohttpd at
+# coverage 0.06 on 3-4 features in four unrelated programs (reason phrases and "Authorization").
+WEAK_COVERAGE = 0.10
+WEAK_UNIQUE_FEATURES = 10
 _PLAIN_PHRASE = re.compile(r"[A-Za-z]+(?:[ \-][A-Za-z]+)*")
 MAX_QUOTES = 3
 
@@ -152,7 +159,7 @@ def load_pack(path: Path) -> Pack:
         core_w = sum(map(weight, p["core"]))
         max_w = max((core_w - sum(map(weight, r["miss"])) + sum(map(weight, r["dist"])) for r in p["releases"]),
                     default=0.0)
-        projects.append(_Project(p["name"], p["cpe"], p["license"], p["supplier"], core, core_w, max_w,
+        projects.append(_Project(p["name"], rewrite_cpe(p["cpe"]), p["license"], p["supplier"], core, core_w, max_w,
                                  p["releases"]))
     index = {f: (idf[f], tuple(pids)) for f, pids in owners.items()}  # tuple of owners: the same as before
     return Pack(projects, index)
@@ -263,20 +270,91 @@ def bare_versions(strings) -> dict[str, str]:
     return out
 
 
+def named_releases(name: str, strings) -> set[str]:
+    """Three-part releases a string states right after the project's name ("libssh2_1.6.0", "libssh2 1.6.0",
+    "libssh2/1.6.0"; a two-part number after the name is often a feature level, "acme 1.1 extension")."""
+    rx = re.compile(r"(?<![A-Za-z0-9])" + re.escape(name) + r"[ _/-]v?(\d+\.\d+\.\d+(?:\.\d+)?)(?![\d.])", re.I)
+    return {m.group(1) for _off, text in strings if name.lower() in text.lower() for m in rx.finditer(text)}
+
+
+def _line_key(v: str) -> tuple[str, ...] | None:
+    """(major, minor) of a numeric dotted release ("5.2.12" -> ("5", "2")), None for anything else."""
+    m = re.fullmatch(r"(\d+)\.(\d+)(?:\.\d+){0,2}", v)
+    return (m.group(1), m.group(2)) if m else None
+
+
+def _near_survivors(line: tuple[str, ...], lines: set, versions: list[str]) -> bool:
+    """True when no release line the pack knows lies strictly between ``line`` and the nearest line of the releases
+    the features allow. A literal on a distant line is another project's number that happens to fall on one of this
+    project's lines: zlib's ZLIB_VERSION "1.2.13", which deflateInit() compiles into every caller, beside libssh2
+    whose features allow only 1.10.0 (the pack's 1.4 to 1.9 lines lie between)."""
+    surv = {_line_key(v) for v in versions} - {None}
+    if not surv:
+        return True
+    key = lambda ln: tuple(int(x) for x in ln)  # noqa: E731
+    ordered = sorted(lines | surv | {line}, key=key)
+    pos = ordered.index(line)
+    return any(abs(ordered.index(s) - pos) <= 1 for s in surv)
+
+
+def _version_from_literals(p: _Project, versions: list[str], bare: dict[str, str] | None) -> tuple[str | None, str]:
+    """The release a whole-string version literal states for the identified project ``p``, and how it was read:
+
+    1. the literal is one of the releases the features allow (two agreeing readings);
+    2. the literal is a release of the project the pack knows, whether or not its features survived (the pack's
+       release feature sets are one distribution's builds, so the true release is often not a survivor: c-ares
+       1.22.0 read as {1.23.0}); the literal names it, the features only name the project;
+    3. the literal is a three-part release X.Y.Z on a major.minor line the pack has for the project, the line's
+       patch releases the pack lacks (xz 5.2.12 beside the pack's 5.2.5): the project ships its version string
+       as that literal, and a different project's literal would have to fall on this project's own line.
+
+    Each step answers only when exactly one distinct literal qualifies (several are different libraries' or
+    protocols' numbers, so the reading abstains), and a later step runs only when the earlier ones found none.
+    A literal past the project's newest pack release is not taken by step 3 (an unrelated number, or a release the
+    pack cannot vouch for)."""
+    lits = set(bare or {})
+    if not lits:
+        return None, ""
+    stated = sorted((v for v in lits if v in versions), key=_version_key)
+    if len(stated) == 1:
+        return stated[0], "fingerprint-and-version-string"
+    if stated:
+        return None, ""
+    rels = {r.version for r in p.releases}
+    lines = {_line_key(r) for r in rels} - {None}
+    # (no distance check here: an unoptimised build's features can survive far from its release, nghttp2 1.58.0
+    # at -O0; a literal that is another project's release is dropped in compose, where both sightings meet)
+    known = sorted(lits & rels, key=_version_key)
+    if len(known) == 1:
+        return known[0], "fingerprint-project-and-version-string"
+    if known:
+        return None, ""
+    newest = max(rels, key=_version_key) if rels else None
+    on_line = sorted((v for v in lits if v.count(".") == 2 and _line_key(v) in lines
+                      and newest is not None and _version_key(v) <= _version_key(newest)
+                      and _near_survivors(_line_key(v), lines, versions)), key=_version_key)
+    if len(on_line) == 1:
+        return on_line[0], "fingerprint-project-line-and-version-string"
+    return None, ""
+
+
 def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str], found,
-               bare: dict[str, str] | None = None) -> Candidate:
+               bare: dict[str, str] | None = None, strings=None) -> Candidate:
     p, score, margin, total, versions, matched, unique = found
     # The feature sets name the project well, but not its release: the pack holds only the releases one
     # distribution shipped (a release it lacks is matched to a neighbour: Alpine's openssl 3.3.7 read as 3.6.2), and
     # vendor security backports add a later release's strings and symbols (Debian's expat 2.5.0 read as 2.8). A
     # release claimed too new hides vulnerabilities, so the candidates are kept as a property and the component's
-    # version is left to version-string evidence.
-    # Two independent readings that agree are a version: a whole-string version literal in the binary (what the
-    # library's version function returns) that is also one of the releases the features allow.
-    version = None
-    stated = sorted((v for v in (bare or {}) if v in versions), key=_version_key)
-    if len(stated) == 1:
-        version, basis = stated[0], "fingerprint-and-version-string"
+    # version is left to version-string evidence: a whole-string version literal in the binary (what the library's
+    # version function returns) that is a release of the identified project (see _version_from_literals).
+    version, basis = _version_from_literals(p, versions, bare)
+    named = named_releases(p.name, strings or ())
+    if version is not None and named and version not in named:
+        # the binary names its release beside the project's name ("SSH-2.0-libssh2_1.6.0"): a bare literal giving
+        # another release is another library's number (zlib's ZLIB_VERSION "1.2.8" compiled into libssh2)
+        version, basis = None, ""
+    if version is not None:
+        pass
     elif len(versions) == 1:
         basis = "fingerprint-single-candidate"
     elif len({_minor(v) for v in versions}) == 1:
@@ -293,8 +371,11 @@ def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str
                    quote=q[:200], confidence=conf) for q in quotes] or [
         Evidence(method=f"binary:fingerprint:{p.name}", detail=detail, location=rep, confidence=conf)]
     if version is not None:
+        why = {"fingerprint-and-version-string": "is one of the releases the features allow",
+               "fingerprint-project-and-version-string": f"is a release of {p.name}",
+               "fingerprint-project-line-and-version-string": f"is on a release line of {p.name}"}[basis]
         ev.append(Evidence(method=f"binary:fingerprint:{p.name}",
-                           detail=f"version literal {version} is one of the releases the features allow",
+                           detail=f"version literal {version} {why}",
                            location=rep, quote=(bare or {})[version][:200], confidence=conf))
     props = {"firmbom:fingerprint": "true",
              "firmbom:fingerprint_score": f"{score:.3f}",
@@ -306,8 +387,11 @@ def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str
         props["firmbom:fingerprint_shared"] = "true"  # a sibling family's strings only: a lead (tiers.py)
     if versions:
         props["firmbom:possible_versions"] = ",".join(versions)
-    # a project the signature database knows merges with its signature sightings (compose keys by group and version)
-    group = f"sig:{p.name}" if p.name in get_database().signatures else f"fp:{p.name}"
+    # a project the signature database knows merges with its signature sightings (compose keys by group and
+    # version); the signature may be keyed by another spelling of the name (libjpeg_turbo for libjpeg-turbo)
+    sigs = get_database().signatures
+    sid = p.name if p.name in sigs else next((k for k, s in sorted(sigs.items()) if s.name == p.name), None)
+    group = f"sig:{sid}" if sid else f"fp:{p.name}"
     return Candidate(name=p.name, version=version, type="library", supplier=p.supplier, origin=ORIGIN_OSS,
                      licenses=[p.license] if p.license else [], purl_type="generic", cpe=p.cpe,
                      files=node_paths, evidence=ev, properties=props, group_key=group, description=None)
@@ -342,9 +426,13 @@ def _sightings(view, facts, pack: Pack, keep: frozenset[str] | None = None) -> l
         found = _identify(pack, feats)
         if found is None:
             continue
-        paths = sorted({n.path for n in nodes})
         bare = bare_versions(facts.strings(node))
-        entries.append((_candidate(pack, paths, paths[0], feats, found, bare), found[1]))
+        if found[1] < WEAK_COVERAGE and found[6] < WEAK_UNIQUE_FEATURES and not any(v in found[4] for v in bare):
+            # a resemblance of a few strings in a large project is no embedded copy of it (unless the binary also
+            # states one of the releases the features allow: zlib 1.2.8 in a kernel module)
+            continue
+        paths = sorted({n.path for n in nodes})
+        entries.append((_candidate(pack, paths, paths[0], feats, found, bare, facts.strings(node)), found[1]))
     return entries
 
 
@@ -368,8 +456,9 @@ def reidentify(view, facts, paths: Iterable[str], name: str) -> list[Candidate]:
 def _one_per_project(entries: list[tuple[Candidate, float]]) -> list[Candidate]:
     """One sighting per project and stated release. A version here rests on two agreeing readings (features and a
     version literal), so copies stating different releases are separate sightings: an image can carry an old
-    static copy beside the current library. Copies with no stated release join the best-supported sighting of the
-    project (a stated release first, then the coverage)."""
+    static copy beside the current library. Copies with no stated release are one sighting of their own: another
+    program's stated release is not theirs (ASUS's dcd states protobuf-c 1.0.2, the unrelated booster agent's
+    static copy states none)."""
     by_name: dict[str, list[tuple[Candidate, float]]] = {}
     for cand, score in entries:
         by_name.setdefault(cand.name, []).append((cand, score))
@@ -379,7 +468,7 @@ def _one_per_project(entries: list[tuple[Candidate, float]]) -> list[Candidate]:
         heads: dict[str | None, Candidate] = {}
         files: dict[str | None, set[str]] = {}
         for cand, _score in lst:
-            key = cand.version if cand.version is not None else (next(iter(heads)) if heads else None)
+            key = cand.version
             if key not in heads:
                 heads[key], files[key] = cand, set(cand.files)
                 continue

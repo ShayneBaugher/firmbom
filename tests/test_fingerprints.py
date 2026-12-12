@@ -252,9 +252,11 @@ def test_one_sighting_per_project_and_stated_release(tmp_path, monkeypatch):
                                cand("p", "2.0.0", "c", 0.5), cand("p", "1.0.0", "d", 0.4),
                                cand("q", None, "e", 0.3)])
     by = {(c.name, c.version): c for c in out}
-    # same release and unstated copies join the best-supported release; another stated release stands alone
-    assert by[("p", "2.0.0")].files == ["a", "b", "c"]
+    # copies of the same stated release join; another stated release stands alone; a copy that states no release
+    # is a sighting of its own (another program's release is not read into it)
+    assert by[("p", "2.0.0")].files == ["a", "c"]
     assert by[("p", "1.0.0")].files == ["d"]
+    assert by[("p", None)].files == ["b"]
     assert by[("q", None)].files == ["e"]
 
 
@@ -272,9 +274,23 @@ def test_a_version_literal_among_the_candidates_becomes_the_version(tmp_path, mo
     assert any(e.quote == "2.0.0" for e in c.evidence)
 
 
-def test_a_version_literal_outside_the_candidates_is_ignored(tmp_path, monkeypatch):
+def test_a_version_literal_that_is_a_release_of_the_project_names_it_even_outside_the_candidates(tmp_path, monkeypatch):
     pack = _pack(tmp_path)
-    (c,) = _run(pack, CORE + F1 + ["1.0.0"], monkeypatch=monkeypatch)  # 1.0.0 lacks F1: not a candidate
+    (c,) = _run(pack, CORE + F1 + ["1.0.0"], monkeypatch=monkeypatch)  # 1.0.0 lacks F1, but the pack knows it
+    assert c.version == "1.0.0"
+    assert c.properties["firmbom:version_basis"] == "fingerprint-project-and-version-string"
+
+
+def test_a_literal_is_not_read_when_the_binary_names_another_release_beside_the_project(tmp_path, monkeypatch):
+    # Netgear R7000's Bitdefender libssh2: zlib's "1.2.8" (a libssh2 release too) beside "SSH-2.0-libssh2_1.6.0"
+    pack = _pack(tmp_path)
+    (c,) = _run(pack, CORE + F1 + ["1.0.0", "SSH-2.0-acmecodec_2.0.0"], monkeypatch=monkeypatch)
+    assert c.version != "1.0.0"
+
+
+def test_a_version_literal_that_is_no_release_of_the_project_is_ignored(tmp_path, monkeypatch):
+    pack = _pack(tmp_path)
+    (c,) = _run(pack, CORE + F1 + ["7.3.1"], monkeypatch=monkeypatch)
     assert c.version is None
 
 

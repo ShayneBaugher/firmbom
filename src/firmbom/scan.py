@@ -617,7 +617,9 @@ def _compose_images(view: ScanView, facts: FactCache, candidates: list[Candidate
             **({"deep_extraction": attempts} if attempts else {}),
             **({"extraction_tool": tool, "offset": node.meta["offset"], "source_length": node.meta["source_length"]}
                if tool else {}),
-            **({"unexplained_bytes": node.meta["gap_bytes"], "gaps": node.meta["gaps"]} if has_gap else {}),
+            # a whole unknown blob has no gap record: all of its bytes are the unexplained ones
+            **({"unexplained_bytes": node.meta.get("gap_bytes", node.size or 0),
+                "gaps": node.meta.get("gaps", [(0, node.size or 0)])} if has_gap else {}),
             **({"executables": executable_counts[node.path], "executables_attributed": attributed_counts[node.path]}
                if node.path in roots else {}),
         })
@@ -659,11 +661,25 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     # OpenWrt images that state their release: the official feed's file list names the package of each ELF file
     # (after the owners above, which it leaves alone; it never replaces a stated version)
     from .analyze import openwrt_index as owi
+    from .compose.compose import Composer
+    # a fingerprint's release that is another project's literal (nftables' "1.0.8" in libnftables.so read as
+    # libnftnl's) is no stated version, and that file is the other project's: settled before the file list
+    # compares versions with it
+    gone = {id(c) for c in Composer._drop_other_projects_literals([c for c in cands if not c.owns_files])}
+    cands[:] = [c for c in cands if id(c) not in gone]
     try:
         cands.extend(owi.candidates(view, cands, owi.load(extra=openwrt_packs or ())))
     except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
         log.exception("OpenWrt file-list lookup failed")
         errors.append({"where": "openwrt index", "error": f"{type(e).__name__}: {e}"[:500]})
+    # Alpine images that state their release: the branch's file list names the package of each ELF file whose
+    # content is the listed build's (same rules as the OpenWrt list)
+    from .analyze import alpine_index as api
+    try:
+        cands.extend(api.candidates(view, cands))
+    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
+        log.exception("Alpine file-list lookup failed")
+        errors.append({"where": "alpine index", "error": f"{type(e).__name__}: {e}"[:500]})
     # ESP-IDF and Zephyr images: the SDK's own components, by the features its release archives make unique
     # (after the framework and vendored signatures, whose versions it may fill in: S2 and S3)
     from .analyze import sdk_map as smap

@@ -129,6 +129,8 @@ class Matcher:
         self._eol_rows: dict[str, list[tuple]] = {}
         # CVEs some but not all of an unversioned component's candidate releases have (not reported; see candidates)
         self.candidate_partial = 0
+        # CVEs every candidate release has but through a range with a lower bound (not reported; see candidates)
+        self.candidate_lower_bound = 0
         # the day the endoflife.date document was retrieved: release status is judged as of that day, so a
         # build and its matches are the same on every run
         self._as_of = _feed_date(con, "source:eol.json")
@@ -245,14 +247,14 @@ class Matcher:
             for cid, source, org, cv, cp, default, versions in self.con.execute(
                     "SELECT cve, source, org, cpe_vendor, cpe_product, default_status, versions FROM cve5_affected "
                     "WHERE cpe_vendor=? AND cpe_product=?", (v, p)):
-                ok, fixed, text = _cve5_row_verdict(version, default or "", json.loads(versions or "[]"))
+                ok, fixed, text, lower = _cve5_row(version, default or "", json.loads(versions or "[]"))
                 if ok is None:
                     continue
                 rng = f"cpe:2.3:*:{cv}:{cp} {text}"
                 label = f"CNA {org}" if source == "CNA" else "CISA ADP"
                 out.setdefault(cid, []).append({
                     "source": label, "affected": ok, "fixed": fixed if ok else None, "range": rng,
-                    "basis": f"{label} affected range: {rng}"})
+                    "basis": f"{label} affected range: {rng}", "lower": lower})
         return out
 
     def _enrich(self, f: Finding, osv_severity: str | None = None, osv_summary: str = "") -> Finding:
@@ -349,6 +351,10 @@ class Matcher:
     def nvd(self, subj: Subject, vendor: str, product: str, version: str) -> list[Finding]:
         found: dict[str, Finding] = {}
         cna: dict[str, str] = {}
+        # for candidates(): per CVE found, the lower bounds of the ranges that make ``version`` affected, and the
+        # CVEs counted in cve5_unreported by this call
+        self._last_lower: dict[str, list[LowerBound]] = {}
+        self._last_unreported: set[str] = set()
         if (vendor, product) == ("linux", "linux_kernel") and self._has("kver"):
             # the kernel CNA's own record decides: it lists the stable-branch fixes and is there before the NVD
             # has analysed the CVE
@@ -362,6 +368,7 @@ class Matcher:
                 if hit:
                     found[cid] = self._enrich(Finding(cid, subj.ref, subj.name, version, "nvd",
                                                       fixed=fixed, basis=f"Linux kernel CNA: {basis}"))
+                    self._last_lower.setdefault(cid, []).append(_LB_UNKNOWN)
         rows = []
         for v, p in [(vendor, product), *_vendor_aliases().get((vendor, product), ())]:
             rows += self.con.execute("SELECT cve, version, upd, vsi, vse, vei, vee, target_sw FROM cpe "
@@ -381,6 +388,7 @@ class Matcher:
             ok, basis, fixed = _cpe_affected(version, cv, upd, vsi, vse, vei, vee)
             if not ok:
                 continue
+            self._last_lower.setdefault(cid, []).append(_cpe_lower(cv, upd, vsi, vse))
             f = found.get(cid)
             if f is None:
                 found[cid] = f = self._enrich(Finding(cid, subj.ref, subj.name, version, "nvd",
@@ -406,9 +414,11 @@ class Matcher:
                         f.range_disagreements = _disagreements([nvd_claim, *claims], f.fixed)
                     elif aff:
                         self.cve5_unreported += 1  # the NVD's ranges say not affected; no finding carries the claim
+                        self._last_unreported.add(cid)
                     continue
                 if not aff:
                     continue
+                self._last_lower[cid] = [c["lower"] for c in aff]
                 fixed = min((c["fixed"] for c in aff if c["fixed"]), key=cmp_to_key(cmp_generic), default=None)
                 f = self._enrich(Finding(cid, subj.ref, subj.name, version, "cve5", fixed=fixed, basis=aff[0]["basis"]))
                 f.range_disagreements = _disagreements(claims, fixed)
@@ -472,15 +482,32 @@ class Matcher:
             return "unversioned", None
         return ("unversioned" if not subj.version else "unmatched"), None
 
-    def candidates(self, subj: Subject, vendor: str, product: str, versions: tuple[str, ...]) -> list[Finding]:
+    def candidates(self, subj: Subject, vendor: str, product: str, versions: tuple[str, ...],
+                   floor: str | None = None) -> list[Finding]:
         """A component whose release is one of ``versions`` (fingerprint features) but not known: the CVEs that
         affect every one of them affect it, whichever it is. A CVE that only some candidates have is not reported
         (it is counted in the matcher's stats); the candidates can be too new (backports add a later release's
-        features), never too old, so the intersection does not claim a CVE the true release lacks."""
+        features), never too old: the true release can be older than every candidate. So a CVE is reported only when
+        a range that affects the newest candidate reaches down from there with no lower bound (or, given ``floor``,
+        an oldest release the evidence establishes, with its lower bound at or below it); a bounded range could start
+        above the true release (counted in candidate_lower_bound). A CVE List V5 claim the NVD contradicts is counted
+        once in cve5_unreported however many candidates it has."""
         ordered = sorted(versions, key=cmp_to_key(cmp_generic))
-        per = [{f.id: f for f in self.nvd(subj, vendor, product, v)} for v in ordered]
+        per = []
+        unreported: set[str] = set()
+        before = self.cve5_unreported
+        newest_lower: dict[str, list[LowerBound]] = {}
+        for v in ordered:
+            per.append({f.id: f for f in self.nvd(subj, vendor, product, v)})
+            unreported |= self._last_unreported
+            newest_lower = self._last_lower
+        self.cve5_unreported = before + len(unreported)
         common = set(per[0]).intersection(*per[1:]) if per else set()
         self.candidate_partial += len(set().union(*per) - common) if per else 0
+        bounded = {cid for cid in common
+                   if not any(_bound_at_or_below(lb, floor) for lb in newest_lower.get(cid, [_LB_UNKNOWN]))}
+        self.candidate_lower_bound += len(bounded)
+        common -= bounded
         shown = ", ".join(ordered) if len(ordered) <= 6 else f"{ordered[0]} … {ordered[-1]} ({len(ordered)} releases)"
         out = []
         for cid in sorted(common):
@@ -882,6 +909,19 @@ def _cna_block(version: str, rec: dict) -> tuple[bool, str | None, str]:
     return True, fixed, (f"{v} affected, fixed in {fixed}" if fixed else f"{v} affected, no fixed release listed")
 
 
+def _cpe_lower(cv: str, upd: str, vsi, vse) -> LowerBound:
+    """The lower bound of one NVD CPE criterion's range: its stated version, versionStart*, or none."""
+    cv = (cv or "").replace("\\", "")
+    if cv not in _ANY:
+        upd = (upd or "").replace("\\", "")
+        return cv + (upd if upd not in _ANY and upd != "-" else ""), True
+    if vsi:
+        return vsi, True
+    if vse:
+        return vse, False
+    return None
+
+
 def _cpe_affected(version: str, cv: str, upd: str, vsi, vse, vei, vee) -> tuple[bool, str, str | None]:
     """Whether ``version`` matches one NVD CPE criterion; how; and the fix it implies (versionEndExcluding)."""
     cv = (cv or "").replace("\\", "")
@@ -924,55 +964,122 @@ def _cve5_bound(x: Any) -> bool:
     return isinstance(x, str) and bool(re.match(r"\d", x)) and "*" not in x and "?" not in x
 
 
+# A range's lower bound as (release, inclusive), None for no lower bound, or _LB_UNKNOWN when the source's verdict
+# does not say where the affected releases start (a default status, the kernel CNA's branch blocks).
+LowerBound = tuple[str, bool] | None
+_LB_UNKNOWN: tuple[str, bool] = ("", False)
+
+
+def _lower_bound_text(lower: LowerBound) -> str:
+    if lower is None:
+        return "none"
+    if lower == _LB_UNKNOWN:
+        return "unknown"
+    return (">= " if lower[1] else "> ") + lower[0]
+
+
 def _cve5_row_verdict(version: str, default: str, entries: list) -> tuple[bool | None, str | None, str]:
     """One CNA or CISA ADP affected row against one release: (affected, the fix that ends its range, range text),
     or (None, None, "") when the row does not decide. A version entry the release falls in decides: "affected"
     lists the fix (its lessThan), "unaffected" clears it; a release no entry covers takes the row's defaultStatus
-    (none, or "unknown", abstains). Abstain conditions, all conservative: a release or an entry version that is not
-    numeric, an entry with no comparable versionType (a range needs semver or custom; a commit id never orders), an
-    "unknown" entry the release falls in, two entries deciding oppositely, and a row with no entries."""
+    (none, or "unknown", abstains). An entry's ``changes`` ([{"at": "1.5", "status": "unaffected"}]) set the status
+    from their release on, ordered under the entry's versionType: the release takes the last change at or before
+    it (else the entry's status), and its fix is the first later "unaffected" change (else lessThan). Abstain
+    conditions, all conservative: a release or an entry version that is not numeric, an entry with no comparable
+    versionType (a range needs semver or custom; a commit id never orders), a change that cannot be ordered or that
+    is on a single-version entry, an "unknown" entry the release falls in, two entries deciding oppositely, and a
+    row with no entries."""
+    return _cve5_row(version, default, entries)[:3]
+
+
+def _cve5_row(version: str, default: str, entries: list) -> tuple[bool | None, str | None, str, LowerBound]:
+    """_cve5_row_verdict, plus the lower bound of the range that makes the release affected (see LowerBound)."""
     if not _cve5_bound(version) or not entries:
-        return None, None, ""
-    hit_aff: list[tuple[str | None, str]] = []
-    hit_una: list[tuple[str | None, str]] = []
+        return None, None, "", None
+    hit_aff: list[tuple[str | None, str, LowerBound]] = []
+    hit_una: list[tuple[str | None, str, LowerBound]] = []
     for e in entries:
         if not isinstance(e, dict):
-            return None, None, ""
+            return None, None, "", None
         status, lo = e.get("status"), e.get("version")
         lt, le = e.get("lessThan"), e.get("lessThanOrEqual")
         if status not in ("affected", "unaffected", "unknown") or not _cve5_bound(lo):
-            return None, None, ""
+            return None, None, "", None
+        lower: LowerBound = None if re.fullmatch(r"0+(?:\.0+)*", lo) else (lo, True)
         if lt is not None or le is not None:
             if e.get("versionType") not in _CVE5_RANGE_TYPES or (lt is not None and le is not None):
-                return None, None, ""
+                return None, None, "", None
             if not all(_cve5_bound(b) for b in (lt, le) if b is not None):
-                return None, None, ""
+                return None, None, "", None
             inside = cmp_generic(version, lo) >= 0 and (
                 cmp_generic(version, lt) < 0 if lt is not None else cmp_generic(version, le) <= 0)
             text = f">= {lo}, " + (f"< {lt}" if lt is not None else f"<= {le}")
+            fix = lt
+            changes = e.get("changes")
+            if changes is not None:
+                # status changes inside the range ({"at": "1.5", "status": "unaffected"}: fixed from 1.5), ordered
+                # by the entry's versionType (checked above); a change firmbom cannot order abstains
+                if not isinstance(changes, list) or not all(
+                        isinstance(c, dict) and _cve5_bound(c.get("at"))
+                        and c.get("status") in ("affected", "unaffected", "unknown") for c in changes):
+                    return None, None, "", None
+                changes = sorted(changes, key=cmp_to_key(lambda a, b: cmp_generic(a["at"], b["at"])))
+                if inside:
+                    for c in changes:
+                        if cmp_generic(version, c["at"]) >= 0:
+                            status = c["status"]
+                            lower = (c["at"], True)  # the status the release has starts here
+                    later = [c["at"] for c in changes
+                             if cmp_generic(c["at"], version) > 0 and c["status"] == "unaffected"]
+                    fix = later[0] if later else lt
+                if changes:
+                    text += " (" + ", ".join(f"{c['status']} from {c['at']}" for c in changes) + ")"
         else:
-            if e.get("versionType") in _CVE5_NO_ORDER:
-                return None, None, ""
+            if e.get("versionType") in _CVE5_NO_ORDER or e.get("changes"):
+                return None, None, "", None  # changes need a range to apply to
             inside = cmp_generic(version, lo) == 0
             text = f"= {lo}"
+            fix = None
+            lower = (lo, True)
         if not inside:
             continue
         if status == "unknown":
-            return None, None, ""
-        (hit_aff if status == "affected" else hit_una).append((lt, text))
+            return None, None, "", None
+        (hit_aff if status == "affected" else hit_una).append((fix, text, lower))
     if hit_aff and hit_una:
-        return None, None, ""
+        return None, None, "", None
     if hit_una:
-        return False, None, "; ".join(t for _lt, t in hit_una)
+        return False, None, "; ".join(h[1] for h in hit_una), None
     if hit_aff:
-        fixes = [lt for lt, _t in hit_aff if lt is not None]
+        fixes = [h[0] for h in hit_aff if h[0] is not None]
         fixed = min(fixes, key=cmp_to_key(cmp_generic)) if fixes else None
-        return True, fixed, "; ".join(t for _lt, t in hit_aff)
+        return True, fixed, "; ".join(h[1] for h in hit_aff), _lowest_bound([h[2] for h in hit_aff])
     if default == "affected":
-        return True, None, "release not listed, default status affected"
+        return True, None, "release not listed, default status affected", _LB_UNKNOWN
     if default == "unaffected":
-        return False, None, "release not listed, default status unaffected"
-    return None, None, ""
+        return False, None, "release not listed, default status unaffected", None
+    return None, None, "", None
+
+
+def _lowest_bound(bounds: list[LowerBound]) -> LowerBound:
+    """The lowest of several ranges' lower bounds that all include one release (None, no bound, is lowest)."""
+    if not bounds or any(b is None for b in bounds):
+        return None
+    known = [b for b in bounds if b != _LB_UNKNOWN]
+    if not known:
+        return _LB_UNKNOWN
+    return min(known, key=cmp_to_key(lambda a, b: cmp_generic(a[0], b[0]) or (int(b[1]) - int(a[1]))))
+
+
+def _bound_at_or_below(lower: LowerBound, floor: str | None) -> bool:
+    """Whether a range with this lower bound includes every release from ``floor`` up (no floor: only an unbounded
+    range does)."""
+    if lower is None:
+        return True
+    if lower == _LB_UNKNOWN or floor is None:
+        return False
+    c = cmp_generic(lower[0], floor)
+    return c < 0 or (c == 0 and lower[1])
 
 
 MAX_CANDIDATES = 40  # more possible releases than this is no reading of the version at all
@@ -1091,6 +1198,8 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             stats["cve5_disagreements_unreported"] = m.cve5_unreported
     if m.candidate_partial:
         stats["candidate_partial_not_reported"] = m.candidate_partial
+    if m.candidate_lower_bound:
+        stats["candidate_lower_bound_not_reported"] = m.candidate_lower_bound
     if facts is None:
         facts = applic.Facts()
     # An unscoped kernel config cannot establish that code is absent from another image.

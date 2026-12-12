@@ -1910,3 +1910,12 @@ def test_platform_directory_names_no_project(tmp_path: Path):
     for c in r.components:
         if c.files:
             assert c.name != "linux" and "linux_kernel" not in (c.cpe or ""), (c.name, c.cpe)
+
+def test_alpines_ca_certificates_programs_join_ca_certificates(tmp_path: Path):
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/sbin/update-ca-certificates": _elf(b"\x00/etc/ca-certificates.conf\x00/etc/ssl/certs/ca-certificates.crt\x00"),
+               "/usr/bin/c_rehash": _elf(b"\x00/etc/ssl/certs/ca-certificates.crt\x00rehash\x00")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    owner = {f.split(".tar/", 1)[-1].lstrip("/"): c.name for c in r.components for f in c.files}
+    assert owner.get("usr/sbin/update-ca-certificates") == "ca-certificates", owner
+    assert owner.get("usr/bin/c_rehash") == "ca-certificates", owner

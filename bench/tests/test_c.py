@@ -152,3 +152,17 @@ def test_cryptographic_assets_are_neutral_and_counted_apart():
     agg = aggregate({"a": r}, {"a": _truth()})
     assert agg["crypto_assets_per_100"] == 200.0
     assert agg["false_components_per_100"] == 0.0
+
+
+def test_unversioned_duplicate_of_a_versioned_library_is_counted():
+    from bench.scorers._c_match import unversioned_duplicates
+    comps = [{"name": "zlib", "version": "1.3.1"}, {"name": "libz", "version": ""},
+             {"name": "expat", "version": None}, {"name": "lz4", "version": "1.9.4"}]
+    assert unversioned_duplicates(comps) == [{"name": "libz", "version": ""}]
+    # two unversioned copies and no versioned one: no duplicate (counted as found/false elsewhere)
+    assert unversioned_duplicates([{"name": "zlib"}, {"name": "libz"}]) == []
+    r = score_item(_truth("zlib", "1.3.1"), comps)
+    assert len(r["duplicates"]) == 1
+    agg = aggregate({"a": r, "b": score_item(_truth("zlib", "1.3.1"), comps[:1])},
+                    {"a": _truth("zlib", "1.3.1"), "b": _truth("zlib", "1.3.1")})
+    assert agg["duplicate_components_per_100"] == 50.0

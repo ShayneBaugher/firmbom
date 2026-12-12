@@ -115,7 +115,9 @@ def test_target_indexes_take_their_checksum_from_the_target_directory(tmp_path: 
     assert any(i["sha256"] == digest for i in b.index_files)
 
 
-def test_in_tree_kmods_are_not_downloaded(tmp_path: Path):
+def test_in_tree_kmods_are_read_and_left_out(tmp_path: Path):
+    # every kmod is read (a kernel-version kmod may be OpenWrt's own module: button-hotplug); one whose modules
+    # all say intree=Y is the kernel's and is not carried
     fetch, ipks = stub_world()
     asked = []
     inner = ipks.copy()
@@ -125,7 +127,7 @@ def test_in_tree_kmods_are_not_downloaded(tmp_path: Path):
         return inner.get(rel)
     b = bo.Builder(tmp_path / "cache", fetcher=fetch, ipk_loader=loader)
     b.build_target(REL, "x86", "64")
-    assert not any("kmod-acme-dummy" in r for r in asked)  # skipped before the download
+    assert any("kmod-acme-dummy" in r for r in asked)
     assert b.report["in_tree_kmods_skipped"] == 1
 
 
@@ -150,6 +152,22 @@ def test_absent_everywhere_is_absent_not_an_error(tmp_path: Path, monkeypatch):
     f = _fetcher(tmp_path, monkeypatch, lambda host, path, timeout: (404, b""))
     assert f.get("18.06.9/gone") is None
     assert f.errors == []
+
+
+def test_absent_on_two_mirrors_while_another_refuses_is_absent(tmp_path: Path, monkeypatch):
+    # downloads.openwrt.org answers 503 for a release it dropped; mirror-03 and the archive say 404
+    def fake(host, path, timeout):
+        return (503, b"") if host == "https://c.test" else (404, b"")
+    monkeypatch.setattr(bo, "_keepalive_get", fake)
+    monkeypatch.setattr(bo.time, "sleep", lambda s: None)
+    f = bo.Fetcher(tmp_path / "cache", hosts=("https://a.test", "https://b.test", "https://c.test"), retries=2)
+    assert f.get("19.07.10/packages/arm_cortex-a15_neon-vfpv4/management/Packages.gz") is None
+    assert f.errors == []
+    # one 404 beside a refusal is not enough to call it absent
+    f = _fetcher(tmp_path, monkeypatch, lambda host, path, timeout: (404, b"") if host == "https://a.test"
+                 else (503, b""))
+    assert f.get("19.07.10/x/Packages.gz") is None
+    assert f.errors
 
 
 def test_an_optional_checksum_failure_is_not_a_build_error(tmp_path: Path, monkeypatch):

@@ -10,7 +10,8 @@ SCANS_DIR holds one firmbom output directory per image (``<name>/sbom.cdx.json``
 * version exact: of the matched truth components with a version, the share whose version we state identically
   (upstream form); a version we state where the truth says the image states none is an error too;
 * false identities: components of ours that claim an identity (anything but the unattributed groups of
-  unclaimed files, cryptographic assets, data and devices) that match no truth component;
+  unclaimed files, cryptographic assets, data and devices) that match no truth component; a part of a found
+  component (``firmbom:part_of``: ESP-IDF's own hal or esp_wifi nested in esp-idf) is not one;
 * vendor coverage: the share of the vendor components' files that some component of ours lists.
 
 ``--strict`` exits with status 3 unless every image scores 100% / 100% / 0 / 100%.
@@ -85,6 +86,11 @@ def load_ours(path: Path) -> list[dict]:
         p = _props(c)
         r["group"] = (p.get("firmbom:origin_basis") or "").startswith("unattributed")
         r["skip"] = (c.get("type") or "") in SKIP_TYPES
+        # the lead policy of the other scorers (bench/scorers/_tiers.py): a lead names a file or a grouping, not an
+        # identity, so it is neither a found component nor a wrong one. A scan made before tiers has no leads.
+        r["lead"] = p.get("firmbom:tier") == "lead"
+        # a part of another component (ESP-IDF's hal inside esp-idf): no identity of its own
+        r["part_of"] = p.get("firmbom:part_of")
         r["file_count"] = int(p.get("firmbom:file_count") or len(r["files"]))
         out.append(r)
     return out
@@ -101,6 +107,10 @@ def _covered(truth_file: str, our_files: set[str]) -> bool:
         # a file of a RouterOS package outside its SquashFS ("npk:FileContainer/boot/kernel"): ours runs through
         # the package ("routeros-7.16.2-mipsbe.npk/FileContainer/boot/kernel")
         t = t[4:]
+        if t.startswith("FileContainer/"):
+            # the package's file records are "FileContainer/..." in a generic carving of the package and
+            # "npk-files/..." from the RouterOS handler (extract/handlers/mikrotik_npk.py): either names the file
+            return _covered(t, our_files) or _covered("npk-files/" + t[len("FileContainer/"):], our_files)
     if "#" in t:
         # a region of a file: "boot/kernel#initrd.cpio.xz(@0x169ea4)/init" is a file inside the stream at that
         # offset of the kernel file; "boot/kernel#loader-stub(.text ...)" is code of the file itself (covered
@@ -142,9 +152,9 @@ def _owned_files(sbom_path: Path) -> set[str]:
     return out
 
 
-def score_image(truth_path: Path, sbom_path: Path) -> dict:
+def score_image(truth_path: Path, sbom_path: Path, with_leads: bool = True) -> dict:
     third, vendor = load_truth(truth_path)
-    ours = [o for o in load_ours(sbom_path) if not o["skip"]]
+    ours = [o for o in load_ours(sbom_path) if not o["skip"] and (with_leads or not o["lead"])]
     index: dict[str, list[int]] = {}
     for i, o in enumerate(ours):
         for k in keys(o):
@@ -189,8 +199,20 @@ def score_image(truth_path: Path, sbom_path: Path) -> dict:
     vendor_keys = set()
     for v in vendor:
         vendor_keys |= keys(v)
+    # the truth states one component per name and release (load_truth): a second listing of a found component's
+    # release (an ipk's "bzip2 1.0.6-1" beside a static copy of bzip2 1.0.6) is a duplicate, not a false identity
+    found_rows = [third[ti] for ti in t_taken]
+    duplicates = [label(o) for i, o in enumerate(ours)
+                  if i not in o_taken and not o["group"]
+                  and any(keys(o) & keys(t) and t.get("version") and tier_of(t, o) == 2 for t in found_rows)]
+    # a part nested in a found component (ESP-IDF's own hal, esp_wifi inside esp-idf) is that component's content,
+    # not a separate identity: neither found nor false while its parent is right
+    found_keys = set().union(*(keys(t) for t in found_rows)) if found_rows else set()
+    parts = [label(o) for i, o in enumerate(ours)
+             if i not in o_taken and o["part_of"] and keys({"name": o["part_of"]}) & found_keys]
     false_ids = [label(o) for i, o in enumerate(ours)
-                 if i not in o_taken and not o["group"] and not (keys(o) & vendor_keys)]
+                 if i not in o_taken and not o["group"] and not (keys(o) & vendor_keys) and label(o) not in duplicates
+                 and label(o) not in parts]
     our_files = _owned_files(sbom_path)
     vfiles = [f for v in vendor for f in v["files"]]
     uncovered = [f for f in vfiles if not _covered(f, our_files)]
@@ -205,7 +227,8 @@ def score_image(truth_path: Path, sbom_path: Path) -> dict:
         "vendor_files": len(vfiles),
         "vendor_coverage": round(1 - len(uncovered) / len(vfiles), 4) if vfiles else None,
         "missed": missed, "wrong_version": wrong_version, "unsupported_version": unsupported_version,
-        "false_identity_list": false_ids, "vendor_uncovered": uncovered[:50],
+        "false_identity_list": false_ids, "duplicate_list": duplicates, "part_list": parts,
+        "vendor_uncovered": uncovered[:50],
         "groups_unmatched": [label(o) for i, o in enumerate(ours) if o["group"] and i not in o_taken][:80],
     }
 
@@ -217,6 +240,9 @@ def main(argv=None) -> int:
     ap.add_argument("--truth", type=Path, default=here / "truth")
     ap.add_argument("--json", type=Path)
     ap.add_argument("--strict", action="store_true")
+    ap.add_argument("--no-leads", action="store_true",
+                    help="leave leads out (firmbom:tier lead: neither found nor wrong, as bench/scorers/_tiers.py does); "
+                         "the default scores every component, as before tiers")
     ap.add_argument("--only", nargs="*")
     ap.add_argument("-v", "--verbose", action="store_true")
     a = ap.parse_args(argv)
@@ -229,7 +255,7 @@ def main(argv=None) -> int:
         if not sb.exists():
             results[name] = {"error": "no scan"}
             continue
-        results[name] = score_image(tp, sb)
+        results[name] = score_image(tp, sb, not a.no_leads)
     tot = {"third_party": 0, "matched": 0, "version_bad": 0, "false_identities": 0, "vendor_files": 0, "vendor_uncovered": 0}
     print(f"{'image':22} {'recall':>13} {'version':>8} {'falseID':>7} {'vendor':>7}")
     ok = True
@@ -251,7 +277,8 @@ def main(argv=None) -> int:
                    and r["vendor_coverage"] in (None, 1.0))
         ok &= perfect
         if a.verbose and not perfect:
-            for k in ("missed", "wrong_version", "unsupported_version", "false_identity_list", "vendor_uncovered"):
+            for k in ("missed", "wrong_version", "unsupported_version", "false_identity_list", "duplicate_list",
+                  "vendor_uncovered"):
                 if r[k]:
                     print(f"    {k}: {r[k]}")
     print(f"TOTAL third-party {tot['matched']}/{tot['third_party']}, version errors {tot['version_bad']}, "

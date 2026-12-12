@@ -1,0 +1,300 @@
+{
+ "agesa": {},
+ "alios_things": {},
+ "audacious": {},
+ "autofs": {
+  "ibm:autofs": 1
+ },
+ "autosar": {
+  "nxp:autosar_mcal": 1
+ },
+ "awesome": {
+  "awesome_antivirus_2014_project:awesome_antivirus_2014": 1,
+  "awesome_weather_widget_project:awesome_weather_widget": 27,
+  "awesomeseating:buy_tickets": 1,
+  "awesomewidgets:rasta_weed_widgets_hd": 1,
+  "brinidesigner:awesome_filterable_portfolio": 13,
+  "getawesomesupport:awesome_support": 55,
+  "supercoolawesomemoney:super_cool_awesome_money": 1,
+  "supercoolawesomemoney:supercoolawesomemoney": 1
+ },
+ "babl": {
+  "cmsmadesimple:bable:multilingual_site": 8
+ },
+ "bearssl": {},
+ "brasero": {},
+ "ccid": {
+  "siemens:ccid1445-dn18": 1,
+  "siemens:ccid1445-dn18_firmware": 1,
+  "siemens:ccid1445-dn28": 1,
+  "siemens:ccid1445-dn28_firmware": 1,
+  "siemens:ccid1445-dn36": 1,
+  "siemens:ccid1445-dn36_firmware": 1
+ },
+ "cdparanoia": {},
+ "cdrkit": {},
+ "chibios": {},
+ "chromaprint": {},
+ "citus": {},
+ "cmsis": {
+  "arm:cmsis-rtos": 5
+ },
+ "compiler": {
+  "adobe:air_sdk_\\&_compiler": 20,
+  "dtc_project:dtc": 16,
+  "hi-tech_software:c_compiler_for_the_pic10\\/12\\/16_mcus": 1,
+  "llvm:compiler": 52,
+  "llvm:compiler-rt": 7,
+  "progress:4gl_compiler": 1,
+  "sgi:mipspro_compilers": 3
+ },
+ "ctags": {
+  "exuberant_ctags_project:exuberant_ctags": 1
+ },
+ "diab_compiler": {},
+ "drbd-utils": {},
+ "dunst": {},
+ "duo_unix": {},
+ "eb_tresos": {},
+ "elogind": {},
+ "embos": {
+  "segger:embos\\/ip_ftp_server": 1
+ },
+ "emnet": {},
+ "emusb": {},
+ "emwin": {},
+ "eudev": {},
+ "fakeroot": {},
+ "filex": {
+  "eclipse:threadx_filex": 6,
+  "microsoft:azure_rtos_filex": 15
+ },
+ "flash_bootloader": {},
+ "freeipmi": {},
+ "frr": {
+  "frrouting:frrouting": 100
+ },
+ "gdbm": {},
+ "gecko_sdk": {},
+ "gengetopt": {},
+ "geoclue": {},
+ "geos": {
+  "dell:emc_vplex_geosynchrony": 4,
+  "emc:vplex_geosynchrony": 8,
+  "gsi:patchjgd": 1,
+  "gsi:semidynaexe": 1,
+  "gsi:tky2jgd": 1,
+  "mrf:web_panel": 1,
+  "osgeo:geoserver": 84
+ },
+ "gjs": {
+  "gjson_project:gjson": 34
+ },
+ "gnome-system-monitor": {},
+ "gobject-introspection": {},
+ "googletest": {},
+ "gsasl": {},
+ "gsl": {
+  "gslideshow_project:gslideshow": 1
+ },
+ "guacamole-server": {},
+ "iftop": {},
+ "iptstate": {},
+ "jfsutils": {},
+ "karchive": {
+  "kde:karchives": 1
+ },
+ "kdesu": {},
+ "keil_rl": {},
+ "kiwix-tools": {},
+ "konsole": {},
+ "kwallet": {},
+ "kyoto_cabinet": {},
+ "lastpass-cli": {},
+ "ldb": {},
+ "leveldb": {},
+ "libcamera": {},
+ "libcdio-paranoia": {},
+ "libconfig": {},
+ "libexosip2": {},
+ "libfprint": {},
+ "libharu": {},
+ "libiconv": {},
+ "libkml": {},
+ "libnice": {},
+ "libnl": {
+  "libnl_project:libnl": 57
+ },
+ "liboauth": {},
+ "librist": {},
+ "libsmbios": {},
+ "libsodium": {},
+ "libubox": {},
+ "libwebsockets": {},
+ "libxcb": {
+  "x:libxcb": 13
+ },
+ "lirc": {},
+ "liteos": {},
+ "littlefs": {},
+ "lzo": {
+  "lzo_project:lzo": 11,
+  "oberhumer:lzo2": 2
+ },
+ "mcuxpresso_sdk": {},
+ "microsar": {},
+ "mkvtoolnix": {
+  "mkvtoolnix:mkvinfo": 100
+ },
+ "mlocate": {},
+ "motif": {},
+ "mpdecimal": {},
+ "mpfr": {
+  "mpfr:gnu_mpfr": 2
+ },
+ "msquic": {},
+ "mtd-utils": {
+  "mtd-utils_project:mtd-utils": 24
+ },
+ "mutter": {},
+ "netx": {
+  "eclipse:threadx_netx_duo": 32,
+  "microsoft:azure_rtos_netx_duo": 21
+ },
+ "nftables": {
+  "google:nftables": 3
+ },
+ "ngrep": {},
+ "npth": {},
+ "nrf5_sdk": {
+  "nordicsemi:nrf5_sdk_for_mesh": 1
+ },
+ "nspr": {
+  "netscape:portable_runtime_api": 1
+ },
+ "open-isns": {},
+ "open-lldp": {},
+ "openal-soft": {},
+ "openrtos": {},
+ "opensp": {
+  "nuance:openspeech_recognizer": 1
+ },
+ "paho_mqtt_c_client": {},
+ "parted": {
+  "parted_project:parted": 19
+ },
+ "patchutils": {},
+ "pikeos": {},
+ "pmacct": {},
+ "psutils": {},
+ "qhull": {},
+ "qnx_neutrino": {
+  "blackberry:qnx_neutrino_real-time_operating_system": 1,
+  "blackberry:qnx_neutrino_rtos": 3
+ },
+ "rcs": {},
+ "rp-pppoe": {
+  "rp-pppoe_project:rp-pppoe": 2
+ },
+ "rta-os": {},
+ "rtems": {},
+ "rtorrent": {},
+ "s32_sdk": {},
+ "s6": {
+  "huawei:s600-e_firmware": 6,
+  "huawei:s6300": 3,
+  "huawei:s6300_firmware": 21,
+  "huawei:s6300ei_firmware": 6,
+  "huawei:s6700": 3,
+  "huawei:s6700_firmware": 28,
+  "isc:bind": 3,
+  "siemens:scalance_s615_firmware": 4
+ },
+ "safertos": {},
+ "sg3_utils": {},
+ "shairport-sync": {},
+ "simplelink_sdk": {},
+ "softdevice": {},
+ "softhsm": {},
+ "spdk": {
+  "spdk:storage_performance_development_kit": 29
+ },
+ "spiffs": {},
+ "stm32cube": {
+  "st:stm32cube_mcu_\\&_mpu_packages": 2,
+  "st:stm32cubef0": 1,
+  "st:stm32cubef1": 1,
+  "st:stm32cubef2": 1,
+  "st:stm32cubef3": 1,
+  "st:stm32cubef4": 1,
+  "st:stm32cubef7": 1,
+  "st:stm32cubel4_firmware": 6
+ },
+ "syslinux": {
+  "gentoo:syslinux": 1
+ },
+ "tdb": {
+  "resourcedm:intuitive_650_tdb_controller": 1
+ },
+ "ti-rtos": {},
+ "time": {
+  "ibm:websphere_real_time": 2,
+  "jean-paul_calderone:pyopenssl": 10,
+  "livetecs:timeline": 25,
+  "meinberg:network_time_protocol": 2,
+  "openstack:image_registry_and_delivery_service_\\(glance\\)": 8,
+  "openstack:neutron": 25,
+  "tag1consulting:support_timer": 7,
+  "timely:all-in-one_event_calendar": 2
+ },
+ "tinyusb": {},
+ "tk": {
+  "ibm:bladecenter_hs23_firmware": 1,
+  "nvidia:jetson_tk1": 3,
+  "nvidia:jetson_tk1_firmware": 1,
+  "nvidia:shield_tablet_tk1": 1,
+  "nvidia:shield_tablet_tk1_firmware": 1,
+  "python:tkvideoplayer": 6,
+  "tillitis:tkey_client": 7,
+  "tkabber_project:tkabber": 15
+ },
+ "totem": {
+  "totemo:encryption_gateway": 2,
+  "totemo:totemodata": 2,
+  "totemo:totemomail": 3,
+  "totemo:totemomail_encryption_gateway": 2
+ },
+ "tslib": {},
+ "uc-os-ii": {},
+ "uc-os-iii": {},
+ "udhcp": {
+  "elektrobit:udhcpc-scripts": 1
+ },
+ "uhttpd": {},
+ "unarj": {
+  "arjsoftware:unarj": 4,
+  "mars:unarj32.dll": 11
+ },
+ "usbx": {
+  "eclipse:threadx_usbx": 29,
+  "microsoft:azure_rtos_usbx": 16
+ },
+ "userspace-rcu": {},
+ "uuid": {
+  "democritus_uuids_project:democritus_uuids": 1,
+  "lfprojects:cdo_local_uuid_utility": 2,
+  "satori:uuid": 4,
+  "uuidjs:uuid": 55
+ },
+ "vde2": {},
+ "vulkan-tools": null,
+ "xfwm4": {},
+ "xl2tpd": {},
+ "xmlstarlet": {},
+ "xrandr": {},
+ "yubico-c-client": {},
+ "zenity": {},
+ "zlib-ng": {
+  "zlib-ng:minizip-ng": 85
+ }
+}

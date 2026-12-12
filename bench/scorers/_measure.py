@@ -99,25 +99,12 @@ def usr_merge(path: str, dirs: Iterable[tuple[str, str]] = USR_MERGE_DIRS) -> st
     return path
 
 
-def repair_truth(truth: dict[str, Any], rootfs_tar: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-    """Corrects the truth's ELF classification where the builder missed it.
-
-    The builder lists the package manager's paths and tests them for the ELF magic under the path as listed. On a
-    usr-merged image a package listed under /bin or /sbin (busybox, dash) is stored under /usr/bin, so no ELF file
-    matched and the package was left out of the counted set. Here every path is first mapped to its real path, then
-    a package with no ELF file gets the regular files of its own that carry the ELF magic in the rootfs tar. Only the
-    image's bytes are read (not firmbom's output). Returns (a repaired copy, the packages that changed).
-
-    A directory is merged only where the image stores nothing under it: an image that keeps real files under /bin
-    (Alpine) keeps its paths as listed. Without the rootfs tar every legacy directory counts as merged.
-    """
-    import copy
+def _tar_elf_scan(rootfs_tar: Path, probe: set[str]) -> tuple[set[str], set[str]]:
+    """(the paths of ``probe`` that are regular files with the ELF magic in the rootfs tar, the legacy directories
+    of ``USR_MERGE_DIRS`` the tar stores members under). Without the tar: two empty sets."""
     import re
     import tarfile
 
-    out = copy.deepcopy(truth)
-    empty_idx = [i for i, p in enumerate(out["packages"]) if not p.get("elf_files") and p.get("files")]
-    probe = {g for i in empty_idx for f in out["packages"][i]["files"] for g in (f, usr_merge(f))}
     elf: set[str] = set()
     real_dirs: set[str] = set()  # legacy directories the image stores members under: not merged
     if rootfs_tar.exists():
@@ -131,18 +118,39 @@ def repair_truth(truth: dict[str, Any], rootfs_tar: Path) -> tuple[dict[str, Any
                     f = tf.extractfile(m)
                     if f is not None and f.read(4) == b"\x7fELF":
                         elf.add(name)
+    return elf, real_dirs
+
+
+def repair_truth(truth: dict[str, Any], rootfs_tar: Path) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    """Corrects the truth's ELF classification where the builder missed it.
+
+    The builder lists the package manager's paths and tests them for the ELF magic under the path as listed. On a
+    usr-merged image a package listed under /bin or /sbin (busybox, dash) is stored under /usr/bin, so no ELF file
+    matched: the package was left out of the counted set (busybox, dash), or counted with only its files listed under
+    /usr (util-linux, coreutils, bash without /bin/bash). Here every path is first mapped to its real path, then
+    every package gets all the regular files of its own that carry the ELF magic in the rootfs tar, added to the ELF
+    files the builder found. Only the image's bytes are read (not firmbom's output). Returns (a repaired copy, the
+    packages that changed, with ``newly_counted`` for the ones that had no ELF file before).
+
+    A directory is merged only where the image stores nothing under it: an image that keeps real files under /bin
+    (Alpine) keeps its paths as listed. Without the rootfs tar every legacy directory counts as merged.
+    """
+    import copy
+
+    out = copy.deepcopy(truth)
+    probe = {g for p in out["packages"] for f in p.get("files") or [] for g in (f, usr_merge(f))}
+    elf, real_dirs = _tar_elf_scan(rootfs_tar, probe)
     merged = [(src, dst) for src, dst in USR_MERGE_DIRS if src not in real_dirs]
+    changed = []
     for p in out["packages"]:
         p["files"] = sorted({usr_merge(f, merged) for f in p.get("files") or []})
-        p["elf_files"] = sorted({usr_merge(f, merged) for f in p.get("elf_files") or []})
-    empty = [out["packages"][i] for i in empty_idx]
-    changed = []
-    for p in empty:
-        got = sorted(f for f in p["files"] if f in elf)
-        if got:
-            p["elf_files"] = got
-            changed.append({"name": p["name"], "source": p.get("source"), "elf_files": got[:5],
-                            "elf_count": len(got)})
+        before = {usr_merge(f, merged) for f in p.get("elf_files") or []}
+        got = before | {f for f in p["files"] if f in elf}
+        p["elf_files"] = sorted(got)
+        if got - before:
+            added = sorted(got - before)
+            changed.append({"name": p["name"], "source": p.get("source"), "elf_files": added[:5],
+                            "elf_count": len(got), "added": len(added), "newly_counted": not before})
     return out, changed
 
 

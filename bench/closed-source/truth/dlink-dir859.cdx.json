@@ -1155,7 +1155,7 @@
         },
         {
           "name": "truth:files",
-          "value": "htdocs/web/js/jquery-ui.custom.min.js"
+          "value": "htdocs/web/js/jquery-ui.custom.min.js,htdocs/web/js/jquery.ui.selectable.js"
         },
         {
           "name": "truth:version_basis",
@@ -1360,6 +1360,311 @@
         {
           "name": "truth:confidence",
           "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery-cookie",
+      "version": "1.4.1",
+      "purl": "pkg:npm/jquery.cookie@1.4.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/jquery.cookie.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header \"jQuery Cookie Plugin v1.4.1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jquery.cookie,jquery-cookie-plugin"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery-ui-touch-punch",
+      "version": "0.2.2",
+      "purl": "pkg:npm/jquery-ui-touch-punch@0.2.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/jquery.ui.touch-punch.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header \"jQuery UI Touch Punch 0.2.2\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "touch-punch"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "stylish-select",
+      "version": "0.4.9",
+      "purl": "pkg:generic/stylish-select@0.4.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/jquery.stylish-select.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header \"Stylish Select 0.4.9\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jquery-stylish-select"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jquery-selectbox",
+      "version": "0.2",
+      "purl": "pkg:generic/jquery-selectbox@0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/jquery.selectbox-0.2_new.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header \"jQuery Selectbox plugin 0.2\" and file name"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jsaes",
+      "version": "0.1",
+      "purl": "pkg:generic/jsaes@0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/AES.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header \"jsaes version 0.1\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "paj-md5",
+      "version": "2.2",
+      "purl": "pkg:generic/paj-md5@2.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/hmac_md5.js,htdocs/web/webaccess/js/md5.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header \"Version 2.2 Copyright (C) Paul Johnston 1999 - 2009\""
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "md5.js,pajhome-md5,javascript-md5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "json2",
+      "version": "2011-10-19",
+      "purl": "pkg:generic/json2@2011-10-19",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/webaccess/fancybox/json2.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header \"http://www.JSON.org/json2.js 2011-10-19\" (dated release)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "json2.js,json-js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "rgraph",
+      "purl": "pkg:generic/rgraph",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/RGraph.common.core.js,htdocs/web/js/RGraph.line.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "excanvas",
+      "purl": "pkg:generic/excanvas",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "htdocs/web/js/excanvas.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "explorercanvas"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "l7-filter",
+      "purl": "pkg:generic/l7-filter",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel"
+        },
+        {
+          "name": "truth:files",
+          "value": "@image:0x74 (LZMA vmlinux),usr/sbin/iptables-multi,etc/l7-protocols/"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "l7-protocols,netfilter-layer7"
         }
       ]
     }

@@ -95,44 +95,104 @@ _CARGO_INDEX_DIR = re.compile(r"^(?:index\.crates\.io|github\.com|[\w.-]+\.(?:co
 _PREFIX_MAPPED = re.compile(r"^([A-Za-z][A-Za-z0-9_.+-]{0,63}?)-(\d[A-Za-z0-9_.+~-]{0,80})$")
 KERNEL_NAMES = frozenset({"linux", "kernel", "linux-stable", "linux-yocto"})
 
-# Zephyr's west layout, as a compiled source path states it (NUL-terminated strings, compiled sources only):
-# "<topdir>/<X.Y.Z>/zephyr/<kernel dir>/x.c" is the kernel at release X.Y.Z; "/zephyr/modules/<group>/<name>/x.c"
-# (or "/zephyr/modules/<name>/x.c") is a west module. The HAL vendor trees (modules/hal/<vendor>) are the modules
-# hal_<vendor>; CMSIS keeps its own name. Include directories are not compiled, so they say nothing.
+# Zephyr's west layout, as a compiled source path states it (NUL-terminated strings, compiled sources only). A west
+# workspace holds the kernel tree "zephyr/" beside "modules/<group>/<name>/" (west.yml's default paths), under any
+# top directory; Zephyr's build maps that directory to "WEST_TOPDIR" and the kernel tree to "ZEPHYR_BASE"
+# (-fmacro-prefix-map), so __FILE__ strings read "WEST_TOPDIR/modules/fs/littlefs/lfs.c" or
+# "ZEPHYR_BASE/kernel/sched.c", and debug info keeps the absolute "<top>/zephyr/kernel/sched.c". A workspace may
+# also be named by its release ("<top>/zephyr/<X.Y.Z>/zephyr/kernel/x.c", "<top>/zephyr/<X.Y.Z>/modules/...").
+# "<...>/zephyr/<kernel dir>/x.c" is the kernel; "<...>/modules/<group>/<name>/x.c" (or "modules/<name>/x.c") is
+# a west module. The HAL vendor trees (modules/hal/<vendor>) are the modules hal_<vendor>; CMSIS keeps its own name.
+# Include directories are not compiled, so they say nothing.
 _SRC_TAIL = rb"[^\x00]{0,300}?\.(?:c|cc|cpp|S)\x00"
-_ZEPHYR_KERNEL = re.compile(rb"/zephyr/(\d+\.\d+\.\d+)/zephyr/(?:include|kernel|arch|subsys|drivers|lib|samples|boards"
-                            rb"|soc|cmake|misc)/" + _SRC_TAIL)
-_ZEPHYR_MODULE = re.compile(rb"/zephyr/(?:\d+\.\d+\.\d+/)?modules/(?:(hal|fs|lib|debug|crypto|tee|net)/)?"
-                            rb"([A-Za-z][\w.+-]{1,40})/" + _SRC_TAIL)
+_ZEPHYR_TREE = rb"(?:include|kernel|arch|subsys|drivers|lib|samples|boards|soc|cmake|misc)/"
+_ZEPHYR_KERNEL = re.compile(rb"(?:ZEPHYR_BASE|/zephyr(?:/(\d+\.\d+\.\d+)/zephyr)?)/" + _ZEPHYR_TREE + _SRC_TAIL)
+_ZEPHYR_MODULE = re.compile(rb"(WEST_TOPDIR|/zephyr(?:/\d+\.\d+\.\d+)?|/[\w.+-]{1,64})/modules/"
+                            rb"(?:(hal|fs|lib|debug|crypto|tee|net|audio)/)?([A-Za-z][\w.+-]{1,40})/" + _SRC_TAIL)
+# the kernel's release as the image states it: the boot banner ("*** Booting Zephyr OS build v3.7.2 ***") or the
+# shell's "kernel version" command, whose format string sits beside KERNEL_VERSION_STRING ("3.7.2")
+_ZEPHYR_BANNER = re.compile(rb"Booting Zephyr OS build (?:zephyr-)?v?(\d+\.\d+\.\d+(?:-rc\d+)?)(?=[\s*\x00]|$)")
+_ZEPHYR_VERSION_FMT = b"Zephyr version %s"
+_ZEPHYR_VERSION_FMT_RX = re.compile(rb"(?<=\x00)Zephyr version %s(?:\r?\n)?\x00")
+_ZEPHYR_VERSION_LIT = re.compile(rb"(?<=\x00)v?(\d+\.\d+\.\d+(?:-rc\d+)?)\x00")
+NEAR_FMT = 64
+# strings only Zephyr's kernel prints (its fatal error handler): with the version command, an image without the boot
+# banner (CONFIG_BOOT_BANNER=n) and without source paths is still Zephyr
+_ZEPHYR_MARKERS = (b">>> ZEPHYR FATAL ERROR", b"Booting Zephyr OS build")
+
+
+def zephyr_image_version(buf) -> tuple[str, str] | None:
+    """(release, quote) the image states for the Zephyr kernel, or None: the boot banner, else a version literal
+    within NEAR_FMT bytes of the shell's "Zephyr version %s" format string (exactly one distinct literal)."""
+    m = _ZEPHYR_BANNER.search(buf) if buf.find(b"Booting Zephyr OS build") >= 0 else None
+    if m:
+        return m.group(1).decode("ascii"), m.group(0)[:120].decode("ascii", "replace")
+    pos = buf.find(_ZEPHYR_VERSION_FMT)
+    if pos < 0:
+        return None
+    fm = _ZEPHYR_VERSION_FMT_RX.search(buf, max(0, pos - 1))
+    if fm is None or fm.start() != pos:
+        return None  # the words inside some other string, not the version command's format string
+    lo = max(0, pos - NEAR_FMT)
+    window = bytes(buf[lo:fm.end() + NEAR_FMT])
+    found = {v.group(1).decode("ascii") for v in _ZEPHYR_VERSION_LIT.finditer(window)}
+    if len(found) != 1:
+        return None
+    v = found.pop()
+    return v.lstrip("v"), f"Zephyr version %s ... {v}"
 
 
 def zephyr_layout(buf) -> set[tuple[str, str, str, str]]:
-    """{(kind, name, version, matched path)}: ("zephyr-kernel", "zephyr", X.Y.Z, ...) and ("zephyr-module", name, "", ...)."""
+    """{(kind, name, version, matched path)}: ("zephyr-kernel", "zephyr", X.Y.Z, ...), ("zephyr-module", name, "",
+    ...), and ("zephyr-version", "zephyr", X.Y.Z, ...) for an image that names no source path but carries the
+    kernel's version command and another string only Zephyr prints."""
     out: set[tuple[str, str, str, str]] = set()
-    if buf.find(b"/zephyr/") < 0:
+    if not any(buf.find(k) >= 0 for k in (b"/zephyr/", b"ZEPHYR_BASE/", b"WEST_TOPDIR/", _ZEPHYR_VERSION_FMT,
+                                           b"Booting Zephyr OS build")):
         return out
+    stated = zephyr_image_version(buf)
+    kernel = []
     for m in _ZEPHYR_KERNEL.finditer(buf):
-        out.add(("zephyr-kernel", "zephyr", m.group(1).decode("ascii"), m.group(0)[:200].decode("ascii", "replace")))
-    for m in _ZEPHYR_MODULE.finditer(buf):
-        group, name = m.group(1), m.group(2).decode("ascii")
-        if group == b"hal" and name.lower() != "cmsis":
-            name = "hal_" + name
-        out.add(("zephyr-module", name, "", m.group(0)[:200].decode("ascii", "replace")))
+        kernel.append((m.group(1).decode("ascii") if m.group(1) else "", m.group(0)[:200].decode("ascii", "replace")))
+    if kernel:
+        # the image's own statement first; a release-named workspace directory when the image states none
+        path_versions = {v for v, _q in kernel if v}
+        version = stated[0] if stated else (path_versions.pop() if len(path_versions) == 1 else "")
+        for _v, quote in kernel:
+            out.add(("zephyr-kernel", "zephyr", version, quote))
+    zephyr = bool(kernel) or stated is not None or buf.find(b"Booting Zephyr OS build") >= 0
+    if buf.find(b"/modules/") >= 0:
+        for m in _ZEPHYR_MODULE.finditer(buf):
+            top, group, name = m.group(1), m.group(2), m.group(3).decode("ascii")
+            # "<top>/modules/<name>/" is a west module only in a Zephyr image: any other project may have a
+            # "modules" directory (httpd's modules/ssl/mod_ssl.c); WEST_TOPDIR and a "zephyr" top say so themselves
+            if not (zephyr or top == b"WEST_TOPDIR" or top.startswith(b"/zephyr")):
+                continue
+            if group == b"hal" and name.lower() != "cmsis":
+                name = "hal_" + name
+            out.add(("zephyr-module", name, "", m.group(0)[:200].decode("ascii", "replace")))
+    if not kernel and stated is not None and buf.find(_ZEPHYR_VERSION_FMT) >= 0 \
+            and any(buf.find(k) >= 0 for k in _ZEPHYR_MARKERS):
+        out.add(("zephyr-version", "zephyr", stated[0], stated[1]))
     return out
 
 
 def _framework_candidate(idx, kind: str, name: str, version: str, rec: dict) -> Candidate:
     """A framework component named by its own source layout: the kernel, or a west module compiled into the image."""
     sig = idx.get(name.lower())
-    ev = [Evidence(f"framework-layout:{kind}", "framework source path compiled into the binary", rec["loc"],
-                   rec["quote"][:200], 0.8)]
+    if kind == "zephyr-version":
+        ev = [Evidence("firmware:zephyr-version", "Zephyr kernel version string beside its version command, with "
+                       "the kernel's own fatal-error or boot messages", rec["loc"], rec["quote"][:200], 0.8)]
+    else:
+        ev = [Evidence(f"framework-layout:{kind}", "framework source path compiled into the binary", rec["loc"],
+                       rec["quote"][:200], 0.8)]
     props = {"firmbom:embedded": "true", "firmbom:build_system": "zephyr"}
     if sig is not None:
         return Candidate(name=sig.name, version=version or None, type=sig.type, supplier=sig.supplier,
                          origin=sig.origin, licenses=[sig.license] if sig.license else [], purl_type=sig.purl_type,
                          cpe=sig.cpe, files=sorted(rec["files"]), group_key=f"sig:{sig.id}", owns_files=False,
                          properties=props, description=sig.title, evidence=ev)
-    kernel = kind == "zephyr-kernel"
+    kernel = kind in ("zephyr-kernel", "zephyr-version")
     return Candidate(name=name, version=version or None, type="framework" if kernel else "library",
                      supplier="Linux Foundation" if kernel else None, origin="open-source",
                      licenses=["Apache-2.0"] if kernel else [], purl_type="generic", files=sorted(rec["files"]),

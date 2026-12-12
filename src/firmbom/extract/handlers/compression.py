@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import bz2
 import io
+import itertools
 import lzma
 import struct
 import zlib
@@ -431,6 +432,20 @@ def _lzop_header(f, offset: int, size: int) -> tuple[int, int]:
     if ulen == 0 or ulen > (64 << 20) or clen > ulen + (ulen >> 4) + 1024:
         raise ValueError("lzop first block")
     return flags, pos
+LZOP_F_H_EXTRA_FIELD = 0x40  # lzop conf.h: an extra field (length, data, checksum) after the header checksum
+LZOP_F_H_FILTER = 0x800  # lzop conf.h: a 4-byte filter number right after the flags
+
+
+def _lzop_unfilter(data: bytes, n: int) -> bytes:
+    """Undo lzop's delta filter on one decompressed block (filter.c t_add1 / t_add, applied per block by x_filter):
+    each byte adds the output byte ``n`` before it, modulo 256. t_add (n >= 2) leaves a block of at most n bytes as
+    it is; t_add1 (n == 1) does not."""
+    if not data or (n >= 2 and len(data) <= n):
+        return data
+    out = bytearray(data)
+    for k in range(n):
+        out[k::n] = bytes(itertools.accumulate(data[k::n], lambda a, b: (a + b) & 0xFF))
+    return bytes(out)
 
 
 class Lzop(Handler):
@@ -494,17 +509,33 @@ class Lzop(Handler):
                 version = struct.unpack(">H", hdr[0:2])[0]
                 flags_off = 2 + 2 + (2 if version >= 0x0940 else 0) + 1 + (1 if version >= 0x0940 else 0)
                 f.seek(offset + 9 + flags_off)
+                # field order as lzop's read_header (lzop.c): flags, the filter word (F_H_FILTER), mode, mtime, name,
+                # header checksum, then the extra field (F_H_EXTRA_FIELD: length, data, checksum)
                 flags = struct.unpack(">I", f.read(4))[0]
+                filt = 0
+                if flags & LZOP_F_H_FILTER:
+                    word = f.read(4)
+                    if len(word) < 4:
+                        raise NotThisFormat("short lzop header")
+                    filt = struct.unpack(">I", word)[0]
+                    if filt > 16:
+                        raise NotThisFormat(f"lzop filter {filt} is not one lzop defines")
                 f.read(4)  # mode
                 f.read(4)  # mtime low
                 if version >= 0x0940:
                     f.read(4)  # mtime high
-                nlen = f.read(1)[0]
-                f.read(nlen)
+                nb = f.read(1)
+                if not nb:
+                    raise NotThisFormat("short lzop header")
+                f.read(nb[0])
                 f.read(4)  # header checksum
-                if flags & 0x800:  # F_H_EXTRA_FIELD
-                    xl = struct.unpack(">I", f.read(4))[0]
-                    f.read(xl + 4)
+                if flags & LZOP_F_H_EXTRA_FIELD:
+                    xh = f.read(4)
+                    if len(xh) < 4:
+                        raise NotThisFormat("short lzop header")
+                    xl = struct.unpack(">I", xh)[0]
+                    # seek, not read: a damaged 32-bit length must not allocate it
+                    f.seek(xl + 4, 1)
                 produced = 0  # uncompressed bytes this stream has yielded so far
                 while True:
                     hd = f.read(4)
@@ -537,7 +568,8 @@ class Lzop(Handler):
                         if flags & 0x200:
                             f.read(4)
                     blk = f.read(clen)
-                    yield blk if clen == ulen else lzo.decompress(blk, output_size_hint=ulen)
+                    out = blk if clen == ulen else lzo.decompress(blk, output_size_hint=ulen)
+                    yield _lzop_unfilter(out, filt) if filt else out
 
         ctx.add_file(_out_name(m, (".lzo", ".tzo")), _GenReader(gen()))
 

@@ -149,6 +149,21 @@ def test_perl_xs_module_named_by_module_with_its_xs_version(tmp_path: Path):
     assert got["Gadget.so"] == ("Acme::Gadget", None), got
 
 
+def test_perl_xs_sub_module_is_its_parent_distributions(tmp_path: Path):
+    # Fedora's perl-Encode: auto/Encode/CN/CN.so (XS_VERSION 2.03) beside auto/Encode/Encode.so (3.21)
+    img = tmp_path / "img.tar"
+    _tar(img, {"/usr/lib64/perl5/vendor_perl/auto/Acme/CN/CN.so": ELF + b"\x00Acme::CN::x\x002.03\x00v5.38.0\x00"
+               + bytes(400),
+               "/usr/lib64/perl5/vendor_perl/auto/Acme/Acme.so": ELF + b"\x00Acme::y\x003.21\x00v5.38.0\x00" + bytes(400),
+               "/usr/lib64/perl5/vendor_perl/auto/Other/Zip/Zip.so": ELF + b"\x00Other::Zip::z\x001.5\x00v5.38.0\x00"
+               + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: (c.name, c.version) for c in r.components for f in c.files}
+    assert got["CN.so"] == ("Acme", "3.21"), got
+    assert got["Acme.so"] == ("Acme", "3.21"), got
+    assert got["Zip.so"] == ("Other::Zip", "1.5"), got  # no parent module: its own name
+
+
 def test_feed25_project_boundaries_and_formats():
     from firmbom.analyze import signatures as S
     db = S.get_database()

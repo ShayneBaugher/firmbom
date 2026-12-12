@@ -708,7 +708,7 @@
         },
         {
           "name": "truth:files",
-          "value": "lib/modules/kmdir/kernel/drivers/net/wireless/mt_wifi_ap/mt_wifi.ko"
+          "value": "lib/modules/kmdir/kernel/drivers/net/wireless/mt_wifi_ap/mt_wifi.ko,etc/MT7628_AP_2T2R-4L_V15.BIN,etc/MT7628_EEPROM_20140317.bin"
         },
         {
           "name": "truth:version_basis",
@@ -996,6 +996,37 @@
         {
           "name": "truth:confidence",
           "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "crypto-js",
+      "purl": "pkg:npm/crypto-js",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "web/js/cryptoJS.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cryptojs"
         }
       ]
     }

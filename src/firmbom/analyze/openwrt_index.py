@@ -9,15 +9,31 @@ lists, per release and architecture (feed packages) and per release and target (
 packages).
 
 Rules:
-  * Only when the image states an OpenWrt release and architecture that the pack has. Nothing else fires.
+  * Only when the image states an OpenWrt release that the pack has, for its architecture or, when the pack lacks
+    that architecture, for another of the same CPU family and byte order (arm_cortex-a7 for arm_cortex-a15:
+    one source tree builds a release's feeds for all of them; the basis names the list used and the evidence
+    confidence is lower). Nothing else fires.
   * A file at a listed path is assigned to the listed package at its listed version. The basis is
     "distribution file list for OpenWrt <release> <arch>", with evidence confidence below a package database.
+  * Packs of format 2 give each listed file's content digest. A release directory's feeds keep being rebuilt
+    after the release (LuCI, the packages feed), and variants install the same path (odhcpd, odhcpd-ipv6only):
+    the version is assigned only to a file whose content is a listed build's, and of several packages listing a
+    path, the one whose content the file has. A file at a path one package lists whose content no listed build has
+    is that package, version unknown (``firmbom:openwrt_index_versions`` records the listed version), unless the
+    image's own sightings name the package's project (they say more).
+  * luci-base whose build is not a listed one takes the LuCI revision its own version file states (version.uc,
+    version.lua: the package's version is that revision), when the file writes it as the feed writes the version.
+  * An image whose LuCI version file states another revision than the feed's luci-base is an older build of the
+    LuCI feed: a LuCI package's file unchanged between the builds matches the listed digest, so a listed version dated
+    after the image's LuCI revision is not taken (the package is named, version unknown; luci-base takes the stated revision as above). A name without a
+    build has the same evidence confidence as a versioned listing: only its version is unknown.
   * A file a package database or known-file hash already owns is left alone.
   * A version a binary or another detector states is never replaced: a different listed version is recorded
     as a conflict (evidence and a property on the stated sighting) and the file is not assigned.
   * Paths absent from the pack are left alone.
   * A kernel module built from the kernel tree (kmod-* whose version's upstream part is the kernel version of
-    its /lib/modules/<kver>/ directory) is left to the kernel identification: it is the kernel's module.
+    its /lib/modules/<kver>/ directory) that a sighting claims is left to the kernel identification: it is the
+    kernel's module. One nothing claims (its modinfo says it is out of tree) takes its package.
 
 Packs: the bundled data file (a small default) plus any packs named by ``FIRMBOM_OPENWRT_INDEX`` (os.pathsep
 separated; an empty value disables the bundled default) and by ``scan --openwrt-index FILE``. Later packs win a
@@ -26,6 +42,7 @@ key they share. Each assignment records the hash of the pack it came from (``fir
 
 from __future__ import annotations
 
+import itertools
 import logging
 import os
 import re
@@ -38,7 +55,8 @@ from .detectors._util import detection_roots, guess_type, parse_kv, read_text
 
 log = logging.getLogger("firmbom.openwrt_index")
 
-FORMAT = "firmbom-openwrt-index/1"
+FORMAT = "firmbom-openwrt-index/2"
+FORMATS = ("firmbom-openwrt-index/1", FORMAT)  # 1: no file digests
 PACK_ENV = "FIRMBOM_OPENWRT_INDEX"
 BUNDLED = Path(__file__).resolve().parents[1] / "data" / "openwrt_index.json.xz"
 RELEASE_FILE = "/etc/openwrt_release"
@@ -71,7 +89,7 @@ def _load(path_str: str) -> dict[str, Any] | None:
     except (OSError, ValueError, lzma.LZMAError) as exc:
         log.warning("OpenWrt index %s unreadable: %s", path_str, exc)
         return None
-    if not isinstance(doc, dict) or doc.get("format") != FORMAT or not isinstance(doc.get("packs"), dict):
+    if not isinstance(doc, dict) or doc.get("format") not in FORMATS or not isinstance(doc.get("packs"), dict):
         log.warning("OpenWrt index %s has an unknown format", path_str)
         return None
     return doc
@@ -140,7 +158,105 @@ def _lookup(pack: dict[str, Any], facts: dict[str, str]) -> list[tuple[str, dict
         entry = pack["packs"].get(key) if key else None
         if isinstance(entry, dict) and isinstance(entry.get("files"), dict):
             out.append((key, entry))
+    if not any(k == f"{rel}|{facts['arch']}" for k, _ in out):
+        sib = _sibling_arch(pack, rel, facts["arch"])
+        if sib:
+            out.append(sib)
     return out
+
+
+def _arch_family(arch: str) -> str:
+    """The CPU family and byte order of an OpenWrt package architecture: arm_cortex-a15_neon-vfpv4 -> arm,
+    mipsel_24kc -> mipsel (mips_24kc is big-endian: another family)."""
+    return arch.split("_", 1)[0]
+
+
+def _sibling_arch(pack: dict[str, Any], rel: str, arch: str) -> tuple[str, dict[str, Any]] | None:
+    """The feed file list of another architecture of the same family in the same release, for an architecture
+    the pack lacks. A release's feed packages are built from one source tree for every architecture: on OpenWrt
+    24.10.8 armsr/armv7 (arm_cortex-a15_neon-vfpv4) the arm_cortex-a7_neon-vfpv4 list names the same package and
+    upstream release for every file it lists, differing only in build revisions (-r1/-r2), as much as an image's
+    own architecture list does."""
+    fam = _arch_family(arch)
+    for key in sorted(pack["packs"]):
+        r, _, other = key.partition("|")
+        entry = pack["packs"][key]
+        if r == rel and "/" not in other and other != arch and _arch_family(other) == fam \
+                and isinstance(entry, dict) and isinstance(entry.get("files"), dict):
+            return key, entry
+    return None
+
+
+def _has_digests(entry: dict[str, Any]) -> bool:
+    return any(isinstance(v, list) for v in itertools.islice(entry["files"].values(), 1))
+
+
+def _pick(listed: Any, entry: dict[str, Any], node) -> tuple[Any, bool] | None:
+    """What a listed path says about the image's file: (package index, True) for the listed build it is (format 1:
+    the one package listing it), (package name, False) when the one package listing the path is not that build,
+    None when it cannot say (several packages list the path and none has the file's content)."""
+    if isinstance(listed, int):
+        return listed, True
+    digest = (getattr(node, "sha256", None) or "")[:len(listed[0][1])] if node is not None and listed else ""
+    exact = sorted({i for i, d in listed if d == digest})
+    if len({tuple(entry["packages"][i][:2]) for i in exact}) == 1:
+        return exact[0], True
+    names = {entry["packages"][i][0] for i, _ in listed}
+    if not exact and len(names) == 1:
+        return next(iter(names)), False
+    return None
+
+
+_LUCI_VERSION_FILES = ("/usr/share/ucode/luci/version.uc", "/usr/lib/lua/luci/version.lua")
+_LUCI_REVISION = re.compile(r"""(?:\brevision|\bluciversion)\s*=\s*['"]([^'"\s]{4,64})['"]""")
+
+
+def _luci_revision(root, listed_versions: list[str]) -> tuple[str, str] | None:
+    """The LuCI revision luci-base states in its own version file (luci-base installs it, and its package version
+    is that revision), when the file's revision is written as the feed writes the package's versions: OpenWrt 19.07
+    appends a package release ("-1") the file does not carry, so there the file does not give the version."""
+    for path in _LUCI_VERSION_FILES:
+        text = read_text(root, path, 65536)
+        if not text:
+            continue
+        m = _LUCI_REVISION.search(text)
+        if not m:
+            return None
+        rev = m.group(1)
+        if any(v.count("-") == rev.count("-") for v in listed_versions):
+            return rev, path
+        return None
+    return None
+
+
+_LUCI_DAY = re.compile(r"^(?:git-)?(\d{2})\.(\d{3})\.\d+")  # LuCI's git-24.264.56413-c7a3562 / 26.205.85413~cac97ed
+_ISO_DAY = re.compile(r"^(\d{4})[-.](\d{2})[-.](\d{2})")    # a snapshot date: 2023-03-15-9b5b683f-1, 2023.03.15~...
+
+
+def _version_day(v: str) -> tuple[int, int] | None:
+    """(year, day of year) a LuCI-feed version is dated by, None when it carries no date."""
+    import datetime
+    m = _LUCI_DAY.match(v)
+    if m:
+        return 2000 + int(m.group(1)), int(m.group(2))
+    m = _ISO_DAY.match(v)
+    if m:
+        try:
+            d = datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3)))
+        except ValueError:
+            return None
+        return d.year, d.timetuple().tm_yday
+    return None
+
+
+def _luci_stated(root) -> tuple[str, str] | None:
+    """(revision, file) the image's LuCI version file states, in whatever form."""
+    for path in _LUCI_VERSION_FILES:
+        text = read_text(root, path, 65536)
+        if text:
+            m = _LUCI_REVISION.search(text)
+            return (m.group(1), path) if m else None
+    return None
 
 
 def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None) -> list[Candidate]:
@@ -150,6 +266,7 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
     stated version gets evidence and a property; they are not otherwise changed.
     """
     from ..compose.compose import versions_agree  # compose imports this package's siblings: import late
+    from .distro_versions import related
 
     pack = pack if pack is not None else load()
     if not pack:
@@ -168,28 +285,67 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
             continue
         release_node = root.lget(RELEASE_FILE)
         where = release_node.path if release_node is not None else RELEASE_FILE
-        # (entry key, package index) -> root-relative paths the image has
-        hits: dict[tuple[str, int], tuple[dict[str, Any], list[str]]] = {}
+        # (entry key, package index or name, exact build) -> root-relative paths the image has
+        hits: dict[tuple[str, Any, bool], tuple[dict[str, Any], list[str]]] = {}
         for rel_path in root.paths():
             for key, entry in entries:
-                idx = entry["files"].get(rel_path)
-                if idx is not None:
-                    hits.setdefault((key, idx), (entry, []))[1].append(rel_path)
-                    break
-        for (key, idx), (entry, rel_paths) in sorted(hits.items()):
-            name, version, source, feed = entry["packages"][idx]
+                listed = entry["files"].get(rel_path)
+                if listed is None:
+                    continue
+                pick = _pick(listed, entry, root.lget(rel_path))
+                if pick is not None:
+                    hits.setdefault((key, pick[0], pick[1]), (entry, []))[1].append(rel_path)
+                break
+        sighted = {c.name for c in cands if c.name}
+        kernel_files: list[tuple[str, str, str]] = []  # (image path, kernel release, kmod package)
+        for (key, ref, exact), (entry, rel_paths) in sorted(hits.items(), key=lambda kv: (kv[0][0], str(kv[0][1]),
+                                                                                         kv[0][2])):
+            stated = None  # (version, file): the version the package's own file states
+            if exact:
+                name, version, source, feed = entry["packages"][ref]
+                luci = _luci_stated(root) if feed == "luci" else None
+                base = [r[1] for r in entry["packages"] if r[0] == "luci-base"]
+                built, listed_day = (_version_day(luci[0]) if luci else None), _version_day(version or "")
+                if luci and base and not any(v == luci[0] or v.startswith(luci[0] + "-") for v in base) and not (
+                        built and listed_day and listed_day <= built):
+                    # the image's LuCI is an older build of the feed than the listed one (its version file states
+                    # another revision): a LuCI package's file unchanged between the two builds matches the listed
+                    # build's digest, but its version is the older build's, which the list does not give
+                    stated = _luci_revision(root, base) if name == "luci-base" else None
+                    version = stated[0] if stated else None
+            else:
+                name = ref
+                recs = [r for r in entry["packages"] if r[0] == name]
+                version, source, feed = None, recs[0][2], recs[0][3]
+                if any(related(x, name, source) or related(name, x) for x in sighted):
+                    continue  # the image's own sightings of the project say more than a name without a build
+                stated = _luci_revision(root, [r[1] for r in recs]) if name == "luci-base" else None
+                if stated:
+                    version = stated[0]
             files: list[str] = []
             for rel_path in sorted(rel_paths):
                 node = root.lget(rel_path)
                 if node is None or node.kind != "file":
                     continue
                 vpath = node.path  # the image's path, with its container: "image.tar/usr/bin/x"
-                if _in_tree_kmod(rel_path, name, version):
-                    continue  # the kernel's module: identified through the kernel, not its package
                 claimed = claims.get(vpath, [])
+                if _in_tree_kmod(rel_path, name, version or ""):
+                    # the kernel's module (OpenWrt versions it with the kernel): identified through the kernel, not
+                    # its package. One the kernel identification left out (button-hotplug: OpenWrt's own module,
+                    # not flagged in-tree) is reported as a sighting of that kernel
+                    # (a sighting by the file's name alone, unversioned and owning nothing, is no identification)
+                    if not any(c.version or c.owns_files for c in claimed):
+                        kernel_files.append((vpath, _KERNEL_DIR.match(rel_path).group(1), name))
+                    continue
                 if any(c.owns_files for c in claimed):
                     continue  # a package database or known-file hash owns it: left alone
-                conflict = [c for c in claimed if c.version and not versions_agree(c.version, version)]
+                if version is None:
+                    if any(c.version for c in claimed):
+                        continue  # a stated version stays with its sighting
+                    files.append(vpath)
+                    continue
+                conflict = [c for c in claimed if c.version and not versions_agree(c.version, version)
+                            and (related(c.name, name, source) or related(name, c.name))]
                 if conflict:
                     for c in conflict:
                         c.evidence.append(Evidence(
@@ -202,19 +358,55 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                 files.append(vpath)
             if not files:
                 continue
+            listed = key.partition("|")[2]
+            sibling = "/" not in listed and listed != facts["arch"]
             basis = f"distribution file list for OpenWrt {facts['release']} {facts['arch']}"
-            props = {"firmbom:identity_basis": basis, "firmbom:version_basis": basis,
-                     "firmbom:arch": facts["arch"], "firmbom:openwrt_feed": feed,
+            if sibling:
+                basis = (f"distribution file list for OpenWrt {facts['release']} {listed} (same family as the "
+                         f"image's {facts['arch']}, which the index lacks)")
+            props = {"firmbom:identity_basis": basis, "firmbom:arch": facts["arch"], "firmbom:openwrt_feed": feed,
                      "firmbom:openwrt_list": key, "firmbom:openwrt_index_pack": source_hash(pack, key)}
+            if stated:
+                props["firmbom:version_basis"] = f"LuCI revision stated in {stated[1]}"
+                props["firmbom:openwrt_index_versions"] = " ".join(sorted({r[1] for r in entry["packages"]
+                                                                          if r[0] == name}))
+            elif version is not None:
+                props["firmbom:version_basis"] = basis + (" (file content matches the listed build)"
+                                                          if _has_digests(entry) else "")
+            else:
+                props["firmbom:openwrt_index_versions"] = " ".join(sorted({r[1] for r in entry["packages"]
+                                                                          if r[0] == name}))
             if source:
                 props["firmbom:source_package"] = source
+            conf = CONFIDENCE - 0.1 if sibling else CONFIDENCE
+            detail = (f"{name} {version} installs these ELF files in OpenWrt {facts['release']} {facts['arch']} "
+                      f"({feed} feed); the image states that release" if version is not None else
+                      f"{name} installs these paths in OpenWrt {facts['release']} {facts['arch']} ({feed} feed); "
+                      f"the image's build of them is not the listed one, so its version is unknown")
+            if stated:
+                detail = (f"{name} installs these paths in OpenWrt {facts['release']} {facts['arch']} ({feed} feed); "
+                          f"the image's build is not the listed one, and {stated[1]} states revision {version}")
             out.append(Candidate(
-                name=name, version=version or None, type=guess_type(files), origin=ORIGIN_OSS,
+                name=name, version=version, type=guess_type(files), origin=ORIGIN_OSS,
                 purl_type="opkg", namespace="openwrt", files=sorted(files), owns_files=True, properties=props,
                 evidence=[Evidence(
+                    method="openwrt-index", detail=detail, location=where,
+                    quote=f"DISTRIB_RELEASE={facts['release']}\nDISTRIB_ARCH={facts['arch']}",
+                    # (a name without a build rests on the same listing as a versioned one: the version is left
+                    # out, not the identity in doubt)
+                    confidence=conf)]))
+        by_release: dict[str, list[tuple[str, str]]] = {}
+        for vpath, kver, pkg in kernel_files:
+            by_release.setdefault(kver, []).append((vpath, pkg))
+        for kver, rows in sorted(by_release.items()):
+            out.append(Candidate(
+                name="linux_kernel", version=kver, type="operating-system", supplier="kernel.org", origin=ORIGIN_OSS,
+                licenses=["GPL-2.0-only"], purl_type="generic", cpe="linux:linux_kernel",
+                files=sorted(v for v, _ in rows), group_key="sig:linux_kernel", owns_files=False,
+                properties={"firmbom:kernel_module": " ".join(sorted({p for _, p in rows}))},
+                evidence=[Evidence(
                     method="openwrt-index",
-                    detail=(f"{name} {version} installs these ELF files in OpenWrt {facts['release']} "
-                            f"{facts['arch']} ({feed} feed); the image states that release"),
-                    location=where, quote=f"DISTRIB_RELEASE={facts['release']}\nDISTRIB_ARCH={facts['arch']}",
-                    confidence=CONFIDENCE)]))
+                    detail=(f"OpenWrt {facts['release']} builds these modules with kernel {kver} and versions them "
+                            f"with it ({', '.join(sorted({p for _, p in rows}))[:200]})"),
+                    location=where, quote=f"DISTRIB_RELEASE={facts['release']}", confidence=CONFIDENCE)]))
     return out
