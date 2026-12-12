@@ -988,6 +988,7 @@ class Composer:
         self._yield_to_exact()  # W4: a generic sighting never keeps a file an exact identity names
         self._yield_fingerprints()
         self._yield_instantiations()
+        self._yield_code_matches()
         # a versionless sighting in the project's own library joins the project's one other component before
         # sightings read releases of their own
         self._fold_fingerprint_members()
@@ -1470,6 +1471,38 @@ class Composer:
                 if self.file_owner.get(f) == g.key:
                     del self.file_owner[f]
             self._recount(g)
+
+    def _yield_code_matches(self) -> None:
+        """A sighting made by code-level matching alone does not claim a shared library that is named for another
+        project and held by an identified component of it: lz4's liblz4.so.1.8.3 matched zstd's hash and match
+        functions (both projects carry xxHash) and was reported as zstd (closed-source bench, ASUS and Ubiquiti).
+        A code match in a program, or in a library named for the matched project, stays. A sighting left with no
+        file is removed."""
+        def code_only(c: "_Comp") -> bool:
+            return bool(c.evidence) and all(e.method.startswith("binary:code:") for e in c.evidence)
+
+        for g in [c for c in sorted(self.comps.values(), key=lambda c: str(c.key)) if code_only(c)]:
+            if g.key not in self.comps:
+                continue
+            gone: set[str] = set()
+            for f in sorted(g.files | {_evidence_file(e) for e in g.evidence}):
+                if not _SHARED_LIB_NAME.search(f.rsplit("/", 1)[-1]) or file_relates(Candidate(name=g.name), f):
+                    continue
+                if any(h is not g and h.type != "cryptographic-asset" and not code_only(h) and _identified_by_more(h)
+                       and (f in h.files or any(_evidence_file(e) == f for e in h.evidence))
+                       and (file_relates(Candidate(name=h.name), f) or _is_exact(h))
+                       for h in self.comps.values()):
+                    gone.add(f)
+            if not gone:
+                continue
+            g.files -= gone
+            g.evidence = [ev for ev in g.evidence if _evidence_file(ev) not in gone]
+            for f in gone:
+                if self.file_owner.get(f) == g.key:
+                    del self.file_owner[f]
+            if not g.files and not g.evidence:
+                del self.comps[g.key]
+                self.file_owner = {f: k for f, k in self.file_owner.items() if k != g.key}
 
     def _read_fingerprint_releases(self) -> None:
         """A fingerprint names the project, not its release (the pack holds one distribution's releases). When the

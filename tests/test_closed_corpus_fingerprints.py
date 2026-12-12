@@ -85,6 +85,45 @@ def test_fingerprint_does_not_keep_a_file_another_identification_never_named():
     assert got == {("1.0.3", ("bin/ipset",)), (None, ("lib/libmnl.so.0.2.0",))}
 
 
+def _code(name: str, files: list[str]) -> Candidate:
+    return Candidate(
+        name=name, version=None, type="library", origin=ORIGIN_OSS, purl_type="generic", files=files,
+        group_key=f"sig:{name}",
+        evidence=[Evidence(f"binary:code:{name}", "functions", f, "XXH32_digest", 0.8) for f in files[:1]],
+        properties={"firmbom:code_match": "true", "firmbom:version_basis": "code-match-several-releases"})
+
+
+def test_code_match_does_not_claim_another_projects_library():
+    """ASUS liblz4.so.1.8.3 (lz4 by its file name): zstd's code-level match on the xxHash functions both projects
+    carry is not zstd inside lz4's library."""
+    path = "usr/lib/liblz4.so.1.8.3"
+    comp = _composer([path])
+    k = comp._new(_sig("lz4", "1.8.3", [path]), owner=True).key
+    comp.file_owner[path] = k
+    comp._new(_code("zstd", [path]), owner=True)
+    comp._yield_code_matches()
+    assert [c.name for c in comp.comps.values()] == ["lz4"]
+
+
+def test_code_match_in_a_program_or_its_own_library_stays():
+    """A static copy inside a program, and a match in the project's own library, are left alone."""
+    comp = _composer(["usr/bin/acme"])
+    k = comp._new(_sig("acme", "2.0", ["usr/bin/acme"]), owner=True).key
+    comp.file_owner["usr/bin/acme"] = k
+    comp._new(_code("zstd", ["usr/bin/acme"]), owner=True)
+    comp._yield_code_matches()
+    assert sorted(c.name for c in comp.comps.values()) == ["acme", "zstd"]
+
+    lib = "usr/lib/libzstd.so.1.4.4"
+    comp = _composer([lib])
+    k = comp._new(_sig("zstd", "1.4.4", [lib]), owner=True).key
+    comp.file_owner[lib] = k
+    comp._new(_code("zstd", [lib]), owner=True)
+    comp._yield_code_matches()
+    # both sightings remain (the library is named for zstd); later steps join them
+    assert sorted((c.name, c.version or "") for c in comp.comps.values()) == [("zstd", ""), ("zstd", "1.4.4")]
+
+
 def test_fingerprint_takes_the_release_the_project_states_in_its_own_strings():
     """Netgear's Bitdefender libssh2.so.1.0.1: "SSH-2.0-libssh2_1.6.0" is the release; the fingerprint pack
     (one distribution's releases) cannot say it."""
