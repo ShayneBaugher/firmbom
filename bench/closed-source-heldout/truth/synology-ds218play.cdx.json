@@ -1,0 +1,4737 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:4c17209c-0841-5586-90e1-70a414a673c8",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-11T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/python, held-out set)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "synology-ds218play:image",
+      "name": "Synology DSM 6.2.4-25556 for DS218play (Realtek RTD1296, ARM64)",
+      "version": "6.2.4-25556",
+      "supplier": {
+        "name": "Synology"
+      },
+      "description": "DSM_DS218play_25556.pat = plain tar: VERSION, zImage (LZMA, Linux 4.4.59+), rd.bin (LZMA cpio initrd, BusyBox 1.16.1), hda1.tgz (really an xz tar: the 674 MB / 23,205-file root file system), uboot_DS218play.bin, packages/*.spk, synohdpack_img.txz, updater. Paths below are relative to the hda1.tgz root (/lib -> usr/lib)."
+    }
+  },
+  "components": [
+    {
+      "type": "operating-system",
+      "bom-ref": "synology-ds218play:0:synology-dsm",
+      "name": "synology-dsm",
+      "supplier": {
+        "name": "Synology"
+      },
+      "version": "6.2.4-25556",
+      "purl": "pkg:generic/synology-dsm@6.2.4-25556",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/syno,etc.defaults/synoinfo.conf,etc.defaults/synopackageslimit.conf,usr/bin/synodd,usr/lib/libesynoscheduler.so.6.2,usr/lib/libsyno-pam-login.so.6.2,usr/lib/libsynoOTP.so,usr/lib/libsynoaccesstoken.so.6.2,usr/lib/libsynoaccountdb.so.6,usr/lib/libsynoacl.so,usr/lib/libsynoactiveinsight.so.6,usr/lib/libsynoafp.so.6.2,usr/lib/libsynoapinetwork.so,usr/lib/libsynoautoblock.so.6.2,usr/lib/libsynobackup-si.so.6,usr/lib/libsynobackup-util.so.1,usr/lib/libsynobandwidth.so.6.2,usr/lib/libsynobluetooth.so,usr/lib/libsynobtrfssnapusage.so.6,usr/lib/libsynocacheclient.so.6.2,usr/lib/libsynocgi.so.6,usr/lib/libsynocloudclient.so.6,usr/lib/libsynocloudservice.so.1,usr/lib/libsynocmsclient.so.6.2,usr/lib/libsynocodesign.so.6,usr/lib/libsynoconf-backup.so.6,usr/lib/libsynoconfd.so.6,usr/lib/libsynocontentextract.so.6,usr/lib/libsynocontentextract_int.so.6,usr/lib/libsynocontentsearchutils.so.6,usr/lib/libsynocore.so.6,usr/lib/libsynocredential.so.6.2,usr/lib/libsynocredentials.so.6,usr/lib/libsynocrond.so.6,usr/lib/libsynocrypto.so.6,usr/lib/libsynocsvparser.so.6,usr/lib/libsynocurconn.so.6.2,usr/lib/libsynodaemon.so.6,usr/lib/libsynodataverifier.so.6.2,usr/lib/libsynodb.so,usr/lib/libsynodbquery.so,usr/lib/libsynoddnsclient.so.1,usr/lib/libsynoddsm.so,usr/lib/libsynoddsmcore.so,usr/lib/libsynodevicedb.so,usr/lib/libsynodiskhealthml.so,usr/lib/libsynodiskmap.so.1,usr/lib/libsynodocker.so,usr/lib/libsynodrcore.so.6.2,usr/lib/libsynodrive.so.6.2,usr/lib/libsynodrnode.so.6.2,usr/lib/libsynofeasibilitycheck.so.1,usr/lib/libsynofileop.so.6,usr/lib/libsynofirewall.so,usr/lib/libsynoflashcache.so.6.2,usr/lib/libsynoftp.so.6.2,usr/lib/libsynoglusterfs-dsm.so.6,usr/lib/libsynohacore.so.6.2,usr/lib/libsynohtmlhandler.so.6,usr/lib/libsynoindex.so,usr/lib/libsynoinstallcpp.so,usr/lib/libsynoiscsiep.so.6,usr/lib/libsynoiscsitop.so.6.2,usr/lib/libsynojsondb.so.6.2,usr/lib/libsynokm.so.6.2,usr/lib/libsynoldap.so.6,usr/lib/libsynolocalaccount.so.6,usr/lib/libsynolog.so.1,usr/lib/libsynologutils.so,usr/lib/libsynomount.so,usr/lib/libsynomustache.so.6,usr/lib/libsynomyds.so.1,usr/lib/libsynonetsdk.so.6,usr/lib/libsynonetsdkcpp.so.6,usr/lib/libsynonetwork.so.6,usr/lib/libsynonfs.so.6.2,usr/lib/libsynooauth2client.so.6.2,usr/lib/libsynoovs.so.6.2,usr/lib/libsynop14n.so.6,usr/lib/libsynoperfevent.so.1,usr/lib/libsynopkg-backup.so.6,usr/lib/libsynopkg.so.1,usr/lib/libsynopkgutils.so.1,usr/lib/libsynopki.so.6,usr/lib/libsynopki.so.7,usr/lib/libsynoportforward.so.0,usr/lib/libsynoportmap.so.6,usr/lib/libsynopoweroff.so.6,usr/lib/libsynoppolicychecker.so.6,usr/lib/libsynoprinter.so.6,usr/lib/libsynoprintergpl.so.6,usr/lib/libsynoproxy.so.6,usr/lib/libsynopunch-server.so.1,usr/lib/libsynoquota.so.6,usr/lib/libsynorandom.so.6,usr/lib/libsynorecycle.so.6.2,usr/lib/libsynorelayd.so.6.2,usr/lib/libsynorelayservicesdk.so.1,usr/lib/libsynoretainer.so.6.2,usr/lib/libsynoretention.so.6.2,usr/lib/libsynorsync.so.1,usr/lib/libsynoscemd.so.1,usr/lib/libsynoscheduler.so.6.2,usr/lib/libsynoschedulercgi.so.6.2,usr/lib/libsynosdk.so.6,usr/lib/libsynosdutils.so.6.2,usr/lib/libsynoselfcheck.so.1.0,usr/lib/libsynoservice.so.6,usr/lib/libsynoserviceconf.so.6.2,usr/lib/libsynoserviceutil.so.6,usr/lib/libsynoshare.so.6,usr/lib/libsynosharesnapshot.so.6,usr/lib/libsynosharing.so.6,usr/lib/libsynosmartblock.so.6.2,usr/lib/libsynosmb.so.6.2.3,usr/lib/libsynosmtp.so,usr/lib/libsynosnmp.so.1,usr/lib/libsynospotlightutils.so.6,usr/lib/libsynossh.so.6.2,usr/lib/libsynosso.so.6.2,usr/lib/libsynostorage.so.6,usr/lib/libsynostoragecore.so.6,usr/lib/libsynostoragemgmt.so,usr/lib/libsynostoragewebutils.so,usr/lib/libsynosyslog.so,usr/lib/libsynosyslogclient.so,usr/lib/libsynosysnotify.so.6,usr/lib/libsynosystemdrcore.so.6.2,usr/lib/libsynotc.so.6.2,usr/lib/libsynothumb.so.6.2,usr/lib/libsynotifyclient.so.6.2,usr/lib/libsynotifyd.so.6,usr/lib/libsynotls.so.6,usr/lib/libsynotuned.so.6,usr/lib/libsynoudc.so.6.2,usr/lib/libsynoudpd.so.6,usr/lib/libsynousb.so.6,usr/lib/libsynousbcopy.so.6,usr/lib/libsynousbmodem-server.so.6,usr/lib/libsynousbmodem.so.6,usr/lib/libsynoutils.so.1,usr/lib/libsynovolumesnapshot.so.6,usr/lib/libsynovpnclient.so,usr/lib/libsynovspace_wrapper.so.6.2,usr/lib/libsynow3.so.6,usr/lib/libsynowins.so.6,usr/lib/libwebapi-DSM5.so,usr/lib/libwebapi-Network-Share.so,usr/lib/libwebapi-ParameterChecker.so,usr/lib/libwebapi-iSCSI.so,usr/lib/libwebapi.so,usr/lib/udev/script/syno_default_env.sh,usr/lib/udev/script/syno_flash_ready.sh,usr/lib/udev/script/synoupsnotify.sh,usr/libexec/cms_client/disjoin/synogpoclient_plugin_disjoin.sh,usr/libexec/cms_client/join/synogpoclient_plugin_join.sh,usr/libexec/dirsvs_db_refresh/synoconfd-dirsvs_db_refresh.sh,usr/libexec/dirsvs_join/synocgid-libexec.sh,usr/libexec/dirsvs_join/synoconfd-dirsvs.sh,usr/libexec/dirsvs_join/synopyntlmd-dirsvs_join.sh,usr/libexec/dirsvs_leave/synocgi-libexec.dirsvs_leave.sh,usr/libexec/dirsvs_leave/synocgid-libexec.sh,usr/libexec/dirsvs_leave/synoconfd-dirsvs.sh,usr/libexec/dirsvs_leave/synopyntlmd-dirsvs_leave.sh,usr/libexec/dirsvs_user/delete/synocgi-libexec.user_delete.sh,usr/libexec/dirsvs_user/rename/synocgi-libexec.dirsvs_rename.sh,usr/libexec/dsm_port_chg/synoagentregisterd_port_change.sh,usr/libexec/myds/login/synocloudservice_login.sh,usr/libexec/myds/logout/synomibclient_logout.sh,usr/libexec/net/dns_change/synopyntlmd-dns_change.sh,usr/libexec/net/hostname_change/synowstransfer_hostname_change.sh,usr/libexec/net/if_link_down/synorelayd_hook.sh,usr/libexec/net/if_link_up/synorelayd_hook.sh,usr/libexec/net/ipv4_change/synorelayd_hook.sh,usr/libexec/net/ipv6_change/synorelayd_hook.sh,usr/libexec/synoha/deactivate/synomibclient_synosha_deactivate.sh,usr/libexec/user_delete/synocgi-libexec.user_delete.sh,usr/libexec/user_delete/synoscheduler_user_delete.sh,usr/libexec/user_expire/synoconfd-user_expire.sh,usr/libexec/user_set/synocgi-libexec.user_set.sh,usr/share/init/synocacheclient.conf,usr/share/init/synocgid.conf,usr/share/init/synoddsm-ctnd.conf,usr/share/init/synogpoclient.conf,usr/share/init/synoindexcheckindexbit.conf,usr/share/init/synoindexd.conf,usr/share/init/synomkflvd.conf,usr/share/init/synomkthumbd.conf,usr/share/init/synomount.conf,usr/share/init/synonetd.conf,usr/share/init/synoscheduler-vmtouch.conf,usr/share/init/synoscheduler.conf,usr/share/init/synosupportchannelcheck.conf,usr/share/init/synosysnotify.conf,usr/share/init/synowifid-handler.conf,usr/share/init/synowifid.conf,usr/share/init/synowsdiscoveryd.conf,usr/share/init/synowstransfer-adapter.conf,usr/share/init/synowstransferd.conf,usr/syno/synoman/webapi/lib/libwebapi-Authentication.so,usr/syno/synoman/webapi/lib/libwebapi-Bluetooth.so,usr/syno/synoman/webapi/lib/libwebapi-Bond.so,usr/syno/synoman/webapi/lib/libwebapi-Bridge.so,usr/syno/synoman/webapi/lib/libwebapi-CurrentConnection.so,usr/syno/synoman/webapi/lib/libwebapi-DHCPServer.so,usr/syno/synoman/webapi/lib/libwebapi-DataCollect.so,usr/syno/synoman/webapi/lib/libwebapi-Ethernet.so,usr/syno/synoman/webapi/lib/libwebapi-IPv6Router.so,usr/syno/synoman/webapi/lib/libwebapi-IPv6Tunnel.so,usr/syno/synoman/webapi/lib/libwebapi-LocalBridge.so,usr/syno/synoman/webapi/lib/libwebapi-MacClone.so,usr/syno/synoman/webapi/lib/libwebapi-Network-Interface.so,usr/syno/synoman/webapi/lib/libwebapi-Network.so,usr/syno/synoman/webapi/lib/libwebapi-OVS.so,usr/syno/synoman/webapi/lib/libwebapi-PPPoE.so,usr/syno/synoman/webapi/lib/libwebapi-Proxy.so,usr/syno/synoman/webapi/lib/libwebapi-Router.so,usr/syno/synoman/webapi/lib/libwebapi-SupportForm.so,usr/syno/synoman/webapi/lib/libwebapi-UPnPServer.so,usr/syno/synoman/webapi/lib/libwebapi-USBModem.so,usr/syno/synoman/webapi/lib/libwebapi-VPNClient.so,usr/syno/synoman/webapi/lib/libwebapi-WOL.so,usr/syno/synoman/webapi/lib/libwebapi-Wifi.so,usr/syno/synoman/webapi/lib/libwebapi-iSCSI.so,usr/syno/synoman/webapi/lib/libwebapi-ipv6.so,usr/syno/synoman/webapi/lib/libwebapiups.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "VERSION file: majorversion=6 minorversion=2 micro=4 buildnumber=25556 smallfixnumber=7, unique=synology_rtd1296_ds218play"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "operating-system",
+      "bom-ref": "synology-ds218play:1:linux",
+      "name": "linux",
+      "version": "4.4.59",
+      "purl": "pkg:generic/linux@4.4.59",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "zImage#lzma"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Linux version 4.4.59+ (root@build1) (gcc 4.9.4 ... crosstool-NG) #25556 SMP Tue May 2 17:14:51 CST' in the LZMA-decompressed zImage"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "linux-kernel"
+        }
+      ]
+    },
+    {
+      "type": "firmware",
+      "bom-ref": "synology-ds218play:2:u-boot",
+      "name": "u-boot",
+      "version": "2012.07",
+      "purl": "pkg:generic/u-boot@2012.07",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "uboot_DS218play.bin"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'U-Boot 2012.07-g4def94b (Jun 19 2017 - 18:51:14)' in uboot_DS218play.bin"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2012.07-g4def94b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:3:busybox",
+      "name": "busybox",
+      "version": "1.16.1",
+      "purl": "pkg:generic/busybox@1.16.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "rd.bin#lzma-cpio/bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'BusyBox v1.16.1 (2023-05-02 20:23:02 CST)' in the initrd (rd.bin: LZMA cpio)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:4:glibc",
+      "name": "glibc",
+      "version": "2.20",
+      "purl": "pkg:generic/glibc@2.20",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libc-2.20-2014.11.so,usr/lib/ld-2.20-2014.11.so,usr/lib/libpthread-2.20-2014.11.so,usr/lib/libm-2.20-2014.11.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names lib*-2.20-2014.11.so; 'Compiled by GNU CC version 4.9.4 20150629' in libc"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libc,eglibc,gnu-libc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:5:gcc",
+      "name": "gcc",
+      "version": "4.9.4",
+      "purl": "pkg:generic/gcc@4.9.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libstdc++.so.6.0.20,usr/lib/libgcc_s.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GCC: (crosstool-NG crosstool-ng-1.22.0-169-g87eb166) 4.9.4 20150629 (prerelease)' comment in libstdc++/libgcc_s"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libstdc++,libgcc,libgcc_s"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "4.9.4 20150629"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:6:openssl",
+      "name": "openssl",
+      "version": "1.0.2u",
+      "purl": "pkg:generic/openssl@1.0.2u",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libssl.so.1.0.0,usr/lib/libcrypto.so.1.0.0,usr/bin/openssl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSL 1.0.2u-fips  20 Dec 2019'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libssl,libcrypto"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.2u-fips"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:7:zlib",
+      "name": "zlib",
+      "version": "1.2.11",
+      "purl": "pkg:generic/zlib@1.2.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libz.so.1.2.11"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' deflate 1.2.11 Copyright 1995-2017 Jean-loup Gailly and Mark Adler' in libz.so.1.2.11 (also statically inside ImageMagick, ffmpeg, grpc, poppler, tiff, ...)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:8:bzip2",
+      "name": "bzip2",
+      "version": "1.0.8",
+      "purl": "pkg:generic/bzip2@1.0.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libbz2.so.1.0.8,usr/bin/bzip2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.0.8, 13-Jul-2019' in libbz2.so.1.0.8"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libbz2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:9:xz",
+      "name": "xz",
+      "version": "5.2.1",
+      "purl": "pkg:generic/xz@5.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/liblzma.so.5.2.1,usr/bin/xz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'xz (XZ Utils) 5.2.1' in usr/bin/xz; liblzma.so.5.2.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "liblzma,xz-utils"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:10:libpng",
+      "name": "libpng",
+      "version": "1.6.28",
+      "purl": "pkg:generic/libpng@1.6.28",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpng16.so.16.28.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libpng version 1.6.28 - January 5, 2017'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpng16,png"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:11:libxml2",
+      "name": "libxml2",
+      "version": "2.9.4",
+      "purl": "pkg:generic/libxml2@2.9.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libxml2.so.2.9.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name libxml2.so.2.9.4 and symbol versions LIBXML2_2.9.*"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "xml2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:12:libxslt",
+      "name": "libxslt",
+      "version": "1.1.28",
+      "purl": "pkg:generic/libxslt@1.1.28",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libxslt.so.1.1.28,usr/lib/libexslt.so.0.8.17"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name libxslt.so.1.1.28"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexslt"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:13:expat",
+      "name": "expat",
+      "version": "2.2.1",
+      "purl": "pkg:generic/expat@2.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libexpat.so.1.6.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'expat_2.2.1' in libexpat.so.1.6.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexpat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:14:curl",
+      "name": "curl",
+      "version": "7.54.0",
+      "purl": "pkg:generic/curl@7.54.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcurl.so.4.4.0,usr/bin/curl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libcurl/7.54.0', 'curl 7.54.0 (aarch64-unknown-linux-gnueabi)'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcurl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:15:libssh2",
+      "name": "libssh2",
+      "version": "1.9.0",
+      "purl": "pkg:generic/libssh2@1.9.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libssh2.so.1.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'SSH-2.0-libssh2_1.9.0' in libssh2.so.1.0.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:16:sqlite",
+      "name": "sqlite",
+      "version": "3.10.2",
+      "purl": "pkg:generic/sqlite@3.10.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsqlite3.so.0.8.6,usr/bin/sqlite3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.10.2' version string in libsqlite3.so.0.8.6 and usr/bin/sqlite3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sqlite3,libsqlite3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:17:pcre",
+      "name": "pcre",
+      "version": "8.41",
+      "purl": "pkg:generic/pcre@8.41",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpcre.so.1.2.9,usr/lib/libpcre16.so.0.2.9,usr/lib/libpcre32.so.0.0.9,usr/lib/libpcrecpp.so.0.0.1,usr/lib/libpcreposix.so.0.0.5"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'8.41 2017-07-05' in libpcre.so.1.2.9"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpcre"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:18:libevent",
+      "name": "libevent",
+      "version": "2.0.21",
+      "purl": "pkg:generic/libevent@2.0.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libevent-2.0.so.5.1.9,usr/lib/libevent_openssl-2.0.so.5.1.9"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.0.21-stable' in libevent-2.0.so.5.1.9"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.0.21-stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:19:ncurses",
+      "name": "ncurses",
+      "version": "5.9",
+      "purl": "pkg:generic/ncurses@5.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libncurses.so.5.9,usr/lib/libncursesw.so.5.9,usr/lib/libform.so.5.9,usr/lib/libmenu.so.5.9,usr/lib/libpanel.so.5.9"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ncurses 5.9.20110404'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libncurses"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "5.9.20110404"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:20:readline",
+      "name": "readline",
+      "version": "6.3",
+      "purl": "pkg:generic/readline@6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libreadline.so.6.3,usr/lib/libhistory.so.6.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names libreadline.so.6.3 / libhistory.so.6.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libreadline"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:21:gnutls",
+      "name": "gnutls",
+      "version": "3.3.26",
+      "purl": "pkg:generic/gnutls@3.3.26",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgnutls.so.28.43.0,usr/lib/libgnutls-openssl.so.27.0.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Enabled GnuTLS 3.3.26 logging...'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:22:nettle",
+      "name": "nettle",
+      "purl": "pkg:generic/nettle",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnettle.so.4.7,usr/lib/libhogweed.so.2.5"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libnettle.so.4.7 / libhogweed.so.2.5; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnettle,hogweed"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:23:gmp",
+      "name": "gmp",
+      "version": "6.0.0",
+      "purl": "pkg:generic/gmp@6.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgmp.so.10.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'6.0.0' version string in libgmp.so.10.2.0 (soname 10.2.0 = GMP 6.0.0)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgmp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:24:mpfr",
+      "name": "mpfr",
+      "version": "3.1.3",
+      "purl": "pkg:generic/mpfr@3.1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libmpfr.so.4.1.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.1.3' in libmpfr.so.4.1.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmpfr"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:25:libgcrypt",
+      "name": "libgcrypt",
+      "version": "1.6.6",
+      "purl": "pkg:generic/libgcrypt@1.6.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgcrypt.so.20.0.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'This is Libgcrypt 1.6.6 - The GNU Crypto Library'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gcrypt"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:26:libgpg-error",
+      "name": "libgpg-error",
+      "version": "1.19",
+      "purl": "pkg:generic/libgpg-error@1.19",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgpg-error.so.0.15.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'This is Libgpg-error 1.19 - An error code library'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:27:libassuan",
+      "name": "libassuan",
+      "version": "2.2.1",
+      "purl": "pkg:generic/libassuan@2.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libassuan.so.0.5.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'This is Libassuan 2.2.1 - The GnuPG IPC Library'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:28:libksba",
+      "name": "libksba",
+      "version": "1.3.3",
+      "purl": "pkg:generic/libksba@1.3.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libksba.so.8.11.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.3.3' version string in libksba.so.8.11.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:29:gnupg",
+      "name": "gnupg",
+      "version": "2.0.30",
+      "purl": "pkg:generic/gnupg@2.0.30",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/gpg2,usr/bin/gpgv2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'gpg.conf-2.0.30' / '2.0.30' in usr/bin/gpg2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gpg,gpg2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:30:dbus",
+      "name": "dbus",
+      "version": "1.6.8",
+      "purl": "pkg:generic/dbus@1.6.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libdbus-1.so.3.7.2,usr/sbin/dbus-daemon"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libdbus 1.6.8' in libdbus-1.so.3.7.2 and dbus-daemon"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libdbus,dbus-daemon"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:31:glib",
+      "name": "glib",
+      "version": "2.40.0",
+      "purl": "pkg:generic/glib@2.40.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libglib-2.0.so.0.4000.0,usr/lib/libgobject-2.0.so.0.4000.0,usr/lib/libgio-2.0.so.0.4000.0,usr/lib/libgmodule-2.0.so.0.4000.0,usr/lib/libgthread-2.0.so.0.4000.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names lib*-2.0.so.0.4000.0 (GLib 2.40.0)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "glib2,libglib"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:32:python",
+      "name": "python",
+      "version": "2.7.18",
+      "purl": "pkg:generic/python@2.7.18",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpython2.7.so.1.0,usr/bin/python2.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.7.18' version string in libpython2.7.so.1.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "python2,cpython"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:33:php",
+      "name": "php",
+      "version": "5.6.11",
+      "purl": "pkg:generic/php@5.6.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/php"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'X-Powered-By: PHP/5.6.11' and '5.6.11' in usr/bin/php"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:34:nginx",
+      "name": "nginx",
+      "version": "1.16.1",
+      "purl": "pkg:generic/nginx@1.16.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/nginx"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'nginx version: nginx/1.16.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:35:openssh",
+      "name": "openssh",
+      "version": "7.4p1",
+      "purl": "pkg:generic/openssh@7.4p1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ssh,usr/bin/sshd,usr/bin/scp,usr/bin/sftp,usr/bin/ssh-keygen"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSH_7.4p1' in usr/bin/ssh and sshd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ssh,sshd"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "7.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:36:sudo",
+      "name": "sudo",
+      "version": "1.9.5p2",
+      "purl": "pkg:generic/sudo@1.9.5p2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/sudo,usr/lib/sudoers.so,usr/lib/libsudo_util.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'sudoers 1.9.5p2' in sudoers.so; '1.9.5p2' in usr/bin/sudo"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:37:syslog-ng",
+      "name": "syslog-ng",
+      "version": "3.7.3",
+      "purl": "pkg:generic/syslog-ng@3.7.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/syslog-ng,usr/lib/libsyslog-ng-3.7.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'syslog-ng 3.7.3' in usr/bin/syslog-ng"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:38:samba",
+      "name": "samba",
+      "version": "4.4.16",
+      "purl": "pkg:generic/samba@4.4.16",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/smbd,usr/bin/nmbd,usr/bin/winbindd,usr/lib/libsmbconf.so.0,usr/lib/libsmbclient.so.0.2.3,usr/lib/libwbclient.so.0.12"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.4.16' / 'Samba' in libsmbconf.so.0; smbd 'Copyright Andrew Tridgell and the Samba Team 1992-2016'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "smbd,libsmbclient"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:39:talloc",
+      "name": "talloc",
+      "version": "2.1.6",
+      "purl": "pkg:generic/talloc@2.1.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libtalloc.so.2.1.6,usr/lib/libpytalloc-util.so.2.1.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name libtalloc.so.2.1.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libtalloc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:40:tdb",
+      "name": "tdb",
+      "version": "1.3.8",
+      "purl": "pkg:generic/tdb@1.3.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libtdb.so.1.3.8"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name libtdb.so.1.3.8"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libtdb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:41:tevent",
+      "name": "tevent",
+      "version": "0.9.28",
+      "purl": "pkg:generic/tevent@0.9.28",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libtevent.so.0.9.28,usr/lib/libtevent-util.so.0.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name libtevent.so.0.9.28"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libtevent"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:42:ldb",
+      "name": "ldb",
+      "version": "1.1.26",
+      "purl": "pkg:generic/ldb@1.1.26",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libldb.so.1.1.26,usr/lib/libpyldb-util.so.1.1.26"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.1.26' in libldb.so.1.1.26"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libldb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:43:netatalk",
+      "name": "netatalk",
+      "version": "3.1.8",
+      "purl": "pkg:generic/netatalk@3.1.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/afpd,usr/bin/cnid_dbd,usr/bin/cnid_metad,usr/lib/libatalk.so.17.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.1.8' in afpd, cnid_dbd and libatalk.so.17.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "afpd,libatalk"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:44:avahi",
+      "name": "avahi",
+      "version": "0.6.31",
+      "purl": "pkg:generic/avahi@0.6.31",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/avahi-daemon,usr/lib/libavahi-client.so.3,usr/lib/libavahi-common.so.3,usr/lib/libavahi-core.so.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'avahi 0.6.31' in avahi-daemon"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "avahi-daemon,libavahi"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:45:cups",
+      "name": "cups",
+      "version": "2.0.3",
+      "purl": "pkg:generic/cups@2.0.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/cupsd,usr/lib/libcups.so.2,usr/lib/libcupsimage.so.2,usr/lib/libcupsmime.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'CUPS v2.0.3' / 'CUPS/2.0.3' in cupsd and libcups.so.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cupsd,libcups"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:46:cups-filters",
+      "name": "cups-filters",
+      "purl": "pkg:generic/cups-filters",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcupsfilters.so.1.0.0,usr/lib/libfontembed.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libcupsfilters.so.1.0.0 / libfontembed.so.1.0.0; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:47:ffmpeg",
+      "name": "ffmpeg",
+      "version": "2.7.7",
+      "purl": "pkg:generic/ffmpeg@2.7.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ffmpeg,usr/lib/libavcodec.so.56,usr/lib/libavformat.so.56,usr/lib/libavutil.so.54,usr/lib/libavfilter.so.5,usr/lib/libavdevice.so.56,usr/lib/libswscale.so.3,usr/lib/libswresample.so.1,usr/lib/libpostproc.so.53"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'FFmpeg version 2.7.7' / '%s version 2.7.7'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libavcodec,libavformat,libavutil"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:48:lame",
+      "name": "lame",
+      "version": "3.99.5",
+      "purl": "pkg:generic/lame@3.99.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libmp3lame.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.99.5' in libmp3lame.so.0.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmp3lame"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:49:imagemagick",
+      "name": "imagemagick",
+      "version": "6.9.10-27",
+      "purl": "pkg:generic/imagemagick@6.9.10-27",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/convert,usr/bin/identify,usr/bin/compare,usr/bin/composite,usr/lib/libMagickCore-6.Q8.so.6.0.0,usr/lib/libMagickWand-6.Q8.so.6.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ImageMagick 6.9.10-27 Q8 aarch64 2023-05-02 https://imagemagick.org' in libMagickCore"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmagickcore,libmagickwand,convert"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "6.9.10"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:50:libtiff",
+      "name": "libtiff",
+      "version": "4.1.0",
+      "purl": "pkg:generic/libtiff@4.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libtiff.so.5.5.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'LIBTIFF, Version 4.1.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tiff"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:51:libheif",
+      "name": "libheif",
+      "version": "1.4.0",
+      "purl": "pkg:generic/libheif@1.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libheif.so.1.4.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.4.0' in libheif.so.1.4.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:52:poppler",
+      "name": "poppler",
+      "version": "0.56.0",
+      "purl": "pkg:generic/poppler@0.56.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpoppler.so.67.0.0,usr/lib/libpoppler-cpp.so.0.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.56.0' and source path '//source/poppler-0.x/' in libpoppler"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpoppler"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:53:qpdf",
+      "name": "qpdf",
+      "version": "5.1.2",
+      "purl": "pkg:generic/qpdf@5.1.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libqpdf.so.13"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'5.1.2' version string in libqpdf.so.13"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libqpdf"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:54:libgit2",
+      "name": "libgit2",
+      "version": "0.23.4",
+      "purl": "pkg:generic/libgit2@0.23.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgit2.so.0.23.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'User-Agent: git/1.0 (libgit2 0.23.4)'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:55:libpcap",
+      "name": "libpcap",
+      "version": "1.8.1",
+      "purl": "pkg:generic/libpcap@1.8.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpcap.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libpcap version 1.8.1'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pcap"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:56:tcpdump",
+      "name": "tcpdump",
+      "version": "4.9.0",
+      "purl": "pkg:generic/tcpdump@4.9.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/tcpdump"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.9.0' and 'libpcap version 1.8.1' in usr/sbin/tcpdump"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:57:ntp",
+      "name": "ntp",
+      "version": "4.2.8p11",
+      "purl": "pkg:generic/ntp@4.2.8p11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ntpd,usr/sbin/ntpdate,usr/sbin/ntpdc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ntpd 4.2.8p11'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ntpd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:58:rsync",
+      "name": "rsync",
+      "version": "3.0.9",
+      "purl": "pkg:generic/rsync@3.0.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/rsync"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.0.9' version string in usr/bin/rsync"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:59:wget",
+      "name": "wget",
+      "version": "1.19.1",
+      "purl": "pkg:generic/wget@1.19.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/wget"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.19.1' version string in usr/bin/wget"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:60:lftp",
+      "name": "lftp",
+      "version": "4.7.8",
+      "purl": "pkg:generic/lftp@4.7.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/lftp,usr/bin/lftpget"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.7.8' version string in usr/bin/lftp"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:61:vim",
+      "name": "vim",
+      "version": "7.4",
+      "purl": "pkg:generic/vim@7.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/vim"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'VIM - Vi IMproved 7.4 (2013 Aug 10, compiled May  2 2023 20:22:53)'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "vi"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:62:tar",
+      "name": "tar",
+      "version": "1.28",
+      "purl": "pkg:generic/tar@1.28",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/tar"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'tar (GNU tar) 1.28'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gnu-tar"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:63:gawk",
+      "name": "gawk",
+      "version": "4.1.3",
+      "purl": "pkg:generic/gawk@4.1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/gawk"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GNU Awk 4.1.3'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "awk"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:64:grep",
+      "name": "grep",
+      "version": "2.21",
+      "purl": "pkg:generic/grep@2.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/grep"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.21' version string in usr/bin/grep"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:65:sed",
+      "name": "sed",
+      "version": "4.2.2",
+      "purl": "pkg:generic/sed@4.2.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/sed"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.2.2' version string in usr/bin/sed"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:66:findutils",
+      "name": "findutils",
+      "version": "4.4.2",
+      "purl": "pkg:generic/findutils@4.4.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/find"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.4.2' in usr/bin/find"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "find"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:67:bash",
+      "name": "bash",
+      "version": "4.3.48",
+      "purl": "pkg:generic/bash@4.3.48",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/bash"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'@(#)Bash version 4.3.48(1) release GNU'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:68:logrotate",
+      "name": "logrotate",
+      "version": "3.8.7",
+      "purl": "pkg:generic/logrotate@3.8.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/logrotate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'logrotate 3.8.7 - Copyright (C) 1995-2001 Red Hat, Inc.'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:69:e2fsprogs",
+      "name": "e2fsprogs",
+      "version": "1.42.6",
+      "purl": "pkg:generic/e2fsprogs@1.42.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/e2fsck,usr/sbin/mke2fs,usr/lib/libext2fs.so.2.4,usr/lib/libe2p.so.2.3,usr/lib/libcom_err.so.2.1,usr/lib/libss.so.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'EXT2FS Library version 1.42.6'; '1.42.6' in e2fsck/mke2fs"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "e2fsck,libext2fs,mke2fs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:70:postgresql",
+      "name": "postgresql",
+      "version": "9.3.25",
+      "purl": "pkg:generic/postgresql@9.3.25",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/postgres,usr/bin/psql,usr/lib/libpq.so.5.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'postgres (PostgreSQL) 9.3.25'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "postgres,libpq"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:71:dhcp",
+      "name": "dhcp",
+      "version": "4.3.4",
+      "purl": "pkg:generic/dhcp@4.3.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/dhclient"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.3.4' in usr/sbin/dhclient (ISC dhclient)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dhclient,isc-dhcp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:72:ppp",
+      "name": "ppp",
+      "version": "2.4.7",
+      "purl": "pkg:generic/ppp@2.4.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/pppd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.4.7' in usr/sbin/pppd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pppd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:73:p7zip",
+      "name": "p7zip",
+      "version": "9.20",
+      "purl": "pkg:generic/p7zip@9.20",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/7z,usr/lib/lib7z.so,usr/lib/libp7zip.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'p7zip Version 9.20'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "7z,7zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:74:udev",
+      "name": "udev",
+      "version": "204",
+      "purl": "pkg:generic/udev@204",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/udevd,usr/bin/udevadm"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'starting version 204' in udevd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "udevd,systemd-udev"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:75:ntfs-3g",
+      "name": "ntfs-3g",
+      "version": "2016.2.22",
+      "purl": "pkg:generic/ntfs-3g@2016.2.22",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ntfs-3g,usr/lib/libntfs-3g.so.87"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2016.2.22' in usr/bin/ntfs-3g"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ntfs3g,libntfs-3g"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:76:net-snmp",
+      "name": "net-snmp",
+      "version": "5.7.3",
+      "purl": "pkg:generic/net-snmp@5.7.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnetsnmp.so.30,usr/lib/libnetsnmpagent.so.30,usr/lib/libnetsnmphelpers.so.30,usr/lib/libnetsnmpmibs.so.30,usr/bin/snmpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'5.7.3' in libnetsnmp.so.30; snmpd 'NET-SNMP version'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "netsnmp,snmpd,libnetsnmp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:77:c-ares",
+      "name": "c-ares",
+      "version": "1.12.0",
+      "purl": "pkg:generic/c-ares@1.12.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcares.so.2.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.12.0' in libcares.so.2.2.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcares,cares"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:78:cyrus-sasl",
+      "name": "cyrus-sasl",
+      "version": "2.1.26",
+      "purl": "pkg:generic/cyrus-sasl@2.1.26",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsasl2.so.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.1.26' in libsasl2.so.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsasl2,sasl2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:79:libmcrypt",
+      "name": "libmcrypt",
+      "version": "2.5.8",
+      "purl": "pkg:generic/libmcrypt@2.5.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libmcrypt.so.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.5.8' in libmcrypt.so.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:80:libsodium",
+      "name": "libsodium",
+      "version": "1.0.18",
+      "purl": "pkg:generic/libsodium@1.0.18",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsodium.so.18.1.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.0.18' in libsodium.so.18.1.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:81:grpc",
+      "name": "grpc",
+      "version": "1.19.1",
+      "purl": "pkg:generic/grpc@1.19.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgrpc.so.7.0.0,usr/lib/libgrpc++.so.1.19.1,usr/lib/libgrpc_unsecure.so.7.0.0,usr/lib/libgrpc++_unsecure.so.1.19.1,usr/lib/libgrpc++_reflection.so.1.19.1,usr/lib/libgpr.so.7.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names libgrpc++.so.1.19.1 and '1.19.1' string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgrpc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:82:berkeley-db",
+      "name": "berkeley-db",
+      "version": "5.1.25",
+      "purl": "pkg:generic/berkeley-db@5.1.25",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libdb-5.1.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Berkeley DB 5.1.25: (January 28, 2011)'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libdb,db"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:83:libdbi",
+      "name": "libdbi",
+      "version": "0.9.0",
+      "purl": "pkg:generic/libdbi@0.9.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libdbi.so.1.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libdbi v0.9.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:84:libupnp",
+      "name": "libupnp",
+      "version": "1.6.21",
+      "purl": "pkg:generic/libupnp@1.6.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libupnp.so.6,usr/lib/libixml.so.2,usr/lib/libthreadutil.so.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Portable SDK for UPnP devices/1.6.21'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "upnp,pupnp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:85:nspr",
+      "name": "nspr",
+      "version": "4.8",
+      "purl": "pkg:generic/nspr@4.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnspr4.so,usr/lib/libplc4.so,usr/lib/libplds4.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'NSPR 4.8 (debug)' header string in libnspr4.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnspr4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:86:boost",
+      "name": "boost",
+      "version": "1.57.0",
+      "purl": "pkg:generic/boost@1.57.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libboost_regex.so.1.57.0,usr/lib/libboost_system.so.1.57.0,usr/lib/libboost_thread.so.1.57.0,usr/lib/libboost_filesystem.so.1.57.0,usr/lib/libboost_date_time.so.1.57.0,usr/lib/libboost_iostreams.so.1.57.0,usr/lib/libboost_program_options.so.1.57.0,usr/lib/libboost_serialization.so.1.57.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names libboost_*.so.1.57.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libboost"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:87:icu",
+      "name": "icu",
+      "version": "56.1",
+      "purl": "pkg:generic/icu@56.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libicuuc.so.56.1,usr/lib/libicui18n.so.56.1,usr/lib/libicudata.so.56.1,usr/lib/libicuio.so.56.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names libicu*.so.56.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libicu,icu4c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:88:yaml-cpp",
+      "name": "yaml-cpp",
+      "version": "0.5.3",
+      "purl": "pkg:generic/yaml-cpp@0.5.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libyaml-cpp.so.0.5.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name libyaml-cpp.so.0.5.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:89:libqrencode",
+      "name": "libqrencode",
+      "version": "3.3.1",
+      "purl": "pkg:generic/libqrencode@3.3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libqrencode.so.3.3.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.3.1' in libqrencode.so.3.3.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "qrencode"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:90:geoip",
+      "name": "geoip",
+      "version": "1.6.9",
+      "purl": "pkg:generic/geoip@1.6.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libGeoIP.so.1.6.9"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.6.9' in libGeoIP.so.1.6.9"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgeoip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:91:lucene++",
+      "name": "lucene++",
+      "version": "3.0.7",
+      "purl": "pkg:generic/lucene++@3.0.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/liblucene++.so.3.0.7,usr/lib/liblucene++-contrib.so.3.0.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name liblucene++.so.3.0.7"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "lucenepp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:92:msgpack-c",
+      "name": "msgpack-c",
+      "version": "1.4.2",
+      "purl": "pkg:generic/msgpack-c@1.4.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libmsgpackc.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.4.2' in libmsgpackc.so.2.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "msgpack,libmsgpackc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:93:fuse",
+      "name": "fuse",
+      "version": "2.9.4",
+      "purl": "pkg:generic/fuse@2.9.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libfuse.so.2.9.4,usr/lib/libulockmgr.so.1.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name libfuse.so.2.9.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfuse"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:94:procps-ng",
+      "name": "procps-ng",
+      "version": "3.3.10",
+      "purl": "pkg:generic/procps-ng@3.3.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libprocps.so.4.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'procps-ng version 3.3.10'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "procps,libprocps"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:95:libmbedtls",
+      "name": "libmbedtls",
+      "purl": "pkg:generic/libmbedtls",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "rd.bin#lzma-cpio/usr/lib/libmbedtls.so.10,rd.bin#lzma-cpio/usr/lib/libmbedcrypto.so.0,rd.bin#lzma-cpio/usr/lib/libmbedx509.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: initrd (rd.bin) libraries libmbedtls.so.10, libmbedcrypto.so.0, libmbedx509.so.0 (soname 10 = mbed TLS 2.x); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mbedtls,mbed tls,polarssl"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:96:jemalloc",
+      "name": "jemalloc",
+      "purl": "pkg:generic/jemalloc",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libjemalloc.so.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libjemalloc.so.2 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:97:snappy",
+      "name": "snappy",
+      "purl": "pkg:generic/snappy",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsnappy.so.1.2.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libsnappy.so.1.2.1 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:98:protobuf",
+      "name": "protobuf",
+      "purl": "pkg:generic/protobuf",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libprotobuf.so.7.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libprotobuf.so.7.0.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libprotobuf"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:99:freetype",
+      "name": "freetype",
+      "purl": "pkg:generic/freetype",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libfreetype.so.6.11.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libfreetype.so.6.11.4 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfreetype"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:100:libjpeg",
+      "name": "libjpeg",
+      "purl": "pkg:generic/libjpeg",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libjpeg.so.8.0.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libjpeg.so.8.0.2 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jpeg"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:101:libwebp",
+      "name": "libwebp",
+      "purl": "pkg:generic/libwebp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libwebp.so.7.0.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libwebp.so.7.0.4 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "webp"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:102:libffi",
+      "name": "libffi",
+      "purl": "pkg:generic/libffi",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libffi.so.6.0.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libffi.so.6.0.4 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ffi"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:103:libexif",
+      "name": "libexif",
+      "purl": "pkg:generic/libexif",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libexif.so.12.3.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libexif.so.12.3.3 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "exif"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:104:exiv2",
+      "name": "exiv2",
+      "purl": "pkg:generic/exiv2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libexiv2.so.14.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libexiv2.so.14.0.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexiv2"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:105:openldap",
+      "name": "openldap",
+      "purl": "pkg:generic/openldap",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libldap-2.4.so.2.11.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libldap-2.4.so.2.11.4 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libldap,liblber,slapd"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:106:krb5",
+      "name": "krb5",
+      "purl": "pkg:generic/krb5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libkrb5.so.3.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libkrb5.so.3.3 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "kerberos,libkrb5,mit-krb5"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:107:libnl",
+      "name": "libnl",
+      "purl": "pkg:generic/libnl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnl.so.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libnl.so.2 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnl2"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:108:libusb",
+      "name": "libusb",
+      "purl": "pkg:generic/libusb",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libusb-0.1.so.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libusb-0.1.so.4 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "usb"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:109:util-linux",
+      "name": "util-linux",
+      "purl": "pkg:generic/util-linux",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libblkid.so.1.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libblkid.so.1.1.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libblkid,libmount,libuuid"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:110:linux-pam",
+      "name": "linux-pam",
+      "purl": "pkg:generic/linux-pam",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpam.so.0.84.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libpam.so.0.84.1 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pam,libpam"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:111:libcap",
+      "name": "libcap",
+      "purl": "pkg:generic/libcap",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcap.so.2.22"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libcap.so.2.22 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cap"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:112:libattr",
+      "name": "libattr",
+      "purl": "pkg:generic/libattr",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libattr.so.1.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libattr.so.1.1.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "attr"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:113:sssd",
+      "name": "sssd",
+      "purl": "pkg:generic/sssd",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsss_idmap.so.0.5.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libsss_idmap.so.0.5.1 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsss"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:114:libxapian",
+      "name": "libxapian",
+      "purl": "pkg:generic/libxapian",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libxapian.so.15.5.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libxapian.so.15.5.2 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "xapian"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:115:libical",
+      "name": "libical",
+      "purl": "pkg:generic/libical",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libical.so.0.48.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libical.so.0.48.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ical"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:116:libgsf",
+      "name": "libgsf",
+      "purl": "pkg:generic/libgsf",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgsf-1.so.114.0.34"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libgsf-1.so.114.0.34 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gsf"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:117:libjson-c",
+      "name": "libjson-c",
+      "purl": "pkg:generic/libjson-c",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libjson-c.so.2.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libjson-c.so.2.0.1 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "json-c"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:118:nss",
+      "name": "nss",
+      "purl": "pkg:generic/nss",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnss3.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libnss3.so present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnss3"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:119:libtirpc",
+      "name": "libtirpc",
+      "purl": "pkg:generic/libtirpc",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libtirpc.so.1.0.10"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libtirpc.so.1.0.10 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tirpc"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:120:device-mapper",
+      "name": "device-mapper",
+      "purl": "pkg:generic/device-mapper",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libdevmapper.so.1.02"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libdevmapper.so.1.02 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libdevmapper,lvm2"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:121:ipset",
+      "name": "ipset",
+      "purl": "pkg:generic/ipset",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libipset.so.3.5.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libipset.so.3.5.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libipset"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:122:iptables",
+      "name": "iptables",
+      "purl": "pkg:generic/iptables",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libxtables.so.11.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libxtables.so.11.0.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libxtables,libip4tc"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:123:libmnl",
+      "name": "libmnl",
+      "purl": "pkg:generic/libmnl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libmnl.so.0.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libmnl.so.0.1.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mnl"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:124:libplist",
+      "name": "libplist",
+      "purl": "pkg:generic/libplist",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libplist.so.3.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libplist.so.3.0.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "plist"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:125:libproxy",
+      "name": "libproxy",
+      "purl": "pkg:generic/libproxy",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libproxy.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libproxy.so.1.0.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "proxy"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:126:libnghttp2",
+      "name": "libnghttp2",
+      "purl": "pkg:generic/libnghttp2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnghttp2.so.14.13.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libnghttp2.so.14.13.3 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "nghttp2"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:127:libgomp",
+      "name": "libgomp",
+      "purl": "pkg:generic/libgomp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgomp.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libgomp.so.1.0.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gomp"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:128:libatomic_ops",
+      "name": "libatomic_ops",
+      "purl": "pkg:generic/libatomic_ops",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libatomic_ops.so.1.0.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libatomic_ops.so.1.0.3 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "atomic_ops"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:129:libbluetooth",
+      "name": "libbluetooth",
+      "purl": "pkg:generic/libbluetooth",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libbluetooth.so.3.13.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libbluetooth.so.3.13.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "bluez"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:130:libaio",
+      "name": "libaio",
+      "purl": "pkg:generic/libaio",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libaio.so.1.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libaio.so.1.0.1 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "aio"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:131:libkmod",
+      "name": "libkmod",
+      "purl": "pkg:generic/libkmod",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libkmod.so.2.2.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libkmod.so.2.2.6 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "kmod"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:132:libsepol-popt",
+      "name": "libsepol-popt",
+      "purl": "pkg:generic/libsepol-popt",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpopt.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libpopt.so.0.0.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "popt"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:133:libtag",
+      "name": "libtag",
+      "purl": "pkg:generic/libtag",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libtag.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libtag.so.1 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "taglib"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:134:libenca",
+      "name": "libenca",
+      "purl": "pkg:generic/libenca",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libenca.so.0.5.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libenca.so.0.5.1 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "enca"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:135:libsysfs",
+      "name": "libsysfs",
+      "purl": "pkg:generic/libsysfs",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsysfs.so.2.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libsysfs.so.2.0.1 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sysfs"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:136:libgdbm",
+      "name": "libgdbm",
+      "purl": "pkg:generic/libgdbm",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgdbm.so.4.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libgdbm.so.4.0.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gdbm"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:137:libzxcvbn",
+      "name": "libzxcvbn",
+      "purl": "pkg:generic/libzxcvbn",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libzxcvbn.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libzxcvbn.so.0.0.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "zxcvbn"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:138:opencore-amr",
+      "name": "opencore-amr",
+      "purl": "pkg:generic/opencore-amr",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libopencore-amrnb.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libopencore-amrnb.so.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "opencore"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:139:faac",
+      "name": "faac",
+      "purl": "pkg:generic/faac",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libfaac.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libfaac.so.0 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfaac"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "synology-ds218play:140:libexempi",
+      "name": "libexempi",
+      "purl": "pkg:generic/libexempi",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libexempi.so.3.2.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libexempi.so.3.2.4 present (shared library); no release string readable in the library"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "exempi"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}

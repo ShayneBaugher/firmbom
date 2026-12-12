@@ -1,0 +1,643 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:01c3a138-d7fc-5178-98b7-386cc3b60895",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-11T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/python, held-out set)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "wyze-cam-v3:image",
+      "name": "Wyze Cam v3 firmware 4.36.11.8391 (Ingenic T31, Linux 3.10.14, uClibc)",
+      "version": "4.36.11.8391",
+      "supplier": {
+        "name": "Wyze Labs"
+      },
+      "description": "jz_fw header (0x40) / uImage LZMA kernel at 0x40 (Linux 3.10.14__isvp_swan_1.0__) / squashfs xz at 0x1f0040 (system root: busybox, uClibc, thirdlib/) / squashfs xz at 0x5c0040 (app: iCamera, drivers, libwyze*). Paths below are 'squashfs(@offset)/path'."
+    }
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "wyze-cam-v3:0:wyze-cam-v3-app",
+      "name": "wyze-cam-v3-app",
+      "supplier": {
+        "name": "Wyze"
+      },
+      "version": "4.36.11.8391",
+      "purl": "pkg:generic/wyze-cam-v3-app@4.36.11.8391",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/bin,demo_wcv3.bin#squashfs(@0x5c0040)/lib,demo_wcv3.bin#squashfs(@0x5c0040)/init,demo_wcv3.bin#squashfs(@0x5c0040)/etc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "app.ver 'appver=4.36.11.8391' (bin/app.ver and usr/app.ver), gitsha e2e7033dbd; vendor binaries iCamera, sinker, iotclient, assis, libwyze*.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "operating-system",
+      "bom-ref": "wyze-cam-v3:1:linux",
+      "name": "linux",
+      "version": "3.10.14",
+      "purl": "pkg:generic/linux@3.10.14",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#kernel-lzma(@0x80),demo_wcv3.bin#squashfs(@0x5c0040)/driver,demo_wcv3.bin#squashfs(@0x1f0040)/lib/modules"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Linux version 3.10.14__isvp_swan_1.0__ (...gcc version 4.7.2 (Ingenic r2.3.3 2016.12))' in the decompressed kernel; modules directory lib/modules/3.10.14__isvp_swan_1.0__"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "linux-kernel,linux_kernel"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.10.14__isvp_swan_1.0__"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:2:busybox",
+      "name": "busybox",
+      "version": "1.34.1",
+      "purl": "pkg:generic/busybox@1.34.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x1f0040)/bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'BusyBox v1.34.1 (2022-10-13 21:36:53 PDT)' in bin/busybox (applets as symlinks)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:3:uclibc",
+      "name": "uclibc",
+      "version": "0.9.33.2",
+      "purl": "pkg:generic/uclibc@0.9.33.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x1f0040)/lib/libuClibc-0.9.33.2.so,demo_wcv3.bin#squashfs(@0x1f0040)/lib/ld-uClibc-0.9.33.2.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names lib*-0.9.33.2.so (SONAME libc.so.0)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "uclibc-ng,libc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:4:wpa_supplicant",
+      "name": "wpa_supplicant",
+      "version": "2.10",
+      "purl": "pkg:generic/wpa_supplicant@2.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x1f0040)/bin/wpa_supplicant,demo_wcv3.bin#squashfs(@0x1f0040)/bin/wpa_cli"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'wpa_supplicant v2.10' in bin/wpa_supplicant"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wpa-supplicant,wpa_supplicant"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:5:iperf",
+      "name": "iperf",
+      "version": "2.0.2",
+      "purl": "pkg:generic/iperf@2.0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x1f0040)/usr/bin/iperf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'iperf version 2.0.2 (03 May 2005) pthreads'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:6:curl",
+      "name": "curl",
+      "version": "7.85.0",
+      "purl": "pkg:generic/curl@7.85.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x1f0040)/thirdlib/libcurl.so.4.8.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libcurl/7.85.0' in thirdlib/libcurl.so.4.8.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcurl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:7:openssl",
+      "name": "openssl",
+      "version": "1.1.1g",
+      "purl": "pkg:generic/openssl@1.1.1g",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x1f0040)/thirdlib/libcrypto.so.1.1,demo_wcv3.bin#squashfs(@0x1f0040)/thirdlib/libssl.so.1.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSL 1.1.1g  21 Apr 2020' in thirdlib/libcrypto.so.1.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libssl,libcrypto"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:8:libnl",
+      "name": "libnl",
+      "purl": "pkg:generic/libnl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x1f0040)/thirdlib/libnl-3.so.200.21.0,demo_wcv3.bin#squashfs(@0x1f0040)/thirdlib/libnl-genl-3.so.200.21.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: SONAME libnl-3.so.200 / libnl-genl-3.so.200; symbol versions up to libnl_3_2_26, release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnl-3,libnl3,libnl-genl"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:9:gcc",
+      "name": "gcc",
+      "purl": "pkg:generic/gcc",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x1f0040)/lib/libstdc++.so.6.0.17,demo_wcv3.bin#squashfs(@0x1f0040)/lib/libgcc_s.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libstdc++.so.6.0.17 (GLIBCXX_3.4.17) and libgcc_s.so.1 runtime of the Ingenic gcc 4.7.2 toolchain; no release string in the libs"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libstdc++,libgcc,libgcc_s"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:10:exfat-nofuse",
+      "name": "exfat-nofuse",
+      "version": "1.2.9",
+      "purl": "pkg:generic/exfat-nofuse@1.2.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/driver/exfat.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo version '1.2.9', source path '.../platform_t31_sdk/driver/exfat-nofuse/exfat_blkdev.c'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "exfat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:11:exfat-utils",
+      "name": "exfat-utils",
+      "version": "1.3.0",
+      "purl": "pkg:generic/exfat-utils@1.3.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/bin/mkexfatfs,demo_wcv3.bin#squashfs(@0x5c0040)/bin/mkfs.exfat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "mkexfatfs: 'Copyright (C) 2011-2018  Andrew Nayenko' and '1.3.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "exfat,mkexfatfs,exfat-fuse"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:12:rtl8189ftv",
+      "name": "rtl8189ftv",
+      "version": "4.3.24.7_21113.20170208",
+      "purl": "pkg:generic/rtl8189ftv@4.3.24.7_21113.20170208",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/driver/rtl8189ftv.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "module string 'v4.3.24.7_21113.20170208.nova.1.02' (Realtek RTL8189FTV Wi-Fi driver)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "rtl8189,realtek rtl8189ftv"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "4.3.24.7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:13:atbm603x",
+      "name": "atbm603x",
+      "purl": "pkg:generic/atbm603x",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/driver/atbm603x_wifi_sdio.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Altobeam ATBM603x Wi-Fi SDIO driver module (symbols atbm_ioctl_*); no version string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "altobeam"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:14:cjson",
+      "name": "cjson",
+      "purl": "pkg:generic/cjson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/lib/libcjson.so.1,demo_wcv3.bin#squashfs(@0x5c0040)/lib/libcjson.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libcjson.so.1 exporting cJSON_Version; no release string readable"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcjson"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:15:amazon-kinesis-video-streams-producer-c",
+      "name": "amazon-kinesis-video-streams-producer-c",
+      "purl": "pkg:generic/amazon-kinesis-video-streams-producer-c",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/lib/libcproducer.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: build path '/home/runner/work/wyzecam-rootfs/.../producer-c/src/producer-c/src/source/CallbacksProvider.c'; amazonaws.com endpoints"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcproducer,producer-c,kvs producer"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:16:webrtc-audio-processing",
+      "name": "webrtc-audio-processing",
+      "purl": "pkg:generic/webrtc-audio-processing",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/lib/libaudioProcess.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: symbols _ZN6webrtc19AudioProcessingImpl..., EchoCancellationImpl::get_aec_version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "webrtc"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:17:alsa-lib",
+      "name": "alsa-lib",
+      "purl": "pkg:generic/alsa-lib",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/lib/alsa,demo_wcv3.bin#squashfs(@0x5c0040)/bin/audiocardprocess"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: alsa-lib configuration tree lib/alsa/{alsa.conf,cards,pcm} and 'ctl_ext: Plugin version mismatch' in audiocardprocess; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "alsa,libasound"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}
