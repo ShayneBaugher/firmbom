@@ -1,0 +1,115 @@
+"""YARA rules as a signature source (analyze/yara_rules.py). Invented projects ("AcmeZip", "Zenith RTOS")."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from firmbom.analyze import signatures as S
+from firmbom.analyze import yara_rules as yr
+from firmbom.analyze.detectors import signature_scan as SS
+
+from test_signatures import FakeFacts, FakeView, _node, _write
+
+pytestmark = pytest.mark.skipif(not yr.available(), reason="yara-python not installed")
+
+RULES = r'''
+rule acmezip {
+  meta:
+    name = "acmezip"
+    license = "Zlib"
+    origin = "open-source"
+    cpe = "cpe:2.3:a:acme:acmezip"
+    version = "AcmeZip v?(?P<version>\\d+\\.\\d+\\.\\d+)"
+  strings:
+    $banner = /AcmeZip v?[0-9]+\.[0-9]+\.[0-9]+/
+    $table = "acmezip_inflate_fast"
+  condition:
+    $banner and $table
+}
+
+rule zenith_rtos {
+  meta:
+    name = "zenith-rtos"
+    origin = "proprietary"
+    requires_version = "true"
+    version = "Zenith RTOS (\\d+\\.\\d+)"
+  strings:
+    $a = "Zenith RTOS"
+  condition:
+    $a
+}
+'''
+
+
+@pytest.fixture
+def rules(tmp_path, monkeypatch):
+    d = tmp_path / "rules"
+    d.mkdir()
+    (d / "acme.yar").write_text(RULES, encoding="utf-8")
+    monkeypatch.setenv(yr.ENV, str(d))
+    S.load_database.cache_clear()
+    yield d
+    S.load_database.cache_clear()
+
+
+def _detect(tmp_path, blob: bytes, path: str = "fw/usr/lib/libacmezip.so.3") -> dict:
+    nodes = [_node(1, path, "sha-a")]
+    view = FakeView(nodes, {"sha-a": _write(tmp_path, "a.bin", blob)})
+    return {c.name: c for c in SS.detect_signatures(view, FakeFacts(view))}
+
+
+def test_a_rule_names_its_component_with_the_release_it_states(rules, tmp_path):
+    db = S.get_database()
+    assert "yara:acmezip" in db.signatures and db.signatures["yara:acmezip"].cpe == "cpe:2.3:a:acme:acmezip"
+    blob = b"\x7fELF" + b"\x00" * 60 + b"\x00AcmeZip v3.1.4 (c) Acme\x00acmezip_inflate_fast\x00" + b"\x00" * 32
+    got = _detect(tmp_path, blob)
+    assert got["acmezip"].version == "3.1.4"
+
+
+def test_the_rule_condition_decides(rules, tmp_path):
+    # the banner alone (no inflate table): the condition does not hold, nothing is named
+    blob = b"\x7fELF" + b"\x00" * 60 + b"\x00AcmeZip v3.1.4 (c) Acme\x00" + b"\x00" * 32
+    assert "acmezip" not in _detect(tmp_path, blob)
+
+
+def test_requires_version_reports_nothing_without_a_release(rules):
+    db = S.get_database()
+    assert db.yara_hits(b"\x00Zenith RTOS kernel\x00") == []
+    assert [(h.sig, h.version) for h in db.yara_hits(b"\x00Zenith RTOS 4.2 ready\x00")] == [("yara:zenith_rtos", "4.2")]
+
+
+def test_extends_feeds_an_existing_signature(tmp_path, monkeypatch):
+    d = tmp_path / "r"
+    d.mkdir()
+    (d / "ext.yar").write_text('rule more_zlib { meta: extends = "zlib" version = "acme-zlib-(\\\\d+\\\\.\\\\d+\\\\.\\\\d+)" '
+                               'strings: $a = "acme-zlib-" condition: $a }', encoding="utf-8")
+    monkeypatch.setenv(yr.ENV, str(d))
+    S.load_database.cache_clear()
+    try:
+        db = S.get_database()
+        assert [(h.sig, h.version) for h in db.yara_hits(b"\x00acme-zlib-1.2.13\x00")] == [("zlib", "1.2.13")]
+        assert not any(s.startswith("yara:") for s in db.signatures)
+    finally:
+        S.load_database.cache_clear()
+
+
+def test_bad_rules_are_problems_not_crashes(tmp_path, monkeypatch):
+    d = tmp_path / "bad"
+    d.mkdir()
+    (d / "bad.yar").write_text("rule broken { strings: $a = \"x\" condition: $b }", encoding="utf-8")
+    monkeypatch.setenv(yr.ENV, str(d))
+    S.load_database.cache_clear()
+    try:
+        db = S.get_database()
+        assert db.yara is None and any("do not compile" in str(p.get("error")) for p in db.problems)
+    finally:
+        S.load_database.cache_clear()
+
+
+def test_hits_are_ordered_and_reproducible(rules):
+    db = S.get_database()
+    data = b"\x00Zenith RTOS 4.2\x00" * 3
+    a = [(h.sig, h.version, h.offset) for h in db.yara_hits(data)]
+    assert a == sorted(a, key=lambda t: t[2]) and a == [(h.sig, h.version, h.offset) for h in db.yara_hits(data)]
