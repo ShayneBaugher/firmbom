@@ -72,6 +72,7 @@ def main(argv: list[str] | None = None) -> int:
         cfg = dp.Config(distro=t["distro"], release=t["release"], arch=t["arch"], budget=a.budget,
                         state_dir=a.root / "state" / name, output=out, workers=a.workers,
                         manifest=a.root / "manifests" / f"{name}.json", archive=bool(t.get("archive")),
+                        feeds=tuple(t["feeds"]) if "feeds" in t else None,
                         target=t.get("target", ""))
         log(f"{name}: start")
         t0 = time.time()

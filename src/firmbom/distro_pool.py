@@ -49,6 +49,9 @@ MIRRORS = {
     "ubuntu": {"base": "https://archive.ubuntu.com/ubuntu", "ports": "https://ports.ubuntu.com/ubuntu-ports"},
     "alpine": {"base": "https://dl-cdn.alpinelinux.org/alpine"},
     "openwrt": {"base": "https://downloads.openwrt.org"},
+    # Raspbian asks bulk users not to lean on its origin: a listed mirror, read over HTTPS
+    "raspbian": {"base": "https://mirror.init7.net/raspbian/raspbian"},
+    "entware": {"base": "https://bin.entware.net"},
 }
 # releases that have left the mirrors: Debian's archive and Ubuntu's old-releases keep every suite and pocket
 ARCHIVE_MIRRORS = {
@@ -61,8 +64,11 @@ OPENWRT_HOSTS = ("https://downloads.openwrt.org", "https://mirror-03.infra.openw
 SUFFIX = {"deb": ".deb", "opkg": ".ipk", "apk": ".apk"}
 # popcon.ubuntu.com/by_inst(.gz) answers with an 8-byte stub ("Thanks!"): Ubuntu names are ranked by Debian's
 # by_inst, which names the same packages and is as independent of any image (recorded in the manifest)
-POPCON = {"debian": "https://popcon.debian.org/by_inst.gz", "ubuntu": "https://popcon.debian.org/by_inst.gz"}
-COMPONENTS = {"debian": ("main",), "ubuntu": ("main", "universe")}
+POPCON = {"debian": "https://popcon.debian.org/by_inst.gz", "ubuntu": "https://popcon.debian.org/by_inst.gz",
+          "raspbian": "https://popcon.debian.org/by_inst.gz"}
+COMPONENTS = {"debian": ("main",), "ubuntu": ("main", "universe"), "raspbian": ("main", "contrib", "non-free", "rpi")}
+# distributions that publish one suite per release (no updates or security pockets)
+SINGLE_POCKET = frozenset({"raspbian"})
 POCKETS = ("base", "updates", "security")
 PRIORITY_RANK = {"required": 0, "important": 1, "standard": 2, "optional": 3, "extra": 4}
 # the release's os-release VERSION_ID (what an image states): a pack's "distribution" carries it (K5)
@@ -243,6 +249,7 @@ class Config:
     manifest: Path | None = None
     archive: bool = False             # Debian/Ubuntu: read from the archive mirrors (end-of-life releases)
     target: str = ""                  # OpenWrt: "<target>/<subtarget>" for the kernel module feed (kmods)
+    feeds: tuple[str, ...] | None = None  # OpenWrt: the package feeds read (None: all; (): the target's feed only)
     history_names: int = 0           # >0: also index the published builds (Launchpad) of this many top names
 
 
@@ -271,6 +278,8 @@ def pocket_source(distro: str, release: str, pocket: str, arch: str, archive: bo
     if distro == "ubuntu":
         root = mirrors["ubuntu"]["base"] if arch in ("amd64", "i386") else mirrors["ubuntu"]["ports"]
         return root, release if pocket == "base" else f"{release}-{pocket}"
+    if distro == "raspbian":
+        return MIRRORS["raspbian"]["base"], release
     raise ValueError(f"unknown distribution {distro!r}")
 
 
@@ -447,7 +456,10 @@ def _load_openwrt(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str]
     "mips_24kc"): every feed's Packages index, and the target's kernel modules when ``cfg.target`` is given.
     Each .ipk is checked against the index's SHA256sum. The index's usign signature is not checked here."""
     idx = cfg.state_dir / "indexes"
-    rel_paths = [(f, f"releases/{cfg.release}/packages/{cfg.arch}/{f}") for f in OPENWRT_FEEDS]
+    # (a release branch's package feeds roll: every point release serves the same ones, so a point release adds
+    # only its target's feed, which is frozen per release)
+    feeds = OPENWRT_FEEDS if cfg.feeds is None else cfg.feeds
+    rel_paths = [(f, f"releases/{cfg.release}/packages/{cfg.arch}/{f}") for f in feeds]
     if cfg.target:
         rel_paths.append(("kmods", f"releases/{cfg.release}/targets/{cfg.target}/packages"))
     items: list[Item] = []
@@ -469,36 +481,74 @@ def _load_openwrt(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str]
             report.problems.append(f"openwrt {cfg.release} {feed}: index not usable: {'; '.join(errors)}")
             log(f"ERROR openwrt {cfg.release} {feed}: {errors[-1] if errors else 'no host'}")
             continue
-        recs = []
-        with gzip.open(dest, "rt", encoding="utf-8", errors="replace") as f:
-            rec: dict[str, str] = {}
-            for line in f:
-                line = line.rstrip("\r\n")
-                if not line:
-                    if rec:
-                        recs.append(rec)
-                    rec = {}
-                    continue
-                if line[0] in " \t":
-                    continue
-                k, _, v = line.partition(":")
-                rec.setdefault(k, v.strip())
-            if rec:
-                recs.append(rec)
-        for r in recs:
-            sha = r.get("SHA256sum", "")
-            if not (r.get("Package") and r.get("Filename") and _SHA256.fullmatch(sha) and r.get("Size", "").isdigit()):
-                continue
-            if r.get("Architecture") != cfg.arch:
-                continue  # "all" packages hold no code for an architecture
-            src = (r.get("Source") or "").rstrip("/").rsplit("/", 1)[-1]
-            items.append(Item(
-                name=r["Package"], version=r.get("Version", ""), arch=cfg.arch, namespace="openwrt", pocket=feed,
-                url=f"{root}/{r['Filename']}", sha256=sha, size=int(r["Size"]), priority="",
-                source=src if src and src != r["Package"] else "", source_version=r.get("Version", ""),
-                suite=f"{cfg.release}/{feed}", ptype="opkg", depends=_dep_names(r.get("Depends", ""))))
+        items.extend(_opkg_items(_opkg_records(dest), cfg.arch, "openwrt", feed, root, f"{cfg.release}/{feed}"))
         _unlink(dest)
     return items
+
+
+def _opkg_records(path: Path) -> list[dict[str, str]]:
+    """The paragraphs of an opkg Packages.gz index (first value of each field; continuation lines skipped)."""
+    recs = []
+    with gzip.open(path, "rt", encoding="utf-8", errors="replace") as f:
+        rec: dict[str, str] = {}
+        for line in f:
+            line = line.rstrip("\r\n")
+            if not line:
+                if rec:
+                    recs.append(rec)
+                rec = {}
+                continue
+            if line[0] in " \t":
+                continue
+            k, _, v = line.partition(":")
+            rec.setdefault(k, v.strip())
+        if rec:
+            recs.append(rec)
+    return recs
+
+
+def _opkg_items(recs: list[dict[str, str]], arch: str, namespace: str, feed: str, root: str, suite: str) -> list[Item]:
+    out = []
+    for r in recs:
+        sha = r.get("SHA256sum", "")
+        if not (r.get("Package") and r.get("Filename") and _SHA256.fullmatch(sha) and r.get("Size", "").isdigit()):
+            continue
+        if r.get("Architecture") != arch:
+            continue  # "all" packages hold no code for an architecture
+        src = (r.get("Source") or "").rstrip("/").rsplit("/", 1)[-1]
+        out.append(Item(
+            name=r["Package"], version=r.get("Version", ""), arch=arch, namespace=namespace, pocket=feed,
+            url=f"{root}/{r['Filename']}", sha256=sha, size=int(r["Size"]), priority="",
+            source=src if src and src != r["Package"] else "", source_version=r.get("Version", ""),
+            suite=suite, ptype="opkg", depends=_dep_names(r.get("Depends", ""))))
+    return out
+
+
+def _load_entware(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str], None]) -> list[Item]:
+    """Items of an Entware architecture feed (``cfg.arch`` the feed directory such as "mipselsf-k3.4"; Entware has
+    one rolling feed per architecture, so ``cfg.release`` only names the pack). Each .ipk is checked against the
+    index's SHA256sum, as for OpenWrt; the index itself is not signed."""
+    idx = cfg.state_dir / "indexes"
+    root = f"{MIRRORS['entware']['base']}/{cfg.arch}"
+    dest = idx / f"entware.{cfg.arch}.Packages.gz"
+    try:
+        fetch(f"{root}/Packages.gz", dest)
+    except FetchError as e:
+        report.problems.append(f"entware {cfg.arch}: index not usable: {e}")
+        log(f"ERROR entware {cfg.arch}: {e}")
+        return []
+    recs = _opkg_records(dest)
+    _unlink(dest)
+    # Entware's index names the package architecture as the feed's (mipsel-3.4 for mipselsf-k3.4): take the one
+    # most of the index states, so "all" packages still drop out
+    arches: dict[str, int] = {}
+    for r in recs:
+        if r.get("Architecture") and r["Architecture"] != "all":
+            arches[r["Architecture"]] = arches.get(r["Architecture"], 0) + 1
+    arch = max(sorted(arches), key=lambda a: arches[a]) if arches else cfg.arch
+    from dataclasses import replace
+    return [replace(it, arch=cfg.arch) for it in _opkg_items(recs, arch, "entware", "entware", root,
+                                                               f"entware/{cfg.arch}")]
 
 
 def load_indexes(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str], None]) -> list[Item]:
@@ -508,8 +558,10 @@ def load_indexes(cfg: Config, fetch: Fetch, report: Report, log: Callable[[str],
         return _load_alpine(cfg, fetch, report, log)
     if cfg.distro == "openwrt":
         return _load_openwrt(cfg, fetch, report, log)
+    if cfg.distro == "entware":
+        return _load_entware(cfg, fetch, report, log)
     items: list[Item] = []
-    for pocket in cfg.pockets:
+    for pocket in (("base",) if cfg.distro in SINGLE_POCKET else cfg.pockets):
         root, suite = pocket_source(cfg.distro, cfg.release, pocket, cfg.arch, cfg.archive)
         local = suite.replace("/", "_")  # ("stretch/updates": one file name, not a directory)
         rel_path = idx / f"{local}.InRelease"
@@ -760,6 +812,9 @@ TRUST = {
               "not checked.",
     "alpine": "APKINDEX C: (SHA-1 of the control segment) and size = .apk. APKINDEX RSA signature not checked.",
     "openwrt": "Packages SHA256sum and size = .ipk. Packages usign signature not checked.",
+    "raspbian": "InRelease clear-signed body = Release; Release SHA256 = index; index SHA256 = .deb. Read from a "
+                "listed mirror; OpenPGP signature not checked.",
+    "entware": "Packages SHA256sum and size = .ipk. The index is not signed.",
 }
 
 
