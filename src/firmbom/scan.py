@@ -300,6 +300,22 @@ def _record_pack_rows(cands, view, build_id_of: dict[str, str], hits: dict[str, 
             c.properties["firmbom:kb_pack"] = ", ".join(sorted(labels))
 
 
+def _reconcile_known(claims, others, view, pack_info: dict[str, Any]) -> list:
+    """The known-file claims that remain beside the image's own package databases and detectors (the four rules of
+    ``known_files.reconcile_claims``); what was dropped or folded is counted in ``pack_info["claims"]``."""
+    from .known_files import NATIVE_FORMATS, image_ecosystems, reconcile_claims
+    if not claims:
+        return claims
+    others = [c for c in others if not c.properties.get("firmbom:identity_basis") == "known-file hash"]
+    kept, log = reconcile_claims(
+        claims, others, ecosystems=image_ecosystems(view, others),
+        native={n.path for n in view.leaf_files() if n.fmt in NATIVE_FORMATS},
+        symlinks={n.path for n in view.tree.nodes if n.kind == "symlink"})
+    if log:
+        pack_info["claims"] = {"kept": len(kept), **{rule: len(v) for rule, v in sorted(log.items())}}
+    return kept
+
+
 def scan(input_path: Path, workdir: Path, *args, yara_rules: list[Path] | None = None, **kw) -> ScanResult:
     """Scan an image (see ``_scan``). ``yara_rules``: YARA rule files or directories run beside the bundled rules
     and the store's ``yara`` packs (unless ``no_packs``); the rule files used are recorded in ``info.packs``."""
@@ -446,6 +462,7 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
                 known_c.extend(known_candidates(leaves[image], known_files, links_by[image], bids, arch_of=arch_of))
         if known_packs and pack_hits:
             _record_pack_rows(known_c, view, pack_bids, pack_hits)
+        known_c = _reconcile_known(known_c, cands, view, pack_info)
         cands.extend(known_c)
     if debuginfod:
         from .debuginfod import candidates as debuginfod_candidates

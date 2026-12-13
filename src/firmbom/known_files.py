@@ -1084,3 +1084,138 @@ def _key_evidence(n, key: tuple[str, str]) -> Evidence:
     else:
         quote = f"symlink {value}"
     return Evidence("known-file", _KEY_TEXT[kind], n.path, quote, 0.9 if kind != "link" else 0.7)
+
+
+# --- what a known-file claim may add to what the scan already knows ---------------------------------------------
+# A hash match says "these bytes are in package P of some distribution". Beside what the image itself states that is
+# a weaker thing: the image's own package database says which package owns a file and at which release, its
+# os-release says the distribution, and a name already identified is not a second component. ``reconcile_claims``
+# applies those four rules to the candidates ``candidates`` returned, before composition.
+NATIVE_FORMATS = CODE_FORMATS - {"script"}   # programs and libraries (not interpreted code)
+# files that projects bundle by copy (a jQuery plugin ships inside dozens of packages): one or two of them are no
+# evidence of the package that happens to be in the database
+WEB_ASSET_SUFFIXES = (".js", ".mjs", ".css", ".map", ".html", ".htm", ".json", ".svg")
+MIN_ASSET_FILES = 3       # a claim made only of web assets (no program, library or symlink) needs at least this many
+# the package ecosystem (purl type) a distribution's os-release ID (or ID_LIKE) belongs to
+ECOSYSTEM_OF_ID = {
+    **dict.fromkeys(("debian", "ubuntu", "raspbian", "kali", "linuxmint", "devuan", "pop", "neon", "deepin"), "deb"),
+    **dict.fromkeys(("alpine", "postmarketos", "wolfi", "chimera"), "apk"),
+    **dict.fromkeys(("fedora", "rhel", "centos", "rocky", "almalinux", "ol", "amzn", "opensuse", "opensuse-leap",
+                     "opensuse-tumbleweed", "sles", "suse", "mageia", "photon", "azurelinux", "mariner"), "rpm"),
+    **dict.fromkeys(("arch", "archarm", "manjaro", "endeavouros", "cachyos"), "alpm"),
+    "openwrt": "opkg", "gentoo": "ebuild",
+}
+# files whose presence states the ecosystem when there is no os-release
+ECOSYSTEM_FILES = (("/etc/debian_version", "deb"), ("/etc/alpine-release", "apk"), ("/etc/openwrt_release", "opkg"),
+                   ("/etc/arch-release", "alpm"), ("/etc/redhat-release", "rpm"), ("/etc/gentoo-release", "ebuild"))
+
+
+def image_ecosystems(view, others: Iterable[Candidate]) -> set[str]:
+    """The package ecosystems (purl types) the image itself shows: those of the package databases found in it and
+    those its os-release (ID, ID_LIKE) or release files name. Empty when the image shows none."""
+    from .analyze.detectors._util import SMALL_LIMIT, detection_roots, is_file, parse_kv, read_text
+    out = {c.purl_type for c in others if c.purl_type and _from_package_db(c)}
+    for root in detection_roots(view):
+        for path in ("/etc/os-release", "/usr/lib/os-release"):
+            text = read_text(root, path, SMALL_LIMIT)
+            if text is None:
+                continue
+            kv = parse_kv(text)
+            for ident in [(kv.get("ID") or ""), *(kv.get("ID_LIKE") or "").split()]:
+                eco = ECOSYSTEM_OF_ID.get(ident.strip().lower())
+                if eco:
+                    out.add(eco)
+            break
+        out.update(eco for path, eco in ECOSYSTEM_FILES if is_file(root, path))
+    return out
+
+
+def _from_package_db(c: Candidate) -> bool:
+    return any(e.method.startswith("package-db") for e in c.evidence)
+
+
+def _norm_name(name: str) -> str:
+    return re.sub(r"[-_.]+", "-", name.lower().strip())
+
+
+def _claim_files_kept(c: Candidate, keep: set[str]) -> None:
+    c.files = [f for f in c.files if f in keep]
+    c.evidence = [e for e in c.evidence if e.location in keep]
+    if c.files and not c.evidence:  # (the evidence listed only the first files)
+        c.evidence = [Evidence("known-file", "file content recorded for this package in the known-file database",
+                               c.files[0], None, 0.9)]
+
+
+def reconcile_claims(claims: list[Candidate], others: Iterable[Candidate], *, ecosystems: set[str],
+                     native: set[str], symlinks: set[str]) -> tuple[list[Candidate], dict[str, list[str]]]:
+    """The known-file ``claims`` that stand beside what the scan already holds (``others``: the package databases'
+    and detectors' candidates). Returns the claims that remain and, per rule, the claims it removed or folded.
+
+    1. Distribution: when the image shows its package ecosystems (``ecosystems``: database, os-release), a claim of
+       another ecosystem (an apk claim on a Debian image) is dropped.
+    2. Ownership: a file a package database of the image lists belongs to the package it lists it for; a claim of
+       another package takes no part in it. A claim left with no file is dropped.
+    3. Named already: a claim for a package name (compared by normalised name, whatever the purl namespace) that the
+       scan already holds is evidence of that component and no component of its own: any claim, for a package a
+       package database lists; a version-less claim with no program or library of its own (a helper script), for
+       a package a detector names with a version. (A claim with a program or library may be a second copy of
+       it, as with two BusyBox binaries: that stays a component for the composer to weigh.) The claim's files and
+       packs are recorded on the component as ``pack-claim`` evidence.
+    4. Weak: a claim made only of web assets (``WEB_ASSET_SUFFIXES``), with no program, library or symlink of its
+       package, and fewer than ``MIN_ASSET_FILES`` of them, is no component: projects bundle such files by copy.
+       Scripts and other code of a package still name it."""
+    others = list(others)
+    owner_of: dict[str, Candidate] = {}
+    for o in others:
+        if o.owns_files and _from_package_db(o):
+            for f in o.files:
+                owner_of.setdefault(f, o)
+    named: dict[str, list[Candidate]] = {}
+    for o in others:
+        if o.version or _from_package_db(o):
+            named.setdefault(_norm_name(o.name), []).append(o)
+    log: dict[str, list[str]] = {}
+
+    def note(rule: str, c: Candidate) -> None:
+        log.setdefault(rule, []).append(f"{c.purl_type}/{c.name}")
+
+    def fold(owner: Candidate, c: Candidate, files: list[str]) -> None:
+        packs = c.properties.get("firmbom:kb_pack", "")
+        owner.evidence.append(Evidence(
+            "pack-claim", f"{len(files)} file(s) also match known-file records of {c.name}"
+                          + (f" ({packs})" if packs else ""), files[0] if files else None, None, 0.3))
+        if packs:
+            have = [p for p in owner.properties.get("firmbom:kb_pack", "").split(", ") if p]
+            owner.properties["firmbom:kb_pack"] = ", ".join(sorted({*have, *packs.split(", ")}))
+
+    kept: list[Candidate] = []
+    for c in claims:
+        if ecosystems and c.purl_type not in ecosystems:
+            note("another-distribution", c)
+            continue
+        norm = _norm_name(c.name)
+        # 2: files a package database assigns
+        mine = [f for f in c.files if f not in owner_of or _norm_name(owner_of[f].name) == norm]
+        same_owner = [f for f in c.files if f in owner_of and _norm_name(owner_of[f].name) == norm]
+        if same_owner:
+            fold(owner_of[same_owner[0]], c, same_owner)
+        if len(mine) < len(c.files) or same_owner:
+            _claim_files_kept(c, set(mine) - set(same_owner))
+        if not c.files:
+            note("named-already" if same_owner else "owned-by-other-package", c)
+            continue
+        # 3: a name the scan already holds
+        has_program = any(f in native for f in c.files)
+        owners = [o for o in named.get(norm, ()) if o.purl_type in (c.purl_type, "generic", None)
+                  and (_from_package_db(o) or (not c.version and not has_program))]
+        if owners:
+            fold(owners[0], c, c.files)
+            note("named-already", c)
+            continue
+        # 4: only web assets, and few: bundled copies say nothing about the package
+        if not has_program and not any(f in symlinks for f in c.files) and len(c.files) < MIN_ASSET_FILES \
+                and all(f.lower().endswith(WEB_ASSET_SUFFIXES) for f in c.files):
+            note("weak", c)
+            continue
+        kept.append(c)
+    return kept, log
