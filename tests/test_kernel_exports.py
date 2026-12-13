@@ -229,7 +229,8 @@ def _db(tmp_path: Path):
                                  item("CVE-2099-2002", ["lib/core.c"]),
                                  item("CVE-2099-2003", ["drivers/acmebus/pci.c"]),
                                  item("CVE-2099-2004", ["include/linux/acme.h"]),
-                                 item("CVE-2099-2005", ["lib/acmezip.c"])]}, f)
+                                 item("CVE-2099-2005", ["lib/acmezip.c"]),
+                                 item("CVE-2099-2006", ["lib/acmezip.c", "include/linux/acmezip.h"])]}, f)
     db = tmp_path / "v.sqlite"
     build(db, nvd=[nvd])
     return open_db(db)
@@ -268,6 +269,9 @@ def test_check_end_to_end(tmp_path: Path, monkeypatch):
     # the file rule rules out
     assert st["CVE-2099-2005"]["result"] == "does_not_apply" and st["CVE-2099-2005"]["justification"] == "code_not_present"
     assert st["CVE-2099-2004"]["result"] == "unknown" and "header files only" in st["CVE-2099-2004"]["detail"]
+    # the same absent file, but the fix also changes a shared header: built code may hold the flaw, never ruled out
+    assert st["CVE-2099-2006"]["result"] == "unknown" and "shared headers" in st["CVE-2099-2006"]["detail"]
+    assert ["hint", "shared-header"] in st["CVE-2099-2006"]["evidence"]
     assert r["summary"]["applicability"]["ruled_out"] == {"kernel-exports": 1} and r["summary"]["not_affected"] == 1
     # the default mode does not run it
     assert all(v is None for v in run(_facts(BASE), "config")[0].values())
