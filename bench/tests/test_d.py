@@ -22,6 +22,19 @@ def test_esp_idf_component_prefixes_are_dropped():
     assert canonical("component-") == "component"  # nothing after the prefix: not stripped to nothing
 
 
+def test_tlsf_is_idf_heap_submodule():
+    assert canonical("tlsf") == canonical("submodule-heap-tlsf") == "heap-tlsf"
+
+
+def test_application_component_is_the_sample_app_not_a_module():
+    from bench.scorers.D import _usable
+    comps = [{"name": "spiffs", "version": "1", "type": "application"},
+             {"name": "spiffs", "version": "5.4.5", "type": "library"},
+             {"name": "wpa_supplicant", "version": "", "type": "application"}]
+    assert _usable({"neutral": [], "example": "examples/storage/spiffs"}, comps) == comps[1:]
+    assert _usable({"neutral": []}, comps) == comps  # no example recorded: nothing dropped by name
+
+
 def test_toolchain_runtime_is_neutral():
     assert is_toolchain("newlib")
     assert is_toolchain("libgcc")
