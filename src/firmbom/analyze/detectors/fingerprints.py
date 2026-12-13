@@ -517,12 +517,13 @@ def _identify_all(pack, feats: dict[int, str]) -> list[tuple]:
     return out
 
 
-_BARE_VERSION = re.compile(r"^v?(\d+(?:\.\d+){1,3})(?:\s+\(?\d{4}-\d{2}-\d{2}\)?)?$")
+_BARE_VERSION = re.compile(r"^v?(\d+(?:\.\d+){1,3})(?:-stable)?(?:\s+\(?\d{4}-\d{2}-\d{2}\)?)?$")
 
 
 def bare_versions(strings) -> dict[str, str]:
     """Version numbers that stand alone as a whole string literal (``"1.19.1"``, ``"10.42 2022-12-11"``): what a
-    library's version function returns. {version: the literal}."""
+    library's version function returns. {version: the literal}. A stable-series mark names the release itself
+    (libevent's event_get_version() "2.1.10-stable" is release 2.1.10)."""
     out: dict[str, str] = {}
     for _off, text in strings:
         t = text.strip()
@@ -601,6 +602,18 @@ def _version_from_literals(p: _Project, versions: list[str], bare: dict[str, str
     return None, ""
 
 
+def _literal_near(p: _Project, version: str, versions: list[str], basis: str) -> bool:
+    """The release a literal stated (``_version_from_literals``) agrees with the features: one of the releases they
+    allow, or a release whose major.minor line has no pack line between it and theirs."""
+    if basis == "fingerprint-and-version-string":
+        return True
+    line = _line_key(version)
+    if line is None:
+        return False
+    lines = {_line_key(r.version) for r in p.releases} - {None}
+    return _near_survivors(line, lines, versions)
+
+
 def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str], found,
                bare: dict[str, str] | None = None, strings=None) -> Candidate:
     p, score, margin, total, versions, matched, unique = found
@@ -650,6 +663,11 @@ def _candidate(pack: Pack, node_paths: list[str], rep: str, feats: dict[int, str
         props["firmbom:fingerprint_shared"] = "true"  # a sibling family's strings only: a lead (tiers.py)
     if versions:
         props["firmbom:possible_versions"] = ",".join(versions)
+    if version is not None and _literal_near(p, version, versions, basis):
+        # the literal is a release the features allow or lies on a line next to theirs: a reading that agrees with
+        # the features (compose keeps a weak resemblance that has one: a static xz 5.2.10 states "5.2.10" beside
+        # features of xz's 5.2 builds), unlike zlib's "1.2.8" beside libssh2 features that allow only 1.10.0
+        props["firmbom:fingerprint_literal_near"] = "true"
     if p.family:
         props["firmbom:fingerprint_family"] = p.family
     if version is None and len(versions) == 1 and p.complete and not bare:

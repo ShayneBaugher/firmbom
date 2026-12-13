@@ -743,7 +743,8 @@ EXACT_BASES = frozenset({"known-file hash", "build-id (debuginfod)"})
 # Properties a fingerprint sighting states about its own evidence; recounted when that evidence changes.
 FINGERPRINT_PROPS = ("firmbom:fingerprint", "firmbom:fingerprint_score", "firmbom:fingerprint_margin",
                      "firmbom:fingerprint_matched", "firmbom:fingerprint_unique", "firmbom:fingerprint_shared",
-                     "firmbom:possible_versions", "firmbom:fingerprint_version", "firmbom:fingerprint_family")
+                     "firmbom:possible_versions", "firmbom:fingerprint_version", "firmbom:fingerprint_family",
+                     "firmbom:fingerprint_literal_near")
 
 
 def _is_exact(comp: "_Comp") -> bool:
@@ -785,6 +786,23 @@ WEAK_FINGERPRINT = 0.15
 # Below this a fingerprint is a partial resemblance: it yields a file that a package record of another project
 # names exactly (the package database is the better reading of what that file is).
 PARTIAL_FINGERPRINT = 0.3
+# The version bases of a release read from the fingerprinted file's own version literal (fingerprints.
+# _version_from_literals): one of the releases the features allow, a release of the project the pack knows, a release
+# on one of its lines next to what the features allow. The first and last tie the literal to the features' releases.
+_LITERAL_BASES = ("fingerprint-and-version-string", "fingerprint-project-and-version-string",
+                  "fingerprint-project-line-and-version-string")
+
+
+def _static_copy(c) -> bool:
+    """A fingerprint that covers most of its project (PARTIAL_FINGERPRINT) with features mostly its own: an embedded
+    copy of the project, not a resemblance through code it shares with another one."""
+    p = c.properties
+    try:
+        score = float(p.get("firmbom:fingerprint_score", ""))
+        matched, unique = int(p.get("firmbom:fingerprint_matched", "")), int(p.get("firmbom:fingerprint_unique", ""))
+    except ValueError:
+        return False
+    return score >= PARTIAL_FINGERPRINT and matched > 0 and unique >= 0.5 * matched
 
 
 def _evidence_file(e: Evidence) -> str:
@@ -1385,8 +1403,14 @@ class Composer:
                 weak = float(g.properties.get("firmbom:fingerprint_score", "1")) < WEAK_FINGERPRINT
             except ValueError:
                 weak = False
-            # a release the binary states and the features allow is a second reading: not a weak resemblance
-            stated = g.properties.get("firmbom:version_basis", "").startswith("fingerprint-and-version-string")
+            # a release the binary states, which the features allow or which lies on a release line next to theirs,
+            # is a second reading: not a weak resemblance (a static xz 5.4.6 in a program covers 0.07 of the pack's
+            # xz builds and states "5.4.6" on xz's 5.4 line). A literal that is merely some release of the project,
+            # however far from what the features allow, is not: OpenSSH's sshd resembles libssh2 (0.09, the SSH
+            # protocol's names) and carries zlib's ZLIB_VERSION "1.2.8", a libssh2 release too
+            basis = g.properties.get("firmbom:version_basis", "")
+            stated = basis.startswith("fingerprint-and-version-string") or (
+                g.properties.get("firmbom:fingerprint_literal_near") == "true" and basis.startswith(_LITERAL_BASES))
             weak = weak and not stated
             # a partial resemblance (libksba's ASN.1 code read as a fifth of libtasn1) or a sibling family's strings
             # only: no claim on a file a package record names exactly. A static copy covers most of its project.
@@ -1430,11 +1454,14 @@ class Composer:
                 for h in identified:
                     if h is g:
                         continue
-                    if (names_match(g.name, h) or _same_upstream(g, h)) and (
+                    sig = db.signatures.get(h.group_key[4:]) if h.group_key.startswith("sig:") else None
+                    # (a project's later name: mbed TLS features in a file stating "PolarSSL 1.2.3")
+                    renamed = sig is not None and h.version is not None and any(
+                        names_match(n, g) for n in sig.renamed_to)
+                    if (names_match(g.name, h) or _same_upstream(g, h) or renamed) and (
                             f in h.files or any(_evidence_file(e) == f for e in h.evidence)):
                         give_up.add(f)
                         break
-                    sig = db.signatures.get(h.group_key[4:]) if h.group_key.startswith("sig:") else None
                     if sig is not None and sig.members and not names_match(g.name, h) \
                             and self._is_member_file(sig, f) and named:
                         give_up.add(f)
@@ -1629,7 +1656,7 @@ class Composer:
             paths = sorted({_evidence_file(ev) for ev in fp})
             cands = fingerprints.reidentify(self.view, self.facts, paths, g.name)
             best = min(cands, key=lambda c: (-len(c.files), c.version or "")) if cands else None
-            if g.properties.get("firmbom:version_basis", "").startswith("fingerprint-and-version-string"):
+            if g.properties.get("firmbom:version_basis", "").startswith(_LITERAL_BASES):
                 g.version = best.version if best else None  # the release rested on the removed evidence
             for k in FINGERPRINT_PROPS:
                 g.properties.pop(k, None)
@@ -2872,13 +2899,17 @@ class Composer:
             if not taken:
                 continue
             # the file is the other project's: the features shared with it (nghttp3's code beside nghttp2's,
-            # libnftables beside libnftnl) named the wrong project there, and the literal was that project's
+            # libnftables beside libnftnl) named the wrong project there, and the literal was that project's.
+            # A static copy is not: most of the project's features, mostly its own, name it whatever release
+            # number the file also holds (ASUS bin/booster: protobuf-c at 0.53 with 24 features of its own, beside
+            # PolarSSL's version string "1.2.3"); only the release was the other project's.
             other = next(iter(taken.values()))
             c.properties["firmbom:literal_of_other_project"] = (
                 f"{c.version}: the release {other.name} states in {', '.join(sorted(taken))}")
             c.properties["firmbom:version_basis"] = "fingerprint (literal belongs to another project)"
             c.version = None
-            c.files = [f for f in c.files if f not in taken]
+            if not _static_copy(c):
+                c.files = [f for f in c.files if f not in taken]
             if not c.files:
                 withdrawn.append(c)
         return withdrawn
