@@ -503,16 +503,19 @@ class Extractor:
     def _appended_archive(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> bool:
         """An archive appended to an executable (PyInstaller one-file apps): its members become children,
         while the executable itself stays a leaf (it is the application's own binary)."""
-        try:
-            h = by_name("pyinstaller")
-        except KeyError:
-            return False
-        try:
-            with open(path, "rb") as f:
-                m = h.probe(f, 0, node.size)
-        except Exception:  # noqa: BLE001 - a malformed tail must not stop the executable's own processing
-            log.debug("appended-archive probe failed for %s", node.path, exc_info=True)
-            return False
+        m = None
+        # PyInstaller first, then the handlers that declare ``appended`` (installer and self-extractor formats
+        # that sit in the executable's overlay), strongest first
+        hosts = [h for h in self._handlers if h.name == "pyinstaller" or getattr(h, "appended", False)]
+        for h in sorted(hosts, key=lambda h: (h.name != "pyinstaller", -h.priority)):
+            try:
+                with open(path, "rb") as f:
+                    m = h.probe(f, 0, node.size)
+            except Exception:  # noqa: BLE001 - a malformed tail must not stop the executable's own processing
+                log.debug("appended-archive probe failed for %s", node.path, exc_info=True)
+                m = None
+            if m is not None:
+                break
         if m is None:
             return False
         fmt = node.fmt
