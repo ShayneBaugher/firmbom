@@ -565,8 +565,11 @@ def _apply(composer: Any, comps: list[Any], stats: Counter) -> None:
         versions = {f[2] for f in found}
         if c.version:
             # a version read elsewhere (a release beside the program's name in its strings: shadow's chage) that the
-            # files' RPM build states too is confirmed by it
-            if versions == {c.version} and not any(e.method == "elf:debuglink" for e in c.evidence):
+            # files' RPM build states too is confirmed by it -- for a component a known project's member list names
+            # (the debug link names a file and its build, not a project: gcc-ar, passwd and vipw named by their own
+            # file names stay as they were)
+            named = c.properties.get("firmbom:grouping") == "project" and c.properties.get("firmbom:signature")
+            if named and versions == {c.version} and not any(e.method == "elf:debuglink" for e in c.evidence):
                 for n, link, *_ in found[:3]:
                     c.evidence.append(Evidence("elf:debuglink", f"RPM build's debug file name states version "
                                                f"{c.version}", location=n.path, quote=link, confidence=0.8))
