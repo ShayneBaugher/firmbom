@@ -56,3 +56,41 @@ Truth changes only with evidence from the binary, never because a scan said so (
 The assessor and the author of the firmbom changes are the same agent, so the scores measure agreement with a
 careful assessment, not an independent audit; the truth was written before the first scan and each later change
 is logged.
+
+## Results
+
+Scored on the truth as it stands (truth rows added after the first scan are listed in `ADJUDICATION.md`; "before"
+is the code at the start of this round, re-scored on that truth). Recall counts third-party rows firmbom names;
+"ver" is the share of its matched components with a release whose release is exact; FP is false identities.
+
+| app | before | after |
+|---|---|---|
+| aegis | 78/85 (92%), ver 91%, FP 1 | 85/85 (100%), ver 100%, FP 0 |
+| altstore | 60/63 (95%), ver 98%, FP 0 | 63/63 (100%), ver 100%, FP 0 |
+| delta | 2/20 (10%), ver 100%, FP 1 | 20/20 (100%), ver 100%, FP 0 |
+| jitsi | 79/83 (95%), ver 100%, FP 3 | 83/83 (100%), ver 100%, FP 1 |
+| livecontainer | 95/101 (94%), ver 97%, FP 4 | 101/101 (100%), ver 100%, FP 0 |
+| openvpn | 65/69 (94%), ver 98%, FP 2 | 67/69 (97%), ver 100%, FP 0 |
+| saber | 90/232 (39%), ver 99%, FP 1 (the original code crashed: see below) | 232/232 (100%), ver 100%, FP 0 |
+| sidestore | 73/85 (86%), ver 99%, FP 0 | 85/85 (100%), ver 100%, FP 0 |
+| tusky | 107/112 (96%), ver 100%, FP 2 | 112/112 (100%), ver 100%, FP 0 |
+| **total** | **649/850, 14 version errors, 14 false identities** | **848/850, 1 version error, 1 false identity** |
+
+Left over: `asio` and `openvpn3` in OpenVPN's `libovpn3.so` (their C++ symbols are in the file but neither in the dynamic symbol table nor
+reached by the string markers); `lz4` in Jitsi (a "likely" tier sighting from partial code
+matching, with no `LZ4_` string or symbol in the file); `libjpeg` 6b in Saber (the JPEG API version string
+that libjpeg-turbo keeps; the truth gives no release because the binary states none).
+
+Saber's first scan did not finish: `compose._drop_other_projects_literals` raised `AttributeError` on a literal
+that an earlier step had already withdrawn (fixed in this round); the "before" row is the scan with that one fix.
+
+The truth was written, and the firmbom changes made, by the same agent: the scores show agreement with a careful
+assessment of nine apps, not a held-out measurement. Every Android APK here is a build F-Droid made, and every
+app is open source; a proprietary or protected (FairPlay, DexGuard, Hermes bytecode) app would show other gaps.
+
+## Not covered
+
+- Xamarin / .NET MAUI (`assemblies.blob`) and React Native npm package names: no sample had them (the Jitsi bundle
+  is plain Metro JavaScript and names no packages).
+- Compact DEX in vdex/OAT is recognised and reported as unread (`extract/handlers/cdex_unread.py`), not decoded.
+- A real vdex/OAT with compact dex was not available, so that handler is tested on synthetic headers only.
