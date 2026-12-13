@@ -514,7 +514,8 @@ class Extractor:
         while the executable itself stays a leaf (it is the application's own binary)."""
         m = None
         # PyInstaller first, then the handlers that declare ``appended`` (installer and self-extractor formats
-        # that sit in the executable's overlay, an IOS loader ELF's zip of the real image), strongest first
+        # that sit in the executable's overlay, an IOS loader ELF's zip of the real image, a UPX-packed
+        # executable), strongest first
         hosts = [h for h in self._handlers if h.name == "pyinstaller" or getattr(h, "appended", False)]
         for h in sorted(hosts, key=lambda h: (h.name != "pyinstaller", -h.priority)):
             try:

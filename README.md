@@ -28,7 +28,10 @@ virtual tree with file hashes and ownership. Directory scans exclude the work an
 1. **Unpack everything, recursively.** Each format has a handler (identified at offset 0, or *carved* out of
    unknown blobs by magic + strong header validation). Third-party parsers run in an isolated worker process
    with a timeout. Every byte that could not be explained is recorded as a gap, and gaps are scanned too.
-   - Archives and compression: zip/apk/jar, tar, cpio, ar, gzip, zlib, bzip2, xz, lzma, zstd, lz4, lzop.
+   - Archives and compression: zip/apk/jar, tar, cpio, ar, gzip, zlib, bzip2, xz, lzma, zstd, lz4, lzop,
+     RAR (1.5-4.x and RAR5, own pure-Python decoder: LZ + the standard filters, solid and multi-volume sets,
+     SFX; PPMd, RAR 1.x and encrypted entries are reported), Unix compress (.Z), Snappy (framed), LZH/LHA, ARJ;
+     Pack200, UPX-packed executables and dump(8) volumes are recognised and reported.
    - Filesystems: squashfs (incl. truncated images), ext2/3/4, EROFS (incl. compressed: LZ4, MicroLZMA, DEFLATE,
      Zstandard; big pclusters, tail packing, fragments), cramfs, romfs, JFFS2, UBI/UBIFS, FAT,
      ISO 9660, YAFFS2, QNX6, QNX IFS (plain, zlib, LZO, UCL), LittleFS v2, 7z, asar, PyInstaller.
