@@ -1,0 +1,256 @@
+{
+ "app": "livecontainer",
+ "sample": "livecontainer/LiveContainer+SideStore.ipa",
+ "kind": "ios-ipa",
+ "source": "https://github.com/LiveContainer/LiveContainer release 3.8.0 (LiveContainer+SideStore.ipa, not FairPlay-encrypted): .gitmodules (OpenSSL = krzyzanowskim/OpenSSL, fishhook, litehook), SideStore/ (the nested SideStore build, 0.6.4). A bundle inside a bundle: Frameworks/SideStoreApp.framework holds its own Frameworks/OpenSSL.framework. Rust crates are read from cargo registry paths in the Mach-O files",
+ "primary": {
+  "name": "com.kdt.livecontainer",
+  "version": "3.8.0",
+  "aliases": [
+   "livecontainer"
+  ],
+  "basis": "Payload/LiveContainer.app/Info.plist CFBundleIdentifier com.kdt.livecontainer, CFBundleShortVersionString 3.8.0"
+ },
+ "generators": [
+  {
+   "type": "rust-crates",
+   "members": "Payload/[^/]+\\.app/(?:[^/.]+|Frameworks/[^/]+\\.framework/[^/.]+|Frameworks/[^/]+\\.framework/Frameworks/[^/]+\\.framework/[^/.]+)$"
+  }
+ ],
+ "extra_vendor": [
+  {
+   "name": "com.kdt.livecontainer.LiveProcess",
+   "version": "1.0",
+   "files": [
+    "Payload/LiveContainer.app/PlugIns/LiveProcess.appex"
+   ],
+   "basis": "PlugIns/LiveProcess.appex/Info.plist (the app's own extension)"
+  },
+  {
+   "name": "com.kdt.livecontainer.LiveWidget",
+   "version": "0.6.4-20260714.406+ddf08f58",
+   "files": [
+    "Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex"
+   ],
+   "basis": "PlugIns/LiveWidgetExtension.appex/Info.plist CFBundleIdentifier com.kdt.livecontainer.LiveWidget"
+  },
+  {
+   "name": "com.kdt.livecontainer.ShareExtension",
+   "version": "3.7.11",
+   "files": [
+    "Payload/LiveContainer.app/PlugIns/ShareExtension.appex"
+   ],
+   "basis": "PlugIns/ShareExtension.appex/Info.plist"
+  },
+  {
+   "name": "com.kdt.livecontainer.LaunchAppExtension",
+   "version": "1.0",
+   "files": [
+    "Payload/LiveContainer.app/PlugIns/LaunchAppExtension.appex"
+   ],
+   "basis": "PlugIns/LaunchAppExtension.appex/Info.plist"
+  },
+  {
+   "name": "LiveContainerShared",
+   "version": "1.0",
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/LiveContainerShared.framework"
+   ],
+   "basis": "Frameworks/LiveContainerShared.framework: the app's own framework"
+  },
+  {
+   "name": "SideStore",
+   "version": "1.0",
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStore.framework"
+   ],
+   "basis": "Frameworks/SideStore.framework (com.kdt.livecontainer.SideStore): the app's own framework"
+  },
+  {
+   "name": "LiveContainerSwiftUI",
+   "version": "1.0",
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/LiveContainerSwiftUI.framework"
+   ],
+   "basis": "Frameworks/LiveContainerSwiftUI.framework: the app's own framework"
+  },
+  {
+   "name": "com.SideStore.SideStore",
+   "version": "0.6.4-20260714.406+ddf08f58",
+   "aliases": [
+    "SideStoreApp",
+    "sidestore"
+   ],
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework"
+   ],
+   "basis": "Frameworks/SideStoreApp.framework/Info.plist CFBundleIdentifier com.SideStore.SideStore: the nested SideStore app, built from the repository's SideStore/ directory"
+  },
+  {
+   "name": "com.SideStore.SideStore.SideBackup",
+   "version": "1.0",
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideBackup.ipa"
+   ],
+   "basis": "SideStoreApp.framework carries the nested app's own helper app SideBackup.ipa"
+  },
+  {
+   "name": "AltStoreCore",
+   "version": "0.6.4-20260714.406+ddf08f58",
+   "aliases": [
+    "com.SideStore.SideStore.AltStoreCore"
+   ],
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Frameworks/AltStoreCore.framework"
+   ],
+   "basis": "SideStoreApp.framework/Frameworks/AltStoreCore.framework (com.SideStore.SideStore.AltStoreCore): the nested SideStore app's own framework"
+  },
+  {
+   "name": "TweakLoader",
+   "version": "1.0.0",
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/TweakLoader.dylib"
+   ],
+   "basis": "Frameworks/TweakLoader.dylib, built from the repository's TweakLoader/ directory"
+  },
+  {
+   "name": "TestJITLess",
+   "version": "1.0.0",
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/TestJITLess.dylib"
+   ],
+   "basis": "Frameworks/TestJITLess.dylib, built from the repository's TestJITLess/ directory"
+  }
+ ],
+ "components": [
+  {
+   "name": "OpenSSL",
+   "version": "3.3.3",
+   "linkage": "framework",
+   "aliases": [
+    "openssl"
+   ],
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/OpenSSL.framework"
+   ],
+   "basis": "Frameworks/OpenSSL.framework/OpenSSL banner 'OpenSSL 3.3.3 11 Feb 2025' (plist 3.3.3001)",
+   "checks": [
+    {
+     "bytes": [
+      "LiveContainer\\.app/Frameworks/OpenSSL\\.framework/OpenSSL$",
+      "OpenSSL 3\\.3\\.3 11 Feb 2025"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "OpenSSL",
+   "version": "3.6.2",
+   "linkage": "framework",
+   "aliases": [
+    "openssl"
+   ],
+   "keep_both": true,
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Frameworks/OpenSSL.framework",
+    "Payload/LiveContainer.app/PlugIns/LiveWidgetExtension.appex/Frameworks/OpenSSL.framework"
+   ],
+   "basis": "SideStoreApp.framework/Frameworks/OpenSSL.framework/OpenSSL and LiveWidgetExtension.appex/Frameworks/OpenSSL.framework/OpenSSL banner 'OpenSSL 3.6.2 7 Apr 2026'",
+   "checks": [
+    {
+     "bytes": [
+      "SideStoreApp\\.framework/Frameworks/OpenSSL\\.framework/OpenSSL$",
+      "OpenSSL 3\\.6\\.2 7 Apr 2026"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CydiaSubstrate",
+   "version": "1.1.3",
+   "linkage": "framework",
+   "aliases": [
+    "ellekit",
+    "libellekit"
+   ],
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/CydiaSubstrate.framework"
+   ],
+   "basis": "Frameworks/CydiaSubstrate.framework/Info.plist CFBundleIdentifier libellekit.dylib, CFBundleShortVersionString 1.1.3 (ElleKit's substrate shim)",
+   "checks": [
+    {
+     "member": "Frameworks/CydiaSubstrate\\.framework/Info\\.plist$"
+    }
+   ]
+  },
+  {
+   "name": "rust-std",
+   "linkage": "static",
+   "version_detectable": false,
+   "aliases": [
+    "rustc",
+    "rust"
+   ],
+   "basis": "SideStoreApp.framework's executable contains /rustc/<commit>/library/ paths (the Rust standard library compiled into minimuxer / idevice crates)",
+   "checks": [
+    {
+     "bytes": [
+      "SideStoreApp\\.framework/SideStore$",
+      "/rustc/[0-9a-f]{40}/library/"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "KeychainAccess",
+   "version_detectable": false,
+   "linkage": "framework",
+   "aliases": [
+    "KeychainAccess_PackageProduct"
+   ],
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Frameworks/KeychainAccess_2B8FF55066FFBF8C_PackageProduct.framework"
+   ],
+   "basis": "SwiftPM package product framework KeychainAccess_2B8FF55066FFBF8C_PackageProduct.framework; its Info.plist version (0.6.4-...) is the SideStore app's CFBundleShortVersionString, not the package's release",
+   "checks": [
+    {
+     "member": "KeychainAccess_2B8FF55066FFBF8C_PackageProduct\\.framework/Info\\.plist$"
+    }
+   ]
+  },
+  {
+   "name": "SemanticVersion",
+   "version_detectable": false,
+   "linkage": "framework",
+   "aliases": [
+    "SemanticVersion_PackageProduct"
+   ],
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Frameworks/SemanticVersion_43D0A5CEBCC91529_PackageProduct.framework"
+   ],
+   "basis": "SwiftPM package product framework SemanticVersion_43D0A5CEBCC91529_PackageProduct.framework; its Info.plist version is the SideStore app's, not the package's release",
+   "checks": [
+    {
+     "member": "SemanticVersion_43D0A5CEBCC91529_PackageProduct\\.framework/Info\\.plist$"
+    }
+   ]
+  },
+  {
+   "name": "ZSign",
+   "version_detectable": false,
+   "linkage": "shared",
+   "aliases": [
+    "zsign"
+   ],
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/ZSign.dylib"
+   ],
+   "basis": "Frameworks/ZSign.dylib built from the repository's vendored ZSign/ directory (zhlynn/zsign); the dylib's 1.0.0 is a build default, not zsign's release",
+   "checks": [
+    {
+     "member": "Frameworks/ZSign\\.dylib$"
+    }
+   ]
+  }
+ ]
+}

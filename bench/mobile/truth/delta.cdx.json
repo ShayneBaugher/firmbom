@@ -1,0 +1,852 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "version": 1,
+ "metadata": {
+  "component": {
+   "type": "file",
+   "name": "Delta_1_5.ipa"
+  },
+  "properties": [
+   {
+    "name": "truth:kind",
+    "value": "ios-ipa"
+   },
+   {
+    "name": "truth:source",
+    "value": "https://github.com/rileytestut/Delta release v1.5 (Delta_1_5.ipa, not FairPlay-encrypted): Podfile.lock and Delta.xcworkspace/xcshareddata/swiftpm/Package.resolved at tag v1.5, .gitmodules (DeltaCore, Roxas, Harmony and the emulator cores). CocoaPods are linked statically into the main executable, so the binary names them only by Objective-C class and Swift module names; their releases are the Podfile.lock's, never stated by the binary"
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "application",
+   "bom-ref": "delta:0:com.rileytestut.Delta",
+   "name": "com.rileytestut.Delta",
+   "purl": "pkg:generic/com.rileytestut.Delta@1.5",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "vendor"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "image"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Payload/Delta.app/Info.plist CFBundleIdentifier com.rileytestut.Delta, CFBundleShortVersionString 1.5, CFBundleVersion 85"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "delta"
+    }
+   ],
+   "version": "1.5"
+  },
+  {
+   "type": "application",
+   "bom-ref": "delta:1:Systems",
+   "name": "Systems",
+   "purl": "pkg:generic/Systems@1.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "vendor"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "image"
+    },
+    {
+     "name": "truth:files",
+     "value": "Payload/Delta.app/Frameworks/Systems.framework"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Frameworks/Systems.framework (com.rileytestut.Delta.Systems): the app's own framework"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:2:Alamofire",
+   "name": "Alamofire",
+   "purl": "pkg:generic/Alamofire@4.7.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock Alamofire (4.7.3) via SwiftyDropbox; Swift module Alamofire in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "4.7.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:3:AppAuth",
+   "name": "AppAuth",
+   "purl": "pkg:generic/AppAuth@1.6.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock AppAuth (1.6.2); OIDAuthState / OIDAuthorizationRequest classes in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "1.6.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:4:DeltaCore",
+   "name": "DeltaCore",
+   "purl": "pkg:generic/DeltaCore@0.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock DeltaCore (0.1); DLTA* classes in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "0.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:5:GTMAppAuth",
+   "name": "GTMAppAuth",
+   "purl": "pkg:generic/GTMAppAuth@1.3.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock GTMAppAuth (1.3.1); GTMAppAuthFetcherAuthorization class in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "1.3.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:6:GTMSessionFetcher",
+   "name": "GTMSessionFetcher",
+   "purl": "pkg:generic/GTMSessionFetcher@1.7.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock GTMSessionFetcher (1.7.2); GTMSessionFetcher* symbols in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "1.7.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:7:GoogleAPIClientForREST",
+   "name": "GoogleAPIClientForREST",
+   "purl": "pkg:generic/GoogleAPIClientForREST@1.3.11",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock GoogleAPIClientForREST (1.3.11); GTLR* classes in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "google-api-objectivec-client-for-rest,gtlr"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "1.3.11"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:8:GoogleSignIn",
+   "name": "GoogleSignIn",
+   "purl": "pkg:generic/GoogleSignIn@5.0.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock GoogleSignIn (5.0.2); GIDSignIn* classes in the executable and GoogleSignIn.bundle"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "google-signin"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "5.0.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:9:Harmony",
+   "name": "Harmony",
+   "purl": "pkg:generic/Harmony@0.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock Harmony (0.1); Swift module Harmony in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "0.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:10:Roxas",
+   "name": "Roxas",
+   "purl": "pkg:generic/Roxas@0.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock Roxas (0.1); RST* classes in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "0.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:11:SDWebImage",
+   "name": "SDWebImage",
+   "purl": "pkg:generic/SDWebImage@3.8.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock SDWebImage (3.8.3); SDWebImage* classes in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "3.8.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:12:SMCalloutView",
+   "name": "SMCalloutView",
+   "purl": "pkg:generic/SMCalloutView@2.1.5",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock SMCalloutView (2.1.5); SMCalloutView* classes in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "2.1.5"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:13:SQLite.swift",
+   "name": "SQLite.swift",
+   "purl": "pkg:generic/SQLite.swift@0.12.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock SQLite.swift (0.12.2); Swift module SQLite (SQLite10Connection ...) in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "SQLite"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "0.12.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:14:SwiftyDropbox",
+   "name": "SwiftyDropbox",
+   "purl": "pkg:generic/SwiftyDropbox@5.0.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock SwiftyDropbox (5.0.0); Swift module SwiftyDropbox in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "5.0.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:15:ZIPFoundation",
+   "name": "ZIPFoundation",
+   "purl": "pkg:generic/ZIPFoundation@0.9.11",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Podfile.lock ZIPFoundation (0.9.11) while Package.resolved pins 0.9.15 (DeltaCore): which one is linked is not recoverable; ZIPFoundation module in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "medium"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    },
+    {
+     "name": "truth:version_alternatives",
+     "value": "0.9.15"
+    }
+   ],
+   "version": "0.9.11"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:16:desmume",
+   "name": "desmume",
+   "purl": "pkg:generic/desmume",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "DSDeltaCore (Podfile.lock 0.1) embeds DeSmuME; 'DeSmuME' / 'desmume' strings in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "DSDeltaCore"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:17:gambatte",
+   "name": "gambatte",
+   "purl": "pkg:generic/gambatte",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "GBCDeltaCore (Podfile.lock 0.1) embeds the Gambatte Game Boy Color emulator; 'gambatte' / 'Gambatte' strings in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "GBCDeltaCore"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:18:genesis-plus-gx",
+   "name": "genesis-plus-gx",
+   "purl": "pkg:generic/genesis-plus-gx",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "GPGXDeltaCore (.gitmodules) embeds Genesis Plus GX; the executable holds the single string 'GPGX' (one marker: reported as present, not required)"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "GPGXDeltaCore,gpgx"
+    },
+    {
+     "name": "truth:detectable",
+     "value": "false"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:19:libpng",
+   "name": "libpng",
+   "purl": "pkg:generic/libpng",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "executable carries libpng error strings ('libpng does not support gamma', 'libpng error'); no release string"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:20:melonds",
+   "name": "melonds",
+   "purl": "pkg:generic/melonds",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "MelonDSDeltaCore (Podfile.lock 0.1) embeds melonDS; 'MelonDS' / 'melonDS' strings in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "MelonDSDeltaCore"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:21:mupen64plus",
+   "name": "mupen64plus",
+   "purl": "pkg:generic/mupen64plus",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "N64DeltaCore (Podfile.lock 0.1) embeds Mupen64Plus; 'mupen64plus' strings in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "N64DeltaCore"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:22:snes9x",
+   "name": "snes9x",
+   "purl": "pkg:generic/snes9x",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Delta_1_5.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "SNESDeltaCore (Podfile.lock 0.1) embeds Snes9x; the executable holds the single string 'Snes9x' (one marker: reported as present, not required)"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "SNESDeltaCore"
+    },
+    {
+     "name": "truth:detectable",
+     "value": "false"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:23:swift_Concurrency",
+   "name": "swift_Concurrency",
+   "purl": "pkg:generic/swift_Concurrency@5.7.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "shared"
+    },
+    {
+     "name": "truth:files",
+     "value": "Payload/Delta.app/Frameworks/libswift_Concurrency.dylib"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Frameworks/libswift_Concurrency.dylib LC_ID_DYLIB current_version 5.7.2 (the Swift toolchain's back-deployed runtime)"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "libswift_Concurrency,swift-concurrency"
+    }
+   ],
+   "version": "5.7.2"
+  }
+ ]
+}

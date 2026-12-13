@@ -83,6 +83,8 @@ MAX_BINARY_COPYRIGHT_FILES = 16
 MAX_BINARY_SCAN = 64 << 20
 MAX_BINARY_STRINGS = 200000
 _ART_OUT = re.compile(r"\.(?:odex|vdex|oat|art)$")
+_ANDROID_ABI = re.compile(r"\.(?:apk|aab|xapk|apks|apex)/(?:[^/]+/)*?lib/(arm64-v8a|armeabi-v7a|armeabi|x86_64|x86|"
+                          r"mips64|mips|riscv64)/[^/]+\.so$")
 _ART_DEX = re.compile(r"^(?P<d>.*)/oat/[^/]+/(?P<x>[^/@]+)\.(?:odex|vdex|art)$")
 _ART_BOOT = re.compile(r"^(?P<d>.*/framework)/(?:[^/]+/)?boot-(?P<x>[^/@]+)\.(?:oat|vdex|art)$")
 _ART_APEX = re.compile(r"/apex@(?P<m>[^@/]+)@[^/]*$")
@@ -2893,7 +2895,8 @@ class Composer:
                 continue
             taken = {f: o for f in c.files for o in by_file.get(f, ())
                      if o is not c and o.group_key != c.group_key and _norm(o.name) != _norm(c.name)
-                     and o.version.strip().lower() == c.version.strip().lower() and not same_project(o, c)}
+                     and o.version and o.version.strip().lower() == c.version.strip().lower()
+                     and not same_project(o, c)}  # (o's literal may itself have been withdrawn above)
             # (the very release string: OpenSSL's "1.0.2a" in dcd is not protobuf-c's literal "1.0.2", though the
             # two agree as a less and a more precise form of one release elsewhere)
             if not taken:
@@ -5630,6 +5633,12 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
                            {k[1] for k in c.embedded_in if k[0] == "file"})
             if names:
                 by_ref[refs[c.key]].properties["firmbom:embedded_in"] = ", ".join(names[:20])
+    # A native library an Android app ships once per ABI (lib/arm64-v8a/libx.so, lib/x86/libx.so) is one
+    # component with all its files; the ABIs it is present for are said once
+    for placed in by_ref.values():
+        abis = sorted({m.group(1) for f in placed.files if (m := _ANDROID_ABI.search(f))})
+        if abis:
+            placed.properties["firmbom:android_abis"] = ",".join(abis)
     # W3 (tiers.py): a library claimed inside a file an exact identity names (a package database entry, a recorded
     # file hash) is a lead unless it is strong, its combined confidence at tiers.CONFIRMED_MIN (94% right on tuning).
     # The host's package does not state what it bundles here: no Built-Using or Static-Built-Using field is read

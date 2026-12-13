@@ -1,0 +1,151 @@
+{
+ "app": "tusky",
+ "sample": "tusky/com.keylesspalace.tusky_145.apk",
+ "kind": "android",
+ "source": "https://codeberg.org/tusky/Tusky tag v33.1 (F-Droid metadata com.keylesspalace.tusky: Repo codeberg.org/tusky/Tusky.git), gradle/libs.versions.toml",
+ "primary": {
+  "name": "com.keylesspalace.tusky",
+  "version": "33.1",
+  "aliases": [
+   "tusky"
+  ],
+  "basis": "AndroidManifest.xml package=com.keylesspalace.tusky versionName=33.1 versionCode=145; F-Droid index 33.1/145"
+ },
+ "meta_inf": true,
+ "components": [
+  {
+   "name": "okhttp",
+   "version": "5.3.2",
+   "group": "com.squareup.okhttp3",
+   "basis": "libs.versions.toml okhttp = 5.3.2; classes.dex strings 'okhttp/5.3.2' and 'OkHttp/5.3.2' (user-agent)"
+  },
+  {
+   "name": "retrofit",
+   "version": "3.0.0",
+   "group": "com.squareup.retrofit2",
+   "version_detectable": false,
+   "basis": "libs.versions.toml retrofit = 3.0.0; classes.dex carries Retrofit's message 'Url must be okhttp3.HttpUrl, String, java.net.URI, or android.net.Uri type.' but no version text (R8-minified)"
+  },
+  {
+   "name": "glide",
+   "version": "5.0.7",
+   "group": "com.github.bumptech.glide",
+   "version_detectable": false,
+   "basis": "libs.versions.toml glide = 5.0.7; classes.dex has com/bumptech/glide/ classes, no version text"
+  },
+  {
+   "name": "coil-compose",
+   "version": "3.3.0",
+   "group": "io.coil-kt.coil3",
+   "detectable": false,
+   "aliases": [
+    "coil"
+   ],
+   "basis": "libs.versions.toml coil = 3.3.0; only coil3/network/ class names, minified; no version text",
+   "note": "present (coil3/network/ in classes.dex) but no component or version can be told from it"
+  },
+  {
+   "name": "conscrypt-android",
+   "version": "2.5.3",
+   "group": "org.conscrypt",
+   "aliases": [
+    "conscrypt"
+   ],
+   "basis": "libs.versions.toml conscrypt = 2.5.3; lib/*/libconscrypt_jni.so and org/conscrypt/ classes; classes.dex string '2.5.3'",
+   "version_detectable": false
+  },
+  {
+   "name": "android-image-cropper",
+   "version": "4.7.0",
+   "group": "com.vanniktech",
+   "version_detectable": false,
+   "basis": "libs.versions.toml image-cropper = 4.7.0; classes.dex has com/canhub/cropper/ classes, no version text"
+  },
+  {
+   "name": "moshi",
+   "version": "1.15.2",
+   "group": "com.squareup.moshi",
+   "detectable": false,
+   "basis": "libs.versions.toml moshi = 1.15.2; no com/squareup/moshi class names or strings survive R8"
+  },
+  {
+   "name": "okio",
+   "version": "3.16.4",
+   "group": "com.squareup.okio",
+   "detectable": false,
+   "basis": "libs.versions.toml okio = 3.16.4; no okio class names or strings survive R8"
+  },
+  {
+   "name": "filemojicompat",
+   "version": "3.3.1",
+   "group": "de.c1710",
+   "detectable": false,
+   "basis": "libs.versions.toml filemoji-compat = 3.3.1; no de/c1710 classes in classes.dex"
+  },
+  {
+   "name": "materialdrawer",
+   "version": "9.0.2",
+   "group": "com.mikepenz",
+   "detectable": false,
+   "basis": "libs.versions.toml material-drawer = 9.0.2; no com/mikepenz classes in classes.dex"
+  },
+  {
+   "name": "boringssl",
+   "linkage": "static",
+   "version_detectable": false,
+   "basis": "lib/*/libconscrypt_jni.so exports BoringSSL-only APIs (CRYPTO_BUFFER_new, CRYPTO_BUFFER_data); Conscrypt statically links BoringSSL; no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "lib/arm64-v8a/libconscrypt_jni\\.so",
+      "CRYPTO_BUFFER_new"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "libc++",
+   "linkage": "static",
+   "version_detectable": false,
+   "aliases": [
+    "libcxx",
+    "llvm-libc++"
+   ],
+   "basis": "NDK libc++ statically linked into lib/*/libconscrypt_jni.so (std::__ndk1 symbols)",
+   "checks": [
+    {
+     "bytes": [
+      "lib/arm64-v8a/libconscrypt_jni\\.so",
+      "__ndk1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "media3-exoplayer",
+   "version": "1.10.1",
+   "group": "androidx.media3",
+   "aliases": [
+    "media3",
+    "media3-common"
+   ],
+   "basis": "libs.versions.toml androidx-media3 = 1.10.1; classes.dex string '[AndroidXMedia3/1.10.1]' (MediaLibraryInfo.VERSION) and androidx/media3/exoplayer/ classes",
+   "checks": [
+    {
+     "dex": "androidx/media3/exoplayer/"
+    }
+   ]
+  },
+  {
+   "name": "media3-ui",
+   "version": "1.10.1",
+   "group": "androidx.media3",
+   "basis": "androidx/media3/ui/ classes in classes.dex; same media3 release (libs.versions.toml androidx-media3 = 1.10.1)",
+   "checks": [
+    {
+     "dex": "androidx/media3/ui/"
+    }
+   ]
+  }
+ ]
+}

@@ -17,6 +17,8 @@ import logging
 import re
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence
+from ..mobileprovision import MAX_PROFILE as MAX_PROVISION
+from ..mobileprovision import provision_facts
 from ..plist import MAX_DOCUMENT, parse_plist
 
 log = logging.getLogger("firmbom.detect.ios")
@@ -62,6 +64,22 @@ def _ecosystem(path: str, bundle_id: str | None) -> str | None:
         if marker in path:
             return eco
     return None
+
+
+_PACKAGE_PRODUCT = re.compile(r"(.+?)_[0-9A-F]{16}_PackageProduct")
+_OPENSSL_BANNER = re.compile(rb"OpenSSL (\d+\.\d+\.\d+[a-z]?) \d{1,2} [A-Z][a-z]{2} \d{4}")
+MAX_WRAPPED_BINARY = 32 << 20
+
+
+def _wrapped_release(view, binary, bundle_id: str | None, stem: str) -> str | None:
+    """The release a framework that merely wraps a C library states in the library's own banner (OpenSSL)."""
+    if binary is None or not (stem == "OpenSSL" or (bundle_id or "").endswith(".OpenSSL")):
+        return None
+    try:
+        m = _OPENSSL_BANNER.search(view.read(binary, MAX_WRAPPED_BINARY))
+    except OSError:
+        return None
+    return m.group(1).decode() if m else None
 
 
 def _entitlements_of(mf: dict | None) -> dict | None:
@@ -114,6 +132,13 @@ def _bundle(view, node, facts, by_path: dict) -> Candidate | None:
             props["firmbom:entitlements"] = ",".join(sorted(ents))[:MAX_ENTITLEMENT_TEXT]
             if ents.get("get-task-allow") is True:
                 props["firmbom:get_task_allow"] = "true"  # a debug build: the process accepts debuggers
+    if kind in ("app", "appex"):
+        prov = by_path.get(f"{node.path[: -len('/Info.plist')]}/embedded.mobileprovision")
+        if prov is not None and (prov.size or 0) <= MAX_PROVISION:
+            try:
+                props.update(provision_facts(view.read(prov, MAX_PROVISION)) or {})
+            except (OSError, ValueError):
+                log.debug("unreadable provisioning profile %s", prov.path)
     if kind == "framework":
         # no version in the plist: the framework binary's install name carries the library's current version
         binary = by_path.get(f"{node.path[: -len('/Info.plist')]}/{stem}")
@@ -126,6 +151,22 @@ def _bundle(view, node, facts, by_path: dict) -> Candidate | None:
         eco = _ecosystem(node.path, bundle_id)
         if eco:
             props["firmbom:ecosystem"] = eco
+        banner = _wrapped_release(view, binary, bundle_id, stem)
+        if banner:
+            # the Swift package that wraps a C library numbers its own releases (OpenSSL.framework "3.6.2000"
+            # wraps OpenSSL 3.6.2): the library's own banner is the release
+            if version and version != banner:
+                props["firmbom:bundle_version"] = version
+            version = banner
+        product = _PACKAGE_PRODUCT.fullmatch(stem)
+        if product:
+            # SwiftPM's dynamic product framework "KeychainAccess_<hash>_PackageProduct" is stamped with the
+            # app's version number, not the package's release
+            if version:
+                props["firmbom:bundle_version"] = version
+            version = None
+            stem = product.group(1)
+            props["firmbom:swiftpm_product"] = "true"
         if not bundle_id and not version:
             return None
         return Candidate(
