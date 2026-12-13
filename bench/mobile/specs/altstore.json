@@ -157,6 +157,23 @@
      ]
     }
    ]
+  },
+  {
+   "name": "KeychainAccess",
+   "version_detectable": false,
+   "linkage": "static",
+   "files": [
+    "Payload/AltStore.app/Frameworks/AltStoreCore.framework/AltStoreCore"
+   ],
+   "basis": "Swift module KeychainAccess (14KeychainAccess... symbols) compiled into Frameworks/AltStoreCore.framework/AltStoreCore; the release is not stated",
+   "checks": [
+    {
+     "bytes": [
+      "AltStoreCore\\.framework/AltStoreCore$",
+      "14KeychainAccess[0-9]"
+     ]
+    }
+   ]
   }
  ]
 }

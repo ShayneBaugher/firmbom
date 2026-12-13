@@ -126,6 +126,9 @@ _STRING_ONLY = (
     ("okhttp", "com.squareup.okhttp3", "Square, Inc.", re.compile(r"^okhttp/(\d+\.\d+\.\d+(?:-[\w.]+)?)$")),
     ("media3-common", "androidx.media3", "Google LLC",
      re.compile(r"\[AndroidXMedia3/(\d+\.\d+\.\d+(?:-[\w.]+)?)\]")),
+    # Retrofit's parameter check for @Url (no release anywhere in it)
+    ("retrofit", "com.squareup.retrofit2", "Square, Inc.",
+     re.compile(r"@Url must be okhttp3\.HttpUrl, String, java\.net\.URI, or android\.net\.Uri type")),
 )
 
 
@@ -138,7 +141,8 @@ def _string_only(container: str, pool: list[str], have: set[str]) -> list[Candid
             m = rx.search(s)
             if m:
                 out.append(Candidate(
-                    name=artifact, version=m.group(1), type="library", supplier=supplier, origin=ORIGIN_OSS,
+                    name=artifact, version=m.group(1) if m.re.groups else None, type="library", supplier=supplier,
+                    origin=ORIGIN_OSS,
                     licenses=["Apache-2.0"], purl_type="maven", namespace=group, files=[container], owns_files=False,
                     group_key=f"pkg:maven:{group}/{artifact}",
                     evidence=[Evidence("java-strings:dex", f"release string {s!r} in the DEX string pool "

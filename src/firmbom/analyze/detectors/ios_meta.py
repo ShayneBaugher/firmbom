@@ -171,7 +171,10 @@ def _bundle(view, node, facts, by_path: dict) -> Candidate | None:
             return None
         return Candidate(
             name=stem, version=version, type="library", origin=ORIGIN_UNKNOWN, purl_type="generic",
-            namespace="ios", files=files, owns_files=True, group_key=f"ios-framework:{node.path}",
+            namespace="ios", files=files, owns_files=True,
+            # the same framework at the same release in the app and in its extensions (or inside a nested app) is
+            # one component with all its copies; a different release is another one
+            group_key=f"ios-framework:{bundle_id or stem}:{version or ''}",
             evidence=[Evidence(method="package-metadata:ios-plist",
                                detail="Info.plist of an embedded framework",
                                location=node.path, quote=f"{stem}.framework "

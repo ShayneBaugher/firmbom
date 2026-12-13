@@ -144,7 +144,71 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:4:KeychainAccess",
+   "bom-ref": "sidestore:4:CodeSignKit",
+   "name": "CodeSignKit",
+   "purl": "pkg:generic/CodeSignKit",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved codesignkit (revision pin d0c67710, no release); Swift module CodeSignKit (CodeSignKit10CodeSigner, 11MachOParser) in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:5:GSACryptoKit",
+   "name": "GSACryptoKit",
+   "purl": "pkg:generic/GSACryptoKit",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved gsacryptokit (revision pin eae2590e, no release); Swift module GSACryptoKit (GSACryptoKit9SRPClient) in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:6:KeychainAccess",
    "name": "KeychainAccess",
    "purl": "pkg:generic/KeychainAccess",
    "properties": [
@@ -176,7 +240,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:5:MarkdownKit",
+   "bom-ref": "sidestore:7:MarkdownKit",
    "name": "MarkdownKit",
    "purl": "pkg:generic/MarkdownKit@1.7.3",
    "properties": [
@@ -209,7 +273,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:6:Nuke",
+   "bom-ref": "sidestore:8:Nuke",
    "name": "Nuke",
    "purl": "pkg:generic/Nuke@13.2.0",
    "properties": [
@@ -242,7 +306,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:7:OpenSSL",
+   "bom-ref": "sidestore:9:OpenSSL",
    "name": "OpenSSL",
    "purl": "pkg:generic/OpenSSL@3.6.2",
    "properties": [
@@ -275,7 +339,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:8:SemanticVersion",
+   "bom-ref": "sidestore:10:SemanticVersion",
    "name": "SemanticVersion",
    "purl": "pkg:generic/SemanticVersion@0.4.0",
    "properties": [
@@ -308,7 +372,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:9:Starscream",
+   "bom-ref": "sidestore:11:Starscream",
    "name": "Starscream",
    "purl": "pkg:generic/Starscream@4.0.8",
    "properties": [
@@ -341,7 +405,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:10:ZIPFoundation",
+   "bom-ref": "sidestore:12:ZIPFoundation",
    "name": "ZIPFoundation",
    "purl": "pkg:generic/ZIPFoundation@0.9.20",
    "properties": [
@@ -374,7 +438,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:11:aead",
+   "bom-ref": "sidestore:13:aead",
    "name": "aead",
    "purl": "pkg:cargo/aead@0.5.2",
    "properties": [
@@ -403,7 +467,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:12:aes",
+   "bom-ref": "sidestore:14:aes",
    "name": "aes",
    "purl": "pkg:cargo/aes@0.8.4",
    "properties": [
@@ -432,7 +496,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:13:aws-lc-rs",
+   "bom-ref": "sidestore:15:aws-lc-rs",
    "name": "aws-lc-rs",
    "purl": "pkg:cargo/aws-lc-rs@1.16.2",
    "properties": [
@@ -461,7 +525,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:14:base64",
+   "bom-ref": "sidestore:16:base64",
    "name": "base64",
    "purl": "pkg:cargo/base64@0.22.1",
    "properties": [
@@ -490,7 +554,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:15:blake2",
+   "bom-ref": "sidestore:17:blake2",
    "name": "blake2",
    "purl": "pkg:cargo/blake2@0.10.6",
    "properties": [
@@ -519,7 +583,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:16:block-buffer",
+   "bom-ref": "sidestore:18:block-buffer",
    "name": "block-buffer",
    "purl": "pkg:cargo/block-buffer@0.10.4",
    "properties": [
@@ -548,7 +612,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:17:boringssl",
+   "bom-ref": "sidestore:19:boringssl",
    "name": "boringssl",
    "purl": "pkg:generic/boringssl",
    "properties": [
@@ -584,7 +648,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:18:boringtun",
+   "bom-ref": "sidestore:20:boringtun",
    "name": "boringtun",
    "purl": "pkg:cargo/boringtun@0.7.1",
    "properties": [
@@ -613,7 +677,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:19:chacha20",
+   "bom-ref": "sidestore:21:chacha20",
    "name": "chacha20",
    "purl": "pkg:cargo/chacha20@0.9.1",
    "properties": [
@@ -642,7 +706,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:20:chacha20",
+   "bom-ref": "sidestore:22:chacha20",
    "name": "chacha20",
    "purl": "pkg:cargo/chacha20@0.10.0",
    "properties": [
@@ -671,7 +735,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:21:chacha20poly1305",
+   "bom-ref": "sidestore:23:chacha20poly1305",
    "name": "chacha20poly1305",
    "purl": "pkg:cargo/chacha20poly1305@0.10.1",
    "properties": [
@@ -700,7 +764,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:22:chrono",
+   "bom-ref": "sidestore:24:chrono",
    "name": "chrono",
    "purl": "pkg:cargo/chrono@0.4.44",
    "properties": [
@@ -729,7 +793,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:23:cipher",
+   "bom-ref": "sidestore:25:cipher",
    "name": "cipher",
    "purl": "pkg:cargo/cipher@0.4.4",
    "properties": [
@@ -758,7 +822,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:24:crossbeam-channel",
+   "bom-ref": "sidestore:26:crossbeam-channel",
    "name": "crossbeam-channel",
    "purl": "pkg:cargo/crossbeam-channel@0.5.15",
    "properties": [
@@ -787,7 +851,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:25:curve25519-dalek",
+   "bom-ref": "sidestore:27:curve25519-dalek",
    "name": "curve25519-dalek",
    "purl": "pkg:cargo/curve25519-dalek@4.1.3",
    "properties": [
@@ -816,7 +880,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:26:flume",
+   "bom-ref": "sidestore:28:flume",
    "name": "flume",
    "purl": "pkg:cargo/flume@0.11.1",
    "properties": [
@@ -845,7 +909,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:27:futures-core",
+   "bom-ref": "sidestore:29:futures-core",
    "name": "futures-core",
    "purl": "pkg:cargo/futures-core@0.3.32",
    "properties": [
@@ -874,7 +938,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:28:futures-util",
+   "bom-ref": "sidestore:30:futures-util",
    "name": "futures-util",
    "purl": "pkg:cargo/futures-util@0.3.32",
    "properties": [
@@ -903,7 +967,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:29:generic-array",
+   "bom-ref": "sidestore:31:generic-array",
    "name": "generic-array",
    "purl": "pkg:cargo/generic-array@0.14.7",
    "properties": [
@@ -932,7 +996,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:30:hashbrown",
+   "bom-ref": "sidestore:32:hashbrown",
    "name": "hashbrown",
    "purl": "pkg:cargo/hashbrown@0.16.1",
    "properties": [
@@ -961,7 +1025,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:31:hkdf",
+   "bom-ref": "sidestore:33:hkdf",
    "name": "hkdf",
    "purl": "pkg:cargo/hkdf@0.12.4",
    "properties": [
@@ -990,7 +1054,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:32:hmac",
+   "bom-ref": "sidestore:34:hmac",
    "name": "hmac",
    "purl": "pkg:cargo/hmac@0.12.1",
    "properties": [
@@ -1019,7 +1083,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:33:idevice-srp",
+   "bom-ref": "sidestore:35:idevice-srp",
    "name": "idevice-srp",
    "purl": "pkg:cargo/idevice-srp@0.6.0",
    "properties": [
@@ -1048,7 +1112,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:34:indexmap",
+   "bom-ref": "sidestore:36:indexmap",
    "name": "indexmap",
    "purl": "pkg:cargo/indexmap@2.13.0",
    "properties": [
@@ -1077,7 +1141,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:35:itoa",
+   "bom-ref": "sidestore:37:itoa",
    "name": "itoa",
    "purl": "pkg:cargo/itoa@1.0.18",
    "properties": [
@@ -1106,7 +1170,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:36:jktcp",
+   "bom-ref": "sidestore:38:jktcp",
    "name": "jktcp",
    "purl": "pkg:cargo/jktcp@0.1.7",
    "properties": [
@@ -1135,7 +1199,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:37:matchers",
+   "bom-ref": "sidestore:39:matchers",
    "name": "matchers",
    "purl": "pkg:cargo/matchers@0.2.0",
    "properties": [
@@ -1164,7 +1228,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:38:mdns-sd",
+   "bom-ref": "sidestore:40:mdns-sd",
    "name": "mdns-sd",
    "purl": "pkg:cargo/mdns-sd@0.19.2",
    "properties": [
@@ -1193,7 +1257,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:39:minimuxer",
+   "bom-ref": "sidestore:41:minimuxer",
    "name": "minimuxer",
    "purl": "pkg:generic/minimuxer",
    "properties": [
@@ -1225,7 +1289,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:40:mio",
+   "bom-ref": "sidestore:42:mio",
    "name": "mio",
    "purl": "pkg:cargo/mio@1.1.1",
    "properties": [
@@ -1254,7 +1318,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:41:num-bigint",
+   "bom-ref": "sidestore:43:num-bigint",
    "name": "num-bigint",
    "purl": "pkg:cargo/num-bigint@0.4.6",
    "properties": [
@@ -1283,7 +1347,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:42:num-integer",
+   "bom-ref": "sidestore:44:num-integer",
    "name": "num-integer",
    "purl": "pkg:cargo/num-integer@0.1.46",
    "properties": [
@@ -1312,7 +1376,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:43:once_cell",
+   "bom-ref": "sidestore:45:once_cell",
    "name": "once_cell",
    "purl": "pkg:cargo/once_cell@1.21.3",
    "properties": [
@@ -1341,7 +1405,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:44:once_cell",
+   "bom-ref": "sidestore:46:once_cell",
    "name": "once_cell",
    "purl": "pkg:cargo/once_cell@1.21.4",
    "properties": [
@@ -1370,7 +1434,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:45:parking_lot",
+   "bom-ref": "sidestore:47:parking_lot",
    "name": "parking_lot",
    "purl": "pkg:cargo/parking_lot@0.12.5",
    "properties": [
@@ -1399,7 +1463,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:46:parking_lot_core",
+   "bom-ref": "sidestore:48:parking_lot_core",
    "name": "parking_lot_core",
    "purl": "pkg:cargo/parking_lot_core@0.9.12",
    "properties": [
@@ -1428,7 +1492,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:47:plist",
+   "bom-ref": "sidestore:49:plist",
    "name": "plist",
    "purl": "pkg:cargo/plist@1.8.0",
    "properties": [
@@ -1457,7 +1521,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:48:plist-macro",
+   "bom-ref": "sidestore:50:plist-macro",
    "name": "plist-macro",
    "purl": "pkg:cargo/plist-macro@0.1.6",
    "properties": [
@@ -1486,7 +1550,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:49:plist_ffi",
+   "bom-ref": "sidestore:51:plist_ffi",
    "name": "plist_ffi",
    "purl": "pkg:cargo/plist_ffi@0.1.6",
    "properties": [
@@ -1515,7 +1579,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:50:ppv-lite86",
+   "bom-ref": "sidestore:52:ppv-lite86",
    "name": "ppv-lite86",
    "purl": "pkg:cargo/ppv-lite86@0.2.21",
    "properties": [
@@ -1544,7 +1608,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:51:quick-xml",
+   "bom-ref": "sidestore:53:quick-xml",
    "name": "quick-xml",
    "purl": "pkg:cargo/quick-xml@0.38.4",
    "properties": [
@@ -1573,7 +1637,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:52:rand",
+   "bom-ref": "sidestore:54:rand",
    "name": "rand",
    "purl": "pkg:cargo/rand@0.9.2",
    "properties": [
@@ -1602,7 +1666,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:53:rand",
+   "bom-ref": "sidestore:55:rand",
    "name": "rand",
    "purl": "pkg:cargo/rand@0.10.0",
    "properties": [
@@ -1631,7 +1695,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:54:rand_core",
+   "bom-ref": "sidestore:56:rand_core",
    "name": "rand_core",
    "purl": "pkg:cargo/rand_core@0.6.4",
    "properties": [
@@ -1660,7 +1724,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:55:rand_core",
+   "bom-ref": "sidestore:57:rand_core",
    "name": "rand_core",
    "purl": "pkg:cargo/rand_core@0.10.0",
    "properties": [
@@ -1689,7 +1753,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:56:regex-automata",
+   "bom-ref": "sidestore:58:regex-automata",
    "name": "regex-automata",
    "purl": "pkg:cargo/regex-automata@0.4.14",
    "properties": [
@@ -1718,7 +1782,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:57:regex-syntax",
+   "bom-ref": "sidestore:59:regex-syntax",
    "name": "regex-syntax",
    "purl": "pkg:cargo/regex-syntax@0.8.10",
    "properties": [
@@ -1747,7 +1811,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:58:ring",
+   "bom-ref": "sidestore:60:ring",
    "name": "ring",
    "purl": "pkg:cargo/ring@0.17.14",
    "properties": [
@@ -1776,7 +1840,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:59:rust-std",
+   "bom-ref": "sidestore:61:rust-std",
    "name": "rust-std",
    "purl": "pkg:generic/rust-std",
    "properties": [
@@ -1812,7 +1876,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:60:rustls",
+   "bom-ref": "sidestore:62:rustls",
    "name": "rustls",
    "purl": "pkg:cargo/rustls@0.23.37",
    "properties": [
@@ -1841,7 +1905,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:61:rustls-pki-types",
+   "bom-ref": "sidestore:63:rustls-pki-types",
    "name": "rustls-pki-types",
    "purl": "pkg:cargo/rustls-pki-types@1.14.0",
    "properties": [
@@ -1870,7 +1934,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:62:rustls-webpki",
+   "bom-ref": "sidestore:64:rustls-webpki",
    "name": "rustls-webpki",
    "purl": "pkg:cargo/rustls-webpki@0.103.10",
    "properties": [
@@ -1899,7 +1963,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:63:serde_core",
+   "bom-ref": "sidestore:65:serde_core",
    "name": "serde_core",
    "purl": "pkg:cargo/serde_core@1.0.228",
    "properties": [
@@ -1928,7 +1992,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:64:serde_json",
+   "bom-ref": "sidestore:66:serde_json",
    "name": "serde_json",
    "purl": "pkg:cargo/serde_json@1.0.149",
    "properties": [
@@ -1957,7 +2021,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:65:sha1",
+   "bom-ref": "sidestore:67:sha1",
    "name": "sha1",
    "purl": "pkg:cargo/sha1@0.10.6",
    "properties": [
@@ -1986,7 +2050,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:66:sha2",
+   "bom-ref": "sidestore:68:sha2",
    "name": "sha2",
    "purl": "pkg:cargo/sha2@0.10.9",
    "properties": [
@@ -2015,7 +2079,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:67:sharded-slab",
+   "bom-ref": "sidestore:69:sharded-slab",
    "name": "sharded-slab",
    "purl": "pkg:cargo/sharded-slab@0.1.7",
    "properties": [
@@ -2044,7 +2108,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:68:signal-hook-registry",
+   "bom-ref": "sidestore:70:signal-hook-registry",
    "name": "signal-hook-registry",
    "purl": "pkg:cargo/signal-hook-registry@1.4.8",
    "properties": [
@@ -2073,7 +2137,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:69:smallvec",
+   "bom-ref": "sidestore:71:smallvec",
    "name": "smallvec",
    "purl": "pkg:cargo/smallvec@1.15.1",
    "properties": [
@@ -2102,7 +2166,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:70:socket-pktinfo",
+   "bom-ref": "sidestore:72:socket-pktinfo",
    "name": "socket-pktinfo",
    "purl": "pkg:cargo/socket-pktinfo@0.3.2",
    "properties": [
@@ -2131,7 +2195,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:71:socket2",
+   "bom-ref": "sidestore:73:socket2",
    "name": "socket2",
    "purl": "pkg:cargo/socket2@0.6.3",
    "properties": [
@@ -2160,7 +2224,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:72:spin",
+   "bom-ref": "sidestore:74:spin",
    "name": "spin",
    "purl": "pkg:cargo/spin@0.9.8",
    "properties": [
@@ -2189,7 +2253,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:73:swift-asn1",
+   "bom-ref": "sidestore:75:swift-asn1",
    "name": "swift-asn1",
    "purl": "pkg:generic/swift-asn1@1.6.0",
    "properties": [
@@ -2226,7 +2290,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:74:swift-crypto",
+   "bom-ref": "sidestore:76:swift-crypto",
    "name": "swift-crypto",
    "purl": "pkg:generic/swift-crypto@4.3.1",
    "properties": [
@@ -2263,7 +2327,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:75:thread_local",
+   "bom-ref": "sidestore:77:thread_local",
    "name": "thread_local",
    "purl": "pkg:cargo/thread_local@1.1.9",
    "properties": [
@@ -2292,7 +2356,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:76:time",
+   "bom-ref": "sidestore:78:time",
    "name": "time",
    "purl": "pkg:cargo/time@0.3.47",
    "properties": [
@@ -2321,7 +2385,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:77:tokio",
+   "bom-ref": "sidestore:79:tokio",
    "name": "tokio",
    "purl": "pkg:cargo/tokio@1.50.0",
    "properties": [
@@ -2350,7 +2414,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:78:tokio-rustls",
+   "bom-ref": "sidestore:80:tokio-rustls",
    "name": "tokio-rustls",
    "purl": "pkg:cargo/tokio-rustls@0.26.4",
    "properties": [
@@ -2379,7 +2443,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:79:tracing-appender",
+   "bom-ref": "sidestore:81:tracing-appender",
    "name": "tracing-appender",
    "purl": "pkg:cargo/tracing-appender@0.2.4",
    "properties": [
@@ -2408,7 +2472,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:80:tracing-core",
+   "bom-ref": "sidestore:82:tracing-core",
    "name": "tracing-core",
    "purl": "pkg:cargo/tracing-core@0.1.36",
    "properties": [
@@ -2437,7 +2501,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:81:tracing-log",
+   "bom-ref": "sidestore:83:tracing-log",
    "name": "tracing-log",
    "purl": "pkg:cargo/tracing-log@0.2.0",
    "properties": [
@@ -2466,7 +2530,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:82:tracing-subscriber",
+   "bom-ref": "sidestore:84:tracing-subscriber",
    "name": "tracing-subscriber",
    "purl": "pkg:cargo/tracing-subscriber@0.3.23",
    "properties": [
@@ -2495,7 +2559,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:83:universal-hash",
+   "bom-ref": "sidestore:85:universal-hash",
    "name": "universal-hash",
    "purl": "pkg:cargo/universal-hash@0.5.1",
    "properties": [
@@ -2524,7 +2588,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:84:untrusted",
+   "bom-ref": "sidestore:86:untrusted",
    "name": "untrusted",
    "purl": "pkg:cargo/untrusted@0.9.0",
    "properties": [
@@ -2553,7 +2617,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "sidestore:85:uuid",
+   "bom-ref": "sidestore:87:uuid",
    "name": "uuid",
    "purl": "pkg:cargo/uuid@1.23.3",
    "properties": [

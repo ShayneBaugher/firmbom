@@ -1656,7 +1656,69 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:55:okhttp",
+   "bom-ref": "jitsi:55:media3-exoplayer",
+   "name": "media3-exoplayer",
+   "purl": "pkg:maven/androidx.media3/media3-exoplayer@1.8.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "androidx/media3/exoplayer/ classes (578) in classes.dex and the constant 'AndroidXMedia3/1.8.0' (MediaLibraryInfo.VERSION); pulled in by react-native-video"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "media3,media3-common"
+    }
+   ],
+   "version": "1.8.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:56:media3-ui",
+   "name": "media3-ui",
+   "purl": "pkg:maven/androidx.media3/media3-ui@1.8.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "androidx/media3/ui/ classes (82) in classes.dex; same media3 release as the AndroidXMedia3/1.8.0 constant"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.8.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:57:okhttp",
    "name": "okhttp",
    "purl": "pkg:maven/com.squareup.okhttp3/okhttp@4.12.0",
    "properties": [
@@ -1685,7 +1747,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:56:profileinstaller",
+   "bom-ref": "jitsi:58:profileinstaller",
    "name": "profileinstaller",
    "purl": "pkg:maven/androidx.profileinstaller/profileinstaller@1.3.1",
    "properties": [
@@ -1714,7 +1776,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:57:react-native",
+   "bom-ref": "jitsi:59:react-native",
    "name": "react-native",
    "purl": "pkg:maven/com.facebook.react/react-native@0.85.2",
    "properties": [
@@ -1751,7 +1813,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:58:recyclerview",
+   "bom-ref": "jitsi:60:recyclerview",
    "name": "recyclerview",
    "purl": "pkg:maven/androidx.recyclerview/recyclerview@1.3.0",
    "properties": [
@@ -1780,7 +1842,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:59:runtime",
+   "bom-ref": "jitsi:61:runtime",
    "name": "runtime",
    "purl": "pkg:maven/androidx.compose.runtime/runtime@1.7.8",
    "properties": [
@@ -1809,7 +1871,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:60:runtime-saveable",
+   "bom-ref": "jitsi:62:runtime-saveable",
    "name": "runtime-saveable",
    "purl": "pkg:maven/androidx.compose.runtime/runtime-saveable@1.7.8",
    "properties": [
@@ -1838,7 +1900,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:61:savedstate",
+   "bom-ref": "jitsi:63:savedstate",
    "name": "savedstate",
    "purl": "pkg:maven/androidx.savedstate/savedstate@1.2.1",
    "properties": [
@@ -1867,7 +1929,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:62:savedstate-ktx",
+   "bom-ref": "jitsi:64:savedstate-ktx",
    "name": "savedstate-ktx",
    "purl": "pkg:maven/androidx.savedstate/savedstate-ktx@1.2.1",
    "properties": [
@@ -1896,7 +1958,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:63:soloader",
+   "bom-ref": "jitsi:65:soloader",
    "name": "soloader",
    "purl": "pkg:maven/com.facebook.soloader/soloader",
    "properties": [
@@ -1928,7 +1990,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:64:startup-runtime",
+   "bom-ref": "jitsi:66:startup-runtime",
    "name": "startup-runtime",
    "purl": "pkg:maven/androidx.startup/startup-runtime@1.1.1",
    "properties": [
@@ -1957,7 +2019,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:65:swiperefreshlayout",
+   "bom-ref": "jitsi:67:swiperefreshlayout",
    "name": "swiperefreshlayout",
    "purl": "pkg:maven/androidx.swiperefreshlayout/swiperefreshlayout@1.1.0",
    "properties": [
@@ -1986,7 +2048,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:66:timber",
+   "bom-ref": "jitsi:68:timber",
    "name": "timber",
    "purl": "pkg:maven/com.jakewharton.timber/timber",
    "properties": [
@@ -2018,7 +2080,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:67:tracing",
+   "bom-ref": "jitsi:69:tracing",
    "name": "tracing",
    "purl": "pkg:maven/androidx.tracing/tracing@1.2.0",
    "properties": [
@@ -2047,7 +2109,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:68:transition",
+   "bom-ref": "jitsi:70:transition",
    "name": "transition",
    "purl": "pkg:maven/androidx.transition/transition@1.5.0",
    "properties": [
@@ -2076,7 +2138,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:69:ui",
+   "bom-ref": "jitsi:71:ui",
    "name": "ui",
    "purl": "pkg:maven/androidx.compose.ui/ui@1.7.8",
    "properties": [
@@ -2105,7 +2167,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:70:ui-geometry",
+   "bom-ref": "jitsi:72:ui-geometry",
    "name": "ui-geometry",
    "purl": "pkg:maven/androidx.compose.ui/ui-geometry@1.7.8",
    "properties": [
@@ -2134,7 +2196,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:71:ui-graphics",
+   "bom-ref": "jitsi:73:ui-graphics",
    "name": "ui-graphics",
    "purl": "pkg:maven/androidx.compose.ui/ui-graphics@1.7.8",
    "properties": [
@@ -2163,7 +2225,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:72:ui-text",
+   "bom-ref": "jitsi:74:ui-text",
    "name": "ui-text",
    "purl": "pkg:maven/androidx.compose.ui/ui-text@1.7.8",
    "properties": [
@@ -2192,7 +2254,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:73:ui-unit",
+   "bom-ref": "jitsi:75:ui-unit",
    "name": "ui-unit",
    "purl": "pkg:maven/androidx.compose.ui/ui-unit@1.7.8",
    "properties": [
@@ -2221,7 +2283,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:74:ui-util",
+   "bom-ref": "jitsi:76:ui-util",
    "name": "ui-util",
    "purl": "pkg:maven/androidx.compose.ui/ui-util@1.7.8",
    "properties": [
@@ -2250,7 +2312,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:75:vectordrawable",
+   "bom-ref": "jitsi:77:vectordrawable",
    "name": "vectordrawable",
    "purl": "pkg:maven/androidx.vectordrawable/vectordrawable@1.1.0",
    "properties": [
@@ -2279,7 +2341,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:76:vectordrawable-animated",
+   "bom-ref": "jitsi:78:vectordrawable-animated",
    "name": "vectordrawable-animated",
    "purl": "pkg:maven/androidx.vectordrawable/vectordrawable-animated@1.1.0",
    "properties": [
@@ -2308,7 +2370,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:77:versionedparcelable",
+   "bom-ref": "jitsi:79:versionedparcelable",
    "name": "versionedparcelable",
    "purl": "pkg:maven/androidx.versionedparcelable/versionedparcelable@1.1.1",
    "properties": [
@@ -2337,7 +2399,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:78:viewpager",
+   "bom-ref": "jitsi:80:viewpager",
    "name": "viewpager",
    "purl": "pkg:maven/androidx.viewpager/viewpager@1.0.0",
    "properties": [
@@ -2366,7 +2428,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:79:viewpager2",
+   "bom-ref": "jitsi:81:viewpager2",
    "name": "viewpager2",
    "purl": "pkg:maven/androidx.viewpager2/viewpager2@1.0.0",
    "properties": [
@@ -2395,7 +2457,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:80:webkit",
+   "bom-ref": "jitsi:82:webkit",
    "name": "webkit",
    "purl": "pkg:maven/androidx.webkit/webkit@1.14.0",
    "properties": [
@@ -2424,7 +2486,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:81:webrtc",
+   "bom-ref": "jitsi:83:webrtc",
    "name": "webrtc",
    "purl": "pkg:generic/webrtc",
    "properties": [

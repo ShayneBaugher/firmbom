@@ -234,6 +234,34 @@
      ]
     }
    ]
+  },
+  {
+   "name": "CodeSignKit",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Package.resolved codesignkit (revision pin d0c67710, no release); Swift module CodeSignKit (CodeSignKit10CodeSigner, 11MachOParser) in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "CodeSignKit[0-9]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "GSACryptoKit",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Package.resolved gsacryptokit (revision pin eae2590e, no release); Swift module GSACryptoKit (GSACryptoKit9SRPClient) in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "GSACryptoKit[0-9]"
+     ]
+    }
+   ]
   }
  ]
 }

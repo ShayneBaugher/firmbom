@@ -672,7 +672,10 @@ def detect_macho(view, facts) -> list[Candidate]:
             continue
         base = dy["name"].rsplit("/", 1)[-1]
         stem = re.sub(r"(\.\d+)*\.dylib$", "", base).removeprefix("lib")
-        out.append(Candidate(name=stem, version=str(dy.get("current_version") or "") or None, type="library",
+        version = str(dy.get("current_version") or "") or None
+        if version == "1.0.0" and str(dy.get("compat_version") or "1.0.0") == "1.0.0":
+            version = None  # Xcode's default for a dylib nobody versioned (swift_Concurrency's 5.7.2 is a real one)
+        out.append(Candidate(name=stem, version=version, type="library",
                              files=[n.path for n in nodes], group_key=f"macho:{stem}", owns_files=False,
                              evidence=[Evidence("macho:id_dylib", "Mach-O LC_ID_DYLIB", node.path, dy["name"], 0.5)]))
     return out

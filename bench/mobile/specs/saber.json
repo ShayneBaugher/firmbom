@@ -222,5 +222,15 @@
     }
    ]
   }
+ ],
+ "extra_vendor": [
+  {
+   "name": "sbn",
+   "version": "0.0.1",
+   "files": [
+    "com.adilhanney.saber_1370103.apk!/lib/x86_64/libapp.so"
+   ],
+   "basis": "pubspec.yaml path dependency sbn (a package inside the app's own repository); package:sbn/ URIs in libapp.so"
+  }
  ]
 }

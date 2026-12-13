@@ -1000,6 +1000,8 @@ class Composer:
         self._merge_kernel_module_signatures()
         self._releases_in_member_names()
         self._merge_same_package()
+        self._merge_signature_into_maven()
+        self._fork_over_parent()
         self._merge_renamed_packages()
         self._merge_distro_language_twins()
         self._merge_archive_members()
@@ -1352,6 +1354,49 @@ class Composer:
                     if twin.key in self.comps:
                         self._fold(members[0], twin)
                         moved[twin.key] = members[0].key
+        self._redirect(moved)
+
+    def _merge_signature_into_maven(self) -> None:
+        """An app's Java classes and its native libraries can name the same project (React Native: the
+        ``com/facebook/react`` classes in classes.dex and the signature of ``libreactnative.so``). A generic
+        signature sighting and a Maven listing of the same name, one release at most between them, are one
+        component with both sets of files, not a listing and a duplicate."""
+        maven: dict[str, list[_Comp]] = {}
+        for comp in self.comps.values():
+            # (an iOS framework's Info.plist names the library the app's executable also links by module name)
+            if (comp.purl_type == "maven" and not comp.owner) or (comp.group_key or "").startswith("ios-framework:"):
+                maven.setdefault(_norm(comp.name), []).append(comp)
+        moved: dict = {}
+        for comp in sorted(self.comps.values(), key=lambda c: str(c.key)):
+            if comp.key not in self.comps or not (comp.group_key or "").startswith("sig:") or comp.owner:
+                continue
+            twins = maven.get(_norm(comp.name), [])
+            if len(twins) != 1 or twins[0].key not in self.comps or twins[0].key == comp.key:
+                continue
+            twin = twins[0]
+            if comp.version and twin.version and comp.version != twin.version:
+                continue
+            twin.version = twin.version or comp.version
+            self._fold(twin, comp)
+            moved[comp.key] = twin.key
+        self._redirect(moved)
+
+    def _fork_over_parent(self) -> None:
+        """BoringSSL keeps OpenSSL's algorithm tables and API names, so a fingerprint of OpenSSL's code matches the
+        same file that carries BoringSSL's own markers (Conscrypt's libconscrypt_jni.so). The release-less
+        OpenSSL sighting of a file a BoringSSL sighting names is that fork, not a second library."""
+        forks = [c for c in self.comps.values() if c.group_key == "sig:boringssl"]
+        if not forks:
+            return
+        own = set().union(*(c.files for c in forks))
+        moved: dict = {}
+        for comp in sorted(self.comps.values(), key=lambda c: str(c.key)):
+            if comp.group_key != "sig:openssl" or comp.version or comp.owner or not (comp.files & own):
+                continue
+            comp.files -= own
+            if not comp.files:
+                moved[comp.key] = forks[0].key
+                del self.comps[comp.key]
         self._redirect(moved)
 
     def _yield_to_exact(self) -> None:

@@ -251,6 +251,68 @@
      "member": "Frameworks/ZSign\\.dylib$"
     }
    ]
+  },
+  {
+   "name": "MarkdownKit",
+   "version_detectable": false,
+   "linkage": "static",
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore"
+   ],
+   "basis": "Swift module MarkdownKit compiled into the nested SideStore app's executable (SideStoreApp.framework/SideStore)",
+   "checks": [
+    {
+     "bytes": [
+      "SideStoreApp\\.framework/SideStore$",
+      "MarkdownKit[0-9]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Nuke",
+   "version_detectable": false,
+   "linkage": "static",
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore"
+   ],
+   "basis": "Swift module Nuke compiled into SideStoreApp.framework/SideStore",
+   "checks": [
+    {
+     "bytes": [
+      "SideStoreApp\\.framework/SideStore$",
+      "4Nuke[0-9]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Starscream",
+   "version_detectable": false,
+   "linkage": "static",
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore"
+   ],
+   "basis": "Swift module Starscream compiled into SideStoreApp.framework/SideStore; Starscream_Starscream.bundle in the framework",
+   "checks": [
+    {
+     "member": "SideStoreApp\\.framework/Starscream_Starscream\\.bundle/Info\\.plist$"
+    }
+   ]
+  },
+  {
+   "name": "ZIPFoundation",
+   "version_detectable": false,
+   "linkage": "static",
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore"
+   ],
+   "basis": "ZIPFoundation_ZIPFoundation.bundle in SideStoreApp.framework and the module in its executable",
+   "checks": [
+    {
+     "member": "SideStoreApp\\.framework/ZIPFoundation_ZIPFoundation\\.bundle/Info\\.plist$"
+    }
+   ]
   }
  ]
 }

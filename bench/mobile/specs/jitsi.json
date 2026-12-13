@@ -212,6 +212,38 @@
      "dex": "kotlin/"
     }
    ]
+  },
+  {
+   "name": "media3-exoplayer",
+   "version": "1.8.0",
+   "group": "androidx.media3",
+   "aliases": [
+    "media3",
+    "media3-common"
+   ],
+   "basis": "androidx/media3/exoplayer/ classes (578) in classes.dex and the constant 'AndroidXMedia3/1.8.0' (MediaLibraryInfo.VERSION); pulled in by react-native-video",
+   "checks": [
+    {
+     "dex": "androidx/media3/exoplayer/"
+    },
+    {
+     "bytes": [
+      "classes\\.dex",
+      "AndroidXMedia3/1\\.8\\.0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "media3-ui",
+   "version": "1.8.0",
+   "group": "androidx.media3",
+   "basis": "androidx/media3/ui/ classes (82) in classes.dex; same media3 release as the AndroidXMedia3/1.8.0 constant",
+   "checks": [
+    {
+     "dex": "androidx/media3/ui/"
+    }
+   ]
   }
  ]
 }

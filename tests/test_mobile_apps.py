@@ -55,6 +55,13 @@ def test_a_release_string_names_a_library_whose_classes_were_renamed(tmp_path: P
     assert ("media3-common", "1.10.1") in got
 
 
+def test_retrofit_is_named_by_its_url_parameter_check_when_its_classes_are_renamed(tmp_path: Path):
+    msg = "@Url must be okhttp3.HttpUrl, String, java.net.URI, or android.net.Uri type."
+    comps = _apk_scan(tmp_path, {"classes.dex": make_dex(["La/a;", "La/b;"], [msg])})
+    (r,) = [c for c in comps if c.name == "retrofit"]
+    assert r.version is None and r.purl.startswith("pkg:maven/com.squareup.retrofit2/retrofit")
+
+
 def test_aboutlibraries_states_the_release_only_of_libraries_with_classes(tmp_path: Path):
     manifest = json.dumps({"metadata": {}, "licenses": {}, "libraries": [
         {"uniqueId": "com.google.zxing:core", "artifactVersion": "3.5.3"},
@@ -90,6 +97,16 @@ def test_native_libraries_per_abi_are_one_component_with_its_abis(tmp_path: Path
     assert _ANDROID_ABI.search("x/Demo.apk/lib/x86/libz_demo.so").group(1) == "x86"
 
 
+def test_image_metadata_in_an_asset_catalog_is_not_a_library(tmp_path):
+    from firmbom.analyze.detectors import signature_scan
+    text = b"tEXtSoftware\x00cairo 1.12.16 (http://cairographics.org)\x00"
+    catalog = b"BOMStore" + bytes(64) + text + bytes(6000)
+    names = {c.name for c in run(signature_scan, scan_dir(tmp_path, {"Payload/X.app/Assets.car": catalog}))}
+    assert "cairo" not in names
+    control = {c.name for c in run(signature_scan, scan_dir(tmp_path / "c", {"Payload/X.app/tool": catalog}))}
+    assert "cairo" in control  # the same bytes in a program are still read
+
+
 # --- iOS ------------------------------------------------------------------------------------------------------
 
 def _fw(name: str, ident: str, version: str, banner: bytes = b"") -> dict[str, bytes]:
@@ -117,6 +134,17 @@ def test_swiftpm_product_framework_has_the_package_name_and_no_borrowed_version(
     (c,) = [c for c in run(ios_meta, scan_dir(tmp_path, files)) if c.type == "library"]
     assert (c.name, c.version) == ("KeychainAccess", None)
     assert c.properties["firmbom:bundle_version"].startswith("0.6.4")
+
+
+def test_one_framework_in_the_app_and_its_extension_is_one_group(tmp_path):
+    a = _fw("OpenSSL", "com.github.krzyzanowskim.OpenSSL", "3.6.2000", b"\0OpenSSL 3.6.2 7 Apr 2026\0")
+    b = {k.replace("App.app/", "App.app/PlugIns/W.appex/"): v for k, v in a.items()}
+    c = _fw("OpenSSL", "com.github.krzyzanowskim.OpenSSL", "3.3.3001", b"\0OpenSSL 3.3.3 11 Feb 2025\0")
+    c = {k.replace("App.app/", "Other.app/"): v for k, v in c.items()}
+    cands = [x for x in run(ios_meta, scan_dir(tmp_path, {**a, **b, **c})) if x.type == "library"]
+    assert len(cands) == 3
+    assert {x.version for x in cands} == {"3.6.2", "3.3.3"}
+    assert len({x.group_key for x in cands}) == 2  # the two copies of 3.6.2 are one component, 3.3.3 another
 
 
 def _profile(**kw) -> bytes:
@@ -161,6 +189,71 @@ def test_the_profile_beside_an_app_is_surfaced(tmp_path):
     (app,) = [c for c in run(ios_meta, scan_dir(tmp_path, files)) if c.type == "application"]
     assert app.properties["firmbom:provision_team_id"] == "ABCDE12345"
     assert app.properties["firmbom:provisioned_devices"] == "2"
+
+
+def test_a_signature_sighting_joins_the_maven_library_of_the_same_name():
+    from firmbom.compose.compose import Composer, _Comp
+    from firmbom.model import Evidence
+
+    def comp(key, group_key, purl_type, version, files):
+        return _Comp(key=key, name="react-native", version=version, type="library", origin="open-source",
+                     purl_type=purl_type, group_key=group_key, files=set(files),
+                     evidence=[Evidence("x", "d", files[0], "q", 0.8)])
+
+    sig = comp(("sig", "rn"), "sig:react_native", "generic", None, ["a.apk/lib/x86_64/libreactnative.so"])
+    mvn = comp(("pkg", "rn"), "pkg:maven:com.facebook.react/react-native", "maven", None, ["a.apk/classes.dex"])
+    other = _Comp(key=("pkg", "o"), name="okhttp", version="4.12.0", type="library", origin="open-source",
+                  purl_type="maven", group_key="pkg:maven:x/okhttp", files={"a.apk/classes2.dex"})
+    c = Composer.__new__(Composer)
+    c.comps = {sig.key: sig, mvn.key: mvn, other.key: other}
+    c._redirect = lambda moved: None
+    c._merge_signature_into_maven()
+    assert set(c.comps) == {mvn.key, other.key}
+    assert c.comps[mvn.key].files == {"a.apk/lib/x86_64/libreactnative.so", "a.apk/classes.dex"}
+    # two different releases are two components
+    sig2 = comp(("sig", "rn2"), "sig:react_native", "generic", "0.72.0", ["b.apk/lib/libreactnative.so"])
+    mvn2 = comp(("pkg", "rn2"), "pkg:maven:com.facebook.react/react-native", "maven", "0.73.1", ["b.apk/classes.dex"])
+    c.comps = {sig2.key: sig2, mvn2.key: mvn2}
+    c._merge_signature_into_maven()
+    assert len(c.comps) == 2
+
+
+def test_an_openssl_fingerprint_of_a_boringssl_file_is_that_fork():
+    from firmbom.compose.compose import Composer, _Comp
+
+    def comp(key, name, group_key, version, files):
+        return _Comp(key=key, name=name, version=version, type="library", origin="open-source", group_key=group_key,
+                     files=set(files))
+
+    fork = comp(("a", "b"), "boringssl", "sig:boringssl", None, ["x.apk/lib/arm64-v8a/libconscrypt_jni.so"])
+    ossl = comp(("a", "o"), "openssl", "sig:openssl", None, ["x.apk/lib/arm64-v8a/libconscrypt_jni.so"])
+    real = comp(("a", "r"), "openssl", "sig:openssl", "3.0.1", ["x.apk/lib/arm64-v8a/libssl.so"])
+    c = Composer.__new__(Composer)
+    c.comps = {fork.key: fork, ossl.key: ossl, real.key: real}
+    c._redirect = lambda moved: None
+    c._fork_over_parent()
+    assert set(c.comps) == {fork.key, real.key}  # a release-bearing OpenSSL in another file is untouched
+
+
+# --- React Native -------------------------------------------------------------------------------------------------
+
+def test_hermes_bytecode_bundle_states_its_format_version(tmp_path):
+    import struct
+
+    from firmbom.analyze.detectors import react_native
+    bundle = struct.pack("<QI", 0x1F1903C103BC1FC6, 96) + bytes(200)
+    (c,) = run(react_native, scan_dir(tmp_path, {"Demo.apk/assets/index.android.bundle": bundle}))
+    assert c.name == "hermes" and c.properties["firmbom:hermes_bytecode_version"] == "96" and c.version is None
+
+
+def test_plain_javascript_bundle_and_odd_versions_are_ignored(tmp_path):
+    import struct
+
+    from firmbom.analyze.detectors import react_native
+    plain = b"var __BUNDLE_START_TIME__=globalThis.nativePerformanceNow;" + bytes(100)
+    bad = struct.pack("<QI", 0x1F1903C103BC1FC6, 0) + bytes(100)
+    assert run(react_native, scan_dir(tmp_path, {"A.apk/assets/index.android.bundle": plain,
+                                                 "B.app/main.jsbundle": bad})) == []
 
 
 # --- Flutter ----------------------------------------------------------------------------------------------------
