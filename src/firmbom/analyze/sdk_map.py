@@ -393,7 +393,10 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                         where.get(names[0]) or [""])[0], quote=names[0].decode("ascii"),
                     confidence=ZEPHYR_DRIVER_CONFIDENCE)))
     for comp, hits, ev in todo:
-        paths = sorted({p for _, v in hits for p in where.get(_ascii(v), [])}) or ([ev.location] if ev.location else [])
+        # an implied component's evidence location may carry an offset (app.bin#0x20, the application descriptor);
+        # its file is the part before it, so the component shares its file with the framework that holds it
+        paths = sorted({p for _, v in hits for p in where.get(_ascii(v), [])}) or (
+            [ev.location.split("#", 1)[0]] if ev.location else [])
         props = {"firmbom:sdk_map_pack": pack_hash, "firmbom:sdk_family": family,
                  "firmbom:sdk_features": str(len(hits)), "firmbom:sdk_component": comp}
         if not hits:
