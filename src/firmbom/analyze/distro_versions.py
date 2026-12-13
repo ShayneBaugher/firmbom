@@ -552,7 +552,7 @@ def _apply(composer: Any, comps: list[Any], stats: Counter) -> None:
                 if act in ("filled", "confirmed", "replaced"):
                     continue
         # --- RPM debug links
-        if c.version or not elves:
+        if not elves:
             continue
         found = []
         for n in elves:
@@ -563,6 +563,16 @@ def _apply(composer: Any, comps: list[Any], stats: Counter) -> None:
         if not found:
             continue
         versions = {f[2] for f in found}
+        if c.version:
+            # a version read elsewhere (a release beside the program's name in its strings: shadow's chage) that the
+            # files' RPM build states too is confirmed by it
+            if versions == {c.version} and not any(e.method == "elf:debuglink" for e in c.evidence):
+                for n, link, *_ in found[:3]:
+                    c.evidence.append(Evidence("elf:debuglink", f"RPM build's debug file name states version "
+                                               f"{c.version}", location=n.path, quote=link, confidence=0.8))
+                c.properties.setdefault("firmbom:distro_release", ", ".join(sorted({f[3] for f in found})[:5]))
+                stats["rpm:confirmed"] += 1
+            continue
         if len(versions) != 1:
             c.properties["firmbom:distro_versions_seen"] = ", ".join(sorted(versions)[:10])
             stats["rpm:ambiguous"] += 1

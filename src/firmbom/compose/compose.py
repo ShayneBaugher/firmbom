@@ -3388,10 +3388,10 @@ class Composer:
                     if dist_mods:
                         # the distribution's XS modules (Filter's Filter::Util::Call, Filter::tee, ...): their one
                         # XS_VERSION, when they agree, is the distribution's release
-                        vs = {self._perl_xs_version(x) for x in nodes}
+                        vs = {self._perl_xs_version(x) for x in dist_mods}
                         if len(vs) == 1 and None not in vs:
                             version = vs.pop()
-                            xs_version = (n.path, version)
+                            xs_version = (dist_mods[0].path, version)
                     elif version is None and (len({m.group(1) for x in nodes
                                                    for m in [_PERL_AUTO_DIR.search(x.path)] if m}) <= 1
                                               or (xd and xd.group(1) == label.replace("::", "/"))):
@@ -5923,20 +5923,23 @@ def _perl_xs_dists() -> dict[str, str]:
             if not k.startswith("_comment")}
 
 
-def _perl_xs_dist_modules(nodes, label: str) -> list[str]:
-    """The modules of a group when every file is the XS file of a module the table gives to distribution ``label``
-    (and none sits beside other files); empty otherwise."""
+def _perl_xs_dist_modules(nodes, label: str) -> list:
+    """The files of a group whose modules the table gives to distribution ``label``, when every file of the group
+    is the XS file of such a module or of a sub-module of one (Encode::CN under Encode, grouped with it by their
+    one RPM build); empty otherwise. Only the listed modules' files state the distribution's release."""
     dists = _perl_xs_dists()
-    mods = []
+    listed = {mod for mod, d in dists.items() if d == label}
+    direct = []
     for x in nodes:
         m = _PERL_XS_PATH.search(x.path)
         if not m:
             return []
         mod = m.group(0)[len("/auto/"):].rsplit("/", 1)[0].replace("/", "::")
-        if dists.get(mod) != label:
+        if mod in listed:
+            direct.append(x)
+        elif not any(mod.startswith(p + "::") for p in listed):
             return []
-        mods.append(mod)
-    return mods
+    return direct
 
 
 def _py_imports() -> dict[str, str]:

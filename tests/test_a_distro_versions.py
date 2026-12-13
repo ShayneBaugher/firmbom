@@ -296,3 +296,20 @@ def test_rpm_scan_versions_from_debuglink(tmp_path: Path):
     assert by_file["libqwzx.so.3.1.0"].version == "3.1.0"
     assert by_file["libqwzx.so.3.1.0"].properties["firmbom:distro_release"] == "2.fc40"
     assert by_file["odd-name-2"].version == "5.6"
+
+
+def test_rpm_debuglink_confirms_a_version_read_from_strings(tmp_path: Path):
+    # Fedora's shadow: chage states "4.15.1" beside its name (a weak reading) and its debug link
+    # chage-4.15.1-4.fc40.x86_64.debug states the RPM build's: the reading is confirmed, so the component is no lead
+    from firmbom.tiers import LEAD
+    img = tmp_path / "rootfs.tar"
+    _tar(img, {
+        "/etc/os-release": b'ID=fedora\nVERSION_ID=40\n',
+        "/usr/bin/zorbix": _elf({".rodata": b"\x00Usage: zorbix [options]\x00zorbix 2.4.1\x00" + bytes(64),
+                                 ".gnu_debuglink": _debuglink("zorbix-2.4.1-4.fc40.x86_64.debug")}),
+    })
+    comps = scan(img, tmp_path / "w", isolate=False).components
+    z = next(c for c in comps if any(f.endswith("/zorbix") for f in c.files))
+    methods = {e.method for e in z.evidence}
+    assert z.version == "2.4.1" and "elf:debuglink" in methods, (z.version, methods)
+    assert z.properties.get("firmbom:tier") != LEAD

@@ -196,6 +196,25 @@ def test_perl_xs_module_of_a_listed_distribution_is_named_by_it(tmp_path: Path):
     assert got["Unlisted.so"].properties.get("firmbom:tier") == LEAD
 
 
+def test_perl_xs_listed_parent_carries_its_sub_modules(tmp_path: Path):
+    # Fedora's perl-Encode: Encode.so (3.21) with Encode::CN's CN.so (2.03) of the same RPM build is Encode 3.21
+    from firmbom.tiers import LEAD
+    from test_a_distro_versions import _debuglink, _elf
+
+    def xs(rodata: bytes, link: str) -> bytes:
+        return _elf({".rodata": rodata + bytes(64), ".gnu_debuglink": _debuglink(link)})
+    lib = "/usr/lib64/perl5/vendor_perl/auto/"
+    img = tmp_path / "img.tar"
+    _tar(img, {lib + "Encode/CN/CN.so": xs(b"\x00Encode::CN::x\x002.03\x00v5.38.0\x00", "CN.so-3.21-5.fc40.x86_64.debug"),
+               lib + "Encode/Encode.so": xs(b"\x00Encode::y\x003.21\x00v5.38.0\x00",
+                                            "Encode.so-3.21-5.fc40.x86_64.debug")})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c for c in r.components for f in c.files}
+    assert got["CN.so"] is got["Encode.so"]
+    assert (got["Encode.so"].name, got["Encode.so"].version) == ("Encode", "3.21")
+    assert got["Encode.so"].properties.get("firmbom:tier") != LEAD
+
+
 def test_perl_xs_modules_of_one_distribution_that_disagree_give_no_version(tmp_path: Path):
     lib = "/usr/lib64/perl5/vendor_perl/auto/"
     img = tmp_path / "img.tar"
