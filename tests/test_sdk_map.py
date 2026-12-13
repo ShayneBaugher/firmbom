@@ -364,6 +364,15 @@ def test_application_descriptor_implies_the_component_that_defines_it(tmp_path):
     assert fmt[0].properties["firmbom:sdk_implied"]
 
 
+def test_implied_component_names_the_file_not_the_offset(tmp_path):
+    # the descriptor's location is app.bin#0x20; the component's file is app.bin, which the framework also holds,
+    # so composition can nest the component in the framework
+    found = smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], _implied_pack(tmp_path))
+    for name in ("acme_fmt", "esp_common"):
+        comp = next(c for c in found if c.name == name)
+        assert comp.files == ["app.bin"]
+
+
 def test_chip_id_implies_the_core_architecture_component(tmp_path):
     pack = _implied_pack(tmp_path)
     names = {c.name for c in smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], pack)}
