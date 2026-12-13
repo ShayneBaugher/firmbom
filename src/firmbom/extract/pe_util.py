@@ -1,4 +1,4 @@
-"""Minimal bounded PE reader for installer handlers: section table, overlay start and resource lookup."""
+﻿"""Minimal bounded PE reader for installer handlers: section table, overlay start and resource lookup."""
 
 from __future__ import annotations
 
@@ -34,8 +34,10 @@ class PeLayout:
         self.dirs = [struct.unpack_from("<II", opt, dd + 8 * i) for i in range(min(ndd, 16)) if dd + 8 * i + 8 <= len(opt)]
         raw = read_at(f, e + 24 + optsize, 40 * nsec)
         self.sections: list[tuple[int, int, int, int]] = []  # (rva, virtual size, raw pointer, raw size)
+        self.names: list[str] = []
         for i in range(min(nsec, len(raw) // 40)):
-            _n, vsize, rva, rsize, rptr = struct.unpack_from("<8sIIII", raw, 40 * i)
+            nm, vsize, rva, rsize, rptr = struct.unpack_from("<8sIIII", raw, 40 * i)
+            self.names.append(nm.split(b"\0", 1)[0].decode("latin-1"))
             self.sections.append((rva, vsize, rptr, rsize))
         end = self.headers_size
         for _rva, _vs, rptr, rsize in self.sections:

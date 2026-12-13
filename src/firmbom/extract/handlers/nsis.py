@@ -1,4 +1,4 @@
-﻿"""NSIS (Nullsoft Scriptable Install System) installers: a PE whose overlay holds the installer data.
+"""NSIS (Nullsoft Scriptable Install System) installers: a PE whose overlay holds the installer data.
 
 Layout: at a 512-byte boundary after the last PE section, ``firstheader`` = {u32 flags, EF BE AD DE "NullsoftInst",
 u32 inflated header length, u32 length of everything that follows}. What follows is either one **solid**
@@ -253,7 +253,7 @@ class Nsis(Handler):
                 raise NotThisFormat("no NSIS firstheader")
             _fl, _s, _m, inflated, total = FH.unpack(read_at(f, off, FH.size))
             data = off + FH.size
-            end = min(size, off + total)
+            end = min(size, off + total + 32)  # 	otal counts from the firstheader; allow its CRC trailer
             self._extract(f, data, end, inflated, ctx)
             ctx.meta["installer_format"] = "nsis"
 

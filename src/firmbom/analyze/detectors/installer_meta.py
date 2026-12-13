@@ -75,4 +75,31 @@ def detect_installers(view, facts) -> list[Candidate]:
     return out
 
 
-DETECTORS = [detect_installers]
+def detect_vib(view, facts) -> list[Candidate]:
+    """VMware VIB packages (``ar`` archives): name, version and vendor from ``descriptor.xml``."""
+    out: list[Candidate] = []
+    for node in view.leaf_files():
+        if not node.path.endswith(".vib/descriptor.xml"):
+            continue
+        text = view.read(node, 256 << 10).decode("utf-8", "replace")
+
+        def tag(t: str) -> str | None:
+            m = re.search(rf"<{t}>\s*([^<]+?)\s*</{t}>", text)
+            return m.group(1) if m else None
+        name, version = tag("name"), tag("version")
+        if not name:
+            continue
+        pkg = node.path[:-len("/descriptor.xml")]
+        props = {"firmbom:package_file": pkg, "firmbom:installer_format": "vib"}
+        for k in ("type", "release-date", "summary"):
+            if tag(k):
+                props[f"firmbom:vib_{k.replace('-', '_')}"] = tag(k)[:200]
+        out.append(Candidate(
+            name=name, version=version, type="application", supplier=tag("vendor"), origin=ORIGIN_UNKNOWN,
+            purl_type="generic", files=[f for f in (n.path for n in view.leaf_files()) if f.startswith(pkg + "/")],
+            owns_files=True, group_key=f"vib:{pkg}", properties=props, description=tag("summary"),
+            evidence=[Evidence("installer:vib", "VIB descriptor", node.path, f"{name} {version or ''}"[:200], 0.95)]))
+    return out
+
+
+DETECTORS = [detect_installers, detect_vib]
