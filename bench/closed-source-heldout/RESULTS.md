@@ -55,3 +55,17 @@ third-party) is therefore unscored; totals above cover four images (37 third-par
   Corrected for those, genuine false identities are 2 and Wyze's remaining miss list stands.
 - **Vendor coverage**: Wyze 0% is a truth path-notation artefact (NOTES.md); true uncovered vendor files: Shelly
   fs.bin, manifest.json.
+
+## Rescan at 9b08bbd4 (2026-12-12, measurement only)
+
+Same four images and command, code at origin/main 9b08bbd4; no firmbom change was made from these images, so the set
+is still held-out. Synology was not rescanned (the hang has not been worked on).
+
+```
+TOTAL third-party 16/37, version errors 4, false identities 6, vendor files uncovered 2/9
+```
+
+Identical misses and false identities to the c7d7e721 run. The one difference is Wyze's cJSON: firmbom now reads
+release 1.7.14 from cJSON_Version's sprintf immediates (the version-args detector), which the truth has as not stated,
+so it scores as a fourth version error. The disassembly confirms 1.7.14 (NOTES.md, gaps not applied). The tuning
+between the two commits (Linux distribution indexes, closed-source regressions) did not reach these RTOS images.
