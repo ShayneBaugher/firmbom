@@ -87,6 +87,36 @@ def test_unstated_files_of_an_identified_package_join_it(tmp_path: Path):
     assert len(us) == 1, [(c.name, c.version, c.files) for c in us]
     assert us[0].version == "018" and any(f.endswith("/usbhid-dump") for f in us[0].files), us[0].files
 
+def test_ubuntu_single_version_package_gives_the_version(tmp_path: Path, monkeypatch):
+    """Ubuntu 22.04 minimal: no dpkg database, no changelog; killall5's dwz link names sysvinit-utils, which 22.04 has
+    only ever shipped as 3.01-1ubuntu1 (ubuntu_index). A package the index lacks (updated after release) stays
+    unversioned, and so does the same package on another distribution."""
+    import json
+    import lzma
+    pack = tmp_path / "ubuntu.json.xz"
+    with lzma.open(pack, "wt", encoding="utf-8") as f:
+        json.dump({"format": "firmbom-ubuntu-index/1", "releases": {"22.04": {"lists": [], "packages": {
+            "acme-utils": ["3.01-1ubuntu1", "acme"]}}}}, f)
+    monkeypatch.setenv("FIRMBOM_UBUNTU_INDEX", str(pack))
+
+    def image(osr: bytes, name: str) -> Path:
+        img = tmp_path / name
+        _tar(img, {"/etc/os-release": osr,
+                   "/usr/sbin/acme-kill": _elf_with_altlink("acme-utils", b"\x00kill all\x00"),
+                   "/usr/sbin/acme-decode": _elf_with_altlink("acme-utils", b"\x00decode\x00"),
+                   "/usr/bin/newer-tool": _elf_with_altlink("newer-tool", b"\x00newer\x00")})
+        return img
+    r = scan(image(b'NAME="Ubuntu"\nID=ubuntu\nVERSION_ID="22.04"\n', "u.tar"), tmp_path / "w", isolate=False)
+    by = {f.rsplit("/", 1)[-1]: c for c in r.components for f in c.files}
+    c = by["acme-kill"]
+    assert c.version == "3.01-1ubuntu1" and c.properties["firmbom:source_package"] == "acme", c.properties
+    assert any(e.method == "distro-index" for e in c.evidence)
+    assert by["newer-tool"].version is None
+    r = scan(image(b'ID=debian\nVERSION_ID="12"\n', "d.tar"), tmp_path / "w2", isolate=False)
+    by = {f.rsplit("/", 1)[-1]: c for c in r.components for f in c.files}
+    assert by["acme-kill"].version is None
+
+
 def test_package_programs_dwz_left_out_join_the_namesake_program(tmp_path: Path):
     """dwz links lessecho and lesskey to less.debug; less itself, which states "less 668", has no link."""
     plain = b"\x7fELF\x02\x01\x01" + bytes(9) + b"\x03\x00\x3e\x00" + bytes(200)
