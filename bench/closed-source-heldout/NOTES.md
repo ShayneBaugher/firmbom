@@ -41,3 +41,7 @@ Format issues of the truth itself, also left alone:
 
 See `corpus.json` (URL, size, SHA-256 per image). All from vendor sites or CDNs: static.tenda.com.cn,
 download.wyzecam.com, firmware.shelly.cloud, global.download.synology.com.
+
+## Applied after the set became tuned-on (2026-12-13)
+
+The recorded gaps wide-dhcpv6 (tenda-ac6-v5), coremqtt, wireless-tools, cjson 1.7.14 and the rtl8189ftv full module string (wyze-cam-v3) were applied with adjudicate.py; see ADJUDICATION.md. The Ingenic SoC kernel modules stay out of the truth (a judgement, not a gap).
