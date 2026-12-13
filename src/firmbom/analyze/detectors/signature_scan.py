@@ -208,7 +208,13 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
     if db.has_hinted(base_name):
         # the component's own file: its release may be a 3-character string (zlibVersion()'s "1.3")
         hinted_strings = list(facts.strings(node, min_len=3) if regions is None else strings)
-        others = {v for _, v in found_versions if v}
+        # (a release stated by a part of a project whose file this is, is the project's own release: OpenWrt's wpad
+        # is hostapd and wpa_supplicant from one tree, and "2.11-devel" is hostapd's release as much as the part's)
+        from ..signatures import _hint_applies
+        from ...compose.compose import hint_in_name
+        hinted_here = {sid for sid, s in db.signatures.items()
+                       if s.hint_patterns and _hint_applies(s, base_name.lower(), hint_in_name)}
+        others = {v for s, v in found_versions if v and not hinted_here.intersection(db.signatures[s].superseded_by)}
         if node.fmt == "elf":
             # a library's header release that the program passes to it (zlib's ZLIB_VERSION to inflateInit_)
             imported = set((facts.elf(node) or {}).get("imported_sample") or ())
