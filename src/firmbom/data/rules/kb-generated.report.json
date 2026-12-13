@@ -3,7 +3,8 @@
   "iperf3",
   "libsdl1.2",
   "libx11",
-  "procps"
+  "procps",
+  "ubox"
  ],
  "bundled_in": {
   "bzip2": [
@@ -82,8 +83,14 @@
   "libice": [
    "xorg-server"
   ],
+  "libmbim": [
+   "umbim"
+  ],
   "libnatpmp": [
    "transmission"
+  ],
+  "libnl": [
+   "libnl-tiny"
   ],
   "libosip2": [
    "osip2"
@@ -233,6 +240,7 @@
   "file",
   "file@3",
   "frr",
+  "fstools",
   "fwknop",
   "gcc",
   "gcc-3.3",
@@ -269,6 +277,7 @@
   "jq",
   "jq@3",
   "jsoncpp",
+  "jsonfilter",
   "kbookmarks",
   "kcmutils",
   "kconfigwidgets",
@@ -384,6 +393,7 @@
   "mpclib3",
   "mptcpd",
   "msmtp",
+  "mtd",
   "mtr",
   "namazu2",
   "nas",
@@ -394,6 +404,7 @@
   "nsd",
   "nut",
   "nut@3",
+  "odhcpd",
   "okteta",
   "ola",
   "ola@3",
@@ -433,6 +444,7 @@
   "qttools-opensource-src",
   "rancid",
   "re2",
+  "relayd",
   "rng-tools",
   "rpm",
   "s6",
@@ -467,6 +479,10 @@
   "toxcore",
   "triggerhappy",
   "tss",
+  "uci",
+  "ugps",
+  "uqmi",
+  "usign",
   "uudeview",
   "vanessa_socket",
   "vdr",
@@ -546,6 +562,7 @@
   "libmnl",
   "libndp",
   "libnetfilter-acct",
+  "libnl-tiny",
   "libnsl",
   "libnumbertext",
   "libogg",
@@ -560,6 +577,7 @@
   "libsoup",
   "libtheora",
   "libubox",
+  "libubox@4",
   "libva",
   "libvc",
   "libvorbis",
@@ -611,6 +629,8 @@
   "tcl@3",
   "ucl",
   "uriparser",
+  "urngd",
+  "ustream-ssl",
   "utf8proc",
   "vectorscan",
   "xcb-util",
@@ -1156,6 +1176,9 @@
   "ulogd": [
    "2.0.2"
   ],
+  "umbim": [
+   "2019-03-11-24f9dc71"
+  ],
   "usbredir": [
    "0.4.3"
   ],
@@ -1192,7 +1215,7 @@
    "3.2.3"
   ]
  },
- "rules": 1229,
+ "rules": 1252,
  "self_check": [
   "7zip",
   "advancecomp",
