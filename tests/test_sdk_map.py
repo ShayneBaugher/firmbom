@@ -319,3 +319,78 @@ def test_no_pack_means_nothing(monkeypatch):
     monkeypatch.setenv(smap.PACK_ENV, "")
     assert smap.load() is None
     assert smap.candidates(_idf_image(), [_framework("9.9.9")], None) == []
+
+# --- components an application image implies ---------------------------------------------------------------------
+
+
+def _implied_pack(tmp_path: Path) -> dict:
+    rel = _release_doc(tmp_path)
+    rel["components"] = dict(rel["components"])
+    rel["components"].update({
+        "acme_fmt": [["source-path", "components/acme_fmt/esp_app_desc.c"],
+                     ["source-path", "components/acme_fmt/test_apps/main/esp_app_desc.c"]],
+        "xtensa": [["source-path", "components/xtensa/xtensa_context.S"]],
+        "riscv": [["source-path", "components/riscv/interrupt.c"]],
+        "cxx": [["source-path", "components/cxx/cxx_guards.cpp"]],
+        "esp_common": [["source-path", "components/esp_common/src/esp_err_to_name.c"]],
+    })
+    return smap.load(_pack_file(tmp_path, rel))
+
+
+def _described_framework(version: str) -> Candidate:
+    from firmbom.model import Evidence
+    fw = _framework(version)
+    fw.evidence = [Evidence("firmware:esp_app_desc", "IDF version in the application descriptor",
+                            "app.bin#0x20", "idf=v9.9.9", 0.95)]
+    return fw
+
+
+def _esp_header(chip_id: int) -> bytes:
+    head = bytes([0xE9, 3, 2, 0x20]) + b"\x00" * 8 + chip_id.to_bytes(2, "little") + b"\x00" * 10
+    return head + b"\x00" * 300
+
+
+def _image_with_header(chip_id: int) -> StubView:
+    blob = _elf_like("acme_net", "acme network stack ready %d", "acme_net_start", "acme_log",
+                     "acme log buffer flushed to storage", "acme_log_flush")
+    return StubView({"firmware.elf": blob, "app.bin": _esp_header(chip_id)})
+
+
+def test_application_descriptor_implies_the_component_that_defines_it(tmp_path):
+    found = smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], _implied_pack(tmp_path))
+    fmt = [c for c in found if c.name == "acme_fmt"]
+    assert len(fmt) == 1 and fmt[0].version == "9.9.9"
+    assert fmt[0].evidence[0].method == "sdk-map-implied"
+    assert fmt[0].properties["firmbom:sdk_implied"]
+
+
+def test_chip_id_implies_the_core_architecture_component(tmp_path):
+    pack = _implied_pack(tmp_path)
+    names = {c.name for c in smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], pack)}
+    assert "xtensa" in names and "riscv" not in names
+    names = {c.name for c in smap.candidates(_image_with_header(5), [_described_framework("9.9.9")], pack)}
+    assert "riscv" in names and "xtensa" not in names
+
+
+def test_common_requirements_are_linked_into_an_application_image(tmp_path):
+    found = smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], _implied_pack(tmp_path))
+    assert {"cxx", "esp_common"} <= {c.name for c in found}
+
+
+def test_nothing_is_implied_without_the_application_descriptor(tmp_path):
+    found = smap.candidates(_image_with_header(0), [_framework("9.9.9")], _implied_pack(tmp_path))
+    assert {c.name for c in found} == {"acme_net", "acme_log"}
+
+
+def test_implied_component_the_release_lacks_is_not_named(tmp_path):
+    rel = _release_doc(tmp_path)  # acme_net, acme_log, acme_other only
+    pack = smap.load(_pack_file(tmp_path, rel))
+    found = smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], pack)
+    assert {c.name for c in found} == {"acme_net", "acme_log"}
+
+
+def test_conflicting_architectures_imply_none(tmp_path):
+    blob = _esp_header(0)
+    view = StubView({"a.bin": blob, "b.bin": _esp_header(5) + b"\x01"})
+    assert smap._image_arch(view) == (None, "")
+    assert smap._image_arch(StubView({"a.bin": blob}))[0] == "xtensa"
