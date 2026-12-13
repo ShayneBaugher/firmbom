@@ -65,6 +65,28 @@ def test_scan_reports_bundled_libraries(tmp_path):
     assert ("jquery", "9.9.9") not in found
 
 
+def test_rtos_blob_with_embedded_web_pages(tmp_path):
+    """An RTOS image holding its web interface as raw bytes, with no file system (Tenda's eCos images)."""
+    filler = bytes((i * 37 + 11) & 0x7f | 0x80 for i in range(4096))
+    blob = (filler * 8 + b"<!DOCTYPE html><html><head><title>Router</title></head></html>\x00"
+            + b"/*! normalize.css v3.0.2 | MIT License | git.io/normalize */html{font-family:sans-serif}\x00"
+            + b"/*! reasy-ui.js v1.0.3 2014-06-03 */\n(function(){})();\x00"
+            + b'!function(a,b){var m="3.7.2",n=a.html5||{};var q="_html5shiv";}(this,document);\x00'
+            + filler * 8)
+    img = tmp_path / "rootfs.tar"
+    with tarfile.open(img, "w") as tf:
+        for name, data in {"etc/hostname": b"box\n", "fw/kernel.img": blob}.items():
+            ti = tarfile.TarInfo(name)
+            ti.size = len(data)
+            tf.addfile(ti, io.BytesIO(data))
+    res = scan(img, tmp_path / "w", isolate=False)
+    found = {(c.name, c.version) for c in res.components}
+    assert ("normalize.css", "3.0.2") in found
+    assert ("html5shiv", "3.7.2") in found
+    # a banner with no licence or copyright in a blob is the vendor's own script
+    assert not any(n == "reasy-ui.js" for n, _ in found)
+
+
 def test_closed_corpus_web_libraries():
     """Libraries the vendor corpus ships whose banners the generic forms miss (bench/closed-source)."""
     from firmbom.analyze.detectors.web_assets import library_constants as lc
