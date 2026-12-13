@@ -124,8 +124,10 @@ def _read_lengths(bits: _Bits, lens: list[int], first: int, last: int) -> None:
             x += 1
 
 
-def decompress(data: bytes, window_bits: int, out_size: int) -> bytes:
-    """Decode ``out_size`` bytes of a CAB LZX folder whose CFDATA payloads are concatenated in ``data``."""
+def decompress(data: bytes, window_bits: int, out_size: int, *, wim: bool = False) -> bytes:
+    """Decode ``out_size`` bytes of a CAB LZX folder whose CFDATA payloads are concatenated in ``data``.
+
+    ``wim=True`` decodes one WIM chunk: there is no stream header, E8 translation is always on (size 12000000)."""
     if window_bits not in _POSITION_SLOTS:
         raise LzxError(f"LZX window 2^{window_bits} not supported")
     wsize = 1 << window_bits
@@ -137,8 +139,11 @@ def decompress(data: bytes, window_bits: int, out_size: int) -> bytes:
     result = bytearray()
     base = 0  # absolute output position of out[0]
     r0 = r1 = r2 = 1
-    e8 = bits.read(1)
-    e8_size = (bits.read(16) << 16 | bits.read(16)) if e8 else 0
+    if wim:
+        e8, e8_size = 1, 12000000
+    else:
+        e8 = bits.read(1)
+        e8_size = (bits.read(16) << 16 | bits.read(16)) if e8 else 0
     block_type = 0
     remaining = 0
     main_t = len_t = aligned_t = None

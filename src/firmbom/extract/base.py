@@ -481,6 +481,7 @@ class Handler:
     uses_source_name: bool = False
     fmt: str = ""  # format label for nodes; defaults to name
     magics: list[tuple[int, bytes]] = []
+    tail_magics: list[tuple[int, bytes]] = []  # (distance from the end of the file, magic): trailer formats (UDIF)
     is_filesystem: bool = False  # children form a rooted tree (rel paths start at "/")
     # run in the isolated worker process (memory cap, crash and hang containment); a handler opts out only when
     # it does no parsing of its own that hostile input could drive (see IN_PROCESS_OK in the tests)

@@ -175,6 +175,15 @@ class Extractor:
                     continue
                 if h.priority > best_prio:
                     best, best_prio = m, h.priority
+            if offset == 0:  # trailer formats (UDIF .dmg): the magic sits near the end, the start may look like anything
+                for h in self._handlers:
+                    for back, magic in h.tail_magics:
+                        if end >= back:
+                            f.seek(end - back)
+                            if f.read(len(magic)) == magic:
+                                m = self._probe(h, f, offset, end)
+                                if m is not None and m.offset == offset and h.priority > best_prio:
+                                    best, best_prio = m, h.priority
         return best
 
     def carve(self, path: Path, size: int, start: int = 0) -> list[Match]:
