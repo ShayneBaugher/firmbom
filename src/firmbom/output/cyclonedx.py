@@ -37,6 +37,7 @@ TECHNIQUE = {
     "install-path": "filename",
     "version-string": "binary-analysis",
     "perl-xs-version": "binary-analysis",
+    "perl-xs-dist": "binary-analysis",
     "busybox": "binary-analysis",
     "kernel": "binary-analysis",
     "crypto": "binary-analysis",

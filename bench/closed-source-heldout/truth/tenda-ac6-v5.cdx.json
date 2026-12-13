@@ -291,6 +291,42 @@
           "value": "false"
         }
       ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-ac6-v5:gap:wide-dhcpv6",
+      "name": "wide-dhcpv6",
+      "purl": "pkg:generic/wide-dhcpv6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_AC6V5.0re_V02.03.01.109_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: WIDE-DHCPv6 strings 'dhcp6c_duid', 'dhcp6s_duid', 'duplicated IA_NA %lu', 'dhcp6 relay: hop=%d, linkaddr=%s, peeraddr=%s', '/var/dhcp6c.conf'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dhcp6c,dhcp6s,wide-dhcp"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
     }
   ]
 }

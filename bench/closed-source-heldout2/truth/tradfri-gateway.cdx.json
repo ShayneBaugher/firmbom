@@ -1,0 +1,333 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:1c57a862-892b-5c50-836a-653f8bb89dc8",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-13T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 2)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "tradfri-gateway:image",
+      "name": "IKEA TRADFRI gateway E1526 (Cypress/Broadcom BCM43907 WICED host + Silicon Labs Zigbee NCP over EZSP)",
+      "version": "1.21.57",
+      "supplier": {
+        "name": "IKEA of Sweden"
+      },
+      "description": "IKEA signed OTA wrapper: 'NGIS' header (u32 LE words: 0xc, 0x3f2, 0x6fc, payload offset 0x708, payload size 0xdb2f0, end 0xdb9f8, 0xb, 0x4000, 0x37) with RSA signature/certificate data before the payload and a 0x200-byte signature after it. Payload @0x708 is a plain (unencrypted, entropy ~7.1 for code) 32-bit ARM ET_EXEC ELF for the BCM43907 application CPU (.text 0x4a0008 size 0xb9d98, .rodata 0x15178, .data 0x27f4): one statically linked image of ThreadX/NetX Duo, the Cypress WICED SDK, Apple HomeKit ADK (mbedTLS PAL), jansson, the EZSP host side of EmberZNet and IKEA's gateway application (CoAP, MQTT/AWS IoT shadow, Sonos, Alexa/Google pairing). No Zigbee NCP image (no EBL/GBL/Zigbee-OTA magic) and no Linux inside. Offsets 'elf+0x..' are relative to the ELF start (download offset = elf + 0x708)."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "tradfri-gateway:0:ikea-tradfri-gateway-firmware",
+      "name": "ikea-tradfri-gateway-firmware",
+      "supplier": {
+        "name": "IKEA of Sweden"
+      },
+      "version": "1.21.57",
+      "purl": "pkg:generic/ikea-tradfri-gateway-firmware@1.21.57",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "10032198-2.2-TRADFRI-gateway-1.21.57.p.elf.sig.ota.signed#elf(@0x708)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "strings 'IKEA of Sweden', 'TRADFRI gateway', 'E1526', '20260422', '1.21.57' together at elf+0xc19ad..0xc1a11 (Zigbee Basic cluster data); file name '...TRADFRI-gateway-1.21.57...'; app source names 'apps/gateway/gw_homekit.c'; OTA feed 'http://fw.ota.homesmart.ikea.net/feed/version_info.json'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tradfri-gateway,ikea-tradfri,e1526"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tradfri-gateway:1:netx-duo",
+      "name": "netx-duo",
+      "supplier": {
+        "name": "Express Logic"
+      },
+      "version": "5.12.5.2",
+      "purl": "pkg:generic/netx-duo@5.12.5.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "10032198-2.2-TRADFRI-gateway-1.21.57.p.elf.sig.ota.signed#elf(@0x708)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Copyright (c) 1996-2020 Express Logic Inc. * NetX Duo Cortex-M3/GNU Version G5.12.5.2 SN: 4712-108-0515 *' (elf+0xd932c); 'NetX IP', 'NetX DHCP Client', 'NetX AutoIP'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "netxduo,azure-rtos-netx-duo,netx"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "G5.12.5.2,5.12"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tradfri-gateway:2:threadx",
+      "name": "threadx",
+      "supplier": {
+        "name": "Express Logic"
+      },
+      "purl": "pkg:generic/threadx",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "10032198-2.2-TRADFRI-gateway-1.21.57.p.elf.sig.ota.signed#elf(@0x708)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: ThreadX timer thread name 'System Timer Thread' (elf+0xbb118); NetX Duo (above) runs only on ThreadX; no ThreadX version banner in the image"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "azure-rtos-threadx,tx"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tradfri-gateway:3:wiced-sdk",
+      "name": "wiced-sdk",
+      "supplier": {
+        "name": "Cypress Semiconductor / Infineon"
+      },
+      "purl": "pkg:generic/wiced-sdk",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "10032198-2.2-TRADFRI-gateway-1.21.57.p.elf.sig.ota.signed#elf(@0x708)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Wiced Config' (elf+0xcdf51), 'WICEDsock', 'wiced_ssdp/1.0', 'WICED-Acc-WAC', 'Cypress BCM47XX 10/100/1000 Mbps Ethernet Controller' (elf+0xce1e5), 'Gateway HW BRCM43907: chip:%04x ...', WLAN iovar names 'bsscfg:wsec', 'ampdu_ba_wsize'; no SDK release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wiced,cypress-wiced,broadcom-wiced"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tradfri-gateway:4:apple-homekit-adk",
+      "name": "apple-homekit-adk",
+      "supplier": {
+        "name": "Apple"
+      },
+      "purl": "pkg:generic/apple-homekit-adk",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "10032198-2.2-TRADFRI-gateway-1.21.57.p.elf.sig.ota.signed#elf(@0x708)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: source paths 'libraries/mfi/apple_homekit_adk/HAP/../../apple_homekit_adk/HAP/HAPAccessoryServer.c' (elf+0xc2553) and ~50 more HAP*/HAPPlatform* files; 'adk-version' characteristic name, HAP protocol versions '1.1.0'/'2.2.0' (not the ADK release); no ADK release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "homekitadk,homekit-adk,hap"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tradfri-gateway:5:mbedtls",
+      "name": "mbedtls",
+      "purl": "pkg:generic/mbedtls",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "10032198-2.2-TRADFRI-gateway-1.21.57.p.elf.sig.ota.signed#elf(@0x708)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: HomeKit ADK crypto PAL 'libraries/mfi/apple_homekit_adk/PAL/Crypto/MbedTLS/HAPMbedTLS.c' (elf+0xcaf98) and 'ssl_client2' / 'DTLS server' names; mbedTLS's own error/version strings are not compiled in; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mbed-tls,polarssl"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tradfri-gateway:6:jansson",
+      "name": "jansson",
+      "purl": "pkg:generic/jansson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "10032198-2.2-TRADFRI-gateway-1.21.57.p.elf.sig.ota.signed#elf(@0x708)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: jansson parser messages '\\u0000 is not allowed without JSON_ALLOW_NUL' (elf+0xc0a42), \"'[' or '{' expected\", 'maximum parsing depth reached', 'NUL byte in object key not supported'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libjansson"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tradfri-gateway:7:emberznet",
+      "name": "emberznet",
+      "supplier": {
+        "name": "Silicon Labs"
+      },
+      "purl": "pkg:generic/emberznet",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "10032198-2.2-TRADFRI-gateway-1.21.57.p.elf.sig.ota.signed#elf(@0x708)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: EZSP host library: 'ezspSetManufacturerCode(): sendCommand() failed with status 0x%x' (elf+0xc1b77), 'ezspZllSetDataToken', 'ezspErrorHandler', 'EZSP thread'; the NCP's release is read at run time ('Zigbee NCP: ver 0x%02x ... [%d.%d.%d'), none stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ezsp,emberznet-ezsp-host,silabs-emberznet,gecko-sdk"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}
