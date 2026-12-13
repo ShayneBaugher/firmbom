@@ -148,8 +148,8 @@ def _unicode_name(raw: bytes, host: int) -> str:
                     out.append(chr(std[i]) if i < len(std) else "\0")
         flags = (flags << 2) & 0xFF
         fbits -= 2
-    s = "".join(out)
-    return s.replace("\ud800", "?") if s else _decode_name(std, host)
+    s = "".join(out).encode("utf-16-le", "surrogatepass").decode("utf-16-le", "replace")
+    return s if s else _decode_name(std, host)
 
 
 # ----------------------------------------------------------------------------------------------- parsing
@@ -177,8 +177,6 @@ def _parse_rar3(f, path: Path, base: int, end: int, v: Volume) -> Volume:
         body = read_at(f, pos, hsize)
         if (crc32(body[2:]) & 0xFFFF) != crc and typ in (0x73, 0x7B):
             v.bad_crc = True
-            if typ == 0x73:
-                break
         add = 0
         if flags & 0x8000 and hsize >= 11:
             add = struct.unpack_from("<I", body, 7)[0]
@@ -531,7 +529,7 @@ class Rar(Handler):
             ctx.warn("RAR archive with encrypted headers: listing and contents need the password (not extracted)")
             ctx.consumed = first.end - offset if first.end > offset else None
             return
-        if first.bad_crc:
+        if first.bad_crc and not first.members:
             ctx.warn("RAR header CRC mismatch: the listing may be incomplete")
         whole_file = offset == 0
         if whole_file and not first.first:

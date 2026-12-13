@@ -277,3 +277,32 @@ def test_sfx_appended_to_executable(tmp_path):
     tree = Extractor(tmp_path / "w").scan(src)
     got = {n.path: n for n in tree.nodes if n.path.endswith("inner/readme.txt")}
     assert got, [n.path for n in tree.nodes]
+
+
+def test_rar20_and_rar15_stored_entries_and_unread_reason(tmp_path):
+    ctx = run(work(tmp_path, "rar202-comment-nopsw.rar"))
+    assert ctx.entries["FILE1.TXT"].size == 7 and not [w for w in ctx.warnings if "mismatch" in w and "CRC32" in w]
+    ctx = run(work(tmp_path, "rar15-comment.rar"))
+    assert ctx.entries["FILE2.TXT"].kind == "file"  # stored
+    assert ctx.entries["FILE1.TXT"].kind == "other" and any("RAR 1.x" in w for w in ctx.warnings)
+
+
+def test_surrogate_pair_names_are_joined(tmp_path):
+    ctx = run(work(tmp_path, "unicode2.rar"))
+    assert "\U0001d400\U0001d401\U0001d401\U0001d402.txt" in ctx.entries
+
+
+def test_rar5_variants(tmp_path):
+    for n in ("rar5-crc.rar", "rar5-blake.rar", "rar3-solid.rar"):
+        ctx = run(work(tmp_path, n))
+        assert ctx.entries["stest1.txt"].size == 2048 and not ctx.warnings, (n, ctx.warnings)
+    ctx = run(work(tmp_path, "rar5-hlink.rar"))
+    assert ctx.entries["stest2.txt"].kind == "file"
+    ctx = run(work(tmp_path, "rar3-symlink-unix.rar"))
+    assert ctx.entries["data_link"].kind == "symlink"
+
+
+def test_evil_symlink_traversal_names_are_contained(tmp_path):
+    ctx = run(work(tmp_path, "rar5-evil-symlink-traversal.rar"))
+    for rel in ctx.entries:
+        assert not rel.startswith("/") and ".." not in rel.split("/")
