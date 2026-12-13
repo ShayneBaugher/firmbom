@@ -84,6 +84,18 @@ def test_xor_obfuscated_body(tmp_path):
     assert any(p.endswith("etc/acme-release") for p in _paths(tree)), _paths(tree)
 
 
+def test_gzip_with_a_bad_trailer_keeps_its_data(tmp_path):
+    # the file sits near the end of the stream, in the decode call whose trailer check fails
+    inner = _tar({"bin/tool": _noise(300_000, 14), "etc/acme-release": b"ACME 2.0\n" * 50,
+                  "var/pad": _noise(20_000, 16)})
+    gz = bytearray(gzip.compress(inner))
+    gz[-8] ^= 0xFF  # the CRC32 of the trailer no longer matches
+    tree = _scan(tmp_path, "rootfs.img", _noise(70_000, 15) + bytes(gz))
+    assert any(p.endswith("etc/acme-release") for p in _paths(tree)), _paths(tree)
+    assert any(n.meta.get("damaged_stream") for n in tree.nodes) or any(
+        "damaged stream" in w for n in tree.nodes for w in n.meta.get("warnings", []))
+
+
 def test_xor_needs_a_readable_result(tmp_path):
     # repeated blocks in random data, but nothing readable once decoded: left as unknown data
     blob = b"".join(_noise(4000, i) + bytes(range(16)) * 8 for i in range(40))

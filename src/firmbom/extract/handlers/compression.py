@@ -6,6 +6,7 @@ import bz2
 import io
 import itertools
 import lzma
+import re
 import struct
 import zlib
 from pathlib import Path
@@ -61,9 +62,28 @@ class _Stream(io.RawIOBase):
         self.members = 1
         self.pending = b""  # input the decoder has not taken yet (zlib)
         self.more = False  # the decoder holds output not yet returned (lzma, bz2)
+        self.check_failed: str | None = None  # the trailer's checksum or length did not match (zlib, gzip)
 
     def readable(self) -> bool:
         return True
+
+    @staticmethod
+    def _replay(d: Any, chunk: bytes, piece: int = 4096) -> bytes:
+        """What ``d`` (a zlib decoder) yields from ``chunk`` fed ``piece`` bytes at a time, up to the piece whose
+        trailer check fails."""
+        out = bytearray()
+        try:
+            for i in range(0, len(chunk), piece):
+                data = chunk[i:i + piece]
+                while data:
+                    got = d.decompress(data, OUT_STEP)
+                    out += got
+                    data = d.unconsumed_tail
+                    if len(out) > 64 * OUT_STEP:
+                        return bytes(out)
+        except zlib.error:
+            pass
+        return bytes(out)
 
     def _eof_of(self, d: Any) -> bool:
         return bool(getattr(d, "eof", False))
@@ -84,10 +104,22 @@ class _Stream(io.RawIOBase):
                     self.buf += tail
                     break
                 self.consumed += len(chunk)
+            backup = self.d.copy() if hasattr(self.d, "unconsumed_tail") and not self.pending else None
             try:
                 out, self.pending, self.more = _bounded(self.d, chunk, OUT_STEP)
             except EOFError:
                 out, self.pending, self.more = b"", b"", False
+            except zlib.error as e:
+                if not _TRAILER_CHECK.search(str(e)):
+                    raise
+                # the stream decoded to its end and only its trailer's checksum or length disagrees (a damaged
+                # image: UniFi Protect cv22's rootfs): what was decoded is kept, marked as damaged, instead of the
+                # whole stream being thrown away. The failed call is replayed in small pieces from a copy of the
+                # decoder taken before it, so only the output of the last piece is lost
+                self.check_failed = str(e)
+                out = self._replay(backup, chunk) if backup is not None else b""
+                self.pending, self.more = b"", False
+                self.eof = True
             self.buf += out
             if self._eof_of(self.d):
                 unused = getattr(self.d, self.unused_attr, b"") or b""
@@ -136,6 +168,7 @@ def _probe_decompress(f: BinaryIO, offset: int, make: Callable[[], Any], need: i
 
 
 MEASURE_MAX_OUT = 256 << 20  # longer streams fall back to "ends at the next magic"
+_TRAILER_CHECK = re.compile(r"incorrect (?:data|length) check")
 
 
 def _measure(f: BinaryIO, offset: int, size: int, make: Callable[[], Any], multi: bool = False) -> int | None:
@@ -166,7 +199,10 @@ def _stream_extract(src: Path, offset: int, length: int | None, ctx: ExtractCont
         w = Window(f, offset, length)
         s = _Stream(io.BufferedReader(w, 1 << 18), make, multi=multi)
         ctx.add_file(_out_name(m, exts), io.BufferedReader(s, 1 << 20))
-        if not _ended(s):
+        if s.check_failed:
+            ctx.warn(f"damaged stream: {s.check_failed}; the decoded data is kept and may be wrong in places")
+            ctx.meta["damaged_stream"] = s.check_failed
+        elif not _ended(s):
             ctx.warn("compressed stream ended before its trailer")
         ctx.consumed = s.consumed if s.eof else None
         if s.eof and s.consumed == 0:

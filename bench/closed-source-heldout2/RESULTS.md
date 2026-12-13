@@ -1,5 +1,41 @@
 # Held-out set 2 results
 
+## Second run: unpackers only (2026-12-13, branch fix/unpackers)
+
+The user chose to fix only the unpacking (no signature, naming or version change from these images), then
+re-measure. Same command and truth as the first run.
+
+```
+image                         recall  version falseID  vendor
+asustor-adm             191/220   87%      91%      36     96%
+draytek-vigor2862          9/31   29%      78%       8    100%
+fritzbox-7590             54/56   96%      87%      17     93%
+tradfri-bulb-cws            0/3    0%     100%       0    100%
+tradfri-gateway             1/7   14%     100%       0    100%
+unifi-protect-cv22        27/71   38%      96%       2     15%
+TOTAL third-party 282/388, version errors 28, false identities 63, vendor files uncovered 14/82
+```
+
+What opened, and what is left behind each container:
+- **asustor-adm** (0 -> 191): the tar after the `#!/bin/sh` header is carved; the kernel, initramfs and builtin.tgz
+  are read. Left: web libraries (extjs, d3, pica, prototype, headjs, flotr2), out-of-tree Realtek USB Wi-Fi modules
+  reported as `kmod-88xxxx` rather than the driver projects, Samba's talloc/tdb/tevent, and others; 36 false
+  identities (Realtek modules under kmod names, firmware blobs, FreeRTOS/fdk-aac naming) not yet checked against the
+  image.
+- **draytek-vigor2862** (2 -> 9): both LZ4 chunk streams (RTOS, 29.6 MB, and the DrayFS) and the PFS table of 1449 files,
+  826 of them LZ4-wrapped, are decoded. Left: version strings in the RTOS for sqlcipher, qca-wifi, rtl8192cd and the
+  Lantiq drivers, and web libraries; the false identities are the Windows SSL-tunnel client in the DrayFS (vendor
+  code under its own name) and an old OpenSSL/zlib inside it.
+- **unifi-protect-cv22** (0 -> 27): the 16-byte XOR key is found from the zero runs and checked by carving the decoded
+  bytes; the rootfs gzip, whose trailer CRC fails, is kept as damaged data instead of dropped. Its ext4 image is
+  shifted in places by the damaged stream, so most files are not read as files; the 27 come largely from strings.
+  The rest would need a tolerant ext4 reader for this one damaged image.
+- **tradfri-gateway** (0 -> 1): the ELF inside the NGIS wrapper is carved. Left: ThreadX, NetX Duo, WICED, HomeKit ADK,
+  mbedtls and EmberZNet signatures.
+- **tradfri-bulb-cws** (0 -> 0): the Zigbee OTA file and its EBL are read and the program laid out as `flash.bin`.
+  Left: EmberZNet, RAIL and emlib signatures.
+- **fritzbox-7590**: unchanged (no container problem).
+
 ## First scoring run (2026-12-13, code at de863a6e; src as de75e868)
 
 Command: `python bench\closed-source\evaluate.py SCANS --truth bench\closed-source-heldout2\truth -v` after
