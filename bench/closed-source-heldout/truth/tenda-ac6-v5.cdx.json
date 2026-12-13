@@ -196,7 +196,7 @@
       "type": "library",
       "bom-ref": "tenda-ac6-v5:5:html5shiv",
       "name": "html5shiv",
-      "purl": "pkg:generic/html5shiv",
+      "purl": "pkg:generic/html5shiv@3.7.2",
       "properties": [
         {
           "name": "truth:class",
@@ -212,7 +212,7 @@
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image: web asset reference './js/libs/html5shiv.min.js' and minified body ('_html5shiv'); no version in the minified file"
+          "value": "minified html5shiv: m=\"3.7.2\",n=a.html5||{} ... version:m, q=\"_html5shiv\" in the decompressed eCos image"
         },
         {
           "name": "truth:confidence",
@@ -220,9 +220,10 @@
         },
         {
           "name": "truth:version_detectable",
-          "value": "false"
+          "value": "true"
         }
-      ]
+      ],
+      "version": "3.7.2"
     },
     {
       "type": "library",
@@ -325,6 +326,39 @@
         {
           "name": "truth:version_detectable",
           "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "tenda-ac6-v5:gap:normalize.css",
+      "name": "normalize.css",
+      "version": "3.0.2",
+      "purl": "pkg:npm/normalize.css@3.0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "US_AC6V5.0re_V02.03.01.109_multi_TDE01.bin#rtk0-lzma(@0x2834)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "CSS banner '/*! normalize.css v3.0.2 | MIT License | git.io/normalize */' in the embedded web UI"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "normalize"
         }
       ]
     }

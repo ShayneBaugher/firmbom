@@ -145,16 +145,47 @@ def library_constants(rel: str, text: str) -> list[tuple[str, str | None, str, i
     return out
 
 
+BLOB_READ = 32 << 20
+_RIGHTS = re.compile(r"(?i)\bcopyright\b|\(c\)\s*\d{4}|\blicen[cs]ed\b")
+BLOB_MIN = 64 << 10  # an image, not a page: a small HTML file is a page of its own, not a blob holding pages
+_HTML_PAGE = re.compile(rb"<!DOCTYPE html|<html[\s>]", re.I)
+
+
+def _blob_web_text(view, node) -> str | None:
+    """The text of a firmware blob that embeds its web interface (an RTOS image holding its HTML pages and
+    scripts as raw bytes, with no file system: Tenda's eCos images): a file of no known format, not an ELF
+    program, that holds an HTML page and a preserved comment. None for anything else."""
+    if getattr(node, "fmt", None) not in (None, "data") or not BLOB_MIN <= (node.size or 0) <= BLOB_READ:
+        return None
+    try:
+        data = view.read(node, BLOB_READ)
+    except OSError:
+        return None
+    if b"/*" not in data or not _HTML_PAGE.search(data):
+        return None
+    return data.decode("latin-1")
+
+
 def detect_web_assets(view, facts) -> list[Candidate]:
     found: dict[tuple[str, str | None], Candidate] = {}
-    for node in view.leaf_files():
+    # (all files, not only leaves: a decompressed RTOS image whose embedded zlib streams were carved out is not a
+    # leaf, and its pages and scripts are raw bytes of its own)
+    for node in view.files():
         rel = node.rel or node.path
-        if not ASSET.search(rel) or "/node_modules/" in rel:
+        if "/node_modules/" in rel or node.meta.get("false_carve"):
             continue
-        try:
-            text = view.read(node, MAX_READ).decode("utf-8", "replace")
-        except OSError:
-            continue
+        if ASSET.search(rel):
+            if node.extracted:
+                continue
+            try:
+                text = view.read(node, MAX_READ).decode("utf-8", "replace")
+            except OSError:
+                continue
+        else:
+            text = _blob_web_text(view, node)
+            if text is None:
+                continue
+            rel = ""  # (no file name to read a release from)
         seen_here = {(n, v) for n, v, *_ in banners(text)}
         for name, version, basis, off, quote in library_constants(rel, text):
             if any(n == name and (v == version or (v and version and v.startswith(version + ".")))
@@ -177,6 +208,10 @@ def detect_web_assets(view, facts) -> list[Candidate]:
                 if len(c.evidence) < 5:
                     c.evidence.append(ev)
         for name, version, lic, off, quote in banners(text):
+            if not rel and not lic and not _RIGHTS.search(quote):
+                # in a firmware blob, only a banner that states a licence or copyright: a third-party library carries
+                # one, the vendor's own scripts in the same blob (Tenda's "REasy UI") need not
+                continue
             key = (name, version)
             c = found.get(key)
             ev = Evidence("web-asset:banner", "licence banner preserved in a bundled web asset",

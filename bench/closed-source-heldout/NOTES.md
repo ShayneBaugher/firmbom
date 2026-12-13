@@ -45,3 +45,5 @@ download.wyzecam.com, firmware.shelly.cloud, global.download.synology.com.
 ## Applied after the set became tuned-on (2026-12-13)
 
 The recorded gaps wide-dhcpv6 (tenda-ac6-v5), coremqtt, wireless-tools, cjson 1.7.14 and the rtl8189ftv full module string (wyze-cam-v3) were applied with adjudicate.py; see ADJUDICATION.md. The Ingenic SoC kernel modules stay out of the truth (a judgement, not a gap).
+
+reasy-ui.js 1.0.3 (both Tenda images): a banner '/*! reasy-ui.js v1.0.3 2014-06-03 * Copyright 2014 ET.W * Licensed under Apache License v2.0 * The REasy UI for router...' in the decompressed eCos image. Whether this is Tenda's own UI library or a third party's is not settled by the image, so it is not added; it scores as a false identity.

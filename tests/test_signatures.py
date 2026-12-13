@@ -405,6 +405,22 @@ def test_micropython_platform_string_and_littlefs_vfs():
     assert not any(s == "stm32cube" for s, _ in _hits("MicroPython-1.22.0-xtensa-IDFv5.0.4-with-newlib4.3.0"))
 
 
+def test_mongoose_os_esp8266_image_strings():
+    # strings of a Shelly (Mongoose OS on ESP8266) firmware image
+    strings = ["20230913-112003/2.20.0-54-g139759ae", "Mongoose OS %s (%s)", "MongooseOS/%s",
+               "/mongoose-os/src/mgos_sys_config.c", "3.0.6-dev(865fa65)", "SDK ver: %s compiled @ %s %s",
+               "phy_version: %d.%d, %s, %s, %s, NONOS", "eagle_lwip_if.c", "mbedtls", "2.16.12-cesanta1",
+               "rBoot v1.2.1-cesanta1 - richardaburton@gmail.com", "mgos_vfs_fs_spiffs", "SPIFFS"]
+    hits = {(h.sig, h.version) for h in S.scan_strings(list(enumerate(strings)))}
+    assert ("mongoose_os", "2.20.0-54-g139759ae") in hits
+    assert ("esp8266_nonos_sdk", "3.0.6-dev") in hits
+    assert ("mbedtls", "2.16.12-cesanta1") in hits or ("mbedtls", "2.16.12") in hits
+    assert ("rboot", "1.2.1") in hits
+    assert any(s == "spiffs" for s, _ in hits)
+    # the SDK release string alone, without the SDK's own markers, names nothing
+    assert not any(s == "esp8266_nonos_sdk" for s, _ in _hits("3.0.6-dev(865fa65)"))
+
+
 # --- (a) data pack -----------------------------------------------------------
 
 
