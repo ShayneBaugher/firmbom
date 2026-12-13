@@ -239,6 +239,81 @@ def _match_release(rel: dict[str, Any], strs: set[bytes], min_features: int):
     return named, total
 
 
+# What an ESP-IDF application image implies about its own build, beyond the strings it carries. Each rule names a
+# component of the stated release (a component the release's map does not have is never implied):
+#   * the application descriptor (esp_app_desc_t) is defined in one source file of the SDK; an image that carries the
+#     descriptor was linked with that file, so the component holding it is in the image;
+#   * the processor architecture (the ESP image header's chip id, or an ELF machine type): the SDK's port of its
+#     RTOS and its startup code for that architecture is its own component (xtensa, riscv), linked into every image;
+#   * the components the SDK's build system adds to the requirements of every component (see "Common Component
+#     Requirements" in the ESP-IDF build system guide) that its startup also forces into the link (cxx's -u symbols).
+IDF_DESCRIPTOR_SOURCE = "esp_app_desc.c"
+IDF_COMMON_LINKED = ("cxx", "esp_common")
+# confidence of each rule: the descriptor and the architecture are facts of the image; the common requirements are the
+# SDK build system's documented rule, so a claim at the tier's lower bound (tiers.LIKELY_MIN)
+IMPLIED_CONFIDENCE = {"descriptor": 0.9, "architecture": 0.85, "common": 0.8}
+# chip ids of the ESP image header (esp_image_format.h, esp_chip_id_t), by core architecture
+ESP_CHIP_ARCH = {0: "xtensa", 2: "xtensa", 9: "xtensa", 5: "riscv", 12: "riscv", 13: "riscv", 16: "riscv", 18: "riscv",
+                 20: "riscv", 23: "riscv", 25: "riscv", 28: "riscv"}
+# A Zephyr driver that wraps a vendor HAL names its device after it ("<subsystem>_nrfx_<peripheral>": uart_nrfx_uarte,
+# spi_nrfx_spim), so an image carrying such a device name was linked with that HAL's module. The module must be one of
+# the stated release's west projects.
+ZEPHYR_DRIVER_MODULES = ((re.compile(rb"^[a-z][a-z0-9]{1,15}_nrfx_[a-z0-9_]{2,24}$"), "hal_nordic"),)
+ZEPHYR_DRIVER_CONFIDENCE = 0.85
+_ELF_MACHINE_ARCH = {94: "xtensa", 243: "riscv"}
+
+
+def _head_arch(head: bytes) -> str | None:
+    """The core architecture a file's first bytes state: an ESP image header (0xE9, segment count, chip id at 12) or an
+    ELF header (machine type at 18)."""
+    if len(head) >= 20 and head[:4] == b"\x7fELF" and head[5] == 1:
+        return _ELF_MACHINE_ARCH.get(int.from_bytes(head[18:20], "little"))
+    if len(head) >= 14 and head[0] == 0xE9 and 1 <= head[1] <= 16:
+        return ESP_CHIP_ARCH.get(int.from_bytes(head[12:14], "little"))
+    return None
+
+
+def _image_arch(view) -> tuple[str | None, str]:
+    """(architecture, path) the image's files agree on, or (None, "") when none states one or they disagree."""
+    found: dict[str, str] = {}
+    for _sha, nodes in view.unique_leaf_files().items():
+        node = nodes[0]
+        if node.fmt not in SCAN_FMTS or (node.size or 0) < 256:
+            continue
+        try:
+            arch = _head_arch(view.read(node, 32))
+        except OSError:
+            continue
+        if arch:
+            found.setdefault(arch, node.path)
+    if len(found) != 1:
+        return None, ""
+    arch, path = next(iter(found.items()))
+    return arch, path
+
+
+def _implied(view, cands, rel: dict[str, Any]) -> list[tuple[str, str, str, str, float]]:
+    """[(component, why, location, quote, confidence)] of the components an ESP-IDF application image implies (see above)."""
+    desc = next((e for c in cands for e in c.evidence if e.method == "firmware:esp_app_desc"), None)
+    if desc is None:
+        return []  # not an application image of the SDK: its build says nothing of the components linked
+    comps = rel["components"]
+    out: list[tuple[str, str, str, str, float]] = []
+    owner = sorted(c for c, feats in comps.items()
+                   if any(k == "source-path" and v.endswith("/" + IDF_DESCRIPTOR_SOURCE) and "/test" not in v
+                          for k, v in feats))
+    if len(owner) == 1:
+        out.append((owner[0], f"the image carries the application descriptor that {IDF_DESCRIPTOR_SOURCE} defines",
+                    desc.location, desc.quote, IMPLIED_CONFIDENCE["descriptor"]))
+    arch, path = _image_arch(view)
+    if arch and arch in comps:
+        out.append((arch, f"the image's header states a {arch} core", path, arch, IMPLIED_CONFIDENCE["architecture"]))
+    out.extend((c, "an SDK build requires it of every component and links it", desc.location, desc.quote,
+                IMPLIED_CONFIDENCE["common"])
+               for c in IDF_COMMON_LINKED if c in comps)
+    return out
+
+
 def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                min_features: int | None = None, extra: Iterable[Path] = ()) -> list[Candidate]:
     """SDK component sightings for ESP-IDF and Zephyr images; S2 and S3 adjust the versions of ``cands`` in place.
@@ -296,13 +371,36 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
     pack_hash = str(pack.get("sources", {}).get(key) or pack.get("pack_sha256") or "")
     vendored = (pack["releases"][key].get("vendored") or {}) if established is not None else {}
     out: list[Candidate] = []
+    todo: list[tuple[str, list[tuple[str, str]], Evidence]] = []
     for comp, hits in sorted(named.items()):
         paths = sorted({p for _, v in hits for p in where.get(_ascii(v), [])})
+        todo.append((comp, hits, Evidence(
+            method="sdk-map", detail=f"{len(hits)} features of {comp} are unique to it in {family} {established or rng}",
+            location=paths[0] if paths else "", quote=hits[0][1][:120], confidence=0.85)))
+    if family == "esp-idf" and (established is not None or stated_key is not None):
+        for comp, why, loc, quote, conf in _implied(view, cands, pack["releases"][key]):
+            if comp not in named:
+                todo.append((comp, [], Evidence(method="sdk-map-implied", detail=f"{comp} of {family} "
+                                                f"{established or stated}: {why}", location=loc, quote=quote[:120],
+                                                confidence=conf)))
+    if family == "zephyr" and (established is not None or stated_key is not None):
+        for pattern, module in ZEPHYR_DRIVER_MODULES:
+            names = sorted(s for s in strs if pattern.match(s))
+            if names and module in mods and module not in named:
+                todo.append((module, [], Evidence(
+                    method="sdk-map-implied", detail=f"{module} of {family} {established or stated}: the image carries "
+                    f"the device name {names[0].decode('ascii')} of a driver built on it", location=(
+                        where.get(names[0]) or [""])[0], quote=names[0].decode("ascii"),
+                    confidence=ZEPHYR_DRIVER_CONFIDENCE)))
+    for comp, hits, ev in todo:
+        # an implied component's evidence location may carry an offset (app.bin#0x20, the application descriptor);
+        # its file is the part before it, so the component shares its file with the framework that holds it
+        paths = sorted({p for _, v in hits for p in where.get(_ascii(v), [])}) or (
+            [ev.location.split("#", 1)[0]] if ev.location else [])
         props = {"firmbom:sdk_map_pack": pack_hash, "firmbom:sdk_family": family,
                  "firmbom:sdk_features": str(len(hits)), "firmbom:sdk_component": comp}
-        ev = Evidence(method="sdk-map",
-                      detail=f"{len(hits)} features of {comp} are unique to it in {family} {established or rng}",
-                      location=paths[0] if paths else "", quote=hits[0][1][:120], confidence=0.85)
+        if not hits:
+            props["firmbom:sdk_implied"] = ev.detail
         sig = _upstream_signature(comp) if family == "esp-idf" else None
         if sig is not None:
             # a vendored upstream project (wpa_supplicant, lwip, mbedtls): its own identity, never the SDK release

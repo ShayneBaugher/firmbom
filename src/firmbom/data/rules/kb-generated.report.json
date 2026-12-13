@@ -1,0 +1,1304 @@
+{
+ "ambiguous_identity": [
+  "iperf3",
+  "libsdl1.2",
+  "libx11",
+  "procps"
+ ],
+ "bundled_in": {
+  "bzip2": [
+   "dpkg"
+  ],
+  "bzip2@2": [
+   "dpkg"
+  ],
+  "ccid": [
+   "acsccid"
+  ],
+  "duktape": [
+   "kamailio"
+  ],
+  "expat": [
+   "python"
+  ],
+  "expat@2": [
+   "python"
+  ],
+  "fuse3@3": [
+   "glusterfs"
+  ],
+  "gcc": [
+   "mksh"
+  ],
+  "gcc-3.3": [
+   "valgrind"
+  ],
+  "glib": [
+   "qemu"
+  ],
+  "glibc": [
+   "bash",
+   "busybox",
+   "catatonit",
+   "lxc",
+   "open-iscsi",
+   "qemu",
+   "zsh"
+  ],
+  "gnome-desktop": [
+   "cinnamon-desktop"
+  ],
+  "http-parser": [
+   "nghttp2",
+   "shairplay"
+  ],
+  "hunspell": [
+   "vim"
+  ],
+  "imap": [
+   "alpine"
+  ],
+  "jbigkit": [
+   "netpbm"
+  ],
+  "libassuan": [
+   "GPGME"
+  ],
+  "libev": [
+   "audit"
+  ],
+  "libftdi": [
+   "libftdi1"
+  ],
+  "libgadu": [
+   "pidgin"
+  ],
+  "libgee": [
+   "libgee-0.8"
+  ],
+  "libgee-0.8": [
+   "libgee"
+  ],
+  "libice": [
+   "xorg-server"
+  ],
+  "libnatpmp": [
+   "transmission"
+  ],
+  "libosip2": [
+   "osip2"
+  ],
+  "libotr": [
+   "pidgin-otr"
+  ],
+  "libraw": [
+   "shotwell"
+  ],
+  "libselinux": [
+   "dpkg"
+  ],
+  "libsepol": [
+   "dpkg",
+   "policycoreutils",
+   "semodule-utils"
+  ],
+  "libxml": [
+   "libxml++2.6"
+  ],
+  "libxml++2.6": [
+   "libxml"
+  ],
+  "libxtables": [
+   "iptables"
+  ],
+  "libyaml": [
+   "dnsdist",
+   "pdns-recursor"
+  ],
+  "lmdb": [
+   "knot-resolver",
+   "openldap"
+  ],
+  "luajit": [
+   "trafficserver"
+  ],
+  "open-isns": [
+   "open-iscsi"
+  ],
+  "osip2": [
+   "libosip2"
+  ],
+  "pkgconf": [
+   "pkg-config"
+  ],
+  "readline": [
+   "bash"
+  ],
+  "sqlite": [
+   "netdata",
+   "sqlcipher"
+  ],
+  "talloc": [
+   "samba",
+   "xen"
+  ],
+  "tinyxml": [
+   "filezilla"
+  ],
+  "wireless-tools": [
+   "networkmanager",
+   "reaver"
+  ],
+  "wv": [
+   "abiword"
+  ]
+ },
+ "few_strings": [
+  "backuppc",
+  "bemenu",
+  "cairomm",
+  "corosync",
+  "cpufrequtils",
+  "gtk+3.0",
+  "iniparser",
+  "keyutils",
+  "libdvbcsa",
+  "libffi",
+  "libmemcached",
+  "libplist",
+  "libraw1394",
+  "libthai",
+  "libvirt",
+  "libxcursor",
+  "newt",
+  "openzwave@3",
+  "pangomm",
+  "protobuf-c",
+  "riemann-c-client",
+  "swupdate",
+  "sysfsutils",
+  "woff2",
+  "xcb-util-image",
+  "xsp"
+ ],
+ "nameless": [
+  "accountsservice",
+  "acl@3",
+  "aha",
+  "allegro4.4",
+  "aom",
+  "aom@3",
+  "apg",
+  "apr",
+  "apt",
+  "apt@3",
+  "atf",
+  "atkmm1.6",
+  "attr@3",
+  "audacious",
+  "audiofile",
+  "audiofile@3",
+  "bc",
+  "beanstalkd",
+  "bearssl",
+  "bind",
+  "brotli@3",
+  "byacc",
+  "can-utils",
+  "ccrypt",
+  "civetweb",
+  "clxclient",
+  "cpprest",
+  "cracklib2",
+  "crypto++",
+  "cvs",
+  "cyclonedds",
+  "dash",
+  "dc",
+  "dcl",
+  "djvulibre",
+  "dosfstools",
+  "dtkcore",
+  "duo_unix",
+  "ecdsautils",
+  "ed",
+  "elfutils",
+  "ell",
+  "erlang",
+  "exo",
+  "faad2",
+  "faad2@3",
+  "fcitx5",
+  "fdm",
+  "file",
+  "file@3",
+  "frr",
+  "fwknop",
+  "gcc",
+  "gcc-3.3",
+  "gcc@3",
+  "gcr",
+  "gd",
+  "gdm",
+  "gdm@3",
+  "geos",
+  "gflags",
+  "giflib",
+  "giflib@3",
+  "git",
+  "gjs",
+  "gmp",
+  "gnome-online-accounts",
+  "graphite2",
+  "graphviz",
+  "gsl",
+  "gzip",
+  "harfbuzz",
+  "hdparm",
+  "heimdal",
+  "ht",
+  "hunspell",
+  "i2c-tools@3",
+  "icu",
+  "imap@3",
+  "iputils",
+  "isl",
+  "iw",
+  "jackd2",
+  "jansson",
+  "jq",
+  "jq@3",
+  "jsoncpp",
+  "kbookmarks",
+  "kcmutils",
+  "kconfigwidgets",
+  "kdbusaddons",
+  "kde-cli-tools",
+  "keyutils@3",
+  "kguiaddons",
+  "kholidays",
+  "ki18n",
+  "kiconthemes",
+  "kio",
+  "kitemmodels",
+  "kitemviews",
+  "kjs",
+  "kmailtransport",
+  "knot",
+  "knotifyconfig",
+  "kpty",
+  "ktextwidgets",
+  "kunitconversion",
+  "kwidgetsaddons",
+  "kyotocabinet",
+  "lam",
+  "lastfm",
+  "lcms2",
+  "ldm",
+  "less",
+  "lib3mf",
+  "libantlr3c",
+  "libass",
+  "libblockdev",
+  "libcdaudio",
+  "libcli",
+  "libdaemon",
+  "libedit",
+  "libesmtp",
+  "libewf",
+  "libfilezilla",
+  "libfs",
+  "libgc",
+  "libgpiod@3",
+  "libice",
+  "libid3tag",
+  "libidn",
+  "libiptcdata",
+  "libjpeg-turbo",
+  "libkdegames",
+  "libkf5pimcommon",
+  "libmad",
+  "libmodplug",
+  "libmpdclient",
+  "libnetfilter_conntrack",
+  "libnftnl",
+  "libnl",
+  "libnotify",
+  "libnova",
+  "libodfgen",
+  "libopenobex",
+  "libotr",
+  "libpri",
+  "libpsl",
+  "libpsl@3",
+  "libpst",
+  "libqrtr-glib",
+  "libqxp",
+  "libratbag",
+  "libre",
+  "libreoffice",
+  "libsamplerate",
+  "libsdl1.2",
+  "libsdl2-image",
+  "libsecret",
+  "libsepol",
+  "libsocketcan",
+  "libstaroffice",
+  "libstrophe",
+  "libtar",
+  "libtins",
+  "libunistring",
+  "libuvc",
+  "libvorbisidec",
+  "libvpx",
+  "libvpx@3",
+  "libxaw",
+  "libxcrypt",
+  "libxfont",
+  "libxi",
+  "libxkbfile",
+  "libxmlb",
+  "libxmu",
+  "libxt",
+  "libzdb",
+  "libzip",
+  "linuxptp",
+  "loudmouth",
+  "lrzsz",
+  "lua",
+  "luajit",
+  "lxc@3",
+  "lz4@3",
+  "m4",
+  "mac-telnet",
+  "make",
+  "mc",
+  "mg",
+  "mgba",
+  "moc",
+  "moe",
+  "moreutils",
+  "mosquitto",
+  "mozjs",
+  "mpc",
+  "mpclib3",
+  "mptcpd",
+  "msmtp",
+  "mtr",
+  "namazu2",
+  "nas",
+  "neatvnc",
+  "nfs-utils@3",
+  "nftables@3",
+  "nnn",
+  "nsd",
+  "nut",
+  "nut@3",
+  "okteta",
+  "ola",
+  "ola@3",
+  "opencv",
+  "opendmarc",
+  "openfst",
+  "openshadinglanguage",
+  "openssl",
+  "openssl@3",
+  "opensubdiv",
+  "orc",
+  "ossp-uuid",
+  "ossp-uuid@3",
+  "pam",
+  "passwdqc",
+  "patch",
+  "pax-utils",
+  "pciutils",
+  "pciutils@3",
+  "pgpool-II",
+  "pkcs11-helper",
+  "ppp",
+  "pps-tools",
+  "prosody",
+  "pugixml",
+  "purpose",
+  "pv",
+  "qca",
+  "qt6-declarative",
+  "qtbase-opensource-src-gles",
+  "qtdeclarative-opensource-src-gles",
+  "qtkeychain",
+  "qtmpris",
+  "qtmultimedia-opensource-src",
+  "qtserialport-opensource-src",
+  "qtsvg-opensource-src",
+  "qttools-opensource-src",
+  "rancid",
+  "re2",
+  "rng-tools",
+  "rpm",
+  "s6",
+  "samba",
+  "sanlock@3",
+  "screen",
+  "sdl-mixer1.2",
+  "sdl2",
+  "sed",
+  "sg3_utils",
+  "shadowsocks-libev",
+  "shairplay",
+  "shared-mime-info",
+  "spandsp",
+  "speexdsp",
+  "spi-tools",
+  "srt",
+  "ss",
+  "sssd",
+  "stoken",
+  "tar",
+  "tcl",
+  "tcp-wrappers",
+  "tdb",
+  "tdb@3",
+  "tgt",
+  "tin",
+  "tinycbor",
+  "tinyxml2",
+  "tk8.6",
+  "tor",
+  "toxcore",
+  "triggerhappy",
+  "tss",
+  "uudeview",
+  "vanessa_socket",
+  "vdr",
+  "vim",
+  "waylandpp",
+  "webkit2gtk",
+  "wv",
+  "wv@3",
+  "wxwidgets",
+  "xft",
+  "xvidcore",
+  "yajl",
+  "yajl@3",
+  "yara",
+  "ykclient",
+  "ytnef",
+  "z3",
+  "zip",
+  "znc",
+  "zsh"
+ ],
+ "no_name_anchor": [
+  "acl",
+  "alsaplayer",
+  "attr",
+  "bcg729",
+  "chmlib",
+  "cjson",
+  "cjson@2",
+  "cmph",
+  "console-bridge",
+  "coolkey",
+  "ding-libs",
+  "flac",
+  "fmtlib",
+  "frameworkintegration",
+  "freexl",
+  "gdbm",
+  "gettext",
+  "glew",
+  "graphene",
+  "graphicsmagick",
+  "graphicsmagick@3",
+  "graphviz@3",
+  "gst-plugins-bad",
+  "haveged",
+  "hidapi",
+  "hyperscan",
+  "imagemagick",
+  "imagemagick@3",
+  "intel-gmmlib",
+  "iperf3@3",
+  "ipset@3",
+  "kdeclarative",
+  "kdegraphics-mobipocket",
+  "kdoctools",
+  "kissfft",
+  "klibc",
+  "kplotting",
+  "lapack",
+  "libbfio",
+  "libcanberra",
+  "libcap",
+  "libcap-ng",
+  "libcdio-paranoia",
+  "libcompface",
+  "libdatrie",
+  "libdeflate",
+  "libestr",
+  "libexttextcat",
+  "libfastjson",
+  "libfishsound",
+  "libgpiod",
+  "libgssglue",
+  "libiksemel",
+  "libinih",
+  "libmnl",
+  "libndp",
+  "libnetfilter-acct",
+  "libnsl",
+  "libnumbertext",
+  "libogg",
+  "libpaper",
+  "libpciaccess",
+  "libproxy",
+  "libsdl2-ttf",
+  "libseccomp",
+  "libseccomp@3",
+  "libsm",
+  "libsodium",
+  "libsoup",
+  "libtheora",
+  "libubox",
+  "libva",
+  "libvc",
+  "libvorbis",
+  "libxau",
+  "libxcb",
+  "libxcomposite",
+  "libxdamage",
+  "libxext",
+  "libxinerama",
+  "libxres",
+  "libxss",
+  "libxtst",
+  "libxv",
+  "libxxf86dga",
+  "libxxf86vm",
+  "libyubikey",
+  "libzmf",
+  "linux-atm",
+  "lucene",
+  "lxqt-globalkeys",
+  "lz4",
+  "lz4@2",
+  "lzo2",
+  "mdnsd",
+  "minizip",
+  "mlt",
+  "msgpack-c",
+  "npth",
+  "openobex",
+  "p910nd",
+  "pcp",
+  "potrace",
+  "protobuf@3",
+  "qrencode",
+  "qtbase-opensource-src",
+  "qtx11extras-opensource-src",
+  "ros-roscpp-core",
+  "sbc",
+  "sdl-image1.2",
+  "sdl-ttf2.0",
+  "sdlgfx",
+  "semodule-utils",
+  "shapelib",
+  "shine",
+  "snappy",
+  "squashfs-tools-ng",
+  "ssdeep",
+  "taglib",
+  "tcl@3",
+  "ucl",
+  "uriparser",
+  "utf8proc",
+  "vectorscan",
+  "xcb-util",
+  "xcb-util-cursor",
+  "xcb-util-wm",
+  "xcb-util-xrm",
+  "xwiimote",
+  "xxhash",
+  "yascreen",
+  "zlib"
+ ],
+ "no_releases": [
+  "base-files",
+  "base16384",
+  "boost",
+  "clang",
+  "flex",
+  "grub",
+  "httptunnel",
+  "i2c-tools",
+  "imath",
+  "kidentitymanagement",
+  "kwallet-kf5",
+  "libaio",
+  "libavl",
+  "libdmx",
+  "libdumb",
+  "libepoxy",
+  "libsigc++-2.0",
+  "libuecc",
+  "liburing",
+  "libxfixes",
+  "libxpm",
+  "libxrender",
+  "lksctp-tools",
+  "mtdev",
+  "netcat",
+  "newlib",
+  "proj",
+  "qt6-base",
+  "ruby-defaults",
+  "sstp-client",
+  "xcb-util-keysyms",
+  "xcb-util-renderutil",
+  "xine-lib",
+  "xrandr"
+ ],
+ "partial": {
+  "JSON-GLib": [
+   "0.6.2"
+  ],
+  "LVM2": [
+   "2.02.44",
+   "2.02.64"
+  ],
+  "OpenConnect": [
+   "3.16",
+   "3.20"
+  ],
+  "RRDtool": [
+   "1.0.49"
+  ],
+  "RRDtool@3": [
+   "1.2.19"
+  ],
+  "SMCRoute": [
+   "0.92"
+  ],
+  "afl++": [
+   "2.53c"
+  ],
+  "alsa-lib": [
+   "1.2.14",
+   "1.2.16.1"
+  ],
+  "apparmor": [
+   "2.6.1",
+   "2.8.0"
+  ],
+  "apr-util": [
+   "1.2.2",
+   "1.2.12",
+   "1.3.2"
+  ],
+  "apvlv": [
+   "0.7.0-final"
+  ],
+  "aria2@3": [
+   "1.37.0"
+  ],
+  "audacious": [
+   "2.1"
+  ],
+  "avrdude": [
+   "7.1"
+  ],
+  "awesome": [
+   "2.0.final"
+  ],
+  "ax25-tools": [
+   "0.0.10-rc5"
+  ],
+  "bluez": [
+   "5.23",
+   "5.43"
+  ],
+  "brotli@3": [
+   "0.2.0"
+  ],
+  "c-ares": [
+   "1.4.0"
+  ],
+  "cairo": [
+   "1.17.8",
+   "1.18.6"
+  ],
+  "citadel": [
+   "1.08"
+  ],
+  "cryptsetup": [
+   "1.2.0"
+  ],
+  "cups-filters": [
+   "1.0",
+   "1.0.24",
+   "1.0.47"
+  ],
+  "davfs2": [
+   "1.1.2"
+  ],
+  "ddrescue": [
+   "1.1"
+  ],
+  "diffutils": [
+   "2.8.1"
+  ],
+  "directfb": [
+   "1.7.7"
+  ],
+  "duo_unix": [
+   "1.5"
+  ],
+  "e2fsprogs@3": [
+   "1.40.5"
+  ],
+  "elfutils@3": [
+   "0.122"
+  ],
+  "espeak": [
+   "1.16"
+  ],
+  "expat@3": [
+   "2.2.1"
+  ],
+  "fcft": [
+   "2.2.3",
+   "2.3.1",
+   "2.5.1"
+  ],
+  "ffmpeg": [
+   "0.cvs20050313"
+  ],
+  "file": [
+   "4.19"
+  ],
+  "file@3": [
+   "4.20"
+  ],
+  "filezilla": [
+   "2.9.4"
+  ],
+  "fish": [
+   "4.9.3"
+  ],
+  "fribidi": [
+   "0.10.7"
+  ],
+  "gavl": [
+   "0.2.3"
+  ],
+  "geos": [
+   "3.10.1",
+   "3.11.0"
+  ],
+  "giflib": [
+   "4.1.4",
+   "4.1.6"
+  ],
+  "git": [
+   "4.3.20"
+  ],
+  "glusterfs@3": [
+   "1.3.10"
+  ],
+  "gpsd": [
+   "2.34",
+   "2.37"
+  ],
+  "grpc": [
+   "0.10.0",
+   "0.11.1"
+  ],
+  "gst-plugins-base": [
+   "1.13.1"
+  ],
+  "gtk-vnc": [
+   "0.2.0",
+   "0.3.2"
+  ],
+  "haproxy": [
+   "1.3.12"
+  ],
+  "harfbuzz": [
+   "12.3.1",
+   "12.3.2",
+   "14.2.1",
+   "14.4.0"
+  ],
+  "heimdal": [
+   "0.7.2.dfsg.1"
+  ],
+  "heimdal@3": [
+   "0.7.2.dfsg.1"
+  ],
+  "horst": [
+   "3.0"
+  ],
+  "ima-evm-utils": [
+   "1.1"
+  ],
+  "isa-l": [
+   "2.16.0"
+  ],
+  "jq@3": [
+   "1.2"
+  ],
+  "jsoncpp": [
+   "0.6.0"
+  ],
+  "kauth": [
+   "5.94.0",
+   "5.102.0",
+   "5.116.0"
+  ],
+  "kidletime": [
+   "5.6.0",
+   "5.12.0"
+  ],
+  "kitemmodels": [
+   "5.6.0"
+  ],
+  "kmod": [
+   "33",
+   "34.2",
+   "34.4"
+  ],
+  "knot@3": [
+   "0.8"
+  ],
+  "kwindowsystem": [
+   "5.6.0",
+   "5.12.0"
+  ],
+  "lcdproc": [
+   "0.4.5"
+  ],
+  "libass": [
+   "0.9.5"
+  ],
+  "libavif": [
+   "0.8.1",
+   "0.8.3"
+  ],
+  "libburn": [
+   "0.2"
+  ],
+  "libdbi": [
+   "0.7.2"
+  ],
+  "libdbi-drivers": [
+   "0.7.1"
+  ],
+  "libevent": [
+   "1.0b",
+   "1.1a"
+  ],
+  "libfilezilla": [
+   "0.4.0.1",
+   "0.9.0",
+   "0.15.1"
+  ],
+  "libgc": [
+   "6.4",
+   "6.7"
+  ],
+  "libgee": [
+   "0.10.1",
+   "0.10.2"
+  ],
+  "libgee-0.8": [
+   "0.10.1",
+   "0.10.5"
+  ],
+  "libgudev": [
+   "237",
+   "238"
+  ],
+  "libheif": [
+   "1.0.0",
+   "1.3.2"
+  ],
+  "libinput": [
+   "0.1.0"
+  ],
+  "libjpeg-turbo": [
+   "1.2.90",
+   "1.3.0",
+   "1.3.1"
+  ],
+  "libkml": [
+   "1.3.0"
+  ],
+  "libnetfilter_conntrack": [
+   "0.0.31"
+  ],
+  "libnftnl": [
+   "1.0.0",
+   "1.0.1",
+   "1.0.2"
+  ],
+  "libotr": [
+   "4.1.1"
+  ],
+  "libplacebo": [
+   "0.2.0",
+   "0.4.0"
+  ],
+  "libpsl": [
+   "0.5.0",
+   "0.7.1",
+   "0.11.0"
+  ],
+  "libsamplerate": [
+   "0.1.1",
+   "0.1.2"
+  ],
+  "libsdl2-image": [
+   "2.0.0"
+  ],
+  "libsmbios": [
+   "2.4.1",
+   "2.4.3"
+  ],
+  "libsndfile@3": [
+   "1.0.19"
+  ],
+  "libunistring": [
+   "0.9.1",
+   "0.9.3"
+  ],
+  "liburcu": [
+   "0.3.0",
+   "0.4.2",
+   "0.4.8"
+  ],
+  "libusbmuxd": [
+   "1.0.9",
+   "1.0.10"
+  ],
+  "libwebcam": [
+   "0.2.0"
+  ],
+  "libwebp": [
+   "0.1",
+   "0.1.3"
+  ],
+  "libx11": [
+   "1.0.0"
+  ],
+  "libxml2": [
+   "2.15.1",
+   "2.15.2",
+   "2.15.3",
+   "2.15.4"
+  ],
+  "link-grammar": [
+   "4.1.3"
+  ],
+  "lmdb": [
+   "0.9.7",
+   "0.9.9",
+   "0.9.11"
+  ],
+  "log4cplus": [
+   "1.0.4"
+  ],
+  "lua": [
+   "5.1",
+   "5.1.1",
+   "5.1.2",
+   "5.1.3",
+   "5.1.4",
+   "5.1.5"
+  ],
+  "lxc@3": [
+   "0.6.1"
+  ],
+  "mecab": [
+   "0.80"
+  ],
+  "mksh": [
+   "32.1"
+  ],
+  "modemmanager@3": [
+   "0.3"
+  ],
+  "neatvnc": [
+   "0.4.0"
+  ],
+  "netcdf": [
+   "3.6.0"
+  ],
+  "networkmanager@3": [
+   "0.5.1"
+  ],
+  "newt@3": [
+   "0.52.17"
+  ],
+  "nftables": [
+   "0.8.4"
+  ],
+  "nftables@3": [
+   "0.2"
+  ],
+  "nnn": [
+   "1.0"
+  ],
+  "nut": [
+   "2.7.4"
+  ],
+  "oath-toolkit": [
+   "1.4.6"
+  ],
+  "open-vm-tools": [
+   "2007.11.21-64693"
+  ],
+  "openblas": [
+   "0.1alpha2.2",
+   "0.2.4"
+  ],
+  "opencv": [
+   "0.9.5",
+   "5.0.0"
+  ],
+  "opendkim": [
+   "2.11.0"
+  ],
+  "openexr": [
+   "1.6.1"
+  ],
+  "openjpeg": [
+   "2.0.0"
+  ],
+  "openvswitch": [
+   "2.6.2"
+  ],
+  "p7zip": [
+   "26.02"
+  ],
+  "pcmciautils": [
+   "012"
+  ],
+  "pgpool-II": [
+   "3.2.0",
+   "3.3.0"
+  ],
+  "polyml": [
+   "5.2.1"
+  ],
+  "poppler@3": [
+   "0.8.0"
+  ],
+  "pulseaudio": [
+   "14.99.2",
+   "17.0"
+  ],
+  "qdbm": [
+   "1.8.78"
+  ],
+  "qtserialport-opensource-src": [
+   "5.1.0"
+  ],
+  "rancid": [
+   "2.3.8"
+  ],
+  "rpm@3": [
+   "6.1.0"
+  ],
+  "runc": [
+   "0.0.3"
+  ],
+  "sanlock": [
+   "2.2",
+   "3.3.0"
+  ],
+  "skalibs": [
+   "0.45"
+  ],
+  "sqlcipher": [
+   "2.1.1",
+   "2.2.1",
+   "3.4.1"
+  ],
+  "strace": [
+   "4.7"
+  ],
+  "stress-ng": [
+   "0.01.15"
+  ],
+  "suil": [
+   "0.4.2"
+  ],
+  "suitesparse": [
+   "2.3.1"
+  ],
+  "tdb": [
+   "1.0.6",
+   "1.1.3"
+  ],
+  "tesseract-ocr": [
+   "1.02"
+  ],
+  "tftp-hpa": [
+   "7.2"
+  ],
+  "tinyxml2": [
+   "0",
+   "2.1.0"
+  ],
+  "tpm2-tss": [
+   "3.0.1"
+  ],
+  "ulogd": [
+   "2.0.2"
+  ],
+  "usbredir": [
+   "0.4.3"
+  ],
+  "ust": [
+   "2.16.0"
+  ],
+  "util-linux@3": [
+   "2.15.1"
+  ],
+  "webkit2gtk": [
+   "2.5.3"
+  ],
+  "wolfssl": [
+   "5.6.3",
+   "5.7.4",
+   "5.7.6"
+  ],
+  "xen": [
+   "4.0.1",
+   "4.1.6.1"
+  ],
+  "xxhash@3": [
+   "0.6.5"
+  ],
+  "yara": [
+   "1.7.2"
+  ],
+  "ykclient": [
+   "2.3"
+  ],
+  "zeromq": [
+   "3.1.0",
+   "3.2.1",
+   "3.2.3"
+  ]
+ },
+ "rules": 1229,
+ "self_check": [
+  "7zip",
+  "advancecomp",
+  "appstream",
+  "brotli",
+  "budgie-desktop",
+  "chromaprint",
+  "clthreads",
+  "collectd",
+  "colord",
+  "dav1d",
+  "e2fsprogs",
+  "efivar",
+  "freeradius",
+  "freetype",
+  "fwknop@3",
+  "ganglia",
+  "ghostscript@3",
+  "glusterfs",
+  "gwenhywfar",
+  "hamlib",
+  "hcxdumptool",
+  "htslib",
+  "isc-kea",
+  "isync",
+  "json-c",
+  "kcoreaddons",
+  "kemoticons",
+  "kjobwidgets",
+  "knewstuff",
+  "knotifications",
+  "krunner",
+  "libabw",
+  "libbsd",
+  "libcdio",
+  "libconfig",
+  "libdrm",
+  "libepubgen",
+  "libgdiplus",
+  "libimobiledevice",
+  "libkgapi",
+  "liblognorm",
+  "libmcrypt",
+  "libmicrohttpd",
+  "libmms",
+  "libmspack",
+  "libnetfilter_queue",
+  "libnids",
+  "liboauth",
+  "liboping@3",
+  "libp11",
+  "libpqxx",
+  "libqb",
+  "libqtxdg",
+  "librsync",
+  "libssh",
+  "libtirpc",
+  "libtool",
+  "libuv",
+  "libvncserver",
+  "libwebsockets",
+  "libwpd",
+  "libxkbcommon",
+  "libzip@3",
+  "link-grammar@3",
+  "lmdb@3",
+  "lxc",
+  "md4c",
+  "miniupnpc@3",
+  "mupdf",
+  "mxml",
+  "nload",
+  "node.js@3",
+  "oniguruma",
+  "opencc",
+  "opencryptoki",
+  "openvdb",
+  "opus",
+  "pacemaker",
+  "pcsc-tools",
+  "pixman",
+  "plasma-workspace",
+  "poco",
+  "poppler",
+  "qpid-proton",
+  "qtwebengine-opensource-src",
+  "rdma-core",
+  "recutils",
+  "shadow@3",
+  "sharutils",
+  "sleuthkit",
+  "sleuthkit@3",
+  "sox",
+  "sox@3",
+  "svt-av1",
+  "tcpdump",
+  "texinfo",
+  "tmux",
+  "usbutils",
+  "v4l-utils",
+  "vlc",
+  "vlc@3",
+  "xfsprogs",
+  "xz",
+  "xz@2",
+  "zstd",
+  "zziplib"
+ ]
+}

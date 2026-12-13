@@ -30,6 +30,7 @@ Usage (PYTHONPATH must include the worktree's src directory, the script adds it)
 from __future__ import annotations
 
 import hashlib
+import http.client
 import io
 import json
 import lzma
@@ -230,7 +231,8 @@ def _get_json(path: str) -> dict:
         try:
             with urllib.request.urlopen(url, timeout=90) as r:
                 return json.loads(r.read().decode("utf-8"))
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as e:
+        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError, http.client.HTTPException,
+                ConnectionError) as e:  # a connection the server drops is an http.client error, not a URLError
             last = e
             time.sleep(2 + 3 * attempt)
     raise RuntimeError(f"{url}: {last}")
@@ -254,7 +256,7 @@ def _download(url: str, dest: Path) -> None:
                     raise urllib.error.URLError(f"short read: {got} of {want} bytes")
             tmp.replace(dest)
             return
-        except (urllib.error.URLError, TimeoutError) as e:
+        except (urllib.error.URLError, TimeoutError, http.client.HTTPException, ConnectionError) as e:
             last = e
             time.sleep(3 + 5 * attempt)
     raise RuntimeError(f"{url}: {last}")

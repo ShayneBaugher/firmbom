@@ -1,0 +1,90 @@
+# YARA rules
+
+firmbom runs YARA rules over every file it analyses, beside its own signatures (`src/firmbom/data/signatures.json`).
+A rule that matches names a component, with the release its matched strings state. Everything after detection
+(composition, CPEs and PURLs, vulnerability matching, SBOM output) treats a YARA hit exactly like a signature hit.
+
+## Where rules come from
+
+| Source | How |
+|---|---|
+| Bundled | `src/firmbom/data/rules/*.yar` (shipped with firmbom) |
+| Pack store | `firmbom kb add rules.yar --kind yara`, or a pack set listing `.yar` files (`firmbom kb pull`); used by every scan unless `--no-packs`; each file is rehashed per scan and skipped if it changed |
+| One scan | `firmbom scan IMAGE --yara-rules FILE_OR_DIR ...` |
+
+The rule files a scan used are listed in `info.packs.used` (kind `yara`, with their SHA-256).
+
+## Writing a rule
+
+```yara
+rule acmezip {
+  meta:
+    name = "acmezip"                       // component name (required, unless extends)
+    license = "Zlib"                       // SPDX expression (default NOASSERTION)
+    origin = "open-source"                 // open-source | proprietary | unknown (default unknown)
+    cpe = "cpe:2.3:a:acme:acmezip"         // optional: vendor:product prefix, the version is filled in
+    purl_type = "generic"                  // optional
+    version = "AcmeZip v?(?P<version>\\d+\\.\\d+\\.\\d+)"  // Python regex, searched in the text around each match
+    requires_version = "false"             // true: report nothing when no match states a release
+  strings:
+    $banner = /AcmeZip v?[0-9]+\.[0-9]+\.[0-9]+/
+    $table  = "acmezip_inflate_fast"
+  condition:
+    $banner and $table
+}
+```
+
+- The **condition** decides whether the file holds the component; any YARA feature can be used (counts,
+  offsets, the `elf` and `pe` modules).
+- **version**: a Python regex applied to the run of printable characters around each matched string (up to 200
+  characters). Its `version` group (else group 1) is the release. Several releases in one file are each reported.
+- **id**: the signature id (default `yara:<rule identifier>`).
+- **extends = "<signature id>"**: the rule's matches count as hits of an existing firmbom signature, which keeps
+  that signature's name, CPE, members and composition rules. Use it to add a detection to a known project.
+- A rule without `name` or `extends` is a helper (for other rules' conditions) and names nothing.
+
+## Precision
+
+A rule is a claim that the matched bytes are the component. Before a rule ships in a pack it must pass the same
+gates as a signature: no new false component on the closed-source bench and corpus C, no loss elsewhere. Rules
+generated from the knowledge base (`tools/kb_yara_rules.py`) use only strings that occur in exactly one project,
+and every rule also needs one string that names the project (or one of its packages): code a project vendors has
+unique strings too, but never its host's name.
+
+## The generated rule set
+
+`src/firmbom/data/rules/kb-generated.yar` is generated from the fingerprint sources (the Debian, Ubuntu and other
+distribution builds of about 900 open-source projects) by `tools/kb_yara_rules.py`:
+
+```
+python tools/kb_yara_rules.py extract --sources SOURCES.json --cache DEBS --work DIR --workers 2
+python tools/kb_yara_rules.py build --sources SOURCES.json --work DIR --pack FP.fp -o kb-generated.yar
+```
+
+Programs (dnsmasq, busybox, openssh, ...) come from a second source list, `tools/kb_program_sources.py`: the
+program packages of the projects the same seed lists name, pinned on snapshot.debian.org. `extract` reads every ELF
+file of those packages; `build` takes both work directories and merges a project's libraries and programs by
+release. `tools/gen_fp_projects.py --rdeps-top N` widens the library list with the N library sources most other
+Debian sources depend on (popt, Berkeley DB, libbsd, ...).
+
+Each rule holds rare data strings of one project plus at least one that names the project. A project whose
+strings never name it (jansson, lua) gets a rule only from strings no other known project has, with at least
+twelve such strings and a match of six or half of them, and only if no other project's release satisfies it
+(listed under `nameless` in the report). A project
+firmbom already has a signature for (through its id, name or `data/aliases.json`) is extended, so the hit keeps that
+signature's name and CPE; a name that spells two signatures gets no rule. `kb-generated.report.json` lists
+the projects left out and why: too few strings, no name anchor, self-check, ambiguous identity. It also lists
+projects found to bundle another's copy (`bundled_in`) and releases a rule misses (`partial`).
+
+Measured on 2026-12-13 (1229 rules, 1085 identities: 813 extend signatures, 272 new) against the bench truth:
+- corpora A/B: no hit named a component the file does not hold; hits outside the file's own package were bundled
+  copies (expat in Python, readline in bash, glibc in static programs) or a sibling built from the same source
+  (libblkid from util-linux); all 530 hits that state a release agree with the truth;
+- corpus C: 0 wrong versions; bzip2, c-ares, expat, jansson, lua, nghttp2 and sqlite are found in every static
+  test program; libjpeg-turbo, lz4, mbedtls, pcre2, tinycbor and zstd are not. Those programs link only a few
+  functions, so the library's strings are not all there.
+
+## Exporting firmbom's signatures
+
+`firmbom yara export -o firmbom.yar` writes the signatures that translate exactly (anchored version banners) as
+YARA rules, for use with other YARA tools.

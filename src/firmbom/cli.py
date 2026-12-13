@@ -117,7 +117,8 @@ def _cmd_scan(a: argparse.Namespace) -> int:
                    code_packs=code_packs, no_code_pack=bool(getattr(a, "no_code_pack", False)),
                    pack_dir=Path(a.pack_dir) if getattr(a, "pack_dir", None) else None,
                    no_packs=bool(getattr(a, "no_packs", False)),
-                   known_paths=[Path(p) for p in (getattr(a, "known_files", None) or [])])
+                   known_paths=[Path(p) for p in (getattr(a, "known_files", None) or [])],
+                   yara_rules=[Path(p) for p in (getattr(a, "yara_rules", None) or [])])
         if a.vulndb:
             from .scan import match_vulnerabilities
             try:
@@ -625,6 +626,7 @@ def _cmd_kb_manifest(a: argparse.Namespace) -> int:
 
 def _cmd_kb_fetch(a: argparse.Namespace) -> int:
     from . import kbdist
+    _deprecated("fetch", "firmbom kb pull MANIFEST --pack-dir DIR")
     try:
         r = kbdist.fetch(a.manifest, Path(a.directory), Path(a.pubkey) if a.pubkey else None, a.only)
     except (OSError, ValueError) as exc:
@@ -638,6 +640,7 @@ def _cmd_kb_fetch(a: argparse.Namespace) -> int:
 
 def _cmd_kb_update(a: argparse.Namespace) -> int:
     from . import kbdist
+    _deprecated("update", "firmbom kb pull --update --pack-dir DIR")
     try:
         r = kbdist.update(Path(a.directory), Path(a.pubkey) if a.pubkey else None)
     except (OSError, ValueError) as exc:
@@ -653,6 +656,7 @@ def _cmd_kb_update(a: argparse.Namespace) -> int:
 
 def _cmd_kb_verify_manifest(a: argparse.Namespace) -> int:
     from . import kbdist
+    _deprecated("verify-manifest", "firmbom kb verify --pack-dir DIR")
     try:
         r = kbdist.verify(Path(a.directory), Path(a.pubkey) if a.pubkey else None)
     except (OSError, ValueError) as exc:
@@ -671,16 +675,63 @@ def _pack_dir(a: argparse.Namespace) -> Path:
 
 
 def _cmd_kb_pull(a: argparse.Namespace) -> int:
-    from .packs import PackError, pull
+    from .packs import PackError, pull_report
 
+    if (a.source is None) != bool(a.update):
+        print("firmbom: give a pack set to pull, or --update to read again the one the store came from",
+              file=sys.stderr)
+        return 2
     store = _pack_dir(a)
     try:
-        got = pull(a.source, store)
+        r = pull_report(a.source, store, Path(a.pubkey) if a.pubkey else None, a.only)
     except PackError as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
-    print(f"pulled {len(got)} pack(s) into {store} ({sum(e['size'] for e in got)} bytes)")
+    got = r["packs"]
+    print(f"manifest: {r['trust']}")
+    print(f"pulled {len(got)} pack(s) into {store} ({sum(e['size'] for e in got)} bytes); "
+          f"{len(r['current'])} already up to date")
     return 0
+
+
+def _cmd_yara_export(a: argparse.Namespace) -> int:
+    from .analyze import yara_rules as yr
+    from .analyze.signatures import load_database
+    if not yr.available():
+        print("firmbom: yara-python is not installed", file=sys.stderr)
+        return 2
+    text, counts = yr.export_signatures(load_database(None, ""))
+    Path(a.output).write_text(text, encoding="utf-8", newline="\n")
+    print(f"{a.output}: {counts['exported']} of {counts['signatures']} signatures as YARA rules "
+          f"({counts['untranslatable']} use regex features YARA lacks, {counts['no_patterns']} have no version "
+          f"pattern: markers, exports or file names only)")
+    return 0
+
+
+def _cmd_yara_check(a: argparse.Namespace) -> int:
+    from .analyze import yara_rules as yr
+    from .analyze.signatures import load_database
+    if not yr.available():
+        print("firmbom: yara-python is not installed", file=sys.stderr)
+        return 2
+    files = yr.rule_files(a.paths)
+    if not files:
+        print("firmbom: no .yar files found", file=sys.stderr)
+        return 1
+    try:
+        rs = yr.compile_files(files, yr.base_ids(load_database(None, "")))
+    except yr.RuleError as exc:
+        print(f"firmbom: {exc}", file=sys.stderr)
+        return 1
+    for key, ri in sorted(rs.info.items(), key=lambda kv: (kv[1].source, kv[1].identifier)):
+        what = f"extends {ri.sig}" if ri.entry is None else f"names {ri.entry['name']} ({ri.sig})"
+        print(f"{ri.source}: {ri.identifier}: {what}" + ("" if ri.version else ", no version pattern"))
+    print(f"{len(files)} file(s), {len(rs.info)} rule(s) naming components")
+    return 0
+
+
+def _deprecated(old: str, new: str) -> None:
+    print(f"firmbom: `kb {old}` is deprecated and will be removed in the next release; use `{new}`", file=sys.stderr)
 
 
 def _cmd_kb_list(a: argparse.Namespace) -> int:
@@ -1102,6 +1153,9 @@ def main(argv: list[str] | None = None) -> int:
                         "(default: FIRMBOM_PACK_DIR, else %%LOCALAPPDATA%%\\firmbom\\packs)")
     s.add_argument("--no-packs", action="store_true",
                    help="do not load the pack store (--known-files databases still load)")
+    s.add_argument("--yara-rules", nargs="+", metavar="PATH",
+                   help="YARA rule files or directories (.yar) whose rules name components: meta name, version "
+                        "regex, cpe, license, origin; or extends=<signature id> (see docs/YARA_RULES.md)")
     s.add_argument("--analyst-identities", metavar="FILE",
                    help="analyst-confirmed identities (firmbom-analyst-identities/1): a file whose SHA-256 has an entry "
                         "is reported under that identity, basis analyst-confirmed; the scan records the entries' digest")
@@ -1244,8 +1298,13 @@ def main(argv: list[str] | None = None) -> int:
     store_help = "pack store directory (default: FIRMBOM_PACK_DIR, else %%LOCALAPPDATA%%\\firmbom\\packs)"
     kp = ksub.add_parser("pull", help="fetch a pack set (firmbom-packset/1, an https URL or a local manifest) into the "
                                       "pack store; every pack is checked against its size and sha256 first")
-    kp.add_argument("source")
+    kp.add_argument("source", nargs="?", help="the pack set (firmbom-packset/1 or firmbom-kb-manifest/1)")
     kp.add_argument("--pack-dir", metavar="DIR", help=store_help)
+    kp.add_argument("--pubkey", metavar="PEM", help="Ed25519 public key the manifest's signature (SOURCE.sig) must "
+                                                    "verify with")
+    kp.add_argument("--only", nargs="+", metavar="PREFIX", help="pull only the packs whose names start with these")
+    kp.add_argument("--update", action="store_true", help="read again the pack set the store was last pulled from; "
+                                                          "packs already current are not fetched")
     kp.set_defaults(fn=_cmd_kb_pull)
     kl = ksub.add_parser("list", help="the packs in the pack store")
     kl.add_argument("--pack-dir", metavar="DIR", help=store_help)
@@ -1260,6 +1319,15 @@ def main(argv: list[str] | None = None) -> int:
     ka.add_argument("--version", help="the pack's version string (default: the first 12 digits of its sha256)")
     ka.add_argument("--pack-dir", metavar="DIR", help=store_help)
     ka.set_defaults(fn=_cmd_kb_add)
+
+    y = sub.add_parser("yara", help="YARA rules: export firmbom's signatures, check rule files")
+    ysub = y.add_subparsers(dest="yara_cmd", required=True)
+    ye = ysub.add_parser("export", help="write the signatures whose version patterns translate as YARA rules")
+    ye.add_argument("-o", "--output", required=True)
+    ye.set_defaults(fn=_cmd_yara_export)
+    yc = ysub.add_parser("check", help="compile rule files and list the components they name (exit 1 on a problem)")
+    yc.add_argument("paths", nargs="+")
+    yc.set_defaults(fn=_cmd_yara_check)
 
     c = sub.add_parser("compare", help="compare an SBOM with a reference SBOM (CycloneDX or SPDX JSON)")
     c.add_argument("reference")

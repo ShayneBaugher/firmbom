@@ -145,6 +145,30 @@ def test_fetch_history_indexes_only_the_missing_builds_and_caches_the_download(t
     assert sorted(parts2) == sorted(parts) and downloads == []
 
 
+def test_history_builds_go_into_an_indexed_pack_too(tmp_path):
+    from firmbom import kbpack
+    cfg = dp.Config(distro="ubuntu", release="acme1", arch="armhf", budget=0, state_dir=tmp_path / "state",
+                    output=tmp_path / "acme.kb", history_names=1)
+    (cfg.state_dir / "parts").mkdir(parents=True)
+    shas = {}
+    for ver in ("2.1-1", "2.1-2"):
+        db = kf.empty()
+        kf._add(db["files"], hashlib.sha256(ver.encode()).hexdigest(),
+                {"name": NAME, "version": ver, "type": "deb", "namespace": "ubuntu"}, "libacme.so.2")
+        shas[ver] = hashlib.sha256(f"deb {ver}".encode()).hexdigest()
+        kf.save(dp._part_path(cfg.state_dir, shas[ver]), db)
+    pool = [dp.Item(name=NAME, version="2.1-1", arch="armhf", namespace="ubuntu", pocket="base", url="u",
+                    sha256=shas["2.1-1"], size=1, priority="", source="", source_version="2.1-1", suite="acme1")]
+    dp.write_pack(cfg, pool, lambda m: None, dp.Report(), history=[shas["2.1-2"], shas["2.1-1"]])
+    pk = kbpack.Pack(cfg.output)
+    try:
+        info = pk.info()
+    finally:
+        pk.close()
+    assert info["packages"] == 2 and info["notes"]["history_files"] == "1"
+    assert "Launchpad" in info["notes"]["history_trust"]
+
+
 def test_fetch_history_records_a_failed_download_and_goes_on(tmp_path, monkeypatch):
     listing = dh.list_url(NAME, "acme1", "armhf")
     link = "https://api.launchpad.net/1.0/ubuntu/+archive/primary/+binarypub/2.0-1"
@@ -162,3 +186,29 @@ def test_fetch_history_records_a_failed_download_and_goes_on(tmp_path, monkeypat
     state = json.loads((cfg.state_dir / "history" / "state.json").read_text(encoding="utf-8"))
     assert state["counts"]["failed"] == 1
     assert "2.0-1" in next(iter(state["failed"]))
+
+
+def test_fetch_history_drops_a_short_download_and_goes_on(tmp_path, monkeypatch):
+    import tarfile
+    listing = dh.list_url(NAME, "acme1", "armhf")
+    links = {v: f"https://api.launchpad.net/1.0/ubuntu/+archive/primary/+binarypub/{v}" for v in ("2.0-1", "2.1-2")}
+    client = FakeClient({listing: {"entries": [_entry(v, "Updates", "Superseded", link=links[v]) for v in links]}},
+                        {links[v]: f"https://launchpadlibrarian.net/x/{NAME}_{v}_armhf.deb" for v in links})
+
+    def fetch(url: str, dest: Path) -> tuple[str, int]:
+        dest.write_bytes(url.encode())
+        return hashlib.sha256(url.encode()).hexdigest(), len(url)
+
+    def learn(path: Path, db: dict) -> None:
+        if "2.0-1" in path.name:
+            raise tarfile.ReadError("unexpected end of data")
+        db["files"][hashlib.sha256(path.read_bytes()).hexdigest()] = {"name": NAME}
+
+    monkeypatch.setattr(kf, "learn_package", learn)
+    cfg = _cfg(tmp_path)
+    cfg.state_dir.mkdir(parents=True)
+    parts = dh.fetch_history(cfg, [NAME], set(), lambda m: None, dp.Report(), client=client, fetch=fetch)
+    assert len(parts) == 1  # the readable build is indexed
+    state = json.loads((cfg.state_dir / "history" / "state.json").read_text(encoding="utf-8"))
+    assert state["counts"]["failed"] == 1 and "unreadable package" in next(iter(state["failed"].values()))
+    assert not list((cfg.state_dir).rglob(f"{NAME}_2.0-1_*.deb"))  # removed, so the next run fetches it again

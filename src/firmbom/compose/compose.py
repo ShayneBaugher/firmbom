@@ -3718,7 +3718,8 @@ class Composer:
                 libs = [n for n in nodes if LIB_EXT.search(n.path.rsplit("/", 1)[-1])] if psig is not None else nodes
                 nv = {(g.group("version") if g else m.group(1)) if g or m else None for n in libs
                       for b in [n.path.rsplit("/", 1)[-1]]
-                      for g, m in [(_GHC_LIBRARY.match(b), _SO_NAME_RELEASE.match(b))]} or {None}
+                      for g, m in [(_GHC_LIBRARY.match(b), _SO_NAME_RELEASE.match(b) or (
+                          _LOADER_RELEASE.match(b) if psig is not None else None))]} or {None}
                 if len(nv) == 1 and None not in nv and not re.fullmatch(r"\d+\.0", next(iter(nv))):
                     version = nv.pop()
                     props["firmbom:version_basis"] = "library file name"
@@ -5419,6 +5420,9 @@ _LIB_PROJECT_BIN = re.compile(r"(?:^|/)lib(?:32|64|exec)?/([A-Za-z][\w+.-]*)/s?b
 _NOT_PROJECT_DIRS = frozenset({"modules", "firmware", "debug", "python", "perl", "perl5", "ruby", "node_modules"})
 _HEADER_FORMAT = re.compile(r"[A-Z][A-Za-z]*(?:-[A-Za-z]+)+: %s")
 _SO_NAME_RELEASE = re.compile(r"^lib[A-Za-z0-9_+]+?-(\d+\.\d+(?:\.\d+){0,2})(?:[-.][\w.~+-]*)?\.so$")
+# a known project's dynamic loader installed under the project's release (ld-uClibc-1.0.31.so) beside its
+# libraries (libuClibc-1.0.31.so) states the same release, so it must not veto the group's release
+_LOADER_RELEASE = re.compile(r"^ld-[A-Za-z0-9_+]+-(\d+\.\d+(?:\.\d+){0,2})\.so$")
 _DWZ_PACKAGE = re.compile(r"/usr/lib/debug/\.dwz/[^/]+/([a-z0-9][a-z0-9+.-]+)\.debug$")
 _SYMVER_NODE = re.compile(r"^(?:[A-Z][A-Z0-9_]*|[a-z][a-z0-9]*)_\d+(?:\.\d+)*$")  # GLIB_2.0, libnuma_1.1
 _PROSE_BEFORE = re.compile(r"(?i)\b(?:post|pre|since|before|after|prior\s+to|than|until|as\s+of|from|in|with|for|requires?|"

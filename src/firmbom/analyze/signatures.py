@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import re
 from bisect import bisect_right
 from dataclasses import dataclass, field
@@ -299,7 +300,8 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             problems.append({"id": sid, "pattern": ev, "error": str(exc)})
     if not compiled and not (near or entry.get("markers") or entry.get("exports") or export_pattern
                              or entry.get("package_strings") or vformats or hinted or entry.get("members")
-                             or name_patterns):
+                             or name_patterns or entry.get("yara")):
+        # (a YARA rule's entry: the rule itself is its pattern, see yara_rules)
         # (a members-only entry names a project's files: KDE Frameworks' libKF6ConfigCore.so is kconfig's)
         raise ValueError("no valid patterns, markers or exports")
     return Signature(
@@ -395,6 +397,36 @@ def _version(m: re.Match) -> str | None:
 
 class Database:
     """Compiled signatures plus the anchor index used to preselect strings."""
+
+    yara = None  # a yara_rules.RuleSet once attach_yara found rule files
+
+    def attach_yara(self, paths: list | None = None) -> None:
+        """Compile the YARA rule files (bundled, store, --yara-rules) and register the signatures they define.
+        Without yara-python installed, rule files are reported as a problem and skipped."""
+        from . import yara_rules as yr
+        files = yr.rule_files(paths) if paths is not None else yr.configured_paths()
+        if not files:
+            return
+        if not yr.available():
+            self.problems.append({"id": None, "error": f"{len(files)} YARA rule file(s) skipped: yara-python is "
+                                                       "not installed"})
+            return
+        rs = yr.compile_files(files, self.signatures, self.problems)  # a bad file or rule is skipped and recorded
+        if rs is None:
+            return
+        for entry in rs.entries():
+            try:
+                self.signatures[entry["id"]] = _build(entry, self.problems)
+            except (ValueError, TypeError) as exc:
+                self.problems.append({"id": entry["id"], "error": str(exc)})
+        self.yara = rs
+
+    def yara_hits(self, data: bytes) -> list["Hit"]:
+        """The YARA rules' hits in a file's bytes (none without rules)."""
+        if self.yara is None:
+            return []
+        return [Hit(sid, v, off, text[:MAX_TEXT]) for sid, v, off, text in self.yara.match_data(data)
+                if sid in self.signatures]
 
     def __init__(self, entries: Iterable[dict]):
         self.signatures: dict[str, Signature] = {}
@@ -1078,8 +1110,9 @@ def _trie_regex(words: Iterable[str]) -> str:
 
 
 @lru_cache(maxsize=None)
-def load_database(path: str | None = None) -> Database:
-    """Load and compile a signature file (default: the packaged data pack)."""
+def load_database(path: str | None = None, rules: str | None = None) -> Database:
+    """Load and compile a signature file (default: the packaged data pack), with the bundled YARA rules and the
+    rule files ``rules`` names (``os.pathsep``-separated; None: the ``FIRMBOM_YARA_RULES`` environment)."""
     src = Path(path) if path else DATA_FILE
     try:
         data = json.loads(src.read_text(encoding="utf-8"))
@@ -1088,13 +1121,18 @@ def load_database(path: str | None = None) -> Database:
     if not isinstance(data, list):
         raise RuntimeError(f"signature data {src} must be a JSON list")
     db = Database(data)
+    from . import yara_rules as yr
+    extra = os.environ.get(yr.ENV, "") if rules is None else rules
+    db.attach_yara([yr.BUNDLED, *[x for x in extra.split(os.pathsep) if x.strip()]])
     for problem in db.problems:
         log.warning("signature problem: %s", problem)
     return db
 
 
 def get_database() -> Database:
-    return load_database(None)
+    """The signatures with the YARA rules currently configured (a scan sets them before detection)."""
+    from .yara_rules import ENV
+    return load_database(None, os.environ.get(ENV, ""))
 
 
 def _bounded(text: str, start: int, end: int, word: str) -> bool:

@@ -657,14 +657,41 @@ def _record_pack_rows(cands, view, build_id_of: dict[str, str], hits: dict[str, 
             c.properties["firmbom:kb_pack"] = ", ".join(sorted(labels))
 
 
-def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
-         isolate: bool = True, known_files: dict[str, Any] | None = None,
-         debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
-         exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
-         openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
-         analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None,
-         code_packs: list[Path] | None = None, no_code_pack: bool = False, pack_dir: Path | None = None,
-         no_packs: bool = False, known_paths: list[Path] | None = None) -> ScanResult:
+def scan(input_path: Path, workdir: Path, *args, yara_rules: list[Path] | None = None, **kw) -> ScanResult:
+    """Scan an image (see ``_scan``). ``yara_rules``: YARA rule files or directories run beside the bundled rules
+    and the store's ``yara`` packs (unless ``no_packs``); the rule files used are recorded in ``info.packs``."""
+    from . import packs as pack_store
+    from .analyze import yara_rules as yr
+    store = kw.get("pack_dir") or pack_store.default_dir()
+    used, skipped, paths = pack_store.yara_for_scan(store, no_packs=bool(kw.get("no_packs")),
+                                                    explicit=yara_rules or [])
+    old = os.environ.get(yr.ENV)
+    if paths:
+        os.environ[yr.ENV] = os.pathsep.join(str(p) for p in paths)
+    else:
+        os.environ.pop(yr.ENV, None)
+    try:
+        res = _scan(input_path, workdir, *args, **kw)
+    finally:
+        if old is None:
+            os.environ.pop(yr.ENV, None)
+        else:
+            os.environ[yr.ENV] = old
+    if used or skipped:
+        info = res.info.setdefault("packs", {})
+        info["used"] = sorted(info.get("used", []) + used, key=lambda r: (r["name"], r.get("sha256", "")))
+        info["skipped"] = sorted(info.get("skipped", []) + skipped, key=lambda s: s["name"])
+    return res
+
+
+def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
+          isolate: bool = True, known_files: dict[str, Any] | None = None,
+          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
+          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
+          openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
+          analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None,
+          code_packs: list[Path] | None = None, no_code_pack: bool = False, pack_dir: Path | None = None,
+          no_packs: bool = False, known_paths: list[Path] | None = None) -> ScanResult:
     """``known_files``: a ``firmbom-known-files/1`` mapping; ``known_packs``: ``kbpack.Pack`` objects, asked
     only for this image's keys and merged after ``known_files`` in the order given. ``pack_dir``/``no_packs``: the
     installed pack store (packs.select_for_scan), merged after both."""
@@ -681,6 +708,25 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
     timings: dict[str, float] = {}
     cands = run_all(view, facts, errors, timings)
     link_nodes = [n for n in view.tree.nodes if n.kind == "symlink"]
+    # K6: the installed known-file packs this scan uses, merged with the --known-files databases given
+    # (known_paths names those files, for the record). The selection is recorded in info["packs"].
+    from . import packs as pack_store
+    pack_info, pack_paths = pack_store.select_for_scan(
+        view, lambda n: (facts.elf(n) or {}).get("arch") or "", pack_dir or pack_store.default_dir(),
+        no_packs=no_packs, explicit=known_paths or [])
+    known_packs = list(known_packs or [])
+    store_db: dict[str, str] = {}  # label of a store database pack -> its store name
+    if any(pack_store.is_db(pp) for pp in pack_paths):
+        from . import kbpack
+        for pp in [pp for pp in pack_paths if pack_store.is_db(pp)]:
+            try:
+                pk = kbpack.Pack(pp)
+            except ValueError as exc:
+                errors.append({"where": "pack store", "error": str(exc)[:500]})
+                continue
+            store_db[pk.label] = pp.name
+            known_packs.append(pk)
+        pack_paths = [pp for pp in pack_paths if not pack_store.is_db(pp)]
     if known_packs:
         from . import kbpack
         from .known_files import empty as kb_empty, merge as kb_merge
@@ -691,19 +737,37 @@ def scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wor
         # a copy: the caller's mapping is not changed by what the packs add
         combined = kb_merge(kb_empty(), known_files) if known_files else None
         pack_hits: dict[str, set[str]] = {}  # file SHA-256 or build ID -> labels of the packs that hold it
-        for pack in known_packs:
-            part = pack.subset(*keys)
-            for k in list(part["files"]) + list(part.get("build_ids") or {}):
+        hits_per_pack: dict[str, int] = {}
+        prepared = kbpack.Keys(*keys)  # once: every pack is asked the same keys
+
+        def ask(pack):
+            return pack.subset(prepared) if isinstance(pack, kbpack.Pack) else pack.subset(*keys)
+
+        # packs are asked in parallel (each has its own connection; SQLite releases the GIL while it searches) and
+        # merged in their given order, so the result does not depend on which answers first
+        if len(known_packs) > 1:
+            import concurrent.futures as _cf
+            with _cf.ThreadPoolExecutor(max_workers=min(4, len(known_packs))) as ex:
+                parts = list(ex.map(ask, known_packs))
+        else:
+            parts = [ask(p) for p in known_packs]
+        for pack, part in zip(known_packs, parts):
+            found = list(part["files"]) + list(part.get("build_ids") or {})
+            hits_per_pack[getattr(pack, "label", "")] = len(found)
+            for k in found:
                 pack_hits.setdefault(k, set()).add(getattr(pack, "label", ""))
             combined = part if combined is None else kb_merge(combined, part)
         known_files = combined
         timings["known_packs"] = round(time.monotonic() - t_kb, 3)
-    # K6: the installed known-file packs that describe this image, merged with the --known-files databases given
-    # (known_paths names those files, for the record). The selection is recorded in info["packs"].
-    from . import packs as pack_store
-    pack_info, pack_paths = pack_store.select_for_scan(
-        view, lambda n: (facts.elf(n) or {}).get("arch") or "", pack_dir or pack_store.default_dir(),
-        no_packs=no_packs, explicit=known_paths or [])
+        # how many of the image's file hashes and build IDs each store pack holds (a pack holding none is
+        # still listed as used: it was asked)
+        by_name = {store_db[lbl]: n for lbl, n in hits_per_pack.items() if lbl in store_db}
+        if store_db:
+            # what each pack's keys_found is out of: the image's file hashes and build IDs asked of every pack
+            pack_info["keys_asked"] = len(set(keys[0])) + len(set(keys[1]))
+        for u in pack_info.get("used", []):
+            if u["name"] in by_name:
+                u["keys_found"] = by_name[u["name"]]
     if pack_paths:
         from .known_files import load as kb_load, merge as kb_merge
         for pp in pack_paths:
@@ -1018,6 +1082,19 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
         p.write_text(to_html(res), encoding="utf-8")
         written["html"] = p
     return written
+
+
+def _scan_signature():
+    """scan's signature: _scan's parameters plus yara_rules (for callers that inspect what scan accepts)."""
+    import inspect
+    sig = inspect.signature(_scan)
+    params = [p for p in sig.parameters.values() if p.kind is not p.VAR_KEYWORD]
+    params.append(inspect.Parameter("yara_rules", inspect.Parameter.KEYWORD_ONLY, default=None,
+                                    annotation="list[Path] | None"))
+    return sig.replace(parameters=params)
+
+
+scan.__signature__ = _scan_signature()
 
 
 def _comp_dict(c: Component) -> dict[str, Any]:

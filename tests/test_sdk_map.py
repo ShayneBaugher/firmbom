@@ -319,3 +319,128 @@ def test_no_pack_means_nothing(monkeypatch):
     monkeypatch.setenv(smap.PACK_ENV, "")
     assert smap.load() is None
     assert smap.candidates(_idf_image(), [_framework("9.9.9")], None) == []
+
+# --- components an application image implies ---------------------------------------------------------------------
+
+
+def _implied_pack(tmp_path: Path) -> dict:
+    rel = _release_doc(tmp_path)
+    rel["components"] = dict(rel["components"])
+    rel["components"].update({
+        "acme_fmt": [["source-path", "components/acme_fmt/esp_app_desc.c"],
+                     ["source-path", "components/acme_fmt/test_apps/main/esp_app_desc.c"]],
+        "xtensa": [["source-path", "components/xtensa/xtensa_context.S"]],
+        "riscv": [["source-path", "components/riscv/interrupt.c"]],
+        "cxx": [["source-path", "components/cxx/cxx_guards.cpp"]],
+        "esp_common": [["source-path", "components/esp_common/src/esp_err_to_name.c"]],
+    })
+    return smap.load(_pack_file(tmp_path, rel))
+
+
+def _described_framework(version: str) -> Candidate:
+    from firmbom.model import Evidence
+    fw = _framework(version)
+    fw.evidence = [Evidence("firmware:esp_app_desc", "IDF version in the application descriptor",
+                            "app.bin#0x20", "idf=v9.9.9", 0.95)]
+    return fw
+
+
+def _esp_header(chip_id: int) -> bytes:
+    head = bytes([0xE9, 3, 2, 0x20]) + b"\x00" * 8 + chip_id.to_bytes(2, "little") + b"\x00" * 10
+    return head + b"\x00" * 300
+
+
+def _image_with_header(chip_id: int) -> StubView:
+    blob = _elf_like("acme_net", "acme network stack ready %d", "acme_net_start", "acme_log",
+                     "acme log buffer flushed to storage", "acme_log_flush")
+    return StubView({"firmware.elf": blob, "app.bin": _esp_header(chip_id)})
+
+
+def test_application_descriptor_implies_the_component_that_defines_it(tmp_path):
+    found = smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], _implied_pack(tmp_path))
+    fmt = [c for c in found if c.name == "acme_fmt"]
+    assert len(fmt) == 1 and fmt[0].version == "9.9.9"
+    assert fmt[0].evidence[0].method == "sdk-map-implied"
+    assert fmt[0].properties["firmbom:sdk_implied"]
+
+
+def test_implied_component_names_the_file_not_the_offset(tmp_path):
+    # the descriptor's location is app.bin#0x20; the component's file is app.bin, which the framework also holds,
+    # so composition can nest the component in the framework
+    found = smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], _implied_pack(tmp_path))
+    for name in ("acme_fmt", "esp_common"):
+        comp = next(c for c in found if c.name == name)
+        assert comp.files == ["app.bin"]
+
+
+def test_chip_id_implies_the_core_architecture_component(tmp_path):
+    pack = _implied_pack(tmp_path)
+    names = {c.name for c in smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], pack)}
+    assert "xtensa" in names and "riscv" not in names
+    names = {c.name for c in smap.candidates(_image_with_header(5), [_described_framework("9.9.9")], pack)}
+    assert "riscv" in names and "xtensa" not in names
+
+
+def test_common_requirements_are_linked_into_an_application_image(tmp_path):
+    found = smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], _implied_pack(tmp_path))
+    assert {"cxx", "esp_common"} <= {c.name for c in found}
+
+
+def test_nothing_is_implied_without_the_application_descriptor(tmp_path):
+    found = smap.candidates(_image_with_header(0), [_framework("9.9.9")], _implied_pack(tmp_path))
+    assert {c.name for c in found} == {"acme_net", "acme_log"}
+
+
+def test_implied_component_the_release_lacks_is_not_named(tmp_path):
+    rel = _release_doc(tmp_path)  # acme_net, acme_log, acme_other only
+    pack = smap.load(_pack_file(tmp_path, rel))
+    found = smap.candidates(_image_with_header(0), [_described_framework("9.9.9")], pack)
+    assert {c.name for c in found} == {"acme_net", "acme_log"}
+
+
+def test_conflicting_architectures_imply_none(tmp_path):
+    blob = _esp_header(0)
+    view = StubView({"a.bin": blob, "b.bin": _esp_header(5) + b"\x01"})
+    assert smap._image_arch(view) == (None, "")
+    assert smap._image_arch(StubView({"a.bin": blob}))[0] == "xtensa"
+
+# --- Zephyr modules implied by driver device names ------------------------------------------------------------------
+
+
+def _zephyr_pack(tmp_path: Path) -> dict:
+    rel = {"family": "zephyr", "release": "9.9.9", "tag": "v9.9.9", "sources": [],
+           "components": {"kernel": [["string", "acme kernel banner one"], ["string", "acme kernel banner two"],
+                                     ["string", "acme kernel banner three"]]},
+           "vendored": {}, "manifest": {}, "modules": {"hal_acme": {"revision": "v1.0.0", "path": "modules/hal/acme"}}}
+    return smap.load(_pack_file(tmp_path, rel))
+
+
+def _zephyr_image(*device_names: str) -> StubView:
+    return StubView({"zephyr.bin": _elf_like("acme kernel banner one", "acme kernel banner two",
+                                             "acme kernel banner three", *device_names)})
+
+
+def test_driver_device_name_implies_its_hal_module(tmp_path, monkeypatch):
+    monkeypatch.setattr(smap, "ZEPHYR_DRIVER_MODULES", ((__import__("re").compile(rb"^[a-z]+_acmex_[a-z]+$"),
+                                                         "hal_acme"),))
+    zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
+                       owns_files=False)
+    found = smap.candidates(_zephyr_image("uart_acmex_uarte"), [zephyr], _zephyr_pack(tmp_path))
+    mod = [c for c in found if c.name == "hal_acme"]
+    assert len(mod) == 1 and mod[0].evidence[0].quote == "uart_acmex_uarte"
+    assert mod[0].properties["firmbom:sdk_implied"]
+    none = smap.candidates(_zephyr_image("uart_other_uarte"), [zephyr], _zephyr_pack(tmp_path))
+    assert "hal_acme" not in {c.name for c in none}
+
+
+def test_driver_name_of_a_module_the_release_lacks_names_nothing(tmp_path):
+    zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
+                       owns_files=False)
+    found = smap.candidates(_zephyr_image("uart_nrfx_uarte"), [zephyr], _zephyr_pack(tmp_path))
+    assert "hal_nordic" not in {c.name for c in found}  # this release's west projects hold only hal_acme
+
+
+def test_nrfx_driver_names_match_the_nordic_pattern():
+    pat = smap.ZEPHYR_DRIVER_MODULES[0][0]
+    assert pat.match(b"uart_nrfx_uarte") and pat.match(b"spi_nrfx_spim")
+    assert not pat.match(b"nrfx_clock") and not pat.match(b"uart_nrfx")

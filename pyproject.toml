@@ -23,6 +23,7 @@ dependencies = [
     "cryptography>=41",
     "cvss>=3.4",
     "capstone>=5.0,<6",  # binary weakness analysis (weakness/absint.py)
+    "yara-python>=4.5",  # YARA rule signatures (analyze/yara_rules.py)
 ]
 
 [project.optional-dependencies]
@@ -37,7 +38,7 @@ firmbom = "firmbom.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-firmbom = ["data/*.json", "data/*.json.xz", "data/regulatory/*.json", "data/schemas/*.json", "data/schemas/*.txt"]
+firmbom = ["data/*.json", "data/*.json.xz", "data/rules/*.yar", "data/regulatory/*.json", "data/schemas/*.json", "data/schemas/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

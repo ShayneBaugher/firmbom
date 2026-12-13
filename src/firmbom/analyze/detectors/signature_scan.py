@@ -145,6 +145,29 @@ def _index_nodes(view) -> dict[str, list[Node]]:
     return by_sha
 
 
+YARA_MAX_READ = 256 << 20  # bytes of one file (or region) the YARA rules are run over
+
+
+def _yara_hits(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
+    """The YARA rules' hits in the file (or in each of its regions, offsets kept file-relative)."""
+    if (node.size or 0) > YARA_MAX_READ and regions is None:
+        return []
+    try:
+        path = facts.view.blob_path(node)
+        if regions is None:
+            return db.yara_hits(path.read_bytes())
+        out: list[Hit] = []
+        with open(path, "rb") as f:
+            for off, length in regions:
+                if length > YARA_MAX_READ:
+                    continue
+                f.seek(off)
+                out += [Hit(h.sig, h.version, h.offset + off, h.text, h.own) for h in db.yara_hits(f.read(length))]
+        return out
+    except OSError:
+        return []
+
+
 def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
     if regions is None:
         strings = facts.strings(node)
@@ -163,6 +186,8 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                     seen.add(item[0])
                     strings.append(item)
     hits = db.scan(strings)
+    if db.yara is not None:
+        hits = hits + _yara_hits(facts, db, node, regions)
     if hits and regions is None and node.fmt == "elf" and (node.size or 0) <= MAX_RELEASE_READ:
         # a compiled libmagic database inside a program (PHP's fileinfo): its file-type descriptions ("GRUB
         # version 0.94", "gzip 0.5") describe other files, as in a standalone magic.mgc
