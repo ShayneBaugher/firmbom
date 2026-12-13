@@ -28,9 +28,22 @@ NONOS_BOOT = ("SDK ver: %s compiled @ Oct  9 2021 09:52:05", "need boot 1.4+",
 
 def test_nonos_sdk_release_is_the_version_string_system_get_sdk_version_returns():
     assert ("esp8266_nonos_sdk", "3.0.5") in _hits(*NONOS_BOOT, "3.0.5(b29dcd3)")
-    assert ("esp8266_nonos_sdk", "2.2.1") in _hits("2.2.1(6ab97e9)")
+    assert ("esp8266_nonos_sdk", "2.2.1") in _hits(*NONOS_BOOT, "2.2.1(6ab97e9)")
     # a development tree states so
-    assert ("esp8266_nonos_sdk", "3.0.6-dev") in _hits("3.0.6-dev(072755c)")
+    assert ("esp8266_nonos_sdk", "3.0.6-dev") in _hits(*NONOS_BOOT, "3.0.6-dev(072755c)")
+
+
+def test_a_version_and_hash_string_alone_is_no_sdk():
+    # "git describe"-style "version(hash)" strings are common: without the SDK's boot messages it is nobody's SDK
+    assert "esp8266_nonos_sdk" not in _sigs("4.1.2(1a2b3c4)")
+    assert "esp8266_nonos_sdk" not in _sigs("4.1.2(1a2b3c4)", "need boot 1.4+", "Firmware ONLY supports ESP8266!!!")
+
+
+def test_a_version_and_hash_string_alone_gives_no_component(tmp_path: Path):
+    img = tmp_path / "prog.bin"
+    img.write_bytes(b"\xff" * 64 + b"\0some tool\0" + b"4.1.2(1a2b3c4)\0" + b"\xff" * 64)
+    comps = scan(img, tmp_path / "w", isolate=False).components
+    assert not [c for c in comps if c.name == "esp8266-nonos-sdk"], sorted((c.name, c.version) for c in comps)
 
 
 def test_nonos_sdk_without_a_release_string_is_named_by_its_boot_messages():
