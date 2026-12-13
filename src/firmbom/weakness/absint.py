@@ -145,6 +145,9 @@ def _mkcs(arch: Arch, thumb: bool = False) -> Cs:
     return cs
 
 
+_MAX_INSN = 16  # longer than any encoding (x86 at most 15 bytes)
+
+
 def _sweep(cs: Cs, data: bytes, base: int, step: int):
     """Linear sweep that resynchronises after an undecodable encoding (skipping ``step`` bytes), so data inside
     the code and the other instruction set do not end the sweep."""
@@ -161,8 +164,9 @@ def _sweep(cs: Cs, data: bytes, base: int, step: int):
             break
         if end == off:
             end = off + step  # nothing decodes here: skip one unit
-        elif end - off < len(chunk):
+        elif end - off < len(chunk) and (off + len(chunk) >= n or off + len(chunk) - end >= _MAX_INSN):
             end += step  # the decoder stopped at an undecodable encoding at ``end``
+        # else: an instruction cut by the chunk's end; the next chunk starts with it whole
         off = end
 
 

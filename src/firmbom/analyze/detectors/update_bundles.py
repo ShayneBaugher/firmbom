@@ -257,7 +257,7 @@ def detect_update_bundles(view, facts) -> list[Candidate]:
             else:
                 data = json.loads(text)
                 c = mender(data, path) if isinstance(data, dict) else None
-        except (OSError, ValueError, configparser.Error, AttributeError, TypeError):
+        except (OSError, ValueError, configparser.Error, AttributeError, TypeError, RecursionError):
             log.debug("skipping %s", path, exc_info=True)
             continue
         if c is not None:

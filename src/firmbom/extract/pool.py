@@ -49,7 +49,9 @@ class WorkerPool:
             self.proc = subprocess.Popen([sys.executable, "-m", "firmbom.extract.worker", "--serve", str(self.memory),
                                           str(os.getpid())],
                                          stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err,
-                                         env=env, cwd=str(self.workdir), text=True, encoding="utf-8", bufsize=1)
+                                         env=env, cwd=str(self.workdir), text=True, encoding="utf-8",
+                                         # a native library's raw bytes on fd 1 must not end the reader thread
+                                         errors="replace", bufsize=1)
         finally:
             err.close()
         self.lines = queue.Queue()
@@ -87,7 +89,11 @@ class WorkerPool:
                 self._kill()
                 raise WorkerDied(f"timed out after {timeout:.0f}s", timed_out=True) from None
             if line is None:
-                code = self.proc.wait()
+                try:
+                    code = self.proc.wait(timeout=10)
+                except subprocess.TimeoutExpired:  # output closed but the process lives on: end it
+                    code = "still running"
+                    self._kill()
                 tail = self._tail()
                 self.proc = None
                 raise WorkerDied(f"worker exited {code}: {tail}")

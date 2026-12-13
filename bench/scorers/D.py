@@ -86,9 +86,14 @@ def _analyse(item: str, truth: dict[str, Any], comps: list[dict[str, Any]], res:
 
 
 def _usable(truth: dict[str, Any], comps: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Drop components that name the sample application itself (the app is not a manifest module: neutral)."""
+    """Drop components that name the sample application itself (the app is not a manifest module: neutral). That is a
+    name the truth lists as neutral, or an application component named as the item's example directory: an example
+    may share its name with a module (ESP-IDF's spiffs example and the spiffs component), and other programs
+    (wpa_supplicant) are typed application too, so the type alone does not say it is the sample."""
     neutral = {m.norm(x) for x in truth.get("neutral", [])}
-    return [c for c in comps if m.norm(c["name"]) not in neutral]
+    example = m.norm(str(truth.get("example") or "").rstrip("/").rsplit("/", 1)[-1])
+    return [c for c in comps if m.norm(c["name"]) not in neutral
+            and not (example and c["type"] == "application" and m.norm(c["name"]) == example)]
 
 
 def _sum(parts: list[dict[str, Any]]) -> dict[str, Any]:

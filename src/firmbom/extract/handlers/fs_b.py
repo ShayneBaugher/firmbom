@@ -298,7 +298,7 @@ class Jffs2(Handler):
         buf = bytearray()
         for version, off, dsize, compr, dpos, csize, data_crc in sorted(nodes):
             data = self._node_data(f, ctx, dpos, csize, data_crc, compr, dsize)
-            if data is None:
+            if data is None or off >= cap:  # a node past the cap adds nothing; its offset may be crafted (4 GiB)
                 continue
             if off > len(buf):
                 buf.extend(b"\x00" * (off - len(buf)))

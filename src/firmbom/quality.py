@@ -85,7 +85,10 @@ def _spdx(doc: dict) -> tuple[list[dict], dict[str, bool]]:
 
 
 def assess(path: Path, *, list_limit: int = 50) -> dict[str, Any]:
-    return assess_document(json.loads(Path(path).read_text(encoding="utf-8")), list_limit=list_limit)
+    try:
+        return assess_document(json.loads(Path(path).read_text(encoding="utf-8")), list_limit=list_limit)
+    except ValueError as e:
+        raise ValueError(f"{path}: {e}") from e
 
 
 def assess_document(doc: dict, *, list_limit: int = 50) -> dict[str, Any]:
@@ -97,7 +100,7 @@ def assess_document(doc: dict, *, list_limit: int = 50) -> dict[str, Any]:
         fmt = doc["spdxVersion"]
         rows, docs = _spdx(doc)
     else:
-        raise ValueError(f"{path}: not a CycloneDX or SPDX JSON document")
+        raise ValueError("not a CycloneDX or SPDX JSON document")
     n = len(rows)
     elements = {}
     missing = {}

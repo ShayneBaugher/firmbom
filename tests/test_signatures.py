@@ -765,10 +765,11 @@ def test_scan_one_million_strings_under_five_seconds():
     texts = ["".join(rng.choices(alphabet, k=rng.randint(4, 40))) for _ in range(1_000_000)]
     strings = [(i * 32, t) for i, t in enumerate(texts)]
     S.scan_strings(strings[:1000])  # warm the cached database
-    t0 = time.perf_counter()
+    # CPU time, not wall time: on a loaded machine the wall clock measures the other jobs, not this scan
+    t0 = time.process_time()
     S.scan_strings(strings)
-    elapsed = time.perf_counter() - t0
-    assert elapsed < 5.0, f"scan took {elapsed:.2f}s"
+    elapsed = time.process_time() - t0
+    assert elapsed < 5.0, f"scan took {elapsed:.2f}s of CPU time"
 
 
 # --- exported-symbol fingerprints ---------------------------------------------

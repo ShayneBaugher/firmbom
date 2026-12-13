@@ -54,6 +54,9 @@ _alias("mcuboot", "mcuboot", "mcu-boot")
 _alias("openthread", "openthread", "open-thread")
 _alias("lwip", "lwip", "lightweight-ip")
 _alias("nimble", "nimble", "apache-nimble", "mynewt-nimble")
+# esp-idf-sbom names IDF's TLSF allocator by its submodule path (submodule-heap-tlsf, espressif/tlsf); its upstream
+# name is tlsf
+_alias("heap-tlsf", "tlsf", "espressif-tlsf")
 # ESP-IDF prebuilt libraries named by their upstream repository (tools/build_sdk_maps.py, from .gitmodules)
 _alias("bt-controller/lib-esp32", "esp32-bt-lib")
 _alias("bt-controller/lib-esp32c2/esp32c2-bt-lib", "esp32c2-bt-lib")

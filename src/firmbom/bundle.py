@@ -161,6 +161,11 @@ def verify(archive: Path, pubkey: Path | None = None) -> dict[str, Any]:
     with zipfile.ZipFile(archive) as z:
         names = z.namelist()
         data = {n: z.read(n) for n in names}
+    # a repeated member name would let the checked copy hide another that a different unzip tool extracts
+    dupes = sorted({n for n in names if names.count(n) > 1})
+    if dupes:
+        return {"ok": False, "problems": [f"duplicate archive member: {n}" for n in dupes], "files": 0,
+                "signature": "absent"}
     if MANIFEST not in data:
         return {"ok": False, "problems": [f"no {MANIFEST} in the archive"], "files": 0, "signature": "absent"}
     listed: dict[str, str] = {}

@@ -592,7 +592,8 @@ class _Reader:
         # block decides which order this image uses (the superblock's order is tried first), and it then holds
         meta_e = getattr(self, "meta_e", None)
         if meta_e is None and self.v4:
-            meta_e = self.meta_e = self._meta_order()
+            # False (not None) when the walk settles nothing, so it is not repeated on every uncached block
+            meta_e = self.meta_e = self._meta_order() or False
         orders = [meta_e] if meta_e else ([self.e, "<" if self.e == ">" else ">"] if self.v4 else [self.e])
         last: Exception | None = None
         found: list[tuple[str, bool, bytes, int]] = []
@@ -616,7 +617,7 @@ class _Reader:
         # prefer the reading under which the block was compressed and decoded (mksquashfs compresses metadata
         # unless told not to); otherwise the first order that gave a block
         e, compressed, data, size = next((f for f in found if f[1]), found[0])
-        if meta_e is None and compressed:
+        if not meta_e and compressed:
             self.meta_e = e  # only a decoded compressed block fixes the order for the rest of the image
         if len(data) > MAX_META:
             raise _Bad("metadata block larger than 8 KiB")

@@ -23,7 +23,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     if not src.exists():
         print(f"firmbom: {src}: no such file or directory", file=sys.stderr)
         return 2
-    if (a.fail_on or a.fail_on_kev or a.vex) and not a.vulndb:
+    if (a.fail_on or a.fail_on_kev or getattr(a, "fail_on_unrated", False) or a.vex) and not a.vulndb:
         print("firmbom: vulnerability policy and VEX require --vulndb", file=sys.stderr)
         return 2
     if a.vulndb:
