@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import json
 import lzma
+import posixpath
 import re
 import tarfile
 from functools import lru_cache
@@ -378,12 +379,26 @@ def not_built(path: str, cfg: KernelConfig, data: dict | None = None) -> str | N
     return None
 
 
+def _deciding_files(files: list[str]) -> list[str]:
+    """The files whose build state decides a kernel CVE: its compiled sources, else the headers in a driver's own
+    directory (a shared header alone decides nothing)."""
+    srcs = [f for f in files if re.search(r"\.(?:c|S)$", f)]
+    return srcs or [f for f in files if f.endswith(".h") and not re.match(r"^(?:include|arch/[^/]+/include)/", f)]
+
+
+def shared_headers(files: list[str]) -> list[str]:
+    """Headers a kernel fix touches outside the directories of the files that decide it (include/linux/...,
+    another subsystem's header). They can carry the flaw in a macro or static inline function that other, built,
+    files compile in, so code that is not built does not rule such a fix out."""
+    dirs = {posixpath.dirname(s) for s in _deciding_files(files)}
+    return sorted(h for h in files if h.endswith(".h") and posixpath.dirname(h) not in dirs)
+
+
 def cve_not_built(files: list[str], cfg: KernelConfig, data: dict | None = None) -> str | None:
     """Why a kernel CVE's code is not in this kernel: every compiled source file it names is not built (header
-    files alone decide nothing unless they sit in a driver's own directory that is not built). None otherwise."""
-    srcs = [f for f in files if re.search(r"\.(?:c|S)$", f)]
-    if not srcs:
-        srcs = [f for f in files if f.endswith(".h") and not re.match(r"^(?:include|arch/[^/]+/include)/", f)]
+    files alone decide nothing unless they sit in a driver's own directory that is not built). None otherwise.
+    A fix that also changes a shared header (``shared_headers``) is for the caller to weigh."""
+    srcs = _deciding_files(files)
     if not srcs:
         return None
     reasons = []

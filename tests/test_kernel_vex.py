@@ -72,6 +72,11 @@ def test_cve_files():
     assert cve_not_built(["fs/acmefs/xattr.c", "fs/acmefs/super.c"], cfg, data) is None  # one file is built
     assert cve_not_built(["include/linux/acme.h"], cfg, data) is None  # a shared header decides nothing
     assert cve_not_built(["drivers/widget/widget.h"], cfg, data)  # a driver's own header follows its directory
+    from firmbom.vulns.kbuild import shared_headers
+    assert shared_headers(["fs/acmefs/xattr.c", "fs/acmefs/acmefs.h"]) == []  # the code's own header
+    assert shared_headers(["fs/acmefs/xattr.c", "include/linux/acme.h", "net/x/y.h"]) == \
+        ["include/linux/acme.h", "net/x/y.h"]
+    assert shared_headers(["drivers/widget/widget.h", "include/linux/w.h"]) == ["include/linux/w.h"]
 
 
 def test_series_choice():
@@ -109,23 +114,30 @@ def test_matcher_marks_kernel_cves(tmp_path: Path, monkeypatch):
     with lzma.open(nvd, "wt", encoding="utf-8") as f:
         json.dump({"cve_items": [item("CVE-2099-1001", ["fs/acmefs/xattr.c"]),
                                  item("CVE-2099-1002", ["fs/acmefs/super.c"]),
-                                 item("CVE-2099-1003", ["arch/x86/kvm/x86.c"])]}, f)
+                                 item("CVE-2099-1003", ["arch/x86/kvm/x86.c"]),
+                                 # off like 1001, but the fix also changes a shared header: never ruled out
+                                 item("CVE-2099-1004", ["fs/acmefs/xattr.c", "include/linux/acme_xattr.h"])]}, f)
     db = tmp_path / "v.sqlite"
-    assert build(db, nvd=[nvd])["kfile"] == 3
+    assert build(db, nvd=[nvd])["kfile"] == 5
     con = open_db(db)
     subs = [Subject("k", "linux_kernel", "6.1.55", None, "cpe:2.3:o:linux:linux_kernel:6.1.55:*:*:*:*:*:*:*")]
     cfg = {"location": "boot/config", "version": "6.1.55", "arch": "arm64", "enabled": ["NET", "ACMEFS"],
            "disabled": ["ACMEFS_XATTR"]}
     r = match_all(con, subs, kernel_configs=[cfg])
     state = {f["id"]: (f.get("analysis") or {}).get("justification") for f in r["findings"]}
-    assert state == {"CVE-2099-1001": "code_not_present", "CVE-2099-1002": None, "CVE-2099-1003": "code_not_present"}
+    assert state == {"CVE-2099-1001": "code_not_present", "CVE-2099-1002": None, "CVE-2099-1003": "code_not_present",
+                     "CVE-2099-1004": None}
+    step = next(s for f in r["findings"] if f["id"] == "CVE-2099-1004" for s in f.get("applicability") or []
+                if s["check"] == "kernel-config")
+    assert step["result"] == "unknown" and "shared headers" in step["detail"]
+    assert ["hint", "shared-header"] in step["evidence"]
     s = r["summary"]
-    assert s["findings"] == 3 and s["not_affected"] == 2 and s["vulnerabilities"] == 1 and s["by_severity"] == {"high": 1}
+    assert s["findings"] == 4 and s["not_affected"] == 2 and s["vulnerabilities"] == 2 and s["by_severity"] == {"high": 2}
     # without a configuration every finding stands
-    assert match_all(con, subs)["summary"]["vulnerabilities"] == 3
+    assert match_all(con, subs)["summary"]["vulnerabilities"] == 4
     # a configuration of another kernel (6.1.5 is not 6.1.55) decides nothing
     other = dict(cfg, version="6.1.5")
-    assert match_all(con, subs, kernel_configs=[other])["summary"]["vulnerabilities"] == 3
+    assert match_all(con, subs, kernel_configs=[other])["summary"]["vulnerabilities"] == 4
     # a shipped module that is the code (fs/acmefs -> acmefs.ko) keeps the finding: its option is off in the
     # kernel configuration only because it was built out of tree
     withmod = subs + [Subject("m", "kmod-acmefs", "6.1.55", None, None)]

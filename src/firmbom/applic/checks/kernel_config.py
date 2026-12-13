@@ -60,7 +60,7 @@ def check(con: sqlite3.Connection, findings: list, facts: Facts) -> dict[int, St
     out: dict[int, Step] = {}
     if not facts.kernel_configs or not findings or not has_kfile(con):
         return out
-    from ...vulns.kbuild import KernelConfig, cve_not_built
+    from ...vulns.kbuild import KernelConfig, cve_not_built, shared_headers
 
     cfgs = [KernelConfig.from_dict(c) for c in facts.kernel_configs]
     cache: dict[tuple[str, str], str | None] = {}
@@ -87,7 +87,13 @@ def check(con: sqlite3.Connection, findings: list, facts: Facts) -> dict[int, St
         if key not in cache:
             reasons = [cve_not_built(files, c) for c in mine]
             cache[key] = reasons[0] if all(reasons) else None
-        if cache[key]:
+        shared = shared_headers(files) if cache[key] else []
+        if shared:
+            # the files that decide it are off, but a shared header may carry the flaw into built code
+            out[i] = Step("built", NAME, "unknown",
+                          f"{cache[key]}; but the fix also changes shared headers ({', '.join(shared)}) that built "
+                          f"code may compile in", evidence=ev + (("hint", "shared-header"),))
+        elif cache[key]:
             out[i] = Step("built", NAME, "does_not_apply", cache[key], "code_not_present", ev)
         else:
             out[i] = Step("built", NAME, "unknown",
