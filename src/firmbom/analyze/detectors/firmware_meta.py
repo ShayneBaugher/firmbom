@@ -51,6 +51,21 @@ def _esp_descs(data: bytes) -> list[tuple[int, dict[str, str]]]:
     return out
 
 
+# The ESP8266_RTOS_SDK links its application descriptor first in the flash-mapped segment (components/esp8266/ld/
+# esp8266.ld: iram0_2_seg at 0x40200010, ".rodata_desc ... Should be the first"), so the image's segment header just
+# before the descriptor carries a load address in the 0x4020_0000 window. An ESP32-family build keeps it in DROM
+# (0x3F00_0000-0x3F7F_FFFF, 0x3C00_0000 and up); no ESP32 chip loads its descriptor in the 0x402xxxxx window.
+ESP8266_FLASH_WINDOW = (0x40200000, 0x40300000)
+
+
+def _esp8266_descriptor(data: bytes, off: int) -> bool:
+    """The descriptor at ``off`` sits at the start of an ESP image segment loaded in the ESP8266's flash window."""
+    if off < 8:
+        return False
+    load, size = struct.unpack_from("<II", data, off - 8)
+    return ESP8266_FLASH_WINDOW[0] <= load < ESP8266_FLASH_WINDOW[1] and size >= 256
+
+
 # A compiled ESP-IDF source path names its component: "<IDF>/components/<name>/.../x.c". The build maps the IDF
 # checkout to "IDF"; debug info and unmapped builds keep the checkout's own directory, under any prefix
 # ("/opt/esp/idf/components/..." in Espressif's container image, "/home/u/esp-idf-v5.4/components/..."). The
@@ -386,6 +401,19 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
                                              "firmbom:identity_basis": "image-header"}))
             idf = re.match(r"^v?(\d+\.\d+(?:\.\d+)?)", d["idf"])
             idf_release = idf_release or (idf.group(1) if idf else None)
+            if _esp8266_descriptor(data, off):
+                # the ESP8266_RTOS_SDK v3 keeps the IDF's descriptor, but its own release numbering: "v3.4" is the
+                # SDK's release, not ESP-IDF's
+                out.append(Candidate(name="esp8266-rtos-sdk", version=idf.group(1) if idf else d["idf"],
+                                     type="framework", supplier="Espressif Systems", origin=ORIGIN_OSS,
+                                     licenses=["Apache-2.0"], purl_type="generic", files=files,
+                                     group_key="sig:esp8266_rtos_sdk", owns_files=False, description="ESP8266 RTOS SDK",
+                                     evidence=[Evidence("firmware:esp_app_desc",
+                                                        "version in the application descriptor of an ESP8266 image "
+                                                        "(the descriptor's segment loads in the 0x4020xxxx flash window)",
+                                                        loc, d["idf"], 0.9)],
+                                     properties={"firmbom:embedded": "true", "firmbom:idf_version": d["idf"]}))
+                continue
             out.append(Candidate(name="esp-idf", version=idf.group(1) if idf else d["idf"], type="framework",
                                  supplier="Espressif Systems", origin=ORIGIN_OSS, licenses=["Apache-2.0"],
                                  purl_type="generic", cpe="espressif:esp-idf", files=files, group_key="sig:esp_idf",

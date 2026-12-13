@@ -118,6 +118,22 @@ def test_release_named_libraries_are_their_own_build(tmp_path: Path):
     assert builds[None] == {"libc.so.0", "ld-uClibc.so.0"}
 
 
+def test_loader_named_for_the_release_does_not_hide_the_libraries_release(tmp_path: Path):
+    """AVM FRITZ!Box 3490: an add-on's uClibc-ng installed as libuClibc-1.0.31.so and ld-uClibc-1.0.31.so, with no
+    release string inside: the group takes 1.0.31 from the file names, the loader's name (no "lib" prefix)
+    included."""
+    from test_autosar_bsw import _elf
+    from test_unresolved_needed import elf_needing
+    img = tmp_path / "fw.tar"
+    _tar(img, {  # one exported name only (the signature needs two), so the project is known by its file names
+        "/lib/libuClibc-1.0.31.so": _elf(["__uClibc_main"]) + b"ng",
+        "/lib/ld-uClibc-1.0.31.so": elf_needing(soname="ld-uClibc.so.1") + b"ng",
+    })
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = sorted((c.name, c.version) for c in r.components if c.name == "uclibc")
+    assert got == [("uclibc", "1.0.31")], [(c.name, c.version, c.files) for c in r.components]
+
+
 def test_toolchain_release_suffix_is_not_the_projects_release(tmp_path: Path):
     """DCS-932L: the Ralink SDK installs its libnvram as libnvram-0.9.28.so (its uClibc's release), beside the
     SDK's programs: no ralink-sdk-tools 0.9.28."""

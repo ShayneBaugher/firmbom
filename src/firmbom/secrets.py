@@ -104,6 +104,16 @@ TOKEN_RULES: list[dict[str, Any]] = [
 TOKEN_FORMATS: list[tuple[re.Pattern[str], str, str]] = [
     (re.compile(r["pattern"]), r["kind"], r["description"]) for r in TOKEN_RULES
 ]
+# Literals every match of a rule contains: a file holding none of them is not searched with the rule's pattern (whose
+# look-behind makes each of the file's positions a trial; on a 4 MiB binary that is most of the scan's cost).
+TOKEN_NEEDLES: dict[str, tuple[str, ...]] = {
+    "github-token": ("ghp_", "gho_", "ghu_", "ghs_", "ghr_"), "github-fine-grained": ("github_pat_",),
+    "gitlab-pat": ("glpat-",), "slack-token": ("xox",), "slack-webhook": ("hooks.slack.com",),
+    "stripe-secret": ("sk_live_", "sk_test_", "rk_live_", "rk_test_"), "google-api-key": ("AIza",),
+    "npm-token": ("npm_",), "pypi-token": ("pypi-AgEIcHlwaS5vcmc",), "sendgrid-key": ("SG.",), "twilio-api-key": ("SK",),
+    "digitalocean-token": ("dop_v1_",), "shopify-token": ("shpat_", "shpca_", "shppa_", "shpss_"),
+    "azure-storage-key": ("AccountKey=",), "jwt": ("eyJ",),
+}
 AWS_ID = re.compile(r"(?<![A-Za-z0-9])(?:AKIA|ASIA)[A-Z0-9]{16}(?![A-Za-z0-9])")
 AWS_SECRET_VALUE = re.compile(r"[A-Za-z0-9/+=]{40}")
 
@@ -260,6 +270,9 @@ def scan_content(data: bytes, name: str) -> list[dict[str, Any]]:
     aws_lines: list[int] = []
     for rule, (rx, kind, desc) in zip(TOKEN_RULES, TOKEN_FORMATS):
         check = rule.get("check")
+        needles = TOKEN_NEEDLES.get(rule["id"])
+        if needles and not any(n in text for n in needles):
+            continue
         for m in rx.finditer(text):
             value = m.group(0)
             if "EXAMPLE" in value:
@@ -278,7 +291,8 @@ def scan_content(data: bytes, name: str) -> list[dict[str, Any]]:
                 entry["description"] = desc + " (format checksum verified)"
             out.append(entry)
     # an access key id is a finding only with a secret access key in the same file; EXAMPLE ids are placeholders
-    aws_ids = [(line_of(m.start()), m.group(0)) for m in AWS_ID.finditer(text) if "EXAMPLE" not in m.group(0)]
+    aws_ids = [(line_of(m.start()), m.group(0)) for m in AWS_ID.finditer(text) if "EXAMPLE" not in m.group(0)] \
+        if "AKIA" in text or "ASIA" in text else []
     aws_lines = [ln for ln, _ in aws_ids]
     n_tokens = len(out)
     token_lines = {f["line"] for f in out}  # a value with a fixed format is reported once, as that format
