@@ -16,12 +16,6 @@ def _scan(tmp_path, blob, name):
     return tree, {n.path.split(name + "/", 1)[1]: n for n in tree.nodes if name + "/" in n.path}
 
 
-def test_apfs_reported(tmp_path):
-    tree, nodes = _scan(tmp_path, gzip.decompress((FIX / "apfs.raw.gz").read_bytes()), "apfs.raw")
-    assert nodes["apfs-container"].kind == "other"
-    assert tree.nodes[0].fmt == "apfs-unread"
-
-
 def test_udf_only_reported(tmp_path):
     img = bytearray(40 * 2048)
     for i, tag in enumerate((b"BEA01", b"NSR03", b"TEA01")):

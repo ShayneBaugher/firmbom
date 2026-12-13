@@ -16,7 +16,7 @@ LZVN_SAMPLE = bytes([0xE4]) + b"abcd" + bytes([0x28, 0x04]) + bytes([0x06]) + by
 
 
 def lzfse_wrap(lz: bytes, raw_n: int) -> bytes:
-    return b"bvxn" + struct.pack("<II", raw_n, len(lz)) + lz + b"bvx-"
+    return b"bvxn" + struct.pack("<II", raw_n, len(lz)) + lz + b"bvx$"
 
 
 def make_dmg(chunks, start_sector=0, rsrc=False):

@@ -116,38 +116,7 @@ def lzvn_decompress(data: bytes, out_size: int) -> bytes:
     return bytes(out[:out_size])
 
 
-# ------------------------------------------------------------------------------------------------ LZFSE
-
-def lzfse_decompress(data: bytes, out_size: int) -> bytes:
-    """A stream of LZFSE blocks: bvx- (end), bvx1 (uncompressed), bvxn (LZVN), bvx2 (FSE). Output is capped."""
-    out = bytearray()
-    i, n = 0, len(data)
-    while i + 4 <= n and len(out) < out_size:
-        tag = data[i:i + 4]
-        if tag == b"bvx-":
-            break
-        if tag == b"bvx1":
-            if i + 8 > n:
-                raise AppleCompError("LZFSE truncated")
-            ln = struct.unpack_from("<I", data, i + 4)[0]
-            out += data[i + 8:i + 8 + ln]
-            i += 8 + ln
-        elif tag == b"bvxn":
-            if i + 12 > n:
-                raise AppleCompError("LZFSE truncated")
-            raw, comp = struct.unpack_from("<II", data, i + 4)
-            if raw > out_size + (1 << 20):
-                raise AppleCompError("LZFSE block too large")
-            out += lzvn_decompress(data[i + 12:i + 12 + comp], raw)
-            i += 12 + comp
-        elif tag == b"bvx2":
-            used, block = _lzfse_v2(data, i, out_size - len(out))
-            out += block
-            i += used
-        else:
-            raise AppleCompError(f"unknown LZFSE block {tag!r}")
-    return bytes(out[:out_size])
 
 
-def _lzfse_v2(data: bytes, pos: int, limit: int) -> tuple[int, bytes]:
-    raise AppleCompError("LZFSE FSE (bvx2) blocks are not decoded")
+from ._lzfse import lzfse_decompress  # noqa: E402,F401  (bottom import: _lzfse needs the names above)
+
