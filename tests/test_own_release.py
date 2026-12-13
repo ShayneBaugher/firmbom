@@ -173,6 +173,39 @@ def test_perl_xs_sub_module_is_its_parent_distributions(tmp_path: Path):
     assert got["Zip.so"] == ("Other::Zip", "1.5"), got  # no parent module: its own name
 
 
+def test_perl_xs_module_of_a_listed_distribution_is_named_by_it(tmp_path: Path):
+    # Fedora's perl-Scalar-List-Utils, perl-Filter: List::Util's and the Filter modules' XS_VERSION is their
+    # distribution's release (data/perl_xs_dists.json), so the files are the distribution, and not a lead
+    from firmbom.tiers import LEAD
+    lib = "/usr/lib64/perl5/vendor_perl/auto/"
+    img = tmp_path / "img.tar"
+    _tar(img, {lib + "List/Util/Util.so": ELF + b"\x00List::Util::x\x001.63\x00v5.38.0\x00" + bytes(400),
+               lib + "Filter/Util/Call/Call.so": ELF + b"\x00Filter::Util::Call::x\x001.64\x00v5.38.0\x00" + bytes(400),
+               lib + "Filter/tee/tee.so": ELF + b"\x00Filter::tee::x\x001.64\x00v5.38.0\x00" + bytes(400),
+               lib + "Term/ReadKey/ReadKey.so": ELF + b"\x00Term::ReadKey::x\x002.38\x00v5.38.0\x00" + bytes(400),
+               lib + "Acme/Unlisted/Unlisted.so": ELF + b"\x00Acme::Unlisted::x\x000.5\x00v5.38.0\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c for c in r.components for f in c.files}
+    assert (got["Util.so"].name, got["Util.so"].version) == ("Scalar-List-Utils", "1.63")
+    assert (got["Call.so"].name, got["Call.so"].version) == ("Filter", "1.64")
+    assert got["tee.so"] is got["Call.so"]
+    assert (got["ReadKey.so"].name, got["ReadKey.so"].version) == ("TermReadKey", "2.38")
+    assert all(got[f].properties.get("firmbom:tier") != LEAD for f in ("Util.so", "Call.so", "ReadKey.so"))
+    # a module the table does not list keeps its module name, and stays a lead
+    assert (got["Unlisted.so"].name, got["Unlisted.so"].version) == ("Acme::Unlisted", "0.5")
+    assert got["Unlisted.so"].properties.get("firmbom:tier") == LEAD
+
+
+def test_perl_xs_modules_of_one_distribution_that_disagree_give_no_version(tmp_path: Path):
+    lib = "/usr/lib64/perl5/vendor_perl/auto/"
+    img = tmp_path / "img.tar"
+    _tar(img, {lib + "Filter/Util/Call/Call.so": ELF + b"\x00Filter::Util::Call::x\x001.64\x00v5.38.0\x00" + bytes(400),
+               lib + "Filter/tee/tee.so": ELF + b"\x00Filter::tee::x\x001.60\x00v5.38.0\x00" + bytes(400)})
+    r = scan(img, tmp_path / "w", isolate=False)
+    got = {f.rsplit("/", 1)[-1]: c for c in r.components for f in c.files}
+    assert got["Call.so"].name == "Filter" and got["Call.so"].version is None
+
+
 def test_feed25_project_boundaries_and_formats():
     from firmbom.analyze import signatures as S
     db = S.get_database()

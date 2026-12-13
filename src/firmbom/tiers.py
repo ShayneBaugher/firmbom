@@ -30,6 +30,10 @@ Lead-only kinds carry the confidence their measured share supports (the evidence
 bench/calibrate.py checks band by band): an unattributed grouping is 0 right of 351 labelled on corpus A (1378 of its
 1393 groupings are phantoms on F); a bare version literal 8 of 55 labelled; a Perl XS version 0 of 38; a copyright
 holder in the strings 0 of 9.
+
+A Perl XS module listed in data/perl_xs_dists.json (a module whose $VERSION is its CPAN distribution's release) is
+not a lead: it is named by its distribution, and its evidence (``perl-xs-dist``) is not lead-only. The 0 of 38 above
+was measured when the scorer did not yet read a module name (Compress::Bzip2) as its package (perl-Compress-Bzip2).
 """
 
 from __future__ import annotations
