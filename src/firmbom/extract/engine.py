@@ -513,11 +513,10 @@ class Extractor:
         """An archive appended to an executable (PyInstaller one-file apps): its members become children,
         while the executable itself stays a leaf (it is the application's own binary)."""
         m = None
-        for hname in ("pyinstaller", "cisco-ios-payload"):  # an IOS loader ELF carries a zip of the real image
-            try:
-                h = by_name(hname)
-            except KeyError:
-                continue
+        # PyInstaller first, then the handlers that declare ``appended`` (installer and self-extractor formats
+        # that sit in the executable's overlay, an IOS loader ELF's zip of the real image), strongest first
+        hosts = [h for h in self._handlers if h.name == "pyinstaller" or getattr(h, "appended", False)]
+        for h in sorted(hosts, key=lambda h: (h.name != "pyinstaller", -h.priority)):
             try:
                 with open(path, "rb") as f:
                     m = h.probe(f, 0, node.size)

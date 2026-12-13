@@ -66,6 +66,7 @@ class CiscoIosPayload(Handler):
     is_filesystem = False
     carvable = False
     priority = 40
+    appended = True  # tried by the engine's appended-archive pass on executables
 
     def probe(self, f, offset, size):
         r = find_zip(f, size)
