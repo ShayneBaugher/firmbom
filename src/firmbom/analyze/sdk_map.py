@@ -255,6 +255,11 @@ IMPLIED_CONFIDENCE = {"descriptor": 0.9, "architecture": 0.85, "common": 0.8}
 # chip ids of the ESP image header (esp_image_format.h, esp_chip_id_t), by core architecture
 ESP_CHIP_ARCH = {0: "xtensa", 2: "xtensa", 9: "xtensa", 5: "riscv", 12: "riscv", 13: "riscv", 16: "riscv", 18: "riscv",
                  20: "riscv", 23: "riscv", 25: "riscv", 28: "riscv"}
+# A Zephyr driver that wraps a vendor HAL names its device after it ("<subsystem>_nrfx_<peripheral>": uart_nrfx_uarte,
+# spi_nrfx_spim), so an image carrying such a device name was linked with that HAL's module. The module must be one of
+# the stated release's west projects.
+ZEPHYR_DRIVER_MODULES = ((re.compile(rb"^[a-z][a-z0-9]{1,15}_nrfx_[a-z0-9_]{2,24}$"), "hal_nordic"),)
+ZEPHYR_DRIVER_CONFIDENCE = 0.85
 _ELF_MACHINE_ARCH = {94: "xtensa", 243: "riscv"}
 
 
@@ -378,6 +383,15 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None,
                 todo.append((comp, [], Evidence(method="sdk-map-implied", detail=f"{comp} of {family} "
                                                 f"{established or stated}: {why}", location=loc, quote=quote[:120],
                                                 confidence=conf)))
+    if family == "zephyr" and (established is not None or stated_key is not None):
+        for pattern, module in ZEPHYR_DRIVER_MODULES:
+            names = sorted(s for s in strs if pattern.match(s))
+            if names and module in mods and module not in named:
+                todo.append((module, [], Evidence(
+                    method="sdk-map-implied", detail=f"{module} of {family} {established or stated}: the image carries "
+                    f"the device name {names[0].decode('ascii')} of a driver built on it", location=(
+                        where.get(names[0]) or [""])[0], quote=names[0].decode("ascii"),
+                    confidence=ZEPHYR_DRIVER_CONFIDENCE)))
     for comp, hits, ev in todo:
         paths = sorted({p for _, v in hits for p in where.get(_ascii(v), [])}) or ([ev.location] if ev.location else [])
         props = {"firmbom:sdk_map_pack": pack_hash, "firmbom:sdk_family": family,

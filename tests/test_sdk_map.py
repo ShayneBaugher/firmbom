@@ -394,3 +394,44 @@ def test_conflicting_architectures_imply_none(tmp_path):
     view = StubView({"a.bin": blob, "b.bin": _esp_header(5) + b"\x01"})
     assert smap._image_arch(view) == (None, "")
     assert smap._image_arch(StubView({"a.bin": blob}))[0] == "xtensa"
+
+# --- Zephyr modules implied by driver device names ------------------------------------------------------------------
+
+
+def _zephyr_pack(tmp_path: Path) -> dict:
+    rel = {"family": "zephyr", "release": "9.9.9", "tag": "v9.9.9", "sources": [],
+           "components": {"kernel": [["string", "acme kernel banner one"], ["string", "acme kernel banner two"],
+                                     ["string", "acme kernel banner three"]]},
+           "vendored": {}, "manifest": {}, "modules": {"hal_acme": {"revision": "v1.0.0", "path": "modules/hal/acme"}}}
+    return smap.load(_pack_file(tmp_path, rel))
+
+
+def _zephyr_image(*device_names: str) -> StubView:
+    return StubView({"zephyr.bin": _elf_like("acme kernel banner one", "acme kernel banner two",
+                                             "acme kernel banner three", *device_names)})
+
+
+def test_driver_device_name_implies_its_hal_module(tmp_path, monkeypatch):
+    monkeypatch.setattr(smap, "ZEPHYR_DRIVER_MODULES", ((__import__("re").compile(rb"^[a-z]+_acmex_[a-z]+$"),
+                                                         "hal_acme"),))
+    zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
+                       owns_files=False)
+    found = smap.candidates(_zephyr_image("uart_acmex_uarte"), [zephyr], _zephyr_pack(tmp_path))
+    mod = [c for c in found if c.name == "hal_acme"]
+    assert len(mod) == 1 and mod[0].evidence[0].quote == "uart_acmex_uarte"
+    assert mod[0].properties["firmbom:sdk_implied"]
+    none = smap.candidates(_zephyr_image("uart_other_uarte"), [zephyr], _zephyr_pack(tmp_path))
+    assert "hal_acme" not in {c.name for c in none}
+
+
+def test_driver_name_of_a_module_the_release_lacks_names_nothing(tmp_path):
+    zephyr = Candidate(name="zephyr", version="9.9.9", type="operating-system", group_key="sig:zephyr",
+                       owns_files=False)
+    found = smap.candidates(_zephyr_image("uart_nrfx_uarte"), [zephyr], _zephyr_pack(tmp_path))
+    assert "hal_nordic" not in {c.name for c in found}  # this release's west projects hold only hal_acme
+
+
+def test_nrfx_driver_names_match_the_nordic_pattern():
+    pat = smap.ZEPHYR_DRIVER_MODULES[0][0]
+    assert pat.match(b"uart_nrfx_uarte") and pat.match(b"spi_nrfx_spim")
+    assert not pat.match(b"nrfx_clock") and not pat.match(b"uart_nrfx")
