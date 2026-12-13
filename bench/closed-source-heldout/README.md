@@ -1,5 +1,10 @@
 ﻿# Closed-source held-out set
 
+**Tuned-on since 2026-12-13.** By the maintainer's decision these five images are no longer held-out: their misses
+may be fixed and their recorded truth gaps applied. The held-out role passed to `bench/closed-source-heldout2`, whose
+truth was built and committed before firmbom was run on it. The scores in `RESULTS.md` up to that date are
+held-out measurements.
+
 Five publicly downloadable, closed-source firmware images that firmbom had never been run on or tuned against when
 the truth was built. Same method and format as `bench/closed-source` (CycloneDX truth with `truth:*` properties, scored
 by `bench/closed-source/evaluate.py`).
