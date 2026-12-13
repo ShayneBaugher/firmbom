@@ -419,7 +419,11 @@ class _Walk:
             ctx.add_other(rel, "encrypted")
             return
         if not a["nonres"]:
-            ctx.add_file(rel, a["value"])
+            v = a["value"]
+            if v[:8] == b"IntxLNK\x01":  # an Interix / ntfs-3g symbolic link: the target follows as UTF-16
+                ctx.add_symlink(rel, v[8:].decode("utf-16-le", "replace"))
+                return
+            ctx.add_file(rel, v)
             return
         size, init = a["size"], min(a["init"], a["size"])
         rn = self.runs(a["runs"])
