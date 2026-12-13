@@ -1,11 +1,15 @@
 {
  "ambiguous_identity": [
   "iperf3",
+  "libsdl1.2",
   "libx11",
   "procps"
  ],
  "bundled_in": {
   "bzip2": [
+   "dpkg"
+  ],
+  "bzip2@2": [
    "dpkg"
   ],
   "ccid": [
@@ -17,12 +21,39 @@
   "expat": [
    "python"
   ],
-  "fuse3@2": [
+  "expat@2": [
+   "python"
+  ],
+  "fuse3@3": [
    "glusterfs"
+  ],
+  "gcc": [
+   "mksh"
+  ],
+  "gcc-3.3": [
+   "valgrind"
+  ],
+  "glib": [
+   "qemu"
+  ],
+  "glibc": [
+   "bash",
+   "busybox",
+   "catatonit",
+   "lxc",
+   "open-iscsi",
+   "qemu",
+   "zsh"
+  ],
+  "gnome-desktop": [
+   "cinnamon-desktop"
   ],
   "http-parser": [
    "nghttp2",
    "shairplay"
+  ],
+  "hunspell": [
+   "vim"
   ],
   "imap": [
    "alpine"
@@ -42,12 +73,60 @@
   "libgadu": [
    "pidgin"
   ],
+  "libgee": [
+   "libgee-0.8"
+  ],
+  "libgee-0.8": [
+   "libgee"
+  ],
+  "libice": [
+   "xorg-server"
+  ],
   "libnatpmp": [
    "transmission"
+  ],
+  "libosip2": [
+   "osip2"
+  ],
+  "libotr": [
+   "pidgin-otr"
+  ],
+  "libraw": [
+   "shotwell"
+  ],
+  "libselinux": [
+   "dpkg"
+  ],
+  "libsepol": [
+   "dpkg",
+   "policycoreutils",
+   "semodule-utils"
+  ],
+  "libxml": [
+   "libxml++2.6"
+  ],
+  "libxml++2.6": [
+   "libxml"
+  ],
+  "libxtables": [
+   "iptables"
+  ],
+  "libyaml": [
+   "dnsdist",
+   "pdns-recursor"
   ],
   "lmdb": [
    "knot-resolver",
    "openldap"
+  ],
+  "luajit": [
+   "trafficserver"
+  ],
+  "open-isns": [
+   "open-iscsi"
+  ],
+  "osip2": [
+   "libosip2"
   ],
   "pkgconf": [
    "pkg-config"
@@ -56,7 +135,12 @@
    "bash"
   ],
   "sqlite": [
+   "netdata",
    "sqlcipher"
+  ],
+  "talloc": [
+   "samba",
+   "xen"
   ],
   "tinyxml": [
    "filezilla"
@@ -64,14 +148,18 @@
   "wireless-tools": [
    "networkmanager",
    "reaver"
+  ],
+  "wv": [
+   "abiword"
   ]
  },
  "few_strings": [
-  "WavPack",
   "backuppc",
   "bemenu",
+  "cairomm",
   "corosync",
   "cpufrequtils",
+  "gtk+3.0",
   "iniparser",
   "keyutils",
   "libdvbcsa",
@@ -79,44 +167,47 @@
   "libmemcached",
   "libplist",
   "libraw1394",
-  "libsoxr",
   "libthai",
   "libvirt",
   "libxcursor",
   "newt",
-  "openzwave@2",
+  "openzwave@3",
+  "pangomm",
   "protobuf-c",
   "riemann-c-client",
-  "skalibs",
   "swupdate",
+  "sysfsutils",
   "woff2",
   "xcb-util-image",
   "xsp"
  ],
  "nameless": [
   "accountsservice",
-  "acl@2",
+  "acl@3",
   "aha",
+  "allegro4.4",
   "aom",
-  "aom@2",
+  "aom@3",
   "apg",
   "apr",
   "apt",
-  "apt@2",
+  "apt@3",
   "atf",
-  "attr@2",
+  "atkmm1.6",
+  "attr@3",
   "audacious",
   "audiofile",
-  "audiofile@2",
+  "audiofile@3",
   "bc",
   "beanstalkd",
   "bearssl",
   "bind",
-  "brotli@2",
+  "brotli@3",
   "byacc",
   "can-utils",
   "ccrypt",
   "civetweb",
+  "clxclient",
   "cpprest",
   "cracklib2",
   "crypto++",
@@ -127,6 +218,7 @@
   "dcl",
   "djvulibre",
   "dosfstools",
+  "dtkcore",
   "duo_unix",
   "ecdsautils",
   "ed",
@@ -135,23 +227,24 @@
   "erlang",
   "exo",
   "faad2",
-  "faad2@2",
+  "faad2@3",
+  "fcitx5",
   "fdm",
   "file",
-  "file@2",
+  "file@3",
   "frr",
   "fwknop",
   "gcc",
   "gcc-3.3",
-  "gcc@2",
+  "gcc@3",
   "gcr",
   "gd",
   "gdm",
-  "gdm@2",
+  "gdm@3",
   "geos",
   "gflags",
   "giflib",
-  "giflib@2",
+  "giflib@3",
   "git",
   "gjs",
   "gmp",
@@ -163,24 +256,25 @@
   "harfbuzz",
   "hdparm",
   "heimdal",
-  "hidapi",
   "ht",
-  "i2c-tools@2",
+  "hunspell",
+  "i2c-tools@3",
   "icu",
-  "imap@2",
+  "imap@3",
   "iputils",
   "isl",
   "iw",
+  "jackd2",
   "jansson",
   "jq",
-  "jq@2",
+  "jq@3",
   "jsoncpp",
   "kbookmarks",
   "kcmutils",
   "kconfigwidgets",
   "kdbusaddons",
   "kde-cli-tools",
-  "keyutils@2",
+  "keyutils@3",
   "kguiaddons",
   "kholidays",
   "ki18n",
@@ -215,24 +309,28 @@
   "libfilezilla",
   "libfs",
   "libgc",
-  "libgpiod@2",
+  "libgpiod@3",
+  "libice",
   "libid3tag",
   "libidn",
   "libiptcdata",
   "libjpeg-turbo",
+  "libkdegames",
+  "libkf5pimcommon",
   "libmad",
   "libmodplug",
   "libmpdclient",
   "libnetfilter_conntrack",
   "libnftnl",
   "libnl",
+  "libnotify",
   "libnova",
   "libodfgen",
   "libopenobex",
   "libotr",
   "libpri",
   "libpsl",
-  "libpsl@2",
+  "libpsl@3",
   "libpst",
   "libqrtr-glib",
   "libqxp",
@@ -240,6 +338,9 @@
   "libre",
   "libreoffice",
   "libsamplerate",
+  "libsdl1.2",
+  "libsdl2-image",
+  "libsecret",
   "libsepol",
   "libsocketcan",
   "libstaroffice",
@@ -250,11 +351,14 @@
   "libuvc",
   "libvorbisidec",
   "libvpx",
-  "libvpx@2",
+  "libvpx@3",
+  "libxaw",
   "libxcrypt",
   "libxfont",
   "libxi",
+  "libxkbfile",
   "libxmlb",
+  "libxmu",
   "libxt",
   "libzdb",
   "libzip",
@@ -262,9 +366,11 @@
   "loudmouth",
   "lrzsz",
   "lua",
-  "lxc@2",
-  "lz4@2",
+  "luajit",
+  "lxc@3",
+  "lz4@3",
   "m4",
+  "mac-telnet",
   "make",
   "mc",
   "mg",
@@ -275,37 +381,38 @@
   "mosquitto",
   "mozjs",
   "mpc",
+  "mpclib3",
   "mptcpd",
   "msmtp",
   "mtr",
   "namazu2",
   "nas",
   "neatvnc",
-  "nfs-utils@2",
-  "nftables@2",
+  "nfs-utils@3",
+  "nftables@3",
   "nnn",
   "nsd",
   "nut",
-  "nut@2",
+  "nut@3",
   "okteta",
   "ola",
-  "ola@2",
+  "ola@3",
   "opencv",
   "opendmarc",
   "openfst",
   "openshadinglanguage",
   "openssl",
-  "openssl@2",
+  "openssl@3",
   "opensubdiv",
   "orc",
   "ossp-uuid",
-  "ossp-uuid@2",
+  "ossp-uuid@3",
   "pam",
   "passwdqc",
   "patch",
   "pax-utils",
   "pciutils",
-  "pciutils@2",
+  "pciutils@3",
   "pgpool-II",
   "pkcs11-helper",
   "ppp",
@@ -315,17 +422,24 @@
   "purpose",
   "pv",
   "qca",
+  "qt6-declarative",
+  "qtbase-opensource-src-gles",
+  "qtdeclarative-opensource-src-gles",
   "qtkeychain",
   "qtmpris",
+  "qtmultimedia-opensource-src",
+  "qtserialport-opensource-src",
+  "qtsvg-opensource-src",
+  "qttools-opensource-src",
   "rancid",
   "re2",
   "rng-tools",
   "rpm",
   "s6",
   "samba",
-  "sanlock@2",
+  "sanlock@3",
   "screen",
-  "sdl-image1.2",
+  "sdl-mixer1.2",
   "sdl2",
   "sed",
   "sg3_utils",
@@ -341,12 +455,14 @@
   "stoken",
   "tar",
   "tcl",
+  "tcp-wrappers",
   "tdb",
-  "tdb@2",
+  "tdb@3",
   "tgt",
   "tin",
   "tinycbor",
   "tinyxml2",
+  "tk8.6",
   "tor",
   "toxcore",
   "triggerhappy",
@@ -356,12 +472,14 @@
   "vdr",
   "vim",
   "waylandpp",
+  "webkit2gtk",
   "wv",
-  "wv@2",
+  "wv@3",
   "wxwidgets",
+  "xft",
   "xvidcore",
   "yajl",
-  "yajl@2",
+  "yajl@3",
   "yara",
   "ykclient",
   "ytnef",
@@ -377,31 +495,39 @@
   "bcg729",
   "chmlib",
   "cjson",
+  "cjson@2",
   "cmph",
+  "console-bridge",
   "coolkey",
   "ding-libs",
   "flac",
+  "fmtlib",
   "frameworkintegration",
   "freexl",
   "gdbm",
   "gettext",
+  "glew",
+  "graphene",
   "graphicsmagick",
-  "graphicsmagick@2",
-  "graphviz@2",
+  "graphicsmagick@3",
+  "graphviz@3",
   "gst-plugins-bad",
   "haveged",
+  "hidapi",
   "hyperscan",
   "imagemagick",
-  "imagemagick@2",
+  "imagemagick@3",
   "intel-gmmlib",
-  "iperf3@2",
-  "ipset@2",
+  "iperf3@3",
+  "ipset@3",
   "kdeclarative",
   "kdegraphics-mobipocket",
   "kdoctools",
   "kissfft",
   "klibc",
   "kplotting",
+  "lapack",
+  "libbfio",
   "libcanberra",
   "libcap",
   "libcap-ng",
@@ -420,23 +546,31 @@
   "libmnl",
   "libndp",
   "libnetfilter-acct",
-  "libnetfilter_queue",
+  "libnsl",
   "libnumbertext",
   "libogg",
+  "libpaper",
   "libpciaccess",
   "libproxy",
+  "libsdl2-ttf",
   "libseccomp",
-  "libseccomp@2",
+  "libseccomp@3",
+  "libsm",
   "libsodium",
   "libsoup",
   "libtheora",
   "libubox",
+  "libva",
   "libvc",
   "libvorbis",
+  "libxau",
   "libxcb",
+  "libxcomposite",
+  "libxdamage",
   "libxext",
   "libxinerama",
   "libxres",
+  "libxss",
   "libxtst",
   "libxv",
   "libxxf86dga",
@@ -444,10 +578,10 @@
   "libyubikey",
   "libzmf",
   "linux-atm",
-  "luajit",
   "lucene",
   "lxqt-globalkeys",
   "lz4",
+  "lz4@2",
   "lzo2",
   "mdnsd",
   "minizip",
@@ -458,19 +592,23 @@
   "p910nd",
   "pcp",
   "potrace",
-  "protobuf@2",
+  "protobuf@3",
   "qrencode",
   "qtbase-opensource-src",
+  "qtx11extras-opensource-src",
+  "ros-roscpp-core",
   "sbc",
+  "sdl-image1.2",
+  "sdl-ttf2.0",
+  "sdlgfx",
   "semodule-utils",
   "shapelib",
   "shine",
   "snappy",
   "squashfs-tools-ng",
   "ssdeep",
-  "sysfsutils",
   "taglib",
-  "tcl@2",
+  "tcl@3",
   "ucl",
   "uriparser",
   "utf8proc",
@@ -494,18 +632,26 @@
   "httptunnel",
   "i2c-tools",
   "imath",
+  "kidentitymanagement",
+  "kwallet-kf5",
   "libaio",
   "libavl",
   "libdmx",
   "libdumb",
+  "libepoxy",
+  "libsigc++-2.0",
   "libuecc",
   "liburing",
   "libxfixes",
+  "libxpm",
   "libxrender",
   "lksctp-tools",
   "mtdev",
   "netcat",
   "newlib",
+  "proj",
+  "qt6-base",
+  "ruby-defaults",
   "sstp-client",
   "xcb-util-keysyms",
   "xcb-util-renderutil",
@@ -527,7 +673,7 @@
   "RRDtool": [
    "1.0.49"
   ],
-  "RRDtool@2": [
+  "RRDtool@3": [
    "1.2.19"
   ],
   "SMCRoute": [
@@ -542,8 +688,7 @@
   ],
   "apparmor": [
    "2.6.1",
-   "2.8.0",
-   "2.10"
+   "2.8.0"
   ],
   "apr-util": [
    "1.2.2",
@@ -553,7 +698,7 @@
   "apvlv": [
    "0.7.0-final"
   ],
-  "aria2@2": [
+  "aria2@3": [
    "1.37.0"
   ],
   "audacious": [
@@ -572,7 +717,7 @@
    "5.23",
    "5.43"
   ],
-  "brotli@2": [
+  "brotli@3": [
    "0.2.0"
   ],
   "c-ares": [
@@ -608,16 +753,16 @@
   "duo_unix": [
    "1.5"
   ],
-  "e2fsprogs@2": [
+  "e2fsprogs@3": [
    "1.40.5"
   ],
-  "elfutils@2": [
+  "elfutils@3": [
    "0.122"
   ],
   "espeak": [
    "1.16"
   ],
-  "expat@2": [
+  "expat@3": [
    "2.2.1"
   ],
   "fcft": [
@@ -631,7 +776,7 @@
   "file": [
    "4.19"
   ],
-  "file@2": [
+  "file@3": [
    "4.20"
   ],
   "filezilla": [
@@ -657,7 +802,7 @@
   "git": [
    "4.3.20"
   ],
-  "glusterfs@2": [
+  "glusterfs@3": [
    "1.3.10"
   ],
   "gpsd": [
@@ -687,11 +832,8 @@
   "heimdal": [
    "0.7.2.dfsg.1"
   ],
-  "heimdal@2": [
+  "heimdal@3": [
    "0.7.2.dfsg.1"
-  ],
-  "hidapi": [
-   "0.15.0"
   ],
   "horst": [
    "3.0"
@@ -702,7 +844,7 @@
   "isa-l": [
    "2.16.0"
   ],
-  "jq@2": [
+  "jq@3": [
    "1.2"
   ],
   "jsoncpp": [
@@ -725,7 +867,7 @@
    "34.2",
    "34.4"
   ],
-  "knot@2": [
+  "knot@3": [
    "0.8"
   ],
   "kwindowsystem": [
@@ -768,6 +910,14 @@
    "0.10.1",
    "0.10.2"
   ],
+  "libgee-0.8": [
+   "0.10.1",
+   "0.10.5"
+  ],
+  "libgudev": [
+   "237",
+   "238"
+  ],
   "libheif": [
    "1.0.0",
    "1.3.2"
@@ -807,11 +957,14 @@
    "0.1.1",
    "0.1.2"
   ],
+  "libsdl2-image": [
+   "2.0.0"
+  ],
   "libsmbios": [
    "2.4.1",
    "2.4.3"
   ],
-  "libsndfile@2": [
+  "libsndfile@3": [
    "1.0.19"
   ],
   "libunistring": [
@@ -862,7 +1015,7 @@
    "5.1.4",
    "5.1.5"
   ],
-  "lxc@2": [
+  "lxc@3": [
    "0.6.1"
   ],
   "mecab": [
@@ -871,22 +1024,25 @@
   "mksh": [
    "32.1"
   ],
-  "modemmanager@2": [
+  "modemmanager@3": [
    "0.3"
   ],
   "neatvnc": [
    "0.4.0"
   ],
-  "networkmanager@2": [
+  "netcdf": [
+   "3.6.0"
+  ],
+  "networkmanager@3": [
    "0.5.1"
   ],
-  "newt@2": [
+  "newt@3": [
    "0.52.17"
   ],
   "nftables": [
    "0.8.4"
   ],
-  "nftables@2": [
+  "nftables@3": [
    "0.2"
   ],
   "nnn": [
@@ -900,6 +1056,10 @@
   ],
   "open-vm-tools": [
    "2007.11.21-64693"
+  ],
+  "openblas": [
+   "0.1alpha2.2",
+   "0.2.4"
   ],
   "opencv": [
    "0.9.5",
@@ -930,7 +1090,7 @@
   "polyml": [
    "5.2.1"
   ],
-  "poppler@2": [
+  "poppler@3": [
    "0.8.0"
   ],
   "pulseaudio": [
@@ -940,10 +1100,13 @@
   "qdbm": [
    "1.8.78"
   ],
+  "qtserialport-opensource-src": [
+   "5.1.0"
+  ],
   "rancid": [
    "2.3.8"
   ],
-  "rpm@2": [
+  "rpm@3": [
    "6.1.0"
   ],
   "runc": [
@@ -953,19 +1116,13 @@
    "2.2",
    "3.3.0"
   ],
+  "skalibs": [
+   "0.45"
+  ],
   "sqlcipher": [
    "2.1.1",
    "2.2.1",
    "3.4.1"
-  ],
-  "sqlite": [
-   "3.2.1",
-   "3.2.8",
-   "3.3.4",
-   "3.3.7",
-   "3.3.8",
-   "3.3.14",
-   "3.5.7"
   ],
   "strace": [
    "4.7"
@@ -975,6 +1132,9 @@
   ],
   "suil": [
    "0.4.2"
+  ],
+  "suitesparse": [
+   "2.3.1"
   ],
   "tdb": [
    "1.0.6",
@@ -1002,8 +1162,11 @@
   "ust": [
    "2.16.0"
   ],
-  "util-linux@2": [
+  "util-linux@3": [
    "2.15.1"
+  ],
+  "webkit2gtk": [
+   "2.5.3"
   ],
   "wolfssl": [
    "5.6.3",
@@ -1014,7 +1177,7 @@
    "4.0.1",
    "4.1.6.1"
   ],
-  "xxhash@2": [
+  "xxhash@3": [
    "0.6.5"
   ],
   "yara": [
@@ -1029,7 +1192,7 @@
    "3.2.3"
   ]
  },
- "rules": 1148,
+ "rules": 1229,
  "self_check": [
   "7zip",
   "advancecomp",
@@ -1037,6 +1200,7 @@
   "brotli",
   "budgie-desktop",
   "chromaprint",
+  "clthreads",
   "collectd",
   "colord",
   "dav1d",
@@ -1044,13 +1208,14 @@
   "efivar",
   "freeradius",
   "freetype",
-  "fwknop@2",
+  "fwknop@3",
   "ganglia",
-  "ghostscript@2",
+  "ghostscript@3",
   "glusterfs",
   "gwenhywfar",
   "hamlib",
   "hcxdumptool",
+  "htslib",
   "isc-kea",
   "isync",
   "json-c",
@@ -1061,6 +1226,7 @@
   "knotifications",
   "krunner",
   "libabw",
+  "libbsd",
   "libcdio",
   "libconfig",
   "libdrm",
@@ -1073,9 +1239,10 @@
   "libmicrohttpd",
   "libmms",
   "libmspack",
+  "libnetfilter_queue",
   "libnids",
   "liboauth",
-  "liboping@2",
+  "liboping@3",
   "libp11",
   "libpqxx",
   "libqb",
@@ -1089,17 +1256,16 @@
   "libwebsockets",
   "libwpd",
   "libxkbcommon",
-  "libzip@2",
-  "link-grammar@2",
-  "lmdb@2",
+  "libzip@3",
+  "link-grammar@3",
+  "lmdb@3",
   "lxc",
-  "mac-telnet",
   "md4c",
-  "miniupnpc@2",
+  "miniupnpc@3",
   "mupdf",
   "mxml",
   "nload",
-  "node.js@2",
+  "node.js@3",
   "oniguruma",
   "opencc",
   "opencryptoki",
@@ -1112,14 +1278,15 @@
   "poco",
   "poppler",
   "qpid-proton",
+  "qtwebengine-opensource-src",
   "rdma-core",
   "recutils",
-  "shadow@2",
+  "shadow@3",
   "sharutils",
   "sleuthkit",
-  "sleuthkit@2",
+  "sleuthkit@3",
   "sox",
-  "sox@2",
+  "sox@3",
   "svt-av1",
   "tcpdump",
   "texinfo",
@@ -1127,9 +1294,10 @@
   "usbutils",
   "v4l-utils",
   "vlc",
-  "vlc@2",
+  "vlc@3",
   "xfsprogs",
   "xz",
+  "xz@2",
   "zstd",
   "zziplib"
  ]

@@ -40,7 +40,7 @@ rule kb_DPDK {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_DPDK_bin2 {
+rule kb_DPDK_bin3 {
   meta:
     extends = "dpdk"
     generator = "tools/kb_yara_rules.py"
@@ -135,19 +135,19 @@ rule kb_GPGME {
     $s8 = "fd == gpg->status.fd[0]" ascii
     $s9 = "fd == gpg->colon.fd[0]" ascii
     $s10 = "gpg->colon.fd[0] != -1" ascii
-    $s11 = "ctx->passphrase_cb" ascii
-    $s12 = "gpg->cmd.idx == -1" ascii
-    $s13 = "--fixed-list-mode" ascii
-    $s14 = "format=\"internal\"" ascii
-    $s15 = "</GnupgKeyParms>" ascii
-    $s16 = "opd->current_sig" ascii
-    $s17 = "<GnupgKeyParms " ascii
-    $s18 = "SIGN --detached" ascii
-    $s19 = "ctx->signers[i]" ascii
-    $s20 = "gpg->colon.fnc" ascii
-    $s21 = "key->_refs > 0" ascii
-    $s22 = "opd->key_queue" ascii
-    $s23 = "gpg->cmd.code" ascii
+    $s11 = "!\"Unexpected event\"" ascii
+    $s12 = "NEED_PASSPHRASE_SYM" ascii
+    $s13 = "MISSING_PASSPHRASE" ascii
+    $s14 = "ctx->passphrase_cb" ascii
+    $s15 = "gpg->cmd.idx == -1" ascii
+    $s16 = "--fixed-list-mode" ascii
+    $s17 = "format=\"internal\"" ascii
+    $s18 = "</GnupgKeyParms>" ascii
+    $s19 = "opd->current_sig" ascii
+    $s20 = "<GnupgKeyParms " ascii
+    $s21 = "DECRYPTION_OKAY" ascii
+    $s22 = "NEED_PASSPHRASE" ascii
+    $s23 = "SIGN --detached" ascii
     $n0 = "!\"Unexpected event GPGME_EVENT_NEXT_KEY\"" ascii
     $n1 = "type == GPGME_EVENT_NEXT_KEY" ascii
     $n2 = "GPGME_DEBUG" ascii
@@ -179,22 +179,22 @@ rule kb_JSON_GLib {
     $s12 = "JSON_IS_PARSER (parser)" ascii
     $s13 = "JSON_PARSER_ERROR_PARSE" ascii
     $s14 = "Pretty-print the output" ascii
-    $s15 = "property_node != NULL" ascii
-    $s16 = "G_OBJECT (gobject)" ascii
-    $s17 = "JSON_NODE_OBJECT" ascii
-    $s18 = "JSON_NODE_ARRAY" ascii
-    $s19 = "JSON_NODE_VALUE" ascii
-    $s20 = "JSON_NODE_NULL" ascii
-    $s21 = "array-element" ascii
-    $s22 = "object-member" ascii
-    $s23 = "object-start" ascii
+    $s15 = "Unsupported type `%s'" ascii
+    $s16 = "property_node != NULL" ascii
+    $s17 = "G_OBJECT (gobject)" ascii
+    $s18 = "JSON_NODE_OBJECT" ascii
+    $s19 = "JSON_NODE_ARRAY" ascii
+    $s20 = "JSON_NODE_VALUE" ascii
+    $s21 = "JSON_NODE_NULL" ascii
+    $s22 = "array-element" ascii
+    $s23 = "object-member" ascii
     $n0 = "Boxed type '%s' is not handled by JSON-GLib" ascii
     $n1 = "json-glib-1.0" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_JSON_GLib_bin2 {
+rule kb_JSON_GLib_bin3 {
   meta:
     extends = "json_glib"
     generator = "tools/kb_yara_rules.py"
@@ -248,7 +248,7 @@ rule kb_LVM2 {
     5 of ($s*) and any of ($n*)
 }
 
-rule kb_LVM2_bin2 {
+rule kb_LVM2_bin3 {
   meta:
     extends = "lvm2"
     generator = "tools/kb_yara_rules.py"
@@ -321,7 +321,7 @@ rule kb_OpenConnect {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_OpenConnect_bin2 {
+rule kb_OpenConnect_bin3 {
   meta:
     extends = "openconnect"
     generator = "tools/kb_yara_rules.py"
@@ -374,21 +374,21 @@ rule kb_PackageKit {
     $s6 = "could not do key question as no klass support" ascii
     $s7 = "working non-interactive, so calling accept" ascii
     $s8 = "fixing up code for Policykit auth failure" ascii
-    $s9 = "The update packages that are obsoleted" ascii
-    $s10 = "Failed to get transaction list: %s" ascii
-    $s11 = "more than one signature to install" ascii
-    $s12 = "PK_IS_PACKAGE_SACK (package_sack)" ascii
-    $s13 = "exit_enum != PK_EXIT_ENUM_UNKNOWN" ascii
-    $s14 = "When the update was last updated" ascii
-    $s15 = "PolicyKit authorization failure" ascii
-    $s16 = "failed to install signature: %s" ascii
-    $s17 = "PK_IS_TRANSACTION_LIST (tlist)" ascii
-    $s18 = "all-packages-already-installed" ascii
-    $s19 = "PK_IS_ERROR_CODE (error_code)" ascii
-    $s20 = "cannot-install-source-package" ascii
-    $s21 = "emit transaction-list-changed" ascii
-    $s22 = "failed-due-to-running-process" ascii
-    $s23 = "cannot-install-repo-unsigned" ascii
+    $s9 = "Show debugging information for all files" ascii
+    $s10 = "The update packages that are obsoleted" ascii
+    $s11 = "Failed to get transaction list: %s" ascii
+    $s12 = "more than one signature to install" ascii
+    $s13 = "PK_IS_PACKAGE_SACK (package_sack)" ascii
+    $s14 = "exit_enum != PK_EXIT_ENUM_UNKNOWN" ascii
+    $s15 = "When the update was last updated" ascii
+    $s16 = "PolicyKit authorization failure" ascii
+    $s17 = "failed to install signature: %s" ascii
+    $s18 = "PK_IS_TRANSACTION_LIST (tlist)" ascii
+    $s19 = "all-packages-already-installed" ascii
+    $s20 = "PK_IS_ERROR_CODE (error_code)" ascii
+    $s21 = "cannot-install-source-package" ascii
+    $s22 = "emit transaction-list-changed" ascii
+    $s23 = "failed-due-to-running-process" ascii
     $n0 = "org.freedesktop.PackageKit.Transaction." ascii
     $n1 = "org.freedesktop.PackageKit.Transaction" ascii
     $n2 = "Cannot connect to PackageKit on %s" ascii
@@ -399,7 +399,7 @@ rule kb_PackageKit {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_PackageKit_bin2 {
+rule kb_PackageKit_bin3 {
   meta:
     extends = "packagekit"
     generator = "tools/kb_yara_rules.py"
@@ -477,7 +477,7 @@ rule kb_RRDtool {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_RRDtool_bin2 {
+rule kb_RRDtool_bin3 {
   meta:
     extends = "rrdtool"
     generator = "tools/kb_yara_rules.py"
@@ -634,7 +634,7 @@ rule kb_Sofia_SIP {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_Sofia_SIP_bin2 {
+rule kb_Sofia_SIP_bin3 {
   meta:
     extends = "sofia_sip"
     generator = "tools/kb_yara_rules.py"
@@ -705,7 +705,7 @@ rule kb_Speex {
     5 of ($s*) and any of ($n*)
 }
 
-rule kb_Speex_bin2 {
+rule kb_Speex_bin3 {
   meta:
     extends = "speex"
     generator = "tools/kb_yara_rules.py"
@@ -744,7 +744,23 @@ rule kb_Speex_bin2 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_WavPack_bin2 {
+rule kb_WavPack {
+  meta:
+    extends = "wavpack"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "SSLLSSSSLS" ascii
+    $s1 = "  !\"#$$%&'(()*+,,-./001234556789::;<=>?@AABCDEFGHHIJKLMNOPQQRSTUVWXYZ[\\]^^_`abcdefghijklmnopqrstuvwxyz{|}~" ascii
+    $s2 = " !\"$%&()*,-./12346789;<=>?ABCDEGHIJKMNOPQRTUVWXYZ\\]^_`abcdfghijklmnopqrtuvwxyz{|}~" ascii
+    $s3 = "can't open file for editing" ascii
+    $s4 = "4LSSSSLLL4L" ascii
+    $s5 = "can't open file" ascii
+    $n0 = "not compatible with this version of WavPack file!" ascii
+  condition:
+    3 of ($s*) and any of ($n*)
+}
+
+rule kb_WavPack_bin3 {
   meta:
     extends = "wavpack"
     generator = "tools/kb_yara_rules.py"
@@ -822,7 +838,7 @@ rule kb_abiword {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_abiword_bin2 {
+rule kb_abiword_bin3 {
   meta:
     extends = "abiword_plugins"
     generator = "tools/kb_yara_rules.py"
@@ -884,23 +900,23 @@ rule kb_accountsservice {
     $s9 = "ActUserManager: ListCachedUsers failed: %s" ascii
     $s10 = "ActUserManager: calling 'ListCachedUsers'" ascii
     $s11 = "ActUserManager: Adding included user %s" ascii
-    $s12 = "ActUserManager: Session removed for %s" ascii
-    $s13 = "Failed to get uid of session '%s': %s" ascii
-    $s14 = "ActUser: session already present: %s" ascii
-    $s15 = "ACT_USER_ACCOUNT_TYPE_ADMINISTRATOR" ascii
-    $s16 = "ACT_USER_PASSWORD_MODE_SET_AT_LOGIN" ascii
-    $s17 = "ActUserManager: Session removed: %s" ascii
-    $s18 = "ActUserManager: excluding user '%s'" ascii
-    $s19 = "The path to an icon for this user." ascii
-    $s20 = "SetAutomaticLogin call failed: %s" ascii
-    $s21 = "The email address for this user." ascii
-    $s22 = "The password mode for this user." ascii
-    $s23 = "SetPasswordMode call failed: %s" ascii
+    $s12 = "The real name to display for this user." ascii
+    $s13 = "username != NULL && username[0] != '\\0'" ascii
+    $s14 = "ActUserManager: Session removed for %s" ascii
+    $s15 = "Failed to identify the current session" ascii
+    $s16 = "Failed to connect to the D-Bus daemon" ascii
+    $s17 = "Failed to get uid of session '%s': %s" ascii
+    $s18 = "ActUser: session already present: %s" ascii
+    $s19 = "ACT_USER_ACCOUNT_TYPE_ADMINISTRATOR" ascii
+    $s20 = "ACT_USER_PASSWORD_MODE_SET_AT_LOGIN" ascii
+    $s21 = "ActUserManager: Session removed: %s" ascii
+    $s22 = "ActUserManager: excluding user '%s'" ascii
+    $s23 = "Couldn't connect to system bus: %s" ascii
   condition:
     12 of ($s*)
 }
 
-rule kb_acl_bin2 {
+rule kb_acl_bin3 {
   meta:
     extends = "libacl"
     generator = "tools/kb_yara_rules.py"
@@ -1001,10 +1017,10 @@ rule kb_acsccid {
     $s17 = "Wrong APDU command length" ascii
     $s18 = "Activity aborted by Host" ascii
     $s19 = "PPS: Receiving confirm: " ascii
-    $s20 = "Busy with autosequence" ascii
-    $s21 = "Invalid ATR first byte" ascii
-    $s22 = "Deactivated protocol" ascii
-    $s23 = "Wrong command length" ascii
+    $s20 = "Procedure byte conflict" ascii
+    $s21 = "Busy with autosequence" ascii
+    $s22 = "Invalid ATR first byte" ascii
+    $s23 = "/usr/lib/pcsc/drivers" ascii
     $n0 = "ifd-acsccid.bundle" ascii
     $v0 = "%d:%s() Driver version: " ascii
   condition:
@@ -1306,6 +1322,84 @@ rule kb_akonadi_calendar_tools {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_akonadi_contacts {
+  meta:
+    name = "akonadi-contacts"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:akonadi-contacts"
+  strings:
+    $s0 = "Unable to start sflphone-client-kde process, check that sflphone-client-kde executable is in your PATH variable." ascii
+    $s1 = "This command defines the application that shall be executed to send an SMS to a contact's phone number." ascii
+    $s2 = "This command defines the application that shall be executed to dial a contact's phone number." ascii
+    $s3 = "Unable to start ekiga process, check that ekiga executable is in your PATH variable." ascii
+    $s4 = "Unable to start skype process, check that skype executable is in your PATH variable." ascii
+    $s5 = "Do you really want to delete %1 address book folders and all their sub-folders?" ascii
+    $s6 = "Do you really want to delete this address book folder and all its sub-folders?" ascii
+    $s7 = "Add a new address book folder to the currently selected address book folder." ascii
+    $s8 = "Open a dialog to edit the properties of the selected address book folder." ascii
+    $s9 = "   %n: The normalized number with all non-digit characters removed." ascii
+    $s10 = "Updates the content of all folders of the selected address books." ascii
+    $s11 = "Select the address book the new contact group shall be saved in:" ascii
+    $s12 = "Delete the selected address book folders from the address book." ascii
+    $s13 = "<p style=\"color: white;\"><b>Waiting for operation</b><br/></p>" ascii
+    $s14 = "Open a dialog to edit properties of the selected address book." ascii
+    $s15 = "Please insert SMS text for an SMS to the following number: %1" ascii
+    $s16 = "Cut the selected address book folders from the address book." ascii
+    $s17 = "Select the address book the new contact shall be saved in:" ascii
+    $s18 = "The member with name <b>%1</b> is missing an email address" ascii
+    $s19 = "Copy the selected address book folders to the clipboard." ascii
+    $s20 = "Select the address book where the contact will be saved:" ascii
+    $s21 = "Update the content of the selected address book folders." ascii
+    $s22 = "@title:column the preferred email addresses of a person" ascii
+    $s23 = "The following placeholders can be used in the command:" ascii
+    $n0 = "Create a new group<p>You will be presented with a dialog where you can add a new group of contacts.</p>" ascii
+    $n1 = "Delete the selected contacts from the address book." ascii
+    $n2 = "Cut the selected contacts from the address book." ascii
+    $n3 = "Copy the selected contacts to the clipboard." ascii
+    $n4 = "Do you really want to delete %1 contacts?" ascii
+    $n5 = "Akonadi::EmailAddressSelectionProxyModel" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_allegro4_4 {
+  meta:
+    name = "allegro4.4"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:allegro4.4"
+  strings:
+    $s0 = "OpenGL drivers do not support virtual screens" ascii
+    $s1 = "Accumulator Alpha depth requirement not met." ascii
+    $s2 = "Accumulator Green depth requirement not met." ascii
+    $s3 = "Fatal Error : pthread support is not enabled" ascii
+    $s4 = "Accumulator Blue depth requirement not met." ascii
+    $s5 = "x_create_window: Can't getXF86VidMode info." ascii
+    $s6 = "Accumulator Red depth requirement not met." ascii
+    $s7 = "Multisample Buffers requirement not met" ascii
+    $s8 = "Multisample Samples requirement not met" ascii
+    $s9 = "GLX Extension not supported by display" ascii
+    $s10 = "Could not release drawing context." ascii
+    $s11 = "Double Buffer requirement not met." ascii
+    $s12 = "Stencil depth requirement not met." ascii
+    $s13 = "Stereo Buffer requirement not met." ascii
+    $s14 = "Unable to switch in GLX fullscreen" ascii
+    $s15 = "VidMode extension is not supported" ascii
+    $s16 = "Render Method requirement not met" ascii
+    $s17 = "Alpha depth requirement not met." ascii
+    $s18 = "Cannot make GLX context current." ascii
+    $s19 = "Float Color requirement not met." ascii
+    $s20 = "Float Depth requirement not met." ascii
+    $s21 = "Green depth requirement not met." ascii
+    $s22 = "Aux Buffer requirement not met." ascii
+    $s23 = "Blue depth requirement not met." ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_alpine {
   meta:
     name = "alpine"
@@ -1424,7 +1518,7 @@ rule kb_alsa_tools {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_alsa_tools_bin2 {
+rule kb_alsa_tools_bin3 {
   meta:
     extends = "alsa_tools"
     generator = "tools/kb_yara_rules.py"
@@ -1619,7 +1713,7 @@ rule kb_aom {
     12 of ($s*) and #v0 >= 0
 }
 
-rule kb_aom_bin2 {
+rule kb_aom_bin3 {
   meta:
     extends = "aom"
     generator = "tools/kb_yara_rules.py"
@@ -1863,17 +1957,19 @@ rule kb_apparmor {
   strings:
     $s0 = "Failed to write to features buffer" ascii
     $s1 = "Feature buffer full." ascii
-    $s2 = "Invalid features buffer offset (%td)" ascii
-    $s3 = "policy/set_load" ascii
-    $s4 = "Can't return the path to the aa_policy_cache cache location: %m" ascii
-    $s5 = "Can't return the path to the aa_policy_cache cachename: %m" ascii
-    $s6 = "Can't return the path to the aa_policy_cache directory: %m" ascii
-    $s7 = "aa_policy_cache directory: %d does not exist" ascii
-    $s8 = ".dpkg-remove" ascii
-    $s9 = "string_buf != NULL" ascii
-    $n0 = "/sys/kernel/security/apparmor/features" ascii
-    $n1 = "LIBAPPARMOR_DEBUG" ascii
+    $s2 = ".dpkg-dist" ascii
+    $s3 = "Invalid features buffer offset (%td)" ascii
+    $s4 = "policy/set_load" ascii
+    $s5 = "Can't return the path to the aa_policy_cache cache location: %m" ascii
+    $s6 = "Can't return the path to the aa_policy_cache cachename: %m" ascii
+    $s7 = "Can't return the path to the aa_policy_cache directory: %m" ascii
+    $s8 = "aa_policy_cache directory: %d does not exist" ascii
+    $s9 = ".dpkg-remove" ascii
+    $s10 = "string_buf != NULL" ascii
+    $n0 = "/sys/module/apparmor/parameters/enabled" ascii
+    $n1 = "/sys/kernel/security/apparmor/features" ascii
     $n2 = "/sys/kernel/security/apparmor" ascii
+    $n3 = "LIBAPPARMOR_DEBUG" ascii
   condition:
     3 of ($s*) and any of ($n*)
 }
@@ -1917,7 +2013,7 @@ rule kb_appstream_glib {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_appstream_glib_bin2 {
+rule kb_appstream_glib_bin3 {
   meta:
     extends = "appstream_glib"
     generator = "tools/kb_yara_rules.py"
@@ -1956,7 +2052,7 @@ rule kb_appstream_glib_bin2 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_appstream_bin2 {
+rule kb_appstream_bin3 {
   meta:
     extends = "appstream"
     generator = "tools/kb_yara_rules.py"
@@ -2134,7 +2230,7 @@ rule kb_apt {
     12 of ($s*)
 }
 
-rule kb_apt_bin2 {
+rule kb_apt_bin3 {
   meta:
     extends = "apt"
     generator = "tools/kb_yara_rules.py"
@@ -2282,7 +2378,7 @@ rule kb_aria2 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_aria2_bin2 {
+rule kb_aria2_bin3 {
   meta:
     extends = "aria2"
     generator = "tools/kb_yara_rules.py"
@@ -2444,6 +2540,48 @@ rule kb_aspell {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_at_spi2_core {
+  meta:
+    name = "at-spi2-core"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:at-spi2-core"
+  strings:
+    $s0 = "org.a11y.atspi.Collection" ascii
+    $s1 = "org.a11y.atspi.Hyperlink" ascii
+    $s2 = "org.a11y.atspi.Hypertext" ascii
+    $s3 = "((so)(so)(so)iiassusau)" ascii
+    $s4 = "Error: dbus flags structures & dicts with braces rather than  an explicit type member of 'struct'" ascii
+    $s5 = "Not enough memory to set up DBusConnection for use with GLib" ascii
+    $s6 = "Not enough memory to set up DBusServer for use with GLib" ascii
+    $s7 = "AT-SPI: Unknown signature %s for RemoveAccessible" ascii
+    $s8 = "AT-SPI: expected 2 values in states array; got %d" ascii
+    $s9 = "AT-SPI: AddAccessible with unknown signature %s" ascii
+    $s10 = "No variant support yet - very toolkit specific" ascii
+    $s11 = "object:property-change:accessible-description" ascii
+    $s12 = "Couldn't register with accessibility bus: %s" ascii
+    $s13 = "Couldn't connect to accessibility bus: %s" ascii
+    $s14 = "object:property-change:accessible-parent" ascii
+    $s15 = "object:property-change:accessible-name" ascii
+    $s16 = "**type == DBUS_DICT_ENTRY_END_CHAR" ascii
+    $s17 = "Streamable content not implemented" ascii
+    $s18 = "Couldn't get application list: %s" ascii
+    $s19 = "The application no longer exists" ascii
+    $s20 = "i >= 0 && i < obj->targets->len" ascii
+    $s21 = "**type == DBUS_STRUCT_END_CHAR" ascii
+    $s22 = "accessible->parent.app != NULL" ascii
+    $s23 = "Unknown / invalid arg type %c" ascii
+    $n0 = "org.a11y.atspi.DeviceEventListener" ascii
+    $n1 = "AT-SPI: Called _atspi_dbus_return_accessible_from_message with strange signature %s" ascii
+    $n2 = "AT-SPI: Called _atspi_dbus_return_hyperlink_from_message with strange signature %s" ascii
+    $n3 = "called atspi_event_listener_register_from_callback with a NULL event_type" ascii
+    $n4 = "atspi_dbus_get_property: Wrong type: expected %s, got %c" ascii
+    $n5 = "ATSPI_IS_DEVICE_LISTENER (listener)" ascii
+  condition:
+    4 of ($s*) and any of ($n*)
+}
+
 rule kb_atf {
   meta:
     extends = "atf"
@@ -2472,7 +2610,43 @@ rule kb_atf {
     $s20 = "Invalid test case part `%s'" ascii
     $s21 = "Unknown test case `%s'" ascii
     $s22 = " for usage details." ascii
-    $s23 = "Unknown size unit '" ascii
+    $s23 = "Unknown option -%c." ascii
+  condition:
+    12 of ($s*)
+}
+
+rule kb_atkmm1_6 {
+  meta:
+    name = "atkmm1.6"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:atkmm1.6"
+  strings:
+    $s0 = "static void Atk::StreamableContent_Class::iface_init_function(void*, void*)" ascii
+    $s1 = "static void Atk::EditableText_Class::iface_init_function(void*, void*)" ascii
+    $s2 = "static void Atk::Implementor_Class::iface_init_function(void*, void*)" ascii
+    $s3 = "static void Atk::Component_Class::iface_init_function(void*, void*)" ascii
+    $s4 = "static void Atk::Hypertext_Class::iface_init_function(void*, void*)" ascii
+    $s5 = "static void Atk::Selection_Class::iface_init_function(void*, void*)" ascii
+    $s6 = "static void Atk::Document_Class::iface_init_function(void*, void*)" ascii
+    $s7 = "static void Atk::Action_Class::iface_init_function(void*, void*)" ascii
+    $s8 = "static void Atk::Image_Class::iface_init_function(void*, void*)" ascii
+    $s9 = "static void Atk::Table_Class::iface_init_function(void*, void*)" ascii
+    $s10 = "static void Atk::Value_Class::iface_init_function(void*, void*)" ascii
+    $s11 = "static void Atk::Text_Class::iface_init_function(void*, void*)" ascii
+    $s12 = "Atk::Attribute::Attribute(const AtkAttribute*)" ascii
+    $s13 = "accessible-component-mdi-zorder" ascii
+    $s14 = "accessible-component-layer" ascii
+    $s15 = "accessible-table-caption" ascii
+    $s16 = "number-of-anchors" ascii
+    $s17 = "selected-link" ascii
+    $s18 = "streamablecontent.cc" ascii
+    $s19 = "editabletext.cc" ascii
+    $s20 = "implementor.cc" ascii
+    $s21 = "component.cc" ascii
+    $s22 = "hypertext.cc" ascii
+    $s23 = "selection.cc" ascii
   condition:
     12 of ($s*)
 }
@@ -2516,7 +2690,7 @@ rule kb_atop {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_attr_bin2 {
+rule kb_attr_bin3 {
   meta:
     extends = "libattr"
     generator = "tools/kb_yara_rules.py"
@@ -2575,7 +2749,7 @@ rule kb_audacious {
     8 of ($s*)
 }
 
-rule kb_audacious_bin2 {
+rule kb_audacious_bin3 {
   meta:
     extends = "audacious"
     generator = "tools/kb_yara_rules.py"
@@ -2649,7 +2823,7 @@ rule kb_audiofile {
     12 of ($s*)
 }
 
-rule kb_audiofile_bin2 {
+rule kb_audiofile_bin3 {
   meta:
     extends = "audiofile"
     generator = "tools/kb_yara_rules.py"
@@ -2721,7 +2895,7 @@ rule kb_audit {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_audit_bin2 {
+rule kb_audit_bin3 {
   meta:
     extends = "audit"
     generator = "tools/kb_yara_rules.py"
@@ -2799,7 +2973,7 @@ rule kb_augeas {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_augeas_bin2 {
+rule kb_augeas_bin3 {
   meta:
     extends = "augeas"
     generator = "tools/kb_yara_rules.py"
@@ -2916,7 +3090,7 @@ rule kb_avahi {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_avahi_bin2 {
+rule kb_avahi_bin3 {
   meta:
     extends = "avahi"
     generator = "tools/kb_yara_rules.py"
@@ -3226,7 +3400,7 @@ rule kb_babeltrace {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_babeltrace_bin2 {
+rule kb_babeltrace_bin3 {
   meta:
     extends = "babeltrace"
     generator = "tools/kb_yara_rules.py"
@@ -3288,12 +3462,12 @@ rule kb_babl {
     $s15 = "dlopen() failed:" ascii
     $s16 = "horizontal = %i" ascii
     $s17 = "vertical   = %i" ascii
-    $s18 = "dst_bands == 2" ascii
-    $s19 = "dst_bands == 4" ascii
-    $s20 = "src_bands == 2" ascii
-    $s21 = "src_bands == 4" ascii
-    $s22 = "B'aG'aR'aA u8" ascii
-    $s23 = "CIE Lab float" ascii
+    $s18 = "Pixel formats:" ascii
+    $s19 = "dst_bands == 2" ascii
+    $s20 = "dst_bands == 4" ascii
+    $s21 = "src_bands == 2" ascii
+    $s22 = "src_bands == 4" ascii
+    $s23 = "B'aG'aR'aA u8" ascii
     $n0 = "format->class_type == BABL_FORMAT || format->class_type == BABL_MODEL" ascii
     $n1 = "babl_extension_init() in extension '%s' failed (return!=0)" ascii
     $n2 = "destination->class_type == BABL_FORMAT" ascii
@@ -3359,19 +3533,19 @@ rule kb_baloo_widgets {
     $s8 = "11ValueWidget" ascii
     $s9 = "Baloo::FileMetaDataConfigWidget" ascii
     $s10 = "GOT POLISH EVENT!!!" ascii
-    $s11 = "kfileitem#group" ascii
-    $s12 = "Baloo::Private::OnDemandExtractor" ascii
-    $s13 = "Extractor crashed when processing" ascii
-    $s14 = "String list separator" ascii
-    $s15 = "org.kde.baloo.widgets" ascii
-    $s16 = "18KEditCommentDialog" ascii
-    $s17 = "DB properties:" ascii
-    $s18 = "  properties:" ascii
-    $s19 = "Hidden items" ascii
-    $s20 = "1slotLoadingFinished()" ascii
-    $s21 = "1doStart()" ascii
-    $s22 = "@info:tooltip Show location in map viewer" ascii
-    $s23 = "Baloo KEditCommentDialog" ascii
+    $s11 = "2loadingFinished()" ascii
+    $s12 = "kfileitem#group" ascii
+    $s13 = "Baloo::Private::OnDemandExtractor" ascii
+    $s14 = "Extractor crashed when processing" ascii
+    $s15 = "String list separator" ascii
+    $s16 = "org.kde.baloo.widgets" ascii
+    $s17 = "18KEditCommentDialog" ascii
+    $s18 = "DB properties:" ascii
+    $s19 = "  properties:" ascii
+    $s20 = "Hidden items" ascii
+    $s21 = "Add Comment" ascii
+    $s22 = "1slotLoadingFinished()" ascii
+    $s23 = "Edit Comment" ascii
     $n0 = "Baloo::FileMetaDataProvider" ascii
     $n1 = "Baloo::FileMetaDataWidget" ascii
     $n2 = "Baloo::WidgetFactory" ascii
@@ -3860,6 +4034,7 @@ rule kb_bluez_alsa {
     $s23 = "bluealsa-ctl.c" ascii
     $n0 = "BlueALSA BlueZ device: %s" ascii
     $n1 = "arg0='org.bluez.Device1'" ascii
+    $n2 = "org.bluez.Device1" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -3893,12 +4068,12 @@ rule kb_bluez_qt {
     $s21 = "BluezQt::InitObexManagerJob" ascii
     $s22 = "BluezQt::ObexManagerPrivate" ascii
     $s23 = "BluezQt::ObexSessionPrivate" ascii
-    $n0 = "org.bluez.Error" ascii
-    $n1 = "BlueZ service unregistered" ascii
-    $n2 = "BlueZ service registered" ascii
-    $n3 = "/org/bluez/lead" ascii
-    $n4 = "org.bluez.obex.AgentManager1" ascii
-    $n5 = "org.bluez.obex.FileTransfer1" ascii
+    $n0 = "org.bluez.obex.AgentManager1" ascii
+    $n1 = "org.bluez.obex.FileTransfer1" ascii
+    $n2 = "org.bluez.obex.ObjectPush1" ascii
+    $n3 = "org.bluez.ProfileManager1" ascii
+    $n4 = "org.bluez.obex.Transfer1" ascii
+    $n5 = "org.bluez.obex.Session1" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -3942,7 +4117,7 @@ rule kb_bluez_tools {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_bluez_bin2 {
+rule kb_bluez_bin3 {
   meta:
     extends = "bluez"
     generator = "tools/kb_yara_rules.py"
@@ -4065,7 +4240,7 @@ rule kb_boinc {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_boinc_bin2 {
+rule kb_boinc_bin3 {
   meta:
     name = "boinc"
     license = "NOASSERTION"
@@ -4347,7 +4522,7 @@ rule kb_brltty {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_brotli_bin2 {
+rule kb_brotli_bin3 {
   meta:
     extends = "brotli"
     generator = "tools/kb_yara_rules.py"
@@ -4497,7 +4672,7 @@ rule kb_btrfs_progs {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_btrfs_progs_bin2 {
+rule kb_btrfs_progs_bin3 {
   meta:
     extends = "btrfs_progs"
     generator = "tools/kb_yara_rules.py"
@@ -4653,6 +4828,43 @@ rule kb_bzip2_bin2 {
   meta:
     extends = "bzip2"
     generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "  (www.memtest86.com).  At the time of writing it is free (GPLd)." ascii
+    $s1 = "  let me know, and, ideally, save a copy of the file causing the" ascii
+    $s2 = "* If the error cannot be reproduced, and/or happens at different" ascii
+    $s3 = "      %d in block, %d after MTF & 1-2 coding, %d+2 syms in use" ascii
+    $s4 = "  problem -- without which I will be unable to investigate it." ascii
+    $s5 = "  power-on test, and may find failures that the BIOS doesn't." ascii
+    $s6 = "* If the error can be repeatably reproduced, this is a bug in" ascii
+    $s7 = "  Memtest86 tests memory much more thorougly than your BIOSs" ascii
+    $s8 = "  points in compression, you may have a flaky memory system." ascii
+    $s9 = "component, you should also report this bug to the author(s)" ascii
+    $s10 = "is unreliable memory or other hardware.  The 1007 assertion" ascii
+    $s11 = "memory reads/writes, and so acts (unintendedly) as a stress" ascii
+    $s12 = "of that program.  Please make an effort to report this bug;" ascii
+    $s13 = "just happens to cross-check the results of huge numbers of" ascii
+    $s14 = "possibly monitoring progress in detail with the -vv flag." ascii
+    $s15 = "timely and accurate bug reports eventually lead to higher" ascii
+    $s16 = "when you were using some program which uses libbzip2 as a" ascii
+    $s17 = "I suggest the following: try compressing the file again," ascii
+    $s18 = "*** A special note about internal error number 1007 ***" ascii
+    $s19 = "    combined CRCs: stored = 0x%08x, computed = 0x%08x" ascii
+    $s20 = "    too repetitive; using fallback sorting algorithm" ascii
+    $s21 = "Experience suggests that a common cause of i.e. 1007" ascii
+    $s22 = "  Try a memory-test program.  I have used Memtest86" ascii
+    $s23 = "      pass %d: size is %d, grp uses are " ascii
+    $n0 = "  bzip2, and I would very much like to hear about it.  Please" ascii
+    $n1 = "bzip2/libbzip2: internal error number %d." ascii
+    $n2 = "This is a bug in bzip2/libbzip2, %s." ascii
+    $n3 = "Please report it to me at: jseward@bzip.org.  If this happened" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_bzip2_bin3 {
+  meta:
+    extends = "bzip2"
+    generator = "tools/kb_yara_rules.py"
     version = "bzip2recover\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?):"
   strings:
     $s0 = "   This program is free software; you can redistribute it and/or modify" ascii
@@ -4716,12 +4928,14 @@ rule kb_c_ares {
     $s18 = "Error loading iphlpapi.dll" ascii
     $s19 = "DNS query cancelled" ascii
     $s20 = "CARES_HOSTS" ascii
-    $s21 = "Successful completion" ascii
+    $s21 = "Unsupported address family" ascii
+    $s22 = "HOSTALIASES" ascii
+    $s23 = "/etc/host.conf" ascii
     $n0 = "c-ares library initialization not yet performed" ascii
     $n1 = "ares_destroy.c" ascii
     $n2 = "ares_process.c" ascii
   condition:
-    5 of ($s*) and any of ($n*)
+    6 of ($s*) and any of ($n*)
 }
 
 rule kb_c_icap {
@@ -4806,7 +5020,7 @@ rule kb_cairo {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_cairo_bin2 {
+rule kb_cairo_bin3 {
   meta:
     extends = "cairo"
     generator = "tools/kb_yara_rules.py"
@@ -5015,20 +5229,20 @@ rule kb_ccid {
     $s7 = "Wrong APDU command length" ascii
     $s8 = "Activity aborted by Host" ascii
     $s9 = "PPS: Receiving confirm: " ascii
-    $s10 = "Busy with autosequence" ascii
-    $s11 = "Invalid ATR first byte" ascii
-    $s12 = "Deactivated protocol" ascii
-    $s13 = "Wrong command length" ascii
-    $s14 = "ATR too long (> 33)" ascii
-    $s15 = "Card absent or mute" ascii
-    $s16 = "No data exchanged" ascii
-    $s17 = "* Versuche ubrig" ascii
-    $s18 = "* ensayos quedan" ascii
-    $s19 = "Error en Tarjeta" ascii
-    $s20 = "Introducir Tarj." ascii
-    $s21 = "Karte einstecken" ascii
-    $s22 = "PIN Incorrecto !" ascii
-    $s23 = "error on byte %d" ascii
+    $s10 = "Procedure byte conflict" ascii
+    $s11 = "Busy with autosequence" ascii
+    $s12 = "Invalid ATR first byte" ascii
+    $s13 = "/usr/lib/pcsc/drivers" ascii
+    $s14 = "Deactivated protocol" ascii
+    $s15 = "Wrong command length" ascii
+    $s16 = "ATR too long (> 33)" ascii
+    $s17 = "Card absent or mute" ascii
+    $s18 = "No data exchanged" ascii
+    $s19 = "* Versuche ubrig" ascii
+    $s20 = "* ensayos quedan" ascii
+    $s21 = "Error en Tarjeta" ascii
+    $s22 = "Introducir Tarj." ascii
+    $s23 = "Karte einstecken" ascii
     $n0 = "ifd-ccid.bundle" ascii
     $n1 = "ccid_serial.c" ascii
     $n2 = "Unknown CCID error: 0x%02X" ascii
@@ -5189,7 +5403,7 @@ rule kb_cfengine {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_cfengine_bin2 {
+rule kb_cfengine_bin3 {
   meta:
     extends = "cfengine"
     generator = "tools/kb_yara_rules.py"
@@ -5224,6 +5438,48 @@ rule kb_cfengine_bin2 {
     $n3 = "MAIL FROM: <cfengine@%s>" ascii
     $n4 = "Cfengine passphrase" ascii
     $n5 = ".cfengine.rm" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_cfitsio {
+  meta:
+    name = "cfitsio"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:cfitsio"
+  strings:
+    $s0 = "Lossless compression of floating point images must use GZIP (imcomp_compress_tile)" ascii
+    $s1 = "Error: unexpected attempt to use GZIP_2 to compress a column unsuitable data type" ascii
+    $s2 = "COMMENT   FITS (Flexible Image Transport System) format is defined in 'Astronomy" ascii
+    $s3 = "COMMENT   and Astrophysics', volume 376, page 359; bibcode: 2001A&A...376..359H" ascii
+    $s4 = "Implicit datatype conversion is not supported when writing to compressed images" ascii
+    $s5 = "Lossless compression of floating point images must use GZIP (imcomp_init_table)" ascii
+    $s6 = "Warning: remaining bytes following ASCII table data are not filled with blanks." ascii
+    $s7 = "cannot open compressed input stream with WRITE access (mem_compress_stdin_open)" ascii
+    $s8 = "Datatype conversion/scaling is not supported when writing to compressed images" ascii
+    $s9 = "Unsigned integer*8 datatype is not supported when writing to compressed images" ascii
+    $s10 = "input day value = %d is out of range 1 - 28 for February %d (not leap year)" ascii
+    $s11 = "Integer*8 Long datatype is not supported when writing to compressed images" ascii
+    $s12 = "Warning: the following keyword does not conform to the HIERARCH convention" ascii
+    $s13 = "binning specification has too many column names or is missing closing ')':" ascii
+    $s14 = "Can only change vector length of a column in BINTABLE extension (ffmvec)" ascii
+    $s15 = "Error: The TDIMn keyword is only allowed in BINTABLE extensions (ffptdm)" ascii
+    $s16 = "Last tile along 1st dimension has less than 4 pixels (imcomp_init_table)" ascii
+    $s17 = "Last tile along 2nd dimension has less than 4 pixels (imcomp_init_table)" ascii
+    $s18 = "NOCOMPRESSION option only supported for int*2, int*4, and float*4 images" ascii
+    $s19 = "  continued over multiple keywords.  The HEASARC convention uses the &" ascii
+    $s20 = "Copying rows between Binary and ASCII tables is not supported (ffcprw)" ascii
+    $s21 = "Hcompress cannot be used with 1-dimensional images (imcomp_init_table)" ascii
+    $s22 = "Variable length array not allowed for output column number %d (ffiter)" ascii
+    $s23 = "incompatible data type in gzipped floating-point tile-compressed image" ascii
+    $n0 = "that was used to build the CFITSIO library, and the value in the include file" ascii
+    $n1 = "ERROR: Mismatch in the CFITSIO_SONAME value in the fitsio.h include file" ascii
+    $n2 = "CFITSIO used the following filtering expression to create this table:" ascii
+    $n3 = "Image was compressed by CFITSIO using scaled integer quantization:" ascii
+    $n4 = "CFITSIO used the following expression to create this histogram:" ascii
+    $n5 = "failed to register the compressoutfile:// driver (init_cfitsio)" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -5291,11 +5547,11 @@ rule kb_cheese {
     $s16 = "TOTEM_IS_ASPECT_FRAME (frame)" ascii
     $s17 = "fmod (rotation, 90.0) == 0.0" ascii
     $s18 = "Setting rotation to '%lf'" ascii
-    $s19 = "Got rotation %lf" ascii
-    $s20 = "notify::pixbuf" ascii
-    $s21 = "natural-height-set" ascii
-    $s22 = "natural-width-set" ascii
-    $s23 = "natural-height" ascii
+    $s19 = "camera-photo-symbolic" ascii
+    $s20 = "Got rotation %lf" ascii
+    $s21 = "notify::pixbuf" ascii
+    $s22 = "natural-height-set" ascii
+    $s23 = "event.description" ascii
     $n0 = "CHEESE_IS_AVATAR_CHOOSER (chooser)" ascii
     $n1 = "CHEESE_IS_WIDGET (object)" ascii
     $n2 = "CHEESE_WIDGET (widget)" ascii
@@ -5431,30 +5687,30 @@ rule kb_cinnamon_desktop {
     extends = "cinnamon_desktop"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "trying to get the color for unknown GnomeOutputInfo %p; returning magenta!" ascii
-    $s1 = "'variant' elements must enclose 'description' and 'name' elements" ascii
-    $s2 = "'layout' elements must enclose 'description' and 'name' elements" ascii
-    $s3 = "'option' elements must enclose 'description' and 'name' elements" ascii
-    $s4 = "'group' elements must enclose 'description' and 'name' elements" ascii
-    $s5 = "'variant' elements must be inside named 'layout' elements" ascii
-    $s6 = "'variant' elements must be inside 'layout' elements" ascii
-    $s7 = "'option' elements must be inside 'group' elements" ascii
+    $s0 = "'variant' elements must enclose 'description' and 'name' elements" ascii
+    $s1 = "'layout' elements must enclose 'description' and 'name' elements" ascii
+    $s2 = "'option' elements must enclose 'description' and 'name' elements" ascii
+    $s3 = "'group' elements must enclose 'description' and 'name' elements" ascii
+    $s4 = "'variant' elements must be inside named 'layout' elements" ascii
+    $s5 = "'variant' elements must be inside 'layout' elements" ascii
+    $s6 = "'option' elements must be inside 'group' elements" ascii
+    $s7 = "The GDK Screen represented by this GnomeRRScreen" ascii
     $s8 = "Expected character data but got element '%s'" ascii
     $s9 = "Unable to create an input stream for %s: %s" ascii
-    $s10 = "Updating clock because timezone changed" ascii
-    $s11 = "_GNOME_BACKGROUND_REPRESENTATIVE_COLORS" ascii
-    $s12 = "Failed to contact accounts service: %s" ascii
-    $s13 = "!gnome_bg_crossfade_is_started (fade)" ascii
+    $s10 = "The GnomeRRScreen this config applies to" ascii
+    $s11 = "Updating clock because timezone changed" ascii
+    $s12 = "_GNOME_BACKGROUND_REPRESENTATIVE_COLORS" ascii
+    $s13 = "Failed to contact accounts service: %s" ascii
     $s14 = "'iso639Id' elements must enclose text" ascii
     $s15 = "Updating clock because schema changed" ascii
     $s16 = "Failed to load XKB rules file %s: %s" ascii
     $s17 = "'variant' elements can't be nested" ascii
-    $s18 = "'layout' elements can't be nested" ascii
-    $s19 = "'option' elements can't be nested" ascii
-    $s20 = "'group' elements can't be nested" ascii
-    $s21 = "GNOME_IS_RR_OUTPUT_INFO (output)" ascii
-    $s22 = ".gnome_desktop_thumbnail.XXXXXX" ascii
-    $s23 = "GNOME_IS_BG_CROSSFADE (object)" ascii
+    $s18 = "GNOME_IS_RR_CONFIG (configuration)" ascii
+    $s19 = "'layout' elements can't be nested" ascii
+    $s20 = "'option' elements can't be nested" ascii
+    $s21 = "GNOME_IS_RR_OUTPUT_INFO (output1)" ascii
+    $s22 = "GNOME_IS_RR_OUTPUT_INFO (output2)" ascii
+    $s23 = "'group' elements can't be nested" ascii
     $n0 = "org.cinnamon.desktop.default-applications.terminal" ascii
     $n1 = "org.cinnamon.desktop.thumbnailers" ascii
     $n2 = "org.cinnamon.desktop.interface" ascii
@@ -5480,22 +5736,22 @@ rule kb_citadel {
     $s5 = "lib/xdgmime/xdgmime.c" ascii
     $s6 = "/BLOCKQUOTE" ascii
     $s7 = "gnome-mime" ascii
-    $s8 = "X-OUTLOOK-HEIGHT" ascii
-    $s9 = "X-OUTLOOK-COLOR" ascii
-    $s10 = "X-OUTLOOK-WIDTH" ascii
-    $s11 = "encoding=base64" ascii
-    $s12 = "X-OUTLOOK-LEFT" ascii
-    $s13 = "X-OUTLOOK-TOP" ascii
-    $s14 = "X-Wf-1-Plugin-1: http://meta.firephp.org/Wildfire/Plugin/FirePHP/Library-FirePHPCore/0.2.0" ascii
-    $s15 = "X-Wf-1-Structure-1: http://meta.firephp.org/Wildfire/Structure/FirePHP/FirebugConsole/0.1" ascii
-    $s16 = "http://meta.firephp.org/Wildfire/Plugin/FirePHP/Library-FirePHPCore/0.2.0" ascii
-    $s17 = "http://meta.firephp.org/Wildfire/Structure/FirePHP/FirebugConsole/0.1" ascii
-    $s18 = "X-Wf-Protocol-1: http://meta.wildfirehq.org/Protocol/JsonStream/0.2" ascii
-    $s19 = "http://meta.wildfirehq.org/Protocol/JsonStream/0.2" ascii
-    $s20 = "X-Wf-1-Structure-1" ascii
-    $s21 = "X-Wf-1-Plugin-1" ascii
-    $s22 = "X-Wf-Protocol-1" ascii
-    $s23 = "(unreadable)" ascii
+    $s8 = "encoding=quoted-printable" ascii
+    $s9 = "X-OUTLOOK-HEIGHT" ascii
+    $s10 = "X-OUTLOOK-COLOR" ascii
+    $s11 = "X-OUTLOOK-WIDTH" ascii
+    $s12 = "encoding=base64" ascii
+    $s13 = "X-OUTLOOK-LEFT" ascii
+    $s14 = "X-OUTLOOK-TOP" ascii
+    $s15 = "X-Wf-1-Plugin-1: http://meta.firephp.org/Wildfire/Plugin/FirePHP/Library-FirePHPCore/0.2.0" ascii
+    $s16 = "X-Wf-1-Structure-1: http://meta.firephp.org/Wildfire/Structure/FirePHP/FirebugConsole/0.1" ascii
+    $s17 = "http://meta.firephp.org/Wildfire/Plugin/FirePHP/Library-FirePHPCore/0.2.0" ascii
+    $s18 = "http://meta.firephp.org/Wildfire/Structure/FirePHP/FirebugConsole/0.1" ascii
+    $s19 = "X-Wf-Protocol-1: http://meta.wildfirehq.org/Protocol/JsonStream/0.2" ascii
+    $s20 = "http://meta.wildfirehq.org/Protocol/JsonStream/0.2" ascii
+    $s21 = "X-Wf-1-Structure-1" ascii
+    $s22 = "X-Wf-1-Plugin-1" ascii
+    $s23 = "X-Wf-Protocol-1" ascii
     $n0 = "//Citadel//vNote handler library//EN" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -5573,7 +5829,7 @@ rule kb_clamav {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_clamav_bin2 {
+rule kb_clamav_bin3 {
   meta:
     extends = "clamav"
     generator = "tools/kb_yara_rules.py"
@@ -5691,6 +5947,38 @@ rule kb_clipper {
     $n4 = "From clipper Xmap" ascii
   condition:
     6 of ($s*) and any of ($n*)
+}
+
+rule kb_clxclient {
+  meta:
+    name = "clxclient"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:clxclient"
+  strings:
+    $s0 = " -- Can't alloc '%s', no default provided." ascii
+    $s1 = " -- Can't alloc '%s', using default (%ld)." ascii
+    $s2 = "-- Can't alloc '%s', using default (%ld)." ascii
+    $s3 = "-- Can't parse '%s', using default (%ld)." ascii
+    $s4 = "-- No useable font - X11 aborted." ascii
+    $s5 = "-- Trying to use %s instead." ascii
+    $s6 = "-- Can't load font '%s'" ascii
+    $s7 = "-- Can't load font %s " ascii
+    $s8 = "X_handler::error () %s" ascii
+    $s9 = "X_handler: poll()" ascii
+    $s10 = "10X_callback" ascii
+    $s11 = "9X_handler" ascii
+    $s12 = "9X_hslider" ascii
+    $s13 = "9X_ibutton" ascii
+    $s14 = "9X_menuwin" ascii
+    $s15 = "9X_pbutton" ascii
+    $s16 = "9X_rootwin" ascii
+    $s17 = "9X_tbutton" ascii
+    $s18 = "9X_vslider" ascii
+    $s19 = "X_slider: event %d" ascii
+  condition:
+    10 of ($s*)
 }
 
 rule kb_cmake {
@@ -5812,7 +6100,7 @@ rule kb_collada_dom {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_collectd_bin2 {
+rule kb_collectd_bin3 {
   meta:
     extends = "collectd"
     generator = "tools/kb_yara_rules.py"
@@ -5853,7 +6141,7 @@ rule kb_collectd_bin2 {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_colord_bin2 {
+rule kb_colord_bin3 {
   meta:
     extends = "colord"
     generator = "tools/kb_yara_rules.py"
@@ -6168,26 +6456,26 @@ rule kb_cpp_httplib {
     $s1 = "*ZN7httplib10ClientImpl15process_requestERNS_6StreamERNS_7RequestERNS_8ResponseEbRNS_5ErrorEEUlPKcmmmE_" ascii
     $s2 = "*ZN7httplib6Server12read_contentERNS_6StreamERNS_7RequestERNS_8ResponseEEUlPKcmE_" ascii
     $s3 = "*ZN7httplib6Server15listen_internalEvEUlvE_" ascii
-    $s4 = "*ZN7httplib6ServerC4EvEUlvE_" ascii
-    $s5 = "' scheme is not supported." ascii
-    $s6 = "*ZN7httplib10ClientImpl15process_requestERNS_6StreamERNS_7RequestERNS_8ResponseEbRNS_5ErrorEEUlmmE_" ascii
-    $s7 = "*ZN7httplib6Server7routingERNS_7RequestERNS_8ResponseERNS_6StreamEEUlSt8functionIFbPKcmEEE_" ascii
-    $s8 = "*ZN7httplib10ClientImpl5send_ERNS_7RequestERNS_8ResponseERNS_5ErrorEEUlRNS_6StreamEE_" ascii
-    $s9 = "*ZN7httplib6Server12read_contentERNS_6StreamERNS_7RequestERNS_8ResponseEEUlPKcmE0_" ascii
-    $s10 = "*ZN7httplib10ClientImpl5send_ERNS_7RequestERNS_8ResponseERNS_5ErrorEEUlvE_" ascii
-    $s11 = "*ZNK7httplib9SSLClient15check_host_nameEPKcmEUlS2_S2_E_" ascii
-    $s12 = "*ZN7httplib6Server15listen_internalEvEUlvE0_" ascii
-    $s13 = "(HTTP/1\\.[01]) (\\d{3})(?: (.*?))?" ascii
-    $s14 = "\\.([a-zA-Z0-9]+)$" ascii
-    $s15 = "EXCEPTION_WHAT" ascii
-    $s16 = "LOCAL_ADDR" ascii
-    $s17 = "LOCAL_PORT" ascii
-    $s18 = "*ZN7httplib9SSLClient18connect_with_proxyERNS_10ClientImpl6SocketERNS_8ResponseERbRNS_5ErrorEEUlRNS_6StreamEE0_" ascii
-    $s19 = "*ZN7httplib9SSLClient18connect_with_proxyERNS_10ClientImpl6SocketERNS_8ResponseERbRNS_5ErrorEEUlRNS_6StreamEE_" ascii
-    $s20 = "*ZZN7httplib9SSLServer24process_and_close_socketEiENKUlRNS_6StreamEbRbE_clES2_bS3_EUlRNS_7RequestEE_" ascii
-    $s21 = "*ZN7httplib6Server12read_contentERNS_6StreamERNS_7RequestERNS_8ResponseEEUlRKNS_17MultipartFormDataEE_" ascii
-    $s22 = "^Content-Disposition:\\s*form-data;\\s*(.*)$" ascii
-    $s23 = "' multiple times in route pattern '" ascii
+    $s4 = "multipart/byteranges; boundary=" ascii
+    $s5 = "*ZN7httplib6ServerC4EvEUlvE_" ascii
+    $s6 = "' scheme is not supported." ascii
+    $s7 = "Switching Protocol" ascii
+    $s8 = "image/apng" ascii
+    $s9 = "*ZN7httplib10ClientImpl15process_requestERNS_6StreamERNS_7RequestERNS_8ResponseEbRNS_5ErrorEEUlmmE_" ascii
+    $s10 = "*ZN7httplib6Server7routingERNS_7RequestERNS_8ResponseERNS_6StreamEEUlSt8functionIFbPKcmEEE_" ascii
+    $s11 = "*ZN7httplib10ClientImpl5send_ERNS_7RequestERNS_8ResponseERNS_5ErrorEEUlRNS_6StreamEE_" ascii
+    $s12 = "*ZN7httplib6Server12read_contentERNS_6StreamERNS_7RequestERNS_8ResponseEEUlPKcmE0_" ascii
+    $s13 = "*ZN7httplib10ClientImpl5send_ERNS_7RequestERNS_8ResponseERNS_5ErrorEEUlvE_" ascii
+    $s14 = "*ZNK7httplib9SSLClient15check_host_nameEPKcmEUlS2_S2_E_" ascii
+    $s15 = "*ZN7httplib6Server15listen_internalEvEUlvE0_" ascii
+    $s16 = "(HTTP/1\\.[01]) (\\d{3})(?: (.*?))?" ascii
+    $s17 = "\\.([a-zA-Z0-9]+)$" ascii
+    $s18 = "EXCEPTION_WHAT" ascii
+    $s19 = "LOCAL_ADDR" ascii
+    $s20 = "LOCAL_PORT" ascii
+    $s21 = "*ZN7httplib9SSLClient18connect_with_proxyERNS_10ClientImpl6SocketERNS_8ResponseERbRNS_5ErrorEEUlRNS_6StreamEE0_" ascii
+    $s22 = "*ZN7httplib9SSLClient18connect_with_proxyERNS_10ClientImpl6SocketERNS_8ResponseERbRNS_5ErrorEEUlRNS_6StreamEE_" ascii
+    $s23 = "*ZZN7httplib9SSLServer24process_and_close_socketEiENKUlRNS_6StreamEbRbE_clES2_bS3_EUlRNS_7RequestEE_" ascii
     $n0 = "--cpp-httplib-multipart-data-" ascii
     $n1 = "cpp-httplib/" ascii
   condition:
@@ -6282,19 +6570,19 @@ rule kb_crypto__ {
     $s8 = "04DB4FF10EC057E9AE26B07D0280B7F4341DA5D1B1EAE06C7D9B2F2F6D9C5628A7844163D015BE86344082AA88D95E2F9D" ascii
     $s9 = "302D020100301006072A8648CE3D020106052B8104000404163014020101040F0070337065E1E196980A9D00E37211" ascii
     $s10 = "NullRNG: NullRNG should only be passed to functions that don't need to generate random bytes" ascii
-    $s11 = "TF_SignerBase: the recoverable message part is too long for the given key and algorithm" ascii
-    $s12 = "0402FE13C0537BBC11ACAA07D793DE4E6D5E5C94EEE80289070FB05D38FF58321F2E800536D538CCDAA3D9" ascii
-    $s13 = "040369979697AB43897789566789567F787A7876A65400435EDB42EFAFB2989D51FEFCE3C80988F41FF883" ascii
-    $s14 = "0403F0EBA16286A2D57EA0991168D4994637E8343E3600D51FBC6C71A0094FA2CDD545B11C5C0C797324F1" ascii
-    $s15 = "Cryptographic algorithms are disabled before the power-up self tests are performed." ascii
-    $s16 = "043B4C382CE37AA192A4019E763036F4F5DD4D7EBB938CF935318FDCED6BC28286531733C3F03C4FEE" ascii
-    $s17 = "044A96B5688EF573284664698968C38BB913CBFC8223A628553168947D59DCC912042351377AC5FB32" ascii
-    $s18 = "0452DCB034293A117E1F4FF11B30F7199D3144CE6DFEAFFEF2E331F296E071FA0DF9982CFEA7D43F2E" ascii
-    $s19 = "GeneratableCryptoMaterial: this object does not support key/parameter generation" ascii
-    $s20 = "StreamTransformationFilter: ciphertext length is not a multiple of block size" ascii
-    $s21 = "MontgomeryRepresentation: Montgomery representation requires an odd modulus" ascii
-    $s22 = "RandomNumberStore: nonblocking transfer is not implemented by this object" ascii
-    $s23 = "Cryptographic algorithms are disabled after a power-up self test failed." ascii
+    $s11 = "DL_ElgamalLikeSignatureAlgorithm: this signature scheme does not support message recovery" ascii
+    $s12 = "TF_SignerBase: the recoverable message part is too long for the given key and algorithm" ascii
+    $s13 = "0402FE13C0537BBC11ACAA07D793DE4E6D5E5C94EEE80289070FB05D38FF58321F2E800536D538CCDAA3D9" ascii
+    $s14 = "040369979697AB43897789566789567F787A7876A65400435EDB42EFAFB2989D51FEFCE3C80988F41FF883" ascii
+    $s15 = "0403F0EBA16286A2D57EA0991168D4994637E8343E3600D51FBC6C71A0094FA2CDD545B11C5C0C797324F1" ascii
+    $s16 = "Cryptographic algorithms are disabled before the power-up self tests are performed." ascii
+    $s17 = "043B4C382CE37AA192A4019E763036F4F5DD4D7EBB938CF935318FDCED6BC28286531733C3F03C4FEE" ascii
+    $s18 = "044A96B5688EF573284664698968C38BB913CBFC8223A628553168947D59DCC912042351377AC5FB32" ascii
+    $s19 = "0452DCB034293A117E1F4FF11B30F7199D3144CE6DFEAFFEF2E331F296E071FA0DF9982CFEA7D43F2E" ascii
+    $s20 = "PK_MessageEncodingMethod: this signature scheme does not support message recovery" ascii
+    $s21 = "GeneratableCryptoMaterial: this object does not support key/parameter generation" ascii
+    $s22 = "StreamTransformationFilter: ciphertext length is not a multiple of block size" ascii
+    $s23 = "MontgomeryRepresentation: Montgomery representation requires an odd modulus" ascii
   condition:
     12 of ($s*)
 }
@@ -6336,7 +6624,7 @@ rule kb_cryptsetup {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_cryptsetup_bin2 {
+rule kb_cryptsetup_bin3 {
   meta:
     extends = "cryptsetup"
     generator = "tools/kb_yara_rules.py"
@@ -6503,7 +6791,7 @@ rule kb_cups_filters {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_cups_bin2 {
+rule kb_cups_bin3 {
   meta:
     extends = "cups"
     generator = "tools/kb_yara_rules.py"
@@ -6585,7 +6873,7 @@ rule kb_curl {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_curl_bin2 {
+rule kb_curl_bin3 {
   meta:
     extends = "curl"
     generator = "tools/kb_yara_rules.py"
@@ -6668,30 +6956,30 @@ rule kb_cxxtools {
     id = "kb:cxxtools"
     cpe = "tntnet:cxxtools"
   strings:
-    $s0 = "error in poll; errno=" ascii
-    $s1 = "error in close(%d)" ascii
-    $s2 = "poll timeout (" ascii
-    $s3 = "poll returns " ascii
-    $s4 = "poll timeout " ascii
-    $s5 = "close socket" ascii
-    $s6 = "set timeout " ascii
-    $s7 = ", F_SETFL, " ascii
-    $s8 = ", previous=" ascii
-    $s9 = "log.properties" ascii
-    $s10 = "Pipestreambuf::~Pipestreambuf()" ascii
-    $s11 = "initialize outputbuffer" ascii
-    $s12 = " bytes written to fd " ascii
-    $s13 = " bytes output buffer" ascii
-    $s14 = " bytes input buffer" ascii
-    $s15 = "invalid ipaddress " ascii
-    $s16 = "read returned " ascii
-    $s17 = " bytes to fd " ascii
-    $s18 = "LOGPROPERTIES" ascii
-    $s19 = "read from fd " ascii
-    $s20 = "underflow()" ascii
-    $s21 = "ROOTLOGGER" ascii
-    $s22 = "ignore exception in closing write pipe: " ascii
-    $s23 = "ignore exception in closing read pipe: " ascii
+    $s0 = "setsockopt SO_REUSEADDR" ascii
+    $s1 = "error in poll; errno=" ascii
+    $s2 = "error in close(%d)" ascii
+    $s3 = "poll timeout (" ascii
+    $s4 = "create socket" ascii
+    $s5 = "poll returns " ascii
+    $s6 = "poll timeout " ascii
+    $s7 = "close socket" ascii
+    $s8 = "set timeout " ascii
+    $s9 = ", F_SETFL, " ascii
+    $s10 = ", previous=" ascii
+    $s11 = "log.properties" ascii
+    $s12 = "Pipestreambuf::~Pipestreambuf()" ascii
+    $s13 = "initialize outputbuffer" ascii
+    $s14 = " bytes written to fd " ascii
+    $s15 = " bytes output buffer" ascii
+    $s16 = " bytes input buffer" ascii
+    $s17 = "invalid ipaddress " ascii
+    $s18 = "read returned " ascii
+    $s19 = " bytes to fd " ascii
+    $s20 = "LOGPROPERTIES" ascii
+    $s21 = "read from fd " ascii
+    $s22 = " bytes read" ascii
+    $s23 = "underflow()" ascii
     $n0 = "cxxtools.net.udp" ascii
     $n1 = "cxxtools.inifile" ascii
     $n2 = "cxxtools.mime" ascii
@@ -6774,7 +7062,7 @@ rule kb_cyrus_sasl {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_cyrus_sasl_bin2 {
+rule kb_cyrus_sasl_bin3 {
   meta:
     extends = "cyrus_sasl"
     generator = "tools/kb_yara_rules.py"
@@ -6822,26 +7110,26 @@ rule kb_dante {
     $s1 = "%s: server socksified?  trying to work around problem..." ascii
     $s2 = "%s: unexpected atype in bindquery response: %d" ascii
     $s3 = "%s: unsupported address format %d in reply" ascii
-    $s4 = "fakesockaddr2sockshost()" ascii
-    $s5 = "unknown tcp protocol: %s" ascii
-    $s6 = "unknown tcp/udp protocol" ascii
-    $s7 = "unknown udp protocol: %s" ascii
-    $s8 = "socks_nbconnectroute()" ascii
-    $s9 = "httpproxy_negotiate()" ascii
-    $s10 = "socks_requestpolish()" ascii
-    $s11 = "clientmethod_uname()" ascii
-    $s12 = "socks_connectroute()" ascii
-    $s13 = "socks_recvresponse()" ascii
-    $s14 = "SOCKS_BINDLOCALONLY" ascii
-    $s15 = "socks_getpassword()" ascii
-    $s16 = "socks_getusername()" ascii
-    $s17 = "socks_sendrequest()" ascii
-    $s18 = "<memory exhausted>" ascii
-    $s19 = "negotiate_method()" ascii
-    $s20 = "run_connectchild()" ascii
-    $s21 = "Rgethostbyname2()" ascii
-    $s22 = "serverreplyisok()" ascii
-    $s23 = "socks_addfakeip()" ascii
+    $s4 = "unknown syslog facility \"%s\"" ascii
+    $s5 = "fakesockaddr2sockshost()" ascii
+    $s6 = "unknown tcp protocol: %s" ascii
+    $s7 = "unknown tcp/udp protocol" ascii
+    $s8 = "unknown udp protocol: %s" ascii
+    $s9 = "socks_nbconnectroute()" ascii
+    $s10 = "httpproxy_negotiate()" ascii
+    $s11 = "socks_requestpolish()" ascii
+    $s12 = "clientmethod_uname()" ascii
+    $s13 = "socks_connectroute()" ascii
+    $s14 = "socks_recvresponse()" ascii
+    $s15 = "SOCKS_BINDLOCALONLY" ascii
+    $s16 = "socks_getpassword()" ascii
+    $s17 = "socks_getusername()" ascii
+    $s18 = "socks_sendrequest()" ascii
+    $s19 = "<memory exhausted>" ascii
+    $s20 = "negotiate_method()" ascii
+    $s21 = "run_connectchild()" ascii
+    $s22 = "Rgethostbyname2()" ascii
+    $s23 = "serverreplyisok()" ascii
     $n0 = "/etc/dante.conf" ascii
     $n1 = "Please report this to Inferno Nettverk A/S at \"dante-bugs@inet.no\".  Please check for a coredump too." ascii
   condition:
@@ -7036,7 +7324,7 @@ rule kb_dbus {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_dbus_bin2 {
+rule kb_dbus_bin3 {
   meta:
     extends = "dbus"
     generator = "tools/kb_yara_rules.py"
@@ -7296,12 +7584,12 @@ rule kb_devil {
     $s15 = "invalid file header" ascii
     $s16 = "// C Image Header:" ascii
     $s17 = "illegal file value" ascii
-    $s18 = "jpeg library error" ascii
-    $s19 = "tiff library error" ascii
-    $s20 = "gif library error" ascii
-    $s21 = "illegal operation" ascii
-    $s22 = "mng library error" ascii
-    $s23 = "png library error" ascii
+    $s18 = "invalid conversion" ascii
+    $s19 = "jpeg library error" ascii
+    $s20 = "tiff library error" ascii
+    $s21 = "gif library error" ascii
+    $s22 = "illegal operation" ascii
+    $s23 = "mng library error" ascii
     $n0 = "Generated by the Developer's Image Library (DevIL)" ascii
     $n1 = "Developer's Image Library (DevIL)" ascii
     $v0 = "s Image Library (DevIL) " ascii
@@ -7314,30 +7602,30 @@ rule kb_dhcpcd {
     extends = "dhcpcd"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "setproctitle not initialized, please either call setproctitle_init() or link against libbsd-ctor." ascii
-    $s1 = ":146bc:de:f:gh:i:j:kl:m:no:pqr:s:t:u:v:wxy:z:ABC:DEF:GHI:JKLMNO:PQ:S:TUVW:X:Z:" ascii
-    $s2 = "146bc:de:f:gh:i:j:kl:m:no:pqr:s:t:u:v:wxy:z:ABC:DEF:GHI:JKLMNO:PQ:S:TUVW:X:Z:" ascii
-    $s3 = "Compiled in features: INET ARP ARPing IPv4LL INET6 DHCPv6 AUTH PRIVSEP" ascii
-    $s4 = "%s: cannot specify the same interface twice with an automatic SLA" ascii
-    $s5 = "route socket overflowed (rcvbuflen %d) - learning interface state" ascii
-    $s6 = "%s: renewal time greater than rebind time, forcing to %u seconds" ascii
-    $s7 = "[-v, --vendor code, value] [-W, --whitelist address[/cidr]] [-w]" ascii
-    $s8 = "define 76 array ipaddress streettalk_directory_assistance_server" ascii
-    $s9 = "[-X, --blacklist address[/cidr]] [-Z, --denyinterfaces pattern]" ascii
-    $s10 = "%s: rebind time greater than lease time, forcing to %u seconds" ascii
-    $s11 = "[-z, --allowinterfaces pattern] [--inactive] [interface] [...]" ascii
-    $s12 = "[-i, --vendorclassid vendorclassid] [-j, --logfile logfile]" ascii
-    $s13 = "%s: timed out contacting a DHCP server, using last lease" ascii
-    $s14 = "%s: cannot delegte the sameprefix length more than once" ascii
-    $s15 = "%s: delaying IPv6 router solicitation for %0.1f seconds" ascii
-    $s16 = "[-e, --env value] [-F, --fqdn FQDN] [-f, --config file]" ascii
-    $s17 = "%s: delaying adding delegated addresses for LL address" ascii
-    $s18 = "%s: DHCPv6 server does not support OPTION_PD_EXCLUDE" ascii
-    $s19 = "%s: waiting for Router Advertisement DAD to complete" ascii
-    $s20 = "received signal %d but don't know what to do with it" ascii
-    $s21 = "setting route socket receive buffer size to %d bytes" ascii
-    $s22 = "[-h, --hostname hostname] [-I, --clientid clientid]" ascii
-    $s23 = "define 11 array ipaddress resource_location_servers" ascii
+    $s0 = ":146bc:de:f:gh:i:j:kl:m:no:pqr:s:t:u:v:wxy:z:ABC:DEF:GHI:JKLMNO:PQ:S:TUVW:X:Z:" ascii
+    $s1 = "146bc:de:f:gh:i:j:kl:m:no:pqr:s:t:u:v:wxy:z:ABC:DEF:GHI:JKLMNO:PQ:S:TUVW:X:Z:" ascii
+    $s2 = "Compiled in features: INET ARP ARPing IPv4LL INET6 DHCPv6 AUTH PRIVSEP" ascii
+    $s3 = "%s: cannot specify the same interface twice with an automatic SLA" ascii
+    $s4 = "route socket overflowed (rcvbuflen %d) - learning interface state" ascii
+    $s5 = "%s: renewal time greater than rebind time, forcing to %u seconds" ascii
+    $s6 = "[-v, --vendor code, value] [-W, --whitelist address[/cidr]] [-w]" ascii
+    $s7 = "define 76 array ipaddress streettalk_directory_assistance_server" ascii
+    $s8 = "[-X, --blacklist address[/cidr]] [-Z, --denyinterfaces pattern]" ascii
+    $s9 = "%s: rebind time greater than lease time, forcing to %u seconds" ascii
+    $s10 = "[-z, --allowinterfaces pattern] [--inactive] [interface] [...]" ascii
+    $s11 = "[-i, --vendorclassid vendorclassid] [-j, --logfile logfile]" ascii
+    $s12 = "%s: timed out contacting a DHCP server, using last lease" ascii
+    $s13 = "%s: cannot delegte the sameprefix length more than once" ascii
+    $s14 = "%s: delaying IPv6 router solicitation for %0.1f seconds" ascii
+    $s15 = "[-e, --env value] [-F, --fqdn FQDN] [-f, --config file]" ascii
+    $s16 = "%s: delaying adding delegated addresses for LL address" ascii
+    $s17 = "%s: DHCPv6 server does not support OPTION_PD_EXCLUDE" ascii
+    $s18 = "%s: waiting for Router Advertisement DAD to complete" ascii
+    $s19 = "received signal %d but don't know what to do with it" ascii
+    $s20 = "setting route socket receive buffer size to %d bytes" ascii
+    $s21 = "[-h, --hostname hostname] [-I, --clientid clientid]" ascii
+    $s22 = "define 11 array ipaddress resource_location_servers" ascii
+    $s23 = "vendor option should be between 1 and 254 inclusive" ascii
     $n0 = "dhcpcd already running on pid %d (%s)" ascii
     $n1 = "/usr/lib/x86_64-linux-gnu/dhcpcd/dev" ascii
     $n2 = "sending commands to dhcpcd process" ascii
@@ -7575,7 +7863,7 @@ rule kb_djvulibre {
     12 of ($s*)
 }
 
-rule kb_djvulibre_bin2 {
+rule kb_djvulibre_bin3 {
   meta:
     extends = "djvulibre"
     generator = "tools/kb_yara_rules.py"
@@ -7795,6 +8083,48 @@ rule kb_dosfstools {
     12 of ($s*)
 }
 
+rule kb_double_conversion {
+  meta:
+    name = "double-conversion"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:double-conversion"
+  strings:
+    $s0 = "(f1 != f2 && f2 == f3 && f3 == f4) || (f1 == f2 && f2 != f3 && f3 == f4) || (f1 == f2 && f2 == f3 && f3 != f4)" ascii
+    $s1 = "void double_conversion::Bignum::SubtractTimes(const double_conversion::Bignum&, int)" ascii
+    $s2 = "void double_conversion::Bignum::SubtractBignum(const double_conversion::Bignum&)" ascii
+    $s3 = "T& double_conversion::Vector<T>::operator[](int) const [with T = const char]" ascii
+    $s4 = "void double_conversion::Bignum::AddBignum(const double_conversion::Bignum&)" ascii
+    $s5 = "double_conversion::DiyFp double_conversion::Double::UpperBoundary() const" ascii
+    $s6 = "double_conversion::DiyFp double_conversion::Single::UpperBoundary() const" ascii
+    $s7 = "scaled_w.e() == boundary_plus.e() + ten_mk.e() + DiyFp::kSignificandSize" ascii
+    $s8 = "void double_conversion::DiyFp::Subtract(const double_conversion::DiyFp&)" ascii
+    $s9 = "void double_conversion::BiggestPowerTen(uint32_t, int, uint32_t*, int*)" ascii
+    $s10 = "void double_conversion::Bignum::Align(const double_conversion::Bignum&)" ascii
+    $s11 = "T& double_conversion::Vector<T>::operator[](int) const [with T = char]" ascii
+    $s12 = "double_conversion::DiyFp double_conversion::AdjustmentPowerOfTen(int)" ascii
+    $s13 = "void double_conversion::StringBuilder::AddSubstring(const char*, int)" ascii
+    $s14 = "mode == SHORTEST || mode == SHORTEST_SINGLE || requested_digits >= 0" ascii
+    $s15 = "double_conversion::DiyFp double_conversion::Double::AsDiyFp() const" ascii
+    $s16 = "double_conversion::DiyFp double_conversion::Single::AsDiyFp() const" ascii
+    $s17 = "requested_exponent < kMaxDecimalExponent + kDecimalExponentDistance" ascii
+    $s18 = "kMinimalTargetExponent <= w.e() && w.e() <= kMaximalTargetExponent" ascii
+    $s19 = "int double_conversion::SizeInHexChars(S) [with S = unsigned int]" ascii
+    $s20 = "void double_conversion::Bignum::AssignPowerUInt16(uint16_t, int)" ascii
+    $s21 = "requested_exponent < *found_exponent + kDecimalExponentDistance" ascii
+    $s22 = "-max_exponent / 2 <= exponent && exponent <= max_exponent / 2" ascii
+    $s23 = "bool double_conversion::Bignum::ToHexString(char*, int) const" ascii
+    $n0 = "bool double_conversion::DoubleToStringConverter::ToExponential(double, int, double_conversion::StringBuilder*) const" ascii
+    $n1 = "bool double_conversion::DoubleToStringConverter::ToPrecision(double, int, double_conversion::StringBuilder*) const" ascii
+    $n2 = "static int double_conversion::Bignum::Compare(const double_conversion::Bignum&, const double_conversion::Bignum&)" ascii
+    $n3 = "void double_conversion::Single::NormalizedBoundaries(double_conversion::DiyFp*, double_conversion::DiyFp*) const" ascii
+    $n4 = "double_conversion::Vector<T> double_conversion::Vector<T>::SubVector(int, int) [with T = const char]" ascii
+    $n5 = "uint16_t double_conversion::Bignum::DivideModuloIntBignum(const double_conversion::Bignum&)" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_dovecot {
   meta:
     extends = "dovecot"
@@ -7916,35 +8246,71 @@ rule kb_dropbear {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
+rule kb_dtkcore {
+  meta:
+    name = "dtkcore"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:dtkcore"
+  strings:
+    $s0 = "%{time}{yyyy-MM-dd, HH:mm:ss.zzz} [%{type:-7}] [%{file:-20} %{function:-35} %{line}] %{message}" ascii
+    $s1 = "QStringList Dtk::Core::DFileSystemWatcher::removePaths(const QStringList&)" ascii
+    $s2 = "QStringList Dtk::Core::DFileSystemWatcher::addPaths(const QStringList&)" ascii
+    $s3 = "DFileSystemWatcherPrivate::addPaths: inotify_add_watch failed" ascii
+    $s4 = "virtual bool Dtk::Core::DFileWatcherPrivate::start()" ascii
+    $s5 = "start watch failed, file path =" ascii
+    $s6 = "Dtk::Core::DFileWatcherManager" ascii
+    $s7 = "Dtk::Core::DFileSystemWatcher" ascii
+    $s8 = "Dtk::Core::DBaseFileWatcher" ascii
+    $s9 = "Dtk::Core::DSettingsBackend" ascii
+    $s10 = "Dtk::Core::DSettingsOption" ascii
+    $s11 = "Dtk::Core::QSettingBackend" ascii
+    $s12 = "Dtk::Core::DSettingsGroup" ascii
+    $s13 = "Dtk::Core::DFileWatcher" ascii
+    $s14 = "1_q_readFromInotify()" ascii
+    $s15 = "set backend to exist " ascii
+    $s16 = "Dtk::Core::DSettings" ascii
+    $s17 = "SNAP_USER_COMMON" ascii
+    $s18 = "create config" ascii
+    $s19 = "%{time}{yyyy-MM-ddTHH:mm:ss.zzz} [%{type:-7}] <%{function}> %{message}" ascii
+    $s20 = "Dtk::Core::QSettingBackend::QSettingBackend(const QString&, QObject*)" ascii
+    $s21 = "void Dtk::Core::DSettings::setBackend(Dtk::Core::DSettingsBackend*)" ascii
+    $s22 = "bool Dtk::Core::DFileSystemWatcher::removePath(const QString&)" ascii
+    $s23 = "bool Dtk::Core::DFileSystemWatcher::addPath(const QString&)" ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_duktape {
   meta:
     extends = "duktape"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "duk_heap_stringcache.c" ascii
-    $s1 = "duk_heap_stringtable.c" ascii
-    $s2 = "duk_regexp_compiler.c" ascii
-    $s3 = "duk_regexp_executor.c" ascii
-    $s4 = "duk_unicode_support.c" ascii
-    $s5 = "duk_util_bufwriter.c" ascii
-    $s6 = "duk_hobject_alloc.c" ascii
-    $s7 = "duk_hobject_props.c" ascii
-    $s8 = "duk_api_bytecode.c" ascii
-    $s9 = "duk_hobject_misc.c" ascii
-    $s10 = "duk_api_compile.c" ascii
-    $s11 = "duk_bi_encoding.c" ascii
-    $s12 = "duk_bi_function.c" ascii
-    $s13 = "duk_hbuffer_ops.c" ascii
-    $s14 = "duk_heap_memory.c" ascii
-    $s15 = "duk_js_compiler.c" ascii
-    $s16 = "duk_js_executor.c" ascii
-    $s17 = "duk_api_buffer.c" ascii
-    $s18 = "duk_api_object.c" ascii
-    $s19 = "duk_api_string.c" ascii
-    $s20 = "duk_bi_boolean.c" ascii
-    $s21 = "duk_bi_pointer.c" ascii
-    $s22 = "duk_bi_reflect.c" ascii
-    $s23 = "duk_bi_thrower.c" ascii
+    $s0 = "#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[" ascii
+    $s1 = "quantifier requires too many atom copies" ascii
+    $s2 = "quantifier values invalid (qmin > qmax)" ascii
+    $s3 = "function %s() { [ecmascript code] }" ascii
+    $s4 = "cannot push beyond allocated stack" ascii
+    $s5 = "instanceof rval has no .prototype" ascii
+    $s6 = "quantifier without preceding atom" ascii
+    $s7 = "function %s() { [native code] }" ascii
+    $s8 = "regexp compiler recursion limit" ascii
+    $s9 = "regexp executor recursion limit" ascii
+    $s10 = "function %s() { [bound code] }" ascii
+    $s11 = "function statement not allowed" ascii
+    $s12 = "unexpected closing parenthesis" ascii
+    $s13 = "coercion to primitive failed" ascii
+    $s14 = "empty expression not allowed" ascii
+    $s15 = "invalid break/continue label" ascii
+    $s16 = "invalid json (at offset %ld)" ascii
+    $s17 = "invalid variable declaration" ascii
+    $s18 = "cannot number coerce Symbol" ascii
+    $s19 = "cannot read strict 'caller'" ascii
+    $s20 = "cannot string coerce Symbol" ascii
+    $s21 = "constructor requires 'new'" ascii
+    $s22 = "invalid getter/setter name" ascii
+    $s23 = "invalid thread state (%ld)" ascii
     $n0 = "duk_bi_duktape.c" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -8014,10 +8380,10 @@ rule kb_duo_unix {
     $s17 = "th on_body callback failed" ascii
     $s18 = "SSL handshake timed out" ascii
     $s19 = "http_proxy must be HTTP" ascii
-    $s20 = "Invalid ikey or skey" ascii
-    $s21 = "+9S75S0tMqbf5YE/yc0lSbZxKsPVlDRnogocsF9ppkCxxLeyj9CYpKlBWTrT3JTW" ascii
-    $s22 = "/FHtaMbQbqR8JNGuQsiWUGMu4P51/pinX0kuleM5M2SOHqRfkNJnPLLZ/kG5VacJ" ascii
-    $s23 = "/zAdBgNVHQ4EFgQUQjK2FvoE/f5dS3rD/fdMQB1aQ68wNAYDVR0fBC0wKzApoCeg" ascii
+    $s20 = "Proxy error: %s" ascii
+    $s21 = "Invalid ikey or skey" ascii
+    $s22 = "+9S75S0tMqbf5YE/yc0lSbZxKsPVlDRnogocsF9ppkCxxLeyj9CYpKlBWTrT3JTW" ascii
+    $s23 = "/FHtaMbQbqR8JNGuQsiWUGMu4P51/pinX0kuleM5M2SOHqRfkNJnPLLZ/kG5VacJ" ascii
   condition:
     12 of ($s*)
 }
@@ -8065,7 +8431,7 @@ rule kb_dwarfutils {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_e2fsprogs_bin2 {
+rule kb_e2fsprogs_bin3 {
   meta:
     extends = "e2fsprogs"
     generator = "tools/kb_yara_rules.py"
@@ -8125,14 +8491,14 @@ rule kb_ebook_tools {
     $s13 = "parsing container file %s" ascii
     $s14 = "unable to open toc reader" ascii
     $s15 = "finished parsing nav map" ascii
-    $s16 = "META-INF/signatures.xml" ascii
-    $s17 = "empty item in nav list" ascii
-    $s18 = "Extra local metadata:" ascii
-    $s19 = "META-INF/metadata.xml" ascii
-    $s20 = "looking for mime type" ascii
-    $s21 = "finished parsing toc" ascii
-    $s22 = "building ocf struct" ascii
-    $s23 = "building opf struct" ascii
+    $s16 = "META-INF/encryption.xml" ascii
+    $s17 = "META-INF/signatures.xml" ascii
+    $s18 = "empty item in nav list" ascii
+    $s19 = "Extra local metadata:" ascii
+    $s20 = "META-INF/metadata.xml" ascii
+    $s21 = "looking for mime type" ascii
+    $s22 = "finished parsing toc" ascii
+    $s23 = "META-INF/rights.xml" ascii
     $n0 = "Can't get mimetype, assuming application/epub+zip (-)" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -8252,7 +8618,7 @@ rule kb_ecryptfs_utils {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_ecryptfs_utils_bin2 {
+rule kb_ecryptfs_utils_bin3 {
   meta:
     extends = "ecryptfs_utils"
     generator = "tools/kb_yara_rules.py"
@@ -8383,21 +8749,22 @@ rule kb_elfutils {
     $s10 = "duplicate symbol" ascii
     $s11 = "asm_newscngrp.c" ascii
     $s12 = "strscnndx != 0" ascii
-    $s13 = "asm_newscn.c" ascii
-    $s14 = "asm_begin.c" ascii
-    $s15 = ",@progbits" ascii
-    $s16 = "no backend support available" ascii
-    $s17 = "result->data.main.strent != NULL" ascii
-    $s18 = "grp->members == NULL" ascii
-    $s19 = "ctx->groups == NULL" ascii
-    $s20 = "ehdr != NULL" ascii
-    $s21 = "shdr != NULL" ascii
-    $s22 = "scn != NULL" ascii
+    $s13 = ".symtab_shndx" ascii
+    $s14 = "asm_newscn.c" ascii
+    $s15 = "asm_begin.c" ascii
+    $s16 = ",@progbits" ascii
+    $s17 = "no backend support available" ascii
+    $s18 = "result->data.main.strent != NULL" ascii
+    $s19 = "grp->members == NULL" ascii
+    $s20 = "ctx->groups == NULL" ascii
+    $s21 = "ehdr != NULL" ascii
+    $s22 = "shdr != NULL" ascii
+    $s23 = "scn != NULL" ascii
   condition:
-    11 of ($s*)
+    12 of ($s*)
 }
 
-rule kb_elfutils_bin2 {
+rule kb_elfutils_bin3 {
   meta:
     extends = "elfutils"
     generator = "tools/kb_yara_rules.py"
@@ -8441,30 +8808,30 @@ rule kb_ell {
     generator = "tools/kb_yara_rules.py"
     id = "kb:ell"
   strings:
-    $s0 = "<arg name=\"%s\" type=\"%.*s\" direction=\"out\"/>" ascii
-    $s1 = "<arg name=\"%s\" type=\"%.*s\" direction=\"in\"/>" ascii
-    $s2 = "<arg name=\"xml\" type=\"s\" direction=\"out\"/>" ascii
-    $s3 = "Cleanup attempted on running main loop" ascii
-    $s4 = "Junk characters at the end of line %zd" ascii
-    $s5 = "Delimiter '=' not found on line: %zd" ascii
-    $s6 = "Invalid character in Key on line %zd" ascii
-    $s7 = "Unterminated group name at line %zd" ascii
-    $s8 = "org.freedesktop.DBus.Error.NotFound" ascii
-    $s9 = "Could not interpret %s as a double" ascii
-    $s10 = "Could not interpret %s as a uint64" ascii
-    $s11 = "Could not interpret %s as an int64" ascii
-    $s12 = "Invalid UTF8 in value on line: %zd" ascii
-    $s13 = "Could not interpret %s as a float" ascii
-    $s14 = "Dangling file descriptor %d found" ascii
-    $s15 = "Could not interpret %s as a bool" ascii
-    $s16 = "Could not interpret %s as a uint" ascii
-    $s17 = "Could not interpret %s as an int" ascii
-    $s18 = "Getting property values failed" ascii
-    $s19 = "Invalid group name at line %zd" ascii
-    $s20 = "Garbage after Key on line %zd" ascii
-    $s21 = "Getting property value failed" ascii
-    $s22 = "<arg name=\"%s\" type=\"%.*s\"/>" ascii
-    $s23 = "set disconnect handler <%p>" ascii
+    $s0 = "<annotation name=\"org.freedesktop.DBus.Method.NoReply\" value=\"true\"/>" ascii
+    $s1 = "<annotation name=\"org.freedesktop.DBus.Deprecated\" value=\"true\"/>" ascii
+    $s2 = "<arg name=\"%s\" type=\"%.*s\" direction=\"out\"/>" ascii
+    $s3 = "<arg name=\"%s\" type=\"%.*s\" direction=\"in\"/>" ascii
+    $s4 = "<arg name=\"xml\" type=\"s\" direction=\"out\"/>" ascii
+    $s5 = "Cleanup attempted on running main loop" ascii
+    $s6 = "Junk characters at the end of line %zd" ascii
+    $s7 = "Delimiter '=' not found on line: %zd" ascii
+    $s8 = "Invalid character in Key on line %zd" ascii
+    $s9 = "Unterminated group name at line %zd" ascii
+    $s10 = "org.freedesktop.DBus.Error.NotFound" ascii
+    $s11 = "Could not interpret %s as a double" ascii
+    $s12 = "Could not interpret %s as a uint64" ascii
+    $s13 = "Could not interpret %s as an int64" ascii
+    $s14 = "Invalid UTF8 in value on line: %zd" ascii
+    $s15 = "Could not interpret %s as a float" ascii
+    $s16 = "Dangling file descriptor %d found" ascii
+    $s17 = "Could not interpret %s as a bool" ascii
+    $s18 = "Could not interpret %s as a uint" ascii
+    $s19 = "Could not interpret %s as an int" ascii
+    $s20 = "Getting property values failed" ascii
+    $s21 = "Invalid group name at line %zd" ascii
+    $s22 = "Garbage after Key on line %zd" ascii
+    $s23 = "Getting property value failed" ascii
   condition:
     12 of ($s*)
 }
@@ -8477,33 +8844,75 @@ rule kb_elogind {
     $s0 = "v->vtable->flags & SD_BUS_VTABLE_PROPERTY_EMITS_CHANGE || v->vtable->flags & SD_BUS_VTABLE_PROPERTY_EMITS_INVALIDATION" ascii
     $s1 = "   <annotation name=\"org.freedesktop.DBus.Property.EmitsChangedSignal\" value=\"invalidates\"/>" ascii
     $s2 = "   <arg type=\"a{oa{sa{sv}}}\" name=\"object_paths_interfaces_and_properties\" direction=\"out\"/>" ascii
-    $s3 = "Unexpected filesystem type %llx mounted on /sys/fs/cgroup/%s, assuming legacy hierarchy" ascii
-    $s4 = "Found cgroup2 on /sys/fs/cgroup/%s, unified hierarchy for %s controller (v232 variant)" ascii
-    $s5 = "Found cgroup2 on /sys/fs/cgroup/unified, unified hierarchy for %s controller" ascii
-    $s6 = "Found cgroup on /sys/fs/cgroup/%s, legacy hierarchy" ascii
-    $s7 = "!(flags & ~(SD_BUS_NAME_ALLOW_REPLACEMENT|SD_BUS_NAME_REPLACE_EXISTING|SD_BUS_NAME_QUEUE))" ascii
-    $s8 = "   <annotation name=\"org.freedesktop.DBus.Property.EmitsChangedSignal\" value=\"const\"/>" ascii
-    $s9 = "   <annotation name=\"org.freedesktop.DBus.Property.EmitsChangedSignal\" value=\"false\"/>" ascii
-    $s10 = "(sd_bus_creds_get_augmented_mask(creds) & (SD_BUS_CREDS_UID|SD_BUS_CREDS_EUID)) == 0" ascii
-    $s11 = "!m->sealed || (!!callback == !(m->header->flags & BUS_MESSAGE_NO_REPLY_EXPECTED))" ascii
-    $s12 = "(sd_bus_creds_get_augmented_mask(creds) & SD_BUS_CREDS_EFFECTIVE_CAPS) == 0" ascii
-    $s13 = "   <annotation name=\"org.freedesktop.DBus.Method.NoReply\" value=\"true\"/>" ascii
-    $s14 = "Reply message contained file descriptors which I couldn't accept. Sorry." ascii
-    $s15 = "   <annotation name=\"org.freedesktop.DBus.Deprecated\" value=\"true\"/>" ascii
-    $s16 = "  <annotation name=\"org.freedesktop.DBus.Deprecated\" value=\"true\"/>" ascii
-    $s17 = "Weird, the watch descriptor we already knew for this inode changed?" ascii
-    $s18 = "PR_SET_MM_ARG_START failed, attempting PR_SET_MM_ARG_END hack: %m" ascii
-    $s19 = "Message contains file descriptors, which I cannot accept. Sorry." ascii
-    $s20 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_" ascii
-    $s21 = "Failed to remove watch descriptor %i from inotify, ignoring: %m" ascii
-    $s22 = "bus->current_slot == match_slot->match_callback.install_slot" ascii
-    $s23 = "   <arg type=\"a{sa{sv}}\" name=\"interfaces_and_properties\"/>" ascii
+    $s3 = "Prepare callback of event source %s (type %s) returned error, disabling: %m" ascii
+    $s4 = "sd-device: %s does not have an uevent file: %m" ascii
+    $s5 = "Unexpected filesystem type %llx mounted on /sys/fs/cgroup/%s, assuming legacy hierarchy" ascii
+    $s6 = "Found cgroup2 on /sys/fs/cgroup/%s, unified hierarchy for %s controller (v232 variant)" ascii
+    $s7 = "Found cgroup2 on /sys/fs/cgroup/unified, unified hierarchy for %s controller" ascii
+    $s8 = "Found cgroup on /sys/fs/cgroup/%s, legacy hierarchy" ascii
+    $s9 = "!(flags & ~(SD_BUS_NAME_ALLOW_REPLACEMENT|SD_BUS_NAME_REPLACE_EXISTING|SD_BUS_NAME_QUEUE))" ascii
+    $s10 = "   <annotation name=\"org.freedesktop.DBus.Property.EmitsChangedSignal\" value=\"const\"/>" ascii
+    $s11 = "   <annotation name=\"org.freedesktop.DBus.Property.EmitsChangedSignal\" value=\"false\"/>" ascii
+    $s12 = "(sd_bus_creds_get_augmented_mask(creds) & (SD_BUS_CREDS_UID|SD_BUS_CREDS_EUID)) == 0" ascii
+    $s13 = "!m->sealed || (!!callback == !(m->header->flags & BUS_MESSAGE_NO_REPLY_EXPECTED))" ascii
+    $s14 = "!(events & ~(EPOLLIN|EPOLLOUT|EPOLLRDHUP|EPOLLPRI|EPOLLERR|EPOLLHUP|EPOLLET))" ascii
+    $s15 = "(sd_bus_creds_get_augmented_mask(creds) & SD_BUS_CREDS_EFFECTIVE_CAPS) == 0" ascii
+    $s16 = "   <annotation name=\"org.freedesktop.DBus.Method.NoReply\" value=\"true\"/>" ascii
+    $s17 = "Reply message contained file descriptors which I couldn't accept. Sorry." ascii
+    $s18 = "   <annotation name=\"org.freedesktop.DBus.Deprecated\" value=\"true\"/>" ascii
+    $s19 = "  <annotation name=\"org.freedesktop.DBus.Deprecated\" value=\"true\"/>" ascii
+    $s20 = "Weird, the watch descriptor we already knew for this inode changed?" ascii
+    $s21 = "PR_SET_MM_ARG_START failed, attempting PR_SET_MM_ARG_END hack: %m" ascii
+    $s22 = "Message contains file descriptors, which I cannot accept. Sorry." ascii
+    $s23 = "0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_" ascii
     $n0 = "   <annotation name=\"org.freedesktop.elogind1.Privileged\" value=\"true\"/>" ascii
     $n1 = "=elogind-stdio-bridge" ascii
     $n2 = "   <annotation name=\"org.freedesktop.elogind1.Explicit\" value=\"true\"/>" ascii
     $n3 = "name=elogind" ascii
     $n4 = "/etc/elogind/dont-synthesize-nobody" ascii
     $n5 = "/sys/fs/cgroup/elogind/" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_enchant_2 {
+  meta:
+    name = "enchant-2"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:enchant-2"
+  strings:
+    $s0 = "Hspell: do_read_dict(): allocate_nodes() must be called first" ascii
+    $s1 = "Hspell: linginfo: unexpected end of file in description file" ascii
+    $s2 = "word not valid Hebrew (could not be converted to ISO-8859-8)" ascii
+    $s3 = "Hspell: do_read_dict(): called for a non-empty dictionary" ascii
+    $s4 = "Hspell: linginfo: unexpected end of file in stems file" ascii
+    $s5 = "Hspell: do_print_tree(): warning: buffer overflow." ascii
+    $s6 = "linginfo: finished reading %d words and stems" ascii
+    $s7 = "Hspell: Realloc needed (medium) - failing." ascii
+    $s8 = "Hspell: Realloc needed (small) - failing." ascii
+    $s9 = "Hspell: Realloc needed (full) - failing." ascii
+    $s10 = "Hspell: bad backlength %d... giving up." ascii
+    $s11 = "Hspell: bad backlength %d... giving up" ascii
+    $s12 = "Hspell: overflow in free_nodes_medium." ascii
+    $s13 = "Hspell: overflow in free_nodes_small." ascii
+    $s14 = "Couldn't open personal wordlist '%s'" ascii
+    $s15 = "Hspell: word too long... giving up." ascii
+    $s16 = "Hspell: word too long... giving up" ascii
+    $s17 = "/usr/share/hspell/hebrew.wgz" ascii
+    $s18 = "Hspell: unknown letter %c..." ascii
+    $s19 = "Hspell: can't read from %s." ascii
+    $s20 = "enum_splits found %d splits" ascii
+    $s21 = "found %s: nondouble waw." ascii
+    $s22 = "node memory filled: %d K" ascii
+    $s23 = "Hspell: can't open %s." ascii
+    $n0 = "ENCHANT_CONFIG_DIR" ascii
+    $n1 = "enchant.ordering" ascii
+    $n2 = "Error loading plugin: %s's configure_enchant_provider modified provider and it is now invalid." ascii
+    $n3 = "Error loading plugin: %s's init_enchant_provider returned invalid provider." ascii
+    $n4 = "/usr/lib/x86_64-linux-gnu/enchant-2" ascii
+    $n5 = "/usr/share/enchant-2" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -8701,23 +9110,23 @@ rule kb_evince {
     $s4 = "The Rectangle of the popup associated to the markup annotation" ascii
     $s5 = "Whether the popup associated to the markup annotation is open" ascii
     $s6 = "Whether the markup annotation has a popup window associated" ascii
-    $s7 = "Failed to find the \"%s\" command in the search path." ascii
-    $s8 = "document == NULL || EV_IS_DOCUMENT (document)" ascii
-    $s9 = "Wether top, left, and zoom should be changed" ascii
-    $s10 = "Failed to create a temporary directory: %s" ascii
-    $s11 = "The list of layers that should be toggled" ascii
-    $s12 = "The list of layers that should be hidden" ascii
-    $s13 = "Attempting to delete non native uri: %s" ascii
-    $s14 = "EV_DOCUMENT_PERMISSIONS_OK_TO_ADD_NOTES" ascii
-    $s15 = "The list of layers that should be shown" ascii
-    $s16 = "Whether the covered area is rectangular" ascii
-    $s17 = "EV_ANNOTATION_TEXT_ICON_NEW_PARAGRAPH" ascii
-    $s18 = "EV_DOCUMENT_UI_HINT_DISPLAY_DOC_TITLE" ascii
-    $s19 = "Failed to create a temporary file: %s" ascii
-    $s20 = "EV_DOCUMENT_PERMISSIONS_OK_TO_MODIFY" ascii
-    $s21 = "Scale at which the effect is applied" ascii
-    $s22 = "Whether text annot is initially open" ascii
-    $s23 = "EV_DOCUMENT_LAYOUT_TWO_COLUMN_RIGHT" ascii
+    $s7 = "gdk_pixbuf_get_colorspace (pixbuf) == GDK_COLORSPACE_RGB" ascii
+    $s8 = "Failed to find the \"%s\" command in the search path." ascii
+    $s9 = "document == NULL || EV_IS_DOCUMENT (document)" ascii
+    $s10 = "Wether top, left, and zoom should be changed" ascii
+    $s11 = "gdk_pixbuf_get_bits_per_sample (pixbuf) == 8" ascii
+    $s12 = "Failed to create a temporary directory: %s" ascii
+    $s13 = "The list of layers that should be toggled" ascii
+    $s14 = "The list of layers that should be hidden" ascii
+    $s15 = "Attempting to delete non native uri: %s" ascii
+    $s16 = "EV_DOCUMENT_PERMISSIONS_OK_TO_ADD_NOTES" ascii
+    $s17 = "The list of layers that should be shown" ascii
+    $s18 = "Whether the covered area is rectangular" ascii
+    $s19 = "EV_ANNOTATION_TEXT_ICON_NEW_PARAGRAPH" ascii
+    $s20 = "EV_DOCUMENT_UI_HINT_DISPLAY_DOC_TITLE" ascii
+    $s21 = "Failed to create a temporary file: %s" ascii
+    $s22 = "EV_DOCUMENT_PERMISSIONS_OK_TO_MODIFY" ascii
+    $s23 = "Scale at which the effect is applied" ascii
     $n0 = "%s::EvDocument::load returned FALSE but did not fill in @error; fix the backend!" ascii
     $n1 = "Symbol 'register_evince_backend' should not be NULL" ascii
     $n2 = "Invalid evince backend contained by module %s" ascii
@@ -8812,7 +9221,7 @@ rule kb_evolution_data_server {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_evolution_data_server_bin2 {
+rule kb_evolution_data_server_bin3 {
   meta:
     extends = "evolution_data_server"
     generator = "tools/kb_yara_rules.py"
@@ -8861,12 +9270,12 @@ rule kb_execline {
     $s2 = "complete exlsn function" ascii
     $s3 = "bad substitution key" ascii
     $s4 = "unquoted argument " ascii
-    $s5 = " at block " ascii
-    $s6 = "iuD:NnsCcd:" ascii
-    $s7 = ": unknown error" ascii
-    $s8 = ": warning: " ascii
-    $s9 = "empty block" ascii
-    $s10 = " position " ascii
+    $s5 = ": unknown error" ascii
+    $s6 = "empty block" ascii
+    $s7 = " at block " ascii
+    $s8 = "iuD:NnsCcd:" ascii
+    $s9 = " position " ascii
+    $s10 = ": warning: " ascii
     $n0 = "/usr/lib/execline/bin/exit" ascii
     $n1 = "EXECLINE_STRICT" ascii
     $n2 = "/usr/lib/execline/bin/importas" ascii
@@ -8952,7 +9361,7 @@ rule kb_exiv2 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_exiv2_bin2 {
+rule kb_exiv2_bin3 {
   meta:
     extends = "exiv2"
     generator = "tools/kb_yara_rules.py"
@@ -9071,6 +9480,45 @@ rule kb_expat_bin2 {
   meta:
     extends = "expat"
     generator = "tools/kb_yara_rules.py"
+    version = "expat_(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+  strings:
+    $s0 = "XML_CONTEXT_BYTES" ascii
+    $s1 = "sizeof(XML_LChar)" ascii
+    $s2 = "sizeof(XML_Char)" ascii
+    $s3 = "XML_UNICODE" ascii
+    $s4 = "dtd->scaffIndex != NULL" ascii
+    $s5 = "! rootParser->m_parentParser" ascii
+    $s6 = "XML_BLAP_ACT_THRES" ascii
+    $s7 = "XML_BLAP_MAX_AMP" ascii
+    $s8 = "unexpected parser state - please send a bug report" ascii
+    $s9 = "cannot change setting once parsing has begun" ascii
+    $s10 = "cannot suspend in external parameter entity" ascii
+    $s11 = "xml=http://www.w3.org/XML/1998/namespace" ascii
+    $s12 = "incomplete markup in parameter entity" ascii
+    $s13 = "entity declared in parameter entity" ascii
+    $s14 = "illegal character(s) in public id" ascii
+    $s15 = "text declaration not well-formed" ascii
+    $s16 = "XML declaration not well-formed" ascii
+    $s17 = "not well-formed (invalid token)" ascii
+    $s18 = "must not undeclare prefix" ascii
+    $s19 = "parser not suspended" ascii
+    $s20 = "partial character" ascii
+    $s21 = "parser suspended" ascii
+    $s22 = "parsing finished" ascii
+    $s23 = "parsing aborted" ascii
+    $n0 = "requested feature requires XML_DTD support in Expat" ascii
+    $n1 = "EXPAT_ENTROPY_DEBUG" ascii
+    $n2 = "EXPAT_ACCOUNTING_DEBUG" ascii
+    $n3 = "EXPAT_ENTITY_DEBUG" ascii
+    $v0 = "expat_" ascii
+  condition:
+    6 of ($s*) and any of ($n*) and #v0 >= 0
+}
+
+rule kb_expat_bin3 {
+  meta:
+    extends = "expat"
+    generator = "tools/kb_yara_rules.py"
   strings:
     $s0 = "%s: file too large for memory-mapping, switching to streaming" ascii
     $s1 = "Could not instantiate parser" ascii
@@ -9174,7 +9622,7 @@ rule kb_faad2 {
     12 of ($s*)
 }
 
-rule kb_faad2_bin2 {
+rule kb_faad2_bin3 {
   meta:
     extends = "faad2"
     generator = "tools/kb_yara_rules.py"
@@ -9220,21 +9668,22 @@ rule kb_fakeroot {
     $s5 = "write: socket is closed" ascii
     $s6 = "read: socket is closed" ascii
     $s7 = "FAKEROOTDONTTRYCHOWN" ascii
-    $s8 = "FAKEROOTEGID" ascii
-    $s9 = "FAKEROOTEUID" ascii
-    $s10 = "FAKEROOTFGID" ascii
-    $s11 = "FAKEROOTFUID" ascii
-    $s12 = "FAKEROOTSGID" ascii
-    $s13 = "FAKEROOTSUID" ascii
-    $s14 = "partial read" ascii
-    $s15 = "FAKEROOTGID" ascii
-    $s16 = "FAKEROOTKEY" ascii
-    $s17 = "FAKEROOTUID" ascii
-    $s18 = "partial write" ascii
+    $s8 = "partial write" ascii
+    $s9 = "FAKEROOTEGID" ascii
+    $s10 = "FAKEROOTEUID" ascii
+    $s11 = "FAKEROOTFGID" ascii
+    $s12 = "FAKEROOTFUID" ascii
+    $s13 = "FAKEROOTSGID" ascii
+    $s14 = "FAKEROOTSUID" ascii
+    $s15 = "partial read" ascii
+    $s16 = "FAKEROOTGID" ascii
+    $s17 = "FAKEROOTKEY" ascii
+    $s18 = "FAKEROOTUID" ascii
+    $s19 = "setsockopt(TCP_NODELAY)" ascii
     $n0 = "libfakeroot, when sending message" ascii
     $n1 = "libfakeroot internal error: payload not recognized!" ascii
   condition:
-    4 of ($s*) and any of ($n*)
+    5 of ($s*) and any of ($n*)
 }
 
 rule kb_fastdds {
@@ -9282,32 +9731,64 @@ rule kb_fcft {
     generator = "tools/kb_yara_rules.py"
   strings:
     $s0 = "%s: failed to instantiate font cache condition variable" ascii
-    $s1 = "%s: failed to create FreeType face; %s" ascii
-    $s2 = "%s: failed to do config substitution" ascii
-    $s3 = "%s: failed to set character size: %s" ascii
-    $s4 = "%s: rasterized glyph is not a bitmap" ascii
-    $s5 = "failed to initialize FreeType: %s" ascii
-    $s6 = "failed to prepare 'final' pattern" ascii
-    $s7 = "unimplemented: FT pixel mode: %d" ascii
-    $s8 = "%s: failed to instantiate mutex" ascii
-    $s9 = "%s: failed to get face index" ascii
-    $s10 = "%s: failed to get pixel size" ascii
-    $s11 = "no face file path in pattern" ascii
-    $s12 = "%s: failed to get charset" ascii
-    $s13 = "%s: failed to lookup font" ascii
-    $s14 = "%s: failed to match font" ascii
-    $s15 = "%s: failed to get size" ascii
-    $s16 = "%s: failed to instantiate grapheme cache rwlock" ascii
-    $s17 = "%s: failed to instantiate glyph cache rwlock" ascii
-    $s18 = "%s: failed to instantiate harfbuzz buffer" ascii
-    $s19 = "%s: failed to instantiate harfbuzz font" ascii
-    $s20 = "failed to set LCD filter: %s" ascii
-    $s21 = "failed to get full font name" ascii
-    $s22 = ", harfbuzz: %s" ascii
-    $s23 = "user transformations not supported" ascii
+    $s1 = "found FDEF or IDEF opcode in glyf bytecode" ascii
+    $s2 = "%s: failed to create FreeType face; %s" ascii
+    $s3 = "%s: failed to do config substitution" ascii
+    $s4 = "%s: failed to set character size: %s" ascii
+    $s5 = "%s: rasterized glyph is not a bitmap" ascii
+    $s6 = "failed to initialize FreeType: %s" ascii
+    $s7 = "failed to prepare 'final' pattern" ascii
+    $s8 = "unimplemented: FT pixel mode: %d" ascii
+    $s9 = "%s: failed to instantiate mutex" ascii
+    $s10 = "%s: failed to get face index" ascii
+    $s11 = "%s: failed to get pixel size" ascii
+    $s12 = "no face file path in pattern" ascii
+    $s13 = "%s: failed to get charset" ascii
+    $s14 = "%s: failed to lookup font" ascii
+    $s15 = "%s: failed to match font" ascii
+    $s16 = "missing bitmap in strike" ascii
+    $s17 = "%s: failed to get size" ascii
+    $s18 = "%s: failed to instantiate grapheme cache rwlock" ascii
+    $s19 = "%s: failed to instantiate glyph cache rwlock" ascii
+    $s20 = "%s: failed to instantiate harfbuzz buffer" ascii
+    $s21 = "%s: failed to instantiate harfbuzz font" ascii
+    $s22 = "failed to set LCD filter: %s" ascii
+    $s23 = "failed to get full font name" ascii
     $n0 = "fcft_init() not called" ascii
   condition:
     6 of ($s*) and any of ($n*)
+}
+
+rule kb_fcitx5 {
+  meta:
+    name = "fcitx5"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:fcitx5"
+  strings:
+    $s0 = "*ZN5fcitx25dumpDBusConfigDescriptionERKNS_9RawConfigEEUlS2_RKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEE_" ascii
+    $s1 = "*ZN5fcitxlsERNS_17LogMessageBuilderERKNS_9RawConfigEEUlS4_RKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEE_" ascii
+    $s2 = "const Value& fcitx::dbus::Variant::dataAs() const [with Value = std::__cxx11::basic_string<char>]" ascii
+    $s3 = "void fcitx::Configuration::copyHelper(const fcitx::Configuration&)" ascii
+    $s4 = "signature() == DBusSignatureTraits<Value>::signature::data()" ascii
+    $s5 = "void fcitx::Configuration::save(fcitx::RawConfig&) const" ascii
+    $s6 = "/ is not allowed in option, option path is " ascii
+    $s7 = "optionIter != d->options_.end()" ascii
+    $s8 = "iter != d->options_.end()" ascii
+    $s9 = "Duplicate option path" ascii
+    $s10 = "Variant(sig=" ascii
+    $s11 = "RawConfig(=" ascii
+    $s12 = ", content=" ascii
+    $s13 = "*ZN5fcitx9RawConfig9createSubENSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEE12RawSubConfig" ascii
+    $s14 = "void fcitx::Configuration::syncDefaultValueToCurrent()" ascii
+    $s15 = "otherOptionIter != other.d_func()->options_.end()" ascii
+    $s16 = "./src/lib/fcitx-config/configuration.cpp" ascii
+    $s17 = "*ZN5fcitx10writeAsIniERKNS_9RawConfigEP8_IO_FILEEUlS2_RKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEE_" ascii
+    $s18 = "*ZN5fcitx11readFromIniERNS_9RawConfigEP8_IO_FILEEUlS1_RKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEE_" ascii
+    $s19 = "bool fcitx::Configuration::compareHelper(const fcitx::Configuration&) const" ascii
+  condition:
+    10 of ($s*)
 }
 
 rule kb_fcitx5_gtk {
@@ -9325,20 +9806,20 @@ rule kb_fcitx5_gtk {
     $s7 = "      <arg name=\"state\" direction=\"in\" type=\"u\"/>" ascii
     $s8 = "      <arg name=\"caps\" direction=\"in\" type=\"t\"/>" ascii
     $s9 = "      <arg name=\"ret\" direction=\"out\" type=\"b\"/>" ascii
-    $s10 = "      <arg name=\"time\" direction=\"in\" type=\"u\"/>" ascii
-    $s11 = "    <method name=\"SetSurroundingTextPosition\">" ascii
-    $s12 = "      <arg name=\"h\" direction=\"in\" type=\"i\"/>" ascii
-    $s13 = "      <arg name=\"w\" direction=\"in\" type=\"i\"/>" ascii
-    $s14 = "      <arg name=\"x\" direction=\"in\" type=\"i\"/>" ascii
-    $s15 = "      <arg name=\"y\" direction=\"in\" type=\"i\"/>" ascii
-    $s16 = "    <signal name=\"UpdateFormattedPreedit\">" ascii
-    $s17 = "    <signal name=\"DeleteSurroundingText\">" ascii
-    $s18 = "      <arg name=\"cursorpos\" type=\"i\"/>" ascii
-    $s19 = "    <method name=\"SetSurroundingText\">" ascii
-    $s20 = "      <arg name=\"str\" type=\"a(si)\"/>" ascii
-    $s21 = "      <arg name=\"keyval\" type=\"u\"/>" ascii
-    $s22 = "      <arg name=\"offset\" type=\"i\"/>" ascii
-    $s23 = "    <method name=\"ProcessKeyEvent\">" ascii
+    $s10 = "      <arg name=\"text\" direction=\"in\" type=\"s\"/>" ascii
+    $s11 = "      <arg name=\"time\" direction=\"in\" type=\"u\"/>" ascii
+    $s12 = "    <method name=\"SetSurroundingTextPosition\">" ascii
+    $s13 = "      <arg name=\"h\" direction=\"in\" type=\"i\"/>" ascii
+    $s14 = "      <arg name=\"w\" direction=\"in\" type=\"i\"/>" ascii
+    $s15 = "      <arg name=\"x\" direction=\"in\" type=\"i\"/>" ascii
+    $s16 = "      <arg name=\"y\" direction=\"in\" type=\"i\"/>" ascii
+    $s17 = "    <signal name=\"UpdateFormattedPreedit\">" ascii
+    $s18 = "    <signal name=\"DeleteSurroundingText\">" ascii
+    $s19 = "      <arg name=\"cursorpos\" type=\"i\"/>" ascii
+    $s20 = "    <method name=\"SetSurroundingText\">" ascii
+    $s21 = "      <arg name=\"str\" type=\"a(si)\"/>" ascii
+    $s22 = "      <arg name=\"keyval\" type=\"u\"/>" ascii
+    $s23 = "      <arg name=\"offset\" type=\"i\"/>" ascii
     $n0 = "org.fcitx.Fcitx5" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -9438,11 +9919,11 @@ rule kb_feedbackd {
     $s16 = "data/lfb-gdbus.c" ascii
     $s17 = "feedback-profile" ascii
     $s18 = "*app_id != '\\0'" ascii
-    $s19 = "feedback-ended" ascii
-    $s20 = "(ss@a{sv}i)" ascii
-    $s21 = "End reason" ascii
-    $s22 = "end-reason" ascii
-    $s23 = "You must call lfb_init() before triggering events." ascii
+    $s19 = "app_id != NULL" ascii
+    $s20 = "feedback-ended" ascii
+    $s21 = "(ss@a{sv}i)" ascii
+    $s22 = "End reason" ascii
+    $s23 = "end-reason" ascii
     $n0 = "The name of the event triggering the feedback" ascii
     $n1 = "[generated] _lfb_gdbus_feedback_emit_changed" ascii
     $n2 = "Feedback profile to use for this event" ascii
@@ -9492,7 +9973,7 @@ rule kb_ffmpeg {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_ffmpeg_bin2 {
+rule kb_ffmpeg_bin3 {
   meta:
     extends = "ffmpeg"
     generator = "tools/kb_yara_rules.py"
@@ -9602,7 +10083,7 @@ rule kb_file {
     12 of ($s*)
 }
 
-rule kb_file_bin2 {
+rule kb_file_bin3 {
   meta:
     extends = "file"
     generator = "tools/kb_yara_rules.py"
@@ -9752,7 +10233,7 @@ rule kb_fish {
     4 of ($s*) and any of ($n*)
 }
 
-rule kb_flac_bin2 {
+rule kb_flac_bin3 {
   meta:
     extends = "flac"
     generator = "tools/kb_yara_rules.py"
@@ -9830,7 +10311,7 @@ rule kb_flashrom {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_flashrom_bin2 {
+rule kb_flashrom_bin3 {
   meta:
     extends = "flashrom"
     generator = "tools/kb_yara_rules.py"
@@ -9908,7 +10389,7 @@ rule kb_flatbuffers {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_flex_bin2 {
+rule kb_flex_bin3 {
   meta:
     extends = "flex"
     generator = "tools/kb_yara_rules.py"
@@ -9986,6 +10467,48 @@ rule kb_flite {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_fltk1_3 {
+  meta:
+    name = "fltk1.3"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:fltk1.3"
+  strings:
+    $s0 = "/ToISO { dup findfont dup length dict copy begin /Encoding ISOLatin1Encoding def currentdict end definefont pop } def" ascii
+    $s1 = " /Lacute  /lacute  /Lcommaaccent  /lcommaaccent   /Lcaron  /lcaron  /Ldotaccent /ldotaccent   /Lslash  /lslash " ascii
+    $s2 = "/ToLatinExtA { findfont dup length dict copy begin /Encoding LatinExtA def currentdict end definefont pop } def" ascii
+    $s3 = "<HTML><HEAD><TITLE>Error</TITLE></HEAD><BODY><H1>Error</H1><P>Unable to follow the link \"%s\" - %s.</P></BODY>" ascii
+    $s4 = "/Courier-ObliqueExt /Courier-Oblique ToLatinExtA /Courier-BoldObliqueExt /Courier-BoldOblique ToLatinExtA " ascii
+    $s5 = "/CIM {GS /inter exch def /my exch def /mx exch def /py exch def /px exch def /sy exch def /sx exch def " ascii
+    $s6 = "/GIM {GS /inter exch def /my exch def /mx exch def /py exch def /px exch def /sy exch def /sx exch def " ascii
+    $s7 = " /Gcircumflex  /gcircumflex  /Gbreve  /gbreve  /Gdotaccent  /gdotaccent  /Gcommaaccent  /gcommaaccent " ascii
+    $s8 = " /Emacron  /emacron  /Ebreve  /ebreve  /Edotaccent  /edotaccent  /Eogonek  /eogonek  /Ecaron  /ecaron" ascii
+    $s9 = "/Helvetica-BoldExt /Helvetica-Bold ToLatinExtA /Helvetica-ObliqueExt /Helvetica-Oblique ToLatinExtA  " ascii
+    $s10 = " /Itilde  /itilde  /Imacron  /imacron  /Ibreve  /ibreve  /Iogonek  /iogonek /Idotaccent  /dotlessi  " ascii
+    $s11 = " /PSname2 { dup mycharstrings exch known {LatinExtA 3 -1 roll 3 -1 roll put}{pop pop} ifelse } def " ascii
+    $s12 = "/Times-ItalicExt /Times-Italic ToLatinExtA /Times-BoldItalicExt /Times-BoldItalic ToLatinExtA " ascii
+    $s13 = " /Nacute  /nacute  /Ncommaaccent  /ncommaaccent  /Ncaron  /ncaron  /napostrophe  /Eng  /eng  " ascii
+    $s14 = "/Helvetica ToISO /Helvetica-Bold ToISO /Helvetica-Oblique ToISO /Helvetica-BoldOblique ToISO " ascii
+    $s15 = " /Cacute  /cacute  /Ccircumflex  /ccircumflex  /Cdotaccent  /cdotaccent  /Ccaron  /ccaron " ascii
+    $s16 = "/Courier ToISO /Courier-Bold ToISO /Courier-Oblique ToISO /Courier-BoldOblique ToISO " ascii
+    $s17 = " /Sacute /sacute  /Scircumflex  /scircumflex  /Scedilla /scedilla /Scaron  /scaron " ascii
+    $s18 = "/Helvetica-BoldOblique2B /Helvetica-BoldObliqueExt /Helvetica-BoldOblique To2byte " ascii
+    $s19 = "/Times-Roman ToISO /Times-Bold ToISO /Times-Italic ToISO /Times-BoldItalic ToISO " ascii
+    $s20 = "/Times-RomanExt /Times-Roman ToLatinExtA /Times-BoldExt /Times-Bold ToLatinExtA  " ascii
+    $s21 = " /Omacron  /omacron /Obreve  /obreve  /Ohungarumlaut  /ohungarumlaut  /OE  /oe " ascii
+    $s22 = "Fl_Text_Buffer::remove_predelete_callback(): Can't find pre-delete CB to remove" ascii
+    $s23 = "/CII {GS /inter exch def /py exch def /px exch def /sy exch def /sx exch def " ascii
+    $n0 = "; FLTK preferences file format 1.0" ascii
+    $n1 = "opengl.device.fltk.org" ascii
+    $n2 = "FLTK_SCHEME" ascii
+    $n3 = "fltk:device" ascii
+    $n4 = "/etc/fltk/" ascii
+    $n5 = "20Fl_FLTK_File_Chooser" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_fluidsynth {
   meta:
     extends = "fluidsynth"
@@ -10055,11 +10578,11 @@ rule kb_fontconfig {
     $s22 = "invalid edit mode \"%s\"" ascii
     $s23 = "invalid test qual \"%s\"" ascii
     $n0 = "FONTCONFIG_FILE" ascii
-    $n1 = "Fontconfig warning: no <cachedir> elements found. Check configuration." ascii
-    $n2 = "Fontconfig warning: adding <cachedir>%s</cachedir>" ascii
-    $n3 = "Fontconfig error: out of memory" ascii
-    $n4 = "/var/cache/fontconfig" ascii
-    $n5 = "Fontconfig: Pattern format error: " ascii
+    $n1 = "FONTCONFIG_PATH" ascii
+    $n2 = "Fontconfig warning: no <cachedir> elements found. Check configuration." ascii
+    $n3 = "Fontconfig warning: adding <cachedir>%s</cachedir>" ascii
+    $n4 = "Fontconfig error: out of memory" ascii
+    $n5 = "/var/cache/fontconfig" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -10148,6 +10671,47 @@ rule kb_freeciv {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
+rule kb_freeglut {
+  meta:
+    name = "freeglut"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:freeglut"
+  strings:
+    $s0 = "OpenGL >2.1 context requested but glXCreateContextAttribsARB is not available! Falling back to legacy context creation" ascii
+    $s1 = " ERROR:  Internal <%s> function called without first calling 'glutInit'." ascii
+    $s2 = "parameters ambiguity, -direct and -indirect cannot be both specified" ascii
+    $s3 = "-geometry parameter must be followed by window geometry settings" ascii
+    $s4 = " ERROR:  Function <%s> called without first calling 'glutInit'." ascii
+    $s5 = " ERROR:  Function <%s> called with no current window defined." ascii
+    $s6 = "-adobe-helvetica-medium-r-normal--10-100-75-75-p-56-iso8859-1" ascii
+    $s7 = "-adobe-helvetica-medium-r-normal--12-120-75-75-p-67-iso8859-1" ascii
+    $s8 = "-adobe-helvetica-medium-r-normal--18-180-75-75-p-98-iso8859-1" ascii
+    $s9 = "Enumerator or callback missing from subwindow enumerator call" ascii
+    $s10 = "-adobe-times-medium-r-normal--24-240-75-75-p-124-iso8859-1" ascii
+    $s11 = "Enumerator or callback missing from window enumerator call" ascii
+    $s12 = "-adobe-times-medium-r-normal--10-100-75-75-p-54-iso8859-1" ascii
+    $s13 = "Fatal error: Memory allocation failure in glutTimerFunc()" ascii
+    $s14 = "-misc-fixed-medium-r-normal--13-120-75-75-C-80-iso8859-1" ascii
+    $s15 = "-misc-fixed-medium-r-normal--15-140-75-75-C-90-iso8859-1" ascii
+    $s16 = "Unable to force direct context rendering for window '%s'" ascii
+    $s17 = "glutFullScreen called on a child window, ignoring..." ascii
+    $s18 = "-display parameter must be followed by display name" ascii
+    $s19 = "glutGetModifiers() called outside an input callback" ascii
+    $s20 = "illegal attempt to initialize joystick device again" ascii
+    $s21 = "OpenGL GLX extension not supported by display '%s'" ascii
+    $s22 = "WARNING - Display string token not recognized:  %s" ascii
+    $s23 = "Menu manipulation not allowed while menus in use." ascii
+    $n0 = "Fatal error in program.  NULL display callback not permitted in GLUT 3.0+ or freeglut 2.0.1+" ascii
+    $n1 = "freeglut select() error: %d" ascii
+    $n2 = "GLUT_DIALS_SERIAL" ascii
+    $n3 = "freeglut menu" ascii
+    $n4 = "FREEGLUT_NO_XF86VM" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_freeimage {
   meta:
     name = "freeimage"
@@ -10157,30 +10721,30 @@ rule kb_freeimage {
     id = "kb:freeimage"
     cpe = "freeimage_project:freeimage"
   strings:
-    $s0 = "Warning: parsing error. Image may be incomplete or contain invalid data !" ascii
-    $s1 = "FREE_IMAGE_TYPE: Unable to convert from type %d to type %d." ascii
-    $s2 = "Warning: %d additional alpha channel(s) ignored" ascii
-    $s3 = "Only 1-bit depth bitmaps can be saved as WBMP" ascii
-    $s4 = "Date and time of original data generation" ascii
-    $s5 = "Error encountered while opening TIFF file" ascii
-    $s6 = "Read error: invalid or corrupted PNG file" ascii
-    $s7 = "Date and time of digital data generation" ascii
-    $s8 = "EOF reading Logical Screen Descriptor" ascii
-    $s9 = "Only 1, 4, or 8 bpp images supported" ascii
-    $s10 = "Program action (high-speed program)" ascii
-    $s11 = "Image input equipment manufacturer" ascii
-    $s12 = "CameraSettings:ImageStabilization" ascii
-    $s13 = "Improperly formed hex color value" ascii
-    $s14 = "CameraSettings:CanonExposureMode" ascii
-    $s15 = "Only color visuals are supported" ascii
-    $s16 = "Intergraph TransformationMatrix" ascii
-    $s17 = "Invalid data count for tag '%s'" ascii
-    $s18 = "Program creative (slow program)" ascii
-    $s19 = "ShotInfo:AutoExposureBracketing" ascii
-    $s20 = "unable to allocate buffer space" ascii
-    $s21 = "CameraSettings:ContinuousDrive" ascii
-    $s22 = "CameraSettings:DisplayAperture" ascii
-    $s23 = "CameraSettings:FocusContinuous" ascii
+    $s0 = "Unable to find a line in the file containing the start of C array declaration (\"static char\" or whatever)" ascii
+    $s1 = "Warning: parsing error. Image may be incomplete or contain invalid data !" ascii
+    $s2 = "FREE_IMAGE_TYPE: Unable to convert from type %d to type %d." ascii
+    $s3 = "Warning: %d additional alpha channel(s) ignored" ascii
+    $s4 = "Only 1-bit depth bitmaps can be saved as WBMP" ascii
+    $s5 = "Date and time of original data generation" ascii
+    $s6 = "Error encountered while opening TIFF file" ascii
+    $s7 = "Read error: invalid or corrupted PNG file" ascii
+    $s8 = "Date and time of digital data generation" ascii
+    $s9 = "EOF reading Logical Screen Descriptor" ascii
+    $s10 = "Only 1, 4, or 8 bpp images supported" ascii
+    $s11 = "Program action (high-speed program)" ascii
+    $s12 = "Image input equipment manufacturer" ascii
+    $s13 = "CameraSettings:ImageStabilization" ascii
+    $s14 = "Improperly formed hex color value" ascii
+    $s15 = "CameraSettings:CanonExposureMode" ascii
+    $s16 = "Only color visuals are supported" ascii
+    $s17 = "Intergraph TransformationMatrix" ascii
+    $s18 = "Invalid data count for tag '%s'" ascii
+    $s19 = "Program creative (slow program)" ascii
+    $s20 = "ShotInfo:AutoExposureBracketing" ascii
+    $s21 = "unable to allocate buffer space" ascii
+    $s22 = "CameraSettings:ContinuousDrive" ascii
+    $s23 = "CameraSettings:DisplayAperture" ascii
     $n0 = "# Made with FreeImage %s" ascii
     $n1 = "image/freeimage-pnm" ascii
     $n2 = "void* FreeImage_Aligned_Malloc(size_t, size_t)" ascii
@@ -10227,7 +10791,7 @@ rule kb_freeipmi {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_freeradius_bin2 {
+rule kb_freeradius_bin3 {
   meta:
     extends = "freeradius"
     generator = "tools/kb_yara_rules.py"
@@ -10307,7 +10871,7 @@ rule kb_freerdp {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_freerdp_bin2 {
+rule kb_freerdp_bin3 {
   meta:
     extends = "freerdp"
     generator = "tools/kb_yara_rules.py"
@@ -10358,24 +10922,24 @@ rule kb_freetds {
     $s3 = "Conversion between %1! and %2! datatypes is not supported." ascii
     $s4 = "The conversion/operation resulted in overflow." ascii
     $s5 = "Unrecognized TDS5_DYN type %x" ascii
-    $s6 = "Unknown protocol version!" ascii
-    $s7 = "column_varint_size = %d" ascii
-    $s8 = "emulate little endian" ascii
-    $s9 = "TDS_AUTH_TOKEN nonce" ascii
-    $s10 = "common library error" ascii
-    $s11 = "cslib user api layer" ascii
-    $s12 = "set programmatically" ascii
-    $s13 = "(from $FREETDSCONF)" ascii
-    $s14 = "TDS7_COMPUTE_RESULT" ascii
-    $s15 = "unrecognized origin" ascii
-    $s16 = "initial block size" ascii
-    $s17 = "intl library error" ascii
-    $s18 = "unrecognized layer" ascii
-    $s19 = "swap broken dates" ascii
-    $s20 = "dump file append" ascii
-    $s21 = "x UCS-2 varchar" ascii
-    $s22 = "TDS5_PARAMFMT2" ascii
-    $s23 = "client charset" ascii
+    $s6 = "Memory allocation failure." ascii
+    $s7 = "Unknown protocol version!" ascii
+    $s8 = "column_varint_size = %d" ascii
+    $s9 = "emulate little endian" ascii
+    $s10 = "TDS_AUTH_TOKEN nonce" ascii
+    $s11 = "common library error" ascii
+    $s12 = "cslib user api layer" ascii
+    $s13 = "set programmatically" ascii
+    $s14 = "(from $FREETDSCONF)" ascii
+    $s15 = "TDS7_COMPUTE_RESULT" ascii
+    $s16 = "unrecognized origin" ascii
+    $s17 = "initial block size" ascii
+    $s18 = "intl library error" ascii
+    $s19 = "unrecognized error" ascii
+    $s20 = "unrecognized layer" ascii
+    $s21 = "swap broken dates" ascii
+    $s22 = "dump file append" ascii
+    $s23 = "x UCS-2 varchar" ascii
     $n0 = "/etc/freetds/freetds.conf" ascii
     $n1 = "/etc/freetds/locales.conf" ascii
     $n2 = "(.freetds.conf)" ascii
@@ -10387,7 +10951,7 @@ rule kb_freetds {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_freetype_bin2 {
+rule kb_freetype_bin3 {
   meta:
     extends = "freetype"
     generator = "tools/kb_yara_rules.py"
@@ -10448,14 +11012,14 @@ rule kb_fribidi {
     $s13 = "    * _o  PDF" ascii
     $s14 = "    * _r  RLE" ascii
     $s15 = "CapRTL (Test)" ascii
-    $s16 = "Copyright (C) 2001, 2002, 2004, 2005  Behdad Esfahbod" ascii
-    $s17 = "the terms of the GNU Lesser General Public License." ascii
-    $s18 = "Written by Behdad Esfahbod and Dov Grobgeld." ascii
-    $s19 = "Copyright (C) 2004  Sharif FarsiWeb, Inc." ascii
-    $s20 = "Character set not available" ascii
-    $s21 = "CP1255 (MS Hebrew/Yiddish)" ascii
-    $s22 = "CP1256 (MS Arabic)" ascii
-    $s23 = "ISO8859-6 (Arabic)" ascii
+    $s16 = "For more information about these matters, see the file named COPYING." ascii
+    $s17 = "Copyright (C) 2001, 2002, 2004, 2005  Behdad Esfahbod" ascii
+    $s18 = "the terms of the GNU Lesser General Public License." ascii
+    $s19 = "Written by Behdad Esfahbod and Dov Grobgeld." ascii
+    $s20 = "Copyright (C) 2004  Sharif FarsiWeb, Inc." ascii
+    $s21 = "Character set not available" ascii
+    $s22 = "CP1255 (MS Hebrew/Yiddish)" ascii
+    $s23 = "CP1256 (MS Arabic)" ascii
     $n0 = "GNU FriBidi comes with NO WARRANTY, to the extent permitted by law." ascii
     $n1 = "You may redistribute copies of GNU FriBidi under" ascii
     $v0 = "(GNU FriBidi) " ascii
@@ -10498,46 +11062,85 @@ rule kb_frr {
     12 of ($s*) and #v0 >= 0
 }
 
+rule kb_fuse {
+  meta:
+    extends = "libfuse"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "    -o default_permissions enable permission checking by kernel" ascii
+    $s1 = "    -o large_read          issue large read requests (2.4 only)" ascii
+    $s2 = "    -o nonempty            allow mounts over non-empty file/dir" ascii
+    $s3 = "    -o max_read=N          set maximum size of read requests" ascii
+    $s4 = "    -o allow_other         allow access to other users" ascii
+    $s5 = "    -o allow_root          allow access to root" ascii
+    $s6 = "    -o fsname=NAME         set filesystem name" ascii
+    $s7 = "size >= sizeof(cmd)" ascii
+    $s8 = "%s: if you are sure this is safe, use the 'nonempty' mount option" ascii
+    $s9 = "    -o subtype=NAME        set filesystem type" ascii
+    $s10 = "%s: failed to open mountpoint for reading: %s" ascii
+    $s11 = "libulockmgr: failed to allocate memory" ascii
+    $s12 = "%s: mountpoint is not empty" ascii
+    $s13 = "libulockmgr: sendmsg short" ascii
+    $s14 = "exec ulockmgr_server %i" ascii
+    $s15 = "libulockmgr: recv short" ascii
+    $s16 = "libulockmgr: send short" ascii
+    $s17 = "libulockmgr: socketpair" ascii
+    $s18 = "libulockmgr: sendmsg" ascii
+    $s19 = "libulockmgr: recv" ascii
+    $s20 = "libulockmgr: send" ascii
+    $s21 = "Module options:" ascii
+    $s22 = "-osync_read" ascii
+    $s23 = "    -o max_background=N    set number of maximum background requests" ascii
+    $n0 = "fuse: failed to exec fusermount" ascii
+    $n1 = "fuse: failed to allocate cmd" ascii
+    $n2 = "fuse: %s did not register any modules" ascii
+    $n3 = "    -o [no_]splice_move    move data while splicing to the fuse device" ascii
+    $n4 = "    -o [no_]splice_read    use splice to read from the fuse device" ascii
+    $n5 = "    -o [no_]splice_write   use splice to write to the fuse device" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_fuse3 {
   meta:
     extends = "libfuse"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "    -o [no]auto_cache      enable caching based on modification times (off)" ascii
-    $s1 = "    -o from_code=CHARSET   original encoding of file names (default: UTF-8)" ascii
-    $s2 = "    -o modules=M1[:M2...]  names of modules to push onto filesystem stack" ascii
-    $s3 = "    -o max_idle_threads    the maximum number of idle worker threads" ascii
-    $s4 = "    -o remember=T          remember cached inodes for T seconds (0s)" ascii
-    $s5 = "    -o auto_unmount        auto unmount on process termination" ascii
-    $s6 = "    -o noforget            never forget cached inodes" ascii
-    $s7 = "                           (may improve performance)" ascii
-    $s8 = "    -o allow_other         allow access by all users" ascii
-    $s9 = "    prepend this directory to all paths (mandatory)" ascii
-    $s10 = "cuse: device not found, try 'modprobe cuse' first" ascii
-    $s11 = "                           allowed (default: 10)" ascii
-    $s12 = "    -o allow_root          allow access by root" ascii
-    $s13 = "fuse: empty argv passed to fuse_session_new()." ascii
-    $s14 = "fuse: trying to continue without -o clone_fd." ascii
-    $s15 = "    transform absolute symlinks to relative" ascii
-    $s16 = "fuse: retrieve reply: buffer size too small" ascii
-    $s17 = "cuse: warning: buffer size too small: %zu" ascii
-    $s18 = "fuse: symbol <%s> not found in module: %s" ascii
-    $s19 = "fuse-iconv: cannot convert from %s to %s" ascii
-    $s20 = "fuse: failed to access mountpoint %s: %s" ascii
-    $s21 = "node->treelock != TREELOCK_WAIT_OFFSET" ascii
-    $s22 = "!(bufv.buf[0].flags & FUSE_BUF_IS_FD)" ascii
-    $s23 = "fuse-subdir: memory allocation failed" ascii
+    $s0 = "    -o max_idle_threads    the maximum number of idle worker threads" ascii
+    $s1 = "                           (may improve performance)" ascii
+    $s2 = "    -o allow_other         allow access by all users" ascii
+    $s3 = "                           allowed (default: 10)" ascii
+    $s4 = "    -o allow_root          allow access by root" ascii
+    $s5 = "fuse: failed to allocate module name" ascii
+    $s6 = "fuse: failed to clone device fd: %s" ascii
+    $s7 = "assertion error: signal value <= 0" ascii
+    $s8 = "fuse: failed to allocate module so" ascii
+    $s9 = "usage: %s [options] <mountpoint>" ascii
+    $s10 = "fuse: failed to allocate module" ascii
+    $s11 = "error: no mountpoint specified" ascii
+    $s12 = "fuse: unknown option(s): `" ascii
+    $s13 = "FUSE library version %s" ascii
+    $s14 = "Options for %s module:" ascii
+    $s15 = "congestion_threshold=" ascii
+    $s16 = "/usr/bin/fusermount3" ascii
+    $s17 = "res == tmpbuf.size" ascii
+    $s18 = "readdirplus=auto" ascii
+    $s19 = "max_background=" ascii
+    $s20 = "readdirplus=yes" ascii
+    $s21 = "max_readahead=" ascii
+    $s22 = "readdirplus=no" ascii
+    $s23 = "-oallow_other" ascii
     $n0 = "fuse: error: init() and fuse_session_new() requested different maximum read size (%u vs %u)" ascii
     $n1 = "    -o clone_fd            use separate fuse device fd for each thread" ascii
     $n2 = "fuse: warning: argv[0] looks like an option, but will be ignored" ascii
-    $n3 = "fuse: internal error: failed to read back from pipe: %s" ascii
-    $n4 = "fuse-subdir: exactly one next filesystem required" ascii
-    $n5 = "fuse-iconv: exactly one next filesystem required" ascii
+    $n3 = "fuse: empty argv passed to fuse_session_new()." ascii
+    $n4 = "fuse: trying to continue without -o clone_fd." ascii
+    $n5 = "fuse: symbol <%s> not found in module: %s" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_fuse3_bin2 {
+rule kb_fuse3_bin3 {
   meta:
     extends = "libfuse"
     generator = "tools/kb_yara_rules.py"
@@ -10570,8 +11173,7 @@ rule kb_fuse3_bin2 {
     $n1 = "mount.fuse." ascii
     $n2 = "%s: unable to open fuse lock file: %s" ascii
     $n3 = "/etc/fuse.conf" ascii
-    $n4 = "_FUSE_COMMFD" ascii
-    $n5 = "%s: fuse device not found, try 'modprobe fuse' first" ascii
+    $n4 = "%s: fuse device not found, try 'modprobe fuse' first" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -10778,30 +11380,30 @@ rule kb_gcc {
     extends = "gcc"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "(((((((kHighMemEnd) >> kDefaultShadowScale) + (kDefaultShadowOffset32)) + 1) % GetMmapGranularity()))) == ((0))" ascii
-    $s1 = "Whether to remove the sanitizer from DYLD_INSERT_LIBRARIES to avoid passing it to children. Default is true." ascii
-    $s2 = "Number of places reduced from %ld to %ld because some places didn't contain any usable logical CPUs" ascii
-    $s3 = "Can't dispatch OpenACC Profiling Interface events for the current call, construct, or directive" ascii
-    $s4 = "ReserveShadowMemoryRange failed while trying to map 0x%zx bytes. Perhaps you're using ulimit -v" ascii
-    $s5 = "libgcov profiling error:%s:overwriting an existing profile data with a different timestamp" ascii
-    $s6 = "res != acc_device_default && res != acc_device_not_host && res != acc_device_current" ascii
-    $s7 = "Supported Printf formats: %([0-9]*)?(z|ll)?{d,u,x,X}; %p; %[-]([0-9]*)?(\\.\\*)?s; %c" ascii
-    $s8 = "__lsan_unregister_root_region(): region at %p of size %llu has not been registered." ascii
-    $s9 = "ERROR: AddressSanitizer: allocator is out of memory trying to allocate 0x%zx bytes" ascii
-    $s10 = "OMP_TARGET_OFFLOAD is set to MANDATORY, but device cannot be used for offloading" ascii
-    $s11 = "static uint32_t GTM::gtm_thread::begin_transaction(uint32_t, const gtm_jmpbuf*)" ascii
-    $s12 = "If set, converage information will be symbolized by sancov tool after dumping." ascii
-    $s13 = "resumingTransactionId in _ITM_addUserCommitAction must be _ITM_noTransactionId" ascii
-    $s14 = "control flow integrity check for type %0 failed during %1 (vtable address %2)" ascii
-    $s15 = "couldn't find matching task_reduction or reduction with task modifier for %p" ascii
-    $s16 = "d != acc_device_none && d != acc_device_default && d != acc_device_not_host" ascii
-    $s17 = "refusing to free device memory space at %p that is still mapped at [%p,+%d]" ascii
-    $s18 = "refusing to unmap block [%p,+%d] that has not been mapped by 'acc_map_data'" ascii
-    $s19 = "((0 && \"libclang_rt.ubsan was built without __int128 support\")) != (0)" ascii
-    $s20 = "WARNING: unexpected floating-point arg size in printf interceptor: %d" ascii
-    $s21 = "void GTM::gtm_thread::revert_cpp_exceptions(GTM::gtm_transaction_cp*)" ascii
-    $s22 = "ERROR: %s: allocator is out of memory trying to allocate 0x%zx bytes" ascii
-    $s23 = "Refusing request to set CUDA stream associated with \"acc_async_sync\"" ascii
+    $s0 = "Check position of ASan runtime in library list (needs to be disabled when other library has to be preloaded system-wide)" ascii
+    $s1 = "If set, prints thread creation stacks for the threads involved in the report and their ancestors up to the main thread." ascii
+    $s2 = "If non-zero, malloc/new calls larger than this size will return nullptr (or crash if allocator_may_return_null=false)." ascii
+    $s3 = "If you suspect a false positive see also: https://github.com/google/sanitizers/wiki/AddressSanitizerContainerOverflow." ascii
+    $s4 = "Limit the amount of mmap-ed memory (excluding shadow) in Mb; not a user-facing flag, used mosly for testing the tools" ascii
+    $s5 = "implicit conversion from type %0 of value %1 (%2-bit, %3signed) to type %4 changed the value to %5 (%6-bit, %7signed)" ascii
+    $s6 = "Large shadow regions are zero-filled using mmap(NORESERVE) instead of memset(). This is the threshold size in bytes." ascii
+    $s7 = "WARNING: ASan doesn't fully support makecontext/swapcontext functions and may produce false positives in some cases!" ascii
+    $s8 = "Mention name of executable when reporting error and append executable name to logs (as in \"log_path.exe_name.pid\")." ascii
+    $s9 = "If set, use the online symbolizer from common sanitizer runtime to turn virtual addresses to file/line locations." ascii
+    $s10 = "Write logs to \"log_path.pid\". The special values are \"stdout\" and \"stderr\". If unspecified, defaults to \"stderr\"." ascii
+    $s11 = "Aggregate two objects into one leak if this many stack frames match. If zero, the entire stack trace must match." ascii
+    $s12 = "HINT: this may be a false positive if your program uses some custom stack unwind mechanism, swapcontext or vfork" ascii
+    $s13 = "(((((((kHighMemEnd) >> kDefaultShadowScale) + (kDefaultShadowOffset32)) + 1) % GetMmapGranularity()))) == ((0))" ascii
+    $s14 = "ERROR: AddressSanitizer: attempting to call __sanitizer_get_allocated_size() for pointer which is not owned: %p" ascii
+    $s15 = "WARNING: strndup* interceptors are enabled even though replace_str=0. Use intercept_strndup=0 to disable them." ascii
+    $s16 = "WARNING: strchr* interceptors are enabled even though replace_str=0. Use intercept_strchr=0 to disable them." ascii
+    $s17 = "Whether to remove the sanitizer from DYLD_INSERT_LIBRARIES to avoid passing it to children. Default is true." ascii
+    $s18 = "ERROR: %s: reallocarray parameters overflow: count * size (%zd * %zd) cannot be represented in type size_t" ascii
+    $s19 = "FATAL: %s: reallocarray parameters overflow: count * size (%zd * %zd) cannot be represented in type size_t" ascii
+    $s20 = "Deprecated. True has no effect, use handle_sigbus=1. If false, handle_*=1 will be upgraded to handle_*=2." ascii
+    $s21 = "Shadow memory range interleaves with an existing memory mapping. ASan cannot proceed correctly. ABORTING." ascii
+    $s22 = "ERROR: AddressSanitizer: invalid allocation alignment: %zd, alignment must be a power of two (thread %s)" ascii
+    $s23 = "negation of %0 cannot be represented in type %1; cast to an unsigned type to negate this value to itself" ascii
   condition:
     12 of ($s*)
 }
@@ -10811,24 +11413,35 @@ rule kb_gcc_3_3 {
     extends = "gcc"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "attempt to create locale from unknown name" ascii
-    $s1 = "attempt to create string with null pointer" ascii
-    $s2 = "basic_ios::clear(iostate) caused exception" ascii
-    $s3 = "attempt to create locale from NULL name" ascii
-    $s4 = "terminate called after throwing a `%s'" ascii
-    $s5 = "ios_base::_M_grow_words failure" ascii
-    $s6 = "0123456789eEabcdfABCDF" ascii
-    $s7 = "basic_string::_M_check" ascii
-    $s8 = "basic_string::reserve" ascii
-    $s9 = "bad locale category" ascii
-    $s10 = "GLIBCPP_FORCE_NEW" ascii
-    $s11 = "no locale facet" ascii
-    $s12 = "Expected ?" ascii
+    $s0 = "Unexpected character in <unqualified-name>." ascii
+    $s1 = "Unexpected end of name in <compound-name>." ascii
+    $s2 = "attempt to create locale from unknown name" ascii
+    $s3 = "attempt to create string with null pointer" ascii
+    $s4 = "basic_ios::clear(iostate) caused exception" ascii
+    $s5 = "Non-pointer or -reference function type." ascii
+    $s6 = "Template parameter number out of bounds." ascii
+    $s7 = "Unexpected character in <compound-name>." ascii
+    $s8 = "Template parameter outside of template." ascii
+    $s9 = "Unexpected end of name in <identifier>." ascii
+    $s10 = "attempt to create locale from NULL name" ascii
+    $s11 = "terminate called after throwing a `%s'" ascii
+    $s12 = "-+xX0123456789abcdef0123456789ABCDEF" ascii
+    $s13 = "Non-alphabetic <builtin-type> code." ascii
+    $s14 = "Substitution number out of range." ascii
+    $s15 = "Unrecognized <builtin-type> code." ascii
+    $s16 = "Unknown code in <operator-name>." ascii
+    $s17 = "Unexpected character in <type>." ascii
+    $s18 = "ios_base::_M_grow_words failure" ascii
+    $s19 = "Missing function return type." ascii
+    $s20 = "Zero length in <source-name>." ascii
+    $s21 = "Unrecognized <special-name>." ascii
+    $s22 = "Unrecognized <substitution>." ascii
+    $s23 = "Missing function parameter." ascii
   condition:
-    6 of ($s*)
+    12 of ($s*)
 }
 
-rule kb_gcc_bin2 {
+rule kb_gcc_bin3 {
   meta:
     extends = "gcc"
     generator = "tools/kb_yara_rules.py"
@@ -10881,15 +11494,15 @@ rule kb_gcr {
     $s12 = "couldn't get session info when authenticating key: %s" ascii
     $s13 = "gck_attributes_add_string() is no no longer supported" ascii
     $s14 = "gck_attributes_set_string() is no no longer supported" ascii
-    $s15 = "memory does not belong to secure memory pool: 0x%08lx" ascii
-    $s16 = "gck_attributes_add_empty() is no no longer supported" ascii
-    $s17 = "gck_attributes_add_ulong() is no no longer supported" ascii
-    $s18 = "gck_attributes_set_ulong() is no no longer supported" ascii
-    $s19 = "couldn't get token info when authenticating key: %s" ascii
-    $s20 = "gck_attributes_add_data() is no no longer supported" ascii
-    $s21 = "gck_attributes_add_date() is no no longer supported" ascii
-    $s22 = "gck_attributes_new_full() is no no longer supported" ascii
-    $s23 = "gck_attributes_set_date() is no no longer supported" ascii
+    $s15 = "gck_attributes_add_empty() is no no longer supported" ascii
+    $s16 = "gck_attributes_add_ulong() is no no longer supported" ascii
+    $s17 = "gck_attributes_set_ulong() is no no longer supported" ascii
+    $s18 = "couldn't get token info when authenticating key: %s" ascii
+    $s19 = "gck_attributes_add_data() is no no longer supported" ascii
+    $s20 = "gck_attributes_add_date() is no no longer supported" ascii
+    $s21 = "gck_attributes_new_full() is no no longer supported" ascii
+    $s22 = "gck_attributes_set_date() is no no longer supported" ascii
+    $s23 = "this enumerator is already running a next operation" ascii
   condition:
     12 of ($s*)
 }
@@ -11128,7 +11741,7 @@ rule kb_gdm {
     12 of ($s*)
 }
 
-rule kb_gdm_bin2 {
+rule kb_gdm_bin3 {
   meta:
     extends = "gdm"
     generator = "tools/kb_yara_rules.py"
@@ -11439,7 +12052,7 @@ rule kb_getdns {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_gettext_bin2 {
+rule kb_gettext_bin3 {
   meta:
     extends = "gettext"
     generator = "tools/kb_yara_rules.py"
@@ -11576,7 +12189,7 @@ rule kb_giflib {
     8 of ($s*)
 }
 
-rule kb_giflib_bin2 {
+rule kb_giflib_bin3 {
   meta:
     extends = "giflib"
     generator = "tools/kb_yara_rules.py"
@@ -11627,22 +12240,22 @@ rule kb_gimp {
     $s5 = "unexpected temp proc return message received (should not happen)" ascii
     $s6 = "unexpected temp proc return message received (should not happen" ascii
     $s7 = "Modification time of the image file in seconds since the Epoch" ascii
-    $s8 = "because it uses an obsolete version of the plug-in protocol." ascii
-    $s9 = "unexpected proc install message received (should not happen)" ascii
-    $s10 = "unexpected temp proc run message received (should not happen" ascii
-    $s11 = "Seed random number generator with a generated random number" ascii
-    $s12 = "thumb_basedir == NULL || g_path_is_absolute (thumb_basedir)" ascii
-    $s13 = "unexpected proc return message received (should not happen)" ascii
-    $s14 = "You are about to save a channel (saved selection) as %s." ascii
-    $s15 = "unexpected has init message received (should not happen)" ascii
-    $s16 = "unexpected proc run message received (should not happen)" ascii
-    $s17 = "The export conversion won't modify your original image." ascii
-    $s18 = "    <menuitem action=\"color-button-use-background\" />" ascii
-    $s19 = "    <menuitem action=\"color-button-use-foreground\" />" ascii
-    $s20 = "State of the image associated to the thumbnail object" ascii
-    $s21 = "gse->menu_show_percent || (unit != GIMP_UNIT_PERCENT)" ascii
-    $s22 = "unexpected tile message received (should not happen)" ascii
-    $s23 = "! g_type_is_a (page_type, GIMP_TYPE_COLOR_NOTEBOOK)" ascii
+    $s8 = "%s: unit-menu-format contains unknown format sequence '%%%c'" ascii
+    $s9 = "because it uses an obsolete version of the plug-in protocol." ascii
+    $s10 = "unexpected proc install message received (should not happen)" ascii
+    $s11 = "unexpected temp proc run message received (should not happen" ascii
+    $s12 = "Seed random number generator with a generated random number" ascii
+    $s13 = "thumb_basedir == NULL || g_path_is_absolute (thumb_basedir)" ascii
+    $s14 = "unexpected proc return message received (should not happen)" ascii
+    $s15 = "You are about to save a channel (saved selection) as %s." ascii
+    $s16 = "unexpected has init message received (should not happen)" ascii
+    $s17 = "unexpected proc run message received (should not happen)" ascii
+    $s18 = "The export conversion won't modify your original image." ascii
+    $s19 = "    <menuitem action=\"color-button-use-background\" />" ascii
+    $s20 = "    <menuitem action=\"color-button-use-foreground\" />" ascii
+    $s21 = "State of the image associated to the thumbnail object" ascii
+    $s22 = "gse->menu_show_percent || (unit != GIMP_UNIT_PERCENT)" ascii
+    $s23 = "unexpected tile message received (should not happen)" ascii
     $n0 = "((unit >= GIMP_UNIT_PIXEL) && (unit < gimp_unit_get_number_of_units ())) || (unit == GIMP_UNIT_PERCENT)" ascii
     $n1 = "state >= GIMP_MODULE_STATE_ERROR && state <= GIMP_MODULE_STATE_NOT_LOADED" ascii
     $n2 = "%s: you must call gimp_widgets_init() before using the help system" ascii
@@ -11808,36 +12421,36 @@ rule kb_glib {
     generator = "tools/kb_yara_rules.py"
     version = "<!\\-\\-\\ GDBus\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
   strings:
-    $s0 = "node->is_instantiatable && NODE_IS_IFACE (iface) && ((info && !plugin) || (!info && plugin))" ascii
-    $s1 = "Interface '%s' for '%s' was previously registered statically or for a parent type." ascii
-    $s2 = "g_value_type_compatible (G_TYPE_FROM_INSTANCE (instance), G_VALUE_TYPE (value))" ascii
-    $s3 = "immediate || real->max_threads != 0 || g_async_queue_length (real->queue) == 0" ascii
-    $s4 = "g_value_type_compatible (G_VALUE_TYPE (src_value), G_VALUE_TYPE (dest_value))" ascii
-    $s5 = "iface->data && entry && entry->vtable == NULL && iholder && iholder->info" ascii
-    $s6 = "g_value_type_compatible (G_OBJECT_TYPE (v_object), G_VALUE_TYPE (value))" ascii
-    $s7 = "cannot retrieve default vtable for invalid or non-interface type '%s'" ascii
-    $s8 = "relation->count == 0 && relation->hashed_tuple_tables[field] == NULL" ascii
-    $s9 = "cannot add private field to invalid (non-instantiatable) type '%s'" ascii
-    $s10 = "Two different plugins tried to register interface '%s' for '%s'." ascii
-    $s11 = "G_TYPE_IS_INSTANTIATABLE (itype) || G_TYPE_IS_INTERFACE (itype)" ascii
-    $s12 = "attempt to override closure->marshal (%p) with new marshal (%p)" ascii
-    $s13 = "Fatal error - Could not reload previously loaded plugin '%s'" ascii
-    $s14 = "G_TYPE_IS_PARAM (param_type) && param_type != G_TYPE_PARAM" ascii
-    $s15 = "ftype <= G_TYPE_FUNDAMENTAL_MAX && !(ftype & TYPE_ID_MASK)" ascii
-    $s16 = "A group named \"%s\" is already part of this GOptionContext" ascii
-    $s17 = "G_TYPE_IS_CLASSED (itype) || G_TYPE_IS_INTERFACE (itype)" ascii
-    $s18 = "attempt to retrieve private data for invalid type '%s'" ascii
-    $s19 = "(default_value & flags_class->mask) == default_value" ascii
-    $s20 = "g_enum_get_value (enum_class, default_value) != NULL" ascii
-    $s21 = "((GKeyFileGroup *) group_node->data)->name == NULL" ascii
-    $s22 = "g_type_parent (interface_type) == G_TYPE_INTERFACE" ascii
-    $s23 = "Key file contains escape character at end of line" ascii
+    $s0 = "g_main_loop_run(): called recursively from within a source's check() or prepare() member, iteration not possible." ascii
+    $s1 = "Document ended unexpectedly after the equals sign following an attribute name; no attribute value" ascii
+    $s2 = "g_main_context_prepare() called recursively from within a source's check() or prepare() member." ascii
+    $s3 = "g_main_context_check() called recursively from within a source's check() or prepare() member." ascii
+    $s4 = "node->is_instantiatable && NODE_IS_IFACE (iface) && ((info && !plugin) || (!info && plugin))" ascii
+    $s5 = "outbuf + outbytes_left == channel->encoded_read_buf->str + channel->encoded_read_buf->len" ascii
+    $s6 = "!channel->do_encode || !channel->encoded_read_buf || channel->encoded_read_buf->len == 0" ascii
+    $s7 = "Document ended unexpectedly, expected to see a close angle bracket ending the tag <%s/>" ascii
+    $s8 = "Interface '%s' for '%s' was previously registered statically or for a parent type." ascii
+    $s9 = "g_value_type_compatible (G_TYPE_FROM_INSTANCE (instance), G_VALUE_TYPE (value))" ascii
+    $s10 = "immediate || real->max_threads != 0 || g_async_queue_length (real->queue) == 0" ascii
+    $s11 = "g_value_type_compatible (G_VALUE_TYPE (src_value), G_VALUE_TYPE (dest_value))" ascii
+    $s12 = "Illegal sequence due to partial character at the end of a previous write." ascii
+    $s13 = "iface->data && entry && entry->vtable == NULL && iholder && iholder->info" ascii
+    $s14 = "g_value_type_compatible (G_OBJECT_TYPE (v_object), G_VALUE_TYPE (value))" ascii
+    $s15 = "inbuf + inbytes_left == channel->read_buf->str + channel->read_buf->len" ascii
+    $s16 = "(status != G_IO_STATUS_NORMAL) || (channel->encoded_read_buf->len > 0)" ascii
+    $s17 = "Document ended unexpectedly inside a comment or processing instruction" ascii
+    $s18 = "GError set over the top of a previous GError or uninitialized memory." ascii
+    $s19 = "Need to have NULL encoding to set the buffering state of the channel." ascii
+    $s20 = "cannot retrieve default vtable for invalid or non-interface type '%s'" ascii
+    $s21 = "relation->count == 0 && relation->hashed_tuple_tables[field] == NULL" ascii
+    $s22 = "Unmatched quotation mark in command line or other shell-quoted text" ascii
+    $s23 = "cannot add private field to invalid (non-instantiatable) type '%s'" ascii
     $n0 = "GLib version too new (major mismatch)" ascii
     $n1 = "GLib version too new (micro mismatch)" ascii
     $n2 = "GLib version too old (major mismatch)" ascii
     $n3 = "GLib version too old (micro mismatch)" ascii
-    $n4 = "Trying to proxy over non-TCP connection, this is most likely a bug in GLib IO library." ascii
-    $n5 = "The SOCKSv5 proxy requires an authentication method that is not supported by GLib." ascii
+    $n4 = "GLib: Cannot convert message: %s" ascii
+    $n5 = "Trying to proxy over non-TCP connection, this is most likely a bug in GLib IO library." ascii
     $v0 = "<!-- GDBus " ascii
   condition:
     6 of ($s*) and any of ($n*) and #v0 >= 0
@@ -11851,35 +12464,40 @@ rule kb_glibc {
   strings:
     $s0 = "pc_to_index (pc - 1, offset, scale, prof_uint) < n && pc_to_index (pc, offset, scale, prof_uint) >= n" ascii
     $s1 = "  --verify              verify that given object really is a dynamically linked" ascii
-    $s2 = "  --inhibit-rpath LIST  ignore RUNPATH and RPATH information in object names" ascii
-    $s3 = "  --library-path PATH   use given PATH instead of content of the environment" ascii
-    $s4 = "a filename can be specified using the LD_DEBUG_OUTPUT environment variable." ascii
-    $s5 = "  --list                list all dependencies and how they are resolved" ascii
-    $s6 = "To direct the debugging output into a file instead of standard output" ascii
-    $s7 = "req->running == yes || req->running == queued || req->running == done" ascii
-    $s8 = "Error in accessing NIS+ cold start file.  Is NIS+ installed?" ascii
-    $s9 = "libgcc_s.so.1 must be installed for pthread_cancel to work" ascii
-    $s10 = "NIS client/server version mismatch - can't supply service" ascii
-    $s11 = "[04;34m         total calls   total memory   failed calls" ascii
-    $s12 = "Valid options for the LD_DEBUG environment variable are:" ascii
-    $s13 = "last <= (char *) result + size * sizeof (char *) + total" ascii
-    $s14 = "warning: debug option `%s' unknown; try LD_DEBUG=help" ascii
-    $s15 = "LOCAL entry for UID %d in directory %s not unique" ascii
-    $s16 = "Passed object is not the same object on server" ascii
-    $s17 = "(th->th_ta_p)->ta_sizeof_td_thr_events_t != 0" ascii
-    $s18 = "Can't bind to server which serves this domain" ascii
-    $s19 = "req->running == yes || req->running == queued" ascii
-    $s20 = "NIS+ service is unavailable or not installed" ascii
-    $s21 = "NIS+: failed to register callback dispatcher" ascii
-    $s22 = "cache_set: could not allocate new rpc_buffer" ascii
-    $s23 = "memory clobbered past end of allocated block" ascii
-    $n0 = "nscd_initgroups.c" ascii
+    $s2 = "cannot load auxiliary `%s' because of empty dynamic string token substitution" ascii
+    $s3 = "  --inhibit-rpath LIST  ignore RUNPATH and RPATH information in object names" ascii
+    $s4 = "  --library-path PATH   use given PATH instead of content of the environment" ascii
+    $s5 = "a filename can be specified using the LD_DEBUG_OUTPUT environment variable." ascii
+    $s6 = "%s: Symbol `%s' has different size in shared object, consider re-linking" ascii
+    $s7 = "  --list                list all dependencies and how they are resolved" ascii
+    $s8 = "To direct the debugging output into a file instead of standard output" ascii
+    $s9 = "req->running == yes || req->running == queued || req->running == done" ascii
+    $s10 = "ifa_data_ptr <= (char *) &ifas[newlink + newaddr] + ifa_data_size" ascii
+    $s11 = "This is free software; see the source for copying conditions." ascii
+    $s12 = "%s: Symbol `%s' causes overflow in R_X86_64_PC32 relocation" ascii
+    $s13 = "C/o Keld Simonsen, Skt. Jorgens Alle 8, DK-1615 Kobenhavn V" ascii
+    $s14 = "cannot apply additional memory protection after relocation" ascii
+    $s15 = "libgcc_s.so.1 must be installed for pthread_cancel to work" ascii
+    $s16 = "%s: Symbol `%s' causes overflow in R_X86_64_32 relocation" ascii
+    $s17 = "[04;34m         total calls   total memory   failed calls" ascii
+    $s18 = "Valid options for the LD_DEBUG environment variable are:" ascii
+    $s19 = "cannot enable executable stack as shared object requires" ascii
+    $s20 = "last <= (char *) result + size * sizeof (char *) + total" ascii
+    $s21 = "((uintptr_t) indirect) % __alignof__ (indirect[0]) == 0" ascii
+    $s22 = "cannot allocate TLS data structures for initial thread" ascii
+    $s23 = "((uintptr_t) weights) % __alignof__ (weights[0]) == 0" ascii
+    $n0 = "glibc-ld.so.cache1.1" ascii
+    $n1 = "nscd_initgroups.c" ascii
+    $n2 = "nscd_getgr_r.c" ascii
+    $n3 = "GLIBC_PRIVATE" ascii
+    $n4 = "nscd_helper.c" ascii
+    $n5 = "Fatal error: glibc detected an invalid stdio handle" ascii
     $v0 = "NPTL " ascii
   condition:
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_glibc_bin2 {
+rule kb_glibc_bin3 {
   meta:
     extends = "glibc"
     generator = "tools/kb_yara_rules.py"
@@ -11918,6 +12536,215 @@ rule kb_glibc_bin2 {
     $v0 = "(Debian GLIBC " ascii
   condition:
     6 of ($s*) and any of ($n*) and #v0 >= 0
+}
+
+rule kb_glibmm2_4 {
+  meta:
+    name = "glibmm2.4"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:glibmm2.4"
+  strings:
+    $s0 = "static void Glib::Markup::ParserCallbacks::passthrough(GMarkupParseContext*, const char*, gsize, void*, GError**)" ascii
+    $s1 = "static void Glib::Markup::ParserCallbacks::end_element(GMarkupParseContext*, const char*, void*, GError**)" ascii
+    $s2 = "static void Glib::Markup::ParserCallbacks::text(GMarkupParseContext*, const char*, gsize, void*, GError**)" ascii
+    $s3 = "virtual Glib::RefPtr<Glib::Source> Glib::IOChannel::create_watch_vfunc(Glib::IOCondition)" ascii
+    $s4 = "static void Glib::Markup::ParserCallbacks::error(GMarkupParseContext*, GError*, void*)" ascii
+    $s5 = "virtual Glib::IOStatus Glib::StreamIOChannel::write_vfunc(const char*, gsize, gsize&)" ascii
+    $s6 = "Glib::Date::format_string(): maximum size of strftime buffer exceeded, giving up" ascii
+    $s7 = "virtual Glib::IOStatus Glib::IOChannel::write_vfunc(const char*, gsize, gsize&)" ascii
+    $s8 = "virtual Glib::IOStatus Glib::StreamIOChannel::read_vfunc(char*, gsize, gsize&)" ascii
+    $s9 = "Glib::ConstructParams::ConstructParams(const Glib::Class&, const char*, ...)" ascii
+    $s10 = "virtual Glib::IOStatus Glib::IOChannel::seek_vfunc(gint64, Glib::SeekType)" ascii
+    $s11 = "Glib::ObjectBase::set_manage(): only Gtk::Object instances can be managed" ascii
+    $s12 = "virtual Glib::IOStatus Glib::IOChannel::read_vfunc(char*, gsize, gsize&)" ascii
+    $s13 = "static void Glib::Markup::ParseContext::destroy_notify_callback(void*)" ascii
+    $s14 = "virtual Glib::IOStatus Glib::IOChannel::set_flags_vfunc(Glib::IOFlags)" ascii
+    $s15 = "  unknown error domain '%s': throwing generic Glib::Error exception" ascii
+    $s16 = "G_PARAM_SPEC_VALUE_TYPE(param_spec_) == G_VALUE_TYPE(value_.gobj())" ascii
+    $s17 = "Glib::ustring Glib::Date::format_string(const Glib::ustring&) const" ascii
+    $s18 = "static void Glib::Class::custom_class_init_function(void*, void*)" ascii
+    $s19 = "bool Glib::DispatchNotifier::pipe_io_handler(Glib::IOCondition)" ascii
+    $s20 = "bool Glib::PropertyBase::lookup_property(const Glib::ustring&)" ascii
+    $s21 = "file %s: (%s): The type name `%s' has been registered already." ascii
+    $s22 = "unhandled exception (type std::exception) in signal handler:" ascii
+    $s23 = "Glib::StreamIOChannel::create_watch_vfunc() not implemented" ascii
+    $n0 = "callback == &glibmm_dummy_source_callback" ascii
+    $n1 = "glibmm__Glib::quark_cpp_wrapper_deleted_" ascii
+    $n2 = "glibmm__Glib::quark_" ascii
+    $n3 = "{anonymous}::SourceCallbackData* {anonymous}::glibmm_source_get_callback_data(GSource*)" ascii
+    $n4 = "<unnamed>::SourceCallbackData*<unnamed>::glibmm_source_get_callback_data(GSource*)" ascii
+    $n5 = "gboolean {anonymous}::glibmm_iosource_callback(GIOChannel*, GIOCondition, void*)" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_globus_common {
+  meta:
+    name = "globus-common"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:globus-common"
+  strings:
+    $s0 = "Error : flags -help, -usage, -version,and -versions are reserved." ascii
+    $s1 = "Error : id_number 0 is reserved for unflagged arguments." ascii
+    $s2 = "object->type->parent_type == object->parent_object->type" ascii
+    $s3 = "the operation was aborted due to an internal error" ascii
+    $s4 = "GLOBUSTHREAD:pthread_attr_setdetachstate() failed" ascii
+    $s5 = "invalid value passed to thread interface (EINVAL)" ascii
+    $s6 = "GLOBUSTHREAD: pthread_mutexattr_destroy() failed" ascii
+    $s7 = "GLOBUSTHREAD: globus_thread_key_delete() failed" ascii
+    $s8 = "user does not have adequate permission (EPERM)" ascii
+    $s9 = "GLOBUSTHREAD: pthread_mutexattr_init() failed" ascii
+    $s10 = "GLOBUSTHREAD: pthread_mutex_destroy() failed" ascii
+    $s11 = "GLOBUSTHREAD: pthread_mutex_trylock() failed" ascii
+    $s12 = "GLOBUSTHREAD: pthread_mutex_unlock() failed" ascii
+    $s13 = "Can't convert unsupported protocol family." ascii
+    $s14 = "double-dashed option syntax is not allowed" ascii
+    $s15 = "GLOBUSTHREAD: pthread_key_create() failed" ascii
+    $s16 = "GLOBUSTHREAD: pthread_mutex_init() failed" ascii
+    $s17 = "GLOBUSTHREAD: pthread_mutex_lock() failed" ascii
+    $s18 = "a parameter has an invalid value (ERANGE)" ascii
+    $s19 = "quit' | gdb -n -batch -x /dev/stdin) 1>&2" ascii
+    $s20 = "GLOBUSTHREAD: pthread_attr_init() failed" ascii
+    $s21 = "Problem parsing config file %s: line %d" ascii
+    $s22 = "could not find specified thread (ESRCH)" ascii
+    $s23 = "test function 'parms' is a null pointer" ascii
+    $n0 = "globus_i18n library did not load. Set the GLOBUS_EXTENSION_DEBUG env for more info" ascii
+    $n1 = "[globus_l_callback_thread_signal_poll] Couldn't register callback" ascii
+    $n2 = "'range_type' in provided globus_validate_int_parms_t is invalid" ascii
+    $n3 = "globus_i18n library does not have get_string_by_key" ascii
+    $n4 = "GLOBUSTHREAD: globus_thread_setspecific() failed" ascii
+    $n5 = "GLOBUSTHREAD: globus_thread_key_create() failed" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_globus_gss_assist {
+  meta:
+    name = "globus-gss-assist"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:globus-gss-assist"
+  strings:
+    $s0 = "The gridmap file: %s is formatted incorrectly.  No distinguished names could be found." ascii
+    $s1 = "The DN: %s could not be mapped to a valid user in the gridmap file: %s." ascii
+    $s2 = "Error attempting to write %d bytes of export token to file descriptor." ascii
+    $s3 = "A closing quote is missing in the gridmap file, on the line:" ascii
+    $s4 = "Caller provided insufficient buffer space for local identity" ascii
+    $s5 = "environment variable: GRID_SECURITY_CONTEXT_FD not set" ascii
+    $s6 = "Couldn't read token size bytes from file descriptor." ascii
+    $s7 = "Error attempting to write 4 bytes to file descriptor" ascii
+    $s8 = "No DN entry found for user: %s in gridmap file: %s" ascii
+    $s9 = "Couldn't read %d bytes of data for context token." ascii
+    $s10 = "Desired identity length: %d Buffer length: %d" ascii
+    $s11 = "Error sending output token. token status: %d" ascii
+    $s12 = "Couldn't allocate memory for context token." ascii
+    $s13 = "Couldn't open gridmap file: %s for reading." ascii
+    $s14 = "Local identity length: %d Buffer length: %d" ascii
+    $s15 = "The DN: %s does not map to the username: %s" ascii
+    $s16 = "Arguments passed to the function are NULL." ascii
+    $s17 = "The string duplication operation failed." ascii
+    $s18 = "An argument passed to function is NULL." ascii
+    $s19 = "Error with arguments passed to function" ascii
+    $s20 = "Arguments passed to function are NULL" ascii
+    $s21 = "Failed to obtain canonical host name" ascii
+    $s22 = "Error during context initialization" ascii
+    $s23 = "Error reading callout configuration" ascii
+    $n0 = "gss_assist_import_sec_context failure:" ascii
+    $n1 = "GLOBUS_GSI_GSS_ASSIST_DEBUG_LEVEL" ascii
+    $n2 = "GLOBUS_GSI_GSS_ASSIST_DEBUG_FILE" ascii
+    $n3 = "gss_assist_get_unwrap failure:" ascii
+    $n4 = "gss_assist_wrap_send failure:" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_globus_gssapi_gsi {
+  meta:
+    name = "globus-gssapi-gsi"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:globus-gssapi-gsi"
+  strings:
+    $s0 = "Can't initialize a context to both use SSL compatible context establishment and provide delegation" ascii
+    $s1 = "The context has already been initialized!  %s should be called on a context before initialization" ascii
+    $s2 = "The name of the remote entity (%s), and the expected name for the remote entity (%s) do not match" ascii
+    $s3 = "SSL failed wrapping entire message: SSL_write wrote %d bytes, should be %d bytes" ascii
+    $s4 = "Invalid input_token passed to function: delegation is not at initial state" ascii
+    $s5 = "Message buffer length of %d does not match expected length of %d in token" ascii
+    $s6 = "The desired mechanism of: %s, is not supported by this GSS implementation" ascii
+    $s7 = "Can't initialize a context to be both anonymous and provide delegation" ascii
+    $s8 = "Couldn't set the callback data as the external data of the SSL object" ascii
+    $s9 = "Couldn't add certificate to the SSL context's certificate store." ascii
+    $s10 = "Couldn't get cert extension in the form of an ASN1 octet string." ascii
+    $s11 = "The cert_dir parameter in the credential handle needs to bet set" ascii
+    $s12 = "Need a target name for authorization prior to doing delegation" ascii
+    $s13 = "Invalid initial hello message, expecting: 'D', received: '%c'" ascii
+    $s14 = "Invalid token_buffer (value param is NULL) passed to function" ascii
+    $s15 = "Invalid context handle (GSS_C_NO_CONTEXT) passed to function" ascii
+    $s16 = "Couldn't get extension at index %d from cert in credential." ascii
+    $s17 = "Couldn't set the certificate to be used for the SSL context" ascii
+    $s18 = "Couldn't set the private key to be used for the SSL context" ascii
+    $s19 = "Invalid output_cred_handle parameter passed to function: %s" ascii
+    $s20 = "Token length of %d does not match size of message digest %d" ascii
+    $s21 = "Invalid context_handle passed to function - cannot be NULL" ascii
+    $s22 = "Invalid option passed to function with value: GSS_C_NO_OID" ascii
+    $s23 = "The callback data in the context could not be initialized." ascii
+    $n0 = "A restricted globus proxy may not be created from a legacy globus proxy" ascii
+    $n1 = "GLOBUS_GSSAPI_NAME_COMPATIBILITY" ascii
+    $n2 = "GLOBUS_GSSAPI_DEBUG_LEVEL" ascii
+    $n3 = "GLOBUS_GSSAPI_DEBUG_FILE" ascii
+    $n4 = "globus_i_gsi_gss_utils.c" ascii
+    $n5 = "globus_gsi_gss_error.c" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_globus_xio {
+  meta:
+    name = "globus-xio"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:globus-xio"
+  strings:
+    $s0 = "Ordering driver does not allow multiple simultaneous reads" ascii
+    $s1 = "Waitforbytes cant be zero. Offset reads not set on attr" ascii
+    $s2 = "EOF already received but requested data not in buffer" ascii
+    $s3 = "transport can only be at bottom of stack" ascii
+    $s4 = "GLOBUS_XIO_HANDLE_STATE_OPENING_FAILED" ascii
+    $s5 = "One or more of the string cntls failed" ascii
+    $s6 = "GLOBUS_XIO_CONTEXT_STATE_EOF_RECEIVED" ascii
+    $s7 = "GLOBUS_XIO_CONTEXT_STATE_OPEN_FAILED" ascii
+    $s8 = "Driver in handle has been unloaded." ascii
+    $s9 = "GLOBUS_XIO_HANDLE_STATE_OPEN_FAILED" ascii
+    $s10 = "GLOBUS_XIO_OP_STATE_TIMEOUT_PENDING" ascii
+    $s11 = "An invalid command (%d) was issued" ascii
+    $s12 = "GLOBUS_XIO_OP_STATE_FINISH_WAITING" ascii
+    $s13 = "Unable to convert file handle %ld" ascii
+    $s14 = "GLOBUS_TCP_PORT_RANGE_STATE_FILE" ascii
+    $s15 = "GLOBUS_XIO_CONTEXT_STATE_CLOSING" ascii
+    $s16 = "GLOBUS_XIO_CONTEXT_STATE_OPENING" ascii
+    $s17 = "GLOBUS_XIO_HANDLE_STATE_ACCEPTED" ascii
+    $s18 = "Could not open lock file %s: %s" ascii
+    $s19 = "GLOBUS_XIO_CONTEXT_STATE_CLOSED" ascii
+    $s20 = "GLOBUS_XIO_HANDLE_STATE_CLOSING" ascii
+    $s21 = "GLOBUS_XIO_HANDLE_STATE_OPENING" ascii
+    $s22 = "Unable to unlock state file: %s" ascii
+    $s23 = "Unable to update state file: %s" ascii
+    $n0 = "globus_callback_adjust_period should always return success in this case" ascii
+    $n1 = "GLOBUS_XIO_CONTEXT_STATE_EOF_DELIVERED_AND_CLOSING" ascii
+    $n2 = "GLOBUS_XIO_CONTEXT_STATE_EOF_RECEIVED_AND_CLOSING" ascii
+    $n3 = "GLOBUS_XIO_CONTEXT_STATE_OPENING_AND_CLOSING" ascii
+    $n4 = "GLOBUS_XIO_HANDLE_STATE_OPENING_AND_CLOSING" ascii
+    $n5 = "GLOBUS_XIO_CONTEXT_STATE_EOF_DELIVERED" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
 }
 
 rule kb_glpk {
@@ -11959,7 +12786,7 @@ rule kb_glpk {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_glusterfs_bin2 {
+rule kb_glusterfs_bin3 {
   meta:
     extends = "glusterfs"
     generator = "tools/kb_yara_rules.py"
@@ -12033,6 +12860,47 @@ rule kb_gmp {
     12 of ($s*)
 }
 
+rule kb_gnome_desktop {
+  meta:
+    name = "gnome-desktop"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:gnome-desktop"
+  strings:
+    $s0 = "gnome-thumbnail-height" ascii
+    $s1 = "gnome-thumbnail-width" ascii
+    $s2 = "GNOME_IS_BG (bg)" ascii
+    $s3 = "file is not a slide show since it has no slides" ascii
+    $s4 = "/desktop/gnome/background/color_shading_type" ascii
+    $s5 = "/desktop/gnome/background/secondary_color" ascii
+    $s6 = "Error while creating failed thumbnail: %s" ascii
+    $s7 = "/desktop/gnome/background/primary_color" ascii
+    $s8 = "Error while saving thumbnail: %s" ascii
+    $s9 = "horizontal-gradient" ascii
+    $s10 = "Has multiple sizes" ascii
+    $s11 = "gnome-startup-data" ascii
+    $s12 = "has-multiple-sizes" ascii
+    $s13 = "vertical-gradient" ascii
+    $s14 = "Start duration" ascii
+    $s15 = "total duration" ascii
+    $s16 = "gnome/apps/" ascii
+    $s17 = "start time" ascii
+    $s18 = "trying to get the color for unknown GnomeOutputInfo %p; returning magenta!" ascii
+    $s19 = "File '%s' is not a regular file or directory." ascii
+    $s20 = "/desktop/gnome/background/picture_filename" ascii
+    $s21 = "/desktop/gnome/background/picture_options" ascii
+    $s22 = "gnome_rr_config_match (config, config)" ascii
+    $s23 = "GNOME_IS_RR_LABELER (labeler)" ascii
+    $n0 = "GNOME_BG_IS_SLIDE_SHOW (object)" ascii
+    $n1 = "gnome-desktop-item-error-quark" ascii
+    $n2 = "gnome-desktop-item.c" ascii
+    $n3 = "gnome-desktop-2.0" ascii
+    $n4 = "gnome-bg.c" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_gnome_online_accounts {
   meta:
     extends = "gnome_online_accounts"
@@ -12066,7 +12934,7 @@ rule kb_gnome_online_accounts {
     12 of ($s*)
 }
 
-rule kb_gnome_online_accounts_bin2 {
+rule kb_gnome_online_accounts_bin3 {
   meta:
     extends = "gnome_online_accounts"
     generator = "tools/kb_yara_rules.py"
@@ -12098,7 +12966,6 @@ rule kb_gnome_online_accounts_bin2 {
     $n0 = "g_str_has_prefix (object_path, \"/org/gnome/OnlineAccounts/Accounts/\")" ascii
     $n1 = "GNOME Online Accounts daemon" ascii
     $n2 = "gnome-online-accounts" ascii
-    $n3 = "/org/gnome/OnlineAccounts/Accounts/" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -12122,21 +12989,21 @@ rule kb_gnunet {
     $s6 = "Size of file on disk is incorrect for this Bloom filter (want %llu, have %llu)" ascii
     $s7 = "Could not determine installation path for %s.  Set `%s' environment variable." ascii
     $s8 = "Missing `%s' for `%s' in configuration, DNS resolution will be unavailable." ascii
-    $s9 = "Configuration specifies invalid value for option `%s' in section `%s': %s" ascii
-    $s10 = "You must pass a relative time (optionally with sign) to the `%s' option." ascii
-    $s11 = "Failed to setup monotonic time file `%s', cannot assure monotonic time!" ascii
-    $s12 = "Could not bind to any of the ports I was supposed to, refusing to run!" ascii
-    $s13 = "Fatal internal logic error, process hangs in `%s' (abort with CTRL-C)!" ascii
-    $s14 = "Forbidden indirect cyclic configuration import (%s -> ... -> %s -> %s)" ascii
-    $s15 = "Have neither PORT nor UNIXPATH for service `%s', but one is required" ascii
-    $s16 = "Syntax error while deserializing in line %u (option without section)" ascii
-    $s17 = "Recursive expansion suspected, aborting $-expansion for term `%s'" ascii
-    $s18 = "libgcrypt has not the expected version (version %s is required)." ascii
-    $s19 = "IPv6 address did contain ']' before ':' to separate port number" ascii
-    $s20 = "IPv6 address did contain a valid port number after the last ':'" ascii
-    $s21 = "modify system time by given offset (for debugging/testing only)" ascii
-    $s22 = "MQ with %u entries extended by message of type %u (FC broken?)" ascii
-    $s23 = "Your input for the '%s' option has to be a non negative number" ascii
+    $s9 = "Arguments mandatory for long options are also mandatory for short options." ascii
+    $s10 = "Configuration specifies invalid value for option `%s' in section `%s': %s" ascii
+    $s11 = "You must pass a relative time (optionally with sign) to the `%s' option." ascii
+    $s12 = "Failed to setup monotonic time file `%s', cannot assure monotonic time!" ascii
+    $s13 = "Could not bind to any of the ports I was supposed to, refusing to run!" ascii
+    $s14 = "Fatal internal logic error, process hangs in `%s' (abort with CTRL-C)!" ascii
+    $s15 = "Forbidden indirect cyclic configuration import (%s -> ... -> %s -> %s)" ascii
+    $s16 = "Have neither PORT nor UNIXPATH for service `%s', but one is required" ascii
+    $s17 = "Syntax error while deserializing in line %u (option without section)" ascii
+    $s18 = "Recursive expansion suspected, aborting $-expansion for term `%s'" ascii
+    $s19 = "libgcrypt has not the expected version (version %s is required)." ascii
+    $s20 = "IPv6 address did contain ']' before ':' to separate port number" ascii
+    $s21 = "IPv6 address did contain a valid port number after the last ':'" ascii
+    $s22 = "modify system time by given offset (for debugging/testing only)" ascii
+    $s23 = "MQ with %u entries extended by message of type %u (FC broken?)" ascii
     $n0 = "Processing code for message of type %u did not call `GNUNET_SERVICE_client_continue' after %s" ascii
     $n1 = "GNUNET_OS_CONTROL_PIPE `%s' contains garbage?" ascii
     $n2 = "http://www.gnu.org/s/gnunet/" ascii
@@ -12148,7 +13015,7 @@ rule kb_gnunet {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_gnunet_bin2 {
+rule kb_gnunet_bin3 {
   meta:
     name = "gnunet"
     license = "NOASSERTION"
@@ -12286,34 +13153,76 @@ rule kb_gnustep_base {
   strings:
     $s0 = "*** NSTimer ignoring exception '%@' (reason '%@') raised during posting of timer with target %p and selector '%@'" ascii
     $s1 = "RangeError in method -attributesAtIndex:longestEffectiveRange:inRange: in class NSAttributedString" ascii
-    $s2 = "Warning - decoding archive containing obsolete %@ object - please delete/replace this archive" ascii
-    $s3 = "We try to go on anyway; but the program will ignore any argument which were passed to it." ascii
-    $s4 = "The file '%s' is owned by '%s' but we expect it to be the personal config file of '%s'." ascii
-    $s5 = "attributes is nil in method -addAttributes:range: in class NSMutableAtrributedString" ascii
-    $s6 = "RangeError in method -addAttribute:value:range: in class NSMutableAttributedString" ascii
-    $s7 = "The file '%s' is writable by someone other than its owner (permissions 0%lo)." ascii
-    $s8 = "[NSMutableDataShared -initWithShmID:length:] shared memory segment too small" ascii
-    $s9 = "Trying to launch gdomap from %@ or a machine/operating-system subdirectory." ascii
-    $s10 = "we recommend you use versions of base and gui which were released together." ascii
-    $s11 = "Typically, this might mean that a process is already running with the name" ascii
-    $s12 = "so another process may be running using the same network port.  If this is" ascii
-    $s13 = "It is recommended that you start the notification server (gdnc) either at" ascii
-    $s14 = "It is recommended that you start up gdomap at login time or (better) when" ascii
-    $s15 = "Trying to launch gdnc from %@ or a machine/operating-system subdirectory." ascii
-    $s16 = "Perhaps this program ran before and was shut down without unregistering," ascii
-    $s17 = "are using known compatible versions and not a mismatched set. Generally," ascii
-    $s18 = "to remove the registration so that you can attempt this operation again." ascii
-    $s19 = "ALERT ... exception while becoming multi-threaded ... system may not be" ascii
-    $s20 = "another process may be running using the same network port.  If this is" ascii
-    $s21 = "It appears that a process is already registered with this name at port" ascii
-    $s22 = "symbolAndOperatorCharacterSet is deprecated ... use symbolCharacterSet" ascii
-    $s23 = "[NSDataShared -initWithShmID:length:] shared memory segment too small" ascii
+    $s2 = "We try to go on anyway; but the program will ignore any argument which were passed to it." ascii
+    $s3 = "The file '%s' is owned by '%s' but we expect it to be the personal config file of '%s'." ascii
+    $s4 = "attributes is nil in method -addAttributes:range: in class NSMutableAtrributedString" ascii
+    $s5 = "RangeError in method -addAttribute:value:range: in class NSMutableAttributedString" ascii
+    $s6 = "The file '%s' is writable by someone other than its owner (permissions 0%lo)." ascii
+    $s7 = "[NSMutableDataShared -initWithShmID:length:] shared memory segment too small" ascii
+    $s8 = "Trying to launch gdomap from %@ or a machine/operating-system subdirectory." ascii
+    $s9 = "we recommend you use versions of base and gui which were released together." ascii
+    $s10 = "Typically, this might mean that a process is already running with the name" ascii
+    $s11 = "so another process may be running using the same network port.  If this is" ascii
+    $s12 = "It is recommended that you start the notification server (gdnc) either at" ascii
+    $s13 = "It is recommended that you start up gdomap at login time or (better) when" ascii
+    $s14 = "Trying to launch gdnc from %@ or a machine/operating-system subdirectory." ascii
+    $s15 = "Perhaps this program ran before and was shut down without unregistering," ascii
+    $s16 = "are using known compatible versions and not a mismatched set. Generally," ascii
+    $s17 = "to remove the registration so that you can attempt this operation again." ascii
+    $s18 = "ALERT ... exception while becoming multi-threaded ... system may not be" ascii
+    $s19 = "another process may be running using the same network port.  If this is" ascii
+    $s20 = "It appears that a process is already registered with this name at port" ascii
+    $s21 = "symbolAndOperatorCharacterSet is deprecated ... use symbolCharacterSet" ascii
+    $s22 = "[NSDataShared -initWithShmID:length:] shared memory segment too small" ascii
+    $s23 = "Alternatively, it may have been shut down without unregistering, and" ascii
     $n0 = "Your gnustep-base library is compiled for a kernel supporting the /proc filesystem, but it can't access it." ascii
     $n1 = "Error: for some reason, argv not properly set up during GNUstep base initialization" ascii
     $n2 = "For more detailed assistance, please report the error to bug-gnustep@gnu.org." ascii
     $n3 = "Serialised data version %d not supported ... try another version of GNUstep" ascii
     $n4 = "Error: for some reason, environ == NULL during GNUstep base initialization" ascii
     $n5 = "Mismatched library versions between GNUstep Foundation (base) and AppKit" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_gnustep_gui {
+  meta:
+    name = "gnustep-gui"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:gnustep-gui"
+  strings:
+    $s0 = "-[NSLayoutManager(layout) rectArrayForGlyphRange:withinSelectedGlyphRange:inTextContainer:rectCount:]" ascii
+    $s1 = "-[NSLayoutManager(layout) characterIndexMoving:fromCharacterIndex:originalCharacterIndex:distance:]" ascii
+    $s2 = "There is still free space to fill. However it seems better to use integer width for the columns" ascii
+    $s3 = "-[NSLayoutManager(layout) glyphIndexForPoint:inTextContainer:fractionOfDistanceThroughGlyph:]" ascii
+    $s4 = "NSColorList -initWithName:fromFile: warning: excluding filename from path (%@) is deprecated." ascii
+    $s5 = "-[GSLayoutManager(layout) _softInvalidateLineFragRect:firstGlyph:nextGlyph:inTextContainer:]" ascii
+    $s6 = "-[GSLayoutManager(layout) rangeOfNominallySpacedGlyphsContainingIndex:startLocation:]" ascii
+    $s7 = "-[GSLayoutManager(layout) _softInvalidateUseLineFrags:withShift:inTextContainer:]" ascii
+    $s8 = "Weird error - _syncTextViewsByCalling:withFlag: couldn't find method for selector" ascii
+    $s9 = "Can not set multiple selection in table view when multiple selection is disabled" ascii
+    $s10 = "The shared NSApplication instance must be created before windows can be created." ascii
+    $s11 = "Unable to contact pasteboard server - please ensure that gpbs is running for %@." ascii
+    $s12 = "Trying to decode an invalid NSMatrix: cell number does not fit matrix dimension" ascii
+    $s13 = "The object %@ is already attached to a menu, then it isn't possible to add it." ascii
+    $s14 = "-[GSLayoutManager(layout) _softInvalidateNumberOfLineFragsInTextContainer:]" ascii
+    $s15 = "%@: This method is invalid, this combo box is not set to use a data source" ascii
+    $s16 = "Can not extend selection in table view when multiple selection is disabled" ascii
+    $s17 = "Trying to launch gpbs from %@ or a machine/operating-system subdirectory." ascii
+    $s18 = "-[GSLayoutManager(glyphs) characterRangeForGlyphRange:actualGlyphRange:]" ascii
+    $s19 = "-[GSLayoutManager(glyphs) setDrawsOutsideLineFragment:forGlyphAtIndex:]" ascii
+    $s20 = "We should not close ordinary menu while transient version is still open" ascii
+    $s21 = "%@: This method is invalid, this combo box is set to use a data source" ascii
+    $s22 = "-[GSLayoutManager(layout) setLineFragmentRect:forGlyphRange:usedRect:]" ascii
+    $s23 = "-[NSLayoutManager(layout) glyphRangeForBoundingRect:inTextContainer:]" ascii
+    $n0 = "GNUstep Current selection marker" ascii
+    $n1 = "GNUstep Printing Backend System" ascii
+    $n2 = "GNUstep Empty selection marker" ascii
+    $n3 = "GNUstep All selection marker" ascii
+    $n4 = "GNUstep_back.framework" ascii
+    $n5 = "GNUstep-%@.framework" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -12359,7 +13268,7 @@ rule kb_gnutls {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_gnutls_bin2 {
+rule kb_gnutls_bin3 {
   meta:
     extends = "gnutls"
     generator = "tools/kb_yara_rules.py"
@@ -12477,6 +13386,46 @@ rule kb_gocr {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_google_glog {
+  meta:
+    name = "google-glog"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:google-glog"
+  strings:
+    $s0 = "Buffer log messages logged at this level or lower (-1 means don't buffer; 0 means buffer INFO only; ...)" ascii
+    $s1 = "Email log messages logged at this level or higher (0 means email all; 3 means email FATAL only; ...)" ascii
+    $s2 = "If specified, logfiles are written into this directory instead of the default logging directory." ascii
+    $s3 = "approx. maximum log file size (in MB). A value of 0 will be silently overridden to 1." ascii
+    $s4 = "Messages logged at a lower level than this don't actually get logged anywhere" ascii
+    $s5 = "You called ShutdownGoogleLogging() without calling InitGoogleLogging() first!" ascii
+    $s6 = "Show all VLOG(m) messages for m <= this. Overridable by --vmodule." ascii
+    $s7 = "log messages go to these email addresses in addition to logfiles" ascii
+    $s8 = "color messages logged to stderr (if supported by terminal)" ascii
+    $s9 = "Put additional links to the log files in this directory" ascii
+    $s10 = "Prepend the log prefix to the start of each log line" ascii
+    $s11 = "Stop attempting to log to disk if the disk is full." ascii
+    $s12 = "Buffer log messages for at most this many seconds" ascii
+    $s13 = "log messages go to stderr in addition to logfiles" ascii
+    $s14 = "Emit a backtrace when logging at file:linenum." ascii
+    $s15 = "log messages go to stderr instead of logfiles" ascii
+    $s16 = "Check failed: !IsGoogleLoggingInitialized() " ascii
+    $s17 = "Check failed: IsGoogleLoggingInitialized() " ascii
+    $s18 = "Symbolize the stack trace in the tombstone" ascii
+    $s19 = "Check failed: log && log == log->self() " ascii
+    $s20 = "RAW_LOG ERROR: The Message was too long!" ascii
+    $s21 = "*N6google12_GLOBAL__N_113LogFileObjectE" ascii
+    $s22 = "You called InitGoogleLogging() twice!" ascii
+    $s23 = "*** Check failure stack trace: ***" ascii
+    $n0 = "You must not use COUNTER with non-glog ostream" ascii
+    $n1 = "GOOGLE_ALSOLOGTOSTDERR" ascii
+    $n2 = "GOOGLE_LOGTOSTDERR" ascii
+    $n3 = "GOOGLE_LOG_DIR" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_gpaste {
   meta:
     extends = "gpaste"
@@ -12518,6 +13467,36 @@ rule kb_gpaste {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
+rule kb_gpm {
+  meta:
+    name = "gpm"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:gpm"
+  strings:
+    $s0 = "unable to open gpm console, check your /dev filesystem!" ascii
+    $s1 = "gpm connection must be open to obtain status info" ascii
+    $s2 = "gpm server version too old to obtain status info" ascii
+    $s3 = "Cannot find %s; ignoring (gpm disabled?)" ascii
+    $s4 = "cannot find %s; ignoring (gpm disabled?)" ascii
+    $s5 = "Oh, oh, it's an error! possibly I die! " ascii
+    $s6 = "I couln't get any memory! I die! :(" ascii
+    $s7 = "can't get gpm server version" ascii
+    $s8 = "Warning: closing connection" ascii
+    $s9 = "checking tty name failed" ascii
+    $s10 = "/usr/sbin/gpm -v" ascii
+    $s11 = "lib/libxtra.c" ascii
+    $s12 = "*** warning " ascii
+    $s13 = "O0o.oops(): " ascii
+    $s14 = "lib/liblow.c" ascii
+    $s15 = "/dev/gpmctl" ascii
+    $n0 = "libgpm: zero screen dimension, assuming 80x25." ascii
+    $n1 = "libgpm: got server version as %i" ascii
+  condition:
+    4 of ($s*) and any of ($n*)
+}
+
 rule kb_gpsd {
   meta:
     name = "gpsd"
@@ -12557,7 +13536,7 @@ rule kb_gpsd {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_gpsd_bin2 {
+rule kb_gpsd_bin3 {
   meta:
     name = "gpsd"
     license = "NOASSERTION"
@@ -12749,12 +13728,12 @@ rule kb_grpc {
     generator = "tools/kb_yara_rules.py"
     version = "/build/grpc\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)/"
   strings:
-    $s0 = "*ZN4grpc25MakeChannelArgumentOptionERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES7_E12StringOption" ascii
-    $s1 = "*ZN4grpc25MakeChannelArgumentOptionERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEiE9IntOption" ascii
-    $s2 = "Some methods were marked generic but there is no generic service registered." ascii
+    $s0 = "assertion failed: %s" ascii
+    $s1 = "*ZN4grpc25MakeChannelArgumentOptionERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES7_E12StringOption" ascii
+    $s2 = "*ZN4grpc25MakeChannelArgumentOptionERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEEiE9IntOption" ascii
     $s3 = "Expected CONTINUATION frame for grpc_chttp2_stream %08x, got grpc_chttp2_stream %08x" ascii
     $s4 = "Suspiciously small accept queue (%d) will probably lead to connection drops" ascii
-    $s5 = "User called a notify_on function with a previous callback still pending" ascii
+    $s5 = "Some methods were marked generic but there is no generic service registered." ascii
     $s6 = "At least one of the completion queues must be frequently polled" ascii
     $s7 = "/grpc.reflection.v1alpha.ServerReflection/ServerReflectionInfo" ascii
     $s8 = "grpc.reflection.v1alpha.ExtensionNumberResponse.base_type_name" ascii
@@ -12765,14 +13744,14 @@ rule kb_grpc {
     $s13 = "grpc.reflection.v1alpha.ServerReflectionRequest.host" ascii
     $s14 = "grpc.reflection.v1alpha.ErrorResponse.error_message" ascii
     $s15 = "src/proto/grpc/reflection/v1alpha/reflection.proto" ascii
-    $s16 = "Name for compression algorithm '%d' unknown." ascii
-    $s17 = "grpc.reflection.v1alpha.ServiceResponse.name" ascii
-    $s18 = "Service did not provide response message" ascii
-    $s19 = "arg.value.string == strings_it->c_str()" ascii
-    $s20 = "!tag->FinalizeResult(&ignored, &ok)" ascii
-    $s21 = "grpc.health_check_service_interface" ascii
-    $s22 = "Failed to set credentials to rpc." ascii
-    $s23 = "grpc.health_check_service_interf" ascii
+    $s16 = "!param.server_context->sent_initial_metadata_" ascii
+    $s17 = "Name for compression algorithm '%d' unknown." ascii
+    $s18 = "grpc.reflection.v1alpha.ServiceResponse.name" ascii
+    $s19 = "Service did not provide response message" ascii
+    $s20 = "arg.value.string == strings_it->c_str()" ascii
+    $s21 = "Couldn't initialize byte buffer reader" ascii
+    $s22 = "!context_->initial_metadata_received_" ascii
+    $s23 = "!tag->FinalizeResult(&ignored, &ok)" ascii
     $n0 = "grpc.primary_user_agent" ascii
     $n1 = "grpc-status" ascii
     $n2 = "grpc.default_authority" ascii
@@ -12843,15 +13822,15 @@ rule kb_gsasl {
     $s12 = "Could not prepare internationalized (non-ASCII) string." ascii
     $s13 = "No callback specified by caller (application error)." ascii
     $s14 = "Memory allocation error in SASL library" ascii
-    $s15 = "Integrity error in application payload" ascii
-    $s16 = "Low-level crypto error in SASL library" ascii
-    $s17 = "Base 64 coding error in SASL library" ascii
-    $s18 = "SASL mechanism called too many times" ascii
-    $s19 = "SASL mechanism could not parse input" ascii
-    $s20 = "SASL mechanism needs more data" ascii
-    $s21 = "Error authenticating user" ascii
-    $s22 = "Unknown SASL mechanism" ascii
-    $s23 = "cipher=aes-cbc" ascii
+    $s15 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_" ascii
+    $s16 = "Integrity error in application payload" ascii
+    $s17 = "Low-level crypto error in SASL library" ascii
+    $s18 = "Base 64 coding error in SASL library" ascii
+    $s19 = "SASL mechanism called too many times" ascii
+    $s20 = "SASL mechanism could not parse input" ascii
+    $s21 = "SASL mechanism needs more data" ascii
+    $s22 = "Error authenticating user" ascii
+    $s23 = "Unknown SASL mechanism" ascii
     $n0 = "Libgsasl unknown error" ascii
     $n1 = "Libgsasl success" ascii
     $n2 = "GSASL_SECURID_SERVER_NEED_ADDITIONAL_PASSCODE" ascii
@@ -13198,6 +14177,90 @@ rule kb_gtk4 {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_gtkmm3_0 {
+  meta:
+    name = "gtkmm3.0"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:gtkmm3.0"
+  strings:
+    $s0 = "virtual void Gtk::TreeModel::set_value_impl(const iterator&, int, const Glib::ValueBase&)" ascii
+    $s1 = "void {anonymous}::global_change_palette_hook_callback(GdkScreen*, const GdkColor*, int)" ascii
+    $s2 = "Glib::wrap(GtkApplicationWindow*, bool) is broken. See the reference documentation." ascii
+    $s3 = "static void Gtk::PrintOperationPreview_Class::iface_init_function(void*, void*)" ascii
+    $s4 = "virtual Glib::PropertyProxy_Base Gtk::CellRenderer::_property_renderable()" ascii
+    $s5 = "bool Gtk::StylePropertyBase::lookup_style_property(const Glib::ustring&)" ascii
+    $s6 = "static void Gtk::TreeDragSource_Class::iface_init_function(void*, void*)" ascii
+    $s7 = "static void Gtk::RecentChooser_Class::iface_init_function(void*, void*)" ascii
+    $s8 = "static void Gtk::StyleProvider_Class::iface_init_function(void*, void*)" ascii
+    $s9 = "static void Gtk::CellEditable_Class::iface_init_function(void*, void*)" ascii
+    $s10 = "static void Gtk::ColorChooser_Class::iface_init_function(void*, void*)" ascii
+    $s11 = "static void Gtk::TreeDragDest_Class::iface_init_function(void*, void*)" ascii
+    $s12 = "static void Gtk::TreeSortable_Class::iface_init_function(void*, void*)" ascii
+    $s13 = "SignalProxy_CellData_gtk_callback(): model is NULL, which is unusual." ascii
+    $s14 = "static void Gtk::Activatable_Class::iface_init_function(void*, void*)" ascii
+    $s15 = "static void Gtk::FileChooser_Class::iface_init_function(void*, void*)" ascii
+    $s16 = "static void Gtk::FontChooser_Class::iface_init_function(void*, void*)" ascii
+    $s17 = "void Gtk::ListViewText::set_column_title(guint, const Glib::ustring&)" ascii
+    $s18 = "static void Gtk::Actionable_Class::iface_init_function(void*, void*)" ascii
+    $s19 = "static void Gtk::AppChooser_Class::iface_init_function(void*, void*)" ascii
+    $s20 = "static void Gtk::CellLayout_Class::iface_init_function(void*, void*)" ascii
+    $s21 = "static void Gtk::Orientable_Class::iface_init_function(void*, void*)" ascii
+    $s22 = "static void Gtk::Scrollable_Class::iface_init_function(void*, void*)" ascii
+    $s23 = "void Gtk::ListViewText::set_text(guint, guint, const Glib::ustring&)" ascii
+    $n0 = "gtkmm: Attempt to call Gtk::manage() on a Gtk::Window, but a Gtk::Window has no parent container to manage its lifetime." ascii
+    $n1 = "gtkmm: Gtk::Builder: widget `%s' was not found in the GtkBuilder file, or the specified part of it." ascii
+    $n2 = "gtkmm: widget `%s' (in GtkBuilder file) is of type `%s' but `%s' was expected" ascii
+    $n3 = "gtkmm: object `%s' (type=`%s') (in GtkBuilder file) is not a widget type." ascii
+    $n4 = "gtkmm: object `%s' not found in GtkBuilder file." ascii
+    $n5 = "gtkmm__Builder::no_gtkmm_derived_types" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_gtksourceview3 {
+  meta:
+    name = "gtksourceview3"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:gtksourceview3"
+  strings:
+    $s0 = "HOME and END keys move to first/last non whitespace characters on line before going to the start/end of the line" ascii
+    $s1 = "(segment->start_at >= start && segment->end_at > end) || (segment->start_at < start && segment->end_at <= end)" ascii
+    $s2 = "Cannot create a regex for all the transitions, the syntax highlighting process will be slower than usual." ascii
+    $s3 = "gtk_text_iter_get_offset (line_end) == line->start_at + line->char_length + line->eol_length" ascii
+    $s4 = "(filename != NULL && *filename != '\\0') || (content_type != NULL && *content_type != '\\0')" ascii
+    $s5 = "Highlighting a single line took too much time, syntax highlighting will be disabled" ascii
+    $s6 = "_gtk_source_language_create_engine() is called after language manager was finalized" ascii
+    $s7 = "(context == NULL && definition != NULL) || (context != NULL && definition == NULL)" ascii
+    $s8 = "style override used with wildcard context reference in language '%s' in ref '%s'" ascii
+    $s9 = "List of directories where the language specification files (.lang) are located" ascii
+    $s10 = "(!parent->children && !prev && !next) || (parent->children && (prev || next))" ascii
+    $s11 = "window_type == GTK_TEXT_WINDOW_LEFT || window_type == GTK_TEXT_WINDOW_RIGHT" ascii
+    $s12 = "Show provider headers when proposals from multiple providers are available" ascii
+    $s13 = "!parent || (parent->start_at <= start_at && end_at <= parent->end_at)" ascii
+    $s14 = "Could not find word to remove in buffer (%s), this should not happen!" ascii
+    $s15 = "Potential circular dependency between styles detected for style '%s'" ascii
+    $s16 = "List of directories and files where the style schemes are located" ascii
+    $s17 = "Whether to indent the selected text when the tab key is pressed" ascii
+    $s18 = "insufficient or redundant arguments creating the context '%s'" ascii
+    $s19 = "the map-to attribute '%s' for the style '%s' lacks the prefix" ascii
+    $s20 = "line_start_offset == gtk_text_buffer_get_char_count (buffer)" ascii
+    $s21 = "in file %s: style-ref and ignore-style used simultaneously" ascii
+    $s22 = "in style '%s': style attributes used along with use-style" ascii
+    $s23 = "value in 'color' tag is not of the form '#RGB' or '#name'" ascii
+    $n0 = "The GtkSourceView bound to the completion" ascii
+    $n1 = ".gnome2/gtksourceview-1.0/language-specs" ascii
+    $n2 = "gtksourceview-3.0" ascii
+    $n3 = "/org/gnome/gtksourceview/ui/gtksourcecompletion.ui" ascii
+    $n4 = "The gutters' GtkSourceView" ascii
+    $n5 = "gtksourceview.c" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_gupnp {
   meta:
     name = "gupnp"
@@ -13315,7 +14378,7 @@ rule kb_gzip {
     12 of ($s*)
 }
 
-rule kb_hamlib_bin2 {
+rule kb_hamlib_bin3 {
   meta:
     extends = "hamlib"
     generator = "tools/kb_yara_rules.py"
@@ -13449,18 +14512,17 @@ rule kb_haserl {
     $s14 = "accept-all" ascii
     $s15 = "upload-dir" ascii
     $s16 = "HTTP/1.0 500 Server Error" ascii
-    $s17 = "</pre></body></html>" ascii
-    $s18 = "upload-limit" ascii
-    $s19 = "atexit() failed" ascii
+    $s17 = "upload-limit" ascii
+    $s18 = "atexit() failed" ascii
     $n0 = "<html><body><b><font color=#CC0000>haserl CGI Error</font></b><br><pre>" ascii
     $n1 = "Please see:  http://haserl.sourceforge.net" ascii
     $n2 = "@haserl_lualib.lua" ascii
     $v0 = "This is haserl version " ascii
   condition:
-    5 of ($s*) and any of ($n*) and #v0 >= 0
+    4 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_haveged_bin2 {
+rule kb_haveged_bin3 {
   meta:
     extends = "haveged"
     generator = "tools/kb_yara_rules.py"
@@ -13683,14 +14745,16 @@ rule kb_heimdal {
     $s16 = "ASN.1 BER indefinte encoding underun" ascii
     $s17 = "must-pk-encrypt-sad" ascii
     $s18 = "send-encrypted-sad" ascii
-    $s19 = "use-sad-as-key" ascii
-    $s20 = "ASN.1 got BER encoded when expected DER" ascii
-    $s21 = "ASN.1 EoC tag contained data" ascii
+    $s19 = "ntlm-v1-session" ascii
+    $s20 = "use-sad-as-key" ascii
+    $s21 = "ms-chap-v2" ascii
+    $s22 = "ASN.1 got BER encoded when expected DER" ascii
+    $s23 = "ASN.1 EoC tag contained data" ascii
   condition:
-    11 of ($s*)
+    12 of ($s*)
 }
 
-rule kb_heimdal_bin2 {
+rule kb_heimdal_bin3 {
   meta:
     extends = "heimdal"
     generator = "tools/kb_yara_rules.py"
@@ -13727,39 +14791,6 @@ rule kb_heimdal_bin2 {
     $n5 = "https://github.com/heimdal/heimdal/issues" ascii
   condition:
     6 of ($s*) and any of ($n*)
-}
-
-rule kb_hidapi {
-  meta:
-    extends = "hidapi"
-    generator = "tools/kb_yara_rules.py"
-  strings:
-    $s0 = "Romanian - Republic of Moldova" ascii
-    $s1 = "Russian - Republic of Moldova" ascii
-    $s2 = "Spanish - Spain (Traditional)" ascii
-    $s3 = "English - Southern Africa" ascii
-    $s4 = "English - Great Britain" ascii
-    $s5 = "German - Liechtenstein" ascii
-    $s6 = "Couldn't create udev context" ascii
-    $s7 = "ioctl (GFEATURE): %s" ascii
-    $s8 = "ioctl (SFEATURE): %s" ascii
-    $s9 = "ioctl (GINPUT): %s" ascii
-    $s10 = "Chinese - Macau SAR" ascii
-    $s11 = "Chinese - Singapore" ascii
-    $s12 = "Dutch - Netherlands" ascii
-    $s13 = "English - Caribbean" ascii
-    $s14 = "Norwegian - Nynorsk" ascii
-    $s15 = "English - Trinidad" ascii
-    $s16 = "F.Y.R.O. Macedonia" ascii
-    $s17 = "Serbian - Cyrillic" ascii
-    $s18 = "Spanish - Colombia" ascii
-    $s19 = "English - Ireland" ascii
-    $s20 = "English - Jamaica" ascii
-    $s21 = "Gaelic - Scotland" ascii
-    $s22 = "Norwegian - Bokml" ascii
-    $s23 = "Azeri - Cyrillic" ascii
-  condition:
-    12 of ($s*)
 }
 
 rule kb_hivex {
@@ -13962,7 +14993,7 @@ rule kb_hplip {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_hplip_bin2 {
+rule kb_hplip_bin3 {
   meta:
     extends = "hplip"
     generator = "tools/kb_yara_rules.py"
@@ -14084,16 +15115,28 @@ rule kb_http_parser {
   strings:
     $s0 = "0 && \"Attempting to pause parser in error state\"" ascii
     $s1 = "parser->content_length == 0" ascii
-    $s2 = "parser->content_length != 0 && parser->content_length != ULLONG_MAX" ascii
-    $s3 = "request has invalid transfer-encoding" ascii
+    $s2 = "0 && \"Unknown header_state\"" ascii
+    $s3 = "parser->content_length != 0 && parser->content_length != ULLONG_MAX" ascii
     $s4 = "((size_t) err) < ARRAY_SIZE(http_strerror_tab)" ascii
     $s5 = "off + len <= buflen && \"Port number overflow\"" ascii
-    $s6 = "HPE_INVALID_TRANSFER_ENCODING" ascii
-    $s7 = "parser->nread == 1" ascii
-    $s8 = "nread == 1" ascii
+    $s6 = "request has invalid transfer-encoding" ascii
+    $s7 = "HPE_INVALID_TRANSFER_ENCODING" ascii
+    $s8 = "parser->nread == 1" ascii
+    $s9 = "nread == 1" ascii
+    $s10 = "the on_body callback failed" ascii
+    $s11 = "0 && \"Shouldn't get here.\"" ascii
+    $s12 = "parser->flags & F_CHUNKED" ascii
+    $s13 = "0 && \"unhandled state\"" ascii
+    $s14 = "parser is paused" ascii
+    $s15 = "HPE_PAUSED" ascii
+    $s16 = "the on_chunk_complete callback failed" ascii
+    $s17 = "the on_chunk_header callback failed" ascii
+    $s18 = "unexpected content-length header" ascii
+    $s19 = "HPE_UNEXPECTED_CONTENT_LENGTH" ascii
+    $s20 = "the on_status callback failed" ascii
     $n0 = "HTTP_PARSER_ERRNO(parser) == HPE_OK" ascii
   condition:
-    3 of ($s*) and any of ($n*)
+    5 of ($s*) and any of ($n*)
 }
 
 rule kb_httrack {
@@ -14141,6 +15184,42 @@ rule kb_httrack {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
+rule kb_hunspell {
+  meta:
+    name = "hunspell"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:hunspell"
+  strings:
+    $s0 = "CHECKCOMPOUNDPATTERN" ascii
+    $s1 = "CHECKCOMPOUNDTRIPLE" ascii
+    $s2 = "COMPOUNDFORBIDFLAG" ascii
+    $s3 = "COMPOUNDPERMITFLAG" ascii
+    $s4 = "CHECKCOMPOUNDCASE" ascii
+    $s5 = "CHECKCOMPOUNDDUP" ascii
+    $s6 = "CHECKCOMPOUNDREP" ascii
+    $s7 = "COMPOUNDSYLLABLE" ascii
+    $s8 = "COMPLEXPREFIXES" ascii
+    $s9 = "COMPOUNDWORDMAX" ascii
+    $s10 = "COMPOUNDMIDDLE" ascii
+    $s11 = "ONLYINCOMPOUND" ascii
+    $s12 = "COMPOUNDBEGIN" ascii
+    $s13 = "FORBIDDENWORD" ascii
+    $s14 = "LEMMA_PRESENT" ascii
+    $s15 = "COMPOUNDFLAG" ascii
+    $s16 = "COMPOUNDROOT" ascii
+    $s17 = "COMPOUNDRULE" ascii
+    $s18 = "MAXNGRAMSUGS" ascii
+    $s19 = "SUGSWITHDOTS" ascii
+    $s20 = "CHECKSHARPS" ascii
+    $s21 = "COMPOUNDEND" ascii
+    $s22 = "COMPOUNDMIN" ascii
+    $s23 = "NOSPLITSUGS" ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_hwinfo {
   meta:
     extends = "hwinfo"
@@ -14180,7 +15259,7 @@ rule kb_hwinfo {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_hwinfo_bin2 {
+rule kb_hwinfo_bin3 {
   meta:
     extends = "hwinfo"
     generator = "tools/kb_yara_rules.py"
@@ -14219,7 +15298,7 @@ rule kb_hwinfo_bin2 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_i2c_tools_bin2 {
+rule kb_i2c_tools_bin3 {
   meta:
     extends = "i2c_tools"
     generator = "tools/kb_yara_rules.py"
@@ -14469,24 +15548,24 @@ rule kb_icu {
     $s3 = "HIIIJIKILIMINIOIPIQIRISITIUIVIWIXIYIZI[I\\I]I^I_I`IaIbIcIdIeIfIgIhIiIjIkIlImInIoIpIqIrIsItIuIvIwIxIyI{I|I~I" ascii
     $s4 = "ucnv_swap(): too few bytes (%d after headers) for an ICU MBCS .cnv conversion table with extension data" ascii
     $s5 = "MFNFOFPFQFRFSFTFUFVFWFXFYFZF[F\\F]F^F_F`FbFcFdFeFfFgFhFiFjFkFlFmFnFoFpFqFrFsFtFuFvFwFxFyFzF{F|F}F~F" ascii
-    $s6 = "iAjBjCjDjEjHjMjNjOjPjQjRjSjTjUjVjWj[]Zj[j\\j]j^j`jajbjcjdjejfjs]gjhjw]ijjjkjljnjojpjqjrjsjuj{j" ascii
-    $s7 = "###WARNING: Encountered abnormal bytes while converting input stream to target encoding: %s" ascii
-    $s8 = "ucm error: SI/SO (like EBCDIC-stateful) result with %d characters does not contain all DBCS" ascii
-    $s9 = "uchar_swapNames(): too few bytes (%d after header) for unames.icu algorithmic range %u" ascii
-    $s10 = "ucm error: state table entry [%x][%x] is not final but has an initial next state of %x" ascii
-    $s11 = "ucm error: state table entry [%x][%x] is final but has a non-initial next state of %x" ascii
-    $s12 = "ucol_swapInverseUCA(): too few bytes (%d after header) for inverse UCA collation data" ascii
-    $s13 = "ACBCCCDCECFCGCHCICJCKCLCMCNCOCPCQCRCSCTCUCVCWCXCYCZC[C\\C]C^C_C`CaCbCcCdCeCfCgChCiCjC" ascii
-    $s14 = "ucm error: Unicode code point must be formatted as <UXXXX> (1..6 hex digits) - \"%s\"" ascii
-    $s15 = "ucnv_swap(): too few bytes (%d after headers) for an ICU MBCS .cnv conversion table" ascii
-    $s16 = "unames/makeTokenMap() finds variant character 0x%02x used (input charset family %d)" ascii
-    $s17 = "udata_swapDataHeader(): header size mismatch - headerSize %d infoSize %d length %d" ascii
-    $s18 = "ucnv_swapAliases(): unable to allocate memory for sorting tables (max length: %u)" ascii
-    $s19 = "&(?:(amp;)|(lt;)|(gt;)|(apos;)|(quot;)|#x([0-9A-Fa-f]{1,8});|#([0-9]{1,8});|(.))" ascii
-    $s20 = "W@X@Y@Z@[@\\@]@^@_@`@a@b@c@d@e@f@g@h@i@j@k@l@m@n@o@p@q@r@s@t@u@v@w@x@y@z@{@|@}@~@" ascii
-    $s21 = "ucm error: <icu:state> entry for non-MBCS table or before the <uconv_class> line" ascii
-    $s22 = "ucm error: SI/SO codepages must have in states 0 and 1 transitions e:1.s, f:0.s" ascii
-    $s23 = "usprep_swap(): too few bytes (%d after header) for all of StringPrep .spp data" ascii
+    $s6 = "V*V+-)M)Y*Y+[*[+Z*Z+\\*\\+]*]+_*_+^*^+a*a+`*`+/)O)l*l+i*i+f*f+k*k+h*h+j*j+q*q+t*t+s*u*u+w*w+v*v+" ascii
+    $s7 = "iAjBjCjDjEjHjMjNjOjPjQjRjSjTjUjVjWj[]Zj[j\\j]j^j`jajbjcjdjejfjs]gjhjw]ijjjkjljnjojpjqjrjsjuj{j" ascii
+    $s8 = "###WARNING: Encountered abnormal bytes while converting input stream to target encoding: %s" ascii
+    $s9 = "ucm error: SI/SO (like EBCDIC-stateful) result with %d characters does not contain all DBCS" ascii
+    $s10 = "uchar_swapNames(): too few bytes (%d after header) for unames.icu algorithmic range %u" ascii
+    $s11 = "ucm error: state table entry [%x][%x] is not final but has an initial next state of %x" ascii
+    $s12 = "ucm error: state table entry [%x][%x] is final but has a non-initial next state of %x" ascii
+    $s13 = "ucol_swapInverseUCA(): too few bytes (%d after header) for inverse UCA collation data" ascii
+    $s14 = "ACBCCCDCECFCGCHCICJCKCLCMCNCOCPCQCRCSCTCUCVCWCXCYCZC[C\\C]C^C_C`CaCbCcCdCeCfCgChCiCjC" ascii
+    $s15 = "ucm error: Unicode code point must be formatted as <UXXXX> (1..6 hex digits) - \"%s\"" ascii
+    $s16 = "ucnv_swap(): too few bytes (%d after headers) for an ICU MBCS .cnv conversion table" ascii
+    $s17 = "unames/makeTokenMap() finds variant character 0x%02x used (input charset family %d)" ascii
+    $s18 = "udata_swapDataHeader(): header size mismatch - headerSize %d infoSize %d length %d" ascii
+    $s19 = "ucnv_swapAliases(): unable to allocate memory for sorting tables (max length: %u)" ascii
+    $s20 = "&(?:(amp;)|(lt;)|(gt;)|(apos;)|(quot;)|#x([0-9A-Fa-f]{1,8});|#([0-9]{1,8});|(.))" ascii
+    $s21 = "W@X@Y@Z@[@\\@]@^@_@`@a@b@c@d@e@f@g@h@i@j@k@l@m@n@o@p@q@r@s@t@u@v@w@x@y@z@{@|@}@~@" ascii
+    $s22 = "ucm error: <icu:state> entry for non-MBCS table or before the <uconv_class> line" ascii
+    $s23 = "ucm error: SI/SO codepages must have in states 0 and 1 transitions e:1.s, f:0.s" ascii
   condition:
     12 of ($s*)
 }
@@ -14553,7 +15632,6 @@ rule kb_ifstat {
     $s18 = "warning: changing poll grouping to %d to avoid \"too big\" errors" ascii
     $s19 = "snmp: bad number of interface requests: %s; ignored." ascii
     $s20 = "snmp: Error: %s" ascii
-    $s21 = "%s: unsupported format." ascii
     $n0 = "ifstat version %s." ascii
   condition:
     5 of ($s*) and any of ($n*)
@@ -14608,25 +15686,25 @@ rule kb_ima_evm_utils {
     $s2 = "Failed to open keyfile: %s" ascii
     $s3 = "sign_hash_v2: algo is null" ascii
     $s4 = "sign_hash_v2: hash is null" ascii
-    $s5 = "sign_hash_v2: sig is null" ascii
-    $s6 = "EVP_DigestFinal() failed" ascii
-    $s7 = "EVP_DigestInit() failed" ascii
-    $s8 = "Failed to stat: %s" ascii
-    $s9 = "Signature version 1 does not support hash algo %s" ascii
-    $s10 = "Failed to PEM_read_PrivateKey key file: %s" ascii
-    $s11 = "Failed to X509_extract_key key file: %s" ascii
-    $s12 = "Failed to PEM_read_PUBKEY key file: %s" ascii
-    $s13 = "sign_hash_v2: hash algo is unknown: %s" ascii
-    $s14 = "Failed to d2i_X509_fp key file: %s" ascii
-    $s15 = "sign_hash_v1: size is negative: %d" ascii
-    $s16 = "RSA_private_encrypt() failed: %d" ascii
-    $s17 = "%s: xattr ima has no signature" ascii
-    $s18 = "evm/ima signature-v1: %d bytes" ascii
-    $s19 = "sign_hash_v1: hashalgo is null" ascii
-    $s20 = "sign_hash_v1: hash is null" ascii
-    $s21 = "sign_hash_v1: sig is null" ascii
-    $s22 = "/etc/keys/pubkey_evm.pem" ascii
-    $s23 = "hashlen <= sizeof(hash)" ascii
+    $s5 = "EVP_DigestUpdate() failed" ascii
+    $s6 = "sign_hash_v2: sig is null" ascii
+    $s7 = "EVP_DigestFinal() failed" ascii
+    $s8 = "EVP_DigestInit() failed" ascii
+    $s9 = "Failed to open: %s" ascii
+    $s10 = "Failed to stat: %s" ascii
+    $s11 = "Signature version 1 does not support hash algo %s" ascii
+    $s12 = "Failed to PEM_read_PrivateKey key file: %s" ascii
+    $s13 = "Failed to X509_extract_key key file: %s" ascii
+    $s14 = "Failed to PEM_read_PUBKEY key file: %s" ascii
+    $s15 = "sign_hash_v2: hash algo is unknown: %s" ascii
+    $s16 = "Failed to d2i_X509_fp key file: %s" ascii
+    $s17 = "sign_hash_v1: size is negative: %d" ascii
+    $s18 = "RSA_private_encrypt() failed: %d" ascii
+    $s19 = "%s: xattr ima has no signature" ascii
+    $s20 = "evm/ima signature-v1: %d bytes" ascii
+    $s21 = "sign_hash_v1: hashalgo is null" ascii
+    $s22 = "sign_hash_v1: hash is null" ascii
+    $s23 = "sign_hash_v1: sig is null" ascii
     $n0 = "libimaevm.c" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -14637,30 +15715,30 @@ rule kb_imap {
     extends = "uw_imap"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "DNS resolution done" ascii
-    $s1 = "RANSFER-ENCODING" ascii
-    $s2 = "rename mailbox" ascii
-    $s3 = "validate-cert" ascii
-    $s4 = "open mailbox" ascii
-    $s5 = "WINDOWS-949" ascii
-    $s6 = "Empty flag inval/novalidate-cert" ascii
-    $s7 = "X-IMAPbaStatus: " ascii
-    $s8 = "BODY.PEEK[HEADER.FIELDS (Newsgroups Content-MD5 Content-Disposition Content-Language Content-Location" ascii
-    $s9 = "$ $\"$$$&$($*$,$.$0$2$4$6$8$:$<$>$@$B$D$F$H$J$L$N$P$R$T$V$X$Z$\\$^$`$b$d$f$h$j$l$n$p$r$t$v$x$z$|$~$" ascii
-    $s10 = "BODY.PEEK[HEADER.FIELDS (Newsgroups Content-Disposition Content-Language Content-Location" ascii
-    $s11 = "/!/#/%/'/)/+O.O1O4O7O:O=O@OCOFOIOLOOOROUOXO[/]/_Ob/d/f/hOkOn/p/r/t/v/xo|/~/" ascii
-    $s12 = ":&<&>&@&B&D&F&H&J&L&N&P&R&T&V&X&Z&\\&^&`&b&d&f&h&j&l&n&p&r&t&v&x&z&|&~&" ascii
-    $s13 = "BODY.PEEK[HEADER.FIELDS (Newsgroups Content-Language Content-Location" ascii
-    $s14 = "0d1112131415161718191:1;1<1=1>1?1@1A1B1C1D1E1F1G1H1I1J1K1L1M1N1" ascii
-    $s15 = "Licensed under the Apache License, Version 2.0 (the \"License\");" ascii
-    $s16 = "Mailbox vulnerable - directory %.80s must have 1777 protection" ascii
-    $s17 = "CLIENT BUG DETECTED: subscribe of non-mailbox directory %.80s" ascii
-    $s18 = "Can not return meaningful APPENDUID with this mailbox format" ascii
-    $s19 = "*),).)0)2)4)6)8):)<)>)@ICIFIIILIOIRIUIXI[i_icigikioisiwi{i" ascii
-    $s20 = "Can not return meaningful COPYUID with this mailbox format" ascii
-    $s21 = "Can't expunge because mailbox is in use by another process" ascii
-    $s22 = "Can't open %.80s (file %.80s): not in valid mailbox format" ascii
-    $s23 = "Can't rename to mailbox %.80s: destination already exists" ascii
+    $s0 = "BODY.PEEK[HEADER.FIELDS (Newsgroups Content-MD5 Content-Disposition Content-Language Content-Location" ascii
+    $s1 = "$ $\"$$$&$($*$,$.$0$2$4$6$8$:$<$>$@$B$D$F$H$J$L$N$P$R$T$V$X$Z$\\$^$`$b$d$f$h$j$l$n$p$r$t$v$x$z$|$~$" ascii
+    $s2 = "BODY.PEEK[HEADER.FIELDS (Newsgroups Content-Disposition Content-Language Content-Location" ascii
+    $s3 = "/!/#/%/'/)/+O.O1O4O7O:O=O@OCOFOIOLOOOROUOXO[/]/_Ob/d/f/hOkOn/p/r/t/v/xo|/~/" ascii
+    $s4 = "If deleted, important folder data will be lost, and it will be re-created" ascii
+    $s5 = "a real message.  It is created automatically by the mail system software." ascii
+    $s6 = "This text is part of the internal format of your mail folder, and is not" ascii
+    $s7 = ":&<&>&@&B&D&F&H&J&L&N&P&R&T&V&X&Z&\\&^&`&b&d&f&h&j&l&n&p&r&t&v&x&z&|&~&" ascii
+    $s8 = "BODY.PEEK[HEADER.FIELDS (Newsgroups Content-Language Content-Location" ascii
+    $s9 = "0d1112131415161718191:1;1<1=1>1?1@1A1B1C1D1E1F1G1H1I1J1K1L1M1N1" ascii
+    $s10 = "Mailbox vulnerable - directory %.80s must have 1777 protection" ascii
+    $s11 = "CLIENT BUG DETECTED: subscribe of non-mailbox directory %.80s" ascii
+    $s12 = "Can not return meaningful APPENDUID with this mailbox format" ascii
+    $s13 = "*),).)0)2)4)6)8):)<)>)@ICIFIIILIOIRIUIXI[i_icigikioisiwi{i" ascii
+    $s14 = "Can not return meaningful COPYUID with this mailbox format" ascii
+    $s15 = "Can't expunge because mailbox is in use by another process" ascii
+    $s16 = "Can't open %.80s (file %.80s): not in valid mailbox format" ascii
+    $s17 = "Can't rename to mailbox %.80s: destination already exists" ascii
+    $s18 = "Mailbox has more messages (%lu) exist than maximum (%lu)" ascii
+    $s19 = "invalid more block argument to ucs4_decompose_recursive!" ascii
+    $s20 = "Kerberos credentials expired (try running kinit) for %s" ascii
+    $s21 = "Last message (at %lu) runs past end of file (%lu > %lu)" ascii
+    $s22 = "Mailbox %.80s is locked, will override in %d seconds..." ascii
+    $s23 = "New mailbox modification time but apparently no changes" ascii
     $n0 = "[NOTIMAP4REV1] IMAP%s server can't do selective header fetch" ascii
     $n1 = "[NOTIMAP4REV1] IMAP%s server can't do extended body fetch" ascii
     $n2 = "[NOTIMAP4] Simulating non-peeking header fetch in IMAP%s" ascii
@@ -14671,7 +15749,7 @@ rule kb_imap {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_imap_bin2 {
+rule kb_imap_bin3 {
   meta:
     extends = "uw_imap"
     generator = "tools/kb_yara_rules.py"
@@ -14727,22 +15805,64 @@ rule kb_imlib2 {
     $s11 = "No picture frame # %d found" ascii
     $s12 = "Too many open ID3 contexts" ascii
     $s13 = "No link image URL present" ascii
-    $s14 = "/usr/share/X11/rgb.txt" ascii
-    $s15 = "Provides bumpmapping to a point and bumpmapping from an infinite light source. *very* cool." ascii
-    $s16 = "Provides most common color modification filters." ascii
-    $s17 = "Chris Ross - Boris - chris@darkrock.co.uk" ascii
-    $s18 = "imlib2-tiffloader: No put function" ascii
-    $s19 = "/usr/lib/x86_64-linux-gnu/imlib2" ascii
-    $s20 = "Willem Monsuwe (willem@stack.nl)" ascii
-    $s21 = "imlib2-tiffloader: Out of memory" ascii
-    $s22 = "Bump Mapping" ascii
-    $s23 = "Test Filter" ascii
+    $s14 = "Unable to write to file" ascii
+    $s15 = "/usr/share/X11/rgb.txt" ascii
+    $s16 = "Provides bumpmapping to a point and bumpmapping from an infinite light source. *very* cool." ascii
+    $s17 = "Provides most common color modification filters." ascii
+    $s18 = "Chris Ross - Boris - chris@darkrock.co.uk" ascii
+    $s19 = "imlib2-tiffloader: No put function" ascii
+    $s20 = "/usr/lib/x86_64-linux-gnu/imlib2" ascii
+    $s21 = "Willem Monsuwe (willem@stack.nl)" ascii
+    $s22 = "imlib2-tiffloader: Out of memory" ascii
+    $s23 = "Bump Mapping" ascii
     $n0 = "This program is calling the Imlib call:" ascii
     $n1 = "***** Imlib2 Developer Warning ***** :" ascii
     $n2 = "# PNM File written by Imlib2" ascii
     $n3 = "IMLIB2_LBM_NOMASK" ascii
     $n4 = "This filter is used to show that the imlib2 filter system works!" ascii
     $n5 = "IMLIB ERROR: XPM files with colors > 32766 or < 1 not supported" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_indi {
+  meta:
+    name = "indi"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:indi"
+  strings:
+    $s0 = "updateGPS() must be implemented in GPS device child class to update TIME_UTC and GEOGRAPHIC_COORD properties." ascii
+    $s1 = "Port failure Error: %s. Try adding your user to the dialout group and restart (sudo adduser $USER dialout)" ascii
+    $s2 = "  Ext BITPIX Dimens.   Nulls    Min    Max     Mean    Sigma  Noise2  Noise3  Noise5  Nbits   MaxR" ascii
+    $s3 = "[Comp_ratio, Pack_cpu, Unpack_cpu, Lossless readtimes] (repeated for Rice, Hcompress, and GZIP)" ascii
+    $s4 = "Custom tracking rates set. Tracking mode must be set to Custom for these rates to take effect." ascii
+    $s5 = "Weather override is enabled. Observatory is not safe. Turn off override as soon as possible." ascii
+    $s6 = "Calculated Celestial to Telescope transformation matrix is singular (not a true transform)." ascii
+    $s7 = "             Use -qN or -qzN, (N in range 1 to 10000) to use a specific dithering seed." ascii
+    $s8 = "             Use -qt or -qzt to compute random dithering seed from first tile checksum." ascii
+    $s9 = " -n3min      Minimum background noise sigma. Default = 6. The -i2f flag will be ignored" ascii
+    $s10 = " <FITS>      FITS files to pack; enter '-' (a hyphen) to read input from stdin stream." ascii
+    $s11 = "Cannot perform autosync with dome parked. Please unpark to enable autosync operation." ascii
+    $s12 = "Cannot reverse tracking while tracking is engaged. Disengage tracking then try again." ascii
+    $s13 = " -T          Show compression algorithm comparison test statistics; files unchanged." ascii
+    $s14 = " -n <noise>  Rescale scaled-integer images to reduce noise and improve compression." ascii
+    $s15 = "             lossless compression methods without significant loss of information." ascii
+    $s16 = "    HDU %d does not meet noise criteria to be quantized, so losslessly compressed." ascii
+    $s17 = " -n3ratio    Minimum ratio of background noise sigma divided by q.  Default = 2.0." ascii
+    $s18 = "Dome does not support MoveAbs(). MoveAbs() must be implemented in the child class." ascii
+    $s19 = "             produces much less compression than the default quantization method." ascii
+    $s20 = "             the GZIP algorithm and specifying -q 0, but this is slower and often" ascii
+    $s21 = "       Type   Ratio       Size (MB)     Pk (Sec) UnPk Exact ElpN CPUN  Elp1  CPU1" ascii
+    $s22 = " -i2f        Convert integer images to floating point, then quantize and compress" ascii
+    $s23 = "%s: recoverable error with DQBUF ioctl (BUF_FLAG_ERROR) - frame should be dropped" ascii
+    $n0 = "Config file is owned by root! This will lead to serious errors. To fix this, run: sudo chown -R $USER:$USER ~/.indi" ascii
+    $n1 = "INDI: <%s> unable to find name attribute" ascii
+    $n2 = "INDI: Could not find property %s in %s" ascii
+    $n3 = "Purpose: INDI Device driver framework." ascii
+    $n4 = "int INDI::V4L2_Base::read_frame(char*)" ascii
+    $n5 = "INDI: <%s> Unable to process tag" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -14765,28 +15885,28 @@ rule kb_inotify_tools {
     $s10 = "(int)(r == p)" ascii
     $s11 = "ALL_EVENTS" ascii
     $s12 = "-1 != sprintf( ret, \"%c0x%08x\", sep, events )" ascii
-    $s13 = "-1 != asprintf(&path, \"%s%s/\", filename, fanotify_mode ? \"\" : event->name)" ascii
-    $s14 = "-1 != asprintf(&dirname, \"%s/\", filename)" ascii
-    $s15 = "Failed to resolve path from directory fd." ascii
-    $s16 = "Failed to lookup path by directory fid." ascii
-    $s17 = "Failed to decode directory fid." ascii
-    $s18 = "Failed to get directory fd." ascii
-    $s19 = "Failed to allocate watch." ascii
-    $s20 = "No fid in fanotify event." ascii
-    $s21 = "Failed to allocate fid." ascii
-    $s22 = "Failed to allocate fsid" ascii
-    $s23 = "Failed to allocate fid" ascii
+    $s13 = "inotifytools.c" ascii
+    $s14 = "-1 != asprintf(&path, \"%s%s/\", filename, fanotify_mode ? \"\" : event->name)" ascii
+    $s15 = "-1 != asprintf(&dirname, \"%s/\", filename)" ascii
+    $s16 = "Failed to resolve path from directory fd." ascii
+    $s17 = "Failed to lookup path by directory fid." ascii
+    $s18 = "Failed to decode directory fid." ascii
+    $s19 = "Failed to get directory fd." ascii
+    $s20 = "Failed to allocate watch." ascii
+    $s21 = "No fid in fanotify event." ascii
+    $s22 = "Failed to allocate fid." ascii
+    $s23 = "Failed to allocate fsid" ascii
     $n0 = "Inotify reported end-of-file.  Possibly too many events occurred at once." ascii
     $n1 = "/proc/sys/fs/inotify/max_queued_watches" ascii
     $n2 = "/proc/sys/fs/inotify/max_user_instances" ascii
     $n3 = "inotifytools_initialize not called yet" ascii
-    $n4 = "(long)((char *)&event[0] + sizeof(struct inotify_event) + event[0].len) <= (long)ret" ascii
-    $n5 = "inotifytools.c" ascii
+    $n4 = "/proc/sys/fs/inotify/max_user_watches" ascii
+    $n5 = "(long)((char *)&event[0] + sizeof(struct inotify_event) + event[0].len) <= (long)ret" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_inotify_tools_bin2 {
+rule kb_inotify_tools_bin3 {
   meta:
     extends = "inotify_tools"
     generator = "tools/kb_yara_rules.py"
@@ -15312,6 +16432,42 @@ rule kb_iw {
     12 of ($s*)
 }
 
+rule kb_jackd2 {
+  meta:
+    name = "jackd2"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:jackd2"
+  strings:
+    $s0 = "    <div class='center'><object class='center' type='image/svg+xml' data='Timing1.svg'>Timing1</object></div>" ascii
+    $s1 = "    <div class='center'><object class='center' type='image/svg+xml' data='Timing2.svg'>Timing2</object></div>" ascii
+    $s2 = "    <div class='center'><object class='center' type='image/svg+xml' data='Timing3.svg'>Timing3</object></div>" ascii
+    $s3 = "    <div class='center'><object class='center' type='image/svg+xml' data='Timing4.svg'>Timing4</object></div>" ascii
+    $s4 = "    <div class='center'><object class='center' type='image/svg+xml' data='Timing5.svg'>Timing5</object></div>" ascii
+    $s5 = "\"JackEngineProfiling.log\" using 1 title \"Audio period\" with lines,\"JackEngineProfiling.log\" using " ascii
+    $s6 = "---------------------------- JackDebugClient detailed port summary ------------------------ " ascii
+    $s7 = "----------------------------------- JackDebugClient summary ------------------------------- " ascii
+    $s8 = "A process callback has already been setup, both models cannot be used at the same time!" ascii
+    $s9 = "bool Jack::JackConnectionManager::DecFeedbackConnection(jack_port_id_t, jack_port_id_t)" ascii
+    $s10 = "bool Jack::JackConnectionManager::IncFeedbackConnection(jack_port_id_t, jack_port_id_t)" ascii
+    $s11 = "A thread callback has already been setup, both models cannot be used at the same time!" ascii
+    $s12 = "Engine profiling activated, beware %ld MBytes are needed to record profiling points..." ascii
+    $s13 = "void Jack::JackConnectionManager::DecDirectConnection(jack_port_id_t, jack_port_id_t)" ascii
+    $s14 = "void Jack::JackConnectionManager::IncDirectConnection(jack_port_id_t, jack_port_id_t)" ascii
+    $s15 = "!!! ERROR !!! : Freewheel setup seems incorrect : set = OFF while FW is already OFF " ascii
+    $s16 = "    .center { margin-left:auto ; margin-right: auto; width: 650px; height: 550px }" ascii
+    $s17 = "!!! ERROR !!! : Freewheel setup seems incorrect : set = ON while FW is already ON " ascii
+    $s18 = "Unknown destination port in attempted (dis)connection src_name [%s] dst_name [%s]" ascii
+    $s19 = "jack_client_t* jack_client_open(const char*, jack_options_t, jack_status_t*, ...)" ascii
+    $s20 = "Destination port in attempted (dis)connection of %s and %s is not an input port" ascii
+    $s21 = "virtual Jack::JackEngineControl* Jack::JackLibClient::GetEngineControl() const" ascii
+    $s22 = "JackGraphManager::Connect different port types port_src = %ld port_dst = %ld" ascii
+    $s23 = "Unknown source port in attempted (dis)connection src_name [%s] dst_name [%s]" ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_jansson {
   meta:
     extends = "jansson"
@@ -15333,14 +16489,14 @@ rule kb_jansson {
     $s13 = "too big negative integer" ascii
     $s14 = "Unable to add key \"%s\"" ascii
     $s15 = "control character 0x%x" ascii
-    $s16 = "stream->buffer_pos > 0" ascii
-    $s17 = "string or '}' expected" ascii
-    $s18 = "NULL string argument" ascii
-    $s19 = "end of file expected" ascii
-    $s20 = "real number overflow" ascii
-    $s21 = "%s near end of file" ascii
-    $s22 = "'[' or '{' expected" ascii
-    $s23 = "NULL object key" ascii
+    $s16 = "premature end of input" ascii
+    $s17 = "stream->buffer_pos > 0" ascii
+    $s18 = "string or '}' expected" ascii
+    $s19 = "NULL string argument" ascii
+    $s20 = "end of file expected" ascii
+    $s21 = "real number overflow" ascii
+    $s22 = "%s near end of file" ascii
+    $s23 = "'[' or '{' expected" ascii
   condition:
     12 of ($s*)
 }
@@ -15351,32 +16507,33 @@ rule kb_jbigkit {
     generator = "tools/kb_yara_rules.py"
     version = "JBIG\\-KIT\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
   strings:
-    $s0 = "Unknown error code passed to jbg85_strerror()" ascii
-    $s1 = "cx >= 0 && cx < 4096" ascii
-    $s2 = "s->buffer != 0xff" ascii
-    $s3 = "%&'()*+,-./0123456789:;<=>? ABCDEFGHIJKLMNO0QRSTUVWGYZ[\\]^V`abcd]fghcjkgmkomo" ascii
-    $s4 = "Incremental BIE does not continue previous one" ascii
-    $s5 = "Unknown error code passed to jbg_strerror()" ascii
-    $s6 = "Input data stream contains invalid data" ascii
-    $s7 = "Unexpected end of input data stream" ascii
-    $s8 = "Unknown marker segment encountered" ascii
-    $s9 = "ABORT marker segment encountered" ascii
-    $s10 = "Reached specified image size" ascii
-    $s11 = "@ACDEFHIJKMNO0223456789:;==" ascii
+    $s0 = "%&'()*+,-./0123456789:;<=>? ABCDEFGHIJKLMNO0QRSTUVWGYZ[\\]^V`abcd]fghcjkgmkomo" ascii
+    $s1 = "Incremental BIE does not continue previous one" ascii
+    $s2 = "Unknown error code passed to jbg85_strerror()" ascii
+    $s3 = "Unknown error code passed to jbg_strerror()" ascii
+    $s4 = "Input data stream contains invalid data" ascii
+    $s5 = "Unexpected end of input data stream" ascii
+    $s6 = "Unknown marker segment encountered" ascii
+    $s7 = "ABORT marker segment encountered" ascii
+    $s8 = "Reached specified image size" ascii
+    $s9 = "@ACDEFHIJKMNO0223456789:;==" ascii
+    $s10 = "cx >= 0 && cx < 4096" ascii
+    $s11 = "s->buffer != 0xff" ascii
     $s12 = "PQRSTVWWHHJJKMM" ascii
-    $s13 = "JBIG-KIT 2.1 -- (c) 1995-2014 Markus Kuhn -- Licence: GPL" ascii
+    $s13 = "$Id: jbig.c 1297 2008-08-27 19:18:37Z mgk25 $ " ascii
+    $s14 = "Not enough memory available" ascii
     $n0 = "Input data stream uses unimplemented JBIG features" ascii
     $n1 = "JBIG-KIT 2.0 (T.85 version) -- (c) 1995-2008 Markus Kuhn -- Licence: GPL" ascii
     $n2 = "JBIG-KIT 2.1 (T.85 version) -- (c) 1995-2014 Markus Kuhn -- Licence: GPL" ascii
     $n3 = "JBIG-KIT 2.0 -- (c) 1995-2008 Markus Kuhn -- Licence: GPL" ascii
-    $n4 = "$Id: jbig85.c 1303 2008-08-30 20:16:20Z mgk25 $" ascii
-    $n5 = "$Id: jbig.c 1297 2008-08-27 19:18:37Z mgk25 $ " ascii
+    $n4 = "JBIG-KIT 2.1 -- (c) 1995-2014 Markus Kuhn -- Licence: GPL" ascii
+    $n5 = "$Id: jbig85.c 1303 2008-08-30 20:16:20Z mgk25 $" ascii
     $v0 = "JBIG-KIT " ascii
   condition:
     3 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_jbigkit_bin2 {
+rule kb_jbigkit_bin3 {
   meta:
     extends = "jbigkit"
     generator = "tools/kb_yara_rules.py"
@@ -15423,24 +16580,24 @@ rule kb_jemalloc {
     $s3 = "opt.lg_prof_sample" ascii
     $s4 = "Invalid conf pair" ascii
     $s5 = "arenas.tcache_max" ascii
-    $s6 = "opt.prof_active" ascii
-    $s7 = "opt.prof_prefix" ascii
-    $s8 = "opt.stats_print" ascii
-    $s9 = "arenas.quantum" ascii
-    $s10 = "opt.prof_accum" ascii
-    $s11 = "opt.prof_gdump" ascii
-    $s12 = "opt.prof_leak" ascii
-    $s13 = "config.debug" ascii
-    $s14 = "MALLOC_CONF" ascii
-    $s15 = "opt.narenas" ascii
-    $s16 = "opt.xmalloc" ascii
-    $s17 = "opt.tcache" ascii
-    $s18 = "<jemalloc>: Conf string ends with comma" ascii
-    $s19 = "<jemalloc>: Conf string ends with key" ascii
-    $s20 = "<jemalloc>: Malformed conf string" ascii
-    $s21 = "opt.lg_tcache_max" ascii
-    $s22 = "<jemalloc>: Failure in xmallctlnametomib(\"%s\", ...)" ascii
-    $s23 = "<jemalloc>: Error re-initializing mutex in child" ascii
+    $s6 = "/etc/malloc.conf" ascii
+    $s7 = "opt.prof_active" ascii
+    $s8 = "opt.prof_prefix" ascii
+    $s9 = "opt.stats_print" ascii
+    $s10 = "arenas.narenas" ascii
+    $s11 = "arenas.quantum" ascii
+    $s12 = "opt.prof_accum" ascii
+    $s13 = "opt.prof_gdump" ascii
+    $s14 = "opt.prof_leak" ascii
+    $s15 = "config.debug" ascii
+    $s16 = "MALLOC_CONF" ascii
+    $s17 = "opt.narenas" ascii
+    $s18 = "opt.xmalloc" ascii
+    $s19 = "opt.tcache" ascii
+    $s20 = "<jemalloc>: Conf string ends with comma" ascii
+    $s21 = "<jemalloc>: Conf string ends with key" ascii
+    $s22 = "<jemalloc>: Malformed conf string" ascii
+    $s23 = "opt.lg_tcache_max" ascii
     $n0 = "<jemalloc>: Memory allocation failure in mallctl(\"epoch\", ...)" ascii
     $n1 = "<jemalloc>: Failure in mallctl(\"epoch\", ...)" ascii
     $n2 = "<jemalloc>: Error in pthread_atfork()" ascii
@@ -15526,7 +16683,7 @@ rule kb_jq {
     12 of ($s*)
 }
 
-rule kb_jq_bin2 {
+rule kb_jq_bin3 {
   meta:
     extends = "jq"
     generator = "tools/kb_yara_rules.py"
@@ -15565,15 +16722,15 @@ rule kb_jsoncpp {
     generator = "tools/kb_yara_rules.py"
   strings:
     $s0 = "Type is not convertible to string" ascii
-    $s1 = " for detail." ascii
-    $s2 = "in Json::Value::duplicateAndPrefixStringValue(): Failed to allocate string value buffer" ascii
-    $s3 = "in Json::Value::duplicateStringValue(): Failed to allocate string value buffer" ascii
-    $s4 = "in Json::Value::duplicateAndPrefixStringValue(): length too big for prefixing" ascii
-    $s5 = "in Json::Value::operator[](int index) const: index cannot be negative" ascii
+    $s1 = "' is not a number." ascii
+    $s2 = " for detail." ascii
+    $s3 = "in Json::Value::duplicateAndPrefixStringValue(): Failed to allocate string value buffer" ascii
+    $s4 = "in Json::Value::duplicateStringValue(): Failed to allocate string value buffer" ascii
+    $s5 = "in Json::Value::duplicateAndPrefixStringValue(): length too big for prefixing" ascii
     $s6 = "void Json::StyledStreamWriter::writeArrayValue(const Json::Value&)" ascii
     $s7 = "void Json::StyledWriter::writeArrayValue(const Json::Value&)" ascii
     $s8 = "bool Json::Value::isConvertibleTo(Json::ValueType) const" ascii
-    $s9 = "bool Json::Value::operator==(const Json::Value&) const" ascii
+    $s9 = "in Json::Value::operator[](int index) const: index cannot be negative" ascii
     $s10 = "in Json::Value::operator[](ArrayIndex)const: requires arrayValue" ascii
     $s11 = "in Json::Value::operator[](int index): index cannot be negative" ascii
     $s12 = "in Json::Value::getMemberNames(), value must be objectValue" ascii
@@ -15631,6 +16788,48 @@ rule kb_jupp {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_kactivities_kf5 {
+  meta:
+    name = "kactivities-kf5"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:kactivities-kf5"
+  strings:
+    $s0 = "46OrgKdeActivityManagerResourcesLinkingInterface" ascii
+    $s1 = "*ZN11KActivities15ActivitiesCache4selfEvEUlvE_" ascii
+    $s2 = "40OrgKdeActivityManagerActivitiesInterface" ascii
+    $s3 = "39OrgKdeActivityManagerResourcesInterface" ascii
+    $s4 = "38OrgKdeActivityManagerFeaturesInterface" ascii
+    $s5 = "Creating ResourceInstance: empty for now" ascii
+    $s6 = "org.kde.ActivityManager.ResourcesLinking" ascii
+    $s7 = "*ZN11KActivities7Manager4selfEvEUlvE_" ascii
+    $s8 = "QDBusPendingReply<ActivityInfoList>" ascii
+    $s9 = "/ActivityManager/Resources/Linking" ascii
+    $s10 = "org.kde.ActivityManager.Activities" ascii
+    $s11 = "org.kde.ActivityManager.Resources" ascii
+    $s12 = "2currentActivityChanged(QString)" ascii
+    $s13 = "org.kde.ActivityManager.Features" ascii
+    $s14 = "QDBusPendingReply<ActivityInfo>" ascii
+    $s15 = "16QFutureInterfaceI7QStringE" ascii
+    $s16 = "/ActivityManager/Activities" ascii
+    $s17 = "/ActivityManager/Resources" ascii
+    $s18 = "/ActivityManager/Features" ascii
+    $s19 = "2activityChanged(QString)" ascii
+    $s20 = "2activityRemoved(QString)" ascii
+    $s21 = "2activityAdded(QString)" ascii
+    $s22 = "Consumer::ServiceStatus" ascii
+    $s23 = "16QFutureInterfaceIbE" ascii
+    $n0 = "KActivities::detail::MainThreadExecutor" ascii
+    $n1 = "KActivities::ResourceInstance" ascii
+    $n2 = "KActivities::ActivitiesCache" ascii
+    $n3 = "KActivities::ConsumerPrivate" ascii
+    $n4 = "KActivities::Info::State" ascii
+    $n5 = "KActivities::Controller" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_kafs_client {
   meta:
     name = "kafs-client"
@@ -15645,24 +16844,24 @@ rule kb_kafs_client {
     $s3 = "Use of DNS for FS server lookup is disabled." ascii
     $s4 = "Trying to find '%s' in relation '%s'" ascii
     $s5 = "Trying to iterate over relation '%s'" ascii
-    $s6 = "Cannot find [defaults] section" ascii
-    $s7 = "%s: Cell not found in config" ascii
-    $s8 = "%s: afsdb uncompress failed" ascii
-    $s9 = "Cannot find [cells] section" ascii
-    $s10 = "Use configured server list" ascii
-    $s11 = "Borrow addresses for '%s'" ascii
-    $s12 = "Query DNS for server list" ascii
-    $s13 = "%s: Address list overrun" ascii
-    $s14 = "%s: Found cell in config" ascii
-    $s15 = "Get SRV RR for name:'%s'" ascii
-    $s16 = "%s: Server list overrun" ascii
-    $s17 = "%s: afsdb parse failed" ascii
-    $s18 = "%s: No servers list" ascii
-    $s19 = "    - address %s" ascii
-    $s20 = "  - show-cell=no" ascii
-    $s21 = "  - use-dns=no" ascii
-    $s22 = "local-failure" ascii
-    $s23 = "<kafsconfig>" ascii
+    $s6 = "Get AFSDB RR for cell name:'%s'" ascii
+    $s7 = "Cannot find [defaults] section" ascii
+    $s8 = "%s: Cell not found in config" ascii
+    $s9 = "Address of unknown family %u" ascii
+    $s10 = "%s: afsdb uncompress failed" ascii
+    $s11 = "Cannot find [cells] section" ascii
+    $s12 = "Use configured server list" ascii
+    $s13 = "Borrow addresses for '%s'" ascii
+    $s14 = "Query DNS for server list" ascii
+    $s15 = "%s: Address list overrun" ascii
+    $s16 = "%s: Found cell in config" ascii
+    $s17 = "Get SRV RR for name:'%s'" ascii
+    $s18 = "%s: Server list overrun" ascii
+    $s19 = "%s: afsdb parse failed" ascii
+    $s20 = "AFSDB RR count is %d" ascii
+    $s21 = "%s: No servers list" ascii
+    $s22 = "SRV RR count is %d" ascii
+    $s23 = "    - address %s" ascii
     $n0 = "/etc/kafs/client.conf" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -15816,6 +17015,43 @@ rule kb_kbookmarks {
     12 of ($s*)
 }
 
+rule kb_kcalcore {
+  meta:
+    name = "kcalcore"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:kcalcore"
+  strings:
+    $s0 = "To-do recurrences are now calculated against DTSTART. Fixing legacy to-do." ascii
+    $s1 = "Incidence::update() called twice without an updated() call in between." ascii
+    $s2 = "Incidence::updated() called twice without an update() call in between." ascii
+    $s3 = "No transition information available VTIMEZONE will be invalid." ascii
+    $s4 = "found a VEvent with no DTSTART and no DTEND! Skipping..." ascii
+    $s5 = "parse error from icalcomponent_new_from_string. string=" ascii
+    $s6 = "This vCalendar file was not created by KOrganizer or" ascii
+    $s7 = "Generating compat for Outlook < 2000 (Outlook 9.0)" ascii
+    $s8 = "cannot set notebook until incidence has been added" ascii
+    $s9 = "There number of relatedTos for this incidence is " ascii
+    $s10 = "The incidence didn't have any UID! Report a bug " ascii
+    $s11 = "error setting attendee mStatus, unknown mStatus!" ascii
+    $s12 = "object is not a freebusy, event, todo or journal" ascii
+    $s13 = "any other product we support. Loading anyway..." ascii
+    $s14 = "Alarm attachments currently only support URIs," ascii
+    $s15 = "to the application that generated this file." ascii
+    $s16 = "we don't understand this type of recurrence!" ascii
+    $s17 = "application/x-vnd.akonadi.calendar.freebusy" ascii
+    $s18 = "application/x-vnd.akonadi.calendar.journal" ascii
+    $s19 = "Generating compat for KOrganizer 3.2 pre" ascii
+    $s20 = "application/x-vnd.akonadi.calendar.event" ascii
+    $s21 = "cannot set notebook for child incidences" ascii
+    $s22 = "DTSTART/TZOFFSETFROM/TZOFFSETTO missing" ascii
+    $s23 = "application/x-vnd.akonadi.calendar.todo" ascii
+    $n0 = "kcalcore library reported a problem while parsing:" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_kcmutils {
   meta:
     extends = "kde_kcmutils"
@@ -15935,23 +17171,23 @@ rule kb_kconfig {
     $s4 = "26KConfigSkeletonGenericItemI11QStringListE" ascii
     $s5 = "26KConfigSkeletonGenericItemI5QListI4QUrlEE" ascii
     $s6 = "KConfigGroup::writeEntry - unhandled type" ascii
-    $s7 = "26KConfigSkeletonGenericItemI9QDateTimeE" ascii
-    $s8 = "26KConfigSkeletonGenericItemI5QListIiEE" ascii
-    $s9 = "26KConfigSkeletonGenericItemI8QVariantE" ascii
-    $s10 = "26KConfigSkeletonGenericItemI7QStringE" ascii
-    $s11 = "26KConfigSkeletonGenericItemI6QPointE" ascii
-    $s12 = "26KConfigSkeletonGenericItemI5QRectE" ascii
-    $s13 = "26KConfigSkeletonGenericItemI5QSizeE" ascii
-    $s14 = "26KConfigSkeletonGenericItemI4QUrlE" ascii
-    $s15 = " in \\x<nn>-type escape sequence \"" ascii
-    $s16 = "26KConfigSkeletonGenericItemIbE" ascii
-    $s17 = "26KConfigSkeletonGenericItemIdE" ascii
-    $s18 = "26KConfigSkeletonGenericItemIiE" ascii
-    $s19 = "26KConfigSkeletonGenericItemIjE" ascii
-    $s20 = "26KConfigSkeletonGenericItemIxE" ascii
-    $s21 = "26KConfigSkeletonGenericItemIyE" ascii
-    $s22 = "29KConfigCompilerSignallingItem" ascii
-    $s23 = "Invalid entry (second locale!?)" ascii
+    $s7 = "Please contact your system administrator." ascii
+    $s8 = "26KConfigSkeletonGenericItemI9QDateTimeE" ascii
+    $s9 = "26KConfigSkeletonGenericItemI5QListIiEE" ascii
+    $s10 = "26KConfigSkeletonGenericItemI8QVariantE" ascii
+    $s11 = "26KConfigSkeletonGenericItemI7QStringE" ascii
+    $s12 = "26KConfigSkeletonGenericItemI6QPointE" ascii
+    $s13 = "26KConfigSkeletonGenericItemI5QRectE" ascii
+    $s14 = "26KConfigSkeletonGenericItemI5QSizeE" ascii
+    $s15 = "26KConfigSkeletonGenericItemI4QUrlE" ascii
+    $s16 = " in \\x<nn>-type escape sequence \"" ascii
+    $s17 = "26KConfigSkeletonGenericItemIbE" ascii
+    $s18 = "26KConfigSkeletonGenericItemIdE" ascii
+    $s19 = "26KConfigSkeletonGenericItemIiE" ascii
+    $s20 = "26KConfigSkeletonGenericItemIjE" ascii
+    $s21 = "26KConfigSkeletonGenericItemIxE" ascii
+    $s22 = "26KConfigSkeletonGenericItemIyE" ascii
+    $s23 = "29KConfigCompilerSignallingItem" ascii
     $n0 = "Internal KConfig error: cannot mark groups as deleted" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -15978,14 +17214,14 @@ rule kb_kconfigwidgets {
     $s13 = "preferences-desktop-notification" ascii
     $s14 = "Save document under a new name" ascii
     $s15 = "25KRecentFilesActionPrivate" ascii
-    $s16 = "Configure &Notifications..." ascii
-    $s17 = "Copy selection to clipboard" ascii
-    $s18 = "Empty tip found! Skipping! " ascii
-    $s19 = "KEncodingProber::ProberType" ascii
-    $s20 = "Check spelling in document" ascii
-    $s21 = "Cut selection to clipboard" ascii
-    $s22 = "Zoom to fit page in window" ascii
-    $s23 = "2valueChanged(QDateTime)" ascii
+    $s16 = "2dateTimeChanged(QDateTime)" ascii
+    $s17 = "Configure &Notifications..." ascii
+    $s18 = "Copy selection to clipboard" ascii
+    $s19 = "Empty tip found! Skipping! " ascii
+    $s20 = "KEncodingProber::ProberType" ascii
+    $s21 = "Check spelling in document" ascii
+    $s22 = "Cut selection to clipboard" ascii
+    $s23 = "Zoom to fit page in window" ascii
   condition:
     12 of ($s*)
 }
@@ -16013,18 +17249,18 @@ rule kb_kcontacts {
     $s15 = "X-messaging/groupwise-All" ascii
     $s16 = "X-messaging/meanwhile-All" ascii
     $s17 = "objectclass: groupOfNames" ascii
-    $s18 = "Business Address Street" ascii
-    $s19 = "Pretty Good Privacy key" ascii
-    $s20 = "X-messaging/twitter-All" ascii
-    $s21 = "access is by owner only" ascii
-    $s22 = "another type of address" ascii
-    $s23 = "x-evolution-anniversary" ascii
+    $s18 = "Business Address Country" ascii
+    $s19 = "Business Address Street" ascii
+    $s20 = "Pretty Good Privacy key" ascii
+    $s21 = "X-messaging/twitter-All" ascii
+    $s22 = "access is by owner only" ascii
+    $s23 = "another type of address" ascii
     $n0 = "KContacts::AddresseeHelper" ascii
     $n1 = "KContacts::ResourceLocatorUrl" ascii
-    $n2 = "KContacts::PhoneNumber" ascii
-    $n3 = "KContacts::Addressee" ascii
-    $n4 = "KContacts::Address" ascii
-    $n5 = "KContacts::Email" ascii
+    $n2 = "KContacts::Email" ascii
+    $n3 = "KContacts::Impp" ascii
+    $n4 = "KContacts::Geo" ascii
+    $n5 = "KContacts::PhoneNumber" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -16199,8 +17435,8 @@ rule kb_kdesu {
     $s19 = "connect():" ascii
     $s20 = "waitpid():" ascii
     $s21 = "kdesud not setgid!" ascii
-    $s22 = "Could not run xauth." ascii
-    $s23 = "Conversation with su failed." ascii
+    $s22 = "Conversation with su failed." ascii
+    $s23 = "Could not run xauth." ascii
     $n0 = "Conversation with kdesu_stub failed." ascii
     $n1 = "KDESU_LC_ALL" ascii
     $n2 = "/kdesu_stub" ascii
@@ -16224,19 +17460,19 @@ rule kb_kdiagram {
     $s8 = "Not showing legend because PositionCenter is not supported for legends." ascii
     $s9 = "AbstractDiagram::valueForCell(): Requesting value for invalid index!" ascii
     $s10 = "Neither painting nor finding the bounding rect, what are we doing?" ascii
-    $s11 = "   sodipodi:docbase=\"/Users/thomasmoenicke/kdab/Thomas/kdchart\"" ascii
-    $s12 = "Chart::coordinatePlane: warning: no coordinate plane defined." ascii
-    $s13 = "ERROR: Calling AbstractCoordinatePlane::Private::initialize()" ascii
-    $s14 = "The current diagram type doesn't support this data dimension." ascii
-    $s15 = "7<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>" ascii
-    $s16 = "       transform=\"translate(-94.381317,-57.714286)\" />" ascii
-    $s17 = "Deprecated AbstractPieDiagram::startPosition() called." ascii
-    $s18 = "Not showing legend because of unknown legend position." ascii
-    $s19 = "         transform=\"translate(-120.71427,-73.571422)\"" ascii
-    $s20 = "Deprecated PolarDiagram::zeroDegreePosition() called." ascii
-    $s21 = "TernaryAxis::updatePrerenderedLabel: unknown location" ascii
-    $s22 = "       transform=\"translate(26.332953,239.42857)\">" ascii
-    $s23 = "     transform=\"translate(-263.30251,-482.33175)\">" ascii
+    $s11 = "   inkscape:output_extension=\"org.inkscape.output.svg.inkscape\"" ascii
+    $s12 = "   sodipodi:docbase=\"/Users/thomasmoenicke/kdab/Thomas/kdchart\"" ascii
+    $s13 = "Chart::coordinatePlane: warning: no coordinate plane defined." ascii
+    $s14 = "ERROR: Calling AbstractCoordinatePlane::Private::initialize()" ascii
+    $s15 = "The current diagram type doesn't support this data dimension." ascii
+    $s16 = "5<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>" ascii
+    $s17 = "7<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>" ascii
+    $s18 = "P<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"no\"?>" ascii
+    $s19 = "       transform=\"translate(-94.381317,-57.714286)\" />" ascii
+    $s20 = "Deprecated AbstractPieDiagram::startPosition() called." ascii
+    $s21 = "Not showing legend because of unknown legend position." ascii
+    $s22 = "         transform=\"translate(-120.71427,-73.571422)\"" ascii
+    $s23 = "Deprecated PolarDiagram::zeroDegreePosition() called." ascii
     $n0 = "KChart::ModelDataCachePrivate::ModelSignalMapperConnector" ascii
     $n1 = ":/KDE/kchart/LeveyJennings/circle_blue_red.svg" ascii
     $n2 = ":/KDE/kchart/LeveyJennings/circle_blue.svg" ascii
@@ -16363,7 +17599,7 @@ rule kb_kexec_tools {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_keyutils_bin2 {
+rule kb_keyutils_bin3 {
   meta:
     extends = "keyutils"
     generator = "tools/kb_yara_rules.py"
@@ -16479,15 +17715,15 @@ rule kb_kholidays {
     $s12 = "zodiac symbol for Gemini" ascii
     $s13 = "zodiac symbol for Taurus" ascii
     $s14 = "--EOF (start condition " ascii
-    $s15 = "zodiac symbol for Aries" ascii
-    $s16 = "zodiac symbol for Libra" ascii
-    $s17 = "zodiac symbol for Pices" ascii
-    $s18 = "zodiac symbol for Virgo" ascii
-    $s19 = "Unknown holiday region" ascii
-    $s20 = "zodiac symbol for Leo" ascii
-    $s21 = "Jewish Conservative" ascii
-    $s22 = "jewish-conservative" ascii
-    $s23 = "First Quarter Moon" ascii
+    $s15 = "Reducing stack by rule " ascii
+    $s16 = "zodiac symbol for Aries" ascii
+    $s17 = "zodiac symbol for Libra" ascii
+    $s18 = "zodiac symbol for Pices" ascii
+    $s19 = "zodiac symbol for Virgo" ascii
+    $s20 = "Unknown holiday region" ascii
+    $s21 = "zodiac symbol for Leo" ascii
+    $s22 = "Jewish Conservative" ascii
+    $s23 = "jewish-conservative" ascii
   condition:
     12 of ($s*)
 }
@@ -16684,13 +17920,13 @@ rule kb_kitemmodels {
     $s14 = "27KRearrangeColumnsProxyModel" ascii
     $s15 = "QItemSelectionModel*" ascii
     $s16 = "Returning invalid index in mapToSource" ascii
-    $s17 = "26KConcatenateRowsProxyModel" ascii
-    $s18 = "1slotModelAboutToBeReset()" ascii
-    $s19 = "23KExtraColumnsProxyModel" ascii
-    $s20 = "1slotSourceLayoutAboutToBeChanged(QList<QPersistentModelIndex>, QAbstractItemModel::LayoutChangeHint)" ascii
-    $s21 = "1slotSourceLayoutChanged(QList<QPersistentModelIndex>, QAbstractItemModel::LayoutChangeHint)" ascii
-    $s22 = "2layoutAboutToBeChanged(QList<QPersistentModelIndex>, QAbstractItemModel::LayoutChangeHint)" ascii
-    $s23 = "2layoutChanged(QList<QPersistentModelIndex>, QAbstractItemModel::LayoutChangeHint)" ascii
+    $s17 = "QAbstractItemModel::LayoutChangeHint" ascii
+    $s18 = "26KConcatenateRowsProxyModel" ascii
+    $s19 = "QList<QPersistentModelIndex>" ascii
+    $s20 = "1slotModelAboutToBeReset()" ascii
+    $s21 = "23KExtraColumnsProxyModel" ascii
+    $s22 = "1slotSourceLayoutAboutToBeChanged(QList<QPersistentModelIndex>, QAbstractItemModel::LayoutChangeHint)" ascii
+    $s23 = "1slotSourceLayoutChanged(QList<QPersistentModelIndex>, QAbstractItemModel::LayoutChangeHint)" ascii
   condition:
     12 of ($s*)
 }
@@ -16722,8 +17958,8 @@ rule kb_kitemviews {
     $s19 = "1_k_slotLayoutChanged()" ascii
     $s20 = "21KListWidgetSearchLine" ascii
     $s21 = "21KTreeWidgetSearchLine" ascii
-    $s22 = "goya:blockedEventTypes" ascii
-    $s23 = "19KWidgetItemDelegate" ascii
+    $s22 = "2expanded(QModelIndex)" ascii
+    $s23 = "goya:blockedEventTypes" ascii
   condition:
     12 of ($s*)
 }
@@ -16851,11 +18087,11 @@ rule kb_kmbox {
     $s10 = "unknown@unknown.invalid" ascii
     $s11 = "lockfile -l20 -r5 " ascii
     $s12 = "mutt_dotlock -p " ascii
-    $s13 = "Failed to lock" ascii
-    $s14 = "mutt_dotlock " ascii
-    $s15 = "' FileError:" ascii
-    $s16 = ": Failed (" ascii
-    $s17 = "Purge completed successfully, unlocking the file." ascii
+    $s13 = "mutt_dotlock " ascii
+    $s14 = "' FileError:" ascii
+    $s15 = ": Failed (" ascii
+    $s16 = "Purge completed successfully, unlocking the file." ascii
+    $s17 = "Failed to lock" ascii
     $n0 = "KMBox::MBoxPrivate" ascii
     $n1 = "org.kde.pim.kmbox" ascii
   condition:
@@ -16924,18 +18160,18 @@ rule kb_kmod {
     $s15 = "Index %s already loaded" ascii
     $s16 = "could not create config" ascii
     $s17 = "context %p released" ascii
-    $s18 = "/run/modprobe.d" ascii
-    $s19 = "MODPROBE_MODULE" ascii
-    $s20 = "buf->used >= n" ascii
-    $s21 = "ctx %p created" ascii
-    $s22 = "$CMDLINE_OPTS" ascii
-    $s23 = "buf->used > 0" ascii
+    $s18 = "/etc/modprobe.d" ascii
+    $s19 = "/run/modprobe.d" ascii
+    $s20 = "MODPROBE_MODULE" ascii
+    $s21 = "modules.symbols" ascii
+    $s22 = "buf->used >= n" ascii
+    $s23 = "ctx %p created" ascii
     $n0 = "kmod_module %p released" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_kmod_bin2 {
+rule kb_kmod_bin3 {
   meta:
     extends = "kmod"
     generator = "tools/kb_yara_rules.py"
@@ -17043,7 +18279,7 @@ rule kb_knot_resolver {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_knot_bin2 {
+rule kb_knot_bin3 {
   meta:
     extends = "knot_dns"
     generator = "tools/kb_yara_rules.py"
@@ -17101,12 +18337,12 @@ rule kb_knotifyconfig {
     $s9 = "20KNotifyEventListItem" ascii
     $s10 = "19KNotifyConfigWidget" ascii
     $s11 = "KNotifyConfigElement*" ascii
-    $s12 = "1slotActionChanged()" ascii
-    $s13 = "Mark &taskbar entry" ascii
-    $s14 = "Speak Event Message" ascii
-    $s15 = "16KNotifyEventList" ascii
-    $s16 = "Speak Custom Text" ascii
-    $s17 = "Speak Event Name" ascii
+    $s12 = "Mark &taskbar entry" ascii
+    $s13 = "Speak Event Message" ascii
+    $s14 = "16KNotifyEventList" ascii
+    $s15 = "Speak Custom Text" ascii
+    $s16 = "Speak Event Name" ascii
+    $s17 = "Log to a file" ascii
     $s18 = "Play a &sound" ascii
     $s19 = "Run &command" ascii
     $s20 = "1slotPlay()" ascii
@@ -17141,9 +18377,9 @@ rule kb_kpackage {
     $s16 = "contains a cyclical dependency." ascii
     $s17 = "27ChangeableMainScriptPackage" ascii
     $s18 = "No metadata file in package" ascii
-    $s19 = "Executable Scripts" ascii
-    $s20 = "%1 already exists" ascii
-    $s21 = "%1 does not exist" ascii
+    $s19 = "Configuration Definitions" ascii
+    $s20 = "Executable Scripts" ascii
+    $s21 = "%1 already exists" ascii
     $s22 = "permissions fail?" ascii
     $s23 = "14GenericPackage" ascii
     $n0 = "KPackage::PackageJobThread" ascii
@@ -17222,6 +18458,7 @@ rule kb_kpeople {
     $s19 = "was already loaded manually, ignoring..." ascii
     $s20 = "@title:column" ascii
     $s21 = "Qt::SortOrder" ascii
+    $s22 = "Adobe ImageReadyq" ascii
     $n0 = "KPeople::AbstractContact::List" ascii
     $n1 = "KPeople::AbstractContact::Ptr" ascii
     $n2 = "KPeople::PersonsModelPrivate" ascii
@@ -17354,7 +18591,7 @@ rule kb_krb5 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_krb5_bin2 {
+rule kb_krb5_bin3 {
   meta:
     extends = "krb5"
     generator = "tools/kb_yara_rules.py"
@@ -17483,19 +18720,19 @@ rule kb_ksmtp {
     $s8 = "Failed to initialize SASL" ascii
     $s9 = "Message has no recipients" ascii
     $s10 = "sasl_client_step failed: " ascii
-    $s11 = "Socket disconnected" ascii
-    $s12 = "SASL_INTERACT Id" ascii
-    $s13 = "KSmtp::SendJob" ascii
-    $s14 = "KSmtp::Session" ascii
-    $s15 = "Token expired" ascii
-    $s16 = "KSmtp::Job" ascii
-    $s17 = "Using the default system proxy to connect to the SMTP server." ascii
-    $s18 = "Insufficient storage space on server. The server said: %1" ascii
-    $s19 = "Not using any proxy to connect to the SMTP server." ascii
-    $s20 = "Mailbox unavailable. The server said: %1" ascii
-    $s21 = "Service not available" ascii
-    $s22 = "SMTP Socket error:" ascii
-    $s23 = "Server error: %1" ascii
+    $s11 = "Failed to open log file" ascii
+    $s12 = "Socket disconnected" ascii
+    $s13 = "SASL_INTERACT Id" ascii
+    $s14 = "KSmtp::SendJob" ascii
+    $s15 = "KSmtp::Session" ascii
+    $s16 = "Token expired" ascii
+    $s17 = "KSmtp::Job" ascii
+    $s18 = "MAIL FROM:" ascii
+    $s19 = "Using the default system proxy to connect to the SMTP server." ascii
+    $s20 = "Insufficient storage space on server. The server said: %1" ascii
+    $s21 = "Not using any proxy to connect to the SMTP server." ascii
+    $s22 = "Mailbox unavailable. The server said: %1" ascii
+    $s23 = "Service not available" ascii
     $n0 = "KSmtp::Session: Handshake failed with both EHLO and HELO" ascii
     $n1 = "KSmtp::SessionPrivate" ascii
     $n2 = "KSmtp::SessionThread" ascii
@@ -17790,13 +19027,13 @@ rule kb_kwidgetsaddons {
     $s14 = "The Quick Brown Fox Jumps Over The Lazy Dog" ascii
     $s15 = "Would you like to use this password anyway?" ascii
     $s16 = "Reset all items to their default values" ascii
-    $s17 = "qdesigner_internal::TextPropertyEditor" ascii
-    $s18 = "Enter a search term or character here" ascii
-    $s19 = "KXYSelector::setRange invalid range: " ascii
-    $s20 = "Supply a username and password below." ascii
-    $s21 = "33KCursorPrivateAutoHideEventFilter" ascii
-    $s22 = "QItemSelectionModel::SelectionFlags" ascii
-    $s23 = "Use this to try different settings." ascii
+    $s17 = "Enter a search term or character here" ascii
+    $s18 = "KXYSelector::setRange invalid range: " ascii
+    $s19 = "Supply a username and password below." ascii
+    $s20 = "33KCursorPrivateAutoHideEventFilter" ascii
+    $s21 = "QItemSelectionModel::SelectionFlags" ascii
+    $s22 = "Use this to try different settings." ascii
+    $s23 = "32KMessageBoxDontAskAgainInterface" ascii
   condition:
     12 of ($s*)
 }
@@ -17860,10 +19097,10 @@ rule kb_kxmlgui {
     $s17 = "The current shortcut scheme is modified. Save before switching to the new one?" ascii
     $s18 = "This element will be replaced with all the elements of an embedded component." ascii
     $s19 = "Your email address. If incorrect, use the Configure Email button to change it" ascii
-    $s20 = "KSwitchLanguageDialog::removeButtonClicked called from unknown QPushButton" ascii
-    $s21 = "Please choose the language which should be used for this application:" ascii
-    $s22 = "Note that this will not remove any system wide shortcut schemes." ascii
-    $s23 = "The shortcut '%2' conflicts with the following key combinations:" ascii
+    $s20 = "Click on the button, then enter the shortcut like you would in the program." ascii
+    $s21 = "KSwitchLanguageDialog::removeButtonClicked called from unknown QPushButton" ascii
+    $s22 = "Please choose the language which should be used for this application:" ascii
+    $s23 = "Note that this will not remove any system wide shortcut schemes." ascii
     $n0 = "bool KXMLGUI::BuildHelper::processActionElement(const QDomElement&, int)" ascii
     $n1 = "bool KXMLGUI::BuildHelper::processCustomElement(const QDomElement&, int)" ascii
     $n2 = "void KXMLGUI::ContainerNode::unplugClient(KXMLGUI::ContainerClient*)" ascii
@@ -17924,22 +19161,22 @@ rule kb_lam {
     $s5 = "MPI_File_write_ordered_begin: Only one active split collective I/O operation allowed per file handle" ascii
     $s6 = "MPI_File_read_ordered_begin: Only one active split collective I/O operation allowed per file handle" ascii
     $s7 = "MPI_File_write_at_all_begin: Only one active split collective I/O operation allowed per file handle" ascii
-    $s8 = "Only MPI_ERRORS_RETURN and MPI_ERRORS_ARE_FATAL are currently supported as error handlers for files" ascii
-    $s9 = "Only MPI_ERRORS_RETURN and MPI_ERRORS_ARE_FATAL are currently supported for MPI_File_set_errhandler" ascii
-    $s10 = "MPI_File_get_byte_offset: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
-    $s11 = "MPI_File_open: Exactly one of MPI_MODE_RDONLY, MPI_MODE_WRONLY, or MPI_MODE_RDWR must be specified" ascii
-    $s12 = "MPI_File_read_at_all_begin: Only one active split collective I/O operation allowed per file handle" ascii
-    $s13 = "MPI_File_write_all_begin: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
-    $s14 = "MPI_File_read_all_begin: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
-    $s15 = "MPI_File_write_all_begin: Only one active split collective I/O operation allowed per file handle" ascii
-    $s16 = "MPI_File_get_position: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
-    $s17 = "MPI_File_open: It is erroneous to specify MPI_MODE_CREATE or MPI_MODE_EXCL with MPI_MODE_RDONLY" ascii
-    $s18 = "MPI_File_read_all_begin: Only one active split collective I/O operation allowed per file handle" ascii
-    $s19 = "MPI_File_write_at_all: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
-    $s20 = "MPI_File_seek_shared: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
-    $s21 = "MPI_File_read_atall: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
-    $s22 = "MPI_File_iwrite_at: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
-    $s23 = "MPI_File_write_all: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
+    $s8 = "Only MPI_ERRORS_RETURN and MPI_ERRORS_ARE_FATAL are currently supported for MPI_File_set_errhandler" ascii
+    $s9 = "MPI_File_get_byte_offset: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
+    $s10 = "MPI_File_open: Exactly one of MPI_MODE_RDONLY, MPI_MODE_WRONLY, or MPI_MODE_RDWR must be specified" ascii
+    $s11 = "MPI_File_read_at_all_begin: Only one active split collective I/O operation allowed per file handle" ascii
+    $s12 = "MPI_File_write_all_begin: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
+    $s13 = "MPI_File_read_all_begin: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
+    $s14 = "MPI_File_write_all_begin: Only one active split collective I/O operation allowed per file handle" ascii
+    $s15 = "MPI_File_get_position: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
+    $s16 = "MPI_File_open: It is erroneous to specify MPI_MODE_CREATE or MPI_MODE_EXCL with MPI_MODE_RDONLY" ascii
+    $s17 = "MPI_File_read_all_begin: Only one active split collective I/O operation allowed per file handle" ascii
+    $s18 = "MPI_File_write_at_all: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
+    $s19 = "MPI_File_seek_shared: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
+    $s20 = "MPI_File_read_atall: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
+    $s21 = "MPI_File_iwrite_at: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
+    $s22 = "MPI_File_write_all: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
+    $s23 = "MPI_File_iread_at: Can't use this function because file was opened with MPI_MODE_SEQUENTIAL" ascii
   condition:
     12 of ($s*)
 }
@@ -17983,7 +19220,7 @@ rule kb_lame {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_lame_bin2 {
+rule kb_lame_bin3 {
   meta:
     extends = "lame"
     generator = "tools/kb_yara_rules.py"
@@ -18293,7 +19530,7 @@ rule kb_ldns {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_ldns_bin2 {
+rule kb_ldns_bin3 {
   meta:
     extends = "ldns"
     generator = "tools/kb_yara_rules.py"
@@ -18371,33 +19608,33 @@ rule kb_leveldb {
     generator = "tools/kb_yara_rules.py"
   strings:
     $s0 = "*ZN7leveldb12_GLOBAL__N_18Repairer17ConvertLogToTableEmE11LogReporter" ascii
-    $s1 = "Level  Files Size(MB) Time(sec) Read(MB) Write(MB)" ascii
-    $s2 = "*N7leveldb12_GLOBAL__N_122BytewiseComparatorImplE" ascii
-    $s3 = "*N7leveldb12_GLOBAL__N_121PosixMmapReadableFileE" ascii
-    $s4 = "*N7leveldb12_GLOBAL__N_121PosixRandomAccessFileE" ascii
-    $s5 = "*N7leveldb12_GLOBAL__N_119PosixSequentialFileE" ascii
-    $s6 = "*Z33leveldb_filterpolicy_create_bloomE7Wrapper" ascii
-    $s7 = "*N7leveldb12_GLOBAL__N_117BloomFilterPolicyE" ascii
-    $s8 = "*N7leveldb12_GLOBAL__N_116MemTableInserterE" ascii
-    $s9 = "*N7leveldb12_GLOBAL__N_116TwoLevelIteratorE" ascii
-    $s10 = "does not exist (create_if_missing is false)" ascii
-    $s11 = "no last-sequence-number entry in descriptor" ascii
-    $s12 = "                               Compactions" ascii
-    $s13 = "*N7leveldb12_GLOBAL__N_115MergingIteratorE" ascii
-    $s14 = "*N7leveldb12_GLOBAL__N_115ShardedLRUCacheE" ascii
-    $s15 = "*N7leveldb12_GLOBAL__N_113EmptyIteratorE" ascii
-    $s16 = "*N7leveldb12_GLOBAL__N_113PosixFileLockE" ascii
-    $s17 = "FileReader invoked with unexpected value" ascii
-    $s18 = "changing comparator while building table" ascii
-    $s19 = "CURRENT file does not end with newline" ascii
-    $s20 = "Deleting DB during memtable compaction" ascii
-    $s21 = "missing start of fragmented record(1)" ascii
-    $s22 = "missing start of fragmented record(2)" ascii
-    $s23 = "no meta-lognumber entry in descriptor" ascii
+    $s1 = "*N7leveldb12_GLOBAL__N_121PosixMmapReadableFileE" ascii
+    $s2 = "*N7leveldb12_GLOBAL__N_121PosixRandomAccessFileE" ascii
+    $s3 = "*N7leveldb12_GLOBAL__N_119PosixSequentialFileE" ascii
+    $s4 = "*N7leveldb12_GLOBAL__N_117BloomFilterPolicyE" ascii
+    $s5 = "*N7leveldb12_GLOBAL__N_113PosixFileLockE" ascii
+    $s6 = "*N7leveldb12_GLOBAL__N_18PosixEnvE" ascii
+    $s7 = "already held by process" ascii
+    $s8 = "20leveldb_comparator_t" ascii
+    $s9 = "repair found no files" ascii
+    $s10 = "create thread" ascii
+    $s11 = "destroy mutex" ascii
+    $s12 = "destroy cv" ascii
+    $s13 = "init mutex" ascii
+    $s14 = "Current memtable full; waiting..." ascii
+    $s15 = "Too many L0 files; waiting..." ascii
+    $s16 = "%d missing files; e.g." ascii
+    $s17 = "*N7leveldb12_GLOBAL__N_117PosixWritableFileE" ascii
+    $s18 = "*N7leveldb12_GLOBAL__N_113PosixMmapFileE" ascii
+    $s19 = "Level  Files Size(MB) Time(sec) Read(MB) Write(MB)" ascii
+    $s20 = "*N7leveldb12_GLOBAL__N_122BytewiseComparatorImplE" ascii
+    $s21 = "*Z33leveldb_filterpolicy_create_bloomE7Wrapper" ascii
+    $s22 = "*N7leveldb12_GLOBAL__N_116MemTableInserterE" ascii
+    $s23 = "*N7leveldb12_GLOBAL__N_116TwoLevelIteratorE" ascii
     $n0 = "**** Repaired leveldb %s; recovered %d files; %llu bytes. Some data may have been lost. ****" ascii
-    $n1 = "leveldb.InternalKeyComparator" ascii
-    $n2 = "leveldb.BytewiseComparator" ascii
-    $n3 = "leveldb.BuiltinBloomFilter" ascii
+    $n1 = "leveldb.BuiltinBloomFilter" ascii
+    $n2 = "leveldb.InternalKeyComparator" ascii
+    $n3 = "leveldb.BytewiseComparator" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -18520,6 +19757,48 @@ rule kb_lib3mf {
     $s23 = "A zero Vector has been tried to normalized, which is impossible" ascii
   condition:
     12 of ($s*)
+}
+
+rule kb_libadwaita_1 {
+  meta:
+    name = "libadwaita-1"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libadwaita-1"
+  strings:
+    $s0 = "Either AdwComboRow:factory or AdwComboRow:expression must be set" ascii
+    $s1 = "While adding page: duplicate child name in AdwViewStack: %s" ascii
+    $s2 = "While adding page: duplicate child name in AdwLeaflet: %s" ascii
+    $s3 = "gtk_window_set_titlebar() is not supported for AdwWindow" ascii
+    $s4 = "AdwTabView::create-window handler must not return NULL" ascii
+    $s5 = "gtk_window_set_child() is not supported for AdwWindow" ascii
+    $s6 = "Given child of type '%s' not found in AdwViewStack" ascii
+    $s7 = "transition_type <= ADW_FLAP_TRANSITION_TYPE_SLIDE" ascii
+    $s8 = "transition <= ADW_LEAFLET_TRANSITION_TYPE_SLIDE" ascii
+    $s9 = "policy <= ADW_FOLD_THRESHOLD_POLICY_NATURAL" ascii
+    $s10 = "stack == NULL || ADW_IS_VIEW_STACK (stack)" ascii
+    $s11 = "/org/gnome/Adwaita/ui/adw-expander-row.ui" ascii
+    $s12 = "/org/gnome/Adwaita/ui/adw-window-title.ui" ascii
+    $s13 = "Child name '%s' not found in AdwViewStack" ascii
+    $s14 = "/org/gnome/Adwaita/ui/adw-status-page.ui" ascii
+    $s15 = "Duplicate child name in AdwViewStack: %s" ascii
+    $s16 = "/org/gnome/Adwaita/ui/adw-action-row.ui" ascii
+    $s17 = "/org/gnome/Adwaita/ui/adw-combo-row.ui" ascii
+    $s18 = "ADW_IS_CAROUSEL_INDICATOR_LINES (self)" ascii
+    $s19 = "ADW_SQUEEZER_TRANSITION_TYPE_CROSSFADE" ascii
+    $s20 = "Duplicate child name in AdwLeaflet: %s" ascii
+    $s21 = "ADW_IS_CAROUSEL_INDICATOR_DOTS (self)" ascii
+    $s22 = "/org/gnome/Adwaita/ui/adw-tab-bar.ui" ascii
+    $s23 = "n < adw_carousel_get_n_pages (self)" ascii
+    $n0 = "/org/gnome/Adwaita/ui/adw-view-switcher-button.ui" ascii
+    $n1 = "/org/gnome/Adwaita/ui/adw-view-switcher-title.ui" ascii
+    $n2 = "/org/gnome/Adwaita/ui/adw-preferences-window.ui" ascii
+    $n3 = "/org/gnome/Adwaita/ui/adw-preferences-group.ui" ascii
+    $n4 = "/org/gnome/Adwaita/ui/adw-view-switcher-bar.ui" ascii
+    $n5 = "/org/gnome/Adwaita/ui/adw-preferences-page.ui" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
 }
 
 rule kb_libantlr3c {
@@ -18676,8 +19955,8 @@ rule kb_libassuan {
     generator = "tools/kb_yara_rules.py"
   strings:
     $s0 = "server does not support sending and receiving of file descriptors" ascii
-    $s1 = "OK Pleased to meet you" ascii
-    $s2 = "FD[=<n>] expected" ascii
+    $s1 = "option should not begin with one dash" ascii
+    $s2 = "[Confidential data not shown]" ascii
     $s3 = "supplied line too long - truncated" ascii
     $s4 = "supplied line with LF - truncated" ascii
     $s5 = " ...(%u byte(s) skipped)" ascii
@@ -18702,8 +19981,8 @@ rule kb_libassuan {
     $n0 = "ASSUAN_FULL_LOGGING" ascii
     $n1 = "assuan-buffer.c" ascii
     $n2 = "[libassuan failed to format the log message]" ascii
-    $n3 = "assuan_sendfd." ascii
-    $n4 = "ASSUAN_DEBUG" ascii
+    $n3 = "ASSUAN_DEBUG" ascii
+    $n4 = "assuan_sendfd." ascii
     $n5 = "assuan-uds.c" ascii
   condition:
     3 of ($s*) and any of ($n*)
@@ -18801,7 +20080,9 @@ rule kb_libavif {
     $s9 = "    ftypavif" ascii
     $s10 = "AVIF quality must be a value between 0 and 100; value \"%ld\" is not allowed." ascii
     $s11 = "prepared_func != NULL" ascii
-    $s12 = "AV1 Image File Format" ascii
+    $s12 = "Unsupported number of channels" ascii
+    $s13 = "AV1 Image File Format" ascii
+    $s14 = "icc-profile" ascii
     $n0 = "AVIF quality must be a value between 0 and 100; value \"%s\" could not be parsed." ascii
     $n1 = "Sorry, only 8bit images are supported by this AVIF saver" ascii
     $n2 = "Unrecognized parameter (%s) passed to AVIF saver." ascii
@@ -18810,6 +20091,43 @@ rule kb_libavif {
     $n5 = "AVIF encoder problem: %s" ascii
   condition:
     3 of ($s*) and any of ($n*)
+}
+
+rule kb_libayatana_appindicator {
+  meta:
+    name = "libayatana-appindicator"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libayatana-appindicator"
+  strings:
+    $s0 = "The type of indicator that this represents.  Please don't use 'other'. Defaults to 'ApplicationStatus'." ascii
+    $s1 = "An ID that should be unique, but used consistently by this program and its indicator." ascii
+    $s2 = "An additional place to look for icon names that may be installed by the application." ascii
+    $s3 = "No 'unfallback' function but the 'fallback' function returned a non-NULL result." ascii
+    $s4 = "When the indicator is an attention mode this should describe the icon shown" ascii
+    $s5 = "DBusmenu server which is available for testing the application indicators." ascii
+    $s6 = "<property name=\"IsStatusNotifierHostRegistered\" type=\"b\" access=\"read\" />" ascii
+    $s7 = "<property name=\"RegisteredStatusNotifierItems\" type=\"as\" access=\"read\" />" ascii
+    $s8 = "If the indicator sets it's status to 'attention' then this icon is shown." ascii
+    $s9 = "Using '/tmp' paths in SNAP environment will lead to unreadable resources" ascii
+    $s10 = "A description of the icon to show when the indicator request attention." ascii
+    $s11 = "    <annotation name=\"org.freedesktop.DBus.GLib.Async\" value=\"true\" />" ascii
+    $s12 = "A human readable way to refer to this application indicator in the UI." ascii
+    $s13 = "<property name=\"AttentionAccessibleDesc\" type=\"s\" access=\"read\" />" ascii
+    $s14 = "A description of the default icon that is shown for the indicator." ascii
+    $s15 = "<property name=\"XAyatanaOrderingIndex\" type=\"u\" access=\"read\" />" ascii
+    $s16 = "<property name=\"IconAccessibleDesc\" type=\"s\" access=\"read\" />" ascii
+    $s17 = "<property name=\"XAyatanaLabelGuide\" type=\"s\" access=\"read\" />" ascii
+    $s18 = "<property name=\"AttentionIconName\" type=\"s\" access=\"read\" />" ascii
+    $s19 = "    <arg type=\"s\" name=\"icon_theme_path\" direction=\"out\" />" ascii
+    $s20 = "The location that this app indicator should be in the list." ascii
+    $s21 = "<property name=\"ProtocolVersion\" type=\"i\" access=\"read\" />" ascii
+    $s22 = "Calling method '%s' on the app-indicator and it's unknown" ascii
+    $s23 = "<property name=\"IconThemePath\" type=\"s\" access=\"read\" />" ascii
+    $n0 = "libayatana-appindicator" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
 }
 
 rule kb_libblockdev {
@@ -18822,19 +20140,23 @@ rule kb_libblockdev {
     $s2 = "Failed to parse information about devices" ascii
     $s3 = "Failed to parse subvolume's ID" ascii
     $s4 = "Failed to create new GRegex" ascii
-    $s5 = "g-bd-btrfs-error-quark" ascii
-    $s6 = "[Bb]trfs.* v([\\d\\.]+)" ascii
-    $s7 = "No devices given" ascii
-    $s8 = "--metadata" ascii
-    $s9 = "Kernel module '%s' not available" ascii
-    $s10 = "DBus service '%s' not available" ascii
-    $s11 = "Required feature %s not supported by this version of %s" ascii
-    $s12 = "Failed to determine %s's features from: %s" ascii
-    $s13 = "The '%s' utility is not available" ascii
-    $s14 = "DBus service '%s' not available in version '%s'" ascii
-    $s15 = "Failed to get %s property of the %s object: " ascii
+    $s5 = "Device %s does not exist" ascii
+    $s6 = "g-bd-btrfs-error-quark" ascii
+    $s7 = "[Bb]trfs.* v([\\d\\.]+)" ascii
+    $s8 = "No devices given" ascii
+    $s9 = "get-default" ascii
+    $s10 = "set-default" ascii
+    $s11 = "--metadata" ascii
+    $s12 = "mkfs.btrfs" ascii
+    $s13 = "Kernel module '%s' not available" ascii
+    $s14 = "DBus service '%s' not available" ascii
+    $s15 = "Required feature %s not supported by this version of %s" ascii
+    $s16 = "Failed to determine %s's features from: %s" ascii
+    $s17 = "The '%s' utility is not available" ascii
+    $s18 = "DBus service '%s' not available in version '%s'" ascii
+    $s19 = "Failed to get %s property of the %s object: " ascii
   condition:
-    8 of ($s*)
+    10 of ($s*)
 }
 
 rule kb_libburn {
@@ -18892,19 +20214,19 @@ rule kb_libcamera {
     $s8 = "Failed to write to vimc IPA test FIFO: " ascii
     $s9 = "assertion \"first <= last\" failed in " ascii
     $s10 = "Failed to open configuration file " ascii
-    $s11 = "Could not find parameter buffer" ascii
-    $s12 = "Could not find param buffer!" ascii
-    $s13 = "Could not find stats buffer!" ascii
-    $s14 = "Invalid tuning file version " ascii
-    $s15 = "Threshold for AWB is set to " ascii
-    $s16 = "assertion \"false\" failed in " ascii
-    $s17 = "No sensor controls provided" ascii
-    $s18 = " has been overwritten by " ascii
-    $s19 = "Instantiated algorithm '" ascii
-    $s20 = "' failed to initialize" ascii
-    $s21 = "Variance change rate: " ascii
-    $s22 = "Best grid found is: (" ascii
-    $s23 = " already initialised" ascii
+    $s11 = "Failed to open configuration file" ascii
+    $s12 = "Could not find parameter buffer" ascii
+    $s13 = "Could not find param buffer!" ascii
+    $s14 = "Could not find stats buffer!" ascii
+    $s15 = "Invalid tuning file version " ascii
+    $s16 = "Threshold for AWB is set to " ascii
+    $s17 = "assertion \"false\" failed in " ascii
+    $s18 = "No sensor controls provided" ascii
+    $s19 = " has been overwritten by " ascii
+    $s20 = "Instantiated algorithm '" ascii
+    $s21 = "' failed to initialize" ascii
+    $s22 = "Variance change rate: " ascii
+    $s23 = "Best grid found is: (" ascii
     $n0 = "Failed to create camera sensor helper for " ascii
     $n1 = "constexpr const _Tp& std::clamp(const _Tp&, const _Tp&, const _Tp&) [with _Tp = libcamera::utils::Duration]" ascii
   condition:
@@ -19026,7 +20348,7 @@ rule kb_libcgroup {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_libcgroup_bin2 {
+rule kb_libcgroup_bin3 {
   meta:
     extends = "libcgroup"
     generator = "tools/kb_yara_rules.py"
@@ -19084,19 +20406,19 @@ rule kb_libcli {
     $s8 = "Enter configuration mode" ascii
     $s9 = "Exclude lines that match" ascii
     $s10 = "Include lines that match" ascii
-    $s11 = "Exit from current mode" ascii
-    $s12 = "Invalid pattern \"%s\"" ascii
-    $s13 = "No callback for \"%s\"" ascii
-    $s14 = "Commands available:" ascii
-    $s15 = "Incomplete command" ascii
-    $s16 = "Command history:" ascii
-    $s17 = "Count of lines" ascii
-    $s18 = "Couldn't allocate memory for enable password: %s" ascii
-    $s19 = "Couldn't allocate memory for password: %s" ascii
-    $s20 = "Couldn't allocate memory for username: %s" ascii
-    $s21 = "Couldn't allocate memory for user: %s" ascii
-    $s22 = "Couldn't allocate memory for command_name: %s" ascii
-    $s23 = "Default buildmode command conflicts with optarg named %s" ascii
+    $s11 = "Show available commands" ascii
+    $s12 = "Exit from current mode" ascii
+    $s13 = "Invalid pattern \"%s\"" ascii
+    $s14 = "No callback for \"%s\"" ascii
+    $s15 = "Commands available:" ascii
+    $s16 = "Incomplete command" ascii
+    $s17 = "Command history:" ascii
+    $s18 = "Count of lines" ascii
+    $s19 = "Couldn't allocate memory for enable password: %s" ascii
+    $s20 = "Couldn't allocate memory for password: %s" ascii
+    $s21 = "Couldn't allocate memory for username: %s" ascii
+    $s22 = "Couldn't allocate memory for user: %s" ascii
+    $s23 = "Couldn't allocate memory for command_name: %s" ascii
   condition:
     12 of ($s*)
 }
@@ -19202,12 +20524,12 @@ rule kb_libdaemon {
     $s15 = "Second fork() failed: %s" ascii
     $s16 = "sigprocmask() failed: %s" ascii
     $s17 = "First fork() failed: %s" ascii
-    $s18 = "Killing child." ascii
-    $s19 = "write() failed while writing return value to pipe: %s" ascii
-    $s20 = "Failed to open PID file: %s" ascii
-    $s21 = "fcntl(F_SETLKW) failed: %s" ascii
-    $s22 = "daemon_signal_fd() >= 0" ascii
-    $s23 = "Failed to write error PID." ascii
+    $s18 = "sigaction() failed: %s" ascii
+    $s19 = "select() failed: %s" ascii
+    $s20 = "Killing child." ascii
+    $s21 = "write() failed while writing return value to pipe: %s" ascii
+    $s22 = "Failed to open PID file: %s" ascii
+    $s23 = "fcntl(F_SETLKW) failed: %s" ascii
   condition:
     12 of ($s*)
 }
@@ -19252,29 +20574,29 @@ rule kb_libdbi_drivers {
     version = "dbd_freetds\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
   strings:
     $s0 = "PRIVILEGES" ascii
-    $s1 = "Select TABLE_NAME From #t Where TABLE_TYPE='TABLE' And TABLE_NAME Like '%%%s%%'" ascii
-    $s2 = " Select * From #t Where DATABASE_NAME Like '%%%s%%'" ascii
-    $s3 = "Select TABLE_NAME From #t Where TABLE_TYPE='TABLE'" ascii
-    $s4 = "MS SQL and Sybase databases support (using libct)" ascii
-    $s5 = "Vadym Kononenko <konan_v@users.sourceforge.net>" ascii
-    $s6 = "    DATABASE_NAME sysname NOT NULL," ascii
-    $s7 = " Insert Into #t exec sp_databases" ascii
-    $s8 = "    TABLE_NAME sysname NOT NULL," ascii
-    $s9 = "    DATABASE_SIZE int NOT NULL," ascii
-    $s10 = "Insert Into #t exec sp_tables" ascii
-    $s11 = "    TABLE_QUALIFIER sysname," ascii
-    $s12 = "    REMARKS varchar(254)" ascii
-    $s13 = "    TABLE_OWNER sysname," ascii
-    $s14 = "    TABLE_TYPE sysname," ascii
-    $s15 = " create table #t (" ascii
-    $s16 = "create table #t (" ascii
-    $s17 = "exec sp_databases" ascii
-    $s18 = "select @@version" ascii
-    $s19 = "IDENTITY_INSERT" ascii
-    $s20 = " Drop table #t" ascii
-    $s21 = "EXEC sp_tables" ascii
-    $s22 = "Drop table #t" ascii
-    $s23 = "NONCLUSTERED" ascii
+    $s1 = "CURRENT_TIMESTAMP" ascii
+    $s2 = "CURRENT_DATE" ascii
+    $s3 = "Select TABLE_NAME From #t Where TABLE_TYPE='TABLE' And TABLE_NAME Like '%%%s%%'" ascii
+    $s4 = " Select * From #t Where DATABASE_NAME Like '%%%s%%'" ascii
+    $s5 = "Select TABLE_NAME From #t Where TABLE_TYPE='TABLE'" ascii
+    $s6 = "MS SQL and Sybase databases support (using libct)" ascii
+    $s7 = "Vadym Kononenko <konan_v@users.sourceforge.net>" ascii
+    $s8 = "    DATABASE_NAME sysname NOT NULL," ascii
+    $s9 = " Insert Into #t exec sp_databases" ascii
+    $s10 = "    TABLE_NAME sysname NOT NULL," ascii
+    $s11 = "    DATABASE_SIZE int NOT NULL," ascii
+    $s12 = "Insert Into #t exec sp_tables" ascii
+    $s13 = "    TABLE_QUALIFIER sysname," ascii
+    $s14 = "    REMARKS varchar(254)" ascii
+    $s15 = "    TABLE_OWNER sysname," ascii
+    $s16 = "    TABLE_TYPE sysname," ascii
+    $s17 = " create table #t (" ascii
+    $s18 = "create table #t (" ascii
+    $s19 = "exec sp_databases" ascii
+    $s20 = "select @@version" ascii
+    $s21 = "IDENTITY_INSERT" ascii
+    $s22 = " Drop table #t" ascii
+    $s23 = "EXEC sp_tables" ascii
     $n0 = "http://libdbi.sourceforge.net" ascii
     $v0 = "dbd_freetds v" ascii
   condition:
@@ -19403,6 +20725,43 @@ rule kb_libdmapsharing {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
+rule kb_libdockapp {
+  meta:
+    name = "libdockapp"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libdockapp"
+  strings:
+    $s0 = "Requested icon-size (%d x %d) is out of the range allowed by the window manager" ascii
+    $s1 = "%s: can't allocate memory for class hints!" ascii
+    $s2 = "%s: can't allocate memory for wm hints!" ascii
+    $s3 = "Obsolete call to DAGetDisplay()." ascii
+    $s4 = "%s: argument %s must be >= 0" ascii
+    $s5 = "Usage: %s [OPTIONS]" ascii
+    $s6 = " <integer>" ascii
+    $s7 = "--windowed" ascii
+    $s8 = "dashaped.c" ascii
+    $s9 = "could not allocate color %s. Using black instead" ascii
+    $s10 = "error parsing argument for option %s" ascii
+    $s11 = "run the application in windowed mode" ascii
+    $s12 = "show program version and exit" ascii
+    $s13 = "show this help text and exit" ascii
+    $s14 = "could not parse color %s" ascii
+    $s15 = "dasp != ((void *)0)" ascii
+    $s16 = "strlen(needle) == 2" ascii
+    $s17 = "%s: can't allocate window name" ascii
+    $s18 = "Not enough free colorcells." ascii
+    $s19 = "wm.app: can't allocate %s." ascii
+    $s20 = "wm.app: can't parse %s." ascii
+    $s21 = "src != ((void *)0) && dst != ((void *)0)" ascii
+    $s22 = "Insufficient memory." ascii
+    $n0 = "Version of libdockapp (%u) is older than version expected (%u)" ascii
+    $n1 = "Expected version of libdockapp is not set." ascii
+  condition:
+    5 of ($s*) and any of ($n*)
+}
+
 rule kb_libebml {
   meta:
     extends = "libebml"
@@ -19495,12 +20854,13 @@ rule kb_libesmtp {
     $s8 = "Non-standard LOGIN mechanism" ascii
     $s9 = "Unterminated server response" ascii
     $s10 = "private/smtp-starttls.pem" ascii
-    $s11 = "BDAT 0 LAST" ascii
-    $s12 = "BDAT 2 LAST" ascii
-    $s13 = "Pass Phrase" ascii
-    $s14 = "SASL EXTERNAL mechanism (RFC 2222)" ascii
+    $s11 = "Original-Recipient" ascii
+    $s12 = "BDAT 0 LAST" ascii
+    $s13 = "BDAT 2 LAST" ascii
+    $s14 = "Pass Phrase" ascii
+    $s15 = "SASL EXTERNAL mechanism (RFC 2222)" ascii
   condition:
-    7 of ($s*)
+    8 of ($s*)
 }
 
 rule kb_libev {
@@ -19508,23 +20868,23 @@ rule kb_libev {
     extends = "libev"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "(libev) epoll_create" ascii
-    $s1 = "(libev) epoll_wait" ascii
-    $s2 = "(libev) select" ascii
+    $s0 = "(\"libev: child watchers are only supported in the default loop\", loop == ev_default_loop_ptr)" ascii
+    $s1 = "(\"libev: ev_periodic_start called with negative interval value\", w->interval >= 0.)" ascii
+    $s2 = "(\"libev: ev_timer_start called with negative timer repeat value\", w->repeat >= 0.)" ascii
     $s3 = "((loop)->polls) [idx].fd == fd" ascii
-    $s4 = "(\"libev: ev_io_start called with negative fd\", fd >= 0)" ascii
-    $s5 = "(\"libev: ev_io_start called with illegal event mask\", !(w->events & ~(EV__IOFDSET | EV_READ | EV_WRITE)))" ascii
-    $s6 = "libev: cannot allocate %ld bytes, aborting." ascii
-    $s7 = "LIBEV_FLAGS" ascii
-    $s8 = "(libev) error creating signal/async pipe" ascii
-    $s9 = "(libev) system error" ascii
+    $s4 = "(libev) system error" ascii
+    $s5 = "libev: cannot allocate %ld bytes, aborting." ascii
+    $s6 = "(\"libev: fd mismatch between watcher and anfd\", ((ev_io *)w)->fd == i)" ascii
+    $s7 = "(\"libev: ev_io_start called with negative fd\", fd >= 0)" ascii
+    $s8 = "(\"libev: ev_io_start called with illegal event mask\", !(w->events & ~(EV__IOFDSET | EV_READ | EV_WRITE)))" ascii
+    $s9 = "(\"libev: negative ev_timer repeat value found while processing timers\", w->repeat > 0.)" ascii
     $s10 = "(libev) cannot allocate %ld bytes, aborting." ascii
-    $n0 = "(libev) poll" ascii
-    $n1 = "(\"libev: child watchers are only supported in the default loop\", loop == ev_default_loop_ptr)" ascii
-    $n2 = "(\"libev: negative ev_timer repeat value found while processing timers\", w->repeat > 0.)" ascii
-    $n3 = "(\"libev: ev_periodic_start called with negative interval value\", w->interval >= 0.)" ascii
-    $n4 = "(\"libev: ev_timer_start called with negative timer repeat value\", w->repeat >= 0.)" ascii
-    $n5 = "(\"libev: fd mismatch between watcher and anfd\", ((ev_io *)w)->fd == i)" ascii
+    $n0 = "(libev) epoll_create" ascii
+    $n1 = "(libev) epoll_wait" ascii
+    $n2 = "(libev) select" ascii
+    $n3 = "(libev) poll" ascii
+    $n4 = "LIBEV_FLAGS" ascii
+    $n5 = "(libev) error creating signal/async pipe" ascii
   condition:
     3 of ($s*) and any of ($n*)
 }
@@ -19541,26 +20901,26 @@ rule kb_libevdev {
     $s1 = "unable to fetch syspath or device node." ascii
     $s2 = "BUG: device already initialized." ascii
     $s3 = "BUG: invalid grab parameter %#x" ascii
-    $s4 = "BUG: Invalid fd %d" ascii
-    $s5 = "INPUT_PROP_MAX" ascii
-    $s6 = "FF_STATUS_MAX" ascii
-    $s7 = "libevdev.c" ascii
-    $s8 = "FF_STATUS_" ascii
-    $s9 = "BUG: Device \"%s\" received an invalid slot index %d.Capping to announced max slot number %d." ascii
-    $s10 = "BUG: Device \"%s\" received a double tracking ID %d in slot %d." ascii
-    $s11 = "Unable to drain events, buffer size mismatch." ascii
-    $s12 = "BUG: Slot %d exceeds number of slots (%d)" ascii
-    $s13 = "Failed to drain events before sync." ascii
-    $s14 = "Invalid syspath, syspath is unreliable" ascii
-    $s15 = "BUG: device must not be NULL" ascii
-    $s16 = "BUG: invalid flags %#x." ascii
-    $s17 = "BUG: Device \"%s\" has invalid ABS_MT_TRACKING_ID range" ascii
-    $s18 = "SYN_DROPPED received after finished sync - you're not keeping up" ascii
-    $s19 = "/sys/devices/virtual/input/" ascii
-    $s20 = "INPUT_PROP_BUTTONPAD" ascii
-    $s21 = "INPUT_PROP_POINTER" ascii
-    $s22 = "INPUT_PROP_SEMI_MT" ascii
-    $s23 = "FF_STATUS_STOPPED" ascii
+    $s4 = "SW_JACK_PHYSICAL_INSERT" ascii
+    $s5 = "INPUT_PROP_BUTTONPAD" ascii
+    $s6 = "KEY_ATTENDANT_TOGGLE" ascii
+    $s7 = "SW_CAMERA_LENS_COVER" ascii
+    $s8 = "SW_MICROPHONE_INSERT" ascii
+    $s9 = "BTN_TRIGGER_HAPPY10" ascii
+    $s10 = "BTN_TRIGGER_HAPPY11" ascii
+    $s11 = "BTN_TRIGGER_HAPPY12" ascii
+    $s12 = "BTN_TRIGGER_HAPPY13" ascii
+    $s13 = "BTN_TRIGGER_HAPPY14" ascii
+    $s14 = "BTN_TRIGGER_HAPPY15" ascii
+    $s15 = "BTN_TRIGGER_HAPPY16" ascii
+    $s16 = "BTN_TRIGGER_HAPPY17" ascii
+    $s17 = "BTN_TRIGGER_HAPPY18" ascii
+    $s18 = "BTN_TRIGGER_HAPPY19" ascii
+    $s19 = "BTN_TRIGGER_HAPPY20" ascii
+    $s20 = "BTN_TRIGGER_HAPPY21" ascii
+    $s21 = "BTN_TRIGGER_HAPPY22" ascii
+    $s22 = "BTN_TRIGGER_HAPPY23" ascii
+    $s23 = "BTN_TRIGGER_HAPPY24" ascii
     $n0 = "BUG: device not initialized. call libevdev_set_fd() first" ascii
     $n1 = "libevdev INVALID LOG PRIORITY" ascii
     $n2 = "libevdev-uinput.c" ascii
@@ -19576,30 +20936,30 @@ rule kb_libevent {
     extends = "libevent"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "%s: no event mechanism available" ascii
-    $s1 = "EVENT_SHOW_METHOD" ascii
-    $s2 = "tv->tv_usec >= 0" ascii
-    $s3 = "tv->tv_sec >= 0" ascii
-    $s4 = "Error %s (%d) while writing response to port; dropping" ascii
-    $s5 = "Setting maximum inflight requests to %d" ascii
-    $s6 = "Setting maximum allowed timeouts to %d" ascii
-    $s7 = "Unable to add nameserver %s: error %d" ascii
-    $s8 = "Resolve requested for %s (reverse)" ascii
-    $s9 = "reply truncated or ill-formed" ascii
-    $s10 = "Parsing resolv.conf file %s" ascii
-    $s11 = "Search: trying raw query %s" ascii
-    $s12 = "Nameserver %s is back up" ascii
-    $s13 = "Resolve requested for %s" ascii
-    $s14 = "dns subsystem shut down" ascii
-    $s15 = "!port->pending_replies" ascii
-    $s16 = "Setting retries to %d" ascii
-    $s17 = "query not implemented" ascii
-    $s18 = "[Unknown error code]" ascii
-    $s19 = "Sending probe to %s" ascii
-    $s20 = "Setting ndots to %d" ascii
-    $s21 = "misformatted query" ascii
-    $s22 = "request timed out." ascii
-    $s23 = "request timed out" ascii
+    $s0 = "tv->tv_usec >= 0" ascii
+    $s1 = "tv->tv_sec >= 0" ascii
+    $s2 = "%s: no event mechanism available" ascii
+    $s3 = "Error %s (%d) while writing response to port; dropping" ascii
+    $s4 = "Setting maximum inflight requests to %d" ascii
+    $s5 = "Setting maximum allowed timeouts to %d" ascii
+    $s6 = "Unable to add nameserver %s: error %d" ascii
+    $s7 = "Resolve requested for %s (reverse)" ascii
+    $s8 = "reply truncated or ill-formed" ascii
+    $s9 = "text/html; charset=ISO-8859-1" ascii
+    $s10 = "All nameservers have failed" ascii
+    $s11 = "Parsing resolv.conf file %s" ascii
+    $s12 = "Search: trying raw query %s" ascii
+    $s13 = "Nameserver %s is back up" ascii
+    $s14 = "Resolve requested for %s" ascii
+    $s15 = "dns subsystem shut down" ascii
+    $s16 = "!port->pending_replies" ascii
+    $s17 = "Setting retries to %d" ascii
+    $s18 = "query not implemented" ascii
+    $s19 = "[Unknown error code]" ascii
+    $s20 = "Sending probe to %s" ascii
+    $s21 = "Setting ndots to %d" ascii
+    $s22 = "name does not exist" ascii
+    $s23 = "misformatted query" ascii
     $n0 = "libevent using: %s" ascii
     $n1 = "Error from libevent when adding event for DNS server." ascii
     $n2 = "Error from libevent when adding event for DNS server" ascii
@@ -19721,7 +21081,7 @@ rule kb_libextractor {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_libextractor_bin2 {
+rule kb_libextractor_bin3 {
   meta:
     extends = "libextractor"
     generator = "tools/kb_yara_rules.py"
@@ -19781,16 +21141,16 @@ rule kb_libfcgi {
     $s10 = "Can't set SO_REUSEADDR." ascii
     $s11 = "buffCount < buffLen" ascii
     $s12 = "14fcgi_streambuf" ascii
-    $s13 = "stream->isClosed" ascii
-    $s14 = "stream->isReader" ascii
-    $s15 = "resultSock >= 0" ascii
-    $s16 = "12fcgi_istream" ascii
-    $s17 = "12fcgi_ostream" ascii
-    $s18 = "FCGI_MAX_CONNS" ascii
-    $s19 = "bind/listen" ascii
-    $s20 = "FCGI_MPXS_CONNS" ascii
+    $s13 = "Unknown host: %s" ascii
+    $s14 = "stream->isClosed" ascii
+    $s15 = "stream->isReader" ascii
+    $s16 = "FCGI_MPXS_CONNS" ascii
+    $s17 = "resultSock >= 0" ascii
+    $s18 = "12fcgi_istream" ascii
+    $s19 = "12fcgi_ostream" ascii
+    $s20 = "FCGI_MAX_CONNS" ascii
     $s21 = "FCGI_MAX_REQS" ascii
-    $s22 = "Unknown host: %s" ascii
+    $s22 = "bind/listen" ascii
     $n0 = "LIBFCGI_IS_AF_UNIX_KEEPER_POLL_TIMEOUT" ascii
     $n1 = "LIBFCGI_OS_CLOSE_POLL_TIMEOUT" ascii
     $n2 = "FCGI_WEB_SERVER_ADDRS" ascii
@@ -19811,25 +21171,25 @@ rule kb_libfilezilla {
     $s2 = "0000:0000:0000:0000:0000:ffff:" ascii
     $s3 = "event_handler.cpp" ascii
     $s4 = "SECURE256:+SECURE128:-ARCFOUR-128:-3DES-CBC:-MD5:+SIGN-ALL:-SIGN-RSA-MD5:+CTYPE-X509:-VERS-SSL3.0" ascii
-    $s5 = "Server sent unsorted certificate chain in violation of the TLS specifications" ascii
-    $s6 = "*ZN2fz19get_invoker_factoryERNS_10event_loopEEUlRKSt8functionIFvvEEE_" ascii
-    $s7 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-." ascii
-    $s8 = "*ZN2fz27tls_system_trust_store_implC4ERNS_11thread_poolEEUlvE_" ascii
-    $s9 = "Certificate of connection does not match expected certificate." ascii
-    $s10 = "Man-in-the-Middle attack detected, aborting connection." ascii
-    $s11 = "virtual fz::rate_limit_manager::~rate_limit_manager()" ascii
-    $s12 = "Neither nodename nor servname provided, or not known" ascii
-    $s13 = "Could not add certificate to temporary trust list" ascii
-    $s14 = "Received certificate chain could not be verified." ascii
-    $s15 = "Could not extract validity period of certificate" ascii
-    $s16 = "*ZN2fz10event_loopC4ERNS_11thread_poolEEUlvE_" ascii
-    $s17 = "123456789ABCDEFGHJKMNPQRSTUVWXYZ" ascii
-    $s18 = "Could not open certificate file." ascii
-    $s19 = "Could not read certificate file." ascii
-    $s20 = "*ZN2fz10event_loopC4EvEUlvE_" ascii
-    $s21 = "Certificate file too big." ascii
-    $s22 = "Could not open key file." ascii
-    $s23 = "Key file too big." ascii
+    $s5 = "Could not get distinguished name of certificate issuer, gnutls_x509_get_issuer_dn failed" ascii
+    $s6 = "Could not get distinguished name of certificate subject, gnutls_x509_get_dn failed" ascii
+    $s7 = "Server sent unsorted certificate chain in violation of the TLS specifications" ascii
+    $s8 = "Received certificate chain could not be verified. Verification status is %d." ascii
+    $s9 = "*ZN2fz19get_invoker_factoryERNS_10event_loopEEUlRKSt8functionIFvvEEE_" ascii
+    $s10 = "A certificate in the chain was signed using an insecure algorithm" ascii
+    $s11 = "An issuer in the certificate chain is not a certificate authority" ascii
+    $s12 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789+-." ascii
+    $s13 = "The server's hostname does not match the certificate's hostname" ascii
+    $s14 = "*ZN2fz27tls_system_trust_store_implC4ERNS_11thread_poolEEUlvE_" ascii
+    $s15 = "Certificate of connection does not match expected certificate." ascii
+    $s16 = "Man-in-the-Middle attack detected, aborting connection." ascii
+    $s17 = "gnutls_certificate_get_peers returned no certificates" ascii
+    $s18 = "virtual fz::rate_limit_manager::~rate_limit_manager()" ascii
+    $s19 = "Neither nodename nor servname provided, or not known" ascii
+    $s20 = "Could not add certificate to temporary trust list" ascii
+    $s21 = "Received certificate chain could not be verified." ascii
+    $s22 = "Could not extract validity period of certificate" ascii
+    $s23 = "Server did not properly shut down TLS connection" ascii
   condition:
     12 of ($s*)
 }
@@ -19928,11 +21288,11 @@ rule kb_libftdi {
     $s16 = "inappropriate permissions on device!" ascii
     $s17 = "Setting new line property failed" ascii
     $s18 = "reading latency timer failed" ascii
-    $s19 = "set flow control failed" ascii
-    $s20 = "unable to erase eeprom" ascii
-    $s21 = "unable to write eeprom" ascii
-    $s22 = "reading eeprom failed" ascii
-    $s23 = "set baudrate failed" ascii
+    $s19 = "unable to set latency timer" ascii
+    $s20 = "set flow control failed" ascii
+    $s21 = "unable to erase eeprom" ascii
+    $s22 = "unable to write eeprom" ascii
+    $s23 = "reading eeprom failed" ascii
     $n0 = "FTDI purge of RX buffer failed" ascii
     $n1 = "unable to claim usb device. Make sure ftdi_sio is unloaded!" ascii
     $n2 = "FTDI purge of TX buffer failed" ascii
@@ -20040,23 +21400,23 @@ rule kb_libgc {
     $s4 = "GC_debug_register_finalizer_ignore_self called with non-base-pointer %p" ascii
     $s5 = "GC_debug_register_finalizer_unreachable called with non-base-pointer %p" ascii
     $s6 = "un-mprotect failed" ascii
-    $s7 = "GC_debug_register_finalizer_no_order called with non-base-pointer %p" ascii
-    $s8 = "Deallocating excessively large block.  Too large an allocation?" ascii
-    $s9 = "GC_debug_register_finalizer called with non-base-pointer %p" ascii
-    $s10 = "GC Warning: Tracing not enabled: Ignoring GC_TRACE value" ascii
-    $s11 = "Initializing mprotect virtual dirty bit implementation" ascii
-    $s12 = "Adding block map for size of %u granules (%u bytes)" ascii
-    $s13 = "Bytes recovered before sweep - f.l. count = %ld" ascii
-    $s14 = "Duplicate large block deallocation of %p" ascii
-    $s15 = "GC Warning: pthread_getattr_np failed" ascii
-    $s16 = "Block on list %d, should be on %d!!" ascii
-    $s17 = "Replaced other SIGSEGV handler" ascii
-    $s18 = "Failed to open %s as log file" ascii
-    $s19 = "Replaced other SIGBUS handler" ascii
-    $s20 = "pthread_attr_getstack failed" ascii
-    $s21 = "Block not on free list %d!!" ascii
-    $s22 = "Grew fo table to %u entries" ascii
-    $s23 = "Pushed %d thread stacks" ascii
+    $s7 = "mprotect failed" ascii
+    $s8 = "GC_debug_register_finalizer_no_order called with non-base-pointer %p" ascii
+    $s9 = "Deallocating excessively large block.  Too large an allocation?" ascii
+    $s10 = "GC_debug_register_finalizer called with non-base-pointer %p" ascii
+    $s11 = "GC Warning: Tracing not enabled: Ignoring GC_TRACE value" ascii
+    $s12 = "Initializing mprotect virtual dirty bit implementation" ascii
+    $s13 = "Adding block map for size of %u granules (%u bytes)" ascii
+    $s14 = "Bytes recovered before sweep - f.l. count = %ld" ascii
+    $s15 = "Duplicate large block deallocation of %p" ascii
+    $s16 = "GC Warning: pthread_getattr_np failed" ascii
+    $s17 = "Block on list %d, should be on %d!!" ascii
+    $s18 = "Replaced other SIGSEGV handler" ascii
+    $s19 = "Failed to open %s as log file" ascii
+    $s20 = "Replaced other SIGBUS handler" ascii
+    $s21 = "pthread_attr_getstack failed" ascii
+    $s22 = "Block not on free list %d!!" ascii
+    $s23 = "Grew fo table to %u entries" ascii
   condition:
     12 of ($s*)
 }
@@ -20069,28 +21429,28 @@ rule kb_libgcrypt {
   strings:
     $s0 = "0x04a8c7dd22ce28268b39b55416f0447c2fb77de107dcd2a62e880ea53eeb62d57cb4390295dbc9943ab78696fa504c11" ascii
     $s1 = "0x1d1c64f068cf45ffa2a63a81b7c13f6b8847a3e77ef14fe3db7fcafe0cbd10e8e826e03436d646aaef87b2e247d4af1e" ascii
-    $s2 = "0x7bc382c63d8c150c3c72080ace05afa0c2bea28e4fb22787139165efba91f90f8aa5814a503ad4eb04a8c7dd22ce2826" ascii
-    $s3 = "0x8abe1d7520f9c2a45cb1eb8e95cfd55262b70b29feec5864e19c054ff99129280e4646217791811142820341263c5315" ascii
-    $s4 = "0x8cb91e82a3386d280f5d6f7e50e641df152f7109ed5456b31f166e6cac0425a7cf3ab6af6b7fc3103b883202e9046565" ascii
-    $s5 = "0x8cb91e82a3386d280f5d6f7e50e641df152f7109ed5456b412b1da197fb71123acd3a729901d1a71874700133107ec53" ascii
-    $s6 = "0x14fdd05545ec1cc8ab4093247f77275e0743ffed117182eaa9c77877aaac6ac7d35245d1692e8ee1" ascii
-    $s7 = "0x3ee30b568fbab0f883ccebd46d3f3bb8a2a73513f5eb79da66190eb085ffa9f492f375a97d860eb4" ascii
-    $s8 = "0x43bd7e9afb53d8b85289bcc48ee5bfe6f20137d10a087eb6e7871e2a10a599c710af8d0d39e20611" ascii
-    $s9 = "0x520883949dfdbc42d3ad198640688a6fe13f41349554b49acc31dccd884539816f5eb4ac8fb1f1a6" ascii
-    $s10 = "0xd35e472036bc4fb7e13c785ed201e065f98fcfa5b68f12a32d482ec7ee8658e98691555b44c59311" ascii
-    $s11 = "0xd35e472036bc4fb7e13c785ed201e065f98fcfa6f6f40def4f92b9ec7893ec28fcd412b1f1b32e27" ascii
-    $s12 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./_:*+=" ascii
-    $s13 = "-0x2DFC9311D490018C7338BF8688861767FF8FF5B2BEBE27548A14B235ECA6874A" ascii
-    $s14 = "0x08e2a8a0e65147d4bd6316030e16d19c85c97f0a9ca267122b96abbcea7e8fc8" ascii
-    $s15 = "0x1000000000000000000000000000000014DEF9DEA2F79CD65812631A5CF5D3ED" ascii
-    $s16 = "0x216936D3CD6E53FEC0A4E231FDD6DC5C692CC7609525A7B2C9562D608F25D51A" ascii
-    $s17 = "0x26dc5c6ce94a4b44f330b5d9bbd77cbf958416295cf7e1ce6bccdc18ff8c07b6" ascii
-    $s18 = "0x547ef835c3dac4fd97f8461a14611dc9c27745132ded8e545c1d54c72f046997" ascii
-    $s19 = "0x5fbff498aa938ce739b8e022fbafef40563f6e6a3472fc2a514c0ce9dae23b7e" ascii
-    $s20 = "0x7FFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFED" ascii
-    $s21 = "0x7d5a0975fc2c3057eef67530417affe7fb8055c126dc5c6ce94a4b44f330b5d9" ascii
-    $s22 = "0x8000000000000000000000000000000150fe8a1892976154c59cfc193accf5b3" ascii
-    $s23 = "0x8bd2aeb9cb7e57cb2c4b482ffc81b7afb9de27e1e3bd23c23a4453bd9ace3262" ascii
+    $s2 = "0x3617de4a96262c6f5d9e98bf9292dc29f8f41dbd289a147ce9da3113b5f0b8c00a60b1ce1d7e819d7a431d7c90ea0e5f" ascii
+    $s3 = "0x7bc382c63d8c150c3c72080ace05afa0c2bea28e4fb22787139165efba91f90f8aa5814a503ad4eb04a8c7dd22ce2826" ascii
+    $s4 = "0x8abe1d7520f9c2a45cb1eb8e95cfd55262b70b29feec5864e19c054ff99129280e4646217791811142820341263c5315" ascii
+    $s5 = "0x8cb91e82a3386d280f5d6f7e50e641df152f7109ed5456b31f166e6cac0425a7cf3ab6af6b7fc3103b883202e9046565" ascii
+    $s6 = "0x8cb91e82a3386d280f5d6f7e50e641df152f7109ed5456b412b1da197fb71123acd3a729901d1a71874700133107ec53" ascii
+    $s7 = "0xaa87ca22be8b05378eb1c71ef320ad746e1d3b628ba79b9859f741e082542a385502f25dbf55296c3a545e3872760ab7" ascii
+    $s8 = "0xb3312fa7e23ee7e4988e056be3f82d19181d9c6efe8141120314088f5013875ac656398d8a2ed19d2a85c8edd3ec2aef" ascii
+    $s9 = "0xffffffffffffffffffffffffffffffffffffffffffffffffc7634d81f4372ddf581a0db248b0a77aecec196accc52973" ascii
+    $s10 = "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000fffffffc" ascii
+    $s11 = "0xfffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffeffffffff0000000000000000ffffffff" ascii
+    $s12 = "0x14fdd05545ec1cc8ab4093247f77275e0743ffed117182eaa9c77877aaac6ac7d35245d1692e8ee1" ascii
+    $s13 = "0x3ee30b568fbab0f883ccebd46d3f3bb8a2a73513f5eb79da66190eb085ffa9f492f375a97d860eb4" ascii
+    $s14 = "0x43bd7e9afb53d8b85289bcc48ee5bfe6f20137d10a087eb6e7871e2a10a599c710af8d0d39e20611" ascii
+    $s15 = "0x520883949dfdbc42d3ad198640688a6fe13f41349554b49acc31dccd884539816f5eb4ac8fb1f1a6" ascii
+    $s16 = "0xd35e472036bc4fb7e13c785ed201e065f98fcfa5b68f12a32d482ec7ee8658e98691555b44c59311" ascii
+    $s17 = "0xd35e472036bc4fb7e13c785ed201e065f98fcfa6f6f40def4f92b9ec7893ec28fcd412b1f1b32e27" ascii
+    $s18 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-./_:*+=" ascii
+    $s19 = "-0x2DFC9311D490018C7338BF8688861767FF8FF5B2BEBE27548A14B235ECA6874A" ascii
+    $s20 = "0x08e2a8a0e65147d4bd6316030e16d19c85c97f0a9ca267122b96abbcea7e8fc8" ascii
+    $s21 = "0x1000000000000000000000000000000014DEF9DEA2F79CD65812631A5CF5D3ED" ascii
+    $s22 = "0x216936D3CD6E53FEC0A4E231FDD6DC5C692CC7609525A7B2C9562D608F25D51A" ascii
+    $s23 = "0x26dc5c6ce94a4b44f330b5d9bbd77cbf958416295cf7e1ce6bccdc18ff8c07b6" ascii
     $n0 = "Libgcrypt warning: missing initialization - please fix the application" ascii
     $n1 = "Libgcrypt error: acquiring FSM lock failed: %s - abort" ascii
     $n2 = "Libgcrypt error: releasing FSM lock failed: %s - abort" ascii
@@ -20182,6 +21542,43 @@ rule kb_libgee {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_libgee_0_8 {
+  meta:
+    name = "libgee-0.8"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libgee-0.8"
+  strings:
+    $s0 = "Type `%s' does not implement abstract method `gee_abstract_bidir_sorted_map_bidir_map_iterator'" ascii
+    $s1 = "Type `%s' does not implement abstract method `gee_abstract_bidir_sorted_set_bidir_iterator'" ascii
+    $s2 = "Type `%s' does not implement abstract method `gee_abstract_bidir_list_bidir_list_iterator'" ascii
+    $s3 = "Type `%s' does not implement abstract method `gee_abstract_multi_map_create_multi_key_set'" ascii
+    $s4 = "Type `%s' does not implement abstract method `gee_abstract_multi_map_create_value_storage'" ascii
+    $s5 = "Type `%s' does not implement abstract method `gee_abstract_multi_map_get_value_equal_func'" ascii
+    $s6 = "Type `%s' does not implement abstract method `gee_abstract_sorted_set_iterator_at'" ascii
+    $s7 = "Type `%s' does not implement abstract method `gee_abstract_collection_contains'" ascii
+    $s8 = "Type `%s' does not implement abstract method `gee_abstract_collection_iterator'" ascii
+    $s9 = "Type `%s' does not implement abstract method `gee_abstract_sorted_map_head_map'" ascii
+    $s10 = "Type `%s' does not implement abstract method `gee_abstract_sorted_map_tail_map'" ascii
+    $s11 = "Type `%s' does not implement abstract method `gee_abstract_sorted_set_head_set'" ascii
+    $s12 = "Type `%s' does not implement abstract method `gee_abstract_sorted_set_tail_set'" ascii
+    $s13 = "Type `%s' does not implement abstract method `gee_abstract_list_list_iterator'" ascii
+    $s14 = "Type `%s' does not implement abstract method `gee_abstract_sorted_map_sub_map'" ascii
+    $s15 = "Type `%s' does not implement abstract method `gee_abstract_sorted_set_sub_set'" ascii
+    $s16 = "Type `%s' does not implement abstract method `gee_abstract_collection_remove'" ascii
+    $s17 = "Type `%s' does not implement abstract method `gee_abstract_sorted_set_higher'" ascii
+    $s18 = "Type `%s' does not implement abstract method `gee_abstract_collection_clear'" ascii
+    $s19 = "Type `%s' does not implement abstract method `gee_abstract_map_map_iterator'" ascii
+    $s20 = "Type `%s' does not implement abstract method `gee_abstract_sorted_set_first'" ascii
+    $s21 = "Type `%s' does not implement abstract method `gee_abstract_sorted_set_floor'" ascii
+    $s22 = "Type `%s' does not implement abstract method `gee_abstract_sorted_set_lower'" ascii
+    $s23 = "Type `%s' does not implement abstract method `gee_abstract_sorted_set_ceil'" ascii
+    $n0 = "<<libgee hazard pointer>>" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_libglvnd {
   meta:
     extends = "libglvnd"
@@ -20229,24 +21626,24 @@ rule kb_libgpg_error {
     $s3 = "Odd hexadecimal numbers in S-expression" ascii
     $s4 = "Unmatched parentheses in S-expression" ascii
     $s5 = "Nested display hints in S-expression" ascii
-    $s6 = "String too long in S-expression" ascii
-    $s7 = "Bad character in S-expression" ascii
-    $s8 = "Bad quotation in S-expression" ascii
-    $s9 = "Invalid public key algorithm" ascii
-    $s10 = "Provided object is too large" ascii
-    $s11 = "Provided object is too short" ascii
-    $s12 = "Zero prefix in S-expression" ascii
-    $s13 = "Invalid certificate object" ascii
-    $s14 = "S-expression not canonical" ascii
-    $s15 = "User defined error code 10" ascii
-    $s16 = "User defined error code 11" ascii
-    $s17 = "User defined error code 12" ascii
-    $s18 = "User defined error code 13" ascii
-    $s19 = "User defined error code 14" ascii
-    $s20 = "User defined error code 15" ascii
-    $s21 = "User defined error code 16" ascii
-    $s22 = "Wrong public key algorithm" ascii
-    $s23 = "Invalid encryption scheme" ascii
+    $s6 = "Conditions of use not satisfied" ascii
+    $s7 = "String too long in S-expression" ascii
+    $s8 = "Bad character in S-expression" ascii
+    $s9 = "Bad quotation in S-expression" ascii
+    $s10 = "Invalid public key algorithm" ascii
+    $s11 = "Provided object is too large" ascii
+    $s12 = "Provided object is too short" ascii
+    $s13 = "Zero prefix in S-expression" ascii
+    $s14 = "Invalid certificate object" ascii
+    $s15 = "S-expression not canonical" ascii
+    $s16 = "User defined error code 10" ascii
+    $s17 = "User defined error code 11" ascii
+    $s18 = "User defined error code 12" ascii
+    $s19 = "User defined error code 13" ascii
+    $s20 = "User defined error code 14" ascii
+    $s21 = "User defined error code 15" ascii
+    $s22 = "User defined error code 16" ascii
+    $s23 = "Wrong public key algorithm" ascii
     $n0 = "libgpg-error" ascii
     $n1 = "GPGRT_TRACE_FILE" ascii
     $n2 = "waitpid failed in gpgrt_spawn_process_detached: %s" ascii
@@ -20256,7 +21653,7 @@ rule kb_libgpg_error {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_libgpg_error_bin2 {
+rule kb_libgpg_error_bin3 {
   meta:
     extends = "libgpg_error"
     generator = "tools/kb_yara_rules.py"
@@ -20338,7 +21735,7 @@ rule kb_libgphoto2 {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_libgpiod_bin2 {
+rule kb_libgpiod_bin3 {
   meta:
     extends = "libgpiod"
     generator = "tools/kb_yara_rules.py"
@@ -20451,6 +21848,31 @@ rule kb_libgtop {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_libgudev {
+  meta:
+    name = "libgudev"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libgudev"
+  strings:
+    $s0 = "The subsystems to listen for changes on" ascii
+    $s1 = "The client to enumerate devices from" ascii
+    $s2 = "G_UDEV_IS_ENUMERATOR (enumerator)" ascii
+    $s3 = "G_UDEV_IS_CLIENT (client)" ascii
+    $s4 = "G_UDEV_IS_DEVICE (device)" ascii
+    $s5 = "G_UDEV_DEVICE_TYPE_BLOCK" ascii
+    $s6 = "G_UDEV_DEVICE_TYPE_CHAR" ascii
+    $s7 = "G_UDEV_DEVICE_TYPE_NONE" ascii
+    $s8 = "device_file != NULL" ascii
+    $s9 = "sysfs_path != NULL" ascii
+    $s10 = "subsystem != NULL" ascii
+    $n0 = "gudev/gudevenumerator.c" ascii
+    $n1 = "gudev/gudevclient.c" ascii
+  condition:
+    3 of ($s*) and any of ($n*)
+}
+
 rule kb_libguestfs {
   meta:
     name = "libguestfs"
@@ -20529,6 +21951,48 @@ rule kb_libgweather {
     $n3 = "location == NULL || GWEATHER_IS_LOCATION (location)" ascii
     $n4 = "GWEATHER_FORMAT_OPTION_SENTENCE_CAPITALIZATION" ascii
     $n5 = "GWEATHER_PHENOMENON_UNKNOWN_PRECIPITATION" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_libhandy_1 {
+  meta:
+    name = "libhandy-1"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libhandy-1"
+  strings:
+    $s0 = "Whether the child can be picked or should be ignored when looking for the child fitting the available size best" ascii
+    $s1 = "The search bar does not have an entry connected to it. Call hdy_search_bar_connect_entry() to connect one." ascii
+    $s2 = "A GtkPackType indicating whether the child is packed with reference to the start or end of the parent" ascii
+    $s3 = "Whether or not swipe gesture can be used to switch to the previous child" ascii
+    $s4 = "Whether the elements of the group should all receive the full decoration" ascii
+    $s5 = "The keypad symbols of the button. The first symbol is used as the digit" ascii
+    $s6 = "The name of the widget currently visible when the children are stacked" ascii
+    $s7 = "Whether or not swipe gesture can be used to switch to the next child" ascii
+    $s8 = "The type of animation used to transition between modes and children" ascii
+    $s9 = "Horizontally homogeneous sizing when the leaflet is unfolded" ascii
+    $s10 = "Horizontally homogeneous sizing when the widget is unfolded" ascii
+    $s11 = "user_data != NULL || (user_data == NULL && destroy == NULL)" ascii
+    $s12 = "Horizontally homogeneous sizing when the leaflet is folded" ascii
+    $s13 = "Vertically homogeneous sizing when the leaflet is unfolded" ascii
+    $s14 = "Horizontally homogeneous sizing when the widget is folded" ascii
+    $s15 = "The type of animation used to transition between children" ascii
+    $s16 = "Vertically homogeneous sizing when the widget is unfolded" ascii
+    $s17 = "Whether the second line of symbols should be shown or not" ascii
+    $s18 = "Vertically homogeneous sizing when the leaflet is folded" ascii
+    $s19 = "Whether or not the child transition is currently running" ascii
+    $s20 = "gtk_window_set_titlebar() is not supported for HdyWindow" ascii
+    $s21 = "self->type == HDY_HEADER_GROUP_CHILD_TYPE_GTK_HEADER_BAR" ascii
+    $s22 = "Vertically homogeneous sizing when the widget is folded" ascii
+    $s23 = "The widget currently visible when the widget is folded" ascii
+    $n0 = "/sm/puri/handy/ui/hdy-view-switcher-button.ui" ascii
+    $n1 = "/sm/puri/handy/ui/hdy-view-switcher-title.ui" ascii
+    $n2 = "/sm/puri/handy/ui/hdy-preferences-window.ui" ascii
+    $n3 = "/sm/puri/handy/ui/hdy-preferences-group.ui" ascii
+    $n4 = "/sm/puri/handy/ui/hdy-view-switcher-bar.ui" ascii
+    $n5 = "/sm/puri/handy/ui/hdy-preferences-page.ui" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -20616,18 +22080,19 @@ rule kb_libhx {
     cpe = "jan_engelhardt:libhx"
   strings:
     $s0 = "btrav_rewalk: problem: current==NULL" ascii
-    $s1 = "%s: Illegal type" ascii
-    $s2 = "Option -%c requires an argument" ascii
+    $s1 = "Option -%c requires an argument" ascii
+    $s2 = "%s: Illegal type" ascii
     $s3 = "Dumping %u bytes" ascii
     $s4 = "Option --%s does not take any argument" ascii
     $s5 = "%s: reference count is already zero!" ascii
     $s6 = "Option --%s requires an argument" ascii
-    $s7 = "/libhx/exec" ascii
-    $s8 = "%s: zero data_size with standard memcpy ops won't work." ascii
-    $s9 = "HXformat2-substr: found garbage in offset specification" ascii
-    $s10 = "HXformat2-substr; found garbage in length specification" ascii
-    $s11 = "%s: zero key_size with standard memcpy ops won't work." ascii
-    $s12 = "Unknown option: --%s" ascii
+    $s7 = "Unknown option: --%s" ascii
+    $s8 = "/libhx/exec" ascii
+    $s9 = "%s: zero data_size with standard memcpy ops won't work." ascii
+    $s10 = "HXformat2-substr: found garbage in offset specification" ascii
+    $s11 = "HXformat2-substr; found garbage in length specification" ascii
+    $s12 = "%s: zero key_size with standard memcpy ops won't work." ascii
+    $s13 = "Unknown option: -%c" ascii
     $n0 = "libHX-opt: illegal combination of logical op mask" ascii
     $n1 = "libHX-opt: illegal type %d" ascii
     $n2 = "libHX-mc error: not a hxmc object!" ascii
@@ -20677,6 +22142,42 @@ rule kb_libical {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_libice {
+  meta:
+    name = "libice"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libice"
+  strings:
+    $s0 = "None of the authentication protocols specified are supported and host-based authentication failed" ascii
+    $s1 = "ICE default IO error handler doing an exit(), pid = %ld, errno = %d" ascii
+    $s2 = "Internal error - did not receive the expected ByteOrder message" ascii
+    $s3 = "MakeAllCOTSServerListeners: failed to create listener for %s" ascii
+    $s4 = "None of the authentication protocols specified are supported" ascii
+    $s5 = "SocketOpenCOTSServer: Unable to determine socket type for %s" ascii
+    $s6 = "MakeAllCOTSServerListeners: failed to open listener for %s" ascii
+    $s7 = "SocketINETCreateListener: ...SocketCreateListener() failed" ascii
+    $s8 = "SocketUNIXCreateListener: ...SocketCreateListener() failed" ascii
+    $s9 = "mkdir: ERROR: euid != 0,directory %s will not be created." ascii
+    $s10 = "SocketINETCreateListener: ...SocketINETGetAddr() failed" ascii
+    $s11 = "SocketINETCreateListener: Unable to get service for %s" ascii
+    $s12 = "SocketINETAccept: ...SocketINETGetPeerAddr() failed:" ascii
+    $s13 = "SocketUNIXAccept: Can't allocate space for the addr" ascii
+    $s14 = "MakeAllCOTSServerListeners: server already running" ascii
+    $s15 = "SocketOpenCOTSServer: Unable to open socket for %s" ascii
+    $s16 = "SocketINETAccept: ...SocketINETGetAddr() failed:" ascii
+    $s17 = "Got a bad version index in the Connection Reply" ascii
+    $s18 = "ICE error:  Offending minor opcode    = %d (%s)" ascii
+    $s19 = "Received bad version index in Connection Reply" ascii
+    $s20 = "mkdir: ERROR: Mode of %s should be set to %04o" ascii
+    $s21 = "Got a bad version index in the Protocol Reply" ascii
+    $s22 = "SocketCreateListener: failed to bind listener" ascii
+    $s23 = "Received bad version index in Protocol Reply" ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_libid3tag {
   meta:
     extends = "libid3tag"
@@ -20691,21 +22192,21 @@ rule kb_libid3tag {
     $s6 = "Subtitle/description refinement" ascii
     $s7 = "Unknown text information frame" ascii
     $s8 = "Lead performer(s)/soloist(s)" ascii
-    $s9 = "frame && frame->refcount > 0" ascii
-    $s10 = "v1size == sizeof(id3v1_data)" ascii
-    $s11 = "Copyright/legal information" ascii
-    $s12 = "Synchronised tempo codes" ascii
-    $s13 = "bytes == 4 || bytes == 5" ascii
-    $s14 = "bytes >= 1 && bytes <= 4" ascii
-    $s15 = "tag && tag->refcount > 0" ascii
-    $s16 = "Synchronised lyric/text" ascii
-    $s17 = "!data || length == 128" ascii
-    $s18 = "Unknown URL link frame" ascii
-    $s19 = "Musician credits list" ascii
-    $s20 = "frame->nfields == 2" ascii
-    $s21 = "index < file->ntags" ascii
-    $s22 = "Experimental frame" ascii
-    $s23 = "field && encoding" ascii
+    $s9 = "Track number/position in set" ascii
+    $s10 = "frame && frame->refcount > 0" ascii
+    $s11 = "v1size == sizeof(id3v1_data)" ascii
+    $s12 = "Copyright/legal information" ascii
+    $s13 = "Synchronised tempo codes" ascii
+    $s14 = "bytes == 4 || bytes == 5" ascii
+    $s15 = "bytes >= 1 && bytes <= 4" ascii
+    $s16 = "tag && tag->refcount > 0" ascii
+    $s17 = "Synchronised lyric/text" ascii
+    $s18 = "!data || length == 128" ascii
+    $s19 = "Album/movie/show title" ascii
+    $s20 = "Unknown URL link frame" ascii
+    $s21 = "Musician credits list" ascii
+    $s22 = "frame->nfields == 2" ascii
+    $s23 = "index < file->ntags" ascii
   condition:
     12 of ($s*)
 }
@@ -20782,7 +22283,7 @@ rule kb_libidn2 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_libidn2_bin2 {
+rule kb_libidn2_bin3 {
   meta:
     extends = "libidn2"
     generator = "tools/kb_yara_rules.py"
@@ -20821,7 +22322,7 @@ rule kb_libidn2_bin2 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_libidn_bin2 {
+rule kb_libidn_bin3 {
   meta:
     extends = "libidn"
     generator = "tools/kb_yara_rules.py"
@@ -20872,21 +22373,21 @@ rule kb_libiio {
     $s6 = "ERROR: Unable to dequeue block: %s" ascii
     $s7 = "ERROR: Unable to enqueue block: %s" ascii
     $s8 = "ERROR: Unable to send command: %s" ascii
-    $s9 = "ERROR: Unable to parse XML file" ascii
-    $s10 = "ERROR: Unable to read device ID" ascii
-    $s11 = "ERROR: Unable to find host: %s" ascii
-    $s12 = "ERROR: Unable to stat file: %s" ascii
-    $s13 = "<debug-attribute name=\"%s\" />" ascii
-    $s14 = "ERROR: Incomplete <attribute>" ascii
-    $s15 = "ERROR: Unrecognized XML file" ascii
-    $s16 = "<attribute name=\"%s\" />" ascii
-    $s17 = "trigger/current_trigger" ascii
-    $s18 = "/sys/kernel/debug/iio" ascii
-    $s19 = "/sys/bus/iio/devices" ascii
-    $s20 = "debug-attribute" ascii
-    $s21 = "buffer/enable" ascii
-    $s22 = "buffer/length" ascii
-    $s23 = "sqrt(x^2+y^2)" ascii
+    $s9 = "ERROR: Unable to allocate memory" ascii
+    $s10 = "ERROR: Unable to parse XML file" ascii
+    $s11 = "ERROR: Unable to read device ID" ascii
+    $s12 = "ERROR: Unable to find host: %s" ascii
+    $s13 = "ERROR: Unable to stat file: %s" ascii
+    $s14 = "<debug-attribute name=\"%s\" />" ascii
+    $s15 = "ERROR: Incomplete <attribute>" ascii
+    $s16 = "ERROR: Unrecognized XML file" ascii
+    $s17 = "<attribute name=\"%s\" />" ascii
+    $s18 = "trigger/current_trigger" ascii
+    $s19 = "/sys/kernel/debug/iio" ascii
+    $s20 = "/sys/bus/iio/devices" ascii
+    $s21 = "debug-attribute" ascii
+    $s22 = "buffer/enable" ascii
+    $s23 = "buffer/length" ascii
     $n0 = "IIOD_REMOTE" ascii
     $n1 = "ERROR: Libiio bug: \"en\" attribute already parsed for channel %s!" ascii
     $n2 = "ERROR: Libiio bug: No \"en\" attribute parsed" ascii
@@ -20895,7 +22396,7 @@ rule kb_libiio {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_libiio_bin2 {
+rule kb_libiio_bin3 {
   meta:
     extends = "libiio"
     generator = "tools/kb_yara_rules.py"
@@ -21053,24 +22554,24 @@ rule kb_libjaylink {
     $s3 = "device: unspecified error" ascii
     $s4 = "JAYLINK_ERR_MALLOC" ascii
     $s5 = "JAYLINK_ERR_PROTO" ascii
-    $s6 = "JAYLINK_ERR_ARG" ascii
-    $s7 = "JAYLINK_ERR_DEV" ascii
-    $s8 = "JAYLINK_ERR_IO" ascii
-    $s9 = "JAYLINK_ERR" ascii
-    $s10 = "JAYLINK_OK" ascii
-    $s11 = "Requested to write %zu bytes but only %zu bytes are expected for the write operation." ascii
-    $s12 = "Only %u bytes were supposed to be written, but the device reported %u written bytes." ascii
-    $s13 = "Requested to write %zu bytes but only %zu bytes are expected for the write operation" ascii
-    $s14 = "Only %u bytes were supposed to be written, but the device reported %u written bytes" ascii
-    $s15 = "Requested to read %zu bytes but only %zu bytes are expected for the read operation." ascii
-    $s16 = "Requested to read %zu bytes but only %zu bytes are expected for the read operation" ascii
-    $s17 = "Maximum frequency divider is less than minimum frequency divider." ascii
-    $s18 = "Maximum frequency divider is less than minimum frequency divider" ascii
-    $s19 = "Failed to receive data from device: remote connection closed." ascii
-    $s20 = "Failed to receive data from device: remote connection closed" ascii
-    $s21 = "Starting write / read operation (length = %zu / %zu bytes)." ascii
-    $s22 = "Starting write / read operation (length = %zu / %zu bytes)" ascii
-    $s23 = "Maximum registration information size exceeded: %u bytes." ascii
+    $s6 = "timeout occurred" ascii
+    $s7 = "JAYLINK_ERR_ARG" ascii
+    $s8 = "JAYLINK_ERR_DEV" ascii
+    $s9 = "JAYLINK_ERR_IO" ascii
+    $s10 = "JAYLINK_ERR" ascii
+    $s11 = "JAYLINK_OK" ascii
+    $s12 = "Requested to write %zu bytes but only %zu bytes are expected for the write operation." ascii
+    $s13 = "Only %u bytes were supposed to be written, but the device reported %u written bytes." ascii
+    $s14 = "Requested to write %zu bytes but only %zu bytes are expected for the write operation" ascii
+    $s15 = "Only %u bytes were supposed to be written, but the device reported %u written bytes" ascii
+    $s16 = "Requested to read %zu bytes but only %zu bytes are expected for the read operation." ascii
+    $s17 = "Requested to read %zu bytes but only %zu bytes are expected for the read operation" ascii
+    $s18 = "Maximum frequency divider is less than minimum frequency divider." ascii
+    $s19 = "Maximum frequency divider is less than minimum frequency divider" ascii
+    $s20 = "Failed to receive data from device: remote connection closed." ascii
+    $s21 = "Failed to receive data from device: remote connection closed" ascii
+    $s22 = "Starting write / read operation (length = %zu / %zu bytes)." ascii
+    $s23 = "Starting write / read operation (length = %zu / %zu bytes)" ascii
     $n0 = "JAYLINK_ERR_DEV_NOT_AVAILABLE" ascii
     $n1 = "JAYLINK_ERR_DEV_NOT_SUPPORTED" ascii
     $n2 = "JAYLINK_ERR_DEV_NO_MEMORY" ascii
@@ -21184,6 +22685,78 @@ rule kb_libkcapi {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_libkdegames {
+  meta:
+    name = "libkdegames"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libkdegames"
+  strings:
+    $s0 = "You're calling setDefaultTheme after the current theme has already been determined. That's not gonna work." ascii
+    $s1 = "Cannot access the highscore file. Another user is probably currently writing to it." ascii
+    $s2 = "Changing the difficulty level will end the current game!" ascii
+    $s3 = "Enumeration (#1, #2 ...) of the highscore entries" ascii
+    $s4 = "23KSharedPixmapCacheMixinI16KSharedDataCacheE" ascii
+    $s5 = "Failed to create OpenAL context: Error code" ascii
+    $s6 = "Failed to setup OpenAL listener: Error code" ascii
+    $s7 = "Failed to create OpenAL buffer: Error code" ascii
+    $s8 = "Failed to create OpenAL source: Error code" ascii
+    $s9 = "Failed to setup OpenAL source: Error code" ascii
+    $s10 = "More than two channels are not supported." ascii
+    $s11 = "Failed to fill OpenAL buffer: Error code" ascii
+    $s12 = "locking system-wide highscore file res=" ascii
+    $s13 = "Format of theme description too new at" ascii
+    $s14 = "Save the current game to another file" ascii
+    $s15 = "Set the difficulty level of the game." ascii
+    $s16 = "Theme change failed: SVG file broken" ascii
+    $s17 = "Theme newer than cache, checking SVG" ascii
+    $s18 = "Could not read theme description at" ascii
+    $s19 = "Refusing to load theme with no name" ascii
+    $s20 = "You made it to the high score list!" ascii
+    $s21 = "Author attribution, e.g. \"by Jack\"" ascii
+    $s22 = "30KGameRenderedObjectItemPrivate" ascii
+    $s23 = "Could not find theme description" ascii
+  condition:
+    12 of ($s*)
+}
+
+rule kb_libkf5pimcommon {
+  meta:
+    name = "libkf5pimcommon"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libkf5pimcommon"
+  strings:
+    $s0 = "SimpleStringListEditor: Cannot change text ofUp and Down buttons: they don't contains text!" ascii
+    $s1 = "SimpleStringListBox called with no buttons.Consider using a plain QListBox instead!" ascii
+    $s2 = "A file named <filename>%1</filename> already exists. Do you want to overwrite it?" ascii
+    $s3 = "Invert language choices so that from becomes to and to becomes from" ascii
+    $s4 = "Are you sure you want to use a Down buttonwithout an Up button??" ascii
+    $s5 = "Are you sure you want to use an Up buttonwithout a Down button??" ascii
+    $s6 = "No network connection detected, we cannot translate text." ascii
+    $s7 = "Called while the _topmost_ filter is selected, ignoring." ascii
+    $s8 = "Called while the _last_ filter is selected, ignoring." ascii
+    $s9 = "Problem when connecting to the translator web site." ascii
+    $s10 = "You used same language for from and to language." ascii
+    $s11 = "PimCommon::ShareServiceUrlManager::ServiceType" ascii
+    $s12 = "Restart is necessary for applying the changes." ascii
+    $s13 = "Can only set text for one button at a time!" ascii
+    $s14 = "PimCommon::AbstractGenericPluginInterface*" ascii
+    $s15 = "The requested button has not been created!" ascii
+    $s16 = "PimCommon::AbstractGenericPluginInterface" ascii
+    $s17 = "Do you want to delete selected template?" ascii
+    $s18 = "\"%2\" is the detailed error description." ascii
+    $s19 = "PimCommon::ConfigurePluginsListWidget" ascii
+    $s20 = "PimCommon::LineEditWithAutoCorrection" ascii
+    $s21 = "34OrgKdeAkonadiImapSettingsInterface" ascii
+    $s22 = "Do you want to remove selected text?" ascii
+    $s23 = "PimCommon::CustomToolsPluginManager" ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_libkkc {
   meta:
     extends = "libkkc"
@@ -21272,20 +22845,20 @@ rule kb_libksba {
     $s7 = "TMTTv2.CertificateList.tbsCertList.issuer" ascii
     $s8 = "CryptographicMessageSyntax.RecipientInfo" ascii
     $s9 = "SignerInfo.signatureAlgorithm.parameters" ascii
-    $s10 = "Certificate.tbsCertificate.extensions.." ascii
-    $s11 = "Certificate.tbsCertificate.serialNumber" ascii
-    $s12 = "SignerInfo.signatureAlgorithm.algorithm" ascii
-    $s13 = "image buffer too short to store the tag" ascii
-    $s14 = "node && node->type == TYPE_DEFINITIONS" ascii
-    $s15 = "sid.issuerAndSerialNumber.serialNumber" ascii
-    $s16 = "CryptographicMessageSyntax.SignerInfo" ascii
-    $s17 = "SignerInfo.digestAlgorithm.parameters" ascii
-    $s18 = "CryptographicMessageSyntax.Attribute" ascii
-    $s19 = "SignerInfo.digestAlgorithm.algorithm" ascii
-    $s20 = "certlist && certlist->msg_digest_len" ascii
-    $s21 = "  going up after choice - get next" ascii
-    $s22 = "Certificate.tbsCertificate.subject" ascii
-    $s23 = "object id reference `%s' not found" ascii
+    $s10 = "ub-domain-defined-attribute-value-length" ascii
+    $s11 = "Certificate.tbsCertificate.extensions.." ascii
+    $s12 = "Certificate.tbsCertificate.serialNumber" ascii
+    $s13 = "SignerInfo.signatureAlgorithm.algorithm" ascii
+    $s14 = "image buffer too short to store the tag" ascii
+    $s15 = "ub-domain-defined-attribute-type-length" ascii
+    $s16 = "node && node->type == TYPE_DEFINITIONS" ascii
+    $s17 = "sid.issuerAndSerialNumber.serialNumber" ascii
+    $s18 = "CryptographicMessageSyntax.SignerInfo" ascii
+    $s19 = "SignerInfo.digestAlgorithm.parameters" ascii
+    $s20 = "CryptographicMessageSyntax.Attribute" ascii
+    $s21 = "SignerInfo.digestAlgorithm.algorithm" ascii
+    $s22 = "certlist && certlist->msg_digest_len" ascii
+    $s23 = "  going up after choice - get next" ascii
     $n0 = "libksba: unknownReason with an enum of length %u detected" ascii
     $n1 = "BUG: ksba_cert_ref for NULL" ascii
     $n2 = "BUG: ksba_name_ref for NULL" ascii
@@ -21343,24 +22916,26 @@ rule kb_liblo {
     $s0 = "Attempted to send message in excess of maximum message size" ascii
     $s1 = "attempted to dispatch with empty queue" ascii
     $s2 = "Cannot resolve address family" ascii
-    $s3 = "cannot find free port" ascii
-    $s4 = "bad format/args" ascii
-    $s5 = "Cannot resolve" ascii
-    $s6 = "%d byte blob" ascii
-    $s7 = "liblo error: lo_send or lo_message_add called with invalid symbol pointer for arg %d, probably arg mismatch" ascii
-    $s8 = "liblo error: lo_send, lo_message_add, or lo_message_add_varargs called with mismatching types and data at" ascii
-    $s9 = "Failed to create thread: pthread_create(), %s" ascii
-    $s10 = "Failed to stop thread: pthread_join(), %s" ascii
-    $s11 = "Invalid bundle element received" ascii
-    $s12 = "Invalid message received" ascii
-    $s13 = "Invalid message path" ascii
-    $s14 = "Invalid bundle" ascii
-    $s15 = "inet_aton()" ascii
-    $s16 = "liblo: data integrity error at message %lu" ascii
-    $s17 = "setsockopt(IP_MULTICAST_IF)" ascii
-    $s18 = "liblo warning: type and data do not match (off by %ld) in message %p" ascii
-    $s19 = "unknown protocol family" ascii
-    $s20 = "setsockopt(IP_ADD_MEMBERSHIP)" ascii
+    $s3 = "unknown protocol family" ascii
+    $s4 = "cannot find free port" ascii
+    $s5 = "bad format/args" ascii
+    $s6 = "Cannot resolve" ascii
+    $s7 = "%d byte blob" ascii
+    $s8 = "liblo error: lo_send or lo_message_add called with invalid symbol pointer for arg %d, probably arg mismatch" ascii
+    $s9 = "liblo error: lo_send, lo_message_add, or lo_message_add_varargs called with mismatching types and data at" ascii
+    $s10 = "Failed to create thread: pthread_create(), %s" ascii
+    $s11 = "Failed to stop thread: pthread_join(), %s" ascii
+    $s12 = "Invalid bundle element received" ascii
+    $s13 = "setsockopt(IP_ADD_MEMBERSHIP)" ascii
+    $s14 = "Invalid message received" ascii
+    $s15 = "Invalid message path" ascii
+    $s16 = "Invalid bundle" ascii
+    $s17 = "inet_aton()" ascii
+    $s18 = "liblo: data integrity error at message %lu" ascii
+    $s19 = "setsockopt(IP_MULTICAST_IF)" ascii
+    $s20 = "liblo warning: type and data do not match (off by %ld) in message %p" ascii
+    $s21 = "setsockopt(SO_REUSEADDR)" ascii
+    $s22 = "Unknown protocol" ascii
     $n0 = "liblo: hires val requested of non numerical type '%c' at %s:%d" ascii
     $n1 = "liblo warning: no protocol specified in URL, assuming UDP." ascii
     $n2 = "liblo: protocol '%s' not supported by this version" ascii
@@ -21431,11 +23006,10 @@ rule kb_libmad {
     $s15 = "bad big_values count" ascii
     $s16 = "lost synchronization" ascii
     $s17 = "reserved block_type" ascii
-    $s18 = "CRC check failed" ascii
-    $s19 = "bad frame length" ascii
-    $s20 = "stream->md_len + md_len - si.main_data_begin <= MAD_BUFFER_MDLEN" ascii
-    $s21 = "FPM_64BIT OPT_ACCURACY " ascii
-    $s22 = "factor != 0" ascii
+    $s18 = "bad frame length" ascii
+    $s19 = "stream->md_len + md_len - si.main_data_begin <= MAD_BUFFER_MDLEN" ascii
+    $s20 = "FPM_64BIT OPT_ACCURACY " ascii
+    $s21 = "factor != 0" ascii
   condition:
     11 of ($s*)
 }
@@ -21501,7 +23075,7 @@ rule kb_libmaxminddb {
     3 of ($s*) and any of ($n*)
 }
 
-rule kb_libmaxminddb_bin2 {
+rule kb_libmaxminddb_bin3 {
   meta:
     extends = "libmaxminddb"
     generator = "tools/kb_yara_rules.py"
@@ -21585,30 +23159,30 @@ rule kb_libmikmod {
     id = "kb:libmikmod"
     cpe = "raphael_assenat:libmikmod"
   strings:
-    $s0 = "This driver supports uLaw output (8 bit mono, 8 kHz) only" ascii
-    $s1 = "Unable to set non-blocking mode for audio device" ascii
-    $s2 = "This driver supports 16 bit linear output only" ascii
-    $s3 = "This driver supports 8 bit linear output only" ascii
-    $s4 = "STX (Scream Tracker Music Interface Kit)" ascii
-    $s5 = "This driver supports stereo output only" ascii
-    $s6 = "Synthsounds not supported in MED files" ascii
-    $s7 = "Out of sample handles to load sample" ascii
-    $s8 = "Impulse Tracker 2.14p3 (S3M format)" ascii
-    $s9 = "Impulse Tracker 2.14p4 (S3M format)" ascii
-    $s10 = "Module sample format not recognized" ascii
-    $s11 = "AMF (DSMI Advanced Module Format)" ascii
-    $s12 = "Converted by MOD2STM (STM format)" ascii
-    $s13 = "Could not set mono/stereo setting" ascii
-    $s14 = "Impulse Tracker x.xx (S3M format)" ascii
-    $s15 = "Unknown tracker x.xx (S3M format)" ascii
-    $s16 = "Compressed ImpulseTracker 2.14p3" ascii
-    $s17 = "Compressed ImpulseTracker 2.14p4" ascii
-    $s18 = "MTM (MultiTracker Module editor)" ascii
-    $s19 = "Raw disk writer (music.raw) v1.1" ascii
-    $s20 = "Imago Orpheus x.xx (S3M format)" ascii
-    $s21 = "Compressed ImpulseTracker  .  " ascii
-    $s22 = "Failure loading module pattern" ascii
-    $s23 = "Could not open requested file" ascii
+    $s0 = "STX (Scream Tracker Music Interface Kit)" ascii
+    $s1 = "AMF (DSMI Advanced Module Format)" ascii
+    $s2 = "Converted by MOD2STM (STM format)" ascii
+    $s3 = "MTM (MultiTracker Module editor)" ascii
+    $s4 = "Raw disk writer (music.raw) v1.1" ascii
+    $s5 = "Open Sound System driver v1.7" ascii
+    $s6 = "669 (Composer 669, Unis 669)" ascii
+    $s7 = "Standard output driver v1.1" ascii
+    $s8 = "DSM (DSIK internal format)" ascii
+    $s9 = "FAR (Farandole Composer)" ascii
+    $s10 = "Piped Output driver v0.2" ascii
+    $s11 = "GDM (General DigiMusic)" ascii
+    $s12 = "Disk writer (raw data)" ascii
+    $s13 = "OKT (Amiga Oktalyzer)" ascii
+    $s14 = "15-instrument module" ascii
+    $s15 = "STM (Scream Tracker)" ascii
+    $s16 = "Wuzamod (STM format)" ascii
+    $s17 = "IMF (Imago Orpheus)" ascii
+    $s18 = "MOD (15 instrument)" ascii
+    $s19 = "ULT (UltraTracker)" ascii
+    $s20 = "Disk writer (wav)" ascii
+    $s21 = "Open Sound System" ascii
+    $s22 = "Screamtracker 2" ascii
+    $s23 = "MED (OctaMED)" ascii
     $n0 = "APUN (APlayer) and UNI (MikMod)" ascii
     $n1 = "libMikMod client" ascii
     $n2 = "libMikMod music" ascii
@@ -21816,6 +23390,9 @@ rule kb_libnatpmp {
     $s8 = "recvfrom() failed" ascii
     $s9 = "close() failed" ascii
     $s10 = "send() failed" ascii
+    $s11 = "gettimeofday() failed" ascii
+    $s12 = "network failure" ascii
+    $s13 = "fcntl() failed" ascii
     $n0 = "Unknown libnatpmp error" ascii
   condition:
     3 of ($s*) and any of ($n*)
@@ -21856,6 +23433,50 @@ rule kb_libnbd {
     $n3 = "h->gflags & LIBNBD_HANDSHAKE_FLAG_FIXED_NEWSTYLE" ascii
   condition:
     6 of ($s*) and any of ($n*)
+}
+
+rule kb_libnet {
+  meta:
+    name = "libnet"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libnet"
+    version = "libnet\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+  strings:
+    $s0 = "%s(): can't compute GRE checksum (wrong flags_ver bits: 0x%x )" ascii
+    $s1 = "%s(): called with non-link layer wire injection primitive" ascii
+    $s2 = "%s(): packet assembly cannot find a layer 2 header" ascii
+    $s3 = "%s(): can't remove, context queue is write locked" ascii
+    $s4 = "%s(): packet assembly cannot find an IPv4 header" ascii
+    $s5 = "%s(): packet assembly cannot find an IPv6 header" ascii
+    $s6 = "%s(): suddenly the dungeon collapses -- you die" ascii
+    $s7 = "%s(): can't add, context queue is write locked" ascii
+    $s8 = "%s(): can't malloc initial context queue: %s" ascii
+    $s9 = "%s(): can't remove from empty context queue" ascii
+    $s10 = "%s(): context not present in context queue" ascii
+    $s11 = "%s(): ptag not found, you sure it exists?" ascii
+    $s12 = "%s(): context already in context queue" ascii
+    $s13 = "%s(): advanced link mode not enabled" ascii
+    $s14 = "%s(): can't find interface for IP %s" ascii
+    $s15 = "%s(): packet is too large (%d bytes)" ascii
+    $s16 = "%s(): couldn't find protocol block" ascii
+    $s17 = "%s(): memcpy would overflow buffer" ascii
+    $s18 = "%s(): options list is too large %d" ascii
+    $s19 = "%s(): expecting dots and decimals" ascii
+    $s20 = "%s(): IPv4 data pblock not found" ascii
+    $s21 = "%s(): no network interface found" ascii
+    $s22 = "%s(): unsupported injection type" ascii
+    $s23 = "unknown physical layer type 0x%x" ascii
+    $n0 = "libnet_autobuild_ethernet() called with non-link layer wire injection primitive" ascii
+    $n1 = "libnet_build_plist_chain: realloc %s" ascii
+    $n2 = "libnet_build_plist_chain: malloc %s" ascii
+    $n3 = "LIBNET_LINK_ADV" ascii
+    $n4 = "LIBNET_RAW4_ADV" ascii
+    $n5 = "LIBNET_RAW6_ADV" ascii
+    $v0 = "libnet version " ascii
+  condition:
+    6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
 rule kb_libnetconf2 {
@@ -21913,19 +23534,19 @@ rule kb_libnetfilter_conntrack {
     $s8 = "<counters>" ascii
     $s9 = "[ASSURED] " ascii
     $s10 = "get_attr_array[type]" ascii
-    $s11 = "get_attr_grp_array[type]" ascii
-    $s12 = "copy_attr_array[type]" ascii
-    $s13 = "copy_attr_array[i]" ascii
-    $s14 = "ct1 != ((void *)0)" ascii
-    $s15 = "ct2 != ((void *)0)" ascii
-    $s16 = "exp != ((void *)0)" ascii
-    $s17 = "ssh != ((void *)0)" ascii
-    $s18 = "ct != ((void *)0)" ascii
-    $s19 = "<permanent/>" ascii
-    $s20 = "<userspace/>" ascii
-    $s21 = "</expected>" ascii
-    $s22 = "<inactive/>" ascii
-    $s23 = "<expected>" ascii
+    $s11 = "SHUTDOWN_ACK_SENT" ascii
+    $s12 = "COOKIE_ECHOED" ascii
+    $s13 = "SHUTDOWN_RECD" ascii
+    $s14 = "SHUTDOWN_SENT" ascii
+    $s15 = "COOKIE_WAIT" ascii
+    $s16 = "get_attr_grp_array[type]" ascii
+    $s17 = "copy_attr_array[type]" ascii
+    $s18 = "copy_attr_array[i]" ascii
+    $s19 = "ct1 != ((void *)0)" ascii
+    $s20 = "ct2 != ((void *)0)" ascii
+    $s21 = "exp != ((void *)0)" ascii
+    $s22 = "ssh != ((void *)0)" ascii
+    $s23 = "ct != ((void *)0)" ascii
   condition:
     12 of ($s*)
 }
@@ -21940,8 +23561,8 @@ rule kb_libnfnetlink {
     $s2 = "%s: Truncated message" ascii
     $s3 = "%s: Unexpected reply!" ascii
     $s4 = "%s: recvmsg over-run" ascii
-    $s5 = "%s: EOF on netlink" ascii
-    $s6 = "%s: ERROR truncated" ascii
+    $s5 = "%s: ERROR truncated" ascii
+    $s6 = "%s: EOF on netlink" ascii
     $s7 = "maxlen > 0" ascii
     $n0 = "NFNETLINK answers" ascii
     $n1 = "libnfnetlink.c" ascii
@@ -22055,6 +23676,42 @@ rule kb_libnl {
     12 of ($s*)
 }
 
+rule kb_libnotify {
+  meta:
+    name = "libnotify"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libnotify"
+  strings:
+    $s0 = "The reason code for why the notification was closed" ascii
+    $s1 = "The icon filename or icon theme-compliant name" ascii
+    $s2 = "NOTIFY_IS_NOTIFICATION (notification)" ascii
+    $s3 = "summary != NULL && *summary != '\\0'" ascii
+    $s4 = "action != NULL && *action != '\\0'" ascii
+    $s5 = "label != NULL && *label != '\\0'" ascii
+    $s6 = "Received unknown action %s" ascii
+    $s7 = "NOTIFY_URGENCY_CRITICAL" ascii
+    $s8 = "NOTIFY_URGENCY_NORMAL" ascii
+    $s9 = "The message body text" ascii
+    $s10 = "The notification ID" ascii
+    $s11 = "NOTIFY_URGENCY_LOW" ascii
+    $s12 = "*app_name != '\\0'" ascii
+    $s13 = "The summary text" ascii
+    $s14 = "Closed Reason" ascii
+    $s15 = "closed-reason" ascii
+    $s16 = "The application name to use for this notification" ascii
+    $s17 = "you must call notify_init() before showing" ascii
+    $s18 = "Failed to connect to proxy" ascii
+    $s19 = "NOTIFY_IS_NOTIFICATION (n)" ascii
+    $s20 = "value != NULL || len == 0" ascii
+    $s21 = "Unexpected reply type" ascii
+    $s22 = "(iiibii@ay)" ascii
+    $s23 = "image-data" ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_libnova {
   meta:
     extends = "libnova"
@@ -22139,28 +23796,28 @@ rule kb_libodfgen {
   strings:
     $s0 = "style:background-transparency" ascii
     $s1 = "style:drawing-page-properties" ascii
-    $s2 = "style:table-cell-properties" ascii
-    $s3 = "style:table-row-properties" ascii
-    $s4 = "23UnorderedListLevelStyle" ascii
-    $s5 = "style:distance-before-sep" ascii
-    $s6 = "style:footnote-max-height" ascii
-    $s7 = "style:distance-after-sep" ascii
-    $s8 = "style:graphic-properties" ascii
-    $s9 = "21OrderedListLevelStyle" ascii
-    $s10 = "21ParagraphStyleManager" ascii
-    $s11 = "draw:fill-gradient-name" ascii
-    $s12 = "table:table-header-rows" ascii
-    $s13 = "text:continue-numbering" ascii
-    $s14 = "config:config-item-set" ascii
-    $s15 = "style:table-properties" ascii
-    $s16 = "draw:master-page-name" ascii
-    $s17 = "draw:chain-next-name" ascii
-    $s18 = "draw:fill-image-name" ascii
-    $s19 = "draw:ole-draw-aspect" ascii
-    $s20 = "draw:start-intensity" ascii
-    $s21 = "office:master-styles" ascii
-    $s22 = "16FontStyleManager" ascii
-    $s23 = "16SpanStyleManager" ascii
+    $s2 = "style:table-column-properties" ascii
+    $s3 = "style:page-layout-properties" ascii
+    $s4 = "text:list-level-style-bullet" ascii
+    $s5 = "text:list-level-style-number" ascii
+    $s6 = "style:list-level-properties" ascii
+    $s7 = "style:table-cell-properties" ascii
+    $s8 = "style:paragraph-properties" ascii
+    $s9 = "style:table-row-properties" ascii
+    $s10 = "23UnorderedListLevelStyle" ascii
+    $s11 = "style:distance-before-sep" ascii
+    $s12 = "style:footnote-max-height" ascii
+    $s13 = "style:distance-after-sep" ascii
+    $s14 = "style:graphic-properties" ascii
+    $s15 = "style:section-properties" ascii
+    $s16 = "21OrderedListLevelStyle" ascii
+    $s17 = "21ParagraphStyleManager" ascii
+    $s18 = "draw:fill-gradient-name" ascii
+    $s19 = "office:automatic-styles" ascii
+    $s20 = "style:parent-style-name" ascii
+    $s21 = "style:tab-stop-distance" ascii
+    $s22 = "table:table-header-rows" ascii
+    $s23 = "text:continue-numbering" ascii
   condition:
     12 of ($s*)
 }
@@ -22245,13 +23902,13 @@ rule kb_liboping {
     generator = "tools/kb_yara_rules.py"
   strings:
     $s0 = "ai_list->ai_addrlen <= sizeof (struct sockaddr_storage)" ascii
-    $s1 = "obj->srcaddrlen <= sizeof (struct sockaddr_storage)" ascii
-    $s2 = "obj->srcaddrlen > 0" ascii
-    $s3 = "No hosts returned" ascii
-    $s4 = "Unknown `ai_family': %i" ascii
-    $s5 = "(res->tv_sec > 0) || ((res->tv_sec == 0) && (res->tv_usec >= 0))" ascii
-    $s6 = "Florian Forster <octo@verplant.org> http://verplant.org/" ascii
-    $s7 = "sizeof (struct sockaddr_storage) >= ai_ptr->ai_addrlen" ascii
+    $s1 = "sizeof (struct sockaddr_storage) >= ai_ptr->ai_addrlen" ascii
+    $s2 = "obj->srcaddrlen <= sizeof (struct sockaddr_storage)" ascii
+    $s3 = "obj->srcaddrlen > 0" ascii
+    $s4 = "No hosts returned" ascii
+    $s5 = "Unknown `ai_family': %i" ascii
+    $s6 = "(res->tv_sec > 0) || ((res->tv_sec == 0) && (res->tv_usec >= 0))" ascii
+    $s7 = "Florian Forster <octo@verplant.org> http://verplant.org/" ascii
     $n0 = "liboping.c" ascii
   condition:
     3 of ($s*) and any of ($n*)
@@ -22282,12 +23939,16 @@ rule kb_libopusenc {
     $s13 = "newbuf != NULL" ascii
     $s14 = "enc->streams" ascii
     $s15 = "nbBytes > 0" ascii
+    $s16 = "Unknown error. Bad error code or strange version mismatch." ascii
+    $s17 = "Input and output buffers overlap." ascii
+    $s18 = "METADATA_BLOCK_PICTURE" ascii
+    $s19 = "Bad resampler state." ascii
     $n0 = "src/opusenc.c" ascii
     $n1 = "libopusenc 0.2.1" ascii
     $n2 = "libopusenc 0.3" ascii
     $v0 = "libopusenc " ascii
   condition:
-    4 of ($s*) and any of ($n*) and #v0 >= 0
+    5 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
 rule kb_libosip2 {
@@ -22338,16 +23999,28 @@ rule kb_libotr {
     $s1 = "?OTR Error:" ascii
     $s2 = "f->fingerprint != ((void *)0)" ascii
     $s3 = "tlv->data != ((void *)0)" ascii
-    $s4 = "tlv != ((void *)0)" ascii
-    $s5 = "You are either trying to talk to yourself, or someone is reflecting your messages back at you." ascii
-    $s6 = "smstate != ((void *)0)" ascii
-    $s7 = "?OTR Error: You sent encrypted data to %s, who wasn't expecting it." ascii
-    $s8 = "?OTR Error: You transmitted a malformed data message" ascii
-    $s9 = "See <a href=\"http://otr.cypherpunks.ca/\">http://otr.cypherpunks.ca/</a> for more information." ascii
-    $s10 = "?OTR Error: You transmitted an unreadable encrypted message." ascii
-    $s11 = "Malformed message received" ascii
+    $s4 = "context != ((void *)0)" ascii
+    $s5 = "tlv != ((void *)0)" ascii
+    $s6 = "<b>The encrypted message received from %s is unreadable, as you are not currently communicating privately.</b>" ascii
+    $s7 = "Unencrypted messages to this recipient are not allowed.  Attempting to start a private conversation." ascii
+    $s8 = "You are either trying to talk to yourself, or someone is reflecting your messages back at you." ascii
+    $s9 = "Your message was not sent.  Either close your private connection to him, or refresh it." ascii
+    $s10 = "<b>The following message received from %s was <i>not</i> encrypted: [</b>%s<b>]</b>" ascii
+    $s11 = "Your message will be retransmitted when the private conversation starts." ascii
+    $s12 = "?OTR Error: You sent encrypted data to %s, who wasn't expecting it." ascii
+    $s13 = "?OTR Error: You transmitted a malformed data message" ascii
+    $s14 = "You attempted to send an unencrypted message to %s" ascii
+    $s15 = "An error occurred when encrypting your message" ascii
+    $s16 = "We received a malformed data message from %s." ascii
+    $s17 = "Unrecognized OTR message received from %s." ascii
+    $s18 = "<b>The last message to %s was resent.</b>" ascii
+    $s19 = "We are receiving our own OTR messages." ascii
+    $s20 = "Heartbeat received from %s." ascii
+    $s21 = "Private connection closed" ascii
+    $s22 = "The message was not sent." ascii
+    $s23 = "smstate != ((void *)0)" ascii
   condition:
-    6 of ($s*)
+    7 of ($s*)
 }
 
 rule kb_libpcap {
@@ -22389,6 +24062,48 @@ rule kb_libpcap {
     $v0 = "libpcap version " ascii
   condition:
     6 of ($s*) and any of ($n*) and #v0 >= 0
+}
+
+rule kb_libpeas {
+  meta:
+    name = "libpeas"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libpeas"
+  strings:
+    $s0 = "The full path of the directory where the plugin should look for its data files" ascii
+    $s1 = "The properties to pass the extensions when creating them" ascii
+    $s2 = "Loader '%s' is not a valid PeasPluginLoader instance" ascii
+    $s3 = "G_TYPE_CHECK_INSTANCE_TYPE (instance, exten_type)" ascii
+    $s4 = "Plugin '%s' does not provide a '%s' extension" ascii
+    $s5 = "Information related to the current plugin" ascii
+    $s6 = "The path to use when loading this module" ascii
+    $s7 = "The extension GType managed by this set" ascii
+    $s8 = "There was an error displaying the help." ascii
+    $s9 = "The PeasEngine this set is attached to" ascii
+    $s10 = "!gtk_widget_is_toplevel (conf_widget)" ascii
+    $s11 = "Type not found in introspection: '%s'" ascii
+    $s12 = "If builtin plugins should be shown" ascii
+    $s13 = "Registered extension for type '%s'" ascii
+    $s14 = "The module to load for this object" ascii
+    $s15 = "PEAS_IS_ACTIVATABLE (activatable)" ascii
+    $s16 = "klass->provides_extension != NULL" ascii
+    $s17 = "PEAS_IS_EXTENSION_BASE (extbase)" ascii
+    $s18 = "PEAS_GTK_IS_PLUGIN_MANAGER (pm)" ascii
+    $s19 = "klass->create_extension != NULL" ascii
+    $s20 = "No search paths where provided" ascii
+    $s21 = "PEAS_IS_OBJECT_MODULE (module)" ascii
+    $s22 = "PEAS_IS_PLUGIN_LOADER (loader)" ascii
+    $s23 = "Whether the module is resident" ascii
+    $n0 = "Please check the installation of all the Python related packages required by libpeas and try again" ascii
+    $n1 = "peas_gtk_plugin_manager_store_can_enable (store, iter)" ascii
+    $n2 = "peas_plugin_info_get_help_uri (info) != NULL" ascii
+    $n3 = "PEAS_GTK_IS_PLUGIN_MANAGER_STORE (store)" ascii
+    $n4 = "PEAS_GTK_IS_CONFIGURABLE (configurable)" ascii
+    $n5 = "PEAS_GTK_IS_PLUGIN_MANAGER_VIEW (view)" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
 }
 
 rule kb_libplacebo {
@@ -22454,8 +24169,8 @@ rule kb_libpng {
     $s21 = "Insufficient memory for save_buffer" ascii
     $s22 = "invalid error action to rgb_to_gray" ascii
     $s23 = "Insufficient memory for pCAL units" ascii
-    $n0 = "Application built with libpng-" ascii
-    $n1 = "libpng warning: %s" ascii
+    $n0 = "libpng error: %s" ascii
+    $n1 = "Application built with libpng-" ascii
     $n2 = "libpng does not support gamma+background+rgb_to_gray" ascii
     $n3 = "Libpng jmp_buf still allocated" ascii
     $n4 = "png_process_data_skip is not implemented in any current version of libpng" ascii
@@ -22533,7 +24248,7 @@ rule kb_libpsl {
     12 of ($s*)
 }
 
-rule kb_libpsl_bin2 {
+rule kb_libpsl_bin3 {
   meta:
     extends = "libpsl"
     generator = "tools/kb_yara_rules.py"
@@ -22705,10 +24420,10 @@ rule kb_libqrtr_glib {
     $s17 = "[qrtr] created new node %u" ascii
     $s18 = "[qrtr] removing node %u" ascii
     $s19 = "QRTR_IS_CLIENT (self)" ascii
-    $s20 = "ID of the QRTR node" ascii
-    $s21 = "QRTR_IS_NODE (self)" ascii
-    $s22 = "QRTR_IS_BUS (self)" ascii
-    $s23 = "The QRTR node port" ascii
+    $s20 = "!ctx->timeout_source" ascii
+    $s21 = "ID of the QRTR node" ascii
+    $s22 = "QRTR_IS_NODE (self)" ascii
+    $s23 = "QRTR_IS_BUS (self)" ascii
   condition:
     12 of ($s*)
 }
@@ -22815,36 +24530,36 @@ rule kb_libraw {
     extends = "libraw"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "NULL parameter passed" ascii
-    $s1 = "packed_load_raw()" ascii
-    $s2 = "Fotoman Pixtura" ascii
-    $s3 = "PowerShot Pro70" ascii
-    $s4 = "PowerShot 600" ascii
-    $s5 = "PowerShot A50" ascii
-    $s6 = "PowerShot A5" ascii
-    $s7 = "DiMAGE A200" ascii
-    $s8 = "Canon PowerShot SX30 IS (CHDK hack)" ascii
-    $s9 = "Leaf AFi-II 10R" ascii
-    $s10 = "Leaf AFi-II 10" ascii
-    $s11 = "Olympus E-PL1s" ascii
-    $s12 = "Sony DSLR-A230" ascii
-    $s13 = "Sony DSLR-A290" ascii
-    $s14 = "Leaf AFi-II 6" ascii
-    $s15 = "Leaf AFi-II 7" ascii
-    $s16 = "Olympus E-PL2" ascii
-    $s17 = "Leica D-LUX5" ascii
-    $s18 = "Leica V-LUX2" ascii
-    $s19 = "Olympus E-P3" ascii
-    $s20 = "Olympus XZ-1" ascii
-    $s21 = "Samsung NX11" ascii
-    $s22 = "Nikon D5100" ascii
-    $s23 = "Sony NEX-C3" ascii
+    $s0 = "Canon EOS 400D / Digital Rebel XTi / Kiss Digital X" ascii
+    $s1 = "Canon EOS 350D / Digital Rebel XT / Kiss Digital N" ascii
+    $s2 = "Canon EOS 300D / Digital Rebel / Kiss Digital" ascii
+    $s3 = "Unsupported file format or not RAW file" ascii
+    $s4 = "Canon PowerShot SX110 IS (CHDK hack)" ascii
+    $s5 = "Request for nonexisting image number" ascii
+    $s6 = "Canon PowerShot A710 IS (CHDK hack)" ascii
+    $s7 = "Canon PowerShot A720 IS (CHDK hack)" ascii
+    $s8 = "Nikon Coolpix S6 (\"DIAG RAW\" hack)" ascii
+    $s9 = "Canon PowerShot S2 IS (CHDK hack)" ascii
+    $s10 = "Canon PowerShot S3 IS (CHDK hack)" ascii
+    $s11 = "Canon PowerShot S5 IS (CHDK hack)" ascii
+    $s12 = "Canon PowerShot A460 (CHDK hack)" ascii
+    $s13 = "Canon PowerShot A470 (CHDK hack)" ascii
+    $s14 = "Canon PowerShot A530 (CHDK hack)" ascii
+    $s15 = "Canon PowerShot A610 (CHDK hack)" ascii
+    $s16 = "Canon PowerShot A620 (CHDK hack)" ascii
+    $s17 = "Canon PowerShot A630 (CHDK hack)" ascii
+    $s18 = "Canon PowerShot A640 (CHDK hack)" ascii
+    $s19 = "Corrupted data or unexpected EOF" ascii
+    $s20 = "Canon PowerShot G7 (CHDK hack)" ascii
+    $s21 = "Minolta Alpha/Dynax/Maxxum 5D" ascii
+    $s22 = "Minolta Alpha/Dynax/Maxxum 7D" ascii
+    $s23 = "26LibRaw_abstract_datastream" ascii
     $n0 = "Out of order call of libraw function" ascii
-    $n1 = "LibRaw::x3f_thumb_loader()" ascii
-    $n2 = "LibRaw::dcraw_ppm_tiff_writer()" ascii
-    $n3 = "LibRaw::kodak_thumb_loader()" ascii
-    $n4 = "LibRaw::dcraw_process()" ascii
-    $n5 = "LibRaw::open_file()" ascii
+    $n1 = "LibRaw::dcraw_ppm_tiff_writer()" ascii
+    $n2 = "LibRaw::kodak_thumb_loader()" ascii
+    $n3 = "LibRaw::dcraw_process()" ascii
+    $n4 = "LibRaw::open_file()" ascii
+    $n5 = "LibRaw::unpack()" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -22892,30 +24607,30 @@ rule kb_librelp {
     extends = "librelp"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "error: no syslog reception callback is set, nothing done" ascii
-    $s1 = "error %d setting fcntl(O_NONBLOCK) on relp socket" ascii
-    $s2 = "Warning: exceeding window size, max %d, curr %d" ascii
-    $s3 = "errno %d during relp session %p, session broken" ascii
-    $s4 = "server closed relp session %p, session broken" ascii
-    $s5 = "relp session %p flagged as broken, IO error" ascii
-    $s6 = "creating relp tcp listen socket on port %s" ascii
-    $s7 = "invalid or not supported relp command '%s'" ascii
-    $s8 = "relp session %d iRet %d, tearing it down" ascii
-    $s9 = "error %d setting relp/tcp socket option" ascii
-    $s10 = "tried to set unknown command '%s' to %d" ascii
-    $s11 = "relp session read %d octets, buf '%s'" ascii
-    $s12 = "after TryReestablish, sess state %d" ascii
-    $s13 = "cmd syslog state in srv session: %d" ascii
-    $s14 = "relp session %p is broken, io error" ascii
-    $s15 = "ignoring unknown client offer '%s'" ascii
-    $s16 = "ignoring unknown server offer '%s'" ascii
-    $s17 = "sendbuf NOT added to unacked list" ascii
-    $s18 = "relp listen error %d, suspending" ascii
-    $s19 = "creating relp tcp listen socket" ascii
-    $s20 = "in serverclose command handler" ascii
-    $s21 = "new connect on RELP socket #%d" ascii
-    $s22 = "iRet after relpSessRcvData %d" ascii
-    $s23 = "sendbuf added to unacked list" ascii
+    $s0 = "listen with a backlog of %d failed - retrying with default of 32." ascii
+    $s1 = "error: no syslog reception callback is set, nothing done" ascii
+    $s2 = "error %d setting fcntl(O_NONBLOCK) on relp socket" ascii
+    $s3 = "Warning: exceeding window size, max %d, curr %d" ascii
+    $s4 = "errno %d during relp session %p, session broken" ascii
+    $s5 = "server closed relp session %p, session broken" ascii
+    $s6 = "Malicious PTR record, IP = \"%s\" HOST = \"%s\"" ascii
+    $s7 = "relp session %p flagged as broken, IO error" ascii
+    $s8 = "creating relp tcp listen socket on port %s" ascii
+    $s9 = "invalid or not supported relp command '%s'" ascii
+    $s10 = "relp session %d iRet %d, tearing it down" ascii
+    $s11 = "error %d setting relp/tcp socket option" ascii
+    $s12 = "tried to set unknown command '%s' to %d" ascii
+    $s13 = "relp session read %d octets, buf '%s'" ascii
+    $s14 = "after TryReestablish, sess state %d" ascii
+    $s15 = "cmd syslog state in srv session: %d" ascii
+    $s16 = "relp session %p is broken, io error" ascii
+    $s17 = "ignoring unknown client offer '%s'" ascii
+    $s18 = "ignoring unknown server offer '%s'" ascii
+    $s19 = "could not set SO_LINGER, errno %d" ascii
+    $s20 = "sendbuf NOT added to unacked list" ascii
+    $s21 = "relp listen error %d, suspending" ascii
+    $s22 = "creating relp tcp listen socket" ascii
+    $s23 = "in serverclose command handler" ascii
     $n0 = "We could initialize %d RELP TCP listen sockets out of %d we received - this may or may not be an error indication." ascii
     $n1 = "No RELP TCP listen socket could successfully be initialized, message reception via RELP disabled." ascii
     $n2 = "couldn't allocate memory for TCP listen sockets, suspending RELP message reception." ascii
@@ -22961,6 +24676,48 @@ rule kb_libreoffice {
     $s23 = "unsigned hyper" ascii
   condition:
     12 of ($s*)
+}
+
+rule kb_librevenge {
+  meta:
+    name = "librevenge"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:librevenge"
+  strings:
+    $s0 = "<svg:svg version=\"1.1\" xmlns:svg=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" " ascii
+    $s1 = "<svg:feColorMatrix in=\"offset\" result=\"offset-color\" type=\"matrix\" values=\"" ascii
+    $s2 = " markerUnits=\"strokeWidth\" orient=\"auto\" markerWidth=\"8\" markerHeight=\"6\"" ascii
+    $s3 = "feColorMatrix in=\"offset\" result=\"offset-color\" type=\"matrix\" values=\"" ascii
+    $s4 = "<meta http-equiv=\"content-type\" content=\"text/html; charset=UTF-8\" >" ascii
+    $s5 = "polyline points=\"10,0 0,5 10,10 9,5\" fill=\"solid\" />" ascii
+    $s6 = "<svg:filter filterUnits=\"userSpaceOnUse\" id=\"shadow" ascii
+    $s7 = "polyline points=\"0,0 10,5 0,10 1,5\" fill=\"solid\" />" ascii
+    $s8 = "<svg:feOffset in=\"SourceGraphic\" result=\"offset\" " ascii
+    $s9 = "*N10librevenge12_GLOBAL__N_115StreamExceptionE" ascii
+    $s10 = "filter filterUnits=\"userSpaceOnUse\" id=\"shadow" ascii
+    $s11 = "feOffset in=\"SourceGraphic\" result=\"offset\" " ascii
+    $s12 = "xmlns:xlink=\"http://www.w3.org/1999/xlink\" " ascii
+    $s13 = "  <svg:linearGradient xlink:href=\"#grad" ascii
+    $s14 = " viewBox=\"0 0 10 10\" refX=\"1\" refY=\"5\">" ascii
+    $s15 = " viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\">" ascii
+    $s16 = "gradientUnits=\"objectBoundingBox\" >" ascii
+    $s17 = " text-shadow: 1px 1px 1px #666666;" ascii
+    $s18 = "feMergeNode in=\"SourceGraphic\" />" ascii
+    $s19 = "\" patternUnits=\"userSpaceOnUse\" " ascii
+    $s20 = "feMergeNode in=\"offset-color\" />" ascii
+    $s21 = "linearGradient xlink:href=\"#grad" ascii
+    $s22 = " font-stretch: extra-condensed;" ascii
+    $s23 = " font-stretch: ultra-condensed;" ascii
+    $n0 = "librevenge:start-column-absolute" ascii
+    $n1 = "librevenge:end-column-absolute" ascii
+    $n2 = "librevenge:start-row-absolute" ascii
+    $n3 = "librevenge:descriptive-type" ascii
+    $n4 = "librevenge:end-row-absolute" ascii
+    $n5 = "librevenge:column-absolute" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
 }
 
 rule kb_librist {
@@ -23017,20 +24774,20 @@ rule kb_librsvg {
     $s7 = "SVG file metadata" ascii
     $s8 = "SVG file title" ascii
     $s9 = "xi:fallback" ascii
-    $s10 = "Failed to load image '%s': reason not known, probably a corrupt image file" ascii
-    $s11 = "        (?: _  (?P<region> [[:alpha:]]{2} | [[:digit:]]{3} ))?" ascii
-    $s12 = "http://www.w3.org/TR/SVG11/feature#BasicGraphicsAttribute" ascii
-    $s13 = "http://www.w3.org/TR/SVG11/feature#ConditionalProcessing" ascii
-    $s14 = "http://www.w3.org/TR/SVG11/feature#BasicPaintAttribute" ascii
-    $s15 = "http://www.w3.org/TR/SVG11/feature#ContainerAttribute" ascii
-    $s16 = "        (?: \\. (?P<encoding> [0-9a-zA-Z-]{1,20} ))?" ascii
-    $s17 = "http://www.w3.org/TR/SVG11/feature#OpacityAttribute" ascii
-    $s18 = "        (?: @  (?P<variant> [[:alnum:]]{1,20} ))?" ascii
-    $s19 = "http://www.w3.org/TR/SVG11/feature#BasicStructure" ascii
-    $s20 = "http://www.w3.org/TR/SVG11/feature#BasicFilter" ascii
-    $s21 = "http://www.w3.org/TR/SVG11/feature#SVG-static" ascii
-    $s22 = "http://www.w3.org/TR/SVG11/feature#BasicText" ascii
-    $s23 = "http://www.w3.org/TR/SVG11/feature#Structure" ascii
+    $s10 = "xi:include" ascii
+    $s11 = "Failed to load image '%s': reason not known, probably a corrupt image file" ascii
+    $s12 = "        (?: _  (?P<region> [[:alpha:]]{2} | [[:digit:]]{3} ))?" ascii
+    $s13 = "http://www.w3.org/TR/SVG11/feature#BasicGraphicsAttribute" ascii
+    $s14 = "http://www.w3.org/TR/SVG11/feature#ConditionalProcessing" ascii
+    $s15 = "http://www.w3.org/TR/SVG11/feature#BasicPaintAttribute" ascii
+    $s16 = "http://www.w3.org/TR/SVG11/feature#ContainerAttribute" ascii
+    $s17 = "        (?: \\. (?P<encoding> [0-9a-zA-Z-]{1,20} ))?" ascii
+    $s18 = "http://www.w3.org/TR/SVG11/feature#OpacityAttribute" ascii
+    $s19 = "        (?: @  (?P<variant> [[:alnum:]]{1,20} ))?" ascii
+    $s20 = "http://www.w3.org/TR/SVG11/feature#BasicStructure" ascii
+    $s21 = "http://www.w3.org/TR/SVG11/feature#BasicFilter" ascii
+    $s22 = "http://www.w3.org/TR/SVG11/feature#SVG-static" ascii
+    $s23 = "http://www.w3.org/TR/SVG11/feature#BasicText" ascii
     $n0 = "RSVG_HANDLE_FLAG_KEEP_IMAGE_DATA" ascii
     $n1 = "RSVG_ERROR_FAILED" ascii
     $n2 = "RSVG_HANDLE_FLAG_UNLIMITED" ascii
@@ -23076,6 +24833,34 @@ rule kb_libsamplerate {
     12 of ($s*) and #v0 >= 0
 }
 
+rule kb_libsdl2_image {
+  meta:
+    name = "libsdl2-image"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libsdl2-image"
+  strings:
+    $s0 = "WebPGetFeatures has failed" ascii
+    $s1 = "invalid LWZ data" ascii
+    $s2 = "Passed NULL dst" ascii
+    $s3 = "not enough memory for temporary buffer" ascii
+    $s4 = "Couldn't create palette for PNG file" ascii
+    $s5 = "Couldn't create SVG rasterizer" ascii
+    $s6 = "?Premature end of data" ascii
+    $s7 = "Error writing the PNG file." ascii
+    $s8 = "Couldn't parse SVG image" ascii
+    $s9 = "array is NULL" ascii
+    $s10 = "Couldn't create SDL_Surface" ascii
+    $s11 = "Couldn't parse QOI image" ascii
+    $s12 = "AVIF images are not supported" ascii
+    $s13 = "JXL images are not supported" ascii
+    $s14 = "QOI image is too big." ascii
+    $s15 = "EOF / read error on extension function code" ascii
+  condition:
+    8 of ($s*)
+}
+
 rule kb_libsearpc {
   meta:
     name = "libsearpc"
@@ -23115,6 +24900,42 @@ rule kb_libsearpc {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_libsecret {
+  meta:
+    name = "libsecret"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libsecret"
+  strings:
+    $s0 = "Global default SecretService instance out of sync with the watch for its DBus name" ascii
+    $s1 = "received unexpected result type %s from Completed signal instead of expected %s" ascii
+    $s2 = "The password attribute '%s' has an invalid type in the password schema." ascii
+    $s3 = "collection_path != NULL && g_variant_is_object_path (collection_path)" ascii
+    $s4 = "invalid OpenSession() response from daemon with signature: %s" ascii
+    $s5 = "received an encrypted secret structure with bad secret length" ascii
+    $s6 = "received an encrypted secret structure with invalid parameter" ascii
+    $s7 = "The attribute '%s' was not found in the password schema." ascii
+    $s8 = "received a plain secret structure with invalid parameter" ascii
+    $s9 = "collection == NULL || SECRET_IS_COLLECTION (collection)" ascii
+    $s10 = "received a secret encoded with wrong session: %s != %s" ascii
+    $s11 = "The prompt object has already had its prompt called." ascii
+    $s12 = "SecretPrompt received invalid %s signal of type %s" ascii
+    $s13 = "g_type_is_a (service_gtype, SECRET_TYPE_SERVICE)" ascii
+    $s14 = "Received invalid secret from the secret storage" ascii
+    $s15 = "session_path != NULL && session_path[0] != '\\0'" ascii
+    $s16 = "g_variant_n_children (closure->attributes) > 0" ascii
+    $s17 = "service == NULL || SECRET_IS_SERVICE (service)" ascii
+    $s18 = "received an invalid or unencryptable secret" ascii
+    $s19 = "couldn't negotiate a valid AES session key" ascii
+    $s20 = "g_variant_is_object_path (collection_path)" ascii
+    $s21 = "org.freedesktop.Secret.Error.AlreadyExists" ascii
+    $s22 = "org.freedesktop.Secret.Error.NoSuchObject" ascii
+    $s23 = "Remote error from secret service: %s: %s" ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_libselinux {
   meta:
     name = "libselinux"
@@ -23123,35 +24944,36 @@ rule kb_libselinux {
     generator = "tools/kb_yara_rules.py"
     id = "kb:libselinux"
   strings:
-    $s0 = "%s:  netlink thread: errors encountered, terminating" ascii
-    $s1 = "Would you like to enter a security context? [y]" ascii
-    $s2 = "%s:  error in processing configuration file %s" ascii
-    $s3 = "Do you want to choose a different one? [n]" ascii
-    $s4 = "%s:  warning: incomplete netlink message" ascii
-    $s5 = "%s:  unable to allocate audit buffer" ascii
-    $s6 = "%s:  warning: only got %d av entries" ascii
-    $s7 = "%s:  unable to initialize SID table" ascii
-    $s8 = "Not a valid security context" ascii
-    $s9 = "Your default context is %s." ascii
-    $s10 = "Enter number of choice: " ascii
-    $s11 = "user:role:type:level" ascii
-    $s12 = "You must enter a %s" ascii
-    $s13 = "user:role:type" ascii
-    $s14 = "%s:  warning: received EOF on netlink socket" ascii
-    $s15 = "/contexts/files/file_contexts.homedirs" ascii
-    $s16 = "/contexts/x_contexts" ascii
-    $s17 = "/initial_contexts/" ascii
-    $s18 = "/contexts/files/file_contexts.subs" ascii
-    $s19 = "/contexts/virtual_domain_context" ascii
-    $s20 = "/contexts/virtual_image_context" ascii
-    $s21 = "/secolor.conf" ascii
-    $s22 = "%s:  warning: received spoofed netlink packet from: %d" ascii
-    $s23 = "%s:  warning: netlink address truncated, len %d?" ascii
+    $s0 = "%s:  insufficient memory for file label entry for %s" ascii
+    $s1 = "%s:  netlink thread: errors encountered, terminating" ascii
+    $s2 = "Would you like to enter a security context? [y]" ascii
+    $s3 = "%s:  error in processing configuration file %s" ascii
+    $s4 = "Do you want to choose a different one? [n]" ascii
+    $s5 = "%s:  warning: incomplete netlink message" ascii
+    $s6 = "%s:  unable to allocate audit buffer" ascii
+    $s7 = "%s:  warning: only got %d av entries" ascii
+    $s8 = "%s:  unable to initialize SID table" ascii
+    $s9 = "/contexts/files/homedir_template" ascii
+    $s10 = "/contexts/files/file_contexts" ascii
+    $s11 = "/contexts/customizable_types" ascii
+    $s12 = "Not a valid security context" ascii
+    $s13 = "/contexts/removable_context" ascii
+    $s14 = "Your default context is %s." ascii
+    $s15 = "/contexts/default_contexts" ascii
+    $s16 = "/contexts/failsafe_context" ascii
+    $s17 = "Enter number of choice: " ascii
+    $s18 = "/contexts/default_type" ascii
+    $s19 = "/contexts/files/media" ascii
+    $s20 = "user:role:type:level" ascii
+    $s21 = "You must enter a %s" ascii
+    $s22 = "/contexts/users/" ascii
+    $s23 = "REQUIRESEUSERS=" ascii
     $n0 = "/etc/selinux/" ascii
     $n1 = "SELinux:  Could not downgrade policy file %s, searching for an older version." ascii
     $n2 = "SELinux:  Could not load policy file %s:  %s" ascii
     $n3 = "SELinux:  Could not stat policy file %s:  %s" ascii
     $n4 = "SELinux:  Could not map policy file %s:  %s" ascii
+    $n5 = "/etc/selinux/config" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -23206,30 +25028,30 @@ rule kb_libsepol {
     generator = "tools/kb_yara_rules.py"
     id = "kb:libsepol"
   strings:
-    $s0 = "MLS is enabled, but no MLS default level was defined for user %s" ascii
-    $s1 = "out of memory, could not allocate roles array for user %s" ascii
-    $s2 = "out of memory, could not allocate roles array foruser %s" ascii
-    $s3 = "MLS is enabled, but no MLSrange was defined for user %s" ascii
-    $s4 = "out of memory, could not create selinux user record" ascii
-    $s5 = "out of memory, could not check if user %s exists" ascii
-    $s6 = "out of memory, could not create interface record" ascii
-    $s7 = "out of memory, could not create selinux user key" ascii
-    $s8 = "out of memory, could not create boolean record" ascii
-    $s9 = "out of memory, could not set MLS allowed range" ascii
-    $s10 = "out of memory, could not set MLS default level" ascii
-    $s11 = "out of memory, could not create interface key" ascii
-    $s12 = "out of memory, could not create boolean key" ascii
-    $s13 = "out of memory, could not create port record" ascii
-    $s14 = "out of memory, could not set interface name" ascii
-    $s15 = "out of memory, could not set boolean name" ascii
-    $s16 = "could not convert interface %s to record" ascii
-    $s17 = "out of memory, could not create port key" ascii
-    $s18 = "could not extract key from interface %s" ascii
-    $s19 = "could not convert boolean %s to record" ascii
-    $s20 = "could not extract key from boolean %s" ascii
-    $s21 = "out of memory, could not add role %s" ascii
-    $s22 = "could not clone selinux user record" ascii
-    $s23 = "invalid protocol %u found in policy" ascii
+    $s0 = "While testing expression, expression result was undefined - this should never happen." ascii
+    $s1 = "policydb magic number %#08x does not match expected magic number %#08x or %#08x" ascii
+    $s2 = "security: ebitmap: map size %d does not match my size %zu (high bit was %d)" ascii
+    $s3 = "%s: Expected %s to be a type, but it was already declared as an attribute." ascii
+    $s4 = "%s: Expected %s to be an attribute, but it was already declared as a type." ascii
+    $s5 = "the inherits clause for the access vector definition for class %s changed" ascii
+    $s6 = "security: ebitmap start bit (%d) is not a multiple of the map size (%zu)" ascii
+    $s7 = "security: ebitmap: high bit (%d) is not a multiple of the map size (%zu)" ascii
+    $s8 = "found multiple file contexts sections in module package (at section %u)" ascii
+    $s9 = "security: ebitmap start bit (%d) is beyond the end of the bitmap (%zu)" ascii
+    $s10 = "Found expr with no bools and only a ! - this should never happen." ascii
+    $s11 = "MLS is enabled, but no MLS default level was defined for user %s" ascii
+    $s12 = "found multiple module sections in module package (at section %u)" ascii
+    $s13 = "policydb module version %d does not match my version range %d-%d" ascii
+    $s14 = "security: conflicting type rules when adding type rule for true." ascii
+    $s15 = "Module %s depends on permission %s in class %s, not satisfied" ascii
+    $s16 = "Error while normalizing conditionals within the base module." ascii
+    $s17 = "security: type rule already exists outside of a conditional." ascii
+    $s18 = "Error while normalizing conditionals within the module %s." ascii
+    $s19 = "out of memory, could not allocate roles array for user %s" ascii
+    $s20 = "out of memory, could not allocate roles array foruser %s" ascii
+    $s21 = "security: conditional expressions uses unknown operator." ascii
+    $s22 = "security: ebitmap: start bit %d comes after start bit %d" ascii
+    $s23 = "MLS is enabled, but no MLSrange was defined for user %s" ascii
   condition:
     12 of ($s*)
 }
@@ -23277,25 +25099,28 @@ rule kb_libshout {
     $s0 = "Broadcasting with the icecast streaming media server!" ascii
     $s1 = "Cannot set parameter while connected" ascii
     $s2 = "User-Agent: %s (Mozilla compatible)" ascii
-    $s3 = "http://www.icecast.org/" ascii
-    $s4 = "Nonsensical arguments" ascii
-    $s5 = "Socket is busy" ascii
-    $s6 = ".AOpusHead" ascii
-    $s7 = "TLS connection can not be established because of bad certificate" ascii
-    $s8 = "TLS requested but not supported by peer" ascii
-    $s9 = "Please retry current operation." ascii
-    $s10 = "Content-Type: application/ogg" ascii
-    $s11 = "Content-Type: audio/mpeg" ascii
-    $s12 = "invalid rank at node %ld" ascii
-    $s13 = "SOURCE %s HTTP/1.0" ascii
-    $s14 = "<empty tree>" ascii
+    $s3 = "invalid rank at node %ld" ascii
+    $s4 = "http://www.icecast.org/" ascii
+    $s5 = "Nonsensical arguments" ascii
+    $s6 = "SOURCE %s HTTP/1.0" ascii
+    $s7 = "<empty tree>" ascii
+    $s8 = "Socket is busy" ascii
+    $s9 = ".AOpusHead" ascii
+    $s10 = "TLS connection can not be established because of bad certificate" ascii
+    $s11 = "TLS requested but not supported by peer" ascii
+    $s12 = "Please retry current operation." ascii
+    $s13 = "Content-Type: application/ogg" ascii
+    $s14 = "Content-Type: audio/mpeg" ascii
     $s15 = "Couldn't connect" ascii
     $s16 = "Main Thread" ascii
+    $s17 = "Login failed" ascii
+    $s18 = "Socket error" ascii
+    $s19 = "resolver.c" ascii
     $n0 = "This libshout doesn't support the requested option" ascii
     $n1 = "Invalid shout_t" ascii
     $v0 = "libshout/" ascii
   condition:
-    4 of ($s*) and any of ($n*) and #v0 >= 0
+    5 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
 rule kb_libslirp {
@@ -23303,36 +25128,36 @@ rule kb_libslirp {
     extends = "libslirp"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "%s: incoming version_id %d is too new for local version_id %d" ascii
-    $s1 = "DHCP packet size exceeded, omitting tftp-server-name option." ascii
-    $s2 = " abort: do not register multicast or unspecified address..." ascii
-    $s3 = "DHCP packet size exceeded, omitting domain-search option." ascii
-    $s4 = " --- sowrite disconnected, so->so_state = %x, errno = %d" ascii
-    $s5 = "DHCP packet size exceeded, omitting domain name option." ascii
-    $s6 = " ---2 sent %d bytes urgent data, %d urgent bytes left" ascii
-    $s7 = "DHCP packet size exceeded, omitting host name option." ascii
-    $s8 = "vmstate: put_nullptr must be called with pv == NULL" ascii
-    $s9 = "vmstate: get_nullptr expected VMS_NULLPTR_MARKER" ascii
-    $s10 = "Warning: guest sent NDP REDIRECT, but shouldn't" ascii
-    $s11 = "dhcpv6 info req: Unsupported option %d, len=%d" ascii
-    $s12 = "send_packet() didn't send all data: %ld < %lu" ascii
-    $s13 = "dhcpv6_input: Unsupported message type 0x%x" ascii
-    $s14 = "Warning: guest sent NDP RA, but shouldn't" ascii
-    $s15 = "icmp_input icmp sendto tx errno = %d-%s" ascii
-    $s16 = " already in table: update the entry..." ascii
-    $s17 = "icmp_input udp sendto tx errno = %d-%s" ascii
-    $s18 = "dhcpv6: Unsupported option request %d" ascii
-    $s19 = " rx error, tx icmp6 ICMP_UNREACH:%i" ascii
-    $s20 = "field->flags & VMS_ARRAY_OF_POINTER" ascii
-    $s21 = " rx error, tx icmp ICMP_UNREACH:%i" ascii
-    $s22 = " type = Neighbor Advertisement..." ascii
-    $s23 = " type = Neighbor Solicitation..." ascii
-    $n0 = "slirp-socket-addr/ss_family" ascii
-    $n1 = "slirp-socket-addr" ascii
-    $n2 = "slirp-sbuf-tmp" ascii
-    $n3 = "slirp-socket" ascii
-    $n4 = "SLIRP_DEBUG" ascii
-    $n5 = "slirp-sbuf" ascii
+    $s0 = "  Protocol[State]    FD  Source Address  Port   Dest. Address  Port RecvQ SendQ" ascii
+    $s1 = "%s: incoming version_id %d is too new for local version_id %d" ascii
+    $s2 = "DHCP packet size exceeded, omitting tftp-server-name option." ascii
+    $s3 = " abort: do not register multicast or unspecified address..." ascii
+    $s4 = "DHCP packet size exceeded, omitting domain-search option." ascii
+    $s5 = " --- sowrite disconnected, so->so_state = %x, errno = %d" ascii
+    $s6 = "DHCP packet size exceeded, omitting domain name option." ascii
+    $s7 = " ---2 sent %d bytes urgent data, %d urgent bytes left" ascii
+    $s8 = "DHCP packet size exceeded, omitting host name option." ascii
+    $s9 = "vmstate: put_nullptr must be called with pv == NULL" ascii
+    $s10 = "vmstate: get_nullptr expected VMS_NULLPTR_MARKER" ascii
+    $s11 = "Warning: guest sent NDP REDIRECT, but shouldn't" ascii
+    $s12 = "dhcpv6 info req: Unsupported option %d, len=%d" ascii
+    $s13 = "send_packet() didn't send all data: %ld < %lu" ascii
+    $s14 = "dhcpv6_input: Unsupported message type 0x%x" ascii
+    $s15 = "Warning: guest sent NDP RA, but shouldn't" ascii
+    $s16 = "icmp_input icmp sendto tx errno = %d-%s" ascii
+    $s17 = " already in table: update the entry..." ascii
+    $s18 = "icmp_input udp sendto tx errno = %d-%s" ascii
+    $s19 = "dhcpv6: Unsupported option request %d" ascii
+    $s20 = " rx error, tx icmp6 ICMP_UNREACH:%i" ascii
+    $s21 = "field->flags & VMS_ARRAY_OF_POINTER" ascii
+    $s22 = " rx error, tx icmp ICMP_UNREACH:%i" ascii
+    $s23 = " type = Neighbor Advertisement..." ascii
+    $n0 = "This is a pseudo-PING packet used by Slirp to emulate ICMP ECHO-REQUEST packets." ascii
+    $n1 = "slirp-socket-addr/ss_family" ascii
+    $n2 = "slirp-socket-addr" ascii
+    $n3 = "slirp-sbuf-tmp" ascii
+    $n4 = "slirp-socket" ascii
+    $n5 = "SLIRP_DEBUG" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -23457,7 +25282,7 @@ rule kb_libsndfile {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_libsndfile_bin2 {
+rule kb_libsndfile_bin3 {
   meta:
     extends = "libsndfile"
     generator = "tools/kb_yara_rules.py"
@@ -23508,19 +25333,23 @@ rule kb_libsocketcan {
     $s5 = "Device is not in BUS_OFF, no use to restart" ascii
     $s6 = "no bittiming_const data found" ascii
     $s7 = "no clock parameter data found" ascii
-    $s8 = "Uhoh... truncated message." ascii
-    $s9 = "no berr_counter data found" ascii
-    $s10 = "no restart_ms data found" ascii
-    $s11 = "Wrong address length %u" ascii
-    $s12 = "no bittiming data found" ascii
-    $s13 = "no can statistics found" ascii
-    $s14 = "no ctrlmode data found" ascii
-    $s15 = "unknown acquire mode" ascii
-    $s16 = "no state data found" ascii
-    $s17 = "no link data found" ascii
-    $s18 = "no link statistics (64-bit) found" ascii
+    $s8 = "!!!malformed message: len=%d" ascii
+    $s9 = "Uhoh... truncated message." ascii
+    $s10 = "no berr_counter data found" ascii
+    $s11 = "Cannot send dump request" ascii
+    $s12 = "Cannot talk to rtnetlink" ascii
+    $s13 = "no restart_ms data found" ascii
+    $s14 = "Cannot find device \"%s\"" ascii
+    $s15 = "Wrong address length %u" ascii
+    $s16 = "no bittiming data found" ascii
+    $s17 = "no can statistics found" ascii
+    $s18 = "no ctrlmode data found" ascii
+    $s19 = "unknown acquire mode" ascii
+    $s20 = "no state data found" ascii
+    $s21 = "no link data found" ascii
+    $s22 = "no link statistics (64-bit) found" ascii
   condition:
-    9 of ($s*)
+    11 of ($s*)
 }
 
 rule kb_libsoup3 {
@@ -23544,15 +25373,15 @@ rule kb_libsoup3 {
     $s12 = "soup_connection_get_state (conn) != SOUP_CONNECTION_DISCONNECTED" ascii
     $s13 = "GTlsAuthenticationMode to use for SSL/TLS client authentication" ascii
     $s14 = "failed to send frame because it would block, marking as pending" ascii
-    $s15 = "A server must not mask any frames that it sends to the client." ascii
-    $s16 = "GTlsDatabase to use for validating SSL/TLS client certificates" ascii
-    $s17 = "ALTER TABLE moz_cookies ADD COLUMN sameSite INTEGER DEFAULT 0" ascii
-    $s18 = "Ignoring message since the connection is closed or is closing" ascii
-    $s19 = "Invalid parameter '%s' in permessage-deflate extension header" ascii
-    $s20 = "The verification errors on the message's TLS peer certificate" ascii
-    $s21 = "The policy the jar should follow to accept or reject cookies" ascii
-    $s22 = "The verification errors on the connections's TLS certificate" ascii
-    $s23 = "accepted_extensions == NULL || *accepted_extensions == NULL" ascii
+    $s15 = "GTlsDatabase to use for validating SSL/TLS client certificates" ascii
+    $s16 = "ALTER TABLE moz_cookies ADD COLUMN sameSite INTEGER DEFAULT 0" ascii
+    $s17 = "Ignoring message since the connection is closed or is closing" ascii
+    $s18 = "Invalid parameter '%s' in permessage-deflate extension header" ascii
+    $s19 = "The verification errors on the message's TLS peer certificate" ascii
+    $s20 = "The policy the jar should follow to accept or reject cookies" ascii
+    $s21 = "The verification errors on the connections's TLS certificate" ascii
+    $s22 = "accepted_extensions == NULL || *accepted_extensions == NULL" ascii
+    $s23 = "<body>Received invalid WebSocket request: %s</body></html>" ascii
     $n0 = "libsoup2 symbols detected. Using libsoup2 and libsoup3 in the same process is not supported." ascii
     $n1 = "!(options & SOUP_SERVER_LISTEN_IPV4_ONLY) && !(options & SOUP_SERVER_LISTEN_IPV6_ONLY)" ascii
     $n2 = "!(options & SOUP_SERVER_LISTEN_IPV4_ONLY) || !(options & SOUP_SERVER_LISTEN_IPV6_ONLY)" ascii
@@ -23562,6 +25391,27 @@ rule kb_libsoup3 {
     $v0 = "libsoup/" ascii
   condition:
     6 of ($s*) and any of ($n*) and #v0 >= 0
+}
+
+rule kb_libsoxr {
+  meta:
+    name = "libsoxr"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libsoxr"
+  strings:
+    $s0 = "LSR fastest sinc" ascii
+    $s1 = "LSR medium sinc" ascii
+    $s2 = "LSR best sinc" ascii
+    $s3 = "Placeholder." ascii
+    $s4 = "LSR linear" ascii
+    $s5 = "null pointer" ascii
+    $n0 = "SOXR_LSR_NUM_THREADS" ascii
+    $n1 = "SOXR_LSR_STRICT" ascii
+    $n2 = "soxr error" ascii
+  condition:
+    3 of ($s*) and any of ($n*)
 }
 
 rule kb_libspf2 {
@@ -23630,8 +25480,8 @@ rule kb_libsrtp {
     $s19 = "  self-test: " ascii
     $s20 = "auth func: %s" ascii
     $s21 = "crypto kernel" ascii
-    $s22 = "%s: allocation failed (asked for %zu bytes)" ascii
-    $s23 = "%s: allocating cipher with tag length %d" ascii
+    $s22 = "null cipher" ascii
+    $s23 = "%s: allocation failed (asked for %zu bytes)" ascii
     $n0 = "%s: function srtp_unprotect_aead" ascii
     $n1 = "%s: function srtp_protect_aead" ascii
     $n2 = "%s: function srtp_unprotect" ascii
@@ -23722,29 +25572,29 @@ rule kb_libstrophe {
     id = "kb:libstrophe"
   strings:
     $s0 = "Server sent us an unexpected response to legacy authentication request." ascii
-    $s1 = "Server sent us a legacy authentication response with a bad type." ascii
-    $s2 = "Did not receive stream features after SASL authentication." ascii
-    $s3 = "Server did not reply to legacy authentication request." ascii
-    $s4 = "No node in JID, and SASL ANONYMOUS unsupported." ascii
-    $s5 = "Could not allocate memory for send_raw_string" ascii
-    $s6 = "Stream features does not allow resource bind." ascii
-    $s7 = "handle digest-md5 (challenge) called for %s" ascii
-    $s8 = "Failed allocating memory for log message." ascii
-    $s9 = "handle digest-md5 (rspauth) called for %s" ascii
-    $s10 = "Server did not reply to session request." ascii
-    $s11 = "disconnection forced by cleanup timeout" ascii
-    $s12 = "Server did not reply to bind request." ascii
-    $s13 = "Cannot authenticate without resource" ascii
-    $s14 = "Legacy client authentication failed." ascii
-    $s15 = "Server sent malformed session reply." ascii
-    $s16 = "failed to allocate required memory" ascii
-    $s17 = "Server sent malformed bind reply." ascii
-    $s18 = "Session establishment successful." ascii
-    $s19 = "couldn't Base64 decode challenge!" ascii
-    $s20 = "Connection not in context's list" ascii
-    $s21 = "couldn't retrieve value for '%s'" ascii
-    $s22 = "couldn't parse digest challenge" ascii
-    $s23 = "event watcher internal error %d" ascii
+    $s1 = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA>AAA?456789:;<=AAA@AAA" ascii
+    $s2 = "Server sent us a legacy authentication response with a bad type." ascii
+    $s3 = "Did not receive stream features after SASL authentication." ascii
+    $s4 = "Server did not reply to legacy authentication request." ascii
+    $s5 = "No node in JID, and SASL ANONYMOUS unsupported." ascii
+    $s6 = "Could not allocate memory for send_raw_string" ascii
+    $s7 = "Stream features does not allow resource bind." ascii
+    $s8 = "handle digest-md5 (challenge) called for %s" ascii
+    $s9 = "Failed allocating memory for log message." ascii
+    $s10 = "handle digest-md5 (rspauth) called for %s" ascii
+    $s11 = "Server did not reply to session request." ascii
+    $s12 = "disconnection forced by cleanup timeout" ascii
+    $s13 = "Server did not reply to bind request." ascii
+    $s14 = "Cannot authenticate without resource" ascii
+    $s15 = "Legacy client authentication failed." ascii
+    $s16 = "Server sent malformed session reply." ascii
+    $s17 = "urn:ietf:params:xml:ns:xmpp-streams" ascii
+    $s18 = "failed to allocate required memory" ascii
+    $s19 = "Server sent malformed bind reply." ascii
+    $s20 = "Session establishment successful." ascii
+    $s21 = "couldn't Base64 decode challenge!" ascii
+    $s22 = "Connection not in context's list" ascii
+    $s23 = "couldn't retrieve value for '%s'" ascii
   condition:
     12 of ($s*)
 }
@@ -23853,9 +25703,9 @@ rule kb_libtiff {
     generator = "tools/kb_yara_rules.py"
     version = "LIBTIFF,\\ Version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
   strings:
-    $s0 = "Row/col passed to TIFFReadRGBATile() must be topleft corner of a tile." ascii
-    $s1 = "No \"put\" routine setupl; probably can not handle image format" ascii
-    $s2 = "Row passed to TIFFReadRGBAStrip() must be first in a strip." ascii
+    $s0 = "%s: Cannot open" ascii
+    $s1 = "Row/col passed to TIFFReadRGBATile() must be topleft corner of a tile." ascii
+    $s2 = "No \"put\" routine setupl; probably can not handle image format" ascii
     $s3 = "tif_extension.c" ascii
     $s4 = "tif_dumpmode.c" ascii
     $s5 = "tif_pixarlog.c" ascii
@@ -23906,19 +25756,20 @@ rule kb_libtins {
     $s7 = "Could not resolve address" ascii
     $s8 = "Option payload too large" ascii
     $s9 = "Invalid WPA2 handshake" ascii
-    $s10 = "PDU not serializable" ascii
-    $s11 = "Serialization error" ascii
-    $s12 = "Value is too large" ascii
-    $s13 = "Callback not set" ascii
-    $s14 = "Feature disabled" ascii
-    $s15 = "Option not found" ascii
-    $s16 = "Stream not found" ascii
-    $s17 = "PDU not found" ascii
-    $s18 = "DOT11_ASSOC_RESPDOT11_BLOCK_ACK_DOT11_END_CF_ACKDOT11_MANAGEMENTDOT11_PROBE_RESPDOT11_REASSOC_REUSER_DEFINED_PDU" ascii
-    $s19 = "Timestamp precision not supported" ascii
-    $s20 = "Sniffing method cannot be null" ascii
+    $s10 = "Invalid address range" ascii
+    $s11 = "PDU not serializable" ascii
+    $s12 = "Serialization error" ascii
+    $s13 = "Value is too large" ascii
+    $s14 = "Callback not set" ascii
+    $s15 = "Feature disabled" ascii
+    $s16 = "Option not found" ascii
+    $s17 = "Stream not found" ascii
+    $s18 = "PDU not found" ascii
+    $s19 = "DOT11_ASSOC_RESPDOT11_BLOCK_ACK_DOT11_END_CF_ACKDOT11_MANAGEMENTDOT11_PROBE_RESPDOT11_REASSOC_REUSER_DEFINED_PDU" ascii
+    $s20 = "Timestamp precision not supported" ascii
+    $s21 = "Sniffing method cannot be null" ascii
   condition:
-    10 of ($s*)
+    11 of ($s*)
 }
 
 rule kb_libtomcrypt {
@@ -24036,30 +25887,30 @@ rule kb_libunistring {
     extends = "libunistring"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU" ascii
-    $s1 = " *456789:;<=>?@ABCDEFGHIJKLMNOPQRS" ascii
-    $s2 = "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC" ascii
-    $s3 = "ZUUUUUUUUUUUUUUUUUUUUUUUUU" ascii
-    $s4 = "Left To Right Embedding" ascii
-    $s5 = "Pop Directional Isolate" ascii
-    $s6 = "Right To Left Embedding" ascii
-    $s7 = "Left To Right Override" ascii
-    $s8 = "Pop Directional Format" ascii
-    $s9 = "Right To Left Override" ascii
-    $s10 = "Burushaski Yeh Barree" ascii
-    $s11 = "Left To Right Isolate" ascii
-    $s12 = "Right To Left Isolate" ascii
-    $s13 = "Attached Above Right" ascii
-    $s14 = "First Strong Isolate" ascii
-    $s15 = "Attached Below Left" ascii
-    $s16 = "European Terminator" ascii
-    $s17 = "European Separator" ascii
-    $s18 = "Manichaean Dhamedh" ascii
-    $s19 = "Manichaean Hundred" ascii
-    $s20 = "Manichaean Thamedh" ascii
-    $s21 = "Manichaean Daleth" ascii
-    $s22 = "Manichaean Lamedh" ascii
-    $s23 = "Manichaean Samekh" ascii
+    $s0 = "unicode_name_by_length[i].ind_offset <= index && index < unicode_name_by_length[i+1].ind_offset" ascii
+    $s1 = "ozzzzzmzlzkzjzzzzzzzzzzzzzzzzzz!zzzzzzzzzzzzzzzzzzzzzzihgfedc" ascii
+    $s2 = "UUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUUU" ascii
+    $s3 = "7zzzz54zz32zzzzzzz2zz0/.z-,zzzzzzzz.z*)'z&#zzz" ascii
+    $s4 = "NMLKJIHGFEDC@zA@?z>=zzzz<zzzzz;:9z87zzzz" ascii
+    $s5 = "UUUUUUUUUUUUUUUUUUUUUUUUUUUU" ascii
+    $s6 = "uniname/uniname.c" ascii
+    $s7 = " *456789:;<=>?@ABCDEFGHIJKLMNOPQRS" ascii
+    $s8 = "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC" ascii
+    $s9 = "ZUUUUUUUUUUUUUUUUUUUUUUUUU" ascii
+    $s10 = "Left To Right Embedding" ascii
+    $s11 = "Pop Directional Isolate" ascii
+    $s12 = "Right To Left Embedding" ascii
+    $s13 = "Left To Right Override" ascii
+    $s14 = "Pop Directional Format" ascii
+    $s15 = "Right To Left Override" ascii
+    $s16 = "Burushaski Yeh Barree" ascii
+    $s17 = "Left To Right Isolate" ascii
+    $s18 = "Right To Left Isolate" ascii
+    $s19 = "Attached Above Right" ascii
+    $s20 = "First Strong Isolate" ascii
+    $s21 = "Attached Below Left" ascii
+    $s22 = "European Terminator" ascii
+    $s23 = "European Separator" ascii
   condition:
     12 of ($s*)
 }
@@ -24077,13 +25928,14 @@ rule kb_libunwind {
     $s1 = "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh`h" ascii
     $s2 = "unsupported operation or bad value" ascii
     $s3 = "unspecified (general) error" ascii
-    $s4 = "invalid error code" ascii
-    $s5 = "stop unwinding" ascii
-    $s6 = "invalid IP" ascii
-    $s7 = "Failed to get _SC_PAGESIZE, errno was not set." ascii
-    $s8 = "Failed to get _SC_PAGESIZE: " ascii
-    $s9 = "@@HHPPXX`h" ascii
-    $s10 = "bad register number" ascii
+    $s4 = "bad register number" ascii
+    $s5 = "invalid error code" ascii
+    $s6 = "stop unwinding" ascii
+    $s7 = "invalid IP" ascii
+    $s8 = "Failed to get _SC_PAGESIZE, errno was not set." ascii
+    $s9 = "Failed to get _SC_PAGESIZE: " ascii
+    $s10 = "@@HHPPXX`h" ascii
+    $s11 = ".gnu_debugdata" ascii
     $n0 = "unwind info has unsupported version" ascii
     $n1 = "no unwind info found" ascii
   condition:
@@ -24118,10 +25970,10 @@ rule kb_liburcu {
     $s17 = "!is_bucket(old_node)" ascii
     $s18 = "ht->tbl_order[order]" ascii
     $s19 = "new_node != old_next" ascii
-    $s20 = "rculfhash-internal.h" ascii
-    $s21 = "rculfhash-mm-chunk.c" ascii
-    $s22 = "rculfhash-mm-order.c" ascii
-    $s23 = "!is_removed(bucket)" ascii
+    $s20 = "new_node != old_node" ascii
+    $s21 = "rculfhash-internal.h" ascii
+    $s22 = "rculfhash-mm-chunk.c" ascii
+    $s23 = "rculfhash-mm-order.c" ascii
     $n0 = "urcu-qsbr.c" ascii
     $n1 = "[error] liburcu: unable to allocate per-CPU pointer array" ascii
     $n2 = "[error] liburcu: get CPU # out of range" ascii
@@ -24182,25 +26034,25 @@ rule kb_libusbmuxd {
     $s2 = "[libusbmuxd] %s: ERROR: usbmuxd was supposed to be running here..." ascii
     $s3 = "ERROR: invalid fd in check_fd %d" ascii
     $s4 = "%s: File '%s' is not a socket!" ascii
-    $s5 = "[libusbmuxd] %s: Out of memory while allocating device info object" ascii
-    $s6 = "[libusbmuxd] %s: Failed to setup watch descriptor for socket dir" ascii
-    $s7 = "[libusbmuxd] %s: ERROR: Could not start device watcher thread!" ascii
-    $s8 = "[libusbmuxd] %s: Invalid packet received, payload is missing!" ascii
-    $s9 = "[libusbmuxd] %s: Warning: Did not send enough (only %d of %d)" ascii
-    $s10 = "[libusbmuxd] %s: Received packet is too small, got %d bytes!" ascii
-    $s11 = "[libusbmuxd] %s: Error sending DeletePairRecord message!" ascii
-    $s12 = "[libusbmuxd] %s: Error: Connection to usbmuxd failed: %s" ascii
-    $s13 = "[libusbmuxd] %s: Unexpected message of type %d received!" ascii
-    $s14 = "[libusbmuxd] %s: Error: deleting pair record failed: %d" ascii
-    $s15 = "[libusbmuxd] %s: Error sending ReadPairRecord message!" ascii
-    $s16 = "[libusbmuxd] %s: Error sending SavePairRecord message!" ascii
-    $s17 = "[libusbmuxd] %s: Failed to get EscapedFullServiceName!" ascii
-    $s18 = "[libusbmuxd] %s: Error: saving pair record failed: %d" ascii
-    $s19 = "[libusbmuxd] %s: ERROR: could not send listen packet" ascii
-    $s20 = "[libusbmuxd] %s: ERROR: could not send packet header" ascii
-    $s21 = "[libusbmuxd] %s: Failed to get SerialNumber (UDID)!" ascii
-    $s22 = "[libusbmuxd] %s: Error getting plist from payload!" ascii
-    $s23 = "[libusbmuxd] %s: Unexpected message '%s' in plist:" ascii
+    $s5 = "setsockopt()" ascii
+    $s6 = "[libusbmuxd] %s: Out of memory while allocating device info object" ascii
+    $s7 = "[libusbmuxd] %s: Failed to setup watch descriptor for socket dir" ascii
+    $s8 = "[libusbmuxd] %s: ERROR: Could not start device watcher thread!" ascii
+    $s9 = "[libusbmuxd] %s: Invalid packet received, payload is missing!" ascii
+    $s10 = "[libusbmuxd] %s: Warning: Did not send enough (only %d of %d)" ascii
+    $s11 = "[libusbmuxd] %s: Received packet is too small, got %d bytes!" ascii
+    $s12 = "[libusbmuxd] %s: Error sending DeletePairRecord message!" ascii
+    $s13 = "[libusbmuxd] %s: Error: Connection to usbmuxd failed: %s" ascii
+    $s14 = "[libusbmuxd] %s: Unexpected message of type %d received!" ascii
+    $s15 = "[libusbmuxd] %s: Error: deleting pair record failed: %d" ascii
+    $s16 = "[libusbmuxd] %s: Error sending ReadPairRecord message!" ascii
+    $s17 = "[libusbmuxd] %s: Error sending SavePairRecord message!" ascii
+    $s18 = "[libusbmuxd] %s: Failed to get EscapedFullServiceName!" ascii
+    $s19 = "[libusbmuxd] %s: Error: saving pair record failed: %d" ascii
+    $s20 = "[libusbmuxd] %s: ERROR: could not send listen packet" ascii
+    $s21 = "[libusbmuxd] %s: ERROR: could not send packet header" ascii
+    $s22 = "[libusbmuxd] %s: Failed to get SerialNumber (UDID)!" ascii
+    $s23 = "[libusbmuxd] %s: Error getting plist from payload!" ascii
     $n0 = "/var/run/usbmuxd" ascii
     $n1 = "[libusbmuxd] %s: Did not get response to scan request (with result=0)..." ascii
     $n2 = "[libusbmuxd] %s: Error in usbmuxd connection, disconnecting all devices!" ascii
@@ -24227,20 +26079,20 @@ rule kb_libuser {
     $s7 = "G_VALUE_TYPE(a) == G_VALUE_TYPE(b)" ascii
     $s8 = "name contains non-ASCII characters" ascii
     $s9 = "error reading terminal attributes" ascii
-    $s10 = "error resolving symbol in module" ascii
-    $s11 = "i < G_N_ELEMENTS(salt_type_info)" ascii
-    $s12 = "module disabled by configuration" ascii
-    $s13 = "name contains control characters" ascii
-    $s14 = "library/module version mismatch" ascii
-    $s15 = "module version mismatch in `%s'" ascii
-    $s16 = "name contains invalid char `%c'" ascii
-    $s17 = "context->module_names != NULL" ascii
-    $s18 = "internal initialization error" ascii
-    $s19 = "source->magic == LU_ENT_MAGIC" ascii
-    $s20 = "dump of struct lu_ent at %p:" ascii
-    $s21 = "ldata != LU_VALUE_INVALID_ID" ascii
-    $s22 = "dest->magic == LU_ENT_MAGIC" ascii
-    $s23 = "error reading from terminal" ascii
+    $s10 = "error setting terminal attributes" ascii
+    $s11 = "error resolving symbol in module" ascii
+    $s12 = "i < G_N_ELEMENTS(salt_type_info)" ascii
+    $s13 = "module disabled by configuration" ascii
+    $s14 = "name contains control characters" ascii
+    $s15 = "library/module version mismatch" ascii
+    $s16 = "module version mismatch in `%s'" ascii
+    $s17 = "name contains invalid char `%c'" ascii
+    $s18 = "context->module_names != NULL" ascii
+    $s19 = "internal initialization error" ascii
+    $s20 = "source->magic == LU_ENT_MAGIC" ascii
+    $s21 = "dump of struct lu_ent at %p:" ascii
+    $s22 = "ldata != LU_VALUE_INVALID_ID" ascii
+    $s23 = "dest->magic == LU_ENT_MAGIC" ascii
     $n0 = "libuser fatal error: %s() called with non-NULL *firsterror" ascii
     $n1 = "libuser fatal error: %s() called with NULL firsterror" ascii
     $n2 = "libuser fatal error: %s() called with non-NULL *error" ascii
@@ -24277,12 +26129,12 @@ rule kb_libuvc {
     $s15 = "            GUID: " ascii
     $s16 = "Callback exists" ascii
     $s17 = "VideoControl:" ascii
-    $s18 = "uvc: device has a status interrupt endpoint, but unable to read from it" ascii
-    $s19 = "(input_term)->prev != NULL" ascii
-    $s20 = "(proc_unit)->prev != NULL" ascii
-    $s21 = "(stream_if)->prev != NULL" ascii
-    $s22 = "(ext_unit)->prev != NULL" ascii
-    $s23 = "(format)->prev != NULL" ascii
+    $s18 = "Invalid mode" ascii
+    $s19 = "uvc: device has a status interrupt endpoint, but unable to read from it" ascii
+    $s20 = "(input_term)->prev != NULL" ascii
+    $s21 = "(proc_unit)->prev != NULL" ascii
+    $s22 = "(stream_if)->prev != NULL" ascii
+    $s23 = "(ext_unit)->prev != NULL" ascii
   condition:
     12 of ($s*)
 }
@@ -24434,7 +26286,7 @@ rule kb_libvpx {
     12 of ($s*) and #v0 >= 0
 }
 
-rule kb_libvpx_bin2 {
+rule kb_libvpx_bin3 {
   meta:
     extends = "libvpx"
     generator = "tools/kb_yara_rules.py"
@@ -24541,7 +26393,7 @@ rule kb_libwebp {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_libwebp_bin2 {
+rule kb_libwebp_bin3 {
   meta:
     extends = "libwebp"
     generator = "tools/kb_yara_rules.py"
@@ -24617,6 +26469,42 @@ rule kb_libwmf {
     $n5 = "/etc/libwmf.fontmap" ascii
   condition:
     6 of ($s*) and any of ($n*)
+}
+
+rule kb_libxaw {
+  meta:
+    name = "libxaw"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libxaw"
+  strings:
+    $s0 = "SimpleMenuWidget: position menu action expects only one parameter which is the name of the menu." ascii
+    $s1 = "Xaw Simple Menu Widget: label string is NULL or label already exists, no label is being created." ascii
+    $s2 = "Toggle Widget Error - Attempting to create a new toggle group, when one already exists." ascii
+    $s3 = "%s Widget: The Simple Widget class method 'change_sensitive' is undefined." ascii
+    $s4 = "%s: The file `%s' contains characters not representable in this locale." ascii
+    $s5 = "constraint loop detected while laying out child '%s' in FormWidget '%s'" ascii
+    $s6 = "XawAsciiSourceFreeString's parameter must be an asciiSrc or multiSrc." ascii
+    $s7 = "Xaw Text Widget: An attempt was made to insert an illegal selection." ascii
+    $s8 = "XawAsciiSaveAsFile's 1st parameter must be an asciiSrc or multiSrc." ascii
+    $s9 = "Aborting, due to errors resolving bindings in the Toggle widget." ascii
+    $s10 = "Xaw Simple Menu Widget: Could not find location of mouse pointer" ascii
+    $s11 = "XawAsciiSourceChanged parameter must be an asciiSrc or multiSrc." ascii
+    $s12 = "List Widget: Size changed when it shouldn't have when resising." ascii
+    $s13 = "MultiSrc: The XtNuseStringInPlace resources may not be changed." ascii
+    $s14 = "AsciiSrc: The XtNuseStringInPlace resource may not be changed." ascii
+    $s15 = "insert-string()'s parameter contents not legal in this locale." ascii
+    $s16 = "Bad editMode for ascii source; must be Read, Append or Edit." ascii
+    $s17 = "Bad editMode for multi source; must be Read, Append or Edit." ascii
+    $s18 = "XawAsciiSave's parameter must be an asciiSrc or multiSrc." ascii
+    $s19 = "Creating a read only disk widget and no file specified." ascii
+    $s20 = "Xaw Text Widget: multiply() takes exactly one argument." ascii
+    $s21 = "Paned GripAction has been passed incorrect parameters." ascii
+    $s22 = "Too many parameters passed to highlight action table." ascii
+    $s23 = "MenuButton:  Could not find menu widget named %s." ascii
+  condition:
+    12 of ($s*)
 }
 
 rule kb_libxcrypt {
@@ -24754,6 +26642,84 @@ rule kb_libxi {
     6 of ($s*)
 }
 
+rule kb_libxkbfile {
+  meta:
+    name = "libxkbfile"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libxkbfile"
+  strings:
+    $s0 = "#define num_dflt_types (sizeof(dflt_types)/sizeof(XkbKeyTypeRec))" ascii
+    $s1 = "#define num_dfltSI (sizeof(dfltSI)/sizeof(XkbSymInterpretRec))" ascii
+    $s2 = "/* This file generated automatically by xkbcomp */" ascii
+    $s3 = "_InitGeomDoodads(DPYTYPE dpy,XkbGeometryPtr geom)" ascii
+    $s4 = "static unsigned char explicit_parts[NUM_KEYS]= {" ascii
+    $s5 = "expected wrap, clamp or group number on line %d" ascii
+    $s6 = "    NUM_SYMBOLS, NUM_SYMBOLS, symCache, symMap" ascii
+    $s7 = "_InitSections(DPYTYPE dpy,XkbGeometryPtr geom)" ascii
+    $s8 = "initIndicatorNames(DPYTYPE dpy,XkbDescPtr xkb)" ascii
+    $s9 = "_InitHdrGeom(DPYTYPE dpy,XkbGeometryPtr geom)" ascii
+    $s10 = "    behaviors, keyActions, explicit_parts," ascii
+    $s11 = "static unsigned short vmodmap[NUM_KEYS]= {" ascii
+    $s12 = "static XkbBehavior behaviors[NUM_KEYS]= {" ascii
+    $s13 = "static XkbSymInterpretRec dfltSI[%d]= {" ascii
+    $s14 = "static XkbKeyAliasRec g_aliases[%d]= {" ascii
+    $s15 = "static XkbSectionRec g_sections[%d]= {" ascii
+    $s16 = "    NUM_TYPES,   NUM_TYPES,   types, " ascii
+    $s17 = "/*  sz: sections, doodads, aliases */" ascii
+    $s18 = "/* num: sections, doodads, aliases */" ascii
+    $s19 = "expected an AccessX option on line %d" ascii
+    $s20 = "static XkbIndicatorRec indicators= {" ascii
+    $s21 = "static XkbKeyTypeRec dflt_types[]= {" ascii
+    $s22 = "static XkbPropertyRec g_props[%d]= {" ascii
+    $s23 = "expected a boolean value on line %d" ascii
+  condition:
+    12 of ($s*)
+}
+
+rule kb_libxklavier {
+  meta:
+    name = "libxklavier"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libxklavier"
+  strings:
+    $s0 = "Skipping one restore as requested - instead, saving the current group into the window state" ascii
+    $s1 = "ATTENTION! Currently cached group %d is not equal to the current group from the event: %d" ascii
+    $s2 = "Not restoring the group %d after gaining focus: global layout (xor transparent window)" ascii
+    $s3 = "Not restoring the indicators %X after gaining focus: indicator handling is not enabled" ascii
+    $s4 = "Could not get tree for window %lx so could not get the app window for it" ascii
+    $s5 = "Window %lx is either 0 or root so could not get the app window for it" ascii
+    $s6 = "Restoring the indicators from %X to %X after gaining focus" ascii
+    $s7 = "Just created window already has WM_STATE - so I'll add it" ascii
+    $s8 = "This type of state notification is not regarding groups" ascii
+    $s9 = "Restoring the group from %d to %d after gaining focus" ascii
+    $s10 = "Unbelievable: current client %lx, '%s' has no group" ascii
+    $s11 = "Something (%d) happened to WM_STATE of window 0x%x" ascii
+    $s12 = "Window %lx has lost focus during special action %d" ascii
+    $s13 = "Window %lx has got focus during special action %d" ascii
+    $s14 = "And we are at level %d so we'll not spy on it" ascii
+    $s15 = "Someone is looking for %lx on root window ***" ascii
+    $s16 = "Posted request for change the group to %d ##" ascii
+    $s17 = "Could not get the configuration for backup" ascii
+    $s18 = "Could not get tree info for window %lx: %d" ascii
+    $s19 = "Enforcing fast update of the current state" ascii
+    $s20 = "Updating the state from new focused window" ascii
+    $s21 = "But it does have wm_state so we'll add it" ascii
+    $s22 = "Could not translate rules into components" ascii
+    $s23 = "But we are at level 0 so we'll spy on it" ascii
+    $n0 = "The window %lx does not require to be added, it already has the xklavier state " ascii
+    $n1 = "But it does not have xklavier_state" ascii
+    $n2 = "xklavier_config_xkb.c" ascii
+    $n3 = "XKLAVIER_TRANSPARENT" ascii
+    $n4 = "xklavier_props.c" ascii
+    $n5 = "xklavier_util.c" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_libxml {
   meta:
     extends = "libxml2"
@@ -24790,6 +26756,45 @@ rule kb_libxml {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_libxml__2_6 {
+  meta:
+    name = "libxml++2.6"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libxml++2.6"
+  strings:
+    $s0 = "Attempt to start a second parse while a parse is in progress." ascii
+    $s1 = "You can only add child nodes to element nodes" ascii
+    $s2 = "Cannot initialise underlying xmlOutputBuffer" ascii
+    $s3 = "Unable to add imported node to current node" ascii
+    $s4 = "can't set content for this node type" ascii
+    $s5 = "this node type doesn't have content" ascii
+    $s6 = "Cannot initialise an encoder to " ascii
+    $s7 = "do_write_to_string() failed." ascii
+    $s8 = "do_write_to_file() failed." ascii
+    $s9 = "Document not well-formed." ascii
+    $s10 = ") has not been declared." ascii
+    $s11 = "The namespace prefix (" ascii
+    $s12 = "Validity warning:" ascii
+    $s13 = "Validity error:" ascii
+    $s14 = "Cannot initialise underlying xmlParserInputBuffer" ascii
+    $s15 = "Document pointer cannot be 0" ascii
+    $s16 = "Invalid XPath: " ascii
+    $s17 = "Must have a schema to validate document" ascii
+    $s18 = "Couldn't create validating context" ascii
+    $s19 = "Document failed schema validation" ascii
+    $s20 = "File path must not be empty" ascii
+    $s21 = "Cannot create comment node" ascii
+    $s22 = "Parse context not created." ascii
+    $s23 = "Schema could not be parsed" ascii
+    $n0 = "Cannot instantiate underlying libxml2 structure" ascii
+    $n1 = "libxml error " ascii
+    $n2 = "void<unnamed>::on_libxml_construct(xmlNode*)" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_libxml2 {
   meta:
     extends = "libxml2"
@@ -24799,26 +26804,26 @@ rule kb_libxml2 {
     $s1 = "The value of the attribute 'namespace' must not match the target namespace '%s' of the importing schema" ascii
     $s2 = "The member type %s is not validly derived from its corresponding member type %s of the base type %s" ascii
     $s3 = "annotation?, (group | all | choice | sequence)?, ((attribute | attributeGroup)*, anyAttribute?))" ascii
-    $s4 = "The attribute 'namespace' must be existent if the importing schema has no target namespace" ascii
-    $s5 = "xmlTextWriterWriteDTDExternalEntityContents: notation not allowed with parameter entities!" ascii
-    $s6 = "Only the attributes 'minOccurs', 'maxOccurs' and 'id' are allowed in addition to 'ref'" ascii
-    $s7 = "latin capital letter A with ring above = latin capital letter A ring, U+00C5 ISOlat1" ascii
-    $s8 = "standalone: %s on %s value had to be normalized based on external subset declaration" ascii
-    $s9 = "xmlTextWriterStartPI : target name [Xx][Mm][Ll] is reserved for xml standardization!" ascii
-    $s10 = "left-pointing double angle quotation mark = left pointing guillemet, U+00AB ISOnum" ascii
-    $s11 = "right-pointing double angle quotation mark right pointing guillemet, U+00BB ISOnum" ascii
-    $s12 = "latin capital letter A with grave = latin capital letter A grave, U+00C0 ISOlat1" ascii
-    $s13 = "latin small letter a with ring above = latin small letter a ring, U+00E5 ISOlat1" ascii
-    $s14 = "latin capital letter O with stroke latin capital letter O slash, U+00D8 ISOlat1" ascii
-    $s15 = "Internal error: xmlSchemaPValAttr, the given type '%s' is not a built-in type." ascii
-    $s16 = "latin small letter o with stroke, = latin small letter o slash, U+00F8 ISOlat1" ascii
-    $s17 = "Element %s has ID attributes defined in the internal and external subset : %s" ascii
-    $s18 = "Value \"%s\" for attribute xmlns:%s of %s is not among the enumerated notations" ascii
-    $s19 = "latin small letter a with grave = latin small letter a grave, U+00E0 ISOlat1" ascii
-    $s20 = "xmlC14NExecute: output buffer encoder != NULL but C14N requires UTF8 output" ascii
-    $s21 = "The attribute 'itemType' and the <simpleType> child are mutually exclusive" ascii
-    $s22 = "Value \"%s\" for attribute xmlns of %s is not among the enumerated notations" ascii
-    $s23 = "standalone: %s declared in the external subset contains white spaces nodes" ascii
+    $s4 = " !\"#$%&'()*+,-./0123456789:;<=>?@abcdefghijklmnopqrstuvwxyz{\\]^_`abcdefghijklmnopqrstuvwxyz{|}~" ascii
+    $s5 = "The attribute 'namespace' must be existent if the importing schema has no target namespace" ascii
+    $s6 = "xmlTextWriterWriteDTDExternalEntityContents: notation not allowed with parameter entities!" ascii
+    $s7 = "Only the attributes 'minOccurs', 'maxOccurs' and 'id' are allowed in addition to 'ref'" ascii
+    $s8 = "latin capital letter A with ring above = latin capital letter A ring, U+00C5 ISOlat1" ascii
+    $s9 = "standalone: %s on %s value had to be normalized based on external subset declaration" ascii
+    $s10 = "xmlTextWriterStartPI : target name [Xx][Mm][Ll] is reserved for xml standardization!" ascii
+    $s11 = "left-pointing double angle quotation mark = left pointing guillemet, U+00AB ISOnum" ascii
+    $s12 = "right-pointing double angle quotation mark right pointing guillemet, U+00BB ISOnum" ascii
+    $s13 = "latin capital letter A with grave = latin capital letter A grave, U+00C0 ISOlat1" ascii
+    $s14 = "latin small letter a with ring above = latin small letter a ring, U+00E5 ISOlat1" ascii
+    $s15 = "latin capital letter O with stroke latin capital letter O slash, U+00D8 ISOlat1" ascii
+    $s16 = "Internal error: xmlSchemaPValAttr, the given type '%s' is not a built-in type." ascii
+    $s17 = "latin small letter o with stroke, = latin small letter o slash, U+00F8 ISOlat1" ascii
+    $s18 = "Element %s has ID attributes defined in the internal and external subset : %s" ascii
+    $s19 = "Value \"%s\" for attribute xmlns:%s of %s is not among the enumerated notations" ascii
+    $s20 = "latin small letter a with grave = latin small letter a grave, U+00E0 ISOlat1" ascii
+    $s21 = "xmlC14NExecute: output buffer encoder != NULL but C14N requires UTF8 output" ascii
+    $s22 = "The attribute 'itemType' and the <simpleType> child are mutually exclusive" ascii
+    $s23 = "Value \"%s\" for attribute xmlns of %s is not among the enumerated notations" ascii
     $n0 = "Warning: program compiled against libxml %d using older %d" ascii
     $n1 = "Fatal: program compiled against libxml %d using libxml %d" ascii
   condition:
@@ -24858,6 +26863,39 @@ rule kb_libxmlb {
     12 of ($s*)
 }
 
+rule kb_libxmu {
+  meta:
+    name = "libxmu"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:libxmu"
+  strings:
+    $s0 = "String to BackingStore conversion needs no extra arguments" ascii
+    $s1 = "Could not convert the string '%s' for the `%s' resource." ascii
+    $s2 = "String to color cursor conversion needs four arguments" ascii
+    $s3 = "Long to String conversion needs no extra arguments" ascii
+    $s4 = "String to Long conversion needs no extra arguments" ascii
+    $s5 = "String To Widget conversion needs parent argument" ascii
+    $s6 = "String to cursor conversion needs screen argument" ascii
+    $s7 = "String to pixmap conversion needs screen argument" ascii
+    $s8 = "Unsupported shape style for Command widget \"%s\"" ascii
+    $s9 = "The `%s' resource is not used by this widget." ascii
+    $s10 = "This widget no longer exists in the client." ascii
+    $s11 = "StringToWidget conversion needs parent arg" ascii
+    $s12 = "Cannot convert BackingStore to String" ascii
+    $s13 = "_XEditresGetStringValues: bad size %d" ascii
+    $s14 = "Cannot convert Orientation to String" ascii
+    $s15 = "Could not convert the `%s' resource." ascii
+    $s16 = "Cannot convert ShapeStyle to String" ascii
+    $s17 = "Cannot convert Gravity to String" ascii
+    $s18 = "Cannot convert Justify to String" ascii
+    $s19 = "DECNET_ADDRESS" ascii
+    $s20 = "NET_ADDRESS" ascii
+  condition:
+    10 of ($s*)
+}
+
 rule kb_libxslt {
   meta:
     extends = "libxslt"
@@ -24888,16 +26926,16 @@ rule kb_libxslt {
     $s22 = "xsltParseStylesheetStripSpace: missing elements attribute" ascii
     $s23 = "xsltParseStylesheetTop: ignoring misplaced import element" ascii
     $n0 = "xsltParseTemplateContent: xslt:text content problem" ascii
-    $n1 = "libxslt:test element test worked" ascii
-    $n2 = "libxslt (SAXON 6.2 compatible)" ascii
-    $n3 = "Registered XSLT Extensions" ascii
-    $n4 = " fake node libxslt" ascii
-    $n5 = "The XSLT-element '%s' is not allowed at this position." ascii
+    $n1 = "org.apache.xalan.xslt.extensions.Redirect" ascii
+    $n2 = "http://xmlsoft.org/XSLT/namespace" ascii
+    $n3 = "libxslt:test element test worked" ascii
+    $n4 = "libxslt (SAXON 6.2 compatible)" ascii
+    $n5 = "Registered XSLT Extensions" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_libxslt_bin2 {
+rule kb_libxslt_bin3 {
   meta:
     extends = "libxslt"
     generator = "tools/kb_yara_rules.py"
@@ -24977,36 +27015,36 @@ rule kb_libxtables {
     extends = "iptables"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "%s: option \"--%s\" points to a memory block of wrong size (expected %zu, got %zu)" ascii
-    $s1 = "%s: ptroff for \"--%s\" is non-zero but no XTOPT_PUT is specified. Oversight?" ascii
-    $s2 = "%s: Could not determine whether revision %u is supported, assuming it is." ascii
-    $s3 = "%s: entry type of option \"--%s\" cannot be combined with XTOPT_PUT" ascii
-    $s4 = "Argument must have a maximum length of %u characters" ascii
-    $s5 = "Argument must have a minimum length of %u characters" ascii
-    $s6 = "%s: trailing garbage after value for option \"--%s\"." ascii
-    $s7 = "%s: memory block does not have proper size" ascii
-    $s8 = "%s: option \"--%s\" can only be used once." ascii
-    $s9 = "Port \"%s\" does not resolve to anything." ascii
-    $s10 = "%s resolves to more than one address" ascii
-    $s11 = "unknown protocol \"%s\" specified" ascii
-    $s12 = "Extension does not know id %u" ascii
-    $s13 = "log level \"%s\" unknown" ascii
-    $s14 = "%s: bad value for option \"--%s\", neither a valid network mask nor valid CIDR (%u-%u)." ascii
-    $s15 = "Invalid MAC address specified." ascii
-    $s16 = "%s: could not map name %s to an integer value for option \"--%s\"." ascii
-    $s17 = "%s: bad integer value for option \"--%s\", or out of range." ascii
-    $s18 = "%s: target `%s' has invalid real name" ascii
-    $s19 = "%s: match `%s' has invalid real name" ascii
-    $s20 = "Warning: weird character in interface `%s' ('/' and ' ' are not allowed by the kernel)." ascii
-    $s21 = "_-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" ascii
-    $s22 = "interface name `%s' must be shorter than IFNAMSIZ (%i)" ascii
-    $s23 = "%s: BUG: target %s has invalid protocol family" ascii
+    $s0 = "Warning: weird character in interface `%s' ('/' and ' ' are not allowed by the kernel)." ascii
+    $s1 = "%s: option \"--%s\" points to a memory block of wrong size (expected %zu, got %zu)" ascii
+    $s2 = "%s: ptroff for \"--%s\" is non-zero but no XTOPT_PUT is specified. Oversight?" ascii
+    $s3 = "%s: Could not determine whether revision %u is supported, assuming it is." ascii
+    $s4 = "%s: entry type of option \"--%s\" cannot be combined with XTOPT_PUT" ascii
+    $s5 = "_-0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ" ascii
+    $s6 = "interface name `%s' must be shorter than IFNAMSIZ (%i)" ascii
+    $s7 = "Argument must have a maximum length of %u characters" ascii
+    $s8 = "Argument must have a minimum length of %u characters" ascii
+    $s9 = "%s: trailing garbage after value for option \"--%s\"." ascii
+    $s10 = "%s: BUG: target %s has invalid protocol family" ascii
+    $s11 = "%s: BUG: match %s has invalid protocol family" ascii
+    $s12 = "%s: \"%s\" option may only be specified once" ascii
+    $s13 = "%s: memory block does not have proper size" ascii
+    $s14 = "%s: option \"--%s\" can only be used once." ascii
+    $s15 = "Port \"%s\" does not resolve to anything." ascii
+    $s16 = "Invalid match name \"%s\" (%u chars max)" ascii
+    $s17 = "%s resolves to more than one address" ascii
+    $s18 = "Could not open socket to kernel: %s" ascii
+    $s19 = "invalid port/service `%s' specified" ascii
+    $s20 = "%s: At most one action is possible" ascii
+    $s21 = "Unable to retrieve kernel version." ascii
+    $s22 = "getsockopt failed strangely: %s" ascii
+    $s23 = "unknown protocol \"%s\" specified" ascii
     $n0 = "IP6TABLES_LIB_DIR is deprecated, use XTABLES_LIBDIR." ascii
-    $n1 = "/usr/lib/x86_64-linux-gnu/xtables" ascii
-    $n2 = "IPTABLES_LIB_DIR is deprecated, use XTABLES_LIBDIR." ascii
-    $n3 = "libxtables: unhandled NFPROTO in %s" ascii
-    $n4 = "libxtables.so.12" ascii
-    $n5 = "XTABLES_LIBDIR" ascii
+    $n1 = "IPTABLES_LIB_DIR is deprecated, use XTABLES_LIBDIR." ascii
+    $n2 = "libxtables: unhandled NFPROTO in %s" ascii
+    $n3 = "XTABLES_LIBDIR" ascii
+    $n4 = "/usr/lib/x86_64-linux-gnu/xtables" ascii
+    $n5 = "libxtables.so.12" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -25047,29 +27085,29 @@ rule kb_libyaml {
     $s3 = "value > 0 && document->nodes.start + value <= document->nodes.top" ascii
     $s4 = "item > 0 && document->nodes.start + item <= document->nodes.top" ascii
     $s5 = "key > 0 && document->nodes.start + key <= document->nodes.top" ascii
-    $s6 = "did not find expected hexdecimal number" ascii
-    $s7 = "!emitter->write_handler" ascii
-    $s8 = "emitter->write_handler" ascii
-    $s9 = "!parser->read_handler" ascii
-    $s10 = "found undefined alias" ascii
-    $s11 = "tag_directive->handle" ascii
-    $s12 = "tag_directive->prefix" ascii
-    $s13 = "parser->read_handler" ascii
-    $s14 = "!emitter->encoding" ascii
-    $s15 = "!parser->encoding" ascii
-    $s16 = "emitter->encoding" ascii
-    $s17 = "!emitter->opened" ascii
-    $s18 = "emitter->opened" ascii
-    $s19 = "found a tab character where an intendation space is expected" ascii
-    $s20 = "found a tab character that violate intendation" ascii
-    $s21 = "found an intendation indicator equal to 0" ascii
-    $s22 = "found duplicate anchor; first occurence" ascii
-    $s23 = "found uknown directive name" ascii
+    $s6 = "anchor value must contain alphanumerical characters only" ascii
+    $s7 = "expected SCALAR, SEQUENCE-START, MAPPING-START, or ALIAS" ascii
+    $s8 = "alias value must contain alphanumerical characters only" ascii
+    $s9 = "block sequence entries are not allowed in this context" ascii
+    $s10 = "tag handle must contain alphanumerical characters only" ascii
+    $s11 = "did not find expected alphabetic or numeric character" ascii
+    $s12 = "did not find expected whitespace or line break" ascii
+    $s13 = "mapping values are not allowed in this context" ascii
+    $s14 = "did not find expected digit or '.' character" ascii
+    $s15 = "mapping keys are not allowed in this context" ascii
+    $s16 = "neither tag nor implicit flags are specified" ascii
+    $s17 = "found character that cannot start any token" ascii
+    $s18 = "found invalid Unicode character escape code" ascii
+    $s19 = "found unexpected non-alphabetical character" ascii
+    $s20 = "did not find expected hexdecimal number" ascii
+    $s21 = "found an incorrect trailing UTF-8 octet" ascii
+    $s22 = "found an incorrect leading UTF-8 octet" ascii
+    $s23 = "expected DOCUMENT-START or STREAM-END" ascii
     $n0 = "document->nodes.start[sequence-1].type == YAML_SEQUENCE_NODE" ascii
     $n1 = "document->nodes.start[mapping-1].type == YAML_MAPPING_NODE" ascii
     $n2 = "event.type == YAML_STREAM_START_EVENT" ascii
-    $n3 = "first_event->type == YAML_DOCUMENT_START_EVENT" ascii
-    $n4 = "event.type == YAML_DOCUMENT_END_EVENT" ascii
+    $n3 = "found incompatible YAML document" ascii
+    $n4 = "while scanning a %YAML directive" ascii
     $n5 = "found duplicate %YAML directive" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -25159,22 +27197,23 @@ rule kb_libzip {
   strings:
     $s0 = "Multi-disk zip archives not supported" ascii
     $s1 = "Containing zip archive was closed" ascii
-    $s2 = "Failure to create temporary file" ascii
-    $s3 = "Renaming temporary file failed" ascii
-    $s4 = "Closing zip archive failed" ascii
-    $s5 = "Zip archive inconsistent" ascii
-    $s6 = "Entry has been changed" ascii
-    $s7 = "Entry has been deleted" ascii
-    $s8 = "Can't remove file" ascii
-    $s9 = "Not a zip archive" ascii
-    $s10 = "Encryption method not supported" ascii
-    $s11 = "Wrong password provided" ascii
-    $s12 = "No password provided" ascii
-    $s13 = "Read-only archive" ascii
-    $s14 = "Resource still in use" ascii
-    $s15 = "Tell error" ascii
-    $s16 = "Compressed data invalid" ascii
-    $s17 = "TORRENTZIPPED-" ascii
+    $s2 = "Compression method not supported" ascii
+    $s3 = "Failure to create temporary file" ascii
+    $s4 = "Renaming temporary file failed" ascii
+    $s5 = "Closing zip archive failed" ascii
+    $s6 = "Zip archive inconsistent" ascii
+    $s7 = "Entry has been changed" ascii
+    $s8 = "Entry has been deleted" ascii
+    $s9 = "Can't remove file" ascii
+    $s10 = "Not a zip archive" ascii
+    $s11 = "Encryption method not supported" ascii
+    $s12 = "Wrong password provided" ascii
+    $s13 = "No password provided" ascii
+    $s14 = "Read-only archive" ascii
+    $s15 = "Resource still in use" ascii
+    $s16 = "Tell error" ascii
+    $s17 = "Compressed data invalid" ascii
+    $s18 = "TORRENTZIPPED-" ascii
   condition:
     9 of ($s*)
 }
@@ -25476,7 +27515,7 @@ rule kb_lm_sensors {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_lm_sensors_bin2 {
+rule kb_lm_sensors_bin3 {
   meta:
     extends = "lm_sensors"
     generator = "tools/kb_yara_rules.py"
@@ -25520,27 +27559,27 @@ rule kb_lmdb {
     $s0 = "MDB_TLS_FULL: Thread-local storage keys full - too many environments open" ascii
     $s1 = "MDB_TXN_FULL: Transaction has too many dirty pages - transaction too big" ascii
     $s2 = "MDB_INCOMPATIBLE: Operation and DB incompatible, or DB flags changed" ascii
-    $s3 = "MDB_BAD_TXN: Transaction cannot recover - it must be aborted" ascii
-    $s4 = "MDB_PANIC: Update of meta page failed" ascii
-    $s5 = "MDB_MAP_RESIZED: Database contents grew beyond environment mapsize" ascii
-    $s6 = "MDB_CURSOR_FULL: Internal error - cursor stack limit reached" ascii
-    $s7 = "MDB_VERSION_MISMATCH: Database environment version mismatch" ascii
-    $s8 = "MDB_PAGE_FULL: Internal error - page has no more space" ascii
-    $s9 = "MDB_READERS_FULL: Environment maxreaders limit reached" ascii
-    $s10 = "MDB_BAD_RSLOT: Invalid reuse of reader locktable slot" ascii
-    $s11 = "MDB_MAP_FULL: Environment mapsize limit reached" ascii
-    $s12 = "MDB_DBS_FULL: Environment maxdbs limit reached" ascii
-    $s13 = "MDB_NOTFOUND: No matching key/data pair found" ascii
-    $s14 = "MDB_PAGE_NOTFOUND: Requested page not found" ascii
-    $s15 = "MDB_CORRUPTED: Located page was wrong type" ascii
-    $s16 = "MDB_KEYEXIST: Key/data pair already exists" ascii
-    $s17 = "    pid     thread     txnid" ascii
-    $s18 = "(no active readers)" ascii
-    $s19 = "(no reader locks)" ascii
-    $s20 = "cdst->mc_snum > 1" ascii
-    $s21 = "csrc->mc_snum > 1" ascii
-    $s22 = "IS_BRANCH(mc->mc_pg[mc->mc_top])" ascii
-    $s23 = "len >= 0 && id <= env->me_pglast" ascii
+    $s3 = "MDB_MAP_RESIZED: Database contents grew beyond environment mapsize" ascii
+    $s4 = "MDB_CURSOR_FULL: Internal error - cursor stack limit reached" ascii
+    $s5 = "MDB_VERSION_MISMATCH: Database environment version mismatch" ascii
+    $s6 = "MDB_PAGE_FULL: Internal error - page has no more space" ascii
+    $s7 = "MDB_READERS_FULL: Environment maxreaders limit reached" ascii
+    $s8 = "MDB_BAD_RSLOT: Invalid reuse of reader locktable slot" ascii
+    $s9 = "MDB_MAP_FULL: Environment mapsize limit reached" ascii
+    $s10 = "MDB_DBS_FULL: Environment maxdbs limit reached" ascii
+    $s11 = "MDB_NOTFOUND: No matching key/data pair found" ascii
+    $s12 = "MDB_PAGE_NOTFOUND: Requested page not found" ascii
+    $s13 = "MDB_CORRUPTED: Located page was wrong type" ascii
+    $s14 = "MDB_KEYEXIST: Key/data pair already exists" ascii
+    $s15 = "    pid     thread     txnid" ascii
+    $s16 = "(no active readers)" ascii
+    $s17 = "(no reader locks)" ascii
+    $s18 = "cdst->mc_snum > 1" ascii
+    $s19 = "csrc->mc_snum > 1" ascii
+    $s20 = "IS_BRANCH(mc->mc_pg[mc->mc_top])" ascii
+    $s21 = "len >= 0 && id <= env->me_pglast" ascii
+    $s22 = "IS_LEAF(mc->mc_pg[mc->mc_top])" ascii
+    $s23 = "NUMKEYS(mc->mc_pg[ptop]) > 1" ascii
     $n0 = "MDB_INVALID: File is not an LMDB file" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -25609,11 +27648,11 @@ rule kb_log4cxx {
     $s16 = "\"-//W3C//DTD HTML 4.01 Transitional//EN\" " ascii
     $s17 = "Requesting attachment of appender named [" ascii
     $s18 = "Could not instantiate DatagramSocket to " ascii
-    $s19 = "Cannot create new instances of Class." ascii
-    $s20 = "Parsing triggering policy of class: \"" ascii
-    $s21 = "] should be system.out or system.err." ascii
-    $s22 = "Could not instantiate configurator [" ascii
-    $s23 = "Could not parse configuration file [" ascii
+    $s19 = "\"http://www.w3.org/TR/html4/loose.dtd\">" ascii
+    $s20 = "Cannot create new instances of Class." ascii
+    $s21 = "Parsing triggering policy of class: \"" ascii
+    $s22 = "] should be system.out or system.err." ascii
+    $s23 = "Could not instantiate configurator [" ascii
     $n0 = "] for automatic log4cxx configuration" ascii
     $n1 = "log4cxx built without ODBC support" ascii
     $n2 = "log4cxx::helpers::APRInitializer::APRInitializer()" ascii
@@ -25812,35 +27851,70 @@ rule kb_lua {
     extends = "lua"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "<goto %s> at line %d jumps into the scope of local '%s'" ascii
-    $s1 = "version mismatch: app. needs %f, Lua core provides %f" ascii
-    $s2 = "malformed pattern (missing arguments to '%%b')" ascii
-    $s3 = "no visible label '%s' for <goto> at line %d" ascii
-    $s4 = "invalid option '%%%c' to 'lua_pushfstring'" ascii
-    $s5 = "attempt to load a %s chunk (mode is '%s')" ascii
-    $s6 = "11lua_longjmp" ascii
-    $s7 = "attempt to yield from outside a coroutine" ascii
-    $s8 = "invalid use of '%c' in replacement string" ascii
-    $s9 = "label '%s' already defined on line %d" ascii
-    $s10 = "'package.searchers' must be a table" ascii
-    $s11 = "invalid conversion specifier '%%%s'" ascii
-    $s12 = "invalid capture index %%%d" ascii
-    $s13 = "resulting string too large" ascii
-    $s14 = "decimal escape too large" ascii
-    $s15 = "invalid upvalue index" ascii
-    $s16 = "function at line %d" ascii
-    $s17 = "(...tail calls...)" ascii
-    $s18 = "buffer too large" ascii
-    $s19 = "main function" ascii
-    $s20 = "for iterator" ascii
-    $s21 = "labels/gotos" ascii
-    $s22 = "attempt to yield across a C-call boundary" ascii
-    $s23 = "core and library have incompatible numeric types" ascii
+    $s0 = "PANIC: unprotected error in call to Lua API (%s)" ascii
+    $s1 = "malformed pattern (ends with '%%')" ascii
+    $s2 = "missing '[' after '%%f' in pattern" ascii
+    $s3 = "<goto %s> at line %d jumps into the scope of local '%s'" ascii
+    $s4 = "version mismatch: app. needs %f, Lua core provides %f" ascii
+    $s5 = "malformed pattern (missing arguments to '%%b')" ascii
+    $s6 = "standard %s file is closed" ascii
+    $s7 = "11lua_longjmp" ascii
+    $s8 = "no visible label '%s' for <goto> at line %d" ascii
+    $s9 = "invalid option '%%%c' to 'lua_pushfstring'" ascii
+    $s10 = "attempt to load a %s chunk (mode is '%s')" ascii
+    $s11 = "attempt to yield from outside a coroutine" ascii
+    $s12 = "invalid use of '%c' in replacement string" ascii
+    $s13 = "label '%s' already defined on line %d" ascii
+    $s14 = "'package.searchers' must be a table" ascii
+    $s15 = "invalid conversion specifier '%%%s'" ascii
+    $s16 = "invalid capture index %%%d" ascii
+    $s17 = "resulting string too large" ascii
+    $s18 = "decimal escape too large" ascii
+    $s19 = "invalid upvalue index" ascii
+    $s20 = "function at line %d" ascii
+    $s21 = "(...tail calls...)" ascii
+    $s22 = "buffer too large" ascii
+    $s23 = "main function" ascii
   condition:
     12 of ($s*)
 }
 
-rule kb_luajit_bin2 {
+rule kb_luajit {
+  meta:
+    extends = "luajit"
+    generator = "tools/kb_yara_rules.py"
+    version = "LuaJIT\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+  strings:
+    $s0 = "attempt to perform arithmetic on '%s' and '%s'" ascii
+    $s1 = "PANIC: unprotected error in call to Lua API (" ascii
+    $s2 = "<goto %s> jumps into the scope of local '%s'" ascii
+    $s3 = "unknown or malformed optimization flag '%s'" ascii
+    $s4 = "wrong number of arguments for function call" ascii
+    $s5 = "attempt to yield across C-call boundary" ascii
+    $s6 = "NYI: cannot call this C function (yet)" ascii
+    $s7 = "chunk has more than %d local variables" ascii
+    $s8 = "size of C type is unknown or too large" ascii
+    $s9 = "attempt to load chunk with wrong mode" ascii
+    $s10 = "attempt to write to constant location" ascii
+    $s11 = "bad action while in __gc metamethod" ascii
+    $s12 = "missing declaration for symbol '%s'" ascii
+    $s13 = "function too long for return fixup" ascii
+    $s14 = "cannot load incompatible bytecode" ascii
+    $s15 = "malformed pattern (ends with '%')" ascii
+    $s16 = "missing '[' after '%f' in pattern" ascii
+    $s17 = "cannot resume running coroutine" ascii
+    $s18 = "undeclared or implicit tag '%s'" ascii
+    $s19 = "wrong number of type parameters" ascii
+    $s20 = "cannot load malformed bytecode" ascii
+    $s21 = "declaration specifier expected" ascii
+    $s22 = "too many initializers for '%s'" ascii
+    $s23 = "attempt to get length of '%s'" ascii
+    $v0 = "LuaJIT " ascii
+  condition:
+    12 of ($s*) and #v0 >= 0
+}
+
+rule kb_luajit_bin3 {
   meta:
     extends = "luajit"
     generator = "tools/kb_yara_rules.py"
@@ -25913,7 +27987,7 @@ rule kb_lwip {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_lxc_bin2 {
+rule kb_lxc_bin3 {
   meta:
     extends = "lxc"
     generator = "tools/kb_yara_rules.py"
@@ -26024,7 +28098,7 @@ rule kb_lynx {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_lz4_bin2 {
+rule kb_lz4_bin3 {
   meta:
     extends = "lz4"
     generator = "tools/kb_yara_rules.py"
@@ -26092,6 +28166,41 @@ rule kb_m4 {
     12 of ($s*) and #v0 >= 0
 }
 
+rule kb_mac_telnet {
+  meta:
+    extends = "mac_telnet"
+    generator = "tools/kb_yara_rules.py"
+    version = "MAC\\-Telnet\\ Daemon\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+  strings:
+    $s0 = "add_control_packet: ERROR, too large packet. Exceeds %d bytes" ascii
+    $s1 = "mndp_add_attribute: ERROR, too large packet. Exceeds %d bytes" ascii
+    $s2 = "Unable to send broadcast packet: Router lookup will be slow" ascii
+    $s3 = "(%d) User %s disconnected with /etc/nologin message." ascii
+    $s4 = "(%d) Login ok, but local user not accessible (%s)." ascii
+    $s5 = "Login failed, incorrect username or password" ascii
+    $s6 = "You need to have root privileges to use %s." ascii
+    $s7 = "(%d) Connection closed." ascii
+    $s8 = "  -h        This help." ascii
+    $s9 = "(%d) Session timed out" ascii
+    $s10 = "Error opening terminal" ascii
+    $s11 = "/etc/mactelnetd.users" ascii
+    $s12 = "Searching for '%s'..." ascii
+    $s13 = "packet size too large" ascii
+    $s14 = "(%d) Waiting for ack" ascii
+    $s15 = "Terminal error" ascii
+    $s16 = "Failed dropping privileges. The user %s is not a valid username on local system." ascii
+    $s17 = "  MAC            MAC-Address of the RouterOS/mactelnetd device. Use mndp to" ascii
+    $s18 = "  -U <user>      Drop privileges to this user. Used in conjunction with -n" ascii
+    $s19 = "  -n             Do not use broadcast packets. Less insecure but requires" ascii
+    $s20 = "  -f        Fast mode, do not wait before sending next ping request." ascii
+    $s21 = "  -n        Do not use broadcast packets. Just a tad less insecure." ascii
+    $s22 = "  identity       The identity/name of your destination device. Uses" ascii
+    $s23 = "Unable to send broadcast packets: Operating in receive only mode." ascii
+    $v0 = "MAC-Telnet Daemon " ascii
+  condition:
+    12 of ($s*) and #v0 >= 0
+}
+
 rule kb_macchanger {
   meta:
     extends = "macchanger"
@@ -26151,15 +28260,15 @@ rule kb_mailutils {
     $s12 = "Unknown failure while executing subprocess" ascii
     $s13 = "match type specified twice in call to `%s'" ascii
     $s14 = "mu_mailer_send_message(): using From: %s" ascii
-    $s15 = "Process exited with a non-zero status" ascii
-    $s16 = "Input string is not RFC 2047 encoded" ascii
-    $s17 = "Badly formed file or directory name" ascii
-    $s18 = "Malformed or unsupported mailer URL" ascii
-    $s19 = "`%s' already included at top level" ascii
-    $s20 = "too many arguments in call to `%s'" ascii
-    $s21 = "Already connected to the database" ascii
-    $s22 = "Unsupported authentication scheme" ascii
-    $s23 = "action `%s' has not been required" ascii
+    $s15 = "Content-Type: text/plain;charset=UTF-8" ascii
+    $s16 = "Process exited with a non-zero status" ascii
+    $s17 = "Input string is not RFC 2047 encoded" ascii
+    $s18 = "Badly formed file or directory name" ascii
+    $s19 = "Malformed or unsupported mailer URL" ascii
+    $s20 = "`%s' already included at top level" ascii
+    $s21 = "too many arguments in call to `%s'" ascii
+    $s22 = "Already connected to the database" ascii
+    $s23 = "Unsupported authentication scheme" ascii
     $n0 = "mailutils-error" ascii
     $n1 = "/etc/mailutils.rc" ascii
     $n2 = "Register desired mailutils formats. Any number of arguments can be given." ascii
@@ -26171,7 +28280,7 @@ rule kb_mailutils {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_mailutils_bin2 {
+rule kb_mailutils_bin3 {
   meta:
     extends = "mailutils"
     generator = "tools/kb_yara_rules.py"
@@ -26366,7 +28475,7 @@ rule kb_mariadb {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_mariadb_bin2 {
+rule kb_mariadb_bin3 {
   meta:
     extends = "mariadb"
     generator = "tools/kb_yara_rules.py"
@@ -26414,28 +28523,28 @@ rule kb_mate_desktop {
   strings:
     $s0 = "trying to get the color for unknown MateOutputInfo %p; returning magenta!" ascii
     $s1 = "Could not create atoms needed to set root pixmap id/properties." ascii
-    $s2 = "icon_theme == NULL || GTK_IS_ICON_THEME (icon_theme)" ascii
-    $s3 = "File '%s' is not a regular file or directory." ascii
-    $s4 = "standard::type,time::modified" ascii
-    $s5 = "Bad command (Exec) to launch" ascii
-    $s6 = "MATE_IS_RR_LABELER (labeler)" ascii
-    $s7 = "MATE_IS_BG_CROSSFADE (fade)" ascii
-    $s8 = "No command (Exec) to launch" ascii
-    $s9 = "Unknown encoding of: %s" ascii
-    $s10 = "MATE::ThumbnailFactory" ascii
-    $s11 = "No filename to save to" ascii
-    $s12 = "mate-thumbnail-factory" ascii
-    $s13 = "Cannot find file '%s'" ascii
-    $s14 = "mate-thumbnail-height" ascii
-    $s15 = "org.mate.thumbnailers" ascii
-    $s16 = "mate-thumbnail-width" ascii
-    $s17 = "/.cache/thumbnails/" ascii
-    $s18 = "mate-rr-error-quark" ascii
-    $s19 = "org.mate.background" ascii
-    $s20 = "color_out != NULL" ascii
-    $s21 = "No URL to launch" ascii
-    $s22 = "picture-filename" ascii
-    $s23 = "MATE_IS_BG (bg)" ascii
+    $s2 = "MATE_IS_RR_LABELER (labeler)" ascii
+    $s3 = "MATE_IS_BG_CROSSFADE (fade)" ascii
+    $s4 = "MATE::ThumbnailFactory" ascii
+    $s5 = "mate-thumbnail-factory" ascii
+    $s6 = "mate-thumbnail-height" ascii
+    $s7 = "org.mate.thumbnailers" ascii
+    $s8 = "mate-thumbnail-width" ascii
+    $s9 = "/.cache/thumbnails/" ascii
+    $s10 = "mate-rr-error-quark" ascii
+    $s11 = "org.mate.background" ascii
+    $s12 = "picture-filename" ascii
+    $s13 = "MATE_IS_BG (bg)" ascii
+    $s14 = "draw-background" ascii
+    $s15 = "mate/background" ascii
+    $s16 = "mate-desktop" ascii
+    $s17 = "mate/apps/" ascii
+    $s18 = "mate-desktop-thumbnail.c" ascii
+    $s19 = "mate-bg-crossfade.c" ascii
+    $s20 = "mate-rr-labeler.c" ascii
+    $s21 = "mate-rr-config.c" ascii
+    $s22 = "Select the color you want from the outer ring. Select the darkness or lightness of that color using the inner triangle." ascii
+    $s23 = "You can enter an HTML-style hexadecimal color value, or simply a color name such as 'orange' in this entry." ascii
     $n0 = "mate_rr_config_match (config, config)" ascii
     $n1 = "!mate_bg_crossfade_is_started (fade)" ascii
     $n2 = ".mate_desktop_thumbnail.XXXXXX" ascii
@@ -26727,20 +28836,20 @@ rule kb_mecab {
     $s7 = "set the output file name" ascii
     $s8 = "show this help and exit." ascii
     $s9 = "output-format-type" ascii
-    $s10 = " [options] files" ascii
-    $s11 = "cannot find '['" ascii
-    $s12 = "cannot find ']'" ascii
-    $s13 = "invalid N value" ascii
-    $s14 = "/etc/mecabrc" ascii
-    $s15 = "bos-feature" ascii
-    $s16 = "node-format" ascii
-    $s17 = "unk-feature" ascii
-    $s18 = "bos-format" ascii
-    $s19 = "eos-format" ascii
-    $s20 = "unk-format" ascii
-    $s21 = "cid->left_size() == matrix.left_size() && cid->right_size() == matrix.right_size()" ascii
-    $s22 = "r.low >= 0 && r.low < 0xffff && r.high >= 0 && r.high < 0xffff && r.low <= r.high" ascii
-    $s23 = "output directory = dictionary directory! Please specify different directory." ascii
+    $s10 = "input-buffer-size" ascii
+    $s11 = " [options] files" ascii
+    $s12 = "cannot find '['" ascii
+    $s13 = "cannot find ']'" ascii
+    $s14 = "invalid N value" ascii
+    $s15 = "/etc/mecabrc" ascii
+    $s16 = "bos-feature" ascii
+    $s17 = "node-format" ascii
+    $s18 = "unk-feature" ascii
+    $s19 = "bos-format" ascii
+    $s20 = "eos-format" ascii
+    $s21 = "unk-format" ascii
+    $s22 = "cid->left_size() == matrix.left_size() && cid->right_size() == matrix.right_size()" ascii
+    $s23 = "r.low >= 0 && r.low < 0xffff && r.high >= 0 && r.high < 0xffff && r.low <= r.high" ascii
     $n0 = "MeCab: Yet Another Part-of-Speech and Morphological Analyzer" ascii
     $n1 = "dump MeCab parameters" ascii
     $n2 = "use -l option to obtain N-Best results. e.g., mecab -N10 -l1" ascii
@@ -27015,22 +29124,28 @@ rule kb_miniupnpc {
   strings:
     $s0 = "getnameinfo() failed : %s" ascii
     $s1 = "getaddrinfo() error : %s" ascii
-    $s2 = "minissdpc.c: write()" ascii
-    $s3 = "http://[fe80:" ascii
-    $s4 = "setsockopt(IPV6_MULTICAST_HOPS,...)" ascii
-    $s5 = "setsockopt(IP_MULTICAST_TTL,...)" ascii
-    $s6 = "setsockopt IPV6_MULTICAST_IF" ascii
-    $s7 = "setsockopt(SO_REUSEADDR,...)" ascii
-    $s8 = "setsockopt SO_RCVTIMEO unix" ascii
-    $s9 = "setsockopt SO_SNDTIMEO unix" ascii
-    $s10 = "setsockopt IP_MULTICAST_IF" ascii
-    $s11 = "minissdpc.c: read()" ascii
-    $s12 = "Action not authorized" ascii
-    $s13 = "urn:schemas-upnp-org:service:WANIPv6FirewallControl:" ascii
-    $s14 = "></s:Body></s:Envelope>" ascii
-    $s15 = "urn:schemas-upnp-org:service:WANCommonInterfaceConfig:" ascii
-    $s16 = "urn:schemas-upnp-org:service:WANPPPConnection:" ascii
-    $s17 = "urn:schemas-upnp-org:service:WANIPConnection:" ascii
+    $s2 = "/var/run/minissdpd.sock" ascii
+    $s3 = "minissdpc.c: write()" ascii
+    $s4 = "minissdpc.c: read()" ascii
+    $s5 = "socket(unix)" ascii
+    $s6 = "Action not authorized" ascii
+    $s7 = "http://[fe80:" ascii
+    $s8 = "urn:schemas-upnp-org:service:WANCommonInterfaceConfig:" ascii
+    $s9 = "urn:schemas-upnp-org:service:WANIPv6FirewallControl:" ascii
+    $s10 = "urn:schemas-upnp-org:service:WANPPPConnection:" ascii
+    $s11 = "urn:schemas-upnp-org:service:WANIPConnection:" ascii
+    $s12 = "setsockopt(IPV6_MULTICAST_HOPS,...)" ascii
+    $s13 = "setsockopt(IP_MULTICAST_TTL,...)" ascii
+    $s14 = "setsockopt IPV6_MULTICAST_IF" ascii
+    $s15 = "setsockopt(SO_REUSEADDR,...)" ascii
+    $s16 = "setsockopt SO_RCVTIMEO unix" ascii
+    $s17 = "setsockopt SO_SNDTIMEO unix" ascii
+    $s18 = "setsockopt IP_MULTICAST_IF" ascii
+    $s19 = "urn:schemas-upnp-org:device:InternetGatewayDevice:1" ascii
+    $s20 = "urn:schemas-upnp-org:service:WANPPPConnection:1" ascii
+    $s21 = "urn:schemas-upnp-org:service:WANIPConnection:1" ascii
+    $s22 = "></s:Body></s:Envelope>" ascii
+    $s23 = "MAN: \"ssdp:discover\"" ascii
     $n0 = "Miniupnpc Invalid Arguments" ascii
     $n1 = "Miniupnpc Unknown Error" ascii
     $n2 = "Miniupnpc Memory allocation error" ascii
@@ -27038,7 +29153,7 @@ rule kb_miniupnpc {
     $n4 = "Miniupnpc Invalid response" ascii
     $n5 = "Miniupnpc HTTP error" ascii
   condition:
-    4 of ($s*) and any of ($n*)
+    6 of ($s*) and any of ($n*)
 }
 
 rule kb_miniupnpd {
@@ -27082,7 +29197,7 @@ rule kb_miniupnpd {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_minizip_bin2 {
+rule kb_minizip_bin3 {
   meta:
     extends = "minizip"
     generator = "tools/kb_yara_rules.py"
@@ -27291,25 +29406,25 @@ rule kb_modemmanager_qt {
     $s13 = "39OrgFreedesktopModemManager1SimInterface" ascii
     $s14 = "39OrgFreedesktopModemManager1SmsInterface" ascii
     $s15 = "36OrgFreedesktopModemManager1Interface" ascii
-    $s16 = "ModemManager::ModemManagerPrivate" ascii
-    $s17 = "warning: null modem Interface for" ascii
-    $s18 = "ModemManager::ModemDevicePrivate" ascii
-    $s19 = "ModemManager::ModemSimplePrivate" ascii
-    $s20 = "ModemManager::SupportedModesType" ascii
-    $s21 = "ModemManager::DBUSManagerStruct" ascii
-    $s22 = "ModemManager::SignalQualityPair" ascii
-    $s23 = "QFlags<MMModemAccessTechnology>" ascii
+    $s16 = "ModemManager::Modem3gppUssdPrivate" ascii
+    $s17 = "ModemManager::ModemManagerPrivate" ascii
+    $s18 = "warning: null modem Interface for" ascii
+    $s19 = "ModemManager::ModemDevicePrivate" ascii
+    $s20 = "ModemManager::ModemSimplePrivate" ascii
+    $s21 = "ModemManager::SupportedModesType" ascii
+    $s22 = "ModemManager::DBUSManagerStruct" ascii
+    $s23 = "ModemManager::SignalQualityPair" ascii
     $n0 = "QDBusPendingReply<QString,ModemManager::QVariantMapList>" ascii
     $n1 = "QDBusPendingReply<ModemManager::LocationInformationMap>" ascii
     $n2 = "QDBusPendingReply<ModemManager::DBUSManagerStruct>" ascii
     $n3 = "QDBusPendingReply<ModemManager::QVariantMapList>" ascii
-    $n4 = "ModemManager::LocationInformationMap" ascii
-    $n5 = "ModemManager::Modem3gppUssdPrivate" ascii
+    $n4 = "/org/freedesktop/ModemManager1/Modem" ascii
+    $n5 = "ModemManager::LocationInformationMap" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_modemmanager_bin2 {
+rule kb_modemmanager_bin3 {
   meta:
     extends = "modemmanager"
     generator = "tools/kb_yara_rules.py"
@@ -27563,8 +29678,8 @@ rule kb_motif {
     $n1 = "_MOTIF_DEFERRED_CLIPBOARD_TARGETS" ascii
     $n2 = "NULL or _MOTIF_DEFAULT_LOCALE" ascii
     $n3 = "_MOTIF_CLIP_LOCK_ACCESS_VALID" ascii
-    $n4 = "_MOTIF_DRAG_AND_DROP_MESSAGE" ascii
-    $n5 = "_MOTIF_DRAG_INITIATOR_INFO" ascii
+    $n4 = "_MOTIF_CANCEL_DROP_EFFECT" ascii
+    $n5 = "_MOTIF_CLIPBOARD_TARGETS" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -27725,6 +29840,38 @@ rule kb_mpc {
     12 of ($s*) and #v0 >= 0
 }
 
+rule kb_mpclib3 {
+  meta:
+    name = "mpclib3"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:mpclib3"
+  strings:
+    $s0 = "mpfr_sgn (mpc_imagref(z1)) * mpfr_sgn (mpc_imagref(op)) > 0" ascii
+    $s1 = "z_imag || mpfr_number_p (mpc_realref(u))" ascii
+    $s2 = "z_real || mpfr_number_p (mpc_imagref(u))" ascii
+    $s3 = "mpfr_cmp_si (mpc_imagref(op), -1) == 0" ascii
+    $s4 = "mpfr_cmp_ui (mpc_imagref(op), 1) == 0" ascii
+    $s5 = "mpfr_zero_p (mpc_realref (x)) == 0" ascii
+    $s6 = "ymod4 == 0 || ymod4 == 2" ascii
+    $s7 = "ymod4 == 1 || ymod4 == 3" ascii
+    $s8 = "mpz_cmp_ui (c, 0) < 0" ascii
+    $s9 = "complex_str != NULL" ascii
+    $s10 = "!mpfr_zero_p (y)" ascii
+    $s11 = "n == nread + 1" ascii
+    $s12 = "ugly != NULL" ascii
+    $s13 = "n == nread" ascii
+    $s14 = "(n == 3 && (k == 1 || k == 2)) || (n == 6 && (k == 1 || k == 5))" ascii
+    $s15 = "k == 1 || k == 5 || k == 7 || k == 11" ascii
+    $s16 = "k == 1 || k == 3 || k == 5 || k == 7" ascii
+    $s17 = "mpfr_cmp_ui (z, 1) <= 0" ascii
+    $s18 = "mpfr_inf_p (x)" ascii
+    $s19 = "rootofunity.c" ascii
+  condition:
+    10 of ($s*)
+}
+
 rule kb_mpfr {
   meta:
     extends = "mpfr"
@@ -27803,7 +29950,7 @@ rule kb_mpg123 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_mpg123_bin2 {
+rule kb_mpg123_bin3 {
   meta:
     extends = "mpg123"
     generator = "tools/kb_yara_rules.py"
@@ -28282,11 +30429,12 @@ rule kb_nas {
     $s8 = "8-bit unsigned linear" ascii
     $s9 = "Creative Labs VOC" ascii
     $s10 = "Amiga IFF/8SVX" ascii
-    $s11 = "AUDIOSERVER" ascii
-    $s12 = "Audio Error" ascii
-    $s13 = "8-bit uLAW" ascii
-    $s14 = "/usr/lib/X11/AuErrorDB" ascii
-    $s15 = "/var/run/nasd/audio" ascii
+    $s11 = "Microsoft WAVE" ascii
+    $s12 = "AUDIOSERVER" ascii
+    $s13 = "Audio Error" ascii
+    $s14 = "8-bit uLAW" ascii
+    $s15 = "/usr/lib/X11/AuErrorDB" ascii
+    $s16 = "/var/run/nasd/audio" ascii
   condition:
     8 of ($s*)
 }
@@ -28405,13 +30553,13 @@ rule kb_ncurses {
     $s23 = "SCR_HFLINE" ascii
     $n0 = "NCURSES_NO_UTF8_ACS" ascii
     $n1 = "NCURSES_ASSUMED_COLORS" ascii
-    $n2 = "NCURSES_GPM_TERMS" ascii
-    $n3 = "NCURSES_NO_PADDING" ascii
+    $n2 = "NCURSES_NO_PADDING" ascii
+    $n3 = "NCURSES_GPM_TERMS" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_ncurses_bin2 {
+rule kb_ncurses_bin3 {
   meta:
     extends = "ncurses"
     generator = "tools/kb_yara_rules.py"
@@ -28470,11 +30618,11 @@ rule kb_ndpi {
     $s16 = "Citrix.TcpProxyService" ascii
     $s17 = "Connection: Keep-alive" ascii
     $s18 = "User-Agent: Gnutella" ascii
-    $s19 = "Windows Server 2003" ascii
-    $s20 = "worldofwarcraft.com" ascii
-    $s21 = "/index.asp HTTP/1." ascii
-    $s22 = "=\"im.truphone.com\"" ascii
-    $s23 = "='im.truphone.com'" ascii
+    $s19 = "Blizzard Downloader" ascii
+    $s20 = "Windows Server 2003" ascii
+    $s21 = "worldofwarcraft.com" ascii
+    $s22 = "/index.asp HTTP/1." ascii
+    $s23 = "=\"im.truphone.com\"" ascii
     $n0 = "third_party/src/ndpi_patricia.c" ascii
     $n1 = "[NDPI] Missing implementation of %s()" ascii
     $n2 = "[NDPI] %s(): not enough memory" ascii
@@ -28624,7 +30772,7 @@ rule kb_net_snmp {
     $s20 = "Forward failed" ascii
     $s21 = "execute format" ascii
     $s22 = "format = '%s'" ascii
-    $s23 = ", community " ascii
+    $s23 = " [TRUNCATED]" ascii
     $n0 = "snmptrapd: Couldn't respond to inform pdu" ascii
     $n1 = "snmptrapd_handlers.c" ascii
     $n2 = ", SNMP v2c" ascii
@@ -28635,7 +30783,7 @@ rule kb_net_snmp {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_net_snmp_bin2 {
+rule kb_net_snmp_bin3 {
   meta:
     extends = "net_snmp"
     generator = "tools/kb_yara_rules.py"
@@ -28670,6 +30818,48 @@ rule kb_net_snmp_bin2 {
     $n3 = "Email:    net-snmp-coders@lists.sourceforge.net" ascii
     $n4 = "Use UCD-SNMP dskTable to do the calculations." ascii
     $n5 = "Web:               http://www.net-snmp.org/" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_netcdf {
+  meta:
+    name = "netcdf"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:netcdf"
+  strings:
+    $s0 = "NetCDF: Action prohibited on NC_GLOBAL varid" ascii
+    $s1 = "NetCDF: Numeric conversion not representable" ascii
+    $s2 = "NetCDF: Operation not allowed in define mode" ascii
+    $s3 = "NetCDF: Start+count exceeds dimension bound" ascii
+    $s4 = "NetCDF: Memory allocation (malloc) failure" ascii
+    $s5 = "NetCDF: Operation not allowed in data mode" ascii
+    $s6 = "NetCDF: Malformed or inaccessible DAP DAS" ascii
+    $s7 = "NetCDF: NC_UNLIMITED size already in use" ascii
+    $s8 = "NetCDF: Name contains illegal characters" ascii
+    $s9 = "NetCDF: NC_UNLIMITED in the wrong index" ascii
+    $s10 = "NetCDF: Index exceeds dimension bound" ascii
+    $s11 = "NetCDF: In Fortran, string too short" ascii
+    $s12 = "NetCDF: Invalid dimension ID or name" ascii
+    $s13 = "NetCDF: File exists && NC_NOCLOBBER" ascii
+    $s14 = "NetCDF: String match to name in use" ascii
+    $s15 = "NetCDF: Invalid dimension size" ascii
+    $s16 = "NetCDF: NC_MAX_ATTRS exceeded" ascii
+    $s17 = "NetCDF: NC_MAX_DIMS exceeded" ascii
+    $s18 = "NetCDF: NC_MAX_NAME exceeded" ascii
+    $s19 = "NetCDF: NC_MAX_VARS exceeded" ascii
+    $s20 = "NetCDF: Attribute not found" ascii
+    $s21 = "NetCDF: Too many files open" ascii
+    $s22 = "NetCDF: Unknown file format" ascii
+    $s23 = "NetCDF: Variable not found" ascii
+    $n0 = "NetCDF: One or more variable sizes violate format constraints" ascii
+    $n1 = "NetCDF: Not a valid data type or _FillValue type mismatch" ascii
+    $n2 = "This is a netCDF dimension but not a netCDF variable." ascii
+    $n3 = "NetCDF: File likely truncated or possibly corrupted" ascii
+    $n4 = "NetCDF: Attempt to convert between text & numbers" ascii
+    $n5 = "NetCDF: nc_rec op when there are no record vars" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -28860,7 +31050,7 @@ rule kb_nettle {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_nettle_bin2 {
+rule kb_nettle_bin3 {
   meta:
     extends = "nettle"
     generator = "tools/kb_yara_rules.py"
@@ -29017,7 +31207,7 @@ rule kb_networkmanager_qt {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_networkmanager_bin2 {
+rule kb_networkmanager_bin3 {
   meta:
     extends = "networkmanager"
     generator = "tools/kb_yara_rules.py"
@@ -29058,7 +31248,7 @@ rule kb_networkmanager_bin2 {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_newt_bin2 {
+rule kb_newt_bin3 {
   meta:
     extends = "newt"
     generator = "tools/kb_yara_rules.py"
@@ -29131,7 +31321,7 @@ rule kb_nfs_utils {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_nfs_utils_bin2 {
+rule kb_nfs_utils_bin3 {
   meta:
     extends = "nfs_utils"
     generator = "tools/kb_yara_rules.py"
@@ -29199,7 +31389,7 @@ rule kb_nftables {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_nftables_bin2 {
+rule kb_nftables_bin3 {
   meta:
     extends = "nftables"
     generator = "tools/kb_yara_rules.py"
@@ -29271,7 +31461,7 @@ rule kb_nghttp2 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_nghttp2_bin2 {
+rule kb_nghttp2_bin3 {
   meta:
     extends = "nghttp2"
     generator = "tools/kb_yara_rules.py"
@@ -29320,27 +31510,27 @@ rule kb_nghttp3 {
     $s0 = "!(stream->flags & NGHTTP3_STREAM_FLAG_READ_DATA_BLOCKED)" ascii
     $s1 = "stream->qpack_blocked_pe.index == NGHTTP3_PQ_BAD_INDEX" ascii
     $s2 = "!conn->server || nghttp3_server_stream_uni(stream_id)" ascii
-    $s3 = "conn->server || nghttp3_client_stream_uni(stream_id)" ascii
-    $s4 = "conn->remote.bidi.max_client_streams <= max_streams" ascii
-    $s5 = "!nghttp3_pq_empty(&conn->qpack_blocked_streams)" ascii
-    $s6 = "ref->max_cnts_pe.index != NGHTTP3_PQ_BAD_INDEX" ascii
-    $s7 = "ref->min_cnts_pe.index != NGHTTP3_PQ_BAD_INDEX" ascii
-    $s8 = "datalen || flags & NGHTTP3_DATA_FLAG_EOF" ascii
-    $s9 = "!nghttp3_pq_empty(&encoder->min_cnts)" ascii
-    $s10 = "nghttp3_client_stream_bidi(stream_id)" ascii
-    $s11 = "pri->urgency < NGHTTP3_URGENCY_LEVELS" ascii
-    $s12 = "node->blk->n == NGHTTP3_KSL_MIN_NBLK" ascii
-    $s13 = "nghttp3_ringbuf_len(&stream->refs)" ascii
-    $s14 = "nghttp3_arraylen(stable) > absidx" ascii
-    $s15 = "nghttp3_ksl_it_get(&it) == stream" ascii
-    $s16 = "nghttp3_ringbuf_len(&ctx->dtable)" ascii
-    $s17 = "NGHTTP3_ERR_QPACK_FATAL == nread" ascii
-    $s18 = "nread == NGHTTP3_ERR_QPACK_FATAL" ascii
-    $s19 = "(size_t)(p - ebuf->last) == len" ascii
-    $s20 = "(size_t)(p - pbuf->last) == len" ascii
-    $s21 = "(size_t)(p - rbuf->last) == len" ascii
-    $s22 = "rblk->n >= NGHTTP3_KSL_MIN_NBLK" ascii
-    $s23 = "rv == NGHTTP3_ERR_STREAM_IN_USE" ascii
+    $s3 = "script-src 'none'; object-src 'none'; base-uri 'none'" ascii
+    $s4 = "conn->server || nghttp3_client_stream_uni(stream_id)" ascii
+    $s5 = "conn->remote.bidi.max_client_streams <= max_streams" ascii
+    $s6 = "!nghttp3_pq_empty(&conn->qpack_blocked_streams)" ascii
+    $s7 = "ref->max_cnts_pe.index != NGHTTP3_PQ_BAD_INDEX" ascii
+    $s8 = "ref->min_cnts_pe.index != NGHTTP3_PQ_BAD_INDEX" ascii
+    $s9 = "max-age=31536000; includesubdomains; preload" ascii
+    $s10 = "datalen || flags & NGHTTP3_DATA_FLAG_EOF" ascii
+    $s11 = "!nghttp3_pq_empty(&encoder->min_cnts)" ascii
+    $s12 = "nghttp3_client_stream_bidi(stream_id)" ascii
+    $s13 = "pri->urgency < NGHTTP3_URGENCY_LEVELS" ascii
+    $s14 = "node->blk->n == NGHTTP3_KSL_MIN_NBLK" ascii
+    $s15 = "max-age=31536000; includesubdomains" ascii
+    $s16 = "nghttp3_ringbuf_len(&stream->refs)" ascii
+    $s17 = "nghttp3_arraylen(stable) > absidx" ascii
+    $s18 = "nghttp3_ksl_it_get(&it) == stream" ascii
+    $s19 = "nghttp3_ringbuf_len(&ctx->dtable)" ascii
+    $s20 = "NGHTTP3_ERR_QPACK_FATAL == nread" ascii
+    $s21 = "nread == NGHTTP3_ERR_QPACK_FATAL" ascii
+    $s22 = "(size_t)(p - ebuf->last) == len" ascii
+    $s23 = "(size_t)(p - pbuf->last) == len" ascii
     $n0 = "ctx->next_absidx - absidx - 1 < nghttp3_ringbuf_len(&ctx->dtable)" ascii
     $n1 = "nghttp3_buf_left(dbuf) >= nghttp3_buf_len(&decoder->dbuf) + len" ascii
     $n2 = "!conn->server || nghttp3_server_stream_uni(qdec_stream_id)" ascii
@@ -29779,7 +31969,7 @@ rule kb_ntfs_3g {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_ntfs_3g_bin2 {
+rule kb_ntfs_3g_bin3 {
   meta:
     extends = "ntfs_3g"
     generator = "tools/kb_yara_rules.py"
@@ -29835,10 +32025,10 @@ rule kb_numactl {
     $s9 = "missing node argument %s" ascii
     $s10 = "missing cpu argument %s" ascii
     $s11 = "Cpus_allowed:" ascii
-    $s12 = "Out of memory allocating bitmask" ascii
-    $s13 = "node argument %d is out of range" ascii
-    $s14 = "node argument %d out of range" ascii
-    $s15 = "Mems_allowed:" ascii
+    $s12 = "Mems_allowed:" ascii
+    $s13 = "Out of memory allocating bitmask" ascii
+    $s14 = "node argument %d is out of range" ascii
+    $s15 = "node argument %d out of range" ascii
     $n0 = "libnuma: Warning: " ascii
   condition:
     4 of ($s*) and any of ($n*)
@@ -29872,12 +32062,12 @@ rule kb_nut {
     $s20 = "Variable not supported by UPS" ascii
     $s21 = "Invalid value for variable" ascii
     $s22 = "Unknown instant command" ascii
-    $s23 = "Instant command failed" ascii
+    $s23 = "Connection failure: %s" ascii
   condition:
     12 of ($s*)
 }
 
-rule kb_nut_bin2 {
+rule kb_nut_bin3 {
   meta:
     extends = "nut"
     generator = "tools/kb_yara_rules.py"
@@ -29949,7 +32139,7 @@ rule kb_oath_toolkit {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_oath_toolkit_bin2 {
+rule kb_oath_toolkit_bin3 {
   meta:
     extends = "oath_toolkit"
     generator = "tools/kb_yara_rules.py"
@@ -30095,7 +32285,7 @@ rule kb_ola {
     12 of ($s*)
 }
 
-rule kb_ola_bin2 {
+rule kb_ola_bin3 {
   meta:
     extends = "ola"
     generator = "tools/kb_yara_rules.py"
@@ -30212,41 +32402,41 @@ rule kb_open_isns {
     extends = "open_isns"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "tag name \"%s\" not unique in this context (could be one of %s)" ascii
-    $s1 = "Unable to refresh key for principal %.*s - probably deleted" ascii
-    $s2 = "Accepting unknown peer spi=\"%.*s\" as anonymous peer" ascii
-    $s3 = "Policy-key attribute not supported in this context" ascii
-    $s4 = "Possible replay attack (bad timestamp) from spi=%s" ascii
-    $s5 = "No DSA parameter file - please edit configuration" ascii
-    $s6 = "Generating DSA parameters; this may take a while" ascii
-    $s7 = "No AuthKey specified; please edit configuration" ascii
-    $s8 = "Attributes for object type %s; using prefix %s" ascii
-    $s9 = "Cannot sign PDU: no sender identity for socket" ascii
-    $s10 = "Message has authblock; trying to authenticate" ascii
-    $s11 = "name of key file, or \"gen\" for key generation" ascii
-    $s12 = "Key generation not supported in this context" ascii
-    $s13 = "Cannot generate key - no DSA parameter file" ascii
-    $s14 = "Could not create control entity in database" ascii
-    $s15 = "Unable to create security peer for spi=%.*s" ascii
-    $s16 = "Cannot sign PDU: error creating signature" ascii
-    $s17 = "setsockopt(IPV6_V6ONLY, false) failed: %m" ascii
-    $s18 = "Cannot mix attributes of different types" ascii
-    $s19 = "portal=... not supported in this context" ascii
-    $s20 = "Bug: cannot find object type for tag %s" ascii
-    $s21 = "Error adding auth block to outgoing PDU" ascii
-    $s22 = "No value allowed for query attribute %s" ascii
-    $s23 = "buf_truncate failed - cosmic particles?" ascii
+    $s0 = "Refusing to create portal group linking objects from different entities" ascii
+    $s1 = "comma separated list, including of KRB5, SPKM1, SPKM2, SRP, CHAP, none" ascii
+    $s2 = "DDReg: requested symbolic name (%s) clashes with existing DD (id=%d)" ascii
+    $s3 = "Max ESI interval adjusted to %u sec to match registration period" ascii
+    $s4 = "tag name \"%s\" not unique in this context (could be one of %s)" ascii
+    $s5 = "Invalid container type \"%s\" for storage node: should be \"%s\"" ascii
+    $s6 = "DB: moving object %u (%s) to purgatory - %u references left" ascii
+    $s7 = "Oops, unauthenticated fragment in an authenticated message!" ascii
+    $s8 = "Unable to refresh key for principal %.*s - probably deleted" ascii
+    $s9 = "*** Missing value in configuration assignment for %s ***" ascii
+    $s10 = "Attempt to register %s DD member with unknown index %u" ascii
+    $s11 = "Cannot encode %s message - caller forgot to set source" ascii
+    $s12 = "DDReg: requested ID %d clashes with existing DD (%s)" ascii
+    $s13 = "Refusing to accept portal registration with ESI port" ascii
+    $s14 = "Unable to decode server response: %s (status 0x%04x)" ascii
+    $s15 = "<port>/tcp, <port>/udp, or <port> (defaults to TCP)" ascii
+    $s16 = "Accepting unknown peer spi=\"%.*s\" as anonymous peer" ascii
+    $s17 = "Client attempts to add %s object to a %s - tsk tsk." ascii
+    $s18 = "PID file exists; another daemon seems to be running" ascii
+    $s19 = "Problem converting DD object (index 0x%x). No DD_ID" ascii
+    $s20 = "Trying to replace %s (id %u) which has no container" ascii
+    $s21 = "Policy-key attribute not supported in this context" ascii
+    $s22 = "Possible replay attack (bad timestamp) from spi=%s" ascii
+    $s23 = "%s: object not fully specified, key attrs missing" ascii
     $n0 = "Warning: isns not in /etc/services, falling back to default 3205." ascii
-    $n1 = "isns_security_verify: auth context without verify handler." ascii
-    $n2 = "isns_security_sign: auth context without sign handler." ascii
-    $n3 = "isns_dsasig_sign: oops, seems to be a public key" ascii
-    $n4 = "isns_dsasig_sign: signature buffer too small" ascii
-    $n5 = "/run/isns.registry" ascii
+    $n1 = "isns_db_begin_transaction: running into pending transaction" ascii
+    $n2 = "isns_security_verify: auth context without verify handler." ascii
+    $n3 = "isns_security_sign: auth context without sign handler." ascii
+    $n4 = "isns_dsasig_sign: oops, seems to be a public key" ascii
+    $n5 = "isns_net_stream_reconnect: cannot create socket" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_open_isns_bin2 {
+rule kb_open_isns_bin3 {
   meta:
     extends = "open_isns"
     generator = "tools/kb_yara_rules.py"
@@ -30452,26 +32642,26 @@ rule kb_openblas {
     $s1 = "OMP_NUM_THREADS" ascii
     $s2 = " ** On entry to %6s parameter number %2d had an illegal value" ascii
     $s3 = "BLAS : Bad memory unallocation! : %4d  %p" ascii
-    $s4 = "Conjugate transpose" ascii
-    $s5 = "Core not found: %s" ascii
-    $s6 = "NO TRANSPOSE" ascii
-    $s7 = "No Transpose" ascii
-    $s8 = "No transpose" ascii
-    $s9 = "Safe minimum" ascii
-    $s10 = "CHESV_ROOK " ascii
-    $s11 = "CHETRF_ROOK" ascii
-    $s12 = "CSYSV_ROOK " ascii
-    $s13 = "CSYTRF_ROOK" ascii
-    $s14 = "DSYSV_ROOK " ascii
-    $s15 = "DSYTRF_ROOK" ascii
-    $s16 = "SSYSV_ROOK " ascii
-    $s17 = "SSYTRF_ROOK" ascii
-    $s18 = "ZHESV_ROOK " ascii
-    $s19 = "ZHETRF_ROOK" ascii
-    $s20 = "ZSYSV_ROOK " ascii
-    $s21 = "ZSYTRF_ROOK" ascii
-    $s22 = "BLAS : Program is Terminated. Because you tried to allocate too many memory regions." ascii
-    $s23 = "Memory alloc failed in zimatcopy" ascii
+    $s4 = "Core not found: %s" ascii
+    $s5 = "CHESV_ROOK " ascii
+    $s6 = "CHETRF_ROOK" ascii
+    $s7 = "CSYSV_ROOK " ascii
+    $s8 = "CSYTRF_ROOK" ascii
+    $s9 = "DSYSV_ROOK " ascii
+    $s10 = "DSYTRF_ROOK" ascii
+    $s11 = "SSYSV_ROOK " ascii
+    $s12 = "SSYTRF_ROOK" ascii
+    $s13 = "ZHESV_ROOK " ascii
+    $s14 = "ZHETRF_ROOK" ascii
+    $s15 = "ZSYSV_ROOK " ascii
+    $s16 = "ZSYTRF_ROOK" ascii
+    $s17 = "BLAS : Program is Terminated. Because you tried to allocate too many memory regions." ascii
+    $s18 = "Memory alloc failed in zimatcopy" ascii
+    $s19 = "stack_check == 0x7fc01234" ascii
+    $s20 = "OPENBLAS_BLOCK_FACTOR" ascii
+    $s21 = "OPENBLAS_VERBOSE" ascii
+    $s22 = "CHESV_AA_2STAGE" ascii
+    $s23 = "CSYSV_AA_2STAGE" ascii
     $n0 = "OPENBLAS_NUM_THREADS" ascii
     $n1 = "OpenBLAS : Architecture Initialization failed. No initialization function found." ascii
     $n2 = "OpenBLAS Warning ... cannot install fork handler. You may meet hang after fork." ascii
@@ -30480,7 +32670,7 @@ rule kb_openblas {
     $n5 = "OPENBLAS_THREAD_TIMEOUT" ascii
     $v0 = "OpenBLAS " ascii
   condition:
-    5 of ($s*) and any of ($n*) and #v0 >= 0
+    6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
 rule kb_opencv {
@@ -30529,6 +32719,7 @@ rule kb_opendbx {
     $s5 = "Setting option failed" ascii
     $s6 = "Option is read only" ascii
     $s7 = "Invalid capability" ascii
+    $s8 = "Invalid option" ascii
     $n0 = "/usr/lib/opendbx" ascii
   condition:
     3 of ($s*) and any of ($n*)
@@ -30568,7 +32759,7 @@ rule kb_opendkim {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_opendkim_bin2 {
+rule kb_opendkim_bin3 {
   meta:
     extends = "opendkim"
     generator = "tools/kb_yara_rules.py"
@@ -30634,8 +32825,8 @@ rule kb_opendmarc {
     $s19 = "Success. No Errors" ascii
     $s20 = "Allocate memory :" ascii
     $s21 = "DKIM_ALIGNMENT=" ascii
-    $s22 = "NETDB_INTERNAL" ascii
-    $s23 = "SPF_ALIGNMENT=" ascii
+    $s22 = "HOST_NOT_FOUND" ascii
+    $s23 = "NETDB_INTERNAL" ascii
   condition:
     12 of ($s*)
 }
@@ -30679,7 +32870,7 @@ rule kb_openexr {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_openexr_bin2 {
+rule kb_openexr_bin3 {
   meta:
     extends = "openexr"
     generator = "tools/kb_yara_rules.py"
@@ -30795,32 +32986,32 @@ rule kb_openjpeg {
     extends = "openjpeg"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "A BPCC header box is available although BPC given by the IHDR box (%d) indicate components bit depth is constant" ascii
-    $s1 = "Error with SIZ marker: number of component is not compatible with the remaining number of parameters ( %d vs %d)" ascii
-    $s2 = "Psot value of the current tile-part is equal to zero, we assuming it is the last tile-part of the codestream." ascii
-    $s3 = "A conforming JP2 reader shall ignore all Colour Specification boxes after the first, so we ignore this one." ascii
-    $s4 = "In SOT marker, TPSot (%d) is not valid regards to the current number of tile-part (header) (%d), giving up" ascii
-    $s5 = "COLR BOX meth value is not a regular value (%d), so we will ignore the entire Colour Specification box. " ascii
-    $s6 = "Error reading PPT marker: packet header have been previously found in the main header (PPM marker)." ascii
-    $s7 = "Bottom position of the decoded area (region_y1=%d) is outside the image area (YOsiz=%d)." ascii
-    $s8 = "JP2 IHDR box: compression type indicate that the file is not a conforming JP2 file (%d) " ascii
-    $s9 = "Bottom position of the decoded area (region_y1=%d) is outside the image area (Ysiz=%d)." ascii
-    $s10 = "Right position of the decoded area (region_x1=%d) is outside the image area (XOsiz=%d)." ascii
-    $s11 = "Left position of the decoded area (region_x0=%d) is outside the image area (XOsiz=%d)." ascii
-    $s12 = "Right position of the decoded area (region_x1=%d) is outside the image area (Xsiz=%d)." ascii
-    $s13 = "Left position of the decoded area (region_x0=%d) is outside the image area (Xsiz=%d)." ascii
-    $s14 = "Up position of the decoded area (region_y0=%d) is outside the image area (YOsiz=%d)." ascii
-    $s15 = "Up position of the decoded area (region_y0=%d) is outside the image area (Ysiz=%d)." ascii
-    $s16 = "Invalid number of tiles : %u x %u (maximum fixed by jpeg2000 norm is 65535 tiles)" ascii
-    $s17 = "Codec provided to the opj_setup_decoder function is not a decompressor handler." ascii
-    $s18 = "Codec provided to the opj_read_header function is not a decompressor handler." ascii
-    $s19 = "-> Specified rate exceeds this limit. Rate will be forced to 1041666 bytes." ascii
-    $s20 = "-> Specified rate exceeds this limit. Rate will be forced to 1302083 bytes." ascii
-    $s21 = "Resolution factor is greater than the maximum resolution in the component." ascii
-    $s22 = "3 components-> Number of components of input image (%d) is not compliant" ascii
-    $s23 = "Number of components (%d) is inconsistent with a MCT. Skip the MCT step." ascii
-    $n0 = "Invalid value for numresolutions : %d, max value is set in openjpeg.h at %d" ascii
-    $n1 = "See openjpeg.h documentation for more details" ascii
+    $s0 = "Codec provided to the opj_setup_decoder function is not a decompressor handler." ascii
+    $s1 = "-> Specified rate exceeds this limit. Rate will be forced to 1041666 bytes." ascii
+    $s2 = "-> Specified rate exceeds this limit. Rate will be forced to 1302083 bytes." ascii
+    $s3 = "3 components-> Number of components of input image (%d) is not compliant" ascii
+    $s4 = "l_height == 0 || l_width + l_stride <= l_tile_comp->data_size / l_height" ascii
+    $s5 = "1 single quality layer-> Number of layers forced to 1 (rather than %d)" ascii
+    $s6 = "Number of resolutions is too high in comparison to the size of tiles" ascii
+    $s7 = "Invalid number of components specified while setting up JP2 encoder" ascii
+    $s8 = "p_stream->m_user_data_length >= (OPJ_UINT64)p_stream->m_byte_offset" ascii
+    $s9 = "-> Number of decomposition levels forced to 1 (rather than %d)" ascii
+    $s10 = "-> Number of decomposition levels forced to 5 (rather than %d)" ascii
+    $s11 = "-> Number of decomposition levels forced to 6 (rather than %d)" ascii
+    $s12 = "JPEG 2000 Scalable Digital Cinema profiles not yet supported" ascii
+    $s13 = "Error while opj_j2k_post_write_tile with tile index = %d" ascii
+    $s14 = "p_j2k->m_specific_param.m_decoder.m_tile_ind_to_dec >= 0" ascii
+    $s15 = "Error while opj_j2k_pre_write_tile with tile index = %d" ascii
+    $s16 = "JPEG 2000 Profile-3 and 4 (2k/4k dc profile) requires:" ascii
+    $s17 = "JPEG 2000 Long Term Storage profile not yet supported" ascii
+    $s18 = "p_j2k->m_specific_param.m_encoder.m_encoded_tile_data" ascii
+    $s19 = "As no rate has been given, this limit will be used." ascii
+    $s20 = "p_nb_bytes > 0 && p_nb_bytes <= sizeof(OPJ_UINT32)" ascii
+    $s21 = "Deprecated fields cp_cinema or cp_rsiz are used" ascii
+    $s22 = "The desired maximum codestream size has limited" ascii
+    $s23 = "-> Rate of the last layer (%3.1f) will be used" ascii
+    $n0 = "See openjpeg.h documentation for more details" ascii
+    $n1 = "Invalid value for numresolutions : %d, max value is set in openjpeg.h at %d" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -30864,7 +33055,7 @@ rule kb_openldap {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_openldap_bin2 {
+rule kb_openldap_bin3 {
   meta:
     extends = "openldap"
     generator = "tools/kb_yara_rules.py"
@@ -30899,6 +33090,48 @@ rule kb_openldap_bin2 {
     $n3 = "backsql_db_open(): entry deletion SQL statement not specified (use \"delentry_stmt\" directive in slapd.conf)" ascii
     $n4 = "backsql_db_open(): entry deletion SQL statement not specified (use \"renentry_stmt\" directive in slapd.conf)" ascii
     $n5 = "backsql_db_open(): objectclass mapping SQL statement not specified (use \"oc_query\" directive in slapd.conf)" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_openmpi {
+  meta:
+    name = "openmpi"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:openmpi"
+  strings:
+    $s0 = "Maximum size (in bytes) of a single \"phase 2\" fragment of a long message when using the pipeline protocol (must be >= 1)" ascii
+    $s1 = "Pass global MCA parameters that are applicable to all contexts (arg0 is the parameter name; arg1 is the parameter value)" ascii
+    $s2 = "Yield the processor when waiting for MPI communication (for MPI processes, will default to 1 when oversubscribing nodes)" ascii
+    $s3 = "Switch used to decide if we use static (compiled/if statements) or dynamic (built at runtime) decision function rules" ascii
+    $s4 = "%s: the reduction operation %s is not defined for non-intrinsic datatypes (attempted with datatype named \"%s\")" ascii
+    $s5 = "Default selection set of components for the %s framework (<none> means use all components that can be found)" ascii
+    $s6 = "Whether to use \"sparse\" storage formats for MPI groups (only relevant if mpi_have_sparse_group_storage is 1)" ascii
+    $s7 = "Whether to use Nagle's algorithm or not (using Nagle's algorithm may increase short message latency)" ascii
+    $s8 = "Maximum number of outstanding send or recv requests.  Only has meaning for synchronized algorithms." ascii
+    $s9 = "If nonzero, issue a warning if program forks under conditions that could cause system errors" ascii
+    $s10 = "Filename of configuration file that contains the dynamic (@runtime) decision function rules" ascii
+    $s11 = "How often to progress TCP communications (0 = never, otherwise specified in microseconds)" ascii
+    $s12 = "Maximum outstanding requests must be positive number or 0.  Initializing to 0 (no limit)." ascii
+    $s13 = "Minimum number of processes in a communicator before using the logarithmic algorithms" ascii
+    $s14 = "mca:base:select:(%5s) Skipping component [%s]. It does not implement a query function" ascii
+    $s15 = "Could not read a communicator's group from the process (probably a store corruption)" ascii
+    $s16 = "This parameter is used to turn on warning messages when certain NICs are not used" ascii
+    $s17 = "opal_ifinit: ioctl(SIOCGIFCONF)                             failed with errno=%d" ascii
+    $s18 = "WARNING: could not parse mpi_show_mca_params request - defaulting to show \"all\"" ascii
+    $s19 = "mca:base:select:(%5s) Skipping component [%s]. Query failed to return a module" ascii
+    $s20 = "Maximum number of outstanding send requests on leaf nodes. 0 means no limit." ascii
+    $s21 = "[WARNING: %d lines lost because the Open MPI process session directory did" ascii
+    $s22 = "mca_btl_tcp_create_listen: unable to unset the SO_REUSEADDR option (%s:%d)" ascii
+    $s23 = "%s: the reduction operation %s is not defined for non-intrinsic datatypes" ascii
+    $n0 = "${includedir}/openmpi" ascii
+    $n1 = "${datadir}/openmpi" ascii
+    $n2 = "/etc/openmpi" ascii
+    $n3 = "${prefix}/lib/x86_64-linux-gnu/openmpi/include" ascii
+    $n4 = "${prefix}/lib/x86_64-linux-gnu/openmpi/lib" ascii
+    $n5 = "Debian OpenMPI" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -30947,12 +33180,13 @@ rule kb_openrc {
     extends = "openrc"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "EERROR_QUIET" ascii
-    $s1 = "rxvt-cygwin-native" ascii
-    $s2 = "rxvt-cygwin" ascii
-    $s3 = "screen-bce" ascii
-    $s4 = "screen.linux" ascii
-    $s5 = "xterm-debian" ascii
+    $s0 = "rxvt-cygwin-native" ascii
+    $s1 = "EERROR_QUIET" ascii
+    $s2 = "screen.linux" ascii
+    $s3 = "xterm-debian" ascii
+    $s4 = "rxvt-cygwin" ascii
+    $s5 = "screen-bce" ascii
+    $s6 = "rxvt-unicode" ascii
     $n0 = "EINFO_LASTCMD" ascii
     $n1 = "EINFO_VERBOSE" ascii
     $n2 = "EINFO_INDENT" ascii
@@ -31233,7 +33467,7 @@ rule kb_openssl {
     12 of ($s*)
 }
 
-rule kb_openssl_bin2 {
+rule kb_openssl_bin3 {
   meta:
     extends = "openssl"
     generator = "tools/kb_yara_rules.py"
@@ -31491,6 +33725,45 @@ rule kb_orc {
     12 of ($s*) and #v0 >= 0
 }
 
+rule kb_osip2 {
+  meta:
+    extends = "osip2"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "The \"s\" parameter is mandatory, but this packet does not contain any! - anyway, we don't mind about it." ascii
+    $s1 = "The rfc2327 says there should be at least an email or a phone header!- anyway, we don't mind about it." ascii
+    $s2 = "Remote UA is not compliant: missing a branch parameter in  Via header!" ascii
+    $s3 = "You created a transaction without any branch! THIS IS NOT ALLOWED" ascii
+    $s4 = "Using this method is discouraged. See source code explanations!" ascii
+    $s5 = "Remote UA is not compliant: missing a tag in To feilds!" ascii
+    $s6 = "Remote UA is not compliant: missing a tag in To fields!" ascii
+    $s7 = "core module: Discard invalid message with method!=cseq!" ascii
+    $s8 = "Remote UA is not compliant: missing a tag in response!" ascii
+    $s9 = "Remote UA is not compliant: missing a Via header!" ascii
+    $s10 = "ERROR method has no value or status code is 0!" ascii
+    $s11 = "transaction already removed from list %i!" ascii
+    $s12 = "1 Pending event already in transaction !" ascii
+    $s13 = "Could not parse start line of message." ascii
+    $s14 = "SIP message does not end with CRLFCRLF" ascii
+    $s15 = "Error while creating a new thread" ascii
+    $s16 = "missing a contact in response!" ascii
+    $s17 = "sipevent tr->transactionid: %i" ascii
+    $s18 = "Could not set unknown header" ascii
+    $s19 = "error in msg_headers_parse()" ascii
+    $s20 = "missing a contact in invite!" ascii
+    $s21 = "sipevent evt: method called!" ascii
+    $s22 = "Could not establish dialog!" ascii
+    $s23 = "proxy-authentication-info" ascii
+    $n0 = "Message that contains LWS must be processed with osip_util_replace_all_lws(char *tmp) before being parsed." ascii
+    $n1 = "Message was not receieved enterely. length=%i osip_body_len=%i" ascii
+    $n2 = "error in msg_osip_body_parse()" ascii
+    $n3 = "osip_message_to_str.c" ascii
+    $n4 = "osip_message_parse.c" ascii
+    $n5 = "osip_transaction.c" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_ossp_uuid {
   meta:
     extends = "ossp_uuid"
@@ -31523,7 +33796,7 @@ rule kb_ossp_uuid {
     10 of ($s*) and #v0 >= 0
 }
 
-rule kb_ossp_uuid_bin2 {
+rule kb_ossp_uuid_bin3 {
   meta:
     extends = "ossp_uuid"
     generator = "tools/kb_yara_rules.py"
@@ -31635,7 +33908,7 @@ rule kb_owfs {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_owfs_bin2 {
+rule kb_owfs_bin3 {
   meta:
     extends = "owfs"
     generator = "tools/kb_yara_rules.py"
@@ -31844,30 +34117,30 @@ rule kb_pam {
     extends = "linux_pam"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "Cannot make/remove an entry for the specified session" ascii
-    $s1 = "internal error: module library type not known: %s;%d" ascii
-    $s2 = "The return value should be ignored by PAM dispatch" ascii
-    $s3 = "_pam_init_handlers: could not open /etc/pam.conf" ascii
-    $s4 = "programming error, invalid binary prompt pointer" ascii
-    $s5 = "Authentication information cannot be recovered" ascii
-    $s6 = "pam_start: _pam_strdup failed for service name" ascii
-    $s7 = "pam_get_item: nowhere to place requested item" ascii
-    $s8 = "_pam_init_handlers: no memory loading module" ascii
-    $s9 = "pam_get_user: resumed with different prompt" ascii
-    $s10 = "pam_set_item: attempt to set conv() to NULL" ascii
-    $s11 = "pam_start: failed to initialize environment" ascii
-    $s12 = "pam_get_user: failed to resume with prompt" ascii
-    $s13 = "libpamc: internal error transcribing tree" ascii
-    $s14 = "pam_putenv: delete non-existent entry; %s" ascii
-    $s15 = "pam_start: invalid argument: pamh == NULL" ascii
-    $s16 = "_pam_init_handlers: no default config %s" ascii
-    $s17 = "pam_get_user: nowhere to record username" ascii
-    $s18 = "pam_set_data: cannot allocate data entry" ascii
-    $s19 = "pam_set_item: malloc failed for pam_conv" ascii
-    $s20 = "pam_start: failed to initialize handlers" ascii
-    $s21 = "pam_getenvlist: environment corruption" ascii
-    $s22 = "pam_start: _pam_strdup failed for user" ascii
-    $s23 = "pam_get_user: no conv element in pamh" ascii
+    $s0 = "Authentication service cannot retrieve user credentials" ascii
+    $s1 = "Insufficient credentials to access authentication data" ascii
+    $s2 = "User not known to the underlying authentication module" ascii
+    $s3 = "Cannot make/remove an entry for the specified session" ascii
+    $s4 = "internal error: module library type not known: %s;%d" ascii
+    $s5 = "The return value should be ignored by PAM dispatch" ascii
+    $s6 = "_pam_init_handlers: could not open /etc/pam.conf" ascii
+    $s7 = "programming error, invalid binary prompt pointer" ascii
+    $s8 = "Authentication information cannot be recovered" ascii
+    $s9 = "pam_start: _pam_strdup failed for service name" ascii
+    $s10 = "pam_get_item: nowhere to place requested item" ascii
+    $s11 = "Failed preliminary check by password service" ascii
+    $s12 = "_pam_init_handlers: no memory loading module" ascii
+    $s13 = "pam_get_user: resumed with different prompt" ascii
+    $s14 = "pam_set_item: attempt to set conv() to NULL" ascii
+    $s15 = "pam_start: failed to initialize environment" ascii
+    $s16 = "pam_get_user: failed to resume with prompt" ascii
+    $s17 = "libpamc: internal error transcribing tree" ascii
+    $s18 = "pam_putenv: delete non-existent entry; %s" ascii
+    $s19 = "pam_start: invalid argument: pamh == NULL" ascii
+    $s20 = "_pam_init_handlers: no default config %s" ascii
+    $s21 = "pam_get_user: nowhere to record username" ascii
+    $s22 = "pam_set_data: cannot allocate data entry" ascii
+    $s23 = "pam_set_item: malloc failed for pam_conv" ascii
   condition:
     12 of ($s*)
 }
@@ -31991,7 +34264,7 @@ rule kb_parted {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_parted_bin2 {
+rule kb_parted_bin3 {
   meta:
     extends = "parted"
     generator = "tools/kb_yara_rules.py"
@@ -32044,8 +34317,8 @@ rule kb_passwdqc {
     $s4 = "is the same as the old one" ascii
     $s5 = "Error parsing parameter \"" ascii
     $s6 = "is based on the old one" ascii
-    $s7 = "Error loading" ascii
-    $s8 = "Error opening" ascii
+    $s7 = "Error reading" ascii
+    $s8 = "check failed" ascii
     $s9 = "passphrase=" ascii
     $s10 = "Error stat" ascii
     $s11 = "1qaz2wsx3edc4rfv5tgb6yhn7ujm8ik,9ol.0p;/-['=]\\" ascii
@@ -32158,7 +34431,7 @@ rule kb_pciutils {
     12 of ($s*)
 }
 
-rule kb_pciutils_bin2 {
+rule kb_pciutils_bin3 {
   meta:
     extends = "pciutils"
     generator = "tools/kb_yara_rules.py"
@@ -32232,9 +34505,9 @@ rule kb_pcre {
     extends = "pcre"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "parentheses nested too deeply" ascii
-    $s1 = "spare error" ascii
-    $s2 = "support for \\P, \\p, and \\X has not been compiled" ascii
+    $s0 = "spare error" ascii
+    $s1 = "support for \\P, \\p, and \\X has not been compiled" ascii
+    $s2 = "argument is not a compiled regular expression" ascii
     $s3 = "(1 + n) * 3 <= vecsize" ascii
     $s4 = "matchend >= matchstart" ascii
     $s5 = "matchstart >= start" ascii
@@ -32250,11 +34523,11 @@ rule kb_pcre {
     $s15 = "int pcrecpp::RE::GlobalReplace(const pcrecpp::StringPiece&, std::string*) const" ascii
     $s16 = "bool pcrecpp::RE::Replace(const pcrecpp::StringPiece&, std::string*) const" ascii
     $s17 = "Error text not found (please report)" ascii
-    $s18 = "argument is not a compiled regular expression" ascii
-    $s19 = "\\C not allowed in lookbehind assertion" ascii
-    $s20 = "recursive call could loop indefinitely" ascii
-    $s21 = "unknown or incorrect option bit(s) set" ascii
-    $s22 = "collation error - not relevant" ascii
+    $s18 = "\\C not allowed in lookbehind assertion" ascii
+    $s19 = "recursive call could loop indefinitely" ascii
+    $s20 = "unknown or incorrect option bit(s) set" ascii
+    $s21 = "collation error - not relevant" ascii
+    $s22 = "parentheses nested too deeply" ascii
     $s23 = "invalid repeat counts in {}" ascii
     $n0 = "pcre_retval == 0" ascii
     $n1 = "this version of PCRE is not compiled with PCRE_UTF8 support" ascii
@@ -32303,7 +34576,7 @@ rule kb_pcre2 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_pcre2_bin2 {
+rule kb_pcre2_bin3 {
   meta:
     extends = "pcre2"
     generator = "tools/kb_yara_rules.py"
@@ -32342,7 +34615,7 @@ rule kb_pcre2_bin2 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_pcre_bin2 {
+rule kb_pcre_bin3 {
   meta:
     extends = "pcre"
     generator = "tools/kb_yara_rules.py"
@@ -32428,27 +34701,27 @@ rule kb_pcsc_lite {
     $s0 = "Unknown reader specified." ascii
     $s1 = "Invalid parameter given." ascii
     $s2 = "Card protocol mismatch." ascii
-    $s3 = "Cannot dispose handle." ascii
-    $s4 = "Card is not supported." ascii
-    $s5 = "Reader already exists." ascii
-    $s6 = "Reader is unavailable." ascii
-    $s7 = "Reader is unsupported." ascii
-    $s8 = "Card is unresponsive." ascii
-    $s9 = "Invalid target given." ascii
-    $s10 = "PCI struct too small." ascii
-    $s11 = "Card is unsupported." ascii
-    $s12 = "Insufficient buffer." ascii
-    $s13 = "Invalid value given." ascii
-    $s14 = "RPC transport error." ascii
-    $s15 = "Service was stopped." ascii
-    $s16 = "Subsystem not ready." ascii
-    $s17 = "Transaction failed." ascii
-    $s18 = "Card is unpowered." ascii
-    $s19 = "Command cancelled." ascii
-    $s20 = "Sharing violation." ascii
-    $s21 = "Card was removed." ascii
-    $s22 = "System cancelled." ascii
-    $s23 = "Command timeout." ascii
+    $s3 = "No smart card inserted." ascii
+    $s4 = "Cannot dispose handle." ascii
+    $s5 = "Card is not supported." ascii
+    $s6 = "Feature not supported." ascii
+    $s7 = "Reader already exists." ascii
+    $s8 = "Reader is unavailable." ascii
+    $s9 = "Reader is unsupported." ascii
+    $s10 = "Service not available." ascii
+    $s11 = "Card is unresponsive." ascii
+    $s12 = "Invalid target given." ascii
+    $s13 = "PCI struct too small." ascii
+    $s14 = "Card is unsupported." ascii
+    $s15 = "Insufficient buffer." ascii
+    $s16 = "Invalid value given." ascii
+    $s17 = "RPC transport error." ascii
+    $s18 = "Service was stopped." ascii
+    $s19 = "Subsystem not ready." ascii
+    $s20 = "Command successful." ascii
+    $s21 = "Transaction failed." ascii
+    $s22 = "Card is unpowered." ascii
+    $s23 = "Command cancelled." ascii
     $n0 = "%s:%d:%s() Your pcscd is too old and does not support CMD_VERSION" ascii
     $n1 = "PCSCLITE_DEBUG" ascii
     $n2 = "PCSCLITE_NO_BLOCKING" ascii
@@ -32457,7 +34730,7 @@ rule kb_pcsc_lite {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_pcsc_lite_bin2 {
+rule kb_pcsc_lite_bin3 {
   meta:
     extends = "pcsc_lite"
     generator = "tools/kb_yara_rules.py"
@@ -32487,11 +34760,10 @@ rule kb_pcsc_lite_bin2 {
     $s21 = "display error level debug messages (default level)" ascii
     $s22 = "maximum number of threads (default %d)" ascii
     $s23 = "send logs to stdout instead of syslog" ascii
-    $n0 = "/usr/lib/pcsc/drivers" ascii
-    $n1 = "pcscd will quit after %d seconds of inactivity" ascii
-    $n2 = "/var/run/pcscd/pcscd.comm" ascii
-    $n3 = "/var/run/pcscd/pcscd.pid" ascii
-    $n4 = "/var/run/pcscd" ascii
+    $n0 = "pcscd will quit after %d seconds of inactivity" ascii
+    $n1 = "/var/run/pcscd/pcscd.comm" ascii
+    $n2 = "/var/run/pcscd/pcscd.pid" ascii
+    $n3 = "/var/run/pcscd" ascii
     $v0 = "%s:%d:%s() pcsc-lite " ascii
   condition:
     6 of ($s*) and any of ($n*) and #v0 >= 0
@@ -32703,24 +34975,24 @@ rule kb_phodav {
     $s3 = "<head><title>Index of %s</title></head>" ascii
     $s4 = "strlen (token) == sizeof (lock->token)" ascii
     $s5 = "Could not parse request, NS errors" ascii
-    $s6 = "props != NULL || status > 0" ascii
-    $s7 = "<body><h1>Index of %s</h1>" ascii
-    $s8 = "Filesystem info error: %s" ascii
-    $s9 = "accept_token (state, \"(\")" ascii
-    $s10 = "Could not parse request" ascii
-    $s11 = "next_token (state, \"(\")" ascii
-    $s12 = "path must begin with /" ascii
-    $s13 = "ignored del error: %s" ascii
-    $s14 = "check_etag error: %s" ascii
-    $s15 = "standard::*,etag::*" ascii
-    $s16 = "Unexpected request" ascii
-    $s17 = "Invalid depth: %s" ascii
-    $s18 = "Read-only access" ascii
-    $s19 = "refresh token %s" ascii
-    $s20 = "PUT finished %p" ascii
-    $s21 = "X-Litmus-Second" ascii
-    $s22 = "Empty request" ascii
-    $s23 = "PUT got chunk" ascii
+    $s6 = "http://apache.org/dav/props/" ascii
+    $s7 = "props != NULL || status > 0" ascii
+    $s8 = "<body><h1>Index of %s</h1>" ascii
+    $s9 = "Filesystem info error: %s" ascii
+    $s10 = "accept_token (state, \"(\")" ascii
+    $s11 = "Could not parse request" ascii
+    $s12 = "next_token (state, \"(\")" ascii
+    $s13 = "path must begin with /" ascii
+    $s14 = "ignored del error: %s" ascii
+    $s15 = "check_etag error: %s" ascii
+    $s16 = "standard::*,etag::*" ascii
+    $s17 = "Unexpected request" ascii
+    $s18 = "Invalid depth: %s" ascii
+    $s19 = "Read-only access" ascii
+    $s20 = "refresh token %s" ascii
+    $s21 = "PUT finished %p" ascii
+    $s22 = "X-Litmus-Second" ascii
+    $s23 = "Empty request" ascii
     $n0 = "PHODAV_IS_SERVER (self)" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -32845,7 +35117,7 @@ rule kb_pidgin_otr {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_pidgin_bin2 {
+rule kb_pidgin_bin3 {
   meta:
     extends = "pidgin"
     generator = "tools/kb_yara_rules.py"
@@ -32994,7 +35266,7 @@ rule kb_pipewire {
     $s20 = "port.physical" ascii
     $s21 = "port.terminal" ascii
     $s22 = "factory.name" ascii
-    $s23 = "This is not a problem but for best performance, consider increasing RLIMIT_MEMLOCK" ascii
+    $s23 = "media.name" ascii
     $n0 = "\"%s\": is not a pipewire module" ascii
     $n1 = "PIPEWIRE_MODULE_DIR set to: %s" ascii
     $n2 = "PipeWire:Interface:Registry" ascii
@@ -33082,30 +35354,30 @@ rule kb_pkgconf {
     extends = "pkgconf"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "/usr/share/pkgconfig/personality.d:/etc/pkgconfig/personality.d" ascii
-    $s1 = "keeping both dependencies (harmless)" ascii
-    $s2 = "Requires.internal" ascii
-    $s3 = "C_INCLUDE_PATH" ascii
-    $s4 = "%s:%zu: warning: trailing whitespace encountered while parsing value section" ascii
-    $s5 = "parsed fragment string is inconsistent: argc = %d while argv[%d] == NULL" ascii
-    $s6 = "%s:%zu: warning: whitespace encountered while parsing key section" ascii
-    $s7 = "It may be possible to ignore this conflict and continue, try the" ascii
-    $s8 = "WTF: client %p refers to package %p owned by other client %p" ascii
-    $s9 = "WTF: client %p unrefs package %p owned by other client %p" ascii
-    $s10 = "virtual package defining pkg-config API version supported" ascii
-    $s11 = "Package %s was not found in the pkg-config search path." ascii
-    $s12 = "Perhaps you should add the directory containing `%s.pc'" ascii
-    $s13 = "PKG_CONFIG_IGNORE_CONFLICTS environment variable." ascii
-    $s14 = "%s: warning: file does not declare a `%s' field" ascii
-    $s15 = "created special fragment {'%s'} in list @%p" ascii
-    $s16 = "to the PKG_CONFIG_PATH environment variable" ascii
-    $s17 = "Package '%s', required by '%s', not found" ascii
-    $s18 = "unable to parse fragment string [%s]" ascii
-    $s19 = "%s: warning: skipping invalid file" ascii
-    $s20 = "installing default error handler" ascii
-    $s21 = "installing default trace handler" ascii
-    $s22 = "installing default warn handler" ascii
-    $s23 = "trying to verify dependency: %s" ascii
+    $s0 = "%s:%zu: warning: trailing whitespace encountered while parsing value section" ascii
+    $s1 = "parsed fragment string is inconsistent: argc = %d while argv[%d] == NULL" ascii
+    $s2 = "%s:%zu: warning: whitespace encountered while parsing key section" ascii
+    $s3 = "It may be possible to ignore this conflict and continue, try the" ascii
+    $s4 = "/usr/share/pkgconfig/personality.d:/etc/pkgconfig/personality.d" ascii
+    $s5 = "WTF: client %p refers to package %p owned by other client %p" ascii
+    $s6 = "WTF: client %p unrefs package %p owned by other client %p" ascii
+    $s7 = "virtual package defining pkg-config API version supported" ascii
+    $s8 = "Package %s was not found in the pkg-config search path." ascii
+    $s9 = "Perhaps you should add the directory containing `%s.pc'" ascii
+    $s10 = "PKG_CONFIG_IGNORE_CONFLICTS environment variable." ascii
+    $s11 = "%s: warning: file does not declare a `%s' field" ascii
+    $s12 = "created special fragment {'%s'} in list @%p" ascii
+    $s13 = "to the PKG_CONFIG_PATH environment variable" ascii
+    $s14 = "Package '%s', required by '%s', not found" ascii
+    $s15 = "keeping both dependencies (harmless)" ascii
+    $s16 = "unable to parse fragment string [%s]" ascii
+    $s17 = "%s: warning: skipping invalid file" ascii
+    $s18 = "installing default error handler" ascii
+    $s19 = "installing default trace handler" ascii
+    $s20 = "installing default warn handler" ascii
+    $s21 = "trying to verify dependency: %s" ascii
+    $s22 = "PKG_CONFIG_SYSTEM_INCLUDE_PATH" ascii
+    $s23 = "PKG_CONFIG_SYSTEM_LIBRARY_PATH" ascii
     $n0 = "virtual package defining pkgconf API version supported" ascii
     $n1 = "libpkgconf/dependency.c" ascii
     $n2 = "libpkgconf/fragment.c" ascii
@@ -33214,32 +35486,32 @@ rule kb_policykit_1 {
     $s1 = "Attempting to re-register as an authentication agent." ascii
     $s2 = "We are no longer a registered authentication agent." ascii
     $s3 = "Failed to register as an authentication agent: %s" ascii
-    $s4 = "We are now a registered authentication agent." ascii
-    $s5 = "Error unregistering authentication agent: %s" ascii
-    $s6 = "Error reading line from helper: %s" ascii
-    $s7 = "Unknown line '%s' from helper" ascii
-    $s8 = "Unsupported identity type" ascii
-    $s9 = "Cannot spawn helper: %s" ascii
-    $s10 = "No user with uid %d" ascii
-    $s11 = "Cannot determine pathname for current controlling terminal for the process: %s" ascii
-    $s12 = "Error opening current controlling terminal for the process (`%s'): %s" ascii
-    $s13 = "Got unexpected EOF while reading from controlling terminal." ascii
-    $s14 = "Multiple identities can be used for authentication:" ascii
-    $s15 = "details == NULL || POLKIT_IS_DETAILS (details)" ascii
-    $s16 = "Choose identity to authenticate as (1-%d): " ascii
-    $s17 = "POLKIT_AGENT_REGISTER_FLAGS_NONE" ascii
-    $s18 = "g_list_length (identities) >= 1" ascii
-    $s19 = "Error extracting identity %d: " ascii
-    $s20 = "POLKIT_IS_IDENTITY (identity)" ascii
-    $s21 = "Authentication was canceled." ascii
-    $s22 = "Error calling getpwuid_r: %s" ascii
-    $s23 = "POLKIT_IS_SUBJECT (subject)" ascii
-    $n0 = "PolicyKit daemon disconnected from the bus." ascii
-    $n1 = "PolicyKit daemon reconnected to bus." ascii
-    $n2 = "g_simple_async_result_get_source_tag (G_SIMPLE_ASYNC_RESULT (res)) == polkit_agent_text_listener_initiate_authentication" ascii
-    $n3 = "POLKIT_AGENT_REGISTER_FLAGS_RUN_IN_THREAD" ascii
-    $n4 = "POLKIT_AGENT_IS_LISTENER (listener)" ascii
-    $n5 = "POLKIT_AGENT_IS_SESSION (session)" ascii
+    $s4 = "No pending authentication request for cookie '%s'" ascii
+    $s5 = "We are now a registered authentication agent." ascii
+    $s6 = "Error unregistering authentication agent: %s" ascii
+    $s7 = "Error reading line from helper: %s" ascii
+    $s8 = "Unknown line '%s' from helper" ascii
+    $s9 = "Unsupported identity type" ascii
+    $s10 = "Cannot spawn helper: %s" ascii
+    $s11 = "PAM_PROMPT_ECHO_OFF " ascii
+    $s12 = "No user with uid %d" ascii
+    $s13 = "PAM_PROMPT_ECHO_ON " ascii
+    $s14 = "PAM_ERROR_MSG " ascii
+    $s15 = "PAM_TEXT_INFO " ascii
+    $s16 = "show-error" ascii
+    $s17 = "Cannot determine pathname for current controlling terminal for the process: %s" ascii
+    $s18 = "Error opening current controlling terminal for the process (`%s'): %s" ascii
+    $s19 = "Got unexpected EOF while reading from controlling terminal." ascii
+    $s20 = "Multiple identities can be used for authentication:" ascii
+    $s21 = "An authentication session is already underway." ascii
+    $s22 = "details == NULL || POLKIT_IS_DETAILS (details)" ascii
+    $s23 = "Choose identity to authenticate as (1-%d): " ascii
+    $n0 = "/org/freedesktop/PolicyKit1/AuthenticationAgent" ascii
+    $n1 = "org.freedesktop.PolicyKit1.AuthenticationAgent" ascii
+    $n2 = "PolicyKit daemon disconnected from the bus." ascii
+    $n3 = "PolicyKit daemon reconnected to bus." ascii
+    $n4 = "g_simple_async_result_get_source_tag (G_SIMPLE_ASYNC_RESULT (res)) == polkit_agent_text_listener_initiate_authentication" ascii
+    $n5 = "POLKIT_AGENT_REGISTER_FLAGS_RUN_IN_THREAD" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -33280,7 +35552,7 @@ rule kb_polyml {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_poppler_bin2 {
+rule kb_poppler_bin3 {
   meta:
     extends = "poppler"
     generator = "tools/kb_yara_rules.py"
@@ -33429,7 +35701,7 @@ rule kb_postgresql {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_postgresql_bin2 {
+rule kb_postgresql_bin3 {
   meta:
     extends = "postgresql"
     generator = "tools/kb_yara_rules.py"
@@ -33728,7 +36000,7 @@ rule kb_proxychains_ng {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_proxychains_ng_bin2 {
+rule kb_proxychains_ng_bin3 {
   meta:
     extends = "proxychains_ng"
     generator = "tools/kb_yara_rules.py"
@@ -33893,7 +36165,7 @@ rule kb_pulseaudio_qt {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_pulseaudio_bin2 {
+rule kb_pulseaudio_bin3 {
   meta:
     extends = "pulseaudio"
     generator = "tools/kb_yara_rules.py"
@@ -34104,7 +36376,7 @@ rule kb_qdbm {
     $s20 = "with fatal error" ascii
     $s21 = "(invalid ecode)" ascii
     $s22 = "existing record" ascii
-    $s23 = "no item found" ascii
+    $s23 = "fatal error: %s" ascii
     $n0 = "Powered by QDBM" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -34227,6 +36499,116 @@ rule kb_qpdf {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_qt6_declarative {
+  meta:
+    name = "qt6-declarative"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:qt6-declarative"
+    version = "le\\-path/qt6\\-declarative\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\+"
+  strings:
+    $s0 = "Expected a key specifying the path to search after the @lookup directive and type, not %1 at component %2 of %3" ascii
+    $s1 = "Expected a key path specifying the type to search after a lookup directive, not %1 at component %2 of %3" ascii
+    $s2 = "ForStatement forToken=%1 lparenToken=%2 firstSemicolonToken=%3 secondSemicolonToken=%4 rparenToken=%5" ascii
+    $s3 = "ExportSpecifier identifierToken=%1 exportedIdentifierToken=%2 identifier=%3 exportedIdentifier=%4" ascii
+    $s4 = "UiImport fileName=%1 importId=%2 importToken=%3 fileNameToken=%4 asToken=%5 importIdToken=%6%7" ascii
+    $s5 = "Expected string literal to contain 'Package/Name major.minor' or 'Name major.minor' not '%1'." ascii
+    $s6 = "ImportSpecifier identifierToken=%1 importedBindingToken=%2 identifier=%3 importedBinding=%4" ascii
+    $s7 = "ClassDeclaration name=%1 classToken=%2 identifierToken=%3 lbraceToken=%4 rbraceToken=%5" ascii
+    $s8 = "*ZN6QQmlJS3Dom10LineWriter29addNewlinesAutospacerCallbackEiEUlRS1_NS1_11TextAddTypeEE_" ascii
+    $s9 = "ClassExpression name=%1 classToken=%2 identifierToken=%3 lbraceToken=%4 rbraceToken=%5" ascii
+    $s10 = "Ignoring request to load file %1 of unexpected type %2, calling callback immediately" ascii
+    $s11 = "Field expressions should start with a dot, even when at the start of the path %1." ascii
+    $s12 = "Root path is supported only at the beginning, and only once, found %1 at %2 in %3" ascii
+    $s13 = "ForEachStatement forToken=%1 lparenToken=%2 inOfToken=%3 rparenToken=%4 type=%5" ascii
+    $s14 = "UiVersionSpecifier majorVersion=%1 minorVersion=%2 majorToken=%3 minorToken=%4" ascii
+    $s15 = "advanceLoad called after work should have been done, which should never happen" ascii
+    $s16 = "Multiple definitions found, using first only, resolving prototype %1 (%2): %3" ascii
+    $s17 = "ImportDeclaration importToken=%1 moduleSpecifierToken=%2 moduleSpecifier=%3" ascii
+    $s18 = "Module %1 (major version %2) has versioned and unversioned entries for '%3'" ascii
+    $s19 = "DoWhileStatement doToken=%1 whileToken=%2 lparenToken=%3 rparenToken=%4%5" ascii
+    $s20 = "Expected a closing brace in filter after the question mark (at char %1)." ascii
+    $s21 = "NameSpaceImport starToken=%1 importedBindingToken=%2 importedBinding=%3" ascii
+    $s22 = "Path with empty lookup at component %1 of %2 will match nothing in %3." ascii
+    $s23 = "After an empty path only key, field or indexes are supported, not %1." ascii
+    $v0 = "le-path/qt6-declarative-" ascii
+  condition:
+    12 of ($s*) and #v0 >= 0
+}
+
+rule kb_qtbase_opensource_src_gles {
+  meta:
+    name = "qtbase-opensource-src-gles"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:qtbase-opensource-src-gles"
+  strings:
+    $s0 = "            highp float w = max((-b - detSqrt) * inverse_2_fmp2_m_radius2, (-b + detSqrt) * inverse_2_fmp2_m_radius2); " ascii
+    $s1 = "Vertex shader for blitShaderProg (MainWithTexCoordsVertexShader & UntransformedPositionVertexShader) failed to compile" ascii
+    $s2 = "QOpenGLDebugLogger::logMessage(): the message has a non-valid type and/or severity. The message will not be logged." ascii
+    $s3 = "QOpenGLDebugLoggerPrivate::_q_contextAboutToBeDestroyed(): could not make the owning GL context current for cleanup" ascii
+    $s4 = "            float w = max((-b - detSqrt) * inverse_2_fmp2_m_radius2, (-b + detSqrt) * inverse_2_fmp2_m_radius2); " ascii
+    $s5 = "QOpenGLDebugLogger::maximumMessageLength(): object must be initialized before reading the maximum message length" ascii
+    $s6 = "Trying to create a QVariant instance of QMetaType::Void type, an invalid QVariant will be constructed instead" ascii
+    $s7 = "QOpenGLDebugLogger::initialize(): cannot initialize the object while logging. Please stop the logging first." ascii
+    $s8 = "Fragment shader for simpleShaderProg (MainFragmentShader & ShockingPinkSrcFragmentShader) failed to compile" ascii
+    $s9 = "QGuiApplication::platformFunction(): Must construct a QGuiApplication before accessing a platform function" ascii
+    $s10 = "QOpenGLFramebufferObject: Framebuffer incomplete, attachments must have same number of samples per pixel." ascii
+    $s11 = "Please implement drawCachedGlyphs function in your platform or remove DrawCachedGlyphsCapability from it" ascii
+    $s12 = "QWindowSystemInterface::flushWindowSystemEvents() invoked after QGuiApplication destruction, discarding " ascii
+    $s13 = "QVulkanWindow: Attempted to call grab() with a swapchain that does not support usage as transfer source" ascii
+    $s14 = "Please implement drawPixmapOpacity function in your platform or remove OpacityPixmapCapability from it" ascii
+    $s15 = "QOpenGLTexturePrivate::destroy() called but texture context %p is not shared with current context %p." ascii
+    $s16 = "grabWindow: Not supported for non-composited OpenGL content. Use QQuickWindow::grabWindow() instead." ascii
+    $s17 = "QOpenGLDebugLogger::stopLogging(): attempting to stop logging with the wrong OpenGL context current" ascii
+    $s18 = "Fragment shader for blitShaderProg (MainFragmentShader & ImageSrcFragmentShader) failed to compile" ascii
+    $s19 = "Please implement alphaFillRect function in your platform or remove AlphaFillRectCapability from it" ascii
+    $s20 = "QPainter::restoreRedirected(): ignoring call to deprecated function, use QWidget::render() instead" ascii
+    $s21 = "Vertex shader for simpleShaderProg (MainVertexShader & PositionOnlyVertexShader) failed to compile" ascii
+    $s22 = "QGridLayoutEngine: Unfeasible, cannot mix horizontal and vertical constraint in the same layout" ascii
+    $s23 = "QOpenGLDebugLogger::loggedMessages(): object must be initialized before reading logged messages" ascii
+  condition:
+    12 of ($s*)
+}
+
+rule kb_qtdeclarative_opensource_src_gles {
+  meta:
+    name = "qtdeclarative-opensource-src-gles"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:qtdeclarative-opensource-src-gles"
+  strings:
+    $s0 = "QQuickAnimationController::setAnimation: the animation is controlled by others, can't be used in AnimationController." ascii
+    $s1 = "21QAnimationActionProxyI25QQuickScriptActionPrivateXadL_ZNS0_7executeEvEEXadL_ZNKS0_11debugActionE6QDebugiEEE" ascii
+    $s2 = "QQuickShaderEffectSource::textureProvider: can only be queried on the rendering thread of an exposed window" ascii
+    $s3 = "QQuickFramebufferObject::textureProvider: can only be queried on the rendering thread of an exposed window" ascii
+    $s4 = "Could not create scene graph context for backend '%s' - check that plugins are installed correctly in %s" ascii
+    $s5 = "QQuickPaintedItem::textureProvider: can only be queried on the rendering thread of an exposed window" ascii
+    $s6 = "QQuickCanvasItem::textureProvider: can only be queried on the rendering thread of an exposed window" ascii
+    $s7 = "                                                 texture2D(_qt_texture, shiftedSampleCoord).a);" ascii
+    $s8 = "QQuickSpriteEngine: Trying to advance sprites before sprites finish loading. Ignoring directive" ascii
+    $s9 = "ShaderEffectSource: sourceItem and ShaderEffectSource must both be children of the same window." ascii
+    $s10 = "If you wish to create your root window from QML, consider using QQmlApplicationEngine instead." ascii
+    $s11 = "QQuickImage::textureProvider: can only be queried on the rendering thread of an exposed window" ascii
+    $s12 = "Cannot specify top, bottom, verticalCenter, fill or centerIn anchors for items inside Column." ascii
+    $s13 = "ShaderEffect: mesh property must be a size or an object deriving from QQuickShaderEffectMesh" ascii
+    $s14 = "    highp float a = smoothstep(alphaMin, alphaMax, texture2D(_qt_texture, sampleCoord).a);" ascii
+    $s15 = "Baseline anchor cannot be used in conjunction with top, bottom, or verticalCenter anchors." ascii
+    $s16 = "Pixel readback is not supported in Cooperative mode, please try Threaded or Immediate mode" ascii
+    $s17 = "QQuickWindowPrivate::touchDevice: creating touch device from nullptr device in QTouchEvent" ascii
+    $s18 = "QQuickSprite: Cannot find QQmlEngine - this class is only for use in QML and may not work" ascii
+    $s19 = "QQuickWindow::setRenderTarget: Cannot set render target from outside the rendering thread" ascii
+    $s20 = "QQuickWindow::setRenderThread: Cannot set render target from outside the rendering thread" ascii
+    $s21 = "ShaderEffect: mesh property must be size or object deriving from QQuickShaderEffectMesh." ascii
+    $s22 = "                                           texture(_qt_texture, shiftedSampleCoord).r);" ascii
+    $s23 = "PointerMouseEvent is only available as a parameter of several signals in PointerHandler" ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_qtkeychain {
   meta:
     extends = "qtkeychain"
@@ -34291,6 +36673,308 @@ rule kb_qtmpris {
     $s23 = "    <property access=\"read\" type=\"a{sv}\" name=\"Metadata\">" ascii
   condition:
     12 of ($s*)
+}
+
+rule kb_qtmultimedia_opensource_src {
+  meta:
+    name = "qtmultimedia-opensource-src"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:qtmultimedia-opensource-src"
+  strings:
+    $s0 = "1_q_updateLockStatus(QCamera::LockType,QCamera::LockStatus,QCamera::LockChangeReason)" ascii
+    $s1 = "2lockStatusChanged(QCamera::LockType,QCamera::LockStatus,QCamera::LockChangeReason)" ascii
+    $s2 = "SoundEffect: loops should be SoundEffect.Infinite, 0 or positive integer" ascii
+    $s3 = "2captureDestinationChanged(QCameraImageCapture::CaptureDestinations)" ascii
+    $s4 = "QVideoFrame::unmap() was called more times then QVideoFrame::map()" ascii
+    $s5 = "defaultServiceProvider::requestService(): no service found for -" ascii
+    $s6 = "QSoundEffect(pulseaudio): Failed to connect stream, error = %s" ascii
+    $s7 = "PulseAudioService: Unable to create new pulseaudio context" ascii
+    $s8 = "QMediaObject: Trying to unbind not connected helper object" ascii
+    $s9 = "1_q_availabilityChanged(QMultimedia::AvailabilityStatus)" ascii
+    $s10 = "Incompatible shutter speed value type, qreal is expected" ascii
+    $s11 = "PulseAudioService: unable to create pulseaudio mainloop" ascii
+    $s12 = "PulseAudioService: unable to start pulseaudio mainloop" ascii
+    $s13 = "The QAudioDecoder object does not have a valid service" ascii
+    $s14 = "org.qt-project.qt.cameracapturebufferformatcontrol/5.0" ascii
+    $s15 = "2availabilityChanged(QMultimedia::AvailabilityStatus)" ascii
+    $s16 = "QSoundEffect(pulseaudio): Error in pulse audio stream" ascii
+    $s17 = "QSoundEffect(pulseaudio): pa_stream_write, error = %s" ascii
+    $s18 = "The QMediaPlayer object does not have a valid service" ascii
+    $s19 = "org.qt-project.qt.cameracapturedestinationcontrol/5.0" ascii
+    $s20 = "Incompatible aperture value type, qreal is expected" ascii
+    $s21 = "2playbackModeChanged(QMediaPlaylist::PlaybackMode)" ascii
+    $s22 = "QCameraImageProcessingControl::ProcessingParameter" ascii
+    $s23 = "org.qt-project.qt.cameraimageprocessingcontrol/5.0" ascii
+  condition:
+    12 of ($s*)
+}
+
+rule kb_qtscript_opensource_src {
+  meta:
+    name = "qtscript-opensource-src"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:qtscript-opensource-src"
+  strings:
+    $s0 = "QScriptValue::construct() failed: cannot construct function with argument created in a different engine" ascii
+    $s1 = "QScriptEngine: Unable to handle unregistered datatype '%s' when invoking handler of signal %s::%s" ascii
+    $s2 = "QScriptContext::setActivationObject() failed: cannot set an object created in a different engine" ascii
+    $s3 = "QScriptValue::call() failed: cannot call function with thisObject created in a different engine" ascii
+    $s4 = "QScriptValue::setProperty() failed: cannot set getter or setter of native property `__proto__'" ascii
+    $s5 = "QScriptContext::pushScope() failed: initial object in scope chain has to be the Global Object" ascii
+    $s6 = "QScriptValue::call() failed: cannot call function with argument created in a different engine" ascii
+    $s7 = "QScriptValue::instanceof: cannot perform operation on a value created in a different engine" ascii
+    $s8 = "QScriptContext::setThisObject() failed: cannot set an object created in a different engine" ascii
+    $s9 = "QScriptValue::setPrototype() failed: cannot set a prototype created in a different engine" ascii
+    $s10 = "QScriptValue::setScope() failed: cannot set a scope object created in a different engine" ascii
+    $s11 = "QScriptContext::pushScope() failed: cannot push an object created in a different engine" ascii
+    $s12 = "QScriptValue::strictlyEquals: cannot compare to a value created in a different engine" ascii
+    $s13 = "QScriptValue::setProperty(%s) failed: cannot set value created in a different engine" ascii
+    $s14 = "The \"this\" value passed to eval must be the global object from which eval originated" ascii
+    $s15 = "QScriptValue::setProperty() failed: cannot set value created in a different engine" ascii
+    $s16 = "QScriptValue::lessThan: cannot compare to a value created in a different engine" ascii
+    $s17 = "QScriptValue::setScriptClass() failed: cannot change class of non-QScriptObject" ascii
+    $s18 = "QScriptEngine::newQObject(): changing class of non-QScriptObject not supported" ascii
+    $s19 = "QScriptEngine::newVariant(): changing class of non-QScriptObject not supported" ascii
+    $s20 = "QScriptValue::equals: cannot compare to a value created in a different engine" ascii
+    $s21 = "QScriptContext::activationObject:  could not get activation object for frame" ascii
+    $s22 = "QScriptValue::setProperty() failed: property '%s' has a getter but no setter" ascii
+    $s23 = "Function.prototype.connect: ambiguous connect to %0::%1(); candidates are" ascii
+    $n0 = "QtScript: can't execute signal handler during GC" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_qtserialport_opensource_src {
+  meta:
+    name = "qtserialport-opensource-src"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:qtserialport-opensource-src"
+  strings:
+    $s0 = "QSerialPort::DataErrorPolicy" ascii
+    $s1 = "QSerialPort::SerialPortError" ascii
+    $s2 = "QSerialPort::FlowControl" ascii
+    $s3 = "QSerialPort::Directions" ascii
+    $s4 = "QSerialPort::DataBits" ascii
+    $s5 = "QSerialPort::StopBits" ascii
+    $s6 = "QSerialPort::Parity" ascii
+    $s7 = "13WriteNotifier" ascii
+    $s8 = "12ReadNotifier" ascii
+    $s9 = "11QSerialPort" ascii
+    $s10 = "The following directories are not readable or writable for detaling with lock files" ascii
+    $s11 = "QSerialPort::PinoutSignals QSerialPort::pinoutSignals()" ascii
+    $s12 = "Failed to create a lock file for opening the device" ascii
+    $s13 = "bool QSerialPort::setDataTerminalReady(bool)" ascii
+    $s14 = "bool QSerialPort::setRequestToSend(bool)" ascii
+    $s15 = "bool QSerialPort::setBreakEnabled(bool)" ascii
+    $s16 = "bool QSerialPort::sendBreak(int)" ascii
+    $s17 = "bool QSerialPort::flush()" ascii
+    $s18 = "%s: device not open" ascii
+    $s19 = "Baud rate of serial port %s is set to %f instead of %d: divisor %f unsupported" ascii
+    $s20 = "The device supports only the ignoring policy" ascii
+    $s21 = "Cannot set custom speed for one direction" ascii
+    $s22 = "Permission error while creating lock file" ascii
+    $s23 = "Permission error while locking the device" ascii
+  condition:
+    12 of ($s*)
+}
+
+rule kb_qtsvg_opensource_src {
+  meta:
+    name = "qtsvg-opensource-src"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:qtsvg-opensource-src"
+  strings:
+    $s0 = " xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\"  version=\"1.2\" baseProfile=\"tiny\">" ascii
+    $s1 = "QSvgGenerator::setOutputDevice(), cannot set output device while SVG is being generated" ascii
+    $s2 = "QSvgGenerator::setFileName(), cannot set file name while SVG is being generated" ascii
+    $s3 = "Could not add child element to parent element because the types are incorrect." ascii
+    $s4 = "http://www.w3.org/Graphics/SVG/feature/1.2/#ExternalResourcesRequiredAttribute" ascii
+    $s5 = "QSvgGenerator::setViewBox(), cannot set viewBox while SVG is being generated" ascii
+    $s6 = "QSvgPaintEngine::begin(), could not write to read-only output device: '%s'" ascii
+    $s7 = "http://www.w3.org/Graphics/SVG/feature/1.2/#ConditionalProcessingAttribute" ascii
+    $s8 = "QSvgGenerator::setSize(), cannot set size while SVG is being generated" ascii
+    $s9 = "YYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYYY" ascii
+    $s10 = "http://www.w3.org/Graphics/SVG/feature/1.2/#ConditionalProcessing" ascii
+    $s11 = "QSvgHandler::createImageNode: Unrecognized inline image format!" ascii
+    $s12 = "QSvgRenderer::setFramesPerSecond: Cannot set negative value %d" ascii
+    $s13 = "http://www.w3.org/Graphics/SVG/feature/1.2/#GraphicsAttribute" ascii
+    $s14 = "QSvgPaintEngine::begin(), could not open output device: '%s'" ascii
+    $s15 = "http://www.w3.org/Graphics/SVG/feature/1.2/#OpacityAttribute" ascii
+    $s16 = "'text' or 'textArea' element contains invalid element type." ascii
+    $s17 = "http://www.w3.org/Graphics/SVG/feature/1.2/#PaintAttribute" ascii
+    $s18 = "http://www.w3.org/Graphics/SVG/feature/1.2/#XlinkAttribute" ascii
+    $s19 = "http://www.w3.org/Graphics/SVG/feature/1.2/#CoreAttribute" ascii
+    $s20 = "http://www.w3.org/Graphics/SVG/feature/1.2/#Extensibility" ascii
+    $s21 = "http://www.w3.org/Graphics/SVG/feature/1.2/#Hyperlinking" ascii
+    $s22 = "http://www.w3.org/Graphics/SVG/feature/1.2/#SVG-static" ascii
+    $s23 = "http://www.w3.org/Graphics/SVG/feature/1.2/#SolidColor" ascii
+  condition:
+    12 of ($s*)
+}
+
+rule kb_qttools_opensource_src {
+  meta:
+    name = "qttools-opensource-src"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:qttools-opensource-src"
+  strings:
+    $s0 = "GridLayoutState::applyToLayout: Attempt to apply to a layout that has a widget '%s'/'%s' added after saving the state." ascii
+    $s1 = "QBoxLayoutSupport::setCurrentCellFromIndicatorOnEmptyCell(): Warning: found a fake spacer inside a vbox layout at " ascii
+    $s2 = "<p><b>Warning:</b> The file</p><p>%1</p><p>is outside of the current resource file's parent directory.</p>" ascii
+    $s3 = "<html><p><b>Warning:</b> There have been problems while reloading the resources:</p><pre>%1</pre></html>" ascii
+    $s4 = "virtual QWidget* QFormInternal::QFormBuilder::createWidget(const QString&, QWidget*, const QString&)" ascii
+    $s5 = "QFormBuilder was unable to create a custom widget of the class '%1'; defaulting to base class '%2'." ascii
+    $s6 = "virtual QWidget* qdesigner_internal::WidgetFactory::createWidget(const QString&, QWidget*) const" ascii
+    $s7 = "Attempt to add a layout to a widget '%1' (%2) which already has an unmanaged layout of type %3." ascii
+    $s8 = "The file does not appear to be a resource file; element '%1' was found where '%2' was expected." ascii
+    $s9 = "A custom widget plugin whose class name (%1) matches that of an existing class has been found." ascii
+    $s10 = "A parse error occurred at line %1, column %2 of the XML code specified for the widget %3: %4" ascii
+    $s11 = "Attempt to add a layout to a widget '%1' (%2) which already has a layout of non-box type %3." ascii
+    $s12 = "''',,,999>?????,,,---@@@AAA+++333>>>DEDEEE---:::AAAHGHHHH222777GGGHHH///???BBBHIIIII666III" ascii
+    $s13 = "QObject* qdesigner_internal::WidgetFactory::createObject(const QString&, QObject*) const" ascii
+    $s14 = "** WARNING Zero-item passed on to isEmptyItem(). This indicates a layout inconsistency." ascii
+    $s15 = "The XML of the custom widget %1 does not contain any of the elements <widget> or <ui>." ascii
+    $s16 = "\"Back\"     0x01000061 184 361 206 376 213 387 197 410 226 410 256 392 258 381 244 369" ascii
+    $s17 = "virtual QWidget* QFormBuilder::createWidget(const QString&, QWidget*, const QString&)" ascii
+    $s18 = "QDesignerPropertySheet::PropertyType QDesignerPropertySheet::propertyType(int) const" ascii
+    $s19 = "HeldActionArgs=@ByteArray(\\0\\0\\0\\x1\\0\\0\\0\\n\\0\\0\\0\\0\\x10\\0s\\0h\\0u\\0t\\0\\x64\\0o\\0w\\0n)" ascii
+    $s20 = "The enumeration-value '%1' is invalid. The default value '%2' will be used instead." ascii
+    $s21 = "    (int, const unsigned char *, const unsigned char *, const unsigned char *);" ascii
+    $s22 = "*N18qdesigner_internal12_GLOBAL__N_125GridLikeLayoutSupportBaseI11QFormLayoutEE" ascii
+    $s23 = "*N18qdesigner_internal12_GLOBAL__N_125GridLikeLayoutSupportBaseI11QGridLayoutEE" ascii
+  condition:
+    12 of ($s*)
+}
+
+rule kb_qtwayland_opensource_src {
+  meta:
+    name = "qtwayland-opensource-src"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:qtwayland-opensource-src"
+  strings:
+    $s0 = "org.qt-project.Qt.WaylandClient.QWaylandClientBufferIntegrationFactoryInterface.5.3" ascii
+    $s1 = "org.qt-project.Qt.WaylandClient.QWaylandServerBufferIntegrationFactoryInterface.5.3" ascii
+    $s2 = "org.qt-project.Qt.WaylandClient.QWaylandShellIntegrationFactoryInterface.5.3" ascii
+    $s3 = "Could not create decoration from factory! Running with no decorations." ascii
+    $s4 = "org.qt-project.Qt.WaylandClient.QWaylandDecorationFactoryInterface.5.4" ascii
+    $s5 = "This plugin supports grabbing the mouse only for popup windows" ascii
+    $s6 = "No decoration plugins available. Running with no decorations." ascii
+    $s7 = "The Wayland connection broke. Did the Wayland compositor die?" ascii
+    $s8 = "Failed to determine what client buffer integration to use" ascii
+    $s9 = "Failed to determine what server buffer integration to use" ascii
+    $s10 = "QWaylandDataOffer: error reading data for mimeType %s" ascii
+    $s11 = "qt_touch_extension: handle_touch: No input devices" ascii
+    $s12 = "qt_touch_extension: handle_touch: No pointer focus" ascii
+    $s13 = "qt_key_extension: handle_qtkey: No keyboard focus" ascii
+    $s14 = "QWaylandDataOffer: timeout reading from pipe" ascii
+    $s15 = "/wayland-graphics-integration-client" ascii
+    $s16 = "QT_WAYLAND_CLIENT_BUFFER_INTEGRATION" ascii
+    $s17 = "QT_WAYLAND_SERVER_BUFFER_INTEGRATION" ascii
+    $s18 = " not found, falling back to default" ascii
+    $s19 = "QT_WAYLAND_DISABLE_WINDOWDECORATION" ascii
+    $s20 = "QT_WAYLAND_DISABLE_HW_INTEGRATION" ascii
+    $s21 = "Could not find buffer for cursor" ascii
+    $s22 = "QWaylandMimeData: pipe2() failed" ascii
+    $s23 = "Using the '%s' shell integration" ascii
+    $n0 = "QtWayland::qt_windowmanager" ascii
+    $n1 = "QtWayland::wl_data_device" ascii
+    $n2 = "QtWayland::wl_data_source" ascii
+    $n3 = "QtWayland::wl_registry" ascii
+    $n4 = "QtWayland::wl_surface" ascii
+    $n5 = "QtWayland::wl_keyboard" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_qtwebkit_opensource_src {
+  meta:
+    name = "qtwebkit-opensource-src"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:qtwebkit-opensource-src"
+  strings:
+    $s0 = "The 'allow' directive has been replaced with 'default-src'. Please use that directive instead, as 'allow' has no effect." ascii
+    $s1 = "there was not enough remaining storage space, or the storage quota was reached and the user declined to allow more space" ascii
+    $s2 = "Label for only item in menu that appears when clicking on the search field image, when no searches have been performed" ascii
+    $s3 = "SELECT PageURL.url, IconInfo.url, IconInfo.stamp FROM PageURL INNER JOIN IconInfo ON PageURL.iconID=IconInfo.iconID;" ascii
+    $s4 = "CREATE TABLE IF NOT EXISTS Origins (origin TEXT UNIQUE ON CONFLICT IGNORE, quota INTEGER NOT NULL ON CONFLICT FAIL)" ascii
+    $s5 = "SELECT IconData.data FROM IconData WHERE IconData.iconID IN (SELECT iconID FROM IconInfo WHERE IconInfo.url = (?));" ascii
+    $s6 = "label for first item in the menu that appears when clicking on the search field image, used as embedded menu title" ascii
+    $s7 = "CREATE TABLE IF NOT EXISTS ItemTable (key TEXT UNIQUE ON CONFLICT REPLACE, value BLOB NOT NULL ON CONFLICT FAIL)" ascii
+    $s8 = "<!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">" ascii
+    $s9 = "Refused to execute inline event handler because it violates the following Content Security Policy directive: " ascii
+    $s10 = "XMLHttpRequest.responseType cannot be changed for synchronous HTTP(S) requests made from the window context." ascii
+    $s11 = "Application Cache manifest could not be fetched because of an unexpected 304 Not Modified server response." ascii
+    $s12 = "CREATE TABLE IF NOT EXISTS Caches (id INTEGER PRIMARY KEY AUTOINCREMENT, cacheGroup INTEGER, size INTEGER)" ascii
+    $s13 = "CREATE TABLE IF NOT EXISTS CacheResourceData (id INTEGER PRIMARY KEY AUTOINCREMENT, data BLOB, path TEXT)" ascii
+    $s14 = "Invalid or unauthorized statement; or the number of arguments did not match the number of ? placeholders." ascii
+    $s15 = "An attempt was made to create or change an object in a way which is incorrect with regard to namespaces." ascii
+    $s16 = "Mozilla/5.0 (X11; U; Linux i686; AppleWebKit/534.34 (KHTML, like Gecko) Chrome/19.0.1055.1 Safari/534.34" ascii
+    $s17 = "The type of an object was incompatible with the expected type of the parameter associated to the object." ascii
+    $s18 = "CREATE TABLE IconData (iconID INTEGER PRIMARY KEY AUTOINCREMENT UNIQUE ON CONFLICT REPLACE, data BLOB);" ascii
+    $s19 = "CREATE TABLE Origins (origin TEXT UNIQUE ON CONFLICT REPLACE, quota INTEGER NOT NULL ON CONFLICT FAIL);" ascii
+    $s20 = "Refused to execute JavaScript URL because it violates the following Content Security Policy directive: " ascii
+    $s21 = "title for a multiple file chooser button used in HTML forms. This title should be as short as possible." ascii
+    $s22 = " (key TEXT NOT NULL ON CONFLICT FAIL UNIQUE ON CONFLICT REPLACE,value TEXT NOT NULL ON CONFLICT FAIL);" ascii
+    $s23 = "Refused to execute inline script because it violates the following Content Security Policy directive: " ascii
+    $n0 = "application/vnd.qtwebkit.smartpaste" ascii
+    $n1 = "Qt/QtWebKit/QWebInspector/" ascii
+    $n2 = "QTWEBKIT_INSPECTOR_SERVER" ascii
+    $n3 = "QTWEBKIT_DEVICE_HEIGHT" ascii
+    $n4 = "QTWEBKIT_DEVICE_WIDTH" ascii
+    $n5 = "QTWEBKIT_PLUGIN_PATH" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_qtxmlpatterns_opensource_src {
+  meta:
+    name = "qtxmlpatterns-opensource-src"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:qtxmlpatterns-opensource-src"
+  strings:
+    $s0 = "When function %1 is used for matching inside a pattern, the argument must be a variable reference or a string literal." ascii
+    $s1 = "The first argument to %1 cannot be of type %2. It must be a numeric type, xs:yearMonthDuration or xs:dayTimeDuration." ascii
+    $s2 = "Target namespace %1 of imported schema is different from the target namespace %2 as defined by the importing schema." ascii
+    $s3 = "Target namespace %1 of included schema is different from the target namespace %2 as defined by the including schema." ascii
+    $s4 = "%1 is an complex type. Casting to complex types is not possible. However, casting to atomic types such as %2 works." ascii
+    $s5 = "When a parameter is required, a default value cannot be supplied through a %1-attribute or a sequence constructor." ascii
+    $s6 = "Content model of complex type %1 contains %2 element so it cannot be derived by extension from a non-empty type." ascii
+    $s7 = "Complex type %1 cannot be derived by extension from %2 as the latter contains %3 element in its content model." ascii
+    $s8 = "The last step in a path must contain either nodes or atomic values. It cannot be a mixture between the two." ascii
+    $s9 = "XSL-T attributes on XSL-T elements must be in the null namespace, not in the XSL-T namespace which %1 is." ascii
+    $s10 = "In an XSL-T pattern, the first argument to function %1 must be a string literal, when used for matching." ascii
+    $s11 = "%1 is not in the in-scope attribute declarations. Note that the schema import feature is not supported." ascii
+    $s12 = "The root node of the second argument to function %1 must be a document node. %2 is not a document node." ascii
+    $s13 = "^\\s*(-?)(\\d{4,})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2}):(\\d{2,})(?:\\.(\\d+))?(?:(\\+|-)(\\d{2}):(\\d{2})|(Z))?\\s*$" ascii
+    $s14 = "Casting to %1 is not possible because it is an abstract type, and can therefore never be instantiated." ascii
+    $s15 = "Union of attribute wildcard of type %1 and attribute wildcard of its base type %2 is not expressible." ascii
+    $s16 = "An attribute node cannot be a child of a document node. Therefore, the attribute %1 is out of place." ascii
+    $s17 = "^\\s*(-)?P(?:(\\d+)Y)?(?:(\\d+)M)?(?:(\\d+)D)?(?:(T)(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)(?:\\.(\\d+))?S)?)?\\s*$" ascii
+    $s18 = "Attribute group %1 contains attribute %2 that has value constraint but type that inherits from %3." ascii
+    $s19 = "Attributes of complex type %1 are not a valid restriction from the attributes of base type %2: %3." ascii
+    $s20 = "If both values have zone offsets, they must have the same zone offset. %1 and %2 are not the same." ascii
+    $s21 = "Effective Boolean Value cannot be calculated for a sequence containing two or more atomic values." ascii
+    $s22 = "Complex type %1 contains attribute %2 that has value constraint but type that inherits from %3." ascii
+    $s23 = "Time 24:%1:%2.%3 is invalid. Hour is 24, but minutes, seconds, and milliseconds are not all 0; " ascii
+    $n0 = "tag:trolltech.com,2007:QtXmlPatterns:QIODeviceVariable:" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
 }
 
 rule kb_quassel {
@@ -34562,7 +37246,7 @@ rule kb_raptor2 {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_raptor2_bin2 {
+rule kb_raptor2_bin3 {
   meta:
     extends = "raptor2"
     generator = "tools/kb_yara_rules.py"
@@ -34668,9 +37352,9 @@ rule kb_re2 {
     $s18 = "SimplifyWalker::ShortVisit called" ascii
     $s19 = "Unexpected op in Regexp::Equal: " ascii
     $s20 = "Failed to analyze start state." ascii
-    $s21 = "NULL state in RunStateOnByte" ascii
-    $s22 = "SearchBitState inconsistency" ascii
-    $s23 = "DeadState in RunStateOnByte" ascii
+    $s21 = "invalid character class range" ascii
+    $s22 = "NULL state in RunStateOnByte" ascii
+    $s23 = "SearchBitState inconsistency" ascii
   condition:
     12 of ($s*)
 }
@@ -34680,11 +37364,11 @@ rule kb_readline {
     extends = "readline"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "%s: out of virtual memory" ascii
+    $s0 = "unparsable value for LS_COLORS environment variable" ascii
     $s1 = "non-incremental-forward-search-history-again" ascii
     $s2 = "non-incremental-reverse-search-history-again" ascii
-    $s3 = "i-search)`" ascii
-    $s4 = "bad value %d for what_to_do in rl_complete" ascii
+    $s3 = "bad value %d for what_to_do in rl_complete" ascii
+    $s4 = "Display all %d possibilities? (y or n)" ascii
     $s5 = "non-incremental-forward-search-history" ascii
     $s6 = "non-incremental-reverse-search-history" ascii
     $s7 = "vidomove_dispatch: unknown operator %d" ascii
@@ -34710,7 +37394,7 @@ rule kb_readline {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_readline_bin2 {
+rule kb_readline_bin3 {
   meta:
     extends = "readline"
     generator = "tools/kb_yara_rules.py"
@@ -34919,6 +37603,47 @@ rule kb_rng_tools {
     12 of ($s*)
 }
 
+rule kb_ros_rosconsole {
+  meta:
+    name = "ros-rosconsole"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:ros-rosconsole"
+  strings:
+    $s0 = "bool boost::basic_regex<charT, traits>::can_be_null() const [with charT = char; traits = boost::regex_traits<char>]" ascii
+    $s1 = "Warning: recursive print statement has occurred.  Throwing out recursive print." ascii
+    $s2 = "Error: failed to perform fflush on stdout, fflush return code is %d" ascii
+    $s3 = "1 == static_cast<const re_literal*>(rep->next.p)->length" ascii
+    $s4 = "rep->next.p->type == syntax_element_long_set" ascii
+    $s5 = "rep->next.p->type == syntax_element_literal" ascii
+    $s6 = "rep->type == syntax_element_short_set_rep" ascii
+    $s7 = "pstate->type == syntax_element_startmark" ascii
+    $s8 = "rep->next.p->type == syntax_element_wild" ascii
+    $s9 = "rep->type == syntax_element_long_set_rep" ascii
+    $s10 = "rep->next.p->type == syntax_element_set" ascii
+    $s11 = "pstate->type == syntax_element_recurse" ascii
+    $s12 = "Caught exception while logging: [%s]" ascii
+    $s13 = "rep->type == syntax_element_char_rep" ascii
+    $s14 = "[${severity}] [${time}]: ${message}" ascii
+    $s15 = "rep->type == syntax_element_dot_rep" ascii
+    $s16 = "0 == recursion_stack.back().idx" ascii
+    $s17 = "alt->type == syntax_element_alt" ascii
+    $s18 = "pos+2 < m_subs.size()" ascii
+    $s19 = "ros.roscpp.superdebug" ascii
+    $s20 = "m_subs.size() > pos" ascii
+    $s21 = "r.first != r.second" ascii
+    $s22 = "0 != m_pimpl.get()" ascii
+    $s23 = "m_subs.size() > 2" ascii
+    $n0 = "ROSCONSOLE_STDOUT_LINE_BUFFERED" ascii
+    $n1 = "/config/rosconsole.config" ascii
+    $n2 = "ROSCONSOLE_CONFIG_FILE" ascii
+    $n3 = "ROSCONSOLE_FORMAT" ascii
+    $n4 = "ros.rosconsole" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_rp_pppoe {
   meta:
     extends = "rp_pppoe"
@@ -35035,7 +37760,7 @@ rule kb_rpm {
     12 of ($s*) and #v0 >= 0
 }
 
-rule kb_rpm_bin2 {
+rule kb_rpm_bin3 {
   meta:
     extends = "rpm"
     generator = "tools/kb_yara_rules.py"
@@ -35482,7 +38207,7 @@ rule kb_samba {
     6 of ($s*)
 }
 
-rule kb_samba_bin2 {
+rule kb_samba_bin3 {
   meta:
     extends = "samba"
     generator = "tools/kb_yara_rules.py"
@@ -35560,7 +38285,7 @@ rule kb_sane_backends {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_sane_backends_bin2 {
+rule kb_sane_backends_bin3 {
   meta:
     extends = "sane_backends"
     generator = "tools/kb_yara_rules.py"
@@ -35637,7 +38362,7 @@ rule kb_sanlock {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_sanlock_bin2 {
+rule kb_sanlock_bin3 {
   meta:
     extends = "sanlock"
     generator = "tools/kb_yara_rules.py"
@@ -35783,39 +38508,38 @@ rule kb_screen {
     12 of ($s*)
 }
 
-rule kb_sdl_image1_2 {
+rule kb_sdl_mixer1_2 {
   meta:
-    name = "sdl-image1.2"
+    name = "sdl-mixer1.2"
     license = "NOASSERTION"
     origin = "open-source"
     generator = "tools/kb_yara_rules.py"
-    id = "kb:sdl-image1.2"
-    cpe = "sdl:sdl_image"
+    id = "kb:sdl-mixer1.2"
   strings:
-    $s0 = "Couldn't allocate memory for PNG file or incompatible PNG dll" ascii
-    $s1 = "EOF / read error on extention function code" ascii
-    $s2 = "bad version number, not '87a' or '89a'" ascii
-    $s3 = "Unable to read image width and height" ascii
-    $s4 = "no enough memory for temporary buffer" ascii
-    $s5 = "couldn't read left/top/width/height" ascii
-    $s6 = "failed to read screen descriptor" ascii
-    $s7 = "Can't seek in this data source" ascii
-    $s8 = "EOF / read error on image data" ascii
-    $s9 = "circular table entry BIG ERROR" ascii
-    $s10 = "error reading global colormap" ascii
-    $s11 = "Unknown Gimp image type (%d)" ascii
-    $s12 = "error reading IFF chunk size" ascii
-    $s13 = "error reading local colormap" ascii
-    $s14 = "Invalid format description" ascii
-    $s15 = "error reading magic number" ascii
-    $s16 = "ran off the end of my bits" ascii
-    $s17 = "Passed a NULL data source" ascii
-    $s18 = "Unsupported Compression." ascii
-    $s19 = "error reading BMHD chunk" ascii
-    $s20 = "error reading BODY chunk" ascii
-    $s21 = "error reading CAMG chunk" ascii
-    $s22 = "error reading CMAP chunk" ascii
-    $s23 = "error reading IFF chunk" ascii
+    $s0 = "%s: line %d: panning must be left, right, center, or between -100 and 100" ascii
+    $s1 = "%s: line %d: Must specify tone bank or drum set before assignment" ascii
+    $s2 = "Strange, I feel like allocating %d bytes. This must be a bug." ascii
+    $s3 = "Huh. Tried to load instruments in non-existent %s %d" ascii
+    $s4 = "%s: line %d: Must specify exactly one patch name" ascii
+    $s5 = "%s: line %d: Tone bank must be between 0 and 127" ascii
+    $s6 = "%s: line %d: Drum set must be between 0 and 127" ascii
+    $s7 = "*** Can't happen: status 0x%02X, channel 0x%02X" ascii
+    $s8 = "Strange: percussion instrument with %d samples!" ascii
+    $s9 = "%s: line %d: Program must be between 0 and 127" ascii
+    $s10 = "%s: line %d: strip must be env, loop, or tail" ascii
+    $s11 = "%s: line %d: note must be between 0 and 127" ascii
+    $s12 = "Probable source loop in configuration files" ascii
+    $s13 = "Unrecognized file type (not AIFF nor 8SVX)" ascii
+    $s14 = " - No loop, removing sustain and envelope" ascii
+    $s15 = "OGG bitstream is not valid Vorbis stream!" ascii
+    $s16 = "Can't handle patches with %d instruments" ascii
+    $s17 = "Can't handle instruments with %d layers" ascii
+    $s18 = "No way to modify external player volume" ascii
+    $s19 = "Position not implemented for music type" ascii
+    $s20 = "Tried to play a chunk with a bad frame" ascii
+    $s21 = "VOC decoder only interprets 8-bit data" ascii
+    $s22 = "%s: line %d: No drum set number given" ascii
+    $s23 = "%s: line %d: keep must be env or loop" ascii
   condition:
     12 of ($s*)
 }
@@ -35830,25 +38554,25 @@ rule kb_sdl2 {
     $s2 = "SDL_SetPixelFormatPalette() passed a palette that doesn't match the format" ascii
     $s3 = "    gl_Position = gl_ModelViewProjectionMatrix * gl_Vertex;" ascii
     $s4 = "    gl_FragColor = texture2D(tex0, v_texCoord) * v_color;" ascii
-    $s5 = "ALSA: period size = %ld, periods = %u, buffer size = %lu" ascii
-    $s6 = "Failed (test started, but did not return TEST_COMPLETED)" ascii
-    $s7 = "Haptic: Error while trying to stop all playing effects." ascii
-    $s8 = "Haptic: Rumble effect not initialized on haptic device" ascii
-    $s9 = "Surfaces from failed comparison saved as '%s' and '%s'" ascii
-    $s10 = "Haptic: Error removing the effect from the device: %s" ascii
-    $s11 = "Force run of disabled test since test filter was set" ascii
-    $s12 = "Setup failure: testSuite or testCase references NULL" ascii
-    $s13 = "Haptic: Device does not support setting autocenter." ascii
-    $s14 = "Abort/Break/Retry/Ignore/AlwaysIgnore? [abriA] : " ascii
-    $s15 = "Haptic: Joystick doesn't have Haptic capabilities" ascii
-    $s16 = "SDL_BlendLines(): Passed NULL destination surface" ascii
-    $s17 = "TestCaseTimeout timer expired. Aborting test run." ascii
-    $s18 = "Texture not created with SDL_TEXTUREACCESS_TARGET" ascii
-    $s19 = "Haptic: Device does not support setting pausing." ascii
-    $s20 = "Haptic: Error uploading effect to the device: %s" ascii
-    $s21 = "SDL_BlendFillRects(): Unsupported surface format" ascii
-    $s22 = "Software renderer doesn't have an output surface" ascii
-    $s23 = "Filtering: running only test '%s' in suite '%s'" ascii
+    $s5 = "Failed (test started, but did not return TEST_COMPLETED)" ascii
+    $s6 = "Haptic: Error while trying to stop all playing effects." ascii
+    $s7 = "Haptic: Rumble effect not initialized on haptic device" ascii
+    $s8 = "Surfaces from failed comparison saved as '%s' and '%s'" ascii
+    $s9 = "Haptic: Error removing the effect from the device: %s" ascii
+    $s10 = "Force run of disabled test since test filter was set" ascii
+    $s11 = "Setup failure: testSuite or testCase references NULL" ascii
+    $s12 = "Haptic: Device does not support setting autocenter." ascii
+    $s13 = "Abort/Break/Retry/Ignore/AlwaysIgnore? [abriA] : " ascii
+    $s14 = "Haptic: Joystick doesn't have Haptic capabilities" ascii
+    $s15 = "SDL_BlendLines(): Passed NULL destination surface" ascii
+    $s16 = "TestCaseTimeout timer expired. Aborting test run." ascii
+    $s17 = "Texture not created with SDL_TEXTUREACCESS_TARGET" ascii
+    $s18 = "Haptic: Device does not support setting pausing." ascii
+    $s19 = "Haptic: Error uploading effect to the device: %s" ascii
+    $s20 = "SDL_BlendFillRects(): Unsupported surface format" ascii
+    $s21 = "Software renderer doesn't have an output surface" ascii
+    $s22 = "Filtering: running only test '%s' in suite '%s'" ascii
+    $s23 = "Haptic: Device does not support status queries." ascii
   condition:
     12 of ($s*)
 }
@@ -35973,9 +38697,9 @@ rule kb_serf {
     id = "kb:serf"
     cpe = "serf_project:serf"
   strings:
-    $s0 = "SSLDECRYPT" ascii
-    $s1 = "SSLENCRYPT" ascii
-    $s2 = "HTTP/#.# ###*" ascii
+    $s0 = "HTTP/#.# ###*" ascii
+    $s1 = "SSLDECRYPT" ascii
+    $s2 = "SSLENCRYPT" ascii
     $s3 = "Wrapper around APR file structures" ascii
     $s4 = "BWTP-INCOMING" ascii
     $s5 = "BWTP-FRAME" ascii
@@ -36000,30 +38724,30 @@ rule kb_sg3_utils {
     extends = "sg3_utils"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "Logical unit not accessible, asymmetric access state transition" ascii
-    $s1 = "Copy protection key exchange failure - authentication failure" ascii
-    $s2 = "Logical unit not accessible, target port in unavailable state" ascii
-    $s3 = "Data channel impending failure drive calibration retry count" ascii
-    $s4 = "Controller impending failure drive calibration retry count" ascii
-    $s5 = "Copy protection key exchange failure - key not established" ascii
-    $s6 = "Data channel impending failure general hard drive failure" ascii
-    $s7 = "Logical unit not accessible, target port in standby state" ascii
-    $s8 = "Data channel impending failure drive error rate too high" ascii
-    $s9 = "Data channel impending failure start unit times too high" ascii
-    $s10 = "Firmware impending failure drive calibration retry count" ascii
-    $s11 = "Hardware impending failure drive calibration retry count" ascii
-    $s12 = "Controller impending failure general hard drive failure" ascii
-    $s13 = "Data channel impending failure data error rate too high" ascii
-    $s14 = "Data channel impending failure seek error rate too high" ascii
-    $s15 = "Data channel impending failure too many block reassigns" ascii
-    $s16 = "Drive region must be permanent/region reset count error" ascii
-    $s17 = "Logical unit not ready, auxiliary memory not accessible" ascii
-    $s18 = "Logical unit not ready, notify (enable spinup) required" ascii
-    $s19 = "Medium not present - medium auxiliary memory accessible" ascii
-    $s20 = "Spindle impending failure drive calibration retry count" ascii
-    $s21 = "Controller impending failure drive error rate too high" ascii
-    $s22 = "Controller impending failure start unit times too high" ascii
-    $s23 = "Copy protection key exchange failure - key not present" ascii
+    $s0 = ">>> msense(10) but resp[0]=%d and not msense(6) response so fix length" ascii
+    $s1 = ">>> msense(6) but resp[0]=%d so try msense(10) response processing" ascii
+    $s2 = "Logical unit not accessible, asymmetric access state transition" ascii
+    $s3 = "Copy protection key exchange failure - authentication failure" ascii
+    $s4 = "Logical unit not accessible, target port in unavailable state" ascii
+    $s5 = "Data channel impending failure drive calibration retry count" ascii
+    $s6 = ">>> msense(%d) but resp[0]=%d so switch response processing" ascii
+    $s7 = "Controller impending failure drive calibration retry count" ascii
+    $s8 = "Copy protection key exchange failure - key not established" ascii
+    $s9 = "Data channel impending failure general hard drive failure" ascii
+    $s10 = "Logical unit not accessible, target port in standby state" ascii
+    $s11 = "Data channel impending failure drive error rate too high" ascii
+    $s12 = "Data channel impending failure start unit times too high" ascii
+    $s13 = "Firmware impending failure drive calibration retry count" ascii
+    $s14 = "Hardware impending failure drive calibration retry count" ascii
+    $s15 = "Controller impending failure general hard drive failure" ascii
+    $s16 = "Data channel impending failure data error rate too high" ascii
+    $s17 = "Data channel impending failure seek error rate too high" ascii
+    $s18 = "Data channel impending failure too many block reassigns" ascii
+    $s19 = "Drive region must be permanent/region reset count error" ascii
+    $s20 = "Logical unit not ready, auxiliary memory not accessible" ascii
+    $s21 = "Logical unit not ready, notify (enable spinup) required" ascii
+    $s22 = "Medium not present - medium auxiliary memory accessible" ascii
+    $s23 = "Spindle impending failure drive calibration retry count" ascii
   condition:
     12 of ($s*)
 }
@@ -36333,35 +39057,55 @@ rule kb_sispmctl {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
+rule kb_skalibs {
+  meta:
+    extends = "skalibs"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "ABCDEFGHIJKLMNOPQRSTUVWXYZghijklmnopqrstuvwxyz-_0123456789abcdef" ascii
+    $s1 = "option requires an argument" ascii
+    $s2 = "illegal option" ascii
+    $s3 = ":envdump:XXXXXX" ascii
+    $s4 = "tevnclose:XXXXXX" ascii
+    $s5 = "/usr/bin:/bin" ascii
+    $n0 = ":skalibs-openwritevnclose:XXXXXX" ascii
+    $n1 = ":skalibs-openwritenclose:XXXXXX" ascii
+    $n2 = "SKALIBS_CHILD_SPAWN_FDS" ascii
+    $n3 = "SKALIBS_CHILD_SP" ascii
+    $n4 = ".skalibs-rmrf-" ascii
+  condition:
+    3 of ($s*) and any of ($n*)
+}
+
 rule kb_slang {
   meta:
     extends = "slang"
     generator = "tools/kb_yara_rules.py"
   strings:
     $s0 = "Support for intrinsic functions returning %s is not provided.  Use the appropriate push function." ascii
-    $s1 = "An ERROR_BLOCK is not permitted to contain continue or break statements" ascii
-    $s2 = "Inner-product operation requires an array of at least 1 dimension." ascii
-    $s3 = "Character class in range specification is unknown or unsupported" ascii
-    $s4 = "The Terminal not powerful enough for S-Lang's SLsmg interface" ascii
-    $s5 = "expecting: throw error [, optional-message [, optional-arg]]" ascii
-    $s6 = "'foreach (Struct_Type) using' requires single control value" ascii
-    $s7 = "An attempt was made to redefine namespace from \"%s\" to \"%s\"" ascii
-    $s8 = "Character map inversion must specify a many-to-one mapping" ascii
-    $s9 = "Inner-product result exceeds maximum allowed dimensions" ascii
-    $s10 = "Invalid context for a range array of indeterminate size" ascii
-    $s11 = "An intrinsic symbol table may not be added twice. [%s]" ascii
-    $s12 = "%s already has static or private linkage in this unit" ascii
-    $s13 = "Array dimensions are not compatible for inner-product" ascii
-    $s14 = "Module %s is incompatible with this version of S-Lang" ascii
-    $s15 = "Array size is inappropriate for use with index-array" ascii
-    $s16 = "Exception %s already exists and may not be redefined" ascii
-    $s17 = "wrong number of arguments to __implicit_inline_array" ascii
-    $s18 = "Binary operation on multiple arrays not implemented" ascii
-    $s19 = "Identifier length exceeded maximum supported value" ascii
-    $s20 = "Intrinsic function %s requires too many parameters" ascii
-    $s21 = "Specified character position is invalid for string" ascii
-    $s22 = " Attempting to link in too many shared libraries " ascii
-    $s23 = "Character mapping of unequal ranges is forbidden" ascii
+    $s1 = "Your terminal lacks the ability to clear the screen or position the cursor." ascii
+    $s2 = "An ERROR_BLOCK is not permitted to contain continue or break statements" ascii
+    $s3 = "Also make sure that the terminal is defined in the terminfo database." ascii
+    $s4 = "Alternatively, set the TERMCAP environment variable to the desired" ascii
+    $s5 = "Inner-product operation requires an array of at least 1 dimension." ascii
+    $s6 = "Character class in range specification is unknown or unsupported" ascii
+    $s7 = "The Terminal not powerful enough for S-Lang's SLsmg interface" ascii
+    $s8 = "expecting: throw error [, optional-message [, optional-arg]]" ascii
+    $s9 = "'foreach (Struct_Type) using' requires single control value" ascii
+    $s10 = "An attempt was made to redefine namespace from \"%s\" to \"%s\"" ascii
+    $s11 = "Character map inversion must specify a many-to-one mapping" ascii
+    $s12 = "Inner-product result exceeds maximum allowed dimensions" ascii
+    $s13 = "Invalid context for a range array of indeterminate size" ascii
+    $s14 = "An intrinsic symbol table may not be added twice. [%s]" ascii
+    $s15 = "%s already has static or private linkage in this unit" ascii
+    $s16 = "Array dimensions are not compatible for inner-product" ascii
+    $s17 = "Module %s is incompatible with this version of S-Lang" ascii
+    $s18 = "Array size is inappropriate for use with index-array" ascii
+    $s19 = "Exception %s already exists and may not be redefined" ascii
+    $s20 = "wrong number of arguments to __implicit_inline_array" ascii
+    $s21 = "Binary operation on multiple arrays not implemented" ascii
+    $s22 = "Identifier length exceeded maximum supported value" ascii
+    $s23 = "Intrinsic function %s requires too many parameters" ascii
     $n0 = "SLANG_DOUBLE_TYPE" ascii
     $n1 = "SLANG_MODULE_PATH" ascii
     $n2 = "execute_intrinsic_fun: SLang_Num_Function_Args changed" ascii
@@ -36372,7 +39116,7 @@ rule kb_slang {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_slang_bin2 {
+rule kb_slang_bin3 {
   meta:
     extends = "slang"
     generator = "tools/kb_yara_rules.py"
@@ -36484,6 +39228,48 @@ rule kb_sngrep {
     $n0 = " Don't display sngrep interface, just capture" ascii
     $n1 = "sngrep - SIP messages flow viewer" ascii
     $n2 = "Esc/Q       Exit sngrep." ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_soapysdr {
+  meta:
+    name = "soapysdr"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:soapysdr"
+  strings:
+    $s0 = "Specify a specific value for this component or IGNORE to skip tuning it." ascii
+    $s1 = "Tune the LO with an offset and compensate with the baseband CORDIC." ascii
+    $s2 = "SOAPY_SDR_PLUGIN_PATH" ascii
+    $s3 = "duplicate entry for " ascii
+    $s4 = "SOAPY_SDR_LOG_LEVEL" ascii
+    $s5 = "dlclose() failed: " ascii
+    $s6 = "dlopen() failed: " ascii
+    $s7 = " already loaded" ascii
+    $s8 = "SOAPY_SDR_ROOT" ascii
+    $s9 = " never loaded" ascii
+    $s10 = "NOT_SUPPORTED" ascii
+    $s11 = "10NullDevice" ascii
+    $s12 = "CORRUPTION" ascii
+    $s13 = "TIME_ERROR" ascii
+    $s14 = "ConverterRegistry::getFunction() no functions found for registered conversion; sourceFormat=" ascii
+    $s15 = "ConverterRegistry::getFunction() conversion priority not registered; sourceFormat=" ascii
+    $s16 = "ConverterRegistry::getFunction() conversion source not registered; sourceFormat=" ascii
+    $s17 = "ConverterRegistry::getFunction() conversion target not registered; sourceFormat=" ascii
+    $s18 = "SoapySDR::Device::make() device deletion in-progress" ascii
+    $s19 = " failed ABI check: Library ABI=0.6, Module ABI=" ascii
+    $s20 = "SoapySDR::Device::enumerate(%s) unknown error" ascii
+    $s21 = "SoapySDR::Device::enumerate(" ascii
+    $s22 = "/x86_64-linux-gnu" ascii
+    $s23 = ", targetFormat=" ascii
+    $n0 = "/usr/local/lib/x86_64-linux-gnu/SoapySDR/modules" ascii
+    $n1 = "/lib/x86_64-linux-gnu/SoapySDR/modules" ascii
+    $n2 = "SoapySDR::Device::make() no match" ascii
+    $n3 = "/usr/local/lib/SoapySDR/modules" ascii
+    $n4 = "SoapySDR::Device::unmake() unknown device" ascii
+    $n5 = "SoapySDR::Device::make() no driver specified and no enumeration results" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -36744,10 +39530,10 @@ rule kb_spdlog {
     $s17 = "Failed opening file " ascii
     $s18 = "logger with name '" ascii
     $s19 = "rotating sink constructor: max_files arg cannot exceed 200000" ascii
-    $s20 = "compile-time checks for named arguments require C++20 support" ascii
-    $s21 = "Failed to fsync file " ascii
-    $s22 = "Rethrowing unknown exception in logger" ascii
-    $s23 = "precision not allowed for this argument type" ascii
+    $s20 = "Failed to fsync file " ascii
+    $s21 = "Rethrowing unknown exception in logger" ascii
+    $s22 = " for writing" ascii
+    $s23 = "compile-time checks for named arguments require C++20 support" ascii
     $n0 = "spdlog::thread_pool(): invalid threads_n param (valid range is 1-1000)" ascii
     $n1 = "bool spdlog::details::thread_pool::process_next_msg_()" ascii
     $n2 = "./include/spdlog/details/thread_pool-inl.h" ascii
@@ -36897,7 +39683,7 @@ rule kb_spice_gtk {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_spice_gtk_bin2 {
+rule kb_spice_gtk_bin3 {
   meta:
     extends = "spice_gtk"
     generator = "tools/kb_yara_rules.py"
@@ -37025,37 +39811,37 @@ rule kb_sqlite {
     $s1 = "SELECTs to the left and right of %s do not have the same number of result columns" ascii
     $s2 = "index associated with UNIQUE or PRIMARY KEY constraint cannot be dropped" ascii
     $s3 = "ENABLE_LOAD_EXTENSION" ascii
-    $s4 = "constraint failed" ascii
-    $s5 = "no entry point [%s] in shared library [%s]" ascii
-    $s6 = "error during initialization: %s" ascii
-    $s7 = "argument type mismatch" ascii
-    $s8 = "unknown tokenizer: %s" ascii
-    $s9 = "Wrong number of columns for an rtree table" ascii
-    $s10 = "Too many columns for an rtree table" ascii
-    $s11 = "Too few columns for an rtree table" ascii
-    $s12 = "Invalid argument to rtreedepth()" ascii
-    $s13 = "Index already optimal" ascii
-    $s14 = "Index optimized" ascii
-    $s15 = "SELECT idx, start_block, leaves_end_block, end_block, root FROM %Q.'%q_segdir' WHERE level = ? ORDER BY idx ASC" ascii
-    $s16 = "SELECT NOT EXISTS(SELECT docid FROM %Q.'%q_content' WHERE rowid!=?)" ascii
-    $s17 = "DELETE FROM %Q.'%q_segments' WHERE blockid BETWEEN ? AND ?" ascii
-    $s18 = "SELECT count(*) FROM %Q.'%q_segdir' WHERE level = ?" ascii
-    $s19 = "wrong number of arguments to function snippet()" ascii
-    $s20 = "DELETE FROM %Q.'%q_content' WHERE rowid = ?" ascii
-    $s21 = "DELETE FROM %Q.'%q_segdir' WHERE level = ?" ascii
-    $s22 = "illegal first argument to %s" ascii
-    $s23 = "docid INTEGER PRIMARY KEY" ascii
+    $s4 = "unable to open a temporary database file for storing temporary tables" ascii
+    $s5 = "attached databases must use the same text encoding as main database" ascii
+    $s6 = "cannot join using column %s - column not present in both tables" ascii
+    $s7 = "foreign key on %s should reference only one column of table %T" ascii
+    $s8 = "temporary storage cannot be changed from within a transaction" ascii
+    $s9 = "there is already another table or index with this name: %s" ascii
+    $s10 = "AUTOINCREMENT is only allowed on an INTEGER PRIMARY KEY" ascii
+    $s11 = "Cannot add a NOT NULL column with default value NULL" ascii
+    $s12 = "Safety level may not be changed inside a transaction" ascii
+    $s13 = "RAISE() may only be used within a trigger-program" ascii
+    $s14 = "a NATURAL join may not have an ON or USING clause" ascii
+    $s15 = "cannot start a transaction within a transaction" ascii
+    $s16 = "Cannot add a column with non-constant default" ascii
+    $s17 = "cannot create INSTEAD OF trigger on table: %S" ascii
+    $s18 = "temporary trigger may not have qualified name" ascii
+    $s19 = "unable to identify the object to be reindexed" ascii
+    $s20 = "unknown column \"%s\" in foreign key definition" ascii
+    $s21 = "ESCAPE expression must be a single character" ascii
+    $s22 = "default value of column [%s] is not constant" ascii
+    $s23 = "cannot rollback - no transaction is active" ascii
     $n0 = "sqlite3_get_table() called with two or more incompatible queries" ascii
-    $n1 = "UPDATE sqlite_temp_master SET sql = sqlite_rename_trigger(sql, %Q), tbl_name = %Q WHERE %s;" ascii
-    $n2 = "SELECT stat FROM %Q.sqlite_stat1 WHERE tbl = '%q_rowid'" ascii
-    $n3 = "SELECT 'DELETE FROM vacuum_db.' || quote(name) || ';' FROM vacuum_db.sqlite_master WHERE name='sqlite_sequence' " ascii
-    $n4 = "CREATE TEMP TABLE sqlite_temp_master(" ascii
-    $n5 = "CREATE TABLE sqlite_master(" ascii
+    $n1 = "CREATE TABLE %Q.sqlite_sequence(name,seq)" ascii
+    $n2 = "SELECT tbl,idx,stat FROM %Q.sqlite_stat1" ascii
+    $n3 = "UPDATE sqlite_temp_master SET sql = sqlite_rename_trigger(sql, %Q), tbl_name = %Q WHERE %s;" ascii
+    $n4 = "SQLITE_TMPDIR" ascii
+    $n5 = "SELECT stat FROM %Q.sqlite_stat1 WHERE tbl = '%q_rowid'" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_sqlite_bin2 {
+rule kb_sqlite_bin3 {
   meta:
     extends = "sqlite"
     generator = "tools/kb_yara_rules.py"
@@ -37281,6 +40067,30 @@ rule kb_sssd {
     $s23 = "users (none)" ascii
   condition:
     6 of ($s*)
+}
+
+rule kb_startup_notification {
+  meta:
+    name = "startup-notification"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:startup-notification"
+  strings:
+    $s0 = "libsn: memory allocation vtable lacks one of malloc(), realloc() or free()" ascii
+    $s1 = "%s called for an SnLauncherContext that has already been initiated" ascii
+    $s2 = "libsn: memory allocation vtable can only be set once at startup" ascii
+    $s3 = "%s called for an SnLauncherContext that hasn't been initiated" ascii
+    $s4 = "libsn: No timestamp contained in the startup ID!" ascii
+    $s5 = "%s called twice for the same SnLaunchContext" ascii
+    $s6 = "Attempted to send non-UTF-8 X message: %s" ascii
+    $s7 = "libsn: failed to allocate %lu bytes" ascii
+    $s8 = "append != ((void *)0)" ascii
+    $n0 = "Ending startup notification for %s (%s) because SCREEN field was not provided; this is a bug in the launcher application" ascii
+    $n1 = "libsn: Buggy startup-notification launcher!  No timestamp!" ascii
+    $n2 = "Bad UTF-8 in startup notification message" ascii
+  condition:
+    3 of ($s*) and any of ($n*)
 }
 
 rule kb_stlink {
@@ -37556,7 +40366,7 @@ rule kb_subversion {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_subversion_bin2 {
+rule kb_subversion_bin3 {
   meta:
     extends = "subversion"
     generator = "tools/kb_yara_rules.py"
@@ -37647,28 +40457,69 @@ rule kb_suil {
     $s5 = "http://lv2plug.in/ns/extensions/ui#touch" ascii
     $s6 = "http://lv2plug.in/ns/extensions/ui#parent" ascii
     $s7 = "http://lv2plug.in/ns/extensions/ui#resize" ascii
-    $s8 = "suil error: Failed to instantiate UI <%s> in %s" ascii
-    $s9 = "suil error: Failed to wrap UI <%s> in type <%s>" ascii
-    $s10 = "suil error: Unable to open UI library %s (%s)" ascii
-    $s11 = "http://lv2plug.in/ns/extensions/ui#WindowsUI" ascii
-    $s12 = "http://lv2plug.in/ns/extensions/ui#idleInterface" ascii
-    $s13 = "http://lv2plug.in/ns/extensions/ui#updateRate" ascii
-    $s14 = "http://lv2plug.in/ns/ext/options#options" ascii
-    $s15 = "libgtk-x11-2.0.so.0" ascii
-    $s16 = "http://lv2plug.in/ns/extensions/ui#CocoaUI" ascii
-    $s17 = "http://lv2plug.in/ns/extensions/ui#Gtk3UI" ascii
-    $s18 = "suil error: Failed to open module %s (%s)" ascii
-    $s19 = "http://lv2plug.in/ns/extensions/ui#Qt5UI" ascii
-    $s20 = "suil error: Corrupt init module %s" ascii
-    $s21 = "suil error: Corrupt wrap module %s" ascii
-    $s22 = "plug-removed" ascii
-    $s23 = "http://lv2plug.in/ns/ext/urid#map" ascii
+    $s8 = "plug-removed" ascii
+    $s9 = "suil error: Failed to instantiate UI <%s> in %s" ascii
+    $s10 = "suil error: Failed to wrap UI <%s> in type <%s>" ascii
+    $s11 = "suil error: Unable to open UI library %s (%s)" ascii
+    $s12 = "http://lv2plug.in/ns/extensions/ui#WindowsUI" ascii
+    $s13 = "http://lv2plug.in/ns/extensions/ui#idleInterface" ascii
+    $s14 = "http://lv2plug.in/ns/extensions/ui#updateRate" ascii
+    $s15 = "http://lv2plug.in/ns/ext/options#options" ascii
+    $s16 = "http://lv2plug.in/ns/ext/urid#map" ascii
+    $s17 = "http://lv2plug.in/ns/extensions/ui#CocoaUI" ascii
+    $s18 = "http://lv2plug.in/ns/extensions/ui#Gtk3UI" ascii
+    $s19 = "suil error: Failed to open module %s (%s)" ascii
+    $s20 = "http://lv2plug.in/ns/extensions/ui#Qt5UI" ascii
+    $s21 = "suil error: Corrupt init module %s" ascii
+    $s22 = "suil error: Corrupt wrap module %s" ascii
+    $s23 = "libgtk-x11-2.0.so.0" ascii
     $n0 = "/usr/lib/x86_64-linux-gnu/suil-0" ascii
     $n1 = "SUIL_MODULE_DIR" ascii
     $n2 = "suil error: Broken LV2 UI %s (no lv2ui_descriptor symbol found)" ascii
     $n3 = "suil error: Failed to allocate memory for <%s> instance" ascii
     $n4 = "suil error: Failed to find descriptor for <%s> in %s" ascii
     $n5 = "suil error: Unable to wrap UI type <%s> as type <%s>" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_suitesparse {
+  meta:
+    name = "suitesparse"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:suitesparse"
+  strings:
+    $s0 = "    Entries with abs. value less than dbound are replaced with +/- dbound." ascii
+    $s1 = "  nmethods=0: default strategy:  Try user permutation if given.  Try AMD." ascii
+    $s2 = "    symbolic factorization memory usage (Units): %.20g  (MBytes): %.1f" ascii
+    $s3 = "        \"dense\" columns have > max (16, (%g)*16*sqrt(n_row) entries)" ascii
+    $s4 = "        \"dense\" rows have    > max (16, (%g)*16*sqrt(n_col) entries)" ascii
+    $s5 = "       \"dense\" rows/columns have > max (16, (%g)*sqrt(n)) entries" ascii
+    $s6 = "L in Numeric object, in column-oriented compressed-pattern form:" ascii
+    $s7 = "        factorization, and diagonal pivoting (P=Q') attempted." ascii
+    $s8 = "    The following options can only be changed at compile-time:" ascii
+    $s9 = "Input arguments might be corrupted or aliased, or an internal" ascii
+    $s10 = "U in Numeric object, in row-oriented compressed-pattern form:" ascii
+    $s11 = "        a dense row has degree >= max(16,(%.5g)*sqrt(ncol))" ascii
+    $s12 = "        factorization, and no attempt at diagonal pivoting." ascii
+    $s13 = "enabled, and look for failed assertions.  If all else fails" ascii
+    $s14 = "        prune_dense2: for pruning dense rows for AA': %.5g" ascii
+    $s15 = "        a dense node has degree >= max(16,(%.5g)*sqrt(n))" ascii
+    $s16 = "        prune_dense2: for pruning dense rows for AA':  %s" ascii
+    $s17 = "computational routines.  Recompile UMFPACK with debugging" ascii
+    $s18 = "        submatrix S not square or diagonal not preserved" ascii
+    $s19 = "    %ld: initial frontal matrix size (# of Entry's): %ld" ascii
+    $s20 = "    initial allocation ratio used:                 %0.3g" ascii
+    $s21 = "error has occurred.  Check your input arguments with the" ascii
+    $s22 = "triplet-form matrix, n_row = %ld, n_col = %ld nz = %ld. " ascii
+    $s23 = "umfpack_*_report_* routines before calling the umfpack_*" ascii
+    $n0 = "Availability: http://www.suitesparse.com" ascii
+    $n1 = "    Int (generic integer) defined as: SuiteSparse_long" ascii
+    $n2 = "    size of SuiteSparse_long:         %ld bytes" ascii
+    $n3 = "    size of SuiteSparse_long:         %d bytes" ascii
+    $n4 = "  scalar types: SuiteSparse_long, " ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -37958,7 +40809,7 @@ rule kb_systemd {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_systemd_bin2 {
+rule kb_systemd_bin3 {
   meta:
     extends = "systemd"
     generator = "tools/kb_yara_rules.py"
@@ -38074,6 +40925,33 @@ rule kb_tachyon {
     6 of ($s*) and any of ($n*)
 }
 
+rule kb_talloc {
+  meta:
+    name = "talloc"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:talloc"
+  strings:
+    $s0 = "talloc parents of '%s'" ascii
+    $s1 = "%*sreference to: %s" ascii
+    $s2 = ".reference" ascii
+    $s3 = "Pool object count zero!" ascii
+    $s4 = "reference at %s" ascii
+    $s5 = "%*s%-30s is a memlimit context (max_size = %lu bytes, cur_size = %lu bytes)" ascii
+    $s6 = "Bad talloc magic value - access after free" ascii
+    $s7 = "logic error in talloc_memlimit_shrink" ascii
+    $s8 = "logic error in talloc_memlimit_grow" ascii
+    $n0 = "talloc no parents for NULL" ascii
+    $n1 = "Bad talloc magic value - unknown value" ascii
+    $n2 = "WARNING: talloc_steal with references at %s" ascii
+    $n3 = "ERROR: talloc_free with references at %s" ascii
+    $n4 = "TALLOC_FREE_FILL" ascii
+    $n5 = "talloc: access after free error - first free may be at %s" ascii
+  condition:
+    3 of ($s*) and any of ($n*)
+}
+
 rule kb_tar {
   meta:
     extends = "tar"
@@ -38140,6 +41018,42 @@ rule kb_tcl {
     12 of ($s*)
 }
 
+rule kb_tcp_wrappers {
+  meta:
+    name = "tcp-wrappers"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:tcp-wrappers"
+  strings:
+    $s0 = "host name/name mismatch: reverse lookup results in non-FQDN %s" ascii
+    $s1 = "refused connect from %s with IP source routing options" ascii
+    $s2 = "connect from %s with IP options (ignored):%s" ascii
+    $s3 = "all the subsequent rules will be ignored" ascii
+    $s4 = "percent_x: expansion too long: %.30s..." ascii
+    $s5 = "host name/address mismatch: %s != %.*s" ascii
+    $s6 = "bad syslog facility or severity: \"%s\"" ascii
+    $s7 = "host name/name mismatch: %s != %.*s" ascii
+    $s8 = "missing newline or line too long" ascii
+    $s9 = "twist option in resident process" ascii
+    $s10 = "setsockopt IP_OPTIONS NULL: %m" ascii
+    $s11 = "option \"%s\" requires no value" ascii
+    $s12 = "request_fill: invalid key: %d" ascii
+    $s13 = "can't get client address: %m" ascii
+    $s14 = "netgroup support is disabled" ascii
+    $s15 = "aclexec_option: /bin/sh: %m" ascii
+    $s16 = "setsockopt SO_KEEPALIVE: %m" ascii
+    $s17 = "option \"%s\" must be at end" ascii
+    $s18 = "option \"%s\" requires value" ascii
+    $s19 = "twist_option: /bin/sh: %m" ascii
+    $s20 = "bad rfc931 timeout: \"%s\"" ascii
+    $s21 = "bad linger value: \"%s\"" ascii
+    $s22 = "bad option name: \"%s\"" ascii
+    $s23 = "bad umask value: \"%s\"" ascii
+  condition:
+    12 of ($s*)
+}
+
 rule kb_tdb {
   meta:
     extends = "tdb"
@@ -38173,7 +41087,7 @@ rule kb_tdb {
     12 of ($s*)
 }
 
-rule kb_tdb_bin2 {
+rule kb_tdb_bin3 {
   meta:
     extends = "tdb"
     generator = "tools/kb_yara_rules.py"
@@ -38370,11 +41284,11 @@ rule kb_tesseract_ocr {
     extends = "tesseract_ocr"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "Assert failed" ascii
-    $s1 = "Error during processing." ascii
-    $s2 = "0 significant protos for %s. Retrying clustering with MinSamples = %f%%" ascii
+    $s0 = "Error during processing." ascii
+    $s1 = "0 significant protos for %s. Retrying clustering with MinSamples = %f%%" ascii
+    $s2 = "Error: Size of unicharset in training is greater than MAX_NUM_CLASSES" ascii
     $s3 = "--print-parameters" ascii
-    $s4 = "Error: Size of unicharset in training is greater than MAX_NUM_CLASSES" ascii
+    $s4 = "Deskew angle: %.4f" ascii
     $s5 = "Display canonical sample of this font, canonical_class2" ascii
     $s6 = "Not extracting %s, since this component is not present" ascii
     $s7 = "Dawg is empty, skip producing the output file" ascii
@@ -38777,30 +41691,30 @@ rule kb_tinyxml {
     extends = "tinyxml"
     generator = "tools/kb_yara_rules.py"
   strings:
-    $s0 = "static const char* TiXmlBase::ReadName(const char*, std::string*, TiXmlEncoding)" ascii
-    $s1 = "virtual void TiXmlElement::StreamIn(std::istream*, std::string*)" ascii
-    $s2 = "in->peek() == '<'" ascii
-    $s3 = "!closingTag" ascii
-    $s4 = "!Find( TIXML_STRING( addMe->Name() ) )" ascii
-    $s5 = "!Find( std::string( addMe->Name() ) )" ascii
-    $s6 = "q <= (buf+length)" ascii
-    $s7 = "virtual const char* TiXmlDocument::Parse(const char*, TiXmlParsingData*, TiXmlEncoding)" ascii
-    $s8 = "static bool TiXmlBase::StringEqual(const char*, const char*, bool, TiXmlEncoding)" ascii
-    $s9 = "const TiXmlNode* TiXmlNode::IterateChildren(const char*, const TiXmlNode*) const" ascii
-    $s10 = "static const char* TiXmlBase::GetEntity(const char*, char*, int*, TiXmlEncoding)" ascii
-    $s11 = "void TiXmlDocument::SetError(int, const char*, TiXmlParsingData*, TiXmlEncoding)" ascii
-    $s12 = "static const char* TiXmlBase::GetChar(const char*, char*, int*, TiXmlEncoding)" ascii
-    $s13 = "node->GetDocument() == 0 || node->GetDocument() == this->GetDocument()" ascii
-    $s14 = "TiXmlNode* TiXmlNode::InsertBeforeChild(TiXmlNode*, const TiXmlNode&)" ascii
-    $s15 = "TiXmlNode* TiXmlNode::InsertAfterChild(TiXmlNode*, const TiXmlNode&)" ascii
-    $s16 = "const TiXmlNode* TiXmlNode::IterateChildren(const TiXmlNode*) const" ascii
-    $s17 = "void TiXmlParsingData::Stamp(const char*, TiXmlEncoding)" ascii
-    $s18 = "virtual void TiXmlDocument::Print(FILE*, int) const" ascii
-    $s19 = "bool TiXmlDocument::LoadFile(FILE*, TiXmlEncoding)" ascii
-    $s20 = "virtual void TiXmlComment::Print(FILE*, int) const" ascii
-    $s21 = "virtual void TiXmlElement::Print(FILE*, int) const" ascii
-    $s22 = "virtual void TiXmlText::Print(FILE*, int) const" ascii
-    $s23 = "void TiXmlAttributeSet::Remove(TiXmlAttribute*)" ascii
+    $s0 = "virtual const char* TiXmlDocument::Parse(const char*, TiXmlParsingData*, TiXmlEncoding)" ascii
+    $s1 = "static bool TiXmlBase::StringEqual(const char*, const char*, bool, TiXmlEncoding)" ascii
+    $s2 = "const TiXmlNode* TiXmlNode::IterateChildren(const char*, const TiXmlNode*) const" ascii
+    $s3 = "static const char* TiXmlBase::GetEntity(const char*, char*, int*, TiXmlEncoding)" ascii
+    $s4 = "static const char* TiXmlBase::ReadName(const char*, std::string*, TiXmlEncoding)" ascii
+    $s5 = "void TiXmlDocument::SetError(int, const char*, TiXmlParsingData*, TiXmlEncoding)" ascii
+    $s6 = "static const char* TiXmlBase::GetChar(const char*, char*, int*, TiXmlEncoding)" ascii
+    $s7 = "node->GetDocument() == 0 || node->GetDocument() == this->GetDocument()" ascii
+    $s8 = "TiXmlNode* TiXmlNode::InsertBeforeChild(TiXmlNode*, const TiXmlNode&)" ascii
+    $s9 = "TiXmlNode* TiXmlNode::InsertAfterChild(TiXmlNode*, const TiXmlNode&)" ascii
+    $s10 = "const TiXmlNode* TiXmlNode::IterateChildren(const TiXmlNode*) const" ascii
+    $s11 = "virtual void TiXmlElement::StreamIn(std::istream*, std::string*)" ascii
+    $s12 = "void TiXmlParsingData::Stamp(const char*, TiXmlEncoding)" ascii
+    $s13 = "virtual void TiXmlDocument::Print(FILE*, int) const" ascii
+    $s14 = "bool TiXmlDocument::LoadFile(FILE*, TiXmlEncoding)" ascii
+    $s15 = "virtual void TiXmlComment::Print(FILE*, int) const" ascii
+    $s16 = "virtual void TiXmlElement::Print(FILE*, int) const" ascii
+    $s17 = "virtual void TiXmlText::Print(FILE*, int) const" ascii
+    $s18 = "void TiXmlAttributeSet::Remove(TiXmlAttribute*)" ascii
+    $s19 = "TiXmlNode* TiXmlNode::LinkEndChild(TiXmlNode*)" ascii
+    $s20 = "strlen( entity[i].str ) == entity[i].strLength" ascii
+    $s21 = "void TiXmlAttributeSet::Add(TiXmlAttribute*)" ascii
+    $s22 = "err > 0 && err < TIXML_ERROR_STRING_COUNT" ascii
+    $s23 = "node->parent == 0 || node->parent == this" ascii
     $n0 = "tinyxml.cpp" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -38831,6 +41745,39 @@ rule kb_tinyxml2 {
     $s17 = "XML_SUCCESS" ascii
   condition:
     9 of ($s*)
+}
+
+rule kb_tk8_6 {
+  meta:
+    extends = "tk"
+    generator = "tools/kb_yara_rules.py"
+  strings:
+    $s0 = "bad priority level \"%s\": must be widgetDefault, startupFile, userDefault, interactive, or a number between 0 and 100" ascii
+    $s1 = "source-image ?-compositingrule rule? ?-from x1 y1 x2 y2? ?-to x1 y1 x2 y2? ?-zoom x y? ?-subsample x y?" ascii
+    $s2 = "bad option \"%s\": should be top, bottom, left, right, expand, fill, fillx, filly, padx, pady, or frame" ascii
+    $s3 = "requested illegal events; only key, button, motion, enter, leave, and virtual events may be used" ascii
+    $s4 = "Either a \"-name\" or a \"-image\" argument must be provided to the \"image create\" subcommand" ascii
+    $s5 = "Usage: %s dump ?-all -image -text -mark -tag -window? ?-command script? index ?index2?" ascii
+    $s6 = "bad stickyness value \"%s\": must be a string containing zero or more of n, e, s, and w" ascii
+    $s7 = "cannot use geometry manager %s inside %s which already has slaves managed by %s" ascii
+    $s8 = "    tcl_findLibrary tk $tk_version $tk_patchLevel tk.tcl TK_LIBRARY tk_library" ascii
+    $s9 = "unexpected parameter \"%s\" in configure list: should be window name or option" ascii
+    $s10 = "bad stickyness value \"%s\": must be a string containing n, e, s, and/or w" ascii
+    $s11 = "format error in bitmap data; looks like it's an obsolete X10 bitmap file" ascii
+    $s12 = "resetting the user inactivity timer is not allowed in a safe interpreter" ascii
+    $s13 = "X server insecure (must use xauth-style authorization); command ignored" ascii
+    $s14 = "bad anchor position \"%s\": must be n, ne, e, se, s, sw, w, nw, or center" ascii
+    $s15 = "bad listbox index \"%s\": must be active, anchor, end, @x,y, or a number" ascii
+    $s16 = "window \"%s\" is not manageable: must be a frame, labelframe or toplevel" ascii
+    $s17 = "Out of memory: XScreenSaverAllocInfo failed in Tk_GetUserInactiveTime" ascii
+    $s18 = "TkCreateMainWindow: builtin command with NULL string and object procs" ascii
+    $s19 = "bad dash list \"%s\": must be a list of integers or a format like \"-..\"" ascii
+    $s20 = "Fail to create pixmap with Tk_GetPixmap in TkImgPhotoInstanceSetSize" ascii
+    $s21 = "the \"-nolinestop\" option requires the \"-regexp\" option to be present" ascii
+    $s22 = "%.15g %.15g translate %.15g %.15g scale 1 0 moveto 0 0 1 0 360 arc" ascii
+    $s23 = "failed to allocate font due to internal system font engine problem" ascii
+  condition:
+    12 of ($s*)
 }
 
 rule kb_tmate {
@@ -38878,29 +41825,29 @@ rule kb_tomcat_native {
     generator = "tools/kb_yara_rules.py"
   strings:
     $s0 = "[WARN] Oops, you want to request client authentication, but no CAs are known for verification!?" ascii
-    $s1 = "Unable to configure locations for client authentication (%s)" ascii
-    $s2 = "Private key does not match the certificate public key (%s)" ascii
-    $s3 = "No Certificate file specified or invalid file format" ascii
-    $s4 = "Unable to configure permitted SSL ciphers (%s)" ascii
-    $s5 = "Unable to load certificate key %s (%s)" ascii
-    $s6 = "Cannot find java/lang/Exception class" ascii
-    $s7 = "Error setting certificate (%s)" ascii
-    $s8 = "Error setting private key (%s)" ascii
-    $s9 = "java/lang/Exception" ascii
-    $s10 = "java/lang/String" ascii
-    $s11 = "(Ljava/lang/String;)Ljava/lang/String;" ascii
-    $s12 = "Cannot find java/lang/OutOfMemoryError" ascii
-    $s13 = "org/apache/tomcat/jni/Sockaddr" ascii
-    $s14 = "(JILjava/lang/String;)V" ascii
-    $s15 = "There is no data ready" ascii
-    $s16 = "(I)Ljava/lang/String;" ascii
-    $s17 = "(Ljava/lang/String;)I" ascii
-    $s18 = "SSL_new failed (%s)" ascii
-    $s19 = "TCNATIVECHILDERRFN" ascii
-    $s20 = "Unknown user error" ascii
-    $s21 = "Create BIO failed" ascii
-    $s22 = "src/sslcontext.c" ascii
-    $s23 = "Java Callback" ascii
+    $s1 = "Some of your private key files are encrypted for security reasons." ascii
+    $s2 = "Unable to configure locations for client authentication (%s)" ascii
+    $s3 = "In order to read them you have to provide the pass phrases." ascii
+    $s4 = "Private key does not match the certificate public key (%s)" ascii
+    $s5 = "No Certificate file specified or invalid file format" ascii
+    $s6 = "Unable to configure permitted SSL ciphers (%s)" ascii
+    $s7 = "Unable to load certificate key %s (%s)" ascii
+    $s8 = "Cannot find java/lang/Exception class" ascii
+    $s9 = "Second Application Data for SSL" ascii
+    $s10 = "Error setting certificate (%s)" ascii
+    $s11 = "Error setting private key (%s)" ascii
+    $s12 = "(ILjava/lang/String;)V" ascii
+    $s13 = "java/lang/Exception" ascii
+    $s14 = "(Ljava/lang/String;)Ljava/lang/String;" ascii
+    $s15 = "Cannot find java/lang/OutOfMemoryError" ascii
+    $s16 = "org/apache/tomcat/jni/Sockaddr" ascii
+    $s17 = "java/lang/OutOfMemoryError" ascii
+    $s18 = "(JILjava/lang/String;)V" ascii
+    $s19 = "There is no data ready" ascii
+    $s20 = "(I)Ljava/lang/String;" ascii
+    $s21 = "(Ljava/lang/String;)I" ascii
+    $s22 = "SSL_new failed (%s)" ascii
+    $s23 = "TCNATIVECHILDERRFN" ascii
     $n0 = "Cannot allocate description for org/apache/tomcat/jni/Error class" ascii
     $n1 = "Cannot find constructor for org/apache/tomcat/jni/Error class" ascii
     $n2 = "Cannot allocate new org/apache/tomcat/jni/Error object" ascii
@@ -39351,18 +42298,18 @@ rule kb_tumbler {
     $s9 = "TUMBLER_IS_ABSTRACT_THUMBNAILER (thumbnailer)" ascii
     $s10 = "TUMBLER_IS_THUMBNAILER_PROVIDER (provider)" ascii
     $s11 = "TUMBLER_IS_PROVIDER_FACTORY (factory)" ascii
-    $s12 = "hash_key != NULL && *hash_key != '\\0'" ascii
-    $s13 = "TUMBLER_IS_THUMBNAILER (thumbnailer)" ascii
-    $s14 = "TUMBLER_IS_THUMBNAIL_FLAVOR (flavor)" ascii
-    $s15 = "The file \"%s\" is a thumbnail itself" ascii
-    $s16 = "TUMBLER_IS_CACHE_PLUGIN (plugin)" ascii
-    $s17 = "TUMBLER_IS_THUMBNAIL (thumbnail)" ascii
-    $s18 = "TUMBLER_THUMBNAIL_FORMAT_INVALID" ascii
-    $s19 = "TUMBLER_THUMBNAIL_FORMAT_PNG" ascii
-    $s20 = "TUMBLER_IS_FILE_INFO (info)" ascii
-    $s21 = "plugin->get_types != NULL" ascii
-    $s22 = "TUMBLER_IS_CACHE (cache)" ascii
-    $s23 = "tumbler-cache-plugin.so" ascii
+    $s12 = "filename != NULL && *filename != '\\0'" ascii
+    $s13 = "hash_key != NULL && *hash_key != '\\0'" ascii
+    $s14 = "TUMBLER_IS_THUMBNAILER (thumbnailer)" ascii
+    $s15 = "TUMBLER_IS_THUMBNAIL_FLAVOR (flavor)" ascii
+    $s16 = "The file \"%s\" is a thumbnail itself" ascii
+    $s17 = "TUMBLER_IS_CACHE_PLUGIN (plugin)" ascii
+    $s18 = "TUMBLER_IS_THUMBNAIL (thumbnail)" ascii
+    $s19 = "TUMBLER_THUMBNAIL_FORMAT_INVALID" ascii
+    $s20 = "TUMBLER_THUMBNAIL_FORMAT_PNG" ascii
+    $s21 = "TUMBLER_IS_FILE_INFO (info)" ascii
+    $s22 = "plugin->get_types != NULL" ascii
+    $s23 = "TUMBLER_IS_CACHE (cache)" ascii
     $n0 = "TUMBLER_THUMBNAILER_PROVIDER_GET_IFACE (provider)->get_thumbnailers != NULL" ascii
     $n1 = "TUMBLER_ABSTRACT_THUMBNAILER_GET_CLASS (thumbnailer)->create != NULL" ascii
     $n2 = "TUMBLER_THUMBNAIL_GET_IFACE (thumbnail)->save_image_data != NULL" ascii
@@ -39470,17 +42417,17 @@ rule kb_udns {
     $s10 = "ctx->dnsc_nactive > 0" ascii
     $s11 = "ctx == q->dnsq_ctx" ascii
     $s12 = "q->dnsq_ctx == ctx" ascii
-    $s13 = "cur + 4 <= end" ascii
-    $s14 = "NAMESERVERS" ascii
-    $s15 = "udns_rr_a.c" ascii
-    $s16 = "dns_get16(cur+2) == DNS_C_IN && dns_get16(cur+0) == DNS_T_NAPTR" ascii
-    $s17 = "qlen <= ctx->dnsc_udpbuf" ascii
-    $s18 = "q->dnsq_origdnl0 > 0" ascii
-    $s19 = "!ctx->dnsc_nactive" ascii
-    $s20 = "udns_rr_naptr.c" ascii
-    $s21 = "NSEC3PARAMS" ascii
-    $s22 = "q->dnsq_cbck != dns_resolve_cb && \"can't resolve syncronous query\"" ascii
-    $s23 = "q->dnsq_cbck != dns_resolve_cb && \"can't cancel syncronous query\"" ascii
+    $s13 = "malformed query" ascii
+    $s14 = "cur + 4 <= end" ascii
+    $s15 = "NAMESERVERS" ascii
+    $s16 = "udns_rr_a.c" ascii
+    $s17 = "dns_get16(cur+2) == DNS_C_IN && dns_get16(cur+0) == DNS_T_NAPTR" ascii
+    $s18 = "qlen <= ctx->dnsc_udpbuf" ascii
+    $s19 = "q->dnsq_origdnl0 > 0" ascii
+    $s20 = "!ctx->dnsc_nactive" ascii
+    $s21 = "udns_rr_naptr.c" ascii
+    $s22 = "NSEC3PARAMS" ascii
+    $s23 = "q->dnsq_cbck != dns_resolve_cb && \"can't resolve syncronous query\"" ascii
     $n0 = "udns_resolver.c" ascii
     $n1 = "udns_rr_ptr.c" ascii
     $n2 = "udns_rr_srv.c" ascii
@@ -39652,7 +42599,7 @@ rule kb_unbound {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_unbound_bin2 {
+rule kb_unbound_bin3 {
   meta:
     extends = "unbound"
     generator = "tools/kb_yara_rules.py"
@@ -39775,7 +42722,7 @@ rule kb_unixodbc {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_unixodbc_bin2 {
+rule kb_unixodbc_bin3 {
   meta:
     extends = "unixodbc"
     generator = "tools/kb_yara_rules.py"
@@ -39883,10 +42830,6 @@ rule kb_unzip {
     $s23 = "invalid gzip file" ascii
     $n0 = "fUnZip (filter UnZip), version %s" ascii
     $n1 = "Examples (see unzip.txt for more info):" ascii
-    $n2 = "  unzip -p foo | more  => send contents of foo.zip via pipe into program more" ascii
-    $n3 = "  unzip data1 -x joe   => extract all files except joe from zipfile data1.zip" ascii
-    $n4 = "%s  unzip -fo foo %-6s => quietly replace existing %s if archive file newer" ascii
-    $n5 = "      or:  unzip %s-Z%s [-12smlvChMtTz] file[.zip] [list...] [-x xlist...]" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -40048,7 +42991,7 @@ rule kb_util_linux {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_util_linux_bin2 {
+rule kb_util_linux_bin3 {
   meta:
     extends = "util_linux"
     generator = "tools/kb_yara_rules.py"
@@ -40165,7 +43108,7 @@ rule kb_uwsgi {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_v4l_utils_bin2 {
+rule kb_v4l_utils_bin3 {
   meta:
     extends = "v4l_utils"
     generator = "tools/kb_yara_rules.py"
@@ -40249,7 +43192,7 @@ rule kb_vala {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_vala_bin2 {
+rule kb_vala_bin3 {
   meta:
     name = "vala"
     license = "NOASSERTION"
@@ -40389,18 +43332,20 @@ rule kb_vanessa_socket {
     $s3 = "getgrnam: error finding group \"%s\"" ascii
     $s4 = "getpwnam: error finding user \"%s\"" ascii
     $s5 = "Fatal error forking. Exiting." ascii
-    $s6 = "except_template set" ascii
-    $s7 = "could not bind to any of the supplied addresses" ascii
-    $s8 = "fcntl: F_SETFL 1" ascii
-    $s9 = "fcntl: F_SETFL 2" ascii
-    $s10 = "fcntl: F_SETFL 3" ascii
-    $s11 = "fcntl: F_GETFL" ascii
-    $s12 = "warning: close" ascii
-    $s13 = "invalid IP address (%s): Are you trying to resolve a hostname with no lookup enabled?" ascii
-    $s14 = "port is non-numeric and no lookups has been requested" ascii
-    $s15 = "could not find service" ascii
+    $s6 = "Exiting on signal %d" ascii
+    $s7 = "except_template set" ascii
+    $s8 = "could not bind to any of the supplied addresses" ascii
+    $s9 = "fcntl: F_SETFL 1" ascii
+    $s10 = "fcntl: F_SETFL 2" ascii
+    $s11 = "fcntl: F_SETFL 3" ascii
+    $s12 = "fcntl: F_GETFL" ascii
+    $s13 = "warning: close" ascii
+    $s14 = "invalid IP address (%s): Are you trying to resolve a hostname with no lookup enabled?" ascii
+    $s15 = "port is non-numeric and no lookups has been requested" ascii
+    $s16 = "could not find service" ascii
+    $s17 = "port out of range" ascii
   condition:
-    8 of ($s*)
+    9 of ($s*)
 }
 
 rule kb_varnish {
@@ -40440,7 +43385,7 @@ rule kb_varnish {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_varnish_bin2 {
+rule kb_varnish_bin3 {
   meta:
     extends = "varnish"
     generator = "tools/kb_yara_rules.py"
@@ -40450,26 +43395,26 @@ rule kb_varnish_bin2 {
     $s1 = "NB: This parameter will not take any effect until the child process has been restarted." ascii
     $s2 = "Internal limits in the storage_file module makes increases above 128kb a dubious idea." ascii
     $s3 = "The TTL assigned to objects if neither the backend nor the VCL code assigns one." ascii
-    $s4 = " *    documentation and/or other materials provided with the distribution." ascii
-    $s5 = " *    notice, this list of conditions and the following disclaimer in the" ascii
-    $s6 = " * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE" ascii
-    $s7 = " * 2. Redistributions in binary form must reproduce the above copyright" ascii
-    $s8 = " * modification, are permitted provided that the following conditions" ascii
-    $s9 = " * 1. Redistributions of source code must retain the above copyright" ascii
-    $s10 = " *    notice, this list of conditions and the following disclaimer." ascii
-    $s11 = "A power of two number of hash buckets is marginally less efficient" ascii
-    $s12 = "Compile and load the VCL data under the name provided." ascii
-    $s13 = "Compile and load the VCL file under the name provided." ascii
-    $s14 = "with systematic URLs.  Reducing by one hash bucket." ascii
-    $s15 = " * Author: Poul-Henning Kamp <phk@phk.freebsd.dk>" ascii
-    $s16 = "Switch to the named configuration immediately." ascii
-    $s17 = "(sigaction(13, &sac, ((void *)0))) == 0" ascii
-    $s18 = "(sigaction(1, &sac, ((void *)0))) == 0" ascii
-    $s19 = " * Copyright (c) 2006 Verdens Gang AS" ascii
-    $s20 = "Show parameters and their values." ascii
-    $s21 = "(&smf->s)->magic == 0x1a4e51c0" ascii
-    $s22 = "((smf))->magic == (0x0927a8a0)" ascii
-    $s23 = "List all loaded configuration." ascii
+    $s4 = " * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE" ascii
+    $s5 = "A power of two number of hash buckets is marginally less efficient" ascii
+    $s6 = "Compile and load the VCL data under the name provided." ascii
+    $s7 = "Compile and load the VCL file under the name provided." ascii
+    $s8 = "with systematic URLs.  Reducing by one hash bucket." ascii
+    $s9 = " * Author: Poul-Henning Kamp <phk@phk.freebsd.dk>" ascii
+    $s10 = "Switch to the named configuration immediately." ascii
+    $s11 = "(sigaction(13, &sac, ((void *)0))) == 0" ascii
+    $s12 = "(sigaction(1, &sac, ((void *)0))) == 0" ascii
+    $s13 = " * Copyright (c) 2006 Verdens Gang AS" ascii
+    $s14 = "Show parameters and their values." ascii
+    $s15 = "(&smf->s)->magic == 0x1a4e51c0" ascii
+    $s16 = "((smf))->magic == (0x0927a8a0)" ascii
+    $s17 = "List all loaded configuration." ascii
+    $s18 = "((sp))->magic == (0x2c2f9c5a)" ascii
+    $s19 = "(smf)->magic == 0x0927a8a0" ascii
+    $s20 = "  Condition(%s) not true." ascii
+    $s21 = "(bp)->magic == 0x64c4c7c6" ascii
+    $s22 = "(fm)->magic == 0x6428b5c9" ascii
+    $s23 = "(hp)->magic == 0x6428b5c9" ascii
     $n0 = "Start the Varnish cache process." ascii
     $n1 = "Server: Varnish" ascii
     $n2 = "Check status of Varnish cache process." ascii
@@ -40705,6 +43650,48 @@ rule kb_vsftpd {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
+rule kb_vulkan_loader {
+  meta:
+    name = "vulkan-loader"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:vulkan-loader"
+  strings:
+    $s0 = "vkGetPhysicalDeviceSurfaceCapabilities2EXT: Emulating call in ICD \"%s\" using vkGetPhysicalDeviceSurfaceCapabilitiesKHR" ascii
+    $s1 = "vkGetPhysicalDeviceSurfaceCapabilities2KHR: Emulating call in ICD \"%s\" using vkGetPhysicalDeviceSurfaceCapabilitiesKHR" ascii
+    $s2 = "vkGetPhysicalDeviceImageFormatProperties2: Emulating call in ICD \"%s\" using vkGetPhysicalDeviceImageFormatProperties" ascii
+    $s3 = "vkGetPhysicalDeviceQueueFamilyProperties2: Emulating call in ICD \"%s\" using vkGetPhysicalDeviceQueueFamilyProperties" ascii
+    $s4 = "terminator_CreateInstance: ICD \"%s\" vkEnumerateInstanceVersion returned error. The ICD will be treated as a 1.0 ICD" ascii
+    $s5 = "vkGetPhysicalDeviceSurfaceFormats2KHR: Emulating call in ICD \"%s\" using vkGetPhysicalDeviceSurfaceFormatsKHR" ascii
+    $s6 = "vkGetPhysicalDeviceFormatProperties2: Emulating call in ICD \"%s\" using vkGetPhysicalDeviceFormatProperties" ascii
+    $s7 = "vkGetPhysicalDeviceMemoryProperties2: Emulating call in ICD \"%s\" using vkGetPhysicalDeviceMemoryProperties" ascii
+    $s8 = "Encountered the vkEnumerateDeviceLayerProperties terminator.  This means a layer improperly continued." ascii
+    $s9 = "loader_validate_instance_extensions: Extension %s not found in list of known instance extensions." ascii
+    $s10 = "vkCreateDevice: Emulating handling of VkPhysicalDeviceGroupProperties in pNext chain for ICD \"%s\"" ascii
+    $s11 = "loader_add_device_extensions: Error getting physical device extension info count from library %s" ascii
+    $s12 = "ICD associated with VkPhysicalDevice does not support GetPhysicalDeviceMultisamplePropertiesEXT" ascii
+    $s13 = "vkGetPhysicalDeviceProperties2: Emulating call in ICD \"%s\" using vkGetPhysicalDeviceProperties" ascii
+    $s14 = "NULL pointer passed into vkGetPhysicalDeviceSurfaceCapabilitiesKHR for pSurfaceCapabilities!" ascii
+    $s15 = "ICD associated with VkPhysicalDevice does not support GetPhysicalDevicePresentRectanglesKHX" ascii
+    $s16 = "vkCreateDevice: Emulating handling of VkPhysicalDeviceFeatures2 in pNext chain for ICD \"%s\"" ascii
+    $s17 = "vkGetPhysicalDeviceFeatures2: Emulating call in ICD \"%s\" using vkGetPhysicalDeviceFeatures" ascii
+    $s18 = "Meta-layer %s component layer %s can not find all component layers.  Skipping this layer." ascii
+    $s19 = "NULL pointer passed into vkGetPhysicalDeviceSurfacePresentModesKHR for pPresentModeCount!" ascii
+    $s20 = "NULL pointer passed into vkGetPhysicalDeviceSurfaceFormatsKHR for pSurfaceFormatCount!" ascii
+    $s21 = "loader_add_to_dev_ext_list: Failed to reallocate space for device extension list" ascii
+    $s22 = "vkEnumerateDeviceExtensionProperties:  pLayerName is too long or is badly formed" ascii
+    $s23 = "vkGetRandROutputDisplayEXT: Emulating call in ICD \"%s\" by returning null display" ascii
+    $n0 = "loader_validate_device_extensions: Device ppEnabledExtensionNames contains string that is too long or is badly formed" ascii
+    $n1 = "loader_validate_device_extensions: Device extension %s not supported by selected physical device or enabled layers." ascii
+    $n2 = "loader_validate_instance_extensions: Instance extension %s not supported by available ICDs or enabled layers." ascii
+    $n3 = "loader_scanned_icd_add: ICD %s doesn't support interface version compatible with loader, skip this ICD." ascii
+    $n4 = "Bad destination in loader trampoline dispatch,Are layers and extensions that you are calling enabled?" ascii
+    $n5 = "loader_scanned_icd_add: Could not get 'vkCreateInstance' via 'vk_icdGetInstanceProcAddr' for ICD %s" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
 rule kb_wavemon {
   meta:
     extends = "wavemon"
@@ -40757,23 +43744,24 @@ rule kb_wayland {
     $s5 = "NULL new ID received on non-nullable type, message %s(%s)" ascii
     $s6 = "NULL object received on non-nullable type, message %s(%s)" ascii
     $s7 = "error: received delete_id for unknown id (%u)" ascii
-    $s8 = "proxy %p already has listener" ascii
-    $s9 = "new id %s@" ascii
-    $s10 = "error: XDG_RUNTIME_DIR not set in the environment." ascii
-    $s11 = "listener function for opcode %u of %s is NULL" ascii
-    $s12 = "Tried to destroy non-wrapper proxy with wl_proxy_wrapper_destroy" ascii
-    $s13 = "Tried to destroy wrapper with wl_proxy_destroy()" ascii
-    $s14 = "unable to open lockfile %s check permissions" ascii
-    $s15 = "Data too big for buffer (%d > %d)." ascii
-    $s16 = "did not manage to stat file %s" ascii
-    $s17 = "signalfd read error: %m" ascii
-    $s18 = "Proxy %p is a wrapper" ascii
-    $s19 = "failed mmap fd %d" ascii
-    $s20 = "~/.icons:/usr/share/icons:/usr/share/pixmaps:~/.cursors:/usr/share/cursors/xorg-x11:/usr/share/icons" ascii
-    $s21 = "error: socket path \"%s/%s\" plus null terminator exceeds 108 bytes" ascii
-    $s22 = "error: XDG_RUNTIME_DIR not set in the environment" ascii
-    $s23 = "listen() failed with error: %m" ascii
+    $s8 = "name_size > 0" ascii
+    $s9 = "proxy %p already has listener" ascii
+    $s10 = "new id %s@" ascii
+    $s11 = "error: XDG_RUNTIME_DIR not set in the environment." ascii
+    $s12 = "listener function for opcode %u of %s is NULL" ascii
+    $s13 = "Tried to destroy non-wrapper proxy with wl_proxy_wrapper_destroy" ascii
+    $s14 = "Tried to destroy wrapper with wl_proxy_destroy()" ascii
+    $s15 = "unable to open lockfile %s check permissions" ascii
+    $s16 = "Data too big for buffer (%d > %d)." ascii
+    $s17 = "did not manage to stat file %s" ascii
+    $s18 = "signalfd read error: %m" ascii
+    $s19 = "Proxy %p is a wrapper" ascii
+    $s20 = "failed mmap fd %d" ascii
+    $s21 = "~/.icons:/usr/share/icons:/usr/share/pixmaps:~/.cursors:/usr/share/cursors/xorg-x11:/usr/share/icons" ascii
+    $s22 = "error: socket path \"%s/%s\" plus null terminator exceeds 108 bytes" ascii
+    $s23 = "error: XDG_RUNTIME_DIR not set in the environment" ascii
     $n0 = "WAYLAND_DEBUG" ascii
+    $n1 = "WAYLAND_SOCKET" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -40807,6 +43795,42 @@ rule kb_waylandpp {
     $s21 = "*ZN7wayland9surface_tC4ERKNS_7proxy_tENS1_27construct_proxy_wrapper_tagEEUlS3_E_" ascii
     $s22 = "*ZN7wayland8buffer_tC4ERKNS_7proxy_tENS1_27construct_proxy_wrapper_tagEEUlS3_E_" ascii
     $s23 = "*ZN7wayland8output_tC4ERKNS_7proxy_tENS1_27construct_proxy_wrapper_tagEEUlS3_E_" ascii
+  condition:
+    12 of ($s*)
+}
+
+rule kb_webkit2gtk {
+  meta:
+    name = "webkit2gtk"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:webkit2gtk"
+  strings:
+    $s0 = " is currently ignored in JavaScript context inspection." ascii
+    $s1 = "console.timeStamp" ascii
+    $s2 = "        @throwRangeError(\"String.prototype.repeat argument must be greater than or equal to 0 and not be Infinity\");" ascii
+    $s3 = "Proxy's 'preventExtensions' trap returned true even though its target is extensible. It should have returned false" ascii
+    $s4 = "Proxy object's 'isExtensible' trap returned true when the target is non-extensible. It should have returned false" ascii
+    $s5 = "The amount of stack space we guarantee to our clients (and to interal VM code that does not call out to clients)." ascii
+    $s6 = "Expected opening '(' at start of argument list" ascii
+    $s7 = " has structure " ascii
+    $s8 = " did become ready." ascii
+    $s9 = "strictInt52(" ascii
+    $s10 = "Proxy's 'getPrototypeOf' trap for a non-extensible target should return the same value as the target's prototype" ascii
+    $s11 = "            @throwTypeError(\"TypedArray.from requires that the second argument, when provided, be a function\");" ascii
+    $s12 = "Fatal: SlotVisitor should think that GC should terminate before constraint solving, but it does not think this." ascii
+    $s13 = "        @throwTypeError(\"%StringIteratorPrototype%.next requires that |this| be a String Iterator instance\");" ascii
+    $s14 = "Proxy object's 'isExtensible' trap returned false when the target is extensible. It should have returned true" ascii
+    $s15 = "        @throwTypeError(\"%ArrayIteratorPrototype%.next requires that |this| be an Array Iterator instance\");" ascii
+    $s16 = "edge.useKind() == DoubleRepUse || edge.useKind() == DoubleRepRealUse || edge.useKind() == DoubleRepAnyIntUse" ascii
+    $s17 = "debugging option to limit individual allocations to a max size (0 = limit not set, N = limit size in bytes)" ascii
+    $s18 = "dumps the DFG graph at each phase of DFG compilation (note this excludes DFG graphs during FTL compilation)" ascii
+    $s19 = "            @throwTypeError(\"Array.from requires that the second argument, when provided, be a function\");" ascii
+    $s20 = "Number of prototype property hits before caching a prototype in the LLInt. A count of 0 means never cache." ascii
+    $s21 = "Proxy handler's 'deleteProperty' method should return false when the target's property is not configurable" ascii
+    $s22 = "Proxy handler's 'get' result of a non-configurable accessor property without a getter should be undefined" ascii
+    $s23 = "Proxy handler's 'set' method on a non-configurable accessor property without a setter should return false" ascii
   condition:
     12 of ($s*)
 }
@@ -41095,27 +44119,27 @@ rule kb_wireless_tools {
     $s0 = "Warning: Driver for device %s has been compiled with an ancient version" ascii
     $s1 = "but has been compiled with version %d, therefore some driver features" ascii
     $s2 = "Warning: Driver for device %s has been compiled with version %d" ascii
-    $s3 = "Driver specific modulation (check driver documentation)" ascii
-    $s4 = "802.11g higher rates, OFDM at 2.4 GHz (up to 54 Mb/s)" ascii
-    $s5 = "Atheros turbo mode, channel bonding (up to 108 Mb/s)" ascii
-    $s6 = "IEEE 802.11a + 802.11b (2.4 & 5 GHz, up to 54 Mb/s)" ascii
-    $s7 = "IEEE 802.11a + 802.11g (2.4 & 5 GHz, up to 54 Mb/s)" ascii
-    $s8 = "802.11 Frequency Hopping (2,4 GHz, up to 2 Mb/s)" ascii
-    $s9 = "TI 802.11+ higher rates (2.4 GHz, up to 22 Mb/s)" ascii
-    $s10 = "802.11 Direct Sequence (2.4 GHz, up to 2 Mb/s)" ascii
-    $s11 = "Atheros turbo mode at 2.4 GHz (up to 108 Mb/s)" ascii
-    $s12 = "802.11b higher rates (2.4 GHz, up to 11 Mb/s)" ascii
-    $s13 = "Atheros turbo mode at 5 GHz (up to 108 Mb/s)" ascii
-    $s14 = "802.11a, OFDM at 5 GHz (up to 54 Mb/s)" ascii
-    $s15 = "IEEE 802.11b (2.4 GHz, up to 11 Mb/s)" ascii
-    $s16 = "IEEE 802.11g (2.4 GHz, up to 54 Mb/s)" ascii
-    $s17 = "IEEE 802.11a (5 GHz, up to 54 Mb/s)" ascii
-    $s18 = "TI 802.11+ (2.4 GHz, up to 22 Mb/s)" ascii
-    $s19 = "          Compatible with Wireless Extension v11 to v%d." ascii
-    $s20 = "%-8.16s  Recommend Wireless Extension v%d or later," ascii
-    $s21 = "%-8.16s  Interface doesn't support MAC addresses" ascii
-    $s22 = "%-8.16s  Interface doesn't support IP addresses" ascii
-    $s23 = "%-8.16s  Wireless Extension version too old." ascii
+    $s3 = "          Compatible with Wireless Extension v11 to v%d." ascii
+    $s4 = "%-8.16s  Recommend Wireless Extension v%d or later," ascii
+    $s5 = "%-8.16s  Interface doesn't support MAC addresses" ascii
+    $s6 = "%-8.16s  Interface doesn't support IP addresses" ascii
+    $s7 = "%-8.16s  Wireless Extension version too old." ascii
+    $s8 = "Interface %s doesn't support MAC addresses" ascii
+    $s9 = "Try to ping the address before setting it." ascii
+    $s10 = "Interface %s doesn't support IP addresses" ascii
+    $s11 = "Error: Passphrase not implemented" ascii
+    $s12 = "Cannot parse /proc/net/wireless" ascii
+    $s13 = "Cannot read /proc/net/wireless" ascii
+    $s14 = "Invalid interface address %s" ascii
+    $s15 = "Some things may be broken..." ascii
+    $s16 = "Error: Invalid login format" ascii
+    $s17 = "Invalid hardware address %s" ascii
+    $s18 = "Cannot parse /proc/net/dev" ascii
+    $s19 = "may not be available..." ascii
+    $s20 = "%s: Allocation failed" ascii
+    $s21 = "/proc/net/wireless" ascii
+    $s22 = "Driver specific modulation (check driver documentation)" ascii
+    $s23 = "802.11g higher rates, OFDM at 2.4 GHz (up to 54 Mb/s)" ascii
     $n0 = "Warning: Driver for device %s recommend version %d of Wireless Extension," ascii
     $n1 = "of Wireless Extension, while this program support version 11 and later." ascii
     $n2 = "of Wireless Extension, while this program supports up to version %d." ascii
@@ -41126,7 +44150,7 @@ rule kb_wireless_tools {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_wireless_tools_bin2 {
+rule kb_wireless_tools_bin3 {
   meta:
     extends = "wireless_tools"
     generator = "tools/kb_yara_rules.py"
@@ -41245,7 +44269,7 @@ rule kb_wireshark {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_wireshark_bin2 {
+rule kb_wireshark_bin3 {
   meta:
     extends = "wireshark"
     generator = "tools/kb_yara_rules.py"
@@ -41370,36 +44394,36 @@ rule kb_wv {
     generator = "tools/kb_yara_rules.py"
     version = "wvWare\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
   strings:
-    $s0 = "No path has been set? Since I'm using libxml2 at the moment, I need a path." ascii
-    $s1 = "Insane negative ilfo value, normalizing to %d and hoping for the best" ascii
-    $s2 = "ilfo no %d, is greater than the number of existing lfo's (%d)" ascii
-    $s3 = "g_iconv_open fail: %d, cannot convert %s to unicode" ascii
-    $s4 = "aborted list entry, more work needed obviously" ascii
-    $s5 = "date and time field function returned nothing" ascii
-    $s6 = "not enough mem for author string of clen %d" ascii
-    $s7 = "Level %d requested from list with 1 level" ascii
-    $s8 = "not enough mem for annotation group" ascii
-    $s9 = "danger, file to decompress is NULL" ascii
-    $s10 = "no mem to decompress wmf files" ascii
-    $s11 = "field did not begin with 0x13" ascii
-    $s12 = "unable to write to outputfile" ascii
-    $s13 = "unable to create outputfile" ascii
-    $s14 = "<backgroundblink.begin/>" ascii
-    $s15 = "<marchingredants.begin/>" ascii
-    $s16 = "unable to mmap inputfile" ascii
-    $s17 = "Incorrect spra value %d" ascii
-    $s18 = "<backgroundblink.end/>" ascii
-    $s19 = "<marchingredants.end/>" ascii
-    $s20 = "<DispFldRMark.begin/>" ascii
-    $s21 = "<marchingants.begin/>" ascii
-    $s22 = "No LST found for list" ascii
-    $s23 = "<borderbottomcolor/>" ascii
+    $s0 = "!!, the FIB lied to us, (told us to use the 0Table) making a heroic effort to use the other table stream, hold on tight" ascii
+    $s1 = "!!, the FIB lied to us, (told us to use the 1Table) making a heroic effort to use the other table stream, hold on tight" ascii
+    $s2 = "Alert, insane repeat \"insane\" character run structure,making wild stab in the dark to attempt to continue" ascii
+    $s3 = "Alert, insane repeat \"insane\" paragraph structure,making wild stab in the dark to attempt to continue" ascii
+    $s4 = "The names of the styles are not stored in unicode as is usual for this version, going to 8 bit" ascii
+    $s5 = "Para Bounds not found !, this is ok if this is the last para, otherwise its a disaster" ascii
+    $s6 = "I believe that this is an error, and you might see incorrect character properties" ascii
+    $s7 = "This document has an partially unsupported sprm (sprmCHpsPosAdj), please mail " ascii
+    $s8 = "No path has been set? Since I'm using libxml2 at the moment, I need a path." ascii
+    $s9 = "There is no character run due to open but one should be, plugging the gap." ascii
+    $s10 = "There is no paragraph due to open but one should be, plugging the gap." ascii
+    $s11 = "Insane negative ilfo value, normalizing to %d and hoping for the best" ascii
+    $s12 = "Caolan.McNamara@ul.ie with this document, as i haven't been able to " ascii
+    $s13 = "This document has an unsupported sprm (sprmCSizePos), please mail " ascii
+    $s14 = "chp should have had istd set to istdNormalChar, doing it manually" ascii
+    $s15 = "This document has an unsupported sprm (sprmCHpsInc), please mail" ascii
+    $s16 = "ilfo no %d, is greater than the number of existing lfo's (%d)" ascii
+    $s17 = "get any examples of it so as to figure out how to handle it" ascii
+    $s18 = "Theres a good chance that this is a word 2 doc of nFib %d" ascii
+    $s19 = "Theres a good chance that this is a word 5 doc of nFib %d" ascii
+    $s20 = "This is an unsupported (as of yet) pre word 6 doc, sorry" ascii
+    $s21 = "Table Look %d requested, but theres only %d in the list" ascii
+    $s22 = "This is an unsupported (as of yet) encrypted document" ascii
+    $s23 = "g_iconv_open fail: %d, cannot convert %s to unicode" ascii
     $v0 = "wvWare version " ascii
   condition:
     12 of ($s*) and #v0 >= 0
 }
 
-rule kb_wv_bin2 {
+rule kb_wv_bin3 {
   meta:
     extends = "wv"
     generator = "tools/kb_yara_rules.py"
@@ -41438,29 +44462,29 @@ rule kb_wxwidgets {
     generator = "tools/kb_yara_rules.py"
   strings:
     $s0 = "wxVsnprintf() currently supports only %d arguments, but format string \"%s\" defines more of them." ascii
-    $s1 = "You need to change wxMAX_SVNPRINTF_ARGUMENTS and recompile if more are really needed." ascii
-    $s2 = "Failed to join a thread, potential memory leak detected - please restart the program" ascii
-    $s3 = "!(flags & ~((wxRE_ADVANCED | wxRE_BASIC) | wxRE_ICASE | wxRE_NOSUB | wxRE_NEWLINE))" ascii
-    $s4 = "Failed to rename the file '%s' to '%s' because the destination file already exists." ascii
-    $s5 = "20wxEventFunctorMethodI14wxEventTypeTagI13wxSocketEventE12wxEvtHandler7wxEventS3_E" ascii
-    $s6 = " - LANGUAGE was set, but it didn't contain any languages recognized by the system" ascii
-    $s7 = "\"temp == 0.0 || fabs(temp) >= double(1.17549435082228750796873653722224568e-38F)\"" ascii
-    $s8 = "\"idx < (sizeof(wxOperatingSystemIdNames)/sizeof(wxOperatingSystemIdNames[0]))\"" ascii
-    $s9 = "*ZN23wxFileSystemWatcherBase7AddTreeERK10wxFileNameiRK8wxStringE12AddTraverser" ascii
-    $s10 = "Command line argument %d couldn't be converted to Unicode and will be ignored." ascii
-    $s11 = "Environment variables expansion failed: missing '%c' at position %u in '%s'." ascii
-    $s12 = "\"(m_keyType == wxKEY_INTEGER) || (m_keyType == wxKEY_NONE && m_count == 0)\"" ascii
-    $s13 = "followingNode has this node as parent, but couldn't be found among children" ascii
-    $s14 = "\"(m_keyType == wxKEY_STRING) || (m_keyType == wxKEY_NONE && m_count == 0)\"" ascii
-    $s15 = "*ZN23wxFileSystemWatcherBase10RemoveTreeERK10wxFileNameE15RemoveTraverser" ascii
-    $s16 = "rc == wxEventFilter::Event_Ignore || rc == wxEventFilter::Event_Processed" ascii
-    $s17 = "Positional parameter specified multiple times with incompatible types." ascii
-    $s18 = "wxUniChar::HighSurrogate() must be called on a supplementary character" ascii
-    $s19 = " - LANGUAGE was not set or empty, check LC_ALL, LC_MESSAGES, and LANG" ascii
-    $s20 = "wxUniChar::LowSurrogate() must be called on a supplementary character" ascii
-    $s21 = "ctx->lastChild == __null || ctx->lastChild->GetParent() == ctx->node" ascii
-    $s22 = "\"fabs(temp) <= double(3.40282346638528859811704183484516925e+38F)\"" ascii
-    $s23 = "Changes won't be saved to avoid overwriting the existing file \"%s\"" ascii
+    $s1 = "3.2 (wchar_t,compiler with C++ ABI compatible with gcc 4,wx containers,compatible with 3.0)" ascii
+    $s2 = "You need to change wxMAX_SVNPRINTF_ARGUMENTS and recompile if more are really needed." ascii
+    $s3 = "Failed to join a thread, potential memory leak detected - please restart the program" ascii
+    $s4 = "!(flags & ~((wxRE_ADVANCED | wxRE_BASIC) | wxRE_ICASE | wxRE_NOSUB | wxRE_NEWLINE))" ascii
+    $s5 = "Failed to rename the file '%s' to '%s' because the destination file already exists." ascii
+    $s6 = "20wxEventFunctorMethodI14wxEventTypeTagI13wxSocketEventE12wxEvtHandler7wxEventS3_E" ascii
+    $s7 = " - LANGUAGE was set, but it didn't contain any languages recognized by the system" ascii
+    $s8 = "\"temp == 0.0 || fabs(temp) >= double(1.17549435082228750796873653722224568e-38F)\"" ascii
+    $s9 = "\"idx < (sizeof(wxOperatingSystemIdNames)/sizeof(wxOperatingSystemIdNames[0]))\"" ascii
+    $s10 = "*ZN23wxFileSystemWatcherBase7AddTreeERK10wxFileNameiRK8wxStringE12AddTraverser" ascii
+    $s11 = "Command line argument %d couldn't be converted to Unicode and will be ignored." ascii
+    $s12 = "Environment variables expansion failed: missing '%c' at position %u in '%s'." ascii
+    $s13 = "\"(m_keyType == wxKEY_INTEGER) || (m_keyType == wxKEY_NONE && m_count == 0)\"" ascii
+    $s14 = "(argtype & (wxFormatString::Arg_Char | wxFormatString::Arg_Int)) == argtype" ascii
+    $s15 = "followingNode has this node as parent, but couldn't be found among children" ascii
+    $s16 = "\"(m_keyType == wxKEY_STRING) || (m_keyType == wxKEY_NONE && m_count == 0)\"" ascii
+    $s17 = "*ZN23wxFileSystemWatcherBase10RemoveTreeERK10wxFileNameE15RemoveTraverser" ascii
+    $s18 = "rc == wxEventFilter::Event_Ignore || rc == wxEventFilter::Event_Processed" ascii
+    $s19 = "Positional parameter specified multiple times with incompatible types." ascii
+    $s20 = "wxUniChar::HighSurrogate() must be called on a supplementary character" ascii
+    $s21 = " - LANGUAGE was not set or empty, check LC_ALL, LC_MESSAGES, and LANG" ascii
+    $s22 = "wxUniChar::LowSurrogate() must be called on a supplementary character" ascii
+    $s23 = "ctx->lastChild == __null || ctx->lastChild->GetParent() == ctx->node" ascii
   condition:
     12 of ($s*)
 }
@@ -41660,7 +44684,7 @@ rule kb_xen {
     6 of ($s*) and any of ($n*)
 }
 
-rule kb_xen_bin2 {
+rule kb_xen_bin3 {
   meta:
     extends = "xen"
     generator = "tools/kb_yara_rules.py"
@@ -41732,6 +44756,84 @@ rule kb_xerces_c {
     $n1 = "XERCES_DISABLE_DTD" ascii
   condition:
     6 of ($s*) and any of ($n*)
+}
+
+rule kb_xfce4_panel {
+  meta:
+    name = "xfce4-panel"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:xfce4-panel"
+  strings:
+    $s0 = "attach_widget == NULL || GTK_IS_WIDGET (attach_widget)" ascii
+    $s1 = "Is this plugin small, e.g. a single button?" ascii
+    $s2 = "xfce_panel_plugin_get_name (plugin) != NULL" ascii
+    $s3 = "Are you sure that you want to remove \"%s\"?" ascii
+    $s4 = "XFCE_IS_PANEL_PLUGIN_PROVIDER (provider)" ascii
+    $s5 = "Force the image to fix to GtkIconSizes" ascii
+    $s6 = "XFCE_IS_PANEL_PLUGIN_PROVIDER (plugin)" ascii
+    $s7 = "XFCE_PANEL_PLUGIN_CONSTRUCTED (plugin)" ascii
+    $s8 = "Screen position of the plugin's panel" ascii
+    $s9 = "XFCE_IS_PANEL_PLUGIN (panel_plugin)" ascii
+    $s10 = "value == NULL || G_IS_VALUE (value)" ascii
+    $s11 = "Orientation of the plugin's panel" ascii
+    $s12 = "The arrow type of the menu button" ascii
+    $s13 = "XFCE_PANEL_PLUGIN_MODE_HORIZONTAL" ascii
+    $s14 = "source == NULL || *source != '\\0'" ascii
+    $s15 = "Startup arguments for the plugin" ascii
+    $s16 = "Whether this plugin is expanded" ascii
+    $s17 = "XFCE_IS_PANEL_PLUGIN (provider)" ascii
+    $s18 = "XFCE_PANEL_PLUGIN_MODE_VERTICAL" ascii
+    $s19 = "XFCE_SCREEN_POSITION_FLOATING_H" ascii
+    $s20 = "XFCE_SCREEN_POSITION_FLOATING_V" ascii
+    $s21 = "Whether this plugin can shrink" ascii
+    $s22 = "XFCE_PANEL_PLUGIN_MODE_DESKBAR" ascii
+    $s23 = "XFCE_IS_ARROW_BUTTON (button)" ascii
+    $n0 = "xfce_panel_plugin_get_unique_id (plugin) != -1" ascii
+    $n1 = "XFCE_PANEL_PLUGIN_CONSTRUCTED (panel_plugin)" ascii
+    $n2 = "Xfce Panel version too new (major mismatch)" ascii
+    $n3 = "Xfce Panel version too old (major mismatch)" ascii
+    $n4 = "Xfce Panel version too old (micro mismatch)" ascii
+    $n5 = "Xfce Panel version too old (minor mismatch)" ascii
+  condition:
+    6 of ($s*) and any of ($n*)
+}
+
+rule kb_xft {
+  meta:
+    name = "xft"
+    license = "NOASSERTION"
+    origin = "open-source"
+    generator = "tools/kb_yara_rules.py"
+    id = "kb:xft"
+  strings:
+    $s0 = "XftDisplayInfoGet initialized, hasRender set to \"%s\"" ascii
+    $s1 = "XftDisplayInfoGet failed to initialize, Xft unhappy" ascii
+    $s2 = "XftFontMatch after X resource substitutions " ascii
+    $s3 = "XftFontMatch after FcConfig substitutions " ascii
+    $s4 = "XftDisplayInfoGet Default visual 0x%x " ascii
+    $s5 = "XftFontOpen: Invalid pattern argument" ascii
+    $s6 = "No Render format for default visual" ascii
+    $s7 = "Attempt to close locked file" ascii
+    $s8 = "Xft: locking error %s" ascii
+    $s9 = "XftFontMatch pattern " ascii
+    $s10 = "too many file unlocks" ascii
+    $s11 = "XftFontMatch result " ascii
+    $s12 = "DrawString \"%*.*s\"" ascii
+    $s13 = "Xft Memory Usage:" ascii
+    $s14 = "format indexed" ascii
+    $s15 = "Invalid xlfd" ascii
+    $s16 = "Display glyph cache incorrect has %ld bytes, should have %ld" ascii
+    $s17 = "Font glyph cache incorrect has %ld bytes, should have %ld" ascii
+    $s18 = "           count   bytes   count   bytes" ascii
+    $s19 = "Reduce global memory from %ld to %ld" ascii
+    $s20 = "   Which       Alloc           Free" ascii
+    $s21 = "global max cache memory %ld" ascii
+    $s22 = "global max unref fonts %d" ascii
+    $s23 = "glyph %d is not in a usable format" ascii
+  condition:
+    12 of ($s*)
 }
 
 rule kb_xinetd {
@@ -41855,7 +44957,7 @@ rule kb_xmlrpc_c {
     6 of ($s*) and any of ($n*) and #v0 >= 0
 }
 
-rule kb_xmlrpc_c_bin2 {
+rule kb_xmlrpc_c_bin3 {
   meta:
     extends = "xmlrpc_c"
     generator = "tools/kb_yara_rules.py"
@@ -42167,7 +45269,7 @@ rule kb_xvidcore {
     6 of ($s*) and #v0 >= 0
 }
 
-rule kb_xxhash_bin2 {
+rule kb_xxhash_bin3 {
   meta:
     extends = "xxhash"
     generator = "tools/kb_yara_rules.py"
@@ -42234,7 +45336,7 @@ rule kb_yajl {
     12 of ($s*)
 }
 
-rule kb_yajl_bin2 {
+rule kb_yajl_bin3 {
   meta:
     extends = "yajl"
     generator = "tools/kb_yara_rules.py"
@@ -42280,11 +45382,11 @@ rule kb_yaml_cpp {
     $s16 = "m_curIndent >= lastIndent" ascii
     $s17 = "tag handle with no suffix" ascii
     $s18 = "anchor not found after &" ascii
-    $s19 = "alias not found after *" ascii
-    $s20 = "repeated YAML directive" ascii
-    $s21 = "repeated TAG directive" ascii
-    $s22 = "illegal EOF in scalar" ascii
-    $s23 = "illegal block entry" ascii
+    $s19 = "yaml-cpp: error at line " ascii
+    $s20 = "alias not found after *" ascii
+    $s21 = "repeated YAML directive" ascii
+    $s22 = "repeated TAG directive" ascii
+    $s23 = "illegal EOF in scalar" ascii
     $n0 = "void YAML::CollectionStack::PopCollectionType(YAML::CollectionType::value)" ascii
     $n1 = "void YAML::SingleDocParser::HandleDocument(YAML::EventHandler&)" ascii
     $n2 = "virtual void YAML::EmitFromEvents::OnSequenceEnd()" ascii
@@ -42404,9 +45506,9 @@ rule kb_ykclient {
     $s18 = "MISSING_PARAMETER" ascii
     $s19 = "REPLAYED_REQUEST" ascii
     $s20 = "NO_SUCH_CLIENT" ascii
-    $s21 = "REPLAYED_OTP" ascii
-    $s22 = "DlABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/" ascii
-    $s23 = "Error with curl: %s" ascii
+    $s21 = "BACKEND_ERROR" ascii
+    $s22 = "REPLAYED_OTP" ascii
+    $s23 = "DlABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/" ascii
     $v0 = "ykclient/" ascii
   condition:
     12 of ($s*) and #v0 >= 0
@@ -42624,11 +45726,11 @@ rule kb_zephyr {
     $s19 = "Bad packet format" ascii
     $s20 = "Can't assign port" ascii
     $s21 = "SERVNAK received" ascii
-    $s22 = "No port opened" ascii
-    $s23 = "Not logged-in" ascii
+    $s22 = "SUBSCRIBE_NODEFS" ascii
+    $s23 = "No port opened" ascii
     $n0 = "ZEPHYR_VARS" ascii
-    $n1 = "ZEPHYR_CHARSET" ascii
-    $n2 = "ZEPHYR_CTL" ascii
+    $n1 = "ZEPHYR_CTL" ascii
+    $n2 = "ZEPHYR_CHARSET" ascii
   condition:
     6 of ($s*) and any of ($n*)
 }
@@ -42659,9 +45761,9 @@ rule kb_zeromq {
     $s18 = "buffer_size == header_size" ascii
     $s19 = "engine_ != NULL" ascii
     $s20 = "pipe_ != NULL" ascii
-    $s21 = "status == PGM_IO_STATUS_RATE_LIMITED || status == PGM_IO_STATUS_WOULD_BLOCK" ascii
-    $s22 = "socklen == sizeof (*pending_notify_fd_)" ascii
-    $s23 = "socklen == sizeof (*rdata_notify_fd_)" ascii
+    $s21 = "pipe != NULL" ascii
+    $s22 = "status == PGM_IO_STATUS_RATE_LIMITED || status == PGM_IO_STATUS_WOULD_BLOCK" ascii
+    $s23 = "socklen == sizeof (*pending_notify_fd_)" ascii
     $n0 = "inproc://zeromq.zap.01" ascii
   condition:
     6 of ($s*) and any of ($n*)
@@ -42811,7 +45913,7 @@ rule kb_zsh {
     12 of ($s*) and #v0 >= 0
 }
 
-rule kb_zstd_bin2 {
+rule kb_zstd_bin3 {
   meta:
     extends = "zstd"
     generator = "tools/kb_yara_rules.py"
@@ -42861,29 +45963,29 @@ rule kb_zvbi {
     version = "zvbi\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
   strings:
     $s0 = "Security warning: driver %s (%s) seems to mmap physical memory uncleared. Please contact the driver author." ascii
-    $s1 = "Cannot capture the requested data services with %s (%s), the sampling frequency %.2f MHz is too low." ascii
-    $s2 = "Replacement for block graphic characters: a single character or decimal (32) or hex (0x20) code" ascii
-    $s3 = "proxy-client: vbi_proxy-client_ioctl: request not allowed without obtaining token first" ascii
-    $s4 = "Approach an image aspect ratio similar to a real TV. This will double the image size." ascii
-    $s5 = "Cannot identify %s (%s), reported vbi frame size suggests this is not a bttv driver." ascii
-    $s6 = "%s (%s) granted no streaming i/o buffers, perhaps the physical memory is exhausted." ascii
-    $s7 = "%s (%s) lacks a vbi read interface, possibly an output only device or a driver bug." ascii
-    $s8 = "Sorry, %s (%s) cannot capture any of the requested data services with scanning %d." ascii
-    $s9 = "proxy-client: take_message: error: handler called for RPC message reply %d (%s)" ascii
-    $s10 = "proxy-client: take_message: message type %d (len %d) not expected in state %d" ascii
-    $s11 = "proxy-client: vbi_proxy-client_ioctl: unknown or not allowed request: 0x%X" ascii
-    $s12 = "proxy-chains: No device specified: will redirect access to any VBI device" ascii
-    $s13 = "proxy-client: take_message: CONNECT_CNF: reply version %x, protocol %x" ascii
-    $s14 = "proxy-client: take_message: CONNECT_REJ: reply version %x, protocol %x" ascii
-    $s15 = "driver=\"%.*s\" card=\"%.*s\" bus_info=\"%.*s\" version=0x%lx capabilities=" ascii
-    $s16 = "proxy_msg: resolve_symlinks: symlink level too deep: abort after %d" ascii
-    $s17 = "proxy-client: update_services: send service req: srv %d, strict %d" ascii
-    $s18 = "Sorry, %s (%s) cannot capture any of the requested data services." ascii
-    $s19 = "Connection via TCP/IP failed, server not running or unreachable." ascii
-    $s20 = "proxy-client: vbi_proxy-client_ioctl: client in invalid state %d" ascii
-    $s21 = "proxy-client: vbi_proxy-client_start: illegal state %d for start" ascii
-    $s22 = "proxy-client: take_message: SLICED_IND: too many lines: %d > %d" ascii
-    $s23 = "Cannot initialize export module '%s', probably lack of memory." ascii
+    $s1 = "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">" ascii
+    $s2 = "Cannot capture the requested data services with %s (%s), the sampling frequency %.2f MHz is too low." ascii
+    $s3 = "Replacement for block graphic characters: a single character or decimal (32) or hex (0x20) code" ascii
+    $s4 = "proxy-client: vbi_proxy-client_ioctl: request not allowed without obtaining token first" ascii
+    $s5 = "Approach an image aspect ratio similar to a real TV. This will double the image size." ascii
+    $s6 = "Cannot identify %s (%s), reported vbi frame size suggests this is not a bttv driver." ascii
+    $s7 = "%s (%s) granted no streaming i/o buffers, perhaps the physical memory is exhausted." ascii
+    $s8 = "%s (%s) lacks a vbi read interface, possibly an output only device or a driver bug." ascii
+    $s9 = "Sorry, %s (%s) cannot capture any of the requested data services with scanning %d." ascii
+    $s10 = "proxy-client: take_message: error: handler called for RPC message reply %d (%s)" ascii
+    $s11 = "proxy-client: take_message: message type %d (len %d) not expected in state %d" ascii
+    $s12 = "proxy-client: vbi_proxy-client_ioctl: unknown or not allowed request: 0x%X" ascii
+    $s13 = "proxy-chains: No device specified: will redirect access to any VBI device" ascii
+    $s14 = "proxy-client: take_message: CONNECT_CNF: reply version %x, protocol %x" ascii
+    $s15 = "proxy-client: take_message: CONNECT_REJ: reply version %x, protocol %x" ascii
+    $s16 = "driver=\"%.*s\" card=\"%.*s\" bus_info=\"%.*s\" version=0x%lx capabilities=" ascii
+    $s17 = "proxy_msg: resolve_symlinks: symlink level too deep: abort after %d" ascii
+    $s18 = "proxy-client: update_services: send service req: srv %d, strict %d" ascii
+    $s19 = "Sorry, %s (%s) cannot capture any of the requested data services." ascii
+    $s20 = "<meta http-equiv=\"Content-Type\" content=\"text/html; charset=%s\">" ascii
+    $s21 = "Connection via TCP/IP failed, server not running or unreachable." ascii
+    $s22 = "proxy-client: vbi_proxy-client_ioctl: client in invalid state %d" ascii
+    $s23 = "proxy-client: vbi_proxy-client_start: illegal state %d for start" ascii
     $n0 = "%s (%s) offers unknown vbi sampling format #%d. This may be a driver bug or libzvbi is too old." ascii
     $n1 = "Try to open V4L2 0.20 VBI device, libzvbi interface rev." ascii
     $n2 = "Try to open V4L2 2.6 VBI device, libzvbi interface rev." ascii

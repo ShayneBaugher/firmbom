@@ -76,11 +76,13 @@ signature's name and CPE; a name that spells two signatures gets no rule. `kb-ge
 the projects left out and why: too few strings, no name anchor, self-check, ambiguous identity. It also lists
 projects found to bundle another's copy (`bundled_in`) and releases a rule misses (`partial`).
 
-Measured on 2026-12-12 (454 rules) against the bench truth:
+Measured on 2026-12-13 (1229 rules, 1085 identities: 813 extend signatures, 272 new) against the bench truth:
 - corpora A/B: no hit named a component the file does not hold; hits outside the file's own package were bundled
-  copies (expat in Python) or a sibling built from the same source (libblkid from util-linux);
-- corpus C: 0 wrong versions; every library with a rule was found except mbedtls and pcre2. Those static programs
-  link only a few functions, so the library's strings are not all there.
+  copies (expat in Python, readline in bash, glibc in static programs) or a sibling built from the same source
+  (libblkid from util-linux); all 530 hits that state a release agree with the truth;
+- corpus C: 0 wrong versions; bzip2, c-ares, expat, jansson, lua, nghttp2 and sqlite are found in every static
+  test program; libjpeg-turbo, lz4, mbedtls, pcre2, tinycbor and zstd are not. Those programs link only a few
+  functions, so the library's strings are not all there.
 
 ## Exporting firmbom's signatures
 
