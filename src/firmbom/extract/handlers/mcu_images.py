@@ -12,12 +12,15 @@
   u16 revision, u32 build}, u32 pad}, the image, then the protected TLV area (0x6908) and the TLV area
   (0x6907) {u16 magic, u16 total} with entries {u16 type, u16 length}. The payload is emitted with the
   header's version, flags and signature algorithm as node metadata.
+- NONOS flash image of ESP8266 V1 (0xE9, 8-byte header) and V2 (0xEA, irom0 segment first) images
+  (layouts and their esptool sources: ``firmbom.esp_image``): one file per image and per region between them.
 """
 
 from __future__ import annotations
 
 import struct
 
+from ... import esp_image
 from ..base import Handler, NotThisFormat, read_at
 
 # ---------------------------------------------------------------- ESP-IDF partition table
@@ -286,4 +289,79 @@ class DfuSe(Handler):
                                  meta={"load_address": f"{addr:#x}", "dfuse_target": name or str(alt)})
 
 
-HANDLERS = [EspPartitionTable, McuBoot, DfuSe]
+# ---------------------------------------------------------------- ESP8266 images (NONOS SDK, RTOS SDK v1/v2)
+
+def _esp8266_layout(f, size: int):
+    """(images, regions) of a file that starts with an ESP8266 V1/V2 image (``firmbom.esp_image``), or None. ``regions``
+    are the runs of 4 KiB sectors after the first image that no image covers and that are not blank (0xFF or 0x00): the
+    SDK's raw ``eagle.irom0text.bin`` flashed at 0x10000, the init data, user data."""
+    rd = lambda off, n: read_at(f, off, n)  # noqa: E731
+    images = esp_image.scan_flash(rd, size)
+    if not images:
+        return None
+    covered = sorted((i.offset, i.end) for i in images)
+    regions: list[list[int]] = []
+    pos = covered[0][1]
+    pos = (pos + esp_image.SECTOR - 1) // esp_image.SECTOR * esp_image.SECTOR
+    for start, end in covered[1:] + [(size, size)]:
+        while pos < start:
+            sector = rd(pos, min(esp_image.SECTOR, start - pos))
+            if sector.strip(b"\xff") and sector.strip(b"\x00"):
+                if regions and regions[-1][1] == pos:
+                    regions[-1][1] = pos + len(sector)
+                else:
+                    regions.append([pos, pos + len(sector)])
+            pos += esp_image.SECTOR
+        pos = max(pos, (end + esp_image.SECTOR - 1) // esp_image.SECTOR * esp_image.SECTOR)
+    return images, [(a, b) for a, b in regions]
+
+
+class Esp8266Image(Handler):
+    """A NONOS flash image: several ESP8266 V1/V2 images (boot_v1.x at 0, user1, user2) at 4 KiB sector boundaries. One
+    file per image and per non-blank region between them (the init data, the SDK's raw irom0 file), so each image's
+    strings are read within its own bounds and the identical user1 and user2 are one blob. The segments, the irom0
+    segment, the entry point and the checks of each image are in its node's meta. Layouts: ``firmbom.esp_image``.
+
+    A file that is one image (an SDK ``user1.bin``, ``eagle.flash.bin``) is not claimed: it is the application as it
+    stands, and its segments hold strings that only count together (the release string is in the data segment, the
+    boot messages in irom0)."""
+
+    name = "esp8266-image"
+    fmt = "esp-image"
+    magics = [(0, bytes([esp_image.MAGIC_V1])), (0, bytes([esp_image.MAGIC_V2]))]
+    priority = 50
+    carvable = False  # a one-byte magic: the image is recognised at the start of a file only
+
+    @staticmethod
+    def _units(images, regions):
+        """[(name, start, end, meta)] the files of the layout, in flash order."""
+        out = [(f"image_{i.offset:06x}.bin", i.offset, i.end,
+                {"esp_images": [i.to_dict()], "esp_image_version": i.version, "flash_offset": f"{i.offset:#x}"})
+               for i in images]
+        out += [(f"region_{a:06x}.bin", a, b, {"flash_offset": f"{a:#x}"}) for a, b in regions]
+        return sorted(out, key=lambda u: u[1])
+
+    def probe(self, f, offset, size):
+        if offset != 0:
+            return None
+        lay = _esp8266_layout(f, size)
+        if lay is None or len(lay[0]) < 2:
+            return None
+        return self.match(0, size, images=len(lay[0]), regions=len(lay[1]), whole=True)
+
+    def extract(self, src, offset, length, ctx, m):
+        with open(src, "rb") as f:
+            f.seek(0, 2)
+            size = f.tell()
+            if length is not None:
+                size = min(size, offset + length)
+            lay = _esp8266_layout(f, size)
+            if lay is None or len(lay[0]) < 2:
+                raise NotThisFormat("ESP8266 flash image")
+            images, regions = lay
+            for name, start, end, meta in self._units(images, regions):
+                f.seek(start)
+                ctx.add_file(name, f, length=end - start, meta=meta)
+            ctx.meta["esp8266_images"] = [i.to_dict() for i in images]
+
+HANDLERS = [EspPartitionTable, McuBoot, DfuSe, Esp8266Image]
