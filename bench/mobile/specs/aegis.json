@@ -1,0 +1,203 @@
+{
+ "app": "aegis",
+ "sample": "aegis/com.beemdevelopment.aegis_82.apk",
+ "kind": "android",
+ "source": "https://github.com/beemdevelopment/Aegis tag v3.4.3: app/build.gradle (dependencies, glideVersion/guavaVersion/hiltVersion/libsuVersion/roomVersion/cameraxVersion in app/build.gradle); res/M7.json in the APK is the app's AboutLibraries data (uniqueId + artifactVersion), used as the version statement for libraries that also have classes in classes.dex",
+ "primary": {
+  "name": "com.beemdevelopment.aegis",
+  "version": "3.4.3",
+  "aliases": [
+   "aegis"
+  ],
+  "basis": "AndroidManifest.xml package=com.beemdevelopment.aegis versionName=3.4.3 versionCode=82; app/build.gradle versionName \"3.4.3\""
+ },
+ "meta_inf": true,
+ "components": [
+  {
+   "name": "androidsvg-aar",
+   "version": "1.4",
+   "group": "com.caverock",
+   "aliases": [
+    "androidsvg"
+   ],
+   "basis": "app/build.gradle com.caverock:androidsvg-aar:1.4; res/M7.json com.caverock:androidsvg-aar 1.4; classes.dex com/caverock/androidsvg",
+   "checks": [
+    {
+     "dex": "com/caverock/androidsvg/"
+    }
+   ]
+  },
+  {
+   "name": "krop",
+   "version": "0.52",
+   "group": "com.github.avito-tech",
+   "basis": "app/build.gradle com.github.avito-tech:krop:0.52; res/M7.json 0.52; classes.dex com/avito/android/krop",
+   "checks": [
+    {
+     "dex": "com/avito/android/krop/"
+    }
+   ]
+  },
+  {
+   "name": "glide",
+   "version": "4.16.0",
+   "group": "com.github.bumptech.glide",
+   "basis": "app/build.gradle glideVersion = 4.16.0; res/M7.json glide 4.16.0; classes.dex com/bumptech/glide",
+   "checks": [
+    {
+     "dex": "com/bumptech/glide/"
+    }
+   ]
+  },
+  {
+   "name": "libsu",
+   "version": "6.0.0",
+   "group": "com.github.topjohnwu.libsu",
+   "aliases": [
+    "core"
+   ],
+   "basis": "app/build.gradle libsuVersion = 6.0.0; res/M7.json libsu core 6.0.0; classes.dex com/topjohnwu/superuser",
+   "checks": [
+    {
+     "dex": "com/topjohnwu/superuser/"
+    }
+   ]
+  },
+  {
+   "name": "guava",
+   "version": "33.4.8-android",
+   "group": "com.google.guava",
+   "version_alternatives": [
+    "33.4.8"
+   ],
+   "basis": "app/build.gradle guavaVersion 33.4.8-android; res/M7.json guava 33.4.8-android; classes.dex com/google/common",
+   "checks": [
+    {
+     "dex": "com/google/common/"
+    }
+   ]
+  },
+  {
+   "name": "protobuf-javalite",
+   "version": "4.31.0",
+   "group": "com.google.protobuf",
+   "aliases": [
+    "protobuf-java",
+    "protobuf"
+   ],
+   "basis": "app/build.gradle protobuf-javalite:4.31.0; res/M7.json 4.31.0; classes.dex com/google/protobuf",
+   "checks": [
+    {
+     "dex": "com/google/protobuf/"
+    }
+   ]
+  },
+  {
+   "name": "zxing",
+   "version": "3.5.3",
+   "group": "com.google.zxing",
+   "aliases": [
+    "core"
+   ],
+   "basis": "app/build.gradle com.google.zxing:core:3.5.3; res/M7.json 3.5.3; classes.dex com/google/zxing",
+   "checks": [
+    {
+     "dex": "com/google/zxing/"
+    }
+   ]
+  },
+  {
+   "name": "zxcvbn",
+   "version": "1.9.0",
+   "group": "com.nulab-inc",
+   "aliases": [
+    "zxcvbn4j"
+   ],
+   "basis": "app/build.gradle com.nulab-inc:zxcvbn:1.9.0; res/M7.json 1.9.0; classes.dex com/nulabinc/zxcvbn",
+   "checks": [
+    {
+     "dex": "com/nulabinc/zxcvbn/"
+    }
+   ]
+  },
+  {
+   "name": "zip4j",
+   "version": "2.11.5",
+   "group": "net.lingala.zip4j",
+   "basis": "app/build.gradle net.lingala.zip4j:zip4j:2.11.5; res/M7.json 2.11.5; classes.dex net/lingala/zip4j",
+   "checks": [
+    {
+     "dex": "net/lingala/zip4j/"
+    }
+   ]
+  },
+  {
+   "name": "bcprov-jdk18on",
+   "version": "1.80",
+   "group": "org.bouncycastle",
+   "aliases": [
+    "bcprov",
+    "bouncycastle",
+    "bouncy-castle"
+   ],
+   "basis": "app/build.gradle org.bouncycastle:bcprov-jdk18on:1.80; res/M7.json 1.80; classes.dex org/bouncycastle",
+   "checks": [
+    {
+     "dex": "org/bouncycastle/"
+    }
+   ]
+  },
+  {
+   "name": "sfm-csv",
+   "version": "8.2.3",
+   "group": "org.simpleflatmapper",
+   "aliases": [
+    "simpleflatmapper",
+    "lightning-csv"
+   ],
+   "basis": "app/build.gradle org.simpleflatmapper:sfm-csv:8.2.3; res/M7.json 8.2.3; classes.dex org/simpleflatmapper",
+   "checks": [
+    {
+     "dex": "org/simpleflatmapper/"
+    }
+   ]
+  },
+  {
+   "name": "kotlin-stdlib",
+   "version": "2.1.10",
+   "group": "org.jetbrains.kotlin",
+   "basis": "res/M7.json org.jetbrains.kotlin:kotlin-stdlib 2.1.10; classes.dex kotlin/ classes",
+   "checks": [
+    {
+     "dex": "kotlin/"
+    }
+   ]
+  },
+  {
+   "name": "kotlinx-serialization-core",
+   "version": "1.7.3",
+   "group": "org.jetbrains.kotlinx",
+   "basis": "res/M7.json kotlinx-serialization-core-jvm 1.7.3; classes.dex kotlinx/serialization",
+   "checks": [
+    {
+     "dex": "kotlinx/serialization/"
+    }
+   ]
+  },
+  {
+   "name": "aboutlibraries-core-android",
+   "version": "11.2.3",
+   "group": "com.mikepenz",
+   "aliases": [
+    "aboutlibraries",
+    "aboutlibraries-core"
+   ],
+   "basis": "app/build.gradle com.mikepenz:aboutlibraries 11.2.3; res/M7.json 11.2.3; classes.dex com/mikepenz/aboutlibraries",
+   "checks": [
+    {
+     "dex": "com/mikepenz/aboutlibraries/"
+    }
+   ]
+  }
+ ]
+}

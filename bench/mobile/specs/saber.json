@@ -1,0 +1,236 @@
+{
+ "app": "saber",
+ "sample": "saber/com.adilhanney.saber_1370103.apk",
+ "kind": "android-flutter",
+ "source": "https://github.com/saber-notes/saber tag v1.37.1 (F-Droid metadata com.adilhanney.saber, Repo): pubspec.yaml and pubspec.lock. sources/saber-pubspec-versions.json holds the lock's resolved version of each Dart package named by a package: URI in libapp.so; Rust crate versions are read from the cargo registry paths inside the native libraries",
+ "primary": {
+  "name": "com.adilhanney.saber",
+  "version": "1.37.1",
+  "aliases": [
+   "saber"
+  ],
+  "basis": "AndroidManifest.xml package=com.adilhanney.saber versionName=1.37.1 versionCode=1370103; pubspec.yaml version 1.37.1+137010"
+ },
+ "meta_inf": true,
+ "generators": [
+  {
+   "type": "rust-crates",
+   "members": "lib/.*\\.so$"
+  },
+  {
+   "type": "dart-packages",
+   "member": "lib/x86_64/libapp.so",
+   "versions": "sources/saber-pubspec-versions.json"
+  }
+ ],
+ "components": [
+  {
+   "name": "dart-sdk",
+   "version": "3.13.7",
+   "aliases": [
+    "dart"
+   ],
+   "basis": "libflutter.so string '3.13.7 (stable) (Thu Oct 22 14:28:57 2026 -0700) on \"android_x64\"'",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libflutter\\.so",
+      "3\\.13\\.7 \\(stable\\)"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flutter-engine",
+   "aliases": [
+    "flutter"
+   ],
+   "version_detectable": false,
+   "basis": "lib/x86_64/libflutter.so is the Flutter engine; engine revision hashes are present but the Flutter release is not stated",
+   "checks": [
+    {
+     "member": "lib/x86_64/libflutter\\.so"
+    }
+   ]
+  },
+  {
+   "name": "pdfium",
+   "version_detectable": false,
+   "basis": "lib/x86_64/libpdfium.so (pdfrx); PDFium strings (PDFIUM_HasGeneratedAP); no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libpdfium\\.so",
+      "PDFIUM_HasGeneratedAP"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "icu",
+   "version": "78",
+   "linkage": "static",
+   "aliases": [
+    "icu4c"
+   ],
+   "files": [
+    "com.adilhanney.saber_1370103.apk!/lib/x86_64/libflutter.so",
+    "com.adilhanney.saber_1370103.apk!/lib/x86_64/libpdfium.so"
+   ],
+   "basis": "ICU data header icudt78l in libflutter.so and libpdfium.so",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libflutter\\.so",
+      "icudt78l"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "libpng",
+   "version": "1.6.58",
+   "linkage": "static",
+   "basis": "libflutter.so: libpng error strings and version literal 1.6.58",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libflutter\\.so",
+      "Invalid bit depth in IHDR"
+     ]
+    },
+    {
+     "bytes": [
+      "lib/x86_64/libflutter\\.so",
+      "1\\.6\\.58"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "zlib",
+   "version": "1.3.1",
+   "linkage": "static",
+   "basis": "libflutter.so: inflate error strings with version literal 1.3.1",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libflutter\\.so",
+      "invalid distances set"
+     ]
+    },
+    {
+     "bytes": [
+      "lib/x86_64/libflutter\\.so",
+      "1\\.3\\.1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "zlib",
+   "linkage": "static",
+   "keep_both": true,
+   "version_detectable": false,
+   "files": [
+    "com.adilhanney.saber_1370103.apk!/lib/x86_64/libpdfium.so"
+   ],
+   "basis": "libpdfium.so: inflate error strings; no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libpdfium\\.so",
+      "invalid distances set"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "expat",
+   "linkage": "static",
+   "version_detectable": false,
+   "basis": "libflutter.so: expat error text (a successful prior call to function XML_GetBuffer is required); no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libflutter\\.so",
+      "XML_GetBuffer"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "freetype",
+   "linkage": "static",
+   "version_detectable": false,
+   "files": [
+    "com.adilhanney.saber_1370103.apk!/lib/x86_64/libpdfium.so"
+   ],
+   "basis": "libpdfium.so: FT_Done_FreeType / FT_Init_FreeType / FREETYPE_PROPERTIES; no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libpdfium\\.so",
+      "FT_Init_FreeType"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "libjpeg-turbo",
+   "linkage": "static",
+   "version_detectable": false,
+   "aliases": [
+    "libjpeg"
+   ],
+   "basis": "libflutter.so: IJG-compatible JPEG library (version literal 6b 27-Mar-1998 is the API version libjpeg-turbo keeps, not its release)",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libflutter\\.so",
+      "27-Mar-1998"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rust-std",
+   "linkage": "static",
+   "version_detectable": false,
+   "aliases": [
+    "rustc",
+    "rust"
+   ],
+   "basis": "libsuper_native_extensions_native.so: /rustc/8bab26f4f68e0e26f0bb7960be334d5b520ea452/library/ source paths (rustc commit, no release number)",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libsuper_native_extensions_native\\.so",
+      "/rustc/8bab26f4f68e0e26f0bb7960be334d5b520ea452/library/"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "flutter_embedding",
+   "group": "io.flutter",
+   "version_detectable": false,
+   "basis": "io/flutter/embedding classes (FlutterJNI) in classes.dex",
+   "checks": [
+    {
+     "dex": "io/flutter/embedding/"
+    }
+   ]
+  }
+ ],
+ "extra_vendor": [
+  {
+   "name": "sbn",
+   "version": "0.0.1",
+   "files": [
+    "com.adilhanney.saber_1370103.apk!/lib/x86_64/libapp.so"
+   ],
+   "basis": "pubspec.yaml path dependency sbn (a package inside the app's own repository); package:sbn/ URIs in libapp.so"
+  }
+ ]
+}

@@ -1,0 +1,95 @@
+{
+ "description": "Open-source Android APKs and iOS IPAs, publicly downloadable. The binaries are not redistributed: fetch.py downloads each and checks the SHA-256. 'file' is the name it is saved under in <dest>/<name>/.",
+ "apps": [
+  {
+   "name": "tusky",
+   "kind": "android",
+   "file": "com.keylesspalace.tusky_145.apk",
+   "url": "https://f-droid.org/repo/com.keylesspalace.tusky_145.apk",
+   "sha256": "8154cabe67374f2e1f477fc4de8a44bbefe3cafdfa1b05495a6a9f762c6efd7d",
+   "size": 22491280,
+   "what": "Tusky 33.1 (versionCode 145), F-Droid build",
+   "source": "https://codeberg.org/tusky/Tusky tag v33.1"
+  },
+  {
+   "name": "openvpn",
+   "kind": "android",
+   "file": "de.blinkt.openvpn_225.apk",
+   "url": "https://f-droid.org/repo/de.blinkt.openvpn_225.apk",
+   "sha256": "6d2d6dc8b84bd3c6628427d8dee5139eb48bd729d4a97442b441187e9899f698",
+   "size": 39458110,
+   "what": "OpenVPN for Android 0.7.69 (225), F-Droid build",
+   "source": "https://github.com/schwabe/ics-openvpn tag v0.7.69"
+  },
+  {
+   "name": "saber",
+   "kind": "android",
+   "file": "com.adilhanney.saber_1370103.apk",
+   "url": "https://f-droid.org/repo/com.adilhanney.saber_1370103.apk",
+   "sha256": "bfda6d5a75d54418b2fce0c7124dcacaaa0241f9fae862c81f5e574a806f8745",
+   "size": 42034634,
+   "what": "Saber 1.37.1 (1370103, x86_64 split), Flutter, F-Droid build",
+   "source": "https://github.com/saber-notes/saber tag v1.37.1"
+  },
+  {
+   "name": "aegis",
+   "kind": "android",
+   "file": "com.beemdevelopment.aegis_82.apk",
+   "url": "https://f-droid.org/repo/com.beemdevelopment.aegis_82.apk",
+   "sha256": "0eecec45de0da3ff1358004b51e2960d9178551643a6ed44f6496ea9ec999c19",
+   "size": 6869856,
+   "what": "Aegis Authenticator 3.4.3 (82), F-Droid build",
+   "source": "https://github.com/beemdevelopment/Aegis tag v3.4.3"
+  },
+  {
+   "name": "jitsi",
+   "kind": "android",
+   "file": "org.jitsi.meet_26050004.apk",
+   "url": "https://f-droid.org/repo/org.jitsi.meet_26050004.apk",
+   "sha256": "ca02ce307bd5ef1c2bd6aa1891039173e0eb5653f4303c43ef588b1c03458267",
+   "size": 23778479,
+   "what": "Jitsi Meet 26.5.0 (26050004, x86_64 split), React Native, F-Droid build",
+   "source": "https://github.com/jitsi/jitsi-meet commit e0283162fc03b3c1ffdde0556ca19e3c9ff2988c"
+  },
+  {
+   "name": "sidestore",
+   "kind": "ios",
+   "file": "SideStore.ipa",
+   "url": "https://github.com/SideStore/SideStore/releases/download/0.7.0-alpha/SideStore.ipa",
+   "sha256": "e334f86e6ceeab2e0d886c07611246533f474bb18838cf13ebc09ed1f0d622b5",
+   "size": 27770821,
+   "what": "SideStore 0.7.0-alpha release IPA",
+   "source": "https://github.com/SideStore/SideStore tag 0.7.0-alpha"
+  },
+  {
+   "name": "altstore",
+   "kind": "ios",
+   "file": "AltStore_Classic_Notarized_2_3.ipa",
+   "url": "https://github.com/rileytestut/AltStore/releases/download/v2.3/AltStore_Classic_Notarized_2_3.ipa",
+   "sha256": "3cffaf3045f34a6728f51f1462fa14de7555130a4342c62837604563bdabef34",
+   "size": 40616419,
+   "what": "AltStore 2.3 release IPA",
+   "source": "https://github.com/rileytestut/AltStore tag v2.3"
+  },
+  {
+   "name": "delta",
+   "kind": "ios",
+   "file": "Delta_1_5.ipa",
+   "url": "https://github.com/rileytestut/Delta/releases/download/v1.5/Delta_1_5.ipa",
+   "sha256": "5768b4e1991de9ad102d417111af4a3484f6572c5e0a6bce44ce94537dd7fe63",
+   "size": 47114236,
+   "what": "Delta 1.5 release IPA",
+   "source": "https://github.com/rileytestut/Delta tag v1.5"
+  },
+  {
+   "name": "livecontainer",
+   "kind": "ios",
+   "file": "LiveContainer+SideStore.ipa",
+   "url": "https://github.com/LiveContainer/LiveContainer/releases/download/3.8.0/LiveContainer%2BSideStore.ipa",
+   "sha256": "97dc0fd2202fd4460efcab389943b8d5fdbb4988efff76b116b92b84a4662425",
+   "size": 35403538,
+   "what": "LiveContainer 3.8.0 release IPA (with SideStore)",
+   "source": "https://github.com/LiveContainer/LiveContainer tag 3.8.0"
+  }
+ ]
+}

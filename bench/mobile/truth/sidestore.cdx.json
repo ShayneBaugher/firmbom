@@ -1,0 +1,2648 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "version": 1,
+ "metadata": {
+  "component": {
+   "type": "file",
+   "name": "SideStore.ipa"
+  },
+  "properties": [
+   {
+    "name": "truth:kind",
+    "value": "ios-ipa"
+   },
+   {
+    "name": "truth:source",
+    "value": "https://github.com/SideStore/SideStore release 0.7.0-alpha (SideStore.ipa, CI build, not FairPlay-encrypted): AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved at that tag (SwiftPM pins; a null version is a revision/branch pin), .gitmodules (minimuxer, SideSign). Statically linked Swift packages are shown in the executable by their Swift module names ($s<len><Module>) and by SwiftPM resource bundles (<package>_<target>.bundle); Rust crates by cargo registry paths"
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "application",
+   "bom-ref": "sidestore:0:com.SideStore.SideStore",
+   "name": "com.SideStore.SideStore",
+   "purl": "pkg:generic/com.SideStore.SideStore@0.7.0-20260911.328+6032424a",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "vendor"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "image"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Payload/SideStore.app/Info.plist CFBundleIdentifier com.SideStore.SideStore, CFBundleShortVersionString 0.7.0-20260911.328+6032424a, CFBundleVersion 0700"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "sidestore"
+    }
+   ],
+   "version": "0.7.0-20260911.328+6032424a"
+  },
+  {
+   "type": "application",
+   "bom-ref": "sidestore:1:com.SideStore.SideStore.AltWidget",
+   "name": "com.SideStore.SideStore.AltWidget",
+   "purl": "pkg:generic/com.SideStore.SideStore.AltWidget@0.7.0-20260911.328+6032424a",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "vendor"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "image"
+    },
+    {
+     "name": "truth:files",
+     "value": "Payload/SideStore.app/PlugIns/AltWidgetExtension.appex"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "PlugIns/AltWidgetExtension.appex/Info.plist CFBundleIdentifier com.SideStore.SideStore.AltWidget (the app's own extension)"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.7.0-20260911.328+6032424a"
+  },
+  {
+   "type": "application",
+   "bom-ref": "sidestore:2:com.SideStore.SideStore.SideBackup",
+   "name": "com.SideStore.SideStore.SideBackup",
+   "purl": "pkg:generic/com.SideStore.SideStore.SideBackup@1.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "vendor"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "image"
+    },
+    {
+     "name": "truth:files",
+     "value": "Payload/SideStore.app/SideBackup.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Payload/SideStore.app/SideBackup.ipa is the app's own helper app (an IPA inside the IPA; CFBundleIdentifier com.SideStore.SideStore.SideBackup)"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:3:AnisetteKit",
+   "name": "AnisetteKit",
+   "purl": "pkg:generic/AnisetteKit",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved anisettekit (revision pin 1f5a7e36); Swift module AnisetteKit in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:4:CodeSignKit",
+   "name": "CodeSignKit",
+   "purl": "pkg:generic/CodeSignKit",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved codesignkit (revision pin d0c67710, no release); Swift module CodeSignKit (CodeSignKit10CodeSigner, 11MachOParser) in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:5:GSACryptoKit",
+   "name": "GSACryptoKit",
+   "purl": "pkg:generic/GSACryptoKit",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved gsacryptokit (revision pin eae2590e, no release); Swift module GSACryptoKit (GSACryptoKit9SRPClient) in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:6:KeychainAccess",
+   "name": "KeychainAccess",
+   "purl": "pkg:generic/KeychainAccess",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved keychainaccess (revision pin e0c7eebc, no version); Swift module KeychainAccess in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:7:MarkdownKit",
+   "name": "MarkdownKit",
+   "purl": "pkg:generic/MarkdownKit@1.7.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved markdownkit 1.7.3; Swift module MarkdownKit in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "1.7.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:8:Nuke",
+   "name": "Nuke",
+   "purl": "pkg:generic/Nuke@13.2.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved nuke 13.2.0; Swift module Nuke in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "13.2.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:9:OpenSSL",
+   "name": "OpenSSL",
+   "purl": "pkg:generic/OpenSSL@3.6.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "framework"
+    },
+    {
+     "name": "truth:files",
+     "value": "Payload/SideStore.app/Frameworks/OpenSSL.framework"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Frameworks/OpenSSL.framework/OpenSSL banner 'OpenSSL 3.6.2 7 Apr 2026'; the framework's Info.plist CFBundleShortVersionString 3.6.2000 is krzyzanowskim/OpenSSL's packaging number, not OpenSSL's release"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "openssl"
+    }
+   ],
+   "version": "3.6.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:10:SemanticVersion",
+   "name": "SemanticVersion",
+   "purl": "pkg:generic/SemanticVersion@0.4.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved semanticversion 0.4.0; SemanticVersion_SemanticVersion.bundle"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "0.4.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:11:Starscream",
+   "name": "Starscream",
+   "purl": "pkg:generic/Starscream@4.0.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved starscream 4.0.8; Swift module Starscream in the executable and Starscream_Starscream.bundle"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "4.0.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:12:ZIPFoundation",
+   "name": "ZIPFoundation",
+   "purl": "pkg:generic/ZIPFoundation@0.9.20",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved zipfoundation 0.9.20; ZIPFoundation_ZIPFoundation.bundle"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "0.9.20"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:13:aead",
+   "name": "aead",
+   "purl": "pkg:cargo/aead@0.5.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../aead-0.5.2/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.5.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:14:aes",
+   "name": "aes",
+   "purl": "pkg:cargo/aes@0.8.4",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../aes-0.8.4/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.8.4"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:15:aws-lc-rs",
+   "name": "aws-lc-rs",
+   "purl": "pkg:cargo/aws-lc-rs@1.16.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../aws-lc-rs-1.16.2/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.16.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:16:base64",
+   "name": "base64",
+   "purl": "pkg:cargo/base64@0.22.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../base64-0.22.1/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.22.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:17:blake2",
+   "name": "blake2",
+   "purl": "pkg:cargo/blake2@0.10.6",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../blake2-0.10.6/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.10.6"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:18:block-buffer",
+   "name": "block-buffer",
+   "purl": "pkg:cargo/block-buffer@0.10.4",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../block-buffer-0.10.4/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.10.4"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:19:boringssl",
+   "name": "boringssl",
+   "purl": "pkg:generic/boringssl",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "swift-crypto vendors BoringSSL as CCryptoBoringSSL: CryptoBoringSSL_* symbols in the executable and swift-crypto_CCryptoBoringSSL.bundle"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "CryptoBoringSSL"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:20:boringtun",
+   "name": "boringtun",
+   "purl": "pkg:cargo/boringtun@0.7.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../boringtun-0.7.1/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.7.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:21:chacha20",
+   "name": "chacha20",
+   "purl": "pkg:cargo/chacha20@0.9.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../chacha20-0.9.1/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.9.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:22:chacha20",
+   "name": "chacha20",
+   "purl": "pkg:cargo/chacha20@0.10.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../chacha20-0.10.0/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.10.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:23:chacha20poly1305",
+   "name": "chacha20poly1305",
+   "purl": "pkg:cargo/chacha20poly1305@0.10.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../chacha20poly1305-0.10.1/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.10.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:24:chrono",
+   "name": "chrono",
+   "purl": "pkg:cargo/chrono@0.4.44",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../chrono-0.4.44/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.4.44"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:25:cipher",
+   "name": "cipher",
+   "purl": "pkg:cargo/cipher@0.4.4",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../cipher-0.4.4/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.4.4"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:26:crossbeam-channel",
+   "name": "crossbeam-channel",
+   "purl": "pkg:cargo/crossbeam-channel@0.5.15",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../crossbeam-channel-0.5.15/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.5.15"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:27:curve25519-dalek",
+   "name": "curve25519-dalek",
+   "purl": "pkg:cargo/curve25519-dalek@4.1.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../curve25519-dalek-4.1.3/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "4.1.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:28:flume",
+   "name": "flume",
+   "purl": "pkg:cargo/flume@0.11.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../flume-0.11.1/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.11.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:29:futures-core",
+   "name": "futures-core",
+   "purl": "pkg:cargo/futures-core@0.3.32",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../futures-core-0.3.32/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.3.32"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:30:futures-util",
+   "name": "futures-util",
+   "purl": "pkg:cargo/futures-util@0.3.32",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../futures-util-0.3.32/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.3.32"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:31:generic-array",
+   "name": "generic-array",
+   "purl": "pkg:cargo/generic-array@0.14.7",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../generic-array-0.14.7/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.14.7"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:32:hashbrown",
+   "name": "hashbrown",
+   "purl": "pkg:cargo/hashbrown@0.16.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../hashbrown-0.16.1/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.16.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:33:hkdf",
+   "name": "hkdf",
+   "purl": "pkg:cargo/hkdf@0.12.4",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../hkdf-0.12.4/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.12.4"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:34:hmac",
+   "name": "hmac",
+   "purl": "pkg:cargo/hmac@0.12.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../hmac-0.12.1/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.12.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:35:idevice-srp",
+   "name": "idevice-srp",
+   "purl": "pkg:cargo/idevice-srp@0.6.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../idevice-srp-0.6.0/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.6.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:36:indexmap",
+   "name": "indexmap",
+   "purl": "pkg:cargo/indexmap@2.13.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../indexmap-2.13.0/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.13.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:37:itoa",
+   "name": "itoa",
+   "purl": "pkg:cargo/itoa@1.0.18",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../itoa-1.0.18/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.18"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:38:jktcp",
+   "name": "jktcp",
+   "purl": "pkg:cargo/jktcp@0.1.7",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../jktcp-0.1.7/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.1.7"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:39:matchers",
+   "name": "matchers",
+   "purl": "pkg:cargo/matchers@0.2.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../matchers-0.2.0/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.2.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:40:mdns-sd",
+   "name": "mdns-sd",
+   "purl": "pkg:cargo/mdns-sd@0.19.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../mdns-sd-0.19.2/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.19.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:41:minimuxer",
+   "name": "minimuxer",
+   "purl": "pkg:generic/minimuxer",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": ".gitmodules Dependencies/minimuxer (SideStore/minimuxer, Rust+Swift, commit 98c3c79); Swift module minimuxer in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:42:mio",
+   "name": "mio",
+   "purl": "pkg:cargo/mio@1.1.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../mio-1.1.1/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.1.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:43:num-bigint",
+   "name": "num-bigint",
+   "purl": "pkg:cargo/num-bigint@0.4.6",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../num-bigint-0.4.6/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.4.6"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:44:num-integer",
+   "name": "num-integer",
+   "purl": "pkg:cargo/num-integer@0.1.46",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../num-integer-0.1.46/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.1.46"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:45:once_cell",
+   "name": "once_cell",
+   "purl": "pkg:cargo/once_cell@1.21.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../once_cell-1.21.3/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.21.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:46:once_cell",
+   "name": "once_cell",
+   "purl": "pkg:cargo/once_cell@1.21.4",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../once_cell-1.21.4/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.21.4"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:47:parking_lot",
+   "name": "parking_lot",
+   "purl": "pkg:cargo/parking_lot@0.12.5",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../parking_lot-0.12.5/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.12.5"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:48:parking_lot_core",
+   "name": "parking_lot_core",
+   "purl": "pkg:cargo/parking_lot_core@0.9.12",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../parking_lot_core-0.9.12/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.9.12"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:49:plist",
+   "name": "plist",
+   "purl": "pkg:cargo/plist@1.8.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../plist-1.8.0/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.8.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:50:plist-macro",
+   "name": "plist-macro",
+   "purl": "pkg:cargo/plist-macro@0.1.6",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../plist-macro-0.1.6/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.1.6"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:51:plist_ffi",
+   "name": "plist_ffi",
+   "purl": "pkg:cargo/plist_ffi@0.1.6",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../plist_ffi-0.1.6/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.1.6"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:52:ppv-lite86",
+   "name": "ppv-lite86",
+   "purl": "pkg:cargo/ppv-lite86@0.2.21",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../ppv-lite86-0.2.21/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.2.21"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:53:quick-xml",
+   "name": "quick-xml",
+   "purl": "pkg:cargo/quick-xml@0.38.4",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../quick-xml-0.38.4/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.38.4"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:54:rand",
+   "name": "rand",
+   "purl": "pkg:cargo/rand@0.9.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../rand-0.9.2/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.9.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:55:rand",
+   "name": "rand",
+   "purl": "pkg:cargo/rand@0.10.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../rand-0.10.0/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.10.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:56:rand_core",
+   "name": "rand_core",
+   "purl": "pkg:cargo/rand_core@0.6.4",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../rand_core-0.6.4/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.6.4"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:57:rand_core",
+   "name": "rand_core",
+   "purl": "pkg:cargo/rand_core@0.10.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../rand_core-0.10.0/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.10.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:58:regex-automata",
+   "name": "regex-automata",
+   "purl": "pkg:cargo/regex-automata@0.4.14",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../regex-automata-0.4.14/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.4.14"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:59:regex-syntax",
+   "name": "regex-syntax",
+   "purl": "pkg:cargo/regex-syntax@0.8.10",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../regex-syntax-0.8.10/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.8.10"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:60:ring",
+   "name": "ring",
+   "purl": "pkg:cargo/ring@0.17.14",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../ring-0.17.14/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.17.14"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:61:rust-std",
+   "name": "rust-std",
+   "purl": "pkg:generic/rust-std",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "executable contains /rustc/<commit>/library/ paths (the Rust standard library compiled into minimuxer / idevice crates)"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "rustc,rust"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:62:rustls",
+   "name": "rustls",
+   "purl": "pkg:cargo/rustls@0.23.37",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../rustls-0.23.37/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.23.37"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:63:rustls-pki-types",
+   "name": "rustls-pki-types",
+   "purl": "pkg:cargo/rustls-pki-types@1.14.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../rustls-pki-types-1.14.0/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.14.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:64:rustls-webpki",
+   "name": "rustls-webpki",
+   "purl": "pkg:cargo/rustls-webpki@0.103.10",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../rustls-webpki-0.103.10/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.103.10"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:65:serde_core",
+   "name": "serde_core",
+   "purl": "pkg:cargo/serde_core@1.0.228",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../serde_core-1.0.228/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.228"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:66:serde_json",
+   "name": "serde_json",
+   "purl": "pkg:cargo/serde_json@1.0.149",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../serde_json-1.0.149/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.149"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:67:sha1",
+   "name": "sha1",
+   "purl": "pkg:cargo/sha1@0.10.6",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../sha1-0.10.6/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.10.6"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:68:sha2",
+   "name": "sha2",
+   "purl": "pkg:cargo/sha2@0.10.9",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../sha2-0.10.9/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.10.9"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:69:sharded-slab",
+   "name": "sharded-slab",
+   "purl": "pkg:cargo/sharded-slab@0.1.7",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../sharded-slab-0.1.7/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.1.7"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:70:signal-hook-registry",
+   "name": "signal-hook-registry",
+   "purl": "pkg:cargo/signal-hook-registry@1.4.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../signal-hook-registry-1.4.8/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.4.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:71:smallvec",
+   "name": "smallvec",
+   "purl": "pkg:cargo/smallvec@1.15.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../smallvec-1.15.1/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.15.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:72:socket-pktinfo",
+   "name": "socket-pktinfo",
+   "purl": "pkg:cargo/socket-pktinfo@0.3.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../socket-pktinfo-0.3.2/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.3.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:73:socket2",
+   "name": "socket2",
+   "purl": "pkg:cargo/socket2@0.6.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../socket2-0.6.3/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.6.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:74:spin",
+   "name": "spin",
+   "purl": "pkg:cargo/spin@0.9.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../spin-0.9.8/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.9.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:75:swift-asn1",
+   "name": "swift-asn1",
+   "purl": "pkg:generic/swift-asn1@1.6.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved swift-asn1 1.6.0; Swift module SwiftASN1 in the executable"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "SwiftASN1"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "1.6.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:76:swift-crypto",
+   "name": "swift-crypto",
+   "purl": "pkg:generic/swift-crypto@4.3.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "Package.resolved swift-crypto 4.3.1; swift-crypto_Crypto.bundle, swift-crypto_CCryptoBoringSSL.bundle and CryptoBoringSSL_* symbols (swift-crypto vendors BoringSSL)"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "CryptoBoringSSL"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "4.3.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:77:thread_local",
+   "name": "thread_local",
+   "purl": "pkg:cargo/thread_local@1.1.9",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../thread_local-1.1.9/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.1.9"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:78:time",
+   "name": "time",
+   "purl": "pkg:cargo/time@0.3.47",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../time-0.3.47/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.3.47"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:79:tokio",
+   "name": "tokio",
+   "purl": "pkg:cargo/tokio@1.50.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../tokio-1.50.0/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.50.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:80:tokio-rustls",
+   "name": "tokio-rustls",
+   "purl": "pkg:cargo/tokio-rustls@0.26.4",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../tokio-rustls-0.26.4/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.26.4"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:81:tracing-appender",
+   "name": "tracing-appender",
+   "purl": "pkg:cargo/tracing-appender@0.2.4",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../tracing-appender-0.2.4/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.2.4"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:82:tracing-core",
+   "name": "tracing-core",
+   "purl": "pkg:cargo/tracing-core@0.1.36",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../tracing-core-0.1.36/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.1.36"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:83:tracing-log",
+   "name": "tracing-log",
+   "purl": "pkg:cargo/tracing-log@0.2.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../tracing-log-0.2.0/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.2.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:84:tracing-subscriber",
+   "name": "tracing-subscriber",
+   "purl": "pkg:cargo/tracing-subscriber@0.3.23",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../tracing-subscriber-0.3.23/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.3.23"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:85:universal-hash",
+   "name": "universal-hash",
+   "purl": "pkg:cargo/universal-hash@0.5.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../universal-hash-0.5.1/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.5.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:86:untrusted",
+   "name": "untrusted",
+   "purl": "pkg:cargo/untrusted@0.9.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../untrusted-0.9.0/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "0.9.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "sidestore:87:uuid",
+   "name": "uuid",
+   "purl": "pkg:cargo/uuid@1.23.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "SideStore.ipa!/Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "cargo registry source path .../uuid-1.23.3/ in Payload/SideStore.app/SideStore"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.23.3"
+  }
+ ]
+}

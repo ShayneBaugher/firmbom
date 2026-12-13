@@ -1,0 +1,387 @@
+{
+ "app": "delta",
+ "sample": "delta/Delta_1_5.ipa",
+ "kind": "ios-ipa",
+ "source": "https://github.com/rileytestut/Delta release v1.5 (Delta_1_5.ipa, not FairPlay-encrypted): Podfile.lock and Delta.xcworkspace/xcshareddata/swiftpm/Package.resolved at tag v1.5, .gitmodules (DeltaCore, Roxas, Harmony and the emulator cores). CocoaPods are linked statically into the main executable, so the binary names them only by Objective-C class and Swift module names; their releases are the Podfile.lock's, never stated by the binary",
+ "primary": {
+  "name": "com.rileytestut.Delta",
+  "version": "1.5",
+  "aliases": [
+   "delta"
+  ],
+  "basis": "Payload/Delta.app/Info.plist CFBundleIdentifier com.rileytestut.Delta, CFBundleShortVersionString 1.5, CFBundleVersion 85"
+ },
+ "extra_vendor": [
+  {
+   "name": "Systems",
+   "version": "1.0",
+   "files": [
+    "Payload/Delta.app/Frameworks/Systems.framework"
+   ],
+   "basis": "Frameworks/Systems.framework (com.rileytestut.Delta.Systems): the app's own framework"
+  }
+ ],
+ "components": [
+  {
+   "name": "Alamofire",
+   "version": "4.7.3",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Podfile.lock Alamofire (4.7.3) via SwiftyDropbox; Swift module Alamofire in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "Alamofire[0-9]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "AppAuth",
+   "version": "1.6.2",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Podfile.lock AppAuth (1.6.2); OIDAuthState / OIDAuthorizationRequest classes in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "OIDAuthorizationRequest"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "GoogleAPIClientForREST",
+   "version": "1.3.11",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "google-api-objectivec-client-for-rest",
+    "gtlr"
+   ],
+   "basis": "Podfile.lock GoogleAPIClientForREST (1.3.11); GTLR* classes in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "GTLRBatchQuery"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "GoogleSignIn",
+   "version": "5.0.2",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "google-signin"
+   ],
+   "basis": "Podfile.lock GoogleSignIn (5.0.2); GIDSignIn* classes in the executable and GoogleSignIn.bundle",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "GIDSignInButton"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "GTMAppAuth",
+   "version": "1.3.1",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Podfile.lock GTMAppAuth (1.3.1); GTMAppAuthFetcherAuthorization class in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "GTMAppAuthFetcherAuthorization"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "GTMSessionFetcher",
+   "version": "1.7.2",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Podfile.lock GTMSessionFetcher (1.7.2); GTMSessionFetcher* symbols in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "GTMSessionFetcherCompletionInvokedNotification"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SDWebImage",
+   "version": "3.8.3",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Podfile.lock SDWebImage (3.8.3); SDWebImage* classes in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "SDWebImageCombinedOperation"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SMCalloutView",
+   "version": "2.1.5",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Podfile.lock SMCalloutView (2.1.5); SMCalloutView* classes in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "SMCalloutViewBackground"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SQLite.swift",
+   "version": "0.12.2",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "SQLite"
+   ],
+   "basis": "Podfile.lock SQLite.swift (0.12.2); Swift module SQLite (SQLite10Connection ...) in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "SQLite10Connection"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SwiftyDropbox",
+   "version": "5.0.0",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Podfile.lock SwiftyDropbox (5.0.0); Swift module SwiftyDropbox in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "SwiftyDropbox10AuthRoutes"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ZIPFoundation",
+   "version": "0.9.11",
+   "version_alternatives": [
+    "0.9.15"
+   ],
+   "version_detectable": false,
+   "linkage": "static",
+   "confidence": "medium",
+   "basis": "Podfile.lock ZIPFoundation (0.9.11) while Package.resolved pins 0.9.15 (DeltaCore): which one is linked is not recoverable; ZIPFoundation module in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "ZIPFoundation"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "DeltaCore",
+   "version": "0.1",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Podfile.lock DeltaCore (0.1); DLTA* classes in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "DLTAEmulatorBridging"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Roxas",
+   "version": "0.1",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Podfile.lock Roxas (0.1); RST* classes in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "RSTActivityIndicating"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Harmony",
+   "version": "0.1",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Podfile.lock Harmony (0.1); Swift module Harmony in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "Harmony11MergePolicy"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "gambatte",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "GBCDeltaCore"
+   ],
+   "basis": "GBCDeltaCore (Podfile.lock 0.1) embeds the Gambatte Game Boy Color emulator; 'gambatte' / 'Gambatte' strings in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "[Gg]ambatte"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "desmume",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "DSDeltaCore"
+   ],
+   "basis": "DSDeltaCore (Podfile.lock 0.1) embeds DeSmuME; 'DeSmuME' / 'desmume' strings in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "[Dd]e[Ss]mu[Mm][Ee]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "melonds",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "MelonDSDeltaCore"
+   ],
+   "basis": "MelonDSDeltaCore (Podfile.lock 0.1) embeds melonDS; 'MelonDS' / 'melonDS' strings in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "[Mm]elon[Dd][Ss]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "mupen64plus",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "N64DeltaCore"
+   ],
+   "basis": "N64DeltaCore (Podfile.lock 0.1) embeds Mupen64Plus; 'mupen64plus' strings in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "mupen64plus"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "libpng",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "executable carries libpng error strings ('libpng does not support gamma', 'libpng error'); no release string",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "libpng does not support gamma"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "swift_Concurrency",
+   "version": "5.7.2",
+   "linkage": "shared",
+   "aliases": [
+    "libswift_Concurrency",
+    "swift-concurrency"
+   ],
+   "files": [
+    "Payload/Delta.app/Frameworks/libswift_Concurrency.dylib"
+   ],
+   "basis": "Frameworks/libswift_Concurrency.dylib LC_ID_DYLIB current_version 5.7.2 (the Swift toolchain's back-deployed runtime)",
+   "checks": [
+    {
+     "member": "Frameworks/libswift_Concurrency\\.dylib$"
+    }
+   ]
+  },
+  {
+   "name": "snes9x",
+   "detectable": false,
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "SNESDeltaCore"
+   ],
+   "basis": "SNESDeltaCore (Podfile.lock 0.1) embeds Snes9x; the executable holds the single string 'Snes9x' (one marker: reported as present, not required)",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "Snes9x"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "genesis-plus-gx",
+   "detectable": false,
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "GPGXDeltaCore",
+    "gpgx"
+   ],
+   "basis": "GPGXDeltaCore (.gitmodules) embeds Genesis Plus GX; the executable holds the single string 'GPGX' (one marker: reported as present, not required)",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/Delta\\.app/Delta$",
+      "GPGX"
+     ]
+    }
+   ]
+  }
+ ]
+}

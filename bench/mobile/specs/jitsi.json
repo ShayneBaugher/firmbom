@@ -1,0 +1,249 @@
+{
+ "app": "jitsi",
+ "sample": "jitsi/org.jitsi.meet_26050004.apk",
+ "kind": "android-react-native",
+ "source": "https://github.com/jitsi/jitsi-meet commit e0283162fc03b3c1ffdde0556ca19e3c9ff2988c (the commit F-Droid builds for org.jitsi.meet 26.5.0): package.json (react-native 0.85.2, react-native-webrtc 155.0.2), android/app/build.gradle. The APK is x86_64 only and its assets/index.android.bundle is a plain Metro JavaScript bundle (not Hermes bytecode); JavaScript package names are not reliably recoverable from it and are not part of this truth",
+ "primary": {
+  "name": "org.jitsi.meet",
+  "version": "26.5.0",
+  "aliases": [
+   "jitsi-meet"
+  ],
+  "basis": "AndroidManifest.xml package=org.jitsi.meet versionName=26.5.0 versionCode=26050004"
+ },
+ "meta_inf": true,
+ "components": [
+  {
+   "name": "react-native",
+   "version": "0.85.2",
+   "group": "com.facebook.react",
+   "version_detectable": false,
+   "aliases": [
+    "react_native"
+   ],
+   "basis": "package.json react-native 0.85.2; com/facebook/react classes in classes.dex and lib/x86_64/libreactnative.so, libjsi.so, libfbjni.so; no release string found",
+   "checks": [
+    {
+     "dex": "com/facebook/react/"
+    },
+    {
+     "member": "lib/x86_64/libreactnative\\.so"
+    }
+   ]
+  },
+  {
+   "name": "hermes",
+   "version_detectable": false,
+   "aliases": [
+    "hermesvm",
+    "hermes-engine"
+   ],
+   "basis": "lib/x86_64/libhermesvm.so exports facebook::hermes::makeHermesRuntime; no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libhermesvm\\.so",
+      "makeHermesRuntime"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "soloader",
+   "group": "com.facebook.soloader",
+   "version_detectable": false,
+   "basis": "com/facebook/soloader classes in classes.dex",
+   "checks": [
+    {
+     "dex": "com/facebook/soloader/"
+    }
+   ]
+  },
+  {
+   "name": "fbjni",
+   "version_detectable": false,
+   "aliases": [
+    "fb-jni"
+   ],
+   "basis": "lib/x86_64/libfbjni.so (facebook::jni); no release stated",
+   "checks": [
+    {
+     "member": "lib/x86_64/libfbjni\\.so"
+    }
+   ]
+  },
+  {
+   "name": "okhttp",
+   "version": "4.12.0",
+   "group": "com.squareup.okhttp3",
+   "basis": "classes2.dex okhttp3/ classes and 'okhttp/4.12.0' user agent string",
+   "checks": [
+    {
+     "dex": "okhttp3/"
+    }
+   ]
+  },
+  {
+   "name": "jackson-core",
+   "group": "com.fasterxml.jackson.core",
+   "version_detectable": false,
+   "basis": "com/fasterxml/jackson/core classes in classes.dex",
+   "checks": [
+    {
+     "dex": "com/fasterxml/jackson/core/"
+    }
+   ]
+  },
+  {
+   "name": "timber",
+   "group": "com.jakewharton.timber",
+   "version_detectable": false,
+   "basis": "timber/log classes in classes2.dex",
+   "checks": [
+    {
+     "dex": "timber/log/"
+    }
+   ]
+  },
+  {
+   "name": "libjpeg-turbo",
+   "version": "2.1.5.1",
+   "linkage": "static",
+   "basis": "lib/x86_64/libnative-imagetranscoder.so string 'libjpeg-turbo version 2.1.5.1 (build 20240418)' (Fresco)",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libnative-imagetranscoder\\.so",
+      "libjpeg-turbo version 2\\.1\\.5\\.1"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "libvpx",
+   "version": "1.17.0",
+   "linkage": "static",
+   "basis": "lib/x86_64/libjingle_peerconnection_so.so strings 'WebM Project VP8 Decoder v1.17.0', 'WebM Project VP9 Encoder v1.17.0'",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libjingle_peerconnection_so\\.so",
+      "WebM Project VP8 Decoder v1\\.17\\.0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "boringssl",
+   "linkage": "static",
+   "version_detectable": false,
+   "basis": "libjingle_peerconnection_so.so contains ../../third_party/boringssl/src/crypto/... source paths; no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libjingle_peerconnection_so\\.so",
+      "third_party/boringssl/src/crypto"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "webrtc",
+   "linkage": "static",
+   "version_detectable": false,
+   "aliases": [
+    "libwebrtc",
+    "jingle_peerconnection"
+   ],
+   "basis": "lib/x86_64/libjingle_peerconnection_so.so is WebRTC (react-native-webrtc 155.0.2: WebRTC M155); WebRTC.* histograms and org/webrtc JNI names; the milestone is not stated as a string",
+   "checks": [
+    {
+     "bytes": [
+      "lib/x86_64/libjingle_peerconnection_so\\.so",
+      "WebRTC\\.Video"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "libc++",
+   "linkage": "shared",
+   "version_detectable": false,
+   "aliases": [
+    "libcxx",
+    "libc++_shared"
+   ],
+   "basis": "lib/x86_64/libc++_shared.so (NDK libc++ runtime)",
+   "checks": [
+    {
+     "member": "lib/x86_64/libc\\+\\+_shared\\.so"
+    }
+   ]
+  },
+  {
+   "name": "gson",
+   "group": "com.google.code.gson",
+   "version_detectable": false,
+   "basis": "com/google/gson classes in classes.dex; no version text",
+   "checks": [
+    {
+     "dex": "com/google/gson/"
+    }
+   ]
+  },
+  {
+   "name": "guava",
+   "group": "com.google.guava",
+   "version_detectable": false,
+   "basis": "com/google/common classes in classes.dex; no version text",
+   "checks": [
+    {
+     "dex": "com/google/common/"
+    }
+   ]
+  },
+  {
+   "name": "kotlin-stdlib",
+   "group": "org.jetbrains.kotlin",
+   "version_detectable": false,
+   "basis": "kotlin/ classes in classes.dex; no version text",
+   "checks": [
+    {
+     "dex": "kotlin/"
+    }
+   ]
+  },
+  {
+   "name": "media3-exoplayer",
+   "version": "1.8.0",
+   "group": "androidx.media3",
+   "aliases": [
+    "media3",
+    "media3-common"
+   ],
+   "basis": "androidx/media3/exoplayer/ classes (578) in classes.dex and the constant 'AndroidXMedia3/1.8.0' (MediaLibraryInfo.VERSION); pulled in by react-native-video",
+   "checks": [
+    {
+     "dex": "androidx/media3/exoplayer/"
+    },
+    {
+     "bytes": [
+      "classes\\.dex",
+      "AndroidXMedia3/1\\.8\\.0"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "media3-ui",
+   "version": "1.8.0",
+   "group": "androidx.media3",
+   "basis": "androidx/media3/ui/ classes (82) in classes.dex; same media3 release as the AndroidXMedia3/1.8.0 constant",
+   "checks": [
+    {
+     "dex": "androidx/media3/ui/"
+    }
+   ]
+  }
+ ]
+}

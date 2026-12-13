@@ -29,6 +29,9 @@ TECHNIQUE = {
     "pe": "binary-analysis",
     "macho": "binary-analysis",
     "java-classes": "binary-analysis",
+    "java-strings": "binary-analysis",  # a release or message string of a library whose classes were renamed
+    "flutter": "binary-analysis",  # Dart package URIs, the Dart SDK version and the engine library
+    "react-native": "binary-analysis",  # the Hermes bytecode header of the JavaScript bundle
     "binary": "binary-analysis",
     "frozen": "binary-analysis",
     "rust": "binary-analysis",
