@@ -1,0 +1,1858 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:4f6a2f2c-ecce-560c-817e-809d2a05513c",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-13T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/python, held-out set)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "fritzbox-7590:image",
+      "name": "AVM FRITZ!Box 7590 FRITZ!OS 08.51 (build 137954; Lantiq/Intel GRX5 MIPS32 BE, Linux 4.9.337, musl)",
+      "version": "08.51",
+      "supplier": {
+        "name": "AVM"
+      },
+      "description": "FRITZ.Box_7590-08.51.image = plain tar: var/content, var/info.txt, var/install, var/version, var/signature, var/tmp/kernel.image (AVM EVA image, two LZMA records: SMP kernel at 0x28/0x30 and second kernel at 0x3de2ac/0x3de2b4, both Linux 4.9.337), var/tmp/filesystem.image (squashfs 4.0 xz, 14796 inodes, no nested squashfs). Paths below are relative to the filesystem.image root, except var/tmp/kernel.image (tar member)."
+    }
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "fritzbox-7590:0:fritzos",
+      "name": "fritzos",
+      "supplier": {
+        "name": "AVM"
+      },
+      "version": "08.51",
+      "purl": "pkg:generic/fritzos@08.51",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/ctlmgr,bin/voipd,bin/configd,sbin/multid,sbin/dsld,usr/bin/telefon,bin/vpnd,usr/bin/aha,sbin/avmnexusd,lib/libar7cfg.so,lib/libavmcsock.so,lib/libboxlib.so,lib/libfbconf.so,usr/www/avm,etc/init.d/rc.conf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "var/version and var/info.txt in the tar 'Version=08.51', 'Build=137954', 'FIRMWAREVERSION=154.08.51,,137954,'; etc/init.d/rc.conf 'export CONFIG_VERSION=\"08.51\"'; AVM binaries ctlmgr, voipd, multid, dsld, libavm*/libar7cfg"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "operating-system",
+      "bom-ref": "fritzbox-7590:1:linux",
+      "name": "linux",
+      "version": "4.9.337",
+      "purl": "pkg:generic/linux@4.9.337",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "var/tmp/kernel.image,lib/modules/4.9.337"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Linux version 4.9.337 (kbuild-team@core.avm.de) (gcc version 8.4.0 (Buildroot -g5e55c37b) ) #1 SMP 2026-10-22' in the LZMA-decompressed kernel.image (both records); modules dir lib/modules/4.9.337, vermagic=4.9.337 SMP mod_unload modversions MIPS32_R2 32BIT"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "linux-kernel,linux_kernel"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:2:busybox",
+      "name": "busybox",
+      "version": "1.37.0",
+      "purl": "pkg:generic/busybox@1.37.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'BusyBox v1.37.0 ()' in bin/busybox"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:3:musl",
+      "name": "musl",
+      "version": "1.2.2",
+      "purl": "pkg:generic/musl@1.2.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libc.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'musl libc (mips-sf)' and 'Version %s' with the string '1.2.2' in lib/libc.so (ld-musl-mips-sf.so.1 -> libc.so)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "musl-libc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:4:gcc",
+      "name": "gcc",
+      "version": "8.4.0",
+      "purl": "pkg:generic/gcc@8.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libstdc++.so.6.0.25,lib/libgcc_s.so.1,lib/libatomic.so.1.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GCC: (Buildroot -g5e55c37b) 8.4.0' comment in the ELF files; libstdc++.so.6.0.25 is the gcc 8 runtime"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libstdc++,libgcc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:5:openssl",
+      "name": "openssl",
+      "version": "3.5.9",
+      "purl": "pkg:generic/openssl@3.5.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcrypto.so.3,usr/lib/libssl.so.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSL 3.5.9 29 Sep 2026' in usr/lib/libcrypto.so.3 (also 'OpenSSL 3.5.9 29 Sep 2026 (thread-safe).' quoted in lib/libneon.so.27.9.0)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:6:zlib",
+      "name": "zlib",
+      "version": "1.3.2",
+      "purl": "pkg:generic/zlib@1.3.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libz.so.1.3.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' deflate 1.3.2 Copyright 1995-2026 Jean-loup Gailly and Mark Adler ' and ' inflate 1.3.2 Copyright 1995-2026 Mark Adler ' in usr/lib/libz.so.1.3.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:7:util-linux",
+      "name": "util-linux",
+      "version": "2.40.4",
+      "purl": "pkg:generic/util-linux@2.40.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/dmesg,sbin/blkid,sbin/blkdiscard,sbin/nologin,usr/bin/renice,lib/libblkid.so.1.1.0,lib/libuuid.so.1.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'util-linux 2.40.4' in bin/dmesg, sbin/blkid, sbin/blkdiscard, sbin/nologin, usr/bin/renice; '2.40.4' in lib/libblkid.so.1.1.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libblkid,libuuid"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:8:e2fsprogs",
+      "name": "e2fsprogs",
+      "version": "1.46.5",
+      "purl": "pkg:generic/e2fsprogs@1.46.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libext2fs.so.2.4,usr/lib/libe2p.so.2.3,usr/lib/libcom_err.so.2.1,sbin/e2fsck,bin/chattr"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' EXT2FS Library version 1.46.5' in usr/lib/libext2fs.so.2.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:9:hostapd",
+      "name": "hostapd",
+      "version": "2.7-devel",
+      "purl": "pkg:generic/hostapd@2.7-devel",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/hostapd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'hostapd v2.7-devel' and 'Copyright (c) 2002-2017, Jouni Malinen' in sbin/hostapd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:10:wpa_supplicant",
+      "name": "wpa_supplicant",
+      "version": "2.7-devel",
+      "purl": "pkg:generic/wpa_supplicant@2.7-devel",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/wpa_supplicant,lib/libwpa_client.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'wpa_supplicant v2.7-devel' in sbin/wpa_supplicant"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.7"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:11:ethtool",
+      "name": "ethtool",
+      "version": "6.1",
+      "purl": "pkg:generic/ethtool@6.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/ethtool"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ethtool version 6.1' in sbin/ethtool"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:12:iproute2",
+      "name": "iproute2",
+      "purl": "pkg:generic/iproute2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/ip,sbin/tc,sbin/bridge"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'ip utility, iproute2-ss%s' in sbin/ip, tc/bridge with -Version; the release string is not in the binaries"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:13:chrony",
+      "name": "chrony",
+      "version": "4.8",
+      "purl": "pkg:generic/chrony@4.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/chronyd,sbin/chronyc"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'chronyd (chrony) version %s (%s)' with the string '4.8' in sbin/chronyd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:14:libpcap",
+      "name": "libpcap",
+      "version": "1.10.6",
+      "purl": "pkg:generic/libpcap@1.10.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpcap.so.1.10.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libpcap version 1.10.6 (64-bit time_t, with TPACKET_V3)' in usr/lib/libpcap.so.1.10.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:15:libnl",
+      "name": "libnl",
+      "purl": "pkg:generic/libnl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libnl-3.so.200.26.0,usr/lib/libnl-genl-3.so.200.26.0,usr/lib/libnl-route-3.so.200.26.0,usr/lib/libnl-cli-3.so.200.26.0,usr/lib/libnl-nf-3.so.200.26.0,usr/lib/libnl-idiag-3.so.200.26.0,usr/lib/libnl-xfrm-3.so.200.26.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: SONAME libnl-3.so.200 (files .so.200.26.0), symbol versions up to libnl_3_5; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnl3"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:16:sqlite",
+      "name": "sqlite",
+      "version": "3.8.11.1",
+      "purl": "pkg:generic/sqlite@3.8.11.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libsqlite3-3.8.11.1.so.0.8.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "file/SONAME libsqlite3-3.8.11.1.so.0 and source id '2015-07-29 20:24:39 a0020c57859fd452a2b5c943f9c5cf5ec6f997e3' (SQLite 3.8.11.1)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sqlite3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:17:expat",
+      "name": "expat",
+      "version": "2.8.3",
+      "purl": "pkg:generic/expat@2.8.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libexpat.so.1.12.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'expat_2.8.3' in lib/libexpat.so.1.12.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexpat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:18:libpng",
+      "name": "libpng",
+      "version": "1.6.58",
+      "purl": "pkg:generic/libpng@1.6.58",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libpng16.so.16.58.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libpng version 1.6.58' in lib/libpng16.so.16.58.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:19:libjpeg-turbo",
+      "name": "libjpeg-turbo",
+      "version": "3.1.4.1",
+      "purl": "pkg:generic/libjpeg-turbo@3.1.4.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/cjpeg,bin/djpeg,bin/rdjpgcom"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libjpeg-turbo version 3.1.4.1 (build 20260904)' in bin/cjpeg (statically linked; IJG API string '6b  27-Mar-1998')"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libjpeg"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:20:ffmpeg",
+      "name": "ffmpeg",
+      "version": "3.0.2",
+      "purl": "pkg:generic/ffmpeg@3.0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libavcodec.so.57.48.101,lib/libavutil.so.55.28.100,bin/ffmpegconv"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'FFmpeg version 3.0.2' in lib/libavcodec.so.57.48.101; build paths '/GU/MULTIMEDIA_FON_grx5_build/src/main/ffmpeg/ffmpeg-3.1.0/libavcodec/utils.c' in the same file (libavcodec 57.48 belongs to the 3.1 line) - the two statements conflict"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libavcodec"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.1.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:21:lua",
+      "name": "lua",
+      "version": "5.1.4",
+      "purl": "pkg:generic/lua@5.1.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/liblua.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Lua: Lua 5.1.4 Copyright (C) 1994-2008 Lua.org, PUC-Rio' in lib/liblua.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:22:neon",
+      "name": "neon",
+      "version": "0.36.0",
+      "purl": "pkg:generic/neon@0.36.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libneon.so.27.9.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'neon 0.36.0' in lib/libneon.so.27.9.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:23:flac",
+      "name": "flac",
+      "version": "1.3.2",
+      "purl": "pkg:generic/flac@1.3.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libFLAC.so.1.3.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'reference libFLAC 1.3.2 20170101' in lib/libFLAC.so.1.3.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libflac"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:24:opus",
+      "name": "opus",
+      "version": "1.1",
+      "purl": "pkg:generic/opus@1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libceltcodec.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libopus 1.1-fixed' (opus_get_version_string) in lib/libceltcodec.so.1.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libopus"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.1-fixed"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:25:speex",
+      "name": "speex",
+      "version": "1.1.11.1",
+      "purl": "pkg:generic/speex@1.1.11.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libspeex.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'speex-1.1.11.1' in lib/libspeex.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:26:libogg",
+      "name": "libogg",
+      "purl": "pkg:generic/libogg",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libogg.so.1.3.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libogg.so.1.3.1 (SONAME libogg.so.1, AVM naming; upstream SONAME is libogg.so.0) exporting ogg_page_version; release not stated as a string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ogg"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:27:tremor",
+      "name": "tremor",
+      "purl": "pkg:generic/tremor",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libvorbisidec.so.1.2.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libvorbisidec.so.1.2.1 (Xiph integer Vorbis decoder); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libvorbisidec"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:28:libexif",
+      "name": "libexif",
+      "purl": "pkg:generic/libexif",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libexif.so.12.3.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: SONAME libexif.so.12 (file .so.12.3.4); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:29:bzip2",
+      "name": "bzip2",
+      "version": "1.0.8",
+      "purl": "pkg:generic/bzip2@1.0.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libbz2.so.1.0.8,usr/bin/bzip2,usr/bin/bunzip2,usr/bin/bzcat,usr/bin/bzip2recover"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.0.8, 13-Jul-2019' in usr/lib/libbz2.so.1.0.8 and usr/bin/bzip2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:30:pcre",
+      "name": "pcre",
+      "version": "8.45",
+      "purl": "pkg:generic/pcre@8.45",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpcre.so.1.2.13"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'8.45 2021-06-15' in usr/lib/libpcre.so.1.2.13"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:31:ncurses",
+      "name": "ncurses",
+      "version": "6.4",
+      "purl": "pkg:generic/ncurses@6.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libncurses.so.6.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ncurses 6.4.20230429' in usr/lib/libncurses.so.6.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "6.4.20230429"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:32:libcap",
+      "name": "libcap",
+      "version": "2.69",
+      "purl": "pkg:generic/libcap@2.69",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libcap.so.2.69"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'%s is the shared library version: libcap-2.69.' in usr/lib/libcap.so.2.69"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:33:fuse",
+      "name": "fuse",
+      "version": "2.9.9",
+      "purl": "pkg:generic/fuse@2.9.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libfuse.so.2.9.9"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name usr/lib/libfuse.so.2.9.9 (symbol versions FUSE_2.2..FUSE_2.9.1)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfuse"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:34:fuse-exfat",
+      "name": "fuse-exfat",
+      "version": "1.4.0",
+      "purl": "pkg:generic/fuse-exfat@1.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/mount.exfat-fuse"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.4.0' with exfat_* functions in sbin/mount.exfat-fuse (relan exfat FUSE driver)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "exfat-fuse,exfat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:35:davfs2",
+      "name": "davfs2",
+      "version": "1.3.3",
+      "purl": "pkg:generic/davfs2@1.3.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/mount.davfs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'davfs2 1.3.3' in sbin/mount.davfs"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:36:eudev",
+      "name": "eudev",
+      "version": "3.2.11",
+      "purl": "pkg:generic/eudev@3.2.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/udevd,usr/bin/udevadm,lib/libudev.so.1.6.3,lib/udev/scsi_id"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'<30>udevd[%u]: starting eudev-3.2.11' and 'udev-3.2.11' in sbin/udevd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "udev,libudev"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:37:kmod",
+      "name": "kmod",
+      "purl": "pkg:generic/kmod",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/kmod,usr/lib/libkmod.so.2.4.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/bin/kmod and usr/lib/libkmod.so.2.4.0 (kmod_* API); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libkmod"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:38:libgpiod",
+      "name": "libgpiod",
+      "version": "1.6.3",
+      "purl": "pkg:generic/libgpiod@1.6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libgpiod.so.2.2.2,usr/bin/gpioinfo,usr/bin/gpioget,usr/bin/gpioset,usr/bin/gpiomon,usr/bin/gpiodetect,usr/bin/gpiofind"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.6.3' (gpiod_version_string) in usr/lib/libgpiod.so.2.2.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:39:pciutils",
+      "name": "pciutils",
+      "version": "3.8.0",
+      "purl": "pkg:generic/pciutils@3.8.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libpci.so.3.8.0,usr/sbin/lspci"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "usr/lib/libpci.so.3.8.0 and '3.8.0' in usr/sbin/lspci"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpci"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:40:lm-sensors",
+      "name": "lm-sensors",
+      "version": "3.6.0",
+      "purl": "pkg:generic/lm-sensors@3.6.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsensors.so.5.0.0,usr/bin/sensors"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.6.0' (libsensors_version) in usr/lib/libsensors.so.5.0.0 and usr/bin/sensors"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsensors,lm_sensors"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:41:rrdtool",
+      "name": "rrdtool",
+      "version": "1.7.2",
+      "purl": "pkg:generic/rrdtool@1.7.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/librrd.so.8.2.1,usr/bin/rrdtool,usr/bin/rrdupdate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' 1.7.2' (rrd_strversion) in usr/lib/librrd.so.8.2.1; 'RRDtool %s  Copyright by Tobias Oetiker' in usr/bin/rrdtool"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "librrd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:42:libsrtp",
+      "name": "libsrtp",
+      "version": "1.5.4",
+      "purl": "pkg:generic/libsrtp@1.5.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsrtp.so.1.0.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'srtp 1.5.4' in usr/lib/libsrtp.so.1.0.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "srtp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:43:libosip2",
+      "name": "libosip2",
+      "purl": "pkg:generic/libosip2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libosip2.so.4.0.0,usr/lib/libosipparser2.so.4.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/lib/libosip2.so.4.0.0 / libosipparser2.so.4.0.0 (osip_* API); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "osip2,osip"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:44:yajl",
+      "name": "yajl",
+      "purl": "pkg:generic/yajl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libyajl.so.2.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/lib/libyajl.so.2.1.0 (yajl_* API); no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:45:safeclib",
+      "name": "safeclib",
+      "purl": "pkg:generic/safeclib",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/lib/libsafec.so.3.0.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/lib/libsafec.so.3.0.7 (safec_vsnprintf_s); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsafec"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:46:mtd-utils",
+      "name": "mtd-utils",
+      "version": "2.1.5",
+      "purl": "pkg:generic/mtd-utils@2.1.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/sbin/ubinfo,usr/sbin/ubiattach,usr/sbin/ubiformat,usr/sbin/ubiupdatevol,usr/sbin/flash_erase,usr/sbin/nanddump"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ubinfo version 2.1.5 - a tool to print UBI information.' in usr/sbin/ubinfo"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:47:wireguard-linux-compat",
+      "name": "wireguard-linux-compat",
+      "version": "1.0.20211208",
+      "purl": "pkg:generic/wireguard-linux-compat@1.0.20211208",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/4.9.337/extra/wireguard.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo 'version=1.0.20211208' and 'wireguard: WireGuard 1.0.20211208 loaded.' in wireguard.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wireguard"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:48:wireguard-tools",
+      "name": "wireguard-tools",
+      "version": "1.0.20210914",
+      "purl": "pkg:generic/wireguard-tools@1.0.20210914",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/wg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'wireguard-tools v%s - https://git.zx2c4.com/wireguard-tools/' with '1.0.20210914' in bin/wg"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:49:wireless-tools",
+      "name": "wireless-tools",
+      "purl": "pkg:generic/wireless-tools",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/iwconfig"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: sbin/iwconfig with libiw code (iw_get_kernel_we_version, 'Recommend Wireless Extension v%d or later'); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:50:stress",
+      "name": "stress",
+      "version": "1.0.5",
+      "purl": "pkg:generic/stress@1.0.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "usr/bin/stress"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "\"`%s' imposes certain types of compute stress on your system\" and '1.0.5' in usr/bin/stress"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:51:hd-idle",
+      "name": "hd-idle",
+      "purl": "pkg:generic/hd-idle",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "sbin/hd-idle"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'usage: hd-idle [-t <disk>] [-i <idle_time>] [-l <logfile>] [-d]' in sbin/hd-idle; no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:52:netpbm",
+      "name": "netpbm",
+      "version": "10.35.73",
+      "purl": "pkg:generic/netpbm@10.35.73",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libnetpbm.so.10.35.73,lib/libnetpbm2.so.10.60.0,bin/pngtopam,bin/giftopam,bin/pnmscale"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Using libnetpbm from Netpbm Version: %s' with '10.35.73' in lib/libnetpbm.so.10.35.73; a second copy lib/libnetpbm2.so.10.60.0 states '10.60.0'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "10.60.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:53:libcapi20",
+      "name": "libcapi20",
+      "purl": "pkg:generic/libcapi20",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libcapi20.so.3.0.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libcapi20.so.3.0.4 (capi20_* API, isdn4k-utils CAPI library); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "capi4k-utils,isdn4k-utils"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:54:libresample",
+      "name": "libresample",
+      "purl": "pkg:generic/libresample",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libresample.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libresample.so.1.0.0 (resample_init/resample_exit); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:55:mxml",
+      "name": "mxml",
+      "purl": "pkg:generic/mxml",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libmxml.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libmxml.so (Mini-XML, '?xml version=\"%s\"?'); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mini-xml"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "fritzbox-7590:56:qca-wifi",
+      "name": "qca-wifi",
+      "purl": "pkg:generic/qca-wifi",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/4.9.337/net/umac.ko,lib/modules/4.9.337/net/qca_ol.ko,lib/modules/4.9.337/net/qdf.ko,lib/modules/4.9.337/net/ath_dfs.ko,sbin/wlanconfig,sbin/athstats"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Qualcomm Atheros Wi-Fi driver modules (umac, qca_ol, qdf, ath_dfs, ath_spectral) and tools (wlanconfig, athstats, wifitool); no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}
