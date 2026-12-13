@@ -217,7 +217,7 @@ def test_hfsplus_inside_dmg(tmp_path):
     img, expect = build_hfsplus()
     nsec = len(img) // 512
     tree, nodes = _scan(tmp_path, make_dmg([(0x80000005, nsec, zlib.compress(img))]), "d.dmg")
-    key = "disk.raw/" if any(k.startswith("disk.raw/") for k in nodes) else ""
+    assert any(k.startswith("disk.raw/") for k in nodes), "a dmg whose data starts with a zlib stream must be read as UDIF"
     f = {k: v for k, v in nodes.items() if k.endswith("readme.txt")}
     assert f, sorted(nodes)[:20]
     assert tree.blob_path(list(f.values())[0]).read_bytes() == b"hello hfs+\n"
