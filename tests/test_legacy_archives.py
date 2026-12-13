@@ -63,7 +63,7 @@ def test_lha_lh5_and_sjis_names(tmp_path):
 
 def test_lha_damaged_data_reported_not_stored(tmp_path):
     d = bytearray((FIX / "test_read_format_lha_lh6.lzh").read_bytes())
-    for i in range(len(d) // 2, len(d) - 4):
+    for i in range(len(d) - 8, len(d) - 2):
         d[i] ^= 0x5A
     p = tmp_path / "bad.lzh"
     p.write_bytes(bytes(d))
