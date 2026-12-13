@@ -61,7 +61,16 @@ python tools/kb_yara_rules.py extract --sources SOURCES.json --cache DEBS --work
 python tools/kb_yara_rules.py build --sources SOURCES.json --work DIR --pack FP.fp -o kb-generated.yar
 ```
 
-Each rule holds rare data strings of one project's libraries plus at least one that names the project. A project
+Programs (dnsmasq, busybox, openssh, ...) come from a second source list, `tools/kb_program_sources.py`: the
+program packages of the projects the same seed lists name, pinned on snapshot.debian.org. `extract` reads every ELF
+file of those packages; `build` takes both work directories and merges a project's libraries and programs by
+release. `tools/gen_fp_projects.py --rdeps-top N` widens the library list with the N library sources most other
+Debian sources depend on (popt, Berkeley DB, libbsd, ...).
+
+Each rule holds rare data strings of one project plus at least one that names the project. A project whose
+strings never name it (jansson, lua) gets a rule only from strings no other known project has, with at least
+twelve such strings and a match of six or half of them, and only if no other project's release satisfies it
+(listed under `nameless` in the report). A project
 firmbom already has a signature for (through its id, name or `data/aliases.json`) is extended, so the hit keeps that
 signature's name and CPE; a name that spells two signatures gets no rule. `kb-generated.report.json` lists
 the projects left out and why: too few strings, no name anchor, self-check, ambiguous identity. It also lists

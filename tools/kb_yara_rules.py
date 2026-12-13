@@ -105,7 +105,7 @@ def _release_strings(cache: Path, rel: dict) -> list[str]:
         if not path.exists() and d.get("url"):
             try:
                 bf._download(d["url"], path)
-            except RuntimeError as e:
+            except Exception as e:  # noqa: BLE001 - a failed download leaves that package out, not the run
                 print(f"  {d['name']}: {e}", flush=True)
         if not path.exists():
             continue
@@ -291,11 +291,28 @@ def load_raws(works) -> dict[str, list[dict]]:
             for name, per in merged.items()}
 
 
+def load_units(works) -> dict[str, tuple[str, list[dict]]]:
+    """Rule units: each project's releases per work directory, keyed by the rule's identifier suffix. A project's
+    libraries and its programs (two work directories) are packaged in different releases, so each gets its own
+    rule (``kb_xz``, ``kb_xz_bin2``) under the same identity, instead of one history that alternates."""
+    units: dict[str, tuple[str, list[dict]]] = {}
+    for i, work in enumerate(works):
+        for p in sorted((Path(work) / "raw").glob("*.json.xz")):
+            with lzma.open(p, "rt", encoding="utf-8") as f:
+                d = json.load(f)
+            key = d["project"] if d["project"] not in units else f"{d['project']}@{i + 1}"
+            units[key] = (d["project"], d["releases"])
+    return units
+
+
 def build(sources, work, pack: Path, out: Path, exclude: str | None = None) -> int:
     drop = re.compile(exclude, re.I) if exclude else None
     works = work if isinstance(work, (list, tuple)) else [work]
     srcs = sources if isinstance(sources, (list, tuple)) else [sources]
-    raws = load_raws(works)
+    units = load_units(works)
+    raws = {}  # project -> every release of every unit (document frequency and name screens are per project)
+    for name, rels in units.values():
+        raws.setdefault(name, []).extend(rels)
     sources_p: dict[str, list] = {}
     for s in srcs:
         if Path(s).exists():
@@ -340,12 +357,16 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None) -> i
     rules, report = [], {"rules": 0, "few_strings": [], "self_check": [], "no_releases": [], "no_name_anchor": [],
                          "bundled_in": {}, "partial": {}, "ambiguous_identity": [], "nameless": []}
     chosen: dict[str, tuple[list[str], int, list[str]]] = {}
-    for name in sorted(raws):
-        rels = [r for r in raws[name] if r["strings"]]
+    for unit in sorted(units):
+        name = units[unit][0]
+        rels = [r for r in units[unit][1] if r["strings"]]
         if not rels:
-            report["no_releases"].append(name)
+            report["no_releases"].append(unit)
             continue
-        cnt = per_proj[name]
+        cnt: dict[str, int] = {}
+        for r in rels:
+            for s in set(r["strings"]):
+                cnt[s] = cnt.get(s, 0) + 1
         cands = [s for s, c in cnt.items() if df[s] <= MAX_DF and c >= max(1, math.ceil(MIN_SHARE * len(rels)))
                  and _usable(s) and not (drop and drop.search(s))]
         cands.sort(key=lambda s: (df[s], -cnt[s], -len(s), s))
@@ -359,7 +380,7 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None) -> i
             picked = _cover([s for s in cands if s not in named], rsets, MAX_STRINGS, per_release=MIN_MATCH)
             want = max(MIN_MATCH, len(picked) // 4)
             if len(picked) < MIN_STRINGS:
-                report["few_strings"].append(name)
+                report["few_strings"].append(unit)
                 continue
         else:
             # no string names the project: only strings no other known project has, and many of them at once
@@ -367,7 +388,7 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None) -> i
             floor = NAMELESS_MIN_MATCH
             want = max(NAMELESS_MIN_MATCH, len(picked) // 2)
             if len(picked) < NAMELESS_MIN_STRINGS:
-                report["no_name_anchor"].append(name)
+                report["no_name_anchor"].append(unit)
                 continue
         sp, sn = set(picked), set(named)
         # self-check: n = what SELF_SHARE of the releases hold (never below the floor); the rule must then match
@@ -376,33 +397,35 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None) -> i
         n = min(want, have[max(0, math.ceil(SELF_SHARE * len(rsets)) - 1)])
         hit = [len(sp & rs) >= n and (not sn or bool(sn & rs)) for rs in rsets]
         if n < floor or sum(hit) < SELF_SHARE * len(rsets):
-            report["self_check"].append(name)
+            report["self_check"].append(unit)
             continue
         missed = [r["version"] for r, h in zip(rels, hit) if not h]
         if missed:
-            report["partial"][name] = missed
-        chosen[name] = (picked, n, named)
+            report["partial"][unit] = missed
+        chosen[unit] = (picked, n, named)
     # cross-check: another project's release that satisfies the whole rule (strings and a name anchor) carries this
     # project's own named strings, so it bundles a copy; the rule stays and the report lists where
-    for name, (picked, n, named) in sorted(chosen.items()):
+    for unit, (picked, n, named) in sorted(chosen.items()):
+        name = units[unit][0]
         sp, sn = set(picked), set(named)
         clash = sorted(o for o, rels in raws.items() if o != name
                        and any(len(sp & set(r["strings"])) >= n and (not sn or sn & set(r["strings"])) for r in rels))
         if clash and not named:  # nothing names the project, so a match elsewhere is unexplained
-            report["self_check"].append(name)
+            report["self_check"].append(unit)
             continue
         if clash:
-            report["bundled_in"][name] = clash
+            report["bundled_in"][unit] = clash
         if not named:
-            report["nameless"].append(name)
-        rels = [r for r in raws[name] if r["strings"]]
+            report["nameless"].append(unit)
+        rels = [r for r in units[unit][1] if r["strings"]]
         tpl = _template(rels)
         m = meta.get(name, {})
-        ident = "kb_" + re.sub(r"[^A-Za-z0-9_]", "_", name)
+        suffix = "" if "@" not in unit else "_bin" + unit.rsplit("@", 1)[1]
+        ident = "kb_" + re.sub(r"[^A-Za-z0-9_]", "_", name) + suffix
         lines = [f"rule {ident} {{", "  meta:"]
         known = name if name in sig_ids else sig_index.get(_base(name))
         if known == AMBIGUOUS:  # the name spells two firmbom projects (procps: legacy or procps-ng): a third
-            report["ambiguous_identity"].append(name)  # identity would duplicate one of them
+            report["ambiguous_identity"].append(unit)  # identity would duplicate one of them
             continue
         if known:  # firmbom already knows the project: the rule's hits are that signature's
             lines += [f'    extends = "{_yara_text(known)}"', '    generator = "tools/kb_yara_rules.py"']

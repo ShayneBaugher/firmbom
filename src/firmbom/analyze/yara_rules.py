@@ -176,7 +176,7 @@ def compile_files(files: list[Path], known_ids: Iterable[str] = (), problems: li
     if not compiled:
         return None
     rs = RuleSet(rules=compiled, files=[f.name for f in names])
-    defined: dict[str, str] = {}  # signature id -> the key of the rule that defines it
+    defined: dict[str, list[str]] = {}  # signature id -> the keys of the rules (of one file) that define it
     for i, (f, rules) in enumerate(zip(names, compiled)):
         for r in rules:
             key = f"{i}:{r.identifier}"
@@ -189,15 +189,15 @@ def compile_files(files: list[Path], known_ids: Iterable[str] = (), problems: li
                 continue
             ri = rs.info.get(key)
             if ri is not None and ri.entry is not None:
-                # a later file that defines the same id replaces the earlier rule (a store pack's newer copy of
-                # the bundled rule set); within one file the first rule keeps it
-                old = defined.get(ri.sig)
-                if old is not None and old.split(":", 1)[0] == str(i):
-                    del rs.info[key]
-                    continue
-                if old is not None:
-                    del rs.info[old]
-                defined[ri.sig] = key
+                # a later file that defines the same id replaces the earlier file's rules for it (a store pack's
+                # newer copy of the bundled rule set); within one file several rules may define one id (a
+                # project's library rule and its program rule)
+                prev = defined.get(ri.sig, [])
+                if prev and prev[0].split(":", 1)[0] != str(i):
+                    for old in prev:
+                        del rs.info[old]
+                    prev = []
+                defined[ri.sig] = prev + [key]
     return rs
 
 

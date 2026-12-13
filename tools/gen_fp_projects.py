@@ -13,6 +13,7 @@ Which sources: those named by a seed list, ranked by how many seed lists name th
   - the OpenWrt package index's source packages (``openwrt_index.json.xz``)
   - the CPE map's products (Debian security tracker and Yocto recipes, ``cpe_map.json.xz``)
   - optional ``--seed FILE`` lists (one name per line: a Buildroot ``package/`` listing, for example)
+  - optional ``--rdeps-top N``: the N sources whose library packages most other Debian sources depend on
 
 A source with no library package is left out (the fingerprint builder reads ``.so`` and ``.a`` members only;
 programs are the signature database's work). Sources ``tools/build_fingerprints.py`` already defines by hand are
@@ -135,6 +136,32 @@ def seeds(extra: list[Path]) -> dict[str, set[str]]:
     return out
 
 
+def most_depended(packages_text: str, top: int) -> dict[str, set[str]]:
+    """The ``top`` source packages whose library packages most other source packages depend on (Depends and
+    Pre-Depends of the suite's Packages index), as an extra seed list ``debian-rdeps``."""
+    src_of: dict[str, str] = {}
+    deps: list[tuple[str, str]] = []
+    for d in stanzas(packages_text):
+        pkg = d.get("Package")
+        if not pkg:
+            continue
+        src = (d.get("Source") or pkg).split(" ", 1)[0]
+        src_of[pkg] = src
+        for field in ("Depends", "Pre-Depends"):
+            for alt in (d.get(field) or "").split(","):
+                for dep in alt.split("|"):
+                    name = dep.strip().split(" ", 1)[0].split(":", 1)[0]
+                    if name:
+                        deps.append((src, name))
+    users: dict[str, set[str]] = defaultdict(set)
+    for src, dep in deps:
+        dsrc = src_of.get(dep)
+        if dsrc and dsrc != src and dep.startswith("lib"):
+            users[dsrc].add(src)
+    ranked = sorted(users, key=lambda s: (-len(users[s]), s))[:top]
+    return {s: {"debian-rdeps"} for s in ranked}
+
+
 def generate(sources_text: str, packages_text: str, seed_names: dict[str, set[str]], hand: set[str],
              sigs: dict[str, dict], cpes: dict[str, str], limit: int | None = None) -> list[dict]:
     srcs = {d["Package"]: d for d in stanzas(sources_text) if "Package" in d}
@@ -186,6 +213,8 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--cache", type=Path, default=Path("D:/firmbom-work/fp/cache"))
     ap.add_argument("--seed", type=Path, nargs="*", default=[])
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--rdeps-top", type=int, default=0,
+                    help="also seed the N library sources most other Debian sources depend on")
     a = ap.parse_args(argv)
     sources = lzma.decompress(_fetch(f"{a.mirror}/dists/{a.suite}/main/source/Sources.xz", a.cache)).decode("utf-8", "replace")
     packages = lzma.decompress(_fetch(f"{a.mirror}/dists/{a.suite}/main/binary-{a.arch}/Packages.xz",
@@ -199,7 +228,11 @@ def main(argv: list[str] | None = None) -> int:
         sigs.setdefault(s["id"], s)
     cm = json.loads(lzma.decompress((DATA / "cpe_map.json.xz").read_bytes()))
     cpes = {k: v["cpe"] for k, v in cm["products"].items()}
-    projects = generate(sources, packages, seeds(a.seed), hand, sigs, cpes, a.limit)
+    seed_names = seeds(a.seed)
+    if a.rdeps_top:
+        for name, lists in most_depended(packages, a.rdeps_top).items():
+            seed_names[name] = seed_names.get(name, set()) | lists
+    projects = generate(sources, packages, seed_names, hand, sigs, cpes, a.limit)
     doc = {"format": "firmbom-fp-projects/1", "generator": "tools/gen_fp_projects.py", "suite": a.suite,
            "arch": a.arch, "projects": projects}
     a.output.parent.mkdir(parents=True, exist_ok=True)

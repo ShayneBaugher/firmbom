@@ -103,6 +103,26 @@ def test_work_directories_merge_by_project_and_release(tmp_path):
                                  {"version": "2.1", "strings": ["prog string three"]}]}
 
 
+def test_libraries_and_programs_get_one_rule_each_under_one_identity(tmp_path):
+    libs, progs = tmp_path / "libs", tmp_path / "progs"
+    lib = [f"frame error number {i:02d} occurred" for i in range(8)] + ["acmecodec: cannot open stream"]
+    prog = [f"usage line {i:02d} of the tool" for i in range(8)] + ["acmecodec-tool: bad option"]
+    _raw(libs, "acmecodec", [(v, lib + SHARED) for v in ("2.0", "2.1")])
+    _raw(progs, "acmecodec", [(v, prog + SHARED) for v in ("2.4", "2.5")])
+    for w in (libs, progs):
+        _raw(w, "zenithzip", [("1.0", SHARED)])
+        _raw(w, "otherlib", [("3.1", SHARED)])
+    out = tmp_path / "kb.yar"
+    assert gen.build(tmp_path / "s.json", [libs, progs], _pack(tmp_path / "fp.fp"), out) == 0
+    text = out.read_text()
+    assert "rule kb_acmecodec {" in text and "rule kb_acmecodec_bin2 {" in text
+    rs = yr.compile_files([out], S.load_database(None, "").signatures)
+    assert sorted(ri.identifier for ri in rs.info.values() if ri.sig == "kb:acmecodec") == [
+        "kb_acmecodec", "kb_acmecodec_bin2"]
+    blob = b"\x00".join(s.encode() for s in prog[:5] + prog[-1:])
+    assert [sid for sid, *_ in rs.match_data(blob)] == ["kb:acmecodec"]
+
+
 def test_bare_identifiers_are_not_rule_strings():
     # a library's function names (from __func__) are the import names of every program that links it
     assert not gen._usable("acmecodec_open_stream")
