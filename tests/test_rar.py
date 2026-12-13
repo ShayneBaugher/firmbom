@@ -306,3 +306,18 @@ def test_evil_symlink_traversal_names_are_contained(tmp_path):
     ctx = run(work(tmp_path, "rar5-evil-symlink-traversal.rar"))
     for rel in ctx.entries:
         assert not rel.startswith("/") and ".." not in rel.split("/")
+
+
+def test_malformed_rar5_first_header_is_reported(tmp_path):
+    p = tmp_path / "bad5.rar"
+    p.write_bytes(b"Rar!\x1a\x07\x01\x00" + bytes.fromhex("8def02d20001c3b43c3c5f01") + bytes(64))
+    ctx = run(p)
+    assert ctx.entries["rar-damaged-header"].kind == "other" and ctx.warnings
+
+
+def test_doubled_rar3_marker_is_skipped(tmp_path):
+    a = rar3_stored({"a.txt": b"abc"})
+    p = tmp_path / "dbl.rar"
+    p.write_bytes(a[:7] + a)
+    ctx = run(p)
+    assert content(ctx, "a.txt") == b"abc"

@@ -164,6 +164,8 @@ def parse_rar3(f, path: Path, base: int, end: int) -> Volume:
 
 def _parse_rar3(f, path: Path, base: int, end: int, v: Volume) -> Volume:
     pos = base + 7
+    while read_at(f, pos, 7) == SIG3 and pos < base + 4096:  # a doubled marker (archive glued to a copy of itself)
+        pos += 7
     for _ in range(MAX_BLOCKS):
         h7 = read_at(f, pos, 7)
         if len(h7) < 7:
@@ -503,11 +505,11 @@ class Rar(Handler):
         except (NotThisFormat, struct.error, OSError):
             return None
         if v.version == 3:
-            hdr = read_at(f, offset + 7, 7)
-            if len(hdr) < 7 or hdr[2] != 0x73:
+            if v.end <= offset + 7 and not v.members:
                 return None
         elif v.end == 0 and not v.members and not v.header_encrypted:
-            return None
+            # the 8-byte RAR5 signature is distinctive: an archive whose first header is damaged is still reported
+            return self.match(offset, None, version=5, damaged=True)
         length = (v.end - offset) if v.end > offset else None
         return self.match(offset, length, version=v.version)
 
@@ -524,6 +526,10 @@ class Rar(Handler):
         vols.append(first)
         paths.append(src)
         ctx.meta["rar_version"] = first.version
+        if m.info.get("damaged"):
+            ctx.add_other("rar-damaged-header", "rar-damaged")
+            ctx.warn("RAR5 archive whose first header cannot be read (damaged or deliberately malformed): nothing extracted")
+            return
         if first.header_encrypted:
             ctx.add_other("rar-encrypted-headers", "rar-encrypted")
             ctx.warn("RAR archive with encrypted headers: listing and contents need the password (not extracted)")
