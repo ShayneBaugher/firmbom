@@ -113,7 +113,7 @@ def test_libraries_and_programs_get_one_rule_each_under_one_identity(tmp_path):
         _raw(w, "zenithzip", [("1.0", SHARED)])
         _raw(w, "otherlib", [("3.1", SHARED)])
     out = tmp_path / "kb.yar"
-    assert gen.build(tmp_path / "s.json", [libs, progs], _pack(tmp_path / "fp.fp"), out) == 0
+    assert gen.build(tmp_path / "s.json", [libs], _pack(tmp_path / "fp.fp"), out, program_work=[progs]) == 0
     text = out.read_text()
     assert "rule kb_acmecodec {" in text and "rule kb_acmecodec_bin2 {" in text
     rs = yr.compile_files([out], S.load_database(None, "").signatures)
@@ -121,6 +121,24 @@ def test_libraries_and_programs_get_one_rule_each_under_one_identity(tmp_path):
         "kb_acmecodec", "kb_acmecodec_bin2"]
     blob = b"\x00".join(s.encode() for s in prog[:5] + prog[-1:])
     assert [sid for sid, *_ in rs.match_data(blob)] == ["kb:acmecodec"]
+
+
+def test_a_static_program_holding_a_library_keeps_the_library_rule(tmp_path):
+    libs, progs = tmp_path / "libs", tmp_path / "progs"
+    zlibish = [f"stream block error kind {i:02d}" for i in range(14)]  # names nothing: a nameless rule
+    _raw(libs, "zenithcore", [(v, zlibish + SHARED) for v in ("1.0", "1.1")])
+    _raw(libs, "otherlib", [("3.1", SHARED)])
+    _raw(libs, "zenithzip", [("1.0", SHARED)])
+    box = [f"applet number {i:02d} failed to start" for i in range(8)] + ["acmebox: unknown applet"]
+    _raw(progs, "acmebox", [("1.36", box + zlibish + SHARED)])  # links zenithcore statically
+    out = tmp_path / "kb.yar"
+    assert gen.build(tmp_path / "s.json", [libs], _pack(tmp_path / "fp.fp"), out, program_work=[progs]) == 0
+    report = json.loads(out.with_suffix(".report.json").read_text())
+    assert "zenithcore" in report["nameless"] and report["bundled_in"]["zenithcore"] == ["acmebox"]
+    text = out.read_text()
+    assert "rule kb_acmebox" in text
+    # the program's rule takes none of the library's strings
+    assert not any(s in text.split("rule kb_acmebox", 1)[1].split("}", 1)[0] for s in zlibish)
 
 
 def test_bare_identifiers_are_not_rule_strings():

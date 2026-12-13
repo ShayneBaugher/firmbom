@@ -291,7 +291,7 @@ def load_raws(works) -> dict[str, list[dict]]:
             for name, per in merged.items()}
 
 
-def load_units(works) -> dict[str, tuple[str, list[dict]]]:
+def load_units(works, origin: dict | None = None) -> dict[str, tuple[str, list[dict]]]:
     """Rule units: each project's releases per work directory, keyed by the rule's identifier suffix. A project's
     libraries and its programs (two work directories) are packaged in different releases, so each gets its own
     rule (``kb_xz``, ``kb_xz_bin2``) under the same identity, instead of one history that alternates."""
@@ -302,17 +302,48 @@ def load_units(works) -> dict[str, tuple[str, list[dict]]]:
                 d = json.load(f)
             key = d["project"] if d["project"] not in units else f"{d['project']}@{i + 1}"
             units[key] = (d["project"], d["releases"])
+            if origin is not None:
+                origin[key] = i  # index of the work directory the unit came from
     return units
 
 
-def build(sources, work, pack: Path, out: Path, exclude: str | None = None) -> int:
+def build(sources, work, pack: Path, out: Path, exclude: str | None = None, program_work=()) -> int:
+    """``work``: library work directories; ``program_work``: program work directories (kb_program_sources.py).
+
+    A static program carries copies of the libraries it links (busybox-static holds glibc's strings), so a
+    library's strings are counted unique among the libraries only, and a program's rule never uses a string another
+    project's library has."""
     drop = re.compile(exclude, re.I) if exclude else None
-    works = work if isinstance(work, (list, tuple)) else [work]
+    works = list(work) if isinstance(work, (list, tuple)) else [work]
+    prog_works = list(program_work)
     srcs = sources if isinstance(sources, (list, tuple)) else [sources]
-    units = load_units(works)
-    raws = {}  # project -> every release of every unit (document frequency and name screens are per project)
-    for name, rels in units.values():
+    origin: dict[str, int] = {}
+    units = load_units(works + prog_works, origin)
+    prog_units = {u for u, i in origin.items() if i >= len(works)}
+    raws = {}  # project -> every release of every unit (name screens are per project)
+    lib_strs: dict[str, set[str]] = {}
+    prog_strs: dict[str, set[str]] = {}
+    for unit, (name, rels) in units.items():
         raws.setdefault(name, []).extend(rels)
+        bucket = prog_strs if unit in prog_units else lib_strs
+        acc = bucket.setdefault(name, set())
+        for r in rels:
+            acc.update(r["strings"])
+    df_lib: dict[str, int] = {}
+    for strs in lib_strs.values():
+        for s in strs:
+            df_lib[s] = df_lib.get(s, 0) + 1
+    df_prog: dict[str, int] = {}
+    for strs in prog_strs.values():
+        for s in strs:
+            df_prog[s] = df_prog.get(s, 0) + 1
+
+    def dfv(unit: str, name: str, s: str) -> int:
+        """How many projects a candidate string of this unit counts as occurring in (MAX_DF + 1: never usable)."""
+        if unit not in prog_units:
+            return df_lib.get(s, 0)
+        other_libs = df_lib.get(s, 0) - (1 if s in lib_strs.get(name, ()) else 0)
+        return MAX_DF + 1 if other_libs else df_prog.get(s, 0)
     sources_p: dict[str, list] = {}
     for s in srcs:
         if Path(s).exists():
@@ -323,17 +354,7 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None) -> i
     for name, cpe, lic, supplier in con.execute("SELECT name, cpe, license, supplier FROM projects"):
         meta[name] = {"cpe": cpe, "license": lic, "supplier": supplier}
     con.close()
-    # document frequency over projects
-    df: dict[str, int] = {}
-    per_proj: dict[str, dict[str, int]] = {}
-    for name, rels in raws.items():
-        cnt: dict[str, int] = {}
-        for r in rels:
-            for s in set(r["strings"]):
-                cnt[s] = cnt.get(s, 0) + 1
-        per_proj[name] = cnt
-        for s in cnt:
-            df[s] = df.get(s, 0) + 1
+    per_proj: dict[str, set[str]] = {name: lib_strs.get(name, set()) | prog_strs.get(name, set()) for name in raws}
     from firmbom.analyze.signatures import load_database
     from firmbom.compose.compose import _base
     db = load_database(None, "")
@@ -367,6 +388,7 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None) -> i
         for r in rels:
             for s in set(r["strings"]):
                 cnt[s] = cnt.get(s, 0) + 1
+        df = {s: dfv(unit, name, s) for s in cnt}
         cands = [s for s, c in cnt.items() if df[s] <= MAX_DF and c >= max(1, math.ceil(MIN_SHARE * len(rels)))
                  and _usable(s) and not (drop and drop.search(s))]
         cands.sort(key=lambda s: (df[s], -cnt[s], -len(s), s))
@@ -408,10 +430,16 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None) -> i
     for unit, (picked, n, named) in sorted(chosen.items()):
         name = units[unit][0]
         sp, sn = set(picked), set(named)
-        clash = sorted(o for o, rels in raws.items() if o != name
-                       and any(len(sp & set(r["strings"])) >= n and (not sn or sn & set(r["strings"])) for r in rels))
-        if clash and not named:  # nothing names the project, so a match elsewhere is unexplained
-            report["self_check"].append(unit)
+
+        def satisfies(rels: list[dict]) -> bool:
+            return any(len(sp & set(r["strings"])) >= n and (not sn or sn & set(r["strings"])) for r in rels)
+
+        lib_clash = sorted({units[u][0] for u in units if u not in prog_units and units[u][0] != name
+                            and satisfies(units[u][1])})
+        clash = sorted(set(lib_clash) | {units[u][0] for u in prog_units if units[u][0] != name
+                                         and satisfies(units[u][1])})
+        if lib_clash and not named:  # nothing names the project, so another library matching is unexplained; a
+            report["self_check"].append(unit)  # program matching holds a static copy (busybox-static: glibc)
             continue
         if clash:
             report["bundled_in"][unit] = clash
@@ -474,14 +502,16 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--workers", type=int, default=2)
     b = sub.add_parser("build")
     b.add_argument("--sources", type=Path, nargs="+", required=True)
-    b.add_argument("--work", type=Path, nargs="+", required=True, help="work directories (merged by project)")
+    b.add_argument("--work", type=Path, nargs="+", required=True, help="library work directories")
+    b.add_argument("--program-work", type=Path, nargs="*", default=[],
+                   help="program work directories (each project's programs get their own rule)")
     b.add_argument("--pack", type=Path, required=True)
     b.add_argument("-o", "--output", type=Path, required=True)
     b.add_argument("--exclude", help="regex (case-insensitive): strings it finds are never rule strings")
     a = ap.parse_args(argv)
     if a.cmd == "extract":
         return extract(a.sources, a.cache, a.work, a.workers)
-    return build(a.sources, a.work, a.pack, a.output, a.exclude)
+    return build(a.sources, a.work, a.pack, a.output, a.exclude, a.program_work)
 
 
 if __name__ == "__main__":
