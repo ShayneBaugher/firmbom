@@ -825,6 +825,13 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
         log.exception("SDK map lookup failed")
         errors.append({"where": "sdk map", "error": f"{type(e).__name__}: {e}"[:500]})
+    # ESP8266 NONOS / RTOS SDK images that state their release: the libraries that release bundles (lwIP, FreeRTOS,
+    # mbedTLS, axTLS) at the versions its headers state
+    try:
+        cands.extend(smap.esp8266_bundled(cands))
+    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
+        log.exception("ESP8266 SDK bundled libraries failed")
+        errors.append({"where": "esp8266 sdk libraries", "error": f"{type(e).__name__}: {e}"[:500]})
     # analyst-confirmed identities last: they take their files from every candidate above (see analyst.py)
     analyst_info: dict[str, Any] = {}
     if analyst_identities is not None:
