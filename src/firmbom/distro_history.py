@@ -17,11 +17,14 @@ from __future__ import annotations
 
 import hashlib
 import json
+import lzma
 import os
+import tarfile
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Iterable
@@ -208,7 +211,16 @@ def fetch_history(cfg: "dp.Config", names: list[str], known: set[tuple[str, str]
                                source=e.source if e.source != e.name else "", source_version=e.source_version,
                                suite=f"{cfg.release}-{e.pocket}")
                 db = kf.empty()
-                kf.learn_package(dl, db)
+                try:
+                    kf.learn_package(dl, db)
+                except (tarfile.TarError, EOFError, OSError, ValueError, lzma.LZMAError, zlib.error) as err:
+                    # a damaged or short download: that package fails, the run goes on, and the cached file goes
+                    # so the next run fetches it again
+                    counts["failed"] += 1
+                    hstate["failed"][f"{e.name} {e.version}"] = f"unreadable package: {err}"
+                    log(f"ERROR history {e.name} {e.version}: unreadable package ({err}); cached copy removed")
+                    dl.unlink(missing_ok=True)
+                    continue
                 dp._annotate(db, item)
                 dp._write_atomic(dp._part_path(cfg.state_dir, sha), lambda p: kf.save(p, db))
                 counts["indexed"] += 1
