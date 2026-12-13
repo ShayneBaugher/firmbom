@@ -504,7 +504,7 @@ class Extractor:
         """An archive appended to an executable (PyInstaller one-file apps): its members become children,
         while the executable itself stays a leaf (it is the application's own binary)."""
         m = None
-        for hname in ("pyinstaller", "rar-sfx"):
+        for hname in ("pyinstaller", "rar-sfx", "upx"):
             try:
                 h = by_name(hname)
             except KeyError:
