@@ -417,6 +417,12 @@ def test_mongoose_os_esp8266_image_strings():
     assert ("mbedtls", "2.16.12-cesanta1") in hits or ("mbedtls", "2.16.12") in hits
     assert ("rboot", "1.2.1") in hits
     assert any(s == "spiffs" for s, _ in hits)
+    # (Wyze Cam v3) alsa-lib linked statically into a stripped program, and AltoBeam's Wi-Fi module
+    assert ("alsa_lib", None) in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(
+        ["ALSA lib %s:%i:(%s) ", "Unknown PCM %s", "%s/alsa.conf"])))}
+    assert ("atbm603x", None) in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(
+        ["author=wifi_software <wifi_software@altobeam.com>", "description=Softmac altobeam apollo wifi common code"])))}
+    assert not any(s == "alsa_lib" for s, _ in _hits("Unknown PCM %s"))
     # the SDK release string alone, without the SDK's own markers, names nothing
     assert not any(s == "esp8266_nonos_sdk" for s, _ in _hits("3.0.6-dev(865fa65)"))
 

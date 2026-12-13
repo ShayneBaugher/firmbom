@@ -324,7 +324,7 @@
       "type": "library",
       "bom-ref": "wyze-cam-v3:9:gcc",
       "name": "gcc",
-      "purl": "pkg:generic/gcc",
+      "purl": "pkg:generic/gcc@4.7.2",
       "properties": [
         {
           "name": "truth:class",
@@ -340,7 +340,7 @@
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image: libstdc++.so.6.0.17 (GLIBCXX_3.4.17) and libgcc_s.so.1 runtime of the Ingenic gcc 4.7.2 toolchain; no release string in the libs"
+          "value": "libgcc_s.so.1 .comment 'GCC: (Ingenic r2.3.3 2016.12) 4.7.2'; libstdc++.so.6.0.17 (GLIBCXX_3.4.17) is the GCC 4.7 runtime"
         },
         {
           "name": "truth:confidence",
@@ -352,9 +352,10 @@
         },
         {
           "name": "truth:version_detectable",
-          "value": "false"
+          "value": "true"
         }
-      ]
+      ],
+      "version": "4.7.2"
     },
     {
       "type": "library",
@@ -709,6 +710,42 @@
         {
           "name": "truth:version_detectable",
           "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:gap:json-c",
+      "name": "json-c",
+      "purl": "pkg:generic/json-c",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/bin/iCamera"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 80 defined json-c symbols in iCamera (json_object_*, array_list_*, lh_table_*, json_c_get_random_seed); no version string"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "json_c,libjson-c"
         }
       ]
     }
