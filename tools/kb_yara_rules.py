@@ -427,17 +427,25 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None, prog
         chosen[unit] = (picked, n, named)
     # cross-check: another project's release that satisfies the whole rule (strings and a name anchor) carries this
     # project's own named strings, so it bundles a copy; the rule stays and the report lists where
+    # index: rule string -> the (unit, release) pairs holding it, so each rule looks only at releases that have its
+    # strings instead of every release of every project
+    wanted_strs = {s for picked, _n, named in chosen.values() for s in (*picked, *named)}
+    where: dict[str, list[tuple[str, int]]] = {}
+    for u, (_name, rels) in units.items():
+        for j, r in enumerate(rels):
+            for s in wanted_strs.intersection(r["strings"]):
+                where.setdefault(s, []).append((u, j))
     for unit, (picked, n, named) in sorted(chosen.items()):
         name = units[unit][0]
-        sp, sn = set(picked), set(named)
-
-        def satisfies(rels: list[dict]) -> bool:
-            return any(len(sp & set(r["strings"])) >= n and (not sn or sn & set(r["strings"])) for r in rels)
-
-        lib_clash = sorted({units[u][0] for u in units if u not in prog_units and units[u][0] != name
-                            and satisfies(units[u][1])})
-        clash = sorted(set(lib_clash) | {units[u][0] for u in prog_units if units[u][0] != name
-                                         and satisfies(units[u][1])})
+        hits: dict[tuple[str, int], int] = {}
+        for s in picked:
+            for uj in where.get(s, ()):
+                hits[uj] = hits.get(uj, 0) + 1
+        anchored = {uj for s in named for uj in where.get(s, ())}
+        matched = {u for uj, c in hits.items() if c >= n and (not named or uj in anchored)
+                   for u in (uj[0],) if units[u][0] != name}
+        lib_clash = sorted({units[u][0] for u in matched if u not in prog_units})
+        clash = sorted({units[u][0] for u in matched})
         if lib_clash and not named:  # nothing names the project, so another library matching is unexplained; a
             report["self_check"].append(unit)  # program matching holds a static copy (busybox-static: glibc)
             continue
