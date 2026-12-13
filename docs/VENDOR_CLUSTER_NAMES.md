@@ -95,7 +95,7 @@ content. "NAMED at trunk" means an existing signature already names it; I add no
 | 50 | `ubimkvol` | 641,779 | 14 (AVM 2/TP-Link 12) | mtd-utils 1.5.1 (lead) x1 | unnamed: insufficient evidence (not examined for content; name only) |
 
 Counts over the 50: 13 already named at trunk, 6 split (one name, unrelated code), 27 unnamed: insufficient evidence, 4 other notes
-(scsi_id, libgcc_s, libuser, libnetwork). Strong new names: 1 (radvd, single-vendor, marked separately). Medium: 2 (qca-ssdk variant, AVM).
+(scsi_id, libgcc_s, libuser, libnetwork). Strong new names: 2 (qca-ssdk shell variant, 2 vendors; radvd, single-vendor, marked separately). Medium: 1 (AVM single-vendor attribution, an under-covering marker set).
 
 ## 4. Entries I believe are wrong in `tools/kb_cluster_names.json`
 
@@ -134,7 +134,7 @@ these files (the programs print no "radvd N.N" banner), and the same name in Mik
   the name in A7 only, as a weak lead).
 - Closed-source truth: no `radvd` in `bench/closed-source/truth`; no contradiction.
 
-### Entry 2 (medium): qca-ssdk, newer shell banner
+### Entry 2 (strong, 2 vendors): qca-ssdk, newer shell banner
 
 The existing entry matches the banner "Welcome to SSDK Shell version"; AX3000's `ssdk_sh` prints "Welcome to %s Shell version: %s, at %s." and stays
 an `ssdk_sh` lead. Changed fields: `markers` (adds three), `markers_min` stays 2.
@@ -146,15 +146,13 @@ an `ssdk_sh` lead. Changed fields: `markers` (adds three), `markers_min` stays 2
 
 - Evidence: `ssdk_sh` of TP-Link AX3000 v2 (`usr/sbin/ssdk_sh`, 696,664 bytes): "show ssdk configuration", "1.SSDK CONFIGURATION:",
   "ssdk_cfg", "Welcome to %s Shell version: %s, at %s."
-- Hits: 3 of 4 member files (the 4th is `qca-ssdk.ko`, a module: no shell strings, correctly not hit), 2 images, TP-Link only. Spot-check 0 of 200.
-- Gate: fails "3 images for a single vendor" in the sample (2 images). The old run had `ssdk_sh` in 23 images (13 AVM, 10 TP-Link) by name only; whether the
-  AVM 3490/5590 copies carry the new banner is not verified. Hold until a third image is confirmed; the existing entry's evidence (A7) is strong.
+- Hits (7-image sample, which adds AVM 5590): 4 of 6 member files, 3 images (TP-Link A7, TP-Link AX3000, AVM 5590), vendors AVM and TP-Link. The 2 misses are the `qca-ssdk.ko` modules (no shell strings, correctly not hit). Spot-check 0 of 200.
+- Gate met (2 vendors, 3 images). At trunk the AX3000 and AVM 5590 `ssdk_sh` are still leads; the A7 one is confirmed by the existing entry.
 - Truth: no qca/ssdk in `bench/closed-source/truth`.
 
-### Entry 3 (medium, held): AVM FRITZ!OS components
+### Entry 3 (medium, single-vendor): AVM FRITZ!OS components
 
-Single-vendor attribution of AVM's own userland, so AVM libraries and daemons stop being "libwlan", "ftpd", "upnpd", "meshd" name collisions. Held: the sample has
-2 completed AVM images (3 are needed). Do not paste before a third image hits.
+Single-vendor attribution of AVM's own userland, so AVM libraries and daemons stop being "libwlan", "ftpd", "upnpd", "meshd" name collisions. Single-vendor entry: it needs 3 AVM images and has them (3490, 7272, 5590).
 
 ```json
 {"id": "avm_fritzos", "name": "avm-fritzos", "supplier": "AVM GmbH", "cpe": null, "purl_type": "generic", "license": "LicenseRef-proprietary", "type": "application", "category": "system", "origin": "proprietary", "patterns": [], "anchors": [], "file_hints": [], "requires_version": false, "title": "AVM FRITZ!OS userland (ctlmgr libraries, ftpd, upnpd, meshd)", "markers": ["support@avm.de", "avmipc_create", "avm_event_register", "libavmcsock.so", "AVM IDENT", "libavmcipher.so"], "markers_min": 2}
@@ -162,9 +160,9 @@ Single-vendor attribution of AVM's own userland, so AVM libraries and daemons st
 
 - Evidence: AVM `ftpd`: "Direct comments to support@avm.de.", "libavmacl2.so.0"; `upnpd`: "avmipc_create", "libavmupnp.so.2", "/etc/default/avm";
   `libuser.so`: "AVM IDENT", "libavmcipher.so.0"; `libwlan.so`: "avmipc_create", "libavm_event.so.1", "wlan2.c"; `meshd`: C++ `avm::` symbols.
-- Hits: 20 of 66 member files, 2 images (AVM 3490, 7272), AVM only. Misses include `ftpd` (one marker only), libavm*.so (own libraries do not name themselves),
+- Hits (7-image sample): 36 of 126 member files, 3 images (AVM 3490, 7272, 5590), AVM only. Misses include `ftpd` (one marker only), libavm*.so (own libraries do not name themselves),
   so this entry would under-cover; a content rule by NEEDED/soname would be better and needs compose code.
-  Spot-check: 15 of 200 hits, all AVM files of other names (they are AVM's too); 0 of the TP-Link/MikroTik executables.
+  Spot-check: 14 of 200 hits, all AVM files of other names (they are AVM's too); 0 of the TP-Link/MikroTik executables.
 - Truth: no AVM in `bench/closed-source/truth`; no contradiction.
 
 ### Held pattern: uClibc-ng in-file release
@@ -183,5 +181,4 @@ Single-vendor attribution of AVM's own userland, so AVM libraries and daemons st
 
 ## 7. What was not checked
 
-The remaining 98 images were not scanned at trunk. The 6 images above are the only content-examined ones (a further 6 queued by the batch were not complete
-when this was written). `amss.bin`, `m3.bin`, the Broadcom (A2300, X90, C5400X) and Lantiq (AX50) names were not inspected for content.
+The remaining 98 images were not scanned at trunk. The 6 images above are the only content-examined ones (entries 2 and 3 were re-verified on a 7th, AVM 5590, once it completed; the table and the section 1 numbers use the first 6; the remaining queued images were not complete). `amss.bin`, `m3.bin`, the Broadcom (A2300, X90, C5400X) and Lantiq (AX50) names were not inspected for content.
