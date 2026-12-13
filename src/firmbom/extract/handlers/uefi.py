@@ -368,6 +368,41 @@ def _lzma_alone(data: bytes, x86: bool, cap: int = MAX_OUT) -> bytes:
 MAX_SECTION_BYTES = 128 << 20  # all bytes one file's section tree may decompress or copy, at every depth
 
 
+def _brotli_section(data: bytes, cap: int = MAX_OUT) -> bytes:
+    """EDK2 Brotli GUID-defined section: u64 decoded size, optionally a u8 scratch size, then one Brotli stream.
+    Needs the optional ``brotli`` (or ``brotlicffi``) module; the output must match the declared size."""
+    try:
+        import brotli  # type: ignore[import-not-found]
+    except ImportError:
+        try:
+            import brotlicffi as brotli  # type: ignore[import-not-found, no-redef]
+        except ImportError:
+            raise UefiError("Brotli section needs the optional 'brotli' module") from None
+    if len(data) < 9:
+        raise UefiError("truncated Brotli section")
+    want = struct.unpack_from("<Q", data, 0)[0]
+    if want > cap:
+        raise UefiError("Brotli output exceeds the decompression budget")
+    last: Exception | None = None
+    for skip in (8, 9):
+        try:
+            d = brotli.Decompressor()
+            out = bytearray()
+            src = memoryview(data)[skip:]
+            for i in range(0, len(src), 1 << 16):
+                out += d.process(bytes(src[i:i + (1 << 16)]))
+                if len(out) > want:
+                    raise UefiError("Brotli output larger than declared")
+            if len(out) == want:
+                return bytes(out)
+            last = UefiError("Brotli output shorter than declared")
+        except UefiError as ex:
+            last = ex
+        except Exception as ex:  # noqa: BLE001 - brotli.error: a damaged stream
+            last = UefiError(f"Brotli: {ex}")
+    raise last or UefiError("Brotli: undecodable")
+
+
 class _Budget:
     """Bytes a section tree may still decompress or copy: nested wrappers (each up to MAX_OUT) must not
     multiply into gigabytes from a few hundred input bytes."""
@@ -454,6 +489,8 @@ def parse_sections(data: bytes, depth: int = 0, warn=None, budget: _Budget | Non
                 out += sub(_lzma_alone(payload, True, cap=budget.left))
             elif g == GUID_TIANO:
                 out += sub(lzh_decompress(payload, tiano=True, cap=budget.left))
+            elif g == GUID_BROTLI:
+                out += sub(_brotli_section(payload, cap=budget.left))
             elif g in (GUID_CRC32, GUID_SIGNED) or not attrs & GUIDED_PROCESSING_REQUIRED:
                 out += sub(payload)
             else:

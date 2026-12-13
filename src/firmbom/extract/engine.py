@@ -503,16 +503,20 @@ class Extractor:
     def _appended_archive(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> bool:
         """An archive appended to an executable (PyInstaller one-file apps): its members become children,
         while the executable itself stays a leaf (it is the application's own binary)."""
-        try:
-            h = by_name("pyinstaller")
-        except KeyError:
-            return False
-        try:
-            with open(path, "rb") as f:
-                m = h.probe(f, 0, node.size)
-        except Exception:  # noqa: BLE001 - a malformed tail must not stop the executable's own processing
-            log.debug("appended-archive probe failed for %s", node.path, exc_info=True)
-            return False
+        m = None
+        for hname in ("pyinstaller", "cisco-ios-payload"):  # an IOS loader ELF carries a zip of the real image
+            try:
+                h = by_name(hname)
+            except KeyError:
+                continue
+            try:
+                with open(path, "rb") as f:
+                    m = h.probe(f, 0, node.size)
+            except Exception:  # noqa: BLE001 - a malformed tail must not stop the executable's own processing
+                log.debug("appended-archive probe failed for %s", node.path, exc_info=True)
+                m = None
+            if m is not None:
+                break
         if m is None:
             return False
         fmt = node.fmt
