@@ -747,8 +747,9 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
         # merged in their given order, so the result does not depend on which answers first
         if len(known_packs) > 1:
             import concurrent.futures as _cf
-            with _cf.ThreadPoolExecutor(max_workers=min(4, len(known_packs))) as ex:
-                parts = list(ex.map(ask, known_packs))
+            # not named ``ex``: that is the Extractor, read again for the deep-extraction summary
+            with _cf.ThreadPoolExecutor(max_workers=min(4, len(known_packs))) as pool:
+                parts = list(pool.map(ask, known_packs))
         else:
             parts = [ask(p) for p in known_packs]
         for pack, part in zip(known_packs, parts):

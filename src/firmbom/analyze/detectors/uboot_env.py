@@ -127,7 +127,7 @@ def detect_uboot_env(view, facts) -> list[Candidate]:
                     props[f"firmbom:uboot_env_{k}"] = env[k][:200]
             notes = []
             delay = env.get("bootdelay")
-            if delay is not None and delay.strip().lstrip("-").isdigit() and int(delay) >= 0 and not any(
+            if delay is not None and re.fullmatch(r"\s*\d+\s*", delay) and not any(
                     k in env for k in ("bootstopkey", "bootstopkeysha256", "bootdelaykey")):
                 notes.append("autoboot can be interrupted without a key (bootdelay >= 0)")
             if env.get("verify", "").lower() in ("n", "no", "0"):

@@ -284,8 +284,11 @@ def entries_from_cdx(doc: dict[str, Any]) -> list[dict[str, Any]]:
                     "status": status, "justification": just, "impact": impact, "action": action,
                     "fixed": None, "timestamp": None, "last_updated": None,
                 })
+                # duplicates of one (vulnerability, product): a live statement wins over a suppressing one, as in
+                # entries_from_findings; the canonical form only breaks ties within one status
                 prev = out.get(entry_key(cand))
-                if prev is None or canonical_json(cand) < canonical_json(prev):
+                rank = lambda e: (_STATUS_RANK.get(e["status"], 9), canonical_json(e))  # noqa: E731
+                if prev is None or rank(cand) < rank(prev):
                     out[entry_key(cand)] = cand
     return sorted(out.values(), key=entry_key)
 

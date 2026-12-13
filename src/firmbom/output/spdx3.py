@@ -50,17 +50,36 @@ def to_spdx3(components: list[Component], root: Component, deps: dict[str, list[
     status = (scan_info or {}).get("scan_status")
     ids: dict[str, str] = {}
     pkg_ids: dict[str, str] = {}
+    used: set[str] = set()
+
+    def unique(kind: str, key: str) -> str:
+        """An element id for ``key``; distinct keys that slug alike ("MIT OR X" and "MIT-OR-X") get a suffix."""
+        sid = f"{base}/{kind}/{_slug(key)}"
+        n = 1
+        while sid in used:
+            n += 1
+            sid = f"{base}/{kind}/{_slug(key)}-{n}"
+        used.add(sid)
+        return sid
 
     def pkg_id(key: str) -> str:
         if key not in pkg_ids:
-            pkg_ids[key] = f"{base}/package/{_slug(key)}"
+            pkg_ids[key] = unique("package", key)
         return pkg_ids[key]
+
+    agent_ids: dict[str, str] = {}
+
+    def agent(name: str) -> str:
+        if name not in agent_ids:
+            aid = agent_ids[name] = unique("agent", name)
+            graph.append({"type": "Organization", "spdxId": aid, "creationInfo": ci_id, "name": name})
+        return agent_ids[name]
 
     lic_ids: dict[str, str] = {}
 
     def lic_element(expr: str) -> str:
         if expr not in lic_ids:
-            lid = f"{base}/license/{_slug(expr)}"
+            lid = unique("license", expr)
             lic_ids[expr] = lid
             graph.append({"type": "simplelicensing_LicenseExpression", "spdxId": lid, "creationInfo": ci_id,
                           "simplelicensing_licenseExpression": expr})
@@ -73,7 +92,7 @@ def to_spdx3(components: list[Component], root: Component, deps: dict[str, list[
         if c.version:
             el["software_packageVersion"] = c.version
         if c.supplier:
-            el["suppliedBy"] = f"{base}/agent/{_slug(c.supplier)}"
+            el["suppliedBy"] = agent(c.supplier)  # the Agent element is in the graph, so the reference resolves
         if c.hashes.get("SHA-256"):
             el["verifiedUsing"] = [{"type": "Hash", "algorithm": "sha256", "hashValue": c.hashes["SHA-256"]}]
         if c.description:
@@ -111,7 +130,8 @@ def to_spdx3(components: list[Component], root: Component, deps: dict[str, list[
         if expr:
             relationship(ids[c.bom_ref], "hasDeclaredLicense" if stated else "hasConcludedLicense",
                          [lic_element(expr)])
-    relationship(pkg_id("__root__"), "contains", [ids[c.bom_ref] for c in components])
+    if components:  # a relationship's "to" needs at least one element
+        relationship(pkg_id("__root__"), "contains", [ids[c.bom_ref] for c in components])
     for c in components:
         d = sorted({ids[k] for k in deps.get(c.bom_ref, []) if k in ids and k != c.bom_ref})
         if d:
@@ -122,7 +142,7 @@ def to_spdx3(components: list[Component], root: Component, deps: dict[str, list[
     document: dict[str, Any] = {
         "type": "SpdxDocument", "spdxId": doc_id, "creationInfo": ci_id, "name": doc_name,
         "rootElement": [pkg_id("__root__")],
-        "element": sorted([*ids.values(), pkg_id("__root__"), *lic_ids.values()]),
+        "element": sorted([*ids.values(), pkg_id("__root__"), *lic_ids.values(), *agent_ids.values()]),
         "dataLicense": "https://spdx.org/licenses/CC0-1.0.html",
     }
     if status:

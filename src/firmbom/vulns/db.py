@@ -306,9 +306,15 @@ def _cna_cpe_rows(item: dict, cid: str) -> list[tuple]:
                     continue
                 ver = str(v.get("version") or "")
                 lt, le = str(v.get("lessThan") or ""), str(v.get("lessThanOrEqual") or "")
+                # "*" as the upper bound is an open range ("this version and every later one"), not an exact version
+                open_end = "*" in (lt.strip(), le.strip())
                 lt = "" if lt.lower() in _NO_VERSION else lt
                 le = "" if le.lower() in _NO_VERSION else le
-                if lt or le:
+                if open_end and not (lt or le):
+                    if ver.lower() in _NO_VERSION or ver.startswith("<"):
+                        continue  # every version: too broad to report, as an NVD criterion with no bound
+                    spec = (ver, None, None, None, "*")
+                elif lt or le:
                     start = None if ver.lower() in _NO_VERSION else ver
                     spec = (start, None, le or None, lt or None, "*")
                 elif ver.lower() not in _NO_VERSION and not ver.startswith("<"):

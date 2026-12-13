@@ -253,11 +253,15 @@ STAMP_MIN_DATED = 5       # dated listed builds the image must hold before its f
 STAMP_AGREE = 0.8         # the share of them dated on or before the files' times
 
 
+_MAX_DATED_TIME = 32503680000  # 3000-01-01Z: Windows cannot convert times past 3001, and no build is dated later
+
+
 def _stamp(root, rel_paths: Iterable[str]) -> int | None:
     """The newest modification time of the image's files at ``rel_paths`` (OpenWrt stamps every file of an image
     with its build's SOURCE_DATE_EPOCH), None when the extraction kept none."""
     times = [m for p in rel_paths for n in [root.lget(p)] if n is not None
-             for m in [(getattr(n, "meta", None) or {}).get("mtime")] if isinstance(m, int) and m > 0]
+             for m in [(getattr(n, "meta", None) or {}).get("mtime")]
+             if isinstance(m, int) and 0 < m <= _MAX_DATED_TIME]  # a crafted far-future time cannot be dated
     return max(times) if times else None
 
 

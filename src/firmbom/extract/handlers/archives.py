@@ -433,6 +433,7 @@ def _align(x: int, a: int) -> int:
 
 
 _CPIO_MAX_NAME = 1 << 16  # PATH_MAX is 4096; a longer name field is a corrupt header
+MAX_AR_LONGNAMES = 64 << 20  # an ar "//" table is read whole; its size comes from the header
 
 
 def _zero_run(f, pos: int, end: int, ctx=None, chunk: int = 1 << 16) -> int:
@@ -489,7 +490,10 @@ class Ar(Handler):
                     break
                 next_pos = data_off + sz + (sz & 1)
                 if name == b"//":
-                    longnames = f.read(sz)
+                    if sz > MAX_AR_LONGNAMES:
+                        ctx.warn(f"long-name table of {sz} bytes is over {MAX_AR_LONGNAMES}; names kept short")
+                    else:
+                        longnames = f.read(sz)
                 elif name in (b"/", b"/SYM64/", b"__.SYMDEF", b"__.SYMDEF SORTED"):
                     pass
                 else:
