@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .package_identity import package_identity
-from .vulns.match import _DISTRO_PACKAGE_TYPES, _DISTRO_SOURCES, _purl_parts, _source_coordinate, subjects_from_components
+from .vulns.match import DISTRO_PACKAGE_TYPES, DISTRO_SOURCES, purl_parts, source_coordinate, subjects_from_components
 from .vulns.versions import cmp_generic, compare_ecosystem
 from .vulns.vex import suppressed
 
@@ -24,10 +24,10 @@ def _key(c: dict) -> str:
 
 def _version_scheme(c: dict) -> str:
     """Order the displayed release in its own coordinate system."""
-    p = _purl_parts(c.get("purl") or "")
+    p = purl_parts(c.get("purl") or "")
     if p is None or p[0] == "generic":
         return "upstream"
-    if p[0] in _DISTRO_PACKAGE_TYPES and p[3] and p[3] != c.get("version"):
+    if p[0] in DISTRO_PACKAGE_TYPES and p[3] and p[3] != c.get("version"):
         props = c.get("properties") or {}
         return "upstream" if props.get("firmbom:upstream_version") == c.get("version") else "unknown"
     return p[0]
@@ -41,10 +41,10 @@ def _tracker_versions(components: list[dict], project: str | None) -> set[str]:
     versions: set[str] = set()
     subjects, _ = subjects_from_components(components)
     for sub in subjects:
-        p = _purl_parts(sub.purl or "")
+        p = purl_parts(sub.purl or "")
         if p is None or p[0] not in ("deb", "apk", "rpm"):
             return set()
-        name, version, conflict = _source_coordinate(sub, p)
+        name, version, conflict = source_coordinate(sub, p)
         binary = p[3] or sub.version
         if conflict or (p[0] == "deb" and not version and re.search(r"\+b[0-9]+$", binary or "")):
             return set()
@@ -192,7 +192,7 @@ def diff(old_path: Path, new_path: Path) -> dict[str, Any]:
             return False
         if source in ("nvd", "cve5") and "published" not in (prior.get("fix_basis"), prior.get("fixed_evidence")):
             return False  # older reports called inferred range ends fixes
-        if source.split(":")[0] in _DISTRO_SOURCES:
+        if source.split(":")[0] in DISTRO_SOURCES:
             previous = _tracker_versions(a[key]["components"], prior.get("project"))
             current = _tracker_versions(b[key]["components"], prior.get("project"))
             if len(previous) != 1 or len(current) != 1:

@@ -121,7 +121,7 @@ class Subject:
     source_raw: str | None = None
 
 
-def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] | None:
+def purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] | None:
     m = re.match(r"^pkg:([a-z0-9.+-]+)/(.+?)(?:@([^?#]+))?(?:\?([^#]*))?(?:#.*)?$", purl or "")
     if not m:
         return None
@@ -138,10 +138,10 @@ def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] |
     return t, ns, name, unquote(ver) if ver else None, quals
 
 
-_DISTRO_PACKAGE_TYPES = ("deb", "apk", "rpm", "opkg", "alpm", "ebuild")
+DISTRO_PACKAGE_TYPES = ("deb", "apk", "rpm", "opkg", "alpm", "ebuild")
 
 
-def _source_coordinate(subj: Subject, p: tuple) -> tuple[str | None, str | None, bool]:
+def source_coordinate(subj: Subject, p: tuple) -> tuple[str | None, str | None, bool]:
     """Read source coordinates from inventory and supplier purls, including older scan reports."""
     kind, _ns, _name, _pver, quals = p
     name, version = subj.source_package, subj.source_version
@@ -242,7 +242,7 @@ class Matcher:
     def annotate_eol(self, f: Finding, subj: Subject) -> None:
         """A distribution's package is supported by its distribution's tracker: no upstream release status is
         stated for it (only NVD- and language-ecosystem-matched components carry one)."""
-        if f.source.split(":")[0] in _DISTRO_SOURCES:
+        if f.source.split(":")[0] in DISTRO_SOURCES:
             return
         st = self.eol_status(subj, f.version)
         if st:
@@ -583,12 +583,12 @@ class Matcher:
 
     # ---- a component ---------------------------------------------------------------------------------------
     def distro_keys(self, subj: Subject, eco: str) -> tuple[tuple, ...]:
-        p = _purl_parts(subj.purl or "")
+        p = purl_parts(subj.purl or "")
         if p is None or p[0] not in ("deb", "apk", "rpm"):
             return ()
         kind, _ns, name, pver, _quals = p
         binary = pver or subj.version
-        source, source_version, conflict = _source_coordinate(subj, p)
+        source, source_version, conflict = source_coordinate(subj, p)
         if conflict:
             return ()
         if kind == "deb" and not source_version and binary and re.search(r"\+b[0-9]+$", binary):
@@ -608,7 +608,7 @@ class Matcher:
     def plan(self, subj: Subject, distro_eco: str | None) -> tuple[str, tuple | None]:
         """How a component is matched: ("osv"|"nvd", lookup key) or ("unversioned"|"unmatched", None).
         Components with the same key ship the same code and share their findings."""
-        p = _purl_parts(subj.purl) if subj.purl else None
+        p = purl_parts(subj.purl) if subj.purl else None
         if p:
             t, ns, name, pver, quals = p
             version = pver or subj.version
@@ -617,7 +617,7 @@ class Matcher:
                 keys = self.distro_keys(subj, distro_eco)
                 if keys:
                     return "osv", next((k for k in keys if self.has_osv_package(k[1], k[2])), keys[0])
-                src, _, conflict = _source_coordinate(subj, p)
+                src, _, conflict = source_coordinate(subj, p)
                 if conflict:
                     return "version_conflict", None
                 if t == "deb" and not version and subj.possible_versions:
@@ -866,8 +866,8 @@ def _cpe_version_evidence(subj: Subject) -> tuple[str | None, dict[str, str]]:
     if len(parts) < 6:
         return None, {}
     cver = parts[5].replace("\\", "")
-    purl = _purl_parts(subj.purl or "")
-    distribution = bool(purl and purl[0] in _DISTRO_PACKAGE_TYPES) or subj.package_db
+    purl = purl_parts(subj.purl or "")
+    distribution = bool(purl and purl[0] in DISTRO_PACKAGE_TYPES) or subj.package_db
     versions = {}
     if subj.upstream_version:
         versions["upstream"] = subj.upstream_version
@@ -1000,7 +1000,7 @@ def _severity(score: float | None) -> str | None:
     return "none"
 
 
-_DISTRO_SOURCES = ("Debian", "Ubuntu", "Alpine", "AlmaLinux", "Rocky Linux", "Red Hat", "SUSE", "openSUSE")
+DISTRO_SOURCES = ("Debian", "Ubuntu", "Alpine", "AlmaLinux", "Rocky Linux", "Red Hat", "SUSE", "openSUSE")
 
 
 def _feed_date(con: sqlite3.Connection, key: str) -> str | None:
@@ -1512,7 +1512,7 @@ def _purl_distro(subjects: Iterable[Subject]) -> tuple[str | None, str | None]:
 
     seen: Counter = Counter()
     for s in subjects:
-        p = _purl_parts(s.purl) if s.purl else None
+        p = purl_parts(s.purl) if s.purl else None
         if p and p[0] in ("deb", "apk"):
             dm = re.match(r"^([a-z][a-z0-9]*)-(\d[\w.]*)$", (p[4].get("distro") or "").strip().lower())
             if dm:
@@ -1718,7 +1718,7 @@ def infer_distribution(subjects: list[Subject], shipped: dict[str, set[str]], ec
         eco = eco_of(s)
         if not eco or s.distro_inferred:
             continue
-        p = _purl_parts(s.purl) if s.purl else None
+        p = purl_parts(s.purl) if s.purl else None
         ptype = p[0] if p else None
         if ptype in (None, "generic") and s.version and not s.possible_versions:
             src = s.name.lower()
@@ -1814,7 +1814,7 @@ def remediation(findings: list[Finding], *, clears: Callable[[Finding, str], boo
         if not count:
             upgrade = None
         # the target is a distribution's package when the findings come from a distribution tracker
-        fix_kind = "distribution_update" if any(f.source.split(":")[0] in _DISTRO_SOURCES for f in fs) \
+        fix_kind = "distribution_update" if any(f.source.split(":")[0] in DISTRO_SOURCES for f in fs) \
             else "upstream_release"
         row = {"component": ref, "name": fs[0].name, "label": label, "version": fs[0].version,
                "vulnerabilities": len(ids),
@@ -1994,7 +1994,7 @@ def _tied(c: Any, candidates: list[tuple[str, str]]) -> bool:
     # a supplier is compared word by word ("Espressif Systems" names the vendor "espressif")
     words = set(re.findall(r"[a-z0-9]+", str(_field(c, "supplier") or "").lower()))
     if _field(c, "purl"):
-        parts = _purl_parts(_field(c, "purl"))
+        parts = purl_parts(_field(c, "purl"))
         if parts and parts[1]:
             words |= set(re.findall(r"[a-z0-9]+", parts[1].lower()))
     cpe_parts = re.split(r"(?<!\\):", str(_field(c, "cpe") or ""))
@@ -2042,3 +2042,10 @@ def not_assessed_rows(components: Iterable[Any], plans: dict[str, str],
             rows.append(row)
     rows.sort(key=lambda r: (r["name"] or "", r["component"] or ""))
     return rows
+
+
+# the names these had before diff.py used them; kept for callers
+_DISTRO_PACKAGE_TYPES = DISTRO_PACKAGE_TYPES
+_DISTRO_SOURCES = DISTRO_SOURCES
+_purl_parts = purl_parts
+_source_coordinate = source_coordinate

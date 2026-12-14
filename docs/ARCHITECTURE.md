@@ -161,7 +161,6 @@ and validates against its schema.
 `tests/architecture_allowlist.json` lists each import that breaks the layering today:
 
 - `compose/purl_cpe.py` importing `vulns.product_map` (a knowledge table);
-- `diff.py` importing four private helpers of `vulns/match.py` (they become a public subject API).
 
 `compose/compose.py` also reads files and the signature database through `analyze` while labeling. That is a
 downward import and allowed, but it means the labeler is not yet "sightings in, components out"; the plan
