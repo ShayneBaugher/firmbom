@@ -138,6 +138,10 @@ their files; sightings within a group agree on a release; the remaining sighting
 become embedded components; merges and yields; unattributed executables are grouped and classified; notices,
 changelogs and shipped SBOMs corroborate; consistency checks. Product knowledge it uses comes from data tables.
 
+What the labeler receives can be saved: `firmbom scan --dump-candidates FILE` writes the candidates in order
+(`firmbom-candidates/1`, `output/candidates.py`, which also reads them back). Two dumps that agree while the SBOMs
+differ put a change in labeling, not detection.
+
 | Module | Holds |
 |---|---|
 | `compose/compose.py` | the `Composer` passes and `build_components` |

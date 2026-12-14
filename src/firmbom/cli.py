@@ -132,6 +132,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
                    pack_dir=Path(a.pack_dir) if getattr(a, "pack_dir", None) else None,
                    no_packs=bool(getattr(a, "no_packs", False)),
                    known_paths=[Path(p) for p in (getattr(a, "known_files", None) or [])],
+                   dump_candidates=Path(a.dump_candidates) if getattr(a, "dump_candidates", None) else None,
                    yara_rules=[Path(p) for p in (getattr(a, "yara_rules", None) or [])])
         if a.vulndb:
             from .scan import match_vulnerabilities
@@ -1189,6 +1190,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--yara-rules", nargs="+", metavar="PATH",
                    help="YARA rule files or directories (.yar) whose rules name components: meta name, version "
                         "regex, cpe, license, origin; or extends=<signature id> (see docs/YARA_RULES.md)")
+    s.add_argument("--dump-candidates", metavar="FILE",
+                   help="also write the sightings the labeler received (firmbom-candidates/1), to tell a detection "
+                        "change from a labeling change")
     s.add_argument("--analyst-identities", metavar="FILE",
                    help="analyst-confirmed identities (firmbom-analyst-identities/1): a file whose SHA-256 has an entry "
                         "is reported under that identity, basis analyst-confirmed; the scan records the entries' digest")

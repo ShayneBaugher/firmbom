@@ -727,10 +727,12 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
           openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
           analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None,
           code_packs: list[Path] | None = None, no_code_pack: bool = False, pack_dir: Path | None = None,
-          no_packs: bool = False, known_paths: list[Path] | None = None) -> ScanResult:
+          no_packs: bool = False, known_paths: list[Path] | None = None,
+          dump_candidates: Path | None = None) -> ScanResult:
     """``known_files``: a ``firmbom-known-files/1`` mapping; ``known_packs``: ``kbpack.Pack`` objects, asked
     only for this image's keys and merged after ``known_files`` in the order given. ``pack_dir``/``no_packs``: the
-    installed pack store (packs.select_for_scan), merged after both."""
+    installed pack store (packs.select_for_scan), merged after both. ``dump_candidates``: write the sightings the
+    labeler receives to this file (``firmbom-candidates/1``, output/candidates.py)."""
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -886,6 +888,10 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     if analyst_identities is not None:
         from . import analyst
         cands, analyst_info = analyst.apply(cands, view.leaf_files(), analyst_identities)
+    if dump_candidates is not None:
+        from .output.candidates import write_candidates
+        top = tree.nodes[0] if tree.nodes else None
+        write_candidates(dump_candidates, cands, input_path.name, top.sha256 if top is not None else None)
     comps, extra, images = _compose_images(view, facts, cands)
     annotate_symbol_floors(comps, view, facts)
     root = _root_component(input_path, tree, comps, exclude)
