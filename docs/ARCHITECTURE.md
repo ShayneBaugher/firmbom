@@ -22,14 +22,16 @@ image ─► Extractor ─► Detection engine ─► Labeler ─► Vulnerabili
 | Detect | `analyze/` | the tree, through `ScanView` and `FactCache` | sightings (`Candidate`), each with `Evidence` |
 | Look up | `knowledge/` (today `known_files.py`, `packs.py`, `analyze/*_index.py`, `analyze/sdk_map.py`) | the tree and the sightings so far | more sightings, from packs, file lists and indexes |
 | Label | `compose/` | sightings | components (`Component`), file owners, dependencies |
-| Audit | `audit/` (today `credentials.py`, `secrets.py`, `config_audit.py`, `weakness/`) | tree and components | overviews in `scan.json` |
+| Audit | `audit/` (`credentials`, `secrets`, `config_audit`, `compliance`; still apart: `weakness/`) | tree and components | overviews in `scan.json` |
 | Match vulnerabilities | `vulns/`, `applic/` | an SBOM (firmbom's or any CycloneDX/SPDX) and a vulnerability database | findings, VEX |
 | Write | `output/` | the scan result | CycloneDX, SPDX, JSON, HTML, OpenVEX, CSAF |
 | Run | `pipeline/` (today `scan.py`) | a `ScanConfig` | a `ScanResult` |
 | Command line | `cli/` (today `cli.py`) | arguments | a pipeline or tool call, an exit status |
 
-`sbomtools/` (today `compare.py`, `diff.py`, `quality.py`, `compliance.py`, `sbom_ops.py`, `supplier_check.py`,
-`bundle.py`, `regulatory/` ...) works on finished SBOMs and needs no image.
+`sbomtools/` (`compare`, `diff`, `quality`, `sbom_ops`, `sbom_profiles`, `supplier_check`, `bundle`, `sbomio`,
+`schemas`, `identification`, `analyst`; still apart: `regulatory/`) works on finished SBOMs and needs no image.
+The old module paths (`firmbom.diff` ...) are alias stubs: the same module object, kept until the stub removal
+of plan step 8.3.
 
 ## Layers
 
