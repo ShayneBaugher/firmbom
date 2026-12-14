@@ -135,6 +135,12 @@ their files; sightings within a group agree on a release; the remaining sighting
 become embedded components; merges and yields; unattributed executables are grouped and classified; notices,
 changelogs and shipped SBOMs corroborate; consistency checks. Product knowledge it uses comes from data tables.
 
+| Module | Holds |
+|---|---|
+| `compose/compose.py` | the `Composer` passes and `build_components` |
+| `compose/comp.py` | `_Comp`, the component being assembled, and how its evidence pools into a release |
+| `compose/purl_cpe.py` | package URLs, CPE names and the product maps they are read from |
+
 ### Vulnerability engine
 
 Feeds build one SQLite database (`firmbom-vulndb/1`). Matching works per ecosystem: distribution trackers by
@@ -148,12 +154,12 @@ and validates against its schema.
 
 ## Today's exceptions
 
-`tests/architecture_allowlist.json` lists each import that breaks the layering today. The largest are:
+`tests/architecture_allowlist.json` lists each import that breaks the layering today:
 
-- `vulns/match.py` and `vulns/vex.py` importing `applic` and `vex_io` (to become parameters);
-- `output/report.py` importing `scan.py` and `identification` (serialisation moves into `output`);
-- `packs.py` and `kbdist.py` importing detectors and the signing code in `bundle.py` (knowledge package);
-- `compose/compose.py` importing `vulns.product_map` (a knowledge table).
+- `vulns/match.py` importing `applic` (applicability is to be passed in as a parameter);
+- `packs.py` importing the signature database and detector helpers from `analyze` (knowledge package);
+- `compose/purl_cpe.py` importing `vulns.product_map` (a knowledge table);
+- `diff.py` importing four private helpers of `vulns/match.py` (they become a public subject API).
 
 `compose/compose.py` also reads files and the signature database through `analyze` while labeling. That is a
 downward import and allowed, but it means the labeler is not yet "sightings in, components out"; the plan
