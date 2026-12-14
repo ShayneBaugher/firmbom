@@ -1,6 +1,6 @@
 # YARA rules
 
-firmbom runs YARA rules over every file it analyses, beside its own signatures (`src/firmbom/data/signatures.json`).
+firmbom runs YARA rules over every file it analyses, beside its own signatures (`src/firmbom/data/signatures/`).
 A rule that matches names a component, with the release its matched strings state. Everything after detection
 (composition, CPEs and PURLs, vulnerability matching, SBOM output) treats a YARA hit exactly like a signature hit.
 

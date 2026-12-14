@@ -3,7 +3,7 @@
 A rule file is ordinary YARA. A rule identifies a component when it matches a file; its ``meta`` says which:
 
 * ``name`` (required): the component name. ``id``: the signature id (default ``yara:<rule identifier>``).
-* ``extends``: the id of a signature of ``signatures.json``: the rule's matches are that signature's hits, so a
+* ``extends``: the id of a signature of ``data/signatures/``: the rule's matches are that signature's hits, so a
   rule can widen an existing signature (its CPE, members and compose rules apply unchanged) without restating it.
 * ``license`` (default ``NOASSERTION``), ``origin`` (``open-source``, ``proprietary`` or ``unknown``; default
   ``unknown``), ``cpe``, ``purl_type``, ``supplier``, ``type`` (default ``library``), ``title``.
@@ -160,7 +160,7 @@ def check_pack_file(path: Path) -> None:
         raise ValueError(str(exc)) from exc
 
 def base_ids(db) -> set[str]:
-    """The ids of a database's own signatures (signatures.json), without those its rule files defined: a rule file
+    """The ids of a database's own signatures (data/signatures/), without those its rule files defined: a rule file
     is checked against these, so a newer copy of a rule set (a store pack) may reuse the bundled set's ids."""
     made = {ri.sig for ri in db.yara.info.values() if ri.entry} if db.yara is not None else set()
     return set(db.signatures) - made

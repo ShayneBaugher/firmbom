@@ -54,7 +54,7 @@ no longer used, or when this page is out of date.
 | `firmbom:release_label` | release label an update bundle states |
 | `firmbom:rpm_sourcerpm` | an RPM header's SOURCERPM file name |
 | `firmbom:secure_boot` | the secure-boot scheme the image uses ("mcuboot", "VBF signature", ...) |
-| `firmbom:signature` | id of the signature entry (data/signatures.json) that produced the sighting |
+| `firmbom:signature` | id of the signature entry (data/signatures/) that produced the sighting |
 | `firmbom:source_package` | the distribution source package or recipe a binary package was built from |
 | `firmbom:source_version` | the source package's version when the database records it apart (RPM: with the release); the purl's upstream qualifier and tracker lookups use it |
 | `firmbom:supplier_email` | supplier contact e-mail, written to CycloneDX supplier.contact |

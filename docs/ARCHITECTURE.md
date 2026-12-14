@@ -127,7 +127,7 @@ recorded and the scan goes on, but a detector must not rely on that.
 
 ### Knowledge
 
-Rules: signature entries (`data/signatures.json`) and YARA rules (`data/rules/`), see
+Rules: signature entries (`data/signatures/`, one file per first letter of the id) and YARA rules (`data/rules/`), see
 [RULE_AUTHORING.md](RULE_AUTHORING.md). Tables: one loader per data file. Packs: see
 [KNOWLEDGE_PACKS.md](KNOWLEDGE_PACKS.md).
 

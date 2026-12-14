@@ -13,9 +13,9 @@ import rules_check  # noqa: E402
 
 def test_signature_rules_are_clean():
     pytest.importorskip("jsonschema")
-    import json
-    entries = json.loads(rules_check.RULES.read_text(encoding="utf-8"))
-    assert rules_check.check(entries) == []
+    by_shard = rules_check.shards()
+    assert rules_check.placement(by_shard) == []
+    assert rules_check.check([e for es in by_shard.values() for e in es]) == []
 
 
 def test_rules_check_finds_the_problems_it_names():

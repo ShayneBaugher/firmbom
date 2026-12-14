@@ -47,7 +47,7 @@ The detection engine (`src/firmbom/analyze`) and the labeler (`src/firmbom/compo
      MPC55xx/56xx RCHW;
    - VxWorks images: WIND kernel version, network stack (IPnet as a component), network services and the WDB
      debug agent (findings for WDB and clear-text login services);
-   - a signature data pack (`data/signatures.json`) for open-source and commercial libraries,
+   - a signature data pack (`data/signatures/`) for open-source and commercial libraries,
      daemons, userland tools, runtimes, RTOSes, vendor SDKs, AUTOSAR and automotive middleware, toolchains and
      boot firmware. An entry can identify its component by
      - version strings (`patterns`), or a version split over adjacent strings (`near_patterns`, e.g. GNU tools,

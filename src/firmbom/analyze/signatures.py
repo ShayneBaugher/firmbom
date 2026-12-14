@@ -1,4 +1,4 @@
-"""Signature database: loads ``data/signatures.json`` and scans extracted strings.
+"""Signature database: loads the ``data/signatures/`` shards and scans extracted strings.
 
 Each entry has regex ``patterns`` that are searched in single strings. A pattern
 may contain a named group ``version``. ``anchors`` are plain substrings: a string
@@ -17,14 +17,15 @@ from bisect import bisect_right
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Iterable
+from typing import Any, Iterable
 
 from ..core.names import norm
 from ..model import ORIGIN_OSS
 
 log = logging.getLogger("firmbom.signatures")
 
-DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "signatures.json"
+# one JSON list per category (data/signatures/<category>.json), read in file-name order
+DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "signatures"
 ORIGINS = ("open-source", "proprietary", "unknown")
 MAX_TEXT = 200
 NEAR = 2
@@ -1131,18 +1132,28 @@ def _trie_regex(words: Iterable[str]) -> str:
     return render(root)
 
 
+def read_entries(path: str | Path | None = None) -> list[dict[str, Any]]:
+    """The signature entries: the shards of a directory (default: the packaged ``data/signatures/``) concatenated
+    in file-name order, or one JSON list file."""
+    src = Path(path) if path else DATA_DIR
+    files = sorted(src.glob("*.json")) if src.is_dir() else [src]
+    out: list[dict[str, Any]] = []
+    for f in files:
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise RuntimeError(f"cannot load signature data {f}: {exc}") from exc
+        if not isinstance(data, list):
+            raise RuntimeError(f"signature data {f} must be a JSON list")
+        out.extend(data)
+    return out
+
+
 @lru_cache(maxsize=None)
 def load_database(path: str | None = None, rules: str | None = None) -> Database:
-    """Load and compile a signature file (default: the packaged data pack), with the bundled YARA rules and the
-    rule files ``rules`` names (``os.pathsep``-separated; None: the ``FIRMBOM_YARA_RULES`` environment)."""
-    src = Path(path) if path else DATA_FILE
-    try:
-        data = json.loads(src.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise RuntimeError(f"cannot load signature data {src}: {exc}") from exc
-    if not isinstance(data, list):
-        raise RuntimeError(f"signature data {src} must be a JSON list")
-    db = Database(data)
+    """Load and compile signature data (default: the packaged shards; see ``read_entries``), with the bundled YARA
+    rules and the rule files ``rules`` names (``os.pathsep``-separated; None: the ``FIRMBOM_YARA_RULES`` environment)."""
+    db = Database(read_entries(path))
     from . import yara_rules as yr
     extra = os.environ.get(yr.ENV, "") if rules is None else rules
     db.attach_yara([yr.BUNDLED, *[x for x in extra.split(os.pathsep) if x.strip()]])

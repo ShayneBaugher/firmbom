@@ -312,14 +312,14 @@ def _knowledge_licences() -> dict[str, tuple[str, str]]:
     the signature pack's open-source entries and the fingerprint pack's projects (the signature entry wins)."""
     import lzma
 
-    from ..analyze.signatures import DATA_FILE as SIG_FILE
+    from ..analyze.signatures import read_entries
 
     PACK_FILE = Path(__file__).resolve().parents[1] / "data" / "fingerprints.json.xz"
     out: dict[str, tuple[str, str]] = {}
     for p in json.loads(lzma.decompress(PACK_FILE.read_bytes()).decode("utf-8")).get("projects", []):
         if p.get("license") and p.get("name"):
             out.setdefault(str(p["name"]).lower(), (p["license"], p["name"]))
-    for s in json.loads(SIG_FILE.read_text(encoding="utf-8")):
+    for s in read_entries():
         if s.get("origin") != "open-source" or not s.get("license"):
             continue
         for key in {str(s.get("name") or "").lower(), str(s.get("id") or "").lower()} - {""}:
