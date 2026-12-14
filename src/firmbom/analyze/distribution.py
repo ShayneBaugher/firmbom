@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
-from .detectors._util import SMALL_LIMIT, detection_roots, parse_kv, read_text
+from ..core.ecosystems import ECOSYSTEM_FILES, ECOSYSTEM_OF_ID, is_package_db_candidate
+from .detectors._util import SMALL_LIMIT, detection_roots, is_file, parse_kv, read_text
 
 
 def image_distribution(view) -> dict[str, Any]:
@@ -29,3 +30,23 @@ def image_distribution(view) -> dict[str, Any]:
     if not version:
         return {"namespace": ident, "release": None, "reason": "os-release has no VERSION_ID"}
     return {"namespace": ident, "release": version}
+
+
+def image_ecosystems(view, others) -> set[str]:
+    """The package ecosystems (purl types) the image itself shows: those of the package databases found in it
+    (``others``: the scan's candidates) and those its os-release (ID, ID_LIKE) or release files name. Empty when
+    the image shows none."""
+    out = {c.purl_type for c in others if c.purl_type and is_package_db_candidate(c)}
+    for root in detection_roots(view):
+        for path in ("/etc/os-release", "/usr/lib/os-release"):
+            text = read_text(root, path, SMALL_LIMIT)
+            if text is None:
+                continue
+            kv = parse_kv(text)
+            for ident in [(kv.get("ID") or ""), *(kv.get("ID_LIKE") or "").split()]:
+                eco = ECOSYSTEM_OF_ID.get(ident.strip().lower())
+                if eco:
+                    out.add(eco)
+            break
+        out.update(eco for path, eco in ECOSYSTEM_FILES if is_file(root, path))
+    return out

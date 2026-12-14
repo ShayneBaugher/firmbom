@@ -303,7 +303,8 @@ def _record_pack_rows(cands, view, build_id_of: dict[str, str], hits: dict[str, 
 def _reconcile_known(claims, others, view, pack_info: dict[str, Any]) -> list:
     """The known-file claims that remain beside the image's own package databases and detectors (the four rules of
     ``known_files.reconcile_claims``); what was dropped or folded is counted in ``pack_info["claims"]``."""
-    from .known_files import NATIVE_FORMATS, image_ecosystems, reconcile_claims
+    from .analyze.distribution import image_ecosystems
+    from .known_files import NATIVE_FORMATS, reconcile_claims
     if not claims:
         return claims
     others = [c for c in others if not c.properties.get("firmbom:identity_basis") == "known-file hash"]

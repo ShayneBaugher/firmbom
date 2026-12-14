@@ -27,6 +27,7 @@ from functools import cmp_to_key
 from pathlib import Path
 from typing import Any, Callable, Iterable
 
+from .core.ecosystems import DISTRO_TYPES, is_package_db_candidate
 from .model import ORIGIN_OSS, Candidate, Evidence
 
 FORMAT = "firmbom-known-files/1"
@@ -1096,43 +1097,8 @@ NATIVE_FORMATS = CODE_FORMATS - {"script"}   # programs and libraries (not inter
 # evidence of the package that happens to be in the database
 WEB_ASSET_SUFFIXES = (".js", ".mjs", ".css", ".map", ".html", ".htm", ".json", ".svg")
 MIN_ASSET_FILES = 3       # a claim made only of web assets (no program, library or symlink) needs at least this many
-# the package ecosystem (purl type) a distribution's os-release ID (or ID_LIKE) belongs to
-ECOSYSTEM_OF_ID = {
-    **dict.fromkeys(("debian", "ubuntu", "raspbian", "kali", "linuxmint", "devuan", "pop", "neon", "deepin"), "deb"),
-    **dict.fromkeys(("alpine", "postmarketos", "wolfi", "chimera"), "apk"),
-    **dict.fromkeys(("fedora", "rhel", "centos", "rocky", "almalinux", "ol", "amzn", "opensuse", "opensuse-leap",
-                     "opensuse-tumbleweed", "sles", "suse", "mageia", "photon", "azurelinux", "mariner"), "rpm"),
-    **dict.fromkeys(("arch", "archarm", "manjaro", "endeavouros", "cachyos"), "alpm"),
-    "openwrt": "opkg", "gentoo": "ebuild",
-}
-DISTRO_TYPES = frozenset(ECOSYSTEM_OF_ID.values())  # the purl types rule 1 compares (not npm, pypi, generic, ...)
-# files whose presence states the ecosystem when there is no os-release
-ECOSYSTEM_FILES = (("/etc/debian_version", "deb"), ("/etc/alpine-release", "apk"), ("/etc/openwrt_release", "opkg"),
-                   ("/etc/arch-release", "alpm"), ("/etc/redhat-release", "rpm"), ("/etc/gentoo-release", "ebuild"))
-
-
-def image_ecosystems(view, others: Iterable[Candidate]) -> set[str]:
-    """The package ecosystems (purl types) the image itself shows: those of the package databases found in it and
-    those its os-release (ID, ID_LIKE) or release files name. Empty when the image shows none."""
-    from .analyze.detectors._util import SMALL_LIMIT, detection_roots, is_file, parse_kv, read_text
-    out = {c.purl_type for c in others if c.purl_type and _from_package_db(c)}
-    for root in detection_roots(view):
-        for path in ("/etc/os-release", "/usr/lib/os-release"):
-            text = read_text(root, path, SMALL_LIMIT)
-            if text is None:
-                continue
-            kv = parse_kv(text)
-            for ident in [(kv.get("ID") or ""), *(kv.get("ID_LIKE") or "").split()]:
-                eco = ECOSYSTEM_OF_ID.get(ident.strip().lower())
-                if eco:
-                    out.add(eco)
-            break
-        out.update(eco for path, eco in ECOSYSTEM_FILES if is_file(root, path))
-    return out
-
-
 def _from_package_db(c: Candidate) -> bool:
-    return any(e.method.startswith("package-db") for e in c.evidence)
+    return is_package_db_candidate(c)
 
 
 def _norm_name(name: str) -> str:
