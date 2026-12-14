@@ -6,6 +6,10 @@
 ``sites.json``: ``[{"vendor": "acme", "index": "https://downloads.acme.example/firmware/",
 "pattern": "(?P<model>[A-Z0-9-]+)_v(?P<version>[0-9.]+)\\\\.(bin|img|zip|trx)", "chipset": "bcm4908"}]``.
 
+``index`` may be a list of pages. ``"kind": "text"`` reads a JSON or XML feed (the one a vendor's own update
+client or download-centre script fetches) for every URL in it instead of HTML links; ``"urls": [...]`` lists
+images directly (documented per-model or per-version paths), each still checked against ``pattern``.
+
 ``list`` reads each index page and adds every matching link to the manifest (vendor, model, version, URL, the
 date first seen); ``fetch`` downloads what is not yet downloaded and records size and SHA-256 (a file whose hash
 changes under the same URL is recorded as a new entry, never overwritten). The manifest is the corpus record:
@@ -56,10 +60,21 @@ def allowed(url: str) -> bool:
     return rp.can_fetch(AGENT, url)
 
 
-def links(page: str, base: str, pattern: str) -> list[dict]:
+_TEXT_URL = re.compile(r"""(?:https?:)?//[^\s"'<>\\]+|(?<=["'>])/[^\s"'<>\\]+""")
+
+
+def _hrefs(page: str, kind: str) -> list[str]:
+    """Link targets of an index page: ``html`` reads href attributes; ``text`` reads every URL or absolute path in
+    the body, for the JSON and XML feeds vendors' own update clients read (``\\/`` escapes undone)."""
+    if kind == "text":
+        return _TEXT_URL.findall(page.replace("\\/", "/"))
+    return re.findall(r'href=["\']([^"\']+)["\']', page, re.I)
+
+
+def links(page: str, base: str, pattern: str, kind: str = "html") -> list[dict]:
     rx = re.compile(pattern)
     out = {}
-    for href in re.findall(r'href=["\']([^"\']+)["\']', page, re.I):
+    for href in _hrefs(page, kind):
         href = html.unescape(href)
         fname = urllib.parse.unquote(href.rsplit("/", 1)[-1].split("?", 1)[0])
         m = rx.fullmatch(fname)
@@ -74,23 +89,27 @@ def cmd_list(sites: list[dict], manifest: dict, delay: float) -> int:
     today = time.strftime("%Y-%m-%d")
     added = 0
     for s in sites:
-        idx = s["index"]
-        if not allowed(idx):
-            print(f"  {s['vendor']}: {idx} disallowed by robots.txt", flush=True)
-            continue
-        try:
-            page = _get(idx).decode("utf-8", "replace")
-        except (urllib.error.URLError, TimeoutError) as e:
-            print(f"  {s['vendor']}: {e}", flush=True)
-            continue
-        for ln in links(page, idx, s["pattern"]):
+        found: list[dict] = []
+        if s.get("urls"):  # a fixed list (model x documented path); each must still match the pattern
+            found = links("".join(f'<a href="{u}">' for u in s["urls"]), s["urls"][0], s["pattern"])
+        for idx in ([s["index"]] if isinstance(s.get("index"), str) else s.get("index") or []):
+            if not allowed(idx):
+                print(f"  {s['vendor']}: {idx} disallowed by robots.txt", flush=True)
+                continue
+            try:
+                page = _get(idx).decode("utf-8", "replace")
+            except (urllib.error.URLError, TimeoutError) as e:
+                print(f"  {s['vendor']}: {e}", flush=True)
+                continue
+            found += links(page, idx, s["pattern"], s.get("kind", "html"))
+            time.sleep(delay)
+        for ln in found:
             if ln["url"] in known:
                 continue
             manifest["images"].append({"vendor": s["vendor"], "chipset": s.get("chipset", ""), "first_seen": today,
                                        "sha256": None, "size": None, **ln})
             known.add(ln["url"])
             added += 1
-        time.sleep(delay)
     return added
 
 

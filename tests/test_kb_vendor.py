@@ -22,6 +22,28 @@ def test_crawler_lists_matching_links_with_their_fields():
         ("RT-AX88U", "3.0.0.4", "https://dl.example.org/fw/RT-AX88U_v3.0.0.4.bin")]
 
 
+def test_crawler_reads_feeds_index_lists_and_url_lists(monkeypatch):
+    feed = ('{"fw":[{"url":"https:\\/\\/fw.example.com\\/ER-X\\/ER-X_v2.0.9.tar"},'
+            '{"path":"/files/UAP-AC_v6.5.62.bin"},{"notes":"https://fw.example.com/notes.html"}]}')
+    pages = {"https://api.example.com/feed.json": feed.encode(),
+             "https://dl.example.org/a/": b'<a href="M1_v1.0.bin">', "https://dl.example.org/b/": b'<a href="M2_v2.0.bin">'}
+    monkeypatch.setattr(crawl, "_get", lambda url, timeout=0: pages[url])
+    monkeypatch.setattr(crawl, "allowed", lambda url: True)
+    pat = r"(?P<model>[A-Z0-9-]+)_v(?P<version>[0-9.]+)\.(?:bin|tar)"
+    sites = [{"vendor": "ubnt", "index": "https://api.example.com/feed.json", "kind": "text", "pattern": pat},
+             {"vendor": "acme", "index": ["https://dl.example.org/a/", "https://dl.example.org/b/"], "pattern": pat},
+             {"vendor": "mt", "urls": ["https://dl.example.net/7.1/X1_v7.1.bin", "https://dl.example.net/readme.txt"],
+              "pattern": pat}]
+    manifest = {"images": []}
+    assert crawl.cmd_list(sites, manifest, delay=0) == 5
+    got = {(e["vendor"], e["model"], e["url"]) for e in manifest["images"]}
+    assert got == {("ubnt", "ER-X", "https://fw.example.com/ER-X/ER-X_v2.0.9.tar"),
+                   ("ubnt", "UAP-AC", "https://api.example.com/files/UAP-AC_v6.5.62.bin"),
+                   ("acme", "M1", "https://dl.example.org/a/M1_v1.0.bin"),
+                   ("acme", "M2", "https://dl.example.org/b/M2_v2.0.bin"),
+                   ("mt", "X1", "https://dl.example.net/7.1/X1_v7.1.bin")}
+
+
 def test_crawler_fetch_records_hash_and_honours_robots(tmp_path, monkeypatch):
     blobs = {"https://dl.example.org/fw/a.bin": b"firmware one", "https://dl.example.org/private/b.bin": b"two"}
     monkeypatch.setattr(crawl, "_get", lambda url, timeout=0: blobs[url])
