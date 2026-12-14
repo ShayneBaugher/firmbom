@@ -19,7 +19,7 @@ from typing import Iterable
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence, Node
 from ..yara_rules import MatchTimeout
-from ..signatures import RELEASE_FORMAT, Hit, Signature, _reference, get_database, lone_release_bytes, shaped_release
+from ..signatures import RELEASE_FORMAT, YARA_DETAIL, YARA_TEXT, Hit, Signature, _reference, get_database, lone_release_bytes, shaped_release
 
 MAX_EVIDENCE = 5
 MAX_QUOTE = 200
@@ -194,7 +194,14 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                     strings.append(item)
     hits = db.scan(strings)
     if db.yara is not None:
-        hits = hits + _yara_hits(facts, db, node, regions)
+        # a release a rule read out of one of its matches never stands against one the signatures read from a real
+        # version string of the file (an unnoticed quote of another release: "OpenVPN 2.1 requires ...")
+        stated: dict[str, set[str]] = {}
+        for h in hits:
+            if h.version:
+                stated.setdefault(h.sig, set()).add(h.version)
+        hits = hits + [h for h in _yara_hits(facts, db, node, regions)
+                       if not (h.version and h.sig in stated and h.version not in stated[h.sig])]
     if hits and regions is None and node.fmt == "elf" and (node.size or 0) <= MAX_RELEASE_READ:
         # a compiled libmagic database inside a program (PHP's fileinfo): its file-type descriptions ("GRUB
         # version 0.94", "gzip 0.5") describe other files, as in a standalone magic.mgc
@@ -484,6 +491,8 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
             kind = versions[version][0].text.split(":", 1)[0]
             if kind == "file name":
                 conf, detail = (0.6 if version else 0.5), "the vendor's naming scheme for the file (opaque content)"
+            elif kind == "yara":
+                conf, detail = (0.8, "version string (YARA rule)") if version else (0.5, YARA_DETAIL)
             elif version and kind == "exports":
                 conf, detail = 0.8, "version in the names of the component's exported symbols"
             elif version:
@@ -509,7 +518,7 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
                     method=f"signature:{sid}",
                     detail=detail,
                     location=f"{rep}#0x{h.offset:x}",
-                    quote=h.text[:MAX_QUOTE],
+                    quote=h.text.removeprefix(YARA_TEXT)[:MAX_QUOTE],
                     confidence=conf,
                 )
                 for h in versions[version][:MAX_EVIDENCE]

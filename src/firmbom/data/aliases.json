@@ -57,6 +57,7 @@
   "jansson": ["libjansson"],
   "lighttpd": ["lighttpd-mod"],
   "ppp": ["ppp-mod-pppoe", "pppd"],
+  "pptp-linux": ["pptp"],
   "iproute2": ["ip-tiny", "ip-full", "tc"],
   "libnl": ["libnl-tiny", "libnl-3", "libnl-genl"],
   "freetype": ["libfreetype", "libfreetype6"],

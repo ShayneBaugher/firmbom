@@ -9,6 +9,10 @@ A rule file is ordinary YARA. A rule identifies a component when it matches a fi
   ``unknown``), ``cpe``, ``purl_type``, ``supplier``, ``type`` (default ``library``), ``title``.
 * ``version``: a Python regex searched in the printable string around each matched YARA string (its ``version``
   group, else group 1, is the release). Without it the rule names the component without a version.
+  ``version_strings``: a prefix of string identifiers (``"v"``: ``$v``, ``$v0``, ``$v_banner``) that are the
+  version carriers: the version regex is then searched only around matches of those strings. A rule's other
+  strings merely identify the component (they may quote another release: "requires OpenVPN 1.5 or higher") and
+  never state its release. Without ``version_strings`` every matched string of the rule is searched.
 * ``requires_version`` (true/false): the rule reports nothing when no matched string states a release.
 
 The rule's own condition decides whether the file holds the component, so every YARA feature (several strings,
@@ -55,6 +59,7 @@ class RuleInfo:
     version: tuple[re.Pattern, ...] | None  # meta version, version_1, ...: tried in order
     requires_version: bool
     source: str                # the rule file (name only: no machine path in any output)
+    carriers: str | None = None  # meta version_strings: identifier prefix of the strings that carry the version
 
 
 import contextvars
@@ -122,13 +127,19 @@ class RuleSet:
                 for inst in s.instances[:MAX_INSTANCES]:  # bounded work per string: the first ones decide
                     text = _around(data, inst.offset, inst.matched_length)
                     version = None
-                    for vp in ri.version or ():
-                        vm = vp.search(text)
-                        if vm:
+                    carrier = ri.carriers is None or s.identifier.lstrip("$").startswith(ri.carriers)
+                    for vp in (ri.version or ()) if carrier else ():
+                        for vm in vp.finditer(text):
                             gd = vm.groupdict()
-                            version = gd.get("version") if "version" in gd else (vm.group(1) if vm.groups() else None)
+                            grp = "version" if "version" in gd else (1 if vm.groups() else 0)
+                            version = vm.group(grp) if grp else None
+                            if version and cites_other_release(text, vm.start(grp), vm.end(grp)):
+                                version = None  # "requires OpenVPN 1.5 or higher": another release, not this one
+                                continue
                             if version:
                                 break
+                        if version:
+                            break
                     per_rule.append((inst.offset, version, text))
             per_rule.sort(key=lambda t: (t[0], t[1] or "", t[2]))
             if ri.requires_version and not any(v for _, v, _ in per_rule):
@@ -143,6 +154,24 @@ class RuleSet:
                 found.append((ri.sig, None, 0, f"yara rule {m.rule}"))
         found.sort(key=lambda t: (t[2], t[0], t[1] or ""))
         return found
+
+
+# Words that make a release number a statement about some other release of the component (a message of a program
+# that quotes the release it needs at its peer, a compatibility note, a changelog line), never its own.
+_CITES_BEFORE = re.compile(
+    r"(?:requires?|required|needs?|needed|since|before|prior\s+to|older\s+than|newer\s+than|later\s+than|"
+    r"compatible\s+with|compatibility\s+with|incompatible\s+with|upgrade\s+to|downgrade\s+to|introduced\s+in|"
+    r"added\s+in|deprecated\s+(?:in|since)|removed\s+in|changed\s+in|supported\s+(?:by|in|since)|at\s+least|"
+    r"minimum|>=|<=)\W*(?:[\w+.-]+\W+){0,2}$", re.I)
+_CITES_AFTER = re.compile(r"\W{0,2}(?:or|and)\s+(?:higher|later|newer|above|greater|up|older|lower|earlier|below)\b"
+                          r"|\+(?![\w.])|\s*\(or\s+(?:higher|later|newer)"
+                          r"|\s+(?:requires?|required|introduced|deprecated|obsolete|supports?|no\s+longer|is\s+(?:deprecated|obsolete|required|not))\b", re.I)
+
+
+def cites_other_release(text: str, start: int, end: int) -> bool:
+    """The release number at ``text[start:end]`` is one the text only cites ("requires OpenVPN 1.5 or higher",
+    "since 2.1", "compatible with 3.0"): the words just before or after it say so."""
+    return bool(_CITES_BEFORE.search(text[max(0, start - 40):start]) or _CITES_AFTER.match(text, end))
 
 
 def _around(data: bytes, offset: int, length: int) -> str:
@@ -322,11 +351,12 @@ def _register(rs: "RuleSet", known: set[str], key: str, r: Any, fname: str) -> N
             raise RuleError(f"{where}: {k} regex: {exc}") from exc
     vpat = tuple(pats) or None
     needs = _meta_bool(meta.get("requires_version"))
+    carriers = str(meta["version_strings"]).lstrip("$") if meta.get("version_strings") else None
     ext = meta.get("extends")
     if ext:
         if str(ext) not in known:
             raise RuleError(f"{where}: extends unknown signature {ext!r}")
-        rs.info[key] = RuleInfo(r.identifier, str(ext), None, vpat, needs, fname)
+        rs.info[key] = RuleInfo(r.identifier, str(ext), None, vpat, needs, fname, carriers)
         return
     if not meta.get("name"):
         return  # a helper rule (used by other rules' conditions): names no component
@@ -341,4 +371,4 @@ def _register(rs: "RuleSet", known: set[str], key: str, r: Any, fname: str) -> N
     for k in ("cpe", "purl_type", "supplier", "type", "title", "category"):
         if meta.get(k):
             entry[k] = str(meta[k])
-    rs.info[key] = RuleInfo(r.identifier, sid, entry, vpat, needs, fname)
+    rs.info[key] = RuleInfo(r.identifier, sid, entry, vpat, needs, fname, carriers)

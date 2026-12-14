@@ -15,6 +15,8 @@ SHARED: dict[str, str] = {
     # --- identity: what a sighting is and how it was known -------------------------------------------------------
     "firmbom:identity_basis": "how the identity was established (\"own-banner\", a package index, a pack); read by "
                               "labeling, knowledge, the pipeline and SBOM tools",
+    "firmbom:kb_pack": "comma-separated knowledge packs whose rows named the component's files (written by the "
+                       "pipeline; known-file reconciliation carries them to the component a claim is folded into)",
     "firmbom:signature": "id of the signature entry (data/signatures/) that produced the sighting",
     "firmbom:file_hints": "comma-separated file-name hints of the signature, for deciding which file a sighting is; "
                           "labeling drops it before output",
