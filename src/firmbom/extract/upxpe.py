@@ -1,4 +1,4 @@
-﻿"""UPX-packed PE32 / PE32+ executables, rebuilt (after UPX 3.x ``PeFile::unpack0``).
+"""UPX-packed PE32 / PE32+ executables, rebuilt (after UPX 3.x ``PeFile::unpack0``).
 
 Layout of a packed file: sections UPX0 (empty, the unpack target), UPX1 (stub + the PackHeader, found in the 1 KiB
 after ``UPX1.rawdata - 64``, then the compressed image) and UPX2 (a compact import table and the stub's data), and

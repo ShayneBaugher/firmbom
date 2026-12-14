@@ -1,4 +1,4 @@
-﻿"""UFS1 / UFS2 handler: images built in Python (tests/ufs_builder.py), both endians, direct / indirect /
+"""UFS1 / UFS2 handler: images built in Python (tests/ufs_builder.py), both endians, direct / indirect /
 double-indirect blocks, holes, fast and slow symlinks, the superblock locations, and hostile structures."""
 
 from __future__ import annotations

@@ -1,4 +1,4 @@
-﻿"""UPX decoding, pure Python and bounded: the ucl NRV2B/NRV2D/NRV2E decompressors, UPX's LZMA block framing, the
+"""UPX decoding, pure Python and bounded: the ucl NRV2B/NRV2D/NRV2E decompressors, UPX's LZMA block framing, the
 call/branch filters, the PackHeader, and the rebuild of a packed Linux ELF (``unpack_elf``).
 
 Everything here follows UPX 3.9x/4.x (``p_lx_elf.cpp``, ``p_unix.cpp``, ``filter/*.h``) and its stubs:
@@ -476,8 +476,8 @@ class ElfUnpacked:
 _ARCH = {3: "x86", 62: "x86_64", 40: "arm", 183: "aarch64", 8: "mips", 20: "ppc", 21: "ppc64", 4: "m68k"}
 
 
-def unpack_elf(data: bytes, ph: PackHeader, limit: int) -> ElfUnpacked:
-    """Rebuild the original ELF from a UPX-packed Linux executable (``data`` is the whole packed file)."""
+def _stub_header(data: bytes) -> tuple:
+    """(is64, byte-order prefix, ehsize, phsize, e_type, e_machine, e_entry, e_phnum) of the packed stub's ELF header."""
     if len(data) < 64 or data[:4] != b"\x7fELF":
         raise UpxError("not an ELF file")
     is64 = data[4] == 2
@@ -501,6 +501,128 @@ def unpack_elf(data: bytes, ph: PackHeader, limit: int) -> ElfUnpacked:
     for j in range(min(e_phnum, 64)):
         if struct.unpack_from(e + "I", data, ehsize + j * phsize)[0] == PT_DYNAMIC:
             raise UpxUnsupported("UPX-packed shared object (PT_DYNAMIC kept in the stub)")
+    return is64, e, ehsize, phsize, e_type, e_machine, e_entry, e_phnum
+
+
+class _Blocks:
+    """The packed block stream after p_info (b_info header + block, repeated), read in order, with the running
+    Adler-32 sums of the compressed and the uncompressed bytes."""
+
+    def __init__(self, data: bytes, e: str, szb: int, blocksize: int, ph: PackHeader, res: ElfUnpacked, start: int):
+        self.data, self.e, self.szb, self.blocksize, self.ph, self.res = data, e, szb, blocksize, ph, res
+        self.pos = start
+        self.c_adler = 1
+        self.u_adler = 1
+
+    def read(self, first_exec_hdr: bool) -> bytearray:
+        data, e, szb, ph, res = self.data, self.e, self.szb, self.ph, self.res
+        pos = self.pos
+        if pos + szb > len(data):
+            raise UpxError("block header runs past the file")
+        sz_unc, sz_cpr = struct.unpack_from(e + "II", data, pos)
+        method = ftid = cto = 0
+        if szb == 12:
+            method, ftid, cto = data[pos + 8], data[pos + 9], data[pos + 10]
+        if sz_unc == 0 or sz_cpr == 0:
+            raise UpxError("zero-sized block before the end of the data")
+        if sz_cpr > sz_unc or sz_unc > self.blocksize:
+            raise UpxError("block sizes are inconsistent")
+        if pos + szb + sz_cpr > len(data):
+            raise UpxError("block data runs past the file")
+        raw = data[pos + szb:pos + szb + sz_cpr]
+        self.pos = pos + szb + sz_cpr
+        self.c_adler = zlib.adler32(raw, self.c_adler)
+        if sz_cpr < sz_unc:
+            m = method if method in METHOD_NAMES else ph.method
+            if m not in METHOD_NAMES or szb == 8:
+                m = ph.method
+            buf = bytearray(decompress_block(m, raw, sz_unc))
+            res.method = m
+            if szb == 12:
+                if ftid:
+                    unfilter(ftid, buf, cto)
+                    res.filters.add(ftid)
+            elif not first_exec_hdr and ph.filter:  # ancient per-file filter; the ELF header block is never filtered
+                unfilter(ph.filter, buf, ph.filter_cto)
+                res.filters.add(ph.filter)
+        else:
+            buf = bytearray(raw)
+        self.u_adler = zlib.adler32(buf, self.u_adler)
+        res.blocks += 1
+        return buf
+
+    def extent(self, out: bytearray, offset: int, wanted: int, first_pf_x: bool) -> None:
+        """Blocks until ``wanted`` bytes are written to ``out`` at ``offset``."""
+        pos = offset
+        fx = first_pf_x
+        while wanted:
+            buf = self.read(fx)
+            fx = False
+            if len(buf) > wanted:
+                raise UpxError("block overruns its extent")
+            if pos + len(buf) > len(out):
+                raise UpxError("block writes past the original file size")
+            out[pos:pos + len(buf)] = buf
+            pos += len(buf)
+            wanted -= len(buf)
+
+    def plausible(self, pos: int, want: int) -> bool:
+        """A block header at ``pos`` that could start a gap of ``want`` bytes."""
+        if pos + self.szb > len(self.data):
+            return False
+        su, sc = struct.unpack_from(self.e + "II", self.data, pos)
+        return 0 < sc <= su <= min(self.blocksize, want) and pos + self.szb + sc <= len(self.data)
+
+
+def _original_phdrs(first: bytearray, data: bytes, e: str, is64: bool, ehsize: int, phsize: int) -> list[tuple]:
+    """(p_type, p_offset, p_filesz, p_flags) of the original ELF, from its header block."""
+    if len(first) < ehsize or first[:4] != b"\x7fELF":
+        raise UpxError("first block is not an ELF header")
+    if (first[4], first[5]) != (data[4], data[5]):
+        raise UpxError("unpacked ELF class does not match the stub")
+    u_phnum = struct.unpack_from(e + "H", first, 56 if is64 else 44)[0]
+    if ehsize + u_phnum * phsize > len(first) or u_phnum > 64:
+        raise UpxError("bad program header count in the original ELF")
+    phdrs = []
+    for j in range(u_phnum):
+        o = ehsize + j * phsize
+        if is64:
+            p_type, p_flags, p_offset, _va, _pa, p_filesz = struct.unpack_from(e + "IIQQQQ", first, o)
+        else:
+            p_type, p_offset, _va, _pa, p_filesz, _ms, p_flags = struct.unpack_from(e + "IIIIIII", first, o)
+        phdrs.append((p_type, p_offset, p_filesz, p_flags))
+    return phdrs
+
+
+def _load_gaps(phdrs: list[tuple], orig_size: int) -> list[tuple[int, int]]:
+    """(offset, size) of the bytes after each PT_LOAD up to the next PT_LOAD (or the end of the file)."""
+    gaps = []
+    for k, (t, off, filesz, _flags) in enumerate(phdrs):
+        if t != PT_LOAD:
+            continue
+        hi = off + filesz
+        lo = orig_size
+        if lo < hi:
+            raise UpxError("PT_LOAD beyond the original size")
+        for j, (t2, off2, _f, _fl) in enumerate(phdrs):
+            if j != k and t2 == PT_LOAD and ((off2 - hi) & 0xFFFFFFFF) < ((lo - hi) & 0xFFFFFFFF) and off2 >= hi:
+                lo = off2
+        if lo - hi:
+            gaps.append((hi, lo - hi))
+    return gaps
+
+
+def _first_load_va(data: bytes, e: str, is64: bool, ehsize: int, phsize: int, e_phnum: int) -> int:
+    for j in range(min(e_phnum, 64)):
+        o = ehsize + j * phsize
+        if struct.unpack_from(e + "I", data, o)[0] == PT_LOAD:
+            return struct.unpack_from(e + ("Q" if is64 else "I"), data, o + (16 if is64 else 8))[0]
+    return 0
+
+
+def unpack_elf(data: bytes, ph: PackHeader, limit: int) -> ElfUnpacked:
+    """Rebuild the original ELF from a UPX-packed Linux executable (``data`` is the whole packed file)."""
+    is64, e, ehsize, phsize, e_type, e_machine, e_entry, e_phnum = _stub_header(data)
     # overlay_offset: after the PackHeader; it points at p_info (the 12 bytes after l_info)
     ov_at = ph.offset + ph.size
     if ov_at + 4 > len(data):
@@ -521,85 +643,11 @@ def unpack_elf(data: bytes, ph: PackHeader, limit: int) -> ElfUnpacked:
     szb = 8 if old_binfo else 12
     res = ElfUnpacked()
     res.arch = _ARCH.get(e_machine, f"machine-{e_machine}")
-    cur = [overlay + 12]  # read position
-    c_adler = 1
-    u_adler = 1
-
-    def read_block(first_exec_hdr: bool):
-        nonlocal c_adler, u_adler
-        pos = cur[0]
-        if pos + szb > len(data):
-            raise UpxError("block header runs past the file")
-        sz_unc, sz_cpr = struct.unpack_from(e + "II", data, pos)
-        method = ftid = cto = 0
-        if szb == 12:
-            method, ftid, cto = data[pos + 8], data[pos + 9], data[pos + 10]
-        if sz_unc == 0 or sz_cpr == 0:
-            raise UpxError("zero-sized block before the end of the data")
-        if sz_cpr > sz_unc or sz_unc > blocksize:
-            raise UpxError("block sizes are inconsistent")
-        if pos + szb + sz_cpr > len(data):
-            raise UpxError("block data runs past the file")
-        raw = data[pos + szb:pos + szb + sz_cpr]
-        cur[0] = pos + szb + sz_cpr
-        c_adler = zlib.adler32(raw, c_adler)
-        if sz_cpr < sz_unc:
-            m = method if method in METHOD_NAMES else ph.method
-            if m not in METHOD_NAMES or szb == 8:
-                m = ph.method
-            buf = bytearray(decompress_block(m, raw, sz_unc))
-            res.method = m
-            if szb == 12:
-                if ftid:
-                    unfilter(ftid, buf, cto)
-                    res.filters.add(ftid)
-            elif not first_exec_hdr and ph.filter:  # ancient per-file filter; the ELF header block is never filtered
-                unfilter(ph.filter, buf, ph.filter_cto)
-                res.filters.add(ph.filter)
-        else:
-            buf = bytearray(raw)
-        u_adler = zlib.adler32(buf, u_adler)
-        res.blocks += 1
-        return buf
-
-    # the first block is the original ELF header + program headers
-    first = read_block(True)
-    cur[0] = overlay + 12
-    c_adler = u_adler = 1
-    res.blocks = 0
-    if len(first) < ehsize or first[:4] != b"\x7fELF":
-        raise UpxError("first block is not an ELF header")
-    if (first[4], first[5]) != (data[4], data[5]):
-        raise UpxError("unpacked ELF class does not match the stub")
-    u_phnum = struct.unpack_from(e + "H", first, 56 if is64 else 44)[0]
-    if ehsize + u_phnum * phsize > len(first) or u_phnum > 64:
-        raise UpxError("bad program header count in the original ELF")
-    phdrs = []
-    for j in range(u_phnum):
-        o = ehsize + j * phsize
-        if is64:
-            p_type, p_flags, p_offset, _va, _pa, p_filesz = struct.unpack_from(e + "IIQQQQ", first, o)
-        else:
-            p_type, p_offset, _va, _pa, p_filesz, _ms, p_flags = struct.unpack_from(e + "IIIIIII", first, o)
-        phdrs.append((p_type, p_offset, p_filesz, p_flags))
+    # the first block is the original ELF header + program headers; it is read again below as part of its extent
+    phdrs = _original_phdrs(_Blocks(data, e, szb, blocksize, ph, ElfUnpacked(), overlay + 12).read(True),
+                            data, e, is64, ehsize, phsize)
+    blocks = _Blocks(data, e, szb, blocksize, ph, res, overlay + 12)
     out = bytearray(orig_size)
-    written = [0]
-
-    def extent(offset: int, wanted: int, first_pf_x: bool) -> None:
-        pos = offset
-        fx = first_pf_x
-        while wanted:
-            buf = read_block(fx)
-            fx = False
-            if len(buf) > wanted:
-                raise UpxError("block overruns its extent")
-            if pos + len(buf) > orig_size:
-                raise UpxError("block writes past the original file size")
-            out[pos:pos + len(buf)] = buf
-            pos += len(buf)
-            wanted -= len(buf)
-            written[0] += len(buf)
-
     first_pf_x = True
     for t, off, filesz, flags in phdrs:
         if t != PT_LOAD:
@@ -607,59 +655,33 @@ def unpack_elf(data: bytes, ph: PackHeader, limit: int) -> ElfUnpacked:
         if off + filesz > orig_size:
             raise UpxError("PT_LOAD extends past the original file")
         if flags & PF_X:
-            extent(off, filesz, first_pf_x)
+            blocks.extent(out, off, filesz, first_pf_x)
             first_pf_x = False
         else:
-            extent(off, filesz, False)
-    # the decompression stub sits between the PT_LOAD blocks and the gap blocks unless it is at the end of the file
-    load_va = 0
-    for j in range(min(e_phnum, 64)):
-        o = ehsize + j * phsize
-        if struct.unpack_from(e + "I", data, o)[0] == PT_LOAD:
-            load_va = struct.unpack_from(e + ("Q" if is64 else "I"), data, o + (16 if is64 else 8))[0]
-            break
+            blocks.extent(out, off, filesz, False)
+    load_va = _first_load_va(data, e, is64, ehsize, phsize, e_phnum)
     lsize = struct.unpack_from(e + "H", data, overlay - 12 + 8)[0]
-    # gaps after each PT_LOAD up to the next PT_LOAD (or the end of the file)
-    gaps = []
-    for k, (t, off, filesz, flags) in enumerate(phdrs):
-        if t != PT_LOAD:
-            continue
-        hi = off + filesz
-        lo = orig_size
-        if lo < hi:
-            raise UpxError("PT_LOAD beyond the original size")
-        for j, (t2, off2, _f, _fl) in enumerate(phdrs):
-            if j != k and t2 == PT_LOAD and ((off2 - hi) & 0xFFFFFFFF) < ((lo - hi) & 0xFFFFFFFF) and off2 >= hi:
-                lo = off2
-        if lo - hi:
-            gaps.append((hi, lo - hi))
-
-    def plausible(pos: int, want: int) -> bool:
-        if pos + szb > len(data):
-            return False
-        su, sc = struct.unpack_from(e + "II", data, pos)
-        return 0 < sc <= su <= min(blocksize, want) and pos + szb + sc <= len(data)
-
+    gaps = _load_gaps(phdrs, orig_size)
     # The decompression stub sits between the PT_LOAD blocks and the gap blocks unless it is at the end of the file
     # (UPX's own test: the entry point's distance from the load address plus the stub against the file size; newer
     # UPX changed it for PIE files, so the block header that follows settles it).
     stub_first = (((e_entry - load_va) & 0xFFFFFFFF) + ((lsize + 3) & ~3) + ph.size + 4) < ((len(data) + 3) & ~3)
     if gaps:
-        skipped = ((cur[0] + 3) & ~3) + lsize
-        order = (skipped, cur[0]) if stub_first else (cur[0], skipped)
+        skipped = ((blocks.pos + 3) & ~3) + lsize
+        order = (skipped, blocks.pos) if stub_first else (blocks.pos, skipped)
         for cand in order:
-            if plausible(cand, gaps[0][1]):
-                cur[0] = cand
+            if blocks.plausible(cand, gaps[0][1]):
+                blocks.pos = cand
                 break
     elif stub_first:
-        cur[0] = ((cur[0] + 3) & ~3) + lsize
+        blocks.pos = ((blocks.pos + 3) & ~3) + lsize
     for hi, size in gaps:
-        extent(hi, size, False)
+        blocks.extent(out, hi, size, False)
     # end marker: zero-size b_info followed by the magic
-    pos = cur[0]
+    pos = blocks.pos
     if pos + szb <= len(data):
         sz_unc = struct.unpack_from(e + "I", data, pos)[0]
         res.end_marker = sz_unc == 0 and data[pos + 4:pos + 8] == UPX_MAGIC
-    res.checksum_ok = (c_adler == ph.c_adler and u_adler == ph.u_adler)
+    res.checksum_ok = (blocks.c_adler == ph.c_adler and blocks.u_adler == ph.u_adler)
     res.data = bytes(out)
     return res

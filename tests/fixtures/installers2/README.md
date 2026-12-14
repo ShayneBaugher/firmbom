@@ -1,4 +1,4 @@
-﻿# installers2 fixtures
+# installers2 fixtures
 
 - `izpack-5.2.7-info.bin`, `izpack-5.2.7-MANIFEST.MF`: `resources/info` (serialized `com.izforge.izpack.api.data.Info`) and
   the jar manifest of `izpack-dist-5.2.7-installer.jar`, the IzPack 5.2.7 installer.
