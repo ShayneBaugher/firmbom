@@ -10,7 +10,9 @@ firmbom compare reference.cdx.json out/sbom.cdx.json   # recall / version accura
 firmbom formats                              # container and filesystem formats it unpacks
 ```
 
-Install (Python 3.10+, pure Python, Windows/Linux/macOS):
+Install (Python 3.10+, Windows/Linux/macOS). firmbom itself is Python; a few dependencies are native extensions
+(Capstone, yara-python, pyahocorasick) that install from prebuilt wheels on the common platforms and need a C
+toolchain where no wheel exists:
 
 ```
 pip install -e .            # pip install -e .[dev] for the tests
@@ -184,7 +186,10 @@ build the database does not record: the package is named without a version and `
 lists what the database knows. A package known by hash owns exactly the files recorded for it; it never takes
 unlisted binaries of the same name, or their versions. When the bytes in the image exist unchanged in several
 releases and nothing else in the image decides, the component is named without a version and
-`firmbom:possible_versions` lists the candidates; no release is guessed. The database is plain JSON (`firmbom-known-files/1`).
+`firmbom:possible_versions` lists every candidate (the list is never shortened; the matcher abstains on long
+lists); no release is guessed. A component's evidence names the database key that matched each file
+(`firmbom:known_file_keys`: `sha256` for content, `build-id` for an ELF build ID, `link` for a symlink a package
+installs) and, apart from it, the file's measured hash. The database is plain JSON (`firmbom-known-files/1`).
 
 ### Packs
 
@@ -320,14 +325,27 @@ firmbom scan fw-1.1.bin -o out/ --vulndb vulndb.sqlite --vex reviewed-1.0.cdx.js
 
 `--vex` applies decisions from CycloneDX to explicit affected component references and supplied
 versions. Each decision applies to the matching reference, including when an advisory affects
-several packages. `--fail-on` and `--fail-on-kev` exit with status 3 when an affected finding meets
+several packages. A statement that would suppress a finding (`not_affected`, `false_positive`, `resolved`) must
+name the build it was made for: what each format must match is
+
+| Format | Must match | Hashes |
+|---|---|---|
+| CycloneDX VEX | the vulnerability, the `affects` reference, and a version (`affects[].versions`, else the reference's purl version) | compared when the statement's component names them |
+| OpenVEX | the vulnerability, the product's package URL and its version | compared when the product names them |
+| CSAF | the vulnerability, the product's purl and version | compared when the product names them |
+| Yocto `cve-summary.json` | the recipe name and version (a `-rN` revision is accepted) | — |
+
+A bare reference with neither a version nor a package URL is not tied to a build and does not suppress; it is
+listed as not carried over with the reason, like any mismatch. `--fail-on` and `--fail-on-kev` exit with status 3 when an affected finding meets
 the policy. A scan using these options or `--vex` requires `--vulndb`. The `vulns` and `licenses`
 commands accept firmbom scan JSON, CycloneDX JSON and SPDX 2 JSON.
 
 A CVE the NVD has not analysed yet is matched through the CNA's own CPEs and version ranges (`affected` data in the
 feed); NVD criteria for another runtime (`target_sw` node.js, windows, ...) are not matched against native code. A
-Yocto build's `cve-summary.json` (cve-check) is accepted by `--vex`: CVEs its recipes patch (backports) are resolved,
-those it ignores are not affected. On Alpine, CVEs the secdb never mentions are looked up in the NVD at the upstream
+Yocto build's `cve-summary.json` (cve-check) is accepted by `--vex`: CVEs its recipes patch (backports) are resolved;
+an `Ignored` CVE takes the justification its reason states (`not-applicable-config`: requires configuration,
+`not-applicable-platform`: requires environment, `cpe-incorrect`: not affected, `fixed-version`,
+`backported-patch`, `cpe-stable-backport`: resolved), and an ignore reason firmbom does not know stays in triage. On Alpine, CVEs the secdb never mentions are looked up in the NVD at the upstream
 version and the ones it states stay with the tracker. `--fail-on-unrated` also fails the gate on findings with no
 severity (advisories the NVD has not scored).
 
@@ -335,7 +353,8 @@ Continuous monitoring: `firmbom vulns SBOM --vulndb NEW --since FILE` re-matches
 database and reports only what changed since an earlier run. `FILE` is a `firmbom vulns -o` findings file or a
 scan.json. Findings are keyed by vulnerability id, component name and version; the report lists `new` findings,
 `resolved` ones, and `changed` ones with the old and new value of each field that moved (severity, CVSS score,
-KEV, EPSS, VEX status, fixed release). Unchanged findings are counted only. `--changes-out FILE` writes the report
+KEV, EPSS, VEX status, fixed release, and for a finding on several installed copies `copies` and `active_copies`:
+a new unsuppressed copy of a known finding is a change to act on). Unchanged findings are counted only. `--changes-out FILE` writes the report
 as sorted JSON that is byte-identical for identical inputs, and records the database identity of both runs. One
 SBOM per call. `--since` exits with status 5 when a new or changed finding is not marked not affected (a failed
 `--fail-on` policy still exits 3).
@@ -408,8 +427,11 @@ exits with status 3 below the given score (the mean coverage of the five compone
 Every ELF program and library is checked for exploit mitigations (checksec semantics: NX, PIE, RELRO, stack
 canary, FORTIFY, TEXTREL, insecure RPATH; CET/BTI/PAC where the architecture has them). Components carry their
 counts (`firmbom:binary_hardening`); `scan.json` (`hardening`) and the report give the image totals for programs
-and libraries and list the programs missing mitigations with their component. ELF images for a co-processor (a
-GPU or DSP firmware in another architecture) are left out.
+and libraries and list the programs missing mitigations with their component. ELF files of an architecture with
+fewer than a tenth as many binaries as the image's main one (a GPU or DSP firmware) are left out by that frequency
+rule alone; `hardening.excluded_architectures` names each architecture left out and how many files it had, so a
+minority user-space ABI left out with them is visible. The `--require-hardening` gate counts every binary, not
+only the listed examples.
 
 ## Accounts and credentials
 
@@ -436,6 +458,9 @@ name across releases), and compares vulnerability results when both inputs inclu
 versions use their package manager's ordering. A version change across different schemes is listed as `changed`.
 Findings that disappear
 without evidence of removal or an applicable fixed version are listed as no longer reported.
+A finding counts as fixed only between two complete scans assessed with the same vulnerability database
+(`summary.comparable`); a partial scan's missing findings may be lost visibility, not fixes. A finding whose
+component left the image is listed apart (`vulnerabilities_removed_with_component`): removal, not remediation.
 CycloneDX documents with a `vulnerabilities` list work as inputs too.
 
 ## Deep extraction

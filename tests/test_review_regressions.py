@@ -93,7 +93,8 @@ def test_missing_assessment_is_not_a_fix(tmp_path):
     target.write_text(json.dumps(cdx))
     result = diff(source, target)
     assert "fixed" not in result["summary"]
-    assert result["vulnerability_assessments"] == {"old": {}, "new": None}
+    # a CycloneDX file that does not state a complete firmbom scan counts as partial
+    assert result["vulnerability_assessments"] == {"old": {"partial": True}, "new": None}
 
 
 def test_compare_uses_unique_package_identities(tmp_path):

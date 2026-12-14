@@ -420,8 +420,10 @@ def pull_report(source: str | None, store: Path, pubkey: Path | None = None,
         rows = [r for r in rows if any(r["name"].startswith(o) for o in prefixes)]
     store.mkdir(parents=True, exist_ok=True)
     have = {e["name"]: e for e in read_index(store)}
+    # "up to date" is verified on the bytes, not taken from the index: a pack changed or damaged in place (same
+    # name, even the same size) is fetched again
     current = [r["name"] for r in rows if have.get(r["name"], {}).get("sha256") == r["sha256"]
-               and (store / r["name"]).is_file()]
+               and (store / r["name"]).is_file() and _sha256(store / r["name"]) == (r["sha256"], r["size"])]
     rows = [r for r in rows if r["name"] not in current]
     stage = _staging(store)
     try:
@@ -441,10 +443,16 @@ def pull_report(source: str | None, store: Path, pubkey: Path | None = None,
             checked.append((row, info, sha, n, origin, dest))
         index = {e["name"]: e for e in read_index(store)}
         out = []
-        for row, info, sha, n, origin, dest in checked:
-            os.replace(dest, store / row["name"])
-            index[row["name"]] = _entry(row["name"], info, sha, n, row["version"] or sha[:12], origin)
-            out.append(index[row["name"]])
+        try:
+            for row, info, sha, n, origin, dest in checked:
+                os.replace(dest, store / row["name"])
+                index[row["name"]] = _entry(row["name"], info, sha, n, row["version"] or sha[:12], origin)
+                out.append(index[row["name"]])
+        except OSError:
+            # a failure part way: the index records exactly the packs that were replaced, never an old digest
+            # for new bytes; the next pull verifies the rest on their bytes
+            write_index(store, index.values(), pulled_from=source)
+            raise
         write_index(store, index.values(), pulled_from=source)
         return {"packs": sorted(out, key=lambda e: e["name"]), "current": sorted(current), "trust": trust,
                 "source": source}
@@ -662,7 +670,10 @@ def select_for_scan(view, elf_arch: Callable[[Any], str], store: Path | None, *,
             skipped.append({"name": e["name"], "kind": e["kind"], "reason": reason})
             continue
         paths.append(path)
+        # a database pack's digest is the one recorded at install (its size checked now); a JSON pack's was
+        # recomputed from its bytes: the report says which
         used.append({"name": e["name"], "kind": e["kind"], "version": e["version"], "sha256": e["sha256"],
+                     "sha256_basis": "recorded at install, size checked" if by_key else "verified",
                      "distribution": e.get("distribution"), "selection": "by key" if by_key else "distribution"})
     info = {"image": {"namespace": image.get("namespace"), "release": image.get("release"),
                       "architectures": sorted(arches)},
@@ -680,7 +691,11 @@ def yara_for_scan(store: Path | None, *, no_packs: bool = False,
     used: list[dict[str, Any]] = []
     skipped: list[dict[str, str]] = []
     paths: list[Path] = []
-    for p in yr.rule_files(list(explicit)):
+    explicit = list(explicit)
+    for p in explicit:  # an explicit request names something that exists: a typo is an error, not zero rules
+        if not Path(p).exists():
+            raise PackError(f"--yara-rules {p}: no such file or directory")
+    for p in yr.rule_files(explicit):
         sha, _n = _sha256(p)
         used.append({"name": p.name, "kind": "yara", "version": "explicit", "sha256": sha, "source": "--yara-rules"})
         paths.append(p)

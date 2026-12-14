@@ -711,9 +711,24 @@ def scan(input_path: Path, workdir: Path, *args, yara_rules: list[Path] | None =
         os.environ[yr.ENV] = os.pathsep.join(str(p) for p in paths)
     else:
         os.environ.pop(yr.ENV, None)
+    # the rules this scan runs, keyed by the digests just recorded for them (see yara_rules.set_scan_rules)
+    digest_of = {r["name"]: r["sha256"] for r in used}
+    token = yr.set_scan_rules(paths, [digest_of.get(p.name, "") for p in paths])
     try:
         res = _scan(input_path, workdir, *args, **kw)
+        if paths:
+            from .analyze.signatures import get_database
+            db = get_database()
+            compiled = {os.path.normcase(os.path.abspath(p)) for p in (db.yara.paths if db.yara else [])}
+            # a rule file that did not compile ran no rule: reported as skipped, not as used
+            bad = {p.name for p in paths if os.path.normcase(os.path.abspath(p)) not in compiled}
+            if bad:
+                skipped = skipped + [{"name": r["name"], "kind": "yara",
+                                      "reason": "does not compile (see the signature problems)"}
+                                     for r in used if r["name"] in bad]
+                used = [r for r in used if r["name"] not in bad]
     finally:
+        yr.reset_scan_rules(token)
         if old is None:
             os.environ.pop(yr.ENV, None)
         else:

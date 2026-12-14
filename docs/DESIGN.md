@@ -19,6 +19,9 @@ Pipeline: `extract` → `analyze` (facts + detectors) → `compose` (merge, attr
    path where it was seen and, when there is one, the exact text observed (`quote`).
 5. **Generic, not bespoke.** Detection code is per *format* or per *metadata kind* (package DB, ELF note,
    version resource ...). Knowledge about specific products lives in data (`src/firmbom/data/*.json`).
+   Format semantics (how an ecosystem orders versions, how a framework lays out its files) is code; product
+   mappings (names, aliases, patterns, thresholds for a particular project) belong in reviewed, versioned data.
+   Some ecosystem and framework rules still live in `compose/compose.py`; moving reusable ones to data is open work.
 
 ## Extraction contract (src/firmbom/extract)
 

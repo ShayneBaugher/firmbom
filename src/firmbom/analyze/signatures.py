@@ -1129,9 +1129,10 @@ def _trie_regex(words: Iterable[str]) -> str:
 
 
 @lru_cache(maxsize=None)
-def load_database(path: str | None = None, rules: str | None = None) -> Database:
+def load_database(path: str | None = None, rules: str | None = None, digests: str = "") -> Database:
     """Load and compile a signature file (default: the packaged data pack), with the bundled YARA rules and the
-    rule files ``rules`` names (``os.pathsep``-separated; None: the ``FIRMBOM_YARA_RULES`` environment)."""
+    rule files ``rules`` names (``os.pathsep``-separated; None: the ``FIRMBOM_YARA_RULES`` environment).
+    ``digests`` (the rule files' SHA-256s) is part of the cache key only: changed rules compile afresh."""
     src = Path(path) if path else DATA_FILE
     try:
         data = json.loads(src.read_text(encoding="utf-8"))
@@ -1149,8 +1150,12 @@ def load_database(path: str | None = None, rules: str | None = None) -> Database
 
 
 def get_database() -> Database:
-    """The signatures with the YARA rules currently configured (a scan sets them before detection)."""
-    from .yara_rules import ENV
+    """The signatures with the YARA rules currently configured: the running scan's rule files (keyed by their
+    digests), else the ``FIRMBOM_YARA_RULES`` environment."""
+    from .yara_rules import ENV, scan_rules
+    cfg = scan_rules()
+    if cfg is not None:
+        return load_database(None, cfg[0], cfg[1])
     return load_database(None, os.environ.get(ENV, ""))
 
 
