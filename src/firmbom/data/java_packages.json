@@ -101,5 +101,16 @@
 {"prefix": "net/lingala/zip4j/", "group": "net.lingala.zip4j", "artifact": "zip4j", "license": "Apache-2.0", "supplier": "Srikanth Reddy Lingala"},
 {"prefix": "org/simpleflatmapper/", "group": "org.simpleflatmapper", "artifact": "sfm-csv", "license": "MIT", "supplier": "Arnaud Roger"},
 {"prefix": "com/mikepenz/aboutlibraries/", "group": "com.mikepenz", "artifact": "aboutlibraries-core", "license": "Apache-2.0", "supplier": "Mike Penz"},
-{"prefix": "com/facebook/jni/", "group": "com.facebook.fbjni", "artifact": "fbjni", "license": "Apache-2.0", "supplier": "Meta Platforms, Inc."}
+{"prefix": "com/facebook/jni/", "group": "com.facebook.fbjni", "artifact": "fbjni", "license": "Apache-2.0", "supplier": "Meta Platforms, Inc."},
+{"prefix": "androidx/collection/", "group": "androidx.collection", "artifact": "collection", "license": "Apache-2.0", "supplier": "Google LLC"},
+{"prefix": "androidx/arch/core/", "group": "androidx.arch.core", "artifact": "core-runtime", "license": "Apache-2.0", "supplier": "Google LLC"},
+{"prefix": "androidx/concurrent/futures/", "group": "androidx.concurrent", "artifact": "concurrent-futures", "license": "Apache-2.0", "supplier": "Google LLC"},
+{"prefix": "androidx/resourceinspection/annotation/", "group": "androidx.resourceinspection", "artifact": "resourceinspection-annotation", "license": "Apache-2.0", "supplier": "Google LLC"},
+{"prefix": "androidx/annotation/experimental/", "group": "androidx.annotation", "artifact": "annotation-experimental", "license": "Apache-2.0", "supplier": "Google LLC"},
+{"prefix": "androidx/annotation/", "group": "androidx.annotation", "artifact": "annotation", "license": "Apache-2.0", "supplier": "Google LLC"},
+{"prefix": "org/jetbrains/annotations/", "group": "org.jetbrains", "artifact": "annotations", "license": "Apache-2.0", "supplier": "JetBrains s.r.o."},
+{"prefix": "org/intellij/lang/annotations/", "group": "org.jetbrains", "artifact": "annotations", "license": "Apache-2.0", "supplier": "JetBrains s.r.o."},
+{"prefix": "org/jspecify/annotations/", "group": "org.jspecify", "artifact": "jspecify", "license": "Apache-2.0", "supplier": "JSpecify"},
+{"prefix": "com/google/errorprone/annotations/", "group": "com.google.errorprone", "artifact": "error_prone_annotations", "license": "Apache-2.0", "supplier": "Google LLC"},
+{"prefix": "kotlinx/collections/immutable/", "group": "org.jetbrains.kotlinx", "artifact": "kotlinx-collections-immutable", "license": "Apache-2.0", "supplier": "JetBrains s.r.o."}
 ]

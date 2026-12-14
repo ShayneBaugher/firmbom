@@ -33823,7 +33823,7 @@ rule kb_openvpn {
   meta:
     extends = "openvpn"
     generator = "tools/kb_yara_rules.py"
-    version = "OpenVPN\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version = "OpenVPN\\ (?P<version>\\d+\\.\\d+(?:\\.\\d+)?[a-z]?)\\ \\S+-\\S+\\ \\["
   strings:
     $s0 = "--management is not specified, however one or more options which modify the behavior of --management were specified" ascii
     $s1 = "No client-side authentication method is specified.  You must use either --cert/--key, --pkcs12, or --auth-user-pass" ascii

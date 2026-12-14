@@ -313,6 +313,44 @@
      "member": "SideStoreApp\\.framework/ZIPFoundation_ZIPFoundation\\.bundle/Info\\.plist$"
     }
    ]
+  },
+  {
+   "name": "AltSign",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "altsign"
+   ],
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/SideStore",
+    "Payload/LiveContainer.app/Frameworks/SideStoreApp.framework/Frameworks/AltStoreCore.framework/AltStoreCore"
+   ],
+   "basis": "audit: Swift module AltSign (301 mangled symbols $s7AltSign...) in the SideStore executable, ALTApplication/ALTAppleAPISession ObjC classes and the AltSign module name in AltStoreCore; the vendored SideStore/AltSign sources, no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "Frameworks/SideStoreApp\\.framework/SideStore$",
+      "\\$s7AltSign"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "litehook",
+   "version_detectable": false,
+   "linkage": "static",
+   "files": [
+    "Payload/LiveContainer.app/Frameworks/LiveContainerShared.framework/LiveContainerShared"
+   ],
+   "basis": "audit: .gitmodules litehook = LiveContainer/litehook; LiveContainerShared holds __litehook_apply_global_rebind and 24 litehook symbols; no release stated",
+   "checks": [
+    {
+     "bytes": [
+      "LiveContainerShared\\.framework/LiveContainerShared$",
+      "__litehook_apply_global_rebind"
+     ]
+    }
+   ]
   }
  ]
 }

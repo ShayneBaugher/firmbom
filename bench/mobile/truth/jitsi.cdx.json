@@ -199,7 +199,43 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:6:appcompat",
+   "bom-ref": "jitsi:6:aom",
+   "name": "aom",
+   "purl": "pkg:generic/aom",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/lib/x86_64/libjingle_peerconnection_so.so"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: WebRTC links libaom statically; libjingle_peerconnection_so.so holds aom_codec_enc_init, aom_codec_enc_config_default and the aomenc option text \"Film grain test vectors\"; no release stated"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "libaom"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:7:appcompat",
    "name": "appcompat",
    "purl": "pkg:maven/androidx.appcompat/appcompat@1.7.0",
    "properties": [
@@ -228,7 +264,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:7:appcompat-resources",
+   "bom-ref": "jitsi:8:appcompat-resources",
    "name": "appcompat-resources",
    "purl": "pkg:maven/androidx.appcompat/appcompat-resources@1.7.0",
    "properties": [
@@ -257,7 +293,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:8:autofill",
+   "bom-ref": "jitsi:9:autofill",
    "name": "autofill",
    "purl": "pkg:maven/androidx.autofill/autofill@1.1.0",
    "properties": [
@@ -286,7 +322,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:9:boringssl",
+   "bom-ref": "jitsi:10:boringssl",
    "name": "boringssl",
    "purl": "pkg:generic/boringssl",
    "properties": [
@@ -318,7 +354,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:10:cardview",
+   "bom-ref": "jitsi:11:cardview",
    "name": "cardview",
    "purl": "pkg:maven/androidx.cardview/cardview@1.0.0",
    "properties": [
@@ -347,7 +383,39 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:11:coordinatorlayout",
+   "bom-ref": "jitsi:12:concurrent-futures",
+   "name": "concurrent-futures",
+   "purl": "pkg:maven/androidx.concurrent/concurrent-futures",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: classes.dex defines androidx/concurrent/futures/* classes (transitive of androidx.core/appcompat); no META-INF file, no version text"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:13:coordinatorlayout",
    "name": "coordinatorlayout",
    "purl": "pkg:maven/androidx.coordinatorlayout/coordinatorlayout@1.2.0",
    "properties": [
@@ -376,7 +444,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:12:core",
+   "bom-ref": "jitsi:14:core",
    "name": "core",
    "purl": "pkg:maven/androidx.core/core@1.16.0",
    "properties": [
@@ -405,7 +473,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:13:core-ktx",
+   "bom-ref": "jitsi:15:core-ktx",
    "name": "core-ktx",
    "purl": "pkg:maven/androidx.core/core-ktx@1.16.0",
    "properties": [
@@ -434,7 +502,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:14:core-viewtree",
+   "bom-ref": "jitsi:16:core-viewtree",
    "name": "core-viewtree",
    "purl": "pkg:maven/androidx.core/core-viewtree@1.0.0",
    "properties": [
@@ -463,7 +531,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:15:cursoradapter",
+   "bom-ref": "jitsi:17:cursoradapter",
    "name": "cursoradapter",
    "purl": "pkg:maven/androidx.cursoradapter/cursoradapter@1.0.0",
    "properties": [
@@ -492,7 +560,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:16:customview",
+   "bom-ref": "jitsi:18:customview",
    "name": "customview",
    "purl": "pkg:maven/androidx.customview/customview@1.1.0",
    "properties": [
@@ -521,7 +589,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:17:customview-poolingcontainer",
+   "bom-ref": "jitsi:19:customview-poolingcontainer",
    "name": "customview-poolingcontainer",
    "purl": "pkg:maven/androidx.customview/customview-poolingcontainer@1.0.0",
    "properties": [
@@ -550,7 +618,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:18:drawerlayout",
+   "bom-ref": "jitsi:20:drawerlayout",
    "name": "drawerlayout",
    "purl": "pkg:maven/androidx.drawerlayout/drawerlayout@1.1.1",
    "properties": [
@@ -579,7 +647,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:19:dynamicanimation",
+   "bom-ref": "jitsi:21:dynamicanimation",
    "name": "dynamicanimation",
    "purl": "pkg:maven/androidx.dynamicanimation/dynamicanimation@1.1.0",
    "properties": [
@@ -608,7 +676,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:20:emoji2",
+   "bom-ref": "jitsi:22:emoji2",
    "name": "emoji2",
    "purl": "pkg:maven/androidx.emoji2/emoji2@1.3.0",
    "properties": [
@@ -637,7 +705,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:21:emoji2-views-helper",
+   "bom-ref": "jitsi:23:emoji2-views-helper",
    "name": "emoji2-views-helper",
    "purl": "pkg:maven/androidx.emoji2/emoji2-views-helper@1.3.0",
    "properties": [
@@ -666,7 +734,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:22:exifinterface",
+   "bom-ref": "jitsi:24:exifinterface",
    "name": "exifinterface",
    "purl": "pkg:maven/androidx.exifinterface/exifinterface@1.3.6",
    "properties": [
@@ -695,7 +763,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:23:fbjni",
+   "bom-ref": "jitsi:25:fbjni",
    "name": "fbjni",
    "purl": "pkg:generic/fbjni",
    "properties": [
@@ -731,7 +799,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:24:foundation",
+   "bom-ref": "jitsi:26:foundation",
    "name": "foundation",
    "purl": "pkg:maven/androidx.compose.foundation/foundation@1.7.8",
    "properties": [
@@ -760,7 +828,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:25:foundation-layout",
+   "bom-ref": "jitsi:27:foundation-layout",
    "name": "foundation-layout",
    "purl": "pkg:maven/androidx.compose.foundation/foundation-layout@1.7.8",
    "properties": [
@@ -789,7 +857,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:26:fragment",
+   "bom-ref": "jitsi:28:fragment",
    "name": "fragment",
    "purl": "pkg:maven/androidx.fragment/fragment@1.6.1",
    "properties": [
@@ -818,7 +886,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:27:fragment-ktx",
+   "bom-ref": "jitsi:29:fragment-ktx",
    "name": "fragment-ktx",
    "purl": "pkg:maven/androidx.fragment/fragment-ktx@1.6.1",
    "properties": [
@@ -847,7 +915,43 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:28:graphics-path",
+   "bom-ref": "jitsi:30:google-glog",
+   "name": "google-glog",
+   "purl": "pkg:generic/google-glog",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/lib/x86_64/libjsi.so,org.jitsi.meet_26050004.apk!/lib/x86_64/libreactnative.so"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: React Native links glog; libjsi.so and libreactnative.so hold \"Check failed: log && log == log->self()\" (glog logging.cc); no release stated"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "glog"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:31:graphics-path",
    "name": "graphics-path",
    "purl": "pkg:maven/androidx.graphics/graphics-path@1.0.1",
    "properties": [
@@ -876,7 +980,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:29:graphics-shapes",
+   "bom-ref": "jitsi:32:graphics-shapes",
    "name": "graphics-shapes",
    "purl": "pkg:maven/androidx.graphics/graphics-shapes@1.0.1",
    "properties": [
@@ -905,7 +1009,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:30:gson",
+   "bom-ref": "jitsi:33:gson",
    "name": "gson",
    "purl": "pkg:maven/com.google.code.gson/gson",
    "properties": [
@@ -937,7 +1041,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:31:guava",
+   "bom-ref": "jitsi:34:guava",
    "name": "guava",
    "purl": "pkg:maven/com.google.guava/guava",
    "properties": [
@@ -969,7 +1073,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:32:hermes",
+   "bom-ref": "jitsi:35:hermes",
    "name": "hermes",
    "purl": "pkg:generic/hermes",
    "properties": [
@@ -1005,7 +1109,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:33:interpolator",
+   "bom-ref": "jitsi:36:interpolator",
    "name": "interpolator",
    "purl": "pkg:maven/androidx.interpolator/interpolator@1.0.0",
    "properties": [
@@ -1034,7 +1138,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:34:jackson-core",
+   "bom-ref": "jitsi:37:jackson-core",
    "name": "jackson-core",
    "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core",
    "properties": [
@@ -1066,7 +1170,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:35:kotlin-stdlib",
+   "bom-ref": "jitsi:38:kotlin-stdlib",
    "name": "kotlin-stdlib",
    "purl": "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib",
    "properties": [
@@ -1098,7 +1202,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:36:kotlinx-coroutines-android",
+   "bom-ref": "jitsi:39:kotlinx-coroutines-android",
    "name": "kotlinx-coroutines-android",
    "purl": "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-android@1.7.3",
    "properties": [
@@ -1127,7 +1231,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:37:kotlinx-coroutines-core",
+   "bom-ref": "jitsi:40:kotlinx-coroutines-core",
    "name": "kotlinx-coroutines-core",
    "purl": "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core@1.7.3",
    "properties": [
@@ -1156,7 +1260,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:38:libc++",
+   "bom-ref": "jitsi:41:libc++",
    "name": "libc++",
    "purl": "pkg:generic/libc++",
    "properties": [
@@ -1192,7 +1296,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:39:libjpeg-turbo",
+   "bom-ref": "jitsi:42:libjpeg-turbo",
    "name": "libjpeg-turbo",
    "purl": "pkg:generic/libjpeg-turbo@2.1.5.1",
    "properties": [
@@ -1221,7 +1325,39 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:40:libvpx",
+   "bom-ref": "jitsi:43:libsrtp",
+   "name": "libsrtp",
+   "purl": "pkg:generic/libsrtp",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/lib/x86_64/libjingle_peerconnection_so.so"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: WebRTC links libsrtp statically; libjingle_peerconnection_so.so holds \"libsrtp log handler, err=\" and \"crypto kernel\"; no release stated"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:44:libvpx",
    "name": "libvpx",
    "purl": "pkg:generic/libvpx@1.17.0",
    "properties": [
@@ -1250,7 +1386,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:41:lifecycle-livedata",
+   "bom-ref": "jitsi:45:lifecycle-livedata",
    "name": "lifecycle-livedata",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata@2.8.3",
    "properties": [
@@ -1279,7 +1415,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:42:lifecycle-livedata-core",
+   "bom-ref": "jitsi:46:lifecycle-livedata-core",
    "name": "lifecycle-livedata-core",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core@2.8.3",
    "properties": [
@@ -1308,7 +1444,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:43:lifecycle-livedata-core-ktx",
+   "bom-ref": "jitsi:47:lifecycle-livedata-core-ktx",
    "name": "lifecycle-livedata-core-ktx",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core-ktx@2.8.3",
    "properties": [
@@ -1337,7 +1473,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:44:lifecycle-process",
+   "bom-ref": "jitsi:48:lifecycle-process",
    "name": "lifecycle-process",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-process@2.8.3",
    "properties": [
@@ -1366,7 +1502,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:45:lifecycle-runtime",
+   "bom-ref": "jitsi:49:lifecycle-runtime",
    "name": "lifecycle-runtime",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime@2.8.3",
    "properties": [
@@ -1395,7 +1531,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:46:lifecycle-runtime-compose",
+   "bom-ref": "jitsi:50:lifecycle-runtime-compose",
    "name": "lifecycle-runtime-compose",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose@2.8.3",
    "properties": [
@@ -1424,7 +1560,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:47:lifecycle-runtime-ktx",
+   "bom-ref": "jitsi:51:lifecycle-runtime-ktx",
    "name": "lifecycle-runtime-ktx",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx@2.8.3",
    "properties": [
@@ -1453,7 +1589,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:48:lifecycle-viewmodel",
+   "bom-ref": "jitsi:52:lifecycle-viewmodel",
    "name": "lifecycle-viewmodel",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel@2.8.3",
    "properties": [
@@ -1482,7 +1618,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:49:lifecycle-viewmodel-ktx",
+   "bom-ref": "jitsi:53:lifecycle-viewmodel-ktx",
    "name": "lifecycle-viewmodel-ktx",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-ktx@2.8.3",
    "properties": [
@@ -1511,7 +1647,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:50:lifecycle-viewmodel-savedstate",
+   "bom-ref": "jitsi:54:lifecycle-viewmodel-savedstate",
    "name": "lifecycle-viewmodel-savedstate",
    "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate@2.8.3",
    "properties": [
@@ -1540,7 +1676,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:51:loader",
+   "bom-ref": "jitsi:55:loader",
    "name": "loader",
    "purl": "pkg:maven/androidx.loader/loader@1.0.0",
    "properties": [
@@ -1569,7 +1705,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:52:localbroadcastmanager",
+   "bom-ref": "jitsi:56:localbroadcastmanager",
    "name": "localbroadcastmanager",
    "purl": "pkg:maven/androidx.localbroadcastmanager/localbroadcastmanager@1.0.0",
    "properties": [
@@ -1598,7 +1734,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:53:material",
+   "bom-ref": "jitsi:57:material",
    "name": "material",
    "purl": "pkg:maven/com.google.android.material/material@1.13.0",
    "properties": [
@@ -1627,7 +1763,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:54:media",
+   "bom-ref": "jitsi:58:media",
    "name": "media",
    "purl": "pkg:maven/androidx.media/media@1.7.0",
    "properties": [
@@ -1656,7 +1792,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:55:media3-exoplayer",
+   "bom-ref": "jitsi:59:media3-exoplayer",
    "name": "media3-exoplayer",
    "purl": "pkg:maven/androidx.media3/media3-exoplayer@1.8.0",
    "properties": [
@@ -1689,7 +1825,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:56:media3-ui",
+   "bom-ref": "jitsi:60:media3-ui",
    "name": "media3-ui",
    "purl": "pkg:maven/androidx.media3/media3-ui@1.8.0",
    "properties": [
@@ -1718,7 +1854,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:57:okhttp",
+   "bom-ref": "jitsi:61:okhttp",
    "name": "okhttp",
    "purl": "pkg:maven/com.squareup.okhttp3/okhttp@4.12.0",
    "properties": [
@@ -1747,7 +1883,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:58:profileinstaller",
+   "bom-ref": "jitsi:62:profileinstaller",
    "name": "profileinstaller",
    "purl": "pkg:maven/androidx.profileinstaller/profileinstaller@1.3.1",
    "properties": [
@@ -1776,7 +1912,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:59:react-native",
+   "bom-ref": "jitsi:63:react-native",
    "name": "react-native",
    "purl": "pkg:maven/com.facebook.react/react-native@0.85.2",
    "properties": [
@@ -1813,7 +1949,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:60:recyclerview",
+   "bom-ref": "jitsi:64:recyclerview",
    "name": "recyclerview",
    "purl": "pkg:maven/androidx.recyclerview/recyclerview@1.3.0",
    "properties": [
@@ -1842,7 +1978,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:61:runtime",
+   "bom-ref": "jitsi:65:runtime",
    "name": "runtime",
    "purl": "pkg:maven/androidx.compose.runtime/runtime@1.7.8",
    "properties": [
@@ -1871,7 +2007,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:62:runtime-saveable",
+   "bom-ref": "jitsi:66:runtime-saveable",
    "name": "runtime-saveable",
    "purl": "pkg:maven/androidx.compose.runtime/runtime-saveable@1.7.8",
    "properties": [
@@ -1900,7 +2036,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:63:savedstate",
+   "bom-ref": "jitsi:67:savedstate",
    "name": "savedstate",
    "purl": "pkg:maven/androidx.savedstate/savedstate@1.2.1",
    "properties": [
@@ -1929,7 +2065,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:64:savedstate-ktx",
+   "bom-ref": "jitsi:68:savedstate-ktx",
    "name": "savedstate-ktx",
    "purl": "pkg:maven/androidx.savedstate/savedstate-ktx@1.2.1",
    "properties": [
@@ -1958,7 +2094,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:65:soloader",
+   "bom-ref": "jitsi:69:soloader",
    "name": "soloader",
    "purl": "pkg:maven/com.facebook.soloader/soloader",
    "properties": [
@@ -1990,7 +2126,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:66:startup-runtime",
+   "bom-ref": "jitsi:70:startup-runtime",
    "name": "startup-runtime",
    "purl": "pkg:maven/androidx.startup/startup-runtime@1.1.1",
    "properties": [
@@ -2019,7 +2155,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:67:swiperefreshlayout",
+   "bom-ref": "jitsi:71:swiperefreshlayout",
    "name": "swiperefreshlayout",
    "purl": "pkg:maven/androidx.swiperefreshlayout/swiperefreshlayout@1.1.0",
    "properties": [
@@ -2048,7 +2184,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:68:timber",
+   "bom-ref": "jitsi:72:timber",
    "name": "timber",
    "purl": "pkg:maven/com.jakewharton.timber/timber",
    "properties": [
@@ -2080,7 +2216,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:69:tracing",
+   "bom-ref": "jitsi:73:tracing",
    "name": "tracing",
    "purl": "pkg:maven/androidx.tracing/tracing@1.2.0",
    "properties": [
@@ -2109,7 +2245,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:70:transition",
+   "bom-ref": "jitsi:74:transition",
    "name": "transition",
    "purl": "pkg:maven/androidx.transition/transition@1.5.0",
    "properties": [
@@ -2138,7 +2274,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:71:ui",
+   "bom-ref": "jitsi:75:ui",
    "name": "ui",
    "purl": "pkg:maven/androidx.compose.ui/ui@1.7.8",
    "properties": [
@@ -2167,7 +2303,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:72:ui-geometry",
+   "bom-ref": "jitsi:76:ui-geometry",
    "name": "ui-geometry",
    "purl": "pkg:maven/androidx.compose.ui/ui-geometry@1.7.8",
    "properties": [
@@ -2196,7 +2332,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:73:ui-graphics",
+   "bom-ref": "jitsi:77:ui-graphics",
    "name": "ui-graphics",
    "purl": "pkg:maven/androidx.compose.ui/ui-graphics@1.7.8",
    "properties": [
@@ -2225,7 +2361,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:74:ui-text",
+   "bom-ref": "jitsi:78:ui-text",
    "name": "ui-text",
    "purl": "pkg:maven/androidx.compose.ui/ui-text@1.7.8",
    "properties": [
@@ -2254,7 +2390,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:75:ui-unit",
+   "bom-ref": "jitsi:79:ui-unit",
    "name": "ui-unit",
    "purl": "pkg:maven/androidx.compose.ui/ui-unit@1.7.8",
    "properties": [
@@ -2283,7 +2419,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:76:ui-util",
+   "bom-ref": "jitsi:80:ui-util",
    "name": "ui-util",
    "purl": "pkg:maven/androidx.compose.ui/ui-util@1.7.8",
    "properties": [
@@ -2312,7 +2448,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:77:vectordrawable",
+   "bom-ref": "jitsi:81:vectordrawable",
    "name": "vectordrawable",
    "purl": "pkg:maven/androidx.vectordrawable/vectordrawable@1.1.0",
    "properties": [
@@ -2341,7 +2477,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:78:vectordrawable-animated",
+   "bom-ref": "jitsi:82:vectordrawable-animated",
    "name": "vectordrawable-animated",
    "purl": "pkg:maven/androidx.vectordrawable/vectordrawable-animated@1.1.0",
    "properties": [
@@ -2370,7 +2506,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:79:versionedparcelable",
+   "bom-ref": "jitsi:83:versionedparcelable",
    "name": "versionedparcelable",
    "purl": "pkg:maven/androidx.versionedparcelable/versionedparcelable@1.1.1",
    "properties": [
@@ -2399,7 +2535,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:80:viewpager",
+   "bom-ref": "jitsi:84:viewpager",
    "name": "viewpager",
    "purl": "pkg:maven/androidx.viewpager/viewpager@1.0.0",
    "properties": [
@@ -2428,7 +2564,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:81:viewpager2",
+   "bom-ref": "jitsi:85:viewpager2",
    "name": "viewpager2",
    "purl": "pkg:maven/androidx.viewpager2/viewpager2@1.0.0",
    "properties": [
@@ -2457,7 +2593,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:82:webkit",
+   "bom-ref": "jitsi:86:webkit",
    "name": "webkit",
    "purl": "pkg:maven/androidx.webkit/webkit@1.14.0",
    "properties": [
@@ -2486,7 +2622,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "jitsi:83:webrtc",
+   "bom-ref": "jitsi:87:webrtc",
    "name": "webrtc",
    "purl": "pkg:generic/webrtc",
    "properties": [

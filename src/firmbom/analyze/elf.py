@@ -143,6 +143,7 @@ def _empty() -> dict[str, Any]:
         "imported_sample": [],
         "symbols_sample": [],
         "defined_symbols": [],
+        "cxx_namespaces": {},
         "modinfo": None,
         "qnx_info": None,
         "go_buildinfo": None,
@@ -225,6 +226,35 @@ def elf_facts(path) -> dict[str, Any]:
 def _add_err(out: dict, msg: str) -> None:
     if len(out["errors"]) < MAX_ERRORS:
         out["errors"].append(str(msg)[:300])
+
+
+MAX_NAMESPACES = 2000
+
+
+def cxx_namespace_keys(name: str) -> list[str]:
+    """The leading namespace of an Itanium-mangled name (``_ZN4asio6detail...`` -> ["asio", "asio::detail"]);
+    [] for anything else. Only the first one or two qualifiers: a count per project namespace, not a symbol list."""
+    if not name.startswith("_ZN"):
+        return []
+    i = 3
+    while i < len(name) and name[i] in "rVKOR":
+        i += 1
+    ids: list[str] = []
+    for _ in range(2):
+        j = i
+        while j < len(name) and name[j].isdigit():
+            j += 1
+        if j == i or j - i > 3:
+            break
+        n = int(name[i:j])
+        ident = name[j:j + n]
+        if len(ident) != n:
+            break
+        ids.append(ident)
+        i = j + n
+    if not ids:
+        return []
+    return [ids[0]] + (["::".join(ids)] if len(ids) == 2 else [])
 
 
 def _cstr(buf: bytes, off: int) -> str:
@@ -314,6 +344,7 @@ class _Elf:
         self.provides_canary = False
         self.provides_fortify = False
         self.has_symtab_syms = False
+        self.ns_counts: dict[str, int] = {}
 
     # ----- primitives -------------------------------------------------------------------
 
@@ -715,6 +746,8 @@ class _Elf:
                     name = _cstr(strtab, name_off)
                     if not name:
                         continue
+                    if shndx not in (SHN_UNDEF, 0xFFF1) and (info >> 4) in (STB_GLOBAL, STB_WEAK):
+                        self._count_namespaces(name)
                     if len(names) < 2000:
                         names.append(name)
                     self.has_symtab_syms = True
@@ -729,6 +762,7 @@ class _Elf:
             except Exception as ex:  # noqa: BLE001
                 self.err(f"symtab: {type(ex).__name__}: {ex}")
 
+        symtab_counted = symtab is not None  # an unstripped file's static table already counted its names
         dyn_strtab = None
         if dynsym is None:
             dynsym = self._dynsym_from_dynamic()
@@ -743,6 +777,10 @@ class _Elf:
                 # SHN_ABS (0xfff1) entries are version-definition markers, not code/data exports
                 if shndx not in (SHN_UNDEF, 0xFFF1) and bind in (STB_GLOBAL, STB_WEAK):
                     exported += 1
+                    if name_off:
+                        name = _cstr(strtab, name_off)
+                        if name and not symtab_counted:
+                            self._count_namespaces(name)
                     if name_off and (len(exp_names) < 200 or len(defined) < MAX_DEFINED):
                         name = _cstr(strtab, name_off)
                         if name:
@@ -762,6 +800,15 @@ class _Elf:
             self.out["imported_sample"] = imp_names
         if defined:
             self.out["defined_symbols"] = sorted(defined)
+        if self.ns_counts:
+            self.out["cxx_namespaces"] = dict(sorted(self.ns_counts.items(), key=lambda kv: -kv[1])[:MAX_NAMESPACES])
+
+    def _count_namespaces(self, name: str) -> None:
+        """Global and weak definitions per C++ namespace. A header-only library (asio, Eigen, fmt) is only ever
+        present as weak (COMDAT) copies in the code that uses it, so the strong ``defined_symbols`` never hold it."""
+        for key in cxx_namespace_keys(name):
+            if key in self.ns_counts or len(self.ns_counts) < 4 * MAX_NAMESPACES:
+                self.ns_counts[key] = self.ns_counts.get(key, 0) + 1
 
     def _gnu_properties(self, desc: bytes) -> None:
         """.note.gnu.property: the control-flow protection the whole binary was built with (the linker ANDs the
