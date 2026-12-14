@@ -425,9 +425,13 @@ class MergePasses:
             # xz builds and states "5.4.6" on xz's 5.4 line). A literal that is merely some release of the project,
             # however far from what the features allow, is not: OpenSSH's sshd resembles libssh2 (0.09, the SSH
             # protocol's names) and carries zlib's ZLIB_VERSION "1.2.8", a libssh2 release too
+            # (a versionless rule match of the project in the same file that took the fingerprint's literal release
+            # is placed first and its basis "release stated in the same file" stands: the literal is still the
+            # fingerprint's, so a static c-ares stating "1.19.1" beside its rule match keeps the file)
             basis = g.properties.get("firmbom:version_basis", "")
             stated = basis.startswith("fingerprint-and-version-string") or (
-                g.properties.get("firmbom:fingerprint_literal_near") == "true" and basis.startswith(_LITERAL_BASES))
+                g.properties.get("firmbom:fingerprint_literal_near") == "true"
+                and basis.startswith(_LITERAL_BASES + ("release stated in the same file",)))
             weak = weak and not stated
             # a partial resemblance (libksba's ASN.1 code read as a fifth of libtasn1) or a sibling family's strings
             # only: no claim on a file a package record names exactly. A static copy covers most of its project.

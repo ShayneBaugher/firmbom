@@ -96,6 +96,33 @@ def test_weak_fingerprint_with_a_release_on_the_projects_own_line_stays():
     assert not comp.comps
 
 
+def test_weak_fingerprint_whose_literal_a_versionless_rule_match_took_stays():
+    """Corpus C c-ares-1.19.1 static program: coverage 0.078, "1.19.1" beside the features, and a YARA rule match of
+    c-ares stating no release. The rule's sighting takes the fingerprint's release in the same file and is placed
+    first, so the component's basis reads "release stated in the same file"; the literal is still the
+    fingerprint's own second reading. Without the literal the weak resemblance still gives the program up."""
+    from firmbom.analyze.signatures import YARA_DETAIL
+
+    def sighting(literal: bool):
+        g = _fp("c-ares", ["prog"], score="0.078")
+        g.evidence.append(Evidence("signature:c_ares", YARA_DETAIL, "prog#0x8d01a",
+                                   "ares_destroy.c", 0.5))
+        g.version = "1.19.1"
+        g.properties["firmbom:version_basis"] = "release stated in the same file"
+        if literal:
+            g.properties["firmbom:fingerprint_literal_near"] = "true"
+        return g
+
+    comp = _composer(["prog"])
+    comp._new(sighting(True), owner=True)
+    comp._yield_fingerprints()
+    assert [(c.name, c.version) for c in comp.comps.values()] == [("c-ares", "1.19.1")]
+    comp = _composer(["prog"])
+    comp._new(sighting(False), owner=True)
+    comp._yield_fingerprints()
+    assert not comp.comps
+
+
 def test_a_literal_agrees_with_the_features_only_on_a_line_next_to_theirs():
     from firmbom.analyze.detectors import fingerprints as fpm
     rel = lambda *vs: SimpleNamespace(releases=[SimpleNamespace(version=v) for v in vs])  # noqa: E731
