@@ -235,7 +235,7 @@ def _align4(x: int) -> int:
     return (x + 3) & ~3
 
 
-def _parse_fdt(blob: bytes) -> _FdtNode:
+def parse_fdt(blob: bytes) -> _FdtNode:
     if len(blob) < 40 or _be32(blob, 0) != FDT_MAGIC:
         raise NotThisFormat("not a flattened device tree")
     total = _be32(blob, 4)
@@ -301,6 +301,9 @@ def _parse_fdt(blob: bytes) -> _FdtNode:
     raise NotThisFormat("FDT structure block too long")
 
 
+_parse_fdt = parse_fdt  # the old name, for callers
+
+
 def _fdt_total(f, offset: int, end: int) -> int | None:
     hdr = read_at(f, offset, 8)
     if len(hdr) < 8 or struct.unpack_from(">I", hdr, 0)[0] != FDT_MAGIC:
@@ -332,7 +335,7 @@ class FdtFit(Handler):
         if total is None:
             return None
         try:
-            root = _parse_fdt(read_at(f, offset, total))
+            root = parse_fdt(read_at(f, offset, total))
         except NotThisFormat:
             return None
         images = root.child("images")
@@ -347,7 +350,7 @@ class FdtFit(Handler):
             total = _fdt_total(f, offset, end)
             if total is None:
                 raise NotThisFormat("bad FDT header or size")
-            root = _parse_fdt(read_at(f, offset, total))
+            root = parse_fdt(read_at(f, offset, total))
             images = root.child("images")
             if images is None:
                 raise NotThisFormat("FDT has no /images node (plain DTB)")

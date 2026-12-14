@@ -3,12 +3,16 @@
 A rule file is ordinary YARA. A rule identifies a component when it matches a file; its ``meta`` says which:
 
 * ``name`` (required): the component name. ``id``: the signature id (default ``yara:<rule identifier>``).
-* ``extends``: the id of a signature of ``signatures.json``: the rule's matches are that signature's hits, so a
+* ``extends``: the id of a signature of ``data/signatures/``: the rule's matches are that signature's hits, so a
   rule can widen an existing signature (its CPE, members and compose rules apply unchanged) without restating it.
 * ``license`` (default ``NOASSERTION``), ``origin`` (``open-source``, ``proprietary`` or ``unknown``; default
   ``unknown``), ``cpe``, ``purl_type``, ``supplier``, ``type`` (default ``library``), ``title``.
 * ``version``: a Python regex searched in the printable string around each matched YARA string (its ``version``
   group, else group 1, is the release). Without it the rule names the component without a version.
+  ``version_strings``: a prefix of string identifiers (``"v"``: ``$v``, ``$v0``, ``$v_banner``) that are the
+  version carriers: the version regex is then searched only around matches of those strings. A rule's other
+  strings merely identify the component (they may quote another release: "requires OpenVPN 1.5 or higher") and
+  never state its release. Without ``version_strings`` every matched string of the rule is searched.
 * ``requires_version`` (true/false): the rule reports nothing when no matched string states a release.
 
 The rule's own condition decides whether the file holds the component, so every YARA feature (several strings,
@@ -27,9 +31,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
 
+from ..core.yara_files import SUFFIXES, rule_files  # noqa: F401  (moved; bound here for callers)
+
 ENV = "FIRMBOM_YARA_RULES"
 BUNDLED = Path(__file__).resolve().parent.parent / "data" / "rules"
-SUFFIXES = (".yar", ".yara")
 MAX_TEXT = 200  # characters of the printable string kept around a match (as signatures.MAX_TEXT)
 _PRINTABLE = re.compile(rb"[\x20-\x7e\t]")
 
@@ -54,6 +59,7 @@ class RuleInfo:
     version: tuple[re.Pattern, ...] | None  # meta version, version_1, ...: tried in order
     requires_version: bool
     source: str                # the rule file (name only: no machine path in any output)
+    carriers: str | None = None  # meta version_strings: identifier prefix of the strings that carry the version
 
 
 MATCH_TIMEOUT_S = 120  # one file (or region) against one rule file
@@ -99,13 +105,19 @@ class RuleSet:
                 for inst in s.instances[:MAX_INSTANCES]:  # bounded work per string: the first ones decide
                     text = _around(data, inst.offset, inst.matched_length)
                     version = None
-                    for vp in ri.version or ():
-                        vm = vp.search(text)
-                        if vm:
+                    carrier = ri.carriers is None or s.identifier.lstrip("$").startswith(ri.carriers)
+                    for vp in (ri.version or ()) if carrier else ():
+                        for vm in vp.finditer(text):
                             gd = vm.groupdict()
-                            version = gd.get("version") if "version" in gd else (vm.group(1) if vm.groups() else None)
+                            grp = "version" if "version" in gd else (1 if vm.groups() else 0)
+                            version = vm.group(grp) if grp else None
+                            if version and cites_other_release(text, vm.start(grp), vm.end(grp)):
+                                version = None  # "requires OpenVPN 1.5 or higher": another release, not this one
+                                continue
                             if version:
                                 break
+                        if version:
+                            break
                     per_rule.append((inst.offset, version, text))
             per_rule.sort(key=lambda t: (t[0], t[1] or "", t[2]))
             if ri.requires_version and not any(v for _, v, _ in per_rule):
@@ -122,6 +134,24 @@ class RuleSet:
         return found
 
 
+# Words that make a release number a statement about some other release of the component (a message of a program
+# that quotes the release it needs at its peer, a compatibility note, a changelog line), never its own.
+_CITES_BEFORE = re.compile(
+    r"(?:requires?|required|needs?|needed|since|before|prior\s+to|older\s+than|newer\s+than|later\s+than|"
+    r"compatible\s+with|compatibility\s+with|incompatible\s+with|upgrade\s+to|downgrade\s+to|introduced\s+in|"
+    r"added\s+in|deprecated\s+(?:in|since)|removed\s+in|changed\s+in|supported\s+(?:by|in|since)|at\s+least|"
+    r"minimum|>=|<=)\W*(?:[\w+.-]+\W+){0,2}$", re.I)
+_CITES_AFTER = re.compile(r"\W{0,2}(?:or|and)\s+(?:higher|later|newer|above|greater|up|older|lower|earlier|below)\b"
+                          r"|\+(?![\w.])|\s*\(or\s+(?:higher|later|newer)"
+                          r"|\s+(?:requires?|required|introduced|deprecated|obsolete|supports?|no\s+longer|is\s+(?:deprecated|obsolete|required|not))\b", re.I)
+
+
+def cites_other_release(text: str, start: int, end: int) -> bool:
+    """The release number at ``text[start:end]`` is one the text only cites ("requires OpenVPN 1.5 or higher",
+    "since 2.1", "compatible with 3.0"): the words just before or after it say so."""
+    return bool(_CITES_BEFORE.search(text[max(0, start - 40):start]) or _CITES_AFTER.match(text, end))
+
+
 def _around(data: bytes, offset: int, length: int) -> str:
     """The run of printable bytes holding a match (at most MAX_TEXT characters around it)."""
     lo = offset
@@ -131,24 +161,6 @@ def _around(data: bytes, offset: int, length: int) -> str:
     while hi < len(data) and hi - lo < MAX_TEXT and _PRINTABLE.match(data, hi):
         hi += 1
     return data[lo:hi].decode("latin-1")
-
-
-def rule_files(paths: Iterable[str | Path]) -> list[Path]:
-    out: list[Path] = []
-    for p in paths:
-        p = Path(p)
-        if p.is_dir():
-            out += sorted(q for q in p.iterdir() if q.suffix.lower() in SUFFIXES and q.is_file())
-        elif p.is_file():
-            out.append(p)
-    seen: set[str] = set()
-    uniq = []
-    for p in out:
-        key = str(p.resolve()).lower()
-        if key not in seen:
-            seen.add(key)
-            uniq.append(p)
-    return uniq
 
 
 def configured_paths() -> list[Path]:
@@ -164,8 +176,20 @@ def _meta_bool(v: Any) -> bool:
     return v is True or (isinstance(v, str) and v.strip().lower() in ("true", "yes", "1")) or v == 1
 
 
+
+def check_pack_file(path: Path) -> None:
+    """A YARA pack compiles against the signature ids (``packs.read_pack``'s ``yara_check``): ValueError when it
+    does not. Without the yara module nothing is checked."""
+    if not available():
+        return
+    from .signatures import load_database
+    try:
+        compile_files([path], base_ids(load_database(None, "")))
+    except RuleError as exc:
+        raise ValueError(str(exc)) from exc
+
 def base_ids(db) -> set[str]:
-    """The ids of a database's own signatures (signatures.json), without those its rule files defined: a rule file
+    """The ids of a database's own signatures (data/signatures/), without those its rule files defined: a rule file
     is checked against these, so a newer copy of a rule set (a store pack) may reuse the bundled set's ids."""
     made = {ri.sig for ri in db.yara.info.values() if ri.entry} if db.yara is not None else set()
     return set(db.signatures) - made
@@ -305,11 +329,12 @@ def _register(rs: "RuleSet", known: set[str], key: str, r: Any, fname: str) -> N
             raise RuleError(f"{where}: {k} regex: {exc}") from exc
     vpat = tuple(pats) or None
     needs = _meta_bool(meta.get("requires_version"))
+    carriers = str(meta["version_strings"]).lstrip("$") if meta.get("version_strings") else None
     ext = meta.get("extends")
     if ext:
         if str(ext) not in known:
             raise RuleError(f"{where}: extends unknown signature {ext!r}")
-        rs.info[key] = RuleInfo(r.identifier, str(ext), None, vpat, needs, fname)
+        rs.info[key] = RuleInfo(r.identifier, str(ext), None, vpat, needs, fname, carriers)
         return
     if not meta.get("name"):
         return  # a helper rule (used by other rules' conditions): names no component
@@ -324,4 +349,4 @@ def _register(rs: "RuleSet", known: set[str], key: str, r: Any, fname: str) -> N
     for k in ("cpe", "purl_type", "supplier", "type", "title", "category"):
         if meta.get(k):
             entry[k] = str(meta[k])
-    rs.info[key] = RuleInfo(r.identifier, sid, entry, vpat, needs, fname)
+    rs.info[key] = RuleInfo(r.identifier, sid, entry, vpat, needs, fname, carriers)

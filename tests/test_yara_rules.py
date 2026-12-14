@@ -188,6 +188,15 @@ def test_a_store_yara_pack_is_used_by_default(tmp_path):
     assert any(s["name"] == "acme-rules.yar" for s in res.info["packs"]["skipped"])
 
 
+def test_a_broken_yara_pack_is_refused_when_the_engine_checks_it(tmp_path):
+    """packs takes the engine's compile check as a parameter (the knowledge layer does not import analyze);
+    ``firmbom kb add`` and ``kb pull`` pass it."""
+    from firmbom import packs
+    rule = tmp_path / "broken.yar"
+    rule.write_text("rule broken { condition: }\n", encoding="utf-8")
+    with pytest.raises(packs.PackError):
+        packs.add(rule, "yara", tmp_path / "store", yara_check=yr.check_pack_file)
+
 def test_export_translates_signatures_and_loads_back_as_the_same_signatures(tmp_path, monkeypatch):
     assert yr.to_yara_regex(r"zlib (?P<version>\d+\.\d+(?:\.\d+)?)") == r"zlib (\d+\.\d+(\d+)?)".replace(
         r"(\d+)?", r"(\.\d+)?")
@@ -218,3 +227,111 @@ def test_hits_are_ordered_and_reproducible(rules):
     data = b"\x00Zenith RTOS 4.2\x00" * 3
     a = [(h.sig, h.version, h.offset) for h in db.yara_hits(data)]
     assert a == sorted(a, key=lambda t: t[2]) and a == [(h.sig, h.version, h.offset) for h in db.yara_hits(data)]
+
+
+CARRIER_RULE = r"""
+rule kb_vpnd {
+  meta:
+    name = "vpnd"
+    origin = "open-source"
+    version = "VpnD\\ (?P<version>\\d+(?:\\.\\d+)+)\\ "
+    version_strings = "v"
+  strings:
+    $s0 = "tunnel setup failed: peer is not reachable"
+    $s1 = "NOTE: cannot measure MTU (requires VpnD 1.5 or higher at the other end)"
+    $s2 = "refusing to start without a configuration file"
+    $v0 = "VpnD " ascii
+  condition:
+    2 of ($s*) and #v0 >= 0
+}
+"""
+
+
+def _carrier_db(tmp_path, monkeypatch):
+    d = tmp_path / "carrier"
+    d.mkdir()
+    (d / "vpn.yar").write_text(CARRIER_RULE, encoding="utf-8")
+    monkeypatch.setenv(yr.ENV, str(d))
+    S.load_database.cache_clear()
+    return S.get_database()
+
+
+def test_a_message_quoting_another_release_is_not_the_components_release(tmp_path, monkeypatch):
+    try:
+        db = _carrier_db(tmp_path, monkeypatch)
+        quote = (b"\x00tunnel setup failed: peer is not reachable\x00"
+                 b"NOTE: cannot measure MTU (requires VpnD 1.5 or higher at the other end)\x00")
+        # the component is named, without a release: the quote's 1.5 is another release, and not a carrier string
+        assert [(h.sig, h.version) for h in db.yara_hits(quote)] == [("yara:kb_vpnd", None)]
+        # the carrier string states the release: that one is the version, whatever the messages quote
+        real = quote + b"VpnD 2.3.1 x86_64-linux [SSL]\x00"
+        assert {h.version for h in db.yara_hits(real)} == {"2.3.1"}
+    finally:
+        S.load_database.cache_clear()
+
+
+@pytest.mark.parametrize("text, release, cited", [
+    ("NOTE: failed to measure MTU (requires OpenVPN 1.5 or higher at other end)", "1.5", True),
+    ("NOTE: OpenVPN 2.1 requires '--script-security 2' or higher", "2.1", True),
+    ("deprecated since version 3.1 and ignored", "3.1", True),
+    ("GnuTLS version 3.6.0 or later is required", "3.6.0", True),
+    ("compatible with 3.0", "3.0", True),
+    ("OpenVPN 2.3.1 arm-unknown-linux-gnu [SSL (OpenSSL)] built on May 20 2022", "2.3.1", False),
+    ("picocom v1.4", "1.4", False),
+    ("libpng version 1.6.37 - April 14, 2019", "1.6.37", False),
+])
+def test_a_release_the_text_only_cites_is_not_a_statement_of_the_components_release(text, release, cited):
+    i = text.index(release)
+    assert yr.cites_other_release(text, i, i + len(release)) is cited
+
+
+def test_without_version_strings_every_matched_string_may_state_the_release(tmp_path, monkeypatch):
+    d = tmp_path / "legacy"
+    d.mkdir()
+    (d / "l.yar").write_text(CARRIER_RULE.replace('    version_strings = "v"\n', "").replace("requires VpnD 1.5 or higher at the other end", "the peer speaks VpnD 1.5 here"), encoding="utf-8")
+    monkeypatch.setenv(yr.ENV, str(d))
+    S.load_database.cache_clear()
+    try:
+        db = S.get_database()
+        quote = (b"\x00tunnel setup failed: peer is not reachable\x00"
+                 b"NOTE: cannot measure MTU (the peer speaks VpnD 1.5 here)\x00")
+        assert {h.version for h in db.yara_hits(quote)} == {"1.5"}
+    finally:
+        S.load_database.cache_clear()
+
+
+def test_a_release_a_rule_read_never_stands_against_a_signatures_version_string(tmp_path, monkeypatch):
+    d = tmp_path / "ext"
+    d.mkdir()
+    (d / "ext.yar").write_text('rule more_zlib { meta: extends = "zlib" version = "acme-zlib-(\\\\d+\\\\.\\\\d+\\\\.\\\\d+)" '
+                               'strings: $a = "acme-zlib-" condition: $a }', encoding="utf-8")
+    monkeypatch.setenv(yr.ENV, str(d))
+    S.load_database.cache_clear()
+    try:
+        blob = (b"\x7fELF" + b"\x00" * 60 + b"\x00deflate 1.2.13 Copyright 1995-2022 Jean-loup Gailly and Mark Adler\x00"
+                + b"acme-zlib-1.1.3\x00" + b"\x00" * 32)
+        got = _detect(tmp_path, blob, "fw/usr/lib/libz.so.1")
+        assert got["zlib"].version == "1.2.13"
+        # without a release of its own the rule's reading stands
+        blob2 = b"\x7fELF" + b"\x00" * 60 + b"\x00acme-zlib-1.1.3\x00" + b"\x00" * 32
+        assert _detect(tmp_path, blob2, "fw/usr/lib/libz.so.1")["zlib"].version == "1.1.3"
+    finally:
+        S.load_database.cache_clear()
+
+
+def test_a_rule_sighting_without_a_release_is_marked_for_the_release_reading(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from firmbom.compose.compose import _yara_marker, _yara_marker_only
+    db = _carrier_db(tmp_path, monkeypatch)
+    try:
+        hits = db.yara_hits(b"\x00tunnel setup failed: peer is not reachable\x00refusing to start without a "
+                            b"configuration file\x00")
+        assert hits and all(h.text.startswith(S.YARA_TEXT) and h.version is None for h in hits)
+        ev = SimpleNamespace(method="signature:yara:kb_vpnd", detail=S.YARA_DETAIL + "; file name matches a signature hint")
+        assert _yara_marker(ev) and _yara_marker_only(SimpleNamespace(evidence=[ev]))
+        assert not _yara_marker_only(SimpleNamespace(evidence=[ev, SimpleNamespace(method="signature:vpnd",
+                                                                                  detail="version string")]))
+        assert not _yara_marker_only(SimpleNamespace(evidence=[]))
+    finally:
+        S.load_database.cache_clear()

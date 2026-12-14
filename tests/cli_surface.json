@@ -1,0 +1,354 @@
+{
+ "firmbom": [
+  "--help",
+  "--version",
+  "-h"
+ ],
+ "firmbom bundle": [
+  "--help",
+  "--output",
+  "--sign-key",
+  "--vex",
+  "-h",
+  "-o",
+  "<scan_dir>"
+ ],
+ "firmbom bundle-verify": [
+  "--help",
+  "--pubkey",
+  "-h",
+  "<archive>"
+ ],
+ "firmbom compare": [
+  "--help",
+  "--json",
+  "--limit",
+  "--min-f1",
+  "--min-precision",
+  "--min-recall",
+  "--min-version-exact",
+  "--partition",
+  "-h",
+  "<reference>",
+  "<sbom>"
+ ],
+ "firmbom compliance-report": [
+  "--format",
+  "--framework",
+  "--help",
+  "--output",
+  "--sbom",
+  "--vex",
+  "-f",
+  "-h",
+  "-o",
+  "<scan>"
+ ],
+ "firmbom diff": [
+  "--help",
+  "--json",
+  "--markdown",
+  "-h",
+  "<new>",
+  "<old>"
+ ],
+ "firmbom formats": [
+  "--help",
+  "-h"
+ ],
+ "firmbom kb": [
+  "--help",
+  "-h"
+ ],
+ "firmbom kb add": [
+  "--help",
+  "--kind",
+  "--pack-dir",
+  "--version",
+  "-h",
+  "<file>"
+ ],
+ "firmbom kb build": [
+  "--append",
+  "--help",
+  "--namespace",
+  "--no-isolate",
+  "--output",
+  "-h",
+  "-o",
+  "<images>"
+ ],
+ "firmbom kb convert": [
+  "--help",
+  "--output",
+  "-h",
+  "-o",
+  "<databases>"
+ ],
+ "firmbom kb fetch": [
+  "--directory",
+  "--help",
+  "--only",
+  "--pubkey",
+  "-d",
+  "-h",
+  "<manifest>"
+ ],
+ "firmbom kb fp-convert": [
+  "--help",
+  "--output",
+  "-h",
+  "-o",
+  "<pack>"
+ ],
+ "firmbom kb info": [
+  "--help",
+  "-h",
+  "<packs>"
+ ],
+ "firmbom kb list": [
+  "--help",
+  "--pack-dir",
+  "-h"
+ ],
+ "firmbom kb manifest": [
+  "--base-url",
+  "--help",
+  "--sign-key",
+  "-h",
+  "<directory>"
+ ],
+ "firmbom kb pull": [
+  "--help",
+  "--only",
+  "--pack-dir",
+  "--pubkey",
+  "--update",
+  "-h",
+  "<source>"
+ ],
+ "firmbom kb update": [
+  "--help",
+  "--pubkey",
+  "-h",
+  "<directory>"
+ ],
+ "firmbom kb verify": [
+  "--help",
+  "--pack-dir",
+  "-h"
+ ],
+ "firmbom kb verify-manifest": [
+  "--help",
+  "--pubkey",
+  "-h",
+  "<directory>"
+ ],
+ "firmbom licenses": [
+  "--deny",
+  "--fail-on-category",
+  "--help",
+  "--json",
+  "--limit",
+  "--notices",
+  "-h",
+  "<sbom>"
+ ],
+ "firmbom quality": [
+  "--help",
+  "--json",
+  "--limit",
+  "--min-score",
+  "--profile",
+  "--supplier",
+  "-h",
+  "<sbom>"
+ ],
+ "firmbom sbom": [
+  "--help",
+  "-h"
+ ],
+ "firmbom sbom check": [
+  "--annotate",
+  "--format",
+  "--help",
+  "--include-crypto",
+  "--out",
+  "-h",
+  "<scan>",
+  "<supplier>"
+ ],
+ "firmbom sbom compare": [
+  "--help",
+  "--output",
+  "-h",
+  "-o",
+  "<a>",
+  "<b>"
+ ],
+ "firmbom sbom import": [
+  "--help",
+  "--output",
+  "-h",
+  "-o",
+  "<sbom>"
+ ],
+ "firmbom sbom merge": [
+  "--help",
+  "--output",
+  "-h",
+  "-o",
+  "<scan>",
+  "<supplier>"
+ ],
+ "firmbom sbom validate": [
+  "--help",
+  "--output",
+  "-h",
+  "-o",
+  "<sbom>"
+ ],
+ "firmbom scan": [
+  "--analyst-identities",
+  "--applicability",
+  "--cdx-version",
+  "--code-pack",
+  "--debuginfod",
+  "--debuginfod-cache",
+  "--deep-extract",
+  "--dump-candidates",
+  "--fail-on",
+  "--fail-on-kev",
+  "--fail-on-unrated",
+  "--fingerprint-pack",
+  "--format",
+  "--help",
+  "--keep-work",
+  "--known-files",
+  "--max-bytes",
+  "--max-depth",
+  "--no-code-pack",
+  "--no-isolate",
+  "--no-packs",
+  "--openwrt-index",
+  "--output",
+  "--pack-dir",
+  "--require-hardening",
+  "--sdk-map",
+  "--timeout",
+  "--timings",
+  "--trust-configured",
+  "--unidentified",
+  "--verbose",
+  "--vex",
+  "--vulndb",
+  "--workdir",
+  "--yara-rules",
+  "-f",
+  "-h",
+  "-o",
+  "-v",
+  "-w",
+  "<image>"
+ ],
+ "firmbom vex-patches": [
+  "--help",
+  "--output",
+  "-h",
+  "-o",
+  "<tree>"
+ ],
+ "firmbom vulndb": [
+  "--help",
+  "-h"
+ ],
+ "firmbom vulndb build": [
+  "--cve5",
+  "--eol",
+  "--epss",
+  "--exploitdb",
+  "--feeds",
+  "--help",
+  "--kev",
+  "--msf",
+  "--nvd",
+  "--osv",
+  "--output",
+  "--verbose",
+  "-h",
+  "-o",
+  "-v"
+ ],
+ "firmbom vulndb fetch": [
+  "--cve5",
+  "--ecosystems",
+  "--help",
+  "--no-eol",
+  "--no-epss",
+  "--no-exploitdb",
+  "--no-kev",
+  "--no-msf",
+  "--no-nvd",
+  "-h",
+  "<dir>"
+ ],
+ "firmbom vulndb info": [
+  "--help",
+  "-h",
+  "<db>"
+ ],
+ "firmbom vulndb kernel-gates": [
+  "--help",
+  "--output",
+  "-h",
+  "-o",
+  "<tarballs>"
+ ],
+ "firmbom vulndb update": [
+  "--help",
+  "--verbose",
+  "-h",
+  "-v",
+  "<dir>"
+ ],
+ "firmbom vulns": [
+  "--applicability",
+  "--changes-out",
+  "--csv",
+  "--cyclonedx",
+  "--distro",
+  "--fail-on",
+  "--fail-on-kev",
+  "--fail-on-unrated",
+  "--format",
+  "--help",
+  "--kernel-config",
+  "--limit",
+  "--output",
+  "--previous",
+  "--since",
+  "--trust-configured",
+  "--vex",
+  "--vex-out",
+  "--vulndb",
+  "-f",
+  "-h",
+  "-o",
+  "<sbom>"
+ ],
+ "firmbom yara": [
+  "--help",
+  "-h"
+ ],
+ "firmbom yara check": [
+  "--help",
+  "-h",
+  "<paths>"
+ ],
+ "firmbom yara export": [
+  "--help",
+  "--output",
+  "-h",
+  "-o"
+ ]
+}

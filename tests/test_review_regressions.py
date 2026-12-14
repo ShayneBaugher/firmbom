@@ -93,7 +93,9 @@ def test_missing_assessment_is_not_a_fix(tmp_path):
     target.write_text(json.dumps(cdx))
     result = diff(source, target)
     assert "fixed" not in result["summary"]
-    assert result["vulnerability_assessments"] == {"old": {}, "new": None}
+    # the old document does not state a complete scan, so its assessment is partial (diff.py: a scan not stated
+    # complete may have lost visibility, not fixed anything)
+    assert result["vulnerability_assessments"] == {"old": {"partial": True}, "new": None}
 
 
 def test_compare_uses_unique_package_identities(tmp_path):

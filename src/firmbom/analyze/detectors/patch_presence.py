@@ -22,7 +22,7 @@ import time
 from pathlib import Path
 
 from ...model import Candidate
-from ...weakness import elfmap
+from ...core import elf as elfmap
 from .. import patch_presence as pp
 from ..code_features import available as capstone_available
 from .signature_scan import _wanted

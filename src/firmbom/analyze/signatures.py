@@ -1,4 +1,4 @@
-"""Signature database: loads ``data/signatures.json`` and scans extracted strings.
+"""Signature database: loads the ``data/signatures/`` shards and scans extracted strings.
 
 Each entry has regex ``patterns`` that are searched in single strings. A pattern
 may contain a named group ``version``. ``anchors`` are plain substrings: a string
@@ -17,11 +17,15 @@ from bisect import bisect_right
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
-from typing import Iterable
+from typing import Any, Iterable
+
+from ..core.names import norm
+from ..model import ORIGIN_OSS
 
 log = logging.getLogger("firmbom.signatures")
 
-DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "signatures.json"
+# one JSON list per category (data/signatures/<category>.json), read in file-name order
+DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "signatures"
 ORIGINS = ("open-source", "proprietary", "unknown")
 MAX_TEXT = 200
 NEAR = 2
@@ -31,7 +35,7 @@ NEAR = 2
 
 
 def _spdx_lower() -> frozenset[str]:
-    from ..output.licenses import SPDX_IDS
+    from ..core.licenses import SPDX_IDS
     return frozenset(i.lower() for i in SPDX_IDS)
 
 
@@ -45,6 +49,10 @@ def is_license_id(text: str) -> bool:
     if _SPDX is None:
         _SPDX = _spdx_lower()
     return text.strip().lower() in _SPDX
+
+
+YARA_TEXT = "yara: "  # the start of the text of a hit a YARA rule made (see Database.yara_hits)
+YARA_DETAIL = "YARA rule match (no release stated)"  # the evidence detail of such a hit without a release
 
 
 @dataclass(frozen=True)
@@ -425,7 +433,9 @@ class Database:
         """The YARA rules' hits in a file's bytes (none without rules)."""
         if self.yara is None:
             return []
-        return [Hit(sid, v, off, text[:MAX_TEXT]) for sid, v, off, text in self.yara.match_data(data)
+        # (the text is marked: a rule's matched message is no release statement; compose reads the release of a
+        # versionless rule sighting from the file's own strings, as it does for a fingerprint sighting)
+        return [Hit(sid, v, off, YARA_TEXT + text[:MAX_TEXT]) for sid, v, off, text in self.yara.match_data(data)
                 if sid in self.signatures]
 
     def __init__(self, entries: Iterable[dict]):
@@ -621,7 +631,7 @@ class Database:
 
     def has_hinted(self, basename: str) -> bool:
         """Whether any signature's ``hint_patterns`` apply to a file of this name."""
-        from ..compose.compose import hint_in_name
+        from ..core.names import hint_in_name
         base = basename.lower()
         return any(s.hint_patterns and _hint_applies(s, base, hint_in_name) for s in self.signatures.values())
 
@@ -629,7 +639,7 @@ class Database:
                     others: Iterable[str] = ()) -> list[Hit]:
         """Hits of ``hint_patterns`` of the signatures whose ``file_hints`` match ``basename``. ``others`` are the
         releases other components found in the same file state (zlib's "1.2.13" in ttyd): not this one's."""
-        from ..compose.compose import hint_in_name
+        from ..core.names import hint_in_name
         base = basename.lower()
         sigs = [s for s in self.signatures.values() if s.hint_patterns and _hint_applies(s, base, hint_in_name)]
         hits: list[Hit] = []
@@ -936,7 +946,7 @@ def lone_release_bytes(data: bytes, near: int | None = None, shape: re.Pattern |
                 return own.decode()
     for rx in (_NUL_RELEASE, _DATA_RELEASE):
         found = [(m.start(), m.group(0)) for m in rx.finditer(data) if m.group(0).strip(b"0.")  # not "0.0.0.0"
-                 and not _ADDRESS.fullmatch(m.group(0)) and not _TIMESTAMP.fullmatch(m.group(0))
+                 and not _ADDRESS.fullmatch(m.group(0)) and not TIMESTAMP.fullmatch(m.group(0))
                  and not _in_number_list(data, m.start(), m.end())
                  and not _beside_requirement(data, m.start(), m.end()) and fits(m.group(0))]
         releases = {t for _, t in found}
@@ -981,7 +991,7 @@ RELEASE_FAR = 256
 # a well-known address, never a release: loopback, private ranges, link-local, multicast, broadcast
 _ADDRESS = re.compile(rb"(?:127|10|169|172|192|224|239|255)\.\d{1,3}\.\d{1,3}\.\d{1,3}")
 # a build stamp, date then time of day (cdrskin's "2023.06.07.143001"), is no release
-_TIMESTAMP = re.compile(rb"(?:19|20)\d\d\.(?:0[1-9]|1[0-2])\.(?:0[1-9]|[12]\d|3[01])\.[0-2]\d[0-5]\d[0-5]\d")
+TIMESTAMP = re.compile(rb"(?:19|20)\d\d\.(?:0[1-9]|1[0-2])\.(?:0[1-9]|[12]\d|3[01])\.[0-2]\d[0-5]\d[0-5]\d")
 _FUSED = re.compile(rb"(?<![\d.])\d+\.\d+\.\d+[a-z]?(?=\x00)")
 # an IEEE 802 standard ("802.1q", "802.11"), not a release
 _IEEE = re.compile(rb"802\.\d{1,2}[a-z]{0,2}")
@@ -1128,18 +1138,28 @@ def _trie_regex(words: Iterable[str]) -> str:
     return render(root)
 
 
+def read_entries(path: str | Path | None = None) -> list[dict[str, Any]]:
+    """The signature entries: the shards of a directory (default: the packaged ``data/signatures/``) concatenated
+    in file-name order, or one JSON list file."""
+    src = Path(path) if path else DATA_DIR
+    files = sorted(src.glob("*.json")) if src.is_dir() else [src]
+    out: list[dict[str, Any]] = []
+    for f in files:
+        try:
+            data = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError) as exc:
+            raise RuntimeError(f"cannot load signature data {f}: {exc}") from exc
+        if not isinstance(data, list):
+            raise RuntimeError(f"signature data {f} must be a JSON list")
+        out.extend(data)
+    return out
+
+
 @lru_cache(maxsize=None)
 def load_database(path: str | None = None, rules: str | None = None) -> Database:
-    """Load and compile a signature file (default: the packaged data pack), with the bundled YARA rules and the
-    rule files ``rules`` names (``os.pathsep``-separated; None: the ``FIRMBOM_YARA_RULES`` environment)."""
-    src = Path(path) if path else DATA_FILE
-    try:
-        data = json.loads(src.read_text(encoding="utf-8"))
-    except (OSError, ValueError) as exc:
-        raise RuntimeError(f"cannot load signature data {src}: {exc}") from exc
-    if not isinstance(data, list):
-        raise RuntimeError(f"signature data {src} must be a JSON list")
-    db = Database(data)
+    """Load and compile signature data (default: the packaged shards; see ``read_entries``), with the bundled YARA
+    rules and the rule files ``rules`` names (``os.pathsep``-separated; None: the ``FIRMBOM_YARA_RULES`` environment)."""
+    db = Database(read_entries(path))
     from . import yara_rules as yr
     extra = os.environ.get(yr.ENV, "") if rules is None else rules
     db.attach_yara([yr.BUNDLED, *[x for x in extra.split(os.pathsep) if x.strip()]])
@@ -1167,3 +1187,15 @@ def _bounded(text: str, start: int, end: int, word: str) -> bool:
 def scan_strings(strings: list[tuple[int, str]]) -> list[Hit]:
     """Run every signature over ``(offset, text)`` pairs and return the hits."""
     return get_database().scan(strings)
+
+
+@lru_cache(maxsize=1)
+def oss_signature_names() -> frozenset[str]:
+    """Normalised names (and ids) of the open-source projects the signature database knows, with and
+    without a "lib" prefix."""
+    out = set()
+    for sid, sig in get_database().signatures.items():
+        if sig.origin == ORIGIN_OSS:
+            for x in (sig.name, sid.replace("_", "-")):
+                out.update({norm(x), norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", x.lower()))})
+    return frozenset(out)

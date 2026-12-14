@@ -310,7 +310,7 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
     ``cands``: the sightings already made. They are read for ownership and stated versions, and a conflicting
     stated version gets evidence and a property; they are not otherwise changed.
     """
-    from ..compose.compose import versions_agree  # compose imports this package's siblings: import late
+    from ..core.versions import versions_agree
     from .distro_versions import related
 
     pack = pack if pack is not None else load()

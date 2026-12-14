@@ -189,7 +189,7 @@ def related(comp_name: str, *names: str | None) -> bool:
     if not a:
         return False
     try:
-        from ..compose.compose import ALIASES, _base
+        from ..core.names import ALIASES, base_name as _base
         aliases = {_base(x) for x in ALIASES.get(comp_name, set()) | ALIASES.get(comp_name.lower(), set())}
     except Exception:  # noqa: BLE001
         _base, aliases = None, set()
@@ -412,7 +412,7 @@ def _apply_debian(comp: Any, hits: list[tuple[str, str, str, str, str, str]], ns
                   route: str) -> str | None:
     """Set the component's distribution version from changelog hits (file, package, how, source, version, line,
     path); returns what was done ("filled", "confirmed", "replaced", "conflict", "ambiguous") or None."""
-    from ..compose.compose import versions_agree
+    from ..core.versions import versions_agree
     versions = Counter(h[4] for h in hits)
     if len({re.sub(r"\+b\d+$", "", v) for v in versions}) > 1:
         # several package versions: the ones of the component's own project, if they are one

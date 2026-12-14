@@ -13,57 +13,40 @@ from __future__ import annotations
 import gzip
 import hashlib
 import json
-import lzma
 import posixpath
 import re
 import struct
 import zlib
-from dataclasses import dataclass, field
 from functools import lru_cache
 from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable
 
 from ..analyze.facts import FactCache
+from ..analyze.signatures import YARA_DETAIL
 from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
 from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
-from ..vulns.versions import cmp_dpkg
+from ..analyze.signatures import oss_signature_names as _oss_signature_names
+from ..core.vercmp import cmp_dpkg
 from ..tiers import CONFIRMED_MIN, LEAD, tier_of
-from ..vulns import product_map
 from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
                      Candidate, Component, Evidence, Node)
+# moved to firmbom.core unchanged; bound here under their old names for callers that import them from compose
+from ..core.names import (ALIASES, ALIAS_PREFIXES, base_name as _base, norm as _norm, hint_in_name,
+                          meaningful_name)
+from ..core.versions import (SO_RELEASE as _SO_RELEASE, major_in_name_release as _major_in_name_release,
+                             release_named as _release_named, release_off_series as _release_off_series,
+                             soname_is_release as _soname_is_release, strip_epoch_rev as _strip_epoch_rev,  # noqa: F401
+                             filename_version, upstream_version, versions_agree)  # noqa: F401
+# moved to compose.comp and compose.purl_cpe unchanged; bound here under their old names for callers
+from .comp import VERSION_CONF_MARGIN, _Comp, _pooled, _recipe_of  # noqa: F401
+from .purl_cpe import (_PHP_EXT_PATH, _SERVICE_PACK, _cpe_by_name, _cpe_index, _cpe_map_products,  # noqa: F401
+                       _enrich_cpes, _kernel_versions, _known_project, _mapped, _owner_file_signature, _pq,
+                       _purl_keyed, _snapshot_release, cpe_unmapped, make_cpe, make_purl)
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
-
-def _load_aliases() -> tuple[dict[str, set[str]], dict[str, tuple[str, ...]]]:
-    try:
-        raw = json.loads((DATA / "aliases.json").read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001
-        return {}, {}
-    exact: dict[str, set[str]] = {}
-    prefix: dict[str, tuple[str, ...]] = {}
-    for k, v in raw.items():
-        if k.startswith("_") or not isinstance(v, list):
-            continue
-        exact[k] = {_base(a) for a in v if not a.endswith("*")}
-        prefix[k] = tuple(a[:-1].lower() for a in v if a.endswith("*"))
-    return exact, prefix
-
-
-def _norm(s: str) -> str:
-    return re.sub(r"[^a-z0-9+]", "", (s or "").lower())
-
-
-def _base(s: str) -> str:
-    s = _norm(s)
-    s = re.sub(r"^lib(?=[a-z0-9]{2})", "", s)
-    s = re.sub(r"(\d+(\.\d+)*)$", "", s) or s
-    return s
-
-
-ALIASES, ALIAS_PREFIXES = _load_aliases()
 
 VENDOR_DIR = re.compile(r"^/(opt|usr/local|app|apps|usr/share/[^/]+/bin|home/[^/]+)/([^/]+)/")
 LIB_EXT = re.compile(r"(\.so(\.\d+)*|\.a|\.dll|\.dylib|\.ko|\.exe)$", re.I)
@@ -155,16 +138,6 @@ FIRMWARE_VENDORS = [(re.compile(p), s, d) for p, s, d in (
 )]
 # brcmfmac/CYW banner: "43455c0-roml/7_45_96_s1 ... Version: 7.45.241 (1a2f2fa CY) CRC: ... Date: ..."
 _FW_VERSION = re.compile(r"\bVersion: (\d+\.\d+\.\d+(?:\.\d+)?) \((?:[^)]*)\) CRC: ")
-# A release in a firmware file name: "RadioA_v4.2.7.bin", "dsp-fw-2.3.bin" (dotted, so model
-# numbers and build counters never qualify).
-_SO_RELEASE = re.compile(r"\.so\.(\d+\.\d+(?:\.\d+){0,2})$")
-_FILENAME_VERSION = re.compile(r"(?:^|[_\- ])[vV]?(\d+(?:\.\d+){1,3})(?=[_\- ]|$)")
-
-
-def filename_version(basename: str) -> str | None:
-    stem = basename.rsplit(".", 1)[0] if re.search(r"\.[A-Za-z]\w{0,5}$", basename) else basename
-    found = {m.group(1) for m in _FILENAME_VERSION.finditer(stem)}
-    return found.pop() if len(found) == 1 else None
 
 
 # Absolute source paths compiled into a binary (__FILE__ in asserts and logs, debug info) name the build tree it
@@ -273,109 +246,6 @@ def _app_dir(rel: str) -> str | None:
     return None
 
 
-VERSION_CONF_MARGIN = 0.25  # how much stronger a release's pooled evidence must be to replace a version already held
-
-
-def _pooled(methods: dict[str, float]) -> float:
-    """The support of one release: independent detectors that agree add up (noisy-OR); each counts once, however
-    many files it saw."""
-    miss = 1.0
-    for conf in methods.values():
-        miss *= 1.0 - min(max(conf, 0.0), 0.99)
-    return 1.0 - miss
-
-
-@dataclass
-class _Comp:
-    key: tuple[str, str]
-    name: str
-    version: str | None
-    type: str
-    origin: str
-    supplier: str | None = None
-    licenses: list[str] = field(default_factory=list)
-    purl_type: str | None = None
-    namespace: str | None = None
-    cpe: str | None = None
-    files: set[str] = field(default_factory=set)
-    evidence: list[Evidence] = field(default_factory=list)
-    properties: dict[str, str] = field(default_factory=dict)
-    owner: bool = False
-    group_key: str = ""
-    description: str | None = None
-    conflicts: set[str] = field(default_factory=set)
-    embedded_in: set[tuple[str, str]] = field(default_factory=set)
-    other_names: set[str] = field(default_factory=set)
-    cpe_part: str | None = None
-    copyright: list[str] = field(default_factory=list)
-    support: dict[str, dict[str, float]] = field(default_factory=dict)  # release -> {detector: confidence}
-
-    def __post_init__(self) -> None:
-        if self.version:
-            self._back(self.version, self.evidence)
-
-    def _back(self, version: str, evidence: list) -> None:
-        methods = self.support.setdefault(version, {})
-        for e in evidence:
-            methods[e.method] = max(e.confidence, methods.get(e.method, 0.0))
-
-    def _support(self, version: str) -> float:
-        """Pooled support of ``version``, counting the sightings of releases that agree with it."""
-        methods: dict[str, float] = {}
-        for v, m in self.support.items():
-            if v == version or versions_agree(v, version):
-                for k, conf in m.items():
-                    methods[k] = max(conf, methods.get(k, 0.0))
-        return _pooled(methods)
-
-    def absorb(self, c: Candidate) -> None:
-        if self.version and not self.support.get(self.version):
-            # a release set, or evidence added, after the component was made: what it holds backs that release
-            self._back(self.version, self.evidence)
-        if c.version:
-            self._back(c.version, c.evidence)
-        self.files.update(c.files)
-        self.evidence.extend(c.evidence)
-        for lic in c.licenses:
-            if lic and lic not in self.licenses:
-                self.licenses.append(lic)
-        self.supplier = self.supplier or c.supplier
-        self.cpe = self.cpe or c.cpe
-        self.description = self.description or c.description
-        for k, v in c.properties.items():
-            self.properties.setdefault(k, v)
-        if self.origin == ORIGIN_UNKNOWN and c.origin != ORIGIN_UNKNOWN:
-            self.origin = c.origin
-        if c.version and self.version and not versions_agree(self.version, c.version):
-            if not self.owner and self._support(c.version) >= self._support(self.version) + VERSION_CONF_MARGIN:
-                # a release with clearly more support (a build path against a soname guess, or two detectors against
-                # one) wins whatever arrived first; the displaced one stays visible as a conflict
-                self.conflicts.add(self.version)
-                self.conflicts.discard(c.version)
-                self.version = c.version
-            else:
-                self.conflicts.add(c.version)
-        elif c.version and not self.version:
-            self.version = c.version
-        elif (c.version and len(c.version) > len(self.version or "") and c.version.startswith(self.version or "")
-              and self.properties.get("firmbom:signature")
-              and any(e.method == f"signature:{self.properties['firmbom:signature']}" for e in c.evidence)):
-            # the same signature's fuller statement of the same release: openssh's "OpenSSH_9.8p1" beside a
-            # tool's "OpenSSH_9.8" (a package database's version is never replaced)
-            self.version = c.version
-        if c.name != self.name:
-            self.other_names.add(c.name)
-        if c.namespace and not self.namespace and c.purl_type == self.purl_type and _base(c.name) == _base(self.name):
-            self.namespace = c.namespace  # a jar manifest names no Maven group; its classes do
-        if c.type == "operating-system":
-            # the CPE part follows the sighting (kernel CVEs are filed against cpe:2.3:o:linux:linux_kernel);
-            # the component type only when the package *is* the OS (the "kernel" package, not kmod-*)
-            self.cpe_part = "o"
-            if self.type in ("library", "application") and (
-                    _base(self.name) == _base(c.name) or _base(self.name) in ALIASES.get(c.name, set())):
-                self.type = "operating-system"
-
-
 # Package ecosystems whose identity is (namespace, name, version) wherever the package sits in the image.
 LANG_PURLS = frozenset({"maven", "npm", "pypi", "gem", "nuget", "cargo", "golang", "composer", "hex", "cocoapods",
                         "pub", "swift", "conan", "luarocks"})
@@ -443,14 +313,14 @@ def _knowledge_licences() -> dict[str, tuple[str, str]]:
     the signature pack's open-source entries and the fingerprint pack's projects (the signature entry wins)."""
     import lzma
 
-    from ..analyze.signatures import DATA_FILE as SIG_FILE
+    from ..analyze.signatures import read_entries
 
     PACK_FILE = Path(__file__).resolve().parents[1] / "data" / "fingerprints.json.xz"
     out: dict[str, tuple[str, str]] = {}
     for p in json.loads(lzma.decompress(PACK_FILE.read_bytes()).decode("utf-8")).get("projects", []):
         if p.get("license") and p.get("name"):
             out.setdefault(str(p["name"]).lower(), (p["license"], p["name"]))
-    for s in json.loads(SIG_FILE.read_text(encoding="utf-8")):
+    for s in read_entries():
         if s.get("origin") != "open-source" or not s.get("license"):
             continue
         for key in {str(s.get("name") or "").lower(), str(s.get("id") or "").lower()} - {""}:
@@ -467,34 +337,6 @@ def _add_basis(comp: "_Comp", lic: str, basis: str) -> None:
     if entry not in vals:
         vals.append(entry)
     comp.properties[key] = " | ".join(vals)
-
-
-def _strip_epoch_rev(v: str) -> str:
-    v = v.split(":", 1)[1] if re.match(r"^\d+:", v) else v
-    return v
-
-
-_PKG_REV = re.compile(r"^(?P<up>\d[\w.~]*?)(?:[-+](?:r?\d+[\w.~+-]*|[a-z0-9.]*(?:ubuntu|deb|el|fc|yocto|openwrt|git)[\w.+~-]*))$", re.I)
-
-
-def upstream_version(v: str) -> str:
-    """Strip epoch and distribution revision: '1:1.28.4-2' -> '1.28.4', '4.9.152-1-7887' -> '4.9.152'."""
-    v = _strip_epoch_rev(v)
-    # a distribution's repack markers are not part of the upstream release: "2.58.0+dfsg-1", "1.2.3+ds2-1",
-    # "1.0.2k-fips"
-    v = re.sub(r"[+~.](?:dfsg|ds|repack|debian)\d*(?=$|[-+~.])", "", v)
-    v = re.sub(r"(?<=\d|[a-z])-fips$", "", v)
-    # Alpine/OpenWrt write a patch level with an underscore: OpenSSH "9.9_p2" is upstream's "9.9p2"
-    v = re.sub(r"(?<=\d)_(p\d+)(?=$|[-+~.])", r"\1", v)
-    if re.match(r"^\d{4}-\d{2}-\d{2}", v):  # date-based snapshot versions stay as they are,
-        snap = re.match(r"^(\d{4}-\d{2}-\d{2}-[0-9a-f]{7,40})-\d+$", v)
-        return snap.group(1) if snap else v  # less a package release after the commit (OpenWrt "-1")
-    # a release followed by the snapshot it was built from: "2.4.9.git-2021-01-04", "1.2.3+git20210104"
-    git = re.match(r"^(\d+(?:\.\d+)+)[.+~-]?(?:git|svn|cvs|hg)[.+~-]?(?:\d{4}-?\d{2}-?\d{2}|[0-9a-f]{7,40})\b", v)
-    if git:
-        return git.group(1)
-    m = _PKG_REV.match(v)
-    return m.group("up") if m else v
 
 
 def _note_upstream(comp, version: str) -> None:
@@ -538,20 +380,6 @@ def _older(have: tuple, need: tuple) -> bool:
         if a != b:
             return a < b
     return False
-
-
-# OpenWrt 24.10 writes a dated snapshot "2024.10.16~38eccbb1" where earlier releases and the program itself write
-# "2024-10-16-38eccbb1": one release
-_DATED_SNAPSHOT = re.compile(r"^(\d{4})\.(\d{2})\.(\d{2})~")
-
-
-def versions_agree(a: str, b: str) -> bool:
-    a, b = _strip_epoch_rev(a).lower().lstrip("v"), _strip_epoch_rev(b).lower().lstrip("v")
-    a, b = _DATED_SNAPSHOT.sub(r"\1-\2-\3-", a), _DATED_SNAPSHOT.sub(r"\1-\2-\3-", b)
-    if a == b:
-        return True
-    short, long_ = sorted((a, b), key=len)
-    return long_.startswith(short) and (len(long_) == len(short) or not long_[len(short)].isdigit())
 
 
 def _variant_names(sid: str | None) -> tuple[str, ...]:
@@ -601,32 +429,10 @@ def names_match(sig_name: str, pkg: _Comp) -> bool:
     return False
 
 
-_GENERIC_NAMES = re.compile(r"^(@0x[0-9a-f]+\..*|decompressed.*|.*\.out|payload|data|seg_[0-9a-f]+\.bin|p\d+-[0-9a-f]+\.img)$", re.I)
 _PLAIN_EXT = re.compile(r"\.(img|bin|elf|gz|xz|lzma|bz2|zst|lz4|lzo|ub|uimage|raw|fw|hex|srec|s19|axf|out)$", re.I)
 
 
-def meaningful_name(path: str) -> str:
-    """The file name that identifies a file, skipping carved/decompressed wrapper names."""
-    parts = path.split("/")
-    for p in reversed(parts):
-        if p and not _GENERIC_NAMES.match(p):
-            return p
-    return parts[-1]
-
-
 _RECIPE_PREFIX = re.compile(r"^(?:python3?|perl|ruby|nodejs|node|lua|php|rust|go)-(.+)$")
-
-
-def _recipe_of(source: str) -> str:
-    """Source recipe/package name of a package-DB source field: Yocto "sudo_1.9.17p2.bb" -> "sudo",
-    Debian/OpenWrt "openssl" -> "openssl"."""
-    s = source.strip().rsplit("/", 1)[-1]
-    if s.endswith(".bb"):
-        s = s[:-3]
-        name, sep, ver = s.rpartition("_")
-        if sep and (ver[:1].isdigit() or ver in ("git", "svn")):
-            s = name
-    return s.lower()
 
 
 def _own_banner(c: Candidate) -> bool:
@@ -722,19 +528,6 @@ def _signature_lists(c: Candidate, path: str) -> bool:
     return Composer._is_member_file(sig, path) or any(rx.fullmatch(base.lower()) for rx in sig.hint_files)
 
 
-def hint_in_name(hint: str, base: str) -> bool:
-    """Long hints match as substrings; short ones ("tx", "ip", "ff") only as a whole name token
-    (optionally followed by digits), so "context.so" is not ThreadX."""
-    hint = hint.strip().lower().strip("_-.")
-    if not hint:
-        return False
-    base = base.lower()
-    if len(hint) >= 4:
-        return hint in base
-    return any(t == hint or (t.startswith(hint) and t[len(hint):].isdigit())
-               for t in re.split(r"[^a-z0-9]+", base))
-
-
 def _combine_conf(evs: Iterable[Evidence]) -> float:
     p = 1.0
     for e in evs:
@@ -763,6 +556,17 @@ def _fingerprint_only(x: "Candidate | _Comp") -> bool:
     when other sightings of the same project joined it (a signature's sighting of its library file); the mark
     goes when the fingerprint evidence does (``_recount``)."""
     return x.properties.get("firmbom:fingerprint") == "true"
+
+
+def _yara_marker_only(x: "_Comp") -> bool:
+    """A sighting only YARA rules made, none of whose hits states a release (analyze.signatures.YARA_DETAIL): like a
+    fingerprint sighting it names a project, and the release its file states next to the name is still to be read."""
+    return bool(x.evidence) and all(_yara_marker(e) for e in x.evidence)
+
+
+def _yara_marker(e: "Evidence") -> bool:
+    """Evidence of a YARA rule's match that states no release."""
+    return e.method.startswith("signature:") and e.detail.startswith(YARA_DETAIL)
 
 
 def _identified_by_more(c: "_Comp") -> bool:
@@ -1140,7 +944,6 @@ class Composer:
                                                   f, rel, 0.3))
 
 
-
     def _merge_module_twins(self) -> None:
         """A build-module listing (Android NOTICE: ``curl_v_curl-8_0_1`` owning /system/bin/curl) and the
         signature component of the same project and version found in other files (a static copy inside
@@ -1469,7 +1272,9 @@ class Composer:
                 partial = False
             ambiguous = not stated and (partial or g.properties.get("firmbom:fingerprint_shared") == "true")
             # files another kind of sighting also names (a signature's sighting merged into this component) stay
-            solid = {_evidence_file(e) for e in g.evidence if not e.method.startswith("binary:fingerprint:")}
+            # (a rule match that states no release is no firmer a claim than the fingerprint itself)
+            solid = {_evidence_file(e) for e in g.evidence
+                     if not e.method.startswith("binary:fingerprint:") and not _yara_marker(e)}
             give_up: set[str] = set()
             files = sorted(g.files | {_evidence_file(e) for e in g.evidence})
             for f in files:
@@ -1585,7 +1390,8 @@ class Composer:
         project's own strings state the release beside its name ("SSH-2.0-libssh2_1.6.0"), the sighting has that
         release: what the binary says outranks a feature count."""
         for g in sorted(self.comps.values(), key=lambda c: str(c.key)):
-            if g.version or not g.files or not _fingerprint_only(g) or g.key not in self.comps:
+            if g.version or not g.files or not (_fingerprint_only(g) or _yara_marker_only(g)) \
+                    or g.key not in self.comps:
                 continue
             labels = [g.name]
             for f in sorted(g.files)[:20]:
@@ -1612,6 +1418,9 @@ class Composer:
                 strs = [s for _, s in self.facts.strings(n)][:200000]
                 for lab in labels:
                     v = self._guess_version(lab, strs)
+                    if v is None and _yara_marker_only(g):
+                        # a program printing its release through its own format ("picocom v%s", "1.4" apart)
+                        v = self._own_format_release(n, [lab])
                     if v:
                         quote = next((s for s in strs if v in s and lab.split("-", 1)[0].lower() in s.lower()), "")
                         found = (v, f, quote[:200])
@@ -5221,10 +5030,8 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
 
 
 _PERL_AUTO_DIR = re.compile(r"/auto/(.+)/[^/]+\.so$")
-_LUA_MODULE_FILE = re.compile(r"/(?:lua/\d+\.\d+|lualib|luajit[\w.-]*/lib)/(?:[\w.-]+/)*[\w.-]+\.so$")
 _BINDING_MODULE = re.compile(r"/auto/(?:\w+/)*(\w+)/\1\.so$|\.cpython-\d+[^/]*\.so$|\.abi3\.so$"
                              r"|/lib(?:64)?/php[\w.-]*/(?:modules/|extensions/(?:[\w-]+-\d{8}/)?|\d{8}/)[^/]+\.so$")
-_PHP_EXT_PATH = re.compile(r"/lib(?:64)?/php[\w.-]*/(?:modules/|extensions/(?:[\w-]+-\d{8}/)?|\d{8}/)[^/]+\.so$")
 _PHP_EXT_VERSION = re.compile(rb"\x00(\d+\.\d+(?:\.\d+){0,2}(?:[-.]?(?:alpha|beta|RC|rc|dev)\d*)?)\x00{1,8}"
                               rb"API\d{8},N?TS(?:,debug)?\x00")
 _LANG_RUNTIME_SRCS = frozenset({"rust", "rustc", "go", "golang", "ghc", "ocaml", "swift", "dmd", "ldc"})
@@ -5377,8 +5184,8 @@ def _neighbour_release(text: str, v_prefix: bool = False) -> str | None:
     rel = re.sub(r"(?<=\d)-stable$", "", rel)  # GNOME Boxes' "48.0-stable": the stable branch's release
     # "3.1.0-" before "Bim %s%s": the release and the joint to a suffix printed by the second slot
     rel = re.sub(r"(?<=\d)-$", "", rel)
-    from ..analyze.signatures import _TIMESTAMP
-    if _TIMESTAMP.fullmatch(rel.encode()):
+    from ..analyze.signatures import TIMESTAMP
+    if TIMESTAMP.fullmatch(rel.encode()):
         return None  # a build stamp ("2023.06.07.143001")
     if (_STANDALONE_RELEASE.fullmatch(rel) or _PRE_RELEASE.fullmatch(rel)) and rel.strip("0."):
         return rel
@@ -5728,7 +5535,12 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         if out_c.confidence < CONFIRMED_MIN and out_c.properties.get("firmbom:tier") != LEAD:
             out_c.properties["firmbom:tier"] = LEAD
             out_c.properties["firmbom:tier_basis"] = "embedded in an exactly identified file, below the strong bar"
-    deps, unresolved = _dependencies(view, facts, comp, refs)
+    deps, unresolved, ambiguous = _dependencies(view, facts, comp, refs)
+    for ref, libs in ambiguous.items():
+        # libraries of one name that several components ship, none on the binary's loader search path: no edge
+        # is guessed (a wrong edge invents a licence conflict); the alternatives are listed
+        by_ref[ref].properties["firmbom:ambiguous_needed"] = "; ".join(
+            f"{lib}: {' | '.join(sorted(alts))}" for lib, alts in sorted(libs.items())[:30])
     for ref, libs in unresolved.items():
         # shared libraries this component's binaries load that the image does not ship (another partition
         # or the platform provides them): the scan covers only part of the system
@@ -5763,10 +5575,16 @@ def _dedupe_evidence(evs: list[Evidence]) -> list[Evidence]:
 
 
 def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[tuple[str, str], str]
-                  ) -> tuple[dict[str, list[str]], dict[str, set[str]]]:
-    """(component edges from DT_NEEDED / PE imports, ELF libraries each component needs that no file provides)."""
+                  ) -> tuple[dict[str, list[str]], dict[str, set[str]], dict[str, dict[str, set[str]]]]:
+    """(component edges from DT_NEEDED / PE imports, ELF libraries each component needs that no file provides,
+    ELF libraries several components ship that the loader search path does not decide between).
+
+    An ELF import resolves as the dynamic loader would: libraries of the binary's class and machine only, first
+    in the directories of its RUNPATH (else RPATH, with $ORIGIN), then the default and multiarch library
+    directories. Off that path, one owning component decides; several are reported, not guessed."""
     deps: dict[str, set[str]] = {}
     unresolved: dict[str, set[str]] = {}
+    ambiguous: dict[str, dict[str, set[str]]] = {}
     # a library another partition of the same image ships (vendor -> system) is not missing
     anywhere = {posixpath.basename(n.path) for n in view.nodes if n.kind in ("file", "symlink")}
     # ELF libraries of every filesystem: a vendor partition links system libraries, /system links the bionic
@@ -5789,15 +5607,42 @@ def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[t
                 out.append(t.path)
         return out
 
+    def compatible(src: Node, t: Node) -> bool:
+        se, te = facts.elf(src) or {}, facts.elf(t) or {}
+        if not se.get("class") or not te.get("class"):
+            return True  # an unparsed header decides nothing
+        return te.get("class") == se.get("class") and te.get("machine") == se.get("machine")
+
     for root in view.fs_roots:
         by_base: dict[str, list[str]] = {}
+        # basename -> (directory it is found in, the file it is): the loader looks a name up per directory
+        located: dict[str, list[tuple[str, Node]]] = {}
         for p, n in root.files():
             by_base.setdefault(posixpath.basename(p), []).append(n.path)
+            located.setdefault(posixpath.basename(p), []).append((posixpath.dirname(p), n))
         for p, n in root.nodes():
             if n.kind == "symlink":
                 tgt = root.get(p)
                 if tgt is not None and tgt.kind == "file":
                     by_base.setdefault(posixpath.basename(p), []).append(tgt.path)
+                    located.setdefault(posixpath.basename(p), []).append((posixpath.dirname(p), tgt))
+
+        def resolve_elf(src_rel: str, src: Node, lib: str) -> tuple[str | None, set[str] | None]:
+            """(the owning component ref the loader's choice gives, or None; the alternatives when ambiguous)."""
+            found = [(d, t) for d, t in located.get(lib, ()) if t.fmt == "elf" and compatible(src, t)]
+            if not found:
+                return None, None  # none of this class and machine here: another filesystem may ship it
+            order = _loader_dirs(src_rel, facts.elf(src) or {})
+            rank = {d: i for i, d in enumerate(order)}
+            # multiarch directories (/usr/lib/x86_64-linux-gnu) are searched after the default ones
+            on_path = sorted((rank.get(d, len(order)), t.path) for d, t in found if d in rank or _multiarch_dir(d))
+            if on_path:
+                k = comp.file_owner.get(on_path[0][1])  # the loader takes the first; an unowned first is no edge
+                return (refs[k] if k and k in refs else None), set()
+            owners = {refs[k] for _, t in found for k in [comp.file_owner.get(t.path)] if k and k in refs}
+            if len(owners) == 1:
+                return next(iter(owners)), set()
+            return None, owners
         by_lower: dict[str, list[str]] | None = None
         for p, n in root.files():
             if n.fmt not in ("elf", "pe", "mz"):
@@ -5821,13 +5666,46 @@ def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[t
             for lib in libs:
                 if n.fmt == "elf" and lib not in index and lib not in anywhere:
                     unresolved.setdefault(refs[src_k], set()).add(lib)
-                targets = index.get(lib) or (elsewhere(n, lib) if n.fmt == "elf" and lib in elf_libs else [])
+                if n.fmt == "elf" and any(t.fmt == "elf" for _, t in located.get(lib, ())):
+                    dst, alts = resolve_elf(p, n, lib)
+                    if alts is not None:
+                        alts.discard(refs[src_k])
+                        if dst and dst != refs[src_k]:
+                            deps.setdefault(refs[src_k], set()).add(dst)
+                        elif len(alts) > 1:
+                            ambiguous.setdefault(refs[src_k], {})[lib] = alts
+                        continue
+                targets = (index.get(lib) if n.fmt != "elf" else None) or \
+                    (elsewhere(n, lib) if n.fmt == "elf" and lib in elf_libs else [])
                 for target in targets[:3]:
                     dst_k = comp.file_owner.get(target)
                     if dst_k and dst_k in refs and dst_k != src_k:
                         deps.setdefault(refs[src_k], set()).add(refs[dst_k])
                         break
-    return {k: sorted(v) for k, v in deps.items()}, unresolved
+    return {k: sorted(v) for k, v in deps.items()}, unresolved, ambiguous
+
+
+_DEFAULT_LIB_DIRS = ("/lib", "/usr/lib", "/lib64", "/usr/lib64", "/lib32", "/usr/lib32", "/usr/local/lib",
+                     "/system/lib64", "/system/lib", "/vendor/lib64", "/vendor/lib", "/apex/com.android.runtime/lib64",
+                     "/apex/com.android.runtime/lib")
+_MULTIARCH = re.compile(r"/(?:usr/)?lib/[a-z0-9_]+-linux-[a-z0-9_]+")
+
+
+def _multiarch_dir(d: str) -> bool:
+    return bool(_MULTIARCH.fullmatch(d))
+
+
+def _loader_dirs(src_rel: str, ef: dict) -> list[str]:
+    """The directories the dynamic loader searches for a binary's DT_NEEDED names, in order: RUNPATH (or, without
+    one, RPATH) with $ORIGIN expanded, then the default directories (multiarch ones are matched apart)."""
+    origin = posixpath.dirname(src_rel) or "/"
+    raw = ef.get("runpath") or ef.get("rpath") or ""
+    out: list[str] = []
+    for d in raw.split(":"):
+        d = d.replace("${ORIGIN}", origin).replace("$ORIGIN", origin).strip()
+        if d.startswith("/"):
+            out.append(posixpath.normpath(d))
+    return out + [d for d in _DEFAULT_LIB_DIRS if d not in out]
 
 
 _DECLARED_PROPS = ("firmbom:pkg_depends", "firmbom:pkg_provides", "firmbom:pkg_scope")
@@ -5864,133 +5742,6 @@ def _declared_dependencies(raw: list, refs: dict[tuple[str, str], str]) -> dict[
     return out
 
 
-_PURL_SAFE = re.compile(r"[^A-Za-z0-9.\-_~]")
-
-
-def _pq(s: str) -> str:
-    return _PURL_SAFE.sub(lambda m: "%" + "%".join(f"{b:02X}" for b in m.group(0).encode()), s)
-
-
-def make_purl(c: _Comp) -> str | None:
-    t = (c.purl_type or "generic").lower()
-    name = c.name
-    if t in ("golang", "swift") and not c.namespace and "/" in name:
-        # Go modules and Swift packages (repository paths) are named by their full path; the purl namespace is every segment but the last
-        ns_raw, _, name = name.rpartition("/")
-        ns = "/".join(_pq(p) for p in ns_raw.split("/"))
-    elif t in ("golang",) and c.namespace:
-        ns = "/".join(_pq(p) for p in c.namespace.split("/"))
-    elif t == "maven" and c.namespace:
-        ns = _pq(c.namespace)
-    else:
-        ns = _pq(c.namespace) if c.namespace else ""
-    if t == "pypi":
-        name = re.sub(r"[-_.]+", "-", name).lower()
-    elif not ns and "/" in name and (t == "composer" or (t == "npm" and name.startswith("@"))):
-        # components keep the full ecosystem name ("@scope/x", "vendor/pkg"); the purl splits it
-        scope, _, name = name.partition("/")
-        ns = _pq(scope)
-    s = f"pkg:{t}/" + (ns + "/" if ns else "") + _pq(name)
-    if c.version:
-        s += "@" + _pq(c.version)
-    arch = c.properties.get("firmbom:arch")
-    qualifiers = []
-    if arch and t in ("deb", "rpm", "opkg", "apk", "alpm"):
-        qualifiers.append("arch=" + _pq(arch))
-    source = c.properties.get("firmbom:source_package")
-    source_version = c.properties.get("firmbom:source_version")
-    if t in ("deb", "rpm") and source and source_version and (source != c.name or source_version != c.version):
-        qualifiers.append("upstream=" + _pq(f"{source}@{source_version}"))
-    if qualifiers:
-        s += "?" + "&".join(qualifiers)
-    return s
-
-
-# Ecosystems whose vulnerability databases key on the purl, not a CPE.
-_PURL_KEYED = frozenset({"npm", "pypi", "gem", "cargo", "golang", "nuget", "maven", "composer", "luarocks", "hex",
-                         "pub", "cocoapods", "swift", "conan", "cpan", "hackage"})
-# Packaging splits of one upstream project (Yocto/Debian/OpenWrt): "curl-dev", "hostapd-common", "openssh-client"
-_SPLIT_SUFFIX = re.compile(r"-(?:dev|dbg|doc|staticdev|src|ptest|lic|locale(?:-[\w.@-]+)?|common|bin|data|client|server|"
-                           r"daemon|libs?)$")
-_CPE_INDEX: tuple[dict[str, str], dict[str, str], list[tuple[str, str]]] | None = None
-_NO_CPE: set[str] = set()  # names cpe_products.json maps to null
-_OS_CPES: set[str] = set()  # products NVD lists as operating systems (cpe part "o": the Linux kernel, QNX)
-_CLAIMED: set[str] = set()  # names the signatures or cpe_products.json map (the generated map never overrides them)
-
-
-def _cpe_index() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]:
-    """Package-name keys -> CPE vendor:product, from the signature data and the package aliases: by exact
-    normalised name ("pcre2", "libidn2"), then by base name (lib prefix and trailing digits dropped). Keys
-    that point at two different products ("libc": glibc, musl, uClibc; base "pcre") are dropped."""
-    global _CPE_INDEX
-    if _CPE_INDEX is None:
-        from ..analyze.signatures import get_database
-        exact: dict[str, set[str]] = {}
-        base: dict[str, set[str]] = {}
-        prefixes: dict[str, set[str]] = {}
-        for sid, s in get_database().signatures.items():
-            if not s.cpe or s.cpe.count(":") != 1:
-                continue
-            cpe = s.cpe.lower()
-            if s.type == "operating-system":
-                _OS_CPES.add(cpe)
-            for k in {_norm(sid), _norm(s.name)}:
-                if k:
-                    exact.setdefault(k, set()).add(cpe)
-            for k in {_base(sid), _base(s.name), *ALIASES.get(sid, ())}:
-                if k:
-                    base.setdefault(k, set()).add(cpe)
-            for p in ALIAS_PREFIXES.get(sid, ()):
-                prefixes.setdefault(p, set()).add(cpe)
-
-        for k, cpe in json.loads((DATA / "cpe_products.json").read_text(encoding="utf-8")).items():
-            if k.startswith("_") or not _norm(k):
-                continue
-            if cpe is None:  # a distinct project whose name a lookup would otherwise map to another one
-                _NO_CPE.add(_norm(k))
-            else:
-                exact.setdefault(_norm(k), set()).add(cpe.lower())
-
-        def unique(d: dict[str, set[str]]) -> dict[str, str]:
-            return {k: next(iter(v)) for k, v in d.items() if len(v) == 1}
-        _CLAIMED.update(exact)  # names the signatures or the curated list name, even ambiguously: the map leaves them
-        # (a one-letter base names nothing: x265's "x" is not libX11's)
-        _CPE_INDEX = (unique(exact), {k: v for k, v in unique(base).items() if len(k) >= 2},
-                      sorted((p, next(iter(v))) for p, v in prefixes.items() if len(v) == 1))
-    return _CPE_INDEX
-
-
-def _mapped(name: str) -> str | None:
-    """The generated map's CPE for a package name (exact, or without a "lib" prefix), unless the signatures or
-    the curated list already name it."""
-    _cpe_index()
-    m = _cpe_map_products()
-    for k in (_norm(name), _norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", name))):
-        if k and k not in _CLAIMED and k in m:
-            return m[k]
-    return None
-
-
-@lru_cache(maxsize=1)
-def _cpe_map_products() -> dict[str, str]:
-    """Reviewed public mappings (data/cpe_map.json.xz, built by tools/build_cpe_map.py): normalised name -> CPE, for
-    the names whose sources agree. Two names that normalise alike with different CPEs are left out."""
-    with lzma.open(DATA / "cpe_map.json.xz", "rt", encoding="utf-8") as f:
-        products = json.load(f)["products"]
-    # the sources' vendor names predate NVD's re-filing: data/cpe_map_rewrites.json maps them to what NVD uses
-    from ..cpe_rewrites import rewrite
-    seen: dict[str, set[str]] = {}
-    for name, entry in products.items():
-        if _norm(name):
-            seen.setdefault(_norm(name), set()).add(rewrite(entry["cpe"]))
-    return {k: next(iter(v)) for k, v in seen.items() if len(v) == 1}
-
-
-@lru_cache(maxsize=1)
-def _so_release_stems() -> frozenset[str]:
-    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))["release"])
-
-
 @lru_cache(maxsize=1)
 @lru_cache(maxsize=1)
 def _perl_xs_dists() -> dict[str, str]:
@@ -6025,125 +5776,6 @@ def _py_imports() -> dict[str, str]:
             if not k.startswith("_comment")}
 
 
-@lru_cache(maxsize=1)
-def _major_in_name_stems() -> frozenset[str]:
-    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("major_in_name", ()))
-
-
-_MAJOR_IN_NAME = re.compile(r"^lib([a-z0-9]+)-(\d+)\.so\.0\.(\d+)\.(\d+)$")
-_SERIES_AFTER_SOVERSION = re.compile(r"^lib[a-z0-9+]+-(\d+)_(\d+)\.so\.\d+\.\1\.\2\.(\d+)$")
-_SERIES_IN_NAME = re.compile(r"^lib([a-z0-9-]+?)-(\d+)\.(\d+)\.so\.\d+\.\d+\.(\d+)$")
-
-
-@lru_cache(maxsize=1)
-def _series_in_name_stems() -> frozenset[str]:
-    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("series_in_name", ()))
-
-
-@lru_cache(maxsize=1)
-def _encoded_release_stems() -> tuple[frozenset[str], frozenset[str], frozenset[str], frozenset[str]]:
-    d = json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))
-    return (frozenset(d.get("packed_revision", ())), frozenset(d.get("release_after_major", ())),
-            frozenset(d.get("major_thousands", ())), frozenset(d.get("gear_compact", ())))
-
-
-_PACKED_REVISION = re.compile(r"^lib([a-z0-9-]+)\.so\.\d+\.\d+\.([1-9])(\d)(\d\d)$")
-_AFTER_MAJOR = re.compile(r"^lib([a-z0-9-]+)\.so\.0\.([1-9]\d*\.\d+(?:\.\d+)?)$")
-_MAJOR_THOUSANDS = re.compile(r"^lib([a-z0-9-]+?)-\d+\.\d+\.so\.0\.([1-9]\d*?)(\d{3})\.(\d+)$")
-_GEAR_IN_NAME = re.compile(r"^lib([a-z0-9-]+)\.so\.\d+\.\d+\.(1[4-9]|[23]\d)(04|08|12)(\d\d)$")
-
-
-def _major_in_name_release(base: str) -> str | None:
-    """Releases a library's real name encodes (data/so_release.json): APR's libtool scheme, the major in the
-    name and the minor and patch in the real name (libaprutil-1.so.0.6.1 is apr-util 1.6.1, "major_in_name");
-    acl's and attr's packed revision (libacl.so.1.1.2302 is acl 2.3.2, "packed_revision"); the release after
-    a zero major (libwrap.so.0.7.6 is tcp_wrappers 7.6, "release_after_major"); major times 1000 plus minor,
-    then micro (libvirt-glib-1.0.so.0.5000.0 is libvirt-glib 5.0.0, "major_thousands"); the KDE Gear release
-    as YYMMPP (libKDEGames6.so.6.0.250402 is 25.04.2, "gear_compact")."""
-    low = base.lower()
-    m = _MAJOR_IN_NAME.match(low)
-    if m is not None and m.group(1) in _major_in_name_stems():
-        return f"{m.group(2)}.{m.group(3)}.{m.group(4)}"
-    # the series in the name repeated after the soversion: libOpenEXR-3_3.so.32.3.3.11 is OpenEXR 3.3.11
-    # (libImath-3_1.so.29.11.0 does not repeat it: no release there)
-    m = _SERIES_AFTER_SOVERSION.match(low)
-    if m is not None:
-        return f"{m.group(1)}.{m.group(2)}.{m.group(3)}"
-    # the Document Liberation Project's libraries: the series in the name, the patch level last in the real name
-    # (libvisio-0.1.so.1.0.8 is libvisio 0.1.8; not GNOME's libglib-2.0.so.0.8400.4, hence the list)
-    m = _SERIES_IN_NAME.match(low)
-    if m is not None and m.group(1) in _series_in_name_stems():
-        return f"{m.group(2)}.{m.group(3)}.{m.group(4)}"
-    packed, after, thousands, gear = _encoded_release_stems()
-    m = _GEAR_IN_NAME.match(low)
-    if m is not None and m.group(1) in gear:
-        return f"{m.group(2)}.{m.group(3)}.{int(m.group(4))}"
-    m = _MAJOR_THOUSANDS.match(low)
-    if m is not None and m.group(1) in thousands:
-        return f"{int(m.group(2))}.{int(m.group(3))}.{m.group(4)}"
-    m = _PACKED_REVISION.match(low)
-    if m is not None and m.group(1) in packed:
-        return f"{m.group(2)}.{m.group(3)}.{int(m.group(4))}"
-    m = _AFTER_MAJOR.match(low)
-    if m is not None and m.group(1) in after:
-        return m.group(2)
-    # a fixed series and the patch level as the minor: libdrm_intel.so.1.124.0 is libdrm 2.4.124 (libtool's
-    # libdrm.so.2.4.0 of older builds names nothing, hence three digits)
-    m = _MINOR_RELEASE.match(low)
-    if m is not None and m.group(1) in _minor_release_series():
-        return f"{_minor_release_series()[m.group(1)]}.{m.group(2)}"
-    # SDL's binary age: the major in the name, 100*minor and the micro in the real name
-    # (libSDL2_image-2.0.so.0.800.8 is SDL2_image 2.8.8)
-    m = _BINARY_AGE.match(low)
-    if m is not None and m.group(1) in _minor_release_series().get("binary_age", ()):
-        return f"{m.group(2)}.{int(m.group(3))}.{m.group(4)}"
-    # a zero major for the real one: libwayland-client.so.0.22.0 is wayland 1.22.0
-    m = _ZERO_MAJOR.match(low)
-    if m is not None and m.group(1) in _minor_release_series().get("zero_major", {}):
-        return f"{_minor_release_series()['zero_major'][m.group(1)]}.{m.group(2)}.{m.group(3)}"
-    # the release's minor as the libtool revision: liblcms2.so.2.0.14 is lcms2 2.14
-    m = _REVISION_MINOR.match(low)
-    if m is not None and m.group(1) in _minor_release_series().get("revision_minor", {}):
-        return f"{_minor_release_series()['revision_minor'][m.group(1)]}.{m.group(2)}"
-    return None
-
-
-_MINOR_RELEASE = re.compile(r"^lib([a-z0-9_-]+)\.so\.\d+\.([1-9]\d{2})\.0$")
-_REVISION_MINOR = re.compile(r"^lib([a-z0-9_-]+)\.so\.\d+\.0\.([1-9]\d*)$")
-_ZERO_MAJOR = re.compile(r"^lib([a-z0-9_-]+)\.so\.0\.(\d+)\.(\d+)$")
-_BINARY_AGE = re.compile(r"^lib([a-z0-9_-]+?)-(\d+)(?:\.0)?\.so\.0\.([1-9]\d*)00\.(\d+)$")
-
-
-@lru_cache(maxsize=1)
-def _minor_release_series() -> dict:
-    d = json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))
-    return {**d.get("minor_release", {}), "binary_age": frozenset(d.get("binary_age", ())),
-            "zero_major": dict(d.get("zero_major", {})), "revision_minor": dict(d.get("revision_minor", {}))}
-
-
-def _release_named(name: str, release: str | None = None) -> bool:
-    """Projects whose shared library real name carries the release (data/so_release.json). A family pattern
-    naming the release series in the library name (libQt6Svg) holds only releases of that series: given the
-    ``release``, libQt6Xdg.so.4.2.0 (libqtxdg) is not Qt 4.2.0."""
-    bare = re.sub(r"^lib(?=[a-z0-9])", "", name.lower())
-    stem = re.sub(r"-(?:\d+|posix)$", "", bare)
-    if stem in _so_release_stems():
-        # (a generic stem names that project only without an API suffix: ncurses' libpanel.so.6.4, not GNOME's
-        # libpanel-1.so.1.0.0)
-        return stem == bare or stem not in _so_release_exact_only()
-    for rx in _so_release_family():
-        m = rx.fullmatch(stem)
-        if m:
-            major = m.groupdict().get("major")
-            return not (major and release and not release.startswith(major + "."))
-    return False
-
-
-@lru_cache(maxsize=1)
-def _so_release_exact_only() -> frozenset[str]:
-    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("exact_only", ()))
-
-
 _LINE = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?(?![\d.])")
 
 
@@ -6154,121 +5786,6 @@ def _same_line_not_newer(rel: str, version: str | None) -> bool:
     if not a or not b or a.group(1, 2) != b.group(1, 2):
         return False
     return int(a.group(3) or 0) <= int(b.group(3) or 0)
-
-
-_SO_SINGLE = re.compile(r"^lib(?P<stem>[\w+-]+)\.so\.(?P<n>\d+)$")
-
-
-@lru_cache(maxsize=1)
-def _soname_release_stems() -> frozenset[str]:
-    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("soname_release", ()))
-
-
-def _soname_is_release(base: str) -> str | None:
-    """The release of a project whose library's single soname number is its release (data/so_release.json
-    "soname_release": Wireless Tools builds libiw.so.$(WT_VERSION), libiw.so.29 for release 29)."""
-    m = _SO_SINGLE.match(base.lower())
-    return m.group("n") if m and m.group("stem") in _soname_release_stems() else None
-
-
-def _release_off_series(name: str, release: str) -> bool:
-    """A library named by a release-series family (libQt5Usb) whose real name states a release of another
-    series (0.7.0): the name only borrows the family's prefix."""
-    stem = re.sub(r"-(?:\d+|posix)$", "", re.sub(r"^lib(?=[a-z0-9])", "", name.lower()))
-    for rx in _so_release_family():
-        m = rx.fullmatch(stem)
-        if m:
-            major = m.groupdict().get("major")
-            return bool(major and not release.startswith(major + "."))
-    return False
-
-
-@lru_cache(maxsize=1)
-def _so_release_family() -> tuple[re.Pattern, ...]:
-    """Library families whose every member's real name is the family release (KDE Frameworks:
-    libKF6ColorScheme.so.6.13.0 is KDE Frameworks 6.13.0), as lower-case stem patterns; a "major" group is
-    the release series the name carries."""
-    pats = json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("release_patterns") or []
-    return tuple(re.compile(p) for p in pats)
-
-
-def _known_project(name: str) -> bool:
-    """A library name that the signature data, aliases or curated CPE list know as an open-source project
-    ("libxml2", "libpcre2-8", "libnl-3") whose real file name carries an ABI version, not its release
-    (data/so_release.json lists the projects where it is the release: libreadline.so.8.3, libz.so.1.3.1)."""
-    exact, base, _ = _cpe_index()
-    n = name.lower()
-    if _release_named(n):
-        return False
-    oss = _oss_signature_names()
-    for k in (n, re.sub(r"-(?:\d+|posix)$", "", n)):  # libpcre2-8, libpcre2-posix, libnl-3
-        bare = re.sub(r"^lib(?=[a-z0-9]{2})", "", k)
-        if exact.get(_norm(k)) or exact.get(_norm(bare)) or base.get(_base(k)):
-            return True
-        if _norm(k) in oss or _norm(bare) in oss:  # an open-source project NVD has no CPE for (libnftnl)
-            return True
-    return False
-
-
-@lru_cache(maxsize=1)
-def _oss_signature_names() -> frozenset[str]:
-    from ..analyze.signatures import get_database
-    out = set()
-    for sid, sig in get_database().signatures.items():
-        if sig.origin == ORIGIN_OSS:
-            for x in (sig.name, sid.replace("_", "-")):
-                out.update({_norm(x), _norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", x.lower()))})
-    return frozenset(out)
-
-
-def _cpe_by_name(c: _Comp) -> str | None:
-    """The CPE vendor:product of a package-database component, by its source recipe or package name."""
-    exact, base, prefixes = _cpe_index()
-    # a Lua C module is named by what it is required as ("cjson", "yaml", "zlib"): lua-cjson is not cJSON
-    files = getattr(c, "files", None)
-    if files and not c.properties.get("firmbom:source_package") and "lua" not in c.name.lower() \
-            and all(_LUA_MODULE_FILE.search(f) for f in files):
-        return None
-    # ... and a PHP extension is named by its module ("gd.so", "tidy.so"): PHP's gd, not libgd
-    if files and not c.properties.get("firmbom:source_package") and "php" not in c.name.lower() \
-            and all(_PHP_EXT_PATH.search(f) for f in files):
-        return None
-    names = []
-    src = c.properties.get("firmbom:source_package")
-    if src:
-        names.append(_recipe_of(src))
-    names.append(c.name)
-    # the generated map (Debian source packages, Yocto recipes) names packages: it is used only for a component a
-    # package database declares, never for one named from a file ("builder", "mdns" are not those projects)
-    pkgdb = bool(src) or any(getattr(e, "method", "").startswith("package-db:") for e in getattr(c, "evidence", ()))
-    for n in names:
-        n = n.lower()
-        if _norm(n) in _NO_CPE:
-            return None
-        for _ in range(3):
-            # the reviewed product map (V1) follows the same gate as the generated map: a package-database component
-            # only, so a name taken from a file ("builder") is never named by it
-            hit = exact.get(_norm(n)) or exact.get(_norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", n))) \
-                or (pkgdb and (product_map.cpe_for(n) or _mapped(n))) or base.get(_base(n))
-            if hit:
-                return hit
-            stripped = _SPLIT_SUFFIX.sub("", n)
-            if stripped == n or not stripped:
-                break
-            n = stripped
-    if src:
-        return None  # "kernel-module-8192eu" from the rtl8192eu recipe is not the kernel: the recipe decides
-    vm = c.properties.get("firmbom:vermagic")
-    if vm and c.version and not versions_agree(vm.split(" ")[0], c.version):
-        return None  # an out-of-tree module with its own release (8192eu v5.6.4_...) is not the kernel
-    if vm and not c.version:
-        # a module found in the binaries (no package) that is not in-tree: in-tree modules are attributed to
-        # the linux_kernel component itself; this one would only carry a versionless kernel CPE
-        return None
-    for p, cpe in prefixes:
-        if c.name.lower().startswith(p):
-            return cpe
-    return None
 
 
 _CONTACT_EMAIL = re.compile(r"\s*<\s*([^<>\s]+@[^<>\s]+)\s*>")
@@ -6297,119 +5814,6 @@ def split_contact(person: str) -> tuple[str, str | None, str | None]:
     return s, email, url
 
 
-def _enrich_cpes(comps: Iterable[_Comp]) -> None:
-    for c in comps:
-        if c.cpe or c.type == "cryptographic-asset" or c.origin == ORIGIN_PROPRIETARY:
-            continue
-        if (c.purl_type or "generic").lower() in _PURL_KEYED:
-            continue
-        cpe = _cpe_by_name(c)
-        if cpe:
-            c.cpe = cpe
-            if cpe in _OS_CPES:
-                c.cpe_part = "o"
-            c.properties["firmbom:cpe_basis"] = "package-name"
-        elif c.owner and c.files and _norm(c.name) not in _NO_CPE:
-            sig = _owner_file_signature(c.files)
-            if sig is not None:
-                c.cpe = sig.cpe.lower()
-                c.properties["firmbom:cpe_basis"] = "owned-file"
-                c.properties.setdefault("firmbom:upstream_name", sig.name)
-                if sig.license and sig.license not in c.licenses:
-                    # the package declares its own build's licence (OpenWrt "toolchain": libgcc's); the C
-                    # library it ships is under its project's licence
-                    c.properties.setdefault("firmbom:upstream_license", sig.license)
-
-
-def _purl_keyed(purl: str | None) -> bool:
-    return bool(purl) and purl.lower().startswith("pkg:") and purl[4:].split("/", 1)[0] in _PURL_KEYED
-
-
-def cpe_unmapped(comps: Iterable[Any]) -> dict[str, Any]:
-    """The open-source components with neither a CPE nor a purl-keyed identity (npm, PyPI, ...): the gaps in the
-    CPE data. ``count`` covers every such component; ``names`` lists the first 200 unique names, sorted."""
-    oss = [c for c in comps if c.origin == ORIGIN_OSS and c.type != "cryptographic-asset"]
-    gaps = [c for c in oss if not c.cpe and not _purl_keyed(c.purl)]
-    names = sorted({c.name for c in gaps})
-    return {"open_source": len(oss), "with_cpe": sum(1 for c in oss if c.cpe), "count": len(gaps),
-            "names": names[:200]}
-
-
-def _owner_file_signature(files: Iterable[str]):
-    """The one signature with ``owner_files`` and a CPE whose file names the package ships, if exactly one."""
-    from ..analyze.signatures import get_database
-    sigs = [s for s in get_database().signatures.values() if s.owner_files and s.cpe and s.cpe.count(":") == 1]
-    if not sigs:
-        return None
-    names = {f.rsplit("/", 1)[-1] for f in files}
-    hit = {s.id: s for s in sigs for n in names if any(rx.fullmatch(n) for rx in s.owner_files)}
-    return next(iter(hit.values())) if len(hit) == 1 else None
-
-
-# (a localversion may follow the release directly: Broadcom's "2.6.36.4brcmarm+")
-_KVER = re.compile(r"^(?P<up>\d+\.\d+(?:\.\d+){0,2}(?:-rc\d+)?)(?P<local>(?:[-+_~]|[a-z])[\w.+~-]*)$")
-_GKI = re.compile(r"-android(?P<rel>\d+)-(?P<kmi>\d+)(?:-|$)")
-
-
-def _kernel_versions(comps: Iterable[_Comp]) -> None:
-    """A kernel release string is "<upstream><localversion>": "6.1.23-android14-4-00257-g7e35917775b8".
-    The upstream part keys vulnerability lookups (CPE); the localversion is kept, and an Android GKI kernel
-    also gets its branch ("android14-6.1") and KMI generation."""
-    for c in comps:
-        if c.cpe != "linux:linux_kernel" or not c.version:
-            continue
-        m = _KVER.match(c.version)
-        if not m:
-            continue
-        c.properties.setdefault("firmbom:upstream_version", m.group("up"))
-        c.properties.setdefault("firmbom:kernel_localversion", m.group("local"))
-        g = _GKI.search(m.group("local"))
-        if g:
-            major_minor = ".".join(m.group("up").split("-")[0].split(".")[:2])
-            c.properties.setdefault("firmbom:android_kernel_branch", "android" + g.group("rel") + "-" + major_minor)
-            c.properties.setdefault("firmbom:android_kmi_generation", g.group("kmi"))
-
-
 MAX_CHANGELOG = 4 << 20
-_GIT_SNAPSHOT = re.compile(r"\d{4}-\d{2}-\d{2}[-~][0-9a-f]{7,}")
-_NUMBERED_RELEASE = re.compile(r"\d{1,3}(?:\.\d{1,4}){1,3}[a-z]?")
 
 
-def _snapshot_release(c: "_Comp") -> str | None:
-    """The numbered release behind a package's git-snapshot version: OpenWrt packages hostapd as
-    "2022-01-16-cff80b4f-3" while the binary states "2.10". The package version stays the component's; NVD's ranges are
-    in upstream releases, so the CPE takes the one release the files state (none when they state several)."""
-    if not c.version or not _GIT_SNAPSHOT.match(c.version):
-        return None
-    releases = {v for v in c.conflicts if _NUMBERED_RELEASE.fullmatch(v)}
-    return releases.pop() if len(releases) == 1 else None
-
-
-def make_cpe(c: _Comp) -> str | None:
-    if not c.cpe:
-        return None
-    parts = c.cpe.split(":")
-    if len(parts) != 2:
-        return None
-    # CPE 2.3 escapes other punctuation with a backslash (NVD's apache:xerces-c\+\+, mariadb:connector\/c): an
-    # escaped character stays, anything else outside the unreserved set becomes "_"
-    vendor, product = (re.sub(r"(\\[^a-z0-9])|[^a-z0-9_.\-]", lambda m: m.group(1) or "_", p.lower()) for p in parts)
-    part = c.cpe_part or ("o" if c.type == "operating-system" else ("h" if c.type == "device" else "a"))
-    v = (_snapshot_release(c) or c.properties.get("firmbom:upstream_version")
-         or (upstream_version(c.version) if c.version else None))
-    if v and product == "sqlite" and re.fullmatch(r"3\d{6}", v):
-        # SQLite packages carry its numeric release (3410200 = 3.41.2.0); NVD lists 3.41.2
-        major, minor, patch, build = v[0], int(v[1:3]), int(v[3:5]), int(v[5:7])
-        v = f"{major}.{minor}.{patch}" + (f".{build}" if build else "")
-    # CPE 2.3 formatted string: printable characters other than letters, digits, "_", "-" and "." are quoted with
-    # a backslash ("1.0~rc1" -> "1.0\~rc1"); whitespace and control characters cannot be bound and become "_"
-    ver = re.sub(r"[^\x21-\x7e]", "_", re.sub(r"([^A-Za-z0-9._\-\s])", r"\\\1", v)) if v else "*"
-    update = "*"
-    sp = _SERVICE_PACK.match(ver)
-    if sp:
-        # NVD keeps a service pack in the update field (qnx_neutrino_rtos:6.5.0:sp1), not in the version
-        ver, update = sp.group(1), sp.group(2).lower()
-    return f"cpe:2.3:{part}:{vendor}:{product}:{ver}:{update}:*:*:*:*:*:*"
-
-
-_SERVICE_PACK = re.compile(r"^(\d+(?:\.\d+)+)[-_.]?(sp\d+)$", re.I)

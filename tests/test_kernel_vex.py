@@ -8,7 +8,8 @@ from pathlib import Path
 import firmbom.vulns.kbuild as kbuild
 from firmbom.vulns.db import build, open_db
 from firmbom.vulns.kbuild import KernelConfig, cve_not_built, gates_from_tree, not_built, series_for
-from firmbom.vulns.match import Subject, match_all
+from firmbom.vulns.match import Subject
+from firmbom.applic import match_all
 
 TREE = [
     ("Kbuild", "obj-y += init/\nobj-$(CONFIG_NET) += net/\nobj-y += fs/ drivers/\n"),

@@ -23,19 +23,37 @@ from ..model import Component
 NAMESPACE = uuid.UUID("6f1c3d2e-8a4b-5c6d-9e0f-a1b2c3d4e5f6")
 
 
-def _input_key(root: Component) -> str:
+def input_key(root: Component) -> str:
     return (root.hashes or {}).get("SHA-256") or root.name
+
+
+# acquisition metadata: how the input was obtained, not what it contains. It is reported, but kept out of the
+# document's identity, so touching a file (a copy, a download) does not make a new document of the same content
+ACQUISITION_PROPERTIES = frozenset({"firmbom:input_mtime"})
+
+
+def _content_only(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        if obj.get("name") in ACQUISITION_PROPERTIES and "value" in obj:
+            return None  # a CycloneDX {"name": ..., "value": ...} property
+        return {k: _content_only(v) for k, v in obj.items() if k not in ACQUISITION_PROPERTIES}
+    if isinstance(obj, (list, tuple)):
+        return [x for x in (_content_only(v) for v in obj) if x is not None]
+    if isinstance(obj, str) and any(obj.startswith(p + ":") or obj.startswith(p + "=") for p in ACQUISITION_PROPERTIES):
+        return None  # an SPDX annotation or comment line carrying it
+    return obj
 
 
 def document_uuid(root: Component, kind: str, content: Any = None) -> uuid.UUID:
     """The document's identity. ``content`` is the document without its identity fields: two documents about
     the same input that say different things (another option, another database, another release of firmbom's
-    data) get different serial numbers, as CycloneDX and SPDX require; identical documents keep the same one."""
+    data) get different serial numbers, as CycloneDX and SPDX require; identical documents keep the same one.
+    Acquisition metadata (the input's modification time) is not content and does not enter the identity."""
     digest = ""
     if content is not None:
-        digest = hashlib.sha256(json.dumps(content, sort_keys=True, separators=(",", ":"), default=str)
-                                .encode("utf-8")).hexdigest()
-    return uuid.uuid5(NAMESPACE, f"{kind}|{__version__}|{_input_key(root)}|{digest}")
+        digest = hashlib.sha256(json.dumps(_content_only(content), sort_keys=True, separators=(",", ":"),
+                                           default=str).encode("utf-8")).hexdigest()
+    return uuid.uuid5(NAMESPACE, f"{kind}|{__version__}|{input_key(root)}|{digest}")
 
 
 def reference_epoch(root: Component) -> int:
@@ -52,3 +70,6 @@ def reference_epoch(root: Component) -> int:
 def document_time(root: Component) -> str:
     ts = _dt.datetime.fromtimestamp(reference_epoch(root), _dt.timezone.utc).replace(microsecond=0)
     return ts.isoformat().replace("+00:00", "Z")
+
+
+_input_key = input_key  # the old name, for callers

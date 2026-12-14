@@ -158,7 +158,7 @@ def main(argv: list[str] | None = None) -> int:
     packages = lzma.decompress(gp._fetch(f"{a.mirror}/dists/{a.suite}/main/binary-{bf.ARCH}/Packages.xz",
                                          a.cache)).decode("utf-8", "replace")
     sigs: dict[str, dict] = {}
-    for s in json.loads((gp.DATA / "signatures.json").read_text(encoding="utf-8")):
+    for s in [e for _p in sorted((gp.DATA / "signatures").glob("*.json")) for e in json.loads(_p.read_text(encoding="utf-8"))]:
         sigs.setdefault(s["name"], s)
         sigs.setdefault(s["id"], s)
     projects = pick(sources, packages, gp.seeds([]), sigs, a.limit)

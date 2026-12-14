@@ -1,67 +1,7 @@
-"""Linear scanning of tagged blocks in untrusted text.
+"""Moved to ``firmbom.core.textscan``; this module name is kept for callers and is the same module object."""
 
-``re.finditer(r"<x>(.*?)</x>", text, re.S)`` is quadratic on a file of unclosed opening tags: every opening
-tag scans to the end of the text. :func:`blocks` gives the same matches (an opening tag, then the first
-closing tag after it; scanning resumes after that closing tag) in linear time: each closing-tag search starts
-after the previous block, so the searches cover disjoint stretches, and the first opening tag left without a
-closing tag ends the scan (no later opening tag could close either).
-"""
+import sys
 
-from __future__ import annotations
+from ..core import textscan as _moved
 
-import re
-from collections.abc import Iterator
-
-
-def blocks(text: str, open_rx: re.Pattern, close_rx: re.Pattern | str, pos: int = 0
-           ) -> Iterator[tuple[re.Match, str, int]]:
-    """(opening match, body, end of the closing tag) for each closed block, in order. ``open_rx`` must be
-    bounded (no unbounded repetition) to keep the opening-tag search itself linear."""
-    if isinstance(close_rx, str):
-        close_rx = re.compile(re.escape(close_rx))
-    while True:
-        m = open_rx.search(text, pos)
-        if not m:
-            return
-        close = close_rx.search(text, m.end())
-        if close is None:
-            return
-        yield m, text[m.end():close.start()], close.end()
-        pos = close.end()
-
-
-def strip_c_comments(text: str) -> str:
-    """Remove /* */ and // comments outside strings, in one linear pass (a regex is quadratic on a file full of
-    unterminated comments)."""
-    out: list[str] = []
-    i, n = 0, len(text)
-    nxt = {'"': -1, "/*": -1, "//": -1}  # next occurrence of each token, searched again only once passed
-
-    def ahead(tok: str) -> int:
-        if nxt[tok] < i:
-            k = text.find(tok, i)
-            nxt[tok] = n if k < 0 else k
-        return nxt[tok]
-    while i < n:
-        j = min(ahead('"'), ahead("/*"), ahead("//"))
-        out.append(text[i:j])
-        if j >= n:
-            break
-        if text.startswith('"', j):
-            k = j + 1
-            while True:
-                k = text.find('"', k)
-                if k < 0 or text[k - 1] != "\\":
-                    break
-                k += 1
-            k = n if k < 0 else k + 1
-            out.append(text[j:k])
-            i = k
-        elif text.startswith("/*", j):
-            k = text.find("*/", j + 2)
-            out.append(" ")
-            i = n if k < 0 else k + 2
-        else:
-            k = text.find("\n", j)
-            i = n if k < 0 else k
-    return "".join(out)
+sys.modules[__name__] = _moved

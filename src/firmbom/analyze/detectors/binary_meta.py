@@ -57,7 +57,7 @@ def module_kind(ef: dict, path: str) -> str:
     module of that name; or, on such a kernel, a GPL module that names neither author nor version),
     "versioned" (an out-of-tree module stating its own release: a component of its own), or "other" (an
     out-of-tree module with nothing naming its project: grouped with the image's other unattributed code)."""
-    from ...vulns.kbuild import INTREE_FLAG_SINCE, _release_key
+    from ...core.kernel import INTREE_FLAG_SINCE, release_key as _release_key
     mi = ef.get("modinfo") or {}
     lic_l = (_first(mi, "license") or "").strip().lower()
     release = (_first(mi, "vermagic") or "").split(" ")[0] or None
@@ -73,7 +73,7 @@ def module_kind(ef: dict, path: str) -> str:
 def built_by_kernel_tree(ef: dict, path: str) -> bool:
     """A module the Linux tree's Makefiles build under this name (or a vendor's renamed copy of one), as
     opposed to one only presumed the kernel's for lack of an author or version on an old kernel."""
-    from ...vulns.kbuild import in_kernel_tree
+    from ...core.kernel import in_kernel_tree
     mi = ef.get("modinfo") or {}
     name = _module_name(ef, path)
     lic = _first(mi, "license")

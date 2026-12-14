@@ -7,7 +7,8 @@ from pathlib import Path
 from firmbom.applic.checks.environment import family, image_families
 from firmbom.applic.model import Facts
 from firmbom.vulns.db import _nvd_env, build, open_db
-from firmbom.vulns.match import Subject, match_all
+from firmbom.vulns.match import Subject
+from firmbom.applic import match_all
 
 
 def _m(cpe, vulnerable=True, **kw):

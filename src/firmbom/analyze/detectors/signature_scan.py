@@ -2,7 +2,7 @@
 
 Two sources of sightings:
 
-* the data pack in ``data/signatures.json`` (see ``analyze/signatures.py``), run on
+* the data pack in ``data/signatures/`` (see ``analyze/signatures.py``), run on
   every unique leaf blob that can contain strings, and on the gap regions recorded
   on extracted containers (``node.meta["gaps"]``);
 * a generic fallback for ELF shared libraries: a blob with a soname such as
@@ -19,7 +19,7 @@ from typing import Iterable
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence, Node
 from ..yara_rules import MatchTimeout
-from ..signatures import RELEASE_FORMAT, Hit, Signature, _reference, get_database, lone_release_bytes, shaped_release
+from ..signatures import RELEASE_FORMAT, YARA_DETAIL, YARA_TEXT, Hit, Signature, _reference, get_database, lone_release_bytes, shaped_release
 
 MAX_EVIDENCE = 5
 MAX_QUOTE = 200
@@ -107,7 +107,8 @@ def soname_stem(soname: str) -> str | None:
 
 
 def _signature_named(stem: str) -> bool:
-    from ...compose.compose import _norm, _oss_signature_names
+    from ...core.names import norm as _norm
+    from ..signatures import oss_signature_names as _oss_signature_names
     return _norm(stem) in _oss_signature_names()
 
 
@@ -193,7 +194,14 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
                     strings.append(item)
     hits = db.scan(strings)
     if db.yara is not None:
-        hits = hits + _yara_hits(facts, db, node, regions)
+        # a release a rule read out of one of its matches never stands against one the signatures read from a real
+        # version string of the file (an unnoticed quote of another release: "OpenVPN 2.1 requires ...")
+        stated: dict[str, set[str]] = {}
+        for h in hits:
+            if h.version:
+                stated.setdefault(h.sig, set()).add(h.version)
+        hits = hits + [h for h in _yara_hits(facts, db, node, regions)
+                       if not (h.version and h.sig in stated and h.version not in stated[h.sig])]
     if hits and regions is None and node.fmt == "elf" and (node.size or 0) <= MAX_RELEASE_READ:
         # a compiled libmagic database inside a program (PHP's fileinfo): its file-type descriptions ("GRUB
         # version 0.94", "gzip 0.5") describe other files, as in a standalone magic.mgc
@@ -252,7 +260,7 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         # (a release stated by a part of a project whose file this is, is the project's own release: OpenWrt's wpad
         # is hostapd and wpa_supplicant from one tree, and "2.11-devel" is hostapd's release as much as the part's)
         from ..signatures import _hint_applies
-        from ...compose.compose import hint_in_name
+        from ...core.names import hint_in_name
         hinted_here = {sid for sid, s in db.signatures.items()
                        if s.hint_patterns and _hint_applies(s, base_name.lower(), hint_in_name)}
         others = {v for s, v in found_versions if v and not hinted_here.intersection(db.signatures[s].superseded_by)}
@@ -371,7 +379,8 @@ def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
     """A signature known only without a release, in a shared library that is one of its own files by name and
     whose real name carries the project's release (data/so_release.json: libmbedcrypto.so.3.6.6 is Mbed TLS
     3.6.6, unlike the ABI numbers most projects put there): that release."""
-    from ...compose.compose import _SO_RELEASE, _major_in_name_release, _release_named, _soname_is_release
+    from ...core.versions import (SO_RELEASE as _SO_RELEASE, major_in_name_release as _major_in_name_release,
+                                  release_named as _release_named, soname_is_release as _soname_is_release)
     base = PurePosixPath(node.path).name
     m = _SO_RELEASE.search(base)
     if node.fmt != "elf":
@@ -406,7 +415,7 @@ def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
 
 
 def _hint_length(sig: Signature, base: str) -> int:
-    from ...compose.compose import hint_in_name
+    from ...core.names import hint_in_name
     return max((len(h) for h in sig.file_hints if hint_in_name(h, base)), default=0)
 
 
@@ -438,7 +447,7 @@ def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -
     if not sig.file_hints or h.text.startswith("exports") or _COPYRIGHT.search(h.text) \
             or any(rx.search(h.text) for rx in sig.copy_patterns):
         return False
-    from ...compose.compose import hint_in_name
+    from ...core.names import hint_in_name
     own = [hint for hint in sig.file_hints if hint_in_name(hint, base)]
     if own:
         # a shared library named after the component that links the component's own library under another
@@ -466,7 +475,7 @@ def _file_of(sig: Signature, path: str, base: str) -> bool:
 
 
 def _basename_hinted(sig: Signature, basenames: Iterable[str]) -> bool:
-    from ...compose.compose import hint_in_name
+    from ...core.names import hint_in_name
     return any(hint_in_name(hint, base) for hint in sig.file_hints for base in basenames)
 
 
@@ -488,6 +497,8 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
             kind = versions[version][0].text.split(":", 1)[0]
             if kind == "file name":
                 conf, detail = (0.6 if version else 0.5), "the vendor's naming scheme for the file (opaque content)"
+            elif kind == "yara":
+                conf, detail = (0.8, "version string (YARA rule)") if version else (0.5, YARA_DETAIL)
             elif version and kind == "exports":
                 conf, detail = 0.8, "version in the names of the component's exported symbols"
             elif version:
@@ -513,7 +524,7 @@ def _signature_candidates(db, sha: str, nodes: list[Node], hits: list[Hit]) -> l
                     method=f"signature:{sid}",
                     detail=detail,
                     location=f"{rep}#0x{h.offset:x}",
-                    quote=h.text[:MAX_QUOTE],
+                    quote=h.text.removeprefix(YARA_TEXT)[:MAX_QUOTE],
                     confidence=conf,
                 )
                 for h in versions[version][:MAX_EVIDENCE]

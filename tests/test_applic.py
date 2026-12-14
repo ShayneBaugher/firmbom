@@ -12,7 +12,8 @@ from firmbom.applic.decide import decide
 from firmbom.applic.facts import from_doc
 from firmbom.applic.model import Facts, Step
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.match import Finding, Subject, match_all
+from firmbom.vulns.match import Finding, Subject
+from firmbom.applic import match_all
 from test_kernel_vex import _data
 
 

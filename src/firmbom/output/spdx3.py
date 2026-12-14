@@ -37,8 +37,9 @@ def to_spdx3(components: list[Component], root: Component, deps: dict[str, list[
              scan_info: dict[str, Any] | None = None) -> dict[str, Any]:
     components = ordered(components)
     now = document_time(root)
-    uuid = str(document_uuid(root, "spdx3"))
-    base = f"https://firmbom.invalid/spdx3/{uuid}"
+    # the graph is built with relative ids under a placeholder base; its identity is then a hash of that logical
+    # graph (without the creation time), like SPDX 2 and CycloneDX, so different contents never share an IRI
+    base = _PLACEHOLDER
     ci_id = f"{base}/creationinfo"
     tool_id = f"{base}/tool/firmbom"
     doc_id = f"{base}/document"
@@ -149,4 +150,20 @@ def to_spdx3(components: list[Component], root: Component, deps: dict[str, list[
         document["comment"] = "firmbom scan status: " + str(status) + (
             f" ({scan_info['scan_status_reasons']})" if scan_info.get("scan_status_reasons") else "")
     graph.insert(0, document)
-    return {"@context": CONTEXT, "@graph": graph}
+    logical = [{k: v for k, v in el.items() if k != "created"} if el.get("type") == "CreationInfo" else el
+               for el in graph]
+    real = f"https://firmbom.invalid/spdx3/{document_uuid(root, 'spdx3', logical)}"
+    return {"@context": CONTEXT, "@graph": _rebase(graph, real)}
+
+
+_PLACEHOLDER = "urn:firmbom:spdx3-base"
+
+
+def _rebase(obj: Any, base: str) -> Any:
+    if isinstance(obj, str):
+        return base + obj[len(_PLACEHOLDER):] if obj.startswith(_PLACEHOLDER) else obj
+    if isinstance(obj, list):
+        return [_rebase(v, base) for v in obj]
+    if isinstance(obj, dict):
+        return {k: _rebase(v, base) for k, v in obj.items()}
+    return obj

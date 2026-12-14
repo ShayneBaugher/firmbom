@@ -1,5 +1,5 @@
 """Built layer, kernel, without a configuration: the names the kernel and its modules export show which source
-files were built (data: ``firmbom.vulns.kexports``).
+files were built (data: ``firmbom.vulns.kernel.kexports``).
 
 A source file is absent when one of these holds:
 
@@ -38,7 +38,7 @@ from __future__ import annotations
 import re
 import sqlite3
 
-from ...vulns.kbuild import shared_headers
+from ...vulns.kernel.kbuild import shared_headers
 from ..model import Facts, Step
 from .kernel_config import _KDIR_GENERIC, has_kfile, kernel_files, kver3, shipped_module
 
@@ -278,7 +278,7 @@ def _kernel_for(facts: Facts, version: str | None, data: dict, cache: dict) -> t
     want = kver3(version)
     if want in cache:
         return cache[want]
-    from ...vulns.kbuild import series_for
+    from ...vulns.kernel.kbuild import series_for
     out: tuple[Kernel | None, str, str] = (None, "", "")
     mine = [k for k in facts.kernel_symbols if want and kver3(k.get("version")) == want]
     if len({tuple(sorted(str(x) for x in k.get("names") or [])) for k in mine}) > 1:
@@ -317,7 +317,7 @@ def check(con: sqlite3.Connection, findings: list, facts: Facts) -> dict[int, St
     out: dict[int, Step] = {}
     if not facts.kernel_symbols or not findings or not has_kfile(con):
         return out
-    from ...vulns.kexports import load
+    from ...vulns.kernel.kexports import load
     data = load()
     if not data:
         return out

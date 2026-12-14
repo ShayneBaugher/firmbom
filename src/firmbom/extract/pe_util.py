@@ -1,4 +1,4 @@
-﻿"""Minimal bounded PE reader for installer handlers: section table, overlay start and resource lookup."""
+"""Minimal bounded PE reader for installer handlers: section table, overlay start and resource lookup."""
 
 from __future__ import annotations
 

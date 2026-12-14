@@ -113,7 +113,7 @@ def is_complete_config(text: str, intact: bool = True) -> bool:
 
 def config_record(text: bytes, location: str, intact: bool = True) -> dict | None:
     """What vulnerability matching needs of a configuration: the options it builds (y/m) and the ones it says
-    are not set (kernel configuration VEX: firmbom.vulns.kbuild). ``intact``: the source was read whole (an
+    are not set (kernel configuration VEX: firmbom.vulns.kernel.kbuild). ``intact``: the source was read whole (an
     embedded copy's gzip stream and end marker); a damaged copy is recorded, never as complete."""
     s = text.decode("utf-8", "replace")
     cfg = parse_config(s)

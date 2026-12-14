@@ -444,7 +444,7 @@ def test_libksba_release_banner_and_gettext_hint_names():
     assert ("libksba", "1.6.3") in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(banner)))}
     # git's own git-sh-i18n--envsubst is not GNU gettext's envsubst (a stray "0.7" literal was read as gettext 0.7)
     sig = S.get_database().signatures["gettext"]
-    from firmbom.compose.compose import hint_in_name
+    from firmbom.core.names import hint_in_name
     assert S._hint_applies(sig, "envsubst", hint_in_name)
     assert S._hint_applies(sig, "libgettextlib-0.21.so", hint_in_name)
     assert not S._hint_applies(sig, "git-sh-i18n--envsubst", hint_in_name)
@@ -454,7 +454,7 @@ def test_libksba_release_banner_and_gettext_hint_names():
 
 
 def test_data_pack_is_well_formed():
-    data = json.loads(S.DATA_FILE.read_text(encoding="utf-8"))
+    data = S.read_entries()
     assert isinstance(data, list)
     assert len(data) >= 180
     ids = [e["id"] for e in data]
@@ -485,7 +485,7 @@ def test_data_pack_is_well_formed():
 
 def test_data_pack_self_samples():
     """Every entry's own samples: positives hit with the expected version, negatives give no version."""
-    data = json.loads(S.DATA_FILE.read_text(encoding="utf-8"))
+    data = S.read_entries()
     failures = []
     for e in data:
         samples = e.get("samples")
@@ -1172,7 +1172,7 @@ def test_member_patterns_have_a_fixed_directory_depth():
     import json as _json
     import re as _re
     from pathlib import Path as _P
-    pack = _json.loads((_P(S.__file__).parent.parent / "data" / "signatures.json").read_text(encoding="utf-8"))
+    pack = S.read_entries()
     bad = [(e["id"], m) for e in pack for m in e.get("members") or ()
            if _re.search(r"\([^()]*/[^()]*\)[?*]|\[[^\]]*/[^\]]*\]", m)]
     assert not bad, bad
@@ -1682,7 +1682,9 @@ def test_near_patterns_need_only_items_the_scanner_reports():
     import json
     import re
     from importlib.resources import files
-    data = json.loads(files("firmbom.data").joinpath("signatures.json").read_text(encoding="utf-8"))
+    shards = sorted((p for p in files("firmbom.data").joinpath("signatures").iterdir() if p.name.endswith(".json")),
+                    key=lambda p: p.name)
+    data = [e for p in shards for e in json.loads(p.read_text(encoding="utf-8"))]
     sigs = data["signatures"] if isinstance(data, dict) else data
     meta = re.compile(r"(?<!\\)[\[\](){}?*+|.^$]|\\[dDwWsSbB]")
     bad = []

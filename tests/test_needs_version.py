@@ -3,7 +3,8 @@ candidate releases (when a fingerprint gives some) and what would decide it. Nam
 
 from __future__ import annotations
 
-from firmbom.vulns.match import Subject, match_all
+from firmbom.vulns.match import Subject
+from firmbom.applic import match_all
 
 from test_review_defects import _acmelib, _nvd_item, _vulndb
 
