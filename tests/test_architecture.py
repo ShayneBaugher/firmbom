@@ -51,9 +51,10 @@ GROUPS = {
     "vulns": "vulns",
     "applic": "applic",
     "audit": "audit", "weakness": "audit", "credentials": "audit", "secrets": "audit", "config_audit": "audit",
+    "compliance": "audit",
     "output": "output", "vex_io": "output",
     "sbomtools": "sbomtools", "sbom_ops": "sbomtools", "sbom_profiles": "sbomtools", "quality": "sbomtools",
-    "compare": "sbomtools", "diff": "sbomtools", "supplier_check": "sbomtools", "compliance": "sbomtools",
+    "compare": "sbomtools", "diff": "sbomtools", "supplier_check": "sbomtools",
     "bundle": "sbomtools", "sbomio": "sbomtools", "schemas": "sbomtools", "regulatory": "sbomtools",
     "identification": "sbomtools", "analyst": "sbomtools",
     "pipeline": "pipeline", "scan": "pipeline",
@@ -162,5 +163,5 @@ if __name__ == "__main__":
         sys.exit(1)
     ALLOWLIST.write_text(json.dumps({
         "_doc": "Boundary violations accepted for now (tests/test_architecture.py). This list may only shrink.",
-        "violations": sorted(found)}, indent=1) + "\n", encoding="utf-8")
+        "violations": sorted(found)}, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(len(found), "violations written")

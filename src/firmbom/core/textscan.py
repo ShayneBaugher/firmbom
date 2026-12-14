@@ -13,8 +13,8 @@ import re
 from collections.abc import Iterator
 
 
-def blocks(text: str, open_rx: re.Pattern, close_rx: re.Pattern | str, pos: int = 0
-           ) -> Iterator[tuple[re.Match, str, int]]:
+def blocks(text: str, open_rx: re.Pattern[str], close_rx: re.Pattern[str] | str, pos: int = 0
+           ) -> Iterator[tuple[re.Match[str], str, int]]:
     """(opening match, body, end of the closing tag) for each closed block, in order. ``open_rx`` must be
     bounded (no unbounded repetition) to keep the opening-tag search itself linear."""
     if isinstance(close_rx, str):
@@ -65,3 +65,53 @@ def strip_c_comments(text: str) -> str:
             k = text.find("\n", j)
             i = n if k < 0 else k
     return "".join(out)
+
+
+def parse_kv(text: str) -> dict[str, str]:
+    """KEY=VALUE lines (os-release, build.prop, openwrt_release). First occurrence wins."""
+    out: dict[str, str] = {}
+    for line in text.splitlines():
+        s = line.strip()
+        if not s or s.startswith("#") or "=" not in s:
+            continue
+        k, _, v = s.partition("=")
+        k, v = k.strip(), v.strip()
+        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
+            v = v[1:-1]
+        if k and k not in out:
+            out[k] = v
+    return out
+
+
+def parse_paragraphs(text: str) -> list[dict[str, str]]:
+    """RFC822-style paragraphs (opkg/dpkg status, control files, Java manifests).
+
+    Continuation lines (starting with whitespace) are appended to the field with a newline.
+    Duplicate fields keep their first value.
+    """
+    out: list[dict[str, str]] = []
+    cur: dict[str, str] = {}
+    last: str | None = None
+    for raw in text.replace("\r\n", "\n").split("\n"):
+        if not raw.strip():
+            if cur:
+                out.append(cur)
+            cur, last = {}, None
+            continue
+        if raw[0] in " \t":
+            if last is not None:
+                cur[last] = cur[last] + "\n" + raw.strip()
+            continue
+        if ":" not in raw:
+            last = None
+            continue
+        k, _, v = raw.partition(":")
+        k = k.strip()
+        if not k or k in cur:
+            last = None
+            continue
+        cur[k] = v.strip()
+        last = k
+    if cur:
+        out.append(cur)
+    return out

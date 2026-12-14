@@ -36,6 +36,7 @@ from typing import Any
 
 from . import __version__
 from .output.docid import NAMESPACE
+from .core.identifiers import (bare_purl, hash_alg_name, norm_hashes)
 
 STATUSES = ("not_affected", "affected", "fixed", "under_investigation")
 JUSTIFICATIONS = ("component_not_present", "vulnerable_code_not_present", "vulnerable_code_not_in_execute_path",
@@ -64,8 +65,6 @@ JUSTIFICATION_TO_CDX = {
     "inline_mitigations_already_exist": "protected_by_mitigating_control",
 }
 
-_HASH_NAMES = {"md5": "MD5", "sha1": "SHA-1", "sha256": "SHA-256", "sha384": "SHA-384", "sha512": "SHA-512",
-               "sha3256": "SHA3-256", "sha3512": "SHA3-512"}
 _CVE = re.compile(r"^CVE-\d{4}-\d{4,}$")
 _IRI_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 
@@ -83,10 +82,6 @@ def is_cve(vid: str) -> bool:
     return bool(_CVE.match(vid or ""))
 
 
-def hash_alg_name(key: Any) -> str | None:
-    return _HASH_NAMES.get(re.sub(r"[^a-z0-9]", "", str(key).lower()))
-
-
 _OPENVEX_HASH_KEYS = {"MD5": "md5", "SHA-1": "sha1", "SHA-256": "sha-256", "SHA-384": "sha-384",
                       "SHA-512": "sha-512", "SHA3-256": "sha3-256", "SHA3-512": "sha3-512"}
 
@@ -94,18 +89,6 @@ _OPENVEX_HASH_KEYS = {"MD5": "md5", "SHA-1": "sha1", "SHA-256": "sha-256", "SHA-
 def hash_alg_key(name: str) -> str:
     """The OpenVEX key of a hash algorithm (its schema's list: md5, sha1, sha-256, ...)."""
     return _OPENVEX_HASH_KEYS.get(name, name.lower())
-
-
-def norm_hashes(h: Any) -> dict[str, str]:
-    """Hashes as {CycloneDX algorithm name: lower-case hex}; a dict or CycloneDX's list of {alg, content}."""
-    items = h.items() if isinstance(h, dict) else [(x.get("alg"), x.get("content")) for x in (h or [])
-                                                    if isinstance(x, dict)]
-    out = {}
-    for k, v in items:
-        name = hash_alg_name(k)
-        if name and isinstance(v, str) and re.fullmatch(r"[0-9a-fA-F]+", v):
-            out[name] = v.lower()
-    return dict(sorted(out.items()))
 
 
 def purl_version(purl: str | None) -> str | None:
@@ -116,14 +99,6 @@ def purl_version(purl: str | None) -> str | None:
     if not m or "@" not in m.group(1):
         return None
     return unquote(m.group(1).rsplit("@", 1)[1]) or None
-
-
-def bare_purl(purl: str | None) -> str | None:
-    """The package URL without its version: the identity a statement's version is checked against."""
-    if not purl:
-        return None
-    m = re.match(r"^(pkg:[^/]+/[^?#]*?)(?:@[^/?#]*)?((?:\?[^#]*)?(?:#.*)?)$", purl)
-    return (m.group(1) + m.group(2)) if m else purl
 
 
 def entry_key(e: dict[str, Any]) -> tuple[str, str]:

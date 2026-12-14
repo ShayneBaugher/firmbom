@@ -91,7 +91,7 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
     """Package sightings for the ELF files of Alpine images whose release branch the pack covers. ``cands`` (the
     sightings already made) are read for ownership and stated versions; a conflicting stated version gets evidence
     and a property, nothing else changes."""
-    from ..compose.compose import versions_agree  # compose imports this package's siblings: import late
+    from ..core.versions import versions_agree
     from .distro_versions import related
 
     pack = pack if pack is not None else load()

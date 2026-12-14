@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from functools import cmp_to_key, lru_cache
 from typing import Any, Callable, Iterable
 
-from ..vex_io import norm_hashes
+from ..core.identifiers import norm_hashes
 from . import product_map
 from .versions import cmp_generic, comparator
 

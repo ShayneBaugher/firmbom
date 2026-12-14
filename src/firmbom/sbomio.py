@@ -102,3 +102,34 @@ def _spdx(doc: dict, path: Path) -> dict[str, Any]:
             if b not in deps[a]:
                 deps[a].append(b)
     return {"format": "spdx", "components": comps, "dependencies": deps, "title": title, "vulnerabilities": []}
+
+
+def load_for_compliance(path: Path) -> tuple[list[dict], dict[str, list[str]], str]:
+    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(doc, dict):
+        raise ValueError("expected a JSON SBOM object")
+    if str(doc.get("spdxVersion", "")).startswith("SPDX-2"):
+        r = read(Path(path))
+        return r["components"], r["dependencies"], r["title"]
+    if doc.get("bomFormat") == "CycloneDX":
+        comps = []
+
+        def walk(cs):
+            for c in cs or []:
+                lics = []
+                for item in c.get("licenses") or []:
+                    if item.get("expression"):
+                        lics.append(item["expression"])
+                    elif item.get("license"):
+                        lics.append(item["license"].get("id") or item["license"].get("name") or "")
+                comps.append({"bom_ref": c.get("bom-ref"), "name": c.get("name"), "version": c.get("version"),
+                              "type": c.get("type"), "licenses": [x for x in lics if x],
+                              "supplier": (c.get("supplier") or {}).get("name")})
+                walk(c.get("components"))
+        walk(doc.get("components"))
+        deps = {d["ref"]: list(d.get("dependsOn") or []) for d in doc.get("dependencies") or [] if d.get("ref")}
+        title = ((doc.get("metadata") or {}).get("component") or {}).get("name") or Path(path).stem
+        return comps, deps, title
+    if doc.get("bomFormat") or doc.get("spdxVersion") or not isinstance(doc.get("components"), list):
+        raise ValueError("expected firmbom scan.json or CycloneDX JSON")
+    return doc["components"], doc.get("dependencies") or {}, (doc.get("root") or {}).get("name") or "firmware"

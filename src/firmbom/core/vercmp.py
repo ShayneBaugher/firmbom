@@ -7,6 +7,9 @@ by the same rules, character by character, so a malformed input gives an answer 
 from __future__ import annotations
 
 import re
+from typing import Callable, Union
+
+_Token = Union[int, str]
 
 # ---------------------------------------------------------------------------------------------------------------
 # dpkg (deb-version(7)): [epoch:]upstream[-revision]; "~" sorts before everything, even the end of the string;
@@ -83,7 +86,7 @@ _APK_RE = re.compile(r"^(?P<nums>\d+(?:\.\d+)*)(?P<letter>[a-z])?(?P<suffixes>(?
                      r"(?:-r(?P<rel>\d+))?$")
 
 
-def _apk_key(v: str):
+def _apk_key(v: str) -> tuple[list[int], int, list[tuple[int, int]], int] | None:
     m = _APK_RE.match(v.strip())
     if not m:
         return None
@@ -108,9 +111,9 @@ def cmp_apk(a: str, b: str) -> int:
     if ka[1] != kb[1]:
         return -1 if ka[1] < kb[1] else 1
     sa, sb = ka[2], kb[2]
-    for x, y in zip(sa, sb):
-        if x != y:
-            return -1 if x < y else 1
+    for xs, ys in zip(sa, sb):
+        if xs != ys:
+            return -1 if xs < ys else 1
     if len(sa) != len(sb):
         # the side with an extra suffix: a pre-release suffix is older than none, a post-release one newer
         extra = (sa if len(sa) > len(sb) else sb)[min(len(sa), len(sb))]
@@ -139,7 +142,7 @@ _GO_PSEUDO = re.compile(r"^(v?\d+\.\d+\.\d+)-(?:[0-9A-Za-z.]*\.)?0\.\d{14}-[0-9a
 _PSEUDO = "~pseudo"  # a pre-release token below every other
 
 
-def _tokens(v: str) -> list:
+def _tokens(v: str) -> list[_Token]:
     v = v.strip().lower()
     v = re.sub(r"^v(?=\d)", "", v)
     v = v.split("+", 1)[0]  # semver build metadata does not order
@@ -148,7 +151,7 @@ def _tokens(v: str) -> list:
         v = re.sub(r"^v", "", m.group(1))
         return [int(t) if t.isdigit() else t for t in _TOKEN.findall(v)] + [_PSEUDO]
     raw = _TOKEN.findall(v)
-    out: list = []
+    out: list[_Token] = []
     for i, t in enumerate(raw):
         if t.isdigit():
             out.append(int(t))
@@ -271,7 +274,7 @@ def cmp_rpm(a: str, b: str) -> int:
     return _rpmvercmp(va, vb) or (_rpmvercmp(ra, rb) if ra and rb else 0)
 
 
-def comparator(scheme: str):
+def comparator(scheme: str) -> Callable[[str, str], int]:
     """The comparison function for an OSV ecosystem or "nvd"."""
     s = scheme.split(":", 1)[0].lower()
     if s in ("debian", "ubuntu"):

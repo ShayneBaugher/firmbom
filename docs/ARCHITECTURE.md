@@ -68,6 +68,26 @@ there.
 - the registry of `firmbom:*` property keys that cross a module boundary;
 - one way to open a packaged data file, one way to record a failure.
 
+Modules today:
+
+| Module | What |
+|---|---|
+| `core.data` | `DATA`, the packaged data directory |
+| `core.names` | `norm`, `base_name`, `ALIASES` (data/aliases.json), `meaningful_name`, `hint_in_name` |
+| `core.versions` | `upstream_version`, `versions_agree`, `filename_version`, releases encoded in library names (data/so_release.json) |
+| `core.vercmp` | version ordering per ecosystem (dpkg, rpm, apk, semver, generic) |
+| `core.licenses` | SPDX ids, licence normalisation and combination |
+| `core.textscan` | small text scanners; `parse_kv`, `parse_paragraphs` |
+| `core.kernel` | which module names the kernel tree builds (data/kernel_modules.json.xz) |
+| `core.elf` | a minimal ELF section reader |
+| `core.identifiers` | package URLs without versions, component hashes |
+| `core.properties` | `SHARED`: the `firmbom:*` property keys more than one group uses, with what each means |
+
+The model (`firmbom.model`, `firmbom.tiers`) and identity helpers (`package_identity`, `cpe_rewrites`) are in
+the core group already and move into the package later. A module moved into `core` leaves a stub at its old
+path that is the same module object, so old imports and monkeypatching keep working; new code imports from
+`core`.
+
 `core` is type-checked strictly (`mypy`, configured in `pyproject.toml`).
 
 ## Hand-offs
@@ -81,7 +101,7 @@ there.
 | Knowledge → engines | packs and pack sets | `firmbom-kb/2`, `firmbom-fp/2`, `firmbom-packset/1`, `firmbom-known-files/1` |
 
 A `Candidate`'s `properties` carry facts from detection to labeling. A key read outside the package that writes
-it is part of the contract and is declared in `firmbom.core` (rule A4).
+it is part of the contract and is declared in `firmbom.core.properties` (rule A4).
 
 ## Extension points
 
@@ -130,11 +150,10 @@ and validates against its schema.
 
 `tests/architecture_allowlist.json` lists each import that breaks the layering today. The largest are:
 
-- `analyze` importing name and version helpers from `compose/compose.py` (moving to `core`);
-- `analyze` importing licence ids from `output/licenses.py` and kernel helpers from `vulns/kbuild.py` (moving to `core`);
-- `extract` importing text scanners from `analyze/textscan.py` (moving to `core`);
-- `vulns/match.py` importing `applic` (to become a parameter);
-- `output/report.py` importing `scan.py` (serialisation moves into `output`).
+- `vulns/match.py` and `vulns/vex.py` importing `applic` and `vex_io` (to become parameters);
+- `output/report.py` importing `scan.py` and `identification` (serialisation moves into `output`);
+- `packs.py` and `kbdist.py` importing detectors and the signing code in `bundle.py` (knowledge package);
+- `compose/compose.py` importing `vulns.product_map` (a knowledge table).
 
 `compose/compose.py` also reads files and the signature database through `analyze` while labeling. That is a
 downward import and allowed, but it means the labeler is not yet "sightings in, components out"; the plan

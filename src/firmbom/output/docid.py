@@ -23,7 +23,7 @@ from ..model import Component
 NAMESPACE = uuid.UUID("6f1c3d2e-8a4b-5c6d-9e0f-a1b2c3d4e5f6")
 
 
-def _input_key(root: Component) -> str:
+def input_key(root: Component) -> str:
     return (root.hashes or {}).get("SHA-256") or root.name
 
 
@@ -35,7 +35,7 @@ def document_uuid(root: Component, kind: str, content: Any = None) -> uuid.UUID:
     if content is not None:
         digest = hashlib.sha256(json.dumps(content, sort_keys=True, separators=(",", ":"), default=str)
                                 .encode("utf-8")).hexdigest()
-    return uuid.uuid5(NAMESPACE, f"{kind}|{__version__}|{_input_key(root)}|{digest}")
+    return uuid.uuid5(NAMESPACE, f"{kind}|{__version__}|{input_key(root)}|{digest}")
 
 
 def reference_epoch(root: Component) -> int:
@@ -52,3 +52,6 @@ def reference_epoch(root: Component) -> int:
 def document_time(root: Component) -> str:
     ts = _dt.datetime.fromtimestamp(reference_epoch(root), _dt.timezone.utc).replace(microsecond=0)
     return ts.isoformat().replace("+00:00", "Z")
+
+
+_input_key = input_key  # the old name, for callers

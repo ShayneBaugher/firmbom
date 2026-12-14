@@ -10,7 +10,7 @@ import re
 import shutil
 import time
 from collections import Counter, defaultdict
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -30,6 +30,8 @@ from .extract.identify import EXECUTABLE_FORMATS, HEAD as HEAD_BYTES, leaf_forma
 from .identification import SUMMARY_LIST
 from .model import Candidate, ORIGIN_PROPRIETARY, Component, Evidence
 from .output.docid import reference_epoch
+from .output.serialize import component_dict as _comp_dict
+from .compliance import license_compliance
 from .tiers import is_lead
 
 log = logging.getLogger("firmbom")
@@ -220,14 +222,6 @@ def hardening_violations(hardening: dict[str, Any], required: list[str]) -> list
         if hit:
             bad.append({"path": b["path"], "component": b.get("component"), "missing": hit})
     return bad
-
-
-def license_compliance(res: ScanResult) -> dict[str, Any]:
-    """Licence categories, obligations and potential conflicts of the scan's components (firmbom.compliance)."""
-    from .compliance import analyze
-    comps = [{"bom_ref": c.bom_ref, "name": c.name, "version": c.version, "type": c.type, "origin": c.origin,
-              "licenses": list(c.licenses or [])} for c in res.components]
-    return analyze(comps, res.dependencies)
 
 
 def _sha256(path: Path) -> str:
@@ -1067,12 +1061,12 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
         p.write_text(findings_csv(res.vulnerabilities["findings"]), encoding="utf-8", newline="")
         written["csv"] = p
     if res.vulnerabilities and ("openvex" in formats or "csaf" in formats):
-        from .output.docid import _input_key, document_time
+        from .output.docid import document_time, input_key
         from .vex_io import entries_from_findings, revise, write_document
         comps = {c.bom_ref: {"name": c.name, "version": c.version, "purl": c.purl, "cpe": c.cpe,
                              "hashes": c.hashes} for c in res.components}
         entries, vmeta = revise(entries_from_findings(res.vulnerabilities["findings"], comps), None, None,
-                                document_time(res.root), _input_key(res.root))
+                                document_time(res.root), input_key(res.root))
         for fmt, name in (("openvex", "vex.openvex.json"), ("csaf", "vex.csaf.json")):
             if fmt in formats:
                 p = outdir / name
@@ -1105,10 +1099,3 @@ def _scan_signature():
 scan.__signature__ = _scan_signature()
 
 
-def _comp_dict(c: Component) -> dict[str, Any]:
-    d = asdict(c)
-    d["evidence"] = [e.to_dict() for e in c.evidence]
-    if len(d["files"]) > 500:
-        d["file_count"] = len(d["files"])
-        d["files"] = d["files"][:500]
-    return d

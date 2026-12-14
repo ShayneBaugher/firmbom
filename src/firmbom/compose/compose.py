@@ -28,41 +28,21 @@ from ..analyze.facts import FactCache
 from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
 from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, fixed_cves
+from ..analyze.signatures import oss_signature_names as _oss_signature_names
 from ..tiers import CONFIRMED_MIN, LEAD, tier_of
 from ..vulns import product_map
 from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
                      Candidate, Component, Evidence, Node)
+# moved to firmbom.core unchanged; bound here under their old names for callers that import them from compose
+from ..core.names import (ALIASES, ALIAS_PREFIXES, base_name as _base, norm as _norm, hint_in_name,
+                          meaningful_name)
+from ..core.versions import (SO_RELEASE as _SO_RELEASE, major_in_name_release as _major_in_name_release,
+                             release_named as _release_named, release_off_series as _release_off_series,
+                             soname_is_release as _soname_is_release, strip_epoch_rev as _strip_epoch_rev,
+                             filename_version, upstream_version, versions_agree)
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
-
-def _load_aliases() -> tuple[dict[str, set[str]], dict[str, tuple[str, ...]]]:
-    try:
-        raw = json.loads((DATA / "aliases.json").read_text(encoding="utf-8"))
-    except Exception:  # noqa: BLE001
-        return {}, {}
-    exact: dict[str, set[str]] = {}
-    prefix: dict[str, tuple[str, ...]] = {}
-    for k, v in raw.items():
-        if k.startswith("_") or not isinstance(v, list):
-            continue
-        exact[k] = {_base(a) for a in v if not a.endswith("*")}
-        prefix[k] = tuple(a[:-1].lower() for a in v if a.endswith("*"))
-    return exact, prefix
-
-
-def _norm(s: str) -> str:
-    return re.sub(r"[^a-z0-9+]", "", (s or "").lower())
-
-
-def _base(s: str) -> str:
-    s = _norm(s)
-    s = re.sub(r"^lib(?=[a-z0-9]{2})", "", s)
-    s = re.sub(r"(\d+(\.\d+)*)$", "", s) or s
-    return s
-
-
-ALIASES, ALIAS_PREFIXES = _load_aliases()
 
 VENDOR_DIR = re.compile(r"^/(opt|usr/local|app|apps|usr/share/[^/]+/bin|home/[^/]+)/([^/]+)/")
 LIB_EXT = re.compile(r"(\.so(\.\d+)*|\.a|\.dll|\.dylib|\.ko|\.exe)$", re.I)
@@ -154,16 +134,6 @@ FIRMWARE_VENDORS = [(re.compile(p), s, d) for p, s, d in (
 )]
 # brcmfmac/CYW banner: "43455c0-roml/7_45_96_s1 ... Version: 7.45.241 (1a2f2fa CY) CRC: ... Date: ..."
 _FW_VERSION = re.compile(r"\bVersion: (\d+\.\d+\.\d+(?:\.\d+)?) \((?:[^)]*)\) CRC: ")
-# A release in a firmware file name: "RadioA_v4.2.7.bin", "dsp-fw-2.3.bin" (dotted, so model
-# numbers and build counters never qualify).
-_SO_RELEASE = re.compile(r"\.so\.(\d+\.\d+(?:\.\d+){0,2})$")
-_FILENAME_VERSION = re.compile(r"(?:^|[_\- ])[vV]?(\d+(?:\.\d+){1,3})(?=[_\- ]|$)")
-
-
-def filename_version(basename: str) -> str | None:
-    stem = basename.rsplit(".", 1)[0] if re.search(r"\.[A-Za-z]\w{0,5}$", basename) else basename
-    found = {m.group(1) for m in _FILENAME_VERSION.finditer(stem)}
-    return found.pop() if len(found) == 1 else None
 
 
 # Absolute source paths compiled into a binary (__FILE__ in asserts and logs, debug info) name the build tree it
@@ -468,34 +438,6 @@ def _add_basis(comp: "_Comp", lic: str, basis: str) -> None:
     comp.properties[key] = " | ".join(vals)
 
 
-def _strip_epoch_rev(v: str) -> str:
-    v = v.split(":", 1)[1] if re.match(r"^\d+:", v) else v
-    return v
-
-
-_PKG_REV = re.compile(r"^(?P<up>\d[\w.~]*?)(?:[-+](?:r?\d+[\w.~+-]*|[a-z0-9.]*(?:ubuntu|deb|el|fc|yocto|openwrt|git)[\w.+~-]*))$", re.I)
-
-
-def upstream_version(v: str) -> str:
-    """Strip epoch and distribution revision: '1:1.28.4-2' -> '1.28.4', '4.9.152-1-7887' -> '4.9.152'."""
-    v = _strip_epoch_rev(v)
-    # a distribution's repack markers are not part of the upstream release: "2.58.0+dfsg-1", "1.2.3+ds2-1",
-    # "1.0.2k-fips"
-    v = re.sub(r"[+~.](?:dfsg|ds|repack|debian)\d*(?=$|[-+~.])", "", v)
-    v = re.sub(r"(?<=\d|[a-z])-fips$", "", v)
-    # Alpine/OpenWrt write a patch level with an underscore: OpenSSH "9.9_p2" is upstream's "9.9p2"
-    v = re.sub(r"(?<=\d)_(p\d+)(?=$|[-+~.])", r"\1", v)
-    if re.match(r"^\d{4}-\d{2}-\d{2}", v):  # date-based snapshot versions stay as they are,
-        snap = re.match(r"^(\d{4}-\d{2}-\d{2}-[0-9a-f]{7,40})-\d+$", v)
-        return snap.group(1) if snap else v  # less a package release after the commit (OpenWrt "-1")
-    # a release followed by the snapshot it was built from: "2.4.9.git-2021-01-04", "1.2.3+git20210104"
-    git = re.match(r"^(\d+(?:\.\d+)+)[.+~-]?(?:git|svn|cvs|hg)[.+~-]?(?:\d{4}-?\d{2}-?\d{2}|[0-9a-f]{7,40})\b", v)
-    if git:
-        return git.group(1)
-    m = _PKG_REV.match(v)
-    return m.group("up") if m else v
-
-
 def _note_upstream(comp, version: str) -> None:
     """The upstream release a merged sighting states, for the CPE: only when it agrees with the package's own
     version (libglib-2.0-0 1:2.78.6-r0 is not release "2.0"; a disagreeing sighting is another copy or noise)."""
@@ -537,20 +479,6 @@ def _older(have: tuple, need: tuple) -> bool:
         if a != b:
             return a < b
     return False
-
-
-# OpenWrt 24.10 writes a dated snapshot "2024.10.16~38eccbb1" where earlier releases and the program itself write
-# "2024-10-16-38eccbb1": one release
-_DATED_SNAPSHOT = re.compile(r"^(\d{4})\.(\d{2})\.(\d{2})~")
-
-
-def versions_agree(a: str, b: str) -> bool:
-    a, b = _strip_epoch_rev(a).lower().lstrip("v"), _strip_epoch_rev(b).lower().lstrip("v")
-    a, b = _DATED_SNAPSHOT.sub(r"\1-\2-\3-", a), _DATED_SNAPSHOT.sub(r"\1-\2-\3-", b)
-    if a == b:
-        return True
-    short, long_ = sorted((a, b), key=len)
-    return long_.startswith(short) and (len(long_) == len(short) or not long_[len(short)].isdigit())
 
 
 def _variant_names(sid: str | None) -> tuple[str, ...]:
@@ -600,17 +528,7 @@ def names_match(sig_name: str, pkg: _Comp) -> bool:
     return False
 
 
-_GENERIC_NAMES = re.compile(r"^(@0x[0-9a-f]+\..*|decompressed.*|.*\.out|payload|data|seg_[0-9a-f]+\.bin|p\d+-[0-9a-f]+\.img)$", re.I)
 _PLAIN_EXT = re.compile(r"\.(img|bin|elf|gz|xz|lzma|bz2|zst|lz4|lzo|ub|uimage|raw|fw|hex|srec|s19|axf|out)$", re.I)
-
-
-def meaningful_name(path: str) -> str:
-    """The file name that identifies a file, skipping carved/decompressed wrapper names."""
-    parts = path.split("/")
-    for p in reversed(parts):
-        if p and not _GENERIC_NAMES.match(p):
-            return p
-    return parts[-1]
 
 
 _RECIPE_PREFIX = re.compile(r"^(?:python3?|perl|ruby|nodejs|node|lua|php|rust|go)-(.+)$")
@@ -719,19 +637,6 @@ def _signature_lists(c: Candidate, path: str) -> bool:
         return False
     base = path.rsplit("/", 1)[-1]
     return Composer._is_member_file(sig, path) or any(rx.fullmatch(base.lower()) for rx in sig.hint_files)
-
-
-def hint_in_name(hint: str, base: str) -> bool:
-    """Long hints match as substrings; short ones ("tx", "ip", "ff") only as a whole name token
-    (optionally followed by digits), so "context.so" is not ThreadX."""
-    hint = hint.strip().lower().strip("_-.")
-    if not hint:
-        return False
-    base = base.lower()
-    if len(hint) >= 4:
-        return hint in base
-    return any(t == hint or (t.startswith(hint) and t[len(hint):].isdigit())
-               for t in re.split(r"[^a-z0-9]+", base))
 
 
 def _combine_conf(evs: Iterable[Evidence]) -> float:
@@ -1137,7 +1042,6 @@ class Composer:
                     comp.conflicts.add(rel)
                     comp.evidence.append(Evidence("filename:soname", "library file name states another release",
                                                   f, rel, 0.3))
-
 
 
     def _merge_module_twins(self) -> None:
@@ -5351,8 +5255,8 @@ def _neighbour_release(text: str, v_prefix: bool = False) -> str | None:
     rel = re.sub(r"(?<=\d)-stable$", "", rel)  # GNOME Boxes' "48.0-stable": the stable branch's release
     # "3.1.0-" before "Bim %s%s": the release and the joint to a suffix printed by the second slot
     rel = re.sub(r"(?<=\d)-$", "", rel)
-    from ..analyze.signatures import _TIMESTAMP
-    if _TIMESTAMP.fullmatch(rel.encode()):
+    from ..analyze.signatures import TIMESTAMP
+    if TIMESTAMP.fullmatch(rel.encode()):
         return None  # a build stamp ("2023.06.07.143001")
     if (_STANDALONE_RELEASE.fullmatch(rel) or _PRE_RELEASE.fullmatch(rel)) and rel.strip("0."):
         return rel
@@ -5954,134 +5858,10 @@ def _cpe_map_products() -> dict[str, str]:
 
 
 @lru_cache(maxsize=1)
-def _so_release_stems() -> frozenset[str]:
-    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))["release"])
-
-
-@lru_cache(maxsize=1)
 def _py_imports() -> dict[str, str]:
     """Python import name -> distribution name, where they differ (data/py_imports.json)."""
     return {k: v for k, v in json.loads((DATA / "py_imports.json").read_text(encoding="utf-8")).items()
             if not k.startswith("_comment")}
-
-
-@lru_cache(maxsize=1)
-def _major_in_name_stems() -> frozenset[str]:
-    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("major_in_name", ()))
-
-
-_MAJOR_IN_NAME = re.compile(r"^lib([a-z0-9]+)-(\d+)\.so\.0\.(\d+)\.(\d+)$")
-_SERIES_AFTER_SOVERSION = re.compile(r"^lib[a-z0-9+]+-(\d+)_(\d+)\.so\.\d+\.\1\.\2\.(\d+)$")
-_SERIES_IN_NAME = re.compile(r"^lib([a-z0-9-]+?)-(\d+)\.(\d+)\.so\.\d+\.\d+\.(\d+)$")
-
-
-@lru_cache(maxsize=1)
-def _series_in_name_stems() -> frozenset[str]:
-    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("series_in_name", ()))
-
-
-@lru_cache(maxsize=1)
-def _encoded_release_stems() -> tuple[frozenset[str], frozenset[str], frozenset[str], frozenset[str]]:
-    d = json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))
-    return (frozenset(d.get("packed_revision", ())), frozenset(d.get("release_after_major", ())),
-            frozenset(d.get("major_thousands", ())), frozenset(d.get("gear_compact", ())))
-
-
-_PACKED_REVISION = re.compile(r"^lib([a-z0-9-]+)\.so\.\d+\.\d+\.([1-9])(\d)(\d\d)$")
-_AFTER_MAJOR = re.compile(r"^lib([a-z0-9-]+)\.so\.0\.([1-9]\d*\.\d+(?:\.\d+)?)$")
-_MAJOR_THOUSANDS = re.compile(r"^lib([a-z0-9-]+?)-\d+\.\d+\.so\.0\.([1-9]\d*?)(\d{3})\.(\d+)$")
-_GEAR_IN_NAME = re.compile(r"^lib([a-z0-9-]+)\.so\.\d+\.\d+\.(1[4-9]|[23]\d)(04|08|12)(\d\d)$")
-
-
-def _major_in_name_release(base: str) -> str | None:
-    """Releases a library's real name encodes (data/so_release.json): APR's libtool scheme, the major in the
-    name and the minor and patch in the real name (libaprutil-1.so.0.6.1 is apr-util 1.6.1, "major_in_name");
-    acl's and attr's packed revision (libacl.so.1.1.2302 is acl 2.3.2, "packed_revision"); the release after
-    a zero major (libwrap.so.0.7.6 is tcp_wrappers 7.6, "release_after_major"); major times 1000 plus minor,
-    then micro (libvirt-glib-1.0.so.0.5000.0 is libvirt-glib 5.0.0, "major_thousands"); the KDE Gear release
-    as YYMMPP (libKDEGames6.so.6.0.250402 is 25.04.2, "gear_compact")."""
-    low = base.lower()
-    m = _MAJOR_IN_NAME.match(low)
-    if m is not None and m.group(1) in _major_in_name_stems():
-        return f"{m.group(2)}.{m.group(3)}.{m.group(4)}"
-    # the series in the name repeated after the soversion: libOpenEXR-3_3.so.32.3.3.11 is OpenEXR 3.3.11
-    # (libImath-3_1.so.29.11.0 does not repeat it: no release there)
-    m = _SERIES_AFTER_SOVERSION.match(low)
-    if m is not None:
-        return f"{m.group(1)}.{m.group(2)}.{m.group(3)}"
-    # the Document Liberation Project's libraries: the series in the name, the patch level last in the real name
-    # (libvisio-0.1.so.1.0.8 is libvisio 0.1.8; not GNOME's libglib-2.0.so.0.8400.4, hence the list)
-    m = _SERIES_IN_NAME.match(low)
-    if m is not None and m.group(1) in _series_in_name_stems():
-        return f"{m.group(2)}.{m.group(3)}.{m.group(4)}"
-    packed, after, thousands, gear = _encoded_release_stems()
-    m = _GEAR_IN_NAME.match(low)
-    if m is not None and m.group(1) in gear:
-        return f"{m.group(2)}.{m.group(3)}.{int(m.group(4))}"
-    m = _MAJOR_THOUSANDS.match(low)
-    if m is not None and m.group(1) in thousands:
-        return f"{int(m.group(2))}.{int(m.group(3))}.{m.group(4)}"
-    m = _PACKED_REVISION.match(low)
-    if m is not None and m.group(1) in packed:
-        return f"{m.group(2)}.{m.group(3)}.{int(m.group(4))}"
-    m = _AFTER_MAJOR.match(low)
-    if m is not None and m.group(1) in after:
-        return m.group(2)
-    # a fixed series and the patch level as the minor: libdrm_intel.so.1.124.0 is libdrm 2.4.124 (libtool's
-    # libdrm.so.2.4.0 of older builds names nothing, hence three digits)
-    m = _MINOR_RELEASE.match(low)
-    if m is not None and m.group(1) in _minor_release_series():
-        return f"{_minor_release_series()[m.group(1)]}.{m.group(2)}"
-    # SDL's binary age: the major in the name, 100*minor and the micro in the real name
-    # (libSDL2_image-2.0.so.0.800.8 is SDL2_image 2.8.8)
-    m = _BINARY_AGE.match(low)
-    if m is not None and m.group(1) in _minor_release_series().get("binary_age", ()):
-        return f"{m.group(2)}.{int(m.group(3))}.{m.group(4)}"
-    # a zero major for the real one: libwayland-client.so.0.22.0 is wayland 1.22.0
-    m = _ZERO_MAJOR.match(low)
-    if m is not None and m.group(1) in _minor_release_series().get("zero_major", {}):
-        return f"{_minor_release_series()['zero_major'][m.group(1)]}.{m.group(2)}.{m.group(3)}"
-    # the release's minor as the libtool revision: liblcms2.so.2.0.14 is lcms2 2.14
-    m = _REVISION_MINOR.match(low)
-    if m is not None and m.group(1) in _minor_release_series().get("revision_minor", {}):
-        return f"{_minor_release_series()['revision_minor'][m.group(1)]}.{m.group(2)}"
-    return None
-
-
-_MINOR_RELEASE = re.compile(r"^lib([a-z0-9_-]+)\.so\.\d+\.([1-9]\d{2})\.0$")
-_REVISION_MINOR = re.compile(r"^lib([a-z0-9_-]+)\.so\.\d+\.0\.([1-9]\d*)$")
-_ZERO_MAJOR = re.compile(r"^lib([a-z0-9_-]+)\.so\.0\.(\d+)\.(\d+)$")
-_BINARY_AGE = re.compile(r"^lib([a-z0-9_-]+?)-(\d+)(?:\.0)?\.so\.0\.([1-9]\d*)00\.(\d+)$")
-
-
-@lru_cache(maxsize=1)
-def _minor_release_series() -> dict:
-    d = json.loads((DATA / "so_release.json").read_text(encoding="utf-8"))
-    return {**d.get("minor_release", {}), "binary_age": frozenset(d.get("binary_age", ())),
-            "zero_major": dict(d.get("zero_major", {})), "revision_minor": dict(d.get("revision_minor", {}))}
-
-
-def _release_named(name: str, release: str | None = None) -> bool:
-    """Projects whose shared library real name carries the release (data/so_release.json). A family pattern
-    naming the release series in the library name (libQt6Svg) holds only releases of that series: given the
-    ``release``, libQt6Xdg.so.4.2.0 (libqtxdg) is not Qt 4.2.0."""
-    bare = re.sub(r"^lib(?=[a-z0-9])", "", name.lower())
-    stem = re.sub(r"-(?:\d+|posix)$", "", bare)
-    if stem in _so_release_stems():
-        # (a generic stem names that project only without an API suffix: ncurses' libpanel.so.6.4, not GNOME's
-        # libpanel-1.so.1.0.0)
-        return stem == bare or stem not in _so_release_exact_only()
-    for rx in _so_release_family():
-        m = rx.fullmatch(stem)
-        if m:
-            major = m.groupdict().get("major")
-            return not (major and release and not release.startswith(major + "."))
-    return False
-
-
-@lru_cache(maxsize=1)
-def _so_release_exact_only() -> frozenset[str]:
-    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("exact_only", ()))
 
 
 _LINE = re.compile(r"(\d+)\.(\d+)(?:\.(\d+))?(?![\d.])")
@@ -6094,42 +5874,6 @@ def _same_line_not_newer(rel: str, version: str | None) -> bool:
     if not a or not b or a.group(1, 2) != b.group(1, 2):
         return False
     return int(a.group(3) or 0) <= int(b.group(3) or 0)
-
-
-_SO_SINGLE = re.compile(r"^lib(?P<stem>[\w+-]+)\.so\.(?P<n>\d+)$")
-
-
-@lru_cache(maxsize=1)
-def _soname_release_stems() -> frozenset[str]:
-    return frozenset(json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("soname_release", ()))
-
-
-def _soname_is_release(base: str) -> str | None:
-    """The release of a project whose library's single soname number is its release (data/so_release.json
-    "soname_release": Wireless Tools builds libiw.so.$(WT_VERSION), libiw.so.29 for release 29)."""
-    m = _SO_SINGLE.match(base.lower())
-    return m.group("n") if m and m.group("stem") in _soname_release_stems() else None
-
-
-def _release_off_series(name: str, release: str) -> bool:
-    """A library named by a release-series family (libQt5Usb) whose real name states a release of another
-    series (0.7.0): the name only borrows the family's prefix."""
-    stem = re.sub(r"-(?:\d+|posix)$", "", re.sub(r"^lib(?=[a-z0-9])", "", name.lower()))
-    for rx in _so_release_family():
-        m = rx.fullmatch(stem)
-        if m:
-            major = m.groupdict().get("major")
-            return bool(major and not release.startswith(major + "."))
-    return False
-
-
-@lru_cache(maxsize=1)
-def _so_release_family() -> tuple[re.Pattern, ...]:
-    """Library families whose every member's real name is the family release (KDE Frameworks:
-    libKF6ColorScheme.so.6.13.0 is KDE Frameworks 6.13.0), as lower-case stem patterns; a "major" group is
-    the release series the name carries."""
-    pats = json.loads((DATA / "so_release.json").read_text(encoding="utf-8")).get("release_patterns") or []
-    return tuple(re.compile(p) for p in pats)
 
 
 def _known_project(name: str) -> bool:
@@ -6148,17 +5892,6 @@ def _known_project(name: str) -> bool:
         if _norm(k) in oss or _norm(bare) in oss:  # an open-source project NVD has no CPE for (libnftnl)
             return True
     return False
-
-
-@lru_cache(maxsize=1)
-def _oss_signature_names() -> frozenset[str]:
-    from ..analyze.signatures import get_database
-    out = set()
-    for sid, sig in get_database().signatures.items():
-        if sig.origin == ORIGIN_OSS:
-            for x in (sig.name, sid.replace("_", "-")):
-                out.update({_norm(x), _norm(re.sub(r"^lib(?=[a-z0-9]{2})", "", x.lower()))})
-    return frozenset(out)
 
 
 def _cpe_by_name(c: _Comp) -> str | None:

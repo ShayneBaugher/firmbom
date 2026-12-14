@@ -68,7 +68,7 @@ from pathlib import Path
 
 from ...model import ORIGIN_OSS, Candidate, Evidence
 from .. import code_features as cf
-from ...weakness import elfmap
+from ...core import elf as elfmap
 from ..signatures import get_database
 from .signature_scan import _wanted
 

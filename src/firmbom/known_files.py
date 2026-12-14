@@ -275,7 +275,7 @@ MIXED_ARCH = ("the package's files in this image are of several architectures: r
 
 def _release_order(ptype: str):
     """The distribution's own version ordering for a package type, or None (text order)."""
-    from .vulns.versions import cmp_apk, cmp_dpkg
+    from .core.vercmp import cmp_apk, cmp_dpkg
     if ptype in ("deb", "opkg"):
         return cmp_dpkg
     if ptype == "apk":
@@ -466,7 +466,7 @@ def learn_package(path: Path, db: dict[str, Any]) -> int:
     import hashlib
     import tarfile
 
-    from .analyze.detectors._util import parse_paragraphs
+    from .core.textscan import parse_paragraphs
 
     path = Path(path)
     if path.name.lower().endswith(".apk"):
@@ -767,7 +767,7 @@ def _open_index(path: Path):
 def learn_index(path: Path, db: dict[str, Any]) -> int:
     """Record the build IDs a Packages index of debug packages lists (their Build-Ids field); the number of
     build IDs read. Nothing is downloaded: the index names every build of the release it describes."""
-    from .analyze.detectors._util import parse_paragraphs
+    from .core.textscan import parse_paragraphs
 
     build_ids = db.setdefault("build_ids", {})
     n = 0

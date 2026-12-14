@@ -11,6 +11,7 @@ import re
 from typing import Iterable
 
 from ...model import Candidate, Evidence, Node, ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN
+from ...core.textscan import (parse_kv, parse_paragraphs)
 
 log = logging.getLogger("firmbom.detect.meta")
 
@@ -37,7 +38,7 @@ _NOT_OSS = re.compile(r"(?i)^(?:BUSL-|SSPL-|Elastic-|Commons-Clause|PolyForm-|Hi
 def _spdx_origin(text: str) -> str | None:
     """open-source for a licence the normaliser maps entirely to SPDX-listed ids ("Python-2.0", "CC-BY-4.0",
     "GPLv2"), unknown when one of them is source-available only; None when it is not recognised."""
-    from ...output.licenses import EXCEPTIONS, SPDX_IDS, normalize
+    from ...core.licenses import EXCEPTIONS, SPDX_IDS, normalize
     expr, free = normalize(text)
     if free is not None:
         return None
@@ -252,55 +253,6 @@ def guess_type(rel_paths: Iterable[str]) -> str:
 
 
 # --- text parsers ------------------------------------------------------------------
-
-def parse_kv(text: str) -> dict[str, str]:
-    """KEY=VALUE lines (os-release, build.prop, openwrt_release). First occurrence wins."""
-    out: dict[str, str] = {}
-    for line in text.splitlines():
-        s = line.strip()
-        if not s or s.startswith("#") or "=" not in s:
-            continue
-        k, _, v = s.partition("=")
-        k, v = k.strip(), v.strip()
-        if len(v) >= 2 and v[0] == v[-1] and v[0] in "\"'":
-            v = v[1:-1]
-        if k and k not in out:
-            out[k] = v
-    return out
-
-
-def parse_paragraphs(text: str) -> list[dict[str, str]]:
-    """RFC822-style paragraphs (opkg/dpkg status, control files, Java manifests).
-
-    Continuation lines (starting with whitespace) are appended to the field with a newline.
-    Duplicate fields keep their first value.
-    """
-    out: list[dict[str, str]] = []
-    cur: dict[str, str] = {}
-    last: str | None = None
-    for raw in text.replace("\r\n", "\n").split("\n"):
-        if not raw.strip():
-            if cur:
-                out.append(cur)
-            cur, last = {}, None
-            continue
-        if raw[0] in " \t":
-            if last is not None:
-                cur[last] = cur[last] + "\n" + raw.strip()
-            continue
-        if ":" not in raw:
-            last = None
-            continue
-        k, _, v = raw.partition(":")
-        k = k.strip()
-        if not k or k in cur:
-            last = None
-            continue
-        cur[k] = v.strip()
-        last = k
-    if cur:
-        out.append(cur)
-    return out
 
 
 # --- OS identity -------------------------------------------------------------------
