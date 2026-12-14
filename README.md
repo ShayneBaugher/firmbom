@@ -65,14 +65,16 @@ an `incomplete:` line when it is partial.
 | Extractor | `extract/` | image → file tree | a `Handler` in `extract/handlers/` | [FORMATS](docs/FORMATS.md), [CONTRIBUTING](docs/CONTRIBUTING.md#a-format) |
 | Detection engine | `analyze/` | tree → sightings | a detector in `analyze/detectors/` | [DETECTION](docs/DETECTION.md), [CONTRIBUTING](docs/CONTRIBUTING.md#a-detector) |
 | Knowledge | `knowledge/`, `data/`, packs | tree → sightings by lookup | a rule, a table or a pack | [RULE_AUTHORING](docs/RULE_AUTHORING.md), [KNOWLEDGE_PACKS](docs/KNOWLEDGE_PACKS.md) |
-| Labeler | `compose/` | sightings → components | a pass | [ARCHITECTURE](docs/ARCHITECTURE.md#labeler) |
+| Labeler | `compose/` | sightings → components | a pass (an entry in `PASSES`) | [ARCHITECTURE](docs/ARCHITECTURE.md#labeler) |
 | Vulnerability engine | `vulns/`, `applic/` | SBOM + database → findings | a feed, a comparator, a check | [VULNERABILITIES](docs/VULNERABILITIES.md) |
 | Audit | `audit/` | tree → hardening, credentials, secrets | an overview | [AUDIT](docs/AUDIT.md) |
 | Writers | `output/` | result → documents | a format | [ARCHITECTURE](docs/ARCHITECTURE.md#writers) |
 | SBOM tools | `sbomtools/` | finished SBOMs → reports | a command | [SBOM_TOOLS](docs/SBOM_TOOLS.md) |
 
-Some modules still live at their old paths while the rework in
-[docs/plans/ARCHITECTURE_PLAN.md](docs/plans/ARCHITECTURE_PLAN.md) proceeds; the old import paths keep working.
+Each module is held to its layer by `tests/test_architecture.py` and to its hand-offs by contract tests (view
+protocols, `compose/inputs.py`, the detector contract, the rule engine on strings alone). `firmbom dev compose`
+and `firmbom dev diff-candidates` test a labeler or detection change on a saved candidates dump. The rework is
+recorded in [docs/plans/ARCHITECTURE_PLAN.md](docs/plans/ARCHITECTURE_PLAN.md).
 
 ## Knowledge: rules and packs
 
