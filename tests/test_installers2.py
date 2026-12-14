@@ -523,3 +523,32 @@ def test_java_serialization_reader_rejects_garbage():
         with pytest.raises((izp.JavaSerError, struct.error, IndexError)):
             izp.JavaSerReader(blob).read_stream()
 
+
+
+# ------------------------------------------------------------------------------- InstallShield setup.exe
+def is_launcher(overlay: bytes) -> bytes:
+    return make_pe(overlay, [(b".text", "InstallShield Setup Launcher".encode("utf-16-le").ljust(512, b"\0"))])
+
+
+def test_installshield_setup_carves_msi_and_cab(tmp_path: Path):
+    from test_installers import make_cab, make_msi
+    msi = make_msi({"F1": ("a.txt", b"alpha\n" * 30)}, embed=False)
+    import hashlib as _h
+    cab = make_cab({"data.bin": b"".join(_h.sha256(bytes([i])).digest() for i in range(40))})
+    tree, got = scan(tmp_path, is_launcher(b"\0" * 300 + msi + b"\0" * 40 + cab), "setup.exe")
+    kinds = sorted(p for p in got if p.startswith("stream_") and "/" not in p)
+    assert kinds == ["stream_000.msi", "stream_001.cab"]
+    assert any(p.endswith("data.bin") for p in got)
+    assert tree.nodes[0].meta["format_info"]["installer_format"] == "installshield-setup"
+
+
+def test_installshield_setup_unknown_stream_reported(tmp_path: Path):
+    tree, got = scan(tmp_path, is_launcher(bytes(range(256)) * 40), "setup.exe")
+    assert got["stream"].kind == "other"
+
+
+def test_launcher_without_installshield_marker_untouched(tmp_path: Path):
+    from test_installers import make_cab
+    pe = make_pe(b"\0" * 100 + make_cab({"x": b"y" * 600}), [(b".text", b"\x90" * 512)])
+    tree, got = scan(tmp_path, pe, "other.exe")
+    assert "stream_000.cab" not in got

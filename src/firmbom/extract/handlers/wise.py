@@ -221,6 +221,9 @@ def inflate_to(f, rec: Rec, limit: int) -> bytes | None:
     return bytes(out) if len(out) <= limit else None
 
 
+read_local = _local
+
+
 class Wise(Handler):
     name = "wise"
     magics = []

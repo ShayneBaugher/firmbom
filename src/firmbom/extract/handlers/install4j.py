@@ -18,7 +18,7 @@ import struct
 
 from ..base import Handler, NotThisFormat, read_at
 from ..pe_util import PeLayout
-from .wise import LOCAL, _local, inflate_to
+from .wise import LOCAL, inflate_to, read_local as _local
 
 STUB_SEARCH = 4 << 20
 MAX_REGIONS = 64
