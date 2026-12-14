@@ -31,7 +31,7 @@ hold the line until a check exists.
 | A1 | **Imports follow the layers** of [ARCHITECTURE.md](ARCHITECTURE.md). | `tests/test_architecture.py` |
 | A2 | **No import of another group's private (`_name`) members.** Make the name public in the owning module, or move it to `firmbom.core`. | `tests/test_architecture.py` |
 | A3 | **No late import to dodge a cycle.** A function-level import is for an optional dependency or start-up time only. | `tests/test_architecture.py` (upward imports fail wherever they are) |
-| A4 | **Shared property keys are declared.** A `firmbom:*` key read outside the package that writes it is registered in `firmbom.core`. | registry test (from Phase 2 of the plan) |
+| A4 | **Shared property keys are declared.** A `firmbom:*` key used by more than one group is declared, with what it means, in `firmbom.core.properties.SHARED`. | `tests/test_properties.py` |
 | A5 | **One loader per data file.** Other code asks that loader. | data-loader test (from Phase 5) |
 | A6 | **Product knowledge lives in data**, not in code: names, aliases, CPE mappings, release keys. Code is per format or per kind of metadata. | *review* |
 | A7 | **Stage artifacts are versioned.** A change to a document's or pack's shape raises its format number and updates its schema in the same commit. | schema tests |
