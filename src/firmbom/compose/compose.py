@@ -22,9 +22,8 @@ from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable
 
-from ..analyze.facts import FactCache
 from ..analyze.signatures import YARA_DETAIL
-from ..analyze.view import ScanView
+from ..core.view import FileFacts, TreeView
 from ..extract.identify import EXECUTABLE_FORMATS
 from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
 from ..analyze.signatures import oss_signature_names as _oss_signature_names
@@ -106,7 +105,7 @@ def _combine_conf(evs: Iterable[Evidence]) -> float:
 
 
 class Composer(ReleaseReaders, UnownedCode, NoticePasses, PlacementPasses, MergePasses):
-    def __init__(self, view: ScanView, facts: FactCache, options: dict[str, Any] | None = None):
+    def __init__(self, view: TreeView, facts: FileFacts, options: dict[str, Any] | None = None):
         self.view = view
         self.facts = facts
         self.opts = options or {}
@@ -489,7 +488,7 @@ def _fingerprint_versions(raw) -> None:
             c.properties["firmbom:version_basis"] = "fingerprint-single-release"
 
 
-def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
+def build_components(view: TreeView, facts: FileFacts, cands: list[Candidate],
                      options: dict[str, Any] | None = None, *, image: str = "") -> tuple[list[Component], dict[str, Any]]:
     comp = Composer(view, facts, options)
     raw = comp.run(cands)
@@ -651,7 +650,7 @@ def _dedupe_evidence(evs: list[Evidence]) -> list[Evidence]:
     return out
 
 
-def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[tuple[str, str], str]
+def _dependencies(view: TreeView, facts: FileFacts, comp: Composer, refs: dict[tuple[str, str], str]
                   ) -> tuple[dict[str, list[str]], dict[str, set[str]], dict[str, dict[str, set[str]]]]:
     """(component edges from DT_NEEDED / PE imports, ELF libraries each component needs that no file provides,
     ELF libraries several components ship that the loader search path does not decide between).
