@@ -1,0 +1,15 @@
+{
+ "_doc": "Boundary violations accepted for now (tests/test_architecture.py). This list may only shrink.",
+ "violations": [
+  "layer|compose/compose.py|vulns",
+  "layer|packs.py|analyze",
+  "layer|packs.py|analyze.detectors._util",
+  "layer|packs.py|analyze.signatures",
+  "layer|vulns/match.py|applic",
+  "layer|vulns/match.py|applic.checks.kernel_config",
+  "private|diff.py|vulns.match._DISTRO_PACKAGE_TYPES",
+  "private|diff.py|vulns.match._DISTRO_SOURCES",
+  "private|diff.py|vulns.match._purl_parts",
+  "private|diff.py|vulns.match._source_coordinate"
+ ]
+}

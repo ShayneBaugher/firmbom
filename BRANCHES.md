@@ -16,6 +16,17 @@
 | `rehearsal/packs-unify-main` | agent round of 2026-12-13 | packs/unify + main merge rehearsal; corpus A pack runs (`eb821d13-loo`, `eb821d13-packs`) | measurement only, not to merge |
 | `measure/packs-vendor` | agent round of 2026-12-13 | closed-source bench scanned with every pack installed | measurement only |
 | `kb/scale` | knowledge-base build | fully merged; its worktree `D:\firmbom-work\kb` stays while the `packs\kb2` build started from it runs | merged |
+| `refactor/architecture` | architecture session | the architecture rework (`docs/plans/ARCHITECTURE_PLAN.md`): `core/`, layers, labeler split, rule shards | in progress; pushes small steps to `main` |
+
+## Scopes
+
+A branch listed here may change only the paths its scope names (`docs/RULES.md`, rule C6); `tools/gate.py` checks
+it before a push. Lane kinds and their usual scopes are in `docs/RULES.md`, "Lane scopes". A branch with no row
+here is not checked.
+
+| Branch | Scope |
+|---|---|
+| `rules/yara-round` | `src/firmbom/data/rules/*`, `rules-candidates/*`, `src/firmbom/data/aliases.json`, `tests/test_yara_rules.py`, `docs/YARA_RULES.md` |
 
 ## Consolidation of 2026-12-11
 

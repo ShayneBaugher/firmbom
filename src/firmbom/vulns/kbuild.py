@@ -27,6 +27,7 @@ import tarfile
 from functools import lru_cache
 from pathlib import Path
 from typing import Iterable
+from ..core.kernel import (INTREE_FLAG_SINCE, release_key as _release_key, in_kernel_tree)
 
 _DATA = Path(__file__).resolve().parent.parent / "data" / "kernel_gates.json.xz"
 
@@ -220,47 +221,6 @@ def write_module_names(tarballs: list[Path], out: Path = _MODULES) -> dict[str, 
         data[s] = sorted(names)
     out.write_bytes(lzma.compress(json.dumps(data, sort_keys=True, separators=(",", ":")).encode(), preset=9))
     return {s: len(v) for s, v in data.items()}
-
-
-def _release_key(v: str) -> tuple[int, ...]:
-    return tuple(int(x) for x in re.findall(r"\d+", v)[:3])
-
-
-@lru_cache(maxsize=1)
-def _module_series() -> dict[tuple[int, ...], frozenset[str]]:
-    try:
-        raw = json.loads(lzma.decompress(_MODULES.read_bytes()))
-    except OSError:
-        return {}
-    return {_release_key(s): frozenset(v) for s, v in raw.items()}
-
-
-# from 3.x the kernel marks the modules it builds itself (modinfo intree=Y); an older module's name is all there is
-INTREE_FLAG_SINCE = (3, 2)
-
-
-def in_kernel_tree(name: str, kernel_release: str | None, intree_flag: bool) -> bool:
-    """Whether a module of this name, built for this kernel release (from its vermagic), is the kernel tree's
-    own. On kernels that mark their own modules, a marked module whose name the kernel's Makefiles build in
-    any series (an unmarked one is out-of-tree; a vendor's own driver built in its tree is marked but named by
-    no Makefile);
-    older ones by the module names the Makefiles of that series or an earlier one build (2.6.36's pptp.ko is
-    the out-of-tree accel-pptp, mainline only from 2.6.37; a pppol2tp.ko kept after 2.6.35 dropped it is still
-    the kernel's code)."""
-    series = _module_series()
-    key = name.replace("-", "_")
-    rel = _release_key(kernel_release or "")
-    if not series:
-        return intree_flag
-    if not rel:
-        return intree_flag or any(key in v for v in series.values())
-    below = [s for s in series if s <= rel] or [min(series)]
-    if rel >= INTREE_FLAG_SINCE:
-        # a vendor building its own drivers in its kernel tree marks them in-tree too (MikroTik's dot1x.ko):
-        # the flag counts for a module the kernel's own Makefiles build in some series (a backport such as
-        # ntfs3 on a 5.6 kernel included)
-        return intree_flag and any(key in v for v in series.values())
-    return intree_flag or any(key in series[s] for s in below)
 
 
 def write_data(tarballs: list[Path], out: Path = _DATA) -> dict[str, int]:

@@ -20,8 +20,8 @@ from dataclasses import dataclass, field
 from functools import cmp_to_key, lru_cache
 from typing import Any, Callable, Iterable
 
+from ..core.identifiers import norm_hashes
 from ..package_identity import deb_source, rpm_source
-from ..vex_io import norm_hashes
 from . import product_map
 from .versions import cmp_generic, cmp_semver, comparator, compare_ecosystem
 

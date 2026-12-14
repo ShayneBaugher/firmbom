@@ -14,7 +14,7 @@ import binascii
 import re
 import struct
 
-from ...analyze.textscan import strip_c_comments
+from ...core.textscan import strip_c_comments
 from ..base import Handler, NotThisFormat, read_at
 
 MAGIC = b"vbf_version"

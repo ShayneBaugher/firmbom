@@ -895,7 +895,8 @@ def _cmd_vex_patches(a: argparse.Namespace) -> int:
 def _cmd_licenses(a: argparse.Namespace) -> int:
     import json
 
-    from .compliance import analyze, load, notices
+    from .compliance import analyze, notices
+    from .sbomio import load_for_compliance as load
 
     try:
         comps, deps, title = load(Path(a.sbom))

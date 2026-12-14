@@ -150,7 +150,7 @@ def _fit_candidate(n, info: dict) -> Candidate:
 
 
 def _read_fdt(path, size: int):
-    from ...extract.handlers.boot import FDT_MAGIC, MAX_FDT_BYTES, NotThisFormat, _parse_fdt
+    from ...extract.handlers.boot import FDT_MAGIC, MAX_FDT_BYTES, NotThisFormat, parse_fdt
     if size < 40 or size > MAX_FDT_BYTES:
         return None
     try:
@@ -158,7 +158,7 @@ def _read_fdt(path, size: int):
             if f.read(4) != struct.pack(">I", FDT_MAGIC):
                 return None
             f.seek(0)
-            return _parse_fdt(f.read())
+            return parse_fdt(f.read())
     except (OSError, NotThisFormat, struct.error, ValueError):
         return None
 

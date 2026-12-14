@@ -554,7 +554,7 @@ def make_packset(dirs: Iterable[Path], out: Path, exclude: Iterable[str] = (),
     out.write_bytes(data)
     sig = Path(str(out) + ".sig")
     if sign_key is not None:
-        from .bundle import _load_private_key
+        from .core.signing import load_private_key as _load_private_key
         key = _load_private_key(Path(sign_key))
         sig.write_bytes(f"ed25519 {key.sign(data).hex()}\n".encode("ascii"))
     elif sig.exists():

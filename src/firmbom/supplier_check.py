@@ -41,7 +41,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .compose.compose import ALIASES, _base
+from .core.names import ALIASES, base_name as _base
 from .package_identity import package_identity
 from .sbom_ops import SbomComponent, SbomDoc, read_sbom
 
