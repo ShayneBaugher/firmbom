@@ -971,6 +971,63 @@ def _purl_distro(subjects: Iterable[Subject]) -> tuple[str | None, str | None]:
     return min(seen.items(), key=lambda kv: (-kv[1], kv[0]))[0]
 
 
+def _count_plan(stats: dict[str, Any], how: str, has_osv: bool) -> None:
+    """Count a subject's match plan in the summary."""
+    if how in ("osv", "osv_candidates"):
+        stat = "osv_package_covered" if has_osv else "osv_no_package_entry"
+        stats[stat] = stats.get(stat, 0) + 1
+    if how == "osv":
+        stats["matched_osv"] += 1
+    elif how == "osv_candidates":
+        stats["matched_distro_candidates"] = stats.get("matched_distro_candidates", 0) + 1
+    elif how == "nvd":
+        stats["matched_nvd"] += 1
+    elif how == "candidates":
+        stats["matched_candidates"] = stats.get("matched_candidates", 0) + 1
+    elif how == "unversioned":
+        stats["unversioned"] += 1
+    else:
+        stats["not_covered"] += 1
+
+
+def _look_up_groups(m: Matcher, groups: dict[tuple, list[Subject]], findings: list[Finding],
+                    indeterminate: list[dict[str, Any]], cve5_conflicts: list[dict[str, Any]]) -> None:
+    """Look up each group of subjects that share a lookup key once, reported on its best-named subject."""
+    for (_image, key, _scope), subs in groups.items():
+        # reported on the component named like the matched project (the kernel, not kmod-nf-nat; the source
+        # package's own binary when the image has it), then the shortest name
+        target = key[2].lower()
+        subs = sorted(subs, key=lambda s: (s.name.lower() != target, not target.startswith(s.name.lower()),
+                                           len(s.name), s.name, s.ref))
+        for f in m.lookup(key, subs[0]):
+            f.affects = [s.ref for s in subs]
+            if f.version:
+                f.affected_versions = {s.ref: s.version for s in subs if s.version and s.version != f.version} or None
+            f.project = key[2]
+            m.annotate_eol(f, subs[0])
+            findings.append(f)
+        refs = [s.ref for s in subs]
+        for cid in sorted(m._last_indeterminate - m._last_conflicts.keys()):
+            indeterminate.append({"id": cid, "affects": refs, "package": key[2], "assessment": "unknown"})
+        for cid, claims in sorted(m._last_conflicts.items()):
+            cve5_conflicts.append({"id": cid, "affects": refs, "product": key[2], "assessment": "unknown",
+                                   "claims": claims})
+
+
+def _severity_breakdown(affected: list[Finding]) -> dict[str, int]:
+    """Vulnerabilities by severity: one count per CVE, its worst severity."""
+    rank = {"critical": 4, "high": 3, "medium": 2, "low": 1}
+    worst: dict[str, str] = {}  # one count per CVE (its worst severity), so the breakdown sums to the total
+    for f in affected:
+        s = f.severity or "unknown"
+        if f.id not in worst or rank.get(s, 0) > rank.get(worst[f.id], 0):
+            worst[f.id] = s
+    sev: dict[str, int] = {}
+    for s in worst.values():
+        sev[s] = sev.get(s, 0) + 1
+    return sev
+
+
 def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | None = None,
               os_version: str | None = None, kernel_configs: list[dict] | None = None,
               vex: list[dict] | None = None, distributions: dict | None = None, applicability: str = "standard",
@@ -1015,21 +1072,7 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
         has_osv = how in ("osv", "osv_candidates") and m.has_osv_package(key[1], key[2])
         if plans is not None:
             plans[s.ref] = "no_tracker_entry" if how in ("osv", "osv_candidates") and not has_osv else how
-        if how in ("osv", "osv_candidates"):
-            stat = "osv_package_covered" if has_osv else "osv_no_package_entry"
-            stats[stat] = stats.get(stat, 0) + 1
-        if how == "osv":
-            stats["matched_osv"] += 1
-        elif how == "osv_candidates":
-            stats["matched_distro_candidates"] = stats.get("matched_distro_candidates", 0) + 1
-        elif how == "nvd":
-            stats["matched_nvd"] += 1
-        elif how == "candidates":
-            stats["matched_candidates"] = stats.get("matched_candidates", 0) + 1
-        elif how == "unversioned":
-            stats["unversioned"] += 1
-        else:
-            stats["not_covered"] += 1
+        _count_plan(stats, how, has_osv)
         if how in ("version_conflict", "no_source_version"):
             row = {"component": s.ref, "reason": how}
             if how == "version_conflict":
@@ -1052,25 +1095,7 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             cpe = re.split(r"(?<!\\):", s.cpe or "")
             scope = (cpe[2:3], cpe[10:11]) if k[0] in ("nvd", "candidates") else ([], [])
             groups.setdefault((s.image, k, tuple(scope[0] + scope[1])), []).append(s)
-    for (_image, key, _scope), subs in groups.items():
-        # reported on the component named like the matched project (the kernel, not kmod-nf-nat; the source
-        # package's own binary when the image has it), then the shortest name
-        target = key[2].lower()
-        subs = sorted(subs, key=lambda s: (s.name.lower() != target, not target.startswith(s.name.lower()),
-                                           len(s.name), s.name, s.ref))
-        for f in m.lookup(key, subs[0]):
-            f.affects = [s.ref for s in subs]
-            if f.version:
-                f.affected_versions = {s.ref: s.version for s in subs if s.version and s.version != f.version} or None
-            f.project = key[2]
-            m.annotate_eol(f, subs[0])
-            findings.append(f)
-        refs = [s.ref for s in subs]
-        for cid in sorted(m._last_indeterminate - m._last_conflicts.keys()):
-            indeterminate.append({"id": cid, "affects": refs, "package": key[2], "assessment": "unknown"})
-        for cid, claims in sorted(m._last_conflicts.items()):
-            cve5_conflicts.append({"id": cid, "affects": refs, "product": key[2], "assessment": "unknown",
-                                   "claims": claims})
+    _look_up_groups(m, groups, findings, indeterminate, cve5_conflicts)
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
     stats["kernel_configs"] = len(kernel_configs or [])
     if "cve5_affected" in m._tables:
@@ -1096,15 +1121,7 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     for i, f in enumerate(sorted(affected, key=_priority_key), 1):
         f.priority = i
     stats["range_disagreements"] = sum(1 for f in findings if f.range_disagreements)
-    rank = {"critical": 4, "high": 3, "medium": 2, "low": 1}
-    worst: dict[str, str] = {}  # one count per CVE (its worst severity), so the breakdown sums to the total
-    for f in affected:
-        s = f.severity or "unknown"
-        if f.id not in worst or rank.get(s, 0) > rank.get(worst[f.id], 0):
-            worst[f.id] = s
-    sev: dict[str, int] = {}
-    for s in worst.values():
-        sev[s] = sev.get(s, 0) + 1
+    sev = _severity_breakdown(affected)
     stats["findings"] = len(findings)
     stats["vulnerabilities"] = len({f.id for f in affected})
     stats["by_severity"] = sev
