@@ -146,7 +146,12 @@ differ put a change in labeling, not detection.
 
 | Module | Holds |
 |---|---|
-| `compose/compose.py` | the `Composer` passes and `build_components` |
+| `compose/compose.py` | `Composer` (its state, `run` and the ownership passes) and `build_components` |
+| `compose/passes/placement.py` | `PlacementPasses`: which component each file and sighting belongs to |
+| `compose/passes/merges.py` | `MergePasses`: twin, renamed and split components folded together; weaker sightings yielding; fingerprint releases |
+| `compose/passes/releases.py` | `ReleaseReaders`: a component's release read from its own files |
+| `compose/passes/unowned.py` | `UnownedCode`: code no sighting claimed, grouped into components |
+| `compose/passes/notices.py` | `NoticePasses`: licences, notices, changelogs, declared SBOMs |
 | `compose/comp.py` | `_Comp`, the component being assembled, and how its evidence pools into a release |
 | `compose/purl_cpe.py` | package URLs, CPE names and the product maps they are read from |
 
