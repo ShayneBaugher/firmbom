@@ -52,3 +52,8 @@ def test_declared_keys_are_still_used():
     used = _groups_by_key()
     stale = sorted(k for k in SHARED if k not in used)
     assert not stale, "no longer used; remove from src/firmbom/core/properties.py:\n  " + "\n  ".join(stale)
+
+def test_properties_page_is_current():
+    sys.path.insert(0, str(SRC.parents[1] / "tools"))
+    import gen_properties
+    assert gen_properties.main(["--check"]) == 0, "run python tools/gen_properties.py"
