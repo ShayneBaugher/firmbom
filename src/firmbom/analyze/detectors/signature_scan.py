@@ -2,7 +2,7 @@
 
 Two sources of sightings:
 
-* the data pack in ``data/signatures.json`` (see ``analyze/signatures.py``), run on
+* the data pack in ``data/signatures/`` (see ``analyze/signatures.py``), run on
   every unique leaf blob that can contain strings, and on the gap regions recorded
   on extracted containers (``node.meta["gaps"]``);
 * a generic fallback for ELF shared libraries: a blob with a soname such as

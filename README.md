@@ -74,7 +74,7 @@ Some modules still live at their old paths while the rework in
 
 ## Knowledge: rules and packs
 
-Product knowledge lives in data, not code: signature rules (`src/firmbom/data/signatures.json`), YARA rules
+Product knowledge lives in data, not code: signature rules (`src/firmbom/data/signatures/`), YARA rules
 (`src/firmbom/data/rules/`), name and CPE tables, and knowledge packs (known-file databases, fingerprints) that a
 scan picks by the image's distribution and architecture.
 

@@ -127,7 +127,7 @@ recorded and the scan goes on, but a detector must not rely on that.
 
 ### Knowledge
 
-Rules: signature entries (`data/signatures.json`) and YARA rules (`data/rules/`), see
+Rules: signature entries (`data/signatures/`, one file per first letter of the id) and YARA rules (`data/rules/`), see
 [RULE_AUTHORING.md](RULE_AUTHORING.md). Tables: one loader per data file. Packs: see
 [KNOWLEDGE_PACKS.md](KNOWLEDGE_PACKS.md).
 
@@ -155,6 +155,13 @@ source package and distribution version ordering, OSV for language ecosystems, N
 Applicability checks (`applic/checks/`) return a verdict with its basis, or unknown. `vulns.match.match_all`
 takes the applicability step as its `assess` parameter; `applic.match_all` passes `applic.assess`, and that is
 what scans and `firmbom vulns` call.
+
+| Module | Holds |
+|---|---|
+| `vulns/subject.py` | `Subject` (one component's identities), `Finding`, and how SBOM components become subjects |
+| `vulns/ranges.py` | whether a version is inside an OSV range, a CVE List V5 block or an NVD CPE criterion |
+| `vulns/match.py` | the `Matcher` (feed lookups per ecosystem), `match_all`, remediation and distribution inference |
+| `vulns/not_assessed.py` | the components not assessed, and why |
 
 ### Writers
 

@@ -4,7 +4,7 @@ firmbom identifies components from rules kept in data, never in code. There are 
 
 | Kind | Where | Best for |
 |---|---|---|
-| Signature entries | `src/firmbom/data/signatures.json` | version banners, split banners, release-key tables, defined symbols, presence markers |
+| Signature entries | `src/firmbom/data/signatures/<letter>.json` | version banners, split banners, release-key tables, defined symbols, presence markers |
 | YARA rules | `src/firmbom/data/rules/*.yar`, a pack, or `--yara-rules` | anything YARA's conditions express better (counts, offsets, `elf`/`pe` modules) |
 
 Both lead to the same place: a hit is a sighting, and everything after detection (labeling, CPE and PURL,
@@ -12,6 +12,10 @@ vulnerability matching) treats them alike. YARA specifics, meta fields and the p
 [YARA_RULES.md](YARA_RULES.md).
 
 ## A signature entry
+
+An entry goes in the shard named after the first letter of its id (`data/signatures/l.json` for `libfoo`;
+ids that start with a digit go in `0-9.json`), one entry per line, appended at the end of the shard.
+`python tools/signature_shards.py --format` rewrites a shard in that form.
 
 Keep product identities, aliases, release keys and patterns in the data file. A detector implements the
 matching primitive, never a product.
@@ -57,6 +61,6 @@ python -m pytest -q tests/test_signatures.py tests/test_yara_rules.py
 
 `rules_check.py` validates the schema, compiles every regex, refuses duplicate ids and references to unknown ids,
 and with `--base` refuses an added or changed entry without positive samples or symbol samples. `tools/gate.py`
-runs it when `signatures.json` changed.
+runs it when a shard changed.
 
 Then the closed-source bench and corpus C: no new false component, no lost component, no new version error.
