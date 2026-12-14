@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import re
 import sys
+from bisect import bisect_right
+from itertools import accumulate, compress
 
 MAX_MODEL_MEMORY = 64 << 20
 MIN_MEMORY = 1 << 11
@@ -75,6 +77,7 @@ for _i in range(128):
         _v = BIN_SCALE - INIT_BIN_ESC[_k] // (_i + 2)
         for _m in range(0, 64, 8):
             _BIN_INIT[_i * 64 + _k + _m] = _v
+ONES = b"\x01" * 256
 _STATES_INIT = bytes(b for i in range(256) for b in (i, 1, 0, 0, 0, 0))
 _SEE_SUMM = [(5 * (i // 16) + 10) << 3 for i in range(400)] + [0]
 _SEE_SHIFT = [3] * 400 + [7]
@@ -407,7 +410,9 @@ class Ppmd7:
         ie = self.ie
         slo, shi = successor & 0xFFFF, successor >> 16
         while c != mc:
-            ns1 = h[c >> 1]
+            c2 = c >> 1
+            c4 = c >> 2
+            ns1 = h[c2]
             if ns1 != 1:
                 if not ns1 & 1:
                     old_nu = ns1 >> 1
@@ -417,11 +422,11 @@ class Ppmd7:
                         if not ptr:
                             self.restart()
                             return
-                        old = w[(c >> 2) + 1]
+                        old = w[c4 + 1]
                         m[ptr:ptr + old_nu * UNIT] = m[old:old + old_nu * UNIT]
                         self._insert(old, i)
-                        w[(c >> 2) + 1] = ptr
-                sf = h[(c >> 1) + 1]
+                        w[c4 + 1] = ptr
+                sf = h[c2 + 1]
                 sf = (sf + (2 * ns1 < ns) + 2 * ((4 * ns1 <= ns) & (sf <= 8 * ns1))) & 0xFFFF
             else:
                 s = self._alloc_units(0)
@@ -429,7 +434,7 @@ class Ppmd7:
                     self.restart()
                     return
                 m[s:s + 6] = m[c + 2:c + 8]
-                w[(c >> 2) + 1] = s
+                w[c4 + 1] = s
                 f = m[s + 1]
                 f = f << 1 if f < MAX_FREQ // 4 - 1 else MAX_FREQ - 4
                 m[s + 1] = f
@@ -442,14 +447,14 @@ class Ppmd7:
             else:
                 cf = 4 + (cf >= 9 * sfx) + (cf >= 12 * sfx) + (cf >= 15 * sfx)
                 sf += cf
-            h[(c >> 1) + 1] = sf & 0xFFFF
-            s = w[(c >> 2) + 1] + ns1 * 6
+            h[c2 + 1] = sf & 0xFFFF
+            s = w[c4 + 1] + ns1 * 6
             h[(s + 2) >> 1] = slo
             h[(s + 4) >> 1] = shi
             m[s] = fsym
             m[s + 1] = cf
-            h[c >> 1] = ns1 + 1
-            c = w[(c >> 2) + 2]
+            h[c2] = ns1 + 1
+            c = w[c4 + 2]
         self.xc = self.mc = fsucc
 
     def _rescale(self) -> None:
@@ -543,6 +548,9 @@ def _run(self, out, n, esc):
     see_shift = self.see_shift
     see_count = self.see_count
     HB2 = HB2FLAG
+    _acc = accumulate
+    _cmp = compress
+    _bis = bisect_right
     irl = self.irl
     mc = self.mc
     xc = self.xc
@@ -611,10 +619,10 @@ def _run(self, out, n, esc):
                         raise PpmdError("corrupt PPMd data")
                     hbf = HB2[m[fs]]
                     #@DECODE hi summ-hi
-                    masked = bytearray(256)
+                    avail = bytearray(ONES)
                     st = w[(mc >> 2) + 1]
                     for b in m[st:st + 6 * ns:6]:
-                        masked[b] = 1
+                        avail[b] = 0
                     nm = ns
                     escaped = True
         else:
@@ -637,8 +645,8 @@ def _run(self, out, n, esc):
                 prob -= (prob + 32) >> 7
                 binsumm[idx] = prob
                 ie = EXP_ESCAPE[prob >> 10]
-                masked = bytearray(256)
-                masked[sym1] = 1
+                avail = bytearray(ONES)
+                avail[sym1] = 0
                 ps = 0
                 nm = 1
                 escaped = True
@@ -656,10 +664,9 @@ def _run(self, out, n, esc):
                 st = w[(mc >> 2) + 1]
                 syms = m[st:st + 6 * cn:6]
                 freqs = m[st + 1:st + 6 * cn:6]
-                idxs = [k for k in range(cn) if not masked[syms[k]]]
-                hicnt = 0
-                for k in idxs:
-                    hicnt += freqs[k]
+                sel = syms.translate(avail)
+                cum = list(_acc(_cmp(freqs, sel)))
+                hicnt = cum[-1] if cum else 0
                 nonm = cn - nm
                 if cn != 256:
                     si = (NS2I[nonm - 1] << 4) + (nonm < ((h[w[(mc >> 2) + 2] >> 1] - cn) & 4294967295)) \
@@ -673,13 +680,10 @@ def _run(self, out, n, esc):
                 fsum = escf + hicnt
                 #@THRESH fsum
                 if count < hicnt:
-                    acc = 0
-                    for k in idxs:
-                        acc += freqs[k]
-                        if acc > count:
-                            break
+                    j = _bis(cum, count)
+                    k = list(_cmp(range(cn), sel))[j]
                     f = freqs[k]
-                    #@DECODE acc-f f
+                    #@DECODE cum[j]-f f
                     sh = see_shift[si]
                     if sh < 7:
                         c2 = see_count[si] - 1
@@ -707,8 +711,8 @@ def _run(self, out, n, esc):
                     raise PpmdError("corrupt PPMd data")
                 #@DECODE hicnt fsum-hicnt
                 see_summ[si] = (see_summ[si] + fsum) & 0xFFFF
-                for k in idxs:
-                    masked[syms[k]] = 1
+                for b in _cmp(syms, sel):
+                    avail[b] = 0
                 nm = cn
         if sym == esc:
             hit = True
