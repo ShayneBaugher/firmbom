@@ -14,7 +14,7 @@
   "function|compose/passes/unowned.py:UnownedCode._proprietary",
   "function|extract/rarlz.py:Rar3._run",
   "function|extract/rarlz.py:Rar5._run",
-  "function|known_files.py:candidates",
+  "function|knowledge/known_files.py:candidates",
   "function|scan.py:_scan",
   "function|vulns/dbbuild.py:_populate",
   "function|vulns/match.py:match_all"
