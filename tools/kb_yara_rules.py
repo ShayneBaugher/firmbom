@@ -249,8 +249,34 @@ def extract(sources: Path, cache: Path, work: Path, workers: int) -> int:
     return 0
 
 
+_VERSION_NUMBER = re.compile(r"\d+(?:\.\d+)+")
+_NOT_PLAIN = re.compile(r"[_0-9]|[a-z][A-Z]|[-/=:\\\[\]<>{}()@#$*+~|]")
+MAX_GENERIC_WORDS = 4
+
+
+def cites_release(s: str) -> bool:
+    """The string quotes a release number as another release of the project ("requires OpenVPN 1.5 or higher",
+    "deprecated since 3.1", "GnuTLS version 3.6.0 or later is required"): evidence of nothing, and read as the
+    project's own release by a version pattern it would mislead (analyze.yara_rules.cites_other_release)."""
+    from firmbom.analyze.yara_rules import cites_other_release
+    return any(cites_other_release(s, m.start(), m.end()) for m in _VERSION_NUMBER.finditer(s))
+
+
+def generic_message(s: str, tokens: set[str]) -> bool:
+    """A few plain words that name nothing of the project ("Header is corrupt", "Cannot open temp file",
+    "Invalid regular expression"): any program of the same family prints them. A string with an identifier (an
+    underscore, a digit, camelCase), a path or option, or one of the project's name spellings is not generic."""
+    words = s.split()
+    if len(words) > MAX_GENERIC_WORDS or _NOT_PLAIN.search(_FORMATTY.sub("", s)):
+        return False
+    low = s.lower()
+    return not any(t in low for t in tokens)
+
+
 def _usable(s: str) -> bool:
     if len(s) < MIN_LEN or len(_LETTER.findall(s)) < MIN_LETTERS:
+        return False
+    if cites_release(s):
         return False
     if _BUILD_PATH.search(s):
         return False
@@ -491,7 +517,7 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None, prog
                 cnt[s] = cnt.get(s, 0) + 1
         df = {s: dfv(unit, name, s) for s in cnt}
         cands = [s for s, c in cnt.items() if df[s] <= MAX_DF and c >= max(1, math.ceil(MIN_SHARE * len(rels)))
-                 and _usable(s) and not (drop and drop.search(s))]
+                 and _usable(s) and not (drop and drop.search(s)) and not generic_message(s, tokens_of[name])]
         cands.sort(key=lambda s: (df[s], -cnt[s], -len(s), s))
         # name anchors: rare strings that carry the project's own name. Code a project vendors (an HTTP parser
         # inside a client) has rare strings too, but never the host's name
@@ -577,6 +603,7 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None, prog
             pre, suf = tpl
             lines.append(f'    version = "{_yara_text(re.escape(pre))}(?P<version>\\\\d+(?:\\\\.\\\\d+)+[a-z]?)'
                          f'{_yara_text(re.escape(suf[:1])) if suf[:1] and not suf[:1].isalnum() else ""}"')
+            lines.append('    version_strings = "v"')  # only $v0 carries the release, never a $s/$n message
             vstr = pre
         lines.append("  strings:")
         for i, s in enumerate(picked):
