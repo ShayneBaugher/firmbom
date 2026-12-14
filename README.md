@@ -68,6 +68,9 @@ virtual tree with file hashes and ownership. Directory scans exclude the work an
      dependencies become graph edges and shipped files are checked against the database digests (modified
      files and config files are reported); OS release files, Android build props and NOTICE files; OCI and
      `docker save` container images; Erlang/OTP applications; SWUpdate/RAUC/Mender/fwup update bundles;
+     QNAP QPKG and Synology DSM packages (installed and shipped `.spk`); ROS/ROS 2 `package.xml` install trees;
+     CMake package version files; Flatpak apps and runtimes, AppStream metainfo and OSTree deployments; SBOMs
+     shipped as SPDX tag-value or CycloneDX XML;
    - language ecosystems: Python dist-info/egg-info, npm `package.json` and `package-lock.json`, Maven
      `pom.properties` and jar manifests (version from the jar name as a last resort), Ruby gemspecs, PHP Composer,
      .NET `deps.json`, LuaRocks, ISO/IEC 19770-2 SWID tags, and pkg-config modules on images without a package
