@@ -204,6 +204,18 @@ def test_a_programs_own_name_is_no_label_of_the_project_it_holds():
     assert c.version is None
 
 
+def test_a_library_named_for_another_identified_project_is_no_label_of_the_project_it_holds():
+    """Debian/Ubuntu/Alpine libksba.so: libtasn1's ASN.1 features match libksba's parser, and "This is Libksba
+    1.6.3" is libksba's release (it was reported as libtasn1 1.6.3)."""
+    path = "usr/lib/x86_64-linux-gnu/libksba.so.8.14.3"
+    comp = _composer([path], {path: ["This is Libksba 1.6.3 - An X.509 and CMS Library", "enumerated_def"]})
+    k = comp._new(_sig("libksba", "1.6.3", [path]), owner=True).key
+    comp.file_owner[path] = k
+    comp._new(_fp("libtasn1", [path]), owner=True)
+    comp._read_fingerprint_releases()
+    assert sorted((c.name, c.version) for c in comp.comps.values()) == [("libksba", "1.6.3"), ("libtasn1", None)]
+
+
 def test_fingerprint_without_a_stated_release_stays_versionless():
     path = "lib/libfoo.so.1"
     comp = _composer([path], {path: ["nothing about a release here"]})

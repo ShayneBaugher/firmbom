@@ -438,6 +438,18 @@ def test_versionless_radvd_and_newer_ssdk_shell():
     assert ("qca_ssdk", None) in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(ssdk)))}
 
 
+def test_libksba_release_banner_and_gettext_hint_names():
+    # libksba.so's only bare release literal is "001.6.3" (its check-version blurb); the banner names it
+    banner = ["This is Libksba 1.6.3 - An X.509 and CMS library", "BUG: ksba_asn_delete_structure called"]
+    assert ("libksba", "1.6.3") in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(banner)))}
+    # git's own git-sh-i18n--envsubst is not GNU gettext's envsubst (a stray "0.7" literal was read as gettext 0.7)
+    sig = S.get_database().signatures["gettext"]
+    from firmbom.compose.compose import hint_in_name
+    assert S._hint_applies(sig, "envsubst", hint_in_name)
+    assert S._hint_applies(sig, "libgettextlib-0.21.so", hint_in_name)
+    assert not S._hint_applies(sig, "git-sh-i18n--envsubst", hint_in_name)
+
+
 # --- (a) data pack -----------------------------------------------------------
 
 

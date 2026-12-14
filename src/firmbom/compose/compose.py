@@ -1595,6 +1595,12 @@ class Composer:
                 # a library's file name is the project's (libssh2.so.1.0.1); a program's is its own: bash holding a
                 # static readline states "Bash version 5.2.15", which is no release of readline
                 lib = so or _SHARED_LIB_NAME.search(base)
+                # unless the library is named for another identified project that holds it: libksba.so carries
+                # libtasn1-derived ASN.1 code, and "This is Libksba 1.6.3" is libksba's release, not libtasn1's
+                if lib and any(h is not g and not _fingerprint_only(h) and h.type != "cryptographic-asset"
+                               and (f in h.files or any(_evidence_file(e) == f for e in h.evidence))
+                               and file_relates(Candidate(name=h.name), f) for h in self.comps.values()):
+                    continue
                 for alt in (_stem(so) if so else None, _stem(base) if lib else None):
                     if alt and alt not in labels:
                         labels.append(alt)
