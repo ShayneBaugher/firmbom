@@ -7,7 +7,8 @@ from pathlib import Path
 from firmbom.applic.checks import build_features
 from firmbom.applic.facts import from_doc
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.match import Subject, match_all
+from firmbom.vulns.match import Subject
+from firmbom.applic import match_all
 
 APPLETS = "[ ash awk cat chmod cp date dd echo grep ls mkdir mount mv ping rm sed sh tar udhcpc vi"
 RULES = {"busybox": {"what": "applet", "property": "firmbom:busybox_applets", "min_features": 10, "rules": {

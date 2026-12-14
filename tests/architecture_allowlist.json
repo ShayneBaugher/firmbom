@@ -2,8 +2,6 @@
  "_doc": "Boundary violations accepted for now (tests/test_architecture.py). This list may only shrink.",
  "violations": [
   "layer|compose/purl_cpe.py|vulns",
-  "layer|vulns/match.py|applic",
-  "layer|vulns/match.py|applic.checks.kernel_config",
   "private|diff.py|vulns.match._DISTRO_PACKAGE_TYPES",
   "private|diff.py|vulns.match._DISTRO_SOURCES",
   "private|diff.py|vulns.match._purl_parts",

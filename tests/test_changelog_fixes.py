@@ -10,7 +10,8 @@ from pathlib import Path
 from firmbom.analyze.changelog import fixed_cves
 from firmbom.scan import scan
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.match import Subject, match_all
+from firmbom.vulns.match import Subject
+from firmbom.applic import match_all
 from test_build_paths import _tar
 
 

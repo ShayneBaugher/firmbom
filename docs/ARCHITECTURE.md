@@ -147,7 +147,9 @@ changelogs and shipped SBOMs corroborate; consistency checks. Product knowledge 
 
 Feeds build one SQLite database (`firmbom-vulndb/1`). Matching works per ecosystem: distribution trackers by
 source package and distribution version ordering, OSV for language ecosystems, NVD CPE criteria for the rest.
-Applicability checks (`applic/checks/`) return a verdict with its basis, or unknown.
+Applicability checks (`applic/checks/`) return a verdict with its basis, or unknown. `vulns.match.match_all`
+takes the applicability step as its `assess` parameter; `applic.match_all` passes `applic.assess`, and that is
+what scans and `firmbom vulns` call.
 
 ### Writers
 
@@ -158,7 +160,6 @@ and validates against its schema.
 
 `tests/architecture_allowlist.json` lists each import that breaks the layering today:
 
-- `vulns/match.py` importing `applic` (applicability is to be passed in as a parameter);
 - `compose/purl_cpe.py` importing `vulns.product_map` (a knowledge table);
 - `diff.py` importing four private helpers of `vulns/match.py` (they become a public subject API).
 

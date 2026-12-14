@@ -94,7 +94,8 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
     """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
     from .applic.facts import from_doc
     from .vulns.db import meta, open_db
-    from .vulns.match import NOT_ASSESSED_REASONS, FeedLookup, match_all, not_assessed_rows, subjects_from_components
+    from .applic import match_all
+    from .vulns.match import NOT_ASSESSED_REASONS, FeedLookup, not_assessed_rows, subjects_from_components
 
     con = open_db(vulndb)
     try:

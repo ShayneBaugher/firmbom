@@ -7,7 +7,8 @@ import zipfile
 from pathlib import Path
 
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.match import Subject, _cpe_affected, _osv_affected, match_all
+from firmbom.vulns.match import Subject, _cpe_affected, _osv_affected
+from firmbom.applic import match_all
 from firmbom.vulns.versions import cmp_apk, cmp_dpkg, cmp_generic
 
 

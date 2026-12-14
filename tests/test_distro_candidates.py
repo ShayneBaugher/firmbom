@@ -13,7 +13,8 @@ from pathlib import Path
 
 from firmbom import known_files as kf
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.match import Subject, infer_distribution, match_all, upstream_of
+from firmbom.vulns.match import Subject, infer_distribution, upstream_of
+from firmbom.applic import match_all
 
 ECO = "Ubuntu:22.04:LTS"
 CANDS = ("2.35-0ubuntu3.18", "2.35-0ubuntu3.19")

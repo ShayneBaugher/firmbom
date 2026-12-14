@@ -75,7 +75,8 @@ def test_other_nvd_vendor_names_of_the_same_project(tmp_path):
     import lzma
 
     from firmbom.vulns.db import build, open_db
-    from firmbom.vulns.match import Subject, match_all
+    from firmbom.vulns.match import Subject
+    from firmbom.applic import match_all
     items = [{"id": f"CVE-2099-{i}", "published": "2099-01-01", "lastModified": "2099-01-02",
               "vulnStatus": "Analyzed", "descriptions": [{"lang": "en", "value": "x"}],
               "configurations": [{"nodes": [{"operator": "OR", "cpeMatch": [

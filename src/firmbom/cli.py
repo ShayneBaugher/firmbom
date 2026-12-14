@@ -480,7 +480,8 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     import sqlite3
 
     from .vulns.db import meta, open_db
-    from .vulns.match import match_all, subjects_from_components
+    from .applic import match_all
+    from .vulns.match import subjects_from_components
     from .vulns.since import load_previous
 
     try:

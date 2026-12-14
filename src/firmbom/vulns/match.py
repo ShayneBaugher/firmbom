@@ -1527,13 +1527,14 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
               vex: list[dict] | None = None, distributions: dict | None = None, applicability: str = "standard",
               facts: Any = None, trust_configured: bool = False,
               distro_shipped: dict[str, set[str]] | None = None,
-              plans: dict[str, str] | None = None) -> dict[str, Any]:
+              plans: dict[str, str] | None = None, assess: Callable[..., dict[str, Any]] | None = None) -> dict[str, Any]:
     """``applicability`` picks the checks that may rule a finding out (firmbom.applic.MODES); ``facts`` is what
     the scan recorded for them (firmbom.applic.Facts; built from ``kernel_configs`` when absent).
     ``distro_shipped``: source package -> the source versions the identified release ships (K5, see
     infer_distribution); None when the release's package set is not known. ``plans``: when given, filled with
-    each subject's match plan (component bom-ref -> how it was matched, see Matcher.plan)."""
-    from .. import applic
+    each subject's match plan (component bom-ref -> how it was matched, see Matcher.plan). ``assess`` is the
+    applicability step (``firmbom.applic.assess``; ``firmbom.applic.match_all`` passes it): without it no finding
+    is ruled out by an applicability check."""
     from .vex import apply_vex, suppressed
 
     m = Matcher(con)
@@ -1631,23 +1632,10 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
         stats["candidate_partial_not_reported"] = m.candidate_partial
     if m.candidate_lower_bound:
         stats["candidate_lower_bound_not_reported"] = m.candidate_lower_bound
-    if facts is None:
-        facts = applic.Facts()
-    # An unscoped kernel config, export table or module list cannot establish that code is absent from another
-    # image: with independent images (subjects carry their image) none of them decides
-    if any(s.image for s in subjects):
-        facts.kernel_configs = []
-        facts.kernel_symbols = []
-        facts.kernel_module_files = {}
-    elif not facts.kernel_configs:
-        facts.kernel_configs = list(kernel_configs or [])
-    from ..applic.checks.kernel_config import module_stem
-    facts.kernel_modules |= {module_stem(s.name) for s in subjects
-                             if s.name.lower().startswith(("kmod-", "kernel-module-"))
-                             or s.name.lower().endswith(".ko")}
-    done = applic.run(con, findings, facts, applicability, trust_configured)
-    if done["mode"] not in ("config", "standard") or set(done["ruled_out"]) - {"kernel-config"}:
-        stats["applicability"] = done
+    if assess is not None:
+        done = assess(con, findings, subjects, facts, kernel_configs, applicability, trust_configured)
+        if done["mode"] not in ("config", "standard") or set(done["ruled_out"]) - {"kernel-config"}:
+            stats["applicability"] = done
     # a changelog fix is an automatic verdict too: none in a raw ("off") assessment
     stats["changelog_fixed"] = changelog_vex(findings, subjects) if applicability != "off" else 0
     skipped: list[dict[str, Any]] = []

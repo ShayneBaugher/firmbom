@@ -13,7 +13,8 @@ from pathlib import Path
 
 from firmbom.output.vulns import cdx_vulnerabilities, findings_csv
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.match import Finding, Matcher, Subject, _disagreements, _priority_key, match_all
+from firmbom.vulns.match import Finding, Matcher, Subject, _disagreements, _priority_key
+from firmbom.applic import match_all
 
 
 def _feeds(tmp: Path) -> dict[str, Path]:
