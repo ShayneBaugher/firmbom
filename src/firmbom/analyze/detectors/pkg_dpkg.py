@@ -14,7 +14,7 @@ import re
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate
 from ...package_identity import deb_source
 from ..licenses import detect_licenses
-from ._util import SMALL_LIMIT, build_package, deb_relations, verify_digests, detection_roots, is_file, node_at, os_id, parse_paragraphs, read_text
+from ._util import SMALL_LIMIT, build_package, deb_relations, verify_digests, detection_roots, is_file, node_at, os_id, parse_paragraphs, read_records, read_text
 
 log = logging.getLogger("firmbom.detect.dpkg")
 
@@ -37,16 +37,19 @@ def detect_dpkg(view, facts) -> list[Candidate]:
     out: list[Candidate] = []
     for root in detection_roots(view):
         try:
-            out.extend(_scan_root(root))
-        except Exception:  # noqa: BLE001
+            out.extend(_scan_root(root, facts))
+        except Exception as e:  # noqa: BLE001 - recorded: a lost package database makes the scan partial
             log.exception("dpkg scan of %s failed", root.label)
+            errors = getattr(facts, "errors", None)
+            if errors is not None:
+                errors.append({"where": f"{root.label}: dpkg database", "error": f"{type(e).__name__}: {e}"[:300]})
     return out
 
 
 DETECTORS = [detect_dpkg]
 
 
-def _scan_root(root) -> list[Candidate]:
+def _scan_root(root, facts=None) -> list[Candidate]:
     ns = os_id(root) or ("debian" if is_file(root, "/etc/debian_version") else None)
     out: list[Candidate] = []
     seen: set[int] = set()
@@ -54,7 +57,7 @@ def _scan_root(root) -> list[Candidate]:
     node = node_at(root, STATUS)
     if node is not None and node.kind == "file":
         seen.add(node.id)
-        text = read_text(root, STATUS)
+        text = read_records(root, STATUS, facts)  # a truncated database is recorded, not silently cut
         if text:
             out.extend(_records(root, STATUS, text, ns, "package-db:dpkg"))
 

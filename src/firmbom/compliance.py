@@ -188,8 +188,12 @@ def policy(rows: list[dict], categories: Iterable[str] = (), deny: Iterable[str]
     out = []
     for r in rows:
         why = []
-        if r["category"] in cats:
-            why.append(f"category {r['category']}")
+        # every category the expression cannot avoid, not only its overall rank: "AGPL-3.0-only AND LicenseRef-x"
+        # ranks unknown, and still forces AGPL
+        forced_cats = sorted({classify_id(t) for t in forced(r["license"] or "", lambda t: classify_id(t) in cats)})
+        hit_cats = sorted(set(forced_cats) | ({r["category"]} & cats), key=lambda c: RANK[c])
+        if hit_cats:
+            why.append("category " + ", ".join(hit_cats))
         hit = forced(r["license"] or "", denied) if pats else []
         if hit:
             why.append("denied licence " + ", ".join(hit))
@@ -226,8 +230,10 @@ def analyze(components: list[dict], dependencies: dict[str, list[str]]) -> dict[
     by_ref = {}
     rows = []
     for c in components:
-        if c.get("type") in ("firmware", "cryptographic-asset", "device"):
+        if c.get("type") in ("cryptographic-asset", "device"):
             continue
+        if c.get("type") == "firmware" and not c.get("licenses"):
+            continue  # an image's identity, not code with a licence of its own; a licensed payload is checked
         if c.get("type") == "operating-system" and not c.get("licenses"):
             continue  # a distribution's identity (OpenWrt 19.07), not a body of code with its own licence
         expr, _refs = combine(list(c.get("licenses") or []))

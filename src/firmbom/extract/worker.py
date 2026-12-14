@@ -69,7 +69,7 @@ def main(argv: list[str]) -> int:
         return serve(int(argv[1]) if len(argv) > 1 else 0)
     job = json.loads(Path(argv[0]).read_text())  # one job from a file, its result to job["result"]
     limits = Limits(**job["limits"])
-    cap_memory(limits.worker_memory_bytes)
+    _note_cap(limits.worker_memory_bytes, cap_memory(limits.worker_memory_bytes))
     out = run_job(job)
     tmp = Path(job["result"] + ".part")
     tmp.write_text(json.dumps(out))
@@ -114,6 +114,17 @@ def exit_with(pid: int, poll_s: float = 2.0) -> bool:
     return True
 
 
+# set when a memory cap was asked for and could not be put in force: every job result then says so, so the scan
+# records that its isolation was degraded instead of assuming a protection it does not have
+_CAP_FAILED: str | None = None
+
+
+def _note_cap(limit: int, in_force: bool) -> None:
+    global _CAP_FAILED
+    _CAP_FAILED = (f"worker memory cap of {limit >> 20} MiB could not be set: a hostile input can use more memory "
+                   f"than configured") if limit > 0 and not in_force else None
+
+
 RESULT = "firmbom-result "  # protocol prefix: anything else on stdout (a C library writing to fd 1) is skipped
 
 
@@ -121,7 +132,7 @@ def serve(memory: int) -> int:
     """Long-lived worker: one JSON job per stdin line, one RESULT line with the JSON result on stdout. Files
     are avoided on purpose: on Windows each open costs milliseconds (on-access scanning), per container.
     Exits at end of input. The parent restarts it when it dies, hangs or has run its share of jobs."""
-    cap_memory(memory)
+    _note_cap(memory, cap_memory(memory))
     proto = sys.stdout
     sys.stdout = sys.stderr  # whatever a handler or library prints must not reach the protocol channel
     for line in sys.stdin:
@@ -158,7 +169,7 @@ def run_job(job: dict) -> dict:
         ctx.cleanup()
     out["entries"] = [asdict(ctx.entries[r]) for r in ctx.order]
     out["meta"] = _safe(ctx.meta)
-    out["warnings"] = ctx.warnings
+    out["warnings"] = ctx.warnings + ([_CAP_FAILED] if _CAP_FAILED else [])
     out["consumed"] = ctx.consumed
     return out
 

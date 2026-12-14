@@ -34,3 +34,13 @@ def bare_purl(purl: str | None) -> str | None:
         return None
     m = re.match(r"^(pkg:[^/]+/[^?#]*?)(?:@[^/?#]*)?((?:\?[^#]*)?(?:#.*)?)$", purl)
     return (m.group(1) + m.group(2)) if m else purl
+
+
+def purl_version(purl: str | None) -> str | None:
+    if not purl:
+        return None
+    from urllib.parse import unquote
+    m = re.match(r"^pkg:[^/]+/([^?#]*)", purl)
+    if not m or "@" not in m.group(1):
+        return None
+    return unquote(m.group(1).rsplit("@", 1)[1]) or None

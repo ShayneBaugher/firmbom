@@ -97,7 +97,9 @@ def load(path: Path) -> tuple[list[dict], list[dict], dict | None]:
             props = {p.get("name"): p.get("value") for p in (doc.get("metadata") or {}).get("properties", [])}
             provenance = props.get("firmbom:scan:vulnerability_database")
             assessment = {"database": json.loads(provenance)} if provenance else {}
-            if int(props.get("firmbom:scan:coverage.unextracted_containers", "0")):
+            # a scan not stated complete is partial: its missing findings may be lost visibility, not fixes
+            if (int(props.get("firmbom:scan:coverage.unextracted_containers", "0") or 0)
+                    or props.get("firmbom:scan:scan_status") != "complete"):
                 assessment["partial"] = True
         return comps, finds, assessment
     if doc.get("bomFormat") or doc.get("spdxVersion") or not isinstance(doc.get("components"), list):
@@ -108,9 +110,12 @@ def load(path: Path) -> tuple[list[dict], list[dict], dict | None]:
         for ref in f.get("affects") or [f.get("component")]:
             finds.append({**f, "component": ref})
     assessment = doc.get("vulnerabilities")
-    return comps, finds, ({"database": assessment.get("database", {}),
-                           "partial": bool(doc.get("unextracted") or doc.get("limits_hit")
-                                           or any(i.get("status") != "complete" for i in doc.get("images", [])))}
+    completeness = doc.get("completeness") or {}
+    partial = bool(doc.get("unextracted") or doc.get("limits_hit") or doc.get("errors")
+                   or completeness.get("complete") is False
+                   or (doc.get("info") or {}).get("scan_status", "complete") != "complete"
+                   or any(i.get("status") != "complete" for i in doc.get("images", [])))
+    return comps, finds, ({"database": assessment.get("database", {}), "partial": partial}
                           if isinstance(assessment, dict) else None)
 
 
@@ -169,14 +174,16 @@ def diff(old_path: Path, new_path: Path) -> dict[str, Any]:
                "changed": len(changed), "upgraded": sum(1 for c in changed if c["direction"] == "upgraded"),
                "downgraded": sum(1 for c in changed if c["direction"] == "downgraded")}
     comparable = with_vulns and not (old_assessment.get("partial") or new_assessment.get("partial"))
-    comparable = comparable and old_assessment.get("database") == new_assessment.get("database")
+    # the same, identified vulnerability database on both sides: two unknown identities are not "the same"
+    comparable = comparable and bool(old_assessment.get("database")) \
+        and old_assessment.get("database") == new_assessment.get("database")
 
     def confirmed(f):
         if not comparable:
             return False
         key = f["key"]
-        if key not in b:
-            return True
+        if key not in b:  # the component left the image: removal, not a verified fix (listed apart)
+            return False
         if key not in a or not f["fixed_in"]:
             return False
         prior = va_[(f["id"], key)]
@@ -203,13 +210,18 @@ def diff(old_path: Path, new_path: Path) -> dict[str, Any]:
                 and _compare(next(iter(versions)), f["fixed_in"], scheme) in (0, 1))
 
     fixed = [f for f in no_longer_reported if confirmed(f)]
-    disappeared = [f for f in no_longer_reported if f not in fixed]
+    # the component is gone from a comparable scan: the vulnerability left with it (removal, not remediation)
+    removed_with = [f for f in no_longer_reported if f not in fixed and comparable and f["key"] not in b]
+    disappeared = [f for f in no_longer_reported if f not in fixed and f not in removed_with]
     if with_vulns:
         summary.update({"vulnerabilities_old": len({i for i, _k in va_}), "vulnerabilities_new": len({i for i, _k in vb_}),
-                        "introduced": len(introduced), "fixed": len(fixed), "no_longer_reported": len(disappeared)})
+                        "introduced": len(introduced), "fixed": len(fixed),
+                        "removed_with_component": len(removed_with), "no_longer_reported": len(disappeared),
+                        "comparable": bool(comparable)})
     return {"summary": summary, "added": added, "removed": removed, "changed": changed,
             "vulnerability_assessments": {"old": old_assessment, "new": new_assessment},
             **({"vulnerabilities_introduced": introduced, "vulnerabilities_fixed": fixed,
+                "vulnerabilities_removed_with_component": removed_with,
                 "vulnerabilities_no_longer_reported": disappeared} if with_vulns else {})}
 
 
@@ -234,6 +246,8 @@ def to_markdown(r: dict[str, Any], old_name: str, new_name: str, limit: int = 20
             lambda v: f"- {v['id']} ({v.get('severity') or '?'}{', KEV' if v.get('kev') else ''}) in {v['name']} {v.get('version') or ''}")
     section("Vulnerabilities fixed", r.get("vulnerabilities_fixed") or [],
             lambda v: f"- {v['id']} ({v.get('severity') or '?'}) in {v['name']} {v.get('version') or ''}")
+    section("Vulnerabilities removed with their component", r.get("vulnerabilities_removed_with_component") or [],
+            lambda v: f"- {v['id']} in {v['name']} {v.get('version') or ''}")
     section("Vulnerabilities no longer reported", r.get("vulnerabilities_no_longer_reported") or [],
             lambda v: f"- {v['id']} in {v['name']} {v.get('version') or ''}")
     section("Added", r["added"], lambda c: f"- {c['name']} {', '.join(c['versions'])}".rstrip())

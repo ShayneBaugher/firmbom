@@ -56,6 +56,14 @@ class RuleInfo:
     source: str                # the rule file (name only: no machine path in any output)
 
 
+MATCH_TIMEOUT_S = 120  # one file (or region) against one rule file
+MAX_INSTANCES = 256  # matches of one string examined for a version and its text
+
+
+class MatchTimeout(Exception):
+    """The rules did not finish on one input within MATCH_TIMEOUT_S."""
+
+
 @dataclass
 class RuleSet:
     rules: list[Any]           # compiled yara.Rules, one per rule file
@@ -71,15 +79,24 @@ class RuleSet:
         return [out[k] for k in sorted(out)]
 
     def match_data(self, data: bytes) -> list[tuple[str, str | None, int, str]]:
-        """(signature id, version, offset, text) for every match, ordered by offset then signature id."""
+        """(signature id, version, offset, text) for every match, ordered by offset then signature id. Raises
+        MatchTimeout when the rules take longer than MATCH_TIMEOUT_S on the data (the caller records it)."""
+        import yara
         found: list[tuple[str, str | None, int, str]] = []
-        for idx, m in ((i, m) for i, rules in enumerate(self.rules) for m in rules.match(data=data)):
+        matches = []
+        for i, rules in enumerate(self.rules):
+            try:
+                matches += [(i, m) for m in rules.match(data=data, timeout=MATCH_TIMEOUT_S)]
+            except yara.TimeoutError as exc:
+                raise MatchTimeout(f"YARA rules {self.files[i] if i < len(self.files) else i} took over "
+                                   f"{MATCH_TIMEOUT_S} s") from exc
+        for idx, m in matches:
             ri = self.info.get(f"{idx}:{m.rule}")
             if ri is None:
                 continue
             per_rule = []
             for s in m.strings:
-                for inst in s.instances:
+                for inst in s.instances[:MAX_INSTANCES]:  # bounded work per string: the first ones decide
                     text = _around(data, inst.offset, inst.matched_length)
                     version = None
                     for vp in ri.version or ():

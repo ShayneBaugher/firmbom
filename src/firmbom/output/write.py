@@ -18,9 +18,13 @@ def completeness_detail(res: Any) -> dict[str, Any]:
     packed_data = max(cov.get("unexplained_high_entropy_bytes", 0), cov.get("opaque_high_entropy_bytes", 0))
     # an image that is mostly encrypted or packed data is not "complete" however cleanly its parts unpacked
     mostly_opaque = packed_data >= (1 << 20) or (st.input_bytes and packed_data * 20 >= st.input_bytes)
+    reasons = completeness(res)
     return {
-        "complete": not (st.limits_hit or st.unextracted_containers or st.carve_failures or res.packed
-                         or mostly_opaque),
+        # one record: the scan status, the CLI exit and every writer agree (completeness() states the reasons)
+        "complete": not reasons,
+        "reasons": reasons,
+        "errors": len(res.errors),
+        "mostly_opaque": bool(mostly_opaque),
         "packed_executables": len(res.packed),
         "unexplained_bytes": cov.get("unexplained_bytes", 0),
         "probably_encrypted_or_compressed_bytes": max(cov.get("unexplained_high_entropy_bytes", 0),
@@ -29,6 +33,36 @@ def completeness_detail(res: Any) -> dict[str, Any]:
         "carved_containers_failed": len(st.carve_failures),
         "limits_hit": len(st.limits_hit),
     }
+
+
+def completeness(res: Any) -> list[str]:
+    """Why a scan is not complete (empty when it is): detector or parser errors, limits that stopped
+    extraction, and images that are partial, unresolved, unprocessed or not extracted. A scan is "complete"
+    only when this is empty; the CLI exits 4 otherwise, and every output states it."""
+    out = []
+    st = res.tree.stats
+    if res.errors:
+        out.append(f"{len(res.errors)} errors (scan.json 'errors')")
+    if st.limits_hit:
+        shown = "; ".join(str(x)[:240] for x in st.limits_hit[:3])
+        out.append(f"{len(st.limits_hit)} limits reached (scan.json 'limits_hit'): {shown}")
+    if st.unextracted_containers:
+        out.append(f"{len(st.unextracted_containers)} containers not extracted")
+    if st.carve_failures:
+        out.append(f"{len(st.carve_failures)} carved containers failed to unpack")
+    if res.packed:
+        out.append(f"{len(res.packed)} packed executables not analysed")
+    cov = res.coverage or {}
+    opaque = max(cov.get("unexplained_high_entropy_bytes", 0), cov.get("opaque_high_entropy_bytes", 0))
+    if opaque >= (1 << 20) or (st.input_bytes and opaque * 20 >= st.input_bytes):
+        out.append(f"{opaque} bytes look encrypted or compressed with an unknown scheme")
+    by: dict[str, int] = {}
+    for img in res.images:
+        if img.get("status") not in ("complete", None):
+            by[img["status"]] = by.get(img["status"], 0) + 1
+    for status in sorted(by):
+        out.append(f"{by[status]} {status} image(s) (scan.json 'images')")
+    return out
 
 
 def write_outputs(res: Any, outdir: Path, formats: list[str], timings: bool = False,
@@ -95,6 +129,8 @@ def write_outputs(res: Any, outdir: Path, formats: list[str], timings: bool = Fa
                else {}),
             **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
             **({"applicability_facts": res.applicability_facts} if res.applicability_facts else {}),
+            # K5's shipped-version index, so `firmbom vulns` on this file assesses as the live scan did
+            **({"distro_pack": res.distro_pack} if getattr(res, "distro_pack", None) else {}),
             **({"toolchain": res.toolchain} if res.toolchain else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),

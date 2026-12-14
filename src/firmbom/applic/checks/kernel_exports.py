@@ -281,6 +281,13 @@ def _kernel_for(facts: Facts, version: str | None, data: dict, cache: dict) -> t
     from ...vulns.kbuild import series_for
     out: tuple[Kernel | None, str, str] = (None, "", "")
     mine = [k for k in facts.kernel_symbols if want and kver3(k.get("version")) == want]
+    if len({tuple(sorted(str(x) for x in k.get("names") or [])) for k in mine}) > 1:
+        # two kernels of this version with different export tables: different builds, and which one the finding
+        # is about is not known
+        out = (None, str(mine[0].get("location") or ""), "the image holds several kernels of this version with "
+                                                          "different export tables")
+        cache[want] = out
+        return out
     if mine:
         k = mine[0]
         loc = str(k.get("location") or "")

@@ -27,8 +27,9 @@ from typing import Any, Iterable
 from ..analyze.facts import FactCache
 from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
-from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, fixed_cves
+from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
 from ..analyze.signatures import oss_signature_names as _oss_signature_names
+from ..core.vercmp import cmp_dpkg
 from ..tiers import CONFIRMED_MIN, LEAD, tier_of
 from ..vulns import product_map
 from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
@@ -39,7 +40,7 @@ from ..core.names import (ALIASES, ALIAS_PREFIXES, base_name as _base, norm as _
 from ..core.versions import (SO_RELEASE as _SO_RELEASE, major_in_name_release as _major_in_name_release,
                              release_named as _release_named, release_off_series as _release_off_series,
                              soname_is_release as _soname_is_release, strip_epoch_rev as _strip_epoch_rev,
-                             filename_version, upstream_version, versions_agree)
+                             filename_version, upstream_version, versions_agree)  # noqa: F401
 
 DATA = Path(__file__).resolve().parent.parent / "data"
 
@@ -2169,7 +2170,11 @@ class Composer:
                 except (OSError, EOFError, zlib.error):
                     continue
                 text.append(raw.decode("utf-8", "replace"))
-            ids = fixed_cves("\n".join(text))
+            # the Debian-format changelog, tied to this package's release: its newest entry must be the installed
+            # version (or its source's); an upstream ChangeLog beside it states nothing about this build
+            versions = {comp.version or "", comp.properties.get("firmbom:source_version", "")}
+            deb = next((t for t in text if is_debian_changelog(t)), None)
+            ids = debian_fixed_cves(deb, versions, cmp_dpkg) if deb else []
             if ids:
                 comp.properties[CHANGELOG_CVES] = " ".join(ids)
 

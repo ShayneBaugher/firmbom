@@ -52,11 +52,14 @@ def check(con: sqlite3.Connection, findings: list, facts: Facts) -> dict[int, St
             needs = [str(x) for x in rule["needs"]]
             short = [r for r, have in mine if len(have) < int(spec.get("min_features") or 1)]
             ev = tuple((what, n) for n in needs) + tuple(("component", r) for r, _ in mine)
-            if short:
-                out[i] = Step("built", NAME, "unknown",
-                              f"the {what} list of {short[0]} has too few entries to be trusted", evidence=ev)
-                break
             found = sorted({n for _, have in mine for n in needs if n in have})
+            # every copy the finding groups must show its list: a copy without one may have the feature
+            missing = [r for r in refs if family not in facts.features.get(r, {})]
+            if not found and (short or missing):
+                why = (f"the {what} list of {short[0]} has too few entries to be trusted" if short else
+                       f"{missing[0]} records no {what} list, so the finding cannot be ruled out for every copy")
+                out[i] = Step("built", NAME, "unknown", why, evidence=ev)
+                break
             total = max(len(have) for _, have in mine)
             if found:
                 out[i] = Step("built", NAME, "applies",

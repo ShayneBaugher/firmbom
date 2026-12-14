@@ -17,7 +17,7 @@ from .vex import SUPPRESS
 
 FORMAT = "firmbom-vulns-changes/1"
 # the fields whose change makes a finding "changed"; purl is compared only when both runs recorded one
-COMPARED = ("severity", "score", "kev", "epss", "status", "fixed", "purl")
+COMPARED = ("severity", "score", "kev", "epss", "status", "fixed", "purl", "copies", "active_copies")
 
 
 def load_previous(path: Path) -> tuple[list[dict[str, Any]], dict[str, Any] | None]:
@@ -63,15 +63,20 @@ def _entry(f: dict[str, Any], purl: str | None) -> dict[str, Any]:
 
 
 def _index(findings: list[dict[str, Any]], purl_of: dict[str, str] | None) -> dict[tuple, dict[str, Any]]:
-    """One entry per key. Where one run lists the same key twice, the entry with the higher score (then the
-    greater serialisation) is kept, so the result does not depend on list order."""
-    out: dict[tuple, dict[str, Any]] = {}
+    """One entry per key, over every copy a finding groups (its ``affects``). Copies of one key are counted, not
+    collapsed: ``copies`` and ``active_copies`` (those no VEX decision suppresses) are compared like any other
+    field, so a new unsuppressed copy of a known finding is a change to act on. The shown fields come from the
+    highest-ranked active copy (then any copy), so the result does not depend on list order."""
+    groups: dict[tuple, list[dict[str, Any]]] = {}
     for f in findings:
-        e = _entry(f, (purl_of or {}).get(f.get("component")))
-        key = (e["id"], e["name"], e["version"])
-        best = out.get(key)
-        if best is None or _rank(e) > _rank(best):
-            out[key] = e
+        for ref in f.get("affects") or [f.get("component")]:
+            e = _entry({**f, "component": ref}, (purl_of or {}).get(ref))
+            groups.setdefault((e["id"], e["name"], e["version"]), []).append(e)
+    out: dict[tuple, dict[str, Any]] = {}
+    for key, es in groups.items():
+        active = [e for e in es if e["status"] not in SUPPRESS]
+        best = max(active or es, key=_rank)
+        out[key] = {**best, "copies": len(es), "active_copies": len(active)}
     return out
 
 
@@ -81,7 +86,7 @@ def _rank(e: dict[str, Any]) -> tuple:
 
 def _ident(e: dict[str, Any]) -> dict[str, Any]:
     return {"id": e["id"], "name": e["name"], "version": e["version"], "component": e["component"],
-            "suppressed": bool(e["status"] in SUPPRESS)}
+            "suppressed": not e.get("active_copies", 0 if e["status"] in SUPPRESS else 1)}
 
 
 def _order(e: dict[str, Any]) -> tuple:
@@ -105,6 +110,9 @@ def diff_findings(previous: list[dict[str, Any]], current: list[dict[str, Any]],
             for k in COMPARED:
                 if k == "purl" and (not a["purl"] or not b["purl"]):
                     continue
+                if k in ("copies", "active_copies") and a["copies"] == b["copies"] == 1:
+                    continue  # one copy on each side: its status already says whether it is active
+
                 if a[k] != b[k]:
                     fields[k] = {"old": a[k], "new": b[k]}
             if fields:
@@ -114,6 +122,8 @@ def diff_findings(previous: list[dict[str, Any]], current: list[dict[str, Any]],
     new.sort(key=_order)
     resolved.sort(key=_order)
     changed.sort(key=_order)
+    # to act on: a new finding with an active copy, or a changed one that is active (including one whose active
+    # copies grew while its other fields stayed the same)
     actionable = sum(1 for x in new if not x["suppressed"]) + sum(1 for x in changed if not x["suppressed"])
     return {
         "format": FORMAT,

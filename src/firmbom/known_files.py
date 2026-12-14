@@ -1017,7 +1017,7 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
             props["firmbom:version_basis"] = ONE_OF_SEVERAL_BASIS
             if ordered:
                 props["firmbom:version_candidates"] = ", ".join(ordered)
-                props["firmbom:possible_versions"] = ", ".join(ordered[:20])
+                props["firmbom:possible_versions"] = ", ".join(ordered)  # whole: the matcher abstains on long lists
         elif not version:
             # several releases with these bytes and nothing picks one: the image's files of this package, each
             # with its own recorded releases, decide what they have in common (one release names it)
@@ -1043,7 +1043,7 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
                 ordered = _sorted_releases(versions, entry["type"])
                 if ordered:
                     props["firmbom:version_candidates"] = ", ".join(ordered)
-                    props["firmbom:possible_versions"] = ", ".join(ordered[:20])
+                    props["firmbom:possible_versions"] = ", ".join(ordered)  # whole: the matcher abstains on long lists
                     if len(ordered) > 1:
                         props["firmbom:version_range"] = f"{ordered[0]} – {ordered[-1]}"
         if version and version == entry["version"] and entry.get("source_version") and entry.get("source"):

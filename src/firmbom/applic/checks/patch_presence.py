@@ -58,11 +58,19 @@ def check(con, findings: list, facts: Facts) -> dict[int, Step]:
     for i, f in enumerate(findings):
         if not str(f.id).startswith("CVE-") or ":" in (f.source or ""):
             continue  # a distribution's own record decides; see the module note
-        hits = []
-        for path in facts.component_files.get(f.component) or []:
-            for rec in files.get(path) or []:
-                if f.id in rec.get("cves", ()):
-                    hits.append((path, rec))
-        if hits:
-            out[i] = _step(hits)
+        refs = [f.component] + [r for r in (f.affects or []) if r != f.component]
+        per_ref = {}
+        for ref in refs:
+            per_ref[ref] = [(path, rec) for path in facts.component_files.get(ref) or []
+                            for rec in files.get(path) or [] if f.id in rec.get("cves", ())]
+        hits = [h for ref in refs for h in per_ref[ref]]
+        if not hits:
+            continue
+        st = _step(hits)
+        undecided = [r for r in refs if not per_ref[r]]
+        if st.result == "does_not_apply" and undecided:
+            # the fix is shown in some copies only: another copy the finding groups may still be vulnerable
+            st = Step("built", NAME, "unknown", f"the fix is present in the copies examined, but {undecided[0]} "
+                      f"has no decoded file for it ({st.detail})", evidence=st.evidence)
+        out[i] = st
     return out

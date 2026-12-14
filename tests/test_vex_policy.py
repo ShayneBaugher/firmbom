@@ -18,11 +18,14 @@ def _setup(tmp_path: Path):
     return db, scan
 
 
-def _vex(path: Path, state: str, ref: str = "k", name: str | None = None):
+def _vex(path: Path, state: str, ref: str = "k", name: str | None = None, version: str | None = "1.3"):
+    # the statement names the version it was made for: a bare reference cannot suppress (review H2: bom-refs are
+    # reused across builds)
+    affects = {"ref": ref, **({"versions": [{"version": version}]} if version else {})}
     doc = {"bomFormat": "CycloneDX", "specVersion": "1.6",
            "vulnerabilities": [{"id": "CVE-2099-0001", "analysis": {"state": state, "justification": "code_not_reachable",
                                                                     "detail": "Acme review 42"},
-                                "affects": [{"ref": ref}]}]}
+                                "affects": [affects]}]}
     if name:
         doc["components"] = [{"bom-ref": ref, "name": name, "type": "library"}]
     path.write_text(json.dumps(doc))
@@ -44,6 +47,9 @@ def test_policy_and_vex(tmp_path: Path, capsys):
     assert r["summary"]["not_affected"] == 1 and r["summary"]["vulnerabilities"] == 0 and r["summary"]["triaged"] == 1
     an = r["findings"][0]["analysis"]
     assert an["state"] == "not_affected" and an["detail"] == "Acme review 42" and an["source"] == "vex:na.json"
+    # a bare reference (no version, no package URL) is not tied to this build: it does not suppress
+    assert main(base + ["--fail-on", "high", "--vex", str(_vex(tmp_path / "bare.json", "not_affected",
+                                                                 version=None))]) == 3
     # A display name cannot carry a suppression to a different reference.
     assert main(base + ["--fail-on", "high", "--vex", str(_vex(tmp_path / "nm.json", "false_positive", "old-ref",
                                                                  "acmelib"))]) == 3

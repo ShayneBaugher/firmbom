@@ -130,15 +130,20 @@ def test_kernel_config_steps_and_modes(tmp_path: Path, monkeypatch):
 
 
 def test_default_platform_verdict_stands_and_disagreement_is_recorded():
+    # platform evidence that disagrees leaves the finding open (review H7: no suppression on conflicting evidence)
     f = Finding("CVE-2099-9001", "a", "acmelib", "1.0", "nvd")
-    f.analysis = {"state": "not_affected", "justification": "requires_environment", "detail": "default verdict"}
     f.applicability = [
         {"layer": "environment", "check": "platform-and", "result": "does_not_apply",
          "justification": "requires_environment", "detail": "default verdict"},
         {"layer": "environment", "check": "platform", "result": "applies", "detail": "env table: linux"}]
     decide(f)
-    assert f.analysis["detail"] == "default verdict"
+    assert f.analysis is None
     assert f.applicability[-1]["check"] == "platform-conflict"
+    # alone, the default verdict decides
+    h = Finding("CVE-2099-9003", "a", "acmelib", "1.0", "nvd")
+    h.applicability = [f.applicability[0]]
+    decide(h)
+    assert h.analysis["detail"] == "default verdict"
     # without a default verdict, a platform step that rules the finding out decides it
     g = Finding("CVE-2099-9002", "a", "acmelib", "1.0", "nvd")
     g.applicability = [{"layer": "environment", "check": "platform", "result": "does_not_apply",

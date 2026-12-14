@@ -36,7 +36,7 @@ from typing import Any
 
 from . import __version__
 from .output.docid import NAMESPACE
-from .core.identifiers import (bare_purl, hash_alg_name, norm_hashes)
+from .core.identifiers import bare_purl, hash_alg_name, norm_hashes, purl_version  # noqa: F401
 
 STATUSES = ("not_affected", "affected", "fixed", "under_investigation")
 JUSTIFICATIONS = ("component_not_present", "vulnerable_code_not_present", "vulnerable_code_not_in_execute_path",
@@ -89,16 +89,6 @@ _OPENVEX_HASH_KEYS = {"MD5": "md5", "SHA-1": "sha1", "SHA-256": "sha-256", "SHA-
 def hash_alg_key(name: str) -> str:
     """The OpenVEX key of a hash algorithm (its schema's list: md5, sha1, sha-256, ...)."""
     return _OPENVEX_HASH_KEYS.get(name, name.lower())
-
-
-def purl_version(purl: str | None) -> str | None:
-    if not purl:
-        return None
-    from urllib.parse import unquote
-    m = re.match(r"^pkg:[^/]+/([^?#]*)", purl)
-    if not m or "@" not in m.group(1):
-        return None
-    return unquote(m.group(1).rsplit("@", 1)[1]) or None
 
 
 def entry_key(e: dict[str, Any]) -> tuple[str, str]:
