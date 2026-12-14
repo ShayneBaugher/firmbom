@@ -63,5 +63,5 @@ if __name__ == "__main__":
     ALLOWLIST.write_text(json.dumps({
         "_doc": "Files over 1,500 lines and functions over 150 accepted for now (tests/test_size_ratchet.py). "
                 "This list may only shrink.",
-        "offenders": sorted(found)}, indent=1) + "\n", encoding="utf-8")
+        "offenders": sorted(found)}, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(len(found), "offenders written")

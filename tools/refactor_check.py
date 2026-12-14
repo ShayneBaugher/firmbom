@@ -8,7 +8,7 @@ Scans a fixed set of inputs with two versions of firmbom and compares the docume
     python tools/refactor_check.py --base A --head B                  # two commits
 
 Results are cached per commit under ``--cache`` (default ``D:\\firmbom-bench\\golden``), so a base is scanned
-once. A dirty worktree is scanned fresh every time. Exit status 0: identical; 1: a document differs; 2: a scan
+once; the worktree's src is copied and cached by its content. Exit status 0: identical; 1: a document differs; 2: a scan
 failed. A commit whose message starts with ``refactor:`` must pass this check against its parent.
 
 Inputs: every image fixture listed in ``QUICK`` (small, in the repository) and, for ``--set full``, the
@@ -84,9 +84,26 @@ def closed_inputs(names: list[str] | None) -> list[tuple[str, Path]]:
 
 
 def materialize(rev: str, cache: Path) -> tuple[str, Path]:
-    """(label, src dir) for a commit (extracted once) or the worktree ('worktree')."""
+    """(label, src dir) for a commit (extracted once) or the worktree ('worktree'). The worktree's src is copied
+    first, keyed by its content, so editing the checkout while the scans run cannot change what they import, and
+    an unchanged worktree is not scanned twice."""
     if rev == "worktree":
-        return "worktree", ROOT / "src"
+        h = hashlib.sha256()
+        files = sorted(p for p in (ROOT / "src").rglob("*") if p.is_file() and "__pycache__" not in p.parts)
+        for p in files:
+            h.update(p.relative_to(ROOT).as_posix().encode() + b"\0" + p.read_bytes() + b"\0")
+        label = "wt-" + h.hexdigest()[:16]
+        dst = cache / "src" / label
+        if not (dst / "firmbom" / "__init__.py").exists():
+            tmp = dst.with_name(label + ".tmp")
+            shutil.rmtree(tmp, ignore_errors=True)
+            for p in files:
+                q = tmp / p.relative_to(ROOT / "src")
+                q.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(p, q)
+            shutil.rmtree(dst, ignore_errors=True)
+            tmp.rename(dst)
+        return label, dst
     sha = git("rev-parse", rev)
     dst = cache / "src" / sha
     if not (dst / "firmbom" / "__init__.py").exists():
@@ -126,8 +143,6 @@ def scan_one(src: Path, item: str, target: Path, outroot: Path, py: str) -> tupl
 def run(rev: str, items: list[tuple[str, Path]], cache: Path, jobs: int) -> tuple[str, Path, list[str]]:
     label, src = materialize(rev, cache)
     outroot = cache / "runs" / label
-    if label == "worktree":
-        shutil.rmtree(outroot, ignore_errors=True)
     outroot.mkdir(parents=True, exist_ok=True)
     failed = []
     with ThreadPoolExecutor(jobs) as ex:
