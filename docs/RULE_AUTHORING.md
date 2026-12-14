@@ -29,6 +29,8 @@ matching primitive, never a product.
   - `anchors`: distinctive corroboration that must appear too;
   - `markers` with `markers_min`: presence identifiers and messages (imported symbol names never count);
   - `exports` with `exports_min`, or `export_pattern`: the API the library *defines*;
+  - `namespaces` with `namespaces_min`: the C++ namespaces a header-only library's code defines (`asio`), counted
+    over global and weak definitions;
   - `version_keys`: release keys mapped through a reviewed table (SQLite's source id → 3.24.0);
   - `version_formats`: how a release is spelled when it is not plain dotted numbers.
 - **Context**: `file_hints`, `hint_files`, `hint_patterns` (where the component is expected), `members` (the files

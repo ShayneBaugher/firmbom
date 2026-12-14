@@ -182,7 +182,43 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:5:GTMAppAuth",
+   "bom-ref": "delta:5:GLideN64",
+   "name": "GLideN64",
+   "purl": "pkg:generic/GLideN64",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Payload/Delta.app/Delta"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: N64DeltaCore ships the GLideN64 video plugin next to Mupen64Plus (Mupen64Plus.bundle/GLideN64.ini, GLideN64.custom.ini); the Delta executable holds 10 GLideN64 strings ([GLideN64]: error - unknown ucode!!!); no release stated"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "glidenhq"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:6:GTMAppAuth",
    "name": "GTMAppAuth",
    "purl": "pkg:generic/GTMAppAuth@1.3.1",
    "properties": [
@@ -215,7 +251,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:6:GTMSessionFetcher",
+   "bom-ref": "delta:7:GTMSessionFetcher",
    "name": "GTMSessionFetcher",
    "purl": "pkg:generic/GTMSessionFetcher@1.7.2",
    "properties": [
@@ -248,7 +284,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:7:GoogleAPIClientForREST",
+   "bom-ref": "delta:8:GoogleAPIClientForREST",
    "name": "GoogleAPIClientForREST",
    "purl": "pkg:generic/GoogleAPIClientForREST@1.3.11",
    "properties": [
@@ -285,7 +321,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:8:GoogleSignIn",
+   "bom-ref": "delta:9:GoogleSignIn",
    "name": "GoogleSignIn",
    "purl": "pkg:generic/GoogleSignIn@5.0.2",
    "properties": [
@@ -322,7 +358,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:9:Harmony",
+   "bom-ref": "delta:10:Harmony",
    "name": "Harmony",
    "purl": "pkg:generic/Harmony@0.1",
    "properties": [
@@ -355,7 +391,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:10:Roxas",
+   "bom-ref": "delta:11:Roxas",
    "name": "Roxas",
    "purl": "pkg:generic/Roxas@0.1",
    "properties": [
@@ -388,7 +424,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:11:SDWebImage",
+   "bom-ref": "delta:12:SDWebImage",
    "name": "SDWebImage",
    "purl": "pkg:generic/SDWebImage@3.8.3",
    "properties": [
@@ -421,7 +457,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:12:SMCalloutView",
+   "bom-ref": "delta:13:SMCalloutView",
    "name": "SMCalloutView",
    "purl": "pkg:generic/SMCalloutView@2.1.5",
    "properties": [
@@ -454,7 +490,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:13:SQLite.swift",
+   "bom-ref": "delta:14:SQLite.swift",
    "name": "SQLite.swift",
    "purl": "pkg:generic/SQLite.swift@0.12.2",
    "properties": [
@@ -491,7 +527,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:14:SwiftyDropbox",
+   "bom-ref": "delta:15:SwiftyDropbox",
    "name": "SwiftyDropbox",
    "purl": "pkg:generic/SwiftyDropbox@5.0.0",
    "properties": [
@@ -524,7 +560,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:15:ZIPFoundation",
+   "bom-ref": "delta:16:ZIPFoundation",
    "name": "ZIPFoundation",
    "purl": "pkg:generic/ZIPFoundation@0.9.11",
    "properties": [
@@ -561,7 +597,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:16:desmume",
+   "bom-ref": "delta:17:desmume",
    "name": "desmume",
    "purl": "pkg:generic/desmume",
    "properties": [
@@ -597,7 +633,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:17:gambatte",
+   "bom-ref": "delta:18:gambatte",
    "name": "gambatte",
    "purl": "pkg:generic/gambatte",
    "properties": [
@@ -633,7 +669,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:18:genesis-plus-gx",
+   "bom-ref": "delta:19:genesis-plus-gx",
    "name": "genesis-plus-gx",
    "purl": "pkg:generic/genesis-plus-gx",
    "properties": [
@@ -673,7 +709,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:19:libpng",
+   "bom-ref": "delta:20:libpng",
    "name": "libpng",
    "purl": "pkg:generic/libpng",
    "properties": [
@@ -705,7 +741,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:20:melonds",
+   "bom-ref": "delta:21:melonds",
    "name": "melonds",
    "purl": "pkg:generic/melonds",
    "properties": [
@@ -741,7 +777,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:21:mupen64plus",
+   "bom-ref": "delta:22:mupen64plus",
    "name": "mupen64plus",
    "purl": "pkg:generic/mupen64plus",
    "properties": [
@@ -777,7 +813,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:22:snes9x",
+   "bom-ref": "delta:23:snes9x",
    "name": "snes9x",
    "purl": "pkg:generic/snes9x",
    "properties": [
@@ -817,7 +853,7 @@
   },
   {
    "type": "library",
-   "bom-ref": "delta:23:swift_Concurrency",
+   "bom-ref": "delta:24:swift_Concurrency",
    "name": "swift_Concurrency",
    "purl": "pkg:generic/swift_Concurrency@5.7.2",
    "properties": [
@@ -847,6 +883,42 @@
     }
    ],
    "version": "5.7.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "delta:25:vba-m",
+   "name": "vba-m",
+   "purl": "pkg:generic/vba-m",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "Payload/Delta.app/Delta"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "audit: GBADeltaCore (Podfile.lock 0.1) embeds VBA-M; the Delta executable holds the string \"VBA-M: GameID in ROM is: %@\" and vba-over; no release stated"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "VBA-M,visualboyadvance-m,vbam"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
   }
  ]
 }

@@ -16,7 +16,8 @@ from ...model import ORIGIN_UNKNOWN, Candidate, Evidence
 _ARCH_TAIL = re.compile(r"\s*[\(\[]\s*(?:x64|x86|64-bit|32-bit|amd64|win64|win32)[^\)\]]*[\)\]]\s*$", re.I)
 _SPECIFIC = ("msi_upgrade_code", "msi_product_code", "msi_summary_template", "msi_kind", "nsis_compression",
              "nsis_version", "inno_version", "inno_compression", "vib_type", "vib_vendor", "vib_release_date",
-             "vib_summary", "makeself_label", "makeself_compression", "burn_version")
+             "vib_summary", "makeself_label", "makeself_compression", "burn_version", "izpack_version", "izpack_compression",
+             "wise_script", "install4j_main_class", "installshield_version_word", "installshield_major")
 
 
 def _clean_name(name: str, version: str | None) -> str:

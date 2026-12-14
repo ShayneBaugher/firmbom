@@ -198,6 +198,50 @@
      "dex": "com/mikepenz/aboutlibraries/"
     }
    ]
+  },
+  {
+   "name": "collection",
+   "group": "androidx.collection",
+   "basis": "audit: transitive of androidx.core; classes.dex defines androidx/collection/ArrayMap, SimpleArrayMap, LruCache, SparseArrayCompat ...; no META-INF version file; res/M7.json (the app's AboutLibraries data) lists it as 1.4.2",
+   "checks": [
+    {
+     "dex": "androidx/collection/ArrayMap"
+    }
+   ],
+   "version": "1.4.2"
+  },
+  {
+   "name": "core-runtime",
+   "group": "androidx.arch.core",
+   "basis": "audit: classes.dex defines 10 androidx/arch/core/* classes; META-INF/androidx.arch.core_core-runtime.version holds a Gradle error text, not a release; res/M7.json (the app's AboutLibraries data) lists it as 2.2.0",
+   "checks": [
+    {
+     "dex": "androidx/arch/core/"
+    }
+   ],
+   "version": "2.2.0"
+  },
+  {
+   "name": "concurrent-futures",
+   "group": "androidx.concurrent",
+   "basis": "audit: classes.dex defines 13 androidx/concurrent/futures/* classes (transitive of camera/appcompat); res/M7.json (the app's AboutLibraries data) lists it as 1.1.0",
+   "checks": [
+    {
+     "dex": "androidx/concurrent/futures/"
+    }
+   ],
+   "version": "1.1.0"
+  },
+  {
+   "name": "kotlinx-collections-immutable",
+   "group": "org.jetbrains.kotlinx",
+   "basis": "audit: classes.dex defines 38 kotlinx/collections/immutable classes (transitive of aboutlibraries / krop); no version text; res/M7.json (the app's AboutLibraries data) lists it as 0.3.7",
+   "checks": [
+    {
+     "dex": "kotlinx/collections/immutable/"
+    }
+   ],
+   "version": "0.3.7"
   }
  ]
 }

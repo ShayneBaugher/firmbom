@@ -15,18 +15,21 @@ checksum, timestamp, version, flags).
 The file chunks in setup-1 start with ``zlb\\x1a`` and hold the files of one solid stream (zlib, bzip2, LZMA1
 or LZMA2). Each file's install name comes from the file table, which is located by its record structure, so
 only layouts the code can verify are read; anything else is reported with the version and left unread.
-Encrypted chunks (6.5+ with Password+Encryption) and files kept in external slices (``.bin``) are reported.
+Executables stored with Inno's x86 call filter are restored (``extract.innofilter``) and checked against the entry's
+checksum. Encrypted chunks (6.5+ with Password+Encryption) and files kept in external slices (``.bin``) are reported.
 """
 
 from __future__ import annotations
 
 import bz2
+import hashlib
 import lzma
 import re
 import struct
 import zlib
 
 from ..base import Handler, NotThisFormat, Window, read_at
+from ..innofilter import CALL_OPTIMIZED_BIT, decode_calls, parse_version
 from ..pe_util import PeLayout
 
 LOADER_ID = b"rDlPtS\xcd\xe6\xd7\x7b\x0b\x2a"
@@ -216,7 +219,7 @@ def parse_data_entries(b2: bytes, count: int) -> list[dict]:
             first_slice, last_slice, chunk_off, file_off, file_size, chunk_size = struct.unpack_from(fmt, b2, o)
             out.append({"slice": first_slice, "last_slice": last_slice, "chunk": chunk_off, "offset": file_off,
                         "size": file_size, "stored": chunk_size, "flags": int.from_bytes(b2[o + fixed:o + rec], "little"),
-                        "checksum_len": csum})
+                        "checksum_len": csum, "checksum": b2[o + 8 + width + 24:o + 8 + width + 24 + csum]})
         if all(d["size"] < 1 << 40 and d["offset"] < 1 << 40 and d["stored"] < 1 << 40 and d["slice"] < 1 << 16
                for d in out):
             return out
@@ -353,6 +356,7 @@ class Inno(Handler):
         for i, d in enumerate(datas):
             chunks.setdefault(d["chunk"], []).append(i)
         ctx.meta["inno_files"] = len(datas)
+        version = parse_version(str(t["version"]))
         for off, idxs in sorted(chunks.items()):
             ctx.check()
             first = datas[idxs[0]]
@@ -383,9 +387,35 @@ class Inno(Handler):
                 continue
             for nm, d in targets:
                 if d["offset"] + d["size"] <= len(data):
-                    ctx.add_file(nm, data[d["offset"]:d["offset"] + d["size"]])
+                    ctx.add_file(nm, self._file_bytes(data[d["offset"]:d["offset"] + d["size"]], d, version, ctx))
                 else:
                     ctx.add_other(nm, "inno-truncated")
+
+    @staticmethod
+    def _checksum_ok(d: dict, data: bytes) -> bool | None:
+        want = d.get("checksum") or b""
+        algo = {32: hashlib.sha256, 20: hashlib.sha1, 16: hashlib.md5}.get(len(want))
+        if algo is not None:
+            return algo(data).digest() == want
+        if len(want) == 4:
+            return zlib.crc32(data) == int.from_bytes(want, "little")
+        return None
+
+    def _file_bytes(self, raw: bytes, d: dict, version: tuple, ctx) -> bytes:
+        """The stored bytes of one file, with the x86 call filter undone when the entry says it was applied. The
+        entry's checksum (of the original file) decides: a file whose checksum fails either way is kept as filtered
+        back and counted."""
+        if not d["flags"] & CALL_OPTIMIZED_BIT:
+            return raw
+        out = decode_calls(raw, version)
+        ok = self._checksum_ok(d, out)
+        if ok is False:
+            if self._checksum_ok(d, raw):
+                return raw
+            ctx.meta["inno_checksum_mismatch"] = ctx.meta.get("inno_checksum_mismatch", 0) + 1
+        else:
+            ctx.meta["inno_call_filtered"] = ctx.meta.get("inno_call_filtered", 0) + 1
+        return out
 
     @staticmethod
     def _inflate(raw: bytes, need: int) -> bytes:
