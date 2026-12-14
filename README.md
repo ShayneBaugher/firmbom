@@ -56,7 +56,7 @@ virtual tree with file hashes and ownership. Directory scans exclude the work an
      cameras), DJI xV4 packages and IM*H modules, cable-modem PKCS#7 code files and Broadcom ProgramStore, the
      compressed system image inside a Cisco IOS loader ELF). Encrypted DJI modules are flagged, not decoded.
    - Mobile apps: Android APK/AAB/APEX/APKS/XAPK (binary manifest, signing block, DEX, native libraries per ABI,
-     Flutter Dart packages and engine, React Native Hermes version; compact DEX is reported) and iOS IPA / `.app`
+     Flutter Dart packages and engine, React Native Hermes version; compact DEX is read) and iOS IPA / `.app`
      (Info.plist of the app, extensions and frameworks, Mach-O and entitlements, `embedded.mobileprovision`,
      statically linked CocoaPods/SwiftPM libraries by Swift module and ObjC class names). FairPlay-encrypted
      binaries are flagged, not decrypted. Measured by `bench/mobile` (9 open-source apps).

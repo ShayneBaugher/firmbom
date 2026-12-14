@@ -92,5 +92,37 @@ app is open source; a proprietary or protected (FairPlay, DexGuard, Hermes bytec
 
 - Xamarin / .NET MAUI (`assemblies.blob`) and React Native npm package names: no sample had them (the Jitsi bundle
   is plain Metro JavaScript and names no packages).
-- Compact DEX in vdex/OAT is recognised and reported as unread (`extract/handlers/cdex_unread.py`), not decoded.
-- A real vdex/OAT with compact dex was not available, so that handler is tested on synthetic headers only.
+- Compact DEX in vdex/OAT is read by `extract/handlers/cdex.py` (string pool, type ids and class names; code items are
+  not decoded). A real vdex with compact dex was not found: the handler is tested on synthetic files only, built
+  from the layout in AOSP's `compact_dex_file.h` and vdexExtractor's reader (`data_off` is relative to the file).
+- No Xamarin / .NET MAUI or Unity sample was added.
+
+## Round 2: independent audit
+
+A second pass re-derived the dependencies of openvpn, aegis, livecontainer and delta from the source at the tag and
+the binary, before looking at any scan (`ADJUDICATION.md`, "Independent audit"). It found 21 real components missing
+from the truth (openvpn 9, aegis 4, livecontainer 2, delta 2, jitsi 4 once a scan pointed at them; all present in
+the binary, none removed or re-versioned); four aegis rows carry the release the app's own AboutLibraries data states.
+
+| code and truth | recall | version errors | false identities |
+|---|---|---|---|
+| main at d05f4df5, the truth as the first round left it | 849/850 | 3 | 9 |
+| main at d05f4df5, audited truth | 849/867 (97.9%) | 3 | 9 |
+| after this round's fixes, audited truth | 870/871 (99.9%) | 1 | 6 |
+
+(The first-round table above, 848/850 with 1 and 1, did not hold on main at d05f4df5: later signature waves added
+the `libpsl`, `libusbmuxd`, `libunwind`, `aom`, `libsrtp` and `google-glog` sightings, and the OpenVPN release was read
+from message text.)
+
+Fixes: header-only C++ libraries (asio, OpenVPN 3's `openvpn::ClientAPI`) are found by the namespace of their weak
+symbols (`elf_facts["cxx_namespaces"]`, signature field `namespaces`); the OpenVPN YARA rule read a release from
+"requires OpenVPN 1.5 or higher" and "OpenVPN 2.8 will remove" (it now needs the banner shape
+`OpenVPN 2.x <triplet> [`); `java_packages.json` gained androidx.collection, arch.core, concurrent.futures,
+resourceinspection and annotation, JetBrains annotations, jspecify, error-prone and kotlinx-collections-immutable;
+signatures for litehook, GLideN64, VBA-M and AltSign's Swift module.
+
+Left: `lz4` in Jitsi (the code matcher counts `LZ4_compress_destSize`, `_fast_extState` and `_fast_extState_fastReset`
+as three functions although they share one inner loop; the library files hold no `LZ4_` string or symbol), `libpsl` in
+Tusky, Jitsi and OpenVPN (the YARA rule matches OkHttp's public-suffix data, not the library), `libusbmuxd` in
+SideStore (its rule hits `/var/run/usbmuxd` text of the Rust `idevice` crate), `libunwind` in Saber (a weak generic
+string rule), `libjpeg-turbo` 6b in Saber, and `listenablefuture` in OpenVPN (one stub class, below MIN_CLASSES).

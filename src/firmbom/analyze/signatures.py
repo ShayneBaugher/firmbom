@@ -77,6 +77,11 @@ class Signature:
     markers_min: int = 2
     exports: list[str] = field(default_factory=list)
     exports_min: int = 3
+    # C++ namespaces the component's code defines ("asio", "openvpn::ClientAPI"; counted over global and weak
+    # definitions, ``elf_facts["cxx_namespaces"]``): at least ``namespaces_min`` symbols in them identify a header-only
+    # or statically linked C++ library whose symbols are weak (COMDAT) copies, which ``exports`` never sees
+    namespaces: list[str] = field(default_factory=list)
+    namespaces_min: int = 10
     # Release-identifying keys that are not version numbers (a build's source/check-in id): a pattern
     # with a named group ``vkey`` maps it through this table when it has no ``version`` group value.
     version_keys: dict[str, str] = field(default_factory=dict)
@@ -299,7 +304,7 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         except re.error as exc:
             problems.append({"id": sid, "pattern": ev, "error": str(exc)})
     if not compiled and not (near or entry.get("markers") or entry.get("exports") or export_pattern
-                             or entry.get("package_strings") or vformats or hinted or entry.get("members")
+                             or entry.get("namespaces") or entry.get("package_strings") or vformats or hinted or entry.get("members")
                              or name_patterns or entry.get("yara")):
         # (a YARA rule's entry: the rule itself is its pattern, see yara_rules)
         # (a members-only entry names a project's files: KDE Frameworks' libKF6ConfigCore.so is kconfig's)
@@ -322,6 +327,8 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
         markers_min=max(2, int(entry.get("markers_min", 2))),
         exports=_str_list(entry.get("exports"), "exports"),
         exports_min=max(2, int(entry.get("exports_min", 3))),
+        namespaces=_str_list(entry.get("namespaces"), "namespaces"),
+        namespaces_min=max(2, int(entry.get("namespaces_min", 10))),
         version_keys=_str_map(entry.get("version_keys"), "version_keys"),
         real_name_releases=_str_map(entry.get("real_name_releases"), "real_name_releases"),
         export_pattern=export_pattern,
@@ -602,6 +609,21 @@ class Database:
             names = seen[sid]
             if len(names) >= self.signatures[sid].exports_min:
                 hits.append(Hit(sid, None, 0, ("exports: " + ", ".join(sorted(names)))[:MAX_TEXT]))
+        return hits
+
+    def match_namespaces(self, counts: dict[str, int]) -> list[Hit]:
+        """Signatures whose ``namespaces`` hold at least ``namespaces_min`` definitions in ``counts``
+        (``elf_facts["cxx_namespaces"]``: symbols per leading C++ namespace)."""
+        if not counts:
+            return []
+        sigs = self.__dict__.get("_ns_sigs")
+        if sigs is None:
+            sigs = self._ns_sigs = tuple(s for s in self.signatures.values() if s.namespaces)
+        hits = []
+        for sig in sigs:
+            seen = {ns: counts[ns] for ns in sig.namespaces if counts.get(ns)}
+            if sum(seen.values()) >= sig.namespaces_min:
+                hits.append(Hit(sig.id, None, 0, ("namespaces: " + ", ".join(f"{k} ({v})" for k, v in sorted(seen.items())))[:MAX_TEXT]))
         return hits
 
     def match_name(self, basename: str) -> list[Hit]:
