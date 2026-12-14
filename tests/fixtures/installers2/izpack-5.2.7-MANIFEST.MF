@@ -1,0 +1,4 @@
+Manifest-Version: 1.0
+Created-By: 5.2.7-0745e (IzPack)
+Main-Class: com.izforge.izpack.installer.bootstrap.Installer
+
