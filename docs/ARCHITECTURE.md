@@ -26,7 +26,7 @@ image ─► Extractor ─► Detection engine ─► Labeler ─► Vulnerabili
 | Match vulnerabilities | `vulns/`, `applic/` | an SBOM (firmbom's or any CycloneDX/SPDX) and a vulnerability database | findings, VEX |
 | Write | `output/` | the scan result | CycloneDX, SPDX, JSON, HTML, OpenVEX, CSAF |
 | Run | `pipeline/` (today `scan.py`) | a `ScanConfig` | a `ScanResult` |
-| Command line | `cli/` (today `cli.py`) | arguments | a pipeline or tool call, an exit status |
+| Command line | `cli/` (`__init__.py`: the parser and `main`; `scan.py`, `vulns.py`, `kb.py`, `sbom.py`: the handlers) | arguments | a pipeline or tool call, an exit status |
 
 `sbomtools/` (`compare`, `diff`, `quality`, `sbom_ops`, `sbom_profiles`, `supplier_check`, `bundle`, `sbomio`,
 `schemas`, `identification`, `analyst`; still apart: `regulatory/`) works on finished SBOMs and needs no image.
