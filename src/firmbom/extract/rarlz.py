@@ -21,6 +21,8 @@ import struct
 from itertools import accumulate
 from zlib import crc32
 
+from .ppmd7 import Ppmd7, PpmdEnd, PpmdError, PpmdTooBig, PpmdTruncated
+
 MAX_FILTERS = 8192
 
 
@@ -110,6 +112,15 @@ class BitReader:
 
     def align(self) -> None:
         self.nb -= self.nb & 7
+
+    def seek_byte(self, bp: int) -> None:
+        self.wi = bp >> 2
+        self.acc = 0
+        self.nb = 0
+        r = (bp & 3) * 8
+        if r:
+            self.fill()
+            self.nb -= r
 
     def overrun(self) -> bool:
         return self.pos() > self.total
@@ -362,14 +373,58 @@ class Rar3:
         self.last_filter = 0
         self.tabs = None
         self.pending: list[tuple[int, int, str, list[int]]] = []
+        self.ppm = None
+        self.ppm_mode = False
+        self.ppm_esc = 2
+        self.data = b""
+
+    # -- PPMd text-mode block header: flags byte, [memory MB], [escape char], then the range coder
+    def _ppm_header(self, bp: int) -> None:
+        d = self.data
+        try:
+            b = d[bp]
+            p = bp + 1
+            mb = 0
+            if b & 0x20:
+                mb = d[p]
+                p += 1
+            if b & 0x40:
+                self.ppm_esc = d[p]
+                p += 1
+        except IndexError:
+            raise RarTruncated("compressed data ends inside the PPMd header") from None
+        if b & 0x20:
+            order = (b & 0x1F) + 1
+            if order > 16:
+                order = 16 + (order - 16) * 3
+            if order == 1:
+                raise RarError("bad PPMd order")
+            try:
+                self.ppm = Ppmd7(order, (mb + 1) << 20, rar=True)
+            except PpmdTooBig as e:
+                self.ppm = None
+                raise RarUnsupported(str(e)) from None
+            except PpmdError as e:
+                raise RarError(str(e)) from None
+        elif self.ppm is None:
+            raise RarError("PPMd block continues a model that was never started")
+        try:
+            self.ppm.init_rc(d, p)
+        except PpmdError as e:
+            raise RarError(str(e)) from None
+        self.ppm_mode = True
 
     # -- tables
     def _read_tables(self, br: BitReader) -> None:
         br.align()
-        if br.bits(1):
-            raise RarUnsupported("PPMd-compressed data (RAR 3.x text mode) is not decoded")
         self.prev_low = 0
         self.low_rep = 0
+        bp = br.pos() >> 3
+        if br.bits(1):
+            self._ppm_header(bp)
+            self.tables_ok = True
+            return
+        self.ppm_mode = False
         if not br.bits(1):
             self.old_table = [0] * len(self.old_table)
         bl = [0] * BC29
@@ -430,6 +485,9 @@ class Rar3:
         elif ln == 8:
             ln = br.bits(16)
         code = bytes(br.bits(8) for _ in range(ln))
+        self._add_vm(first, code, cur_pos)
+
+    def _add_vm(self, first: int, code: bytes, cur_pos: int) -> None:
         inp = BitReader(code)
         if first & 0x80:
             fp = _vm_read_data(inp)
@@ -496,10 +554,14 @@ class Rar3:
         if unp_size > limit:
             raise RarError("declared size exceeds the output budget")
         br = BitReader(data)
+        self.data = data
         try:
             if not self.tables_ok or not solid:
                 self._read_tables(br)
-            self._run(br, out, target, tick)
+            while True:
+                r = self._run_ppm(br, out, target, tick) if self.ppm_mode else self._run(br, out, target, tick)
+                if r != "switch":
+                    break
         except RarTruncated:
             if len(out) < target:
                 raise
@@ -615,6 +677,8 @@ class Rar3:
                             self._read_tables(br)
                             wi, acc, nb = br.wi, br.acc, br.nb
                             prev_low = low_rep = 0
+                            if self.ppm_mode:
+                                return "switch"
                             break
                         nb -= 1
                         self.tables_ok = not ((acc >> nb) & 1)
@@ -678,6 +742,89 @@ class Rar3:
             self.last_len = last_len
             self.prev_low = prev_low
             self.low_rep = low_rep
+
+
+    def _run_ppm(self, br: BitReader, out: bytearray, target: int, tick) -> str | None:
+        """Decode a PPMd (text mode) block. Returns "switch" after a new block header was read (the block type
+        may have changed), None at the end of the file data."""
+        ppm = self.ppm
+        esc = self.ppm_esc
+        one = bytearray()
+
+        def ch() -> int:
+            one.clear()
+            try:
+                ppm.run(one, 1, -1)
+            except PpmdEnd:
+                return -1
+            return one[0]
+
+        try:
+            while len(out) < target:
+                n = min(target - len(out), 1 << 16)
+                try:
+                    hit = ppm.run(out, n, esc)
+                except PpmdEnd:
+                    self.tables_ok = False
+                    return None
+                tick()
+                if not hit:
+                    continue
+                nxt = ch()
+                if nxt == 0:  # a new block header follows
+                    br.seek_byte(ppm.pos)
+                    self._read_tables(br)
+                    return "switch"
+                if nxt == 2 or nxt == -1:  # end of the file data
+                    self.tables_ok = False
+                    return None
+                if nxt == 3:  # a filter program
+                    first = ch()
+                    if first < 0:
+                        break
+                    ln = (first & 7) + 1
+                    if ln == 7:
+                        ln = ch() + 7
+                    elif ln == 8:
+                        b1, b2 = ch(), ch()
+                        ln = b1 * 256 + b2
+                    code = bytes(ch() & 255 for _ in range(ln))
+                    self._add_vm(first, code, len(out))
+                elif nxt == 4:  # an LZ match carried inside the PPM stream
+                    dist = 0
+                    length = 0
+                    for i in range(4):
+                        c = ch()
+                        if c < 0:
+                            raise RarError("PPMd data ends inside a match")
+                        if i == 3:
+                            length = c
+                        else:
+                            dist = (dist << 8) + c
+                    self._copy(out, dist + 2, length + 32)
+                elif nxt == 5:  # run of the previous byte
+                    ln = ch()
+                    if ln < 0:
+                        raise RarError("PPMd data ends inside a run")
+                    self._copy(out, 1, ln + 4)
+                else:
+                    out.append(esc)
+        except PpmdTruncated as e:
+            raise RarTruncated(str(e)) from None
+        except PpmdError as e:
+            raise RarError(str(e)) from None
+        return None
+
+    @staticmethod
+    def _copy(out: bytearray, dist: int, length: int) -> None:
+        n = len(out)
+        if dist < 1 or dist > n:
+            raise RarError("RAR match distance before the start of the data")
+        s = n - dist
+        if dist >= length:
+            out += out[s:s + length]
+        else:
+            out += (out[s:] * (length // dist + 1))[:length]
 
 
 # ------------------------------------------------------------------------------------------ RAR 2.0

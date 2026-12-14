@@ -4,9 +4,9 @@ Layout: a 32-byte signature header {"7z\\xBC\\xAF\\x27\\x1C", version, start-hea
 offset, u64 next-header size, next-header CRC}; packed streams follow it, the header ends the archive. The
 header (often itself LZMA-packed: kEncodedHeader) lists pack streams, folders (coder chains) and files.
 
-Coders: copy, LZMA, LZMA2, Deflate, BZip2, Delta and the branch filters (x86, PowerPC, IA-64, ARM, ARM-Thumb,
-SPARC, ARM64 where liblzma has it), in single-input chains. Encrypted (AES) and BCJ2 folders are reported
-and skipped. Unix modes come from p7zip's attribute extension (bit 15 set, mode in the high 16 bits), which
+Coders: copy, LZMA, LZMA2, Deflate, BZip2, PPMd (variant H, pure Python, model memory capped), Delta and the
+branch filters (x86, PowerPC, IA-64, ARM, ARM-Thumb, SPARC, ARM64 where liblzma has it), in single-input chains.
+Encrypted (AES) and BCJ2 folders are reported and skipped. CRC32s stored in the archive are checked after decoding. Unix modes come from p7zip's attribute extension (bit 15 set, mode in the high 16 bits), which
 also marks symbolic links (the link target is the file content).
 """
 
@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Iterator
 
 from ..base import Handler, LimitExceeded, NotThisFormat, read_at
+from ..ppmd7 import PpmdError, decode_7z
 
 SIG = b"7z\xbc\xaf\x27\x1c"
 CHUNK = 1 << 20
@@ -45,6 +46,7 @@ if hasattr(lzma, "FILTER_ARM64"):
 COPY, LZMA1, LZMA2, DELTA = b"\x00", bytes.fromhex("030101"), b"\x21", b"\x03"
 DEFLATE, BZIP2 = bytes.fromhex("040108"), bytes.fromhex("040202")
 AES = bytes.fromhex("06f10701")
+PPMD = bytes.fromhex("030401")
 
 
 class _Bad(Exception):
@@ -52,7 +54,7 @@ class _Bad(Exception):
 
 
 # what a corrupt header or stream raises: reported, never propagated
-_ERRORS = (_Bad, lzma.LZMAError, EOFError, zlib.error, OSError, ValueError, IndexError, struct.error, KeyError)
+_ERRORS = (_Bad, PpmdError, lzma.LZMAError, EOFError, zlib.error, OSError, ValueError, IndexError, struct.error, KeyError)
 
 
 class _R:
@@ -132,11 +134,17 @@ class _Streams:
     folders: list[_Folder] = field(default_factory=list)
     sub_sizes: list[list[int]] = field(default_factory=list)
     folder_crc: list[bool] = field(default_factory=list)
+    folder_crc_vals: list = field(default_factory=list)
+    sub_crcs: list = field(default_factory=list)  # per folder, per substream: CRC32 or None
 
 
 def _skip_digests(r: _R, n: int) -> None:
     d = r.defined(n)
     r.take(4 * sum(d))
+
+
+def _digests(r: _R, n: int) -> list:
+    return [struct.unpack("<I", r.take(4))[0] if x else None for x in r.defined(n)]
 
 
 def _folder(r: _R) -> _Folder:
@@ -198,8 +206,8 @@ def _streams(r: _R) -> _Streams:
                 if u == K_END:
                     break
                 if u == K_CRC:
-                    s.folder_crc = r.defined(nf)
-                    r.take(4 * sum(s.folder_crc))
+                    s.folder_crc_vals = _digests(r, nf)
+                    s.folder_crc = [v is not None for v in s.folder_crc_vals]
                 else:
                     raise _Bad("unpack info tail")
         elif t == K_SUBSTREAMS:
@@ -229,7 +237,9 @@ def _streams(r: _R) -> _Streams:
                     # digests for every substream whose CRC the folder record does not already give
                     crc = s.folder_crc or [False] * len(s.folders)
                     n = sum(0 if f.n_sub == 1 and crc[i] else f.n_sub for i, f in enumerate(s.folders))
-                    _skip_digests(r, n)
+                    vals = iter(_digests(r, n))
+                    s.sub_crcs = [[s.folder_crc_vals[i]] if f.n_sub == 1 and crc[i]
+                                  else [next(vals) for _ in range(f.n_sub)] for i, f in enumerate(s.folders)]
                 else:
                     raise _Bad("substreams info")
                 u = r.byte()
@@ -237,12 +247,14 @@ def _streams(r: _R) -> _Streams:
             raise _Bad(f"streams property {t}")
     if not s.sub_sizes:
         s.sub_sizes = [[f.size()] for f in s.folders]
+    if not s.sub_crcs:
+        s.sub_crcs = [[s.folder_crc_vals[i]] if f.n_sub == 1 and i < len(s.folder_crc_vals) else [None] * f.n_sub
+                      for i, f in enumerate(s.folders)]
     return s
 
 
-def _lzma_filters(folder: _Folder) -> list[dict] | None:
-    """liblzma raw filter chain for a single-input chain of LZMA-family coders, outermost (last decoder) first;
-    None when a coder is not one liblzma decodes."""
+def _chain_order(folder: _Folder) -> list[int] | None:
+    """Coder indices of a single-input chain in decoding order (the one fed by the pack stream first)."""
     if len(folder.packed) != 1 or any(c.n_in != 1 or c.n_out != 1 for c in folder.coders):
         return None
     # follow the chain from the coder fed by the pack stream to the one producing the final output
@@ -260,6 +272,15 @@ def _lzma_filters(folder: _Folder) -> list[dict] | None:
         if not nxt:
             break
         cur = nxt[0]
+    return order
+
+
+def _lzma_filters(folder: _Folder) -> list[dict] | None:
+    """liblzma raw filter chain for a single-input chain of LZMA-family coders, outermost (last decoder) first;
+    None when a coder is not one liblzma decodes."""
+    order = _chain_order(folder)
+    if order is None:
+        return None
     filters: list[dict] = []
     for idx in reversed(order):  # liblzma takes the chain in encoding order: the reverse of decoding
         c = folder.coders[idx]
@@ -302,7 +323,47 @@ def _stepped(d) -> Callable[[bytes], Iterator[bytes]]:
     return feed
 
 
-def _decoder(folder: _Folder):
+def _ppmd_decoder(folder: _Folder, order: list[int], tick):
+    """PPMd as the first coder, optionally followed by branch/delta filters. The filters are run by liblzma over the
+    PPMd output wrapped as LZMA2 stored chunks (the module cannot run a filter chain without an LZMA coder)."""
+    c = folder.coders[order[0]]
+    if len(c.props) < 5:
+        raise _Bad("PPMd props")
+    po, mem = c.props[0], struct.unpack_from("<I", c.props, 1)[0]
+    size = folder.unpack_sizes[order[0]]
+    filters: list[dict] = []
+    for idx in reversed(order[1:]):
+        f = folder.coders[idx]
+        if f.cid in _BRANCH:
+            filters.append({"id": _BRANCH[f.cid]})
+        elif f.cid == DELTA:
+            filters.append({"id": lzma.FILTER_DELTA, "dist": (f.props[0] + 1) if f.props else 1})
+        else:
+            raise _Bad("unsupported coder after PPMd: " + f.cid.hex())
+    packed = bytearray()
+
+    def feed(b: bytes) -> Iterator[bytes]:
+        packed.extend(b)
+        return iter(())
+
+    def flush(written: int) -> bytes:
+        raw = decode_7z(bytes(packed), size, po, mem, tick)
+        if not filters:
+            return raw[written:]
+        d = lzma.LZMADecompressor(format=lzma.FORMAT_RAW,
+                                  filters=filters + [{"id": lzma.FILTER_LZMA2, "dict_size": 1 << 20}])
+        parts = []
+        for i in range(0, len(raw), 1 << 16):
+            piece = raw[i:i + (1 << 16)]
+            parts.append(d.decompress(bytes([1 if i == 0 else 2]) + (len(piece) - 1).to_bytes(2, "big") + piece))
+        parts.append(d.decompress(b"\x00"))
+        res = b"".join(parts)
+        return (res + raw[len(res):])[written:]
+
+    return feed, flush
+
+
+def _decoder(folder: _Folder, tick=None):
     """feed(chunk) -> iterator of output pieces (each at most OUT_STEP), plus flush(written) for the bytes the
     decoder still holds when the input ends (``written`` is the output produced so far), for the folder's coder
     chain."""
@@ -321,6 +382,9 @@ def _decoder(folder: _Folder):
             return inflate, (lambda written: z.flush(OUT_STEP))
         if cid == BZIP2:
             return _stepped(bz2.BZ2Decompressor()), (lambda written: b"")
+    order = _chain_order(folder)
+    if order is not None and coders[order[0]].cid == PPMD:
+        return _ppmd_decoder(folder, order, tick)
     if any(c.cid == AES for c in coders):
         raise _Bad("encrypted")
     filters = _lzma_filters(folder)
@@ -353,12 +417,12 @@ def _decoder(folder: _Folder):
 HOLDBACK_MAX = 64  # bytes a branch filter may hold back at the end of its input (x86 needs 4)
 
 
-def _decode_folder(f, base: int, folder: _Folder, pack_off: int, pack_size: int, out, limit: int) -> int:
+def _decode_folder(f, base: int, folder: _Folder, pack_off: int, pack_size: int, out, limit: int, tick=None) -> int:
     """Decode one folder from the archive into the writable `out`; returns the bytes written."""
     size = folder.size()
     if size > limit:
         raise LimitExceeded("7z folder exceeds the container budget")
-    dec, flush = _decoder(folder)
+    dec, flush = _decoder(folder, tick)
     f.seek(base + pack_off)
     left, written = pack_size, 0
     while left > 0 and written < size:
@@ -523,7 +587,7 @@ class SevenZip(Handler):
                 path = tmp / f"folder{k}"
                 try:
                     with open(path, "wb") as out:
-                        got = _decode_folder(f, offset + 32, folder, pack_off, psize, out, ctx.budget_bytes)
+                        got = _decode_folder(f, offset + 32, folder, pack_off, psize, out, ctx.budget_bytes, ctx.check)
                     if got < folder.size():
                         ctx.warn(f"7z folder {k} decoded {got} of {folder.size()} bytes: members truncated")
                 except _ERRORS as e:
@@ -536,9 +600,13 @@ class SevenZip(Handler):
                 pack_off += psize
                 pack_idx += len(folder.packed)
                 pos = 0
+                crcs = streams.sub_crcs[k] if k < len(streams.sub_crcs) else []
                 with open(path, "rb") as data:
-                    for x, sz in zip(members, sizes):
+                    for mi, (x, sz) in enumerate(zip(members, sizes)):
                         mode = _mode(x.attrib)
+                        want = crcs[mi] if mi < len(crcs) else None
+                        if want is not None and not _crc_ok(data, pos, sz, want):
+                            ctx.warn(f"{x.name}: CRC32 mismatch after extraction")
                         data.seek(pos)
                         if mode is not None and stat.S_ISLNK(mode) and sz < 4096:
                             ctx.add_symlink(x.name, data.read(sz), mode=mode)
@@ -546,6 +614,18 @@ class SevenZip(Handler):
                             ctx.add_file(x.name, data, length=sz, mode=mode)
                         pos += sz
                 path.unlink(missing_ok=True)
+
+
+def _crc_ok(data, pos: int, size: int, want: int) -> bool:
+    data.seek(pos)
+    crc, left = 0, size
+    while left > 0:
+        chunk = data.read(min(left, CHUNK))
+        if not chunk:
+            break
+        crc = zlib.crc32(chunk, crc)
+        left -= len(chunk)
+    return left == 0 and crc == want
 
 
 def _mode(attrib: int | None) -> int | None:

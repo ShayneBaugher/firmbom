@@ -279,12 +279,12 @@ def test_sfx_appended_to_executable(tmp_path):
     assert got, [n.path for n in tree.nodes]
 
 
-def test_rar20_and_rar15_stored_entries_and_unread_reason(tmp_path):
+def test_rar20_and_rar15_entries(tmp_path):
     ctx = run(work(tmp_path, "rar202-comment-nopsw.rar"))
     assert ctx.entries["FILE1.TXT"].size == 7 and not [w for w in ctx.warnings if "mismatch" in w and "CRC32" in w]
     ctx = run(work(tmp_path, "rar15-comment.rar"))
     assert ctx.entries["FILE2.TXT"].kind == "file"  # stored
-    assert ctx.entries["FILE1.TXT"].kind == "other" and any("RAR 1.x" in w for w in ctx.warnings)
+    assert ctx.entries["FILE1.TXT"].kind == "file" and not ctx.warnings  # RAR 1.5 compression, decoded
 
 
 def test_surrogate_pair_names_are_joined(tmp_path):
