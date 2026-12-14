@@ -74,6 +74,7 @@ from .passes.unowned import (CODE_EXT, DATA, FIRMWARE_DIR, FIRMWARE_SKIP, FIRMWA
                              firmware_vendor)
 
 
+from .passes.groups import GroupProposals
 from .passes.unowned import UnownedCode
 from .passes.notices import (KNOWLEDGE_BASIS, MAX_BINARY_COPYRIGHT_FILES, MAX_BINARY_SCAN, MAX_BINARY_STRINGS,
                              MAX_CHANGELOG, MAX_CHANGELOG_HEAD, MAX_CHANGELOG_SIZE, MAX_LICENSE_TEXT,
@@ -157,7 +158,7 @@ PASSES: tuple[tuple[str, dict[str, Any]], ...] = (
 )
 
 
-class Composer(ReleaseReaders, UnownedCode, NoticePasses, PlacementPasses, MergePasses):
+class Composer(ReleaseReaders, UnownedCode, GroupProposals, NoticePasses, PlacementPasses, MergePasses):
     def __init__(self, view: TreeView, facts: FileFacts, options: dict[str, Any] | None = None):
         self.view = view
         self.facts = facts

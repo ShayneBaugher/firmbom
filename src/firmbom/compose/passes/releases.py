@@ -960,6 +960,157 @@ class ReleaseReaders:
         return self._linked_rel_cache
 
     @staticmethod
+    def _release_by_format_line(adjacent, cstrs, found, i, low, name_constant, s, tokened, tool) -> None:
+        """One string's formats that print a release (a bare slot, a version slot, a product token): the releases shown beside it go into found."""
+        # (a first line that is only the name and the slot: "\nGWSocket - %s\n\n", "Xsct (%s)\nUsage: ...", which
+        # may open a long usage text)
+        first = s.strip().split("\n", 1)[0]
+        head = re.fullmatch(r"%s(?: -)? (?:%%s|\(%%s\))" % re.escape(low), first, re.I) \
+            if "%s" in s else None
+        # (or a first line headed by the name that ends in a version slot, opening the usage text:
+        # "fprobe: a NetFlow probe. Version %s\nUsage: fprobe [options] ...")
+        headed = "%s" in s and len(first) < 120 and bool(re.fullmatch(
+            r"\W*%s(?::|\s+-)\s[^%%]*\b[Vv](?:ersion:?\s*)?%%s\.?" % re.escape(low), first, re.I))
+        if "%s" not in s or (len(s) > 400 and not head and not headed):
+            return
+        # "%s 1.9.2": the whole format is the program's name and its release written in
+        # (or opening a longer text: "%s 0.16.2\nCopyright (c) 2016-2021 ...")
+        # (not a member tool's: netpbm's fiascotopnm prints FIASCO's own "%s 1.0")
+        lit = re.match(r"%s:? v?(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?:\n|$)", s) if name_constant and not tool else None
+        if lit and lit.group(1).strip("0."):
+            found.add(lit.group(1))
+            return
+        lit = _LITERAL_OWN_RELEASE.search(s)
+        if lit and lit.group(1).strip("0."):
+            found.add(lit.group(1))
+            return
+        # "%s from %s %s\n" (iputils: "arping from iputils 20211215"): the program's name, its package and the
+        # package's release, stored side by side just before the format
+        if re.fullmatch(r"%s from %s %s\n?", s) and i >= 3:
+            run = cstrs[i - 3:i + 1]
+            if all(adjacent(a, b) for a, b in zip(run, run[1:])) and run[2][2].strip().lower() == low \
+                    and re.fullmatch(r"[A-Za-z][\w+.-]{1,40}", run[1][2]):
+                rel = _neighbour_release(run[0][2])
+                if rel:
+                    found.add(rel)
+            return
+        # gnulib's version_etc: "%s (GNU %s) %s\n" ("csv2rec (GNU recutils) 1.9") beside the release it is given
+        # "t1ascii (LCDF t1utils) %s\n": a tool's banner naming its package in parentheses; "sassc: %s\n"
+        # (the program's name labelling the line, its release beside)
+        # (and "fbgrab - takes screenshots using the framebuffer, v%s\n": headed by the name, a "v%s" slot)
+        # (and a first line that is only the name and the slot: "head")
+        # (the tool's name may be a slot too: harfbuzz's "%s (HarfBuzz) %s\n" beside "15.2.0")
+        if name_constant and (re.fullmatch(r"(?:[\w.+-]+|%%s) \((?:[\w.+-]+ )*%s\) %%s\n?" % re.escape(low), s,
+                                           re.I)
+                              or re.fullmatch(r"%s: %%s\n?" % re.escape(low), s, re.I) or head
+                              or (re.match(r"\W*%s(?::|,|\s+-)\s" % re.escape(low), s, re.I)
+                                  and re.search(r"[\s,(]v%s(?![\w%])", s) and s.count("%") == 1)):
+            for j in (i - 1, i + 1):
+                if 0 <= j < len(cstrs):
+                    o = cstrs[j]
+                    rel = _neighbour_release(o[2], v_prefix=bool(head))  # ("v2.4" beside "RTMPDump %s")
+                    if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
+                        found.add(rel)
+            return
+        if _VERSION_ETC.fullmatch(s) and name_constant:
+            for j in (i - 1, i + 1):
+                if 0 <= j < len(cstrs):
+                    o = cstrs[j]
+                    rel = _neighbour_release(o[2])
+                    if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
+                        found.add(rel)
+            return
+        slot = _OWN_VERSION_SLOT.search(s)
+        if slot is None:
+            return
+        # a nameless version line commented into a file the program writes ("# Version %s\n" beside "0.4"
+        # after "# FGFS Scenery\n") is that file format's version
+        if s.startswith("#") and not (slot.group("who") or slot.group("who2") or slot.group("who3")):
+            return
+        # "%s version %s (ICU version %s)": a later slot names the project, so the stored release beside the
+        # format is the tool's own number (derb's "1.1"), not the project's
+        # (for one member program's name, a later slot naming anything means the format tells the tool's
+        # number from the project's: derb in ICU's tools)
+        if (slot.group("who") or slot.group("who2") or "").lower() != low and any(
+                (w := (m.group("who") or m.group("who2") or m.group("who3") or "").lower()) == low
+                or (tool and w and w != "%s")
+                for m in _OWN_VERSION_SLOT.finditer(s, slot.end())):
+            return
+        lab = _LABELLED_LINE.match(s)
+        if lab and lab.end() <= slot.start() + 1 and lab.group(1).lower() not in _VERSION_WORDS \
+                and lab.group(1).lower() != low:
+            return  # mutt's "System: %s %s" (uname) and "ncurses: %s": another thing's release
+        if slot.group("who3") is not None:  # a product token ("ChaosVPN/%s") must be the program's own name
+            if low not in slot.group("who3").lower():
+                return
+        else:
+            who = (slot.group("who") or slot.group("who2") or "").lower()
+            # "Joe's Own Editor v%s": the word before the slot is not the name, but the format opens with it
+            # (only for "<words> v%s"; "acmectl uses zlib version %s" names zlib's version)
+            # (or the format is headed by the name: "fprobe: a NetFlow probe. Version %s")
+            if who and who != "%s" and not (low in who or who in low) \
+                    and not (slot.group("who2") and re.search(r"^\W*%s(?![\w-])" % re.escape(low),
+                                                              s[:slot.start("who2")], re.I)) \
+                    and not re.match(r"\W*%s(?::|\s+-)\s" % re.escape(low), s, re.I):
+                return
+            # a nameless "Version: %s\n" among header formats ("User-Agent: %s/%s\n") is a message header
+            # (an abuse report's "Version: 0.1"), not the program's banner
+            if not who and any(_HEADER_FORMAT.match(cstrs[k][2]) for k in range(max(0, i - 2), i + 3)
+                               if k != i and k < len(cstrs)):
+                return
+            # ... or beside a format printing another thing's version: fig2dev's Gerber driver writes
+            # "Version: %s" and "Driver version: %s" around its "0.1.1"
+            if not who and any((fv := re.match(r"\s*([A-Za-z][\w .+-]{0,40}?)\s+[Vv]ersion:?\s*%s", cstrs[k][2]))
+                               and not _subject_names(fv.group(1), low)
+                               for k in range(max(0, i - 2), i + 3) if k != i and k < len(cstrs)):
+                return
+            # "version: %s from %s (%s)": a helper's own number within another package's release
+            # (keyutils' key.dns_resolver says 1.0 "from keyutils-1.6.3")
+            if not who and re.match(r"\s*from\s+%s", s[slot.end():]):
+                return
+            # "VER %s [%s-%s %s (%s)]\r\n": a CRLF-ended line is a protocol message sent to a server (ez-ipupdate's
+            # "1.0" beside it is the protocol's version), not the program's banner
+            if not who and s.endswith("\r\n"):
+                return
+        for j in (i - 1, i + 1):
+            if not 0 <= j < len(cstrs):
+                continue
+            o = cstrs[j]
+            # ("v2.4" beside "RTMPDump %s": the release as printed)
+            rel = _neighbour_release(o[2], v_prefix=True)
+            if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
+                found.add(rel)
+
+
+    @staticmethod
+    def _option_releases(i: int, s: str, cstrs: list[tuple[int, int, str]], data: bytes, adjacent, tokened
+                         ) -> set[str]:
+        """The releases stored right beside a "--version" option string (the release it prints)."""
+        out: set[str] = set()
+        for j in (i - 1, i + 1):
+            if not 0 <= j < len(cstrs):
+                continue
+            o = cstrs[j]
+            gap = data[o[1]:cstrs[i][0]] if j < i else data[cstrs[i][1]:o[0]]
+            # (a short option, too short for a string of its own, may sit between: "\0-v\0")
+            # ("v1.9.0" beside "--version": the release as printed; X servers' "-version" beside
+            # "Version 24.1.9")
+            vo = re.fullmatch(r"(?i)version:? v?(\S+)", o[2].strip())
+            rel = _neighbour_release(vo.group(1) if vo else o[2], v_prefix=True)
+            if s == "-version" and not vo:
+                continue
+            # (a release between two long options, "--version", "6.4.1", "--getconfigfile", is a value
+            # in another program's option list: dhcpcd-ui's minimum dhcpcd, not its own release)
+            k = j - 1 if j < i else j + 1
+            if 0 <= k < len(cstrs) and cstrs[k][2].startswith("--") \
+                    and (adjacent(cstrs[k], o) if k < j else adjacent(o, cstrs[k])):
+                continue
+            if 0 < len(gap) <= 8 and re.fullmatch(rb"\x00+(?:-[A-Za-z]\x00+)?", gap) \
+                    and rel and "." in rel and not tokened(j):
+                out.add(rel)
+        return out
+
+    @staticmethod
     def _release_by_own_format(label: str, cstrs: list[tuple[int, int, str]], data: bytes,
                                name_constant: bool = True, linked: set[str] | frozenset = frozenset(),
                                tool: bool = False) -> str | None:
@@ -1020,27 +1171,7 @@ class ReleaseReaders:
             # "--version" beside "0.4.4": the option and the release it prints (also across its short form:
             # "1.2.0", "-v", "--version")
             if s in ("--version", "-version") and name_constant and not tool:
-                for j in (i - 1, i + 1):
-                    if not 0 <= j < len(cstrs):
-                        continue
-                    o = cstrs[j]
-                    gap = data[o[1]:cstrs[i][0]] if j < i else data[cstrs[i][1]:o[0]]
-                    # (a short option, too short for a string of its own, may sit between: "\0-v\0")
-                    # ("v1.9.0" beside "--version": the release as printed; X servers' "-version" beside
-                    # "Version 24.1.9")
-                    vo = re.fullmatch(r"(?i)version:? v?(\S+)", o[2].strip())
-                    rel = _neighbour_release(vo.group(1) if vo else o[2], v_prefix=True)
-                    if s == "-version" and not vo:
-                        continue
-                    # (a release between two long options, "--version", "6.4.1", "--getconfigfile", is a value
-                    # in another program's option list: dhcpcd-ui's minimum dhcpcd, not its own release)
-                    k = j - 1 if j < i else j + 1
-                    if 0 <= k < len(cstrs) and cstrs[k][2].startswith("--") \
-                            and (adjacent(cstrs[k], o) if k < j else adjacent(o, cstrs[k])):
-                        continue
-                    if 0 < len(gap) <= 8 and re.fullmatch(rb"\x00+(?:-[A-Za-z]\x00+)?", gap) \
-                            and rel and "." in rel and not tokened(j):
-                        found.add(rel)
+                found |= ReleaseReaders._option_releases(i, s, cstrs, data, adjacent, tokened)
                 continue
             # "clazy version " then "1.15"; "aspcud" then " version " then "1.9.6"; "anytun-controld" then
             # " version 0.3.8": a version word joined at run time to the program's name and its release
@@ -1089,124 +1220,7 @@ class ReleaseReaders:
             if lit and lit.group(1).strip("0."):
                 found.add(lit.group(1))
                 continue
-            # (a first line that is only the name and the slot: "\nGWSocket - %s\n\n", "Xsct (%s)\nUsage: ...", which
-            # may open a long usage text)
-            first = s.strip().split("\n", 1)[0]
-            head = re.fullmatch(r"%s(?: -)? (?:%%s|\(%%s\))" % re.escape(low), first, re.I) \
-                if "%s" in s else None
-            # (or a first line headed by the name that ends in a version slot, opening the usage text:
-            # "fprobe: a NetFlow probe. Version %s\nUsage: fprobe [options] ...")
-            headed = "%s" in s and len(first) < 120 and bool(re.fullmatch(
-                r"\W*%s(?::|\s+-)\s[^%%]*\b[Vv](?:ersion:?\s*)?%%s\.?" % re.escape(low), first, re.I))
-            if "%s" not in s or (len(s) > 400 and not head and not headed):
-                continue
-            # "%s 1.9.2": the whole format is the program's name and its release written in
-            # (or opening a longer text: "%s 0.16.2\nCopyright (c) 2016-2021 ...")
-            # (not a member tool's: netpbm's fiascotopnm prints FIASCO's own "%s 1.0")
-            lit = re.match(r"%s:? v?(\d+\.\d+(?:\.\d+){0,2}[a-z]?)(?:\n|$)", s) if name_constant and not tool else None
-            if lit and lit.group(1).strip("0."):
-                found.add(lit.group(1))
-                continue
-            lit = _LITERAL_OWN_RELEASE.search(s)
-            if lit and lit.group(1).strip("0."):
-                found.add(lit.group(1))
-                continue
-            # "%s from %s %s\n" (iputils: "arping from iputils 20211215"): the program's name, its package and the
-            # package's release, stored side by side just before the format
-            if re.fullmatch(r"%s from %s %s\n?", s) and i >= 3:
-                run = cstrs[i - 3:i + 1]
-                if all(adjacent(a, b) for a, b in zip(run, run[1:])) and run[2][2].strip().lower() == low \
-                        and re.fullmatch(r"[A-Za-z][\w+.-]{1,40}", run[1][2]):
-                    rel = _neighbour_release(run[0][2])
-                    if rel:
-                        found.add(rel)
-                continue
-            # gnulib's version_etc: "%s (GNU %s) %s\n" ("csv2rec (GNU recutils) 1.9") beside the release it is given
-            # "t1ascii (LCDF t1utils) %s\n": a tool's banner naming its package in parentheses; "sassc: %s\n"
-            # (the program's name labelling the line, its release beside)
-            # (and "fbgrab - takes screenshots using the framebuffer, v%s\n": headed by the name, a "v%s" slot)
-            # (and a first line that is only the name and the slot: "head")
-            # (the tool's name may be a slot too: harfbuzz's "%s (HarfBuzz) %s\n" beside "15.2.0")
-            if name_constant and (re.fullmatch(r"(?:[\w.+-]+|%%s) \((?:[\w.+-]+ )*%s\) %%s\n?" % re.escape(low), s,
-                                               re.I)
-                                  or re.fullmatch(r"%s: %%s\n?" % re.escape(low), s, re.I) or head
-                                  or (re.match(r"\W*%s(?::|,|\s+-)\s" % re.escape(low), s, re.I)
-                                      and re.search(r"[\s,(]v%s(?![\w%])", s) and s.count("%") == 1)):
-                for j in (i - 1, i + 1):
-                    if 0 <= j < len(cstrs):
-                        o = cstrs[j]
-                        rel = _neighbour_release(o[2], v_prefix=bool(head))  # ("v2.4" beside "RTMPDump %s")
-                        if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
-                            found.add(rel)
-                continue
-            if _VERSION_ETC.fullmatch(s) and name_constant:
-                for j in (i - 1, i + 1):
-                    if 0 <= j < len(cstrs):
-                        o = cstrs[j]
-                        rel = _neighbour_release(o[2])
-                        if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
-                            found.add(rel)
-                continue
-            slot = _OWN_VERSION_SLOT.search(s)
-            if slot is None:
-                continue
-            # a nameless version line commented into a file the program writes ("# Version %s\n" beside "0.4"
-            # after "# FGFS Scenery\n") is that file format's version
-            if s.startswith("#") and not (slot.group("who") or slot.group("who2") or slot.group("who3")):
-                continue
-            # "%s version %s (ICU version %s)": a later slot names the project, so the stored release beside the
-            # format is the tool's own number (derb's "1.1"), not the project's
-            # (for one member program's name, a later slot naming anything means the format tells the tool's
-            # number from the project's: derb in ICU's tools)
-            if (slot.group("who") or slot.group("who2") or "").lower() != low and any(
-                    (w := (m.group("who") or m.group("who2") or m.group("who3") or "").lower()) == low
-                    or (tool and w and w != "%s")
-                    for m in _OWN_VERSION_SLOT.finditer(s, slot.end())):
-                continue
-            lab = _LABELLED_LINE.match(s)
-            if lab and lab.end() <= slot.start() + 1 and lab.group(1).lower() not in _VERSION_WORDS \
-                    and lab.group(1).lower() != low:
-                continue  # mutt's "System: %s %s" (uname) and "ncurses: %s": another thing's release
-            if slot.group("who3") is not None:  # a product token ("ChaosVPN/%s") must be the program's own name
-                if low not in slot.group("who3").lower():
-                    continue
-            else:
-                who = (slot.group("who") or slot.group("who2") or "").lower()
-                # "Joe's Own Editor v%s": the word before the slot is not the name, but the format opens with it
-                # (only for "<words> v%s"; "acmectl uses zlib version %s" names zlib's version)
-                # (or the format is headed by the name: "fprobe: a NetFlow probe. Version %s")
-                if who and who != "%s" and not (low in who or who in low) \
-                        and not (slot.group("who2") and re.search(r"^\W*%s(?![\w-])" % re.escape(low),
-                                                                  s[:slot.start("who2")], re.I)) \
-                        and not re.match(r"\W*%s(?::|\s+-)\s" % re.escape(low), s, re.I):
-                    continue
-                # a nameless "Version: %s\n" among header formats ("User-Agent: %s/%s\n") is a message header
-                # (an abuse report's "Version: 0.1"), not the program's banner
-                if not who and any(_HEADER_FORMAT.match(cstrs[k][2]) for k in range(max(0, i - 2), i + 3)
-                                   if k != i and k < len(cstrs)):
-                    continue
-                # ... or beside a format printing another thing's version: fig2dev's Gerber driver writes
-                # "Version: %s" and "Driver version: %s" around its "0.1.1"
-                if not who and any((fv := re.match(r"\s*([A-Za-z][\w .+-]{0,40}?)\s+[Vv]ersion:?\s*%s", cstrs[k][2]))
-                                   and not _subject_names(fv.group(1), low)
-                                   for k in range(max(0, i - 2), i + 3) if k != i and k < len(cstrs)):
-                    continue
-                # "version: %s from %s (%s)": a helper's own number within another package's release
-                # (keyutils' key.dns_resolver says 1.0 "from keyutils-1.6.3")
-                if not who and re.match(r"\s*from\s+%s", s[slot.end():]):
-                    continue
-                # "VER %s [%s-%s %s (%s)]\r\n": a CRLF-ended line is a protocol message sent to a server (ez-ipupdate's
-                # "1.0" beside it is the protocol's version), not the program's banner
-                if not who and s.endswith("\r\n"):
-                    continue
-            for j in (i - 1, i + 1):
-                if not 0 <= j < len(cstrs):
-                    continue
-                o = cstrs[j]
-                # ("v2.4" beside "RTMPDump %s": the release as printed)
-                rel = _neighbour_release(o[2], v_prefix=True)
-                if (adjacent(o, cstrs[i]) if j < i else adjacent(cstrs[i], o)) and rel and not tokened(j):
-                    found.add(rel)
+            ReleaseReaders._release_by_format_line(adjacent, cstrs, found, i, low, name_constant, s, tokened, tool)
         # (an address is no release: "IAXmodem" beside "127.0.0.1", the default listen address)
         named = {r for r in named if not _not_a_release(r)}
         found = {r for r in found if not _not_a_release(r)}

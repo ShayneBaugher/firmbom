@@ -323,7 +323,8 @@ def _dfu(nodes, info: dict) -> Candidate:
                                         f"idVendor {vid:04x} idProduct {pid:04x}", 0.8)])
 
 
-def detect_firmware_meta(view, facts) -> list[Candidate]:
+def _update_container_sightings(view):
+    """Sightings from update containers: Vector VBF files and DFU images (one per distinct payload)."""
     out: list[Candidate] = []
     vbf: dict[str, list] = {}
     for node in view.leaf_files():
@@ -349,6 +350,11 @@ def detect_firmware_meta(view, facts) -> list[Candidate]:
         info = dfu_suffix(data[-16:], zlib.crc32(data[:-4]) ^ 0xFFFFFFFF)
         if info:
             out.append(_dfu(nodes, info))
+    return out
+
+
+def detect_firmware_meta(view, facts) -> list[Candidate]:
+    out = _update_container_sightings(view)
     # the second-stage bootloader sits before the partitions of a merged flash image, so it is not a leaf of the tree.
     # Read the head (the bootloader lies below 0x8000, the partition table) of the files that can hold one, each
     # distinct file once: a file a partition table was carved from, and a small file that is an ESP image or
