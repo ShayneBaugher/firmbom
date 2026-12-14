@@ -22,7 +22,7 @@ rule acmezip {
     name = "acmezip"                       // component name (required, unless extends)
     license = "Zlib"                       // SPDX expression (default NOASSERTION)
     origin = "open-source"                 // open-source | proprietary | unknown (default unknown)
-    cpe = "cpe:2.3:a:acme:acmezip"         // optional: vendor:product prefix, the version is filled in
+    cpe = "acme:acmezip"                   // optional: vendor:product only (firmbom builds the CPE 2.3 string)
     purl_type = "generic"                  // optional
     version = "AcmeZip v?(?P<version>\\d+\\.\\d+\\.\\d+)"  // Python regex, searched in the text around each match
     requires_version = "false"             // true: report nothing when no match states a release
@@ -93,6 +93,49 @@ Measured on 2026-12-13 (1252 rules, 1108 identities; 23 rules for OpenWrt compon
 - corpus C: 0 wrong versions; bzip2, c-ares, expat, jansson, lua, nghttp2 and sqlite are found in every static
   test program; libjpeg-turbo, lz4, mbedtls, pcre2, tinycbor and zstd are not. Those programs link only a few
   functions, so the library's strings are not all there.
+
+## The domain rule sets
+
+`src/firmbom/data/rules/domain-NN.yar` hold hand-written rules, one file per lane of the 2026-12-13 YARA build-out:
+
+| Files | Scope | Binary-tier rules (versioned) |
+|---|---|---:|
+| domain-01..20 | automotive (AUTOSAR/OSEK, SOME/IP, COVESA, CAN and diagnostics, DDS, AVB/TSN), boot/OTA/TEE, hypervisors, IVI; EVSE (OCPP, ISO 15118, V2G, metering, fieldbus); IoT (messaging, wireless stacks, RTOS, TCP/IP and crypto, storage, web, edge runtimes) | 158 (49) |
+| domain-101..130 | embedded Linux userspace: network daemons, VPN, storage, media, system tools, OpenWrt/Yocto packages | 489 (168) |
+| domain-201..230 | MCU/RTOS libraries (ESP-IDF components, PlatformIO libraries, Zephyr modules, vendor SDK middleware) | 20 (7) |
+| domain-301..330 | release versions for existing signatures that had no version pattern (every rule `extends` one) | 216 (216) |
+
+Rules with only source-code evidence (strings read from the project's sources at a tag, no binary checked) are
+kept in `rules-candidates/domain-NN.source.yar` and are not loaded by default (146 rules, most of them MCU
+libraries); pass them with `--yara-rules` to try them.
+
+Every shipped rule passed the same gate (`yara_gate.py` of the build-out tools):
+- firmbom compiles it and its meta lints (at least three strings, two literals of ten or more characters, a
+  condition over at least two strings, a string that names the project unless `nameless`);
+- every positive (a real binary of the project: distribution package, release asset or firmware) matches and
+  the version regex states the positive's release;
+- zero unexplained hits on the negative corpus (the 24,378 files of the closed-source bench images), and no hit
+  on another lane's positives unless the rule lists that file in `also_in` (a real bundled copy);
+- a rule whose project an existing signature already names extends that signature instead of defining a new one
+  (`firmbom:signature` stays the signature's id; `test_no_two_signatures_name_one_product` enforces it).
+
+Version regexes are applied to the printable run around each match, which a NUL ends. A release constant that
+the binary stores as its own NUL-terminated string is therefore matched as a hex string that spans the NUL
+bytes into its neighbour (a banner, a usage line), and the version regex reads the constant alone.
+
+### Measured effect
+
+- Closed-source bench (13 vendor images, `bench/closed-source`): identical to the pre-build-out baseline
+  (759/759 truth rows found, 7 version errors, 12 false identities). The build-out found and fixed the three
+  regressions it first caused: a versionless rule that took ownership of a file and hid the version-string
+  release, and two rules that duplicated an existing signature under a new id.
+- Held-out domain corpus (12 images, AGL, OpenWrt, ESP32/nRF EVSE and IoT firmware; no rule was written from
+  it): on the images whose extraction was comparable in both runs, the rules added hwclock, rfkill and
+  elfutils libelf (AGL Yocto images), esp32-evse, SmartEVSE, WLED, Tasmota and MicroOcpp 1.2.0 (version agrees
+  with the vendor truth), and lost no component. MicroOcpp, SmartEVSE, Tasmota and WLED were also positives of
+  round-1 lanes, so those four are not independent. The truth lists record packages, not every bundled
+  library, so most additions have no truth row either way. The AGL x86-64 image hit the 30-minute extraction
+  limit at different depths in the two runs and is not comparable.
 
 ## Exporting firmbom's signatures
 
