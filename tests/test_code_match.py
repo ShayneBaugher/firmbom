@@ -86,6 +86,19 @@ def test_shared_functions_explain_several_releases_and_give_no_version(pack):
     assert cand.properties["firmbom:possible_versions"] == "1.0.0,1.1.0"
 
 
+def test_vendored_xxhash_functions_are_not_evidence_of_their_host_project():
+    # zstd's pack carries its copy of xxHash; libxxhash.so and liblz4.so matched only those functions
+    xxh = [[0x5A5A0001 + 16 * k + i for i in range(4)] for k in range(4)]
+    names = ["XXH32_endian_align", "XXH64_digest", "ZSTD_XXH64", "XXH3_hashLong"]
+    doc = {"format": FMT, "projects": [{"name": "Acme Zip", "cpe": "acme:zip", "license": "BSD", "supplier": "Acme",
+                                        "releases": [{"version": "1.0", "functions": [
+                                            _fn(n, 128, v) for n, v in zip(names, xxh)]}]}]}
+    p = cm.CodePack(doc, "vendored")
+    hits = [h for k, v in enumerate(xxh) for h in _hits(0x1000 + 0x400 * k, v)]
+    assert len(cm.match_file(p, hits)) == 4
+    assert cm.decide(p, cm.match_file(p, hits)) == []
+
+
 def test_a_changed_function_narrows_to_one_release(pack):
     found = cm.decide(pack, cm.match_file(pack, _file_hits(PARSE_V2)))
     assert len(found) == 1

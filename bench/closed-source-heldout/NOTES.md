@@ -19,6 +19,7 @@ identities in the score, and the evidence is recorded here for whoever re-baseli
 | wyze-cam-v3 | coremqtt (no release) | libwyzefdk.so: '.../app/wyze_fdk/fdk_src/ThirdLibrary/coreMQTT/source/core_mqtt.c' (+ core_mqtt_serializer.c, core_mqtt_state.c), symbol MQTT_Init |
 | wyze-cam-v3 | wireless-tools (no release) | rootfs bin/iwconfig, iwlist, iwgetid, iwpriv with libiw symbols (iw_get_kernel_we_version, iw_ignore_version) |
 | wyze-cam-v3 | SoC vendor kernel modules (audio.ko 'TXX codec driver' v2.0 by Ingenic, GPL; avpu, sinfo, tx-isp-t31, ...) | modinfo of app/driver/*.ko; whether these are "third-party components" is a judgement the truth did not make |
+| wyze-cam-v3 | cjson release 1.7.14 (truth: not stated) | added 2026-12-12 after the rescan at 9b08bbd4: lib/libcjson.so.1 (MIPS32 LE) cJSON_Version at 0x2cdc calls sprintf(buf, "%i.%i.%i" at 0x59d8, 1, 7, 14) (li a2,1; li a3,7 in the delay slot; li v0,0xe stored as the fifth argument at 0x10(sp)), disassembled with capstone. The release is in the code, not in a string. Scored as a version error until re-baselined. |
 
 Format issues of the truth itself, also left alone:
 - wyze-cam-v3 vendor files are written as `demo_wcv3.bin#squashfs(@0x5c0040)/bin` (copied from the existing bench's
@@ -40,3 +41,9 @@ Format issues of the truth itself, also left alone:
 
 See `corpus.json` (URL, size, SHA-256 per image). All from vendor sites or CDNs: static.tenda.com.cn,
 download.wyzecam.com, firmware.shelly.cloud, global.download.synology.com.
+
+## Applied after the set became tuned-on (2026-12-13)
+
+The recorded gaps wide-dhcpv6 (tenda-ac6-v5), coremqtt, wireless-tools, cjson 1.7.14 and the rtl8189ftv full module string (wyze-cam-v3) were applied with adjudicate.py; see ADJUDICATION.md. The Ingenic SoC kernel modules stay out of the truth (a judgement, not a gap).
+
+reasy-ui.js 1.0.3 (both Tenda images): a banner '/*! reasy-ui.js v1.0.3 2014-06-03 * Copyright 2014 ET.W * Licensed under Apache License v2.0 * The REasy UI for router...' in the decompressed eCos image. Whether this is Tenda's own UI library or a third party's is not settled by the image, so it is not added; it scores as a false identity.

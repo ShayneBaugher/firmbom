@@ -32,6 +32,15 @@ def test_superseded_library_folds_into_its_project(tmp_path):
     assert not {n for n, _ in with_ffmpeg} & {"libavcodec", "libavformat"}
 
 
+def test_openwrt_wpad_is_hostapd(tmp_path):
+    # OpenWrt's wpad (hostapd source package): one binary of hostapd and wpa_supplicant, the release stored bare
+    blob = b"hostapd v%s\x00   -v   show hostapd version\x00wpa_supplicant v2.11-devel\x002.11-devel\x00"
+    got = _found(tmp_path, blob, "rootfs/usr/sbin/wpad")
+    assert ("hostapd", "2.11-devel") in got and not {n for n, _ in got} & {"wpa_supplicant"}
+    # a standalone wpa_supplicant stays wpa_supplicant
+    assert ("wpa_supplicant", "2.11") in _found(tmp_path, b"wpa_supplicant v2.11\x00", "rootfs/usr/sbin/wpa_supplicant")
+
+
 def test_kernel_tree_library_inside_the_kernel_is_the_kernel(tmp_path):
     # the kernel's own zlib (lib/zlib_inflate) is no separate component of a kernel image
     assert {n for n, _ in _found(tmp_path, b"Linux version 4.14.54 (b@h) (gcc 7) #1 SMP\x00" + _ZLIB)} == {"linux_kernel"}

@@ -1,0 +1,30 @@
+{
+  "description": "HELD-OUT set 2: closed-source, publicly downloadable embedded firmware. The images are not redistributed. 'scan' is the file firmbom scans: relative to the download directory, or, with 'scan_from': 'unpack', to the unpacked download. Downloads are from the vendors' own sites/CDNs; sizes and SHA-256 were recorded at download time (2026-12-13).",
+  "images": [
+    {"name": "fritzbox-7590", "vendor": "AVM", "product": "FRITZ!Box 7590 router (Lantiq/Intel GRX5, MIPS)", "version": "FRITZ!OS 08.51",
+     "url": "https://download.avm.de/fritzbox/fritzbox-7590/deutschland/fritz.os/FRITZ.Box_7590-08.51.image",
+     "size": 43601920, "sha256": "1bb51caed5f252de64df2e506df0e3e8d969ed7f525d5481c4636d48332db0df",
+     "scan": "FRITZ.Box_7590-08.51.image", "kind": "linux"},
+    {"name": "draytek-vigor2862", "vendor": "DrayTek", "product": "Vigor2862 router (DrayOS 3 RTOS, Lantiq)", "version": "3.9.9.14 STD",
+     "url": "https://fw.draytek.com.tw/Vigor2862/Firmware/v3.9.9.14/Vigor2862_v3.9.9.14_STD.zip",
+     "size": 38666581, "sha256": "39c4b1a9352bb0dee55d2e0810e30e5c0948a21d0ce661aff5e78202775fe7bf",
+     "vendor_sha1": "84c3b02f667ebfea1c1a6aab5e84fd139dd6b216",
+     "scan": "v2862_std_39914.all", "scan_from": "unpack", "kind": "rtos"},
+    {"name": "asustor-adm", "vendor": "ASUSTOR", "product": "ADM for ARM64RT2 NAS (AS3302T class)", "version": "5.1.5.RNU1",
+     "url": "https://downloadgb.asustor.com/download/adm/ARM64RT2_5.1.5.RNU1.img",
+     "size": 188498299, "sha256": "572405b92ee254db0c1b829b3185665771bd119b67f195c6091b9b5b304cbfb6",
+     "scan": "ARM64RT2_5.1.5.RNU1.img", "kind": "linux"},
+    {"name": "unifi-protect-cv22", "vendor": "Ubiquiti", "product": "UniFi Protect camera, Ambarella CV22 platform", "version": "5.6.25",
+     "url": "https://fw-download.ubnt.com/data/uvc/45dc-cv22-5.6.25-d193f031-995d-5a4c-87d8-3a57e1523f86.bin",
+     "size": 128962181, "sha256": "89fcd6f20f15ece6b0ece8e73dec9cdf445370cc07b58a362a51688adf1d94ec",
+     "scan": "45dc-cv22-5.6.25-d193f031-995d-5a4c-87d8-3a57e1523f86.bin", "kind": "linux"},
+    {"name": "tradfri-gateway", "vendor": "IKEA", "product": "TRADFRI gateway (Broadcom BCM43907, WICED/ThreadX)", "version": "1.21.57",
+     "url": "https://fw.ota.homesmart.ikea.net/global/GW1.0/01.21.057/bin/10032198-2.2-TRADFRI-gateway-1.21.57.p.elf.sig.ota.signed",
+     "size": 900088, "sha256": "5adf67a7989667f755dbfd59dbf62d91ae92aae6a9585d22c6f6aee7a4546f03",
+     "scan": "10032198-2.2-TRADFRI-gateway-1.21.57.p.elf.sig.ota.signed", "kind": "rtos"},
+    {"name": "tradfri-bulb-cws", "vendor": "IKEA", "product": "TRADFRI colour bulb CWS (Silicon Labs EFR32, EmberZNet)", "version": "2.3.093",
+     "url": "https://fw.ota.homesmart.ikea.net/global/GW1.0/01.21.057/bin/10035515-TRADFRI-bulb-cws-2.3.093.ota.ota.signed",
+     "size": 228500, "sha256": "23a7391c7e7b2a66e6d100a2b8af067d60a18f60788fc2064a650bf17a0d130e",
+     "scan": "10035515-TRADFRI-bulb-cws-2.3.093.ota.ota.signed", "kind": "rtos"}
+  ]
+}

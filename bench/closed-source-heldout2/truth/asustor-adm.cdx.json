@@ -1,0 +1,7071 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:610f8887-1024-5d64-b891-2a923ea2bb59",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-13T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/python, held-out set)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "asustor-adm:image",
+      "name": "ASUSTOR ADM 5.1.5.RNU1 for ARM64 (AS11xxTv2/AS12xxTv2/AS33xxTv2, e.g. AS3302T; Realtek SoC), Linux 5.10.107",
+      "version": "5.1.5.RNU1",
+      "supplier": {
+        "name": "ASUSTOR"
+      },
+      "description": "ARM64RT2_5.1.5.RNU1.img = /bin/sh header (378 bytes, ends 'exit 0;') + plain tar: Image (uncompressed arm64 kernel, Linux 5.10.107), initramfs (xz cpio, 817 files: busybox, glibc, core ADM daemons, lighttpd, openssh, e2fsprogs, mdadm), builtin.tgz (gzip tar, 5179 files under usr/builtin: samba, nginx, ffmpeg, ImageMagick, netatalk, cups, web UI ...), 5 board .dtb files, md5sum/cksum files. Paths below are 'initramfs!/<path in cpio>', 'builtin.tgz!/<path in tar>' and 'Image'."
+    }
+  },
+  "components": [
+    {
+      "type": "operating-system",
+      "bom-ref": "asustor-adm:0:asustor-adm",
+      "name": "asustor-adm",
+      "supplier": {
+        "name": "ASUSTOR"
+      },
+      "version": "5.1.5.RNU1",
+      "purl": "pkg:generic/asustor-adm@5.1.5.RNU1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/etc/default/nas.conf,initramfs!/usr/sbin/nasmand,initramfs!/usr/sbin/stormand,initramfs!/usr/sbin/volmand,initramfs!/usr/sbin/raidmand,initramfs!/usr/sbin/netmand,initramfs!/usr/sbin/sysmond,initramfs!/usr/sbin/hostmand,initramfs!/usr/sbin/watchmand,initramfs!/usr/sbin/fwupdate,initramfs!/usr/bin/confutil,initramfs!/usr/bin/serviceutil,initramfs!/usr/bin/toolbox,initramfs!/usr/webman/index.cgi,initramfs!/usr/lib/libnasman.so.0.0,initramfs!/usr/lib/libgeneral.so.0.0,initramfs!/usr/lib/libgeneraldrv.so.0.0,initramfs!/usr/lib/libnhal.so.0.0,initramfs!/usr/lib/libndal.so.0.0,initramfs!/usr/lib/libasapi.so.0.0,initramfs!/usr/lib/libservice.so.0.0,initramfs!/usr/lib/libsecurity.so.0.0,initramfs!/usr/lib/libwrapper.so.0.0,initramfs!/usr/lib/libcgi.so.0.0,initramfs!/usr/lib/librtd1619b.so.0.0,initramfs!/usr/lib/lighttpd/mod_asustor_defender.so,builtin.tgz!/usr/builtin/sbin/apkg,builtin.tgz!/usr/builtin/sbin/appcentral_box,builtin.tgz!/usr/builtin/sbin/defenderd,builtin.tgz!/usr/builtin/sbin/firewallman,builtin.tgz!/usr/builtin/sbin/iscsiman,builtin.tgz!/usr/builtin/sbin/logmand,builtin.tgz!/usr/builtin/sbin/snapctrl,builtin.tgz!/usr/builtin/sbin/storutil,builtin.tgz!/usr/builtin/sbin/ezrouterd,builtin.tgz!/usr/builtin/sbin/acloudidd,builtin.tgz!/usr/builtin/bin/notification,builtin.tgz!/usr/builtin/lib/libapp.so.0.0,builtin.tgz!/usr/builtin/lib/libappcentral.so.0.0,builtin.tgz!/usr/builtin/lib/libbuiltin.so.0.0,builtin.tgz!/usr/builtin/lib/libbackup.so.0.0,builtin.tgz!/usr/builtin/lib/libezaccess.so.0.0,builtin.tgz!/usr/builtin/lib/libplugin.so.0.0,builtin.tgz!/usr/builtin/lib/libtaskmonitor.so.0.0,builtin.tgz!/usr/builtin/lib/libwallpaper.so.0.0,builtin.tgz!/usr/builtin/lib/samba/vfs/asacl.so,builtin.tgz!/usr/builtin/lib/samba/vfs/asworm.so,builtin.tgz!/usr/builtin/lib/modules/sys_stat.ko,builtin.tgz!/usr/builtin/webman/portal"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "etc/default/nas.conf 'Version = 5.1.5.RNU1' / 'Baseversion = 5.1.5.RNU1'; image header 'version=5.1.5.RNU1'; vendor daemons and libraries (nasmand, stormand, libnasman, libgeneral, apkg, appcentral, webman); build paths /asustor/branch5_1_2026_12_02/arm64rt2/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "operating-system",
+      "bom-ref": "asustor-adm:1:linux",
+      "name": "linux",
+      "version": "5.10.107",
+      "purl": "pkg:generic/linux@5.10.107",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "Image,initramfs!/lib/modules/5.10.107,builtin.tgz!/usr/builtin/lib/modules"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Linux version 5.10.107 (root@sw1-dailybuild) (aarch64-asustor_arm64_2024.04.26-linux-gnu-gcc (crosstool-NG 1.26.0) 13.2.0, GNU ld (crosstool-NG 1.26.0) 2.40) #1 SMP PREEMPT Wed Dec 2 03:51:23 CST 2026' in Image (uncompressed arm64 kernel); modules vermagic '5.10.107 SMP preempt mod_unload aarch64'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "linux-kernel,linux_kernel"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:2:busybox",
+      "name": "busybox",
+      "version": "1.36.1",
+      "purl": "pkg:generic/busybox@1.36.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'BusyBox v1.36.1 (2026-12-02 05:25:58 CST)' in bin/busybox"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:3:glibc",
+      "name": "glibc",
+      "version": "2.39",
+      "purl": "pkg:generic/glibc@2.39",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/lib/libc.so.6,initramfs!/lib/ld-linux-aarch64.so.1,initramfs!/lib/libm.so.6,initramfs!/lib/libpthread.so.0,initramfs!/lib/libresolv.so.2,initramfs!/sbin/ldconfig"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GNU C Library (crosstool-NG 1.26.0) stable release version 2.39.' in lib/libc.so.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libc,gnu-libc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:4:gcc",
+      "name": "gcc",
+      "version": "13.2.0",
+      "purl": "pkg:generic/gcc@13.2.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/lib/libstdc++.so.6.0.32,initramfs!/lib/libgcc_s.so.1,initramfs!/lib/libatomic.so.1.2.0,initramfs!/lib/libitm.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GCC: (crosstool-NG 1.26.0) 13.2.0' comment in libstdc++.so.6.0.32 / libgcc_s.so.1 (runtime libraries of the toolchain)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libstdc++,libgcc,libgcc_s"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:5:openssl",
+      "name": "openssl",
+      "version": "3.5.8",
+      "purl": "pkg:generic/openssl@3.5.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libcrypto.so.3,initramfs!/usr/lib/libssl.so.3,initramfs!/usr/lib/engines-3/afalg.so,builtin.tgz!/usr/builtin/bin/openssl,builtin.tgz!/usr/builtin/lib/ossl-modules/legacy.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSL 3.5.8 25 Aug 2026' in usr/lib/libcrypto.so.3 and bin/openssl; build path source/openssl-3.5.8/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libssl,libcrypto"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:6:openssl",
+      "name": "openssl",
+      "version": "1.1.1w",
+      "purl": "pkg:generic/openssl@1.1.1w",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/var/pppd/libcrypto.so.1.1,builtin.tgz!/usr/builtin/var/pppd/libssl.so.1.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSL 1.1.1w  11 Sep 2023' in var/pppd/libcrypto.so.1.1 (old library set kept beside a separate pppd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libssl,libcrypto"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:7:gnutls",
+      "name": "gnutls",
+      "version": "3.8.5",
+      "purl": "pkg:generic/gnutls@3.8.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libgnutls.so.30.39.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Enabled GnuTLS 3.8.5 logging...' and '3.8.5' in libgnutls.so.30.39.0; build path source/gnutls-3.8.5/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:8:nettle",
+      "name": "nettle",
+      "version": "3.9.1",
+      "purl": "pkg:generic/nettle@3.9.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libnettle.so.8.8,builtin.tgz!/usr/builtin/lib/libhogweed.so.6.8"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/nettle-3.9.1/ in libnettle.so.8.8"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnettle,hogweed"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:9:gmp",
+      "name": "gmp",
+      "version": "6.3.0",
+      "purl": "pkg:generic/gmp@6.3.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libgmp.so.10.5.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'6.3.0' and build path source/gmp-6.3.0/ in libgmp.so.10.5.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgmp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:10:libgcrypt",
+      "name": "libgcrypt",
+      "version": "1.8.11",
+      "purl": "pkg:generic/libgcrypt@1.8.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libgcrypt.so.20.2.12"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.8.11' and build path source/libgcrypt-1.8.11/ in libgcrypt.so.20.2.12"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gcrypt"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:11:libgpg-error",
+      "name": "libgpg-error",
+      "version": "1.48",
+      "purl": "pkg:generic/libgpg-error@1.48",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libgpg-error.so.0.35.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'This is Libgpg-error 1.48-unknown - A runtime library'; build path source/libgpg-error-1.48/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.48-unknown"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:12:nss",
+      "name": "nss",
+      "version": "3.99",
+      "purl": "pkg:generic/nss@3.99",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libnss3.so,builtin.tgz!/usr/builtin/lib/libnssutil3.so,builtin.tgz!/usr/builtin/lib/libsmime3.so,builtin.tgz!/usr/builtin/lib/libssl3.so,builtin.tgz!/usr/builtin/lib/libsoftokn3.so,builtin.tgz!/usr/builtin/lib/libfreebl3.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Version: NSS 3.99' in libnss3.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnss3,mozilla-nss"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:13:nspr",
+      "name": "nspr",
+      "version": "4.35",
+      "purl": "pkg:generic/nspr@4.35",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libnspr4.so,builtin.tgz!/usr/builtin/lib/libplc4.so,builtin.tgz!/usr/builtin/lib/libplds4.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/nspr-4.35/ in libnspr4.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnspr4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:14:krb5",
+      "name": "krb5",
+      "version": "1.21.2",
+      "purl": "pkg:generic/krb5@1.21.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libkrb5.so.3.3,builtin.tgz!/usr/builtin/lib/libgssapi_krb5.so.2.2,builtin.tgz!/usr/builtin/lib/libk5crypto.so.3.1,builtin.tgz!/usr/builtin/lib/libkrb5support.so.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/krb5-1.21.2/ in libkrb5.so.3.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "kerberos,mit-krb5,libkrb5"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:15:cryptsetup",
+      "name": "cryptsetup",
+      "version": "2.7.2",
+      "purl": "pkg:generic/cryptsetup@2.7.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/cryptsetup,builtin.tgz!/usr/builtin/lib/libcryptsetup.so.12.10.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.7.2' and build path source/cryptsetup-2.7.2/ in libcryptsetup.so.12.10.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcryptsetup"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:16:keyutils",
+      "name": "keyutils",
+      "version": "1.6.3",
+      "purl": "pkg:generic/keyutils@1.6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libkeyutils.so.1.10"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'keyutils-1.6.3' in libkeyutils.so.1.10"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libkeyutils"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:17:libxcrypt",
+      "name": "libxcrypt",
+      "version": "4.4.36",
+      "purl": "pkg:generic/libxcrypt@4.4.36",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libcrypt.so.1.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libxcrypt-4.4.36/ in usr/lib/libcrypt.so.1.1.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcrypt,xcrypt"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:18:putty",
+      "name": "putty",
+      "version": "0.80",
+      "purl": "pkg:generic/putty@0.80",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/puttygen"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/putty-0.80/cmdgen.c in bin/puttygen"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "puttygen"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:19:zlib",
+      "name": "zlib",
+      "version": "1.3.1",
+      "purl": "pkg:generic/zlib@1.3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libz.so.1.3.1,builtin.tgz!/usr/builtin/libexec/sudo/libsudo_z.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' deflate 1.3.1 Copyright 1995-2024 Jean-loup Gailly and Mark Adler ' in usr/lib/libz.so.1.3.1 (also in sudo's libsudo_z.so)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:20:zlib",
+      "name": "zlib",
+      "version": "1.2.8",
+      "purl": "pkg:generic/zlib@1.2.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/rsync"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' deflate 1.2.8 Copyright 1995-2013 Jean-loup Gailly and Mark Adler ' and ' inflate 1.2.8 ' compiled into bin/rsync (rsync's bundled zlib)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:21:zlib",
+      "name": "zlib",
+      "version": "1.2.13",
+      "purl": "pkg:generic/zlib@1.2.13",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/mariadb/libmariadb.so.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' deflate 1.2.13 Copyright 1995-2022 Jean-loup Gailly and Mark Adler ' compiled into lib/mariadb/libmariadb.so.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libz"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:22:bzip2",
+      "name": "bzip2",
+      "version": "1.0.8",
+      "purl": "pkg:generic/bzip2@1.0.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libbz2.so.1.0.8"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.0.8, 13-Jul-2019' in usr/lib/libbz2.so.1.0.8"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libbz2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:23:xz",
+      "name": "xz",
+      "version": "5.4.6",
+      "purl": "pkg:generic/xz@5.4.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/bin/xz,initramfs!/lib/liblzma.so.5.4.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'xz (XZ Utils) 5.4.6' in bin/xz; lib/liblzma.so.5.4.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "liblzma,xz-utils"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:24:lz4",
+      "name": "lz4",
+      "version": "1.9.4",
+      "purl": "pkg:generic/lz4@1.9.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/bin/lz4,builtin.tgz!/usr/builtin/lib/liblz4.so.1.9.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'LZ4 command line interface' and '1.9.4' in bin/lz4; lib/liblz4.so.1.9.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "liblz4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:25:zstd",
+      "name": "zstd",
+      "version": "1.5.6",
+      "purl": "pkg:generic/zstd@1.5.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/zstd,builtin.tgz!/usr/builtin/lib/libzstd.so.1.5.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'v1.5.6' in bin/zstd; lib/libzstd.so.1.5.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libzstd,zstandard"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:26:xxhash",
+      "name": "xxhash",
+      "version": "0.8.2",
+      "purl": "pkg:generic/xxhash@0.8.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/xxhsum,builtin.tgz!/usr/builtin/lib/libxxhash.so.0.8.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.8.2' in bin/xxhsum; lib/libxxhash.so.0.8.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libxxhash"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:27:brotli",
+      "name": "brotli",
+      "version": "1.1.0",
+      "purl": "pkg:generic/brotli@1.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/brotli,builtin.tgz!/usr/builtin/lib/libbrotlicommon.so.1.1.0,builtin.tgz!/usr/builtin/lib/libbrotlidec.so.1.1.0,builtin.tgz!/usr/builtin/lib/libbrotlienc.so.1.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path objs/brotli-1.1.0 in bin/brotli and libbrotlienc.so.1.1.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libbrotli"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:28:lzo",
+      "name": "lzo",
+      "version": "2.10",
+      "purl": "pkg:generic/lzo@2.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/liblzo2.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'-2.10' version fragment in usr/lib/liblzo2.so.2.0.0 (single weak string)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "liblzo2,lzo2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:29:libarchive",
+      "name": "libarchive",
+      "version": "3.8.7",
+      "purl": "pkg:generic/libarchive@3.8.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libarchive.so.13.8.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libarchive 3.8.7' in usr/lib/libarchive.so.13.8.7"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:30:p7zip",
+      "name": "p7zip",
+      "version": "16.02",
+      "purl": "pkg:generic/p7zip@16.02",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/p7zip/7z,builtin.tgz!/usr/builtin/lib/p7zip/7za,builtin.tgz!/usr/builtin/lib/p7zip/7zr,builtin.tgz!/usr/builtin/lib/p7zip/7z.so,builtin.tgz!/usr/builtin/lib/p7zip/Codecs/Rar.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'7-Zip (a) [64] 16.02 : Copyright (c) 1999-2016 Igor Pavlov : 2016-05-21' in lib/p7zip/7za"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "7z,7zip,7-zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:31:zip",
+      "name": "zip",
+      "purl": "pkg:generic/zip",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/zip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Info-ZIP zip ('modified for Zip 3', 'Set ZIP64_SUPPORT in Zip 3'); release string not found"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "info-zip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:32:tar",
+      "name": "tar",
+      "version": "1.35",
+      "purl": "pkg:generic/tar@1.35",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/toolkit/tar"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/tar-1.35/ in toolkit/tar"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gnu-tar"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:33:openssh",
+      "name": "openssh",
+      "version": "10.6p1",
+      "purl": "pkg:generic/openssh@10.6p1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/sbin/sshd,initramfs!/usr/bin/sshd-session,initramfs!/usr/bin/sshd-auth,initramfs!/usr/bin/scp,initramfs!/usr/bin/sftp-server,initramfs!/usr/bin/ssh-keygen,builtin.tgz!/usr/builtin/bin/ssh,builtin.tgz!/usr/builtin/bin/sftp,builtin.tgz!/usr/builtin/bin/ssh-agent,builtin.tgz!/usr/builtin/bin/ssh-add,builtin.tgz!/usr/builtin/bin/ssh-keyscan"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSH_10.6p1' in usr/sbin/sshd, bin/ssh; build path source/openssh-10.6p1/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ssh,sshd"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "10.6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:34:lighttpd",
+      "name": "lighttpd",
+      "version": "1.4.76",
+      "purl": "pkg:generic/lighttpd@1.4.76",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/sbin/lighttpd,initramfs!/usr/sbin/lighttpd-angel,initramfs!/usr/lib/lighttpd/mod_openssl.so,initramfs!/usr/lib/lighttpd/mod_webdav.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'lighttpd/1.4.76 (ssl) - a light and fast webserver' in usr/sbin/lighttpd; build path source/lighttpd-1.4.76/ in modules"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:35:nginx",
+      "name": "nginx",
+      "version": "1.30.7",
+      "purl": "pkg:generic/nginx@1.30.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/nginx"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'nginx version: nginx/1.30.7' in sbin/nginx"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:36:samba",
+      "name": "samba",
+      "version": "4.20.0",
+      "purl": "pkg:generic/samba@4.20.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/smbd,builtin.tgz!/usr/builtin/sbin/nmbd,builtin.tgz!/usr/builtin/sbin/winbindd,builtin.tgz!/usr/builtin/bin/smbclient,builtin.tgz!/usr/builtin/bin/net,builtin.tgz!/usr/builtin/lib/libsamba-util.so.0.0.1,builtin.tgz!/usr/builtin/lib/libwbclient.so.0.16,builtin.tgz!/usr/builtin/lib/samba/libsmbd-base-private-samba.so,initramfs!/usr/lib/libnss_winbind.so.2,builtin.tgz!/usr/builtin/lib/security/pam_winbind.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "symbol version 'SAMBA_4.20.0_PRIVATE_SAMBA' in sbin/smbd and the samba libraries; '4.20.0' in libsamba-hostconfig.so.0.0.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "smbd,libsmbclient"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:37:talloc",
+      "name": "talloc",
+      "purl": "pkg:generic/talloc",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/samba/libtalloc-private-samba.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Samba-bundled private libtalloc (libtalloc-private-samba.so)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libtalloc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:38:tdb",
+      "name": "tdb",
+      "purl": "pkg:generic/tdb",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/samba/libtdb-private-samba.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Samba-bundled private libtdb"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libtdb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:39:tevent",
+      "name": "tevent",
+      "purl": "pkg:generic/tevent",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/samba/libtevent-private-samba.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Samba-bundled private libtevent"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libtevent"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:40:ldb",
+      "name": "ldb",
+      "purl": "pkg:generic/ldb",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/samba/libldb-private-samba.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Samba-bundled private libldb"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libldb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:41:heimdal",
+      "name": "heimdal",
+      "purl": "pkg:generic/heimdal",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/samba/libkrb5-private-samba.so,builtin.tgz!/usr/builtin/lib/samba/libhx509-private-samba.so,builtin.tgz!/usr/builtin/lib/samba/libhcrypto-private-samba.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: Samba-bundled Heimdal (libhx509/libhcrypto/libroken/libwind-private-samba.so)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:42:proftpd",
+      "name": "proftpd",
+      "version": "1.3.8b",
+      "purl": "pkg:generic/proftpd@1.3.8b",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/proftpd,builtin.tgz!/usr/builtin/bin/ftpwho"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ProFTPD 1.3.8b standalone mode SHUTDOWN' in sbin/proftpd; build path source/proftpd-1.3.8b/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:43:netatalk",
+      "name": "netatalk",
+      "version": "3.2.7",
+      "purl": "pkg:generic/netatalk@3.2.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/afpd,builtin.tgz!/usr/builtin/sbin/netatalk,builtin.tgz!/usr/builtin/sbin/cnid_metad,builtin.tgz!/usr/builtin/sbin/cnid_dbd,builtin.tgz!/usr/builtin/lib/libatalk.so.18.0.0,builtin.tgz!/usr/builtin/lib/uams_dhx2_pam.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/netatalk-3.2.7/ in sbin/afpd and libatalk.so.18.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "afpd,libatalk"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:44:dnsmasq",
+      "name": "dnsmasq",
+      "version": "2.90",
+      "purl": "pkg:generic/dnsmasq@2.90",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/dnsmasq"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'dnsmasq-2.90' in sbin/dnsmasq"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:45:avahi",
+      "name": "avahi",
+      "version": "0.8",
+      "purl": "pkg:generic/avahi@0.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/sbin/avahi-daemon,initramfs!/usr/lib/libavahi-core.so.7.1.0,initramfs!/usr/lib/libavahi-common.so.3.5.4,initramfs!/usr/lib/libavahi-client.so.3.2.9,builtin.tgz!/usr/builtin/sbin/avahi-browse"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'avahi 0.8' in usr/sbin/avahi-daemon; build path source/avahi-0.8/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "avahi-daemon,libavahi"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:46:nss-mdns",
+      "name": "nss-mdns",
+      "version": "0.15.1",
+      "purl": "pkg:generic/nss-mdns@0.15.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libnss_mdns.so.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/nss-mdns-0.15.1/ in libnss_mdns.so.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:47:cups",
+      "name": "cups",
+      "version": "2.4.7",
+      "purl": "pkg:generic/cups@2.4.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/cupsd,builtin.tgz!/usr/builtin/lib/libcups.so.2,builtin.tgz!/usr/builtin/lib/cups/daemon/cups-deviced,builtin.tgz!/usr/builtin/lib/cups/backend/usb,builtin.tgz!/usr/builtin/bin/lpstat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'CUPS/2.4.7' in libcups.so.2 and sbin/cupsd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cupsd,libcups"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:48:rsync",
+      "name": "rsync",
+      "version": "3.4.3",
+      "purl": "pkg:generic/rsync@3.4.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/rsync"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.4.3' version string in bin/rsync (next to the 'rsync' protocol strings)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:49:net-snmp",
+      "name": "net-snmp",
+      "version": "5.9.4",
+      "purl": "pkg:generic/net-snmp@5.9.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/snmpd,builtin.tgz!/usr/builtin/lib/libnetsnmp.so.40.2.1,builtin.tgz!/usr/builtin/lib/libnetsnmpagent.so.40.2.1,builtin.tgz!/usr/builtin/lib/libnetsnmpmibs.so.40.2.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/net-snmp-5.9.4/ in libnetsnmp.so.40.2.1 and sbin/snmpd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "netsnmp,snmpd,libnetsnmp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:50:ntp",
+      "name": "ntp",
+      "version": "4.2.8p17",
+      "purl": "pkg:generic/ntp@4.2.8p17",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/sbin/ntpdate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/ntp-4.2.8p17/ in usr/sbin/ntpdate"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ntpdate"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:51:open-iscsi",
+      "name": "open-iscsi",
+      "version": "2.1.9",
+      "purl": "pkg:generic/open-iscsi@2.1.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/iscsid,builtin.tgz!/usr/builtin/sbin/iscsiadm,builtin.tgz!/usr/builtin/sbin/iscsistart,builtin.tgz!/usr/builtin/sbin/iscsiuio,builtin.tgz!/usr/builtin/lib/libopeniscsiusr.so.0.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/open-iscsi-2.1.9/ in sbin/iscsid"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "iscsid,iscsiadm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:52:scst",
+      "name": "scst",
+      "version": "3.8.0",
+      "purl": "pkg:generic/scst@3.8.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/modules/scst.ko,builtin.tgz!/usr/builtin/lib/modules/iscsi-scst.ko,builtin.tgz!/usr/builtin/lib/modules/scst_vdisk.ko,builtin.tgz!/usr/builtin/sbin/iscsi-scstd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo 'version=3.8.0' in scst.ko / iscsi-scst.ko / scst_vdisk.ko; '3.8.0' in sbin/iscsi-scstd; build path source/scst-3.8/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.8"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:53:nfs-utils",
+      "name": "nfs-utils",
+      "version": "2.6.4",
+      "purl": "pkg:generic/nfs-utils@2.6.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/rpc.mountd,builtin.tgz!/usr/builtin/sbin/rpc.statd,builtin.tgz!/usr/builtin/sbin/rpc.nfsd,builtin.tgz!/usr/builtin/sbin/exportfs,builtin.tgz!/usr/builtin/sbin/mount.nfs,builtin.tgz!/usr/builtin/sbin/showmount,initramfs!/usr/sbin/sm-notify"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Version 2.6.4 starting' in sbin/rpc.mountd, sbin/rpc.statd and usr/sbin/sm-notify"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:54:rpcbind",
+      "name": "rpcbind",
+      "purl": "pkg:generic/rpcbind",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/rpcbind,builtin.tgz!/usr/builtin/sbin/rpcinfo"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: rpcbind daemon ('rpcbind: svc_sendreply'), release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:55:libtirpc",
+      "name": "libtirpc",
+      "version": "1.3.4",
+      "purl": "pkg:generic/libtirpc@1.3.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/lib64/libtirpc.so.3.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libtirpc-1.3.4/ in lib64/libtirpc.so.3.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tirpc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:56:libnsl",
+      "name": "libnsl",
+      "purl": "pkg:generic/libnsl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libnsl.so.3.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libnsl.so.3.0.0 (libnsl2, symbol LIBNSL_2.0)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnsl2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:57:cifs-utils",
+      "name": "cifs-utils",
+      "purl": "pkg:generic/cifs-utils",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/mount.cifs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: sbin/mount.cifs mount helper, version printed from a format string only"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mount.cifs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:58:openldap",
+      "name": "openldap",
+      "version": "2.6.7",
+      "purl": "pkg:generic/openldap@2.6.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libldap.so.2.0.200,builtin.tgz!/usr/builtin/lib/liblber.so.2.0.200,builtin.tgz!/usr/builtin/bin/ldapsearch,builtin.tgz!/usr/builtin/bin/ldapmodify"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/openldap-2.6.7/ in libldap.so.2.0.200"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libldap,liblber"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:59:nss-pam-ldapd",
+      "name": "nss-pam-ldapd",
+      "version": "0.9.12",
+      "purl": "pkg:generic/nss-pam-ldapd@0.9.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/nslcd,initramfs!/lib64/libnss_ldap.so.2,builtin.tgz!/usr/builtin/lib/security/pam_ldap.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'nss-pam-ldapd' and '0.9.12' in lib64/libnss_ldap.so.2; build path source/nss-pam-ldapd-0.9.12/ in sbin/nslcd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "nslcd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:60:inadyn",
+      "name": "inadyn",
+      "version": "2.12.0",
+      "purl": "pkg:generic/inadyn@2.12.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/inadyn"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/inadyn-2.12.0/ in sbin/inadyn"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:61:miniupnpc",
+      "name": "miniupnpc",
+      "version": "2.2.7",
+      "purl": "pkg:generic/miniupnpc@2.2.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libminiupnpc.so.17,builtin.tgz!/usr/builtin/sbin/upnpc-shared"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'User-Agent: Ubuntu/24.04 UPnP/1.1 MiniUPnPc/2.2.7' in libminiupnpc.so.17"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libminiupnpc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:62:libnatpmp",
+      "name": "libnatpmp",
+      "purl": "pkg:generic/libnatpmp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libnatpmp.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libnatpmp.so.1 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:63:libwebsockets",
+      "name": "libwebsockets",
+      "version": "4.5",
+      "purl": "pkg:generic/libwebsockets@4.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libwebsockets.so.21"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libwebsockets-4.5/ in libwebsockets.so.21 (major.minor only)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:64:libdatachannel",
+      "name": "libdatachannel",
+      "purl": "pkg:generic/libdatachannel",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libdatachannel.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'Server: libdatachannel' in libdatachannel.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:65:wget2",
+      "name": "wget2",
+      "version": "2.1.0",
+      "purl": "pkg:generic/wget2@2.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/wget2,builtin.tgz!/usr/builtin/lib/libwget.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GNU Wget2 2.1.0 - multithreaded metalink/file/website downloader' in bin/wget2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libwget"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:66:curl",
+      "name": "curl",
+      "version": "8.7.1",
+      "purl": "pkg:generic/curl@8.7.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/bin/curl,initramfs!/usr/lib/libcurl.so.4.8.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/curl-8.7.1/ in usr/lib/libcurl.so.4.8.0; the version banner itself reads 'libcurl/8.7.0-DEV' and 'curl 8.7.0-DEV (aarch64-asustor_arm64_2024.04.26-linux-gnu)'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcurl"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "8.7.0-DEV,8.7.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:67:msmtp",
+      "name": "msmtp",
+      "version": "1.8.25",
+      "purl": "pkg:generic/msmtp@1.8.25",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/msmtp"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.8.25' next to 'msmtp' strings in bin/msmtp"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:68:mutt",
+      "name": "mutt",
+      "version": "2.2.13",
+      "purl": "pkg:generic/mutt@2.2.13",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/mutt"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.2.13' and build path source/mutt-2.2.13/ in bin/mutt"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:69:gsasl",
+      "name": "gsasl",
+      "version": "1.10.0",
+      "purl": "pkg:generic/gsasl@1.10.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libgsasl.so.7.10.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.10.0' in libgsasl.so.7.10.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgsasl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:70:libntlm",
+      "name": "libntlm",
+      "version": "1.8",
+      "purl": "pkg:generic/libntlm@1.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libntlm.so.0.0.23"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libntlm 1.8' in libntlm.so.0.0.23"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:71:opentftp",
+      "name": "opentftp",
+      "version": "1.66",
+      "purl": "pkg:generic/opentftp@1.66",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/opentftpd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'TFTP Server SinglePort Version 1.66 Unix Built 2003' in sbin/opentftpd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "opentftpd,open-tftp-server"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:72:wsdd2",
+      "name": "wsdd2",
+      "purl": "pkg:generic/wsdd2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/wsdd2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: sbin/wsdd2 ('There is already a \"wsdd2\" process')"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:73:libmaxminddb",
+      "name": "libmaxminddb",
+      "version": "1.9.1",
+      "purl": "pkg:generic/libmaxminddb@1.9.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/mmdblookup"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.9.1' near the usage text in sbin/mmdblookup"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "mmdblookup"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:74:iptables",
+      "name": "iptables",
+      "version": "1.8.10",
+      "purl": "pkg:generic/iptables@1.8.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/xtables-multi,builtin.tgz!/usr/builtin/lib/libxtables.so.12.7.0,builtin.tgz!/usr/builtin/lib/libip4tc.so.2.0.0,builtin.tgz!/usr/builtin/lib/libip6tc.so.2.0.0,builtin.tgz!/usr/builtin/lib/xtables/libxt_tcp.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.8.10 (legacy)' in sbin/xtables-multi"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libxtables,libip4tc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:75:nftables",
+      "name": "nftables",
+      "version": "1.0.9",
+      "purl": "pkg:generic/nftables@1.0.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/nft,builtin.tgz!/usr/builtin/lib/libnftables.so.1.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/nftables-1.0.9/ in libnftables.so.1.1.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "nft,libnftables"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:76:libnftnl",
+      "name": "libnftnl",
+      "version": "1.2.6",
+      "purl": "pkg:generic/libnftnl@1.2.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libnftnl.so.11.6.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libnftnl-1.2.6/ in libnftnl.so.11.6.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:77:libmnl",
+      "name": "libmnl",
+      "purl": "pkg:generic/libmnl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/lib/libmnl.so.0.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libmnl.so.0.2.0 (symbol versions up to LIBMNL_1.2)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:78:libnetfilter_conntrack",
+      "name": "libnetfilter_conntrack",
+      "version": "1.0.9",
+      "purl": "pkg:generic/libnetfilter_conntrack@1.0.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libnetfilter_conntrack.so.3.8.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libnetfilter_conntrack-1.0.9/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:79:libnfnetlink",
+      "name": "libnfnetlink",
+      "version": "1.0.2",
+      "purl": "pkg:generic/libnfnetlink@1.0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libnfnetlink.so.0.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libnfnetlink-1.0.2/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:80:libnetfilter_acct",
+      "name": "libnetfilter_acct",
+      "purl": "pkg:generic/libnetfilter_acct",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libnetfilter_acct.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libnetfilter_acct.so.1.0.0 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:81:libnetfilter_log",
+      "name": "libnetfilter_log",
+      "purl": "pkg:generic/libnetfilter_log",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libnetfilter_log.so.1.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libnetfilter_log.so.1.2.0 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:82:conntrack-tools",
+      "name": "conntrack-tools",
+      "version": "1.4.8",
+      "purl": "pkg:generic/conntrack-tools@1.4.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/conntrack"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/conntrack-tools-1.4.8/ in sbin/conntrack"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "conntrack"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:83:ulogd",
+      "name": "ulogd",
+      "version": "2.0.8",
+      "purl": "pkg:generic/ulogd@2.0.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/ulogd,builtin.tgz!/usr/builtin/lib/ulogd/ulogd_inppkt_NFLOG.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/ulogd-2.0.8/ in sbin/ulogd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:84:libnl",
+      "name": "libnl",
+      "version": "3.9.0",
+      "purl": "pkg:generic/libnl@3.9.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libnl-3.so.200.26.0,builtin.tgz!/usr/builtin/lib/libnl-genl-3.so.200.26.0,builtin.tgz!/usr/builtin/lib/libnl-route-3.so.200.26.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libnl-3.9.0/ in libnl-3.so.200.26.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libnl3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:85:iproute2",
+      "name": "iproute2",
+      "version": "6.8.0",
+      "purl": "pkg:generic/iproute2@6.8.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/ip"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ip utility, iproute2-%s' with '6.8.0' in bin/ip"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:86:ethtool",
+      "name": "ethtool",
+      "version": "6.7",
+      "purl": "pkg:generic/ethtool@6.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/ethtool"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/ethtool-6.7/ in sbin/ethtool"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:87:dhcp",
+      "name": "dhcp",
+      "version": "4.4.3",
+      "purl": "pkg:generic/dhcp@4.4.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/dhclient"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/dhcp-4.4.3/ in sbin/dhclient"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dhclient,isc-dhcp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:88:wide-dhcpv6",
+      "name": "wide-dhcpv6",
+      "purl": "pkg:generic/wide-dhcpv6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/sbin/dhcp6c,initramfs!/usr/sbin/dhcp6ctl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: usr/sbin/dhcp6c and dhcp6ctl (WIDE DHCPv6 client tools), no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dhcp6c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:89:ppp",
+      "name": "ppp",
+      "version": "2.5.0",
+      "purl": "pkg:generic/ppp@2.5.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/pppd,builtin.tgz!/usr/builtin/lib/pppd/2.5.0/radius.so,builtin.tgz!/usr/builtin/var/pppd/pppd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.5.0' in sbin/pppd; plugin directory lib/pppd/2.5.0/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pppd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:90:rp-pppoe",
+      "name": "rp-pppoe",
+      "purl": "pkg:generic/rp-pppoe",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/pppoe,builtin.tgz!/usr/builtin/sbin/pppoe-relay"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'rp-pppoe-%s' format string and 'https://dianne.skoll.ca/projects/rp-pppoe/' in sbin/pppoe"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pppoe"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:91:pptp",
+      "name": "pptp",
+      "version": "1.10.0",
+      "purl": "pkg:generic/pptp@1.10.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/pptp"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'pptp version 1.10.0' in bin/pptp"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pptp-client,pptp-linux"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:92:openvpn",
+      "name": "openvpn",
+      "version": "2.6.10",
+      "purl": "pkg:generic/openvpn@2.6.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/openvpn"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenVPN 2.6.10 aarch64-asustor_arm64_2024.04.26-linux-gnu [SSL (OpenSSL)] [LZO] ...' in bin/openvpn"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:93:wireguard-tools",
+      "name": "wireguard-tools",
+      "version": "1.0.20260223",
+      "purl": "pkg:generic/wireguard-tools@1.0.20260223",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/wg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'wireguard-tools v%s' with '1.0.20260223' in bin/wg"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wg"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:94:wpa_supplicant",
+      "name": "wpa_supplicant",
+      "purl": "pkg:generic/wpa_supplicant",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/wpa_supplicant,builtin.tgz!/usr/builtin/sbin/wpa_cli"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'wpa_supplicant v%s' format string only in sbin/wpa_supplicant"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wpa-supplicant,hostap"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:95:wireless-tools",
+      "name": "wireless-tools",
+      "purl": "pkg:generic/wireless-tools",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/sbin/iwconfig,initramfs!/usr/sbin/iwlist,initramfs!/usr/lib/libiw.so.30"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: iwconfig/iwlist with libiw.so.30 (Wireless Tools v30 library ABI, release not stated)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libiw"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:96:usbip",
+      "name": "usbip",
+      "version": "3.0",
+      "purl": "pkg:generic/usbip@3.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/usbip,builtin.tgz!/usr/builtin/sbin/usbipd,builtin.tgz!/usr/builtin/lib/libusbip.so.0.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/usbip-3.0/ in sbin/usbip"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libusbip"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:97:usb-modeswitch",
+      "name": "usb-modeswitch",
+      "version": "2.6.0",
+      "purl": "pkg:generic/usb-modeswitch@2.6.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/usb_modeswitch"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.6.0' in sbin/usb_modeswitch"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "usb_modeswitch"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:98:e2fsprogs",
+      "name": "e2fsprogs",
+      "version": "1.47.0",
+      "purl": "pkg:generic/e2fsprogs@1.47.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/e2fsck,initramfs!/sbin/mke2fs,initramfs!/sbin/tune2fs,initramfs!/sbin/resize2fs,initramfs!/sbin/dumpe2fs,initramfs!/sbin/badblocks,initramfs!/usr/lib/libext2fs.so.2.4,initramfs!/usr/lib/libe2p.so.2.3,initramfs!/usr/lib/libcom_err.so.2.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'EXT2FS Library version 1.47.0' in usr/lib/libext2fs.so.2.4; build path source/e2fsprogs-1.47.0/ in sbin/e2fsck"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "e2fsck,libext2fs,mke2fs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:99:util-linux",
+      "name": "util-linux",
+      "version": "2.40",
+      "purl": "pkg:generic/util-linux@2.40",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/blkid,initramfs!/usr/lib/libblkid.so.1.1.0,initramfs!/usr/lib/libuuid.so.1.3.0,builtin.tgz!/usr/builtin/lib/libmount.so.1.1.0,builtin.tgz!/usr/builtin/sbin/taskset"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'util-linux 2.40' in sbin/blkid and sbin/taskset; build path source/util-linux-2.40/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libblkid,libmount,libuuid"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:100:mdadm",
+      "name": "mdadm",
+      "version": "4.3",
+      "purl": "pkg:generic/mdadm@4.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/mdadm"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'mdadm - v4.3 - 2024-02-15' in sbin/mdadm"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:101:lvm2",
+      "name": "lvm2",
+      "version": "2.03.22",
+      "purl": "pkg:generic/lvm2@2.03.22",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/lvm,builtin.tgz!/usr/builtin/sbin/dmsetup,builtin.tgz!/usr/builtin/lib/libdevmapper.so.1.02,builtin.tgz!/usr/builtin/lib/libdevmapper-event.so.1.02"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.03.22(2) (2023-08-02)' in sbin/lvm; libdevmapper '1.02.196 (2023-08-02)'; build path source/lvm2-2.03.22/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "device-mapper,libdevmapper"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.03.22(2)"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:102:btrfs-progs",
+      "name": "btrfs-progs",
+      "version": "6.8",
+      "purl": "pkg:generic/btrfs-progs@6.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/postinitfs/sbin/btrfs,builtin.tgz!/usr/builtin/postinitfs/sbin/mkfs.btrfs,builtin.tgz!/usr/builtin/sbin/btrfs-convert,builtin.tgz!/usr/builtin/sbin/btrfs-find-root"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'btrfs-progs v6.8' in postinitfs/sbin/btrfs"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:103:exfat-utils",
+      "name": "exfat-utils",
+      "version": "1.4.0",
+      "purl": "pkg:generic/exfat-utils@1.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/fsck.exfat,builtin.tgz!/usr/builtin/sbin/mkfs.exfat,builtin.tgz!/usr/builtin/sbin/exfatlabel,builtin.tgz!/usr/builtin/sbin/dumpexfat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.4.0' and 'Copyright (C) 2011-2023  Andrew Nayenko' in sbin/fsck.exfat and sbin/mkfs.exfat"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "exfat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:104:fuse-exfat",
+      "name": "fuse-exfat",
+      "version": "1.4.0",
+      "purl": "pkg:generic/fuse-exfat@1.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/mount.exfat-fuse"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'FUSE exfat %s (libfuse%d)', '1.4.0' and 'Copyright (C) 2010-2023  Andrew Nayenko' in sbin/mount.exfat-fuse"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "exfat-fuse,exfat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:105:fuse",
+      "name": "fuse",
+      "version": "3.16.2",
+      "purl": "pkg:generic/fuse@3.16.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libfuse3.so.3.16.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/fuse-3.16.2/ in usr/lib/libfuse3.so.3.16.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfuse,fuse3,libfuse3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:106:dosfstools",
+      "name": "dosfstools",
+      "version": "4.2",
+      "purl": "pkg:generic/dosfstools@4.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/fsck.fat,initramfs!/sbin/mkfs.fat,initramfs!/sbin/fatlabel"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'fsck.fat 4.2 (2021-01-31)' in sbin/fsck.fat"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:107:gptfdisk",
+      "name": "gptfdisk",
+      "version": "1.0.10",
+      "purl": "pkg:generic/gptfdisk@1.0.10",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/sgdisk,builtin.tgz!/usr/builtin/sbin/gdisk"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GPT fdisk (sgdisk) version ' and '1.0.10' in sbin/sgdisk"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sgdisk,gdisk"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:108:parted",
+      "name": "parted",
+      "version": "3.6",
+      "purl": "pkg:generic/parted@3.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/parted,builtin.tgz!/usr/builtin/lib/libparted.so.2.0.5"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/parted-3.6/ in sbin/parted"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libparted"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:109:smartmontools",
+      "name": "smartmontools",
+      "version": "7.4",
+      "purl": "pkg:generic/smartmontools@7.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/smartctl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'smartmontools release 7.4 dated 2023-08-01 at 10:59:45 UTC' in sbin/smartctl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "smartctl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:110:hdparm",
+      "name": "hdparm",
+      "version": "9.65",
+      "purl": "pkg:generic/hdparm@9.65",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/sbin/hdparm"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'v9.65' in sbin/hdparm"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:111:quota-tools",
+      "name": "quota-tools",
+      "purl": "pkg:generic/quota-tools",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/quotacheck,builtin.tgz!/usr/builtin/sbin/quotaon,builtin.tgz!/usr/builtin/sbin/edquota,builtin.tgz!/usr/builtin/sbin/repquota,builtin.tgz!/usr/builtin/sbin/setquota"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: quotacheck ('Utility for checking and repairing quota files.')"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "quota,linuxquota"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:112:ecryptfs-utils",
+      "name": "ecryptfs-utils",
+      "purl": "pkg:generic/ecryptfs-utils",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libecryptfs.so.1.0.0,builtin.tgz!/usr/builtin/sbin/mount.ecryptfs,builtin.tgz!/usr/builtin/sbin/ecryptfs-wrap-passphrase"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libecryptfs.so.1.0.0 and the ecryptfs helpers"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libecryptfs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:113:libaio",
+      "name": "libaio",
+      "purl": "pkg:generic/libaio",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libaio.so.1.0.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libaio.so.1.0.2 (symbol versions LIBAIO_0.1..0.5)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "aio"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:114:libsysfs",
+      "name": "libsysfs",
+      "purl": "pkg:generic/libsysfs",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libsysfs.so.2.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libsysfs.so.2.0.1 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sysfsutils"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:115:mlocate",
+      "name": "mlocate",
+      "version": "0.26",
+      "purl": "pkg:generic/mlocate@0.26",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/locate,builtin.tgz!/usr/builtin/bin/updatedb"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/mlocate-0.26/ in bin/locate"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:116:libcdio",
+      "name": "libcdio",
+      "version": "2.1.0",
+      "purl": "pkg:generic/libcdio@2.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libcdio.so.19.0.0,builtin.tgz!/usr/builtin/lib/libiso9660.so.11.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.1.0 x86_64-pc-linux-gnu' version string in libcdio.so.19.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cdio"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:117:systemd",
+      "name": "systemd",
+      "version": "255",
+      "purl": "pkg:generic/systemd@255",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/udevadm,builtin.tgz!/usr/builtin/lib/libsystemd-shared-255.so,initramfs!/usr/lib/libsystemd.so.0.38.0,initramfs!/usr/lib/libudev.so.1.7.8"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'systemd 255 (255)' format in libsystemd-shared-255.so; build path source/systemd-255/ in libudev.so.1.7.8"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "udev,libudev,libsystemd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:118:udev",
+      "name": "udev",
+      "version": "182",
+      "purl": "pkg:generic/udev@182",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/var/pppd/libudev.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path /asustor/branch4_3_2024_12_09/arm64rt2/source/udev-182/src/libudev.c in var/pppd/libudev.so.0 (library carried over from an ADM 4.3 build)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libudev"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:119:dbus",
+      "name": "dbus",
+      "version": "1.15.4",
+      "purl": "pkg:generic/dbus@1.15.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/bin/dbus-daemon,initramfs!/usr/lib/libdbus-1.so.3.36.0,builtin.tgz!/usr/builtin/bin/dbus-send"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.15.4' in usr/bin/dbus-daemon; build path source/dbus-1.15.4/ in libdbus-1.so.3.36.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libdbus,dbus-daemon"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:120:dbus-glib",
+      "name": "dbus-glib",
+      "version": "0.100.2",
+      "purl": "pkg:generic/dbus-glib@0.100.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libdbus-glib-1.so.2.2.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/dbusglib-0.100.2/ in libdbus-glib-1.so.2.2.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libdbus-glib"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:121:glib",
+      "name": "glib",
+      "version": "2.80.0",
+      "purl": "pkg:generic/glib@2.80.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libglib-2.0.so.0.8000.0,initramfs!/usr/lib/libgmodule-2.0.so.0.8000.0,builtin.tgz!/usr/builtin/lib/libgio-2.0.so.0.8000.0,builtin.tgz!/usr/builtin/lib/libgobject-2.0.so.0.8000.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/glib-2.80.0/ in libglib-2.0.so.0.8000.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "glib2,libglib"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:122:sudo",
+      "name": "sudo",
+      "version": "1.9.17p1",
+      "purl": "pkg:generic/sudo@1.9.17p1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/sudo,builtin.tgz!/usr/builtin/bin/sudoreplay,builtin.tgz!/usr/builtin/libexec/sudo/sudoers.so,builtin.tgz!/usr/builtin/libexec/sudo/libsudo_util.so.0.0.0,builtin.tgz!/usr/builtin/sbin/visudo"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/sudo-1.9.17p1/ in bin/sudo"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:123:shadow",
+      "name": "shadow",
+      "version": "4.15.1",
+      "purl": "pkg:generic/shadow@4.15.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/useradd,builtin.tgz!/usr/builtin/sbin/usermod,builtin.tgz!/usr/builtin/sbin/groupadd,builtin.tgz!/usr/builtin/sbin/chpasswd,builtin.tgz!/usr/builtin/bin/gpasswd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/shadow-4.15.1/ in sbin/useradd and siblings"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "shadow-utils"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:124:linux-pam",
+      "name": "linux-pam",
+      "purl": "pkg:generic/linux-pam",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/lib64/libpam.so.0.85.1,initramfs!/usr/lib/security/pam_unix.so,initramfs!/usr/sbin/unix_chkpwd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libpam.so.0.85.1 (symbol versions up to LIBPAM_MODUTIL_1.4.1), pam_unix etc."
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pam,libpam"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:125:google-authenticator-libpam",
+      "name": "google-authenticator-libpam",
+      "version": "1.09",
+      "purl": "pkg:generic/google-authenticator-libpam@1.09",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/google-authenticator,initramfs!/usr/lib/security/pam_google_authenticator.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/google-authenticator-libpam-1.09/ in bin/google-authenticator"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pam_google_authenticator"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:126:rsyslog",
+      "name": "rsyslog",
+      "version": "8.2404.0",
+      "purl": "pkg:generic/rsyslog@8.2404.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/rsyslogd,builtin.tgz!/usr/builtin/lib/rsyslog/imuxsock.so,builtin.tgz!/usr/builtin/lib/rsyslog/lmnet.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/rsyslog-8.2404.0/ in sbin/rsyslogd and lib/rsyslog/*.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:127:libfastjson",
+      "name": "libfastjson",
+      "version": "1.2304.0",
+      "purl": "pkg:generic/libfastjson@1.2304.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libfastjson.so.4.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libfastjson-1.2304.0/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:128:libestr",
+      "name": "libestr",
+      "version": "0.1.11",
+      "purl": "pkg:generic/libestr@0.1.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libestr.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.1.11' in libestr.so.0.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:129:logrotate",
+      "name": "logrotate",
+      "version": "3.21.0",
+      "purl": "pkg:generic/logrotate@3.21.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/sbin/logrotate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'logrotate 3.21.0 - Copyright (C) 1995-2001 Red Hat, Inc.' in usr/sbin/logrotate"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:130:sysstat",
+      "name": "sysstat",
+      "version": "12.7.5",
+      "purl": "pkg:generic/sysstat@12.7.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/bin/iostat,initramfs!/bin/mpstat,initramfs!/bin/pidstat,initramfs!/bin/cifsiostat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'sysstat version %s' with '12.7.5' in bin/iostat"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:131:htop",
+      "name": "htop",
+      "version": "3.3.0",
+      "purl": "pkg:generic/htop@3.3.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/htop"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'htop 3.3.0 - (C) 2004-2019 Hisham Muhammad. (C) 2020-2024 htop dev team.' in bin/htop"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:132:coreutils",
+      "name": "coreutils",
+      "version": "9.4",
+      "purl": "pkg:generic/coreutils@9.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/toolkit/df,builtin.tgz!/usr/builtin/toolkit/date"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/coreutils-9.4/ in toolkit/df"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gnu-coreutils"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:133:kmod",
+      "name": "kmod",
+      "version": "32",
+      "purl": "pkg:generic/kmod@32",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libkmod.so.2.4.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/kmod-32/ in usr/lib/libkmod.so.2.4.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libkmod"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:134:libdaemon",
+      "name": "libdaemon",
+      "version": "0.14",
+      "purl": "pkg:generic/libdaemon@0.14",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libdaemon.so.0.5.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libdaemon-0.14/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:135:libgtop",
+      "name": "libgtop",
+      "version": "2.41.3",
+      "purl": "pkg:generic/libgtop@2.41.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libgtop-2.0.so.11.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.41.3' and build path source/libgtop-2.41.3/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:136:dmidecode",
+      "name": "dmidecode",
+      "purl": "pkg:generic/dmidecode",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/sbin/dmidecode"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'dmidecode %s' format string only"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:137:pciutils",
+      "name": "pciutils",
+      "version": "3.12.0",
+      "purl": "pkg:generic/pciutils@3.12.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libpci.so.3.12.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name libpci.so.3.12.0 (pciutils installs libpci.so.<release>); no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpci"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:138:libusb",
+      "name": "libusb",
+      "version": "1.0.26",
+      "purl": "pkg:generic/libusb@1.0.26",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libusb-1.0.so.0.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libusb-1.0.26/ in usr/lib/libusb-1.0.so.0.3.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libusb-1.0"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:139:libusb-compat",
+      "name": "libusb-compat",
+      "purl": "pkg:generic/libusb-compat",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libusb-0.1.so.4.4.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libusb-0.1.so.4.4.4 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libusb-0.1"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:140:libpcap",
+      "name": "libpcap",
+      "version": "1.10.4",
+      "purl": "pkg:generic/libpcap@1.10.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libpcap.so.1.10.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libpcap version 1.10.4 (with TPACKET_V3)' in usr/lib/libpcap.so.1.10.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "pcap"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:141:nut",
+      "name": "nut",
+      "version": "2.8.0",
+      "purl": "pkg:generic/nut@2.8.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/postinitfs/usr/sbin/upsd,builtin.tgz!/usr/builtin/postinitfs/usr/sbin/upsmon,builtin.tgz!/usr/builtin/postinitfs/usr/bin/usbhid-ups,builtin.tgz!/usr/builtin/postinitfs/usr/lib/libupsclient.so.6.0.0,builtin.tgz!/usr/builtin/postinitfs/usr/lib/libnutclient.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/nut-2.8.0/ in postinitfs/usr/sbin/upsd and drivers"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "network-ups-tools,upsd"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:142:u-boot-tools",
+      "name": "u-boot-tools",
+      "purl": "pkg:generic/u-boot-tools",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/sbin/fw_printenv"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'fw_printenv/fw_setenv, a command line interface to U-Boot environment'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "fw_printenv,u-boot"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:143:bsdiff",
+      "name": "bsdiff",
+      "purl": "pkg:generic/bsdiff",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/bin/bsdiff,initramfs!/bin/bspatch"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: bin/bsdiff and bin/bspatch present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:144:file",
+      "name": "file",
+      "version": "5.45",
+      "purl": "pkg:generic/file@5.45",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/file,builtin.tgz!/usr/builtin/lib/libmagic.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/file-5.45/src/apprentice.c in libmagic.so.1.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmagic"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:145:gettext",
+      "name": "gettext",
+      "version": "0.22.5",
+      "purl": "pkg:generic/gettext@0.22.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libgettextlib-0.22.5.so,builtin.tgz!/usr/builtin/lib/libgettextsrc-0.22.5.so,builtin.tgz!/usr/builtin/lib/libgettextpo.so.0.5.10"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names libgettextlib-0.22.5.so; build path source/gettext-0.22.5/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:146:libiconv",
+      "name": "libiconv",
+      "purl": "pkg:generic/libiconv",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libiconv.so.2.6.1,initramfs!/usr/lib/libcharset.so.1.0.0,initramfs!/usr/bin/iconv"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: GNU libiconv (libiconv.so.2.6.1, libiconv_open), release string not present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "iconv"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:147:pcre2",
+      "name": "pcre2",
+      "version": "10.43",
+      "purl": "pkg:generic/pcre2@10.43",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libpcre2-8.so.0.12.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'10.43 2024-02-16' in usr/lib/libpcre2-8.so.0.12.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpcre2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:148:pcre",
+      "name": "pcre",
+      "version": "8.44",
+      "purl": "pkg:generic/pcre@8.44",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/var/pppd/libpcre.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'8.44 2020-02-12' in var/pppd/libpcre.so.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpcre"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:149:libffi",
+      "name": "libffi",
+      "purl": "pkg:generic/libffi",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/lib/libffi.so.8.1.3,builtin.tgz!/usr/builtin/var/pppd/libffi.so.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libffi.so.8.1.3 (and an older libffi.so.7 in var/pppd)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ffi"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:150:ncurses",
+      "name": "ncurses",
+      "version": "6.4",
+      "purl": "pkg:generic/ncurses@6.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/lib/libtinfow.so.6.4,builtin.tgz!/usr/builtin/lib/libncursesw.so.6.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ncurses 6.4.20221231' in lib/libtinfow.so.6.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libncurses,libncursesw"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "6.4.20221231"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:151:readline",
+      "name": "readline",
+      "version": "8.2",
+      "purl": "pkg:generic/readline@8.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libreadline.so.8.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name libreadline.so.8.2; no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libreadline"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:152:popt",
+      "name": "popt",
+      "purl": "pkg:generic/popt",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libpopt.so.0.0.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libpopt.so.0.0.2 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpopt"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:153:acl",
+      "name": "acl",
+      "purl": "pkg:generic/acl",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libacl.so.1.1.2302"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libacl.so.1.1.2302 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libacl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:154:attr",
+      "name": "attr",
+      "purl": "pkg:generic/attr",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libattr.so.1.1.2502"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libattr.so.1.1.2502 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libattr"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:155:libcap",
+      "name": "libcap",
+      "version": "2.69",
+      "purl": "pkg:generic/libcap@2.69",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libcap.so.2.69"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name libcap.so.2.69 (libcap names the library by release); no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cap"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:156:libcap-ng",
+      "name": "libcap-ng",
+      "purl": "pkg:generic/libcap-ng",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libcap-ng.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libcap-ng.so.0.0.0 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:157:libidn2",
+      "name": "libidn2",
+      "purl": "pkg:generic/libidn2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libidn2.so.0.4.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libidn2.so.0.4.0 (symbol versions up to IDN2_2.3.5)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "idn2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:158:inih",
+      "name": "inih",
+      "purl": "pkg:generic/inih",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libinih.so.0,initramfs!/usr/lib/libINIReader.so.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libinih.so.0 / libINIReader.so.0 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libinih"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:159:json-c",
+      "name": "json-c",
+      "version": "0.17",
+      "purl": "pkg:generic/json-c@0.17",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libjson-c.so.5.3.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/json-c-0.17/ and symbol version JSONC_0.17 in usr/lib/libjson-c.so.5.3.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libjson-c"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:160:jansson",
+      "name": "jansson",
+      "version": "2.14",
+      "purl": "pkg:generic/jansson@2.14",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libjansson.so.4.14.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/jansson-2.14/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libjansson"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:161:expat",
+      "name": "expat",
+      "version": "2.9.0",
+      "purl": "pkg:generic/expat@2.9.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libexpat.so.1.13.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'expat_2.9.0' and build path source/expat-2.9.0/ in usr/lib/libexpat.so.1.13.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexpat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:162:libxml2",
+      "name": "libxml2",
+      "version": "2.12.6",
+      "purl": "pkg:generic/libxml2@2.12.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libxml2.so.2.12.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'21206' and build path source/libxml2-2.12.6/ in libxml2.so.2.12.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "xml2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:163:sqlite",
+      "name": "sqlite",
+      "version": "3.45.3",
+      "purl": "pkg:generic/sqlite@3.45.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libsqlite3.so.0.8.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.45.3' and source id '2024-04-15 13:34:05 8653b758870e6ef0...' in usr/lib/libsqlite3.so.0.8.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sqlite3,libsqlite3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:164:berkeley-db",
+      "name": "berkeley-db",
+      "version": "18.1.40",
+      "purl": "pkg:generic/berkeley-db@18.1.40",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libdb-18.1.so,builtin.tgz!/usr/builtin/lib/libdb_cxx-18.1.so,builtin.tgz!/usr/builtin/lib/libdb_stl-18.1.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names libdb-18.1.so; build path source/db-18.1.40/ in libdb_stl-18.1.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libdb,db"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:165:gdbm",
+      "name": "gdbm",
+      "version": "1.23",
+      "purl": "pkg:generic/gdbm@1.23",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libgdbm.so.6.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GDBM version 1.23. 04/02/2022' in libgdbm.so.6.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgdbm"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:166:mariadb-connector-c",
+      "name": "mariadb-connector-c",
+      "version": "3.3.9",
+      "purl": "pkg:generic/mariadb-connector-c@3.3.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/mariadb/libmariadb.so.3,builtin.tgz!/usr/builtin/lib/mariadb/plugin/caching_sha2_password.so,builtin.tgz!/usr/builtin/bin/mariadb_config"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.3.9' in lib/mariadb/libmariadb.so.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmariadb"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:167:apr",
+      "name": "apr",
+      "version": "1.7.4",
+      "purl": "pkg:generic/apr@1.7.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libapr-1.so.0.7.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/apr-1.7.4/ in libapr-1.so.0.7.4"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libapr"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:168:apr-util",
+      "name": "apr-util",
+      "version": "1.6.3",
+      "purl": "pkg:generic/apr-util@1.6.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libaprutil-1.so.0.6.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/apr-util-1.6.3/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libaprutil"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:169:libevent",
+      "name": "libevent",
+      "version": "2.1.12",
+      "purl": "pkg:generic/libevent@2.1.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libevent-2.1.so.7.0.1,builtin.tgz!/usr/builtin/lib/libevent_openssl-2.1.so.7.0.1,builtin.tgz!/usr/builtin/lib/libevent_pthreads-2.1.so.7.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libevent-2.1.12-stable/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.1.12-stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:170:libconfuse",
+      "name": "libconfuse",
+      "version": "3.3",
+      "purl": "pkg:generic/libconfuse@3.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libconfuse.so.2.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/confuse-3.3/ in libconfuse.so.2.1.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "confuse"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:171:libtool",
+      "name": "libtool",
+      "version": "2.4.7",
+      "purl": "pkg:generic/libtool@2.4.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/lib/libltdl.so.7.3.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libtool-2.4.7/ in usr/lib/libltdl.so.7.3.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libltdl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:172:boost",
+      "name": "boost",
+      "version": "1.84.0",
+      "purl": "pkg:generic/boost@1.84.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libboost_filesystem.so.1.84.0,builtin.tgz!/usr/builtin/lib/libboost_system.so.1.84.0,builtin.tgz!/usr/builtin/lib/libboost_regex.so.1.84.0,builtin.tgz!/usr/builtin/lib/libboost_program_options.so.1.84.0,builtin.tgz!/usr/builtin/lib/libboost_atomic.so.1.84.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names libboost_*.so.1.84.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libboost"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:173:icu",
+      "name": "icu",
+      "version": "74.2",
+      "purl": "pkg:generic/icu@74.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libicuuc.so.74.2,builtin.tgz!/usr/builtin/lib/libicui18n.so.74.2,builtin.tgz!/usr/builtin/lib/libicudata.so.74.2,builtin.tgz!/usr/builtin/lib/libicuio.so.74.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file names libicu*.so.74.2; symbols in namespace icu_74"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "icu4c,libicu"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:174:yaml-cpp",
+      "name": "yaml-cpp",
+      "version": "0.8.0",
+      "purl": "pkg:generic/yaml-cpp@0.8.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libyaml-cpp.so.0.8.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name libyaml-cpp.so.0.8.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:175:qr-code-generator",
+      "name": "qr-code-generator",
+      "purl": "pkg:generic/qr-code-generator",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libqrcodegen.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libqrcodegen.so present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "qrcodegen,libqrcodegen"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:176:ffmpeg",
+      "name": "ffmpeg",
+      "version": "7.1.5",
+      "purl": "pkg:generic/ffmpeg@7.1.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/ffmpeg-mini,builtin.tgz!/usr/builtin/lib/libavcodec-mini.so.61,builtin.tgz!/usr/builtin/lib/libavformat-mini.so.61,builtin.tgz!/usr/builtin/lib/libavutil-mini.so.59,builtin.tgz!/usr/builtin/lib/libavfilter-mini.so.10,builtin.tgz!/usr/builtin/lib/libswscale-mini.so.8,builtin.tgz!/usr/builtin/lib/libswresample-mini.so.5"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'FFmpeg version 7.1.5' in libavcodec-mini.so.61 / libavformat-mini.so.61; build path source/ffmpeg-7.1.5/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libavcodec,libavformat,libavutil"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:177:ffmpeg",
+      "name": "ffmpeg",
+      "purl": "pkg:generic/ffmpeg",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/ffmpeg,builtin.tgz!/usr/builtin/bin/ffprobe,builtin.tgz!/usr/builtin/lib/libavcodec.so.58.35.100,builtin.tgz!/usr/builtin/lib/libavformat.so.58.20.100,builtin.tgz!/usr/builtin/lib/libavutil.so.56.22.100,builtin.tgz!/usr/builtin/lib/libavfilter.so.7.40.101,builtin.tgz!/usr/builtin/lib/libavdevice.so.58.5.100,builtin.tgz!/usr/builtin/lib/libswscale.so.5.3.100,builtin.tgz!/usr/builtin/lib/libswresample.so.3.3.100"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: second, older FFmpeg: 'FFmpeg version 4eccd0fb' (git hash) and 'Lavc58.35.100' in libavcodec.so.58.35.100"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libavcodec,libavformat,libavutil"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:178:x264",
+      "name": "x264",
+      "purl": "pkg:generic/x264",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libx264.so.164"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libx264.so.164 ('x264 - core %d%s'); build path source/x264-3173/ (build number 3173, core 164)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libx264"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:179:libvpx",
+      "name": "libvpx",
+      "version": "1.7.0",
+      "purl": "pkg:generic/libvpx@1.7.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libvpx.so.5.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'WebM Project VP9 Encoder v1.7.0' in libvpx.so.5.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "vpx"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:180:dav1d",
+      "name": "dav1d",
+      "version": "1.5.3",
+      "purl": "pkg:generic/dav1d@1.5.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libdav1d.so.7.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.5.3' in libdav1d.so.7.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libdav1d"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:181:fdk-aac",
+      "name": "fdk-aac",
+      "purl": "pkg:generic/fdk-aac",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libfdk-aac.so.2.0.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libfdk-aac.so.2.0.3 ('FDK Tools')"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfdk-aac"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:182:libde265",
+      "name": "libde265",
+      "version": "1.1.3",
+      "purl": "pkg:generic/libde265@1.1.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libde265.so.0.2.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libde265-1.1.3/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:183:libheif",
+      "name": "libheif",
+      "version": "1.23.5",
+      "purl": "pkg:generic/libheif@1.23.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libheif.so.1.23.5"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libheif-1.23.5/; libheif.so.1.23.5"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:184:imagemagick",
+      "name": "imagemagick",
+      "version": "7.1.2-13",
+      "purl": "pkg:generic/imagemagick@7.1.2-13",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/magick,builtin.tgz!/usr/builtin/lib/libMagickCore-7.Q8HDRI.so.10.0.2,builtin.tgz!/usr/builtin/lib/libMagickWand-7.Q8HDRI.so.10.0.2,builtin.tgz!/usr/builtin/lib/libMagick++-7.Q8HDRI.so.5.0.0,builtin.tgz!/usr/builtin/lib/ImageMagick-7.1.2/modules-Q8HDRI/coders/png.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/ImageMagick-7.1.2-13/ in the coder modules; module dir lib/ImageMagick-7.1.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libmagickcore,libmagickwand,magick"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "7.1.2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:185:libpng",
+      "name": "libpng",
+      "version": "1.6.43",
+      "purl": "pkg:generic/libpng@1.6.43",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libpng16.so.16.43.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libpng version 1.6.43' in libpng16.so.16.43.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpng16,png"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:186:libjpeg",
+      "name": "libjpeg",
+      "version": "9f",
+      "purl": "pkg:generic/libjpeg@9f",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libjpeg.so.9.6.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'9f  14-Jan-2024' and 'Copyright (C) 2024, Thomas G. Lane, Guido Vollbeding' in libjpeg.so.9.6.0 (IJG libjpeg)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jpeg,ijg-libjpeg"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:187:libtiff",
+      "name": "libtiff",
+      "version": "4.6.0",
+      "purl": "pkg:generic/libtiff@4.6.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libtiff.so.6.0.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/tiff-4.6.0/ in libtiff.so.6.0.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tiff"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:188:lcms2",
+      "name": "lcms2",
+      "version": "2.16",
+      "purl": "pkg:generic/lcms2@2.16",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/liblcms2.so.2.0.16"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/lcms2-2.16/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "little-cms,liblcms2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:189:libwebp",
+      "name": "libwebp",
+      "purl": "pkg:generic/libwebp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libwebp.so.7.1.9,builtin.tgz!/usr/builtin/lib/libwebpmux.so.3.1.0,builtin.tgz!/usr/builtin/lib/libwebpdemux.so.2.0.15,builtin.tgz!/usr/builtin/lib/libsharpyuv.so.0.1.0,builtin.tgz!/usr/builtin/bin/cwebp,builtin.tgz!/usr/builtin/bin/dwebp"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libwebp.so.7.1.9 and cwebp/dwebp tools; release printed from an integer only"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "webp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:190:freetype",
+      "name": "freetype",
+      "purl": "pkg:generic/freetype",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libfreetype.so.6.20.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libfreetype.so.6.20.1 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfreetype"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:191:fontconfig",
+      "name": "fontconfig",
+      "purl": "pkg:generic/fontconfig",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libfontconfig.so.1.12.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libfontconfig.so.1.12.1 ('Fontconfig error: ...')"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libfontconfig"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:192:poppler",
+      "name": "poppler",
+      "version": "24.04.0",
+      "purl": "pkg:generic/poppler@24.04.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libpoppler.so.136.0.0,builtin.tgz!/usr/builtin/bin/pdftops"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/poppler-24.04.0/ in libpoppler.so.136.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libpoppler"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:193:libraw",
+      "name": "libraw",
+      "version": "0.21.2",
+      "purl": "pkg:generic/libraw@0.21.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libraw.so.23.0.0,builtin.tgz!/usr/builtin/lib/libraw_r.so.23.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.21.2-Release' in libraw.so.23.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "0.21.2-Release"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:194:dcraw",
+      "name": "dcraw",
+      "version": "9.26",
+      "purl": "pkg:generic/dcraw@9.26",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/dcraw"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'dcraw v9.26' in bin/dcraw"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:195:ufraw",
+      "name": "ufraw",
+      "version": "0.22",
+      "purl": "pkg:generic/ufraw@0.22",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/ufraw-batch"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/ufraw-0.22/ in bin/ufraw-batch"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ufraw-batch"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:196:exiv2",
+      "name": "exiv2",
+      "version": "0.28.8",
+      "purl": "pkg:generic/exiv2@0.28.8",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libexiv2.so.0.28.8,builtin.tgz!/usr/builtin/bin/exiv2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/exiv2-0.28.8/; libexiv2.so.0.28.8"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexiv2"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:197:taglib",
+      "name": "taglib",
+      "purl": "pkg:generic/taglib",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libtag.so.2.0.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libtag.so.2.0.1 (TagLib C++ symbols)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libtag"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:198:libsndfile",
+      "name": "libsndfile",
+      "version": "1.2.2",
+      "purl": "pkg:generic/libsndfile@1.2.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libsndfile.so.1.0.37"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libsndfile-1.2.2/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:199:alsa-lib",
+      "name": "alsa-lib",
+      "version": "1.2.11",
+      "purl": "pkg:generic/alsa-lib@1.2.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libasound.so.2.0.0,builtin.tgz!/usr/builtin/lib/libatopology.so.2.0.0,builtin.tgz!/usr/builtin/bin/aserver"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/alsa-lib-1.2.11/ in libasound.so.2.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libasound,alsa"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:200:libmtp",
+      "name": "libmtp",
+      "version": "1.1.21",
+      "purl": "pkg:generic/libmtp@1.1.21",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libmtp.so.9.4.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path source/libmtp-1.1.21/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:201:bluez",
+      "name": "bluez",
+      "purl": "pkg:generic/bluez",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/sbin/bluetoothd,builtin.tgz!/usr/builtin/lib/libbluetooth.so.3.19.12"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: sbin/bluetoothd and libbluetooth.so.3.19.12, no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libbluetooth"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:202:bluez-alsa",
+      "name": "bluez-alsa",
+      "version": "4.3.1",
+      "purl": "pkg:generic/bluez-alsa@4.3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/bin/bluealsa,builtin.tgz!/usr/builtin/bin/bluealsa-aplay,builtin.tgz!/usr/builtin/lib/alsa-lib/libasound_module_pcm_bluealsa.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'v4.3.1' in bin/bluealsa"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "bluealsa"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:203:sbc",
+      "name": "sbc",
+      "purl": "pkg:generic/sbc",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/libsbc.so.1.3.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: libsbc.so.1.3.1 (symbol versions SBC_1.0..SBC_1.3)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsbc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:204:rtmpdump",
+      "name": "rtmpdump",
+      "purl": "pkg:generic/rtmpdump",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/librtmp.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: librtmp.so.1 present"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "librtmp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:205:rtl8188eu",
+      "name": "rtl8188eu",
+      "version": "5.3.9_28540.20180627",
+      "purl": "pkg:generic/rtl8188eu@5.3.9_28540.20180627",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/modules/8188eu.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo 'version=v5.3.9_28540.20180627' in 8188eu.ko; build path source/rtl8188eu-5.3.9.2/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "v5.3.9_28540.20180627"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:206:rtl8192fu",
+      "name": "rtl8192fu",
+      "version": "5.8.6.2_35538.20191028",
+      "purl": "pkg:generic/rtl8192fu@5.8.6.2_35538.20191028",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/modules/8192fu.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo 'version=v5.8.6.2_35538.20191028_COEX20190910-0d02' in 8192fu.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "v5.8.6.2_35538.20191028_COEX20190910-0d02"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:207:rtl8812au",
+      "name": "rtl8812au",
+      "version": "5.13.6-15-gc40b977e2.20210629",
+      "purl": "pkg:generic/rtl8812au@5.13.6-15-gc40b977e2.20210629",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/modules/8812au.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo 'version=v5.13.6-15-gc40b977e2.20210629' in 8812au.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "v5.13.6-15-gc40b977e2.20210629"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:208:rtl8814au",
+      "name": "rtl8814au",
+      "version": "5.8.5.1_35583.20191029",
+      "purl": "pkg:generic/rtl8814au@5.8.5.1_35583.20191029",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/modules/8814au.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo 'version=v5.8.5.1_35583.20191029' in 8814au.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "v5.8.5.1_35583.20191029"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:209:rtl8821au",
+      "name": "rtl8821au",
+      "version": "5.12.5.2-0-g70054197b.20210708",
+      "purl": "pkg:generic/rtl8821au@5.12.5.2-0-g70054197b.20210708",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/modules/8821au.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo 'version=v5.12.5.2-0-g70054197b.20210708_COEX20190509-6d6f' in 8821au.ko (build path source/rtl8811au-20240723/)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "v5.12.5.2-0-g70054197b.20210708_COEX20190509-6d6f"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:210:rtl8852au",
+      "name": "rtl8852au",
+      "version": "1.15.0.1-0-g487ee886.20210714",
+      "purl": "pkg:generic/rtl8852au@1.15.0.1-0-g487ee886.20210714",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/modules/8852au.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo 'version=v1.15.0.1-0-g487ee886.20210714' in 8852au.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "v1.15.0.1-0-g487ee886.20210714"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:211:rtl88x2bu",
+      "name": "rtl88x2bu",
+      "version": "5.13.1-20-gbd7c7eb9d.20210702",
+      "purl": "pkg:generic/rtl88x2bu@5.13.1-20-gbd7c7eb9d.20210702",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/modules/88x2bu.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo 'version=v5.13.1-20-gbd7c7eb9d.20210702_COEX20210316-18317b7b' in 88x2bu.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "v5.13.1-20-gbd7c7eb9d.20210702_COEX20210316-18317b7b"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:212:cryptodev-linux",
+      "name": "cryptodev-linux",
+      "purl": "pkg:generic/cryptodev-linux",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/lib/modules/cryptodev.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: modinfo 'description=CryptoDev driver', 'author=Nikos Mavrogiannopoulos'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cryptodev"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:213:extjs",
+      "name": "extjs",
+      "version": "4.0.7",
+      "purl": "pkg:generic/extjs@4.0.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/webman/libs/ext-4.0.7/ext-all.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "directory webman/libs/ext-4.0.7 and '4.0.7' in ext-all.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ext-js,sencha-extjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:214:extjs",
+      "name": "extjs",
+      "version": "5.0.1",
+      "purl": "pkg:generic/extjs@5.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "initramfs!/usr/webman/jslibs/ext-5.0.1/ext-all.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "directory usr/webman/jslibs/ext-5.0.1 ('5.0.1255' build string in ext-all.js)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ext-js,sencha-extjs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:215:d3",
+      "name": "d3",
+      "version": "5.4.0",
+      "purl": "pkg:generic/d3@5.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/webman/libs/d3/d3.v5.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'// https://d3js.org Version 5.4.0. Copyright 2018 Mike Bostock.' in d3.v5.min.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "d3js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:216:pica",
+      "name": "pica",
+      "version": "9.0.1",
+      "purl": "pkg:generic/pica@9.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/webman/libs/pica/pica.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'version 9.0.1' header comment in pica.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:217:prototype",
+      "name": "prototype",
+      "version": "1.7",
+      "purl": "pkg:generic/prototype@1.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/webman/libs/prototype-1.7/prototype-min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'var Prototype={Version:\"1.7\"' in prototype-min.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "prototypejs"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:218:headjs",
+      "name": "headjs",
+      "version": "0.99",
+      "purl": "pkg:generic/headjs@0.99",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/webman/libs/headjs-0.99/head.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "directory name webman/libs/headjs-0.99 only"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "head.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:219:flotr2",
+      "name": "flotr2",
+      "purl": "pkg:generic/flotr2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/webman/libs/flotr/flotr.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: webman/libs/flotr/flotr.js (Flotr with bundled bean.js)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "flotr"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "asustor-adm:220:perfect-scrollbar",
+      "name": "perfect-scrollbar",
+      "purl": "pkg:generic/perfect-scrollbar",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "web-asset"
+        },
+        {
+          "name": "truth:files",
+          "value": "builtin.tgz!/usr/builtin/webman/libs/perfect-scrollbar.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: webman/libs/perfect-scrollbar.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    }
+  ]
+}

@@ -31,6 +31,7 @@ no longer used, or when this page is out of date.
 | `firmbom:fingerprint_shared` | "true": only features a sibling family shares matched (a lead) |
 | `firmbom:fingerprint_unique` | number of matched features unique to the family |
 | `firmbom:fingerprint_version` | the single release the fingerprint's features allow |
+| `firmbom:grouping` | the kind of group compose formed the component from ("project", "static-library", "code-directory", ...); RPM debug-link confirmation reads it |
 | `firmbom:host_release` | release of the host SDK (ESP-IDF) a firmware image states, not of the component |
 | `firmbom:identity_basis` | how the identity was established ("own-banner", a package index, a pack); read by labeling, knowledge, the pipeline and SBOM tools |
 | `firmbom:image` | the image (or nested image) the component was found in |

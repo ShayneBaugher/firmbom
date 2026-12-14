@@ -476,6 +476,48 @@ def _apply_debian(comp: Any, hits: list[tuple[str, str, str, str, str, str]], ns
     return action
 
 
+def _apply_ubuntu_index(comp: Any, elves: list[Any], roots: "_Roots", facts: Any) -> bool:
+    """Give an unversioned component the version of its files' binary package (named by their dwz debug links, all
+    one package) when the image is an Ubuntu release that has only ever shipped one version of that package
+    (ubuntu_index). True when the version was set."""
+    from . import ubuntu_index
+    from .detectors._util import os_release
+    pkgs, root = set(), None
+    for n in elves:
+        rr = roots.root_of(n)
+        m = _DWZ_PACKAGE.search((facts.elf(n) or {}).get("debugaltlink") or "")
+        if rr is None or not m:
+            return False  # every file must name its package
+        pkgs.add(m.group(1))
+        root = root or rr[0]
+    if len(pkgs) != 1 or root is None:
+        return False
+    osr = os_release(root)
+    if (osr.get("ID") or "").lower() != "ubuntu" or not osr.get("VERSION_ID"):
+        return False
+    package = next(iter(pkgs))
+    hit = ubuntu_index.lookup(osr["VERSION_ID"], package)
+    if hit is None:
+        return False
+    version, source = hit
+    identified = comp.properties.get("firmbom:origin_basis") != "unattributed-binaries"
+    if identified and not related(comp.name, source, package):
+        comp.properties["firmbom:distro_package_of_files"] = f"{package} {version} (source {source})"
+        return False
+    comp.version = version
+    comp.properties["firmbom:version_basis"] = f"Ubuntu {osr['VERSION_ID']} package list (the only version shipped)"
+    comp.properties["firmbom:upstream_version"] = debian_upstream(version)
+    comp.properties["firmbom:distro_version"] = version
+    comp.properties["firmbom:source_package"] = source
+    comp.properties["firmbom:distro_packages"] = package
+    comp.properties["firmbom:purl"] = f"pkg:deb/ubuntu/{_pq(package)}@{_pq(version)}"
+    comp.evidence.append(Evidence(
+        "distro-index", f"binary package {package} (named by the files' dwz debug links) is listed in only one version "
+        f"across Ubuntu {osr['VERSION_ID']}'s suites: {version}, source {source}",
+        location=elves[0].path, quote=f"Package: {package}\nVersion: {version}", confidence=ubuntu_index.CONFIDENCE))
+    return True
+
+
 _PURL_SAFE = re.compile(r"[^A-Za-z0-9.\-_~]")
 
 
@@ -551,8 +593,12 @@ def _apply(composer: Any, comps: list[Any], stats: Counter) -> None:
                 stats[f"debian:{act}"] += 1
                 if act in ("filled", "confirmed", "replaced"):
                     continue
+        # --- Ubuntu: the one version the release has ever shipped of the files' binary package
+        if not c.version and elves and _apply_ubuntu_index(c, elves, roots, facts):
+            stats["ubuntu-index:filled"] += 1
+            continue
         # --- RPM debug links
-        if c.version or not elves:
+        if not elves:
             continue
         found = []
         for n in elves:
@@ -563,6 +609,19 @@ def _apply(composer: Any, comps: list[Any], stats: Counter) -> None:
         if not found:
             continue
         versions = {f[2] for f in found}
+        if c.version:
+            # a version read elsewhere (a release beside the program's name in its strings: shadow's chage) that the
+            # files' RPM build states too is confirmed by it -- for a component a known project's member list names
+            # (the debug link names a file and its build, not a project: gcc-ar, passwd and vipw named by their own
+            # file names stay as they were)
+            named = c.properties.get("firmbom:grouping") == "project" and c.properties.get("firmbom:signature")
+            if named and versions == {c.version} and not any(e.method == "elf:debuglink" for e in c.evidence):
+                for n, link, *_ in found[:3]:
+                    c.evidence.append(Evidence("elf:debuglink", f"RPM build's debug file name states version "
+                                               f"{c.version}", location=n.path, quote=link, confidence=0.8))
+                c.properties.setdefault("firmbom:distro_release", ", ".join(sorted({f[3] for f in found})[:5]))
+                stats["rpm:confirmed"] += 1
+            continue
         if len(versions) != 1:
             c.properties["firmbom:distro_versions_seen"] = ", ".join(sorted(versions)[:10])
             stats["rpm:ambiguous"] += 1

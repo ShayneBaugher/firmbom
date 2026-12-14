@@ -3,12 +3,9 @@
 
 rule fb_l111_inadyn {
   meta:
-    name = "inadyn"
-    license = "GPL-2.0-or-later"
-    origin = "open-source"
+    extends = "inadyn"
     upstream = "https://github.com/troglobit/inadyn"
     version = "inadyn/(?P<version>[0-9]+\\.[0-9]+\\.[0-9]+) https://github\\.com/troglobit/inadyn/issues"
-    id = "yara:fb_l111_inadyn"
   strings:
     $v  = /inadyn\/[0-9]+\.[0-9]+\.[0-9]+ https:\/\/github\.com\/troglobit\/inadyn\/issues/
     $s1 = "Cannot guarantee DDNS server won't lock you out for excessive updates." ascii

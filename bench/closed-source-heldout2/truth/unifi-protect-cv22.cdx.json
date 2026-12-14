@@ -1,0 +1,2285 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:22636374-6711-5582-8c4f-ab43aa805891",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-13T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/readelf/python, held-out set)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "unifi-protect-cv22:image",
+      "name": "Ubiquiti UniFi Protect camera firmware UVC.CV22 v5.6.25 (Ambarella CV22, ARM64, Linux 5.4.215, glibc 2.31)",
+      "version": "5.6.25",
+      "supplier": {
+        "name": "Ubiquiti"
+      },
+      "description": "45dc-cv22-5.6.25-....bin = 64 ASCII hex chars + body XOR-obfuscated with the 16-byte key 1a0713191a071319d7d5d7da1a071319 (repeating from file offset 0x40). De-XORed: 'UBNTUVC.CV22.v5.6.25.67.e213b15.261116.1052' header, EXEC tar at 0x184 (bin/fwupdate.real, hooks/*.sh), then Ambarella partitions with 'PART'/'GART' headers: bst 0x16f98c, bld 0x1709cc (Amboot), spl 0x1d7e32, pri 0x23f298 (raw ARM64 kernel Image, Linux 5.4.215, embedded IKCONFIG gzip), lnx 0x9df2d8 (gzip at 0x9df310, 0x710db21 bytes -> ext4 rootfs, 59782 x 4 KiB blocks), dtb 0x7aece39 (FDT 'Ambarella CV22 Board'), 'END.' trailer. The rootfs gzip stream fails its CRC (it decodes to 199 bytes more than ISIZE, with small shifts at several points), so the ext4 was rebuilt with a tolerant reader: 244 of 245 binaries have intact ELF headers; usr/www asset dirs and /var lie past the decoded end and are missing. Paths below are relative to the ext4 root (sbin -> bin, usr/lib -> ../lib), except the tar members and the partitions (#PARTxxx)."
+    }
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "unifi-protect-cv22:0:unifi-protect-camera-firmware",
+      "name": "unifi-protect-camera-firmware",
+      "supplier": {
+        "name": "Ubiquiti"
+      },
+      "version": "5.6.25",
+      "purl": "pkg:generic/unifi-protect-camera-firmware@5.6.25",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/ubnt_streamer,bin/ubnt_avclient,bin/ubnt_ispserver,bin/ubnt_ctlserver,bin/ubnt_networkd,bin/ubnt_smart_detect,bin/ubntbox,bin/ubnt_osd,lib/libubnt.so,lib/libubnt_ipc.so,lib/libubnt_utils.so,lib/version,bin/fwupdate.real"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "lib/version 'UVC.CV22.v5.6.25.67.e213b15.261116.1052' and the de-XORed image header 'UBNTUVC.CV22.v5.6.25.67.e213b15.261116.1052'; Ubiquiti binaries ubnt_*, libubnt*.so, fwupdate.real (EXEC tar)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "operating-system",
+      "bom-ref": "unifi-protect-cv22:1:linux",
+      "name": "linux",
+      "version": "5.4.215",
+      "purl": "pkg:generic/linux@5.4.215",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "45dc-cv22-5.6.25-d193f031-995d-5a4c-87d8-3a57e1523f86.bin#PARTpri,lib/modules/5.4.215"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Linux version 5.4.215 (jenkins@slc-build-cyrus) (gcc version 10.2.1 20200907 [ revision ce3001ff1d734e0763a1a5e434272bf89df1fe06] (GCC)) #0 SMP PREEMPT Mon Nov 16 10:47:53 2026' in the pri partition (raw Image); IKCONFIG 'Linux/arm64 5.4.215 Kernel Configuration'; modules dir lib/modules/5.4.215"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "linux-kernel,linux_kernel"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:2:glibc",
+      "name": "glibc",
+      "version": "2.31",
+      "purl": "pkg:generic/glibc@2.31",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libc-2.31.so,lib/ld-2.31.so,lib/libpthread-2.31.so,lib/libm-2.31.so,lib/libdl-2.31.so,lib/librt-2.31.so,lib/libresolv-2.31.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GNU C Library (GNU libc) stable release version 2.31.' in lib/libc-2.31.so; library file names lib*-2.31.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:3:gcc",
+      "name": "gcc",
+      "version": "10.2.1",
+      "purl": "pkg:generic/gcc@10.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libstdc++.so.6.0.28,lib/libgcc_s.so.1,lib/libgomp.so.1.0.0,lib/libatomic.so.1.2.0,lib/libssp.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'GCC: (GNU) 10.2.1 20200907 [ revision ce3001ff1d734e0763a1a5e434272bf89df1fe06]' in the runtime libraries; libstdc++.so.6.0.28 is the gcc 10 runtime"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libstdc++,libgcc,libgomp"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:4:busybox",
+      "name": "busybox",
+      "version": "1.37.0",
+      "purl": "pkg:generic/busybox@1.37.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/busybox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'BusyBox v1.37.0 (2026-11-16 10:47:53 UTC)' and 'udhcp 1.37.0' in bin/busybox"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:5:openssl",
+      "name": "openssl",
+      "version": "3.0.9",
+      "purl": "pkg:generic/openssl@3.0.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libcrypto.so.3,lib/libssl.so.3,bin/openssl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'OpenSSL 3.0.9 30 May 2023' in lib/libcrypto.so.3 and bin/openssl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:6:curl",
+      "name": "curl",
+      "version": "7.88.1",
+      "purl": "pkg:generic/curl@7.88.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libcurl.so.4.8.0,bin/curl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libcurl/7.88.1' in lib/libcurl.so.4.8.0; 'curl 7.88.1 (' in bin/curl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcurl"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:7:zlib",
+      "name": "zlib",
+      "version": "1.2.12",
+      "purl": "pkg:generic/zlib@1.2.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libz.so.1.2.12,bin/fwupdate.real"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "' deflate 1.2.12 Copyright 1995-2022 Jean-loup Gailly and Mark Adler ' in lib/libz.so.1.2.12; ' inflate 1.2.12 Copyright 1995-2022 Mark Adler ' also statically in bin/fwupdate.real (EXEC tar)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:8:dropbear",
+      "name": "dropbear",
+      "version": "2020.81",
+      "purl": "pkg:generic/dropbear@2020.81",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/dropbear"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'SSH-2.0-dropbear' and '2020.81' in bin/dropbear"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dropbear_ssh"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:9:dnsmasq",
+      "name": "dnsmasq",
+      "version": "2.82",
+      "purl": "pkg:generic/dnsmasq@2.82",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/dnsmasq"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.82' next to the dnsmasq option help text in bin/dnsmasq"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:10:lighttpd",
+      "name": "lighttpd",
+      "version": "1.4.49",
+      "purl": "pkg:generic/lighttpd@1.4.49",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/lighttpd,lib/lighttpd/mod_access.so,lib/lighttpd/mod_cgi.so,lib/lighttpd/mod_openssl.so,lib/lighttpd/mod_proxy.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'lighttpd/1.4.49' in bin/lighttpd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:11:lua",
+      "name": "lua",
+      "version": "5.3.5",
+      "purl": "pkg:generic/lua@5.3.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/liblua-5.3.so.0.0.0,bin/lua5.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Lua 5.3.5  Copyright (C) 1994-2018 Lua.org, PUC-Rio' in lib/liblua-5.3.so.0.0.0 and bin/lua5.3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:12:lua",
+      "name": "lua",
+      "version": "5.1.5",
+      "purl": "pkg:generic/lua@5.1.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/liblua.so.5.1.5"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Lua 5.1.5' in lib/liblua.so.5.1.5 (second Lua runtime)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:13:libevent",
+      "name": "libevent",
+      "version": "2.1.11",
+      "purl": "pkg:generic/libevent@2.1.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libevent-2.1.so.7.0.0,lib/libevent_core-2.1.so.7.0.0,lib/libevent_extra-2.1.so.7.0.0,lib/libevent_openssl-2.1.so.7.0.0,bin/fwupdate.real"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.1.11-stable' in lib/libevent-2.1.so.7.0.0 and statically in bin/fwupdate.real"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "2.1.11-stable"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:14:expat",
+      "name": "expat",
+      "version": "2.2.9",
+      "purl": "pkg:generic/expat@2.2.9",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libexpat.so.1.6.11"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'expat_2.2.9' in lib/libexpat.so.1.6.11"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libexpat"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:15:ncurses",
+      "name": "ncurses",
+      "version": "6.1",
+      "purl": "pkg:generic/ncurses@6.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libncursesw.so.6.1,lib/libpanelw.so.6.1,lib/libmenuw.so.6.1,lib/libformw.so.6.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ncurses 6.1.20180127' in lib/libncursesw.so.6.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "6.1.20180127"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:16:libpcap",
+      "name": "libpcap",
+      "version": "1.8.1",
+      "purl": "pkg:generic/libpcap@1.8.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libpcap.so.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libpcap version 1.8.1' in lib/libpcap.so.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:17:tcpdump",
+      "name": "tcpdump",
+      "version": "4.9.2",
+      "purl": "pkg:generic/tcpdump@4.9.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/tcpdump"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'4.9.2' in bin/tcpdump (version string printed by tcpdump --version)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:18:libpng",
+      "name": "libpng",
+      "version": "1.6.34",
+      "purl": "pkg:generic/libpng@1.6.34",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libpng16.so.16.34.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libpng version 1.6.34 - September 29, 2017' in lib/libpng16.so.16.34.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:19:opus",
+      "name": "opus",
+      "version": "1.3.1",
+      "purl": "pkg:generic/opus@1.3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libopus.so.0.8.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libopus 1.3.1-fixed' in lib/libopus.so.0.8.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libopus"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.3.1-fixed"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:20:libvorbis",
+      "name": "libvorbis",
+      "version": "1.3.5",
+      "purl": "pkg:generic/libvorbis@1.3.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libvorbis.so.0.4.8,lib/libvorbisenc.so.2.0.11,lib/libvorbisfile.so.3.3.7"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Xiph.Org libVorbis 1.3.5' in lib/libvorbis.so.0.4.8"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "vorbis"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:21:libogg",
+      "name": "libogg",
+      "purl": "pkg:generic/libogg",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libogg.so.0.8.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: SONAME libogg.so.0 (file .so.0.8.2); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ogg"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:22:speexdsp",
+      "name": "speexdsp",
+      "purl": "pkg:generic/speexdsp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libspeexdsp.so.1.5.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libspeexdsp.so.1.5.1; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:23:sox",
+      "name": "sox",
+      "purl": "pkg:generic/sox",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libsox.so.3.0.0,bin/sox"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libsox.so.3.0.0 and bin/sox (SoX effect usage strings, e.g. 'Sample rate must be 44.1k, 48k, 88.2k, or 96k'); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libsox"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:24:util-linux",
+      "name": "util-linux",
+      "version": "2.35.1",
+      "purl": "pkg:generic/util-linux@2.35.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/uuidgen,lib/libblkid.so.1.1.0,lib/libuuid.so.1.3.0,lib/libmount.so.1.1.0,lib/libsmartcols.so.1.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'util-linux 2.35.1' in bin/uuidgen; libblkid symbol versions up to BLKID_2.30"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libblkid,libuuid,libmount"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:25:e2fsprogs",
+      "name": "e2fsprogs",
+      "version": "1.44.1",
+      "purl": "pkg:generic/e2fsprogs@1.44.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libext2fs.so.2.4,lib/libe2p.so.2.3,lib/libcom_err.so.0.0,lib/libss.so.2.0,bin/e2fsck,bin/mke2fs"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'EXT2FS Library version 1.44.1' in lib/libext2fs.so.2.4 (bin/e2fsck and bin/mke2fs are UPX-packed)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:26:eudev",
+      "name": "eudev",
+      "version": "3.2.7",
+      "purl": "pkg:generic/eudev@3.2.7",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/udevd,bin/udevadm,lib/libudev.so.1.6.3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'<30>udevd[%u]: starting eudev-3.2.7' and 'udev-3.2.7' in bin/udevd"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "udev,libudev"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:27:ethtool",
+      "name": "ethtool",
+      "version": "4.19",
+      "purl": "pkg:generic/ethtool@4.19",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/ethtool"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'ethtool version 4.19' in bin/ethtool"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:28:mtd-utils",
+      "name": "mtd-utils",
+      "version": "2.0.2",
+      "purl": "pkg:generic/mtd-utils@2.0.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/mtdinfo,bin/ubiattach,bin/ubiformat,bin/ubiupdatevol,bin/flash_erase,bin/nanddump,bin/nandwrite,bin/nandtest"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'%s (mtd-utils) %s' with '2.0.2' in bin/mtdinfo"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:29:wireguard-linux-compat",
+      "name": "wireguard-linux-compat",
+      "version": "1.0.20220627",
+      "purl": "pkg:generic/wireguard-linux-compat@1.0.20220627",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/5.4.215/wireguard.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "modinfo 'version=1.0.20220627', 'wireguard: WireGuard 1.0.20220627 loaded.' and build path '.../linux-ambarella/wireguard-linux-compat-1.0.20220627/src/peer.c' in wireguard.ko"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wireguard"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:30:wireguard-tools",
+      "name": "wireguard-tools",
+      "version": "1.0.20210424",
+      "purl": "pkg:generic/wireguard-tools@1.0.20210424",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/wg"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.0.20210424' in bin/wg"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:31:iperf",
+      "name": "iperf",
+      "version": "2.0.12",
+      "purl": "pkg:generic/iperf@2.0.12",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/iperf"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'iperf version 2.0.12 (25 June 2018) pthreads' in bin/iperf"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:32:iperf3",
+      "name": "iperf3",
+      "version": "3.5",
+      "purl": "pkg:generic/iperf3@3.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/iperf3"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'iperf 3.5' in bin/iperf3"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:33:jq",
+      "name": "jq",
+      "version": "1.7.1",
+      "purl": "pkg:generic/jq@1.7.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/jq"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.7.1' in bin/jq (also 'decNumber 3.68' and the linaro-aarch64-2020.09-gcc10.2 build flags)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:34:htop",
+      "name": "htop",
+      "version": "3.0.5",
+      "purl": "pkg:generic/htop@3.0.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/htop"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'htop 3.0.5 - (C) 2004-2019 Hisham Muhammad' in bin/htop"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:35:logrotate",
+      "name": "logrotate",
+      "version": "3.16.0",
+      "purl": "pkg:generic/logrotate@3.16.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/logrotate"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'logrotate 3.16.0 - Copyright (C) 1995-2001 Red Hat, Inc.' in bin/logrotate"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:36:lrzsz",
+      "name": "lrzsz",
+      "version": "0.12.20",
+      "purl": "pkg:generic/lrzsz@0.12.20",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/lrz,bin/lsz"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.12.20' in bin/lrz"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:37:picocom",
+      "name": "picocom",
+      "version": "3.1",
+      "purl": "pkg:generic/picocom@3.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/picocom"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'picocom v%s' with '3.1' in bin/picocom"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:38:dosfstools",
+      "name": "dosfstools",
+      "version": "3.0.27",
+      "purl": "pkg:generic/dosfstools@3.0.27",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/fsck.fat"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'fsck.fat 3.0.27 (2014-11-12)' in bin/fsck.fat"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:39:alsa-utils",
+      "name": "alsa-utils",
+      "version": "1.2.6",
+      "purl": "pkg:generic/alsa-utils@1.2.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/alsactl,bin/amixer,bin/aplay,bin/arecord"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'alsactl version 1.2.6' in bin/alsactl"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:40:alsa-lib",
+      "name": "alsa-lib",
+      "version": "1.2.6.1",
+      "purl": "pkg:generic/alsa-lib@1.2.6.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libasound.so.2.0.0,lib/libatopology.so.2.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.2.6.1' in lib/libasound.so.2.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "alsa,libasound"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:41:dbus",
+      "name": "dbus",
+      "version": "1.10.4",
+      "purl": "pkg:generic/dbus@1.10.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libdbus-1.so.3.14.5,bin/dbus-daemon,bin/dbus-launch.real,bin/dbus-uuidgen,lib/dbus-1/dbus-daemon-launch-helper"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'libdbus 1.10.4' in lib/libdbus-1.so.3.14.5; '1.10.4' in bin/dbus-daemon"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libdbus"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:42:glib",
+      "name": "glib",
+      "purl": "pkg:generic/glib",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libglib-2.0.so.0.5800.1,lib/libgio-2.0.so.0.5800.1,lib/libgobject-2.0.so.0.5800.1,lib/libgmodule-2.0.so.0.5800.1,lib/libgthread-2.0.so.0.5800.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: library file names lib*-2.0.so.0.5800.1 (the GLib 2.58.1 libtool numbering); no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "glib2,glib-2.0"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:43:opencv",
+      "name": "opencv",
+      "version": "4.1.1",
+      "purl": "pkg:generic/opencv@4.1.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libopencv_core.so.4.1.1,lib/libopencv_imgproc.so.4.1.1,lib/libopencv_imgcodecs.so.4.1.1,lib/libopencv_video.so.4.1.1,lib/libopencv_videoio.so.4.1.1"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'General configuration for OpenCV 4.1.1' in lib/libopencv_core.so.4.1.1"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:44:libwebsockets",
+      "name": "libwebsockets",
+      "version": "3.1.0",
+      "purl": "pkg:generic/libwebsockets@3.1.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libwebsockets.so.14"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'3.1.0 v5.6.25' (library version plus Ubiquiti build tag) in lib/libwebsockets.so.14"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:45:json-c",
+      "name": "json-c",
+      "version": "0.12.1",
+      "purl": "pkg:generic/json-c@0.12.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libjson-c.so.2.0.2"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'0.12.1' in lib/libjson-c.so.2.0.2"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:46:libidn2",
+      "name": "libidn2",
+      "version": "2.3.4",
+      "purl": "pkg:generic/libidn2@2.3.4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libidn2.so.0.3.8"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'2.3.4' in lib/libidn2.so.0.3.8"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:47:readline",
+      "name": "readline",
+      "version": "7.0",
+      "purl": "pkg:generic/readline@7.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libreadline.so.7.0,lib/libhistory.so.7.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'7.0' in lib/libreadline.so.7.0 (rl_library_version) and the file name"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:48:bzip2",
+      "name": "bzip2",
+      "version": "1.0.6",
+      "purl": "pkg:generic/bzip2@1.0.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libbz2.so.1.0.6"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.0.6, 6-Sept-2010' in lib/libbz2.so.1.0.6"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:49:pcre",
+      "name": "pcre",
+      "version": "8.41",
+      "purl": "pkg:generic/pcre@8.41",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libpcre.so.1.2.9,lib/libpcreposix.so.0.0.5"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'8.41 2017-07-05' in lib/libpcre.so.1.2.9"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:50:protobuf-c",
+      "name": "protobuf-c",
+      "version": "1.2.1",
+      "purl": "pkg:generic/protobuf-c@1.2.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libprotobuf-c.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'1.2.1' in lib/libprotobuf-c.so.1.0.0"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:51:libcap",
+      "name": "libcap",
+      "version": "2.25",
+      "purl": "pkg:generic/libcap@2.25",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libcap.so.2.25"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "library file name lib/libcap.so.2.25 (libcap names the file after its release); no version string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:52:libjpeg",
+      "name": "libjpeg",
+      "purl": "pkg:generic/libjpeg",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libjpeg.so.9.1.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: IJG libjpeg 9 (lib/libjpeg.so.9.1.0, symbol version LIBJPEG_9.0); release letter not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libjpeg-ijg,jpeg"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:53:freetype",
+      "name": "freetype",
+      "purl": "pkg:generic/freetype",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libfreetype.so.6.13.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libfreetype.so.6.13.0 (FT_Init_FreeType); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:54:jansson",
+      "name": "jansson",
+      "purl": "pkg:generic/jansson",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libjansson.so.4.10.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: SONAME libjansson.so.4 (file .so.4.10.0); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:55:libffi",
+      "name": "libffi",
+      "purl": "pkg:generic/libffi",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libffi.so.6.0.4"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: SONAME libffi.so.6 (file .so.6.0.4); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:56:popt",
+      "name": "popt",
+      "purl": "pkg:generic/popt",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libpopt.so.0.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libpopt.so.0.0.0; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:57:attr",
+      "name": "attr",
+      "purl": "pkg:generic/attr",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libattr.so.1.1.2448"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libattr.so.1.1.2448 (symbol versions ATTR_1.0..ATTR_1.3); release not stated as a string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libattr"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:58:zbar",
+      "name": "zbar",
+      "purl": "pkg:generic/zbar",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libzbar.so.0.2.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libzbar.so.0.2.0 (barcode reader, links libjpeg 9); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:59:libantlr3c",
+      "name": "libantlr3c",
+      "purl": "pkg:generic/libantlr3c",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libantlr3c.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libantlr3c.so (ANTLR3 C runtime); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "antlr3c"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:60:libiconv",
+      "name": "libiconv",
+      "purl": "pkg:generic/libiconv",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libcharset.so.1.0.0"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/libcharset.so.1.0.0 (GNU libiconv libcharset); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libcharset"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:61:libubox",
+      "name": "libubox",
+      "purl": "pkg:generic/libubox",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libubox.so,lib/libblobmsg_json.so,bin/kmodloader"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: OpenWrt libubox (lib/libubox.so, libblobmsg_json.so) and ubox kmodloader; no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:62:ubus",
+      "name": "ubus",
+      "purl": "pkg:generic/ubus",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libubus.so,bin/ubus,bin/ubusd"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: OpenWrt ubus (lib/libubus.so, bin/ubus, bin/ubusd); no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:63:uci",
+      "name": "uci",
+      "purl": "pkg:generic/uci",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libuci.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: OpenWrt lib/libuci.so; no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:64:iwinfo",
+      "name": "iwinfo",
+      "purl": "pkg:generic/iwinfo",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libiwinfo.so.20210430"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: OpenWrt lib/libiwinfo.so.20210430 (date-versioned file name, not a release)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libiwinfo"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:65:libnl-tiny",
+      "name": "libnl-tiny",
+      "purl": "pkg:generic/libnl-tiny",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "shared-lib"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/libnl-tiny.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: OpenWrt lib/libnl-tiny.so; no release string"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:66:iw",
+      "name": "iw",
+      "purl": "pkg:generic/iw",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/iw"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: bin/iw (nl80211 tool; 'HotSpot 2.0 Indication', '802.11u Interworking' tables); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:67:wireless-tools",
+      "name": "wireless-tools",
+      "purl": "pkg:generic/wireless-tools",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/iwconfig"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: bin/iwconfig ('Driver has no Wireless Extension version information', 'Recommend Wireless Extension v%d or later'); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:68:ntpclient",
+      "name": "ntpclient",
+      "purl": "pkg:generic/ntpclient",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/ntpclient"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: bin/ntpclient ('Total elapsed: %9.2f', 'Server stall:', 'Skew:'); release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:69:cryptodev-linux",
+      "name": "cryptodev-linux",
+      "purl": "pkg:generic/cryptodev-linux",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "kernel-module"
+        },
+        {
+          "name": "truth:files",
+          "value": "lib/modules/5.4.215/cryptodev.ko"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: lib/modules/5.4.215/cryptodev.ko; no modinfo version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "cryptodev"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:70:upx",
+      "name": "upx",
+      "version": "3.96",
+      "purl": "pkg:generic/upx@3.96",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "bin/e2fsck,bin/mke2fs,bin/evostreamms"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'$Id: UPX 3.96 Copyright (C) 1996-2020 the UPX Team. All Rights Reserved. $' (UPX decompression stub) in bin/e2fsck, bin/mke2fs and bin/evostreamms"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "unifi-protect-cv22:71:lz4",
+      "name": "lz4",
+      "purl": "pkg:generic/lz4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "45dc-cv22-5.6.25-d193f031-995d-5a4c-87d8-3a57e1523f86.bin#PARTbld,45dc-cv22-5.6.25-d193f031-995d-5a4c-87d8-3a57e1523f86.bin#PARTspl"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: build path '.../vendor-sdk/cv2x-sdk-fw/ambarella/amboot/src/bld/lz4tools/liblz4.c', 'LZ4F_getFrameInfo error: %s' and '... expected frame specification (<=v1.6.1)' in the Amboot bld/spl partitions; release not stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}

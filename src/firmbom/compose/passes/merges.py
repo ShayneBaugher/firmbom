@@ -425,9 +425,13 @@ class MergePasses:
             # xz builds and states "5.4.6" on xz's 5.4 line). A literal that is merely some release of the project,
             # however far from what the features allow, is not: OpenSSH's sshd resembles libssh2 (0.09, the SSH
             # protocol's names) and carries zlib's ZLIB_VERSION "1.2.8", a libssh2 release too
+            # (a versionless rule match of the project in the same file that took the fingerprint's literal release
+            # is placed first and its basis "release stated in the same file" stands: the literal is still the
+            # fingerprint's, so a static c-ares stating "1.19.1" beside its rule match keeps the file)
             basis = g.properties.get("firmbom:version_basis", "")
             stated = basis.startswith("fingerprint-and-version-string") or (
-                g.properties.get("firmbom:fingerprint_literal_near") == "true" and basis.startswith(_LITERAL_BASES))
+                g.properties.get("firmbom:fingerprint_literal_near") == "true"
+                and basis.startswith(_LITERAL_BASES + ("release stated in the same file",)))
             weak = weak and not stated
             # a partial resemblance (libksba's ASN.1 code read as a fifth of libtasn1) or a sibling family's strings
             # only: no claim on a file a package record names exactly. A static copy covers most of its project.
@@ -566,6 +570,12 @@ class MergePasses:
                 # a library's file name is the project's (libssh2.so.1.0.1); a program's is its own: bash holding a
                 # static readline states "Bash version 5.2.15", which is no release of readline
                 lib = so or _SHARED_LIB_NAME.search(base)
+                # unless the library is named for another identified project that holds it: libksba.so carries
+                # libtasn1-derived ASN.1 code, and "This is Libksba 1.6.3" is libksba's release, not libtasn1's
+                if lib and any(h is not g and not _fingerprint_only(h) and h.type != "cryptographic-asset"
+                               and (f in h.files or any(_evidence_file(e) == f for e in h.evidence))
+                               and file_relates(Candidate(name=h.name), f) for h in self.comps.values()):
+                    continue
                 for alt in (_stem(so) if so else None, _stem(base) if lib else None):
                     if alt and alt not in labels:
                         labels.append(alt)

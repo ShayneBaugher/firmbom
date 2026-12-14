@@ -95,6 +95,11 @@ MIN_LIKELY_FUNCTIONS = 6  # exclusive matched functions before a match is more t
 WINDOW_FACTOR = 1.25
 WINDOW_SLACK = 128
 MAX_QUOTES = 3
+#: Functions of a library that many projects copy into their own tree: the pack holds them under whichever packed
+#: project vendored them, so a match is evidence of the copied library, not of that project. xxHash (XXH32, XXH64,
+#: zstd's ZSTD_XXH64 rename) is vendored by zstd, lz4, rsync and others; on corpus A it named zstd in libxxhash.so
+#: and liblz4.so of every Debian, Ubuntu and Alpine image.
+VENDORED_FUNCTION = re.compile(r"(?:ZSTD_)?XXH")
 
 
 class CodePack:
@@ -249,6 +254,8 @@ def decide(pack: CodePack, matches: list[dict]) -> list[dict]:
     """Projects with their explaining releases, from the matched variants of one file."""
     per_project: dict[int, list[dict]] = defaultdict(list)
     for m in matches:
+        if VENDORED_FUNCTION.match(m["name"]):
+            continue
         per_project[m["project"]].append(m)
     out = []
     for pid, ms in per_project.items():

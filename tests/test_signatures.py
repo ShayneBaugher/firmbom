@@ -405,6 +405,51 @@ def test_micropython_platform_string_and_littlefs_vfs():
     assert not any(s == "stm32cube" for s, _ in _hits("MicroPython-1.22.0-xtensa-IDFv5.0.4-with-newlib4.3.0"))
 
 
+def test_mongoose_os_esp8266_image_strings():
+    # strings of a Shelly (Mongoose OS on ESP8266) firmware image
+    strings = ["20230913-112003/2.20.0-54-g139759ae", "Mongoose OS %s (%s)", "MongooseOS/%s",
+               "/mongoose-os/src/mgos_sys_config.c", "3.0.6-dev(865fa65)", "SDK ver: %s compiled @ %s %s",
+               "phy_version: %d.%d, %s, %s, %s, NONOS", "eagle_lwip_if.c", "mbedtls", "2.16.12-cesanta1",
+               "rBoot v1.2.1-cesanta1 - richardaburton@gmail.com", "mgos_vfs_fs_spiffs", "SPIFFS"]
+    hits = {(h.sig, h.version) for h in S.scan_strings(list(enumerate(strings)))}
+    assert ("mongoose_os", "2.20.0-54-g139759ae") in hits
+    assert ("esp8266_nonos_sdk", "3.0.6-dev") in hits
+    assert ("mbedtls", "2.16.12-cesanta1") in hits or ("mbedtls", "2.16.12") in hits
+    assert ("rboot", "1.2.1") in hits
+    assert any(s == "spiffs" for s, _ in hits)
+    # (Wyze Cam v3) alsa-lib linked statically into a stripped program, and AltoBeam's Wi-Fi module
+    assert ("alsa_lib", None) in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(
+        ["ALSA lib %s:%i:(%s) ", "Unknown PCM %s", "%s/alsa.conf"])))}
+    assert ("atbm603x", None) in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(
+        ["author=wifi_software <wifi_software@altobeam.com>", "description=Softmac altobeam apollo wifi common code"])))}
+    assert not any(s == "alsa_lib" for s, _ in _hits("Unknown PCM %s"))
+    # the SDK release string alone, without the SDK's own markers, names nothing
+    assert not any(s == "esp8266_nonos_sdk" for s, _ in _hits("3.0.6-dev(865fa65)"))
+
+
+def test_versionless_radvd_and_newer_ssdk_shell():
+    # TP-Link usr/sbin/radvd builds print no "radvd N.N" banner; AX3000's ssdk_sh has the newer shell banner
+    radvd = ["Pekka Savola <pekkas@netcore.fi>", "version %s started", "/var/run/radvd.pid"]
+    assert ("radvd", None) in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(radvd)))}
+    # MikroTik's unrelated nova radvd
+    assert not any(h.sig == "radvd" for h in S.scan_strings(list(enumerate(
+        ["/nova/store/radvd/prefix", "/var/run/radvd.pid"]))))
+    ssdk = ["Welcome to %s Shell version: %s, at %s.", "show ssdk configuration", "1.SSDK CONFIGURATION:"]
+    assert ("qca_ssdk", None) in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(ssdk)))}
+
+
+def test_libksba_release_banner_and_gettext_hint_names():
+    # libksba.so's only bare release literal is "001.6.3" (its check-version blurb); the banner names it
+    banner = ["This is Libksba 1.6.3 - An X.509 and CMS library", "BUG: ksba_asn_delete_structure called"]
+    assert ("libksba", "1.6.3") in {(h.sig, h.version) for h in S.scan_strings(list(enumerate(banner)))}
+    # git's own git-sh-i18n--envsubst is not GNU gettext's envsubst (a stray "0.7" literal was read as gettext 0.7)
+    sig = S.get_database().signatures["gettext"]
+    from firmbom.core.names import hint_in_name
+    assert S._hint_applies(sig, "envsubst", hint_in_name)
+    assert S._hint_applies(sig, "libgettextlib-0.21.so", hint_in_name)
+    assert not S._hint_applies(sig, "git-sh-i18n--envsubst", hint_in_name)
+
+
 # --- (a) data pack -----------------------------------------------------------
 
 

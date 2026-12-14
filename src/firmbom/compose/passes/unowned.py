@@ -385,6 +385,33 @@ def _known_project_names() -> frozenset[str]:
 
 
 @lru_cache(maxsize=1)
+def _perl_xs_dists() -> dict[str, str]:
+    """Perl XS module -> its CPAN distribution, for modules whose $VERSION is the distribution's release
+    (data/perl_xs_dists.json)."""
+    return {k: v for k, v in json.loads((DATA / "perl_xs_dists.json").read_text(encoding="utf-8")).items()
+            if not k.startswith("_comment")}
+
+
+def _perl_xs_dist_modules(nodes, label: str) -> list:
+    """The files of a group whose modules the table gives to distribution ``label``, when every file of the group
+    is the XS file of such a module or of a sub-module of one (Encode::CN under Encode, grouped with it by their
+    one RPM build); empty otherwise. Only the listed modules' files state the distribution's release."""
+    dists = _perl_xs_dists()
+    listed = {mod for mod, d in dists.items() if d == label}
+    direct = []
+    for x in nodes:
+        m = _PERL_XS_PATH.search(x.path)
+        if not m:
+            return []
+        mod = m.group(0)[len("/auto/"):].rsplit("/", 1)[0].replace("/", "::")
+        if mod in listed:
+            direct.append(x)
+        elif not any(mod.startswith(p + "::") for p in listed):
+            return []
+    return direct
+
+
+@lru_cache(maxsize=1)
 def _py_imports() -> dict[str, str]:
     """Python import name -> distribution name, where they differ (data/py_imports.json)."""
     return {k: v for k, v in json.loads((DATA / "py_imports.json").read_text(encoding="utf-8")).items()
@@ -504,9 +531,17 @@ class UnownedCode:
                     # (a distribution's sub-modules grouped under it: the parent module's own XS_VERSION is the
                     # distribution's release; Encode::CN's "2.03" is not Encode's 3.21)
                     xd = _PERL_AUTO_DIR.search(n.path)
-                    if version is None and (len({m.group(1) for x in nodes
-                                                 for m in [_PERL_AUTO_DIR.search(x.path)] if m}) <= 1
-                                            or (xd and xd.group(1) == label.replace("::", "/"))):
+                    dist_mods = _perl_xs_dist_modules(nodes, label)
+                    if dist_mods:
+                        # the distribution's XS modules (Filter's Filter::Util::Call, Filter::tee, ...): their one
+                        # XS_VERSION, when they agree, is the distribution's release
+                        vs = {self._perl_xs_version(x) for x in dist_mods}
+                        if len(vs) == 1 and None not in vs:
+                            version = vs.pop()
+                            xs_version = (dist_mods[0].path, version)
+                    elif version is None and (len({m.group(1) for x in nodes
+                                                   for m in [_PERL_AUTO_DIR.search(x.path)] if m}) <= 1
+                                              or (xd and xd.group(1) == label.replace("::", "/"))):
                         version = self._perl_xs_version(n)
                         if version is not None:
                             xs_version = (n.path, version)
@@ -723,7 +758,12 @@ class UnownedCode:
             if guessed and version:
                 ev.append(Evidence("version-string", "release stated next to the program's name in its strings",
                                    location=guessed[0], quote=guessed[1][:200], confidence=0.1))
-            if xs_version and version == xs_version[1]:
+            if xs_version and version == xs_version[1] and _perl_xs_dist_modules(nodes, label):
+                # a listed module's file path names it and its XS_VERSION is its distribution's release
+                ev.append(Evidence("perl-xs-dist", f"Perl XS module of the {label} distribution (by its auto/ path); "
+                                   "its XS_VERSION, which perl checks at load, is the distribution's release",
+                                   location=xs_version[0], quote=xs_version[1], confidence=0.85))
+            elif xs_version and version == xs_version[1]:
                 ev.append(Evidence("perl-xs-version", "the Perl XS module's XS_VERSION beside the perl API version "
                                    "it was built for", location=xs_version[0], quote=xs_version[1], confidence=0.02))
             if build_src:
@@ -1262,7 +1302,9 @@ class UnownedCode:
                     parent = self._perl_xs_modules().get(tree, {}).get("::".join(parts[:i]))
                     if parent is not None and built is not None and self._rpm_build(parent) == built:
                         return ("file", "::".join(parts[:i]))
-                return ("file", mod)
+                # a module whose $VERSION is its distribution's release is named by the distribution
+                # (List::Util is Scalar-List-Utils, Cwd is PathTools; data/perl_xs_dists.json)
+                return ("file", _perl_xs_dists().get(mod, mod))
             ngx = _NGINX_MODULE.fullmatch(base)
             if ngx:
                 # a third-party nginx dynamic module (nginx's own are members of nginx): named as distributions

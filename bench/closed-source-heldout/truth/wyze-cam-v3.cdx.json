@@ -324,7 +324,7 @@
       "type": "library",
       "bom-ref": "wyze-cam-v3:9:gcc",
       "name": "gcc",
-      "purl": "pkg:generic/gcc",
+      "purl": "pkg:generic/gcc@4.7.2",
       "properties": [
         {
           "name": "truth:class",
@@ -340,7 +340,7 @@
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image: libstdc++.so.6.0.17 (GLIBCXX_3.4.17) and libgcc_s.so.1 runtime of the Ingenic gcc 4.7.2 toolchain; no release string in the libs"
+          "value": "libgcc_s.so.1 .comment 'GCC: (Ingenic r2.3.3 2016.12) 4.7.2'; libstdc++.so.6.0.17 (GLIBCXX_3.4.17) is the GCC 4.7 runtime"
         },
         {
           "name": "truth:confidence",
@@ -352,9 +352,10 @@
         },
         {
           "name": "truth:version_detectable",
-          "value": "false"
+          "value": "true"
         }
-      ]
+      ],
+      "version": "4.7.2"
     },
     {
       "type": "library",
@@ -455,7 +456,7 @@
         },
         {
           "name": "truth:version_alternatives",
-          "value": "4.3.24.7"
+          "value": "4.3.24.7,4.3.24.7_21113.20170208.nova.1.02"
         }
       ]
     },
@@ -499,7 +500,7 @@
       "type": "library",
       "bom-ref": "wyze-cam-v3:14:cjson",
       "name": "cjson",
-      "purl": "pkg:generic/cjson",
+      "purl": "pkg:generic/cjson@1.7.14",
       "properties": [
         {
           "name": "truth:class",
@@ -515,7 +516,7 @@
         },
         {
           "name": "truth:version_basis",
-          "value": "not stated in image: libcjson.so.1 exporting cJSON_Version; no release string readable"
+          "value": "cJSON_Version (0x2cdc) in lib/libcjson.so.1 calls sprintf(buf, \"%i.%i.%i\", 1, 7, 14): immediates in the code (capstone disassembly), no release string"
         },
         {
           "name": "truth:confidence",
@@ -527,9 +528,10 @@
         },
         {
           "name": "truth:version_detectable",
-          "value": "false"
+          "value": "true"
         }
-      ]
+      ],
+      "version": "1.7.14"
     },
     {
       "type": "library",
@@ -636,6 +638,114 @@
         {
           "name": "truth:version_detectable",
           "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:gap:coremqtt",
+      "name": "coremqtt",
+      "purl": "pkg:generic/coremqtt",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/lib/libwyzefdk.so"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: build paths ThirdLibrary/coreMQTT/source/core_mqtt.c, core_mqtt_serializer.c, core_mqtt_state.c; symbol MQTT_Init in libwyzefdk.so"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "aws coremqtt,core_mqtt"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "wyze-cam-v3:gap:wireless-tools",
+      "name": "wireless-tools",
+      "purl": "pkg:generic/wireless-tools",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "program"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x1f0040)/bin/iwconfig,demo_wcv3.bin#squashfs(@0x1f0040)/bin/iwlist,demo_wcv3.bin#squashfs(@0x1f0040)/bin/iwgetid,demo_wcv3.bin#squashfs(@0x1f0040)/bin/iwpriv"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: iwconfig/iwlist/iwgetid/iwpriv with libiw symbols iw_get_kernel_we_version, iw_ignore_version"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "wireless_tools,libiw"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "wyze-cam-v3:gap:json-c",
+      "name": "json-c",
+      "purl": "pkg:generic/json-c",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "demo_wcv3.bin#squashfs(@0x5c0040)/bin/iCamera"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 80 defined json-c symbols in iCamera (json_object_*, array_list_*, lh_table_*, json_c_get_random_seed); no version string"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "json_c,libjson-c"
         }
       ]
     }

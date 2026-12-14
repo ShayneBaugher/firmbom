@@ -9,8 +9,10 @@ as "gaps" so the analyzers can still scan them.
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 import logging
+import os
 import re
 import tempfile
 import time
@@ -19,7 +21,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ..model import Node, ScanStats
-from . import external
+from . import external, unmask
 from .base import BlobStore, Budget, Entry, ExtractContext, LimitExceeded, Limits, Match, NotThisFormat
 from .identify import HEAD, leaf_format
 from .pool import WorkerDied
@@ -492,6 +494,15 @@ class Extractor:
                 return
         if m0 is None and lf in APPENDED_ARCHIVE_HOSTS and self._appended_archive(node, path, depth, queue):
             return
+        if m0 is None and lf == "script":
+            # a script with a binary payload appended (a self-extracting installer, ASUSTOR's firmware image): the
+            # payload is carved; the script part stays as the gap before it
+            with open(path, "rb") as f:
+                start = unmask.script_payload_start(f, node.size)
+            if start is not None:
+                node.meta["script_payload"] = start
+                self._carve_children(node, path, depth, queue, start=start)
+                return
         if m0 is not None and m0.length is not None and m0.length < node.size - 4096:
             pass  # a format at 0 followed by more data: treat as a raw flash dump and carve
         elif lf not in CARVE_LEAVES and not (lf == "elf" and self._is_kernel_elf(path, node.path)):
@@ -583,6 +594,8 @@ class Extractor:
             # (a tail carve, ``start`` > 0, leaves the tail's gap as recorded: the container explains the rest)
             if (start == 0 and node.size >= UNKNOWN_BLOB_MIN and "carved_from" not in node.meta and node.kind == "file"
                     and self._firmware_level(node)):
+                if self._unmasked_children(node, path, depth, queue):
+                    return
                 node.meta["unknown_blob"] = True
                 self._record_gaps(node, [(0, node.size)])
             return
@@ -609,6 +622,66 @@ class Extractor:
         node.extracted = node.extracted or bool(covered)
         node.meta["carved"] = len(covered)
         self._record_gaps(node, _gaps(covered + ([(0, start)] if start else []), node.size))
+
+    def _unmasked_children(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]]) -> bool:
+        """A firmware-level blob in which no magic was found: ELF programs inside a vendor wrapper become
+        children; failing that, a body XORed with a repeating key is decoded into one child, but only when the
+        decoded bytes hold a format that carving finds. True when children were added."""
+        with open(path, "rb") as f:
+            elves = unmask.embedded_elves(f, node.size, self.limits.max_carve_scan_bytes)
+        covered: list[tuple[int, int]] = []
+        for off, n in elves:
+            try:
+                sha, got = self.store.put_region(path, off, n,
+                                                 limit=min(self.limits.max_file_bytes, self.budget.room("scan")))
+            except LimitExceeded:
+                continue
+            self.total_bytes += got
+            child = self.tree.add(path=f"{node.path}/@{off:#x}.elf", kind="file", parent=node.id, size=got,
+                                  sha256=sha, root=None, meta={"carved_from": node.path, "offset": off,
+                                                               "format_hint": "elf"})
+            covered.append((off, off + got))
+            queue.append((child.id, depth + 1))
+        if covered:
+            node.extracted = True
+            node.meta["carved"] = len(covered)
+            self._record_gaps(node, _gaps(covered, node.size))
+            return True
+        with open(path, "rb") as f:
+            sample = f.read(unmask.XOR_SAMPLE)
+        keys = unmask.xor_keys(sample)
+        if not keys:
+            return False
+        tmpdir = self.workdir / "tmp"
+        tmpdir.mkdir(exist_ok=True)
+        fd, name = tempfile.mkstemp(dir=tmpdir, suffix=".xor")
+        os.close(fd)
+        probe = Path(name)
+        try:
+            for key in keys:
+                probe.write_bytes(unmask.xor_bytes(sample, key, 0))
+                found = self.carve(probe, len(sample))
+                self._carve_cut = None
+                if not found:
+                    continue
+                try:
+                    with open(path, "rb") as f:
+                        sha, got = self.store.put_stream(io.BufferedReader(unmask.XorReader(f, key), 1 << 20),
+                                                         limit=min(self.limits.max_file_bytes,
+                                                                   self.budget.room("scan")))
+                except LimitExceeded:
+                    return False
+                self.total_bytes += got
+                child = self.tree.add(path=f"{node.path}/@0x0.xor", kind="file", parent=node.id, size=got,
+                                      sha256=sha, root=None, meta={"carved_from": node.path, "offset": 0,
+                                                                   "format_hint": "xor", "xor_key": key.hex()})
+                queue.append((child.id, depth + 1))
+                node.extracted = True
+                node.meta["xor_key"] = key.hex()
+                return True
+        finally:
+            probe.unlink(missing_ok=True)
+        return False
 
     def _deep_extract(self, node: Node, path: Path, depth: int, queue: deque[tuple[int, int]],
                       *, opaque: bool = False) -> None:

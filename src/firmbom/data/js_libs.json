@@ -31,6 +31,7 @@
   "jsaes": {"file": [], "content": ["\\bjsaes version (?P<v>\\d+\\.\\d+(?:\\.\\d+)?)\\b"], "requires": [], "purl_type": "generic"},
   "paj-md5": {"file": [], "content": ["RSA Data Security, Inc\\. MD5 Message[\\s\\S]{0,200}?\\bVersion (?P<v>\\d+\\.\\d+(?:\\.\\d+)?) Copyright \\(C\\) Paul Johnston"], "requires": [], "purl_type": "generic"},
   "json2": {"file": [], "content": ["\\bJSON\\.org/json2\\.js\\s+(?P<v>\\d{4}-\\d{2}-\\d{2})\\b"], "requires": [], "purl_type": "generic"},
+  "html5shiv": {"file": ["html5shiv"], "content": ["\\b\\w+=[\"'](?P<v>\\d+\\.\\d+\\.\\d+)[\"'],\\w+=\\w+\\.html5\\|\\|\\{\\}", "\\bHTML5 Shiv v?(?P<v>\\d+\\.\\d+\\.\\d+)", "=[\"']_html5shiv[\"']"], "requires": ["_html5shiv"]},
   "rgraph": {"file": [], "content": ["\\bThis file is part of the RGraph package\\b"], "requires": [], "purl_type": "generic"},
   "excanvas": {"file": [], "content": ["\\bG_vmlCanvasManager\\s*=\\s*G_vmlCanvasManager_\\b"], "requires": [], "purl_type": "generic"},
   "crypto-js": {"file": [], "content": ["\\bvar CryptoJS\\s*=\\s*CryptoJS\\s*\\|\\|\\s*\\(?\\s*function\\b"], "requires": []}

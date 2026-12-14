@@ -1,0 +1,1165 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:3478860d-cc9a-5b6a-a5d8-89767235024c",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-12-13T00:00:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "manual assessment (strings/python, held-out set 2)"
+        }
+      ]
+    },
+    "component": {
+      "type": "firmware",
+      "bom-ref": "draytek-vigor2862:image",
+      "name": "DrayTek Vigor2862 VDSL2 router, DrayOS 3 (MIPS, Lantiq/Intel GRX330)",
+      "version": "3.9.9.14_STD",
+      "supplier": {
+        "name": "DrayTek"
+      },
+      "description": "Vendor zip with two images of the same build: v2862_std_39914.all (22784380 B) and .rst (same RTOS, differing tail; not used). .all: 0x100-byte header (u32 BE 0x00fc8468 = offset of the web part; '3.9.9.14_STD' @0x20, '3.9.9.14_RC1_STD' @0x40), MIPS BE boot stub @0x100, marker a55aa55a + total 0x00fc31e1 @0x5278, then the DrayOS RTOS as 452 chunks [u32 LE length][LZ4 raw block, 64 KiB out] from @0x5284 to 0xfc8461 (29585612 B decompressed, one blob: kernel, network stack, apps, drivers). At 0xfc8468 the web part: u32 BE sizes 0x005f24e4/0x005f24d8, then the same LZ4 chunk chain from @0xfc8474 (120 chunks, 7807972 B) holding a 'PFS/1.0' DrayFS table (1449 entries: 32-byte name, stamp, offset, size; data base 0xf91c); 826 of the files are themselves wrapped as [aa1d7f50][u32 LE len][LZ4 block]. Trailer 'DrayTekImageMD5' + md5 at the end. No Linux, no filesystem besides DrayFS. Offsets 'rtos+0x..' below are in the decompressed RTOS."
+    }
+  },
+  "components": [
+    {
+      "type": "firmware",
+      "bom-ref": "draytek-vigor2862:0:draytek-vigor2862-firmware",
+      "name": "draytek-vigor2862-firmware",
+      "supplier": {
+        "name": "DrayTek"
+      },
+      "version": "3.9.9.14",
+      "purl": "pkg:generic/draytek-vigor2862-firmware@3.9.9.14",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "vendor"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "image"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284), v2862_std_39914.all#drayfs-lz4(@0xfc8474)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "image header '3.9.9.14_STD' @0x20 and '3.9.9.14_RC1_STD' @0x40, model 'v2862' @0x18; vendor file name v2862_std_39914; RTOS build paths '/home/ken/draytek/drayos_V385/drayos/...', 'Copyright (c) 1998-2000 by DrayTek Corp.' (rtos+0x114ef14), DrayFS V2000/SYSINFO.TXT 'Vigor2862 Series ... DrayTek Corp.'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "drayos,vigor2862,draytek-vigor"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "3.9.9.14_STD,3.9.9.14_RC1_STD"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:1:openssl",
+      "name": "openssl",
+      "version": "1.0.1j",
+      "purl": "pkg:generic/openssl@1.0.1j",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Big Number part of OpenSSL 1.0.1j 15 Oct 2014' (rtos+0x115ecbc), 'OpenSSL 1.0.1j 15 Oct 2014' (rtos+0x146fb74), SSLv3/TLSv1/EVP/PEM/SHA-256/SHA-512/Diffie-Hellman 'part of OpenSSL 1.0.1j' strings; source paths '.../drayos/crypto/bn/bn_lib.c', 'crypto/evp/e_aes.c'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libssl,libcrypto"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:2:sqlite",
+      "name": "sqlite",
+      "version": "3.50.2",
+      "purl": "pkg:generic/sqlite@3.50.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "source id '2025-06-28 14:00:48 2af157d77fb1304a74176eaee7fbc7c7e932d946bf25325e9c26c91db19e3079' (rtos+0x14727ac, the SQLite 3.50.2 check-in) and version string '3.50.2' (rtos+0x11475e0); 'sqlite_master', 'sqlite_source_id', 'misuse at line %d of [%.10s]'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sqlite3,libsqlite3"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:3:sqlcipher",
+      "name": "sqlcipher",
+      "version": "3.4.0",
+      "purl": "pkg:generic/sqlcipher@3.4.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'cipher_version' followed by '3.4.0' (rtos+0x146f594/0x146f5a4), 'PRAGMA cipher command is deprecated', \"SELECT sqlcipher_export('encrypted');\" (rtos+0x146f328), 'cipher_provider_version', 'cipher_default_kdf_iter'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sqlcipher-codec"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:4:libtomcrypt",
+      "name": "libtomcrypt",
+      "purl": "pkg:generic/libtomcrypt",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: error strings 'LibTomCrypt: Too short padding' (rtos+0x157f8f0), 'LibTomCrypt: Invalid signature EB structure', 'LibTomCrypt: Invalid signature PS (BT=01)'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tomcrypt"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:5:lz4",
+      "name": "lz4",
+      "purl": "pkg:generic/lz4",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 'LZ4_compressHC compress error %d!!' (rtos+0x1406978), 'ovpn_lz4_decompress', 'Web file lz4 decompress fial'; the image itself and the DrayFS files are LZ4 raw blocks; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "liblz4,lz4hc"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:6:lzo",
+      "name": "lzo",
+      "purl": "pkg:generic/lzo",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: ' lzo compression fail %d' (rtos+0x14108d0), '_FS_init: lzo decompress failed !!!' (rtos+0x1462474), OpenVPN 'comp-lzo' handling; no LZO library banner or release"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "minilzo,liblzo2"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:7:osip2",
+      "name": "osip2",
+      "purl": "pkg:generic/osip2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: source path '../../../osip2/osip_message_to_str.c' (rtos+0x15b3720) and GNU oSIP API names 'osip_dialog_reinvite_with_authentication' (rtos+0x1178aa8), 'osip_nist_execute', 'osip_message_parse'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libosip2,osip,gnu-osip"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:8:gmp",
+      "name": "gmp",
+      "purl": "pkg:generic/gmp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: GMP source names '../mpz/iset_ui.c' (rtos+0x154a358), '../mpn/divrem.c', '../mpz/powm.c' in the IKE code; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "libgmp"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:9:openssh",
+      "name": "openssh",
+      "purl": "pkg:generic/openssh",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: OpenSSH compat.c peer list 'OpenSSH-2.0*,OpenSSH-2.1*,OpenSSH_2.1*,OpenSSH_2.2*' ... 'OpenSSH_3.2*,...,OpenSSH_3.5*' (rtos+0x14397b8) and 'kexdh_server: BN_new for shared_secret failed' (rtos+0x143a8b4) in the SSH server; old OpenSSH-derived code, no release of its own stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "sshd"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:10:hostapd",
+      "name": "hostapd",
+      "purl": "pkg:generic/hostapd",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: hostapd RADIUS/EAP server function names 'hostapd_config_read_eap_user' (rtos+0x1185e84), 'radius_server_read_clients', 'eap_server_register_methods' (rtos+0x13a0e48), 'eap_peap_process_phase2', 'eap_sm_Policy_getNextMethod'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "hostap,radius_server,eap_server"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:11:qca-wifi",
+      "name": "qca-wifi",
+      "supplier": {
+        "name": "Qualcomm Atheros"
+      },
+      "version": "10.4-2.4.3.1008.673",
+      "purl": "pkg:generic/qca-wifi@10.4-2.4.3.1008.673",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path '.../drayos/wireless/drivers/qca11ac_10.4-2.4.3.1008.673/v2862.O/../qca-wifi/offload/wlan/lmac_offload_if/ol_if_ath.c' (rtos+0x1585a3c) and version string '10.4-2.4.3.1008.673' (rtos+0x15a7334) after 'Copyright (c) 2001-2007 Atheros Communications' (ath_dev, ath_dfs, ath_tx99)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "qca11ac,qca-wifi-10.4,ath_dev"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "10.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:12:rtl8192cd",
+      "name": "rtl8192cd",
+      "supplier": {
+        "name": "Realtek"
+      },
+      "version": "3.3",
+      "purl": "pkg:generic/rtl8192cd@3.3",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "build path '.../drayos/wireless/drivers/rtl8192cd_20150511-3.3/v2862.O/../OUTSRC/phydm_RaInfo.c' (rtos+0x1419d38); 'Realtek WLAN driver' + '2015-05-11-v12' (rtos+0x1411bd0/0x1411be4); rtl8192cd_* function names"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "realtek-wlan,rtl8192cd-wifi-driver"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "20150511-3.3,2015-05-11-v12"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:13:lantiq-dsl-cpe-api",
+      "name": "lantiq-dsl-cpe-api",
+      "supplier": {
+        "name": "Lantiq (Intel)"
+      },
+      "version": "4.16.6.5",
+      "purl": "pkg:generic/lantiq-dsl-cpe-api@4.16.6.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'@(#)DSL CPE API V4.16.6.5' (rtos+0x152e368) beside 'Lantiq CPE API Driver version: %s'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dsl_cpe_api,drv_dsl_cpe_api"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:14:lantiq-dsl-cpe-control",
+      "name": "lantiq-dsl-cpe-control",
+      "supplier": {
+        "name": "Lantiq (Intel)"
+      },
+      "version": "4.16.6.5",
+      "purl": "pkg:generic/lantiq-dsl-cpe-control@4.16.6.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "source path '../dsl_cpe_control-4.16.6.5/dsl_cpe_debug_dray.c' (rtos+0x153002c) and 'dsl_cpe_control' command table"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "dsl_cpe_control"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:15:lantiq-drv-mei-cpe",
+      "name": "lantiq-drv-mei-cpe",
+      "supplier": {
+        "name": "Lantiq (Intel)"
+      },
+      "version": "1.4.8.5",
+      "purl": "pkg:generic/lantiq-drv-mei-cpe@1.4.8.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'@(#)Lantiq (VRX) DSL CPE MEI driver, version 1.4.8.5' (rtos+0x117a310); 'MEI_DRV: ...' messages"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "drv_mei_cpe,mei_cpe"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:16:lantiq-drv-tapi",
+      "name": "lantiq-drv-tapi",
+      "supplier": {
+        "name": "Lantiq (Intel)"
+      },
+      "version": "4.10.7.5",
+      "purl": "pkg:generic/lantiq-drv-tapi@4.10.7.5",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'@(#)TAPI, Version 4.10.7.5' (rtos+0x1394568) and source path '../drv_tapi_4_10_7_5/drv_tapi_stream.c' (rtos+0x155d848)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "drv_tapi,ltq_tapi"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:17:lantiq-drv-vmmc",
+      "name": "lantiq-drv-vmmc",
+      "supplier": {
+        "name": "Lantiq (Intel)"
+      },
+      "version": "1.15.1.6",
+      "purl": "pkg:generic/lantiq-drv-vmmc@1.15.1.6",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'@(#)Lantiq VMMC device driver, version 1.15.1.6' (rtos+0x1395a48), '../drv_vmmc_1_15_1_6/drv_vmmc_init.c' (rtos+0x155f230), '%s, (c) 2006-2014 Lantiq Deutschland GmbH'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "drv_vmmc,vmmc"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:18:lantiq-gsw-switch-api",
+      "name": "lantiq-gsw-switch-api",
+      "supplier": {
+        "name": "Lantiq (Intel)"
+      },
+      "version": "2.0.1",
+      "purl": "pkg:generic/lantiq-gsw-switch-api@2.0.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'LTQ ETH SWITCH API, Version %s.' followed by '2.0.1' (rtos+0x14efb2d/0x14efb50); '../net/ethernet/lantiq/switch-api/ltq_ethsw_init.c'; 'LTQ ETH SWITCH API for GSWITCH Platform' + '2.0.1' (rtos+0x16f1560)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ltq_ethsw_api,switch-api,gsw"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:19:lantiq-ppa",
+      "name": "lantiq-ppa",
+      "supplier": {
+        "name": "Lantiq (Intel)"
+      },
+      "purl": "pkg:generic/lantiq-ppa",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: source paths '../net/lantiq_ppa/ppa_api/ppa_api_core.c' (rtos+0x14f7045), '../net/lantiq_ppa/platform/xrx330/...', 'PPA API --- failed in register_chrdev'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ppa,ppa_api,lantiq_ppa"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:20:lantiq-deu",
+      "name": "lantiq-deu",
+      "supplier": {
+        "name": "Lantiq (Intel)"
+      },
+      "version": "2.0.0",
+      "purl": "pkg:generic/lantiq-deu@2.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayos-lz4(@0x5284)"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'Lantiq DEU driver version %s ' followed by '2.0.0' (rtos+0x1500481/0x15004a4); '../crypto/lantiq_deu/ltqmips_aes.c'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "ltq_deu,lantiq_deu"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:21:jquery",
+      "name": "jquery",
+      "version": "3.4.1",
+      "purl": "pkg:generic/jquery@3.4.1",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/JS/jquery.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header '/*! jQuery v3.4.1 | (c) JS Foundation and other contributors | jquery.org/license */'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:22:jqplot",
+      "name": "jqplot",
+      "version": "1.0.4r1121",
+      "purl": "pkg:generic/jqplot@1.0.4r1121",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/jqplot/jqplot.min.js, v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/jqplot/p/"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header 'jqPlot  Pure JavaScript plotting plugin using jQuery  Version: 1.0.4r1121  Copyright (c) 2009-2011 Chris Leonello' in jqplot.min.js and the 30 plugin files under jqplot/p/"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:version_alternatives",
+          "value": "1.0.4"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:23:excanvas",
+      "name": "excanvas",
+      "purl": "pkg:generic/excanvas",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/jqplot/excanvas.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: jqPlot-distributed excanvas.min.js: ExplorerCanvas code ('G_vmlCanvasManager') under a jqPlot header 'Version: @VERSION' (placeholder, no release)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "explorercanvas"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:24:angularjs",
+      "name": "angularjs",
+      "version": "1.2.32",
+      "purl": "pkg:generic/angularjs@1.2.32",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/JS/gettext.min.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "minified AngularJS error URL 'http://errors.angularjs.org/1.2.32/' at the start of gettext.min.js (bundled with DrayTek's gettext code); no banner"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "angular,angular.js"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:25:msdropdown",
+      "name": "msdropdown",
+      "version": "3.5.2",
+      "purl": "pkg:generic/msdropdown@3.5.2",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/JS/jquery.dd.js"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "'msBeautify={version:{msDropdown:'3.5.2'},author:\"Marghoob Suleman\"' in jquery.dd.js"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jquery.dd,ms-dropdown"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:26:normalize.css",
+      "name": "normalize.css",
+      "version": "3.0.0",
+      "purl": "pkg:generic/normalize.css@3.0.0",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/CSS/simple-follow.css"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "header '/*! normalize.css v3.0.0 | MIT License | git.io/normalize */'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "normalize"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:27:javascript-infovis-toolkit",
+      "name": "javascript-infovis-toolkit",
+      "purl": "pkg:generic/javascript-infovis-toolkit",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/JS/jit-yc.jar"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: jit-yc.jar is a (YUI-compressed) JavaScript file, not a jar: banner 'Copyright (c) 2011 Sencha Inc. - Author: Nicolas Garcia Belmonte (http://philogb.github.com/)' and the '$jit' namespace; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "jit,thejit,infovis"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:28:properjavardp",
+      "name": "properjavardp",
+      "purl": "pkg:generic/properjavardp",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/rdp.jar"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: rdp.jar (DrayTek-signed applet): 109 classes 'com/elusiva/rdp/...', Main-Class com.elusiva.rdp.Rdesktop, strings 'properJavaRDP', 'Java RDP version '; release only formed at run time"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "properjavardp,elusiva-rdp"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:29:log4j",
+      "name": "log4j",
+      "purl": "pkg:generic/log4j",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/rdp.jar"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: 94 classes under org/apache/log4j/ (LogManager, PropertyConfigurator, ...) inside rdp.jar, used by properJavaRDP ('--log4j_config=FILE'); log4j 1.x API, no release stated (no pom.properties)"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "log4j1,apache-log4j"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:30:java-getopt",
+      "name": "java-getopt",
+      "version": "1.0.11",
+      "purl": "pkg:generic/java-getopt@1.0.11",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/rdp.jar"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "gnu/getopt/ in rdp.jar with README 'This is a Java port of the GNU getopt functions' and ChangeLog whose newest entry is 'For release 1.0.11 (2005/02/19)'"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "medium"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "gnu-getopt,gnu.getopt"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "draytek-vigor2862:31:tightvnc-java-viewer",
+      "name": "tightvnc-java-viewer",
+      "purl": "pkg:generic/tightvnc-java-viewer",
+      "properties": [
+        {
+          "name": "truth:class",
+          "value": "third-party"
+        },
+        {
+          "name": "truth:linkage",
+          "value": "static-embedded"
+        },
+        {
+          "name": "truth:files",
+          "value": "v2862_std_39914.all#drayfs-lz4(@0xfc8474)/V2000/vnc.jar"
+        },
+        {
+          "name": "truth:version_basis",
+          "value": "not stated in image: vnc.jar: classes VncViewer, RfbProto, VncCanvas with strings 'TightVNC Options', 'TightVNC Clipboard', 'Enabling TightVNC protocol extensions'; no release stated"
+        },
+        {
+          "name": "truth:confidence",
+          "value": "high"
+        },
+        {
+          "name": "truth:aliases",
+          "value": "tightvnc,vncviewer"
+        },
+        {
+          "name": "truth:version_detectable",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}

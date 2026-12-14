@@ -32,6 +32,8 @@ SHARED: dict[str, str] = {
     "firmbom:also_seen_as": "comma-separated other names the component was seen under",
     "firmbom:origin": "open-source, proprietary or unknown, as written to the SBOM",
     "firmbom:origin_basis": "why the origin is what it is (distribution policy, unattributed binaries, ...)",
+    "firmbom:grouping": "the kind of group compose formed the component from (\"project\", \"static-library\", "
+                        "\"code-directory\", ...); RPM debug-link confirmation reads it",
     "firmbom:os_id": "operating-system id (os-release ID, or an SBOM's operating-system component name)",
     "firmbom:tier": "confirmed or lead (firmbom/tiers.py); a lead gets no vulnerability findings",
     "firmbom:image": "the image (or nested image) the component was found in",
