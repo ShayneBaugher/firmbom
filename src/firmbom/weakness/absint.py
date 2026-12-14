@@ -38,7 +38,7 @@ from capstone.arm64 import ARM64_OP_IMM, ARM64_OP_MEM, ARM64_OP_REG
 from capstone.mips import MIPS_OP_IMM, MIPS_OP_MEM, MIPS_OP_REG
 from capstone.x86 import X86_OP_IMM, X86_OP_MEM, X86_OP_REG
 
-from .elfmap import EM_386, EM_AARCH64, EM_ARM, EM_MIPS, EM_X86_64, Elf
+from ..core.elf import EM_386, EM_AARCH64, EM_ARM, EM_MIPS, EM_X86_64, Elf
 
 GP_OFFSET = 0x7FF0
 MAX_PLT_SIM = 8

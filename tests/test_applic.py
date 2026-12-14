@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-import firmbom.vulns.kbuild as kbuild
+import firmbom.vulns.kernel.kbuild as kbuild
 from firmbom import applic
 from firmbom.applic.decide import decide
 from firmbom.applic.facts import from_doc

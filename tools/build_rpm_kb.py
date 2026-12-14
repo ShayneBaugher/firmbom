@@ -30,9 +30,9 @@ import xml.etree.ElementTree as ET
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-from firmbom import distro_pool as dp
-from firmbom import distro_rpm as dr
-from firmbom import known_files as kf
+from firmbom.knowledge import distro_pool as dp
+from firmbom.knowledge import distro_rpm as dr
+from firmbom.knowledge import known_files as kf
 
 NS_COMMON = "{http://linux.duke.edu/metadata/common}"
 NS_RPM = "{http://linux.duke.edu/metadata/rpm}"

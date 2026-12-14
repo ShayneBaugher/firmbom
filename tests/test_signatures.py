@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from firmbom.analyze import signatures as S
+from firmbom.analyze.rules import index as S
 from firmbom.analyze.detectors import signature_scan as SS
 from firmbom.analyze.licenses import copyright_holders, detect_licenses
 from firmbom.model import Node
@@ -821,7 +821,7 @@ def test_scan_one_million_strings_under_five_seconds():
 
 
 def _export_db():
-    from firmbom.analyze.signatures import Database
+    from firmbom.analyze.rules.index import Database
     return Database([{"id": "tinylib", "name": "tinylib", "license": "MIT", "origin": "open-source",
                       "patterns": ["tinylib (?P<version>\\d+\\.\\d+)"], "anchors": ["tinylib"],
                       "requires_version": True, "exports": ["tiny_add", "tiny_mul", "tiny_banner", "tiny_div"],
@@ -878,7 +878,7 @@ def test_export_pattern_cpp_namespace():
 
 
 def test_hint_patterns_only_in_the_components_own_files():
-    from firmbom.analyze.signatures import Database
+    from firmbom.analyze.rules.index import Database
     db = Database([{"id": "acmez", "name": "acmez", "license": "MIT", "origin": "open-source",
                     "patterns": ["acmez version (?P<version>\\d+\\.\\d+)"], "anchors": ["acmez"],
                     "file_hints": ["acmez"], "hint_patterns": ["^acmez-(?P<version>\\d+\\.\\d+\\.\\d+)$"]}])
@@ -889,13 +889,13 @@ def test_hint_patterns_only_in_the_components_own_files():
 
 
 def test_bzip2_package_string_in_its_own_program():
-    from firmbom.analyze.signatures import get_database
+    from firmbom.analyze.rules.index import get_database
     db = get_database()
     assert [(h.sig, h.version) for h in db.scan_hinted([(0, "bzip2-1.0.5")], "bzip2")] == [("bzip2", "1.0.5")]
     assert db.scan_hinted([(0, "bzip2-1.0.5")], "libappstream.so.4") == []
 
 def test_release_named_in_compatibility_prose_is_not_the_programs_own():
-    from firmbom.analyze.signatures import Database
+    from firmbom.analyze.rules.index import Database
     db = Database([{"id": "acmevpn", "name": "acmevpn", "license": "MIT", "origin": "open-source",
                     "patterns": ["AcmeVPN (?:version )?(?P<version>\\d+\\.\\d+(?:\\.\\d+)?)"], "anchors": ["AcmeVPN"]}])
     v = lambda text: [h.version for h in db.scan([(0, text)])]  # noqa: E731
@@ -931,7 +931,7 @@ def test_translation_catalog_header_is_not_a_shipped_release(tmp_path):
 
 
 def test_bare_hinted_release_must_be_the_only_one():
-    from firmbom.analyze.signatures import Database
+    from firmbom.analyze.rules.index import Database
     db = Database([{"id": "acmed", "name": "acmed", "license": "MIT", "origin": "open-source",
                     "patterns": ["acmed v(?P<version>\\d+\\.\\d+)"], "anchors": ["acmed"],
                     "file_hints": ["acmed"], "hint_patterns": ["^(?P<version>\\d\\.\\d{1,2})$"]}])
@@ -940,7 +940,7 @@ def test_bare_hinted_release_must_be_the_only_one():
 
 
 def test_packed_release_number_and_shipped_hint_patterns():
-    from firmbom.analyze.signatures import get_database
+    from firmbom.analyze.rules.index import get_database
     db = get_database()
     v = lambda strings, name: [(h.sig, h.version) for h in db.scan_hinted(strings, name)]  # noqa: E731
     assert v([(0, "21503")], "libxml2.so.16.1.3") == [("libxml2", "2.15.3")]
@@ -953,7 +953,7 @@ def test_packed_release_number_and_shipped_hint_patterns():
 
 def test_version_etc_package_string_and_lone_release():
     """GNU programs keep "GNU coreutils" and "9.4" as separate, distant strings (gnulib version_etc)."""
-    from firmbom.analyze.signatures import get_database
+    from firmbom.analyze.rules.index import get_database
     db = get_database()
     filler = [(i * 10, f"message number {i}") for i in range(60)]
     prog = [(1, "%s (%s) %s"), (2, "GNU coreutils")] + filler + [(9000, "9.4")]
@@ -968,7 +968,7 @@ def test_version_etc_package_string_and_lone_release():
 
 def test_package_string_with_own_version_format():
     """psmisc prints "killall (PSmisc) %s" with "23.7" as a separate string."""
-    from firmbom.analyze.signatures import get_database
+    from firmbom.analyze.rules.index import get_database
     db = get_database()
     prog = [(1, "psmisc"), (5, "killall (PSmisc) %s")] + [(10 + i, f"help line {i}") for i in range(40)] + [(900, "23.7")]
     assert {h.version for h in db.scan(prog) if h.sig == "psmisc"} == {"23.7"}
@@ -976,7 +976,7 @@ def test_package_string_with_own_version_format():
     assert {h.version for h in db.scan([(1, "kbd 2.6.4")]) if h.sig == "kbd"} == {"2.6.4"}
 
 def test_real_name_breaks_a_tie_between_release_shaped_strings():
-    from firmbom.analyze.signatures import get_database, realname_encodes
+    from firmbom.analyze.rules.index import get_database, realname_encodes
     assert realname_encodes("libgtk-3.so.0.2409.32", "3.24.41") and not realname_encodes("libgtk-3.so.0.2409.32", "3.0.0")
     assert realname_encodes("libglib-2.0.so.0.8000.0", "2.80.0") and realname_encodes("libcairo.so.2.11800.0", "1.18.0")
     assert not realname_encodes("libcairo.so.2.11800.0", "1.6.43") and not realname_encodes("libfoo.so.1.2.3", "1.2.3")
@@ -986,7 +986,7 @@ def test_real_name_breaks_a_tie_between_release_shaped_strings():
     assert not [h for h in db.scan_hinted(two, "libgtk-3.so.0") if h.sig == "gtk"]
 
 def test_release_series_in_the_file_name_breaks_a_tie():
-    from firmbom.analyze.signatures import get_database, realname_encodes
+    from firmbom.analyze.rules.index import get_database, realname_encodes
     assert realname_encodes("python3.12", "3.12.3") and not realname_encodes("python3.12", "3.2.0")
     assert realname_encodes("libpython3.12.so.1.0", "3.12.3") and not realname_encodes("libfoo.so.3.12", "3.12.3")
     db = get_database()
@@ -1007,7 +1007,7 @@ def test_cpe_keeps_nvd_escaped_characters():
 def test_release_beside_its_format_among_several():
     """Several standalone releases: the one stored beside the string that prints it (a plugin descriptor's
     "1.20.5" next to its package string), when the others lie well away (a linked library's "1.6.39")."""
-    from firmbom.analyze.signatures import lone_release_bytes
+    from firmbom.analyze.rules.index import lone_release_bytes
     head = b"\x00" * 64 + b"1.20.5\x00Acme plugin library\x00Acme Good Plug-ins source release\x00"
     data = head + b"\x00" * 400 + b"1.6.39\x00" + b"\x00" * 64
     near = data.find(b"Acme Good")
@@ -1071,14 +1071,14 @@ def test_release_fused_to_a_pointer_beside_the_format_beats_a_far_one():
     tail = b"agg\x00\x00\x00\x18\xf5@1.20.5\x00Acme muxing plugin\x00Acme Good Plug-ins source release\x00acme\x00"
     data = head + tail
     near = data.find(b"Acme Good")
-    from firmbom.analyze.signatures import lone_release_bytes
+    from firmbom.analyze.rules.index import lone_release_bytes
     assert lone_release_bytes(data, near) == "1.20.5"
     assert lone_release_bytes(data) == "1.1.12"  # no format to be near: unchanged
     long_prefix = head + tail.replace(b"\x18\xf5@", b"\x18name")  # a word, not a pointer's top byte
     assert lone_release_bytes(long_prefix, long_prefix.find(b"Acme Good")) == "1.1.12"
 def test_release_fused_to_a_pointer_when_no_string_holds_a_release():
     """dtmf's descriptor: no NUL-delimited release anywhere, only " \xccD1.20.5\0" beside the format."""
-    from firmbom.analyze.signatures import lone_release_bytes
+    from firmbom.analyze.rules.index import lone_release_bytes
     data = b"\x01" * 64 + b" \xccD\x00 \xccD1.20.5\x00Acme plugins\x00Acme Good Plug-ins source release\x00"
     assert lone_release_bytes(data, data.find(b"Acme Good")) == "1.20.5"
 
@@ -1141,7 +1141,7 @@ def test_member_program_linking_its_project_library_keeps_its_banner():
     assert not _named_member(db.signatures["knot_dns"], "usr/bin/acme-dns")
     assert not _named_member(db.signatures["libzip"], "usr/lib/python3.11/site-packages/zipcmp")
 def test_redis_info_format_takes_the_release_beside_it():
-    from firmbom.analyze.signatures import lone_release_bytes
+    from firmbom.analyze.rules.index import lone_release_bytes
     data = (b"\x01" * 64 + b"\x006.2.6\x00\x00\x00\x00# Server\r\nredis_version:%s\r\nredis_git_sha1:%s\r\n\x00"
             + b"\x01" * 3000 + b"\x002.1.0\x00")
     assert lone_release_bytes(data, data.find(b"# Server")) == "6.2.6"
@@ -1306,7 +1306,7 @@ def test_feed22_releases_and_pam_members():
     assert not member("pam_yubico.so") and not member("pam_oath.so")
 
 def test_a_release_beside_a_dependency_check_is_no_lone_release():
-    from firmbom.analyze.signatures import lone_release_bytes
+    from firmbom.analyze.rules.index import lone_release_bytes
     data = b"\x00cryptkey.c\x001.2.0\x00cryptkey.c:%5d: Libacme version mismatch: needs Acme >= %s\x00"
     assert lone_release_bytes(data) is None
     data2 = b"\x00acme needs at least %s\x00\x00\x003.4.5\x00other\x00"

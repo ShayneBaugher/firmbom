@@ -7,10 +7,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from firmbom.compliance import analyze, policy
-from firmbom.credentials import accounts
+from firmbom.audit.compliance import analyze, policy
+from firmbom.audit.credentials import accounts
 from firmbom.extract.base import Budget, ExtractContext, LimitExceeded, Limits, _dir_reparse_point
-from firmbom.quality import assess_document
+from firmbom.sbomtools.quality import assess_document
 from firmbom.scan import hardening_violation_count
 
 
@@ -100,7 +100,7 @@ def test_non_ascii_uid_is_not_a_crash():
 
 # ---- M14: eligibility is per path, not per first path of the content ----------------------------------------------
 def test_secret_reported_for_the_eligible_copy(tmp_path):
-    from firmbom.secrets import overview
+    from firmbom.audit.secrets import overview
     key = ("gh=" + "ghp" + "_" + "Q7XK3MZPB2WLNR5T" * 2 + "abcD\n").encode()  # built at run time: no literal token
     nodes = [SimpleNamespace(path="/a/manual.pdf", size=len(key)), SimpleNamespace(path="/z/etc/acme.conf",
                                                                                      size=len(key))]

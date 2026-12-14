@@ -3,7 +3,7 @@
 import base64
 import json
 
-from firmbom.credentials import analyze, scheme
+from firmbom.audit.credentials import analyze, scheme
 
 PASSWD = """root:x:0:0:root:/root:/bin/sh
 daemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin

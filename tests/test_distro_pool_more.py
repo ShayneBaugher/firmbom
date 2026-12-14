@@ -1,4 +1,4 @@
-"""firmbom.distro_pool beyond Debian and Ubuntu: Alpine .apk and OpenWrt .ipk indexes, whole-archive budgets,
+"""firmbom.knowledge.distro_pool beyond Debian and Ubuntu: Alpine .apk and OpenWrt .ipk indexes, whole-archive budgets,
 archive mirrors and pack output. Synthetic packages, no network (the mirror is a dict of URL -> bytes)."""
 
 from __future__ import annotations
@@ -12,9 +12,9 @@ from pathlib import Path
 
 import pytest
 
-from firmbom import distro_pool as dp
-from firmbom import kbpack
-from firmbom import known_files as kf
+from firmbom.knowledge import distro_pool as dp
+from firmbom.knowledge import kbpack
+from firmbom.knowledge import known_files as kf
 
 from test_distro_pool_kb import BASE, POPCON_URL, Mirror, _elf, _one_pkg_deb, _popcon, debian_suite
 

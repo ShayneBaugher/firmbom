@@ -2,7 +2,7 @@
 
 Two sources of sightings:
 
-* the data pack in ``data/signatures/`` (see ``analyze/signatures.py``), run on
+* the data pack in ``data/signatures/`` (see ``analyze/rules/index.py``), run on
   every unique leaf blob that can contain strings, and on the gap regions recorded
   on extracted containers (``node.meta["gaps"]``);
 * a generic fallback for ELF shared libraries: a blob with a soname such as
@@ -18,8 +18,8 @@ from pathlib import PurePosixPath
 from typing import Iterable
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence, Node
-from ..yara_rules import MatchTimeout
-from ..signatures import RELEASE_FORMAT, YARA_DETAIL, YARA_TEXT, Hit, Signature, _reference, get_database, lone_release_bytes, shaped_release
+from ..rules.yara import MatchTimeout
+from ..rules.index import RELEASE_FORMAT, YARA_DETAIL, YARA_TEXT, Hit, Signature, _reference, get_database, lone_release_bytes, shaped_release
 
 MAX_EVIDENCE = 5
 MAX_QUOTE = 200
@@ -108,7 +108,7 @@ def soname_stem(soname: str) -> str | None:
 
 def _signature_named(stem: str) -> bool:
     from ...core.names import norm as _norm
-    from ..signatures import oss_signature_names as _oss_signature_names
+    from ..rules.index import oss_signature_names as _oss_signature_names
     return _norm(stem) in _oss_signature_names()
 
 
@@ -175,42 +175,8 @@ def _yara_hits(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]
         return []
 
 
-def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
-    if regions is None:
-        strings = facts.strings(node)
-        if node.fmt == "elf":
-            # Imported/exported symbol names (.dynstr) show linkage, not an embedded copy.
-            rng = (facts.elf(node) or {}).get("dynstr_range")
-            if rng:
-                lo, hi = rng[0], rng[0] + rng[1]
-                strings = [s for s in strings if not lo <= s[0] < hi]
-    else:
-        seen: set[int] = set()
-        strings = []
-        for off, length in regions:
-            for item in facts.strings(node, off, length):
-                if item[0] not in seen:
-                    seen.add(item[0])
-                    strings.append(item)
-    hits = db.scan(strings)
-    if db.yara is not None:
-        # a release a rule read out of one of its matches never stands against one the signatures read from a real
-        # version string of the file (an unnoticed quote of another release: "OpenVPN 2.1 requires ...")
-        stated: dict[str, set[str]] = {}
-        for h in hits:
-            if h.version:
-                stated.setdefault(h.sig, set()).add(h.version)
-        hits = hits + [h for h in _yara_hits(facts, db, node, regions)
-                       if not (h.version and h.sig in stated and h.version not in stated[h.sig])]
-    if hits and regions is None and node.fmt == "elf" and (node.size or 0) <= MAX_RELEASE_READ:
-        # a compiled libmagic database inside a program (PHP's fileinfo): its file-type descriptions ("GRUB
-        # version 0.94", "gzip 0.5") describe other files, as in a standalone magic.mgc
-        try:
-            span = magic_db_span(facts.view.blob_path(node).read_bytes())
-        except OSError:
-            span = None
-        if span:
-            hits = [h for h in hits if not span[0] <= h.offset < span[1]]
+def _release_format_hits(facts, db, node: Node, regions: list[Region] | None, hits: list[Hit]) -> list[Hit]:
+    """A program printing its release through its own format: the release it prints."""
     if any(h.text.startswith(RELEASE_FORMAT) for h in hits):
         # a program printing its release from a separate string: the release may be a 3-character string
         # ("9.4") below the usual minimum, and only NUL-terminated strings count
@@ -248,6 +214,12 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         hits = [h for h in hits if not (h.text.startswith(RELEASE_FORMAT)
                                         and _BARE_FORMAT.fullmatch(h.text[len(RELEASE_FORMAT):].split(" | ", 1)[0])
                                         and not _file_of(db.signatures[h.sig], node.path, name))]
+    return hits
+
+
+def _hinted_file_hits(facts, db, node: Node, regions: list[Region] | None, strings: list,
+                      hits: list[Hit]) -> list[Hit]:
+    """In the component's own file (by name), the releases its lone strings state."""
     found_versions = {(h.sig, h.version) for h in hits}
     base_name = PurePosixPath(node.path).name
     # a member of a static library (liblzo2.a/lzo_util.o) is a file of the library the archive is named for
@@ -259,7 +231,7 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         hinted_strings = list(facts.strings(node, min_len=3) if regions is None else strings)
         # (a release stated by a part of a project whose file this is, is the project's own release: OpenWrt's wpad
         # is hostapd and wpa_supplicant from one tree, and "2.11-devel" is hostapd's release as much as the part's)
-        from ..signatures import _hint_applies
+        from ..rules.index import _hint_applies
         from ...core.names import hint_in_name
         hinted_here = {sid for sid, s in db.signatures.items()
                        if s.hint_patterns and _hint_applies(s, base_name.lower(), hint_in_name)}
@@ -280,6 +252,12 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         hits += [h for h in db.scan_hinted(hinted_strings, base_name, others)
                  if (h.sig, h.version) not in found_versions and (h.sig not in stated or (
                      h.version and all(h.version.startswith(v + ".") for v in stated[h.sig])))]
+    return hits
+
+
+def _linkage_hits(facts, db, node: Node, regions: list[Region] | None, strings: list,
+                  hits: list[Hit]) -> list[Hit]:
+    """A program's linkage: what it only links leaves, what it defines or exports is added."""
     if regions is None and node.fmt == "elf":
         ef = facts.elf(node) or {}
         needed = [n.lower() for n in ef.get("needed") or ()]
@@ -310,6 +288,11 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
         hits.extend(h for h in db.match_exports(defined) if h.sig not in found)
         found = {h.sig for h in hits}
         hits.extend(h for h in db.match_namespaces(ef.get("cxx_namespaces") or {}) if h.sig not in found)
+    return hits
+
+
+def _settle_hits(facts, db, node: Node, regions: list[Region] | None, hits: list[Hit]) -> list[Hit]:
+    """Forks over parents, parts under wholes, the kernel's own copies, cut releases, a runtime's newest compiler."""
     hits += _realname_releases(db, node, hits)
     # a fork that keeps its parent's API and banners (BoringSSL: OPENSSL_*, "OpenSSL 1.1.1") is that fork
     found = {h.sig for h in hits}
@@ -359,6 +342,48 @@ def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
 
 
 _ARCHIVE_MEMBER = re.compile(r"(?:^|/)([^/]+\.a)/[^/]+\.o$")
+
+
+def _hits_for(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]:
+    if regions is None:
+        strings = facts.strings(node)
+        if node.fmt == "elf":
+            # Imported/exported symbol names (.dynstr) show linkage, not an embedded copy.
+            rng = (facts.elf(node) or {}).get("dynstr_range")
+            if rng:
+                lo, hi = rng[0], rng[0] + rng[1]
+                strings = [s for s in strings if not lo <= s[0] < hi]
+    else:
+        seen: set[int] = set()
+        strings = []
+        for off, length in regions:
+            for item in facts.strings(node, off, length):
+                if item[0] not in seen:
+                    seen.add(item[0])
+                    strings.append(item)
+    hits = db.scan(strings)
+    if db.yara is not None:
+        # a release a rule read out of one of its matches never stands against one the signatures read from a real
+        # version string of the file (an unnoticed quote of another release: "OpenVPN 2.1 requires ...")
+        stated: dict[str, set[str]] = {}
+        for h in hits:
+            if h.version:
+                stated.setdefault(h.sig, set()).add(h.version)
+        hits = hits + [h for h in _yara_hits(facts, db, node, regions)
+                       if not (h.version and h.sig in stated and h.version not in stated[h.sig])]
+    if hits and regions is None and node.fmt == "elf" and (node.size or 0) <= MAX_RELEASE_READ:
+        # a compiled libmagic database inside a program (PHP's fileinfo): its file-type descriptions ("GRUB
+        # version 0.94", "gzip 0.5") describe other files, as in a standalone magic.mgc
+        try:
+            span = magic_db_span(facts.view.blob_path(node).read_bytes())
+        except OSError:
+            span = None
+        if span:
+            hits = [h for h in hits if not span[0] <= h.offset < span[1]]
+    hits = _release_format_hits(facts, db, node, regions, hits)
+    hits = _hinted_file_hits(facts, db, node, regions, strings, hits)
+    hits = _linkage_hits(facts, db, node, regions, strings, hits)
+    return _settle_hits(facts, db, node, regions, hits)
 
 
 def _kernel_tree_module(facts, node) -> bool:

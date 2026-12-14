@@ -9,7 +9,7 @@ import struct
 import tarfile
 from pathlib import Path
 
-from firmbom.analyze.signatures import get_database
+from firmbom.analyze.rules.index import get_database
 from firmbom.scan import scan
 
 

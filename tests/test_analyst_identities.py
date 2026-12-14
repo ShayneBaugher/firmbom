@@ -8,7 +8,8 @@ from pathlib import Path
 
 import pytest
 
-from firmbom import analyst, known_files
+from firmbom.sbomtools import analyst
+from firmbom.knowledge import known_files
 from firmbom.cli import main
 from firmbom.output.cyclonedx import to_cyclonedx
 from firmbom.scan import scan

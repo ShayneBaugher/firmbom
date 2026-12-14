@@ -5,8 +5,8 @@ compliance.py). The GPL text is the SPDX GPL-2.0 licence text shipped with the t
 from pathlib import Path
 
 from firmbom.analyze.licenses import detect_licenses, licence_findings
-from firmbom.compliance import classify
-from firmbom.output.licenses import combine, normalize
+from firmbom.audit.compliance import classify
+from firmbom.core.licenses import combine, normalize
 
 GPL2_TEXT = (Path(__file__).parent / "data" / "licenses" / "GPL-2.0.txt").read_text(encoding="utf-8")
 

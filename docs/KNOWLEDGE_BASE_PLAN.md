@@ -10,7 +10,7 @@ firmbom already has every matching layer except function-level matching. Each on
 |---|---|---|---|
 | Exact file hash and build ID | `known_files.py`, `distro_pool.py`, `debuginfod.py` | `firmbom kb build`, `tools/build_distro_pool_kb.py` | Debian and Ubuntu only, a ranked budget of packages per suite, one JSON file, built by the user and not shipped |
 | Feature fingerprints (strings and symbol names, IDF-weighted) | `analyze/detectors/fingerprints.py` | `tools/build_fingerprints.py` | 63 projects, hand-listed in `PROJECTS`, amd64 Debian packages plus some Alpine; reports a project but never a version |
-| Hand signatures | `analyze/signatures.py`, `data/signatures.json` | by hand | 1,970 entries |
+| Hand signatures | `analyze/rules/index.py`, `data/signatures.json` | by hand | 1,970 entries |
 | OpenWrt file lists | `analyze/openwrt_index.py` | `tools/build_openwrt_index.py` | bundled pack |
 | Vendor SDK maps | `analyze/sdk_map.py` | `tools/build_sdk_maps.py` | public SDK tarballs only |
 

@@ -6,7 +6,7 @@ that do not start with a dot. The archive is read as a stream; nothing is unpack
 is run. ``.PKGINFO`` may come after the files in the tar, so the file records are kept until the stream ends and
 then written with the name the metadata gives.
 
-The records have the same shape as :func:`firmbom.known_files.learn_package` gives a .deb: ``type`` is ``alpm``.
+The records have the same shape as :func:`firmbom.knowledge.known_files.learn_package` gives a .deb: ``type`` is ``alpm``.
 """
 
 from __future__ import annotations

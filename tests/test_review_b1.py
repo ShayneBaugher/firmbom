@@ -10,7 +10,7 @@ from firmbom.analyze.facts import FactCache
 from firmbom.analyze.view import ScanView
 from firmbom.cli import _sbom_components
 from firmbom.compose.compose import build_components
-from firmbom.diff import diff
+from firmbom.sbomtools.diff import diff
 from firmbom.output.vulns import cdx_vulnerabilities
 from firmbom.vex_io import entries_from_findings, read_document, revise, write_document
 from firmbom.vulns import match
@@ -172,7 +172,7 @@ def test_osv_semver_prereleases_explicit_releases_and_unknown_order(tmp_path):
     assert {f["component"] for f in result["findings"]} == {"acme-pre", "acme-listed", "acme-pypi"}
     assert result["indeterminate_ranges"] == [{"id": "CVE-2099-1902", "affects": ["acme-unknown"],
                                                 "package": "com.acme:acmelib", "assessment": "unknown"}]
-    from firmbom.vulns.versions import cmp_semver
+    from firmbom.core.vercmp import cmp_semver
 
     assert cmp_semver("1.2.3-acme.10", "1.2.3-acme.2") == 1
     assert cmp_semver("1.2.3-1", "1.2.3-acme") == -1
@@ -301,7 +301,7 @@ def test_ecosystem_comparator_is_total_for_sorting():
     from functools import cmp_to_key
 
     from firmbom.vulns.match import _ordered
-    from firmbom.vulns.versions import comparator
+    from firmbom.core.vercmp import comparator
     for eco in ("npm", "PyPI", "Go"):
         cmp = comparator(eco)
         assert cmp("1.2", "1.10.0") in (-1, 0, 1)

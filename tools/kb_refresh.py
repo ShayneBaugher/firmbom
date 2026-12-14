@@ -93,7 +93,8 @@ def stage(root: Path, sign_key: Path | None, base_url: str, build: dict | None =
     """Stage the packs as a new immutable release: each pack is copied, its copy's digest checked against the
     source, and the build's outcome (``build``: a partial build is marked) recorded in release.json."""
     sys.path.insert(0, str(ROOT / "src"))
-    from firmbom import kbdist, kbpack  # noqa: PLC0415
+    from firmbom.knowledge import kbdist
+    from firmbom.knowledge import kbpack  # noqa: PLC0415
     rel = _fresh_release_dir(root)
     info, digests = {}, {}
     for p in sorted((root / "packs").glob("*.kb")):

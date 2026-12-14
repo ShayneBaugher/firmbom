@@ -7,7 +7,7 @@ import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
-from firmbom import debuginfod
+from firmbom.knowledge import debuginfod
 from firmbom.analyze.elf import elf_facts
 from firmbom.scan import scan
 

@@ -20,7 +20,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from build_kb_all import TARGETS, name_of  # noqa: E402
-from firmbom import kbpack  # noqa: E402
+from firmbom.knowledge import kbpack  # noqa: E402
 
 MAX_FAILED_SHARE = 0.001
 

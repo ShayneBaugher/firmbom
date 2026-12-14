@@ -31,10 +31,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
 
-from ..core.yara_files import SUFFIXES, rule_files  # noqa: F401  (moved; bound here for callers)
+from ...core.yara_files import SUFFIXES, rule_files  # noqa: F401  (moved; bound here for callers)
 
 ENV = "FIRMBOM_YARA_RULES"
-BUNDLED = Path(__file__).resolve().parent.parent / "data" / "rules"
+BUNDLED = Path(__file__).resolve().parents[2] / "data" / "rules"
 MAX_TEXT = 200  # characters of the printable string kept around a match (as signatures.MAX_TEXT)
 _PRINTABLE = re.compile(rb"[\x20-\x7e\t]")
 
@@ -204,7 +204,7 @@ def check_pack_file(path: Path) -> None:
     does not. Without the yara module nothing is checked."""
     if not available():
         return
-    from .signatures import load_database
+    from .index import load_database
     try:
         compile_files([path], base_ids(load_database(None, "")))
     except RuleError as exc:

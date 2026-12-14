@@ -5,8 +5,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from firmbom import distro_pool as dp
-from firmbom import known_files as kf
+from firmbom.knowledge import distro_pool as dp
+from firmbom.knowledge import known_files as kf
 
 from test_distro_pool_kb import BASE, SECURITY, Mirror, _one_pkg_deb, _popcon, _test_mirrors, debian_suite  # noqa: F401
 

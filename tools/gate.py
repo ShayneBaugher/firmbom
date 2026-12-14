@@ -36,7 +36,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import refactor_check as rc  # noqa: E402
 
 BENCH_PATHS = ("src/firmbom/analyze/", "src/firmbom/compose/", "src/firmbom/knowledge/", "src/firmbom/data/",
-               "src/firmbom/known_files.py", "src/firmbom/packs.py", "src/firmbom/scan.py", "src/firmbom/core/")
+               "src/firmbom/scan.py", "src/firmbom/core/")
 
 
 def git(*args: str) -> str:

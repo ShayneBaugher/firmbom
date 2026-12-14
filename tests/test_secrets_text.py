@@ -1,4 +1,4 @@
-"""Secrets in file contents (firmbom.secrets): token formats, JWTs, signing secrets and configuration passwords.
+"""Secrets in file contents (firmbom.audit.secrets): token formats, JWTs, signing secrets and configuration passwords.
 
 Every value in this file is invented (Acme) and built to pass its format check; none is a real credential. The
 tests also check that no value, and no substring of one, appears in a finding.
@@ -7,7 +7,7 @@ tests also check that no value, and no substring of one, appears in a finding.
 import base64
 import json
 
-from firmbom import secrets as sec
+from firmbom.audit import secrets as sec
 
 
 def _fake(n: int, seed: str = "aB3dE7fG9hJ2kL5mN8pQ1rS4tU6vW0xY") -> str:

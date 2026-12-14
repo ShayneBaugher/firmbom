@@ -4,7 +4,7 @@ from __future__ import annotations
 import posixpath
 import re
 from typing import Any, Iterable
-from ...analyze.signatures import YARA_DETAIL
+from ...analyze.rules.index import YARA_DETAIL
 from ...model import (YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
                      Candidate, Evidence, Node)
 from ...core.names import (ALIASES, base_name as _base, norm as _norm, hint_in_name,
@@ -139,7 +139,7 @@ def _variant_names(sid: str | None) -> tuple[str, ...]:
     """Names of the API-compatible forks of signature ``sid`` (data: ``variant_of``)."""
     if not sid:
         return ()
-    from ...analyze.signatures import get_database
+    from ...analyze.rules.index import get_database
     db = get_database()
     out: set[str] = set()
     for v in db.variants.get(sid, ()):
@@ -242,7 +242,7 @@ def _signature_lists(c: Candidate, path: str) -> bool:
     sid = c.properties.get("firmbom:signature")
     if not sid:
         return False
-    from ...analyze.signatures import get_database
+    from ...analyze.rules.index import get_database
     sig = get_database().signatures.get(sid)
     if sig is None:
         return False
@@ -276,7 +276,7 @@ def _fingerprint_only(x: "Candidate | _Comp") -> bool:
 
 
 def _yara_marker_only(x: "_Comp") -> bool:
-    """A sighting only YARA rules made, none of whose hits states a release (analyze.signatures.YARA_DETAIL): like a
+    """A sighting only YARA rules made, none of whose hits states a release (analyze.rules.index.YARA_DETAIL): like a
     fingerprint sighting it names a project, and the release its file states next to the name is still to be read."""
     return bool(x.evidence) and all(_yara_marker(e) for e in x.evidence)
 
@@ -757,7 +757,7 @@ class PlacementPasses:
         """(signature, its components in this image) for the signatures that list member files."""
         idx = getattr(self, "_members", None)
         if idx is None:
-            from ...analyze.signatures import get_database
+            from ...analyze.rules.index import get_database
             idx = []
             for sid, sig in sorted(get_database().signatures.items()):
                 if not sig.members:
@@ -783,7 +783,7 @@ class PlacementPasses:
         sid = c.properties.get("firmbom:signature")
         if not sid:
             return False
-        from ...analyze.signatures import get_database
+        from ...analyze.rules.index import get_database
         sig = get_database().signatures.get(sid)
         if sig is None or not sig.members or not all(PlacementPasses._is_member_file(sig, f) for f in files):
             return False
@@ -811,7 +811,7 @@ class PlacementPasses:
         not list but another signature's do: another project's build of the same names."""
         if n.fmt != "elf":
             return False
-        from ...analyze.signatures import get_database
+        from ...analyze.rules.index import get_database
         libs = [x for x in (self.facts.elf(n) or {}).get("needed") or ()
                 if any(hint_in_name(h, x) for h in sig.file_hints)
                 and not any(rx.fullmatch(x) for rx in sig.members)]
@@ -831,7 +831,7 @@ class PlacementPasses:
             return False
         runtimes = getattr(self, "_runtime_sigs", None)
         if runtimes is None:
-            from ...analyze.signatures import get_database
+            from ...analyze.rules.index import get_database
             runtimes = self._runtime_sigs = [o for o in get_database().signatures.values() if o.owner_files]
         return any(o.id != sig.id and any(rx.fullmatch(interp) for rx in o.owner_files) for o in runtimes)
 
@@ -876,7 +876,7 @@ class PlacementPasses:
     def _ships_programs(sid: str) -> bool:
         """The signature's project lists programs among its member files, or, without a member list, is no
         library."""
-        from ...analyze.signatures import get_database
+        from ...analyze.rules.index import get_database
         sig = get_database().signatures.get(sid)
         if sig is None:
             return True
@@ -962,7 +962,7 @@ class PlacementPasses:
             if c.version and (c.group_key or "").startswith(("sig:", "fp:")):
                 for f in c.files:
                     by_file.setdefault(f, []).append(c)
-        from ...analyze.signatures import get_database
+        from ...analyze.rules.index import get_database
         sigs = get_database().signatures
 
         def same_project(o: Candidate, c: Candidate) -> bool:
@@ -1005,7 +1005,7 @@ class PlacementPasses:
         libxtables12) that exactly one project's member list ships (iptables' libxtables.so.12) is a sighting of
         that project: it groups with the project, so an identified release of it (xtables-nft-multi's 1.8.10)
         covers the library too. A sighting the pack already names as a signature project keeps its group."""
-        from ...analyze.signatures import get_database
+        from ...analyze.rules.index import get_database
         sigs = get_database().signatures
         lib_members: list[tuple[str, re.Pattern]] | None = None
         for c in cands:
@@ -1253,7 +1253,7 @@ class PlacementPasses:
         package states: one binary with "Mongoose 7.x" inside is a static copy. A library banner in a file
         named otherwise may be a linked or embedded copy and decides nothing. Without a package
         (``package`` False) only a file the project's signature names exactly ("ping" for iputils) joins."""
-        from ...analyze.signatures import get_database
+        from ...analyze.rules.index import get_database
         idx = getattr(self, "_stated", None)
         if idx is None:
             idx = {}

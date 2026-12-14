@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-from firmbom import sbom_ops
+from firmbom.sbomtools import sbom_ops
 from firmbom.model import Component, Evidence
 from firmbom.output.cyclonedx import to_cyclonedx
 from firmbom.output.spdx import to_spdx
@@ -100,7 +100,7 @@ def test_embedded_copy_is_nested_in_cyclonedx_and_contained_in_spdx():
 
 def test_schema_validity_of_every_writer():
     pytest.importorskip("jsonschema")
-    from firmbom import schemas
+    from firmbom.sbomtools import schemas
 
     root, comps, deps = _components()
     assert schemas.errors("cyclonedx-1.6", json.loads(_writers(comps, root, deps)["cdx16"])) == []
@@ -111,7 +111,7 @@ def test_schema_validity_of_every_writer():
 
 def test_schema_check_detects_violations():
     pytest.importorskip("jsonschema")
-    from firmbom import schemas
+    from firmbom.sbomtools import schemas
 
     assert schemas.errors("cyclonedx-1.6", {"bomFormat": "CycloneDX", "specVersion": "1.6", "version": "x"})
 
@@ -208,8 +208,8 @@ def test_merge_names_sources_and_reports_unsupported_claims_and_omissions():
 
 def test_derived_vex_links_back_to_its_sbom_with_a_bom_link():
     pytest.importorskip("jsonschema")
-    from firmbom import schemas
-    from firmbom.bundle import _derived_vex
+    from firmbom.sbomtools import schemas
+    from firmbom.sbomtools.bundle import _derived_vex
 
     root, comps, deps = _components()
     sbom = to_cyclonedx(comps, root, deps, {}, None)

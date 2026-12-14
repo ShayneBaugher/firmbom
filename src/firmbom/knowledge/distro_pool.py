@@ -4,7 +4,7 @@ The debug-symbol indexes (``firmbom kb build`` on a ``Packages`` index of -dbgsy
 the binaries that have symbols. Security-pocket versions and packages without a debug package (libc6, python3.11,
 perl-base) are missing from them. This module reads the binary packages themselves: for each selected package it
 downloads the .deb, checks it against the SHA-256 the signed suite index lists for it, records the code files and
-ELF build IDs it installs with :func:`firmbom.known_files.learn_package`, and deletes it. The output is an ordinary
+ELF build IDs it installs with :func:`firmbom.knowledge.known_files.learn_package`, and deletes it. The output is an ordinary
 ``firmbom-known-files/1`` database, which ``firmbom scan --known-files`` reads next to the debug-index databases.
 
 Trust chain: ``InRelease`` (its clear-signed body) is compared with the ``Release`` file; ``Release`` lists the

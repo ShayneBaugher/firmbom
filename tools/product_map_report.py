@@ -22,7 +22,7 @@ from collections import Counter
 from pathlib import Path
 
 from firmbom.tiers import is_lead
-from firmbom.vulns import product_map
+from firmbom.core import product_map
 from firmbom.vulns.db import open_db
 from firmbom.vulns.match import (NOT_ASSESSED_REASONS, FeedLookup, Matcher, not_assessed_rows,
                                  subjects_from_components)

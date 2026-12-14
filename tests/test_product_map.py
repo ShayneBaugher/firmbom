@@ -12,7 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from firmbom.vulns import match as vmatch
-from firmbom.vulns import product_map as pm
+from firmbom.core import product_map as pm
 from firmbom.vulns.match import FeedLookup, Matcher, Subject
 
 MAP_FILE = Path(pm.MAP_FILE)

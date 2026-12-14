@@ -20,7 +20,7 @@ import zlib
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate, Evidence, Node
 from .. import protowire
-from ..textscan import blocks
+from ...core.textscan import blocks
 from ._util import TEXT_LIMIT, detection_roots, node_at
 
 log = logging.getLogger("firmbom.detect.android")

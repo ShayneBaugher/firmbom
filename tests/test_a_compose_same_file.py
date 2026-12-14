@@ -135,7 +135,7 @@ def test_openwrt_dated_snapshot_notations_agree():
 
 
 def test_openssl_script_names_are_marked():
-    from firmbom.analyze.signatures import get_database
+    from firmbom.analyze.rules.index import get_database
     assert "c_rehash" in get_database().signatures["openssl"].scripts
 
 

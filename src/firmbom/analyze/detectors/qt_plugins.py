@@ -130,7 +130,7 @@ def plugin_metadata(data: bytes) -> dict[str, object] | None:
 
 
 def detect_qt_plugins(view, facts) -> list[Candidate]:
-    from ..signatures import get_database
+    from ..rules.index import get_database
     sig = get_database().signatures.get("qt")
     out: list[Candidate] = []
     for sha, nodes in sorted(view.unique_leaf_files().items()):

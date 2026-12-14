@@ -1,4 +1,4 @@
-"""YARA rules as a signature source (analyze/yara_rules.py). Invented projects ("AcmeZip", "Zenith RTOS")."""
+"""YARA rules as a signature source (analyze/rules/yara.py). Invented projects ("AcmeZip", "Zenith RTOS")."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from firmbom.analyze import signatures as S
-from firmbom.analyze import yara_rules as yr
+from firmbom.analyze.rules import index as S
+from firmbom.analyze.rules import yara as yr
 from firmbom.analyze.detectors import signature_scan as SS
 
 from test_signatures import FakeFacts, FakeView, _node, _write
@@ -171,7 +171,7 @@ def test_a_scan_runs_rule_files_given_and_records_them(tmp_path):
 
 
 def test_a_store_yara_pack_is_used_by_default(tmp_path):
-    from firmbom import packs
+    from firmbom.knowledge import packs
     from firmbom.scan import scan
     rule = tmp_path / "acme-rules.yar"
     rule.write_text(RULES, encoding="utf-8")
@@ -191,7 +191,7 @@ def test_a_store_yara_pack_is_used_by_default(tmp_path):
 def test_a_broken_yara_pack_is_refused_when_the_engine_checks_it(tmp_path):
     """packs takes the engine's compile check as a parameter (the knowledge layer does not import analyze);
     ``firmbom kb add`` and ``kb pull`` pass it."""
-    from firmbom import packs
+    from firmbom.knowledge import packs
     rule = tmp_path / "broken.yar"
     rule.write_text("rule broken { condition: }\n", encoding="utf-8")
     with pytest.raises(packs.PackError):

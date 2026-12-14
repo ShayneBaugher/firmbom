@@ -66,7 +66,7 @@ def test_remediation_stays_on_the_release_branch():
 
 
 def test_devel_snapshot_is_before_the_release():
-    from firmbom.vulns.versions import cmp_generic
+    from firmbom.core.vercmp import cmp_generic
     assert cmp_generic("2.7-devel", "2.7") < 0 and cmp_generic("2.7-devel", "2.6") > 0
 
 

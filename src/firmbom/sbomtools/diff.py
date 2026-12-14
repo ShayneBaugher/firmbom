@@ -11,7 +11,7 @@ from typing import Any
 
 from ..package_identity import package_identity
 from ..vulns.match import DISTRO_PACKAGE_TYPES, DISTRO_SOURCES, purl_parts, source_coordinate, subjects_from_components
-from ..vulns.versions import cmp_generic, compare_ecosystem
+from ..core.vercmp import cmp_generic, compare_ecosystem
 from ..vulns.vex import suppressed
 
 

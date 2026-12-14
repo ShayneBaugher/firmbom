@@ -67,7 +67,7 @@ def test_a_bare_name_format_is_the_programs_own_only_in_its_own_file(tmp_path: P
 
 
 def test_names_other_programs_mention_identify_nothing():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     sigs = lambda s: {h.sig for h in S.scan_strings([(0, s)])}
     assert "less" not in sigs("refresh interval %us must be less than the lifetime %us less 300")
     assert "less" in sigs("less 643 (PCRE2 regular expressions)")
@@ -87,7 +87,7 @@ def test_the_fuller_statement_of_the_same_release_wins(tmp_path: Path):
 
 
 def test_libftdi1_exports_do_not_take_the_old_generation():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
     old = ["ftdi_new", "ftdi_free", "ftdi_init", "ftdi_deinit", "ftdi_usb_open", "ftdi_usb_close",
            "ftdi_set_baudrate", "ftdi_write_data", "ftdi_read_data", "ftdi_get_error_string", "ftdi_enable_bitbang"]
@@ -130,7 +130,7 @@ def test_release_in_the_real_name_of_a_copy_under_another_name(tmp_path: Path):
 
 
 def test_feed24_releases():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     got = lambda s, name: {(h.sig, h.version) for h in S.get_database().scan_hinted([(0, s)], name)}
     assert ("https_dns_proxy", "2023.12.26") in got("2023.12.26-1", "https-dns-proxy")
     assert ("ntripclient", "1.51") in got("$Revision: 1.51 $", "ntripclient")
@@ -226,7 +226,7 @@ def test_perl_xs_modules_of_one_distribution_that_disagree_give_no_version(tmp_p
 
 
 def test_feed25_project_boundaries_and_formats():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
 
     def member(sid, path):
@@ -283,7 +283,7 @@ def test_erlang_otp_applications_are_versioned_by_their_directory(tmp_path: Path
 
 
 def test_feed26_banners():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
     assert ("dhcp_forwarder", "0.11") in hits("dhcp-forwarder 0.11")
     assert ("nbd", "3.19") in hits("nbd 3.19") and ("nbd", "3.19") in hits("This is nbd-server version 3.19")
@@ -296,7 +296,7 @@ def test_feed26_banners():
 
 
 def test_feed27_lua_modules_and_tools():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
     hits = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
     assert ("lua_eco", "2.5.1") in hits("Lua-eco 2.5.1")
@@ -325,7 +325,7 @@ def test_ruby_gem_extensions_are_named_by_their_gem(tmp_path: Path):
 
 def test_lone_release_a_program_passes_to_zlib_is_not_its_own():
     """A program calling inflateInit_ holds zlib's ZLIB_VERSION ("1.2.13") beside its own lone release."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
     strs = [(0, "1.2.13"), (10, "1.7.3"), (20, "acmed version %s")]
     assert not [h for h in db.scan_hinted(strs, "ttyd") if h.sig == "ttyd"]  # two lone releases: neither
@@ -359,13 +359,13 @@ def test_feed29_variants_and_driver_modules(tmp_path: Path):
     apr-util where its library is identified by its exports, which this fixture's ELF has none of)."""
     got = _versions(tmp_path, {"/usr/sbin/flashrom-spi": ELF + b"\x00x\x00v1.2.1\x00" + bytes(400)})
     assert got["flashrom-spi"] == "1.2.1", got
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     rxs = S.get_database().signatures["apr_util"].members
     assert any(rx.fullmatch("apr_ldap-1.so") for rx in rxs) and any(rx.fullmatch("apr_dbd_sqlite3-1.so") for rx in rxs)
 
 
 def test_feed30_lora_hals_share_program_names():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
     got = {(h.sig, h.version) for h in db.scan_hinted([(0, "Version: 2.1.0;")], "test_loragw_com")}
     assert ("sx1302_hal", "2.1.0") in got, got
@@ -376,7 +376,7 @@ def test_feed30_lora_hals_share_program_names():
 
 
 def test_feed31_programs_named_apart_from_their_project():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     hits = lambda s: {h.sig for h in S.scan_strings([(0, s)])}
     assert "open2300" in hits("Version %s (C)2003-2006 Kenneth Lavrsen.")
     assert "bottlerocket" in hits("BottleRocket version %s")
@@ -385,7 +385,7 @@ def test_feed31_programs_named_apart_from_their_project():
 
 
 def test_feed32_moreutils_usage_text():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     hits = lambda s: {h.sig for h in S.scan_strings([(0, s)])}
     assert "moreutils" in hits("Usage: ifne [-n] command [args]")
     assert "moreutils" in hits("Reports interface existence via return code")
@@ -393,7 +393,7 @@ def test_feed32_moreutils_usage_text():
 
 
 def test_feed33_member_boundaries():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
 
     def member(sid, path):
@@ -409,7 +409,7 @@ def test_feed33_member_boundaries():
 def test_musl_toolchain_path_is_not_musl_inside():
     """OpenWrt binaries carry their toolchain's build path (build_dir/toolchain-<arch>_musl/musl-1.2.4) in compile
     flags: that says how the file was built, not that musl is inside it."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     f = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)]) if h.sig == "musl"}
     assert not f("/b/build_dir/toolchain-x86_64_gcc-12.3.0_musl/musl-1.2.4")
     assert not f("/b/build_dir/toolchain-x86_64_gcc-12.3.0_musl/musl-1.2.4/include")
@@ -419,7 +419,7 @@ def test_musl_toolchain_path_is_not_musl_inside():
 def test_sightings_that_name_other_software():
     """A ClamAV file-type row, an FTP client's server-name table, a rules generator's option name and a pre-1.0 gzip
     number inside binary data are not those projects."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     f = lambda s: {h.sig for h in S.scan_strings([(0, s)])}
     assert "python" not in f("0:0:f80c0d0a:Python 3.5.1- byte-compiled (.pyc):CL_TYPE_ANY:CL_TYPE_PYTHON_COMPILED:200")
     assert "proftpd" not in f("ProFTPD 1.2.5")
@@ -437,7 +437,7 @@ def test_feed34_lone_releases_and_release_lines(tmp_path: Path):
         "/usr/lib/lua/lpeg.so": ELF + b"\x00luaopen_lpeg\x001.0.2\x00" + bytes(400)})
     assert got["gpg1"] == "1.4.23" and got["gpg2"] == "2.2.39", got
     assert got["libudns.so.0.0.0"] == "0.4" and got["lpeg.so"] == "1.0.2", got
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
     assert not db.scan_hinted([(0, "22.03.5"), (9, "20.21.0")], "libovn-22.03.so.0.0.5") == []
     assert db.signatures["lyaml"].own_banner and db.signatures["gensio"].own_banner
@@ -457,7 +457,7 @@ def test_feed35_carved_byte_and_own_lone_releases(tmp_path: Path):
 
 
 def test_libclang_names_its_release_alone():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     f = lambda s: {(h.sig, h.version) for h in S.scan_strings([(0, s)])}
     assert ("llvm_clang", "18.1.3") in f("Clang 18.1.3")
 
@@ -471,7 +471,7 @@ def test_lone_string_does_not_compete_with_the_release_format(tmp_path: Path):
 
 
 def test_sudo_lone_release_is_a_modern_one():
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
     assert [h.version for h in db.scan_hinted([(0, "1.4.1")], "sudoers.so") if h.sig == "sudo"] == []
     assert [h.version for h in db.scan_hinted([(0, "1.9.16p2")], "sudoers.so") if h.sig == "sudo"] == ["1.9.16p2"]
@@ -1178,7 +1178,7 @@ def test_banner_split_into_code_immediates_is_not_a_release(tmp_path: Path):
 def test_bare_number_in_a_table_of_numbers_is_no_release():
     """A hinted program's bare "3.2" among other bare numbers (iw's bitrate steps "0.8", "1.6", "3.2") is a table
     entry; the same number beside words is its release."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
     table = [(0, "0.8"), (8, "1.6"), (16, "3.2"), (24, "failed to allocate netlink message")]
     assert not [h for h in db.scan_hinted(table, "iw") if h.sig == "iw"]
@@ -1197,7 +1197,7 @@ def test_member_library_version_is_not_its_projects_release(tmp_path: Path):
 
 def test_libxml2_numeric_version_has_major_two():
     """LIBXML_VERSION_STRING is "20914" for 2.9.14; a "47770" in the library is no 4.77.70."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
     got = lambda s: {h.version for h in db.scan_hinted([(0, s)], "libxml2.so.2.9.14") if h.sig == "libxml2"}
     assert got("20914") == {"2.9.14"} and got("47770") == set()

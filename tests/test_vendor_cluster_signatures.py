@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import pytest
 
-from firmbom.analyze import signatures as S
+from firmbom.analyze.rules import index as S
 
 from test_closed_corpus_signatures import _found
 

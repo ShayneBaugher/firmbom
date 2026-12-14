@@ -12,7 +12,7 @@ import struct
 import pytest
 
 from firmbom.weakness.absint import analyze
-from firmbom.weakness.elfmap import parse
+from firmbom.core.elf import parse
 from firmbom.weakness.rules import DEFAULT_RULES, RULES, WANTED, analyze_binary
 
 PLT = 0x1000

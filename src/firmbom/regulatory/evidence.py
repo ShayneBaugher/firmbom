@@ -21,7 +21,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from ..quality import MINIMUM, assess_document
+from ..sbomtools.quality import MINIMUM, assess_document
 
 MET, NOT_MET, MANUAL, NOT_APPLICABLE = "met", "not_met", "manual", "not_applicable"
 STATUSES = (MET, NOT_MET, MANUAL, NOT_APPLICABLE)

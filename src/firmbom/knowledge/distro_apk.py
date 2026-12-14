@@ -1,8 +1,8 @@
 """Known-file database from Alpine packages (apk-tools 2, ``.apk`` files of an ``v3.x`` release).
 
-The same pipeline as :mod:`firmbom.distro_pool` (Debian and Ubuntu): the repository's index names every
+The same pipeline as :mod:`firmbom.knowledge.distro_pool` (Debian and Ubuntu): the repository's index names every
 package file with its size and checksum, each package file is downloaded, checked against those values, learned
-with :func:`firmbom.known_files.learn_apk` and written as one part file, and the parts merge into an ordinary
+with :func:`firmbom.knowledge.known_files.learn_apk` and written as one part file, and the parts merge into an ordinary
 ``firmbom-known-files/1`` database. The index is ``APKINDEX.tar.gz``; its ``C:`` field is ``Q1`` plus the base64
 SHA-1 of the package's control segment (checked, with the control's ``datahash`` SHA-256 of the data segment; the
 index's ``S:`` is the file size). The index signature (``.SIGN.RSA.*`` in the tar) is not checked here, so the

@@ -7,7 +7,7 @@ import re
 from functools import cmp_to_key
 from typing import Any, Iterable
 
-from .versions import cmp_generic, cmp_semver
+from ..core.vercmp import cmp_generic, cmp_semver
 
 
 _ANY = ("*", "")

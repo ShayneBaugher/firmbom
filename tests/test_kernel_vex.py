@@ -5,9 +5,9 @@ import json
 import lzma
 from pathlib import Path
 
-import firmbom.vulns.kbuild as kbuild
+import firmbom.vulns.kernel.kbuild as kbuild
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.kbuild import KernelConfig, cve_not_built, gates_from_tree, not_built, series_for
+from firmbom.vulns.kernel.kbuild import KernelConfig, cve_not_built, gates_from_tree, not_built, series_for
 from firmbom.vulns.match import Subject
 from firmbom.applic import match_all
 
@@ -73,7 +73,7 @@ def test_cve_files():
     assert cve_not_built(["fs/acmefs/xattr.c", "fs/acmefs/super.c"], cfg, data) is None  # one file is built
     assert cve_not_built(["include/linux/acme.h"], cfg, data) is None  # a shared header decides nothing
     assert cve_not_built(["drivers/widget/widget.h"], cfg, data)  # a driver's own header follows its directory
-    from firmbom.vulns.kbuild import shared_headers
+    from firmbom.vulns.kernel.kbuild import shared_headers
     assert shared_headers(["fs/acmefs/xattr.c", "fs/acmefs/acmefs.h"]) == []  # the code's own header
     assert shared_headers(["fs/acmefs/xattr.c", "include/linux/acme.h", "net/x/y.h"]) == \
         ["include/linux/acme.h", "net/x/y.h"]

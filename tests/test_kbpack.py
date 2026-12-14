@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from firmbom import kbdist, kbpack
-from firmbom import known_files as kf
+from firmbom.knowledge import kbdist
+from firmbom.knowledge import kbpack
+from firmbom.knowledge import known_files as kf
 
 import test_known_files
 import test_known_files_versions

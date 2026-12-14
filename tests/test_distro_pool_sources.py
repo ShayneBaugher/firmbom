@@ -9,8 +9,8 @@ import io
 import tarfile
 from pathlib import Path
 
-from firmbom import distro_pool as dp
-from firmbom import known_files as kf
+from firmbom.knowledge import distro_pool as dp
+from firmbom.knowledge import known_files as kf
 
 from test_distro_pool_kb import Mirror, _elf, _popcon, clearsigned, make_deb, packages_entry
 from test_distro_pool_kb import _test_mirrors  # noqa: F401
@@ -58,7 +58,7 @@ def test_raspbian_reads_one_suite_of_every_component(tmp_path: Path, monkeypatch
                     output=tmp_path / "r.kb", workers=1)
     rep = dp.run(cfg, Mirror(urls), log=lambda m: None)
     assert rep.done_now == 2
-    from firmbom import packs
+    from firmbom.knowledge import packs
     assert packs.read_pack(cfg.output)["distribution"] == {"namespace": "raspbian", "release": "bookworm",
                                                            "version": "12", "arch": "armhf"}
 

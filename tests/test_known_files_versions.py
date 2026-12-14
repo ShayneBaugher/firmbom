@@ -7,7 +7,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from firmbom import known_files
+from firmbom.knowledge import known_files
 from firmbom.scan import scan
 from firmbom.vulns.match import needs_version, subjects_from_components
 

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from firmbom.model import Component, Evidence
 from firmbom.output.cyclonedx import _licenses
-from firmbom.output.licenses import combine, is_expression, normalize
+from firmbom.core.licenses import combine, is_expression, normalize
 from firmbom.output.spdx import to_spdx
 
 

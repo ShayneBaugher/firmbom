@@ -21,8 +21,8 @@ def _cmd_formats(a: argparse.Namespace) -> int:
 def _cmd_licenses(a: argparse.Namespace) -> int:
     import json
 
-    from ..compliance import analyze, notices
-    from ..sbomio import load_for_compliance as load
+    from ..audit.compliance import analyze, notices
+    from ..sbomtools.sbomio import load_for_compliance as load
 
     try:
         comps, deps, title = load(Path(a.sbom))
@@ -43,7 +43,7 @@ def _cmd_licenses(a: argparse.Namespace) -> int:
     for c in [c for c in r["components"] if c["category"] in ("unknown", "network-copyleft")][: a.limit]:
         print(f"  review: {c['name']} {c['version'] or ''}: {c['license'] or 'not stated'} ({c['category']})")
     if a.fail_on_category or a.deny:
-        from ..compliance import policy
+        from ..audit.compliance import policy
 
         bad = policy(r["components"], a.fail_on_category or (), a.deny or ())
         if bad:
@@ -58,7 +58,7 @@ def _cmd_licenses(a: argparse.Namespace) -> int:
 def _cmd_quality(a: argparse.Namespace) -> int:
     import json
 
-    from ..quality import assess
+    from ..sbomtools.quality import assess
 
     try:
         r = assess(Path(a.sbom), list_limit=a.limit)
@@ -67,7 +67,7 @@ def _cmd_quality(a: argparse.Namespace) -> int:
         return 2
     prof = None
     if a.profile or a.supplier:
-        from ..sbom_profiles import PROFILES, check
+        from ..sbomtools.sbom_profiles import PROFILES, check
 
         ids = list(PROFILES) if (a.supplier or "all" in (a.profile or [])) else list(dict.fromkeys(a.profile))
         prof = check(json.loads(Path(a.sbom).read_text(encoding="utf-8")), ids)
@@ -129,7 +129,7 @@ def _cmd_compliance_report(a: argparse.Namespace) -> int:
 
 
 def _cmd_bundle(a: argparse.Namespace) -> int:
-    from ..bundle import collect, write_bundle
+    from ..sbomtools.bundle import collect, write_bundle
 
     try:
         files = collect(Path(a.scan_dir), [Path(p) for p in a.vex] if a.vex else None)
@@ -143,7 +143,7 @@ def _cmd_bundle(a: argparse.Namespace) -> int:
 
 
 def _cmd_bundle_verify(a: argparse.Namespace) -> int:
-    from ..bundle import verify
+    from ..sbomtools.bundle import verify
 
     try:
         r = verify(Path(a.archive), Path(a.pubkey) if a.pubkey else None)
@@ -159,7 +159,7 @@ def _cmd_bundle_verify(a: argparse.Namespace) -> int:
 def _cmd_diff(a: argparse.Namespace) -> int:
     import json
 
-    from ..diff import diff, to_markdown
+    from ..sbomtools.diff import diff, to_markdown
 
     try:
         r = diff(Path(a.old), Path(a.new))
@@ -181,7 +181,7 @@ def _cmd_diff(a: argparse.Namespace) -> int:
 def _cmd_compare(a: argparse.Namespace) -> int:
     import json
 
-    from ..compare import compare
+    from ..sbomtools.compare import compare
 
     try:
         r = compare(Path(a.reference), Path(a.sbom), partition=a.partition)
@@ -215,7 +215,7 @@ def _cmd_sbom(a: argparse.Namespace) -> int:
     import dataclasses
     import json
 
-    from .. import sbom_ops as so
+    from ..sbomtools import sbom_ops as so
 
     try:
         rc = 0
@@ -229,7 +229,7 @@ def _cmd_sbom(a: argparse.Namespace) -> int:
         elif a.sbom_cmd == "merge":
             text = so.dump(so.merge(so.read_sbom(Path(a.supplier)), so.read_sbom(Path(a.scan))))
         elif a.sbom_cmd == "check":
-            from .. import supplier_check as sc
+            from ..sbomtools import supplier_check as sc
 
             result, annotated = sc.run(Path(a.supplier), Path(a.scan),
                                        annotate_to=Path(a.annotate) if a.annotate else None,

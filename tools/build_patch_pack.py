@@ -34,7 +34,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from firmbom.analyze import patch_presence as pp  # noqa: E402
-from firmbom.weakness import elfmap  # noqa: E402
+from firmbom.core import elf as elfmap  # noqa: E402
 
 SOURCES = ROOT / "tools" / "patch_pack_sources.json"
 

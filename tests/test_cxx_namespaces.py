@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from firmbom.analyze.elf import cxx_namespace_keys
-from firmbom.analyze.signatures import get_database
+from firmbom.analyze.rules.index import get_database
 
 
 def test_namespace_keys():

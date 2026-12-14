@@ -5,7 +5,7 @@ commit date beside "opkg version %s", dropbear's release string right before its
 
 from __future__ import annotations
 
-from firmbom.analyze.signatures import get_database
+from firmbom.analyze.rules.index import get_database
 
 
 def _scan(strings: list[str], sig: str) -> list[str | None]:

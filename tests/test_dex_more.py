@@ -7,7 +7,7 @@ import struct
 
 import pytest
 
-from firmbom.analyze import dex
+from firmbom.core import dex
 
 from test_java_classes import make_dex
 

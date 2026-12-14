@@ -34,7 +34,7 @@ from pathlib import Path
 
 from ...cpe_rewrites import rewrite as rewrite_cpe
 from ...model import ORIGIN_OSS, Candidate, Evidence
-from ..signatures import get_database
+from ..rules.index import get_database
 from .signature_scan import _wanted
 
 log = logging.getLogger("firmbom.fingerprints")

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from firmbom.analyze.signatures import _bounded
+from firmbom.analyze.rules.index import _bounded
 from firmbom.compose.compose import _app_dir, hint_in_name
 from firmbom.extract.engine import Extractor
 from firmbom.extract.handlers.compression import Gzip, LzmaAlone

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import struct
 
-from firmbom.analyze import signatures as S
+from firmbom.analyze.rules import index as S
 from firmbom.analyze.detectors import code_tables as ct
 
 INC = struct.pack("<8I", 0, 1, 2, 1, 0, 4, 4, 4)

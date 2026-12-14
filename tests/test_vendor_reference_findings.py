@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from firmbom.compare import _cpe_vp
+from firmbom.sbomtools.compare import _cpe_vp
 from firmbom.compose.compose import make_cpe, upstream_version, _Comp
 
 

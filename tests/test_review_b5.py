@@ -60,7 +60,7 @@ def test_spdx3_iri_depends_on_content(monkeypatch):
 
 # ---- M3: the key that matched is the evidence ----------------------------------------------------------------------
 def test_build_id_match_is_not_presented_as_content():
-    from firmbom.known_files import candidates
+    from firmbom.knowledge.known_files import candidates
     entry = {"type": "deb", "name": "libacme1", "version": "1.0-1"}
     db = {"files": {}, "build_ids": {"0123456789abcdef0123": entry}}
     node = SimpleNamespace(path="/usr/lib/libacme.so.1", sha256="cd" * 32, meta={}, kind="file")

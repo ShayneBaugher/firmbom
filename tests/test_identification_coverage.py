@@ -9,7 +9,7 @@ import tarfile
 from pathlib import Path
 from types import SimpleNamespace
 
-from firmbom import identification as ident
+from firmbom.sbomtools import identification as ident
 from firmbom.model import Component, Node, ORIGIN_OSS
 from firmbom.output.cyclonedx import to_cyclonedx
 from firmbom.output.report import to_html

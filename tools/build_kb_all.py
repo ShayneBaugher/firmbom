@@ -3,7 +3,7 @@
     set PYTHONPATH=<worktree>\\src
     python tools\\build_kb_all.py --root D:\\firmbom-work\\packs\\kb2 [--only debian-bookworm-arm64 ...] [--manifest]
 
-Each target is built by firmbom.distro_pool into ``<root>/packs/<name>.kb`` with its state in ``<root>/state/<name>``,
+Each target is built by firmbom.knowledge.distro_pool into ``<root>/packs/<name>.kb`` with its state in ``<root>/state/<name>``,
 so a rerun resumes where it stopped (packages already read are not fetched again) and a finished target whose pack
 exists is skipped unless ``--rebuild``. ``--manifest`` writes ``<root>/packs/manifest.json`` (kbdist) at the end.
 A target that fails is logged and the next one starts; the summary lists every target's outcome in
@@ -18,8 +18,8 @@ import sys
 import time
 from pathlib import Path
 
-from firmbom import distro_pool as dp
-from firmbom import kbdist
+from firmbom.knowledge import distro_pool as dp
+from firmbom.knowledge import kbdist
 
 TARGETS = Path(__file__).resolve().parent / "kb_targets.json"
 

@@ -7,7 +7,7 @@ import re
 from functools import lru_cache
 from pathlib import Path
 from ...extract.identify import EXECUTABLE_FORMATS
-from ...analyze.signatures import oss_signature_names as _oss_signature_names
+from ...analyze.rules.index import oss_signature_names as _oss_signature_names
 from ...model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, Candidate, Evidence, Node)
 from ...core.names import (base_name as _base, norm as _norm, hint_in_name)
 from ...core.versions import (SO_RELEASE as _SO_RELEASE, major_in_name_release as _major_in_name_release,
@@ -380,7 +380,7 @@ def _stem(base: str) -> str:
 @lru_cache(maxsize=1)
 def _known_project_names() -> frozenset[str]:
     """Normalized names and ids of the signature database's projects."""
-    from ...analyze.signatures import get_database
+    from ...analyze.rules.index import get_database
     return frozenset(_norm(x) for s in get_database().signatures.values() for x in (s.name, s.id))
 
 
@@ -1116,7 +1116,7 @@ class UnownedCode:
         """Single-binary groups built in the same project tree (their source paths share a build root) are one
         project; every group whose binaries name a build root records it (``firmbom:build_root``)."""
         try:
-            from ...analyze.signatures import get_database
+            from ...analyze.rules.index import get_database
             known = frozenset(n.lower() for s in get_database().signatures.values() for n in (s.name, s.id))
         except Exception:  # noqa: BLE001
             known = frozenset()
@@ -1325,7 +1325,7 @@ class UnownedCode:
         """A signature not named for the folder claims the file (clang's own programs in usr/lib/llvm16/bin)."""
         sigs = getattr(self, "_member_sigs", None)
         if sigs is None:
-            from ...analyze.signatures import get_database
+            from ...analyze.rules.index import get_database
             sigs = self._member_sigs = [s for s in get_database().signatures.values() if s.members]
         key = re.sub(r"[^a-z]", "", folder.lower())
         return any(self._is_member_file(s, rel) and not key.startswith(re.sub(r"[^a-z]", "", s.name.lower()) or "\0")
@@ -1339,7 +1339,7 @@ class UnownedCode:
         needed = [x.lower() for x in (self.facts.elf(n) or {}).get("needed") or ()]
         if not needed:
             return False
-        from ...analyze.signatures import get_database
+        from ...analyze.rules.index import get_database
         sigs = [s for s in get_database().signatures.values() if _norm(s.name) == _norm(label)
                 or _norm(s.id.replace("_", "-")) == _norm(label)]
         return any(hint_in_name(h, lib) for s in sigs for h in s.file_hints for lib in needed)

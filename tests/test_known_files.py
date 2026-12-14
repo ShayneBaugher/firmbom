@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from firmbom import known_files
+from firmbom.knowledge import known_files
 from firmbom.cli import main
 from firmbom.scan import scan
 

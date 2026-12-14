@@ -5,11 +5,11 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
-from ..analyze.facts import FactCache
+from ..core.view import FileFacts
 from ..extract.engine import Tree
 
 
-def hardening_overview(tree: Tree, facts: FactCache, file_owner: dict[str, str], names: dict[str, str]) -> dict[str, Any]:
+def hardening_overview(tree: Tree, facts: FileFacts, file_owner: dict[str, str], names: dict[str, str]) -> dict[str, Any]:
     """Exploit mitigations over the image's ELF programs and libraries (checksec semantics), and the programs
     missing the basic ones, with the component that owns each."""
     rows = []

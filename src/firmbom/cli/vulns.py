@@ -231,7 +231,7 @@ def _sbom_components(path: Path) -> tuple[list[dict], list[dict], dict]:
     if not isinstance(doc, dict):
         raise ValueError("expected a JSON SBOM object")
     if str(doc.get("spdxVersion", "")).startswith("SPDX-2"):
-        from ..sbomio import read
+        from ..sbomtools.sbomio import read
         return read(path)["components"], [], {}
     if doc.get("bomFormat") != "CycloneDX":
         if doc.get("bomFormat") or doc.get("spdxVersion") or not isinstance(doc.get("components"), list):

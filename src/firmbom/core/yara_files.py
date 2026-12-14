@@ -1,4 +1,4 @@
-"""YARA rule files: which files a list of files and directories names (the engine is analyze/yara_rules.py)."""
+"""YARA rule files: which files a list of files and directories names (the engine is analyze/rules/yara.py)."""
 
 from __future__ import annotations
 

@@ -9,8 +9,9 @@ from pathlib import Path
 
 import pytest
 
-from firmbom import schemas, sbom_ops
-from firmbom import supplier_check as sc
+from firmbom.sbomtools import schemas
+from firmbom.sbomtools import sbom_ops
+from firmbom.sbomtools import supplier_check as sc
 
 
 def _scan_comp(ref: str, name: str, version: str | None = None, *, tier: str = "confirmed", purl: str | None = None,

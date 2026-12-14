@@ -10,9 +10,9 @@ import json
 import urllib.parse
 from pathlib import Path
 
-from firmbom import distro_history as dh
-from firmbom import distro_pool as dp
-from firmbom import known_files as kf
+from firmbom.knowledge import distro_history as dh
+from firmbom.knowledge import distro_pool as dp
+from firmbom.knowledge import known_files as kf
 
 NAME = "acme-libc"
 
@@ -146,7 +146,7 @@ def test_fetch_history_indexes_only_the_missing_builds_and_caches_the_download(t
 
 
 def test_history_builds_go_into_an_indexed_pack_too(tmp_path):
-    from firmbom import kbpack
+    from firmbom.knowledge import kbpack
     cfg = dp.Config(distro="ubuntu", release="acme1", arch="armhf", budget=0, state_dir=tmp_path / "state",
                     output=tmp_path / "acme.kb", history_names=1)
     (cfg.state_dir / "parts").mkdir(parents=True)

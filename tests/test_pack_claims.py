@@ -6,7 +6,7 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path
 
-from firmbom import known_files
+from firmbom.knowledge import known_files
 from firmbom.model import Candidate, Evidence
 from firmbom.scan import scan
 

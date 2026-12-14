@@ -133,8 +133,8 @@ def _norm_key(s: str) -> str:
 
 
 def truth_keys(truth_dir: Path) -> dict[str, set[str]]:
-    """image -> the name keys (firmbom.compare.keys) of every component of its truth (third-party and vendor)."""
-    from firmbom.compare import keys
+    """image -> the name keys (firmbom.sbomtools.compare.keys) of every component of its truth (third-party and vendor)."""
+    from firmbom.sbomtools.compare import keys
 
     def walk(cs):
         for c in cs or []:
@@ -154,7 +154,7 @@ def truth_keys(truth_dir: Path) -> dict[str, set[str]]:
 
 def rule_keys(rule: Rule, db) -> set[str]:
     """The name keys of what a rule identifies: its meta name / extended signature, id, CPE."""
-    from firmbom.compare import keys
+    from firmbom.sbomtools.compare import keys
     meta = dict(re.findall(r'^\s*(\w+) = "(.*)"$', "\n".join(rule.meta), re.M))
     ext, name, rid = meta.get("extends"), meta.get("name"), meta.get("id", "")
     sig = db.signatures.get(ext) if ext else None
@@ -291,7 +291,7 @@ def tighten(rule: Rule, drop: dict[str, str], positives: list[set[str]]) -> Rule
 
 def analyse(rules_path: Path, neg_files: Path, truth_dir: Path, raw_dirs: list[Path], neg_root: Path | None,
             out: Path, report_path: Path, progress: bool = False) -> int:
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.load_database(None, "")
     head, rules = parse(Path(rules_path).read_text(encoding="utf-8"))
     raw = Raw(raw_dirs)

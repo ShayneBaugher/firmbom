@@ -24,7 +24,7 @@ from pathlib import Path
 
 from bench.common import split_of
 from bench.corpora import A
-from firmbom.weakness.elfmap import parse
+from firmbom.core.elf import parse
 from firmbom.weakness.rules import RULES, WANTED, analyze_binary
 
 DEFAULT_IMAGES = ["debian12-armv7", "alpine320-armv7", "ubuntu2204-armv7"]

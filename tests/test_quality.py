@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 from firmbom.analyze.detectors.pkg_lang import _npm_person
-from firmbom.quality import assess
+from firmbom.sbomtools.quality import assess
 
 
 def _write(tmp_path: Path, doc: dict) -> Path:

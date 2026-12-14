@@ -222,7 +222,7 @@ def test_zlib_release_from_its_own_three_character_string(tmp_path: Path):
 def test_release_after_other_data_counts_when_no_string_is_nul_delimited(tmp_path: Path):
     """flex keeps "2.6.4" right after a table (0xff bytes): with no fully NUL-delimited release in the file,
     that one is its release; with one, the NUL-delimited string wins."""
-    from firmbom.analyze.signatures import lone_release_bytes
+    from firmbom.analyze.rules.index import lone_release_bytes
     assert lone_release_bytes(b"abc\x00\xff\xff2.6.4\x00rest") == "2.6.4"
     assert lone_release_bytes(b"abc\x00\x8d5.9.1\x00x\x004.3\x00") == "4.3"
     assert lone_release_bytes(b"\x00\xff1.2.3\x00\xfe4.5.6\x00") is None
@@ -439,7 +439,7 @@ def test_program_and_module_of_the_same_stem_stay_apart(tmp_path: Path):
 
 
 def test_language_runtimes_own_their_bundled_extension_modules():
-    from firmbom.analyze.signatures import get_database
+    from firmbom.analyze.rules.index import get_database
     db = get_database()
 
     def member(sid, path):
@@ -522,7 +522,7 @@ def test_bare_apache_token_counts_only_in_apaches_files(tmp_path: Path):
     r = scan(img, tmp_path / "w", isolate=False)
     got = sorted((c.name, c.version) for c in r.components if c.name == "apache-httpd")
     assert got == [("apache-httpd", "2.4.57")], [(c.name, c.version, sorted(c.files)) for c in r.components]
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     assert {h.version for h in S.scan_strings([(0, "Apache/2.4.62 (Debian) Server at %s")])} == {"2.4.62"}
 
 def test_language_recipe_owning_the_modules_own_file_is_that_module(tmp_path: Path):
@@ -564,7 +564,7 @@ def test_a_sighting_or_a_crate_of_the_name_does_not_collect_members(tmp_path: Pa
 
 def test_symbol_version_nodes_ranges_and_crate_paths_are_not_releases():
     from firmbom.compose.compose import Composer
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     assert Composer._guess_version("libnuma", ["libnuma_1.1"]) is None
     assert Composer._guess_version("libisofs", ["libisofs-1.2.4 to 1.2.8 had a bug with the GPT header"]) is None
     assert not [h for h in S.scan_strings([(0, "/root/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/"
@@ -1023,7 +1023,7 @@ def test_xorg_driver_modules_are_their_driver_projects(tmp_path: Path):
 
 def test_program_named_past_a_linked_librarys_name_is_its_consumer(tmp_path: Path):
     from firmbom.analyze.detectors.signature_scan import _linked_not_embedded
-    from firmbom.analyze.signatures import get_database, Hit
+    from firmbom.analyze.rules.index import get_database, Hit
     sig = get_database().signatures["sqlite"]
     h = Hit("sqlite", "3.49.2", 0, "2025-05-07 10:39:52 17144570b0d96ae63cd6f3edca39e27ebd74925252bbaf6723bcb2f6b4861fb1")
     assert _linked_not_embedded(sig, h, ["libsqlite3.so.0"], "sqlitebrowser")
@@ -1031,7 +1031,7 @@ def test_program_named_past_a_linked_librarys_name_is_its_consumer(tmp_path: Pat
     assert not _linked_not_embedded(sig, h, [], "sqlitebrowser")
 
 def test_luau_is_identified_by_its_exported_namespace():
-    from firmbom.analyze.signatures import get_database
+    from firmbom.analyze.rules.index import get_database
     db = get_database()
     syms = [f"_ZN4Luau{len(n)}{n}4stepEv" for n in ("Lexer", "Parser", "Compiler", "TypeChecker", "Linter")]
     assert {h.sig for h in db.match_exports(syms)} == {"luau"}
@@ -1199,7 +1199,7 @@ def test_panel_plugin_named_like_a_library_is_not_that_project(tmp_path: Path):
     assert owner and owner != ["cpufrequtils"], [(c.name, sorted(c.files)) for c in r.components]
 
 def test_netpbm_members_do_not_swallow_other_pam_programs():
-    from firmbom.analyze.signatures import get_database
+    from firmbom.analyze.rules.index import get_database
     sig = get_database().signatures["netpbm"]
     assert any(rx.fullmatch("pamcut") for rx in sig.members)
     assert any(rx.fullmatch("pngtopam") for rx in sig.members)
@@ -1364,7 +1364,7 @@ def test_project_folder_under_lib_is_named_by_the_project(tmp_path: Path):
 
 
 def test_build_stamp_is_no_release():
-    from firmbom.analyze.signatures import lone_release_bytes
+    from firmbom.analyze.rules.index import lone_release_bytes
     assert lone_release_bytes(b"\x00usage\x001.5.6\x00acme version : %s\n\x002023.06.07.143001\x00") == "1.5.6"
 
 def test_distant_release_named_in_a_later_slot():
@@ -1884,7 +1884,7 @@ def test_version_function_release_beside_an_imported_header_checked_call(tmp_pat
 def test_core_perl_xs_module_under_vendor_perl_is_its_cpan_release(tmp_path: Path):
     """auto/Text/Soundex/Soundex.so under vendor_perl is the CPAN distribution's, not perl's; the same module
     in perl's own tree (core_perl, perl5/5.28) is a perl member."""
-    from firmbom.analyze.signatures import get_database
+    from firmbom.analyze.rules.index import get_database
     from firmbom.compose.compose import Composer
     perl = get_database().signatures["perl"]
     member = Composer._is_member_file

@@ -78,7 +78,7 @@ def test_linking_a_release_named_library_does_not_make_a_file_part_of_it(tmp_pat
 def test_member_of_a_project_known_under_a_package_name_takes_its_release(tmp_path: Path):
     """glib identified by file content as the package "libglib2.0-0" : gresource, which glib ships, is another
     package of that build. It keeps its own name and takes the upstream release."""
-    from firmbom import known_files
+    from firmbom.knowledge import known_files
     lib = PLAIN + b"\x00GLib 2.80.0 runtime\x00" + bytes(600)
     learn = tmp_path / "learn.tar"
     _tar(learn, {"/usr/lib/libglib-2.0.so.0": lib, "/etc/acme.conf": b"mode=fast\n" * 40,

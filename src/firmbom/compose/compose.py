@@ -22,12 +22,11 @@ from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable
 
-from ..analyze.facts import FactCache
-from ..analyze.signatures import YARA_DETAIL
-from ..analyze.view import ScanView
+from ..analyze.rules.index import YARA_DETAIL
+from ..core.view import FileFacts, TreeView
 from ..extract.identify import EXECUTABLE_FORMATS
 from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
-from ..analyze.signatures import oss_signature_names as _oss_signature_names
+from ..analyze.rules.index import oss_signature_names as _oss_signature_names
 from ..core.vercmp import cmp_dpkg
 from ..tiers import CONFIRMED_MIN, LEAD, tier_of
 from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
@@ -105,8 +104,61 @@ def _combine_conf(evs: Iterable[Evidence]) -> float:
     return round(1.0 - p, 3)
 
 
+
+# The labeler's passes after placement (Composer.run step 3), in the order they run. A name listed twice runs
+# twice, for the reason its comment gives. Each entry: (method name, keyword arguments).
+PASSES: tuple[tuple[str, dict[str, Any]], ...] = (
+    ("_merge_module_twins", {}),
+    ("_merge_kernel_module_signatures", {}),
+    ("_releases_in_member_names", {}),
+    ("_merge_same_package", {}),
+    ("_merge_signature_into_maven", {}),
+    ("_fork_over_parent", {}),
+    ("_merge_renamed_packages", {}),
+    ("_merge_distro_language_twins", {}),
+    ("_merge_archive_members", {}),
+    ("_derived_ownership", {"listed": True}),  # again: sources placed in step 3 (a jar named by its own manifest)
+    ("_members_leave_build_groups", {}),
+    ("_yield_to_exact", {}),  # W4: a generic sighting never keeps a file an exact identity names
+    ("_yield_fingerprints", {}),
+    ("_yield_instantiations", {}),
+    ("_yield_code_matches", {}),
+    # a versionless sighting in the project's own library joins the project's one other component before
+    # sightings read releases of their own
+    ("_fold_fingerprint_members", {}),
+    ("_read_fingerprint_releases", {}),
+    ("_realname_release_versions", {}),
+    # again: a fingerprint sighting that held a file outside the archive (libcurl.a's url.o beside ookla) is
+    # left with archive members only once the fingerprints yielded
+    ("_merge_archive_members", {}),
+    # (one component per identified project before unattributed files look for their project's component)
+    ("_merge_split_projects", {}),
+    # 4. unattributed executables
+    ("_proprietary", {}),
+    ("_merge_split_projects", {}),  # W4: one project's files sighted apart in one place are one component
+    ("_record_compilers", {}),
+    # 5. finalize
+    ("_finalize_owners", {}),
+    # 6. licence texts shipped in the image (/usr/share/licenses/<pkg>/COPYING ...)
+    ("_license_files", {}),
+    ("_debian_changelog_versions", {}),
+    ("_binary_copyright", {}),
+    ("_knowledge_declared", {}),
+    ("_doc_changelogs", {}),
+    ("_changelog_fixes", {}),
+    # 7. SBOMs shipped in the image: corroborate what was detected, report what was not
+    ("_reconcile_declared", {}),
+    # 8. a version below the release its own symbol versions require cannot be right
+    ("_check_version_floors", {}),
+    # 9. a package's library whose file name states another release of the same series
+    ("_file_name_releases", {}),
+    # 10. a framework's own component directories are parts of the framework
+    ("_nest_framework_parts", {}),
+)
+
+
 class Composer(ReleaseReaders, UnownedCode, NoticePasses, PlacementPasses, MergePasses):
-    def __init__(self, view: ScanView, facts: FactCache, options: dict[str, Any] | None = None):
+    def __init__(self, view: TreeView, facts: FileFacts, options: dict[str, Any] | None = None):
         self.view = view
         self.facts = facts
         self.opts = options or {}
@@ -174,60 +226,24 @@ class Composer(ReleaseReaders, UnownedCode, NoticePasses, PlacementPasses, Merge
         #    guess could win over a build path; the sort is stable, so equal evidence keeps its order)
         for c in sorted(others, key=lambda c: (not c.version, -max((e.confidence for e in c.evidence), default=0.0))):
             self._place(c)
-        self._merge_module_twins()
-        self._merge_kernel_module_signatures()
-        self._releases_in_member_names()
-        self._merge_same_package()
-        self._merge_signature_into_maven()
-        self._fork_over_parent()
-        self._merge_renamed_packages()
-        self._merge_distro_language_twins()
-        self._merge_archive_members()
-        self._derived_ownership(listed=True)  # again: sources placed in step 3 (a jar named by its own manifest)
-        self._members_leave_build_groups()
-        self._yield_to_exact()  # W4: a generic sighting never keeps a file an exact identity names
-        self._yield_fingerprints()
-        self._yield_instantiations()
-        self._yield_code_matches()
-        # a versionless sighting in the project's own library joins the project's one other component before
-        # sightings read releases of their own
-        self._fold_fingerprint_members()
-        self._read_fingerprint_releases()
-        self._realname_release_versions()
-        # again: a fingerprint sighting that held a file outside the archive (libcurl.a's url.o beside ookla) is
-        # left with archive members only once the fingerprints yielded
-        self._merge_archive_members()
-        # (one component per identified project before unattributed files look for their project's component)
-        self._merge_split_projects()
-        # 4. unattributed executables
-        self._proprietary()
-        self._merge_split_projects()  # W4: one project's files sighted apart in one place are one component
+        for name, kw in PASSES:
+            getattr(self, name)(**kw)
+        return list(self.comps.values())
+
+    def _record_compilers(self) -> None:
+        """Each component's compilers, from the files it owns."""
         for f, labels in self.file_compilers.items():
             k = self.file_owner.get(f)
             if k in self.comps:
                 for label in sorted(labels):
                     _add_prop(self.comps[k], "firmbom:compiler", label)
-        # 5. finalize
+
+    def _finalize_owners(self) -> None:
+        """An owning component's files are its own (they may have been placed elsewhere meanwhile)."""
         for comp in self.comps.values():
             if comp.owner:
                 for f in comp.files:
                     self.file_owner.setdefault(f, comp.key)
-        # 6. licence texts shipped in the image (/usr/share/licenses/<pkg>/COPYING ...)
-        self._license_files()
-        self._debian_changelog_versions()
-        self._binary_copyright()
-        self._knowledge_declared()
-        self._doc_changelogs()
-        self._changelog_fixes()
-        # 7. SBOMs shipped in the image: corroborate what was detected, report what was not
-        self._reconcile_declared()
-        # 8. a version below the release its own symbol versions require cannot be right
-        self._check_version_floors()
-        # 9. a package's library whose file name states another release of the same series
-        self._file_name_releases()
-        # 10. a framework's own component directories are parts of the framework
-        self._nest_framework_parts()
-        return list(self.comps.values())
 
     def _own_files(self, owners: list[Candidate], others: list[Candidate]) -> None:
         """Step 1 of `run`: owners take their files, the most confident first (a fallback identity takes
@@ -489,7 +505,7 @@ def _fingerprint_versions(raw) -> None:
             c.properties["firmbom:version_basis"] = "fingerprint-single-release"
 
 
-def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
+def build_components(view: TreeView, facts: FileFacts, cands: list[Candidate],
                      options: dict[str, Any] | None = None, *, image: str = "") -> tuple[list[Component], dict[str, Any]]:
     comp = Composer(view, facts, options)
     raw = comp.run(cands)
@@ -651,7 +667,7 @@ def _dedupe_evidence(evs: list[Evidence]) -> list[Evidence]:
     return out
 
 
-def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[tuple[str, str], str]
+def _dependencies(view: TreeView, facts: FileFacts, comp: Composer, refs: dict[tuple[str, str], str]
                   ) -> tuple[dict[str, list[str]], dict[str, set[str]], dict[str, dict[str, set[str]]]]:
     """(component edges from DT_NEEDED / PE imports, ELF libraries each component needs that no file provides,
     ELF libraries several components ship that the loader search path does not decide between).

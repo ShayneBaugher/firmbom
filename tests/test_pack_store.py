@@ -8,9 +8,10 @@ from pathlib import Path
 
 import pytest
 
-from firmbom import known_files, packs
+from firmbom.knowledge import known_files
+from firmbom.knowledge import packs
 from firmbom.cli import main
-from firmbom.packs import PackError
+from firmbom.knowledge.packs import PackError
 from firmbom.scan import scan
 
 from test_build_paths import _tar

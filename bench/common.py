@@ -221,7 +221,7 @@ def loo_store(store: Path, truth_path: Path, dest: Path) -> tuple[Path, list[str
     """Leave-release-out (W9.1): a copy of ``store`` at ``dest`` without the packs of the item's own distribution
     release, so a pack is credited only for what it adds beyond the image it was built from. Packs are hard-linked
     (copied when the store is on another drive). Returns the store and the names left out."""
-    from firmbom import packs as fp
+    from firmbom.knowledge import packs as fp
     truth = json.loads(Path(truth_path).read_text(encoding="utf-8"))
     dist = item_distribution(truth)
     if dist is None:

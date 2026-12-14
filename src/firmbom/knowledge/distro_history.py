@@ -1,7 +1,7 @@
 """History mode for the distribution known-file packs: builds the suite indexes no longer list.
 
 A suite's ``Packages`` index lists only the current version of a package per pocket, so the pool build of
-:mod:`firmbom.distro_pool` never holds the builds an installed system may still have (a superseded update, a build
+:mod:`firmbom.knowledge.distro_pool` never holds the builds an installed system may still have (a superseded update, a build
 the mirrors have dropped). Launchpad keeps every published binary. For each binary name the pool build already selected,
 this module asks Launchpad for every version published for the series and architecture (any status; pockets Release,
 Updates and Security), downloads the ones the pack does not hold, and indexes them exactly as the pool does: the

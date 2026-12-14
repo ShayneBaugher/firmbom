@@ -202,7 +202,7 @@ def _add_kb(sub: Any) -> None:
     kv.add_argument("directory")
     kv.add_argument("--pubkey", metavar="PEM")
     kv.set_defaults(fn=_cmd_kb_verify_manifest)
-    from ..packs import KIND_FORMATS
+    from ..knowledge.packs import KIND_FORMATS
 
     store_help = "pack store directory (default: FIRMBOM_PACK_DIR, else %%LOCALAPPDATA%%\\firmbom\\packs)"
     kp = ksub.add_parser("pull", help="fetch a pack set (firmbom-packset/1, an https URL or a local manifest) into the "

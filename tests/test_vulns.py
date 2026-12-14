@@ -9,7 +9,7 @@ from pathlib import Path
 from firmbom.vulns.db import build, open_db
 from firmbom.vulns.match import Subject, _cpe_affected, _osv_affected
 from firmbom.applic import match_all
-from firmbom.vulns.versions import cmp_apk, cmp_dpkg, cmp_generic
+from firmbom.core.vercmp import cmp_apk, cmp_dpkg, cmp_generic
 
 
 def test_dpkg_order():
@@ -174,7 +174,7 @@ def test_cyclonedx_vulnerabilities_and_cli(tmp_path: Path, capsys):
 def test_other_tools_sbom_source_and_release_from_purl_qualifiers(tmp_path: Path):
     """An SPDX document another tool wrote: no operating-system package, the deb purls name the source package
     ("upstream") and the release ("distro"); the distribution tracker is still the one consulted."""
-    from firmbom.sbomio import read
+    from firmbom.sbomtools.sbomio import read
     from firmbom.vulns.match import subjects_from_components
 
     nvd, osv = _feeds(tmp_path)

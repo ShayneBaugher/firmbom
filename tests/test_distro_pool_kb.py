@@ -1,4 +1,4 @@
-"""firmbom.distro_pool: the package pipeline behind a known-file database, on synthetic .deb files (no network).
+"""firmbom.knowledge.distro_pool: the package pipeline behind a known-file database, on synthetic .deb files (no network).
 
 The packages are invented (acme-tools, acme-lib); the mirror is a dict of URL -> bytes.
 """
@@ -14,8 +14,8 @@ from pathlib import Path
 
 import pytest
 
-from firmbom import distro_pool as dp
-from firmbom import known_files as kf
+from firmbom.knowledge import distro_pool as dp
+from firmbom.knowledge import known_files as kf
 
 BASE = "https://mirror.test/debian"
 SECURITY = "https://mirror.test/security"

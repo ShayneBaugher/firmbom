@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://firmbom.invalid/schemas/firmbom-signature.schema.json",
   "title": "firmbom signature entries (each shard of data/signatures/)",
-  "description": "One entry per project firmbom recognises from strings, symbols or file names in a binary. Field meanings follow analyze/signatures.py (class Signature); docs/RULE_AUTHORING.md explains how to write them. Regex fields use Python re syntax; a named group 'version' gives the release.",
+  "description": "One entry per project firmbom recognises from strings, symbols or file names in a binary. Field meanings follow analyze/rules/index.py (class Signature); docs/RULE_AUTHORING.md explains how to write them. Regex fields use Python re syntax; a named group 'version' gives the release.",
   "type": "array",
   "items": {"$ref": "#/$defs/signature"},
   "$defs": {

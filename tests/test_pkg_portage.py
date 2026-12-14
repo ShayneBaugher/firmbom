@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from firmbom.analyze.detectors.pkg_portage import gentoo_license, parse_contents, split_pf
-from firmbom.output.licenses import normalize
+from firmbom.core.licenses import normalize
 from firmbom.scan import scan
 
 from test_build_paths import _tar

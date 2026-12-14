@@ -11,7 +11,7 @@ import json
 import zipfile
 from pathlib import Path
 
-from firmbom import known_files as kf
+from firmbom.knowledge import known_files as kf
 from firmbom.vulns.db import build, open_db
 from firmbom.vulns.match import Subject, infer_distribution, upstream_of
 from firmbom.applic import match_all
@@ -168,7 +168,7 @@ def test_merge_of_two_releases_states_no_release_and_stays_so():
 
 
 def test_stamp_writes_the_record_and_changes_no_entry(tmp_path):
-    from firmbom import distro_pool as dp
+    from firmbom.knowledge import distro_pool as dp
 
     db = kf.empty()
     db["files"]["a" * 64] = {"name": "acme-codec", "version": "1.0-1", "type": "deb", "namespace": "ubuntu"}

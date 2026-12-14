@@ -5,7 +5,7 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-from firmbom.analyze import dex
+from firmbom.core import dex
 from firmbom.extract.engine import Extractor
 
 HDR = 0x88
