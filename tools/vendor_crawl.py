@@ -9,6 +9,8 @@
 ``index`` may be a list of pages. ``"kind": "text"`` reads a JSON or XML feed (the one a vendor's own update
 client or download-centre script fetches) for every URL in it instead of HTML links; ``"urls": [...]`` lists
 images directly (documented per-model or per-version paths), each still checked against ``pattern``.
+``"match": "url"`` matches ``pattern`` against the whole URL instead of the file name (a download script such
+as ``file.html?id=N`` names every image the same).
 
 ``list`` reads each index page and adds every matching link to the manifest (vendor, model, version, URL, the
 date first seen); ``fetch`` downloads what is not yet downloaded and records size and SHA-256 (a file whose hash
@@ -71,15 +73,27 @@ def _hrefs(page: str, kind: str) -> list[str]:
     return re.findall(r'href=["\']([^"\']+)["\']', page, re.I)
 
 
-def links(page: str, base: str, pattern: str, kind: str = "html") -> list[dict]:
+def pause(url: str, delay: float) -> None:
+    """Wait between requests: ``delay``, or the host's robots.txt ``Crawl-delay`` when that is longer."""
+    allowed(url)  # loads the host's robots.txt
+    parts = urllib.parse.urlsplit(url)
+    rp = _robots.get(f"{parts.scheme}://{parts.netloc}")
+    asked = rp.crawl_delay(AGENT) if rp is not None else None
+    time.sleep(max(delay, float(asked or 0)))
+
+
+def links(page: str, base: str, pattern: str, kind: str = "html", whole_url: bool = False) -> list[dict]:
     rx = re.compile(pattern)
     out = {}
     for href in _hrefs(page, kind):
         href = html.unescape(href)
         fname = urllib.parse.unquote(href.rsplit("/", 1)[-1].split("?", 1)[0])
-        m = rx.fullmatch(fname)
-        if m:
+        try:
             url = urllib.parse.urljoin(base, href)
+        except ValueError:  # a malformed host ("http://[x") in page or script text is not a link
+            continue
+        m = rx.fullmatch(url if whole_url else fname)
+        if m:
             out[url] = {"url": url, "file": fname, **{k: v for k, v in m.groupdict().items() if v}}
     return [out[u] for u in sorted(out)]
 
@@ -101,8 +115,8 @@ def cmd_list(sites: list[dict], manifest: dict, delay: float) -> int:
             except (urllib.error.URLError, TimeoutError) as e:
                 print(f"  {s['vendor']}: {e}", flush=True)
                 continue
-            found += links(page, idx, s["pattern"], s.get("kind", "html"))
-            time.sleep(delay)
+            found += links(page, idx, s["pattern"], s.get("kind", "html"), s.get("match") == "url")
+            pause(idx, delay)
         for ln in found:
             if ln["url"] in known:
                 continue
@@ -135,7 +149,7 @@ def cmd_fetch(manifest: dict, root: Path, delay: float, limit: int | None) -> in
         e.update(sha256=digest, size=len(blob), fetched=time.strftime("%Y-%m-%d"), path=str(dest))
         e.pop("error", None)
         n += 1
-        time.sleep(delay)
+        pause(e["url"], delay)
     return n
 
 
