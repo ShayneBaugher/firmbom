@@ -1,17 +1,14 @@
 """Match SBOM components against the local vulnerability database.
 
-- A package a distribution installed (``pkg:deb``, ``pkg:apk``) is looked up in that distribution's security
-  tracker (OSV ``Debian:12``, ``Ubuntu:24.04:LTS``, ``Alpine:v3.20``) by its *source* package and full version.
-  The tracker knows the distribution's backported fixes, so the NVD's upstream ranges are not used for it: a
-  package the tracker lists no advisory for has no known vulnerability in that release.
+- A distribution package is checked against its release's tracker using the feed's package name and version
+  coordinates. The tracker can identify backported fixes. A missing package entry leaves coverage unknown.
 - A language package (``pkg:pypi``, ``npm``, ``golang``, ``cargo``, ``maven``, ``gem``, ``composer``, ``nuget``,
   ``hex``, ``pub``) is looked up in its ecosystem's OSV advisories.
 - Everything else with a CPE and a version (binaries identified by their own strings, OpenWrt and Yocto packages,
-  kernels, RTOSes) is matched against the NVD's CPE criteria and version ranges with the upstream version. A CVE the
-  NVD has no configuration for is decided by the CVE List V5 ranges of its CNA and of CISA's ADP container, where
-  those name the component's CPE vendor and product (see _cve5_claims); the NVD's verdict stands where it has one.
+  kernels, RTOSes) is matched against NVD CPE criteria and CVE List V5 claims using the upstream version.
+  NVD precedence applies when its criteria cover the same product and platform.
 
-A component without a version is not matched (its exposure is unknown, not none); the summary counts them.
+When no release is established, only supported candidate assessments can decide exposure.
 """
 
 from __future__ import annotations
@@ -24,8 +21,9 @@ from functools import cmp_to_key, lru_cache
 from typing import Any, Callable, Iterable
 
 from ..core.identifiers import norm_hashes
+from ..package_identity import deb_source, rpm_source
 from . import product_map
-from .versions import cmp_generic, comparator
+from .versions import cmp_generic, cmp_semver, comparator, compare_ecosystem
 
 _LANG_ECO = {"pypi": "PyPI", "npm": "npm", "golang": "Go", "cargo": "crates.io", "maven": "Maven",
              "gem": "RubyGems", "composer": "Packagist", "nuget": "NuGet", "hex": "Hex", "pub": "Pub"}
@@ -40,7 +38,7 @@ class Finding:
     version: str
     source: str  # "nvd" or the OSV ecosystem ("Debian:12")
     advisories: list[str] = field(default_factory=list)  # OSV ids that state it (DEBIAN-CVE-..., DSA-..., GHSA-...)
-    fixed: str | None = None  # the first release that fixes it, when the source says
+    fixed: str | None = None  # published fixed release or inferred exclusive boundary
     basis: str = ""  # how the match was made, for the reader
     severity: str | None = None
     score: float | None = None
@@ -79,11 +77,19 @@ class Finding:
     # V2/K5: a distribution's package matched on the release's candidate versions: "affected" when every candidate
     # has the CVE, "possibly_affected" when only some do (update level unknown); None for a single known version
     tier: str | None = None
+    range_end: str | None = None  # exclusive range boundary, with no published fix attached to it
+    has_upper_bound: bool = False  # an advisory supplies a bound, even if it supplies no usable fix version
+    affected_versions: dict[str, str] | None = None  # installed versions that differ from the advisory lookup
+    _targets: set[str] = field(default_factory=set, repr=False)
 
     def to_dict(self) -> dict[str, Any]:
-        d = {k: v for k, v in self.__dict__.items() if v not in (None, "", [], False)}
+        d = {k: v for k, v in self.__dict__.items() if not k.startswith("_") and v not in (None, "", [], False)}
         if self.fixed:
             d["fixed_in"] = self.fixed  # the same release as "fixed", under the name the outputs use
+            d["fix_basis"] = "range_end" if self.fixed == self.range_end else "published"
+            if self.source in ("nvd", "cve5") and d["fix_basis"] == "published":
+                d["fixed_evidence"] = "published"  # distinguishes this from inferred fixes in older reports
+            d.pop("has_upper_bound", None)  # the fixed version already describes the bound
         return d
 
 
@@ -111,6 +117,8 @@ class Subject:
     # the component came from a package database (a source package or a package-db evidence method): the gate the
     # reviewed product map follows too (compose._cpe_by_name); a file-named grouping is not judged by a name map
     package_db: bool = False
+    source_version: str | None = None
+    source_raw: str | None = None
 
 
 def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] | None:
@@ -128,6 +136,34 @@ def _purl_parts(purl: str) -> tuple[str, str, str, str | None, dict[str, str]] |
             k, v = kv.split("=", 1)
             quals[k] = unquote(v)
     return t, ns, name, unquote(ver) if ver else None, quals
+
+
+_DISTRO_PACKAGE_TYPES = ("deb", "apk", "rpm", "opkg", "alpm", "ebuild")
+
+
+def _source_coordinate(subj: Subject, p: tuple) -> tuple[str | None, str | None, bool]:
+    """Read source coordinates from inventory and supplier purls, including older scan reports."""
+    kind, _ns, _name, _pver, quals = p
+    name, version = subj.source_package, subj.source_version
+    if kind == "rpm" and (subj.source_raw or (name or "").endswith(".rpm")):
+        raw_name, raw_version, raw_release = rpm_source(subj.source_raw or name or "")
+        if raw_name:
+            if (name and not name.endswith(".rpm") and name != raw_name) or (
+                    version and raw_version and version.split(":")[-1] != f"{raw_version}-{raw_release}"):
+                return None, None, True
+            name = raw_name
+            version = version or f"{raw_version}-{raw_release}"
+        elif name and name.endswith(".rpm"):
+            name = None  # an older report stored the whole source tag here
+    elif kind == "deb" and subj.source_raw:
+        raw_name, raw_version = deb_source(subj.source_raw)
+        if not raw_name or (name and name != raw_name) or (version and raw_version and version != raw_version):
+            return None, None, True
+        name, version = raw_name, version or raw_version
+    other_name, _, other_version = (quals.get("upstream") or "").strip().partition("@")
+    if (other_name and name and name != other_name) or (other_version and version and version != other_version):
+        return None, None, True
+    return name or other_name or None, version or other_version or None, False
 
 
 class Matcher:
@@ -149,8 +185,18 @@ class Matcher:
         # V3: CVE List V5 claims the NVD's verdict disagreed with and that could not be reported on a finding (the
         # NVD has no affected release there); and the CVEs the NVD has a configuration for (computed on first need)
         self.cve5_unreported = 0
-        self._configured: set[str] | None = None
         self._cve5_cache: dict[str, tuple | None] = {}
+        self._last_indeterminate: set[str] = set()
+        self._last_conflicts: dict[str, list[dict[str, Any]]] = {}
+        self._checking_target = False
+        self._osv_packages: dict[tuple[str, str], bool] = {}
+
+    def has_osv_package(self, ecosystem: str, name: str) -> bool:
+        key = ecosystem, name
+        if key not in self._osv_packages:
+            self._osv_packages[key] = self.con.execute(
+                "SELECT 1 FROM osv WHERE ecosystem=? AND name=? LIMIT 1", key).fetchone() is not None
+        return self._osv_packages[key]
 
     def _kev_detail(self, cid: str) -> tuple[str | None, str | None]:
         if "kevx" not in self._tables:
@@ -245,31 +291,32 @@ class Matcher:
             self._cve5_cache[cid] = row
         return self._cve5_cache[cid]
 
-    def _nvd_configured(self) -> set[str]:
-        """The CVEs with NVD criteria for a vulnerable product (the NVD configuration CVE List V5 is compared to)."""
-        if self._configured is None:
-            self._configured = {r[0] for r in self.con.execute("SELECT DISTINCT cve FROM cpe")}
-        return self._configured
-
     def _cve5_claims(self, vendor: str, product: str, version: str) -> dict[str, list[dict[str, Any]]]:
         """V3: the CNA's and CISA's affected ranges for this vendor:product (CPE names, aliases included), per CVE,
-        as claims on ``version``. Only rows that decide the version are listed (see _cve5_row_verdict)."""
+        as claims on ``version``. Keep comparable rows with an unknown default for fix selection too."""
         out: dict[str, list[dict[str, Any]]] = {}
         for v, p in [(vendor, product), *_vendor_aliases().get((vendor, product), ())]:
             for cid, source, org, cv, cp, default, versions in self.con.execute(
                     "SELECT cve, source, org, cpe_vendor, cpe_product, default_status, versions FROM cve5_affected "
-                    "WHERE cpe_vendor=? AND cpe_product=?", (v, p)):
-                ok, fixed, text, lower = _cve5_row(version, default or "", json.loads(versions or "[]"))
+                    "WHERE cpe_vendor=? AND cpe_product=? ORDER BY cve, source, org, default_status, versions", (v, p)):
+                entries = json.loads(versions or "[]")
+                ok, end, text, lower, published, bounded = _cve5_row(version, default or "", entries)
                 if ok is None:
-                    continue
+                    self._last_indeterminate.add(cid)
+                    if self._checking_target or _cve5_row(version, "unaffected", entries)[0] is None:
+                        continue
                 rng = f"cpe:2.3:*:{cv}:{cp} {text}"
                 label = f"CNA {org}" if source == "CNA" else "CISA ADP"
                 out.setdefault(cid, []).append({
-                    "source": label, "affected": ok, "fixed": fixed if ok else None, "range": rng,
-                    "basis": f"{label} affected range: {rng}", "lower": lower})
+                    "source": label, "affected": ok, "fixed": end if ok and published else None,
+                    "range_end": end if ok and not published else None, "range": rng,
+                    "basis": f"{label} affected range: {rng}", "lower": lower,
+                    "bounded": bounded, "entries": entries, "default": default})
         return out
 
     def _enrich(self, f: Finding, osv_severity: str | None = None, osv_summary: str = "") -> Finding:
+        if self._checking_target:
+            return f
         row = self._cve(f.id) if f.id.startswith("CVE-") else None
         if f.id.startswith("CVE-"):
             f.exploits = self._exploits(f.id)
@@ -329,21 +376,35 @@ class Matcher:
         return f
 
     def osv(self, subj: Subject, ecosystem: str, name: str, version: str) -> list[Finding]:
-        cmp = comparator(ecosystem)
+        def cmp(a, b):
+            return compare_ecosystem(a, b, ecosystem)
+
         found: dict[str, Finding] = {}
-        # every advisory's own claim about this version, per CVE (V5: the sources' ranges may disagree)
         claims: dict[str, list[dict[str, Any]]] = {}
+        records: dict[str, list[tuple[list[dict], list[str]]]] = {}
+        targets: dict[str, set[str]] = {}
+        bounded: set[str] = set()
         rows = self.con.execute("SELECT o.id, a.aliases, o.ranges, o.versions, a.summary, a.severity FROM osv o "
-                                "JOIN advisory a ON a.id = o.id WHERE o.ecosystem=? AND o.name=?",
+                                "JOIN advisory a ON a.id = o.id WHERE o.ecosystem=? AND o.name=? "
+                                "ORDER BY o.id, o.ranges, o.versions",
                                 (ecosystem, name)).fetchall()
         for rid, aliases, ranges, versions, summary, sev in rows:
             rng = json.loads(ranges)
             vers = json.loads(versions) if versions else []
-            hit, fixed = _osv_affected(version, rng, vers, cmp)
-            ids = [a for a in aliases.split(",") if a] or [rid]
+            hit, fixed, has_bound = _osv_assessment(version, rng, vers, cmp)
+            ids = [a for a in (aliases or "").split(",") if a] or [rid]
+            ends = {e["fixed"] for r in rng for e in r.get("events") or []
+                    if isinstance(e, dict) and isinstance(e.get("fixed"), str)}
             for cid in ids:
-                claims.setdefault(cid, []).append({"source": rid, "affected": hit, "fixed": fixed,
-                                                   "range": _range_text(rng, vers)})
+                if not self._checking_target:
+                    claims.setdefault(cid, []).append({"source": rid, "affected": hit, "fixed": fixed,
+                                                       "range": _range_text(rng, vers)})
+                    records.setdefault(cid, []).append((rng, vers))
+                    targets.setdefault(cid, set()).update(ends)
+                    if has_bound:
+                        bounded.add(cid)
+                if hit is None:
+                    self._last_indeterminate.add(cid)
             if not hit:
                 continue
             for cid in ids:
@@ -354,15 +415,23 @@ class Matcher:
                     found[cid] = self._enrich(f, sev, summary)
                 if rid not in f.advisories:
                     f.advisories.append(rid)
-                if fixed and (f.fixed is None or cmp(fixed, f.fixed) < 0):
-                    f.fixed = fixed
+        if self._checking_target:
+            return list(found.values())
         for cid, f in found.items():
+            # SEMVER events also have their own order when the named ecosystem has no version comparator.
+            schemes = {r.get("type") for ranges, _ in records[cid] for r in ranges}
+            order = cmp_semver if schemes == {"SEMVER"} else cmp
+            f._targets.update(x for x in targets[cid] if order(x, version) == 1)
+            f.fixed = next((x for x in _sort_versions(f._targets, order)
+                            if all(_osv_affected(x, rng, vers, cmp)[0] is False for rng, vers in records[cid])), None)
+            f.has_upper_bound = cid in bounded or bool(f._targets)
             f.range_disagreements = _disagreements(claims.get(cid, []), f.fixed)
         return list(found.values())
 
     def nvd(self, subj: Subject, vendor: str, product: str, version: str) -> list[Finding]:
         found: dict[str, Finding] = {}
-        cna: dict[str, str] = {}
+        cna: dict[str, dict] = {}
+        self._last_conflicts = {}
         # for candidates(): per CVE found, the lower bounds of the ranges that make ``version`` affected, and the
         # CVEs counted in cve5_unreported by this call
         self._last_lower: dict[str, list[LowerBound]] = {}
@@ -378,26 +447,65 @@ class Matcher:
             for cid, rec in sorted(cna.items()):
                 hit, fixed, basis = _kernel_cna_affected(version, rec)
                 if hit:
-                    found[cid] = self._enrich(Finding(cid, subj.ref, subj.name, version, "nvd",
-                                                      fixed=fixed, basis=f"Linux kernel CNA: {basis}"))
+                    f = Finding(cid, subj.ref, subj.name, version, "nvd", fixed=fixed,
+                                basis=f"Linux kernel CNA: {basis}")
+                    if not self._checking_target:
+                        f._targets.update(_kernel_cna_targets(version, rec))
+                        f.has_upper_bound = bool(f._targets)
+                        if fixed and _kernel_cna_affected(fixed, rec)[0]:
+                            f.fixed = None
+                            f.basis = f"Linux kernel CNA: {version} affected by overlapping branch ranges"
+                    found[cid] = self._enrich(f)
                     self._last_lower.setdefault(cid, []).append(_LB_UNKNOWN)
+        parts = re.split(r"(?<!\\):", subj.cpe or "")
+        part = parts[2] if len(parts) > 2 else "*"
+        target_sw = parts[10].lower() if len(parts) > 10 else "*"
+        fams = self.os_families.get(subj.image) or set()
         rows = []
         for v, p in [(vendor, product), *_vendor_aliases().get((vendor, product), ())]:
-            rows += self.con.execute("SELECT cve, version, upd, vsi, vse, vei, vee, target_sw FROM cpe "
-                                     "WHERE product=? AND vendor=?", (p, v)).fetchall()
-        # the NVD's own criteria for the CVEs the kernel CNA decides (V5: kept as claims, the CNA's verdict stands)
+            rows += [(v, p, *r) for r in self.con.execute(
+                "SELECT cve, part, version, upd, vsi, vse, vei, vee, target_sw FROM cpe "
+                "WHERE product=? AND vendor=? ORDER BY cve, part, version, upd, vsi, vse, vei, vee, target_sw",
+                (p, v))]
+        platforms = {}
+        scopes_by_id: dict[str, list[str]] = {}
+        scoped: set[str] = set()
+        scope_unknown: set[str] = set()
+        nvd_ranges: dict[str, list[tuple]] = {}
         nvd_claims: dict[str, list[dict[str, Any]]] = {}
-        for cid, cv, upd, vsi, vse, vei, vee, tsw in rows:
-            if cid in cna:
-                ok, _basis, fixed = _cpe_affected(version, cv, upd, vsi, vse, vei, vee)
-                nvd_claims.setdefault(cid, []).append({
-                    "source": "NVD", "affected": ok, "fixed": fixed if ok else None,
-                    "range": f"cpe:2.3:*:{vendor}:{product} {_cpe_range(cv, upd, vsi, vse, vei, vee)}"})
+        for v, p, cid, row_part, cv, upd, vsi, vse, vei, vee, tsw in rows:
+            tsw = (tsw or "").lower()
+            if part not in ("", "*") and row_part not in (part, "*", "", None):
                 continue
-            if (tsw or "").lower() in _FOREIGN_TARGET_SW:
-                continue  # the criterion is for another runtime or platform (a Node.js or WordPress product of this
-                # name, a Windows build), not the native code a firmware image carries
-            ok, basis, fixed = _cpe_affected(version, cv, upd, vsi, vse, vei, vee)
+            if tsw in _FOREIGN_TARGET_SW and tsw != target_sw and tsw not in fams:
+                continue
+            if tsw not in ("", "*", "-") and target_sw not in ("", "*", "-") and tsw != target_sw:
+                continue
+            scope_key = cid, v, p
+            if scope_key not in platforms:
+                platforms[scope_key] = [r[0] for r in self.con.execute(
+                    "SELECT platforms FROM cpe_platform WHERE cve=? AND vendor=? AND product=? ORDER BY platforms",
+                    scope_key)] if "cpe_platform" in self._tables else []
+                scopes_by_id.setdefault(cid, []).extend(platforms[scope_key] or [""])
+            scope = platforms[scope_key]
+            criteria = cv, upd, vsi, vse, vei, vee
+            ok, basis, endpoint = _cpe_affected(version, *criteria)
+            if not _platform_mismatch(scope, fams):
+                if _cpe_decidable(version, *criteria):
+                    if _platform_established(scope, fams) and (tsw in ("", "*", "-") or tsw == target_sw or tsw in fams):
+                        scoped.add(cid)
+                    else:
+                        scope_unknown.add(cid)
+                    nvd_ranges.setdefault(cid, []).append(criteria)
+                else:
+                    scope_unknown.add(cid)
+            if cid in cna:
+                if self._checking_target and ok and not _platform_mismatch(scope, fams):
+                    self._last_indeterminate.add(cid)
+                nvd_claims.setdefault(cid, []).append({
+                    "source": "NVD", "affected": ok, "fixed": None, "range_end": endpoint,
+                    "range": f"cpe:2.3:*:{v}:{p} {_cpe_range(*criteria)}"})
+                continue
             if not ok:
                 continue
             self._last_lower.setdefault(cid, []).append(_cpe_lower(cv, upd, vsi, vse))
@@ -405,45 +513,59 @@ class Matcher:
             if f is None:
                 found[cid] = f = self._enrich(Finding(cid, subj.ref, subj.name, version, "nvd",
                                                       basis=f"cpe:2.3:*:{vendor}:{product} {basis}"))
-            if fixed and (f.fixed is None or cmp_generic(fixed, f.fixed) < 0):
-                f.fixed = fixed
+            if endpoint:
+                f._targets.add(endpoint)
+            f.has_upper_bound |= bool(vei or vee)
         for cid, f in found.items():
             if cid in cna and cid in nvd_claims:
                 cna_claim = {"source": "Linux kernel CNA", "affected": True, "fixed": f.fixed, "range": f.basis}
                 f.range_disagreements = _disagreements([cna_claim, *nvd_claims[cid]], f.fixed)
-        # V3, CVE List V5: a CVE the NVD configures keeps the NVD's verdict, and a CNA or CISA range that disagrees
-        # with it is listed on the finding. A CVE the NVD has no configuration for is decided by those ranges.
+            if cid not in cna and not self._checking_target:
+                for row in nvd_ranges.get(cid, ()):
+                    if row[5] and row[0] in _ANY:
+                        endpoint = row[5] + (row[1] if row[1] not in (*_ANY, "-", None) else "")
+                        if cmp_generic(endpoint, version) > 0:
+                            f._targets.add(endpoint)
+                f.range_end = next((v for v in _sort_versions(f._targets, cmp_generic)
+                                    if not any(_cpe_affected(v, *row)[0] for row in nvd_ranges.get(cid, ()))), None)
+                f.fixed = f.range_end
+        self._last_indeterminate.update(scope_unknown)
+        # NVD precedence applies only when its range and platform cover this product.
         if "cve5_affected" in self._tables:
-            configured = self._nvd_configured()
+            scoped -= scope_unknown
             for cid, claims in sorted(self._cve5_claims(vendor, product, version).items()):
-                if cid in cna:
-                    continue  # the kernel CNA's record decided it
                 aff = sorted((c for c in claims if c["affected"]), key=lambda c: c["source"])
-                if cid in configured:
+                if cid in cna:
+                    if self._checking_target and aff:
+                        self._last_indeterminate.add(cid)
+                    continue  # the kernel CNA's record decided the finding
+                if cid in scoped:
                     f = found.get(cid)
-                    if f is not None:
-                        nvd_claim = {"source": "NVD", "affected": True, "fixed": f.fixed, "range": f.basis}
-                        f.range_disagreements = _disagreements([nvd_claim, *claims], f.fixed)
-                    elif aff:
-                        self.cve5_unreported += 1  # the NVD's ranges say not affected; no finding carries the claim
+                    if f is not None and not self._checking_target:
+                        nvd_claim = {"source": "NVD", "affected": True, "fixed": None,
+                                     "range_end": f.range_end, "range": f.basis}
+                        f.range_disagreements = _disagreements([nvd_claim, *claims], f.range_end)
+                        _select_cve5_fix(f, claims, nvd_ranges.get(cid, ()))
+                    elif f is None and aff:
+                        self.cve5_unreported += 1
                         self._last_unreported.add(cid)
+                        self._last_indeterminate.add(cid)
+                        self._last_conflicts[cid] = [
+                            {"version": version, **{k: c[k] for k in ("source", "range", "affected")}} for c in aff]
                     continue
                 if not aff:
                     continue
                 self._last_lower[cid] = [c["lower"] for c in aff]
-                fixed = min((c["fixed"] for c in aff if c["fixed"]), key=cmp_to_key(cmp_generic), default=None)
-                f = self._enrich(Finding(cid, subj.ref, subj.name, version, "cve5", fixed=fixed, basis=aff[0]["basis"]))
-                f.range_disagreements = _disagreements(claims, fixed)
+                f = self._enrich(Finding(cid, subj.ref, subj.name, version, "cve5", basis=aff[0]["basis"]))
+                if not self._checking_target:
+                    _select_cve5_fix(f, claims, nvd_ranges.get(cid, ()))
+                    f.range_disagreements = _disagreements(claims, f.fixed)
                 found[cid] = f
-        fams = self.os_families.get(subj.image) if self.os_families else None
-        if fams and found and self._has("cpe_platform"):
-            names = [(vendor, product), *_vendor_aliases().get((vendor, product), ())]
+        if fams and found:
             for cid, f in found.items():
-                if f.analysis:
+                if f.analysis or f.source == "cve5":
                     continue
-                rows = [r[0] for v, p in names for r in self.con.execute(
-                    "SELECT platforms FROM cpe_platform WHERE cve=? AND vendor=? AND product=?", (cid, v, p))]
-                why = _platform_mismatch(rows, fams)
+                why = _platform_mismatch(scopes_by_id.get(cid, []), fams)
                 if why:
                     f.analysis = {"state": "not_affected", "justification": "requires_environment", "detail": why}
                     # recorded as a step too, so the default verdict and the env-table check (applicability "all")
@@ -457,6 +579,29 @@ class Matcher:
             is not None
 
     # ---- a component ---------------------------------------------------------------------------------------
+    def distro_keys(self, subj: Subject, eco: str) -> tuple[tuple, ...]:
+        p = _purl_parts(subj.purl or "")
+        if p is None or p[0] not in ("deb", "apk", "rpm"):
+            return ()
+        kind, _ns, name, pver, _quals = p
+        binary = pver or subj.version
+        source, source_version, conflict = _source_coordinate(subj, p)
+        if conflict:
+            return ()
+        if kind == "deb" and not source_version and binary and re.search(r"\+b[0-9]+$", binary):
+            return ()  # a binary-only rebuild needs the source version
+        if kind == "rpm" and binary:
+            binary_key = ("osv", eco, name, binary)
+            if not source or source == name or not source_version:
+                return (binary_key,)
+            if ":" not in source_version and ":" in binary and binary.split(":", 1)[1] == source_version:
+                source_version = binary  # same Version-Release, with the recorded epoch
+            source_key = ("osv", eco, source, source_version)
+            return (binary_key, source_key)
+        if binary or source_version:
+            return (("osv", eco, source or name, source_version or binary),)
+        return ()
+
     def plan(self, subj: Subject, distro_eco: str | None) -> tuple[str, tuple | None]:
         """How a component is matched: ("osv"|"nvd", lookup key) or ("unversioned"|"unmatched", None).
         Components with the same key ship the same code and share their findings."""
@@ -464,22 +609,18 @@ class Matcher:
         if p:
             t, ns, name, pver, quals = p
             version = pver or subj.version
-            if t in ("deb", "apk", "rpm") and distro_eco and version and distro_eco.split(":")[0].lower() == \
+            if t in ("deb", "apk", "rpm") and distro_eco and distro_eco.split(":")[0].lower() == \
                     ("alpine" if t == "apk" else {"rocky": "rocky linux"}.get(ns.lower(), ns.lower())):
-                # the tracker keys on the source package: firmbom's property, else the purl's "upstream"
-                # qualifier other SBOM tools write ("upstream=pam", "upstream=shadow@1:4.13+dfsg1-1": a source
-                # version of its own after "@")
-                src, sver = subj.source_package, None
-                if not src and quals.get("upstream"):
-                    src, _, sver = quals["upstream"].strip().partition("@")
-                    src = src.split()[0] if src.split() else ""
-                    sver = sver.strip() or None
-                return "osv", ("osv", distro_eco, src or name, sver or version)
-            if t == "deb" and distro_eco and not version and subj.possible_versions and \
-                    distro_eco.split(":")[0].lower() == ns.lower():
-                # V2: a distribution's package with no single version is judged by its tracker on the candidates
-                return "osv_candidates", ("osv_candidates", distro_eco, subj.source_package or name,
-                                          tuple(subj.possible_versions))
+                keys = self.distro_keys(subj, distro_eco)
+                if keys:
+                    return "osv", next((k for k in keys if self.has_osv_package(k[1], k[2])), keys[0])
+                src, _, conflict = _source_coordinate(subj, p)
+                if conflict:
+                    return "version_conflict", None
+                if t == "deb" and not version and subj.possible_versions:
+                    return "osv_candidates", ("osv_candidates", distro_eco, src or name, subj.possible_versions)
+                if version:
+                    return "no_source_version", None
             eco = _LANG_ECO.get(t)
             if eco and eco in self.ecosystems:
                 if not version:
@@ -499,9 +640,13 @@ class Matcher:
             # by its own distribution's tracker, before any NVD match by upstream version (false positives there)
             src = product_map.distro_source_for(subj.name)
             if src and distro_eco and distro_eco.split(":")[0].lower() == src[0]:
-                return "osv", ("osv", distro_eco, src[1], subj.version)
+                if subj.source_package and subj.source_package != src[1]:
+                    return "version_conflict", None
+                return "osv", ("osv", distro_eco, src[1], subj.source_version or subj.version)
         nk = _nvd_key(subj)
         if nk is not None:
+            if _cpe_version_evidence(subj)[1]:
+                return "version_conflict", None
             if nk[3]:
                 return "nvd", nk
             if subj.possible_versions:
@@ -527,13 +672,17 @@ class Matcher:
         ordered = sorted(versions, key=cmp_to_key(cmp_generic))
         per = []
         unreported: set[str] = set()
+        conflicts: dict[str, list[dict[str, Any]]] = {}
         before = self.cve5_unreported
         newest_lower: dict[str, list[LowerBound]] = {}
         for v in ordered:
             per.append({f.id: f for f in self.nvd(subj, vendor, product, v)})
             unreported |= self._last_unreported
+            for cid, claims in self._last_conflicts.items():
+                conflicts.setdefault(cid, []).extend(claims)
             newest_lower = self._last_lower
         self.cve5_unreported = before + len(unreported)
+        self._last_conflicts = conflicts
         common = set(per[0]).intersection(*per[1:]) if per else set()
         self.candidate_partial += len(set().union(*per) - common) if per else 0
         bounded = {cid for cid in common
@@ -553,13 +702,8 @@ class Matcher:
 
     def nvd_key(self, subj: Subject) -> tuple | None:
         """The NVD lookup of a component's CPE and upstream version, whatever else plan() chose for it."""
-        if not subj.cpe:
-            return None
-        parts = subj.cpe.split(":")
-        if len(parts) < 6:
-            return None
-        version = subj.upstream_version or (parts[5] if parts[5] not in ("*", "-", "") else None)
-        return ("nvd", parts[3], parts[4], version.replace("\\", "")) if version else None
+        key = _nvd_key(subj)
+        return key if key and key[3] else None
 
     def tracker_ids(self, ecosystem: str, name: str) -> set[str]:
         """Every CVE a distribution's tracker states for a package, whether its fix reaches a version or not."""
@@ -576,8 +720,8 @@ class Matcher:
         one only some have is "possibly_affected" (the fix lies inside the candidate range: update level unknown).
         A CVE fixed at or below the lowest candidate is in no candidate's list, so it is not reported."""
         cmp = comparator(ecosystem)
-        ordered = sorted(set(versions), key=cmp_to_key(cmp))
-        per = [{f.id: f for f in self.osv(subj, ecosystem, name, v)} for v in ordered]
+        ordered = _sort_versions(versions, cmp)
+        per =[{f.id: f for f in self.osv(subj, ecosystem, name, v)} for v in ordered]
         union = set().union(*per) if per else set()
         common = set(per[0]).intersection(*per[1:]) if per else set()
         shown = ", ".join(ordered) if len(ordered) <= 6 else f"{ordered[0]} … {ordered[-1]} ({len(ordered)} versions)"
@@ -598,6 +742,8 @@ class Matcher:
         return out
 
     def lookup(self, key: tuple, subj: Subject) -> list[Finding]:
+        self._last_indeterminate = set()
+        self._last_conflicts = {}
         if key[0] == "candidates":
             return self.candidates(subj, key[1], key[2], key[3])
         if key[0] == "osv_candidates":
@@ -608,6 +754,14 @@ class Matcher:
                 found += self._alpine_unlisted(subj, key[1], key[2], {f.id for f in found})
             return found
         return self.nvd(subj, key[1], key[2], key[3])
+
+    def blockers(self, key: tuple, subj: Subject) -> set[str]:
+        """Recheck the original package or product lookup at a proposed release."""
+        self._checking_target = True
+        try:
+            return {f.id for f in self.lookup(key, subj)} | self._last_indeterminate
+        finally:
+            self._checking_target = False
 
     def _alpine_unlisted(self, subj: Subject, ecosystem: str, name: str, have: set[str]) -> list[Finding]:
         """Alpine's security database (secfixes) lists only the CVEs Alpine has fixed: a CVE it does not list for
@@ -674,21 +828,62 @@ def image_os_families(subjects: Iterable[Subject], distro_ids: Iterable[str | No
 
 def _nvd_key(subj: Subject) -> tuple[str, str, str, str | None] | None:
     """("nvd", vendor, product, version or None) from the component's CPE, or None without a usable CPE."""
-    if not subj.cpe:
+    parts = re.split(r"(?<!\\):", subj.cpe or "")
+    if len(parts) < 6 or any(x in ("", "*", "-") for x in parts[3:5]):
         return None
-    parts = re.split(r"(?<!\\):", subj.cpe)  # a quoted ":" inside a field does not split it
+    version, conflict = _cpe_version_evidence(subj)
+    return "nvd", parts[3].lower(), parts[4].lower(), None if conflict else version
+
+
+def _cpe_version_evidence(subj: Subject) -> tuple[str | None, dict[str, str]]:
+    parts = re.split(r"(?<!\\):", subj.cpe or "")
     if len(parts) < 6:
-        return None
-    vendor, product, cver = parts[3], parts[4], parts[5]
-    version = subj.upstream_version or (cver if cver not in ("*", "-", "") else None)
-    return "nvd", vendor, product, version.replace("\\", "") if version else None
+        return None, {}
+    cver = parts[5].replace("\\", "")
+    purl = _purl_parts(subj.purl or "")
+    distribution = bool(purl and purl[0] in _DISTRO_PACKAGE_TYPES) or subj.package_db
+    versions = {}
+    if subj.upstream_version:
+        versions["upstream"] = subj.upstream_version
+    if cver not in ("*", "-", ""):
+        versions["cpe"] = cver
+    # A component release fills an unspecified CPE only when it looks like an upstream release.
+    # Distro revisions, commits, and date-stamped snapshots require separate upstream evidence.
+    if not distribution:
+        semver = bool(purl and purl[0] in ("npm", "golang", "cargo", "hex", "pub"))
+        for label, v in (("component", subj.version), ("purl", purl[3] if purl else None)):
+            if v and _upstream_release(v, semver=semver):
+                versions[label] = v
+    if not versions or cver == "-" and "upstream" not in versions:
+        return None, {}
+    version = next(iter(versions.values()))
+
+    def agrees(a: str, b: str) -> bool:
+        if a.lower().removeprefix("v") == b.lower().removeprefix("v"):
+            return True
+        if cmp_semver(a, b) == 0:
+            return True
+        return all(re.fullmatch(r"v?[0-9]+(?:\.[0-9]+)*", v, re.I) for v in (a, b)) and cmp_generic(a, b) == 0
+
+    update = parts[6].replace("\\", "") if len(parts) > 6 else "*"
+    readings = [v for label, v in versions.items() if label != "cpe"]
+    if (not all(agrees(readings[0], v) for v in readings[1:])
+            or ("cpe" in versions and readings and not (agrees(cver, readings[0]) or
+                (update not in ("*", "-", "") and agrees(cver + update, readings[0]))))):
+        return None, versions
+    return version, {}
+
+
+def _upstream_release(version: str, *, semver: bool = False) -> bool:
+    numbered = r"v?[0-9]{1,8}(?:\.[0-9]{1,8})*(?:[a-z]|p[0-9]+|[-_.]?(?:alpha|beta|rc|pre|dev)[.0-9]*)?"
+    return bool(re.fullmatch(numbered, version, re.I) or (semver and cmp_semver(version, version) == 0))
 
 
 def _platform_mismatch(rows: list[str], fams: set[str]) -> str | None:
     """Why a CVE does not apply on this image's OS families, or None. ``rows``: the platform alternatives of
     every NVD configuration naming the software (none recorded: any platform). Only operating systems of a
     known family decide; any other platform (a hardware model, an unknown OS) keeps the finding."""
-    if not rows or not fams:
+    if not rows or "" in rows or not fams:
         return None
     alts = sorted({a for r in rows for a in r.split(",") if a})
     pf = set()
@@ -705,12 +900,40 @@ def _platform_mismatch(rows: list[str], fams: set[str]) -> str | None:
             f"{', '.join(sorted(fams))}")
 
 
+def _platform_established(rows: list[str], fams: set[str]) -> bool:
+    if not rows or "" in rows:
+        return True
+    for row in rows:
+        for platform in row.split(","):
+            parts = platform.split(":")
+            if len(parts) >= 3 and _os_family(*parts[:3]) in fams:
+                return True
+    return False
+
+
 @lru_cache(maxsize=1)
 def _vendor_aliases() -> dict[tuple[str, str], list[tuple[str, str]]]:
     """vendor:product -> the other NVD names of the same project (data/cpe_vendor_aliases.json)."""
     from pathlib import Path
     raw = json.loads((Path(__file__).resolve().parent.parent / "data" / "cpe_vendor_aliases.json").read_text(encoding="utf-8"))
-    return {tuple(k.split(":", 1)): [tuple(a.split(":", 1)) for a in v] for k, v in raw.items() if not k.startswith("_")}
+    graph = {}
+    for key, values in raw.items():
+        if key.startswith("_"):
+            continue
+        family = {tuple(a.lower().split(":", 1)) for a in (key, *values)}
+        for member in family:
+            graph.setdefault(member, set()).update(family)
+    aliases = {}
+    for member in sorted(graph):
+        if member in aliases:
+            continue
+        group, pending = set(), {member}
+        while pending:
+            group.update(pending)
+            pending = set().union(*(graph[m] for m in pending)) - group
+        for m in group:
+            aliases[m] = sorted(group - {m})
+    return aliases
 
 
 @lru_cache(maxsize=1)
@@ -751,7 +974,7 @@ def _severity(score: float | None) -> str | None:
     return "none"
 
 
-_DISTRO_SOURCES = ("Debian", "Ubuntu", "Alpine")
+_DISTRO_SOURCES = ("Debian", "Ubuntu", "Alpine", "AlmaLinux", "Rocky Linux", "Red Hat", "SUSE", "openSUSE")
 
 
 def _feed_date(con: sqlite3.Connection, key: str) -> str | None:
@@ -787,6 +1010,8 @@ def _range_text(ranges: list[dict], versions: list[str]) -> str:
     for r in ranges:
         start = None
         for ev in r.get("events") or []:
+            if not isinstance(ev, dict):
+                continue
             if "introduced" in ev:
                 start = str(ev["introduced"])
             elif "fixed" in ev:
@@ -815,20 +1040,20 @@ def _cpe_range(cv: str, upd: str, vsi, vse, vei, vee) -> str:
 
 
 def _disagreements(claims: list[dict[str, Any]], reported: str | None) -> list[dict[str, Any]]:
-    """V5, one documented precedence: a version is affected when any source's range includes it, and the finding
-    reports the lowest fixed release any affected source names (the matching is unchanged by this). A source's claim
-    is listed as a disagreement when it says the version is not affected while another source says it is, or when it
-    names a different fixed release from the one reported. Each entry keeps the source's own range."""
+    """Report comparable claims that disagree on affected status or the endpoint."""
     if not claims:
         return []
-    any_affected = any(c["affected"] for c in claims)
+    any_affected = any(c["affected"] is True for c in claims)
     out = []
     for c in claims:
-        differs = (not c["affected"] and any_affected) or (c["affected"] and c["fixed"] != reported)
+        endpoint = c.get("fixed") or c.get("range_end")
+        differs = (c["affected"] is False and any_affected) or (c["affected"] is True and endpoint != reported)
         if differs:
             entry: dict[str, Any] = {"source": c["source"], "range": c["range"], "affected": c["affected"]}
             if c.get("fixed"):
                 entry["fixed"] = c["fixed"]
+            if c.get("range_end"):
+                entry["range_end"] = c["range_end"]
             out.append(entry)
     return sorted(out, key=lambda d: (d["source"], d["range"]))
 
@@ -841,65 +1066,65 @@ def _priority_key(f: Finding) -> tuple:
             -(f.score if f.score is not None else -1.0), f.id, f.component, f.version or "")
 
 
-def _osv_affected(version: str, ranges: list[dict], versions: list[str], cmp) -> tuple[bool, str | None]:
-    """Whether ``version`` is affected under OSV's range semantics, and the fix that ends its range."""
-    if version in versions:
-        fixed = None
-        for r in ranges:
-            for ev in r.get("events") or []:
-                if "fixed" in ev and cmp(ev["fixed"], version) > 0 and (fixed is None or cmp(ev["fixed"], fixed) < 0):
-                    fixed = ev["fixed"]
-        return True, fixed
-    for r in ranges:
-        rc = cmp if r.get("type") == "ECOSYSTEM" else cmp_generic
-        events = []
-        for ev in r.get("events") or []:
-            for k in ("introduced", "fixed", "last_affected", "limit"):
-                if k in ev:
-                    events.append((k, str(ev[k])))
-        # walk the events in version order ("0" is before everything)
-        import functools
+def _osv_intervals(events: list[dict], cmp) -> list[tuple[str, str, str | None]] | None:
+    """Read each OSV interval, keeping its endpoint kind and list order."""
+    intervals = []
+    start = previous = None
+    if not events:
+        return None
+    for event in events:
+        if not isinstance(event, dict) or len(event) != 1:
+            return None
+        kind, value = next(iter(event.items()))
+        if not isinstance(value, str) or not value or kind not in ("introduced", "fixed", "last_affected", "limit"):
+            return None
+        if kind == "introduced" and value == "0":
+            if previous is not None:
+                return None
+        elif cmp(value, value) is None or (previous not in (None, "0") and cmp(value, previous) in (None, -1)):
+            return None
+        if kind == "introduced":
+            if start is not None:
+                return None
+            start = value
+        elif start is None:
+            return None
+        else:
+            intervals.append((start, kind, value))
+            start = None
+        previous = value
+    if start is not None:
+        intervals.append((start, "", None))
+    return intervals
 
-        def order(a, b):
-            if a[1] == "0" and b[1] != "0":
-                return -1
-            if b[1] == "0" and a[1] != "0":
-                return 1
-            c = rc(a[1], b[1])
-            if c:
-                return c
-            # at the same version an introduction comes before the fix
-            rank = {"introduced": 0, "last_affected": 1, "fixed": 2, "limit": 3}
-            return rank[a[0]] - rank[b[0]]
-        events.sort(key=functools.cmp_to_key(order))
-        affected = False
-        fixed_at = None
-        for kind, ev in events:
-            c = 1 if ev == "0" else rc(version, ev)
-            if kind == "introduced":
-                if c >= 0:
-                    affected = True
-                    fixed_at = None
-                else:
-                    break
-            elif kind == "fixed":
-                if c >= 0:
-                    affected = False
-                else:
-                    fixed_at = ev
-                    break
-            elif kind == "last_affected":
-                if c > 0:
-                    affected = False
-                else:
-                    break
-            elif kind == "limit":
-                if c >= 0:
-                    affected = False
-                break
-        if affected:
-            return True, fixed_at
-    return False, None
+
+def _osv_affected(version: str, ranges: list[dict], versions: list[str], cmp) -> tuple[bool | None, str | None]:
+    return _osv_assessment(version, ranges, versions, cmp)[:2]
+
+
+def _osv_assessment(version: str, ranges: list[dict], versions: list[str], cmp) -> tuple[bool | None, str | None, bool]:
+    """Match the union of explicit releases and comparable intervals. None means indeterminate."""
+    hits = []
+    unknown = False
+    for r in ranges:
+        kind = r.get("type")
+        rc = cmp_semver if kind == "SEMVER" else cmp if kind == "ECOSYSTEM" else None
+        intervals = _osv_intervals(r.get("events") or [], rc) if rc and rc(version, version) is not None else None
+        if intervals is None:
+            unknown = True
+            continue
+        for start, end_kind, end in intervals:
+            lower = 1 if start == "0" else rc(version, start)
+            upper = rc(version, end) if end else -1
+            if lower is None or upper is None:
+                unknown = True
+                continue
+            if lower >= 0 and (upper < 0 or (upper == 0 and end_kind == "last_affected")):
+                hits.append((end_kind, end))
+    if hits or version in versions:
+        fixed = next((end for kind, end in hits if kind == "fixed"), None)
+        return True, fixed, any(end for _, end in hits)
+    return (None if unknown else False), None, False
 
 
 def _block_usable(b: dict) -> bool:
@@ -919,6 +1144,13 @@ def _kernel_cna_affected(version: str, rec: dict) -> tuple[bool, str | None, str
     if not hits:
         return False, None, ""
     return next((h for h in hits if h[1]), hits[0])
+
+
+def _kernel_cna_targets(version: str, rec: dict) -> set[str]:
+    """Keep the recorded fixed releases on each branch for target verification."""
+    return {v for b in rec.get("blocks") or [rec] if _block_usable(b)
+            for e in b.get("versions") or [] if e.get("status") == "unaffected"
+            for v in [e.get("version")] if _cve5_bound(v) and cmp_generic(v, version) > 0}
 
 
 def _cna_block(version: str, rec: dict) -> tuple[bool, str | None, str]:
@@ -984,7 +1216,7 @@ def _cpe_lower(cv: str, upd: str, vsi, vse) -> LowerBound:
 
 
 def _cpe_affected(version: str, cv: str, upd: str, vsi, vse, vei, vee) -> tuple[bool, str, str | None]:
-    """Whether ``version`` matches one NVD CPE criterion; how; and the fix it implies (versionEndExcluding)."""
+    """Whether a version matches an NVD criterion, its displayed range and any exclusive upper boundary."""
     cv = (cv or "").replace("\\", "")
     upd = (upd or "").replace("\\", "")
     if cv == "-":
@@ -1016,13 +1248,25 @@ def _cpe_affected(version: str, cv: str, upd: str, vsi, vse, vei, vee) -> tuple[
     return True, " ".join(x for x in (lo, hi) if x), vee
 
 
-_CVE5_RANGE_TYPES = ("semver", "custom")  # versionTypes whose order cmp_generic compares
+def _cpe_decidable(version: str, cv: str, upd: str, vsi, vse, vei, vee) -> bool:
+    if cv not in (*_ANY, "-", None):
+        return not any(x in cv for x in "*?") and _upstream_release(version, semver=True)
+    bounds = [v for v in (vsi, vse, vei, vee) if v]
+    return bool(bounds) and all(re.match(r"v?[0-9]", v, re.I) and not any(x in v for x in "*?")
+                                for v in (version, *bounds))
+
+
+def _sort_versions(versions: Iterable[str], cmp) -> list[str]:
+    return sorted(sorted(set(versions)), key=cmp_to_key(lambda a, b: cmp(a, b) or 0))
+
+
+_CVE5_RANGE_TYPES = ("semver", "custom")
 _CVE5_NO_ORDER = ("git", "original_commit_id", "original_commit_for_fix")  # commit ids: no order, no claim
 
 
 def _cve5_bound(x: Any) -> bool:
     """A version string firmbom can order: numeric, with no wildcard."""
-    return isinstance(x, str) and bool(re.match(r"\d", x)) and "*" not in x and "?" not in x
+    return isinstance(x, str) and bool(re.match(r"v?[0-9]", x, re.I)) and "*" not in x and "?" not in x
 
 
 # A range's lower bound as (release, inclusive), None for no lower bound, or _LB_UNKNOWN when the source's verdict
@@ -1053,27 +1297,71 @@ def _cve5_row_verdict(version: str, default: str, entries: list) -> tuple[bool |
     return _cve5_row(version, default, entries)[:3]
 
 
-def _cve5_row(version: str, default: str, entries: list) -> tuple[bool | None, str | None, str, LowerBound]:
-    """_cve5_row_verdict, plus the lower bound of the range that makes the release affected (see LowerBound)."""
+def _cve5_semver(a: str, b: str) -> int | None:
+    # Some CNA records label shortened numeric releases as semver. Pad only the bare numeric form.
+    def padded(v):
+        if re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", v):
+            return v + ".0" * (2 - v.count("."))
+        return v
+
+    return cmp_semver(padded(a), padded(b))
+
+
+def _select_cve5_fix(f: Finding, claims: list[dict], nvd_ranges: Iterable[tuple]) -> None:
+    """Use a named fix or a boundary outside the known ranges. Remediation also checks abstentions."""
+    published = set()
+    boundaries = set(f._targets)
+    for claim in claims:
+        f.has_upper_bound |= claim["bounded"]
+        for entry in claim["entries"]:
+            if entry["status"] == "affected":
+                boundaries.add(entry.get("lessThan"))
+            if entry["status"] == "unaffected":
+                published.add(entry["version"])
+            published.update(c["at"] for c in entry.get("changes") or [] if c["status"] == "unaffected")
+    f._targets.update(v for v in published | boundaries if _cve5_bound(v) and cmp_generic(v, f.version) > 0)
+    f.fixed = f.range_end = None
+    for v in _sort_versions(f._targets, cmp_generic):
+        if any(_cpe_affected(v, *row)[0] for row in nvd_ranges):
+            continue
+        # An unlisted release can be outside a stated range even if its actual status is unknown.
+        if any(_cve5_row(v, c["default"] if c["default"] == "affected" else "unaffected", c["entries"])[0]
+               is not False for c in claims):
+            continue
+        explicit = v in published and any(_cve5_row(v, "unknown", c["entries"])[0] is False for c in claims)
+        if explicit or v in boundaries:
+            f.fixed = v
+            f.range_end = None if explicit else v
+            break
+
+
+def _cve5_row(version: str, default: str, entries: list) -> tuple[bool | None, str | None, str, LowerBound, bool, bool]:
+    """The verdict, candidate endpoint, range text, lower bound, and whether the endpoint states unaffected."""
+    abstain = (None, None, "", None, False, False)
     if not _cve5_bound(version) or not entries:
-        return None, None, "", None
-    hit_aff: list[tuple[str | None, str, LowerBound]] = []
-    hit_una: list[tuple[str | None, str, LowerBound]] = []
+        return abstain
+    hit_aff: list[tuple[str | None, str, LowerBound, bool, bool]] = []
+    hit_una: list[tuple[str | None, str, LowerBound, bool, bool]] = []
     for e in entries:
         if not isinstance(e, dict):
-            return None, None, "", None
+            return abstain
         status, lo = e.get("status"), e.get("version")
+        kind = e.get("versionType")
+        cmp = _cve5_semver if kind == "semver" else cmp_generic
         lt, le = e.get("lessThan"), e.get("lessThanOrEqual")
         if status not in ("affected", "unaffected", "unknown") or not _cve5_bound(lo):
-            return None, None, "", None
+            return abstain
+        if any(cmp(v, v) is None for v in (version, lo)):
+            return abstain
+        published = False
         lower: LowerBound = None if re.fullmatch(r"0+(?:\.0+)*", lo) else (lo, True)
         if lt is not None or le is not None:
-            if e.get("versionType") not in _CVE5_RANGE_TYPES or (lt is not None and le is not None):
-                return None, None, "", None
-            if not all(_cve5_bound(b) for b in (lt, le) if b is not None):
-                return None, None, "", None
-            inside = cmp_generic(version, lo) >= 0 and (
-                cmp_generic(version, lt) < 0 if lt is not None else cmp_generic(version, le) <= 0)
+            if kind not in _CVE5_RANGE_TYPES or (lt is not None and le is not None):
+                return abstain
+            if not all(_cve5_bound(b) and cmp(b, b) is not None for b in (lt, le) if b is not None):
+                return abstain
+            inside = (lo == "0" or cmp(version, lo) >= 0) and (
+                cmp(version, lt) < 0 if lt is not None else cmp(version, le) <= 0)
             text = f">= {lo}, " + (f"< {lt}" if lt is not None else f"<= {le}")
             fix = lt
             changes = e.get("changes")
@@ -1082,44 +1370,48 @@ def _cve5_row(version: str, default: str, entries: list) -> tuple[bool | None, s
                 # by the entry's versionType (checked above); a change firmbom cannot order abstains
                 if not isinstance(changes, list) or not all(
                         isinstance(c, dict) and _cve5_bound(c.get("at"))
+                        and cmp(c["at"], c["at"]) is not None
                         and c.get("status") in ("affected", "unaffected", "unknown") for c in changes):
-                    return None, None, "", None
-                changes = sorted(changes, key=cmp_to_key(lambda a, b: cmp_generic(a["at"], b["at"])))
+                    return abstain
+                changes = sorted(changes, key=cmp_to_key(lambda a, b: cmp(a["at"], b["at"])))
                 if inside:
                     for c in changes:
-                        if cmp_generic(version, c["at"]) >= 0:
+                        if cmp(version, c["at"]) >= 0:
                             status = c["status"]
                             lower = (c["at"], True)  # the status the release has starts here
                     later = [c["at"] for c in changes
-                             if cmp_generic(c["at"], version) > 0 and c["status"] == "unaffected"]
+                             if cmp(c["at"], version) > 0 and c["status"] == "unaffected"
+                             and (cmp(c["at"], lt) < 0 if lt is not None else cmp(c["at"], le) <= 0)]
                     fix = later[0] if later else lt
+                    published = bool(later)
                 if changes:
                     text += " (" + ", ".join(f"{c['status']} from {c['at']}" for c in changes) + ")"
         else:
-            if e.get("versionType") in _CVE5_NO_ORDER or e.get("changes"):
-                return None, None, "", None  # changes need a range to apply to
-            inside = cmp_generic(version, lo) == 0
+            if kind in _CVE5_NO_ORDER or e.get("changes"):
+                return abstain  # changes need a range to apply to
+            inside = cmp(version, lo) == 0
             text = f"= {lo}"
             fix = None
             lower = (lo, True)
         if not inside:
             continue
         if status == "unknown":
-            return None, None, "", None
-        (hit_aff if status == "affected" else hit_una).append((fix, text, lower))
+            return abstain
+        (hit_aff if status == "affected" else hit_una).append((fix, text, lower, published, bool(lt or le)))
     if hit_aff and hit_una:
-        return None, None, "", None
+        return abstain
     if hit_una:
-        return False, None, "; ".join(h[1] for h in hit_una), None
+        return False, None, "; ".join(h[1] for h in hit_una), None, False, False
     if hit_aff:
         fixes = [h[0] for h in hit_aff if h[0] is not None]
-        fixed = min(fixes, key=cmp_to_key(cmp_generic)) if fixes else None
-        return True, fixed, "; ".join(h[1] for h in hit_aff), _lowest_bound([h[2] for h in hit_aff])
+        fixed = _sort_versions(fixes, cmp_generic)[-1] if len(fixes) == len(hit_aff) else None
+        return (True, fixed, "; ".join(h[1] for h in hit_aff), _lowest_bound([h[2] for h in hit_aff]),
+                bool(fixed) and any(h[0] == fixed and h[3] for h in hit_aff), any(h[4] for h in hit_aff))
     if default == "affected":
-        return True, None, "release not listed, default status affected", _LB_UNKNOWN
+        return True, None, "release not listed, default status affected", _LB_UNKNOWN, False, False
     if default == "unaffected":
-        return False, None, "release not listed, default status unaffected", None
-    return None, None, "", None
+        return False, None, "release not listed, default status unaffected", None, False, False
+    return abstain
 
 
 def _lowest_bound(bounds: list[LowerBound]) -> LowerBound:
@@ -1172,6 +1464,8 @@ def subjects_from_components(components: Iterable) -> tuple[list[Subject], dict[
                    for e in (get("evidence") or [])]
         subs.append(Subject(ref=get("bom_ref"), name=get("name"), version=get("version"), purl=get("purl"),
                             cpe=get("cpe"), source_package=props.get("firmbom:source_package"),
+                            source_version=props.get("firmbom:source_version"),
+                            source_raw=props.get("firmbom:rpm_sourcerpm") or props.get("firmbom:deb_source"),
                             upstream_version=props.get("firmbom:upstream_version"), image=image,
                             possible_versions=_possible_versions(props.get("firmbom:possible_versions")),
                             hashes=norm_hashes(get("hashes")) or None,
@@ -1228,15 +1522,24 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
     findings: list[Finding] = []
     stats = {"components": 0, "matched_osv": 0, "matched_nvd": 0, "unversioned": 0, "not_covered": 0}
     groups: dict[tuple, list[Subject]] = {}
+    lookup_keys: dict[str, list[tuple]] = {}
+    version_issues = []
+    indeterminate = []
+    cve5_conflicts = []
     versionless: dict[str, Subject] = {}  # W6: no release established, so no affected finding (see needs_version)
     if distro_shipped:
         stats["distro_inferred"] = infer_distribution(subjects, distro_shipped,
                                                       lambda s: image_ecosystems.get(s.image, eco))
     for s in subjects:
         stats["components"] += 1
-        how, key = m.plan(s, image_ecosystems.get(s.image, eco))
+        distro = image_ecosystems.get(s.image, eco)
+        how, key = m.plan(s, distro)
+        has_osv = how in ("osv", "osv_candidates") and m.has_osv_package(key[1], key[2])
         if plans is not None:
-            plans[s.ref] = how
+            plans[s.ref] = "no_tracker_entry" if how in ("osv", "osv_candidates") and not has_osv else how
+        if how in ("osv", "osv_candidates"):
+            stat = "osv_package_covered" if has_osv else "osv_no_package_entry"
+            stats[stat] = stats.get(stat, 0) + 1
         if how == "osv":
             stats["matched_osv"] += 1
         elif how == "osv_candidates":
@@ -1249,15 +1552,29 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
             stats["unversioned"] += 1
         else:
             stats["not_covered"] += 1
+        if how in ("version_conflict", "no_source_version"):
+            row = {"component": s.ref, "reason": how}
+            if how == "version_conflict":
+                _, versions = _cpe_version_evidence(s)
+                row["versions"] = versions or {"source_package": s.source_package, "source_version": s.source_version,
+                                                "source_record": s.source_raw, "purl": s.purl}
+            version_issues.append(row)
         if how in ("unversioned", "candidates") and not s.version:
             versionless.setdefault(s.ref, s)
-        if key is not None:
-            groups.setdefault((s.image, key), []).append(s)
-            if key[0] in ("nvd", "candidates"):
-                for v, p in _also_cpes(s.name):
-                    if (v, p) != (key[1], key[2]):
-                        groups.setdefault((s.image, (key[0], v, p, key[3])), []).append(s)
-    for (_image, key), subs in groups.items():
+        if key is None:
+            continue
+        keys = [key]
+        if how == "osv" and distro == key[1] and (s.purl or "").startswith("pkg:rpm/"):
+            keys += [k for k in m.distro_keys(s, distro)
+                     if k != key and m.has_osv_package(k[1], k[2])]
+        if how in ("nvd", "candidates"):
+            keys += [(key[0], v, p, key[3]) for v, p in _also_cpes(s.name) if (v, p) != (key[1], key[2])]
+        lookup_keys[s.ref] = keys
+        for k in keys:
+            cpe = re.split(r"(?<!\\):", s.cpe or "")
+            scope = (cpe[2:3], cpe[10:11]) if k[0] in ("nvd", "candidates") else ([], [])
+            groups.setdefault((s.image, k, tuple(scope[0] + scope[1])), []).append(s)
+    for (_image, key, _scope), subs in groups.items():
         # reported on the component named like the matched project (the kernel, not kmod-nf-nat; the source
         # package's own binary when the image has it), then the shortest name
         target = key[2].lower()
@@ -1265,9 +1582,17 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
                                            len(s.name), s.name, s.ref))
         for f in m.lookup(key, subs[0]):
             f.affects = [s.ref for s in subs]
+            if f.version:
+                f.affected_versions = {s.ref: s.version for s in subs if s.version and s.version != f.version} or None
             f.project = key[2]
             m.annotate_eol(f, subs[0])
             findings.append(f)
+        refs = [s.ref for s in subs]
+        for cid in sorted(m._last_indeterminate - m._last_conflicts.keys()):
+            indeterminate.append({"id": cid, "affects": refs, "package": key[2], "assessment": "unknown"})
+        for cid, claims in sorted(m._last_conflicts.items()):
+            cve5_conflicts.append({"id": cid, "affects": refs, "product": key[2], "assessment": "unknown",
+                                   "claims": claims})
     findings.sort(key=lambda f: (-(f.score or 0), f.id, f.component))
     stats["kernel_configs"] = len(kernel_configs or [])
     if "cve5_affected" in m._tables:
@@ -1320,8 +1645,34 @@ def match_all(con: sqlite3.Connection, subjects: list[Subject], os_id: str | Non
         stats["distribution_trackers_by_image"] = image_ecosystems
     needs = needs_version(versionless.values())
     stats["needs_version"] = len(needs)
-    out = {"summary": stats, "findings": [f.to_dict() for f in findings], "remediation": remediation(affected),
+    by_ref = {s.ref: s for s in subjects}
+
+    @lru_cache(maxsize=4096)
+    def recheck(ref, target, installed):
+        blocked = set()
+        for key in lookup_keys.get(ref, ()):
+            if key[0] not in ("osv", "nvd") or key[3] != installed:
+                return None  # candidate releases and different lookup coordinates need their own upgrade evidence
+            blocked.update(m.blockers((*key[:3], target), by_ref[ref]))
+        return blocked if lookup_keys.get(ref) else None
+
+    def clears(f, target):
+        for ref in f.affects or [f.component]:
+            blocked = recheck(ref, target, f.version)
+            if blocked is None or f.id in blocked:
+                return False
+        return True
+
+    out = {"summary": stats, "findings": [f.to_dict() for f in findings],
+           "remediation": remediation(affected, clears=clears),
            "needs_version": needs}
+    if version_issues:
+        out["version_issues"] = sorted(version_issues, key=json_key)
+    if indeterminate:
+        stats["indeterminate_range_claims"] = len(indeterminate)
+        out["indeterminate_ranges"] = sorted(indeterminate, key=json_key)
+    if cve5_conflicts:
+        out["cve5_disagreements_unreported"] = sorted(cve5_conflicts, key=json_key)
     if vex is not None:  # every inherited statement that did not apply, with the reason
         out["vex_not_carried_over"] = sorted(skipped, key=lambda x: json_key(x))
     return out
@@ -1371,7 +1722,7 @@ def infer_distribution(subjects: list[Subject], shipped: dict[str, set[str]], ec
 
 def _ordered(versions: Iterable[str], eco: str) -> tuple[str, ...]:
     """The versions in the ecosystem's version order, oldest first."""
-    return tuple(sorted(set(versions), key=cmp_to_key(comparator(eco))))
+    return tuple(_sort_versions(versions, comparator(eco)))
 
 
 def _csv(raw: str | None) -> tuple[str, ...]:
@@ -1402,13 +1753,8 @@ def json_key(x: dict[str, Any]) -> str:
     return json.dumps(x, sort_keys=True)
 
 
-def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
-    """Per component: its open vulnerabilities and the lowest version that fixes all of them that have a fix
-    (the highest of their fixed-in versions), worst first. A fix on another release branch (a kernel CVE fixed
-    only in mainline) makes that the upgrade target: staying on the branch does not fix it."""
-    from functools import cmp_to_key
-
-    from .versions import comparator
+def remediation(findings: list[Finding], *, clears: Callable[[Finding, str], bool] | None = None) -> list[dict[str, Any]]:
+    """Per component, propose a target with verified clearances, preferring its release branch."""
 
     rank = {"critical": 4, "high": 3, "medium": 2, "low": 1}
     by: dict[str, list[Finding]] = {}
@@ -1416,10 +1762,11 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
         by.setdefault(f.component, []).append(f)
     out = []
     for ref, fs in by.items():
+        fs = sorted(fs, key=lambda f: (f.source, f.id, f.version, f.basis))
         ids = {f.id for f in fs}
         cmp = comparator(fs[0].source)
-        fixes = sorted({f.fixed for f in fs if f.fixed}, key=cmp_to_key(cmp))
-        unfixed = len(ids - {f.id for f in fs if f.fixed})
+        fixes = _sort_versions((v for f in fs for v in (f._targets | {f.fixed, f.range_end}) if v), cmp)
+        unfixed = len(ids - {f.id for f in fs if f.fixed or f.range_end or f.has_upper_bound})
         # the release branch the component is on (5.10 for 5.10.110): its newest listed fix is the upgrade that
         # stays on the branch; CVEs fixed only on a later branch are counted apart
         m = re.match(r"v?(\d+\.\d+)[.\-+~_a-z]", (fs[0].version or "") + ".")
@@ -1432,16 +1779,27 @@ def remediation(findings: list[Finding]) -> list[dict[str, Any]]:
         pn, ln = (re.sub(r"[^a-z0-9]", "", (x or "").lower()) for x in (proj, label))
         if pn and ln and pn not in ln and ln not in pn:  # "linux" for linux_kernel stays
             label = f"{proj} ({label}" + (f" and {len(shared) - 1} more" if len(shared) > 1 else "") + ")"
-        upgrade = (branch or fixes or [None])[-1]
-        # the distinct CVEs that upgrading to the target fixes (a fix at or below it, by the same comparator)
-        clears = len({f.id for f in fs if f.fixed and upgrade and cmp(f.fixed, upgrade) <= 0}) if upgrade else 0
+        def cleared(target):
+            if clears is None:
+                remaining = {f.id for f in fs if not f.fixed or cmp(target, f.fixed) not in (0, 1)}
+            else:
+                remaining = {f.id for f in fs if not f.version or not clears(f, target)}
+            return len(ids - remaining)
+
+        # Preserve the branch preference. Try later endpoints when the earlier ones still match or are unknown.
+        choices = [(cleared(v), v) for v in (branch or fixes)]
+        if branch and not any(n for n, _ in choices):
+            choices = [(cleared(v), v) for v in fixes if v not in branch]
+        count, upgrade = max(choices, key=lambda p: p[0], default=(0, None))
+        if not count:
+            upgrade = None
         # the target is a distribution's package when the findings come from a distribution tracker
         fix_kind = "distribution_update" if any(f.source.split(":")[0] in _DISTRO_SOURCES for f in fs) \
             else "upstream_release"
         row = {"component": ref, "name": fs[0].name, "label": label, "version": fs[0].version,
                "vulnerabilities": len(ids),
                **{k: v for k, v in sev.items() if v}, "known_exploited": len({f.id for f in fs if f.kev}),
-               "upgrade_to": upgrade, "without_fix": unfixed, "clears": clears, "fix_kind": fix_kind}
+               "upgrade_to": upgrade, "without_fix": unfixed, "clears": count, "fix_kind": fix_kind}
         if branch:
             row["newer_branch_only"] = len({f.id for f in fs if f.fixed and not f.fixed.startswith(m.group(1) + ".")})
         out.append(row)
@@ -1587,8 +1945,10 @@ def not_assessed_reason(c: Any, how: str | None, feed: FeedLookup | None = None)
         return "cryptographic_asset"
     if str(((_field(c, "properties") or {}).get("firmbom:origin_basis")) or "").startswith("unattributed"):
         return "unattributed"
-    if how == "unversioned":
+    if how in ("unversioned", "version_conflict", "no_source_version"):
         return "no_version"
+    if how == "no_tracker_entry":
+        return "no_feed_entry"
     if _field(c, "origin") == "proprietary":
         return "proprietary"
     name = _field(c, "name")

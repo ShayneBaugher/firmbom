@@ -1046,6 +1046,8 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
                     props["firmbom:possible_versions"] = ", ".join(ordered[:20])
                     if len(ordered) > 1:
                         props["firmbom:version_range"] = f"{ordered[0]} – {ordered[-1]}"
+        if version and version == entry["version"] and entry.get("source_version") and entry.get("source"):
+            props["firmbom:source_version"] = entry["source_version"]
         out.append(Candidate(
             name=entry["name"], version=version, type="library", origin=ORIGIN_OSS,
             purl_type=entry["type"], namespace=entry.get("namespace") or None,

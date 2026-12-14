@@ -106,6 +106,11 @@ def entry_key(e: dict[str, Any]) -> tuple[str, str]:
 
 
 NO_FIX_TEXT = "No fixed version is known; assess exposure"
+BOUNDED_RANGE_ACTION = "Verify a release outside the affected range before updating"
+
+
+def range_end_text(version: str) -> str:
+    return f"First version outside the affected range is {version}"
 
 
 def unversioned_reason(f: dict[str, Any]) -> str:
@@ -124,7 +129,11 @@ def effective_action(e: dict[str, Any]) -> str | None:
     if e["status"] == "affected":
         if e.get("action"):
             return e["action"]
-        return f"Update to {e['fixed']}" if e.get("fixed") else NO_FIX_TEXT
+        if e.get("fixed"):
+            if e.get("fix_basis") == "range_end":
+                return range_end_text(e["fixed"])
+            return f"Update to {e['fixed']}"
+        return BOUNDED_RANGE_ACTION if e.get("has_upper_bound") else NO_FIX_TEXT
     return e.get("action") or None
 
 
@@ -150,6 +159,10 @@ def finalize(e: dict[str, Any]) -> dict[str, Any]:
     if st == "under_investigation":
         e["fixed"] = None
         e["action"] = None
+    if not e.get("fixed"):
+        e.pop("fix_basis", None)
+    if st != "affected":
+        e.pop("has_upper_bound", None)
     return e
 
 
@@ -216,7 +229,9 @@ def entries_from_findings(findings: list[dict[str, Any]], components: dict[str, 
                 "cvss": _cvss_of(f),
                 "product": product_of(ref, components, f),
                 "status": status, "justification": just, "impact": impact, "action": action,
-                "fixed": f.get("fixed") or None, "timestamp": None, "last_updated": None,
+                "fixed": f.get("fixed") or f.get("range_end"),
+                "fix_basis": f.get("fix_basis") or ("range_end" if f.get("range_end") else None),
+                "has_upper_bound": f.get("has_upper_bound", False), "timestamp": None, "last_updated": None,
             })
             groups.setdefault(entry_key(cand), []).append(cand)
     out = []

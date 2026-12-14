@@ -3,8 +3,7 @@
 - product_tree: product_name -> product_version -> product (a product with no version sits directly under its
   product_name); product_identification_helper carries the purl, CPE and hashes;
 - vulnerabilities: product_status groups, flags for the not-affected justifications, threats of category impact for
-  the not-affected impact texts, remediations (vendor_fix "Fixed in version X" or none_available with the action
-  text), scores (CVSS v3.x and v4.0 for CVE ids) and the description note;
+  the not-affected impact texts, remediations, scores (CVSS v3.x and v4.0 for CVE ids) and the description note;
 - tracking: a stable id, the version, and a revision history with one entry per revision.
 """
 
@@ -14,13 +13,14 @@ import re
 from typing import Any
 
 from .. import __version__
-from ..vex_io import effective_action, entry_key, finalize, is_cve, norm_hashes, purl_version
+from ..vex_io import effective_action, entry_key, finalize, is_cve, norm_hashes, purl_version, range_end_text
 
 NAMESPACE = "https://firmbom.invalid/"
 _STATUS_GROUP = {"affected": "known_affected", "not_affected": "known_not_affected", "fixed": "fixed",
                  "under_investigation": "under_investigation"}
 _GROUP_STATUS = {v: k for k, v in _STATUS_GROUP.items()}
 _FIXED = re.compile(r"^Fixed in version (.+)\.$")
+_RANGE_END = re.compile(r"^First version outside the affected range is (.+)\.$")
 
 
 def _severity(score: float) -> str:
@@ -77,18 +77,19 @@ def _product_tree(products: dict[str, dict[str, Any]]) -> dict[str, Any]:
 
 
 def _remediation_items(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Remediations of known_affected products (CSAF requires one): a vendor_fix naming the fixed version where
-    known, and the action text as none_available (the text that says no fixed version is known, or a recorded
-    action)."""
+    """Name known fix versions and give an action for affected products without an identified target."""
     groups: dict[tuple[str, str], list[str]] = {}
     for e in entries:
         if e["status"] != "affected":
             continue
         pid = e["product"]["id"]
-        if e.get("fixed"):
-            groups.setdefault(("vendor_fix", f"Fixed in version {e['fixed']}."), []).append(pid)
-        if e.get("action") or not e.get("fixed"):
-            groups.setdefault(("none_available", effective_action(e)), []).append(pid)
+        fixed = e.get("fixed")
+        if fixed:
+            details = range_end_text(fixed) + "." if e.get("fix_basis") == "range_end" else f"Fixed in version {fixed}."
+            groups.setdefault(("vendor_fix", details), []).append(pid)
+        if e.get("action") or not fixed:
+            category = "mitigation" if fixed or e.get("has_upper_bound") else "none_available"
+            groups.setdefault((category, effective_action(e)), []).append(pid)
     return [{"category": cat, "details": text, "product_ids": sorted(set(ids))}
             for (cat, text), ids in sorted(groups.items())]
 
@@ -230,15 +231,24 @@ def from_csaf(doc: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]
                 for pid in t.get("product_ids") or []:
                     impact[pid] = t["details"]
         fixed: dict[str, str] = {}
+        inferred: set[str] = set()
+        mitigated: set[str] = set()
         action: dict[str, str] = {}
         for r in v.get("remediations") or []:
             for pid in r.get("product_ids") or []:
                 if r.get("category") == "vendor_fix":
-                    m = _FIXED.match(r.get("details") or "")
+                    details = r.get("details") or ""
+                    m = _RANGE_END.match(details)
+                    if m:
+                        inferred.add(pid)
+                    else:
+                        m = _FIXED.match(details)
                     if m:
                         fixed[pid] = m.group(1)
-                elif r.get("category") == "none_available" and r.get("details"):
+                elif r.get("category") in ("none_available", "mitigation") and r.get("details"):
                     action[pid] = r["details"]
+                    if r["category"] == "mitigation":
+                        mitigated.add(pid)
         cvss: dict[str, dict[str, Any]] = {}
         for s in v.get("scores") or []:
             for key, ver in (("cvss_v3", None), ("cvss_v4", "4.0")):
@@ -255,6 +265,7 @@ def from_csaf(doc: dict[str, Any]) -> tuple[list[dict[str, Any]], dict[str, Any]
                 "cvss": cvss.get(pid) if is_cve(vid) else None, "product": products[pid],
                 "status": st, "justification": justification.get(pid), "impact": impact.get(pid),
                 "action": action.get(pid), "fixed": fixed.get(pid), "timestamp": None, "last_updated": None,
+                "fix_basis": "range_end" if pid in inferred else None, "has_upper_bound": pid in mitigated,
             }))
     meta = {"seed": None, "tracking_id": tr.get("id"), "version": int(tr.get("version") or 1),
             "timestamp": revisions[0]["date"] if revisions else None,

@@ -31,6 +31,8 @@ def test_clears_is_zero_without_a_fix_and_existing_fields_stay():
     assert r["fix_kind"] == "upstream_release"
     assert set(r) >= {"component", "name", "version", "vulnerabilities", "upgrade_to", "without_fix", "clears",
                       "fix_kind"}
+    (conflicting,) = remediation([_f("CVE-2", "2.1", version="2.0"), _f("CVE-2", None, version="2.0")])
+    assert conflicting["clears"] == 0 and conflicting["upgrade_to"] is None
 
 
 def test_remediation_rows_are_deterministic():

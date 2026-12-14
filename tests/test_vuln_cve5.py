@@ -149,23 +149,26 @@ def test_matching_cna_adp_disagreement_and_abstain(tmp_path: Path, monkeypatch):
     got = {(f["component"], f["id"], f["source"]) for f in r["findings"]}
     assert got == {("a", "CVE-2099-0101", "nvd"), ("c", "CVE-2099-0102", "cve5"), ("e", "CVE-2099-0103", "cve5")}, got
     by = {(f["component"], f["id"]): f for f in r["findings"]}
-    # the NVD's verdict stands (fixed 1.4); the CNA's 1.5 is listed as a disagreement, with its own range
+    # The NVD's range ends at 1.4, which is still affected by the CNA's range.
     nvd = by[("a", "CVE-2099-0101")]
-    assert nvd["fixed_in"] == "1.4"
+    assert "< 1.4" in nvd["basis"]
+    assert nvd["fixed_in"] == nvd["range_end"] == "1.5" and nvd["fix_basis"] == "range_end"
     assert nvd["range_disagreements"] == [{"source": "CNA acme-cna", "range": "cpe:2.3:*:acme:widget >= 1.0, < 1.5",
-                                           "affected": True, "fixed": "1.5"}]
+                                           "affected": True, "range_end": "1.5"}]
+    assert next(row for row in r["remediation"] if row["component"] == "a")["clears"] == 0
     # the NVD says 1.4.5 is past its range (up to 1.4): no finding, and the CNA's claim (below 1.5) is counted
     assert ("b", "CVE-2099-0101") not in by
     assert r["summary"]["cve5_disagreements_unreported"] == 1
     # a CNA range from a reviewed map: the basis names the CNA; fixed where its lessThan says
     gizmo = by[("c", "CVE-2099-0102")]
     assert gizmo["basis"] == "CNA acme-cna affected range: cpe:2.3:*:acme:gizmo >= 2.0, < 2.2"
-    assert gizmo["fixed_in"] == "2.2"
+    assert gizmo["fixed_in"] == gizmo["range_end"] == "2.2" and gizmo["fix_basis"] == "range_end"
     assert ("d", "CVE-2099-0102") not in by
     # a CISA ADP CPE entry: its basis names CISA, its CVSS comes from CISA where NVD has no record
     spr = by[("e", "CVE-2099-0103")]
     assert spr["basis"] == "CISA ADP affected range: cpe:2.3:*:acme:sprocket >= 0, < 3.1"
     assert spr["fixed_in"] == "3.1" and spr["severity"] == "high" and spr["score"] == 7.5
+    assert spr["range_end"] == "3.1" and spr["fix_basis"] == "range_end"
     assert spr["rating_source"] == "CISA ADP" and spr["cwes"] == ["CWE-79"]
     assert ("f", "CVE-2099-0103") not in by  # defaultStatus unaffected above 3.1
     assert ("g", "CVE-2099-0104") not in by  # the git commit id abstains

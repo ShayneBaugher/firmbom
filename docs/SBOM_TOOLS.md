@@ -43,7 +43,9 @@ firmbom diff out-1.0/scan.json out-1.1/scan.json --markdown changes.md --json ch
 ```
 
 Lists the components a release added, removed, upgraded and downgraded (a component is its package type and
-name across releases), and compares vulnerability results when both inputs include assessments. Findings that disappear
+name across releases), and compares vulnerability results when both inputs include assessments. Distribution
+versions use their package manager's ordering. A version change across different schemes is listed as `changed`.
+Findings that disappear
 without evidence of removal or an applicable fixed version are listed as no longer reported.
 CycloneDX documents with a `vulnerabilities` list work as inputs too.
 

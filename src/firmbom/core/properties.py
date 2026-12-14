@@ -21,6 +21,10 @@ SHARED: dict[str, str] = {
     "firmbom:category": "a kind of software that labeling and the pipeline treat apart (\"toolchain\", \"rtos\", ...)",
     "firmbom:purl": "a package URL the detector read from the image (Go stdlib, container images, ...)",
     "firmbom:source_package": "the distribution source package or recipe a binary package was built from",
+    "firmbom:source_version": "the source package's version when the database records it apart (RPM: with the "
+                              "release); the purl's upstream qualifier and tracker lookups use it",
+    "firmbom:deb_source": "a dpkg status entry's Source field as written (\"name (version)\")",
+    "firmbom:rpm_sourcerpm": "an RPM header's SOURCERPM file name",
     "firmbom:distro_package": "the distribution package a component was matched to",
     "firmbom:build_recipe": "the build recipe a binary's build paths name; labeling uses it and removes it",
     "firmbom:also_seen_as": "comma-separated other names the component was seen under",

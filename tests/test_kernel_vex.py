@@ -212,8 +212,8 @@ def test_cna_record_decides_over_cpe(tmp_path: Path):
     build(db, nvd=[nvd])
     con = open_db(db)
     subs = [Subject("k", "linux_kernel", "6.1.55", None, "cpe:2.3:o:linux:linux_kernel:6.1.55:*:*:*:*:*:*:*")]
-    got = {f["id"]: f.get("fixed") for f in match_all(con, subs)["findings"]}
-    assert got == {"CVE-2099-2002": "6.1.70", "CVE-2099-2003": "6.6"}, got
+    got = {f["id"]: (f["fixed"], f["fix_basis"]) for f in match_all(con, subs)["findings"]}
+    assert got == {"CVE-2099-2002": ("6.1.70", "published"), "CVE-2099-2003": ("6.6", "range_end")}, got
 
 def test_kernel_cna_wildcard_in_less_than():
     from firmbom.vulns.match import _kernel_cna_affected

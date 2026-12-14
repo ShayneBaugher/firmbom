@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from ..vex_io import range_end_text
+
 
 def _method(vector: str | None) -> str | None:
     if not vector:
@@ -111,11 +113,12 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
         unknown = not an and not f.get("version")
         status = "unaffected" if off else ("unknown" if unknown else "affected")
         seen = {a["ref"] for a in v["affects"]}
+        affected_versions = f.get("affected_versions") or {}
         for ref in f.get("affects") or [f["component"]]:
             if ref not in seen:
                 seen.add(ref)
                 if f.get("version"):
-                    ver = {"version": f["version"], "status": status}
+                    ver = {"version": affected_versions.get(ref, f["version"]), "status": status}
                 else:  # unversioned: every release the fingerprint allows, as a CycloneDX version range
                     ver = {"range": "vers:generic/" + "|".join(f.get("candidate_versions") or []), "status": status}
                 v["affects"].append({"ref": ref, "versions": [ver]})
@@ -145,11 +148,20 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             verdict = "affects" if d.get("affected") else "does not affect"
             _add_prop(v, "firmbom:vuln:range_disagreement",
                       f"{f['component']}: {d['source']} {verdict} this version, range {d['range']}"
-                      + (f", fixed {d['fixed']}" if d.get("fixed") else ""))
+                      + (f", fixed {d['fixed']}" if d.get("fixed") else "")
+                      + (f", range ends before {d['range_end']}" if d.get("range_end") else ""))
         if f.get("priority") is not None:
             _min_prop(v, "firmbom:vuln:priority", f["priority"])
-        if f.get("fixed"):
-            rec = f"{f['name']}: fixed in {f['fixed']}"
+        if f.get("range_end"):
+            _add_prop(v, "firmbom:vuln:range_end", f"{f['component']}: {f['range_end']}")
+        fixed = f.get("fixed") or f.get("range_end")
+        if fixed:
+            if f.get("fix_basis") == "range_end" or f.get("range_end") == fixed:
+                sentence = range_end_text(fixed)
+                fix_text = sentence[0].lower() + sentence[1:]
+            else:
+                fix_text = f"fixed in {fixed}"
+            rec = f"{f['name']}: {fix_text}"
             v["recommendation"] = rec if not v.get("recommendation") else (
                 v["recommendation"] if rec in v["recommendation"] else v["recommendation"] + "; " + rec)
     for v in by_id.values():
@@ -190,9 +202,10 @@ def findings_csv(findings: list[dict[str, Any]]) -> str:
         an = f.get("analysis") or {}
         eol = f.get("eol") or {}
         state = an.get("state") or ("affected" if f.get("version") else "in_triage")
-        row = {**f, "state": state, "justification": an.get("justification"),
+        fixed = f.get("fixed") or f.get("range_end")
+        row = {**f, "state": state, "justification": an.get("justification"), "fixed": fixed,
                "detail": an.get("detail"), "kev": "yes" if f.get("kev") else "",
-               "eol": _eol_text(eol) if eol else None, "fixed_in": f.get("fixed"),
+               "eol": _eol_text(eol) if eol else None, "fixed_in": fixed,
                "range_disagreements": [f"{d['source']}: {d['range']}" for d in f.get("range_disagreements") or []]}
         w.writerow([_cell(row.get(k)) for k in CSV_COLUMNS])
     return out.getvalue()

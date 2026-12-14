@@ -9,6 +9,10 @@
   "layer|packs.py|bundle",
   "layer|vulns/match.py|applic",
   "layer|vulns/match.py|applic.checks.kernel_config",
+  "private|diff.py|vulns.match._DISTRO_PACKAGE_TYPES",
+  "private|diff.py|vulns.match._DISTRO_SOURCES",
+  "private|diff.py|vulns.match._purl_parts",
+  "private|diff.py|vulns.match._source_coordinate",
   "private|kbdist.py|bundle._load_private_key",
   "private|packs.py|bundle._load_private_key"
  ]

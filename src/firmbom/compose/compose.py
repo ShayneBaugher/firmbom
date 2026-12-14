@@ -5772,8 +5772,15 @@ def make_purl(c: _Comp) -> str | None:
     if c.version:
         s += "@" + _pq(c.version)
     arch = c.properties.get("firmbom:arch")
+    qualifiers = []
     if arch and t in ("deb", "rpm", "opkg", "apk", "alpm"):
-        s += "?arch=" + _pq(arch)
+        qualifiers.append("arch=" + _pq(arch))
+    source = c.properties.get("firmbom:source_package")
+    source_version = c.properties.get("firmbom:source_version")
+    if t in ("deb", "rpm") and source and source_version and (source != c.name or source_version != c.version):
+        qualifiers.append("upstream=" + _pq(f"{source}@{source_version}"))
+    if qualifiers:
+        s += "?" + "&".join(qualifiers)
     return s
 
 
