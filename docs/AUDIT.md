@@ -9,8 +9,11 @@ Findings about the image beyond its component list.
 Every ELF program and library is checked for exploit mitigations (checksec semantics: NX, PIE, RELRO, stack
 canary, FORTIFY, TEXTREL, insecure RPATH; CET/BTI/PAC where the architecture has them). Components carry their
 counts (`firmbom:binary_hardening`); `scan.json` (`hardening`) and the report give the image totals for programs
-and libraries and list the programs missing mitigations with their component. ELF images for a co-processor (a
-GPU or DSP firmware in another architecture) are left out.
+and libraries and list the programs missing mitigations with their component. ELF files of an architecture with
+fewer than a tenth as many binaries as the image's main one (a GPU or DSP firmware) are left out by that frequency
+rule alone; `hardening.excluded_architectures` names each architecture left out and how many files it had, so a
+minority user-space ABI left out with them is visible. The `--require-hardening` gate counts every binary, not
+only the listed examples.
 
 ## Accounts and credentials
 

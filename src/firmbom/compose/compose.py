@@ -158,27 +158,7 @@ class Composer(ReleaseReaders, UnownedCode, NoticePasses, PlacementPasses, Merge
         owners = [c for c in cands if c.owns_files]
         others = [c for c in cands if not c.owns_files]
         # 1. owners
-        for c in sorted(owners, key=lambda c: -max((e.confidence for e in c.evidence), default=0)):
-            if c.properties.pop("firmbom:only_if_unowned", None) and c.files:
-                # a fallback identity (a .NET assembly's own name, the Android platform for AOSP interface
-                # libraries): it takes only the files no stronger owner listed
-                free = [f for f in c.files if f not in self.file_owner]
-                if not free:
-                    if c.properties.pop("firmbom:nested_if_owned", None):
-                        # its own identity inside the package that ships it (a Wi-Fi firmware blob of a
-                        # firmware package): reported as a component embedded in that package
-                        others.append(Candidate(**{**c.__dict__, "owns_files": False}))
-                    continue
-                c.properties.pop("firmbom:nested_if_owned", None)
-                c = Candidate(**{**c.__dict__, "files": free})
-            k = self._key(c)
-            comp = self.comps.get(k)
-            if comp is None:
-                comp = self._new(c, owner=True)
-            else:
-                comp.absorb(c)
-            for f in c.files:
-                self.file_owner.setdefault(f, k)
+        self._own_files(owners, others)
         # 1b. files unpacked from an owned file (members of libfoo.a, entries of an .apk/.jar, a kernel
         #     image's decompressed payload) belong to the same component
         self._inherit_ownership()
@@ -187,102 +167,7 @@ class Composer(ReleaseReaders, UnownedCode, NoticePasses, PlacementPasses, Merge
         gone = {id(c) for c in self._drop_other_projects_literals(others)}
         others = [c for c in others if id(c) not in gone]
         # 2. versionless sightings merge into a single versioned sibling (an owner's version counts too)
-        by_group: dict[str, list[Candidate]] = {}
-        for c in others:
-            by_group.setdefault(c.group_key or f"name:{_norm(c.name)}", []).append(c)
-        owner_versions: dict[str, set[str]] = {}
-        for c in owners:
-            if c.version:
-                owner_versions.setdefault(c.group_key or f"name:{_norm(c.name)}", set()).add(c.version)
-        for g, lst in by_group.items():
-            full = {c.version for c in lst if c.version and not _series_only(c)} | owner_versions.get(g, set())
-            for c in lst:
-                if c.version and _series_only(c) and any(v.startswith(c.version + ".") for v in full):
-                    # a release series read off an ABI marker ("6" from QNX's libc.so.3) beside the full release
-                    # of the same series stated elsewhere: one component, the full release
-                    _note_series(c)
-            for c in lst:
-                if c.version and _MAJOR_ONLY.fullmatch(c.version):
-                    # a release major read off a data-file name or soname ("58" from icudt58l) beside the one
-                    # full release of that major stated elsewhere ("58.2"): the full release
-                    longer = {v for v in full if v.startswith(c.version + ".")}
-                    if len(longer) == 1:
-                        c.properties.setdefault("firmbom:release_series", c.version)
-                        c.version = longer.pop()
-            code = {c.version for c in lst if c.version and self._in_code(c)}
-            if len(code) == 1 and g.startswith("sig:"):
-                main = next(iter(code))
-                for c in lst:
-                    if c.version and c.version != main and self._header_statement(c):
-                        # a release in the header of a data file (a configuration image the project's tool
-                        # wrote) beside the one release the project's code states: the code's component; the
-                        # data file's statement says which tool release wrote it, not a second release of the
-                        # project, and is kept as a property
-                        c.properties["firmbom:data_file_version"] = f"{c.version} (header of {c.files[0]})"
-                        c.version = main
-            line_blocked: set[int] = set()
-            for c in lst:
-                if not c.version:
-                    line = _soname_release_line(c.files, lst)
-                    if isinstance(line, str):
-                        c.version = line
-                    elif line is False:
-                        line_blocked.add(id(c))
-            same_file: set[int] = set()  # releases taken from a sibling in the same file: never a banner's own
-            for c in lst:
-                if c.version or not c.files or \
-                        c.properties.get("firmbom:identity_basis") == "header-instantiation":
-                    continue
-                # the release a sibling sighting states in the very same files: one copy of the project seen
-                # twice (bzip2's fingerprint and its "1.0.5, 10-Dec-2007" in one static program), not a second,
-                # unversioned component; taken only when every file of it carries one release. A fingerprint's
-                # possible releases do not veto it: the pack's feature sets come from distribution builds, and a
-                # static build of another configuration misses or adds features (corpus C: libjpeg-turbo 3.0.4
-                # and 2.1.5.1, Mbed TLS 3.6.5 all read as a neighbouring release the pack also holds)
-                same = [o for o in lst if o.version and o is not c and set(o.files) & set(c.files)]
-                rels = {o.version for o in same}
-                if len(rels) != 1 or not all(any(f in o.files for o in same) for f in c.files):
-                    continue
-                c.version = next(iter(rels))
-                c.properties["firmbom:version_basis"] = "release stated in the same file"
-                same_file.add(id(c))
-            versions = {c.version for c in lst if c.version} | owner_versions.get(g, set())
-            # a program identified by its own version format takes a sibling's release only from the same
-            # kind of evidence: "GCC: (...) 12.4.0" in some file says what compiled that file, not which
-            # gcc an unversioned gcc driver elsewhere in the image is
-            own_versions = {c.version for c in lst if c.version and _own_banner(c) and id(c) not in same_file} | \
-                owner_versions.get(g, set())
-            if len(versions) != 1:
-                continue  # several releases of it in the image (gcc 12 and 13): which one is unknown
-            # (a library of another ABI series is another release line: libssl.so.3 beside the "OpenSSL 1.1.1w"
-            # of libssl.so.1.1)
-            versioned = [f for c in lst if c.version for f in c.files]
-            # the one release is stated by a file the project installs beside its programs (detect_version_files,
-            # found only where the image holds the project's own files): its unversioned sightings take it
-            release_file = any(c.version and c.properties.get("firmbom:version_basis") == "release file" for c in lst)
-            for c in lst:
-                if c.properties.get("firmbom:identity_basis") == "header-instantiation":
-                    continue  # headers compiled into this program: another file's release is not this one's
-                if _fingerprint_only(c):
-                    continue  # a fingerprint names the project only: a sibling's release is not read into it
-                if not c.version and c.files and self._in_code(c) and not release_file and not _kernel_part(c) and \
-                        not any(file_relates(c, f) for f in c.files):
-                    continue  # a copy compiled into another program: the system library's release is not its own
-                if not c.version and (own_versions == versions or not _own_banner(c)):
-                    if (_other_series(self._with_sonames(c.files), self._with_sonames(versioned))
-                            or id(c) in line_blocked):
-                        continue
-                    if _below_floor(next(iter(versions)), c):
-                        # its own symbol versions need a later release (Bitdefender's bundled libgcc_s defines
-                        # GCC_7.0.0 beside the system's gcc 4.5.3): another build of the project
-                        continue
-                    c.version = next(iter(versions))
-                    if c.files and not set(c.files) & set(versioned):
-                        # (a fileless sighting, facts about the project such as kernel module signing, has no
-                        # file of its own to be another build: it keeps only facts, so it can join a package)
-                        # the release was seen in other files only: a statically linked copy can be another
-                        # release than the shared library next to it, so say how this version was reached
-                        c.properties["firmbom:version_basis"] = "inferred-from-sibling-file"
+        self._share_sibling_releases(owners, others)
         # 3. non-owning sightings; those that state a release first, so that an unversioned sighting of the
         #    same file folds into it instead of the release spreading to every unversioned file of the group
         #    (among those, the better-evidenced first: a tie used to fall to detector module order, so a soname
@@ -343,6 +228,135 @@ class Composer(ReleaseReaders, UnownedCode, NoticePasses, PlacementPasses, Merge
         # 10. a framework's own component directories are parts of the framework
         self._nest_framework_parts()
         return list(self.comps.values())
+
+    def _own_files(self, owners: list[Candidate], others: list[Candidate]) -> None:
+        """Step 1 of `run`: owners take their files, the most confident first (a fallback identity takes
+        only the files left; one nested in an owned package joins `others`)."""
+        for c in sorted(owners, key=lambda c: -max((e.confidence for e in c.evidence), default=0)):
+            if c.properties.pop("firmbom:only_if_unowned", None) and c.files:
+                # a fallback identity (a .NET assembly's own name, the Android platform for AOSP interface
+                # libraries): it takes only the files no stronger owner listed
+                free = [f for f in c.files if f not in self.file_owner]
+                if not free:
+                    if c.properties.pop("firmbom:nested_if_owned", None):
+                        # its own identity inside the package that ships it (a Wi-Fi firmware blob of a
+                        # firmware package): reported as a component embedded in that package
+                        others.append(Candidate(**{**c.__dict__, "owns_files": False}))
+                    continue
+                c.properties.pop("firmbom:nested_if_owned", None)
+                c = Candidate(**{**c.__dict__, "files": free})
+            k = self._key(c)
+            comp = self.comps.get(k)
+            if comp is None:
+                comp = self._new(c, owner=True)
+            else:
+                comp.absorb(c)
+            for f in c.files:
+                self.file_owner.setdefault(f, k)
+
+    def _share_sibling_releases(self, owners: list[Candidate], others: list[Candidate]) -> None:
+        """Step 2 of `run`: within each group of sightings of one project, versionless ones take the one
+        release their siblings (and owners) state, where that release can be theirs."""
+        by_group: dict[str, list[Candidate]] = {}
+        for c in others:
+            by_group.setdefault(c.group_key or f"name:{_norm(c.name)}", []).append(c)
+        owner_versions: dict[str, set[str]] = {}
+        for c in owners:
+            if c.version:
+                owner_versions.setdefault(c.group_key or f"name:{_norm(c.name)}", set()).add(c.version)
+        for g, lst in by_group.items():
+            self._share_group_release(g, lst, owner_versions.get(g, set()))
+
+    def _share_group_release(self, g: str, lst: list[Candidate], owner_releases: set[str]) -> None:
+        full = {c.version for c in lst if c.version and not _series_only(c)} | owner_releases
+        for c in lst:
+            if c.version and _series_only(c) and any(v.startswith(c.version + ".") for v in full):
+                # a release series read off an ABI marker ("6" from QNX's libc.so.3) beside the full release
+                # of the same series stated elsewhere: one component, the full release
+                _note_series(c)
+        for c in lst:
+            if c.version and _MAJOR_ONLY.fullmatch(c.version):
+                # a release major read off a data-file name or soname ("58" from icudt58l) beside the one
+                # full release of that major stated elsewhere ("58.2"): the full release
+                longer = {v for v in full if v.startswith(c.version + ".")}
+                if len(longer) == 1:
+                    c.properties.setdefault("firmbom:release_series", c.version)
+                    c.version = longer.pop()
+        code = {c.version for c in lst if c.version and self._in_code(c)}
+        if len(code) == 1 and g.startswith("sig:"):
+            main = next(iter(code))
+            for c in lst:
+                if c.version and c.version != main and self._header_statement(c):
+                    # a release in the header of a data file (a configuration image the project's tool
+                    # wrote) beside the one release the project's code states: the code's component; the
+                    # data file's statement says which tool release wrote it, not a second release of the
+                    # project, and is kept as a property
+                    c.properties["firmbom:data_file_version"] = f"{c.version} (header of {c.files[0]})"
+                    c.version = main
+        line_blocked: set[int] = set()
+        for c in lst:
+            if not c.version:
+                line = _soname_release_line(c.files, lst)
+                if isinstance(line, str):
+                    c.version = line
+                elif line is False:
+                    line_blocked.add(id(c))
+        same_file: set[int] = set()  # releases taken from a sibling in the same file: never a banner's own
+        for c in lst:
+            if c.version or not c.files or \
+                    c.properties.get("firmbom:identity_basis") == "header-instantiation":
+                continue
+            # the release a sibling sighting states in the very same files: one copy of the project seen
+            # twice (bzip2's fingerprint and its "1.0.5, 10-Dec-2007" in one static program), not a second,
+            # unversioned component; taken only when every file of it carries one release. A fingerprint's
+            # possible releases do not veto it: the pack's feature sets come from distribution builds, and a
+            # static build of another configuration misses or adds features (corpus C: libjpeg-turbo 3.0.4
+            # and 2.1.5.1, Mbed TLS 3.6.5 all read as a neighbouring release the pack also holds)
+            same = [o for o in lst if o.version and o is not c and set(o.files) & set(c.files)]
+            rels = {o.version for o in same}
+            if len(rels) != 1 or not all(any(f in o.files for o in same) for f in c.files):
+                continue
+            c.version = next(iter(rels))
+            c.properties["firmbom:version_basis"] = "release stated in the same file"
+            same_file.add(id(c))
+        versions = {c.version for c in lst if c.version} | owner_releases
+        # a program identified by its own version format takes a sibling's release only from the same
+        # kind of evidence: "GCC: (...) 12.4.0" in some file says what compiled that file, not which
+        # gcc an unversioned gcc driver elsewhere in the image is
+        own_versions = {c.version for c in lst if c.version and _own_banner(c) and id(c) not in same_file} | \
+            owner_releases
+        if len(versions) != 1:
+            return  # several releases of it in the image (gcc 12 and 13): which one is unknown
+        # (a library of another ABI series is another release line: libssl.so.3 beside the "OpenSSL 1.1.1w"
+        # of libssl.so.1.1)
+        versioned = [f for c in lst if c.version for f in c.files]
+        # the one release is stated by a file the project installs beside its programs (detect_version_files,
+        # found only where the image holds the project's own files): its unversioned sightings take it
+        release_file = any(c.version and c.properties.get("firmbom:version_basis") == "release file" for c in lst)
+        for c in lst:
+            if c.properties.get("firmbom:identity_basis") == "header-instantiation":
+                continue  # headers compiled into this program: another file's release is not this one's
+            if _fingerprint_only(c):
+                continue  # a fingerprint names the project only: a sibling's release is not read into it
+            if not c.version and c.files and self._in_code(c) and not release_file and not _kernel_part(c) and \
+                    not any(file_relates(c, f) for f in c.files):
+                continue  # a copy compiled into another program: the system library's release is not its own
+            if not c.version and (own_versions == versions or not _own_banner(c)):
+                if (_other_series(self._with_sonames(c.files), self._with_sonames(versioned))
+                        or id(c) in line_blocked):
+                    continue
+                if _below_floor(next(iter(versions)), c):
+                    # its own symbol versions need a later release (Bitdefender's bundled libgcc_s defines
+                    # GCC_7.0.0 beside the system's gcc 4.5.3): another build of the project
+                    continue
+                c.version = next(iter(versions))
+                if c.files and not set(c.files) & set(versioned):
+                    # (a fileless sighting, facts about the project such as kernel module signing, has no
+                    # file of its own to be another build: it keeps only facts, so it can join a package)
+                    # the release was seen in other files only: a statically linked copy can be another
+                    # release than the shared library next to it, so say how this version was reached
+                    c.properties["firmbom:version_basis"] = "inferred-from-sibling-file"
+
 
 
     def _derived_ownership(self, listed: bool = False) -> None:

@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
+from typing import Any
 
 from .. import __version__
 
@@ -20,10 +21,7 @@ from .sbom import (_cmd_bundle, _cmd_bundle_verify, _cmd_compare, _cmd_complianc
                    _cmd_licenses, _cmd_quality, _cmd_sbom)  # noqa: F401
 
 
-def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="firmbom", description="Firmware binary composition analysis: SBOM of open-source and proprietary components.")
-    p.add_argument("--version", action="version", version=f"firmbom {__version__}")
-    sub = p.add_subparsers(dest="cmd", required=True)
+def _add_scan(sub: Any) -> None:
     s = sub.add_parser("scan", help="scan a firmware image (file) or an extracted root filesystem (directory)")
     s.add_argument("image")
     s.add_argument("-o", "--output", default="firmbom-out", help="output directory")
@@ -91,6 +89,8 @@ def main(argv: list[str] | None = None) -> int:
                         + ", ".join(sorted(HARDENING_REQUIREMENTS)) + "; pie applies to programs only). A binary "
                         "that cannot show a mitigation (a stripped static program) is reported as unknown, not failed")
 
+
+def _add_vulndb(sub: Any) -> None:
     vd = sub.add_parser("vulndb", help="local vulnerability database: NVD, OSV (distribution trackers, language "
                                        "ecosystems), CISA KEV, EPSS")
     vsub = vd.add_subparsers(dest="vulndb_cmd", required=True)
@@ -129,6 +129,8 @@ def main(argv: list[str] | None = None) -> int:
     vk.add_argument("-o", "--output", help="output file (default: the packaged data file)")
     vd.set_defaults(fn=_cmd_vulndb)
 
+
+def _add_vulns(sub: Any) -> None:
     vm = sub.add_parser("vulns", help="match an existing SBOM (firmbom scan.json, CycloneDX or SPDX JSON) against the "
                                       "vulnerability database")
     vm.add_argument("sbom")
@@ -158,6 +160,8 @@ def main(argv: list[str] | None = None) -> int:
                                                                      "not a firmbom scan.json that recorded it)")
     vm.set_defaults(fn=_cmd_vulns)
 
+
+def _add_kb(sub: Any) -> None:
     k = sub.add_parser("kb", help="known-file database: learn file hash -> package from images with a package database")
     ksub = k.add_subparsers(dest="kb_cmd", required=True)
     kb = ksub.add_parser("build", help="scan images and record the code files their package databases own")
@@ -225,6 +229,8 @@ def main(argv: list[str] | None = None) -> int:
     ka.add_argument("--pack-dir", metavar="DIR", help=store_help)
     ka.set_defaults(fn=_cmd_kb_add)
 
+
+def _add_yara(sub: Any) -> None:
     y = sub.add_parser("yara", help="YARA rules: export firmbom's signatures, check rule files")
     ysub = y.add_subparsers(dest="yara_cmd", required=True)
     ye = ysub.add_parser("export", help="write the signatures whose version patterns translate as YARA rules")
@@ -234,6 +240,8 @@ def main(argv: list[str] | None = None) -> int:
     yc.add_argument("paths", nargs="+")
     yc.set_defaults(fn=_cmd_yara_check)
 
+
+def _add_compare(sub: Any) -> None:
     c = sub.add_parser("compare", help="compare an SBOM with a reference SBOM (CycloneDX or SPDX JSON)")
     c.add_argument("reference")
     c.add_argument("sbom")
@@ -246,6 +254,9 @@ def main(argv: list[str] | None = None) -> int:
                        ("min-version-exact", "exact-version share of matched components")):
         c.add_argument(f"--{flag}", type=float, metavar="X", help=f"exit with status 3 when the {what} is below X")
     c.set_defaults(fn=_cmd_compare)
+
+
+def _add_sbom(sub: Any) -> None:
     sb = sub.add_parser("sbom", help="supplier SBOM operations: import, compare, merge, validate (CycloneDX 1.4-1.7, "
                                      "SPDX 2.3 JSON or tag-value)")
     sbs = sb.add_subparsers(dest="sbom_cmd", required=True)
@@ -280,11 +291,17 @@ def main(argv: list[str] | None = None) -> int:
                     help="also write the supplier's CycloneDX 1.6 SBOM with one firmbom annotation per claim "
                          "(needs a CycloneDX 1.6 supplier SBOM)")
     sb.set_defaults(fn=_cmd_sbom)
+
+
+def _add_vex_patches(sub: Any) -> None:
     vp = sub.add_parser("vex-patches", help="CVE fixes a build tree carries as patches (OpenWrt, Buildroot, Yocto "
                                             "layers) as a document --vex accepts")
     vp.add_argument("tree", help="the source or build tree to search for patches that name a CVE")
     vp.add_argument("-o", "--output", required=True, metavar="FILE")
     vp.set_defaults(fn=_cmd_vex_patches)
+
+
+def _add_licenses(sub: Any) -> None:
     lc = sub.add_parser("licenses", help="licence compliance of an SBOM (scan.json, CycloneDX or SPDX): categories, "
                                          "obligations, potential conflicts, third-party notices")
     lc.add_argument("sbom")
@@ -298,6 +315,9 @@ def main(argv: list[str] | None = None) -> int:
                     help="exit with status 3 when a component's licence expression cannot avoid one of these SPDX "
                          "ids (\"*\" wildcard, e.g. GPL-3.0* AGPL-*); an OR with a permitted choice passes")
     lc.set_defaults(fn=_cmd_licenses)
+
+
+def _add_quality(sub: Any) -> None:
     qa = sub.add_parser("quality", help="how completely an SBOM (CycloneDX or SPDX JSON, firmbom's or a vendor's) "
                                         "states the NTIA minimum elements")
     qa.add_argument("sbom")
@@ -309,6 +329,9 @@ def main(argv: list[str] | None = None) -> int:
     qa.add_argument("--supplier", action="store_true",
                     help="check an imported supplier SBOM: runs every profile; exit status 4 when any profile fails")
     qa.set_defaults(fn=_cmd_quality)
+
+
+def _add_compliance_report(sub: Any) -> None:
     cr = sub.add_parser("compliance-report", help="regulatory evidence: each framework's controls mapped to the scan, "
                                                   "as JSON, HTML and Word (.docx)")
     cr.add_argument("scan", help="scan.json, or the scan's output directory")
@@ -319,6 +342,9 @@ def main(argv: list[str] | None = None) -> int:
     cr.add_argument("-o", "--output", metavar="DIR", help="output directory (default: compliance beside scan.json)")
     cr.add_argument("-f", "--format", nargs="+", default=["json", "html", "docx"], choices=["json", "html", "docx"])
     cr.set_defaults(fn=_cmd_compliance_report)
+
+
+def _add_bundle(sub: Any) -> None:
     bd = sub.add_parser("bundle", help="release evidence bundle: SBOMs, VEX, compliance reports and a SHA-256 "
                                        "manifest in one reproducible zip (optionally signed with Ed25519)")
     bd.add_argument("scan_dir", help="the scan's output directory (holds scan.json)")
@@ -326,10 +352,16 @@ def main(argv: list[str] | None = None) -> int:
     bd.add_argument("--vex", nargs="+", metavar="FILE", help="VEX documents to include (default: derived from the SBOM)")
     bd.add_argument("--sign-key", metavar="PEM", help="Ed25519 private key (PEM) to sign the manifest with")
     bd.set_defaults(fn=_cmd_bundle)
+
+
+def _add_bundle_verify(sub: Any) -> None:
     bv = sub.add_parser("bundle-verify", help="check a bundle's files against its manifest, and its signature")
     bv.add_argument("archive")
     bv.add_argument("--pubkey", metavar="PEM", help="Ed25519 public key (PEM) to check the signature with")
     bv.set_defaults(fn=_cmd_bundle_verify)
+
+
+def _add_diff(sub: Any) -> None:
     df = sub.add_parser("diff", help="what changed between two releases: components added, removed, upgraded or "
                                      "downgraded, and vulnerabilities introduced or fixed (scan.json, CycloneDX or SPDX)")
     df.add_argument("old")
@@ -337,8 +369,32 @@ def main(argv: list[str] | None = None) -> int:
     df.add_argument("--json", metavar="FILE", help="write the differences as JSON")
     df.add_argument("--markdown", metavar="FILE", help="write the differences as Markdown")
     df.set_defaults(fn=_cmd_diff)
+
+
+def _add_formats(sub: Any) -> None:
     f = sub.add_parser("formats", help="list supported container formats")
     f.set_defaults(fn=_cmd_formats)
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(prog="firmbom", description="Firmware binary composition analysis: SBOM of open-source and proprietary components.")
+    p.add_argument("--version", action="version", version=f"firmbom {__version__}")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    _add_scan(sub)
+    _add_vulndb(sub)
+    _add_vulns(sub)
+    _add_kb(sub)
+    _add_yara(sub)
+    _add_compare(sub)
+    _add_sbom(sub)
+    _add_vex_patches(sub)
+    _add_licenses(sub)
+    _add_quality(sub)
+    _add_compliance_report(sub)
+    _add_bundle(sub)
+    _add_bundle_verify(sub)
+    _add_diff(sub)
+    _add_formats(sub)
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO if getattr(a, "verbose", False) else logging.WARNING,
                         format="%(levelname)s %(name)s: %(message)s")

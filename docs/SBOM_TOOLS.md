@@ -47,6 +47,9 @@ name across releases), and compares vulnerability results when both inputs inclu
 versions use their package manager's ordering. A version change across different schemes is listed as `changed`.
 Findings that disappear
 without evidence of removal or an applicable fixed version are listed as no longer reported.
+A finding counts as fixed only between two complete scans assessed with the same vulnerability database
+(`summary.comparable`); a partial scan's missing findings may be lost visibility, not fixes. A finding whose
+component left the image is listed apart (`vulnerabilities_removed_with_component`): removal, not remediation.
 CycloneDX documents with a `vulnerabilities` list work as inputs too.
 
 ## Measuring accuracy

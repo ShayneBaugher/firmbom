@@ -1,6 +1,9 @@
 # YARA rules
 
-firmbom runs YARA rules over every file it analyses, beside its own signatures (`src/firmbom/data/signatures/`).
+firmbom runs YARA rules over the files it analyses, beside its own signatures (`src/firmbom/data/signatures/`).
+Effective limits: a file (or, for a carved image, a region) larger than 256 MiB is not matched; one input that
+takes a rule file longer than 120 s is abandoned and recorded as a scan error (the scan is partial); a string's
+first 256 matches are examined for a release.
 A rule that matches names a component, with the release its matched strings state. Everything after detection
 (composition, CPEs and PURLs, vulnerability matching, SBOM output) treats a YARA hit exactly like a signature hit.
 
@@ -12,7 +15,10 @@ A rule that matches names a component, with the release its matched strings stat
 | Pack store | `firmbom kb add rules.yar --kind yara`, or a pack set listing `.yar` files (`firmbom kb pull`); used by every scan unless `--no-packs`; each file is rehashed per scan and skipped if it changed |
 | One scan | `firmbom scan IMAGE --yara-rules FILE_OR_DIR ...` |
 
-The rule files a scan used are listed in `info.packs.used` (kind `yara`, with their SHA-256).
+The rule files a scan used are listed in `info.packs.used` (kind `yara`, with their SHA-256); a file that does not
+compile ran no rule and is listed in `info.packs.skipped` instead. A `--yara-rules` path that does not exist is an
+error. The compiled rules are cached by the files' digests, so a rule file replaced in place is compiled again,
+and each scan runs the rule set it recorded (concurrent scans in one process do not share it).
 
 ## Writing a rule
 
@@ -47,9 +53,10 @@ rule acmezip {
 
 A rule is a claim that the matched bytes are the component. Before a rule ships in a pack it must pass the same
 gates as a signature: no new false component on the closed-source bench and corpus C, no loss elsewhere. Rules
-generated from the knowledge base (`tools/kb_yara_rules.py`) use only strings that occur in exactly one project,
-and every rule also needs one string that names the project (or one of its packages): code a project vendors has
-unique strings too, but never its host's name.
+generated from the knowledge base (`tools/kb_yara_rules.py`) use strings that occur in few projects (at most
+three; nameless rules: exactly one), and a named rule also needs one string that names the project (or one of its
+packages): code a project vendors has rare strings too, but never its host's name. Rules for projects whose
+strings never name them exist under the stricter nameless conditions below.
 
 ## The generated rule set
 
@@ -81,7 +88,15 @@ twelve such strings and a match of six or half of them, and only if no other pro
 firmbom already has a signature for (through its id, name or `data/aliases.json`) is extended, so the hit keeps that
 signature's name and CPE; a name that spells two signatures gets no rule. `kb-generated.report.json` lists
 the projects left out and why: too few strings, no name anchor, self-check, ambiguous identity. It also lists
-projects found to bundle another's copy (`bundled_in`) and releases a rule misses (`partial`).
+projects whose releases satisfy another project's rule (`bundled_in`: a likely bundled copy, inferred from the
+strings, not independently proven) and releases a rule misses (`partial`).
+
+The self-check is per binary, as rules are matched at run time: a release holds a rule only when one of its
+binaries (a shared object or program; a static archive counts as one unit, as it is linked whole) has the name
+anchor and enough of the strings. Work directories extracted before binaries were recorded are checked on each
+release's union of strings and listed under `self_check_unit`; re-extract them. `extract` checks every package
+against its pins (size, sha1, sha256) when it reads it, caches a project's rows under a key of its pinned inputs
+and the extractor version, and caches nothing for a project with a missing or altered package.
 
 Measured on 2026-12-13 (1252 rules, 1108 identities; 23 rules for OpenWrt components) against the bench truth:
 - corpora A/B: no hit named a component the file does not hold; hits outside the file's own package were bundled

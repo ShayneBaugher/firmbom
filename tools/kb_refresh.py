@@ -68,23 +68,48 @@ def releases(root: Path) -> list[Path]:
     return sorted(p for p in d.iterdir() if p.is_dir()) if d.exists() else []
 
 
-def stage(root: Path, sign_key: Path | None, base_url: str) -> Path:
+def _sha256(path: Path) -> str:
+    import hashlib  # noqa: PLC0415
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _fresh_release_dir(root: Path) -> Path:
+    """A new, empty release directory: a release once staged is never rewritten (a same-day rebuild gets
+    ``<date>-2``, which sorts after it), so its manifest always describes the bytes beside it."""
+    base = time.strftime("%Y-%m-%d")
+    rel, n = root / "releases" / base, 1
+    while rel.exists():
+        n += 1
+        rel = root / "releases" / f"{base}-{n}"
+    rel.mkdir(parents=True)
+    return rel
+
+
+def stage(root: Path, sign_key: Path | None, base_url: str, build: dict | None = None) -> Path:
+    """Stage the packs as a new immutable release: each pack is copied, its copy's digest checked against the
+    source, and the build's outcome (``build``: a partial build is marked) recorded in release.json."""
     sys.path.insert(0, str(ROOT / "src"))
     from firmbom import kbdist, kbpack  # noqa: PLC0415
-    rel = root / "releases" / time.strftime("%Y-%m-%d")
-    rel.mkdir(parents=True, exist_ok=True)
-    info = {}
+    rel = _fresh_release_dir(root)
+    info, digests = {}, {}
     for p in sorted((root / "packs").glob("*.kb")):
         dest = rel / p.name
-        if not dest.exists() or dest.stat().st_size != p.stat().st_size:
-            shutil.copy2(p, dest)
+        shutil.copy2(p, dest)
+        digests[p.name] = _sha256(dest)
+        if digests[p.name] != _sha256(p):
+            raise RuntimeError(f"{p.name}: the staged copy differs from the pack (changed while staging)")
         pk = kbpack.Pack(dest)
         try:
             info[p.name] = pk.info()
         finally:
             pk.close()
     m = kbdist.build_manifest(rel, base_url, sign_key)
-    doc = {"date": rel.name, "packs": info, "manifest": {"packs": m["packs"], "signed": m["signed"]}}
+    doc = {"date": rel.name, "packs": info, "sha256": digests, "build": build or {"partial": False},
+           "manifest": {"packs": m["packs"], "signed": m["signed"]}}
     (rel / "release.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
     return rel
 
@@ -106,13 +131,23 @@ def last_json(text: str) -> dict:
     return json.loads(text[i + 1 if i >= 0 else text.index("{"):])
 
 
-def check(root: Path, release: Path, corpora: list[str], tolerance: float, commit: str | None) -> bool:
+def check(root: Path, release: Path, corpora: list[str], tolerance: float, commit: str | None,
+          accept_first: bool = False, allow_partial: bool = False) -> bool:
+    """Whether the release is a candidate for publishing. A partial build (some target failed) is not, unless
+    ``allow_partial``; a first release has no baseline and is not, unless ``accept_first`` (recorded either way)."""
     prev = [r for r in releases(root) if r.name < release.name]
     doc = json.loads((release / "release.json").read_text(encoding="utf-8"))
-    if not prev:
-        doc["check"] = {"passed": True, "note": "first release: nothing to compare with"}
+    if (doc.get("build") or {}).get("partial") and not allow_partial:
+        doc["check"] = {"passed": False, "note": "partial build: some knowledge-base targets failed"}
         (release / "release.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
-        return True
+        return False
+    if not prev:
+        doc["check"] = {"passed": accept_first, "baseline": None,
+                        "note": "first release: no baseline to compare with" + (
+                            "; accepted by hand (--accept-first-release)" if accept_first else
+                            "; review it and rerun with --accept-first-release")}
+        (release / "release.json").write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+        return accept_first
     base = prev[-1]
     dirs = gated_metrics()
     found = []
@@ -136,19 +171,22 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--sign-key", type=Path)
     ap.add_argument("--base-url", default="")
     ap.add_argument("--commit", help="firmbom commit to score with (default: the current one)")
+    ap.add_argument("--accept-first-release", action="store_true",
+                    help="pass a first release that has no earlier release to compare with (after review)")
+    ap.add_argument("--allow-partial", action="store_true", help="pass a release whose build had failed targets")
     a = ap.parse_args(argv)
     if a.cmd == "run":
         r = subprocess.run([sys.executable, str(ROOT / "tools" / "build_kb_all.py"), "--root", str(a.root),
                             "--rebuild"], env=dict(os.environ, PYTHONPATH=str(ROOT / "src")))
-        if r.returncode not in (0, 1):  # 1: some target failed; the others are still staged
+        if r.returncode not in (0, 1):  # 1: some target failed; the others are staged, the release marked partial
             return r.returncode
-        rel = stage(a.root, a.sign_key, a.base_url)
+        rel = stage(a.root, a.sign_key, a.base_url, {"partial": r.returncode == 1})
     else:
         rels = releases(a.root)
         rel = next((r for r in rels if r.name == a.release), None) if a.release else (rels[-1] if rels else None)
         if rel is None:
             ap.error("no such release")
-    ok = check(a.root, rel, a.corpora, a.tolerance, a.commit)
+    ok = check(a.root, rel, a.corpora, a.tolerance, a.commit, a.accept_first_release, a.allow_partial)
     print(f"{rel}: check {'passed' if ok else 'FAILED'}")
     return 0 if ok else 1
 
