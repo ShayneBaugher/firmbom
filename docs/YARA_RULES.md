@@ -123,6 +123,20 @@ Version regexes are applied to the printable run around each match, which a NUL 
 the binary stores as its own NUL-terminated string is therefore matched as a hex string that spans the NUL
 bytes into its neighbour (a banner, a usage line), and the version regex reads the constant alone.
 
+### Measured effect
+
+- Closed-source bench (13 vendor images, `bench/closed-source`): identical to the pre-build-out baseline
+  (759/759 truth rows found, 7 version errors, 12 false identities). The build-out found and fixed the three
+  regressions it first caused: a versionless rule that took ownership of a file and hid the version-string
+  release, and two rules that duplicated an existing signature under a new id.
+- Held-out domain corpus (12 images, AGL, OpenWrt, ESP32/nRF EVSE and IoT firmware; no rule was written from
+  it): on the images whose extraction was comparable in both runs, the rules added hwclock, rfkill and
+  elfutils libelf (AGL Yocto images), esp32-evse, SmartEVSE, WLED, Tasmota and MicroOcpp 1.2.0 (version agrees
+  with the vendor truth), and lost no component. MicroOcpp, SmartEVSE, Tasmota and WLED were also positives of
+  round-1 lanes, so those four are not independent. The truth lists record packages, not every bundled
+  library, so most additions have no truth row either way. The AGL x86-64 image hit the 30-minute extraction
+  limit at different depths in the two runs and is not comparable.
+
 ## Exporting firmbom's signatures
 
 `firmbom yara export -o firmbom.yar` writes the signatures that translate exactly (anchored version banners) as
