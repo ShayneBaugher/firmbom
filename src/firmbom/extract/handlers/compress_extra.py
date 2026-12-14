@@ -1,4 +1,4 @@
-"""More compression formats: Unix compress (.Z, LZW), Snappy framed streams, Pack200 (reported), UPX (reported).
+"""More compression formats: Unix compress (.Z, LZW), Snappy framed streams, Pack200 (reported).
 
 * ``.Z`` ("\\x1f\\x9d"): LZW with 9..16-bit codes, optional block mode (clear code 256), fully decoded.
 * Snappy framing format ("\\xff\\x06\\x00\\x00sNaPpY"): the chunks are decoded (compressed and uncompressed chunks),
@@ -6,8 +6,7 @@
   by the framed reader) exists for it, there is no carver.
 * Pack200 ("\\xca\\xfe\\xd0\\x0d"): recognised and reported with its version; the format needs a full Java class-file
   rebuilder and is not decoded.
-* UPX: an ELF or PE executable carrying the UPX pack header is reported as packed with the method and sizes
-  (``rar-sfx`` style appended-archive hook in the engine); it is not unpacked.
+* UPX: see ``handlers/upx.py`` (ELF and PE executables are unpacked).
 """
 
 from __future__ import annotations
@@ -305,62 +304,7 @@ class Pack200(Handler):
         ctx.consumed = length
 
 
-# ------------------------------------------------------------------------------------------------ UPX
-UPX_METHODS = {2: "NRV2B-LE32", 3: "NRV2B-8", 4: "NRV2B-LE16", 5: "NRV2D-LE32", 6: "NRV2D-8", 7: "NRV2D-LE16",
-               8: "NRV2E-LE32", 9: "NRV2E-8", 10: "NRV2E-LE16", 14: "LZMA", 15: "deflate"}
+# UPX moved to handlers/upx.py (it unpacks now); the name stays importable from here
+from .upx import UpxPacked  # noqa: E402,F401
 
-
-class UpxPacked(Handler):
-    """An executable packed with UPX: reported (packer, method, sizes), not unpacked. Used through the engine's
-    appended-archive hook for executables no other handler claims."""
-
-    name = "upx"
-    fmt = "upx"
-    magics: list = []
-    carvable = False
-    appended = True  # tried by the engine's appended-archive pass (lowest priority: it only reports)
-    priority = 5
-
-    def probe(self, f, offset, size):
-        if offset != 0 or size < 512:
-            return None
-        head = read_at(f, 0, 4)
-        if head[:4] != b"\x7fELF" and head[:2] != b"MZ":
-            return None
-        window = read_at(f, 0, 4096)
-        tail = read_at(f, max(0, size - 4096), 4096) if size > 4096 else b""
-        if head[:2] == b"MZ" and b"UPX0" not in window and b"UPX1" not in window and b"UPX!" not in window + tail:
-            return None
-        if head[:4] == b"\x7fELF" and b"UPX!" not in window + tail:
-            return None
-        info = None
-        for blob in (tail, window):
-            i = blob.rfind(b"UPX!")
-            while i >= 0:
-                if i + 32 <= len(blob):
-                    ver, fmt_, meth, lvl = blob[i + 4:i + 8]
-                    u_adler, c_adler, u_len, c_len, u_file = struct.unpack_from("<IIIII", blob, i + 8)
-                    if meth in UPX_METHODS and 0 < c_len <= size and u_len >= c_len // 2 and u_len < (1 << 31):
-                        info = {"upx_version": ver, "format": fmt_, "method": UPX_METHODS[meth], "level": lvl,
-                                "packed_len": c_len, "unpacked_len": u_len}
-                        break
-                i = blob.rfind(b"UPX!", 0, i)
-            if info:
-                break
-        if info is None:
-            if b"UPX0" in window and b"UPX1" in window:
-                info = {"method": "unknown"}
-            else:
-                return None
-        return self.match(0, size, **info)
-
-    def extract(self, src, offset, length, ctx: ExtractContext, m: Match):
-        info = dict(m.info)
-        ctx.meta["upx"] = info
-        ctx.add_other("upx-packed", "upx-packed")
-        why = (f"method {info.get('method')}, {info.get('packed_len', '?')} packed bytes -> "
-               f"{info.get('unpacked_len', '?')} unpacked")
-        ctx.warn(f"UPX-packed executable ({why}): the program code is compressed and is not unpacked")
-
-
-HANDLERS = [UnixCompress, SnappyFramed, Pack200, UpxPacked]
+HANDLERS = [UnixCompress, SnappyFramed, Pack200]

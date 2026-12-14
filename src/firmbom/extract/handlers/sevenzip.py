@@ -5,8 +5,10 @@ offset, u64 next-header size, next-header CRC}; packed streams follow it, the he
 header (often itself LZMA-packed: kEncodedHeader) lists pack streams, folders (coder chains) and files.
 
 Coders: copy, LZMA, LZMA2, Deflate, BZip2, PPMd (variant H, pure Python, model memory capped), Delta and the
-branch filters (x86, PowerPC, IA-64, ARM, ARM-Thumb, SPARC, ARM64 where liblzma has it), in single-input chains.
-Encrypted (AES) and BCJ2 folders are reported and skipped. CRC32s stored in the archive are checked after decoding. Unix modes come from p7zip's attribute extension (bit 15 set, mode in the high 16 bits), which
+branch filters (x86, PowerPC, IA-64, ARM, ARM-Thumb, SPARC, ARM64 where liblzma has it), in single-input chains,
+and BCJ2 (the four-stream x86 converter, decoded in memory over whatever coders feed its main, call and jump
+streams: ``extract.bcj2``). Encrypted (AES) folders are reported and skipped. CRC32s stored in the archive are
+checked after decoding. Unix modes come from p7zip's attribute extension (bit 15 set, mode in the high 16 bits), which
 also marks symbolic links (the link target is the file content).
 """
 
@@ -22,6 +24,7 @@ from dataclasses import dataclass, field
 from typing import Callable, Iterator
 
 from ..base import Handler, LimitExceeded, NotThisFormat, read_at
+from ..bcj2 import Bcj2Error, bcj2_decode
 from ..ppmd7 import PpmdError, decode_7z
 
 SIG = b"7z\xbc\xaf\x27\x1c"
@@ -47,6 +50,7 @@ COPY, LZMA1, LZMA2, DELTA = b"\x00", bytes.fromhex("030101"), b"\x21", b"\x03"
 DEFLATE, BZIP2 = bytes.fromhex("040108"), bytes.fromhex("040202")
 AES = bytes.fromhex("06f10701")
 PPMD = bytes.fromhex("030401")
+BCJ2 = bytes.fromhex("0303011b")
 
 
 class _Bad(Exception):
@@ -54,7 +58,9 @@ class _Bad(Exception):
 
 
 # what a corrupt header or stream raises: reported, never propagated
-_ERRORS = (_Bad, PpmdError, lzma.LZMAError, EOFError, zlib.error, OSError, ValueError, IndexError, struct.error, KeyError)
+_ERRORS = (
+    _Bad, PpmdError, Bcj2Error, lzma.LZMAError, EOFError, zlib.error, OSError, ValueError, IndexError, struct.error, KeyError,
+)
 
 
 class _R:
@@ -417,11 +423,89 @@ def _decoder(folder: _Folder, tick=None):
 HOLDBACK_MAX = 64  # bytes a branch filter may hold back at the end of its input (x86 needs 4)
 
 
-def _decode_folder(f, base: int, folder: _Folder, pack_off: int, pack_size: int, out, limit: int, tick=None) -> int:
+def _decode_graph(f, base: int, folder: _Folder, pack_off: int, sizes: list[int], limit: int, tick=None) -> bytes:
+    """A folder whose coders have several inputs (BCJ2) or several pack streams: every coder is decoded in memory,
+    each one from the output of the coders bound to its inputs or from its pack stream."""
+    if any(s > limit for s in folder.unpack_sizes):
+        raise LimitExceeded("7z folder exceeds the container budget")
+    in_base, out_base, n = [], [], 0
+    for c in folder.coders:
+        in_base.append(n)
+        n += c.n_in
+    n = 0
+    for c in folder.coders:
+        out_base.append(n)
+        n += c.n_out
+    if any(c.n_out != 1 for c in folder.coders) or len(sizes) != len(folder.packed):
+        raise _Bad("unsupported coder graph")
+    feeds = {i: o for i, o in folder.binds}  # in-stream i takes out-stream o
+    packed: dict[int, bytes] = {}
+    pos = base + pack_off
+    for idx, size in zip(folder.packed, sizes):
+        f.seek(pos)
+        packed[idx] = f.read(size)
+        pos += size
+    cache: dict[int, bytes] = {}
+    busy: set[int] = set()
+
+    def out_stream(o: int) -> bytes:
+        if o in cache:
+            return cache[o]
+        if o in busy or not 0 <= o < len(folder.coders):
+            raise _Bad("coder loop")
+        busy.add(o)
+        c = folder.coders[o]  # one out-stream per coder: out index == coder index
+        ins = []
+        for k in range(c.n_in):
+            i = in_base[o] + k
+            if i in feeds:
+                ins.append(out_stream(feeds[i]))
+            elif i in packed:
+                ins.append(packed[i])
+            else:
+                raise _Bad("coder input without a source")
+        want = folder.unpack_sizes[o]
+        if c.cid == BCJ2:
+            if len(ins) != 4:
+                raise _Bad("BCJ2 needs four input streams")
+            data = bcj2_decode(ins[0], ins[1], ins[2], ins[3], want)
+        elif c.n_in == 1:
+            dec, flush = _decoder(_Folder([c], [], [0], [want]), tick)
+            parts, got = [], 0
+            for piece in dec(ins[0]):
+                parts.append(piece)
+                got += len(piece)
+                if got >= want:
+                    break
+            data = b"".join(parts)
+            if got < want:
+                data += flush(got)
+            data = data[:want]
+        else:
+            raise _Bad("unsupported coder " + c.cid.hex())
+        if len(data) < want:
+            raise _Bad(f"coder produced {len(data)} of {want} bytes")
+        busy.discard(o)
+        cache[o] = data
+        return data
+
+    bound_outs = {o for _, o in folder.binds}
+    finals = [o for o in range(len(folder.coders)) if o not in bound_outs]
+    if len(finals) != 1:
+        raise _Bad("folder has no single final output")
+    return out_stream(finals[0])
+
+
+def _decode_folder(f, base: int, folder: _Folder, pack_off: int, pack_size: int, out, limit: int, tick=None,
+                   sizes: list[int] | None = None) -> int:
     """Decode one folder from the archive into the writable `out`; returns the bytes written."""
     size = folder.size()
     if size > limit:
         raise LimitExceeded("7z folder exceeds the container budget")
+    if sizes is not None and (len(folder.packed) > 1 or any(c.cid == BCJ2 for c in folder.coders)):
+        data = _decode_graph(f, base, folder, pack_off, sizes, limit, tick)
+        out.write(data[:size])
+        return min(len(data), size)
     dec, flush = _decoder(folder, tick)
     f.seek(base + pack_off)
     left, written = pack_size, 0
@@ -587,7 +671,9 @@ class SevenZip(Handler):
                 path = tmp / f"folder{k}"
                 try:
                     with open(path, "wb") as out:
-                        got = _decode_folder(f, offset + 32, folder, pack_off, psize, out, ctx.budget_bytes, ctx.check)
+                        got = _decode_folder(f, offset + 32, folder, pack_off, psize, out, ctx.budget_bytes,
+                                             ctx.check,
+                                             streams.pack_sizes[pack_idx:pack_idx + len(folder.packed)])
                     if got < folder.size():
                         ctx.warn(f"7z folder {k} decoded {got} of {folder.size()} bytes: members truncated")
                 except _ERRORS as e:
