@@ -162,6 +162,9 @@ what scans and `firmbom vulns` call.
 | `vulns/ranges.py` | whether a version is inside an OSV range, a CVE List V5 block or an NVD CPE criterion |
 | `vulns/match.py` | the `Matcher` (feed lookups per ecosystem), `match_all`, remediation and distribution inference |
 | `vulns/not_assessed.py` | the components not assessed, and why |
+| `vulns/dbbuild.py` | downloading the feeds and building the database |
+| `vulns/db.py` | opening a database (one with another `schema` is refused) and reading its metadata |
+| `vulns/kernel/` | Kbuild graph, exported symbols, patch presence, and the release a fix arrived in |
 
 ### Writers
 

@@ -362,20 +362,21 @@ def _policy(a: argparse.Namespace, findings: list[dict]) -> int:
 
 def _cmd_vulndb(a: argparse.Namespace) -> int:
     from .vulns import db as vdb
+    from .vulns import dbbuild
 
     if a.vulndb_cmd == "update":  # fetch, then build DIR/vulndb.sqlite from DIR/feeds
         d = Path(a.dir)
         try:
-            vdb.fetch(d / "feeds")
+            dbbuild.fetch(d / "feeds")
         except OSError as exc:
             print(f"firmbom: download failed: {exc}", file=sys.stderr)
             return 2
         a.vulndb_cmd, a.feeds, a.output = "build", str(d / "feeds"), str(d / "vulndb.sqlite")
         a.nvd = a.osv = a.kev = a.epss = a.exploitdb = a.msf = a.eol = a.cve5 = None
     if a.vulndb_cmd == "fetch":
-        eco = a.ecosystems or list(vdb.DEFAULT_ECOSYSTEMS)
+        eco = a.ecosystems or list(dbbuild.DEFAULT_ECOSYSTEMS)
         try:
-            got = vdb.fetch(Path(a.dir), ecosystems=eco, nvd=not a.no_nvd, kev=not a.no_kev, epss=not a.no_epss,
+            got = dbbuild.fetch(Path(a.dir), ecosystems=eco, nvd=not a.no_nvd, kev=not a.no_kev, epss=not a.no_epss,
                             exploitdb=not a.no_exploitdb, msf=not a.no_msf, eol=not a.no_eol, cve5=a.cve5)
         except OSError as exc:
             print(f"firmbom: download failed: {exc}", file=sys.stderr)
@@ -409,7 +410,7 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
                   file=sys.stderr)
             return 2
         try:
-            counts = vdb.build(Path(a.output), nvd=nvd, osv=osv, kev=kev, epss=epss, exploitdb=exploitdb, msf=msf,
+            counts = dbbuild.build(Path(a.output), nvd=nvd, osv=osv, kev=kev, epss=epss, exploitdb=exploitdb, msf=msf,
                                eol=eol, cve5=cve5,
                                progress=(lambda m: print("  " + m, file=sys.stderr)) if a.verbose else None)
         except (OSError, ValueError) as exc:
@@ -422,13 +423,13 @@ def _cmd_vulndb(a: argparse.Namespace) -> int:
               + (f", {counts['cve5']} CVE List V5 records" if "cve5" in counts else ""))
         return 0
     if a.vulndb_cmd == "kernel-gates":
-        from .vulns import kbuild
+        from .vulns.kernel import kbuild
         out = Path(a.output) if a.output else kbuild._DATA
         for series, n in kbuild.write_data([Path(p) for p in a.tarballs], out).items():
             print(f"  {series}: {n} gated objects and directories")
         print(out)
         # the same tarballs give the export and build-structure data of the kernel export check
-        from .vulns import kexports
+        from .vulns.kernel import kexports
         xout = out.with_name("kernel_exports.json.xz")
         for series, n in kexports.write_data([Path(p) for p in a.tarballs], xout).items():
             print(f"  {series}: {n} source files with exports")
@@ -483,7 +484,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     from .vulns.db import meta, open_db
     from .applic import match_all
     from .vulns.match import subjects_from_components
-    from .vulns.since import load_previous
+    from .vulns.kernel.since import load_previous
 
     try:
         comps, kconfigs, doc = _sbom_components(Path(a.sbom))
@@ -530,7 +531,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     r["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
     changes = None
     if since is not None:
-        from .vulns.since import diff_findings, write_changes
+        from .vulns.kernel.since import diff_findings, write_changes
         purl_of = {c["bom_ref"]: c["purl"] for c in comps if c.get("bom_ref") and c.get("purl")}
         changes = diff_findings(since[0], r["findings"], purl_of, since[1], r["database"])
         if a.changes_out:
@@ -577,7 +578,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
               + (f" ({x['newer_branch_only']} fixed only on a newer branch)" if x.get("newer_branch_only") else "")
               + (f"; {x['without_fix']} without a known fix or range end" if x["without_fix"] else ""))
     if changes is not None:
-        from .vulns.since import change_lines
+        from .vulns.kernel.since import change_lines
         print(f"since {Path(a.since).name}:")
         for line in change_lines(changes, a.limit):
             print("  " + line)
@@ -885,7 +886,7 @@ def _cmd_formats(a: argparse.Namespace) -> int:
 
 
 def _cmd_vex_patches(a: argparse.Namespace) -> int:
-    from .vulns.patches import write
+    from .vulns.kernel.patches import write
 
     tree = Path(a.tree)
     if not tree.is_dir():

@@ -17,7 +17,7 @@
   "function|extract/rarlz.py:Rar5._run",
   "function|known_files.py:candidates",
   "function|scan.py:_scan",
-  "function|vulns/db.py:_populate",
+  "function|vulns/dbbuild.py:_populate",
   "function|vulns/match.py:match_all",
   "function|weakness/absint.py:analyze"
  ]

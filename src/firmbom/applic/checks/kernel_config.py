@@ -1,7 +1,7 @@
 """Built layer, kernel: the image's kernel configuration does not build the code a kernel CVE is in.
 
 The Linux kernel CNA names the source files each fix touches (database table ``kfile``); the kernel's Makefiles
-say which options build them (``firmbom.vulns.kbuild``). A finding is ruled out only when every configuration
+say which options build them (``firmbom.vulns.kernel.kbuild``). A finding is ruled out only when every configuration
 that could belong to its kernel leaves every named source file out.
 
 Preconditions, else "unknown":
@@ -60,7 +60,7 @@ def check(con: sqlite3.Connection, findings: list, facts: Facts) -> dict[int, St
     out: dict[int, Step] = {}
     if not facts.kernel_configs or not findings or not has_kfile(con):
         return out
-    from ...vulns.kbuild import KernelConfig, cve_not_built, shared_headers
+    from ...vulns.kernel.kbuild import KernelConfig, cve_not_built, shared_headers
 
     cfgs = [KernelConfig.from_dict(c) for c in facts.kernel_configs]
     cache: dict[tuple[str, str], str | None] = {}
