@@ -6,7 +6,6 @@
   "function|analyze/openwrt_index.py:candidates",
   "function|analyze/signatures.py:_build",
   "function|cli/scan.py:_cmd_scan",
-  "function|compose/compose.py:Composer.run",
   "function|compose/passes/placement.py:PlacementPasses._join_project_member",
   "function|compose/passes/placement.py:PlacementPasses._place",
   "function|compose/passes/releases.py:ReleaseReaders._release_by_own_format",
