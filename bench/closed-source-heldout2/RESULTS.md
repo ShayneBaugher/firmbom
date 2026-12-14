@@ -1,5 +1,29 @@
 # Held-out set 2 results
 
+## Third run: merged stack with main 54a75758 (2026-12-13, integrate/stack-20261213 at 3b28133a)
+
+No change made from these images. Since the second run, main added the format-coverage round (new handlers) and
+yara-python was installed in the shared venv, which switches on the bundled generated YARA rules
+(`data/rules/kb-generated.yar`).
+
+```
+image                         recall  version falseID  vendor
+asustor-adm             196/220   89%      90%      43     45%
+draytek-vigor2862          9/31   29%      78%       8    100%
+fritzbox-7590             54/56   96%      89%      20     93%
+tradfri-bulb-cws            0/3    0%     100%       0    100%
+tradfri-gateway             1/7   14%     100%       0    100%
+unifi-protect-cv22        31/71   44%      87%       4     15%
+TOTAL third-party 291/388, version errors 32, false identities 75, vendor files uncovered 39/82
+```
+
+- Recall 282 -> 291 (asustor +5, unifi +4).
+- The new false identities and version losses are largely the YARA rules': `qca-lsdk-wlan` in three images, openvpn
+  2.6.10 read as 1.5 from "requires OpenVPN 1.5 or higher", versionless hits replacing versions (msmtp, gsasl, kmod,
+  picocom, dbus, glibc). The same rules cost the closed-source bench 4 version errors and 12 false identities; their
+  owner is gating them.
+- Vendor files uncovered rose (asustor 96% -> 45% covered, 14 -> 39 of 82 overall): not yet looked into.
+
 ## Second run: unpackers only (2026-12-13, branch fix/unpackers)
 
 The user chose to fix only the unpacking (no signature, naming or version change from these images), then

@@ -48,8 +48,20 @@ def test_script_with_appended_tar(tmp_path):
     paths = _paths(tree)
     assert any(p.endswith(".tar/kernel.img") for p in paths), paths
     assert any(p.endswith(".tar/acme.conf") for p in paths)
+    # (the shell-installer handler takes a script it recognises; the generic carve is the fallback for others)
     top = tree.nodes[0]
-    assert top.meta["script_payload"] == len(script)
+    assert top.meta.get("script_payload") == len(script) or top.fmt == "shell-installer", top.meta
+
+
+def test_script_with_appended_tar_of_compressed_members(tmp_path):
+    # (ASUSTOR ADM) the tar's first member is an xz stream: the payload is the tar, not the xz inside its first member
+    import lzma
+    script = b"#!/bin/sh\necho installing\nexit 0;\n"
+    payload = _tar({"initramfs": lzma.compress(_noise(70_000), format=lzma.FORMAT_XZ),
+                    "acme.conf": b"name=acme\n"})
+    paths = _paths(_scan(tmp_path, "fw.img", script + payload))
+    assert any(p.endswith("/initramfs") and ".tar/" in p for p in paths), paths
+    assert any(p.endswith(".tar/acme.conf") for p in paths), paths
 
 
 def test_script_payload_start_needs_a_binary_payload():

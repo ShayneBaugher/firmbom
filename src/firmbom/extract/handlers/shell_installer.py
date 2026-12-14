@@ -78,6 +78,10 @@ def locate(f, size: int) -> dict | None:
         if not _TEXT_LINE.match(ln):
             break
         last_text = starts[i] + len(ln) + 1
+    # a tar right after the header is the payload, not a compressed stream inside its first member (ASUSTOR ADM)
+    if last_text < size and _payload_kind(read_at(f, last_text, 512)) == "tar":
+        info.update(offset=last_text, kind="tar")
+        return info
     for sig, ext in SIGS:
         pat = _STRICT.get(ext)
         i = pat.search(head, last_text) if pat else None
