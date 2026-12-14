@@ -7,6 +7,9 @@ from typing import Any
 
 from ..model import Component
 
+SUMMARY_LIST = 200  # unidentified entries kept in scan.json; the full list is --unidentified
+
+
 def component_dict(c: Component) -> dict[str, Any]:
     d = asdict(c)
     d["evidence"] = [e.to_dict() for e in c.evidence]

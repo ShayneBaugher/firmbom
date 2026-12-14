@@ -59,7 +59,7 @@ def build_manifest(pack_dir: Path, base_url: str = "", sign_key: Path | None = N
     (pack_dir / MANIFEST).write_bytes(data)
     signed = False
     if sign_key is not None:
-        from .bundle import _load_private_key
+        from .core.signing import load_private_key as _load_private_key
         key = _load_private_key(Path(sign_key))
         (pack_dir / SIGNATURE).write_text(f"ed25519 {key.sign(data).hex()}\n", encoding="utf-8")
         signed = True

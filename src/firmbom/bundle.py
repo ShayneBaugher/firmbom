@@ -29,6 +29,7 @@ from typing import Any
 from . import __version__
 from .regulatory import build_report, frameworks, load_context, to_docx, to_html, to_json
 from .regulatory.report import document_timestamp
+from .core.signing import (load_private_key as _load_private_key)
 
 MANIFEST = "MANIFEST.sha256"
 SIGNATURE = "MANIFEST.sha256.sig"
@@ -114,14 +115,6 @@ def collect(scan_dir: Path, vex_paths: list[Path] | None = None) -> dict[str, by
 
 def _manifest_bytes(files: dict[str, bytes]) -> bytes:
     return "".join(f"{_sha256(files[n])}  {n}\n" for n in sorted(files)).encode("utf-8")
-
-
-def _load_private_key(path: Path):
-    try:
-        from cryptography.hazmat.primitives import serialization
-    except ImportError as exc:  # pragma: no cover - cryptography is a declared dependency
-        raise RuntimeError("signing needs the cryptography package") from exc
-    return serialization.load_pem_private_key(Path(path).read_bytes(), password=None)
 
 
 def write_bundle(files: dict[str, bytes], out: Path, sign_key: Path | None = None) -> dict[str, Any]:
