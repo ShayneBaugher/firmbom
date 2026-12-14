@@ -84,6 +84,8 @@ MAX_BINARY_COPYRIGHT_FILES = 16
 MAX_BINARY_SCAN = 64 << 20
 MAX_BINARY_STRINGS = 200000
 _ART_OUT = re.compile(r"\.(?:odex|vdex|oat|art)$")
+_ANDROID_ABI = re.compile(r"\.(?:apk|aab|xapk|apks|apex)/(?:[^/]+/)*?lib/(arm64-v8a|armeabi-v7a|armeabi|x86_64|x86|"
+                          r"mips64|mips|riscv64)/[^/]+\.so$")
 _ART_DEX = re.compile(r"^(?P<d>.*)/oat/[^/]+/(?P<x>[^/@]+)\.(?:odex|vdex|art)$")
 _ART_BOOT = re.compile(r"^(?P<d>.*/framework)/(?:[^/]+/)?boot-(?P<x>[^/@]+)\.(?:oat|vdex|art)$")
 _ART_APEX = re.compile(r"/apex@(?P<m>[^@/]+)@[^/]*$")
@@ -999,6 +1001,8 @@ class Composer:
         self._merge_kernel_module_signatures()
         self._releases_in_member_names()
         self._merge_same_package()
+        self._merge_signature_into_maven()
+        self._fork_over_parent()
         self._merge_renamed_packages()
         self._merge_distro_language_twins()
         self._merge_archive_members()
@@ -1351,6 +1355,49 @@ class Composer:
                     if twin.key in self.comps:
                         self._fold(members[0], twin)
                         moved[twin.key] = members[0].key
+        self._redirect(moved)
+
+    def _merge_signature_into_maven(self) -> None:
+        """An app's Java classes and its native libraries can name the same project (React Native: the
+        ``com/facebook/react`` classes in classes.dex and the signature of ``libreactnative.so``). A generic
+        signature sighting and a Maven listing of the same name, one release at most between them, are one
+        component with both sets of files, not a listing and a duplicate."""
+        maven: dict[str, list[_Comp]] = {}
+        for comp in self.comps.values():
+            # (an iOS framework's Info.plist names the library the app's executable also links by module name)
+            if (comp.purl_type == "maven" and not comp.owner) or (comp.group_key or "").startswith("ios-framework:"):
+                maven.setdefault(_norm(comp.name), []).append(comp)
+        moved: dict = {}
+        for comp in sorted(self.comps.values(), key=lambda c: str(c.key)):
+            if comp.key not in self.comps or not (comp.group_key or "").startswith("sig:") or comp.owner:
+                continue
+            twins = maven.get(_norm(comp.name), [])
+            if len(twins) != 1 or twins[0].key not in self.comps or twins[0].key == comp.key:
+                continue
+            twin = twins[0]
+            if comp.version and twin.version and comp.version != twin.version:
+                continue
+            twin.version = twin.version or comp.version
+            self._fold(twin, comp)
+            moved[comp.key] = twin.key
+        self._redirect(moved)
+
+    def _fork_over_parent(self) -> None:
+        """BoringSSL keeps OpenSSL's algorithm tables and API names, so a fingerprint of OpenSSL's code matches the
+        same file that carries BoringSSL's own markers (Conscrypt's libconscrypt_jni.so). The release-less
+        OpenSSL sighting of a file a BoringSSL sighting names is that fork, not a second library."""
+        forks = [c for c in self.comps.values() if c.group_key == "sig:boringssl"]
+        if not forks:
+            return
+        own = set().union(*(c.files for c in forks))
+        moved: dict = {}
+        for comp in sorted(self.comps.values(), key=lambda c: str(c.key)):
+            if comp.group_key != "sig:openssl" or comp.version or comp.owner or not (comp.files & own):
+                continue
+            comp.files -= own
+            if not comp.files:
+                moved[comp.key] = forks[0].key
+                del self.comps[comp.key]
         self._redirect(moved)
 
     def _yield_to_exact(self) -> None:
@@ -2894,7 +2941,8 @@ class Composer:
                 continue
             taken = {f: o for f in c.files for o in by_file.get(f, ())
                      if o is not c and o.group_key != c.group_key and _norm(o.name) != _norm(c.name)
-                     and o.version.strip().lower() == c.version.strip().lower() and not same_project(o, c)}
+                     and o.version and o.version.strip().lower() == c.version.strip().lower()
+                     and not same_project(o, c)}  # (o's literal may itself have been withdrawn above)
             # (the very release string: OpenSSL's "1.0.2a" in dcd is not protobuf-c's literal "1.0.2", though the
             # two agree as a less and a more precise form of one release elsewhere)
             if not taken:
@@ -5650,6 +5698,12 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
                            {k[1] for k in c.embedded_in if k[0] == "file"})
             if names:
                 by_ref[refs[c.key]].properties["firmbom:embedded_in"] = ", ".join(names[:20])
+    # A native library an Android app ships once per ABI (lib/arm64-v8a/libx.so, lib/x86/libx.so) is one
+    # component with all its files; the ABIs it is present for are said once
+    for placed in by_ref.values():
+        abis = sorted({m.group(1) for f in placed.files if (m := _ANDROID_ABI.search(f))})
+        if abis:
+            placed.properties["firmbom:android_abis"] = ",".join(abis)
     # W3 (tiers.py): a library claimed inside a file an exact identity names (a package database entry, a recorded
     # file hash) is a lead unless it is strong, its combined confidence at tiers.CONFIRMED_MIN (94% right on tuning).
     # The host's package does not state what it bundles here: no Built-Using or Static-Built-Using field is read

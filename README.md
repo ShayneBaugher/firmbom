@@ -28,16 +28,38 @@ virtual tree with file hashes and ownership. Directory scans exclude the work an
 1. **Unpack everything, recursively.** Each format has a handler (identified at offset 0, or *carved* out of
    unknown blobs by magic + strong header validation). Third-party parsers run in an isolated worker process
    with a timeout. Every byte that could not be explained is recorded as a gap, and gaps are scanned too.
-   - Archives and compression: zip/apk/jar, tar, cpio, ar, gzip, zlib, bzip2, xz, lzma, zstd, lz4, lzop.
+   - Archives and compression: zip/apk/jar, tar, cpio, ar, gzip, zlib, bzip2, xz, lzma, zstd, lz4, lzop,
+     RAR (1.5-4.x and RAR5, own pure-Python decoder: LZ + the standard filters, solid and multi-volume sets,
+     SFX; PPMd, RAR 1.x and encrypted entries are reported), Unix compress (.Z), Snappy (framed), LZH/LHA, ARJ;
+     Pack200, UPX-packed executables and dump(8) volumes are recognised and reported.
+   - Installers (never run): MSI/MSM/MSP (OLE compound file, File/Component/Directory tables, embedded cabs with
+     members at their install paths, product identity), NSIS (deflate/bzip2/LZMA, solid and not, file names from the
+     script), Inno Setup 5.x/6.x, WiX Burn bundles, self-extracting archives in a PE overlay (7z, rar, zip, cab, xz,
+     gz, bz2), makeself and other shell-script installers, VMware VIB (descriptor.xml); InstallShield cabinets and
+     InstallAnywhere/install4j/BitRock markers are recognised and reported.
    - Filesystems: squashfs (incl. truncated images), ext2/3/4, EROFS (incl. compressed: LZ4, MicroLZMA, DEFLATE,
-     Zstandard; big pclusters, tail packing, fragments), cramfs, romfs, JFFS2, UBI/UBIFS, FAT,
-     ISO 9660, YAFFS2, QNX6, QNX IFS (plain, zlib, LZO, UCL), LittleFS v2, 7z, asar, PyInstaller.
+     Zstandard; big pclusters, tail packing, fragments), cramfs, romfs, JFFS2, UBI/UBIFS, FAT, exFAT, NTFS (incl.
+     LZNT1-compressed and sparse files), ISO 9660, UDF 1.02-2.60 (incl. bridge discs and the metadata partition),
+     HFS+/HFSX (incl. decmpfs zlib/LZVN/LZFSE compression), APFS (unencrypted volumes), YAFFS2, QNX6, QNX IFS
+     (plain, zlib, LZO, UCL), LittleFS v2, WIM (stored and XPRESS; LZX unverified, LZMS reported), 7z, asar,
+     PyInstaller.
+   - Apple: XAR and flat `.pkg` (pbzx/gzip payloads, package identity), UDIF `.dmg` (raw, zero, ADC, zlib, bzip2,
+     xz, LZFSE/LZVN chunks), `.sparseimage`, Apple Partition Map. Classic HFS and encrypted DMGs are reported.
+   - Disk and VM images: QCOW2, VMDK, VHD, VHDX (dynamic and fixed; differencing reported), VDI, OVA.
    - Partitions and boot: MBR, GPT, Android sparse/boot/vendor_boot/super/OTA payload, U-Boot uImage, FIT,
      TRX, Linux bzImage, Intel HEX, Motorola S-record, UEFI firmware volumes (FFS files and sections, LZMA,
      EFI/Tiano compression, nested volumes), Arm FIP, ESP-IDF partition tables, MCUboot images, Windows CE
      B000FF ROMs (modules and files from the ROM TOC), VBF ECU flash files, ASAM ODX-F flash data (`.odx-f`,
-     inside `.pdx`), RPM packages, and vendor wrappers (MediaTek,
-     SEAMA, Netgear CHK, Huawei UPDATE.APP, Rockchip RKFW/RKAF, Amlogic).
+     inside `.pdx`), RPM packages, UEFI capsules (FMP, AMI Aptio, generic/Intel, Windows UX) and Brotli FFS
+     sections (with the optional `brotli` module), and vendor wrappers (MediaTek, SEAMA, Netgear CHK, Huawei
+     UPDATE.APP, Rockchip RKFW/RKAF, Amlogic, Ubiquiti UBNT/PART images, Ambarella partitions (GoPro and other
+     cameras), DJI xV4 packages and IM*H modules, cable-modem PKCS#7 code files and Broadcom ProgramStore, the
+     compressed system image inside a Cisco IOS loader ELF). Encrypted DJI modules are flagged, not decoded.
+   - Mobile apps: Android APK/AAB/APEX/APKS/XAPK (binary manifest, signing block, DEX, native libraries per ABI,
+     Flutter Dart packages and engine, React Native Hermes version; compact DEX is reported) and iOS IPA / `.app`
+     (Info.plist of the app, extensions and frameworks, Mach-O and entitlements, `embedded.mobileprovision`,
+     statically linked CocoaPods/SwiftPM libraries by Swift module and ObjC class names). FairPlay-encrypted
+     binaries are flagged, not decrypted. Measured by `bench/mobile` (9 open-source apps).
    - A/B copies are deduplicated by content hash; limits on depth, size, entries, time and compression ratio
      keep hostile inputs bounded.
 2. **Collect facts and sightings** (`src/firmbom/analyze`):
@@ -433,8 +455,9 @@ compressed) and `carve_failures`, and the command prints an `incomplete:` line. 
 
 ## Limits
 
-- Some proprietary container formats (encrypted or vendor-signed update packages) and Brotli-compressed UEFI
-  sections are not decoded; they are listed as unextracted with the reason.
+- Some proprietary container formats (encrypted or vendor-signed update packages), RAR PPMd and RAR 1.x data
+  (decoded only through an `unrar`/`7z` on PATH), UPX unpacking, 7z BCJ2, Inno Setup's x86 call filter, and
+  compact DEX are not decoded; they are listed as unextracted with the reason.
 - Bare-metal and RTOS images without symbols are identified by strings and markers only; a component whose code
   carries no identifying text is reported as an unidentified group, not guessed.
 - Without a package database or a known-file database, a binary that states no release (most X11, PAM and

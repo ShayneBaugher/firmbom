@@ -224,7 +224,10 @@ Soundness guards:
 - Count only function names defined in that one file across the tree.
 - Require a minimum number of such functions per file; below it, "unknown".
 - Strip compiler suffixes (`.isra`, `.constprop`, `.part`) before comparing.
-- Header-only fixes are "unknown".
+- Header-only fixes are "unknown". So is a fix whose source files are all off but that also changes a shared
+  header (include/..., or another directory's header): a macro or static inline function there can bring the
+  flaw into built code. The step carries the hint `shared-header`. This holds for the kernel-config and
+  kernel-exports checks alike (`vulns.kbuild.shared_headers`).
 - Precondition: the table holds a sane number of symbols and known anchor functions.
 
 **Gate:**

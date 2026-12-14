@@ -49,10 +49,20 @@ def _skipped_fmt(fmt: str) -> bool:
     return f in SKIP_FMTS or f.startswith(SKIP_PREFIXES)
 
 
+def _app_resources(path: str) -> bool:
+    """An Android resource table or an Apple asset catalog, or a region carved out of one."""
+    return path.endswith(("/resources.arsc", ".car")) or "/resources.arsc/" in path or ".car/" in path
+
+
 def _wanted(node: Node) -> bool:
     """True for blobs whose whole content is worth scanning for strings."""
     if node.fmt not in ("elf", "pe", "mz", "macho", "macho-fat") and MEDIA_EXT.search(node.path):
         # Encoder tags in media ("Lavf57.73.100", "LAME3.100") say what produced the file, not what ships.
+        return False
+    if _app_resources(node.path):
+        # An Android resource table holds the app's interface text (a help string "see the OpenVPN 2.3.1+
+        # manpage" is documentation, not the OpenVPN that ships); an Apple asset catalog holds images whose
+        # metadata names the tool that drew them ("cairo 1.12.16"). Neither contains the libraries it names.
         return False
     if node.path.endswith((".pyc", ".pyo")) and node.fmt not in ("elf", "pe", "mz", "macho", "macho-fat"):
         # Python bytecode holds its script's strings ("OpenSSL 1.1.1d" in a version check), like the script
@@ -625,6 +635,8 @@ def detect_signatures(view, facts) -> list[Candidate]:
             continue
         for n in nodes:
             if MEDIA_EXT.search(n.path):  # media containers (mp4 boxes): encoder tags, not software
+                continue
+            if _app_resources(n.path):
                 continue
             regions = _gaps(n)
             if regions:

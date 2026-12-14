@@ -35,10 +35,10 @@ Preconditions, else "unknown" for every finding:
 
 from __future__ import annotations
 
-import posixpath
 import re
 import sqlite3
 
+from ...vulns.kbuild import shared_headers
 from ..model import Facts, Step
 from .kernel_config import _KDIR_GENERIC, has_kfile, kernel_files, kver3, shipped_module
 
@@ -273,12 +273,6 @@ class Kernel:
         return None
 
 
-def _shared_headers(files: list[str], srcs: list[str]) -> list[str]:
-    """Headers among ``files`` outside every directory of ``srcs``: code other files may include."""
-    dirs = {posixpath.dirname(s) for s in srcs}
-    return sorted(h for h in files if h.endswith(".h") and posixpath.dirname(h) not in dirs)
-
-
 def _kernel_for(facts: Facts, version: str | None, data: dict, cache: dict) -> tuple[Kernel | None, str, str]:
     """(evaluator, location, why not) for a finding's kernel version."""
     want = kver3(version)
@@ -351,7 +345,7 @@ def check(con: sqlite3.Connection, findings: list, facts: Facts) -> dict[int, St
             continue
         reasons = [ev.absent(p) for p in srcs]
         if all(reasons):
-            shared = _shared_headers(files, srcs)
+            shared = shared_headers(files)
             if shared:
                 out[i] = Step("built", NAME, "unknown",
                               "the source files the fix touches are not built (" + "; ".join(reasons) + "), but it "

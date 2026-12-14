@@ -29,6 +29,9 @@ TECHNIQUE = {
     "pe": "binary-analysis",
     "macho": "binary-analysis",
     "java-classes": "binary-analysis",
+    "java-strings": "binary-analysis",  # a release or message string of a library whose classes were renamed
+    "flutter": "binary-analysis",  # Dart package URIs, the Dart SDK version and the engine library
+    "react-native": "binary-analysis",  # the Hermes bytecode header of the JavaScript bundle
     "binary": "binary-analysis",
     "frozen": "binary-analysis",
     "rust": "binary-analysis",
@@ -56,6 +59,7 @@ TECHNIQUE = {
     "linker-map": "manifest-analysis",
     "vxworks": "binary-analysis",
     "package-file": "manifest-analysis",
+    "installer": "manifest-analysis",  # installer:msi / nsis / inno / vib: the product identity an installer states
     "debian": "manifest-analysis",  # debian:changelog: a source package's own changelog
     "a2l": "manifest-analysis",
     "firmware-header": "binary-analysis",

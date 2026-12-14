@@ -1,0 +1,2524 @@
+{
+ "bomFormat": "CycloneDX",
+ "specVersion": "1.6",
+ "version": 1,
+ "metadata": {
+  "component": {
+   "type": "file",
+   "name": "org.jitsi.meet_26050004.apk"
+  },
+  "properties": [
+   {
+    "name": "truth:kind",
+    "value": "android-react-native"
+   },
+   {
+    "name": "truth:source",
+    "value": "https://github.com/jitsi/jitsi-meet commit e0283162fc03b3c1ffdde0556ca19e3c9ff2988c (the commit F-Droid builds for org.jitsi.meet 26.5.0): package.json (react-native 0.85.2, react-native-webrtc 155.0.2), android/app/build.gradle. The APK is x86_64 only and its assets/index.android.bundle is a plain Metro JavaScript bundle (not Hermes bytecode); JavaScript package names are not reliably recoverable from it and are not part of this truth"
+   }
+  ]
+ },
+ "components": [
+  {
+   "type": "application",
+   "bom-ref": "jitsi:0:org.jitsi.meet",
+   "name": "org.jitsi.meet",
+   "purl": "pkg:generic/org.jitsi.meet@26.5.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "vendor"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "image"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "AndroidManifest.xml package=org.jitsi.meet versionName=26.5.0 versionCode=26050004"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "jitsi-meet"
+    }
+   ],
+   "version": "26.5.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:1:activity",
+   "name": "activity",
+   "purl": "pkg:maven/androidx.activity/activity@1.9.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.activity_activity.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.activity_activity.version = 1.9.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.9.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:2:activity-ktx",
+   "name": "activity-ktx",
+   "purl": "pkg:maven/androidx.activity/activity-ktx@1.9.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.activity_activity-ktx.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.activity_activity-ktx.version = 1.9.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.9.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:3:animation",
+   "name": "animation",
+   "purl": "pkg:maven/androidx.compose.animation/animation@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.animation_animation.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.animation_animation.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:4:animation-core",
+   "name": "animation-core",
+   "purl": "pkg:maven/androidx.compose.animation/animation-core@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.animation_animation-core.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.animation_animation-core.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:5:annotation-experimental",
+   "name": "annotation-experimental",
+   "purl": "pkg:maven/androidx.annotation/annotation-experimental@1.4.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.annotation_annotation-experimental.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.annotation_annotation-experimental.version = 1.4.1"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.4.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:6:appcompat",
+   "name": "appcompat",
+   "purl": "pkg:maven/androidx.appcompat/appcompat@1.7.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.appcompat_appcompat.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.appcompat_appcompat.version = 1.7.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:7:appcompat-resources",
+   "name": "appcompat-resources",
+   "purl": "pkg:maven/androidx.appcompat/appcompat-resources@1.7.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.appcompat_appcompat-resources.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.appcompat_appcompat-resources.version = 1.7.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:8:autofill",
+   "name": "autofill",
+   "purl": "pkg:maven/androidx.autofill/autofill@1.1.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.autofill_autofill.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.autofill_autofill.version = 1.1.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.1.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:9:boringssl",
+   "name": "boringssl",
+   "purl": "pkg:generic/boringssl",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "libjingle_peerconnection_so.so contains ../../third_party/boringssl/src/crypto/... source paths; no release stated"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:10:cardview",
+   "name": "cardview",
+   "purl": "pkg:maven/androidx.cardview/cardview@1.0.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.cardview_cardview.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.cardview_cardview.version = 1.0.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:11:coordinatorlayout",
+   "name": "coordinatorlayout",
+   "purl": "pkg:maven/androidx.coordinatorlayout/coordinatorlayout@1.2.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.coordinatorlayout_coordinatorlayout.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.coordinatorlayout_coordinatorlayout.version = 1.2.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.2.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:12:core",
+   "name": "core",
+   "purl": "pkg:maven/androidx.core/core@1.16.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.core_core.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.core_core.version = 1.16.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.16.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:13:core-ktx",
+   "name": "core-ktx",
+   "purl": "pkg:maven/androidx.core/core-ktx@1.16.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.core_core-ktx.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.core_core-ktx.version = 1.16.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.16.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:14:core-viewtree",
+   "name": "core-viewtree",
+   "purl": "pkg:maven/androidx.core/core-viewtree@1.0.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.core_core-viewtree.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.core_core-viewtree.version = 1.0.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:15:cursoradapter",
+   "name": "cursoradapter",
+   "purl": "pkg:maven/androidx.cursoradapter/cursoradapter@1.0.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.cursoradapter_cursoradapter.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.cursoradapter_cursoradapter.version = 1.0.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:16:customview",
+   "name": "customview",
+   "purl": "pkg:maven/androidx.customview/customview@1.1.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.customview_customview.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.customview_customview.version = 1.1.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.1.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:17:customview-poolingcontainer",
+   "name": "customview-poolingcontainer",
+   "purl": "pkg:maven/androidx.customview/customview-poolingcontainer@1.0.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.customview_customview-poolingcontainer.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.customview_customview-poolingcontainer.version = 1.0.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:18:drawerlayout",
+   "name": "drawerlayout",
+   "purl": "pkg:maven/androidx.drawerlayout/drawerlayout@1.1.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.drawerlayout_drawerlayout.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.drawerlayout_drawerlayout.version = 1.1.1"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.1.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:19:dynamicanimation",
+   "name": "dynamicanimation",
+   "purl": "pkg:maven/androidx.dynamicanimation/dynamicanimation@1.1.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.dynamicanimation_dynamicanimation.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.dynamicanimation_dynamicanimation.version = 1.1.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.1.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:20:emoji2",
+   "name": "emoji2",
+   "purl": "pkg:maven/androidx.emoji2/emoji2@1.3.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.emoji2_emoji2.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.emoji2_emoji2.version = 1.3.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.3.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:21:emoji2-views-helper",
+   "name": "emoji2-views-helper",
+   "purl": "pkg:maven/androidx.emoji2/emoji2-views-helper@1.3.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.emoji2_emoji2-views-helper.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.emoji2_emoji2-views-helper.version = 1.3.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.3.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:22:exifinterface",
+   "name": "exifinterface",
+   "purl": "pkg:maven/androidx.exifinterface/exifinterface@1.3.6",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.exifinterface_exifinterface.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.exifinterface_exifinterface.version = 1.3.6"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.3.6"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:23:fbjni",
+   "name": "fbjni",
+   "purl": "pkg:generic/fbjni",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "lib/x86_64/libfbjni.so (facebook::jni); no release stated"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "fb-jni"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:24:foundation",
+   "name": "foundation",
+   "purl": "pkg:maven/androidx.compose.foundation/foundation@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.foundation_foundation.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.foundation_foundation.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:25:foundation-layout",
+   "name": "foundation-layout",
+   "purl": "pkg:maven/androidx.compose.foundation/foundation-layout@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.foundation_foundation-layout.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.foundation_foundation-layout.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:26:fragment",
+   "name": "fragment",
+   "purl": "pkg:maven/androidx.fragment/fragment@1.6.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.fragment_fragment.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.fragment_fragment.version = 1.6.1"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.6.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:27:fragment-ktx",
+   "name": "fragment-ktx",
+   "purl": "pkg:maven/androidx.fragment/fragment-ktx@1.6.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.fragment_fragment-ktx.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.fragment_fragment-ktx.version = 1.6.1"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.6.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:28:graphics-path",
+   "name": "graphics-path",
+   "purl": "pkg:maven/androidx.graphics/graphics-path@1.0.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.graphics_graphics-path.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.graphics_graphics-path.version = 1.0.1"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:29:graphics-shapes",
+   "name": "graphics-shapes",
+   "purl": "pkg:maven/androidx.graphics/graphics-shapes@1.0.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.graphics_graphics-shapes.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.graphics_graphics-shapes.version = 1.0.1"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:30:gson",
+   "name": "gson",
+   "purl": "pkg:maven/com.google.code.gson/gson",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "com/google/gson classes in classes.dex; no version text"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:31:guava",
+   "name": "guava",
+   "purl": "pkg:maven/com.google.guava/guava",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "com/google/common classes in classes.dex; no version text"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:32:hermes",
+   "name": "hermes",
+   "purl": "pkg:generic/hermes",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "lib/x86_64/libhermesvm.so exports facebook::hermes::makeHermesRuntime; no release stated"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "hermesvm,hermes-engine"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:33:interpolator",
+   "name": "interpolator",
+   "purl": "pkg:maven/androidx.interpolator/interpolator@1.0.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.interpolator_interpolator.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.interpolator_interpolator.version = 1.0.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:34:jackson-core",
+   "name": "jackson-core",
+   "purl": "pkg:maven/com.fasterxml.jackson.core/jackson-core",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "com/fasterxml/jackson/core classes in classes.dex"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:35:kotlin-stdlib",
+   "name": "kotlin-stdlib",
+   "purl": "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "kotlin/ classes in classes.dex; no version text"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:36:kotlinx-coroutines-android",
+   "name": "kotlinx-coroutines-android",
+   "purl": "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-android@1.7.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/kotlinx_coroutines_android.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/kotlinx_coroutines_android.version = 1.7.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:37:kotlinx-coroutines-core",
+   "name": "kotlinx-coroutines-core",
+   "purl": "pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core@1.7.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/kotlinx_coroutines_core.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/kotlinx_coroutines_core.version = 1.7.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:38:libc++",
+   "name": "libc++",
+   "purl": "pkg:generic/libc++",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "shared"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "lib/x86_64/libc++_shared.so (NDK libc++ runtime)"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "libcxx,libc++_shared"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:39:libjpeg-turbo",
+   "name": "libjpeg-turbo",
+   "purl": "pkg:generic/libjpeg-turbo@2.1.5.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "lib/x86_64/libnative-imagetranscoder.so string 'libjpeg-turbo version 2.1.5.1 (build 20240418)' (Fresco)"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.1.5.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:40:libvpx",
+   "name": "libvpx",
+   "purl": "pkg:generic/libvpx@1.17.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "lib/x86_64/libjingle_peerconnection_so.so strings 'WebM Project VP8 Decoder v1.17.0', 'WebM Project VP9 Encoder v1.17.0'"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.17.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:41:lifecycle-livedata",
+   "name": "lifecycle-livedata",
+   "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata@2.8.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.lifecycle_lifecycle-livedata.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.lifecycle_lifecycle-livedata.version = 2.8.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.8.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:42:lifecycle-livedata-core",
+   "name": "lifecycle-livedata-core",
+   "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core@2.8.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.lifecycle_lifecycle-livedata-core.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.lifecycle_lifecycle-livedata-core.version = 2.8.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.8.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:43:lifecycle-livedata-core-ktx",
+   "name": "lifecycle-livedata-core-ktx",
+   "purl": "pkg:maven/androidx.lifecycle/lifecycle-livedata-core-ktx@2.8.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.lifecycle_lifecycle-livedata-core-ktx.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.lifecycle_lifecycle-livedata-core-ktx.version = 2.8.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.8.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:44:lifecycle-process",
+   "name": "lifecycle-process",
+   "purl": "pkg:maven/androidx.lifecycle/lifecycle-process@2.8.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.lifecycle_lifecycle-process.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.lifecycle_lifecycle-process.version = 2.8.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.8.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:45:lifecycle-runtime",
+   "name": "lifecycle-runtime",
+   "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime@2.8.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.lifecycle_lifecycle-runtime.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.lifecycle_lifecycle-runtime.version = 2.8.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.8.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:46:lifecycle-runtime-compose",
+   "name": "lifecycle-runtime-compose",
+   "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-compose@2.8.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.lifecycle_lifecycle-runtime-compose.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.lifecycle_lifecycle-runtime-compose.version = 2.8.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.8.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:47:lifecycle-runtime-ktx",
+   "name": "lifecycle-runtime-ktx",
+   "purl": "pkg:maven/androidx.lifecycle/lifecycle-runtime-ktx@2.8.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.lifecycle_lifecycle-runtime-ktx.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.lifecycle_lifecycle-runtime-ktx.version = 2.8.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.8.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:48:lifecycle-viewmodel",
+   "name": "lifecycle-viewmodel",
+   "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel@2.8.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.lifecycle_lifecycle-viewmodel.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.lifecycle_lifecycle-viewmodel.version = 2.8.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.8.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:49:lifecycle-viewmodel-ktx",
+   "name": "lifecycle-viewmodel-ktx",
+   "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-ktx@2.8.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.lifecycle_lifecycle-viewmodel-ktx.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.lifecycle_lifecycle-viewmodel-ktx.version = 2.8.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.8.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:50:lifecycle-viewmodel-savedstate",
+   "name": "lifecycle-viewmodel-savedstate",
+   "purl": "pkg:maven/androidx.lifecycle/lifecycle-viewmodel-savedstate@2.8.3",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.lifecycle_lifecycle-viewmodel-savedstate.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.lifecycle_lifecycle-viewmodel-savedstate.version = 2.8.3"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "2.8.3"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:51:loader",
+   "name": "loader",
+   "purl": "pkg:maven/androidx.loader/loader@1.0.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.loader_loader.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.loader_loader.version = 1.0.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:52:localbroadcastmanager",
+   "name": "localbroadcastmanager",
+   "purl": "pkg:maven/androidx.localbroadcastmanager/localbroadcastmanager@1.0.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.localbroadcastmanager_localbroadcastmanager.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.localbroadcastmanager_localbroadcastmanager.version = 1.0.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:53:material",
+   "name": "material",
+   "purl": "pkg:maven/com.google.android.material/material@1.13.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/com.google.android.material_material.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/com.google.android.material_material.version = 1.13.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.13.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:54:media",
+   "name": "media",
+   "purl": "pkg:maven/androidx.media/media@1.7.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.media_media.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.media_media.version = 1.7.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:55:media3-exoplayer",
+   "name": "media3-exoplayer",
+   "purl": "pkg:maven/androidx.media3/media3-exoplayer@1.8.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "androidx/media3/exoplayer/ classes (578) in classes.dex and the constant 'AndroidXMedia3/1.8.0' (MediaLibraryInfo.VERSION); pulled in by react-native-video"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "media3,media3-common"
+    }
+   ],
+   "version": "1.8.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:56:media3-ui",
+   "name": "media3-ui",
+   "purl": "pkg:maven/androidx.media3/media3-ui@1.8.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "androidx/media3/ui/ classes (82) in classes.dex; same media3 release as the AndroidXMedia3/1.8.0 constant"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.8.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:57:okhttp",
+   "name": "okhttp",
+   "purl": "pkg:maven/com.squareup.okhttp3/okhttp@4.12.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "classes2.dex okhttp3/ classes and 'okhttp/4.12.0' user agent string"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "4.12.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:58:profileinstaller",
+   "name": "profileinstaller",
+   "purl": "pkg:maven/androidx.profileinstaller/profileinstaller@1.3.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.profileinstaller_profileinstaller.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.profileinstaller_profileinstaller.version = 1.3.1"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.3.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:59:react-native",
+   "name": "react-native",
+   "purl": "pkg:maven/com.facebook.react/react-native@0.85.2",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "package.json react-native 0.85.2; com/facebook/react classes in classes.dex and lib/x86_64/libreactnative.so, libjsi.so, libfbjni.so; no release string found"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "react_native"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ],
+   "version": "0.85.2"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:60:recyclerview",
+   "name": "recyclerview",
+   "purl": "pkg:maven/androidx.recyclerview/recyclerview@1.3.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.recyclerview_recyclerview.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.recyclerview_recyclerview.version = 1.3.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.3.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:61:runtime",
+   "name": "runtime",
+   "purl": "pkg:maven/androidx.compose.runtime/runtime@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.runtime_runtime.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.runtime_runtime.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:62:runtime-saveable",
+   "name": "runtime-saveable",
+   "purl": "pkg:maven/androidx.compose.runtime/runtime-saveable@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.runtime_runtime-saveable.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.runtime_runtime-saveable.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:63:savedstate",
+   "name": "savedstate",
+   "purl": "pkg:maven/androidx.savedstate/savedstate@1.2.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.savedstate_savedstate.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.savedstate_savedstate.version = 1.2.1"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.2.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:64:savedstate-ktx",
+   "name": "savedstate-ktx",
+   "purl": "pkg:maven/androidx.savedstate/savedstate-ktx@1.2.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.savedstate_savedstate-ktx.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.savedstate_savedstate-ktx.version = 1.2.1"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.2.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:65:soloader",
+   "name": "soloader",
+   "purl": "pkg:maven/com.facebook.soloader/soloader",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "com/facebook/soloader classes in classes.dex"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:66:startup-runtime",
+   "name": "startup-runtime",
+   "purl": "pkg:maven/androidx.startup/startup-runtime@1.1.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.startup_startup-runtime.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.startup_startup-runtime.version = 1.1.1"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.1.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:67:swiperefreshlayout",
+   "name": "swiperefreshlayout",
+   "purl": "pkg:maven/androidx.swiperefreshlayout/swiperefreshlayout@1.1.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.swiperefreshlayout_swiperefreshlayout.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.swiperefreshlayout_swiperefreshlayout.version = 1.1.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.1.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:68:timber",
+   "name": "timber",
+   "purl": "pkg:maven/com.jakewharton.timber/timber",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "timber/log classes in classes2.dex"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:69:tracing",
+   "name": "tracing",
+   "purl": "pkg:maven/androidx.tracing/tracing@1.2.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.tracing_tracing.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.tracing_tracing.version = 1.2.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.2.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:70:transition",
+   "name": "transition",
+   "purl": "pkg:maven/androidx.transition/transition@1.5.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.transition_transition.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.transition_transition.version = 1.5.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.5.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:71:ui",
+   "name": "ui",
+   "purl": "pkg:maven/androidx.compose.ui/ui@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.ui_ui.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.ui_ui.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:72:ui-geometry",
+   "name": "ui-geometry",
+   "purl": "pkg:maven/androidx.compose.ui/ui-geometry@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.ui_ui-geometry.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.ui_ui-geometry.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:73:ui-graphics",
+   "name": "ui-graphics",
+   "purl": "pkg:maven/androidx.compose.ui/ui-graphics@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.ui_ui-graphics.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.ui_ui-graphics.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:74:ui-text",
+   "name": "ui-text",
+   "purl": "pkg:maven/androidx.compose.ui/ui-text@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.ui_ui-text.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.ui_ui-text.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:75:ui-unit",
+   "name": "ui-unit",
+   "purl": "pkg:maven/androidx.compose.ui/ui-unit@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.ui_ui-unit.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.ui_ui-unit.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:76:ui-util",
+   "name": "ui-util",
+   "purl": "pkg:maven/androidx.compose.ui/ui-util@1.7.8",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.compose.ui_ui-util.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.compose.ui_ui-util.version = 1.7.8"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.7.8"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:77:vectordrawable",
+   "name": "vectordrawable",
+   "purl": "pkg:maven/androidx.vectordrawable/vectordrawable@1.1.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.vectordrawable_vectordrawable.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.vectordrawable_vectordrawable.version = 1.1.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.1.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:78:vectordrawable-animated",
+   "name": "vectordrawable-animated",
+   "purl": "pkg:maven/androidx.vectordrawable/vectordrawable-animated@1.1.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.vectordrawable_vectordrawable-animated.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.vectordrawable_vectordrawable-animated.version = 1.1.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.1.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:79:versionedparcelable",
+   "name": "versionedparcelable",
+   "purl": "pkg:maven/androidx.versionedparcelable/versionedparcelable@1.1.1",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.versionedparcelable_versionedparcelable.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.versionedparcelable_versionedparcelable.version = 1.1.1"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.1.1"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:80:viewpager",
+   "name": "viewpager",
+   "purl": "pkg:maven/androidx.viewpager/viewpager@1.0.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.viewpager_viewpager.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.viewpager_viewpager.version = 1.0.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:81:viewpager2",
+   "name": "viewpager2",
+   "purl": "pkg:maven/androidx.viewpager2/viewpager2@1.0.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.viewpager2_viewpager2.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.viewpager2_viewpager2.version = 1.0.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.0.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:82:webkit",
+   "name": "webkit",
+   "purl": "pkg:maven/androidx.webkit/webkit@1.14.0",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "bundled"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk!/META-INF/androidx.webkit_webkit.version"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "META-INF/androidx.webkit_webkit.version = 1.14.0"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    }
+   ],
+   "version": "1.14.0"
+  },
+  {
+   "type": "library",
+   "bom-ref": "jitsi:83:webrtc",
+   "name": "webrtc",
+   "purl": "pkg:generic/webrtc",
+   "properties": [
+    {
+     "name": "truth:class",
+     "value": "third-party"
+    },
+    {
+     "name": "truth:linkage",
+     "value": "static"
+    },
+    {
+     "name": "truth:files",
+     "value": "org.jitsi.meet_26050004.apk"
+    },
+    {
+     "name": "truth:version_basis",
+     "value": "lib/x86_64/libjingle_peerconnection_so.so is WebRTC (react-native-webrtc 155.0.2: WebRTC M155); WebRTC.* histograms and org/webrtc JNI names; the milestone is not stated as a string"
+    },
+    {
+     "name": "truth:confidence",
+     "value": "high"
+    },
+    {
+     "name": "truth:aliases",
+     "value": "libwebrtc,jingle_peerconnection"
+    },
+    {
+     "name": "truth:version_detectable",
+     "value": "false"
+    }
+   ]
+  }
+ ]
+}

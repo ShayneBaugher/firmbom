@@ -1,0 +1,267 @@
+{
+ "app": "sidestore",
+ "sample": "sidestore/SideStore.ipa",
+ "kind": "ios-ipa",
+ "source": "https://github.com/SideStore/SideStore release 0.7.0-alpha (SideStore.ipa, CI build, not FairPlay-encrypted): AltStore.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved at that tag (SwiftPM pins; a null version is a revision/branch pin), .gitmodules (minimuxer, SideSign). Statically linked Swift packages are shown in the executable by their Swift module names ($s<len><Module>) and by SwiftPM resource bundles (<package>_<target>.bundle); Rust crates by cargo registry paths",
+ "primary": {
+  "name": "com.SideStore.SideStore",
+  "version": "0.7.0-20260911.328+6032424a",
+  "aliases": [
+   "sidestore"
+  ],
+  "basis": "Payload/SideStore.app/Info.plist CFBundleIdentifier com.SideStore.SideStore, CFBundleShortVersionString 0.7.0-20260911.328+6032424a, CFBundleVersion 0700"
+ },
+ "generators": [
+  {
+   "type": "rust-crates",
+   "members": "Payload/[^/]+\\.app/(?:[^/.]+|Frameworks/[^/]+\\.framework/[^/.]+)$"
+  }
+ ],
+ "extra_vendor": [
+  {
+   "name": "com.SideStore.SideStore.AltWidget",
+   "version": "0.7.0-20260911.328+6032424a",
+   "files": [
+    "Payload/SideStore.app/PlugIns/AltWidgetExtension.appex"
+   ],
+   "basis": "PlugIns/AltWidgetExtension.appex/Info.plist CFBundleIdentifier com.SideStore.SideStore.AltWidget (the app's own extension)"
+  },
+  {
+   "name": "com.SideStore.SideStore.SideBackup",
+   "version": "1.0",
+   "files": [
+    "Payload/SideStore.app/SideBackup.ipa"
+   ],
+   "basis": "Payload/SideStore.app/SideBackup.ipa is the app's own helper app (an IPA inside the IPA; CFBundleIdentifier com.SideStore.SideStore.SideBackup)"
+  }
+ ],
+ "components": [
+  {
+   "name": "OpenSSL",
+   "version": "3.6.2",
+   "linkage": "framework",
+   "aliases": [
+    "openssl"
+   ],
+   "files": [
+    "Payload/SideStore.app/Frameworks/OpenSSL.framework"
+   ],
+   "basis": "Frameworks/OpenSSL.framework/OpenSSL banner 'OpenSSL 3.6.2 7 Apr 2026'; the framework's Info.plist CFBundleShortVersionString 3.6.2000 is krzyzanowskim/OpenSSL's packaging number, not OpenSSL's release",
+   "checks": [
+    {
+     "bytes": [
+      "OpenSSL.framework/OpenSSL$",
+      "OpenSSL 3\\.6\\.2 7 Apr 2026"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Starscream",
+   "version": "4.0.8",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Package.resolved starscream 4.0.8; Swift module Starscream in the executable and Starscream_Starscream.bundle",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "Starscream[0-9]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Nuke",
+   "version": "13.2.0",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Package.resolved nuke 13.2.0; Swift module Nuke in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "Nuke[0-9]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "MarkdownKit",
+   "version": "1.7.3",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Package.resolved markdownkit 1.7.3; Swift module MarkdownKit in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "MarkdownKit[0-9]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "SemanticVersion",
+   "version": "0.4.0",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Package.resolved semanticversion 0.4.0; SemanticVersion_SemanticVersion.bundle",
+   "checks": [
+    {
+     "member": "SemanticVersion_SemanticVersion\\.bundle/"
+    }
+   ]
+  },
+  {
+   "name": "ZIPFoundation",
+   "version": "0.9.20",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Package.resolved zipfoundation 0.9.20; ZIPFoundation_ZIPFoundation.bundle",
+   "checks": [
+    {
+     "member": "ZIPFoundation_ZIPFoundation\\.bundle/"
+    }
+   ]
+  },
+  {
+   "name": "KeychainAccess",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Package.resolved keychainaccess (revision pin e0c7eebc, no version); Swift module KeychainAccess in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "KeychainAccess[0-9]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "swift-asn1",
+   "version": "1.6.0",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "SwiftASN1"
+   ],
+   "basis": "Package.resolved swift-asn1 1.6.0; Swift module SwiftASN1 in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "SwiftASN1[0-9]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "swift-crypto",
+   "version": "4.3.1",
+   "version_detectable": false,
+   "linkage": "static",
+   "aliases": [
+    "CryptoBoringSSL"
+   ],
+   "basis": "Package.resolved swift-crypto 4.3.1; swift-crypto_Crypto.bundle, swift-crypto_CCryptoBoringSSL.bundle and CryptoBoringSSL_* symbols (swift-crypto vendors BoringSSL)",
+   "checks": [
+    {
+     "member": "swift-crypto_Crypto\\.bundle/"
+    }
+   ]
+  },
+  {
+   "name": "AnisetteKit",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Package.resolved anisettekit (revision pin 1f5a7e36); Swift module AnisetteKit in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "AnisetteKit[0-9]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "minimuxer",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": ".gitmodules Dependencies/minimuxer (SideStore/minimuxer, Rust+Swift, commit 98c3c79); Swift module minimuxer in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "minimuxerGateway"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "boringssl",
+   "linkage": "static",
+   "version_detectable": false,
+   "aliases": [
+    "CryptoBoringSSL"
+   ],
+   "basis": "swift-crypto vendors BoringSSL as CCryptoBoringSSL: CryptoBoringSSL_* symbols in the executable and swift-crypto_CCryptoBoringSSL.bundle",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "CryptoBoringSSL_AES_ecb_encrypt"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "rust-std",
+   "linkage": "static",
+   "version_detectable": false,
+   "aliases": [
+    "rustc",
+    "rust"
+   ],
+   "basis": "executable contains /rustc/<commit>/library/ paths (the Rust standard library compiled into minimuxer / idevice crates)",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "/rustc/[0-9a-f]{40}/library/"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CodeSignKit",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Package.resolved codesignkit (revision pin d0c67710, no release); Swift module CodeSignKit (CodeSignKit10CodeSigner, 11MachOParser) in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "CodeSignKit[0-9]"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "GSACryptoKit",
+   "version_detectable": false,
+   "linkage": "static",
+   "basis": "Package.resolved gsacryptokit (revision pin eae2590e, no release); Swift module GSACryptoKit (GSACryptoKit9SRPClient) in the executable",
+   "checks": [
+    {
+     "bytes": [
+      "Payload/SideStore\\.app/SideStore$",
+      "GSACryptoKit[0-9]"
+     ]
+    }
+   ]
+  }
+ ]
+}
