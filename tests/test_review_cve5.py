@@ -9,7 +9,8 @@ from pathlib import Path
 
 from firmbom.vulns import db as db_mod
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.match import Matcher, Subject, _cve5_row_verdict, match_all
+from firmbom.vulns.match import Matcher, Subject, _cve5_row_verdict
+from firmbom.applic import match_all
 
 CHANGES = [{"version": "1.0", "lessThan": "2.0", "status": "affected", "versionType": "semver",
             "changes": [{"at": "1.5", "status": "unaffected"}]}]

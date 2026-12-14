@@ -27,13 +27,12 @@ from typing import Any
 
 from .applic.signals import boot_reached, component_services, dependency_users, service_facts
 from .extract.identify import EXECUTABLE_FORMATS
+from .output.serialize import SUMMARY_LIST  # noqa: F401 (moved to output; callers read it here)
 from .tiers import CONFIRMED, LIKELY
 
 EXPLAINED_TIERS = (CONFIRMED, LIKELY)
 # the tiers of an executable file, in report order: confirmed and likely explain it, lead and unclaimed do not
 TIER_KEYS = ("confirmed", "likely", "lead", "unclaimed")
-SUMMARY_LIST = 200  # unidentified entries kept in scan.json; the full list is --unidentified
-REPORT_TOP = 25  # unidentified entries in the HTML report
 LOADERS_NAMED = 5  # executables named in a component's firmbom:exposure:loaded_by
 SETUID, SETGID = 0o4000, 0o2000
 CSV_FIELDS = ("path", "size", "tier", "lead", "service", "starts_at_boot", "listens", "setuid", "setgid", "sha256")

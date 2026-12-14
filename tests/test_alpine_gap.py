@@ -9,7 +9,8 @@ import zipfile
 from pathlib import Path
 
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.match import Subject, match_all
+from firmbom.vulns.match import Subject
+from firmbom.applic import match_all
 
 
 def _item(cid: str):

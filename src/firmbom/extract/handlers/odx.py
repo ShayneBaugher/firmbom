@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import re
 
-from ...analyze.textscan import blocks
+from ...core.textscan import blocks
 from ..base import Handler, NotThisFormat, read_at
 
 MAX_ODX = 256 << 20

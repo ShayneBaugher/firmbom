@@ -141,10 +141,12 @@ document.getElementById('cfgbody').innerHTML=`<div class="wrap"><table><thead><t
 </script></body></html>"""
 
 
-def to_html(res: Any) -> str:
-    from ..scan import _comp_dict
+REPORT_TOP = 25  # unidentified entries in the HTML report
 
+
+def to_html(res: Any) -> str:
     from ..tiers import is_lead
+    from .serialize import component_dict as _comp_dict
 
     # leads (tiers.py) are listed in their own section, not in the default component table
     data = {
@@ -172,7 +174,7 @@ def to_html(res: Any) -> str:
     if weak:
         data["weak"] = {"total": len(weak)}
     try:
-        from ..scan import license_compliance
+        from ..compliance import license_compliance
         lic = license_compliance(res)
         data["lic"] = {k: lic[k] for k in ("summary", "by_license", "obligations", "conflicts")}
         data["lic"]["flagged"] = [{"name": c["name"], "version": c["version"], "license": c["license"],
@@ -182,7 +184,6 @@ def to_html(res: Any) -> str:
                                  if c["category"] in ("unknown", "proprietary", "network-copyleft")]
     except Exception:  # noqa: BLE001 - the report never fails over the licence summary
         pass
-    from ..identification import REPORT_TOP
     ident = getattr(res, "coverage_identification", None)
     if ident:
         # the top of the ranked list; the full list is scan.json's (first 200) or --unidentified's (all)

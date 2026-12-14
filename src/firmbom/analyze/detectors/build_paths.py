@@ -265,7 +265,7 @@ def _sig_index() -> dict[str, object]:
 
 def _named_for(sig, paths: list[str]) -> bool:
     """A file of ``paths`` is named as one of ``sig``'s: a member pattern, a file hint or the project's name."""
-    from ...compose.compose import hint_in_name
+    from ...core.names import hint_in_name
     for p in paths:
         parts = p.split("/")
         base = parts[-1].lower()

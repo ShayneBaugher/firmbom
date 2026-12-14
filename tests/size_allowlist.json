@@ -1,0 +1,25 @@
+{
+ "_doc": "Files over 1,500 lines and functions over 150 accepted for now (tests/test_size_ratchet.py). This list may only shrink.",
+ "offenders": [
+  "file|compose/compose.py",
+  "file|vulns/match.py",
+  "function|analyze/detectors/firmware_meta.py:detect_firmware_meta",
+  "function|analyze/detectors/signature_scan.py:_hits_for",
+  "function|analyze/openwrt_index.py:candidates",
+  "function|analyze/signatures.py:_build",
+  "function|cli.py:_cmd_scan",
+  "function|cli.py:main",
+  "function|compose/compose.py:Composer._join_project_member",
+  "function|compose/compose.py:Composer._place",
+  "function|compose/compose.py:Composer._proprietary",
+  "function|compose/compose.py:Composer._release_by_own_format",
+  "function|compose/compose.py:Composer.run",
+  "function|extract/rarlz.py:Rar3._run",
+  "function|extract/rarlz.py:Rar5._run",
+  "function|known_files.py:candidates",
+  "function|scan.py:_scan",
+  "function|vulns/db.py:_populate",
+  "function|vulns/match.py:match_all",
+  "function|weakness/absint.py:analyze"
+ ]
+}

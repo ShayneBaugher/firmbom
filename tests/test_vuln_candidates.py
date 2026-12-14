@@ -9,7 +9,8 @@ import lzma
 from pathlib import Path
 
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.match import Subject, match_all, subjects_from_components
+from firmbom.vulns.match import Subject, subjects_from_components
+from firmbom.applic import match_all
 
 
 def _item(cid: str, **rng) -> dict:

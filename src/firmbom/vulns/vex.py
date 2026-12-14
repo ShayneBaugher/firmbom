@@ -14,7 +14,7 @@ from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from ..vex_io import bare_purl, norm_hashes, purl_version
+from ..core.identifiers import bare_purl, norm_hashes, purl_version
 
 SUPPRESS = {"not_affected", "false_positive", "resolved", "resolved_with_pedigree"}
 STATES = SUPPRESS | {"exploitable", "in_triage"}

@@ -8,7 +8,8 @@ from firmbom.analyze.detectors.runtime_config import parse_dnsmasq, parse_sshd, 
 from firmbom.applic.checks import runtime_config
 from firmbom.applic.model import Facts
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.match import Subject, match_all
+from firmbom.vulns.match import Subject
+from firmbom.applic import match_all
 
 SSHD = '''# acme sshd
 Port 22

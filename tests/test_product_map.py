@@ -110,7 +110,7 @@ def test_set_active_none_goes_back_to_the_data_file():
 
 
 def test_compose_gate_reviewed_cpe_only_for_package_database_components(monkeypatch):
-    from firmbom.compose import compose as C
+    from firmbom.compose import purl_cpe as C
 
     _use(SYNTHETIC)
     monkeypatch.setattr(C, "_CPE_INDEX", None)

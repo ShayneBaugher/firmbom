@@ -3,14 +3,13 @@
 from __future__ import annotations
 
 import hashlib
-import json
 import logging
 import os
 import re
 import shutil
 import time
 from collections import Counter, defaultdict
-from dataclasses import asdict, dataclass, field, replace
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -27,9 +26,12 @@ from .compose.compose import build_components, cpe_unmapped
 from .extract.base import Limits
 from .extract.engine import Extractor, Tree
 from .extract.identify import EXECUTABLE_FORMATS, HEAD as HEAD_BYTES, leaf_format
-from .identification import SUMMARY_LIST
 from .model import Candidate, ORIGIN_PROPRIETARY, Component, Evidence
 from .output.docid import reference_epoch
+# moved to output/ and compliance.py; bound here for callers that import them from scan
+from .output.serialize import component_dict as _comp_dict  # noqa: F401
+from .compliance import license_compliance  # noqa: F401
+from .output.write import completeness, completeness_detail, write_outputs  # noqa: F401
 from .tiers import is_lead
 
 log = logging.getLogger("firmbom")
@@ -92,7 +94,8 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
     """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
     from .applic.facts import from_doc
     from .vulns.db import meta, open_db
-    from .vulns.match import NOT_ASSESSED_REASONS, FeedLookup, match_all, not_assessed_rows, subjects_from_components
+    from .applic import match_all
+    from .vulns.match import NOT_ASSESSED_REASONS, FeedLookup, not_assessed_rows, subjects_from_components
 
     con = open_db(vulndb)
     try:
@@ -244,14 +247,6 @@ def hardening_violation_count(hardening: dict[str, Any], required: list[str]) ->
     if "full RELRO" in labels:
         labels.add("RELRO")
     return sum(c["count"] for c in combos if labels & set(c["missing"]))
-
-
-def license_compliance(res: ScanResult) -> dict[str, Any]:
-    """Licence categories, obligations and potential conflicts of the scan's components (firmbom.compliance)."""
-    from .compliance import analyze
-    comps = [{"bom_ref": c.bom_ref, "name": c.name, "version": c.version, "type": c.type, "origin": c.origin,
-              "licenses": list(c.licenses or [])} for c in res.components]
-    return analyze(comps, res.dependencies)
 
 
 def _sha256(path: Path) -> str:
@@ -732,10 +727,12 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
           openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
           analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None,
           code_packs: list[Path] | None = None, no_code_pack: bool = False, pack_dir: Path | None = None,
-          no_packs: bool = False, known_paths: list[Path] | None = None) -> ScanResult:
+          no_packs: bool = False, known_paths: list[Path] | None = None,
+          dump_candidates: Path | None = None) -> ScanResult:
     """``known_files``: a ``firmbom-known-files/1`` mapping; ``known_packs``: ``kbpack.Pack`` objects, asked
     only for this image's keys and merged after ``known_files`` in the order given. ``pack_dir``/``no_packs``: the
-    installed pack store (packs.select_for_scan), merged after both."""
+    installed pack store (packs.select_for_scan), merged after both. ``dump_candidates``: write the sightings the
+    labeler receives to this file (``firmbom-candidates/1``, output/candidates.py)."""
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -752,9 +749,10 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     # K6: the installed known-file packs this scan uses, merged with the --known-files databases given
     # (known_paths names those files, for the record). The selection is recorded in info["packs"].
     from . import packs as pack_store
+    from .analyze.distribution import image_distribution
     pack_info, pack_paths = pack_store.select_for_scan(
         view, lambda n: (facts.elf(n) or {}).get("arch") or "", pack_dir or pack_store.default_dir(),
-        no_packs=no_packs, explicit=known_paths or [])
+        no_packs=no_packs, explicit=known_paths or [], image_distribution=image_distribution)
     known_packs = list(known_packs or [])
     store_db: dict[str, str] = {}  # label of a store database pack -> its store name
     if any(pack_store.is_db(pp) for pp in pack_paths):
@@ -890,6 +888,10 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     if analyst_identities is not None:
         from . import analyst
         cands, analyst_info = analyst.apply(cands, view.leaf_files(), analyst_identities)
+    if dump_candidates is not None:
+        from .output.candidates import write_candidates
+        top = tree.nodes[0] if tree.nodes else None
+        write_candidates(dump_candidates, cands, input_path.name, top.sha256 if top is not None else None)
     comps, extra, images = _compose_images(view, facts, cands)
     annotate_symbol_floors(comps, view, facts)
     root = _root_component(input_path, tree, comps, exclude)
@@ -1013,162 +1015,6 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     return res
 
 
-def completeness_detail(res: "ScanResult") -> dict[str, Any]:
-    """What the scan could not look at: components missing from an SBOM are only as trustworthy as this is empty."""
-    st = res.tree.stats
-    cov = res.coverage
-    packed_data = max(cov.get("unexplained_high_entropy_bytes", 0), cov.get("opaque_high_entropy_bytes", 0))
-    # an image that is mostly encrypted or packed data is not "complete" however cleanly its parts unpacked
-    mostly_opaque = packed_data >= (1 << 20) or (st.input_bytes and packed_data * 20 >= st.input_bytes)
-    reasons = completeness(res)
-    return {
-        # one record: the scan status, the CLI exit and every writer agree (completeness() states the reasons)
-        "complete": not reasons,
-        "reasons": reasons,
-        "errors": len(res.errors),
-        "mostly_opaque": bool(mostly_opaque),
-        "packed_executables": len(res.packed),
-        "unexplained_bytes": cov.get("unexplained_bytes", 0),
-        "probably_encrypted_or_compressed_bytes": max(cov.get("unexplained_high_entropy_bytes", 0),
-                                                      cov.get("opaque_high_entropy_bytes", 0)),
-        "containers_not_extracted": len(st.unextracted_containers),
-        "carved_containers_failed": len(st.carve_failures),
-        "limits_hit": len(st.limits_hit),
-    }
-
-
-def completeness(res: ScanResult) -> list[str]:
-    """Why a scan is not complete (empty when it is): detector or parser errors, limits that stopped
-    extraction, and images that are partial, unresolved, unprocessed or not extracted. A scan is "complete"
-    only when this is empty; the CLI exits 4 otherwise, and every output states it."""
-    out = []
-    st = res.tree.stats
-    if res.errors:
-        out.append(f"{len(res.errors)} errors (scan.json 'errors')")
-    if st.limits_hit:
-        shown = "; ".join(str(x)[:240] for x in st.limits_hit[:3])
-        out.append(f"{len(st.limits_hit)} limits reached (scan.json 'limits_hit'): {shown}")
-    if st.unextracted_containers:
-        out.append(f"{len(st.unextracted_containers)} containers not extracted")
-    if st.carve_failures:
-        out.append(f"{len(st.carve_failures)} carved containers failed to unpack")
-    if res.packed:
-        out.append(f"{len(res.packed)} packed executables not analysed")
-    cov = res.coverage or {}
-    opaque = max(cov.get("unexplained_high_entropy_bytes", 0), cov.get("opaque_high_entropy_bytes", 0))
-    if opaque >= (1 << 20) or (st.input_bytes and opaque * 20 >= st.input_bytes):
-        out.append(f"{opaque} bytes look encrypted or compressed with an unknown scheme")
-    by: dict[str, int] = {}
-    for img in res.images:
-        if img.get("status") not in ("complete", None):
-            by[img["status"]] = by.get(img["status"], 0) + 1
-    for status in sorted(by):
-        out.append(f"{by[status]} {status} image(s) (scan.json 'images')")
-    return out
-
-
-def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bool = False,
-                  cdx_version: str = "1.6") -> dict[str, Path]:
-    from .output.cyclonedx import to_cyclonedx
-    from .output.report import to_html
-    from .output.spdx import to_spdx
-    from .output.spdx3 import to_spdx3
-
-    outdir.mkdir(parents=True, exist_ok=True)
-    written: dict[str, Path] = {}
-    # results built elsewhere (an imported SBOM, a test's stand-in) may not carry the identification coverage
-    ident = getattr(res, "coverage_identification", None) or {}
-    unidentified = getattr(res, "unidentified", None) or []
-    exposure = getattr(res, "exposure", None) or {}
-    scan_info = {**{k: v for k, v in res.info.items() if not isinstance(v, dict)}, **{f"coverage.{k}": v for k, v in res.coverage.items()},
-                 **{f"coverage_identification.{k}": v for k, v in ident.items()
-                    if v is not None and not isinstance(v, (dict, list))}}
-    if res.vulnerabilities and res.vulnerabilities.get("database"):
-        scan_info["vulnerability_database"] = json.dumps(res.vulnerabilities["database"], sort_keys=True)
-    if "cyclonedx" in formats:
-        p = outdir / "sbom.cdx.json"
-        vulns = res.vulnerabilities["findings"] if res.vulnerabilities else None
-        not_assessed = {r["component"]: r["reason"] for r in (res.vulnerabilities or {}).get("not_assessed", [])}
-        p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns,
-                                             spec_version=cdx_version, exposure=exposure,
-                                             not_assessed=not_assessed or None, packs=res.info.get("packs")),
-                                   indent=1), encoding="utf-8", newline="\n")  # LF on every platform
-        written["cyclonedx"] = p
-    if "spdx" in formats:
-        p = outdir / "sbom.spdx.json"
-        p.write_text(json.dumps(to_spdx(res.components, res.root, res.dependencies, res.root.name, res.info), indent=1),
-                     encoding="utf-8", newline="\n")
-        written["spdx"] = p
-    if "spdx3" in formats:
-        p = outdir / "sbom.spdx3.json"
-        p.write_text(json.dumps(to_spdx3(res.components, res.root, res.dependencies, res.root.name, res.info),
-                                indent=1), encoding="utf-8", newline="\n")
-        written["spdx3"] = p
-    if "json" in formats:
-        p = outdir / "scan.json"
-        p.write_text(json.dumps({
-            "root": _comp_dict(res.root), "components": [_comp_dict(c) for c in res.components],
-            "dependencies": res.dependencies, "images": res.images, "info": res.info, "coverage": res.coverage, "errors": res.errors[:2000],
-            # the summary ("unidentified" is the count), and the first SUMMARY_LIST unidentified executables
-            # (--unidentified writes all of them)
-            **({"coverage_identification": {**ident, "unidentified_files": unidentified[:SUMMARY_LIST]}}
-               if ident else {}),
-            # firmbom:exposure:* by bom-ref (the properties the CycloneDX components carry); the components above
-            # stay as they are
-            **({"exposure": dict(sorted(exposure.items()))} if exposure else {}),
-            "unextracted": res.tree.stats.unextracted_containers[:2000], "limits_hit": res.tree.stats.limits_hit[:500],
-            "carve_failures": res.tree.stats.carve_failures[:500],
-            "packed_executables": res.packed[:500],
-            "completeness": completeness_detail(res),
-            "license_compliance": license_compliance(res),
-            **({"hardening": res.hardening} if res.hardening else {}),
-            **({"credentials": res.credentials} if res.credentials else {}),
-            # present whenever the secrets scan ran: an empty findings list is evidence that it found nothing
-            **({"secrets": res.secrets} if res.secrets else {}),
-            **({"configuration": res.configuration} if res.configuration else {}),
-            # always present once the analysis ran: its budget record must not vanish when there are no findings
-            **({"weaknesses": res.weaknesses} if res.weaknesses.get("findings") or res.weaknesses.get("analysis")
-               else {}),
-            **({"kernel_configs": res.kernel_configs} if res.kernel_configs else {}),
-            **({"applicability_facts": res.applicability_facts} if res.applicability_facts else {}),
-            # K5's shipped-version index, so `firmbom vulns` on this file assesses as the live scan did
-            **({"distro_pack": res.distro_pack} if getattr(res, "distro_pack", None) else {}),
-            **({"toolchain": res.toolchain} if res.toolchain else {}),
-            **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
-            **({"timings": res.timings} if timings else {}),
-        }, indent=1, default=str), encoding="utf-8", newline="\n")
-        written["json"] = p
-    if res.vulnerabilities:
-        from .output.vulns import findings_csv
-        p = outdir / "vulnerabilities.csv"
-        p.write_text(findings_csv(res.vulnerabilities["findings"]), encoding="utf-8", newline="")
-        written["csv"] = p
-    if res.vulnerabilities and ("openvex" in formats or "csaf" in formats):
-        from .output.docid import _input_key, document_time
-        from .vex_io import entries_from_findings, revise, write_document
-        comps = {c.bom_ref: {"name": c.name, "version": c.version, "purl": c.purl, "cpe": c.cpe,
-                             "hashes": c.hashes} for c in res.components}
-        entries, vmeta = revise(entries_from_findings(res.vulnerabilities["findings"], comps), None, None,
-                                document_time(res.root), _input_key(res.root))
-        for fmt, name in (("openvex", "vex.openvex.json"), ("csaf", "vex.csaf.json")):
-            if fmt in formats:
-                p = outdir / name
-                p.write_text(write_document(fmt, entries, vmeta), encoding="utf-8", newline="\n")
-                written[fmt] = p
-    if "tree" in formats:
-        p = outdir / "tree.jsonl"
-        with open(p, "w", encoding="utf-8", newline="\n") as f:
-            for d in res.tree.to_jsonable():
-                d["component"] = res.file_owner.get(d["path"])
-                f.write(json.dumps(d, default=str) + "\n")
-        written["tree"] = p
-    if "html" in formats:
-        p = outdir / "report.html"
-        p.write_text(to_html(res), encoding="utf-8", newline="\n")
-        written["html"] = p
-    return written
-
-
 def _scan_signature():
     """scan's signature: _scan's parameters plus yara_rules (for callers that inspect what scan accepts)."""
     import inspect
@@ -1182,10 +1028,3 @@ def _scan_signature():
 scan.__signature__ = _scan_signature()
 
 
-def _comp_dict(c: Component) -> dict[str, Any]:
-    d = asdict(c)
-    d["evidence"] = [e.to_dict() for e in c.evidence]
-    if len(d["files"]) > 500:
-        d["file_count"] = len(d["files"])
-        d["files"] = d["files"][:500]
-    return d

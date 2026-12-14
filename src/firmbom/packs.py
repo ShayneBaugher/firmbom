@@ -150,17 +150,16 @@ def db_distribution(meta: dict[str, str]) -> dict[str, Any] | None:
     return {"namespace": ns, "release": rel, "version": version, "arch": arch or ""}
 
 
-def read_pack(path: Path) -> dict[str, Any]:
+def read_pack(path: Path, yara_check: Callable[[Path], None] | None = None) -> dict[str, Any]:
     """What a pack file is: its kind (from its format) and the distribution it describes (None when it names none).
-    A JSON known-file pack is loaded in full and a database pack opened, so a damaged one is refused here."""
+    A JSON known-file pack is loaded in full and a database pack opened, so a damaged one is refused here. A YARA
+    pack is compiled by ``yara_check`` (the detection engine's ``analyze.yara_rules.check_pack_file``) when given."""
     p = Path(path)
     if p.suffix.lower() in YARA_SUFFIXES:
-        from .analyze import yara_rules as yr
-        if yr.available():
-            from .analyze.signatures import load_database
+        if yara_check is not None:
             try:
-                yr.compile_files([p], yr.base_ids(load_database(None, "")))
-            except yr.RuleError as exc:
+                yara_check(p)
+            except ValueError as exc:
                 raise PackError(str(exc)) from exc
         return {"kind": "yara", "distribution": None}
     if is_db(p):
@@ -394,13 +393,14 @@ def _staging(store: Path) -> Path:
     return stage
 
 
-def pull(source: str, store: Path, pubkey: Path | None = None, only: Iterable[str] | None = None) -> list[dict[str, Any]]:
+def pull(source: str, store: Path, pubkey: Path | None = None, only: Iterable[str] | None = None,
+         yara_check: Callable[[Path], None] | None = None) -> list[dict[str, Any]]:
     """Install the packs of a pack set into ``store`` (the packs it installed or replaced; see ``pull_report``)."""
-    return pull_report(source, store, pubkey, only)["packs"]
+    return pull_report(source, store, pubkey, only, yara_check)["packs"]
 
 
 def pull_report(source: str | None, store: Path, pubkey: Path | None = None,
-                only: Iterable[str] | None = None) -> dict[str, Any]:
+                only: Iterable[str] | None = None, yara_check: Callable[[Path], None] | None = None) -> dict[str, Any]:
     """Install the packs of a pack set (``firmbom-packset/1``, or a ``firmbom-kb-manifest/1``) into ``store``. With
     ``pubkey`` the manifest's signature must verify first. Every pack is fetched and checked (size, sha256, kind, and
     the distribution the manifest states) before any is installed, so a failure installs nothing and leaves no partial
@@ -433,7 +433,7 @@ def pull_report(source: str | None, store: Path, pubkey: Path | None = None,
             if sha != row["sha256"] or n != row["size"]:
                 raise PackError(f"{row['name']}: sha256 or size does not match the manifest (got {sha} and {n} bytes, "
                                 f"listed {row['sha256']} and {row['size']}); nothing was installed")
-            info = read_pack(dest)
+            info = read_pack(dest, yara_check)
             if info["kind"] != row["kind"]:
                 raise PackError(f"{row['name']}: is a {info['kind']} pack, the manifest says {row['kind']}")
             if row["distribution"] is not None and row["distribution"] != info["distribution"]:
@@ -452,11 +452,12 @@ def pull_report(source: str | None, store: Path, pubkey: Path | None = None,
         shutil.rmtree(stage, ignore_errors=True)
 
 
-def add(file: Path, kind: str, store: Path, version: str | None = None) -> dict[str, Any]:
+def add(file: Path, kind: str, store: Path, version: str | None = None,
+        yara_check: Callable[[Path], None] | None = None) -> dict[str, Any]:
     """Install one local pack of the given kind into ``store`` (a pack of the same name replaces it)."""
     src = Path(file)
     name = _check_name(src.name)
-    info = read_pack(src)
+    info = read_pack(src, yara_check)
     if info["kind"] != kind:
         raise PackError(f"{name} is a {info['kind']} pack, not {kind}")
     store = Path(store)
@@ -546,7 +547,7 @@ def make_packset(dirs: Iterable[Path], out: Path, exclude: Iterable[str] = (),
     out.write_bytes(data)
     sig = Path(str(out) + ".sig")
     if sign_key is not None:
-        from .bundle import _load_private_key
+        from .core.signing import load_private_key as _load_private_key
         key = _load_private_key(Path(sign_key))
         sig.write_bytes(f"ed25519 {key.sign(data).hex()}\n".encode("ascii"))
     elif sig.exists():
@@ -555,31 +556,6 @@ def make_packset(dirs: Iterable[Path], out: Path, exclude: Iterable[str] = (),
 
 
 # --- selection for a scan --------------------------------------------------------------------------------------
-
-def image_distribution(view) -> dict[str, Any]:
-    """The distribution the image's os-release states: {"namespace", "release"}, or a reason it cannot say."""
-    from .analyze.detectors._util import SMALL_LIMIT, detection_roots, parse_kv, read_text
-
-    stated: set[tuple[str, str]] = set()
-    for root in detection_roots(view):
-        for path in ("/etc/os-release", "/usr/lib/os-release"):
-            text = read_text(root, path, SMALL_LIMIT)
-            if text is None:
-                continue
-            kv = parse_kv(text)
-            ident = (kv.get("ID") or "").strip().lower()
-            if ident:
-                stated.add((ident, (kv.get("VERSION_ID") or "").strip()))
-            break
-    if not stated:
-        return {"namespace": None, "release": None, "reason": "no os-release names a distribution"}
-    if len(stated) > 1:
-        names = ", ".join(f"{i} {v}".strip() for i, v in sorted(stated))
-        return {"namespace": None, "release": None, "reason": f"several distributions in the image: {names}"}
-    (ident, version), = stated
-    if not version:
-        return {"namespace": ident, "release": None, "reason": "os-release has no VERSION_ID"}
-    return {"namespace": ident, "release": version}
 
 
 def _same_release(pack: str, image: str) -> bool:
@@ -603,7 +579,8 @@ def _mismatch(entry: dict[str, Any], image: dict[str, Any], arches: set[str]) ->
 
 
 def select_for_scan(view, elf_arch: Callable[[Any], str], store: Path | None, *, no_packs: bool = False,
-                    explicit: Iterable[Path] = ()) -> tuple[dict[str, Any], list[Path]]:
+                    explicit: Iterable[Path] = (),
+                    image_distribution: Callable[[Any], dict[str, Any]] | None = None) -> tuple[dict[str, Any], list[Path]]:
     """What a scan loads from the store, and what it records (``info.packs``).
 
     Returns ``(info, paths)``: the paths are the store's known-file packs the scan uses, in name order. A database
@@ -612,7 +589,9 @@ def select_for_scan(view, elf_arch: Callable[[Any], str], store: Path | None, *,
     JSON pack is loaded whole, so it is used only when it describes the image (``selection: "distribution"``).
     The ``--known-files`` databases (``explicit``) are not chosen here; they are recorded as used, with their sha256,
     and a store pack with the same bytes is skipped. ``elf_arch`` gives a file's ELF architecture name ("" when
-    unknown). A database pack is checked against its recorded size on every scan; ``kb verify`` rehashes it."""
+    unknown). ``image_distribution`` gives the distribution the image states (``analyze.distribution``); without it
+    the image states none. A database pack is checked against its recorded size on every scan; ``kb verify``
+    rehashes it."""
     used: list[dict[str, Any]] = []
     skipped: list[dict[str, str]] = []
     explicit_sha: dict[str, str] = {}
@@ -632,7 +611,8 @@ def select_for_scan(view, elf_arch: Callable[[Any], str], store: Path | None, *,
     image: dict[str, Any] = {"namespace": None, "release": None, "reason": "no known-file pack in the store"}
     arches: set[str] = set()
     if known:
-        image = image_distribution(view)
+        image = (image_distribution(view) if image_distribution is not None else
+                 {"namespace": None, "release": None, "reason": "no os-release reader given"})
         if image.get("namespace") is not None:
             for n in view.leaf_files():
                 if n.fmt == "elf":
@@ -676,11 +656,11 @@ def yara_for_scan(store: Path | None, *, no_packs: bool = False,
                   explicit: Iterable[Path] = ()) -> tuple[list[dict[str, Any]], list[dict[str, str]], list[Path]]:
     """The YARA rule files a scan runs (before detection): the store's ``yara`` packs, each rehashed (rule files
     are small), and the ``--yara-rules`` files and directories (``explicit``). Returns (used, skipped, paths)."""
-    from .analyze import yara_rules as yr
+    from .core.yara_files import rule_files
     used: list[dict[str, Any]] = []
     skipped: list[dict[str, str]] = []
     paths: list[Path] = []
-    for p in yr.rule_files(list(explicit)):
+    for p in rule_files(list(explicit)):
         sha, _n = _sha256(p)
         used.append({"name": p.name, "kind": "yara", "version": "explicit", "sha256": sha, "source": "--yara-rules"})
         paths.append(p)

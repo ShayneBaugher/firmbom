@@ -11,7 +11,8 @@ from firmbom.applic.checks.kernel_exports import Kernel
 from firmbom.applic.model import Facts
 from firmbom.vulns.db import build, open_db
 from firmbom.vulns.kexports import exports_of, from_tree, needs_from_kconfig
-from firmbom.vulns.match import Subject, match_all
+from firmbom.vulns.match import Subject
+from firmbom.applic import match_all
 
 SRC = '''
 int acme_a(void) { return 0; }

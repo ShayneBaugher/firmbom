@@ -6,7 +6,7 @@ offset 108, relative to the file's own start, and usually past the end of the fi
 ``string_data_off`` is relative to it. Cut out on its own, a compact file therefore has no strings.
 
 This handler reads the data section from the source next to the file and writes one plain dex with the string pool,
-type ids and class_defs of the compact file (``analyze.dex.compact_to_plain``). The Java-package detector reads
+type ids and class_defs of the compact file (``core.dex.compact_to_plain``). The Java-package detector reads
 that like any ``classes.dex``. Method bodies (compact code items) and the 2-byte debug-info offsets table are not
 decoded: they hold no names. A compact file whose data section is not in the source (a lone cdex cut out of a
 vdex) is reported as unread, with the reason, as before.
@@ -17,7 +17,7 @@ from __future__ import annotations
 import re
 import struct
 
-from ...analyze import dex as dexlib
+from ...core import dex as dexlib
 from ..base import ExtractContext, Handler, Match, NotThisFormat, read_at
 
 HEADER = dexlib.HEADER

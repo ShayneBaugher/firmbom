@@ -132,6 +132,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
                    pack_dir=Path(a.pack_dir) if getattr(a, "pack_dir", None) else None,
                    no_packs=bool(getattr(a, "no_packs", False)),
                    known_paths=[Path(p) for p in (getattr(a, "known_files", None) or [])],
+                   dump_candidates=Path(a.dump_candidates) if getattr(a, "dump_candidates", None) else None,
                    yara_rules=[Path(p) for p in (getattr(a, "yara_rules", None) or [])])
         if a.vulndb:
             from .scan import match_vulnerabilities
@@ -480,7 +481,8 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
     import sqlite3
 
     from .vulns.db import meta, open_db
-    from .vulns.match import match_all, subjects_from_components
+    from .applic import match_all
+    from .vulns.match import subjects_from_components
     from .vulns.since import load_previous
 
     try:
@@ -710,7 +712,8 @@ def _cmd_kb_pull(a: argparse.Namespace) -> int:
         return 2
     store = _pack_dir(a)
     try:
-        r = pull_report(a.source, store, Path(a.pubkey) if a.pubkey else None, a.only)
+        from .analyze.yara_rules import check_pack_file
+        r = pull_report(a.source, store, Path(a.pubkey) if a.pubkey else None, a.only, yara_check=check_pack_file)
     except PackError as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
@@ -801,7 +804,8 @@ def _cmd_kb_add(a: argparse.Namespace) -> int:
     from .packs import PackError, add
 
     try:
-        e = add(Path(a.file), a.kind, _pack_dir(a), a.version)
+        from .analyze.yara_rules import check_pack_file
+        e = add(Path(a.file), a.kind, _pack_dir(a), a.version, yara_check=check_pack_file)
     except PackError as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
@@ -895,7 +899,8 @@ def _cmd_vex_patches(a: argparse.Namespace) -> int:
 def _cmd_licenses(a: argparse.Namespace) -> int:
     import json
 
-    from .compliance import analyze, load, notices
+    from .compliance import analyze, notices
+    from .sbomio import load_for_compliance as load
 
     try:
         comps, deps, title = load(Path(a.sbom))
@@ -1185,6 +1190,9 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--yara-rules", nargs="+", metavar="PATH",
                    help="YARA rule files or directories (.yar) whose rules name components: meta name, version "
                         "regex, cpe, license, origin; or extends=<signature id> (see docs/YARA_RULES.md)")
+    s.add_argument("--dump-candidates", metavar="FILE",
+                   help="also write the sightings the labeler received (firmbom-candidates/1), to tell a detection "
+                        "change from a labeling change")
     s.add_argument("--analyst-identities", metavar="FILE",
                    help="analyst-confirmed identities (firmbom-analyst-identities/1): a file whose SHA-256 has an entry "
                         "is reported under that identity, basis analyst-confirmed; the scan records the entries' digest")

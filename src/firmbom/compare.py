@@ -17,7 +17,8 @@ import re
 from pathlib import Path
 from typing import Any, Iterable
 
-from .compose.compose import ALIASES, _base, upstream_version, versions_agree
+from .core.names import ALIASES, base_name as _base
+from .core.versions import upstream_version, versions_agree
 from .package_identity import package_identity
 
 

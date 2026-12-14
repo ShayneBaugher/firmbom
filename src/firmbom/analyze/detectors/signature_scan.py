@@ -107,7 +107,8 @@ def soname_stem(soname: str) -> str | None:
 
 
 def _signature_named(stem: str) -> bool:
-    from ...compose.compose import _norm, _oss_signature_names
+    from ...core.names import norm as _norm
+    from ..signatures import oss_signature_names as _oss_signature_names
     return _norm(stem) in _oss_signature_names()
 
 
@@ -367,7 +368,8 @@ def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
     """A signature known only without a release, in a shared library that is one of its own files by name and
     whose real name carries the project's release (data/so_release.json: libmbedcrypto.so.3.6.6 is Mbed TLS
     3.6.6, unlike the ABI numbers most projects put there): that release."""
-    from ...compose.compose import _SO_RELEASE, _major_in_name_release, _release_named, _soname_is_release
+    from ...core.versions import (SO_RELEASE as _SO_RELEASE, major_in_name_release as _major_in_name_release,
+                                  release_named as _release_named, soname_is_release as _soname_is_release)
     base = PurePosixPath(node.path).name
     m = _SO_RELEASE.search(base)
     if node.fmt != "elf":
@@ -402,7 +404,7 @@ def _realname_releases(db, node: Node, hits: list[Hit]) -> list[Hit]:
 
 
 def _hint_length(sig: Signature, base: str) -> int:
-    from ...compose.compose import hint_in_name
+    from ...core.names import hint_in_name
     return max((len(h) for h in sig.file_hints if hint_in_name(h, base)), default=0)
 
 
@@ -434,7 +436,7 @@ def _linked_not_embedded(sig: Signature, h: Hit, needed: list[str], base: str) -
     if not sig.file_hints or h.text.startswith("exports") or _COPYRIGHT.search(h.text) \
             or any(rx.search(h.text) for rx in sig.copy_patterns):
         return False
-    from ...compose.compose import hint_in_name
+    from ...core.names import hint_in_name
     own = [hint for hint in sig.file_hints if hint_in_name(hint, base)]
     if own:
         # a shared library named after the component that links the component's own library under another
@@ -462,7 +464,7 @@ def _file_of(sig: Signature, path: str, base: str) -> bool:
 
 
 def _basename_hinted(sig: Signature, basenames: Iterable[str]) -> bool:
-    from ...compose.compose import hint_in_name
+    from ...core.names import hint_in_name
     return any(hint_in_name(hint, base) for hint in sig.file_hints for base in basenames)
 
 
