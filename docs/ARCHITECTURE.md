@@ -20,16 +20,18 @@ image ─► Extractor ─► Detection engine ─► Labeler ─► Vulnerabili
 |---|---|---|---|
 | Extract | `extract/` | an image, an archive or a directory | the virtual file tree (`Node`s) and the blob store |
 | Detect | `analyze/` | the tree, through `ScanView` and `FactCache` | sightings (`Candidate`), each with `Evidence` |
-| Look up | `knowledge/` (today `known_files.py`, `packs.py`, `analyze/*_index.py`, `analyze/sdk_map.py`) | the tree and the sightings so far | more sightings, from packs, file lists and indexes |
+| Look up | `knowledge/` (`known_files`, `packs`, `kbpack`, `kbdist`, `distro_*`, `debuginfod`; still in `analyze/`: `*_index.py`, `sdk_map.py`) | the tree and the sightings so far | more sightings, from packs, file lists and indexes |
 | Label | `compose/` | sightings | components (`Component`), file owners, dependencies |
-| Audit | `audit/` (today `credentials.py`, `secrets.py`, `config_audit.py`, `weakness/`) | tree and components | overviews in `scan.json` |
+| Audit | `audit/` (`credentials`, `secrets`, `config_audit`, `compliance`, `hardening`; still apart: `weakness/`) | tree and components | overviews in `scan.json` |
 | Match vulnerabilities | `vulns/`, `applic/` | an SBOM (firmbom's or any CycloneDX/SPDX) and a vulnerability database | findings, VEX |
 | Write | `output/` | the scan result | CycloneDX, SPDX, JSON, HTML, OpenVEX, CSAF |
-| Run | `pipeline/` (today `scan.py`) | a `ScanConfig` | a `ScanResult` |
-| Command line | `cli/` (today `cli.py`) | arguments | a pipeline or tool call, an exit status |
+| Run | `scan.py` (the stage runner) and `pipeline/` (`coverage.py`: bytes explained; `platform.py`: root component, platform, raw images) | a `ScanConfig` | a `ScanResult` |
+| Command line | `cli/` (`__init__.py`: the parser and `main`; `scan.py`, `vulns.py`, `kb.py`, `sbom.py`: the handlers) | arguments | a pipeline or tool call, an exit status |
 
-`sbomtools/` (today `compare.py`, `diff.py`, `quality.py`, `compliance.py`, `sbom_ops.py`, `supplier_check.py`,
-`bundle.py`, `regulatory/` ...) works on finished SBOMs and needs no image.
+`sbomtools/` (`compare`, `diff`, `quality`, `sbom_ops`, `sbom_profiles`, `supplier_check`, `bundle`, `sbomio`,
+`schemas`, `identification`, `analyst`; still apart: `regulatory/`) works on finished SBOMs and needs no image.
+The old module paths (`firmbom.diff` ...) are alias stubs: the same module object, kept until the stub removal
+of plan step 8.3.
 
 ## Layers
 
@@ -144,7 +146,12 @@ differ put a change in labeling, not detection.
 
 | Module | Holds |
 |---|---|
-| `compose/compose.py` | the `Composer` passes and `build_components` |
+| `compose/compose.py` | `Composer` (its state, `run` and the ownership passes) and `build_components` |
+| `compose/passes/placement.py` | `PlacementPasses`: which component each file and sighting belongs to |
+| `compose/passes/merges.py` | `MergePasses`: twin, renamed and split components folded together; weaker sightings yielding; fingerprint releases |
+| `compose/passes/releases.py` | `ReleaseReaders`: a component's release read from its own files |
+| `compose/passes/unowned.py` | `UnownedCode`: code no sighting claimed, grouped into components |
+| `compose/passes/notices.py` | `NoticePasses`: licences, notices, changelogs, declared SBOMs |
 | `compose/comp.py` | `_Comp`, the component being assembled, and how its evidence pools into a release |
 | `compose/purl_cpe.py` | package URLs, CPE names and the product maps they are read from |
 
@@ -162,6 +169,9 @@ what scans and `firmbom vulns` call.
 | `vulns/ranges.py` | whether a version is inside an OSV range, a CVE List V5 block or an NVD CPE criterion |
 | `vulns/match.py` | the `Matcher` (feed lookups per ecosystem), `match_all`, remediation and distribution inference |
 | `vulns/not_assessed.py` | the components not assessed, and why |
+| `vulns/dbbuild.py` | downloading the feeds and building the database |
+| `vulns/db.py` | opening a database (one with another `schema` is refused) and reading its metadata |
+| `vulns/kernel/` | Kbuild graph, exported symbols, patch presence, and the release a fix arrived in |
 
 ### Writers
 

@@ -7,7 +7,7 @@ import zipfile
 from contextlib import closing
 from pathlib import Path
 
-import firmbom.vulns.db as db_mod
+import firmbom.vulns.dbbuild as db_mod
 from firmbom.vulns.db import build, extend, open_db
 from firmbom.vulns.match import Subject, _cve5_row_verdict
 from firmbom.applic import match_all

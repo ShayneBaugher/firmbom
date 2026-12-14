@@ -51,6 +51,10 @@ def is_license_id(text: str) -> bool:
     return text.strip().lower() in _SPDX
 
 
+YARA_TEXT = "yara: "  # the start of the text of a hit a YARA rule made (see Database.yara_hits)
+YARA_DETAIL = "YARA rule match (no release stated)"  # the evidence detail of such a hit without a release
+
+
 @dataclass(frozen=True)
 class Hit:
     sig: str
@@ -436,7 +440,9 @@ class Database:
         """The YARA rules' hits in a file's bytes (none without rules)."""
         if self.yara is None:
             return []
-        return [Hit(sid, v, off, text[:MAX_TEXT]) for sid, v, off, text in self.yara.match_data(data)
+        # (the text is marked: a rule's matched message is no release statement; compose reads the release of a
+        # versionless rule sighting from the file's own strings, as it does for a fingerprint sighting)
+        return [Hit(sid, v, off, YARA_TEXT + text[:MAX_TEXT]) for sid, v, off, text in self.yara.match_data(data)
                 if sid in self.signatures]
 
     def __init__(self, entries: Iterable[dict]):

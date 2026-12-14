@@ -7,7 +7,7 @@ import lzma
 import zipfile
 from pathlib import Path
 
-from firmbom.vulns import db as db_mod
+from firmbom.vulns import dbbuild as db_mod
 from firmbom.vulns.db import build, open_db
 from firmbom.vulns.match import Matcher, Subject, _cve5_row_verdict
 from firmbom.applic import match_all

@@ -35,6 +35,7 @@ no longer used, or when this page is out of date.
 | `firmbom:identity_basis` | how the identity was established ("own-banner", a package index, a pack); read by labeling, knowledge, the pipeline and SBOM tools |
 | `firmbom:image` | the image (or nested image) the component was found in |
 | `firmbom:input_mtime` | modification time of the scanned input (seconds), for reproducible document times |
+| `firmbom:kb_pack` | comma-separated knowledge packs whose rows named the component's files (written by the pipeline; known-file reconciliation carries them to the component a claim is folded into) |
 | `firmbom:kernel_module` | name of the kernel module the file is |
 | `firmbom:listed_files_confirmed` | comma-separated files an update bundle lists that the image contains |
 | `firmbom:nested_if_owned` | "true": when a package owns the file, nest the sighting under that package |
