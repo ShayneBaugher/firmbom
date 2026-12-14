@@ -346,7 +346,7 @@ class GroupProposals:
         build_src = None
         # libgcc's and the C library's start-up code is linked into every program: its build directory
         # ("/aports/main/gcc/src/gcc-14.2.0/libgcc/...") says how the binary was built, not what it is
-        from ...analyze.detectors.build_paths import TOOLCHAIN_RUNTIME
+        from ..inputs import TOOLCHAIN_RUNTIME
         build_srcs = {b: v for b, v in build_srcs.items() if b.lower() not in TOOLCHAIN_RUNTIME}
         stems = sorted({y for x in labels for y in (x.lower(), re.sub(r"^lib(?=[a-z0-9]{2})", "", x.lower()))})
         # ... and a language's standard library, in every program of that language (Arch's Rust std in

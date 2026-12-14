@@ -35,6 +35,9 @@ The labeler, `knowledge/` and `audit/` see the image only through the protocols 
 the tree, reads and file lists; `FileFacts`: `elf`, `pe`, `strings`). `ScanView` and `FactCache` satisfy them;
 tests/test_view_protocols.py fails when one of those packages names the classes or uses a member the protocols
 do not list. Widen a protocol first, then use the member.
+What the labeler takes from the detection engine (the signature database, the licence and changelog readers, a
+few build-path and module constants) it imports from `compose/inputs.py` only; tests/test_compose_inputs.py fails
+on any other compose import of `analyze/`. A new need goes there first.
 The old module paths (`firmbom.diff`, `firmbom.known_files` ...) are gone: import the package paths.
 
 ## Layers

@@ -11,8 +11,8 @@ from itertools import islice
 from pathlib import Path
 from typing import Iterable
 from ...extract.identify import EXECUTABLE_FORMATS
-from ...analyze.changelog import PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
-from ...analyze.rules.index import oss_signature_names as _oss_signature_names
+from ..inputs import CHANGELOG_PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
+from ..inputs import oss_signature_names as _oss_signature_names
 from ...core.vercmp import cmp_dpkg
 from ...model import (ORIGIN_OSS, Evidence, Node)
 from ...core.names import (ALIASES, ALIAS_PREFIXES, base_name as _base, norm as _norm)
@@ -94,7 +94,7 @@ def _knowledge_licences() -> dict[str, tuple[str, str]]:
     the signature pack's open-source entries and the fingerprint pack's projects (the signature entry wins)."""
     import lzma
 
-    from ...analyze.rules.index import read_entries
+    from ..inputs import read_entries
 
     PACK_FILE = Path(__file__).resolve().parents[2] / "data" / "fingerprints.json.xz"
     out: dict[str, tuple[str, str]] = {}
@@ -226,7 +226,7 @@ class NoticePasses:
 
     def _license_files(self) -> None:
         try:
-            from ...analyze.licenses import MAX_STATEMENTS, copyright_statements, licence_findings, merge_statements
+            from ..inputs import MAX_STATEMENTS, copyright_statements, licence_findings, merge_statements
         except Exception:  # noqa: BLE001
             return
         index: dict[str, list[Node]] = {}
@@ -323,7 +323,7 @@ class NoticePasses:
         """Copyright notices inside the executables a component owns ("deflate 1.2.13 Copyright 1995-2022 Jean-loup
         Gailly" in its strings) name the component's copyright holders: merged per holder into its statements."""
         try:
-            from ...analyze.licenses import MAX_STATEMENTS, binary_copyright_statements, merge_statements
+            from ..inputs import MAX_STATEMENTS, binary_copyright_statements, merge_statements
         except Exception:  # noqa: BLE001
             return
         for comp in self.comps.values():

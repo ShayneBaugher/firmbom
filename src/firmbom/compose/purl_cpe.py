@@ -9,7 +9,7 @@ import re
 from functools import lru_cache
 from typing import Any, Iterable
 
-from ..analyze.rules.index import oss_signature_names as _oss_signature_names
+from .inputs import oss_signature_names as _oss_signature_names
 from ..core.data import DATA
 from ..core import product_map
 from ..core.names import ALIASES, ALIAS_PREFIXES, base_name as _base, norm as _norm
@@ -91,7 +91,7 @@ def _cpe_index() -> tuple[dict[str, str], dict[str, str], list[tuple[str, str]]]
     that point at two different products ("libc": glibc, musl, uClibc; base "pcre") are dropped."""
     global _CPE_INDEX
     if _CPE_INDEX is None:
-        from ..analyze.rules.index import get_database
+        from .inputs import get_database
         exact: dict[str, set[str]] = {}
         base: dict[str, set[str]] = {}
         prefixes: dict[str, set[str]] = {}
@@ -261,7 +261,7 @@ def cpe_unmapped(comps: Iterable[Any]) -> dict[str, Any]:
 
 def _owner_file_signature(files: Iterable[str]):
     """The one signature with ``owner_files`` and a CPE whose file names the package ships, if exactly one."""
-    from ..analyze.rules.index import get_database
+    from .inputs import get_database
     sigs = [s for s in get_database().signatures.values() if s.owner_files and s.cpe and s.cpe.count(":") == 1]
     if not sigs:
         return None

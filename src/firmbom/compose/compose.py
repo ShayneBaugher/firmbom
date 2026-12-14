@@ -22,11 +22,11 @@ from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable
 
-from ..analyze.rules.index import YARA_DETAIL
+from .inputs import YARA_DETAIL
 from ..core.view import FileFacts, TreeView
 from ..extract.identify import EXECUTABLE_FORMATS
-from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
-from ..analyze.rules.index import oss_signature_names as _oss_signature_names
+from .inputs import CHANGELOG_PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
+from .inputs import oss_signature_names as _oss_signature_names
 from ..core.vercmp import cmp_dpkg
 from ..tiers import CONFIRMED_MIN, LEAD, tier_of
 from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
@@ -515,7 +515,7 @@ def build_components(view: TreeView, facts: FileFacts, cands: list[Candidate],
             c.properties["firmbom:stated_version"] = c.version
             c.version = None
     # versions without a package database: Debian doc-directory changelogs, RPM debug-link names
-    from ..analyze.distro_versions import apply as _distro_versions
+    from .inputs import apply_distro_versions as _distro_versions
     _distro_versions(comp, raw)
     # the lowest tier: a fingerprint's single release, for components still without a version
     _fingerprint_versions(raw)
