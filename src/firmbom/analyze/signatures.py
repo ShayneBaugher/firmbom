@@ -1156,9 +1156,10 @@ def read_entries(path: str | Path | None = None) -> list[dict[str, Any]]:
 
 
 @lru_cache(maxsize=None)
-def load_database(path: str | None = None, rules: str | None = None) -> Database:
+def load_database(path: str | None = None, rules: str | None = None, digests: str = "") -> Database:
     """Load and compile signature data (default: the packaged shards; see ``read_entries``), with the bundled YARA
-    rules and the rule files ``rules`` names (``os.pathsep``-separated; None: the ``FIRMBOM_YARA_RULES`` environment)."""
+    rules and the rule files ``rules`` names (``os.pathsep``-separated; None: the ``FIRMBOM_YARA_RULES`` environment).
+    ``digests`` (the rule files' SHA-256s) is part of the cache key only: changed rules compile afresh."""
     db = Database(read_entries(path))
     from . import yara_rules as yr
     extra = os.environ.get(yr.ENV, "") if rules is None else rules
@@ -1169,8 +1170,12 @@ def load_database(path: str | None = None, rules: str | None = None) -> Database
 
 
 def get_database() -> Database:
-    """The signatures with the YARA rules currently configured (a scan sets them before detection)."""
-    from .yara_rules import ENV
+    """The signatures with the YARA rules currently configured: the running scan's rule files (keyed by their
+    digests), else the ``FIRMBOM_YARA_RULES`` environment."""
+    from .yara_rules import ENV, scan_rules
+    cfg = scan_rules()
+    if cfg is not None:
+        return load_database(None, cfg[0], cfg[1])
     return load_database(None, os.environ.get(ENV, ""))
 
 

@@ -62,6 +62,27 @@ class RuleInfo:
     carriers: str | None = None  # meta version_strings: identifier prefix of the strings that carry the version
 
 
+import contextvars
+
+# the rule files of the scan running in this context, with their digests: (paths joined by os.pathsep, digests).
+# Per scan (not a process-wide environment variable, which concurrent scans would share), and the compiled
+# database is cached by the digests, so rules replaced in place are compiled again, never run stale
+_SCAN_RULES: contextvars.ContextVar[tuple[str, str] | None] = contextvars.ContextVar("firmbom_yara_rules",
+                                                                                     default=None)
+
+
+def set_scan_rules(paths: list[Path], digests: list[str]) -> contextvars.Token:
+    return _SCAN_RULES.set((os.pathsep.join(str(p) for p in paths), ",".join(digests)))
+
+
+def reset_scan_rules(token: contextvars.Token) -> None:
+    _SCAN_RULES.reset(token)
+
+
+def scan_rules() -> tuple[str, str] | None:
+    return _SCAN_RULES.get()
+
+
 MATCH_TIMEOUT_S = 120  # one file (or region) against one rule file
 MAX_INSTANCES = 256  # matches of one string examined for a version and its text
 
@@ -75,6 +96,7 @@ class RuleSet:
     rules: list[Any]           # compiled yara.Rules, one per rule file
     info: dict[str, RuleInfo] = field(default_factory=dict)  # "<file index>:<identifier>" -> info
     files: list[str] = field(default_factory=list)
+    paths: list[str] = field(default_factory=list)  # the rule files that compiled (a failing one is left out)
 
     def entries(self) -> list[dict[str, Any]]:
         """Signature entries the rules define (sorted by id; one per id)."""
@@ -216,7 +238,7 @@ def compile_files(files: list[Path], known_ids: Iterable[str] = (), problems: li
             problems.append({"id": None, "error": str(err)})
     if not compiled:
         return None
-    rs = RuleSet(rules=compiled, files=[f.name for f in names])
+    rs = RuleSet(rules=compiled, files=[f.name for f in names], paths=[str(f) for f in names])
     defined: dict[str, list[str]] = {}  # signature id -> the keys of the rules (of one file) that define it
     for i, (f, rules) in enumerate(zip(names, compiled)):
         for r in rules:

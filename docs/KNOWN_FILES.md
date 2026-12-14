@@ -34,7 +34,10 @@ build the database does not record: the package is named without a version and `
 lists what the database knows. A package known by hash owns exactly the files recorded for it; it never takes
 unlisted binaries of the same name, or their versions. When the bytes in the image exist unchanged in several
 releases and nothing else in the image decides, the component is named without a version and
-`firmbom:possible_versions` lists the candidates; no release is guessed. The database is plain JSON (`firmbom-known-files/1`).
+`firmbom:possible_versions` lists every candidate (the list is never shortened; the matcher abstains on long
+lists); no release is guessed. A component's evidence names the database key that matched each file
+(`firmbom:known_file_keys`: `sha256` for content, `build-id` for an ELF build ID, `link` for a symlink a package
+installs) and, apart from it, the file's measured hash. The database is plain JSON (`firmbom-known-files/1`).
 
 ### Packs
 

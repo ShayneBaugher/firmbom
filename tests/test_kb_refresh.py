@@ -43,12 +43,19 @@ def test_stage_and_first_release_check(tmp_path, monkeypatch):
     doc = json.loads((rel / "release.json").read_text())
     assert doc["packs"]["one.kb"]["rows"]["files"] == 1 and doc["manifest"]["packs"] == 1
     assert (rel / "manifest.json").exists()
-    assert kr.check(tmp_path, rel, ["A"], 0.0, None) is True  # nothing earlier to compare with
+    assert doc["sha256"]["one.kb"] and doc["build"] == {"partial": False}
+    # nothing earlier to compare with: not a candidate until accepted by hand
+    assert kr.check(tmp_path, rel, ["A"], 0.0, None) is False
+    assert kr.check(tmp_path, rel, ["A"], 0.0, None, accept_first=True) is True
+    # a same-day rebuild is a new release, never a rewrite of the staged one
+    again = kr.stage(tmp_path, None, "", {"partial": True})
+    assert again != rel and again.name > rel.name
+    assert kr.check(tmp_path, again, ["A"], 0.0, None) is False  # partial build
     # a later release compares with it; the bench run is replaced here
     later = tmp_path / "releases" / "9999-01-01"
     later.mkdir()
     (later / "release.json").write_text("{}")
-    scores = {str(rel.name): {"A.recall": 0.9}, "9999-01-01": {"A.recall": 0.8}}
+    scores = {str(again.name): {"A.recall": 0.9}, "9999-01-01": {"A.recall": 0.8}}
     monkeypatch.setattr(kr, "score", lambda c, packs, commit: scores[Path(packs[0]).parent.name] if packs
                         else scores["9999-01-01"])
     monkeypatch.setattr(kr, "gated_metrics", lambda: {"A.recall": "up"})

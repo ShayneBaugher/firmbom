@@ -377,6 +377,10 @@ def test_ar_member_with_negative_size_ends_quickly(tmp_path):
     p = tmp_path / "neg.a"
     p.write_bytes(b"!<arch>\n" + hdr)
     from firmbom.extract.base import Limits
+    # a first scan in the process loads the signature data (seconds on a slow disk): warm it outside the clock
+    warm = tmp_path / "warm.bin"
+    warm.write_bytes(b"acme")
+    scan(warm, tmp_path / "warm-work", isolate=False)
     t0 = time.monotonic()
     res = scan(p, tmp_path / "work", isolate=False, limits=Limits(container_timeout_s=20))
     assert time.monotonic() - t0 < 10

@@ -192,19 +192,46 @@ def _object_strings(obj: bytes) -> set[str]:
     return strs
 
 
+class MissingInput(Exception):
+    """A pinned package could not be fetched or does not match its pin."""
+
+
+def _pinned_bytes(path: Path, d: dict) -> bytes | None:
+    """The file's bytes when they match every pin the sources record (size, sha1, sha256), else None."""
+    import hashlib  # noqa: PLC0415
+    body = path.read_bytes()
+    if d.get("size") and len(body) != d["size"]:
+        return None
+    if d.get("sha1") and hashlib.sha1(body).hexdigest() != d["sha1"]:  # noqa: S324 - the archive's own pin
+        return None
+    if d.get("sha256") and hashlib.sha256(body).hexdigest() != d["sha256"]:
+        return None
+    return body
+
+
 def _release_strings(cache: Path, rel: dict) -> list[str]:
+    return _release_row(cache, rel)[0]
+
+
+def _release_row(cache: Path, rel: dict) -> tuple[list[str], list[list[int]]]:
+    """The strings of a release's packages, and per ELF object the indexes (into those strings) of the strings it
+    holds: rules are matched one file at a time, so the self-check must hold within one object. Every package must
+    be present and match its pins: a release with a missing or altered input raises MissingInput rather than
+    yielding a partial row that would be cached."""
     import build_fingerprints as bf
     out: set[str] = set()
+    per_obj: list[set[str]] = []
     for d in rel["debs"]:
         path = cache / d["name"]
-        if not path.exists() and d.get("url"):
+        body = _pinned_bytes(path, d) if path.exists() else None
+        if body is None and d.get("url"):
             try:
                 bf._download(d["url"], path)
-            except Exception as e:  # noqa: BLE001 - a failed download leaves that package out, not the run
-                print(f"  {d['name']}: {e}", flush=True)
-        if not path.exists():
-            continue
-        body = path.read_bytes()
+                body = _pinned_bytes(path, d)
+            except Exception as e:  # noqa: BLE001 - reported with the release that needed it
+                raise MissingInput(f"{d['name']}: {e}") from e
+        if body is None:
+            raise MissingInput(f"{d['name']}: missing or does not match its pins")
         if d["role"] == "ipk":
             members = _ipk_elf_files(body)
         elif d["role"] == "bin":
@@ -217,23 +244,50 @@ def _release_strings(cache: Path, rel: dict) -> list[str]:
             if d["role"] == "a" and not member.endswith(".a"):
                 continue
             objs = [b for _n, b in bf.ar_members(data) if b[:4] == bf.ELF_MAGIC] if data[:8] == b"!<arch>\n" else [data]
+            # the unit a rule meets at run time: one shared object or program; a static archive's objects are
+            # linked together into one binary, so the archive is one unit
+            unit: set[str] = set()
             for obj in objs:
-                out |= {s for s in _object_strings(obj) if len(s) <= MAX_LEN}
-    return sorted(out)
+                unit |= {s for s in _object_strings(obj) if len(s) <= MAX_LEN}
+            if unit:
+                out |= unit
+                per_obj.append(unit)
+    strings = sorted(out)
+    pos = {s: i for i, s in enumerate(strings)}
+    return strings, sorted(sorted(pos[s] for s in u) for u in per_obj)
+
+
+EXTRACTOR_VERSION = 3  # part of the cache key (3: per-object string indexes): a changed extractor does not reuse rows of the old one
+
+
+def _inputs_key(releases: list) -> str:
+    """A digest of everything a project's rows are made from: the extractor version and every pinned input."""
+    import hashlib  # noqa: PLC0415
+    pins = [[r.get("upstream"), r.get("source_version"),
+             [[d.get("name"), d.get("role"), d.get("size"), d.get("sha1"), d.get("sha256")] for d in r["debs"]]]
+            for r in releases]
+    return hashlib.sha256(json.dumps([EXTRACTOR_VERSION, pins], sort_keys=True).encode()).hexdigest()[:16]
 
 
 def _extract_one(args) -> str:
     name, releases, cache, work = args
-    dest = work / "raw" / f"{re.sub(r'[^A-Za-z0-9._+-]', '_', name)}.json.xz"
+    key = _inputs_key(releases)
+    dest = work / "raw" / f"{re.sub(r'[^A-Za-z0-9._+-]', '_', name)}.{key}.json.xz"
     if dest.exists():
         return f"{name}: cached"
-    rows = []
+    rows, missing = [], []
     for rel in releases:
-        rows.append({"version": rel.get("upstream") or rel.get("source_version") or "",
-                     "strings": _release_strings(cache, rel)})
+        version = rel.get("upstream") or rel.get("source_version") or ""
+        try:
+            strings, objects = _release_row(cache, rel)
+            rows.append({"version": version, "strings": strings, "objects": objects})
+        except MissingInput as e:
+            missing.append(f"{version}: {e}")  # the release is left out and said so; nothing partial is cached
+    if missing:
+        return f"{name}: NOT cached, {len(missing)} release(s) with missing inputs: " + "; ".join(missing[:3])
     tmp = dest.with_suffix(".tmp")
     with lzma.open(tmp, "wt", encoding="utf-8") as f:
-        json.dump({"project": name, "releases": rows}, f, sort_keys=True)
+        json.dump({"project": name, "inputs": key, "releases": rows}, f, sort_keys=True)
     tmp.replace(dest)
     return f"{name}: {len(rows)} releases"
 
@@ -403,12 +457,33 @@ def _template(rels: list[dict]) -> tuple[str, str] | None:
     return pre, suf
 
 
+def _object_sets(rel: dict) -> list[set[str]] | None:
+    """The string set of each binary of a release row, or None for a row extracted without them."""
+    if "objects" not in rel:
+        return None
+    strings = rel["strings"]
+    return [{strings[i] for i in obj} for obj in rel["objects"]]
+
+
+def _raw_files(work) -> list[Path]:
+    """One extraction per project in a work directory: the newest one (older files carry other inputs' keys, or
+    no key at all from before keys were kept)."""
+    best: dict[str, Path] = {}
+    for p in sorted((Path(work) / "raw").glob("*.json.xz")):
+        stem = p.name[:-len(".json.xz")]
+        project = re.sub(r"\.[0-9a-f]{16}$", "", stem)
+        cur = best.get(project)
+        if cur is None or (p.stat().st_mtime, p.name) > (cur.stat().st_mtime, cur.name):
+            best[project] = p
+    return [best[k] for k in sorted(best)]
+
+
 def load_raws(works) -> dict[str, list[dict]]:
     """Projects' releases from one or more work directories; a project in several (its libraries in one, its
     programs in another) gets each release's strings merged by version."""
     merged: dict[str, dict[str, set[str]]] = {}
     for work in works:
-        for p in sorted((Path(work) / "raw").glob("*.json.xz")):
+        for p in _raw_files(work):
             with lzma.open(p, "rt", encoding="utf-8") as f:
                 d = json.load(f)
             per = merged.setdefault(d["project"], {})
@@ -424,7 +499,7 @@ def load_units(works, origin: dict | None = None) -> dict[str, tuple[str, list[d
     rule (``kb_xz``, ``kb_xz_bin2``) under the same identity, instead of one history that alternates."""
     units: dict[str, tuple[str, list[dict]]] = {}
     for i, work in enumerate(works):
-        for p in sorted((Path(work) / "raw").glob("*.json.xz")):
+        for p in _raw_files(work):
             with lzma.open(p, "rt", encoding="utf-8") as f:
                 d = json.load(f)
             key = d["project"] if d["project"] not in units else f"{d['project']}@{i + 1}"
@@ -503,7 +578,8 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None, prog
             tok_df[t] = tok_df.get(t, 0) + 1
     common = max(5, math.ceil(COMMON_TOKEN_SHARE * len(raws)))
     rules, report = [], {"rules": 0, "few_strings": [], "self_check": [], "no_releases": [], "no_name_anchor": [],
-                         "bundled_in": {}, "partial": {}, "ambiguous_identity": [], "nameless": []}
+                         "bundled_in": {}, "partial": {}, "ambiguous_identity": [], "nameless": [],
+                         "self_check_unit": {}}
     chosen: dict[str, tuple[list[str], int, list[str]]] = {}
     for unit in sorted(units):
         name = units[unit][0]
@@ -541,10 +617,18 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None, prog
                 continue
         sp, sn = set(picked), set(named)
         # self-check: n = what SELF_SHARE of the releases hold (never below the floor); the rule must then match
-        # at least SELF_SHARE of the releases (old or reworked releases may fall out; the report lists them)
-        have = sorted((len(sp & rs) for rs in rsets), reverse=True)
+        # at least SELF_SHARE of the releases (old or reworked releases may fall out; the report lists them).
+        # A rule is matched one file at a time, so a release holds it only when one binary of it does: a name
+        # anchor in one binary and the other strings in another match neither. Rows extracted before objects were
+        # recorded are checked on the release's union, and the report says so
+        units_of = [_object_sets(r) for r in rels]
+        if any(u is None for u in units_of):
+            report["self_check_unit"][unit] = "release (objects not recorded: re-extract)"
+            units_of = [[rs] for rs in rsets]
+        have = sorted((max((len(sp & o) for o in us if not sn or sn & o), default=0) for us in units_of),
+                      reverse=True)
         n = min(want, have[max(0, math.ceil(SELF_SHARE * len(rsets)) - 1)])
-        hit = [len(sp & rs) >= n and (not sn or bool(sn & rs)) for rs in rsets]
+        hit = [any(len(sp & o) >= n and (not sn or bool(sn & o)) for o in us) for us in units_of]
         if n < floor or sum(hit) < SELF_SHARE * len(rsets):
             report["self_check"].append(unit)
             continue
