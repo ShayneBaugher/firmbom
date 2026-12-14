@@ -27,7 +27,8 @@ from typing import Any, Iterable
 from ..analyze.facts import FactCache
 from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
-from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, fixed_cves
+from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
+from ..vulns.versions import cmp_dpkg
 from ..tiers import CONFIRMED_MIN, LEAD, tier_of
 from ..vulns import product_map
 from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
@@ -2265,7 +2266,11 @@ class Composer:
                 except (OSError, EOFError, zlib.error):
                     continue
                 text.append(raw.decode("utf-8", "replace"))
-            ids = fixed_cves("\n".join(text))
+            # the Debian-format changelog, tied to this package's release: its newest entry must be the installed
+            # version (or its source's); an upstream ChangeLog beside it states nothing about this build
+            versions = {comp.version or "", comp.properties.get("firmbom:source_version", "")}
+            deb = next((t for t in text if is_debian_changelog(t)), None)
+            ids = debian_fixed_cves(deb, versions, cmp_dpkg) if deb else []
             if ids:
                 comp.properties[CHANGELOG_CVES] = " ".join(ids)
 
@@ -5883,8 +5888,15 @@ def make_purl(c: _Comp) -> str | None:
     if c.version:
         s += "@" + _pq(c.version)
     arch = c.properties.get("firmbom:arch")
+    qualifiers = []
     if arch and t in ("deb", "rpm", "opkg", "apk", "alpm"):
-        s += "?arch=" + _pq(arch)
+        qualifiers.append("arch=" + _pq(arch))
+    source = c.properties.get("firmbom:source_package")
+    source_version = c.properties.get("firmbom:source_version")
+    if t in ("deb", "rpm") and source and source_version and (source != c.name or source_version != c.version):
+        qualifiers.append("upstream=" + _pq(f"{source}@{source_version}"))
+    if qualifiers:
+        s += "?" + "&".join(qualifiers)
     return s
 
 

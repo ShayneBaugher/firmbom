@@ -46,4 +46,10 @@ def from_doc(doc: dict[str, Any] | None) -> Facts:
         for fam, prop in families.items():  # feature lists the detectors left on the component
             if prop and isinstance(props.get(prop), str):
                 f.features.setdefault(str(c["bom_ref"]), {})[fam] = set(props[prop].split())
+    # the owners of the files the checks have facts for: a stored component lists at most 500 of its files
+    owners = af.get("file_owner")
+    for path, ref in sorted((owners if isinstance(owners, dict) else {}).items()):
+        files = f.component_files.setdefault(str(ref), [])
+        if path not in files:
+            files.append(str(path))
     return f

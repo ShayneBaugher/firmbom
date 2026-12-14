@@ -207,8 +207,11 @@ def test_csaf_document_has_the_mandatory_shape(tmp_path: Path):
     assert tr["initial_release_date"] and tr["current_release_date"]
     (v,) = doc["vulnerabilities"]
     assert set(v["product_status"]) == {"known_affected"}  # version 1.3 is inside the range
-    assert v["remediations"] == [{"category": "vendor_fix", "details": "Fixed in version 1.4.2.",
+    assert v["remediations"] == [{"category": "vendor_fix",
+                                  "details": "First version outside the affected range is 1.4.2.",
                                   "product_ids": ["pkg:generic/acmelib@1.3"]}]
+    entries, _meta = read_document(doc)
+    assert entries[0]["fixed"] == "1.4.2" and entries[0]["fix_basis"] == "range_end"
 
 
 # ---- revisions -----------------------------------------------------------------------------------------------------

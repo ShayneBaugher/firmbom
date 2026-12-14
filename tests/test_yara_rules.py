@@ -80,7 +80,17 @@ def test_requires_version_reports_nothing_without_a_release(rules):
     assert [(h.sig, h.version) for h in db.yara_hits(b"\x00Zenith RTOS 4.2 ready\x00")] == [("yara:zenith_rtos", "4.2")]
 
 
+def _bundled_rule_ids() -> set[str]:
+    """Signature ids the bundled rule files define themselves (rules that name a component of their own)."""
+    S.load_database.cache_clear()
+    try:
+        return {s for s in S.get_database().signatures if s.startswith("yara:")}
+    finally:
+        S.load_database.cache_clear()
+
+
 def test_extends_feeds_an_existing_signature(tmp_path, monkeypatch):
+    base = _bundled_rule_ids()
     d = tmp_path / "r"
     d.mkdir()
     (d / "ext.yar").write_text('rule more_zlib { meta: extends = "zlib" version = "acme-zlib-(\\\\d+\\\\.\\\\d+\\\\.\\\\d+)" '
@@ -90,7 +100,7 @@ def test_extends_feeds_an_existing_signature(tmp_path, monkeypatch):
     try:
         db = S.get_database()
         assert [(h.sig, h.version) for h in db.yara_hits(b"\x00acme-zlib-1.2.13\x00")] == [("zlib", "1.2.13")]
-        assert not any(s.startswith("yara:") for s in db.signatures)
+        assert {s for s in db.signatures if s.startswith("yara:")} == base  # the rule added no signature
     finally:
         S.load_database.cache_clear()
 
@@ -185,6 +195,7 @@ def test_export_translates_signatures_and_loads_back_as_the_same_signatures(tmp_
     text, counts = yr.export_signatures(S.load_database(None, ""))
     assert counts["exported"] > 100 and counts["exported"] + counts["untranslatable"] + counts["no_patterns"] == \
         counts["signatures"]
+    base = _bundled_rule_ids()
     out = tmp_path / "fb.yar"
     out.write_text(text, encoding="utf-8")
     monkeypatch.setenv(yr.ENV, str(out))
@@ -192,7 +203,8 @@ def test_export_translates_signatures_and_loads_back_as_the_same_signatures(tmp_
     try:
         db = S.get_database()
         assert db.yara is not None and not [p for p in db.problems if "YARA" in str(p.get("error"))]
-        assert not any(s.startswith("yara:") for s in db.signatures)  # every exported rule extends its signature
+        # every exported rule extends its signature: no id beyond those the bundled rule files define
+        assert {s for s in db.signatures if s.startswith("yara:")} == base
         # the exported zlib rule finds zlib's banner and its release
         got = {(h.sig, h.version) for h in db.yara_hits(b"\x00deflate 1.2.13 Copyright 1995-2022 Jean-loup Gailly "
                                                          b"and Mark Adler\x00")}

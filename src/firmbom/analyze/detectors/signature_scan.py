@@ -18,6 +18,7 @@ from pathlib import PurePosixPath
 from typing import Iterable
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence, Node
+from ..yara_rules import MatchTimeout
 from ..signatures import RELEASE_FORMAT, Hit, Signature, _reference, get_database, lone_release_bytes, shaped_release
 
 MAX_EVIDENCE = 5
@@ -165,6 +166,11 @@ def _yara_hits(facts, db, node: Node, regions: list[Region] | None) -> list[Hit]
                 out += [Hit(h.sig, h.version, h.offset + off, h.text, h.own) for h in db.yara_hits(f.read(length))]
         return out
     except OSError:
+        return []
+    except MatchTimeout as exc:  # recorded: the file's rule coverage is incomplete, so the scan is partial
+        errors = getattr(facts, "errors", None)
+        if errors is not None:
+            errors.append({"where": node.path, "fact": "yara", "error": str(exc)})
         return []
 
 

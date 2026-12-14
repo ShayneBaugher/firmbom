@@ -15,6 +15,16 @@ from . import __version__
 FORMATS = ["cyclonedx", "spdx", "json", "html", "tree"]
 
 
+def _expand_formats(requested: list[str]) -> list[str]:
+    """The formats to write, once each, in order: "all" stands for the default set wherever it appears."""
+    out: list[str] = []
+    for f in requested:
+        for g in (FORMATS if f == "all" else [f]):
+            if g not in out:
+                out.append(g)
+    return out
+
+
 def _cmd_scan(a: argparse.Namespace) -> int:
     from .extract.base import Limits
     from .scan import scan, write_outputs
@@ -36,7 +46,11 @@ def _cmd_scan(a: argparse.Namespace) -> int:
     if out == src or (a.workdir and Path(a.workdir).resolve() == src):
         print("firmbom: input, output and work directories must be distinct", file=sys.stderr)
         return 2
-    formats = FORMATS if a.format == ["all"] else a.format
+    formats = _expand_formats(a.format)
+    if {"openvex", "csaf"} & set(formats) and not a.vulndb:
+        print("firmbom: the openvex and csaf formats need --vulndb (they are written from the findings)",
+              file=sys.stderr)
+        return 2
     limits = Limits()
     if a.timeout:
         limits.container_timeout_s = a.timeout
@@ -187,12 +201,13 @@ def _cmd_scan(a: argparse.Namespace) -> int:
 
 
 def _hardening_policy(required: list[str], hardening: dict) -> int:
-    from .scan import hardening_violations
-    bad = hardening_violations(hardening or {}, required)
-    if not bad:
+    from .scan import hardening_violation_count, hardening_violations
+    n = hardening_violation_count(hardening or {}, required)  # over every binary, not the listed ones
+    if not n:
         return 0
-    print(f"firmbom: policy failed: {len(bad)} binaries lack a required mitigation ("
-          + ", ".join(f"{b['path']}: {'/'.join(b['missing'])}" for b in bad[:5]) + (" ..." if len(bad) > 5 else "")
+    bad = hardening_violations(hardening or {}, required)
+    print(f"firmbom: policy failed: {n} binaries lack a required mitigation ("
+          + ", ".join(f"{b['path']}: {'/'.join(b['missing'])}" for b in bad[:5]) + (" ..." if n > 5 else "")
           + ")", file=sys.stderr)
     return 3
 
@@ -462,6 +477,7 @@ def _sbom_components(path: Path) -> tuple[list[dict], list[dict], dict]:
 
 def _cmd_vulns(a: argparse.Namespace) -> int:
     import json
+    import sqlite3
 
     from .vulns.db import meta, open_db
     from .vulns.match import match_all, subjects_from_components
@@ -475,11 +491,15 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
                         for r in [config_record(Path(p).read_bytes(), Path(p).name)] if r is not None]
         if not Path(a.vulndb).is_file():
             raise OSError(f"no vulnerability database at {a.vulndb}")
+        problem = _vulndb_problem(Path(a.vulndb))  # the same preflight as scan --vulndb
+        if problem:
+            raise ValueError(f"{a.vulndb}: {problem}")
         con = open_db(Path(a.vulndb))
-    except (OSError, ValueError, KeyError) as exc:
+    except (OSError, ValueError, KeyError, sqlite3.Error) as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
-    subs, osinfo = subjects_from_components(comps)
+    from .tiers import is_lead
+    subs, osinfo = subjects_from_components([c for c in comps if not is_lead(c)])
     if a.distro:
         osinfo = {"os_id": a.distro.split(":")[0], "os_version": a.distro.split(":", 1)[1] if ":" in a.distro else None}
     if a.format and not a.vex_out:
@@ -496,10 +516,15 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
     from .applic.facts import from_doc
+    from .scan import distro_shipped
     facts = from_doc({**doc, "components": comps})
     facts.kernel_configs = kconfigs
+    # the same inputs as the live scan's assessment (scan.match_vulnerabilities): leads get no findings, and the
+    # pack's shipped-version index applies when the scan.json recorded it for this release
     r = match_all(con, subs, kernel_configs=kconfigs, vex=vex, applicability=a.applicability, facts=facts,
-                  trust_configured=a.trust_configured, **osinfo)
+                  trust_configured=a.trust_configured,
+                  distro_shipped=distro_shipped(doc.get("distro_pack") if isinstance(doc, dict) else None, osinfo),
+                  **osinfo)
     r["database"] = {k: v for k, v in meta(con).items() if k != "schema"}
     changes = None
     if since is not None:
@@ -536,8 +561,10 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
         print(f"{len(r['vex_not_carried_over'])} inherited statement(s) not carried over (see vex_not_carried_over in -o)")
     from .vulns.vex import suppressed
     for f in [f for f in r["findings"] if not suppressed(f)][: a.limit]:
+        release = (f" -> range ends before {f['range_end']}" if f.get("range_end") else
+                   f" -> fixed {f['fixed']}" if f.get("fixed") else "")
         print(f"  {f['id']:18} {str(f.get('severity') or '?'):8} {str(f.get('score') or ''):4} {f['name']} {f['version']}"
-              + (f" -> fixed {f['fixed']}" if f.get("fixed") else "") + ("  [KEV]" if f.get("kev") else ""))
+              + release + ("  [KEV]" if f.get("kev") else ""))
     rem = r.get("remediation") or []
     if rem:
         print("remediation (worst first):")
@@ -546,7 +573,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
               + (f", {x['known_exploited']} KEV" if x["known_exploited"] else "")
               + (f"; upgrade to {x['upgrade_to']} clears {x.get('clears', 0)}" if x["upgrade_to"] else "")
               + (f" ({x['newer_branch_only']} fixed only on a newer branch)" if x.get("newer_branch_only") else "")
-              + (f"; {x['without_fix']} without a fix" if x["without_fix"] else ""))
+              + (f"; {x['without_fix']} without a known fix or range end" if x["without_fix"] else ""))
     if changes is not None:
         from .vulns.since import change_lines
         print(f"since {Path(a.since).name}:")
@@ -1063,7 +1090,9 @@ def _policy_args(p: argparse.ArgumentParser) -> None:
                         "resting on direct evidence in the image (kernel configuration, kernel export tables, "
                         "kernel architecture, compiled-in features; the default), config = the kernel "
                         "configuration only, all = also the NVD's platform conditions, the shipped configuration "
-                        "and the reachability signals, off = none")
+                        "and the reachability signals, off = a raw assessment: no automatic not-affected or "
+                        "resolved verdict at all (platform, changelog or check); supplied --vex statements "
+                        "still apply")
     p.add_argument("--trust-configured", action="store_true",
                    help="count a vulnerability the shipped configuration switches off as not affected (a device "
                         "owner can change configuration, so by default it is only noted on the finding)")

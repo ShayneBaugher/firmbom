@@ -275,7 +275,8 @@ def test_ikconfig_found_without_carving(tmp_path):
     cfg = _kconfig("4.19.0")
     p = tmp_path / "Image"
     p.write_bytes(b"\0" * 1000 + b"IKCFG_ST" + gzip.compress(cfg) + b"IKCFG_ED" + b"\0" * 1000)
-    (off, text), = find_ikconfig(p)
+    (off, text, intact), = find_ikconfig(p)
+    assert intact
     assert off == 1000 and parse_config(text.decode())["version"] == "4.19.0"
 
 

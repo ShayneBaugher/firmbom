@@ -376,7 +376,8 @@ def test_rpm_sqlite_bdb_ndb_all_formats(tmp_path):
     assert bash.licenses == ["GPLv3+"] and bash.origin == "open-source"
     assert bash.supplier == "Poky"
     assert bash.properties["firmbom:arch"] == "aarch64"
-    assert bash.properties["firmbom:source_package"] == "bash-5.2.15-r0.src.rpm"
+    assert bash.properties["firmbom:source_package"] == "bash"
+    assert bash.properties["firmbom:rpm_sourcerpm"] == "bash-5.2.15-r0.src.rpm"
     assert files_ending(bash, "img/usr/bin/bash") and files_ending(bash, "img/lib/libz.so")
     assert c["bdbpkg"].version == "1.0-1"
     assert c["bigpkg"].version == "2.0-3"  # value spilled over overflow pages

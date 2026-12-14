@@ -222,6 +222,24 @@ def read_text(root, path: str, limit: int = TEXT_LIMIT) -> str | None:
         return None
 
 
+def read_records(root, path: str, facts=None, limit: int = TEXT_LIMIT, sep: str = "\n\n") -> str | None:
+    """``read_text`` for a database of ``sep``-separated records (dpkg status, apk installed): a file larger than
+    ``limit`` is read up to its last whole record, and the truncation is recorded as a scan error (the scan is
+    partial: packages after the cut are not in the SBOM), never dropped silently."""
+    text = read_text(root, path, limit)
+    n = node_at(root, path)
+    size = (n.size or 0) if n is not None else 0
+    if text is None or size <= limit:
+        return text
+    cut = text.rfind(sep)
+    text = text[:cut + len(sep)] if cut >= 0 else ""
+    errors = getattr(facts, "errors", None)
+    if errors is not None:
+        errors.append({"where": location(root, path), "error": f"package database of {size} bytes read only to "
+                       f"its last whole record within {limit} bytes: later packages are missing"})
+    return text
+
+
 def location(root, path: str) -> str:
     n = node_at(root, path)
     return n.path if n is not None else path
@@ -330,7 +348,7 @@ def os_namespace(root, default: str | None = None) -> str | None:
 def build_package(root, db_path: str, *, name: str, version: str | None, purl_type: str,
                   namespace: str | None, method: str, rel_paths: Iterable[str],
                   supplier: str | None = None, licenses: Iterable[str | None] = (),
-                  source: str | None = None, arch: str | None = None,
+                  source: str | None = None, source_version: str | None = None, arch: str | None = None,
                   confidence: float = 0.95, depends: list[list[str]] | None = None,
                   provides: Iterable[str] = ()) -> Candidate:
     """A package-database sighting: owns the files it lists (those that exist in this root)."""
@@ -340,6 +358,8 @@ def build_package(root, db_path: str, *, name: str, version: str | None, purl_ty
     props: dict[str, str] = {}
     if source:
         props["firmbom:source_package"] = source
+    if source_version:
+        props["firmbom:source_version"] = source_version
     if arch:
         props["firmbom:arch"] = arch
     where = location(root, db_path)

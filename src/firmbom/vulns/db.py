@@ -442,11 +442,15 @@ def _osv_rows(rec: dict):
         eco, name = pkg.get("ecosystem"), pkg.get("name")
         if not eco or not name:
             continue
-        ranges = [{"type": r.get("type"), "events": r.get("events") or []} for r in a.get("ranges") or []
+        raw_ranges = a.get("ranges") or []
+        ranges = [{"type": r.get("type"), "events": r.get("events") or []} for r in raw_ranges
                   if r.get("type") in ("ECOSYSTEM", "SEMVER")]
-        # the explicit version list repeats what an ECOSYSTEM or SEMVER range already says; it is kept only
-        # where no such range exists (records with GIT ranges alone)
-        versions = [] if ranges else (a.get("versions") or [])
+        # Explicit releases can extend the range, and are often the only release evidence in GIT-only entries.
+        versions = a.get("versions") or []
+        # A repository range supplies no version verdict. Prefer applicable release ranges when present.
+        unsupported = [{"type": r.get("type"), "events": []} for r in raw_ranges
+                       if r.get("type") not in ("ECOSYSTEM", "SEMVER") and (r.get("type") != "GIT" or not ranges)]
+        ranges.extend(unsupported)
         if not ranges and not versions:
             continue
         rows.append((eco, name, rid, json.dumps(ranges, sort_keys=True, separators=(",", ":")),

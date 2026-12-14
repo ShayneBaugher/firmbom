@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import json
 from typing import Any
+
+from ..vex_io import range_end_text
 
 
 def _method(vector: str | None) -> str | None:
@@ -103,6 +106,7 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if props:
                 v["properties"] = props
             v["affects"] = []
+            v["_rows"] = []
             by_id[f["id"]] = v
             order.append(f["id"])
         an = f.get("analysis")
@@ -110,27 +114,27 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
         # no version established and no decision: the status is unknown, not affected (see vex_io.unversioned_reason)
         unknown = not an and not f.get("version")
         status = "unaffected" if off else ("unknown" if unknown else "affected")
-        seen = {a["ref"] for a in v["affects"]}
+        by_ref = {a["ref"]: a for a in v["affects"]}
+        affected_versions = f.get("affected_versions") or {}
         for ref in f.get("affects") or [f["component"]]:
-            if ref not in seen:
-                seen.add(ref)
-                if f.get("version"):
-                    ver = {"version": f["version"], "status": status}
-                else:  # unversioned: every release the fingerprint allows, as a CycloneDX version range
-                    ver = {"range": "vers:generic/" + "|".join(f.get("candidate_versions") or []), "status": status}
-                v["affects"].append({"ref": ref, "versions": [ver]})
-        # the analysis holds only while no finding of this vulnerability is affected
-        if an and (not v.get("_affected") or not off):
-            v["analysis"] = {k: an[k] for k in ("state", "justification", "response", "detail") if an.get(k)}
-            if not off:
-                v["_affected"] = True
-        elif not an:
-            v.pop("analysis", None)
             if f.get("version"):
-                v["_affected"] = True
-            else:
-                from ..vex_io import unversioned_reason
-                v.setdefault("_unknown", set()).add(unversioned_reason(f))
+                ver = {"version": affected_versions.get(ref, f["version"]), "status": status}
+            else:  # unversioned: every release the fingerprint allows, as a CycloneDX version range
+                ver = {"range": "vers:generic/" + "|".join(f.get("candidate_versions") or []), "status": status}
+            if ref not in by_ref:
+                by_ref[ref] = {"ref": ref, "versions": []}
+                v["affects"].append(by_ref[ref])
+            if ver not in by_ref[ref]["versions"]:  # every distinct version row of a repeated reference
+                by_ref[ref]["versions"].append(ver)
+        # collected now, decided once below: the order of the findings cannot change the aggregate
+        if an:
+            v["_rows"].append(("off" if off else "open", {k: an[k] for k in ("state", "justification", "response",
+                                                                          "detail") if an.get(k)}))
+        elif f.get("version"):
+            v["_rows"].append(("affected", None))
+        else:
+            from ..vex_io import unversioned_reason
+            v["_rows"].append(("unknown", unversioned_reason(f)))
         basis = f.get("basis")
         if basis:
             _add_prop(v, "firmbom:vuln:match", f"{f['component']}: {basis}")
@@ -145,19 +149,37 @@ def cdx_vulnerabilities(findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
             verdict = "affects" if d.get("affected") else "does not affect"
             _add_prop(v, "firmbom:vuln:range_disagreement",
                       f"{f['component']}: {d['source']} {verdict} this version, range {d['range']}"
-                      + (f", fixed {d['fixed']}" if d.get("fixed") else ""))
+                      + (f", fixed {d['fixed']}" if d.get("fixed") else "")
+                      + (f", range ends before {d['range_end']}" if d.get("range_end") else ""))
         if f.get("priority") is not None:
             _min_prop(v, "firmbom:vuln:priority", f["priority"])
-        if f.get("fixed"):
-            rec = f"{f['name']}: fixed in {f['fixed']}"
+        if f.get("range_end"):
+            _add_prop(v, "firmbom:vuln:range_end", f"{f['component']}: {f['range_end']}")
+        fixed = f.get("fixed") or f.get("range_end")
+        if fixed:
+            if f.get("fix_basis") == "range_end" or f.get("range_end") == fixed:
+                sentence = range_end_text(fixed)
+                fix_text = sentence[0].lower() + sentence[1:]
+            else:
+                fix_text = f"fixed in {fixed}"
+            rec = f"{f['name']}: {fix_text}"
             v["recommendation"] = rec if not v.get("recommendation") else (
                 v["recommendation"] if rec in v["recommendation"] else v["recommendation"] + "; " + rec)
     for v in by_id.values():
-        affected = v.pop("_affected", False)
-        reasons = v.pop("_unknown", None)
-        # no version established anywhere for this vulnerability: under investigation, with the reason
-        if reasons and not affected and "analysis" not in v:
-            v["analysis"] = {"state": "in_triage", "detail": "; ".join(sorted(reasons))}
+        rows = v.pop("_rows")
+        kinds = {k for k, _ in rows}
+        open_ = sorted((a for k, a in rows if k == "open"), key=lambda a: json.dumps(a, sort_keys=True))
+        off = sorted((a for k, a in rows if k == "off"), key=lambda a: json.dumps(a, sort_keys=True))
+        if "affected" in kinds:  # one affected copy: no aggregate decision suppresses the vulnerability
+            if open_:
+                v["analysis"] = open_[0]
+        elif open_:
+            v["analysis"] = open_[0]
+        elif "unknown" in kinds:  # no version anywhere and no open decision: under investigation, with the reasons
+            v["analysis"] = {"state": "in_triage",
+                             "detail": "; ".join(sorted({a for k, a in rows if k == "unknown"}))}
+        elif off:  # every finding of the vulnerability was decided not affected or fixed
+            v["analysis"] = off[0]
     return [by_id[i] for i in order]
 
 
@@ -190,9 +212,10 @@ def findings_csv(findings: list[dict[str, Any]]) -> str:
         an = f.get("analysis") or {}
         eol = f.get("eol") or {}
         state = an.get("state") or ("affected" if f.get("version") else "in_triage")
-        row = {**f, "state": state, "justification": an.get("justification"),
+        fixed = f.get("fixed") or f.get("range_end")
+        row = {**f, "state": state, "justification": an.get("justification"), "fixed": fixed,
                "detail": an.get("detail"), "kev": "yes" if f.get("kev") else "",
-               "eol": _eol_text(eol) if eol else None, "fixed_in": f.get("fixed"),
+               "eol": _eol_text(eol) if eol else None, "fixed_in": fixed,
                "range_disagreements": [f"{d['source']}: {d['range']}" for d in f.get("range_disagreements") or []]}
         w.writerow([_cell(row.get(k)) for k in CSV_COLUMNS])
     return out.getvalue()

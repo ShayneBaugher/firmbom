@@ -59,13 +59,27 @@ def _cyclonedx(doc: dict) -> tuple[list[dict], dict[str, bool]]:
                   "timestamp": _has(meta.get("timestamp"))}
 
 
+# SPDX 2 relationship types that state what software a package is built from or relies on (NTIA "dependency
+# relationship"), and which end of each is the dependent package: provenance (GENERATED_FROM), description and
+# file relationships say nothing about dependencies
+_DEPENDS = {"DEPENDS_ON": "from", "DEPENDENCY_OF": "to", "CONTAINS": "from", "CONTAINED_BY": "to",
+            "STATIC_LINK": "from", "DYNAMIC_LINK": "from", "RUNTIME_DEPENDENCY_OF": "to",
+            "BUILD_DEPENDENCY_OF": "to", "DEV_DEPENDENCY_OF": "to", "OPTIONAL_DEPENDENCY_OF": "to",
+            "PROVIDED_DEPENDENCY_OF": "to", "PREREQUISITE_FOR": "to", "HAS_PREREQUISITE": "from",
+            "VARIANT_OF": None, "PACKAGE_OF": "to"}
+
+
 def _spdx(doc: dict) -> tuple[list[dict], dict[str, bool]]:
+    package_ids = {p.get("SPDXID") for p in doc.get("packages") or []}
     related: set[str] = set()
     for r in doc.get("relationships") or []:
-        if r.get("relationshipType") == "DESCRIBES":
-            continue  # the document describing a package says nothing about what that package depends on
-        related.add(r.get("spdxElementId") or "")
-        related.add(r.get("relatedSpdxElement") or "")
+        side = _DEPENDS.get(r.get("relationshipType") or "")
+        a, b = r.get("spdxElementId") or "", r.get("relatedSpdxElement") or ""
+        if side is None or not a or not b:
+            continue  # not a dependency relationship
+        # both package ends are credited: the dependent package states its dependency (the other end may be an
+        # element of another document), and the depended-on package appears in the graph
+        related.update(x for x in (a, b) if x in package_ids)
     rows = []
     for p in doc.get("packages") or []:
         if str(p.get("SPDXID", "")).startswith("SPDXRef-crypto-"):
@@ -93,6 +107,8 @@ def assess(path: Path, *, list_limit: int = 50) -> dict[str, Any]:
 
 def assess_document(doc: dict, *, list_limit: int = 50) -> dict[str, Any]:
     """The NTIA assessment of a parsed CycloneDX or SPDX JSON document (see ``assess``)."""
+    if not isinstance(doc, dict):
+        raise ValueError("not a CycloneDX or SPDX JSON document (expected a JSON object)")
     if doc.get("bomFormat") == "CycloneDX":
         fmt = f"CycloneDX {doc.get('specVersion', '')}".strip()
         rows, docs = _cyclonedx(doc)
