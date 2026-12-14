@@ -69,7 +69,7 @@ from pathlib import Path
 from ...model import ORIGIN_OSS, Candidate, Evidence
 from .. import code_features as cf
 from ...core import elf as elfmap
-from ..signatures import get_database
+from ..rules.index import get_database
 from .signature_scan import _wanted
 
 log = logging.getLogger("firmbom.code_match")

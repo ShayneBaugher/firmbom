@@ -7,7 +7,7 @@ import struct
 
 from firmbom.analyze.detectors import inline_strings as ins
 from firmbom.analyze.detectors import version_args as va
-from firmbom.analyze.signatures import scan_strings
+from firmbom.analyze.rules.index import scan_strings
 
 PAD = b"\0" * 64
 NOP = {62: b"\x90", 183: struct.pack("<I", 0xD503201F), 40: b"\x00\xbf", 8: b"\0\0\0\0"}

@@ -134,7 +134,7 @@ def _cmd_kb_pull(a: argparse.Namespace) -> int:
         return 2
     store = _pack_dir(a)
     try:
-        from ..analyze.yara_rules import check_pack_file
+        from ..analyze.rules.yara import check_pack_file
         r = pull_report(a.source, store, Path(a.pubkey) if a.pubkey else None, a.only, yara_check=check_pack_file)
     except PackError as exc:
         print(f"firmbom: {exc}", file=sys.stderr)
@@ -147,8 +147,8 @@ def _cmd_kb_pull(a: argparse.Namespace) -> int:
 
 
 def _cmd_yara_export(a: argparse.Namespace) -> int:
-    from ..analyze import yara_rules as yr
-    from ..analyze.signatures import load_database
+    from ..analyze.rules import yara as yr
+    from ..analyze.rules.index import load_database
     if not yr.available():
         print("firmbom: yara-python is not installed", file=sys.stderr)
         return 2
@@ -161,8 +161,8 @@ def _cmd_yara_export(a: argparse.Namespace) -> int:
 
 
 def _cmd_yara_check(a: argparse.Namespace) -> int:
-    from ..analyze import yara_rules as yr
-    from ..analyze.signatures import load_database
+    from ..analyze.rules import yara as yr
+    from ..analyze.rules.index import load_database
     if not yr.available():
         print("firmbom: yara-python is not installed", file=sys.stderr)
         return 2
@@ -226,7 +226,7 @@ def _cmd_kb_add(a: argparse.Namespace) -> int:
     from ..knowledge.packs import PackError, add
 
     try:
-        from ..analyze.yara_rules import check_pack_file
+        from ..analyze.rules.yara import check_pack_file
         e = add(Path(a.file), a.kind, _pack_dir(a), a.version, yara_check=check_pack_file)
     except PackError as exc:
         print(f"firmbom: {exc}", file=sys.stderr)

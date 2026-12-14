@@ -330,7 +330,7 @@ def scan(input_path: Path, workdir: Path, *args, yara_rules: list[Path] | None =
         kw = config.options()
         yara_rules = kw.pop("yara_rules")
     from .knowledge import packs as pack_store
-    from .analyze import yara_rules as yr
+    from .analyze.rules import yara as yr
     store = kw.get("pack_dir") or pack_store.default_dir()
     used, skipped, paths = pack_store.yara_for_scan(store, no_packs=bool(kw.get("no_packs")),
                                                     explicit=yara_rules or [])
@@ -345,7 +345,7 @@ def scan(input_path: Path, workdir: Path, *args, yara_rules: list[Path] | None =
     try:
         res = _scan(input_path, workdir, *args, **kw)
         if paths:
-            from .analyze.signatures import get_database
+            from .analyze.rules.index import get_database
             db = get_database()
             compiled = {os.path.normcase(os.path.abspath(p)) for p in (db.yara.paths if db.yara else [])}
             # a rule file that did not compile ran no rule: reported as skipped, not as used

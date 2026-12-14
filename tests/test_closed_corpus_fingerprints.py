@@ -101,7 +101,7 @@ def test_weak_fingerprint_whose_literal_a_versionless_rule_match_took_stays():
     c-ares stating no release. The rule's sighting takes the fingerprint's release in the same file and is placed
     first, so the component's basis reads "release stated in the same file"; the literal is still the
     fingerprint's own second reading. Without the literal the weak resemblance still gives the program up."""
-    from firmbom.analyze.signatures import YARA_DETAIL
+    from firmbom.analyze.rules.index import YARA_DETAIL
 
     def sighting(literal: bool):
         g = _fp("c-ares", ["prog"], score="0.078")

@@ -52,8 +52,8 @@ def test_missing_explicit_yara_path_is_an_error(tmp_path):
 
 
 def test_scan_rules_are_per_context_and_keyed_by_digest(tmp_path):
-    from firmbom.analyze import yara_rules as yr
-    from firmbom.analyze.signatures import get_database, load_database
+    from firmbom.analyze.rules import yara as yr
+    from firmbom.analyze.rules.index import get_database, load_database
     assert yr.scan_rules() is None
     token = yr.set_scan_rules([tmp_path / "a.yar"], ["d1"])
     try:

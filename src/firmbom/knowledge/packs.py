@@ -153,7 +153,7 @@ def db_distribution(meta: dict[str, str]) -> dict[str, Any] | None:
 def read_pack(path: Path, yara_check: Callable[[Path], None] | None = None) -> dict[str, Any]:
     """What a pack file is: its kind (from its format) and the distribution it describes (None when it names none).
     A JSON known-file pack is loaded in full and a database pack opened, so a damaged one is refused here. A YARA
-    pack is compiled by ``yara_check`` (the detection engine's ``analyze.yara_rules.check_pack_file``) when given."""
+    pack is compiled by ``yara_check`` (the detection engine's ``analyze.rules.yara.check_pack_file``) when given."""
     p = Path(path)
     if p.suffix.lower() in YARA_SUFFIXES:
         if yara_check is not None:

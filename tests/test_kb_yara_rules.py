@@ -10,8 +10,8 @@ from pathlib import Path
 
 import pytest
 
-from firmbom.analyze import signatures as S
-from firmbom.analyze import yara_rules as yr
+from firmbom.analyze.rules import index as S
+from firmbom.analyze.rules import yara as yr
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import kb_yara_rules as gen  # noqa: E402

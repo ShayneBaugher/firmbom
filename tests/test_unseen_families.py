@@ -8,7 +8,7 @@ from __future__ import annotations
 import struct
 from pathlib import Path
 
-from firmbom.analyze import signatures as S
+from firmbom.analyze.rules import index as S
 from firmbom.scan import scan
 
 

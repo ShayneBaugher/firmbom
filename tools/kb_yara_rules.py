@@ -311,8 +311,8 @@ MAX_GENERIC_WORDS = 4
 def cites_release(s: str) -> bool:
     """The string quotes a release number as another release of the project ("requires OpenVPN 1.5 or higher",
     "deprecated since 3.1", "GnuTLS version 3.6.0 or later is required"): evidence of nothing, and read as the
-    project's own release by a version pattern it would mislead (analyze.yara_rules.cites_other_release)."""
-    from firmbom.analyze.yara_rules import cites_other_release
+    project's own release by a version pattern it would mislead (analyze.rules.yara.cites_other_release)."""
+    from firmbom.analyze.rules.yara import cites_other_release
     return any(cites_other_release(s, m.start(), m.end()) for m in _VERSION_NUMBER.finditer(s))
 
 
@@ -557,7 +557,7 @@ def build(sources, work, pack: Path, out: Path, exclude: str | None = None, prog
         meta[name] = {"cpe": cpe, "license": lic, "supplier": supplier}
     con.close()
     per_proj: dict[str, set[str]] = {name: lib_strs.get(name, set()) | prog_strs.get(name, set()) for name in raws}
-    from firmbom.analyze.signatures import load_database
+    from firmbom.analyze.rules.index import load_database
     from firmbom.compose.compose import _base
     db = load_database(None, "")
     sig_ids = set(db.signatures) - yara_made(db)  # never extend an identity a (bundled, earlier) rule file made

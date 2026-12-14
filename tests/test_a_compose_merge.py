@@ -5,7 +5,7 @@ invented and built at run time."""
 
 from __future__ import annotations
 
-from firmbom.analyze.signatures import get_database, lone_release_bytes
+from firmbom.analyze.rules.index import get_database, lone_release_bytes
 from test_a_compose_support import by_name, elf, owner_of, scan_image
 
 

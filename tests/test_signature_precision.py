@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from firmbom.analyze import signatures as S
+from firmbom.analyze.rules import index as S
 
 
 def _hits(items):

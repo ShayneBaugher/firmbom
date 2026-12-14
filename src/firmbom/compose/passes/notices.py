@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Iterable
 from ...extract.identify import EXECUTABLE_FORMATS
 from ...analyze.changelog import PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
-from ...analyze.signatures import oss_signature_names as _oss_signature_names
+from ...analyze.rules.index import oss_signature_names as _oss_signature_names
 from ...core.vercmp import cmp_dpkg
 from ...model import (ORIGIN_OSS, Evidence, Node)
 from ...core.names import (ALIASES, ALIAS_PREFIXES, base_name as _base, norm as _norm)
@@ -94,7 +94,7 @@ def _knowledge_licences() -> dict[str, tuple[str, str]]:
     the signature pack's open-source entries and the fingerprint pack's projects (the signature entry wins)."""
     import lzma
 
-    from ...analyze.signatures import read_entries
+    from ...analyze.rules.index import read_entries
 
     PACK_FILE = Path(__file__).resolve().parents[2] / "data" / "fingerprints.json.xz"
     out: dict[str, tuple[str, str]] = {}

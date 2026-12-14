@@ -19,7 +19,7 @@ image ─► Extractor ─► Detection engine ─► Labeler ─► Vulnerabili
 | Stage | Package | Input | Output |
 |---|---|---|---|
 | Extract | `extract/` | an image, an archive or a directory | the virtual file tree (`Node`s) and the blob store |
-| Detect | `analyze/` | the tree, through `ScanView` and `FactCache` | sightings (`Candidate`), each with `Evidence` |
+| Detect | `analyze/` (the rule engine in `analyze/rules/`: `index.py` the signature database, `yara.py` its YARA rules; run by `detectors/signature_scan.py`) | the tree, through `ScanView` and `FactCache` | sightings (`Candidate`), each with `Evidence` |
 | Look up | `knowledge/` (`known_files`, `packs`, `kbpack`, `kbdist`, `distro_*`, `debuginfod`; still in `analyze/`: `*_index.py`, `sdk_map.py`) | the tree and the sightings so far | more sightings, from packs, file lists and indexes |
 | Label | `compose/` | sightings, and the tree through `core/view.py`'s `TreeView` and `FileFacts` | components (`Component`), file owners, dependencies |
 | Audit | `audit/` (`credentials`, `secrets`, `config_audit`, `compliance`, `hardening`; still apart: `weakness/`) | tree and components | overviews in `scan.json` |

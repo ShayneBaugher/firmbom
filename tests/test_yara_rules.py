@@ -1,4 +1,4 @@
-"""YARA rules as a signature source (analyze/yara_rules.py). Invented projects ("AcmeZip", "Zenith RTOS")."""
+"""YARA rules as a signature source (analyze/rules/yara.py). Invented projects ("AcmeZip", "Zenith RTOS")."""
 
 from __future__ import annotations
 
@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from firmbom.analyze import signatures as S
-from firmbom.analyze import yara_rules as yr
+from firmbom.analyze.rules import index as S
+from firmbom.analyze.rules import yara as yr
 from firmbom.analyze.detectors import signature_scan as SS
 
 from test_signatures import FakeFacts, FakeView, _node, _write

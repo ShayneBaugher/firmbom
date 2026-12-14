@@ -10,7 +10,7 @@ from __future__ import annotations
 import struct
 
 from ...model import Candidate, Evidence
-from ..signatures import get_database
+from ..rules.index import get_database
 
 MAX_FILE = 64 << 20
 SHT_DYNSYM = 11

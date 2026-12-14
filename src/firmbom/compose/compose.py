@@ -22,11 +22,11 @@ from itertools import islice
 from pathlib import Path
 from typing import Any, Iterable
 
-from ..analyze.signatures import YARA_DETAIL
+from ..analyze.rules.index import YARA_DETAIL
 from ..core.view import FileFacts, TreeView
 from ..extract.identify import EXECUTABLE_FORMATS
 from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
-from ..analyze.signatures import oss_signature_names as _oss_signature_names
+from ..analyze.rules.index import oss_signature_names as _oss_signature_names
 from ..core.vercmp import cmp_dpkg
 from ..tiers import CONFIRMED_MIN, LEAD, tier_of
 from ..model import (ORIGIN_OSS, ORIGIN_PROPRIETARY, ORIGIN_UNKNOWN, YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,

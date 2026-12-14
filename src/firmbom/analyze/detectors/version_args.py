@@ -20,7 +20,7 @@ import re
 import struct
 
 from ...model import Candidate, Evidence
-from ..signatures import get_database
+from ..rules.index import get_database
 
 try:  # a declared dependency; abstain rather than fail where it is missing
     import capstone as _cs

@@ -1,7 +1,7 @@
 """Signature shards (data/signatures/<letter>.json): their format, and the split of a single signatures.json.
 
 Every shard is a JSON list with one entry per line: the entries whose id starts with the shard's letter (ids that
-start with a digit are in ``0-9.json``), in the order they were written. ``analyze.signatures.read_entries``
+start with a digit are in ``0-9.json``), in the order they were written. ``analyze.rules.index.read_entries``
 concatenates the shards in file-name order; ``tools/rules_check.py`` checks each entry is in its shard.
 
     python tools/signature_shards.py --check    # every shard is in the canonical one-entry-per-line form

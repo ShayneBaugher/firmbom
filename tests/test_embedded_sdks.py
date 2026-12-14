@@ -12,7 +12,7 @@ from test_project_members import _elf
 
 from firmbom.analyze.detectors.fonts import _family_base, font_names
 from firmbom.analyze.detectors.signature_scan import _linked_not_embedded
-from firmbom.analyze.signatures import Hit, get_database
+from firmbom.analyze.rules.index import Hit, get_database
 
 
 def _ttf(names: dict[int, str]) -> bytes:

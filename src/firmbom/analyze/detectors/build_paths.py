@@ -21,7 +21,7 @@ import mmap
 import re
 
 from ...model import ORIGIN_UNKNOWN, Candidate, Evidence
-from ..signatures import get_database
+from ..rules.index import get_database
 
 MAX_FILE = 512 << 20
 MIN_FILE = 512

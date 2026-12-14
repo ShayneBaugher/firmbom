@@ -15,7 +15,7 @@ from pathlib import Path
 
 import pytest
 
-from firmbom.analyze.signatures import get_database
+from firmbom.analyze.rules.index import get_database
 from firmbom.audit.credentials import accounts, findings_for
 from firmbom.scan import scan, write_outputs
 from firmbom.vulns.match import _cpe_affected

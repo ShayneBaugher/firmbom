@@ -89,7 +89,7 @@ def exact_releases(nodes: list[str]) -> dict[str, tuple[str, str]]:
 
 
 def detect_symbol_versions(view, facts) -> list[Candidate]:
-    from ..signatures import get_database
+    from ..rules.index import get_database
     sigs = get_database().signatures
     out: list[Candidate] = []
     seen: set[str] = set()

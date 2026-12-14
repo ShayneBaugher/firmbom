@@ -14,7 +14,7 @@ import re
 import struct
 
 from ...model import Candidate, Evidence
-from ..signatures import get_database, scan_strings
+from ..rules.index import get_database, scan_strings
 
 MAX_FILE = 64 << 20
 MIN_FILE = 2048

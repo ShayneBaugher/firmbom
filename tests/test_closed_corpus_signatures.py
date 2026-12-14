@@ -57,7 +57,7 @@ def test_single_soname_number_that_is_the_release():
 
 def test_a_name_in_a_list_of_projects_is_not_that_project():
     """strongSwan's curl plugin lists libcurl's TLS backends by name; "BoringSSL" there is no BoringSSL."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     listed = [(0, "OpenSSL"), (8, "LibreSSL"), (17, "openssl-threading"), (35, "GnuTLS"), (42, "NSS"),
               (46, "BoringSSL"), (56, "no usable CURL protocols found, curl disabled")]
     assert not any(h.sig == "boringssl" for h in S.scan_strings(listed))
@@ -67,7 +67,7 @@ def test_a_name_in_a_list_of_projects_is_not_that_project():
 
 def test_hinted_release_beside_the_format_that_prints_it():
     """sdparm compiles in sg3_utils sources stamped "1.37 20071005"; its own release follows "version: %s"."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     strings = [(0, "sg_lib: %s"), (12, "1.37 20071005"), (30, "Available transport protocols:"),
                (64, "version: %s"), (76, "1.02 20071008"), (90, "1.40 20070803")]
     assert [(h.sig, h.version) for h in S.get_database().scan_hinted(strings, "sdparm")] == [("sdparm", "1.02")]
@@ -76,7 +76,7 @@ def test_hinted_release_beside_the_format_that_prints_it():
 def test_wireless_tools_library_named_by_its_release():
     """libiw.so.29 defines the iw_* API and Wireless Tools numbers it by release 29; iptables' hint skips a
     vendor extension's "1.0.0" beside the real "1.4.17"."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
     assert any(h.sig == "wireless_tools" for h in db.match_exports(
         ["iw_get_kernel_we_version", "iw_sockets_open", "iw_get_range_info", "iw_enum_devices"]))
@@ -86,7 +86,7 @@ def test_wireless_tools_library_named_by_its_release():
 
 def test_plain_boot_loader_banner_counts_beside_its_console_messages():
     """Ralink's U-Boot 1.1.3 states only "U-Boot 1.1.3"; its own boot messages say it is the boot loader."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     uboot = [(0, "U-Boot 1.1.3"), (16, "## Booting image at %08lx ..."), (48, "   Verifying Checksum ... "),
              (80, "Bad Magic Number"), (100, "## Transferring control to Linux (at address %08lx) ...")]
     assert ("u_boot", "1.1.3") in {(h.sig, h.version) for h in S.scan_strings(uboot)}
@@ -97,7 +97,7 @@ def test_plain_boot_loader_banner_counts_beside_its_console_messages():
 def test_mikrotik_third_party_code_without_banners(tmp_path):
     """RouterOS ships relan's exfat-utils, a static libcrypto, Nayuki's qrcodegen and out-of-tree netfilter
     modules; none prints a product banner."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
     assert ("exfat-utils", "1.4.0") in _found(
         tmp_path, b"1.4.0\x00mkexfatfs %s\x00Copyright (C) 2011-2023  Andrew Nayenko\x00", "fw/bin/mkexfatfs")
@@ -119,13 +119,13 @@ def test_mikrotik_third_party_code_without_banners(tmp_path):
 
 
 def _sigs(strings: list[str]) -> set[tuple[str, str | None]]:
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     return {(h.sig, h.version) for h in S.scan_strings([(i * 100, t) for i, t in enumerate(strings)])}
 
 
 def test_shared_strings_name_no_other_project():
     """Precision cases from the vendor corpus: strings another project shares are not that project."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.get_database()
     # RouterOS's upgrade path lists its own releases; "7.1.6" before "7.2.4" is no Valkey (whose releases
     # follow its frozen Redis compatibility number 7.2.4)
@@ -210,7 +210,7 @@ def test_a_program_that_writes_a_daemons_config_is_not_the_daemon(tmp_path):
 def test_boost_release_from_the_regex_detail_namespace():
     """Boost.Regex names its detail namespace after BOOST_VERSION: boost::re_detail_106900 is Boost 1.69.0
     (Ookla's speedtest client in ASUS and Netgear firmware)."""
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     hits = S.scan_strings([(0, "N5boost16re_detail_10690013perl_matcherIPKcSaINS_9sub_matchIS3_EEEE")])
     assert ("boost", "1.69.0") in {(h.sig, h.version) for h in hits}
 

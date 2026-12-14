@@ -24,7 +24,7 @@ dependencies = [
     "cvss>=3.4",
     "packaging>=21",
     "capstone>=5.0,<6",  # binary weakness analysis (weakness/absint.py)
-    "yara-python>=4.5",  # YARA rule signatures (analyze/yara_rules.py)
+    "yara-python>=4.5",  # YARA rule signatures (analyze/rules/yara.py)
 ]
 
 [project.optional-dependencies]

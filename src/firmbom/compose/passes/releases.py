@@ -178,7 +178,7 @@ def _distant_own_release(low: str, cstrs: list[tuple[int, int, str]], data: byte
     """The file's only standalone release, when a format elsewhere prints a release under the program's own
     name: yara's "4.2.0" two strings away from "YARA %s, the pattern matching swiss army knife.", redis-server's
     "6.2.6" and "Redis server v=%s sha=%s:%d". Without such a format a lone number proves nothing."""
-    from ...analyze.signatures import lone_release_bytes
+    from ...analyze.rules.index import lone_release_bytes
     name = re.compile(r"(?<![\w-])%s(?![\w-])" % re.escape(low).replace(r"\-", "[ _-]"), re.I)
     named = False
     # ... or a program taking "--version" whose only standalone release it must be (astyle's "3.6.12")
@@ -401,7 +401,7 @@ def _neighbour_release(text: str, v_prefix: bool = False) -> str | None:
     rel = re.sub(r"(?<=\d)-stable$", "", rel)  # GNOME Boxes' "48.0-stable": the stable branch's release
     # "3.1.0-" before "Bim %s%s": the release and the joint to a suffix printed by the second slot
     rel = re.sub(r"(?<=\d)-$", "", rel)
-    from ...analyze.signatures import TIMESTAMP
+    from ...analyze.rules.index import TIMESTAMP
     if TIMESTAMP.fullmatch(rel.encode()):
         return None  # a build stamp ("2023.06.07.143001")
     if (_STANDALONE_RELEASE.fullmatch(rel) or _PRE_RELEASE.fullmatch(rel)) and rel.strip("0."):
@@ -855,7 +855,7 @@ class ReleaseReaders:
             data = self.view.blob_path(n).read_bytes()
         except OSError:
             return None
-        from ...analyze.signatures import lone_release_bytes
+        from ...analyze.rules.index import lone_release_bytes
         # a pre-release that spells the real name's numbers ("0.99.beta20" in libcaca.so.0.99.20): that one
         rn_nums = re.search(r"\.so\.(\d+(?:\.\d+){2,})$", n.path)
         if rn_nums:
@@ -872,7 +872,7 @@ class ReleaseReaders:
         if re.fullmatch(r"\d+\.\d{4,}", rel):
             return None
         # a real name in GNOME libtool numbering (libglib-2.0.so.0.8400.4 is 2.84.4) must agree
-        from ...analyze.signatures import realname_encodes
+        from ...analyze.rules.index import realname_encodes
         base = n.path.rsplit("/", 1)[-1]
         rn = re.search(r"\.so\.\d+\.(\d+)(?:\.\d+)?$", base)
         if rn and int(rn.group(1)) >= 100 and not realname_encodes(base, rel):

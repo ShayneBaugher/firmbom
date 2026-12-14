@@ -291,7 +291,7 @@ def tighten(rule: Rule, drop: dict[str, str], positives: list[set[str]]) -> Rule
 
 def analyse(rules_path: Path, neg_files: Path, truth_dir: Path, raw_dirs: list[Path], neg_root: Path | None,
             out: Path, report_path: Path, progress: bool = False) -> int:
-    from firmbom.analyze import signatures as S
+    from firmbom.analyze.rules import index as S
     db = S.load_database(None, "")
     head, rules = parse(Path(rules_path).read_text(encoding="utf-8"))
     raw = Raw(raw_dirs)

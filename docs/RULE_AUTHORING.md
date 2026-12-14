@@ -50,7 +50,7 @@ overlapping fork. Use invented product names in tests.
 Every field, its type and its meaning are in the schema,
 [`data/schemas/firmbom-signature.schema.json`](../src/firmbom/data/schemas/firmbom-signature.schema.json). A field
 the schema does not list fails the check: add it to the schema, with its description, in the same change that
-teaches the loader (`analyze/signatures.py`) to read it.
+teaches the loader (`analyze/rules/index.py`) to read it.
 
 ## Checks
 

@@ -10,7 +10,7 @@ import re
 import pytest
 
 from firmbom.analyze.detectors.fingerprints import _pack
-from firmbom.analyze.signatures import get_database
+from firmbom.analyze.rules.index import get_database
 from firmbom.compose.compose import DATA, _Comp, _cpe_by_name, make_cpe
 from firmbom.cpe_rewrites import rewrite
 

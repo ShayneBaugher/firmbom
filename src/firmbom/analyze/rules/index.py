@@ -19,13 +19,13 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Iterable
 
-from ..core.names import norm
-from ..model import ORIGIN_OSS
+from ...core.names import norm
+from ...model import ORIGIN_OSS
 
 log = logging.getLogger("firmbom.signatures")
 
 # one JSON list per category (data/signatures/<category>.json), read in file-name order
-DATA_DIR = Path(__file__).resolve().parent.parent / "data" / "signatures"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data" / "signatures"
 ORIGINS = ("open-source", "proprietary", "unknown")
 MAX_TEXT = 200
 NEAR = 2
@@ -35,7 +35,7 @@ NEAR = 2
 
 
 def _spdx_lower() -> frozenset[str]:
-    from ..core.licenses import SPDX_IDS
+    from ...core.licenses import SPDX_IDS
     return frozenset(i.lower() for i in SPDX_IDS)
 
 
@@ -211,6 +211,18 @@ def _str_map(value, key: str) -> dict[str, str]:
     return dict(value)
 
 
+def _compile_all(entry: dict, field: str, sid: str, problems: list[dict], flags: int = 0) -> list[re.Pattern]:
+    """The entry's ``field`` (a list of regexes), compiled; one that does not compile is recorded in ``problems``
+    and left out."""
+    out: list[re.Pattern] = []
+    for p in _str_list(entry.get(field), field):
+        try:
+            out.append(re.compile(p, flags))
+        except re.error as exc:
+            problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    return out
+
+
 def _build(entry: dict, problems: list[dict]) -> Signature:
     if not isinstance(entry, dict):
         raise ValueError("entry is not an object")
@@ -224,44 +236,14 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
     if origin not in ORIGINS:
         raise ValueError(f"origin {origin!r} not one of {ORIGINS}")
     raw_patterns = _str_list(entry.get("patterns"), "patterns")
-    compiled: list[re.Pattern] = []
-    for p in raw_patterns:
-        try:
-            compiled.append(re.compile(p))
-        except re.error as exc:
-            problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    compiled = _compile_all(entry, "patterns", sid, problems)
     # An entry may identify its component only by markers or exported symbols (libraries without a
     # version banner); it then needs no patterns.
-    near: list[re.Pattern] = []
-    for p in _str_list(entry.get("near_patterns"), "near_patterns"):
-        try:
-            near.append(re.compile(p, re.M))
-        except re.error as exc:
-            problems.append({"id": sid, "pattern": p, "error": str(exc)})
-    hinted: list[re.Pattern] = []
-    for p in _str_list(entry.get("hint_patterns"), "hint_patterns"):
-        try:
-            hinted.append(re.compile(p))
-        except re.error as exc:
-            problems.append({"id": sid, "pattern": p, "error": str(exc)})
-    owner_files: list[re.Pattern] = []
-    for p in _str_list(entry.get("owner_files"), "owner_files"):
-        try:
-            owner_files.append(re.compile(p))
-        except re.error as exc:
-            problems.append({"id": sid, "pattern": p, "error": str(exc)})
-    members: list[re.Pattern] = []
-    for p in _str_list(entry.get("members"), "members"):
-        try:
-            members.append(re.compile(p))
-        except re.error as exc:
-            problems.append({"id": sid, "pattern": p, "error": str(exc)})
-    vformats: list[re.Pattern] = []
-    for p in _str_list(entry.get("version_formats"), "version_formats"):
-        try:
-            vformats.append(re.compile(p))
-        except re.error as exc:
-            problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    near = _compile_all(entry, "near_patterns", sid, problems, re.M)
+    hinted = _compile_all(entry, "hint_patterns", sid, problems)
+    owner_files = _compile_all(entry, "owner_files", sid, problems)
+    members = _compile_all(entry, "members", sid, problems)
+    vformats = _compile_all(entry, "version_formats", sid, problems)
     shaped: list[tuple[re.Pattern, re.Pattern]] = []
     for p, shape in _str_map(entry.get("shaped_formats"), "shaped_formats").items():
         try:
@@ -269,31 +251,11 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
             vformats.append(shaped[-1][0])
         except re.error as exc:
             problems.append({"id": sid, "pattern": p, "error": str(exc)})
-    hint_files: list[re.Pattern] = []
-    for p in _str_list(entry.get("hint_files"), "hint_files"):
-        try:
-            # matched against the lowercased file name: "libliveMedia\.so" must still apply
-            hint_files.append(re.compile(p, re.I))
-        except re.error as exc:
-            problems.append({"id": sid, "pattern": p, "error": str(exc)})
-    copy_patterns: list[re.Pattern] = []
-    for p in _str_list(entry.get("copy_patterns"), "copy_patterns"):
-        try:
-            copy_patterns.append(re.compile(p))
-        except re.error as exc:
-            problems.append({"id": sid, "pattern": p, "error": str(exc)})
-    name_patterns: list[re.Pattern] = []
-    for p in _str_list(entry.get("name_patterns"), "name_patterns"):
-        try:
-            name_patterns.append(re.compile(p))
-        except re.error as exc:
-            problems.append({"id": sid, "pattern": p, "error": str(exc)})
-    instantiation_patterns: list[re.Pattern] = []
-    for p in _str_list(entry.get("instantiation_patterns"), "instantiation_patterns"):
-        try:
-            instantiation_patterns.append(re.compile(p))
-        except re.error as exc:
-            problems.append({"id": sid, "pattern": p, "error": str(exc)})
+    # matched against the lowercased file name: "libliveMedia\.so" must still apply
+    hint_files = _compile_all(entry, "hint_files", sid, problems, re.I)
+    copy_patterns = _compile_all(entry, "copy_patterns", sid, problems)
+    name_patterns = _compile_all(entry, "name_patterns", sid, problems)
+    instantiation_patterns = _compile_all(entry, "instantiation_patterns", sid, problems)
     release_form = None
     if entry.get("release_form"):
         try:
@@ -418,7 +380,7 @@ class Database:
     def attach_yara(self, paths: list | None = None) -> None:
         """Compile the YARA rule files (bundled, store, --yara-rules) and register the signatures they define.
         Without yara-python installed, rule files are reported as a problem and skipped."""
-        from . import yara_rules as yr
+        from . import yara as yr
         files = yr.rule_files(paths) if paths is not None else yr.configured_paths()
         if not files:
             return
@@ -653,7 +615,7 @@ class Database:
 
     def has_hinted(self, basename: str) -> bool:
         """Whether any signature's ``hint_patterns`` apply to a file of this name."""
-        from ..core.names import hint_in_name
+        from ...core.names import hint_in_name
         base = basename.lower()
         return any(s.hint_patterns and _hint_applies(s, base, hint_in_name) for s in self.signatures.values())
 
@@ -661,7 +623,7 @@ class Database:
                     others: Iterable[str] = ()) -> list[Hit]:
         """Hits of ``hint_patterns`` of the signatures whose ``file_hints`` match ``basename``. ``others`` are the
         releases other components found in the same file state (zlib's "1.2.13" in ttyd): not this one's."""
-        from ..core.names import hint_in_name
+        from ...core.names import hint_in_name
         base = basename.lower()
         sigs = [s for s in self.signatures.values() if s.hint_patterns and _hint_applies(s, base, hint_in_name)]
         hits: list[Hit] = []
@@ -1183,7 +1145,7 @@ def load_database(path: str | None = None, rules: str | None = None, digests: st
     rules and the rule files ``rules`` names (``os.pathsep``-separated; None: the ``FIRMBOM_YARA_RULES`` environment).
     ``digests`` (the rule files' SHA-256s) is part of the cache key only: changed rules compile afresh."""
     db = Database(read_entries(path))
-    from . import yara_rules as yr
+    from . import yara as yr
     extra = os.environ.get(yr.ENV, "") if rules is None else rules
     db.attach_yara([yr.BUNDLED, *[x for x in extra.split(os.pathsep) if x.strip()]])
     for problem in db.problems:
@@ -1194,7 +1156,7 @@ def load_database(path: str | None = None, rules: str | None = None, digests: st
 def get_database() -> Database:
     """The signatures with the YARA rules currently configured: the running scan's rule files (keyed by their
     digests), else the ``FIRMBOM_YARA_RULES`` environment."""
-    from .yara_rules import ENV, scan_rules
+    from .yara import ENV, scan_rules
     cfg = scan_rules()
     if cfg is not None:
         return load_database(None, cfg[0], cfg[1])
