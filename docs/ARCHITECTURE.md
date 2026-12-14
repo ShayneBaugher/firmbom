@@ -21,15 +21,20 @@ image ─► Extractor ─► Detection engine ─► Labeler ─► Vulnerabili
 | Extract | `extract/` | an image, an archive or a directory | the virtual file tree (`Node`s) and the blob store |
 | Detect | `analyze/` | the tree, through `ScanView` and `FactCache` | sightings (`Candidate`), each with `Evidence` |
 | Look up | `knowledge/` (`known_files`, `packs`, `kbpack`, `kbdist`, `distro_*`, `debuginfod`; still in `analyze/`: `*_index.py`, `sdk_map.py`) | the tree and the sightings so far | more sightings, from packs, file lists and indexes |
-| Label | `compose/` | sightings | components (`Component`), file owners, dependencies |
+| Label | `compose/` | sightings, and the tree through `core/view.py`'s `TreeView` and `FileFacts` | components (`Component`), file owners, dependencies |
 | Audit | `audit/` (`credentials`, `secrets`, `config_audit`, `compliance`, `hardening`; still apart: `weakness/`) | tree and components | overviews in `scan.json` |
 | Match vulnerabilities | `vulns/`, `applic/` | an SBOM (firmbom's or any CycloneDX/SPDX) and a vulnerability database | findings, VEX |
 | Write | `output/` | the scan result | CycloneDX, SPDX, JSON, HTML, OpenVEX, CSAF |
-| Run | `scan.py` (the stage runner) and `pipeline/` (`coverage.py`: bytes explained; `platform.py`: root component, platform, raw images; `config.py`: `ScanConfig`, every scan option in one value) | a `ScanConfig` | a `ScanResult` |
+| Run | `scan.py` (the stage runner) and `pipeline/` (`coverage.py`: bytes explained; `platform.py`: root component, platform, raw images; `config.py`: `ScanConfig`, every scan option in one value; `lookups.py`: `LOOKUPS`, the release lookups in order) | a `ScanConfig` | a `ScanResult` |
 | Command line | `cli/` (`__init__.py`: the parser and `main`; `scan.py`, `vulns.py`, `kb.py`, `sbom.py`: the handlers) | arguments | a pipeline or tool call, an exit status |
 
 `sbomtools/` (`compare`, `diff`, `quality`, `sbom_ops`, `sbom_profiles`, `supplier_check`, `bundle`, `sbomio`,
 `schemas`, `identification`, `analyst`; still apart: `regulatory/`) works on finished SBOMs and needs no image.
+
+The labeler, `knowledge/` and `audit/` see the image only through the protocols in `core/view.py` (`TreeView`:
+the tree, reads and file lists; `FileFacts`: `elf`, `pe`, `strings`). `ScanView` and `FactCache` satisfy them;
+tests/test_view_protocols.py fails when one of those packages names the classes or uses a member the protocols
+do not list. Widen a protocol first, then use the member.
 The old module paths (`firmbom.diff` ...) are alias stubs: the same module object, kept until the stub removal
 of plan step 8.3.
 

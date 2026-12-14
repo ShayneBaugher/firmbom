@@ -34,6 +34,7 @@ from .compliance import license_compliance  # noqa: F401
 from .output.write import completeness, completeness_detail, write_outputs  # noqa: F401
 from .tiers import is_lead
 from .pipeline.config import ScanConfig
+from .pipeline.lookups import run_lookups
 from .pipeline.coverage import (HIGH_ENTROPY_MIN, UNEXPLAINED_MIN_BYTES, UNEXPLAINED_RATIO, _opaque_blob,
                                 _opaque_bytes, _owned_by_identified, _unexplained_entropy, coverage)
 from .pipeline.platform import (MAX_RAW_CHECKS, _SEGMENT_ADDR, _VER_IN_NAME, _newest_mtime, _root_component, _sha256,
@@ -449,45 +450,15 @@ def _known_sightings(view: ScanView, facts: FactCache, link_nodes: list, known_f
 
 def _index_lookups(view: ScanView, cands: list, errors: list[dict[str, Any]], openwrt_packs: list[Path] | None,
                    sdk_packs: list[Path] | None) -> None:
-    """The release file lists and SDK maps (OpenWrt, Alpine, ESP-IDF/Zephyr, ESP8266), each adding to ``cands``;
-    a failing lookup is recorded in ``errors`` and the scan goes on."""
-    # OpenWrt images that state their release: the official feed's file list names the package of each ELF file
-    # (after the owners above, which it leaves alone; it never replaces a stated version)
-    from .analyze import openwrt_index as owi
+    """The pre-pass that settles other projects' literals, then the release lookups (pipeline/lookups.py),
+    each adding to ``cands``; a failing lookup is recorded in ``errors`` and the scan goes on."""
     from .compose.compose import Composer
     # a fingerprint's release that is another project's literal (nftables' "1.0.8" in libnftables.so read as
     # libnftnl's) is no stated version, and that file is the other project's: settled before the file list
     # compares versions with it
     gone = {id(c) for c in Composer._drop_other_projects_literals([c for c in cands if not c.owns_files])}
     cands[:] = [c for c in cands if id(c) not in gone]
-    try:
-        cands.extend(owi.candidates(view, cands, owi.load(extra=openwrt_packs or ())))
-    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
-        log.exception("OpenWrt file-list lookup failed")
-        errors.append({"where": "openwrt index", "error": f"{type(e).__name__}: {e}"[:500]})
-    # Alpine images that state their release: the branch's file list names the package of each ELF file whose
-    # content is the listed build's (same rules as the OpenWrt list)
-    from .analyze import alpine_index as api
-    try:
-        cands.extend(api.candidates(view, cands))
-    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
-        log.exception("Alpine file-list lookup failed")
-        errors.append({"where": "alpine index", "error": f"{type(e).__name__}: {e}"[:500]})
-    # ESP-IDF and Zephyr images: the SDK's own components, by the features its release archives make unique
-    # (after the framework and vendored signatures, whose versions it may fill in: S2 and S3)
-    from .analyze import sdk_map as smap
-    try:
-        cands.extend(smap.candidates(view, cands, extra=sdk_packs or ()))
-    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
-        log.exception("SDK map lookup failed")
-        errors.append({"where": "sdk map", "error": f"{type(e).__name__}: {e}"[:500]})
-    # ESP8266 NONOS / RTOS SDK images that state their release: the libraries that release bundles (lwIP, FreeRTOS,
-    # mbedTLS, axTLS) at the versions its headers state
-    try:
-        cands.extend(smap.esp8266_bundled(cands))
-    except Exception as e:  # noqa: BLE001 - recorded: the scan goes on without this evidence
-        log.exception("ESP8266 SDK bundled libraries failed")
-        errors.append({"where": "esp8266 sdk libraries", "error": f"{type(e).__name__}: {e}"[:500]})
+    run_lookups(view, cands, errors, ScanConfig(openwrt_packs=openwrt_packs, sdk_packs=sdk_packs))
 
 
 def _deep_extraction_info(tree: Any, view: ScanView, comps: list, images: list, ex: Extractor) -> dict[str, Any]:
