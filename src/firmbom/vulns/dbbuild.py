@@ -609,6 +609,89 @@ def build(out: Path, nvd: list[Path] = (), osv: list[Path] = (), kev: Path | Non
     return counts
 
 
+def _load_nvd(con: sqlite3.Connection, path: Any, counts: dict[str, int], meta: dict[str, str], prov: dict[str, str],
+              progress: Any) -> None:
+    """One NVD JSON feed file into the cve, cpe, kfile, kver, cpe_platform and env tables."""
+    before = counts["cve"]
+    with _open_text(Path(path)) as f:
+        head = f.read(600)
+        ts = None
+        try:
+            ts = json.loads(re.split(r'"(?:cve_items|vulnerabilities)"', head, maxsplit=1)[0].rstrip().rstrip(",") + "}").get("timestamp")
+        except (ValueError, IndexError):
+            pass
+        if ts:
+            meta[f"nvd:{Path(path).name}"] = ts
+    with _open_text(Path(path)) as f:
+        batch_c, batch_p, batch_k, batch_v, batch_pl, batch_e = [], [], [], [], [], []
+        for item in _iter_json_array(f):
+            if (item.get("vulnStatus") or "").lower() == "rejected":
+                continue
+            c, p, k, kv, pl = _nvd_rows(item)
+            batch_v.extend(kv)
+            batch_pl.extend(pl)
+            batch_e.extend(_nvd_env(item))
+            batch_c.append(c)
+            batch_p.extend(p)
+            batch_k.extend(k)
+            if len(batch_c) >= 5000:
+                con.executemany("INSERT OR REPLACE INTO cve(id,published,modified,status,description,cvss3_score,"
+                                "cvss3_vector,cvss3_severity,cvss2_score,cvss2_vector,cwes) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                                batch_c)
+                con.executemany("INSERT INTO cpe VALUES (?,?,?,?,?,?,?,?,?,?,?)", batch_p)
+                con.executemany("INSERT INTO kfile VALUES (?,?)", batch_k)
+                con.executemany("INSERT OR REPLACE INTO kver VALUES (?,?)", batch_v)
+                con.executemany("INSERT INTO cpe_platform VALUES (?,?,?,?)", batch_pl)
+                con.executemany("INSERT INTO env VALUES (?,?,?,?)", batch_e)
+                counts["cve"] += len(batch_c)
+                counts["cpe"] += len(batch_p)
+                counts["kfile"] += len(batch_k)
+                counts["env"] += len(batch_e)
+                batch_c, batch_p, batch_k, batch_v, batch_pl, batch_e = [], [], [], [], [], []
+                if progress:
+                    progress(f"nvd {counts['cve']} CVEs")
+        con.executemany("INSERT OR REPLACE INTO cve(id,published,modified,status,description,cvss3_score,"
+                        "cvss3_vector,cvss3_severity,cvss2_score,cvss2_vector,cwes) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                        batch_c)
+        con.executemany("INSERT INTO cpe VALUES (?,?,?,?,?,?,?,?,?,?,?)", batch_p)
+        con.executemany("INSERT INTO kfile VALUES (?,?)", batch_k)
+        con.executemany("INSERT OR REPLACE INTO kver VALUES (?,?)", batch_v)
+        con.executemany("INSERT INTO cpe_platform VALUES (?,?,?,?)", batch_pl)
+        con.executemany("INSERT INTO env VALUES (?,?,?,?)", batch_e)
+        counts["cve"] += len(batch_c)
+        counts["cpe"] += len(batch_p)
+        counts["kfile"] += len(batch_k)
+        counts["env"] += len(batch_e)
+    if counts["cve"] == before:
+        raise ValueError(f"{path}: no usable CVE records")
+    prov[f"source:{Path(path).name}"] = _provenance(Path(path), counts["cve"] - before)
+
+
+def _load_osv(con: sqlite3.Connection, path: Any, counts: dict[str, int], meta: dict[str, str], prov: dict[str, str],
+              progress: Any) -> None:
+    """One OSV ecosystem archive (a zip of JSON records) into the advisory and osv tables."""
+    path = Path(path)
+    n = 0
+    with zipfile.ZipFile(path) as z:
+        for name in sorted(z.namelist()):
+            if not name.endswith(".json"):
+                continue
+            try:
+                rec = json.loads(z.read(name))
+            except ValueError:
+                continue
+            adv, rows = _osv_rows(rec)
+            if rows:
+                con.execute("INSERT OR REPLACE INTO advisory VALUES (?,?,?,?,?,?)", adv)
+                con.executemany("INSERT INTO osv VALUES (?,?,?,?,?)", rows)
+                n += len(rows)
+    counts["osv"] += n
+    meta[f"osv:{path.name}"] = str(n)
+    prov[f"source:{path.name}"] = _provenance(path, n)
+    if progress:
+        progress(f"osv {path.name}: {n}")
+
+
 def _populate(con, nvd, osv, kev, epss, progress, exploitdb=None, msf=None, eol=None, cve5=None,
               scratch=None) -> dict[str, int]:
     con.executescript(SCHEMA)
@@ -617,80 +700,9 @@ def _populate(con, nvd, osv, kev, epss, progress, exploitdb=None, msf=None, eol=
     # the feed files' provenance (URL, retrieval date, sha256, size, rows), written once per feed
     prov: dict[str, str] = {}
     for path in nvd:
-        before = counts["cve"]
-        with _open_text(Path(path)) as f:
-            head = f.read(600)
-            ts = None
-            try:
-                ts = json.loads(re.split(r'"(?:cve_items|vulnerabilities)"', head, maxsplit=1)[0].rstrip().rstrip(",") + "}").get("timestamp")
-            except (ValueError, IndexError):
-                pass
-            if ts:
-                meta[f"nvd:{Path(path).name}"] = ts
-        with _open_text(Path(path)) as f:
-            batch_c, batch_p, batch_k, batch_v, batch_pl, batch_e = [], [], [], [], [], []
-            for item in _iter_json_array(f):
-                if (item.get("vulnStatus") or "").lower() == "rejected":
-                    continue
-                c, p, k, kv, pl = _nvd_rows(item)
-                batch_v.extend(kv)
-                batch_pl.extend(pl)
-                batch_e.extend(_nvd_env(item))
-                batch_c.append(c)
-                batch_p.extend(p)
-                batch_k.extend(k)
-                if len(batch_c) >= 5000:
-                    con.executemany("INSERT OR REPLACE INTO cve(id,published,modified,status,description,cvss3_score,"
-                                    "cvss3_vector,cvss3_severity,cvss2_score,cvss2_vector,cwes) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                                    batch_c)
-                    con.executemany("INSERT INTO cpe VALUES (?,?,?,?,?,?,?,?,?,?,?)", batch_p)
-                    con.executemany("INSERT INTO kfile VALUES (?,?)", batch_k)
-                    con.executemany("INSERT OR REPLACE INTO kver VALUES (?,?)", batch_v)
-                    con.executemany("INSERT INTO cpe_platform VALUES (?,?,?,?)", batch_pl)
-                    con.executemany("INSERT INTO env VALUES (?,?,?,?)", batch_e)
-                    counts["cve"] += len(batch_c)
-                    counts["cpe"] += len(batch_p)
-                    counts["kfile"] += len(batch_k)
-                    counts["env"] += len(batch_e)
-                    batch_c, batch_p, batch_k, batch_v, batch_pl, batch_e = [], [], [], [], [], []
-                    if progress:
-                        progress(f"nvd {counts['cve']} CVEs")
-            con.executemany("INSERT OR REPLACE INTO cve(id,published,modified,status,description,cvss3_score,"
-                            "cvss3_vector,cvss3_severity,cvss2_score,cvss2_vector,cwes) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                            batch_c)
-            con.executemany("INSERT INTO cpe VALUES (?,?,?,?,?,?,?,?,?,?,?)", batch_p)
-            con.executemany("INSERT INTO kfile VALUES (?,?)", batch_k)
-            con.executemany("INSERT OR REPLACE INTO kver VALUES (?,?)", batch_v)
-            con.executemany("INSERT INTO cpe_platform VALUES (?,?,?,?)", batch_pl)
-            con.executemany("INSERT INTO env VALUES (?,?,?,?)", batch_e)
-            counts["cve"] += len(batch_c)
-            counts["cpe"] += len(batch_p)
-            counts["kfile"] += len(batch_k)
-            counts["env"] += len(batch_e)
-        if counts["cve"] == before:
-            raise ValueError(f"{path}: no usable CVE records")
-        prov[f"source:{Path(path).name}"] = _provenance(Path(path), counts["cve"] - before)
+        _load_nvd(con, path, counts, meta, prov, progress)
     for path in osv:
-        path = Path(path)
-        n = 0
-        with zipfile.ZipFile(path) as z:
-            for name in sorted(z.namelist()):
-                if not name.endswith(".json"):
-                    continue
-                try:
-                    rec = json.loads(z.read(name))
-                except ValueError:
-                    continue
-                adv, rows = _osv_rows(rec)
-                if rows:
-                    con.execute("INSERT OR REPLACE INTO advisory VALUES (?,?,?,?,?,?)", adv)
-                    con.executemany("INSERT INTO osv VALUES (?,?,?,?,?)", rows)
-                    n += len(rows)
-        counts["osv"] += n
-        meta[f"osv:{path.name}"] = str(n)
-        prov[f"source:{path.name}"] = _provenance(path, n)
-        if progress:
-            progress(f"osv {path.name}: {n}")
+        _load_osv(con, path, counts, meta, prov, progress)
     if not (counts["cve"] or counts["osv"]):
         raise ValueError("no usable NVD or OSV records")
     if kev:

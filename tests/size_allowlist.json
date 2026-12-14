@@ -1,5 +1,9 @@
 {
  "_doc": "Files over 1,500 lines and functions over 150 accepted for now (tests/test_size_ratchet.py). This list may only shrink.",
+ "_kept_on_purpose": {
+  "function|extract/rarlz.py:Rar3._run": "hot decoder loop, inlined on purpose (cached locals, inline bit-buffer refills): a call per symbol slows extraction",
+  "function|extract/rarlz.py:Rar5._run": "hot decoder loop, inlined on purpose (cached locals, inline bit-buffer refills): a call per symbol slows extraction"
+ },
  "offenders": [
   "function|analyze/detectors/firmware_meta.py:detect_firmware_meta",
   "function|analyze/detectors/signature_scan.py:_hits_for",
@@ -11,8 +15,6 @@
   "function|compose/passes/unowned.py:UnownedCode._proprietary",
   "function|extract/rarlz.py:Rar3._run",
   "function|extract/rarlz.py:Rar5._run",
-  "function|knowledge/known_files.py:candidates",
-  "function|vulns/dbbuild.py:_populate",
-  "function|vulns/match.py:match_all"
+  "function|knowledge/known_files.py:candidates"
  ]
 }
