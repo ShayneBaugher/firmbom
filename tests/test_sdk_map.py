@@ -429,6 +429,33 @@ def test_a_prebuilt_library_implies_the_component_that_links_it(tmp_path):
     assert radio.files == found["acme_net"].files
 
 
+def test_a_component_that_references_another_unconditionally_implies_it(tmp_path, monkeypatch):
+    monkeypatch.setattr(smap, "IDF_LINKED_WITH", (("acme_net", "acme_radio", "5.4.0", "acme_net calls acme_radio"),))
+    pack = _library_pack(tmp_path, [])
+    found = {c.name: c for c in smap.candidates(_idf_image(), [_framework("9.9.9")], pack)}
+    assert "acme_net" in found and found["acme_radio"].evidence[0].detail.endswith("acme_net calls acme_radio")
+    # a release older than the one the reference was read in implies nothing
+    monkeypatch.setattr(smap, "IDF_LINKED_WITH", (("acme_net", "acme_radio", "10.0.0", "acme_net calls acme_radio"),))
+    assert "acme_radio" not in {c.name for c in smap.candidates(_idf_image(), [_framework("9.9.9")], pack)}
+
+
+def test_a_checked_calls_text_names_the_component_defining_the_function(tmp_path):
+    rel = _release_doc(tmp_path)
+    rel["components"] = dict(rel["components"])
+    rel["components"]["acme_radio"] = [["symbol", "acme_radio_init"], ["source-path", "components/acme_radio/r.c"]]
+    pack = smap.load(_pack_file(tmp_path, rel))
+    blob = _elf_like("acme_net", "acme network stack ready %d", "acme_net_start", "acme_log",
+                     "acme log buffer flushed to storage", "acme_log_flush", "acme_radio_init(&radio_cfg)")
+    found = {c.name: c for c in smap.candidates(StubView({"firmware.elf": blob}), [_framework("9.9.9")], pack)}
+    assert found["acme_radio"].evidence[0].quote == "acme_radio_init(&radio_cfg)"
+    # a message that only mentions the call, or a function no component defines, names nothing
+    blob = _elf_like("acme_net", "acme network stack ready %d", "acme_net_start", "acme_log",
+                     "acme log buffer flushed to storage", "acme_log_flush", "acme_radio_init(&radio_cfg) failed",
+                     "other_init(&cfg)")
+    found = smap.candidates(StubView({"firmware.elf": blob}), [_framework("9.9.9")], pack)
+    assert "acme_radio" not in {c.name for c in found}
+
+
 def test_a_library_whose_archives_lie_in_two_components_implies_neither(tmp_path):
     pack = _library_pack(tmp_path, ["components/acme_radio/lib/libnet.a", "components/acme_log/lib/libnet.a"])
     names = {c.name for c in smap.candidates(_idf_image(), [_framework("9.9.9")], pack)}
