@@ -322,14 +322,14 @@ def test_a_release_a_rule_read_never_stands_against_a_signatures_version_string(
 def test_a_rule_sighting_without_a_release_is_marked_for_the_release_reading(tmp_path, monkeypatch):
     from types import SimpleNamespace
 
-    from firmbom.compose.compose import _yara_marker_only
+    from firmbom.compose.compose import _yara_marker, _yara_marker_only
     db = _carrier_db(tmp_path, monkeypatch)
     try:
         hits = db.yara_hits(b"\x00tunnel setup failed: peer is not reachable\x00refusing to start without a "
                             b"configuration file\x00")
         assert hits and all(h.text.startswith(S.YARA_TEXT) and h.version is None for h in hits)
         ev = SimpleNamespace(method="signature:yara:kb_vpnd", detail=S.YARA_DETAIL + "; file name matches a signature hint")
-        assert _yara_marker_only(SimpleNamespace(evidence=[ev]))
+        assert _yara_marker(ev) and _yara_marker_only(SimpleNamespace(evidence=[ev]))
         assert not _yara_marker_only(SimpleNamespace(evidence=[ev, SimpleNamespace(method="signature:vpnd",
                                                                                   detail="version string")]))
         assert not _yara_marker_only(SimpleNamespace(evidence=[]))

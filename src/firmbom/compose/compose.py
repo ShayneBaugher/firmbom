@@ -561,7 +561,12 @@ def _fingerprint_only(x: "Candidate | _Comp") -> bool:
 def _yara_marker_only(x: "_Comp") -> bool:
     """A sighting only YARA rules made, none of whose hits states a release (analyze.signatures.YARA_DETAIL): like a
     fingerprint sighting it names a project, and the release its file states next to the name is still to be read."""
-    return bool(x.evidence) and all(e.method.startswith("signature:") and e.detail.startswith(YARA_DETAIL) for e in x.evidence)
+    return bool(x.evidence) and all(_yara_marker(e) for e in x.evidence)
+
+
+def _yara_marker(e: "Evidence") -> bool:
+    """Evidence of a YARA rule's match that states no release."""
+    return e.method.startswith("signature:") and e.detail.startswith(YARA_DETAIL)
 
 
 def _identified_by_more(c: "_Comp") -> bool:
@@ -1267,7 +1272,9 @@ class Composer:
                 partial = False
             ambiguous = not stated and (partial or g.properties.get("firmbom:fingerprint_shared") == "true")
             # files another kind of sighting also names (a signature's sighting merged into this component) stay
-            solid = {_evidence_file(e) for e in g.evidence if not e.method.startswith("binary:fingerprint:")}
+            # (a rule match that states no release is no firmer a claim than the fingerprint itself)
+            solid = {_evidence_file(e) for e in g.evidence
+                     if not e.method.startswith("binary:fingerprint:") and not _yara_marker(e)}
             give_up: set[str] = set()
             files = sorted(g.files | {_evidence_file(e) for e in g.evidence})
             for f in files:
