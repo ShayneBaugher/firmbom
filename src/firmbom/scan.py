@@ -273,7 +273,7 @@ def _newest_mtime(root: Path, cap: int = 500_000, exclude: tuple[Path, ...] = ()
     newest, seen = 0, 0
     for dirpath, dirs, files in os.walk(root, followlinks=False):
         dirs[:] = sorted(d for d in dirs if os.path.normcase(os.path.abspath(os.path.join(dirpath, d))) not in skip)
-        for f in files:
+        for f in sorted(files):  # sorted: which files the cap leaves out does not depend on directory order
             seen += 1
             if seen > cap:
                 return newest or None
@@ -681,9 +681,18 @@ def _record_pack_rows(cands, view, build_id_of: dict[str, str], hits: dict[str, 
     sha_of = {n.path: n.sha256 for n in view.leaf_files() if n.sha256}
     for c in cands:
         labels: set[str] = set()
+        # the packs of the key that matched each file (its evidence names it): a SHA-256 match does not also
+        # credit the packs that only know the file's build ID
+        key_of = {e.location: e.quote for e in c.evidence if e.method == "known-file"}
         for f in c.files:
             sha = sha_of.get(f)
-            labels |= hits.get(sha, set()) | hits.get(build_id_of.get(sha, ""), set())
+            quote = key_of.get(f) or ""
+            if quote.startswith("build-id:"):
+                labels |= hits.get(build_id_of.get(sha, ""), set())
+            elif quote.startswith("sha256:"):
+                labels |= hits.get(sha, set())
+            else:  # a file past the evidence sample: either key
+                labels |= hits.get(sha, set()) | hits.get(build_id_of.get(sha, ""), set())
         labels.discard("")
         if labels:
             c.properties["firmbom:kb_pack"] = ", ".join(sorted(labels))
@@ -1083,17 +1092,17 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
         p.write_text(json.dumps(to_cyclonedx(res.components, res.root, res.dependencies, scan_info, vulns,
                                              spec_version=cdx_version, exposure=exposure,
                                              not_assessed=not_assessed or None, packs=res.info.get("packs")),
-                                   indent=1), encoding="utf-8")
+                                   indent=1), encoding="utf-8", newline="\n")  # LF on every platform
         written["cyclonedx"] = p
     if "spdx" in formats:
         p = outdir / "sbom.spdx.json"
         p.write_text(json.dumps(to_spdx(res.components, res.root, res.dependencies, res.root.name, res.info), indent=1),
-                     encoding="utf-8")
+                     encoding="utf-8", newline="\n")
         written["spdx"] = p
     if "spdx3" in formats:
         p = outdir / "sbom.spdx3.json"
         p.write_text(json.dumps(to_spdx3(res.components, res.root, res.dependencies, res.root.name, res.info),
-                                indent=1), encoding="utf-8")
+                                indent=1), encoding="utf-8", newline="\n")
         written["spdx3"] = p
     if "json" in formats:
         p = outdir / "scan.json"
@@ -1127,7 +1136,7 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
             **({"toolchain": res.toolchain} if res.toolchain else {}),
             **({"vulnerabilities": res.vulnerabilities} if res.vulnerabilities else {}),
             **({"timings": res.timings} if timings else {}),
-        }, indent=1, default=str), encoding="utf-8")
+        }, indent=1, default=str), encoding="utf-8", newline="\n")
         written["json"] = p
     if res.vulnerabilities:
         from .output.vulns import findings_csv
@@ -1148,14 +1157,14 @@ def write_outputs(res: ScanResult, outdir: Path, formats: list[str], timings: bo
                 written[fmt] = p
     if "tree" in formats:
         p = outdir / "tree.jsonl"
-        with open(p, "w", encoding="utf-8") as f:
+        with open(p, "w", encoding="utf-8", newline="\n") as f:
             for d in res.tree.to_jsonable():
                 d["component"] = res.file_owner.get(d["path"])
                 f.write(json.dumps(d, default=str) + "\n")
         written["tree"] = p
     if "html" in formats:
         p = outdir / "report.html"
-        p.write_text(to_html(res), encoding="utf-8")
+        p.write_text(to_html(res), encoding="utf-8", newline="\n")
         written["html"] = p
     return written
 

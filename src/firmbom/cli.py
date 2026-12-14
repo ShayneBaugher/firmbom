@@ -534,7 +534,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
         if a.changes_out:
             write_changes(Path(a.changes_out), changes)
     if a.output:
-        Path(a.output).write_text(json.dumps(r, indent=1), encoding="utf-8")
+        Path(a.output).write_text(json.dumps(r, indent=1), encoding="utf-8", newline="\n")
     if a.format or a.previous or a.cyclonedx:
         # the document's version and revision history; identical input gives identical documents
         import hashlib
@@ -552,7 +552,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
         Path(a.cyclonedx).write_text(json.dumps({"bomFormat": "CycloneDX", "specVersion": "1.6",
                                                   "version": vmeta["version"],
                                                   "vulnerabilities": cdx_vulnerabilities(r["findings"])}, indent=1),
-                                     encoding="utf-8")
+                                     encoding="utf-8", newline="\n")
     if a.csv:
         from .output.vulns import findings_csv
         Path(a.csv).write_text(findings_csv(r["findings"]), encoding="utf-8", newline="")
@@ -904,9 +904,9 @@ def _cmd_licenses(a: argparse.Namespace) -> int:
         return 2
     r = analyze(comps, deps)
     if a.json:
-        Path(a.json).write_text(json.dumps(r, indent=1), encoding="utf-8")
+        Path(a.json).write_text(json.dumps(r, indent=1), encoding="utf-8", newline="\n")
     if a.notices:
-        Path(a.notices).write_text(notices(comps, title), encoding="utf-8")
+        Path(a.notices).write_text(notices(comps, title), encoding="utf-8", newline="\n")
     s = r["summary"]
     print(f"{s['components']} components: {s['permissive']} permissive, {s['weak-copyleft']} weak copyleft, "
           f"{s['strong-copyleft']} strong copyleft, {s['network-copyleft']} network copyleft, {s['proprietary']} "
@@ -946,7 +946,7 @@ def _cmd_quality(a: argparse.Namespace) -> int:
         prof = check(json.loads(Path(a.sbom).read_text(encoding="utf-8")), ids)
         r["profiles"] = prof["profiles"]
     if a.json:
-        Path(a.json).write_text(json.dumps(r, indent=1), encoding="utf-8")
+        Path(a.json).write_text(json.dumps(r, indent=1), encoding="utf-8", newline="\n")
     d = r["document"]
     print(f"{r['format']}: {r['components']} components; score {r['score']} / 100; NTIA minimum elements "
           f"{'met' if r['meets_ntia_minimum'] else 'not met'} ({r['components_meeting_minimum']} components complete; "
@@ -1044,9 +1044,9 @@ def _cmd_diff(a: argparse.Namespace) -> int:
 
     md = to_markdown(r, label(Path(a.old)), label(Path(a.new)))
     if a.json:
-        Path(a.json).write_text(json.dumps(r, indent=1), encoding="utf-8")
+        Path(a.json).write_text(json.dumps(r, indent=1), encoding="utf-8", newline="\n")
     if a.markdown:
-        Path(a.markdown).write_text(md, encoding="utf-8")
+        Path(a.markdown).write_text(md, encoding="utf-8", newline="\n")
     print(md if not (a.json or a.markdown) else md.split("\n\n## ", 1)[0])
     return 0
 
@@ -1132,7 +1132,7 @@ def _cmd_sbom(a: argparse.Namespace) -> int:
                                        include_crypto=a.include_crypto)
             text = sc.to_markdown(result) + "\n" if a.format == "md" else sc.dump(result)
             if annotated is not None:
-                Path(a.annotate).write_text(annotated, encoding="utf-8")
+                Path(a.annotate).write_text(annotated, encoding="utf-8", newline="\n")
         else:
             r = so.validate(Path(a.sbom))
             text = so.dump(r)
@@ -1141,7 +1141,7 @@ def _cmd_sbom(a: argparse.Namespace) -> int:
         print(f"firmbom: {exc}", file=sys.stderr)
         return 2
     if a.output:
-        Path(a.output).write_text(text, encoding="utf-8")
+        Path(a.output).write_text(text, encoding="utf-8", newline="\n")
     else:
         sys.stdout.write(text)
     return rc
