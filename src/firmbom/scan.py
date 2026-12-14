@@ -267,7 +267,7 @@ def _newest_mtime(root: Path, cap: int = 500_000, exclude: tuple[Path, ...] = ()
     newest, seen = 0, 0
     for dirpath, dirs, files in os.walk(root, followlinks=False):
         dirs[:] = sorted(d for d in dirs if os.path.normcase(os.path.abspath(os.path.join(dirpath, d))) not in skip)
-        for f in files:
+        for f in sorted(files):  # sorted: which files the cap leaves out does not depend on directory order
             seen += 1
             if seen > cap:
                 return newest or None
@@ -675,9 +675,18 @@ def _record_pack_rows(cands, view, build_id_of: dict[str, str], hits: dict[str, 
     sha_of = {n.path: n.sha256 for n in view.leaf_files() if n.sha256}
     for c in cands:
         labels: set[str] = set()
+        # the packs of the key that matched each file (its evidence names it): a SHA-256 match does not also
+        # credit the packs that only know the file's build ID
+        key_of = {e.location: e.quote for e in c.evidence if e.method == "known-file"}
         for f in c.files:
             sha = sha_of.get(f)
-            labels |= hits.get(sha, set()) | hits.get(build_id_of.get(sha, ""), set())
+            quote = key_of.get(f) or ""
+            if quote.startswith("build-id:"):
+                labels |= hits.get(build_id_of.get(sha, ""), set())
+            elif quote.startswith("sha256:"):
+                labels |= hits.get(sha, set())
+            else:  # a file past the evidence sample: either key
+                labels |= hits.get(sha, set()) | hits.get(build_id_of.get(sha, ""), set())
         labels.discard("")
         if labels:
             c.properties["firmbom:kb_pack"] = ", ".join(sorted(labels))

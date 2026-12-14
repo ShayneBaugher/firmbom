@@ -113,7 +113,9 @@ def to_spdx(components: list[Component], root: Component, deps: dict[str, list[s
             {"licenseId": ref, "extractedText": text, "name": text[:200]}
             for ref, text in sorted(extracted.items())]} if extracted else {}),
     }
+    # identity is content: the creation time (taken from the input's modification time) is acquisition metadata
     body = {k: v for k, v in doc.items() if k != "documentNamespace"}
+    body["creationInfo"] = {k: v for k, v in doc["creationInfo"].items() if k != "created"}
     doc["documentNamespace"] = (f"https://firmbom.invalid/spdx/{re.sub(r'[^A-Za-z0-9._-]', '-', doc_name)}-"
                                 f"{document_uuid(root, 'spdx', body)}")
     return doc

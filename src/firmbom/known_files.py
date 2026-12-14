@@ -285,7 +285,8 @@ def _release_order(ptype: str):
 
 def _sorted_releases(versions, ptype: str) -> list[str]:
     cmp = _release_order(ptype)
-    return sorted(versions, key=cmp_to_key(cmp)) if cmp else sorted(versions)
+    # lexical presort: versions the comparator calls equal ("1.0", "1.0.0") keep one order, not set order
+    return sorted(sorted(versions), key=cmp_to_key(cmp)) if cmp else sorted(versions)
 
 
 def _alts_of_path(rec: Any) -> list[dict[str, Any]]:
@@ -887,6 +888,10 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
         return by_bid.get(build_id_of.get(n.sha256, ""))
 
     known = [(n, rec) for n in sorted(nodes, key=lambda n: n.path) if n.sha256 for rec in [record(n)] if rec is not None]
+    # which lookup justified each file: its content hash, its ELF build ID, or (below) the symlink it is
+    matched: dict[str, tuple[str, str]] = {
+        n.path: ("sha256", n.sha256) if n.sha256 in files else ("build-id", build_id_of.get(n.sha256, ""))
+        for n, _ in known}
     known, image_ns, ns_narrowed = _prefer_namespace(known)
     # first the files whose content one package and release installs; the releases they show decide the rest
     released: dict[str, set] = {}
@@ -984,6 +989,7 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
                 continue
             groups.setdefault(_ident(entry), (entry, []))[1].append(n)
             identified.add(n.path)
+            matched[n.path] = ("link", f"{n.path} -> {n.link_target or ''}")
         if len(left) == len(pending):
             break
         pending = left
@@ -992,7 +998,10 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
     for key in sorted(groups):
         entry, found = groups[key]
         found.sort(key=lambda n: n.path)
-        props = {"firmbom:identity_basis": "known-file hash"}
+        props = {"firmbom:identity_basis": "known-file hash",
+                 # the database keys that actually matched (a build ID or a symlink is not a content match)
+                 "firmbom:known_file_keys": ", ".join(sorted({matched.get(n.path, ("sha256", ""))[0]
+                                                              for n in found}))}
         if image_ns and any(n.path in ns_narrowed for n in found):
             props["firmbom:namespace_basis"] = NAMESPACE_BASIS.format(ns=image_ns)
         if entry.get("namespaces"):
@@ -1054,7 +1063,24 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
             files=[n.path for n in found], owns_files=True,
             # the key the package's own ELF note (.note.package) gives it: one component however it is known
             group_key=f"pkg:{entry['type']}:{entry['name']}",
-            evidence=[Evidence("known-file", "file content recorded for this package in the known-file database",
-                               n.path, f"sha256:{n.sha256}", 0.9) for n in found[:5]],
+            evidence=[_key_evidence(n, matched.get(n.path, ("sha256", n.sha256))) for n in found[:5]],
             properties=props))
     return out
+
+
+_KEY_TEXT = {"sha256": "file content (SHA-256) recorded for this package in the known-file database",
+             "build-id": "ELF build ID recorded for this package in the known-file database (the file's bytes are "
+                         "not recorded: the build matches, the content is not compared)",
+             "link": "symlink (path and target) recorded for this package in the known-file database"}
+
+
+def _key_evidence(n, key: tuple[str, str]) -> Evidence:
+    """One file's evidence, naming the database key that matched and, apart from it, the measured file hash."""
+    kind, value = key
+    if kind == "sha256":
+        quote = f"sha256:{value}"
+    elif kind == "build-id":
+        quote = f"build-id:{value}" + (f"; measured sha256:{n.sha256}" if n.sha256 else "")
+    else:
+        quote = f"symlink {value}"
+    return Evidence("known-file", _KEY_TEXT[kind], n.path, quote, 0.9 if kind != "link" else 0.7)

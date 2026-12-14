@@ -5611,7 +5611,12 @@ def build_components(view: ScanView, facts: FactCache, cands: list[Candidate],
         if out_c.confidence < CONFIRMED_MIN and out_c.properties.get("firmbom:tier") != LEAD:
             out_c.properties["firmbom:tier"] = LEAD
             out_c.properties["firmbom:tier_basis"] = "embedded in an exactly identified file, below the strong bar"
-    deps, unresolved = _dependencies(view, facts, comp, refs)
+    deps, unresolved, ambiguous = _dependencies(view, facts, comp, refs)
+    for ref, libs in ambiguous.items():
+        # libraries of one name that several components ship, none on the binary's loader search path: no edge
+        # is guessed (a wrong edge invents a licence conflict); the alternatives are listed
+        by_ref[ref].properties["firmbom:ambiguous_needed"] = "; ".join(
+            f"{lib}: {' | '.join(sorted(alts))}" for lib, alts in sorted(libs.items())[:30])
     for ref, libs in unresolved.items():
         # shared libraries this component's binaries load that the image does not ship (another partition
         # or the platform provides them): the scan covers only part of the system
@@ -5646,10 +5651,16 @@ def _dedupe_evidence(evs: list[Evidence]) -> list[Evidence]:
 
 
 def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[tuple[str, str], str]
-                  ) -> tuple[dict[str, list[str]], dict[str, set[str]]]:
-    """(component edges from DT_NEEDED / PE imports, ELF libraries each component needs that no file provides)."""
+                  ) -> tuple[dict[str, list[str]], dict[str, set[str]], dict[str, dict[str, set[str]]]]:
+    """(component edges from DT_NEEDED / PE imports, ELF libraries each component needs that no file provides,
+    ELF libraries several components ship that the loader search path does not decide between).
+
+    An ELF import resolves as the dynamic loader would: libraries of the binary's class and machine only, first
+    in the directories of its RUNPATH (else RPATH, with $ORIGIN), then the default and multiarch library
+    directories. Off that path, one owning component decides; several are reported, not guessed."""
     deps: dict[str, set[str]] = {}
     unresolved: dict[str, set[str]] = {}
+    ambiguous: dict[str, dict[str, set[str]]] = {}
     # a library another partition of the same image ships (vendor -> system) is not missing
     anywhere = {posixpath.basename(n.path) for n in view.nodes if n.kind in ("file", "symlink")}
     # ELF libraries of every filesystem: a vendor partition links system libraries, /system links the bionic
@@ -5672,15 +5683,42 @@ def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[t
                 out.append(t.path)
         return out
 
+    def compatible(src: Node, t: Node) -> bool:
+        se, te = facts.elf(src) or {}, facts.elf(t) or {}
+        if not se.get("class") or not te.get("class"):
+            return True  # an unparsed header decides nothing
+        return te.get("class") == se.get("class") and te.get("machine") == se.get("machine")
+
     for root in view.fs_roots:
         by_base: dict[str, list[str]] = {}
+        # basename -> (directory it is found in, the file it is): the loader looks a name up per directory
+        located: dict[str, list[tuple[str, Node]]] = {}
         for p, n in root.files():
             by_base.setdefault(posixpath.basename(p), []).append(n.path)
+            located.setdefault(posixpath.basename(p), []).append((posixpath.dirname(p), n))
         for p, n in root.nodes():
             if n.kind == "symlink":
                 tgt = root.get(p)
                 if tgt is not None and tgt.kind == "file":
                     by_base.setdefault(posixpath.basename(p), []).append(tgt.path)
+                    located.setdefault(posixpath.basename(p), []).append((posixpath.dirname(p), tgt))
+
+        def resolve_elf(src_rel: str, src: Node, lib: str) -> tuple[str | None, set[str] | None]:
+            """(the owning component ref the loader's choice gives, or None; the alternatives when ambiguous)."""
+            found = [(d, t) for d, t in located.get(lib, ()) if t.fmt == "elf" and compatible(src, t)]
+            if not found:
+                return None, None  # none of this class and machine here: another filesystem may ship it
+            order = _loader_dirs(src_rel, facts.elf(src) or {})
+            rank = {d: i for i, d in enumerate(order)}
+            # multiarch directories (/usr/lib/x86_64-linux-gnu) are searched after the default ones
+            on_path = sorted((rank.get(d, len(order)), t.path) for d, t in found if d in rank or _multiarch_dir(d))
+            if on_path:
+                k = comp.file_owner.get(on_path[0][1])  # the loader takes the first; an unowned first is no edge
+                return (refs[k] if k and k in refs else None), set()
+            owners = {refs[k] for _, t in found for k in [comp.file_owner.get(t.path)] if k and k in refs}
+            if len(owners) == 1:
+                return next(iter(owners)), set()
+            return None, owners
         by_lower: dict[str, list[str]] | None = None
         for p, n in root.files():
             if n.fmt not in ("elf", "pe", "mz"):
@@ -5704,13 +5742,46 @@ def _dependencies(view: ScanView, facts: FactCache, comp: Composer, refs: dict[t
             for lib in libs:
                 if n.fmt == "elf" and lib not in index and lib not in anywhere:
                     unresolved.setdefault(refs[src_k], set()).add(lib)
-                targets = index.get(lib) or (elsewhere(n, lib) if n.fmt == "elf" and lib in elf_libs else [])
+                if n.fmt == "elf" and any(t.fmt == "elf" for _, t in located.get(lib, ())):
+                    dst, alts = resolve_elf(p, n, lib)
+                    if alts is not None:
+                        alts.discard(refs[src_k])
+                        if dst and dst != refs[src_k]:
+                            deps.setdefault(refs[src_k], set()).add(dst)
+                        elif len(alts) > 1:
+                            ambiguous.setdefault(refs[src_k], {})[lib] = alts
+                        continue
+                targets = (index.get(lib) if n.fmt != "elf" else None) or \
+                    (elsewhere(n, lib) if n.fmt == "elf" and lib in elf_libs else [])
                 for target in targets[:3]:
                     dst_k = comp.file_owner.get(target)
                     if dst_k and dst_k in refs and dst_k != src_k:
                         deps.setdefault(refs[src_k], set()).add(refs[dst_k])
                         break
-    return {k: sorted(v) for k, v in deps.items()}, unresolved
+    return {k: sorted(v) for k, v in deps.items()}, unresolved, ambiguous
+
+
+_DEFAULT_LIB_DIRS = ("/lib", "/usr/lib", "/lib64", "/usr/lib64", "/lib32", "/usr/lib32", "/usr/local/lib",
+                     "/system/lib64", "/system/lib", "/vendor/lib64", "/vendor/lib", "/apex/com.android.runtime/lib64",
+                     "/apex/com.android.runtime/lib")
+_MULTIARCH = re.compile(r"/(?:usr/)?lib/[a-z0-9_]+-linux-[a-z0-9_]+")
+
+
+def _multiarch_dir(d: str) -> bool:
+    return bool(_MULTIARCH.fullmatch(d))
+
+
+def _loader_dirs(src_rel: str, ef: dict) -> list[str]:
+    """The directories the dynamic loader searches for a binary's DT_NEEDED names, in order: RUNPATH (or, without
+    one, RPATH) with $ORIGIN expanded, then the default directories (multiarch ones are matched apart)."""
+    origin = posixpath.dirname(src_rel) or "/"
+    raw = ef.get("runpath") or ef.get("rpath") or ""
+    out: list[str] = []
+    for d in raw.split(":"):
+        d = d.replace("${ORIGIN}", origin).replace("$ORIGIN", origin).strip()
+        if d.startswith("/"):
+            out.append(posixpath.normpath(d))
+    return out + [d for d in _DEFAULT_LIB_DIRS if d not in out]
 
 
 _DECLARED_PROPS = ("firmbom:pkg_depends", "firmbom:pkg_provides", "firmbom:pkg_scope")

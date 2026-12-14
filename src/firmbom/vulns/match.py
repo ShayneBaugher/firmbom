@@ -672,7 +672,7 @@ class Matcher:
         an oldest release the evidence establishes, with its lower bound at or below it); a bounded range could start
         above the true release (counted in candidate_lower_bound). A CVE List V5 claim the NVD contradicts is counted
         once in cve5_unreported however many candidates it has."""
-        ordered = sorted(versions, key=cmp_to_key(cmp_generic))
+        ordered = sorted(sorted(versions), key=cmp_to_key(cmp_generic))  # lexical presort: ties ("1.0", "1.0.0") stable
         per = []
         unreported: set[str] = set()
         conflicts: dict[str, list[dict[str, Any]]] = {}
@@ -1399,7 +1399,8 @@ def _cve5_row(version: str, default: str, entries: list) -> tuple[bool | None, s
                         and cmp(c["at"], c["at"]) is not None
                         and c.get("status") in ("affected", "unaffected", "unknown") for c in changes):
                     return abstain
-                changes = sorted(changes, key=cmp_to_key(lambda a, b: cmp(a["at"], b["at"])))
+                changes = sorted(sorted(changes, key=lambda c: (str(c["at"]), c["status"])),
+                                 key=cmp_to_key(lambda a, b: cmp(a["at"], b["at"])))
                 if inside:
                     for c in changes:
                         if cmp(version, c["at"]) >= 0:
@@ -1447,7 +1448,8 @@ def _lowest_bound(bounds: list[LowerBound]) -> LowerBound:
     known = [b for b in bounds if b != _LB_UNKNOWN]
     if not known:
         return _LB_UNKNOWN
-    return min(known, key=cmp_to_key(lambda a, b: cmp_generic(a[0], b[0]) or (int(b[1]) - int(a[1]))))
+    return min(known, key=cmp_to_key(lambda a, b: cmp_generic(a[0], b[0]) or (int(b[1]) - int(a[1]))
+                                      or (a[0] > b[0]) - (a[0] < b[0])))
 
 
 def _bound_at_or_below(lower: LowerBound, floor: str | None) -> bool:
