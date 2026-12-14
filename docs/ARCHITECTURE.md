@@ -22,10 +22,10 @@ image ─► Extractor ─► Detection engine ─► Labeler ─► Vulnerabili
 | Detect | `analyze/` | the tree, through `ScanView` and `FactCache` | sightings (`Candidate`), each with `Evidence` |
 | Look up | `knowledge/` (today `known_files.py`, `packs.py`, `analyze/*_index.py`, `analyze/sdk_map.py`) | the tree and the sightings so far | more sightings, from packs, file lists and indexes |
 | Label | `compose/` | sightings | components (`Component`), file owners, dependencies |
-| Audit | `audit/` (`credentials`, `secrets`, `config_audit`, `compliance`; still apart: `weakness/`) | tree and components | overviews in `scan.json` |
+| Audit | `audit/` (`credentials`, `secrets`, `config_audit`, `compliance`, `hardening`; still apart: `weakness/`) | tree and components | overviews in `scan.json` |
 | Match vulnerabilities | `vulns/`, `applic/` | an SBOM (firmbom's or any CycloneDX/SPDX) and a vulnerability database | findings, VEX |
 | Write | `output/` | the scan result | CycloneDX, SPDX, JSON, HTML, OpenVEX, CSAF |
-| Run | `pipeline/` (today `scan.py`) | a `ScanConfig` | a `ScanResult` |
+| Run | `scan.py` (the stage runner) and `pipeline/` (`coverage.py`: bytes explained; `platform.py`: root component, platform, raw images) | a `ScanConfig` | a `ScanResult` |
 | Command line | `cli/` (`__init__.py`: the parser and `main`; `scan.py`, `vulns.py`, `kb.py`, `sbom.py`: the handlers) | arguments | a pipeline or tool call, an exit status |
 
 `sbomtools/` (`compare`, `diff`, `quality`, `sbom_ops`, `sbom_profiles`, `supplier_check`, `bundle`, `sbomio`,
