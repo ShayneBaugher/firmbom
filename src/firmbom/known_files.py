@@ -1105,6 +1105,7 @@ ECOSYSTEM_OF_ID = {
     **dict.fromkeys(("arch", "archarm", "manjaro", "endeavouros", "cachyos"), "alpm"),
     "openwrt": "opkg", "gentoo": "ebuild",
 }
+DISTRO_TYPES = frozenset(ECOSYSTEM_OF_ID.values())  # the purl types rule 1 compares (not npm, pypi, generic, ...)
 # files whose presence states the ecosystem when there is no os-release
 ECOSYSTEM_FILES = (("/etc/debian_version", "deb"), ("/etc/alpine-release", "apk"), ("/etc/openwrt_release", "opkg"),
                    ("/etc/arch-release", "alpm"), ("/etc/redhat-release", "rpm"), ("/etc/gentoo-release", "ebuild"))
@@ -1190,7 +1191,8 @@ def reconcile_claims(claims: list[Candidate], others: Iterable[Candidate], *, ec
 
     kept: list[Candidate] = []
     for c in claims:
-        if ecosystems and c.purl_type not in ecosystems:
+        # (only distribution package types compete: an npm or pypi claim is no claim about the distribution)
+        if ecosystems and c.purl_type in DISTRO_TYPES and c.purl_type not in ecosystems:
             note("another-distribution", c)
             continue
         norm = _norm_name(c.name)

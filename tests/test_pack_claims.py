@@ -140,3 +140,12 @@ def test_reconcile_keeps_the_claim_files_the_database_does_not_assign():
                                              symlinks=set())
     assert kept == [claim] and claim.files == ["r/usr/bin/more"]
     assert [e.location for e in claim.evidence] == ["r/usr/bin/more"]
+
+
+def test_reconcile_compares_distribution_types_only():
+    # an npm or pypi claim says nothing about the distribution: a Debian image keeps it; an apk claim it drops
+    npm = _cand("acme-widget", "4.2.0", "npm", ["r/usr/lib/node_modules/acme-widget/index.js", "r/usr/lib/a.node"])
+    apk = _cand("libacme", "2.0-r1", "apk", ["r/usr/lib/libacme.so.1"])
+    kept, log = known_files.reconcile_claims([npm, apk], [], ecosystems={"deb"}, native={"r/usr/lib/a.node",
+                                             "r/usr/lib/libacme.so.1"}, symlinks=set())
+    assert kept == [npm] and log == {"another-distribution": ["apk/libacme"]}
