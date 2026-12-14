@@ -83,6 +83,7 @@ Modules today:
 | `core.identifiers` | package URLs without versions, component hashes |
 | `core.signing` | loading an Ed25519 signing key (packs, bundles) |
 | `core.yara_files` | which YARA rule files a list of files and directories names |
+| `core.product_map` | the reviewed map from a component name to its NVD CPE, OSV package and distribution source (data/product_map.json) |
 | `core.properties` | `SHARED`: the `firmbom:*` property keys more than one group uses, with what each means |
 
 The model (`firmbom.model`, `firmbom.tiers`) and identity helpers (`package_identity`, `cpe_rewrites`) are in
@@ -158,9 +159,8 @@ and validates against its schema.
 
 ## Today's exceptions
 
-`tests/architecture_allowlist.json` lists each import that breaks the layering today:
-
-- `compose/purl_cpe.py` importing `vulns.product_map` (a knowledge table);
+`tests/architecture_allowlist.json` lists each import that breaks the layering. It is empty: no module imports
+upward, sideways or another group's private names. It may only shrink, so it stays empty.
 
 `compose/compose.py` also reads files and the signature database through `analyze` while labeling. That is a
 downward import and allowed, but it means the labeler is not yet "sightings in, components out"; the plan

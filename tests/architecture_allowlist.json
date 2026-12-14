@@ -1,6 +1,4 @@
 {
  "_doc": "Boundary violations accepted for now (tests/test_architecture.py). This list may only shrink.",
- "violations": [
-  "layer|compose/purl_cpe.py|vulns"
- ]
+ "violations": []
 }

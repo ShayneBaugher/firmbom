@@ -22,7 +22,7 @@ from typing import Any, Callable, Iterable
 
 from ..core.identifiers import norm_hashes
 from ..package_identity import deb_source, rpm_source
-from . import product_map
+from ..core import product_map
 from .versions import cmp_generic, cmp_semver, comparator, compare_ecosystem
 
 _LANG_ECO = {"pypi": "PyPI", "npm": "npm", "golang": "Go", "cargo": "crates.io", "maven": "Maven",

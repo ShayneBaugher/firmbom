@@ -11,10 +11,10 @@ from typing import Any, Iterable
 
 from ..analyze.signatures import oss_signature_names as _oss_signature_names
 from ..core.data import DATA
+from ..core import product_map
 from ..core.names import ALIASES, ALIAS_PREFIXES, base_name as _base, norm as _norm
 from ..core.versions import release_named as _release_named, upstream_version, versions_agree
 from ..model import ORIGIN_OSS, ORIGIN_PROPRIETARY
-from ..vulns import product_map
 from .comp import _Comp, _recipe_of
 
 _LUA_MODULE_FILE = re.compile(r"/(?:lua/\d+\.\d+|lualib|luajit[\w.-]*/lib)/(?:[\w.-]+/)*[\w.-]+\.so$")
