@@ -25,7 +25,7 @@ image ─► Extractor ─► Detection engine ─► Labeler ─► Vulnerabili
 | Audit | `audit/` (`credentials`, `secrets`, `config_audit`, `compliance`, `hardening`; still apart: `weakness/`) | tree and components | overviews in `scan.json` |
 | Match vulnerabilities | `vulns/`, `applic/` | an SBOM (firmbom's or any CycloneDX/SPDX) and a vulnerability database | findings, VEX |
 | Write | `output/` | the scan result | CycloneDX, SPDX, JSON, HTML, OpenVEX, CSAF |
-| Run | `scan.py` (the stage runner) and `pipeline/` (`coverage.py`: bytes explained; `platform.py`: root component, platform, raw images) | a `ScanConfig` | a `ScanResult` |
+| Run | `scan.py` (the stage runner) and `pipeline/` (`coverage.py`: bytes explained; `platform.py`: root component, platform, raw images; `config.py`: `ScanConfig`, every scan option in one value) | a `ScanConfig` | a `ScanResult` |
 | Command line | `cli/` (`__init__.py`: the parser and `main`; `scan.py`, `vulns.py`, `kb.py`, `sbom.py`: the handlers) | arguments | a pipeline or tool call, an exit status |
 
 `sbomtools/` (`compare`, `diff`, `quality`, `sbom_ops`, `sbom_profiles`, `supplier_check`, `bundle`, `sbomio`,

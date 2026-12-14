@@ -33,6 +33,7 @@ from .output.serialize import component_dict as _comp_dict  # noqa: F401
 from .compliance import license_compliance  # noqa: F401
 from .output.write import completeness, completeness_detail, write_outputs  # noqa: F401
 from .tiers import is_lead
+from .pipeline.config import ScanConfig
 from .pipeline.coverage import (HIGH_ENTROPY_MIN, UNEXPLAINED_MIN_BYTES, UNEXPLAINED_RATIO, _opaque_blob,
                                 _opaque_bytes, _owned_by_identified, _unexplained_entropy, coverage)
 from .pipeline.platform import (MAX_RAW_CHECKS, _SEGMENT_ADDR, _VER_IN_NAME, _newest_mtime, _root_component, _sha256,
@@ -317,9 +318,16 @@ def _reconcile_known(claims, others, view, pack_info: dict[str, Any]) -> list:
     return kept
 
 
-def scan(input_path: Path, workdir: Path, *args, yara_rules: list[Path] | None = None, **kw) -> ScanResult:
+def scan(input_path: Path, workdir: Path, *args, yara_rules: list[Path] | None = None,
+         config: ScanConfig | None = None, **kw) -> ScanResult:
     """Scan an image (see ``_scan``). ``yara_rules``: YARA rule files or directories run beside the bundled rules
-    and the store's ``yara`` packs (unless ``no_packs``); the rule files used are recorded in ``info.packs``."""
+    and the store's ``yara`` packs (unless ``no_packs``); the rule files used are recorded in ``info.packs``.
+    ``config``: every option in one value (pipeline/config.py), instead of the keywords."""
+    if config is not None:
+        if args or kw or yara_rules is not None:
+            raise TypeError("scan: pass the options either as config or as keywords, not both")
+        kw = config.options()
+        yara_rules = kw.pop("yara_rules")
     from . import packs as pack_store
     from .analyze import yara_rules as yr
     store = kw.get("pack_dir") or pack_store.default_dir()
@@ -703,12 +711,14 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
 
 
 def _scan_signature():
-    """scan's signature: _scan's parameters plus yara_rules (for callers that inspect what scan accepts)."""
+    """scan's signature: _scan's parameters plus yara_rules and config (for callers that inspect what scan accepts)."""
     import inspect
     sig = inspect.signature(_scan)
     params = [p for p in sig.parameters.values() if p.kind is not p.VAR_KEYWORD]
     params.append(inspect.Parameter("yara_rules", inspect.Parameter.KEYWORD_ONLY, default=None,
                                     annotation="list[Path] | None"))
+    params.append(inspect.Parameter("config", inspect.Parameter.KEYWORD_ONLY, default=None,
+                                    annotation="ScanConfig | None"))
     return sig.replace(parameters=params)
 
 
