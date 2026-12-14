@@ -29,8 +29,8 @@ virtual tree with file hashes and ownership. Directory scans exclude the work an
    unknown blobs by magic + strong header validation). Third-party parsers run in an isolated worker process
    with a timeout. Every byte that could not be explained is recorded as a gap, and gaps are scanned too.
    - Archives and compression: zip/apk/jar, tar, cpio, ar, gzip, zlib, bzip2, xz, lzma, zstd, lz4, lzop,
-     RAR (1.5-4.x and RAR5, own pure-Python decoder: LZ + the standard filters, solid and multi-volume sets,
-     SFX; PPMd, RAR 1.x and encrypted entries are reported), Unix compress (.Z), Snappy (framed), LZH/LHA, ARJ;
+     RAR (1.5-4.x and RAR5, own pure-Python decoder: RAR 1.5, LZ + the standard filters, PPMd text mode, solid and
+     multi-volume sets, SFX; encrypted entries are reported), 7z PPMd (pure Python, model memory capped at 64 MiB), Unix compress (.Z), Snappy (framed), LZH/LHA, ARJ;
      Pack200, UPX-packed executables and dump(8) volumes are recognised and reported.
    - Installers (never run): MSI/MSM/MSP (OLE compound file, File/Component/Directory tables, embedded cabs with
      members at their install paths, product identity), NSIS (deflate/bzip2/LZMA, solid and not, file names from the
@@ -458,8 +458,7 @@ compressed) and `carve_failures`, and the command prints an `incomplete:` line. 
 
 ## Limits
 
-- Some proprietary container formats (encrypted or vendor-signed update packages), RAR PPMd and RAR 1.x data
-  (decoded only through an `unrar`/`7z` on PATH), UPX unpacking, 7z BCJ2, Inno Setup's x86 call filter, and
+- Some proprietary container formats (encrypted or vendor-signed update packages), UPX unpacking, 7z BCJ2, Inno Setup's x86 call filter, and
   compact DEX are not decoded; they are listed as unextracted with the reason.
 - Bare-metal and RTOS images without symbols are identified by strings and markers only; a component whose code
   carries no identifying text is reported as an unidentified group, not guessed.

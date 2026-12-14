@@ -4,9 +4,10 @@ Layout. RAR 1.5-4.x ("Rar!\\x1a\\x07\\x00"): blocks of CRC16, type, flags, size 
 (0x73), file headers (0x74), service headers (0x7a) and the end block (0x7b). RAR5 ("Rar!\\x1a\\x07\\x01\\x00"):
 blocks of CRC32, vint size, then type/flags/extra/data vints; main (1), file (2), service (3), encryption (4), end (5).
 
-Decoding is in ``extract/rarlz.py``: RAR 2.0, RAR 2.9/3.x (with the standard filters) and RAR5. Not decoded, and
-reported with the reason (never dropped): RAR 1.x compression, PPMd-coded RAR3 data, non-standard VM filters, and
-encrypted headers or entries. Solid archives are decoded as one chain; if one member cannot be decoded the
+Decoding is in ``extract/rarlz.py`` (RAR 2.0 including multimedia mode, RAR 2.9/3.x with the standard filters and
+PPMd text-mode blocks via ``extract/ppmd7.py``, RAR5) and ``extract/rar15.py`` (RAR 1.5). Not decoded, and reported
+with the reason (never dropped): non-standard VM filters, PPMd models above the memory cap, and encrypted headers
+or entries. Solid archives are decoded as one chain; if one member cannot be decoded the
 following members that depend on it are reported. Multi-volume sets are followed through sibling files when the
 first volume is read from disk; when a volume is missing the affected entries are reported. ``unrar`` / ``7z`` on
 PATH is used only for the entries the Python decoders cannot read.
@@ -26,6 +27,7 @@ from pathlib import Path
 from zlib import crc32
 
 from ..base import Handler, LimitExceeded, NotThisFormat, read_at
+from ..rar15 import Rar15
 from ..rarlz import Rar2, Rar3, Rar5, RarError, RarUnsupported
 
 SIG3 = b"Rar!\x1a\x07\x00"
@@ -701,8 +703,6 @@ class Rar(Handler):
         size = mem.size
         if size is not None and (size > room or size > MAX_ENTRY_BYTES):
             raise _Skip(f"unpacked size {size} exceeds the extraction budget")
-        if mem.ver < 20:
-            raise RarUnsupported("RAR 1.x compression (unpack version %d)" % mem.ver)
         if mem.solid and not chain_ok:
             raise RarUnsupported("depends on an earlier solid entry that could not be decoded")
         packed = sum(fr[2] for fr in mem.frags)
@@ -711,6 +711,9 @@ class Rar(Handler):
         data = _read_frags(mem.frags)
         tick = lambda: ctx.budget.check("time")  # noqa: E731
         limit = min(room, MAX_ENTRY_BYTES)
+        if mem.ver < 20:
+            dec = decoders.setdefault("1", Rar15())
+            return dec.unpack(data, size, mem.solid, limit, tick)
         if mem.ver == 50:
             dec = decoders.setdefault("5", Rar5())
             return dec.unpack(data, size, mem.solid, limit, tick, ext=mem.ext, keep=max(mem.dict_size, 1 << 20))
