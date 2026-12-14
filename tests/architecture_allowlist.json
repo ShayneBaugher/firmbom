@@ -1,7 +1,7 @@
 {
  "_doc": "Boundary violations accepted for now (tests/test_architecture.py). This list may only shrink.",
  "violations": [
-  "layer|compose/compose.py|vulns",
+  "layer|compose/purl_cpe.py|vulns",
   "layer|packs.py|analyze",
   "layer|packs.py|analyze.detectors._util",
   "layer|packs.py|analyze.signatures",

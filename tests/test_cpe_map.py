@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 from types import SimpleNamespace
 
-from firmbom.compose import compose as C
+from firmbom.compose import purl_cpe as C  # the module that holds the CPE index and product maps
 from firmbom.compose.compose import DATA, _Comp, _cpe_by_name, _cpe_map_products, _norm, cpe_unmapped
 from firmbom.model import ORIGIN_OSS, ORIGIN_PROPRIETARY
 
