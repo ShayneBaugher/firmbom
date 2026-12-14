@@ -746,9 +746,10 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     # K6: the installed known-file packs this scan uses, merged with the --known-files databases given
     # (known_paths names those files, for the record). The selection is recorded in info["packs"].
     from . import packs as pack_store
+    from .analyze.distribution import image_distribution
     pack_info, pack_paths = pack_store.select_for_scan(
         view, lambda n: (facts.elf(n) or {}).get("arch") or "", pack_dir or pack_store.default_dir(),
-        no_packs=no_packs, explicit=known_paths or [])
+        no_packs=no_packs, explicit=known_paths or [], image_distribution=image_distribution)
     known_packs = list(known_packs or [])
     store_db: dict[str, str] = {}  # label of a store database pack -> its store name
     if any(pack_store.is_db(pp) for pp in pack_paths):

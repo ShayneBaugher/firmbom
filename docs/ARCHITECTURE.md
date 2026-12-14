@@ -81,6 +81,8 @@ Modules today:
 | `core.kernel` | which module names the kernel tree builds (data/kernel_modules.json.xz) |
 | `core.elf` | a minimal ELF section reader |
 | `core.identifiers` | package URLs without versions, component hashes |
+| `core.signing` | loading an Ed25519 signing key (packs, bundles) |
+| `core.yara_files` | which YARA rule files a list of files and directories names |
 | `core.properties` | `SHARED`: the `firmbom:*` property keys more than one group uses, with what each means |
 
 The model (`firmbom.model`, `firmbom.tiers`) and identity helpers (`package_identity`, `cpe_rewrites`) are in
@@ -157,7 +159,6 @@ and validates against its schema.
 `tests/architecture_allowlist.json` lists each import that breaks the layering today:
 
 - `vulns/match.py` importing `applic` (applicability is to be passed in as a parameter);
-- `packs.py` importing the signature database and detector helpers from `analyze` (knowledge package);
 - `compose/purl_cpe.py` importing `vulns.product_map` (a knowledge table);
 - `diff.py` importing four private helpers of `vulns/match.py` (they become a public subject API).
 
