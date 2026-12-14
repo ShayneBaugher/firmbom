@@ -18,7 +18,6 @@
   "function|known_files.py:candidates",
   "function|scan.py:_scan",
   "function|vulns/dbbuild.py:_populate",
-  "function|vulns/match.py:match_all",
-  "function|weakness/absint.py:analyze"
+  "function|vulns/match.py:match_all"
  ]
 }

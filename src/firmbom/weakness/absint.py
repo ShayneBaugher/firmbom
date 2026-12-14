@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import bisect
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Callable
 
 from capstone import (CS_ARCH_ARM, CS_ARCH_ARM64, CS_ARCH_MIPS, CS_ARCH_X86, CS_GRP_CALL, CS_GRP_JUMP, CS_GRP_RET,
                       CS_MODE_32, CS_MODE_64, CS_MODE_ARM, CS_MODE_BIG_ENDIAN, CS_MODE_LITTLE_ENDIAN, CS_MODE_MIPS32,
@@ -757,25 +757,10 @@ class BinaryAnalysis:
     skipped: str | None = None
 
 
-def analyze(elf: Elf, wanted: frozenset[str], budget_insns: int = DEFAULT_BUDGET_INSNS) -> BinaryAnalysis:
-    """Find the calls to the names in ``wanted`` (and every indirect call) with their argument values."""
-    out = BinaryAnalysis()
-    arch = arch_for(elf)
-    if arch is None:
-        out.skipped = "architecture not analysed"
-        return out
-    out.arch = arch.name
-    text = [s for s in elf.sections if s.executable and s.alloc and s.type != 8 and s.size]
-    if sum(s.size for s in text) > MAX_TEXT_BYTES:
-        out.skipped = "code larger than the analysis limit"
-        return out
-    thumb = _choose_arm_mode(elf, arch) if arch.is_arm else False
-    cs = _mkcs(arch, thumb)
-    plt_ranges = [(s.addr, s.addr + s.size) for s in elf.sections
-                  if s.executable and (s.name.startswith(".plt") or s.name.startswith(".iplt")
-                                       or s.name == ".MIPS.stubs")]
+def _plt_namer(elf: Elf, arch: Arch, thumb: bool, cs: Cs,
+               plt_ranges: list[tuple[int, int]]) -> Callable[[int], str | None]:
+    """The function naming a PLT entry by the GOT slot its stub loads (None outside the PLT), with a cache."""
     name_cache: dict[int, str | None] = {}
-    budget = [budget_insns]
 
     def plt_name(addr: int) -> str | None:
         if addr in name_cache:
@@ -807,47 +792,102 @@ def analyze(elf: Elf, wanted: frozenset[str], budget_insns: int = DEFAULT_BUDGET
         name_cache[addr] = name
         return name
 
+    return plt_name
+
+
+@dataclass
+class _SweepTables:
+    starts: set[int] = field(default_factory=set)
+    calls: list[tuple[int, int | None]] = field(default_factory=list)
+    pred_count: dict[int, int] = field(default_factory=dict)  # direct jumps and calls into each address
+    cond_pred: dict[int, int] = field(default_factory=dict)  # the conditional branch that jumps to each address (last one seen)
+    uncond_after: set[int] = field(default_factory=set)  # addresses that follow an unconditional transfer (no fall-through into them)
+    regions: list[tuple[int, int]] = field(default_factory=list)
+
+
+def _sweep_text(elf: Elf, text: list, cs: Cs, arch: Arch, thumb: bool, plt_ranges: list[tuple[int, int]],
+                out: BinaryAnalysis, budget: list[int]) -> _SweepTables:
+    """Pass 1 of ``analyze``: a linear sweep of the code sections for block starts and call sites. Raises
+    ``_Budget`` when the instruction budget runs out."""
+    sw = _SweepTables()
+    starts, calls, pred_count, cond_pred, uncond_after, regions = (sw.starts, sw.calls, sw.pred_count, sw.cond_pred,
+                                                                   sw.uncond_after, sw.regions)
+    for sec in text:
+        data = elf.vaddr_read(sec.addr, sec.size) or b""
+        regions.append((sec.addr, sec.addr + len(data)))
+        for ins in _sweep(cs, data, sec.addr, _step(arch, thumb)):
+            out.decoded_insns += 1
+            budget[0] -= 1
+            if budget[0] < 0:
+                raise _Budget()
+            delay = 8 if arch.kind == "mips" else ins.size
+            if ins.group(CS_GRP_CALL):
+                tgt = _direct(ins, arch)
+                calls.append((ins.address, tgt))
+                if tgt is not None:
+                    pred_count[tgt] = pred_count.get(tgt, 0) + 1
+            elif ins.group(CS_GRP_JUMP) or ins.group(CS_GRP_RET):
+                tgt = _direct(ins, arch)
+                uncond = ins.group(CS_GRP_RET) or _unconditional(ins)
+                if tgt is not None:
+                    starts.add(tgt)
+                    pred_count[tgt] = pred_count.get(tgt, 0) + 1
+                    if not uncond:
+                        cond_pred[tgt] = ins.address
+                    if any(lo <= tgt < hi for lo, hi in plt_ranges):
+                        calls.append((ins.address, tgt))
+                # state resets at a direct target (a join point) and after an unconditional transfer; a
+                # conditional branch falls through with its state intact
+                if uncond:
+                    starts.add(ins.address + delay)
+                    uncond_after.add(ins.address + delay)
+    return sw
+
+
+def _single_predecessors(arch: Arch, sw: _SweepTables) -> dict[int, int]:
+    """Block start -> the conditional branch that is its only predecessor.
+
+    A block whose start has exactly one predecessor, a conditional branch that falls through nowhere else, takes its
+    entry state from the state just before that branch (recursively, to a fixed depth). Juliet's sink often sits at
+    the taken target of a check; without this the value from the source is lost at the join. MIPS is excluded: its
+    delay slot runs before the target, so the state before the branch is not the state at the target."""
+    single: dict[int, int] = {}
+    if arch.kind != "mips":
+        region_starts = {lo for lo, _hi in sw.regions}
+        for tgt, addr in sw.cond_pred.items():
+            if sw.pred_count.get(tgt) == 1 and tgt not in sw.uncond_after and tgt not in region_starts:
+                single[tgt] = addr
+    return single
+
+
+def analyze(elf: Elf, wanted: frozenset[str], budget_insns: int = DEFAULT_BUDGET_INSNS) -> BinaryAnalysis:
+    """Find the calls to the names in ``wanted`` (and every indirect call) with their argument values."""
+    out = BinaryAnalysis()
+    arch = arch_for(elf)
+    if arch is None:
+        out.skipped = "architecture not analysed"
+        return out
+    out.arch = arch.name
+    text = [s for s in elf.sections if s.executable and s.alloc and s.type != 8 and s.size]
+    if sum(s.size for s in text) > MAX_TEXT_BYTES:
+        out.skipped = "code larger than the analysis limit"
+        return out
+    thumb = _choose_arm_mode(elf, arch) if arch.is_arm else False
+    cs = _mkcs(arch, thumb)
+    plt_ranges = [(s.addr, s.addr + s.size) for s in elf.sections
+                  if s.executable and (s.name.startswith(".plt") or s.name.startswith(".iplt")
+                                       or s.name == ".MIPS.stubs")]
+    budget = [budget_insns]
+    plt_name = _plt_namer(elf, arch, thumb, cs, plt_ranges)
+
     # pass 1: linear sweep, block starts and call sites
-    starts: set[int] = set()
-    calls: list[tuple[int, int | None]] = []
-    pred_count: dict[int, int] = {}  # direct jumps and calls into each address
-    cond_pred: dict[int, int] = {}  # the conditional branch that jumps to each address (last one seen)
-    uncond_after: set[int] = set()  # addresses that follow an unconditional transfer (no fall-through into them)
-    regions = []
     try:
-        for sec in text:
-            data = elf.vaddr_read(sec.addr, sec.size) or b""
-            regions.append((sec.addr, sec.addr + len(data)))
-            for ins in _sweep(cs, data, sec.addr, _step(arch, thumb)):
-                out.decoded_insns += 1
-                budget[0] -= 1
-                if budget[0] < 0:
-                    raise _Budget()
-                delay = 8 if arch.kind == "mips" else ins.size
-                if ins.group(CS_GRP_CALL):
-                    tgt = _direct(ins, arch)
-                    calls.append((ins.address, tgt))
-                    if tgt is not None:
-                        pred_count[tgt] = pred_count.get(tgt, 0) + 1
-                elif ins.group(CS_GRP_JUMP) or ins.group(CS_GRP_RET):
-                    tgt = _direct(ins, arch)
-                    uncond = ins.group(CS_GRP_RET) or _unconditional(ins)
-                    if tgt is not None:
-                        starts.add(tgt)
-                        pred_count[tgt] = pred_count.get(tgt, 0) + 1
-                        if not uncond:
-                            cond_pred[tgt] = ins.address
-                        if any(lo <= tgt < hi for lo, hi in plt_ranges):
-                            calls.append((ins.address, tgt))
-                    # state resets at a direct target (a join point) and after an unconditional transfer; a
-                    # conditional branch falls through with its state intact
-                    if uncond:
-                        starts.add(ins.address + delay)
-                        uncond_after.add(ins.address + delay)
+        sw = _sweep_text(elf, text, cs, arch, thumb, plt_ranges, out, budget)
     except _Budget:
         out.budget_exceeded = True
         out.decoded_insns = budget_insns - budget[0]
         return out
+    starts, calls, regions = sw.starts, sw.calls, sw.regions
     for lo, _hi in regions:
         starts.add(lo)
     order = sorted(starts)
@@ -914,16 +954,7 @@ def analyze(elf: Elf, wanted: frozenset[str], budget_insns: int = DEFAULT_BUDGET
         i = bisect.bisect_right(order, addr) - 1
         if i >= 0:
             need.add(order[i])
-    # A block whose start has exactly one predecessor, a conditional branch that falls through nowhere else, takes its
-    # entry state from the state just before that branch (recursively, to a fixed depth). Juliet's sink often sits at
-    # the taken target of a check; without this the value from the source is lost at the join. MIPS is excluded: its
-    # delay slot runs before the target, so the state before the branch is not the state at the target.
-    single: dict[int, int] = {}
-    if arch.kind != "mips":
-        region_starts = {lo for lo, _hi in regions}
-        for tgt, addr in cond_pred.items():
-            if pred_count.get(tgt) == 1 and tgt not in uncond_after and tgt not in region_starts:
-                single[tgt] = addr
+    single = _single_predecessors(arch, sw)
     found: dict[int, dict[str, Any]] = {}
 
     def block_end(start: int) -> int | None:
