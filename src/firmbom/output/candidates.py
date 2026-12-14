@@ -7,7 +7,8 @@ change: when the candidates are the same and the SBOMs differ, the difference is
     {"format": "firmbom-candidates/1", "firmbom_version": "...", "input": {"name": ..., "sha256": ...},
      "candidates": [{"name": ..., "version": ..., "files": [...], "evidence": [...], ...}, ...]}
 
-``read_candidates`` turns a dump back into ``Candidate`` objects.
+``read_candidates`` turns a dump back into ``Candidate`` objects; ``diff_candidates`` compares two (firmbom dev
+diff-candidates), and ``firmbom dev compose`` labels a saved dump again.
 """
 
 from __future__ import annotations
@@ -54,3 +55,19 @@ def read_candidates(path: Path) -> list[Candidate]:
                           for e in raw.get("evidence") or []]
         out.append(Candidate(**kw))
     return out
+
+
+def diff_candidates(old: list[Candidate], new: list[Candidate]) -> dict[str, list]:
+    """The (name, version) sightings only one side has, and those on both sides whose file count changed."""
+    def by_key(cs: list[Candidate]) -> dict[tuple[str, str | None], set[str]]:
+        out: dict[tuple[str, str | None], set[str]] = {}
+        for c in cs:
+            out.setdefault((c.name, c.version), set()).update(c.files)
+        return out
+
+    a, b = by_key(old), by_key(new)
+    key = lambda k: (k[0], k[1] or "")  # noqa: E731
+    return {"removed": [list(k) for k in sorted(set(a) - set(b), key=key)],
+            "added": [list(k) for k in sorted(set(b) - set(a), key=key)],
+            "files_changed": [[k[0], k[1], len(a[k]), len(b[k])] for k in sorted(set(a) & set(b), key=key)
+                              if a[k] != b[k]]}

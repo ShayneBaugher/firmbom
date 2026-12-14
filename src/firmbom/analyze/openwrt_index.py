@@ -304,6 +304,53 @@ def _luci_stated(root) -> tuple[str, str] | None:
     return None
 
 
+def _index_candidate(pack: dict, key: str, entry: dict[str, Any], facts: dict[str, Any], where: str, name: str,
+                     version: str | None, source: Any, feed: Any, stated: Any, rebuilt: Any,
+                     files: list[str]) -> Candidate:
+    """The package sighting for one hit of the index: its identity basis, properties and evidence."""
+    listed = key.partition("|")[2]
+    sibling = "/" not in listed and listed != facts["arch"]
+    basis = f"distribution file list for OpenWrt {facts['release']} {facts['arch']}"
+    if sibling:
+        basis = (f"distribution file list for OpenWrt {facts['release']} {listed} (same family as the "
+                 f"image's {facts['arch']}, which the index lacks)")
+    props = {"firmbom:identity_basis": basis, "firmbom:arch": facts["arch"], "firmbom:openwrt_feed": feed,
+             "firmbom:openwrt_list": key, "firmbom:openwrt_index_pack": source_hash(pack, key)}
+    if stated:
+        props["firmbom:version_basis"] = f"LuCI revision stated in {stated[1]}"
+        props["firmbom:openwrt_index_versions"] = " ".join(sorted({r[1] for r in entry["packages"]
+                                                                  if r[0] == name}))
+    elif version is not None:
+        props["firmbom:version_basis"] = basis + (" (file content matches the listed build)"
+                                                  if _has_digests(entry) else "")
+    else:
+        props["firmbom:openwrt_index_versions"] = " ".join(sorted({r[1] for r in entry["packages"]
+                                                                  if r[0] == name}))
+    if source:
+        props["firmbom:source_package"] = source
+    conf = CONFIDENCE - 0.1 if sibling else CONFIDENCE
+    detail = (f"{name} {version} installs these ELF files in OpenWrt {facts['release']} {facts['arch']} "
+              f"({feed} feed); the image states that release" if version is not None else
+              f"{name} installs these paths in OpenWrt {facts['release']} {facts['arch']} ({feed} feed); "
+              f"the image's build of them is not the listed one, so its version is unknown")
+    if stated:
+        detail = (f"{name} installs these paths in OpenWrt {facts['release']} {facts['arch']} ({feed} feed); "
+                  f"the image's build is not the listed one, and {stated[1]} states revision {version}")
+    elif rebuilt:
+        detail = (f"{name} installs these paths in OpenWrt {facts['release']} {facts['arch']} ({feed} feed); "
+                  f"the listed build {rebuilt} has the same content but is dated after the image's files, "
+                  f"so the image holds an earlier build whose version the list does not give")
+    return Candidate(
+        name=name, version=version, type=guess_type(files), origin=ORIGIN_OSS,
+        purl_type="opkg", namespace="openwrt", files=sorted(files), owns_files=True, properties=props,
+        evidence=[Evidence(
+            method="openwrt-index", detail=detail, location=where,
+            quote=f"DISTRIB_RELEASE={facts['release']}\nDISTRIB_ARCH={facts['arch']}",
+            # (a name without a build rests on the same listing as a versioned one: the version is left
+            # out, not the identity in doubt)
+            confidence=conf)])
+
+
 def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None) -> list[Candidate]:
     """Package sightings for the files of OpenWrt images that state a release the pack covers.
 
@@ -411,47 +458,8 @@ def candidates(view, cands: list[Candidate], pack: dict[str, Any] | None = None)
                 files.append(vpath)
             if not files:
                 continue
-            listed = key.partition("|")[2]
-            sibling = "/" not in listed and listed != facts["arch"]
-            basis = f"distribution file list for OpenWrt {facts['release']} {facts['arch']}"
-            if sibling:
-                basis = (f"distribution file list for OpenWrt {facts['release']} {listed} (same family as the "
-                         f"image's {facts['arch']}, which the index lacks)")
-            props = {"firmbom:identity_basis": basis, "firmbom:arch": facts["arch"], "firmbom:openwrt_feed": feed,
-                     "firmbom:openwrt_list": key, "firmbom:openwrt_index_pack": source_hash(pack, key)}
-            if stated:
-                props["firmbom:version_basis"] = f"LuCI revision stated in {stated[1]}"
-                props["firmbom:openwrt_index_versions"] = " ".join(sorted({r[1] for r in entry["packages"]
-                                                                          if r[0] == name}))
-            elif version is not None:
-                props["firmbom:version_basis"] = basis + (" (file content matches the listed build)"
-                                                          if _has_digests(entry) else "")
-            else:
-                props["firmbom:openwrt_index_versions"] = " ".join(sorted({r[1] for r in entry["packages"]
-                                                                          if r[0] == name}))
-            if source:
-                props["firmbom:source_package"] = source
-            conf = CONFIDENCE - 0.1 if sibling else CONFIDENCE
-            detail = (f"{name} {version} installs these ELF files in OpenWrt {facts['release']} {facts['arch']} "
-                      f"({feed} feed); the image states that release" if version is not None else
-                      f"{name} installs these paths in OpenWrt {facts['release']} {facts['arch']} ({feed} feed); "
-                      f"the image's build of them is not the listed one, so its version is unknown")
-            if stated:
-                detail = (f"{name} installs these paths in OpenWrt {facts['release']} {facts['arch']} ({feed} feed); "
-                          f"the image's build is not the listed one, and {stated[1]} states revision {version}")
-            elif rebuilt:
-                detail = (f"{name} installs these paths in OpenWrt {facts['release']} {facts['arch']} ({feed} feed); "
-                          f"the listed build {rebuilt} has the same content but is dated after the image's files, "
-                          f"so the image holds an earlier build whose version the list does not give")
-            out.append(Candidate(
-                name=name, version=version, type=guess_type(files), origin=ORIGIN_OSS,
-                purl_type="opkg", namespace="openwrt", files=sorted(files), owns_files=True, properties=props,
-                evidence=[Evidence(
-                    method="openwrt-index", detail=detail, location=where,
-                    quote=f"DISTRIB_RELEASE={facts['release']}\nDISTRIB_ARCH={facts['arch']}",
-                    # (a name without a build rests on the same listing as a versioned one: the version is left
-                    # out, not the identity in doubt)
-                    confidence=conf)]))
+            out.append(_index_candidate(pack, key, entry, facts, where, name, version, source, feed, stated,
+                                        rebuilt, files))
         by_release: dict[str, list[tuple[str, str]]] = {}
         for vpath, kver, pkg in kernel_files:
             by_release.setdefault(kver, []).append((vpath, pkg))

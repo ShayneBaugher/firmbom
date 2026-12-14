@@ -44,6 +44,25 @@
   "-o",
   "<scan>"
  ],
+ "firmbom dev": [
+  "--help",
+  "-h"
+ ],
+ "firmbom dev compose": [
+  "--help",
+  "--output",
+  "-h",
+  "-o",
+  "<candidates>",
+  "<image>"
+ ],
+ "firmbom dev diff-candidates": [
+  "--help",
+  "--json",
+  "-h",
+  "<new>",
+  "<old>"
+ ],
  "firmbom diff": [
   "--help",
   "--json",
@@ -233,6 +252,7 @@
   "--openwrt-index",
   "--output",
   "--pack-dir",
+  "--replay-candidates",
   "--require-hardening",
   "--sdk-map",
   "--timeout",

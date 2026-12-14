@@ -47,7 +47,7 @@ class MergePasses:
         every such library agrees. Most projects put an ABI number there instead (libmnl.so.0.2.0 is libmnl 1.0.5,
         libxml2.so.16.1.3 is libxml2 2.15.3), so a real name says nothing of the release for a project not listed;
         a two-part number (libfoo.so.1.3) may be a soname series and is not used either."""
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
         db = get_database()
         named: dict[str, list[_Comp]] = {}
         for c in self.comps.values():
@@ -175,7 +175,7 @@ class MergePasses:
         the project's name. The modinfo release may carry a "v" the project's banner does not (lctserial's
         "v0.03"); a release that disagrees keeps them apart. A library compiled into a module (zlib inside a
         vendor driver) does not list the module as its member and stays a component of its own."""
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
         db = get_database()
         by_file: dict[str, list[_Comp]] = {}
         for comp in self.comps.values():
@@ -212,7 +212,7 @@ class MergePasses:
         Files of other content without a release name beside them (the system's libc.so.0 next to an add-on
         package's libuClibc-0.9.28.so) are another build: the release-named ones become a component of their
         own. Several releases among the names say nothing."""
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
         db = get_database()
         for comp in list(self.comps.values()):
             if comp.version or not comp.group_key.startswith("sig:") or comp.key not in self.comps:
@@ -406,7 +406,7 @@ class MergePasses:
             libmicrohttpd in lighttpd), and the file is left to the project that ships it.
         A sighting left with no file is removed. A fingerprint on a file nothing else names, or a strong one in
         another project's file (a static copy of readline in bash), stays."""
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
         db = get_database()
         sightings = [g for g in sorted(self.comps.values(), key=lambda c: str(c.key))
                      if _fingerprint_only(g)]
@@ -453,7 +453,7 @@ class MergePasses:
                 if not named and not weak and not stated and 1 < len(files) <= 200:
                     # the sighting's coverage is its best file's; this file alone may be a weak resemblance
                     # (the iptables program beside the libxtables library)
-                    from ...analyze.detectors import fingerprints
+                    from ..inputs import fingerprints
                     try:
                         own = fingerprints.reidentify(self.view, self.facts, [f], g.name)
                         file_weak = not own or float(
@@ -629,7 +629,7 @@ class MergePasses:
         project's other libraries (libk5crypto, libkrb5support) joined neither. Only the project's own files move
         (a member file its signature lists, or a shared library named for the project, libtirpc.so.3 for
         libtirpc): a copy compiled into another program can be another release and stays apart."""
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
 
         def fingerprint_only(c: "_Comp") -> bool:
             return (not c.version and not c.owner and bool(c.files)
@@ -682,7 +682,7 @@ class MergePasses:
 
     def _recount(self, g: "_Comp") -> None:
         """Recount a generic sighting from the evidence it keeps (see ``_yield_to_exact``)."""
-        from ...analyze.detectors import fingerprints
+        from ..inputs import fingerprints
         fp = [ev for ev in g.evidence if ev.method.startswith("binary:fingerprint:")]
         other = [ev for ev in g.evidence if not ev.method.startswith("binary:fingerprint:")]
         if fp:
@@ -828,7 +828,7 @@ class MergePasses:
         version format prints ("tc utility, iproute2-%s" with the file's only "0.1") or a bare release string in its
         own file; not a banner that states the project and its release together, a package database, a file hash,
         a fingerprint or a library's real name."""
-        from ...analyze.rules.index import RELEASE_FORMAT
+        from ..inputs import RELEASE_FORMAT
         if not comp.version or _is_exact(comp):
             return False
         if str(comp.properties.get("firmbom:version_basis", "")).startswith(("fingerprint", "build-module")):
@@ -860,7 +860,7 @@ class MergePasses:
         toolchain is left alone: "GCC: (...) 12.3.0" in some file says what compiled it, not which gcc ships. A
         sighting found only by its file name (an unattributed group) joins only when its files are the project's
         own by name (a member, hint file or file hint of the project's signature)."""
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
         sigs = get_database().signatures
         groups: dict[tuple[str, str], list[_Comp]] = {}
         for c in sorted(self.comps.values(), key=lambda c: str(c.key)):
@@ -972,7 +972,7 @@ class MergePasses:
         recorded); a release taken from elsewhere (gcc 11.4.0 from other files' compiler banners, given to a
         libgcc_s.so.1 that defines GCC_12.0.0) is dropped for the one other stated release that satisfies the
         floor, or for none."""
-        from ...analyze.detectors.symbol_versions import vkey
+        from ..inputs import vkey
         for comp in self.comps.values():
             floor = comp.properties.get("firmbom:version_floor")
             if not floor or not comp.version:

@@ -235,7 +235,6 @@ def _build(entry: dict, problems: list[dict]) -> Signature:
     origin = entry["origin"]
     if origin not in ORIGINS:
         raise ValueError(f"origin {origin!r} not one of {ORIGINS}")
-    raw_patterns = _str_list(entry.get("patterns"), "patterns")
     compiled = _compile_all(entry, "patterns", sid, problems)
     # An entry may identify its component only by markers or exported symbols (libraries without a
     # version banner); it then needs no patterns.

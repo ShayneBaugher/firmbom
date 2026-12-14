@@ -873,6 +873,82 @@ def load(path: Path) -> dict[str, Any]:
     return doc
 
 
+def _group_candidates(contradicted, from_others, groups, image_ns, matched, mtime, ns_narrowed, rec_of, shared):
+    """The owning candidates for the release groups: one per (package, release), with how each file was matched."""
+    out: list[Candidate] = []
+    for key in sorted(groups):
+        entry, found = groups[key]
+        found.sort(key=lambda n: n.path)
+        props = {"firmbom:identity_basis": "known-file hash",
+                 # the database keys that actually matched (a build ID or a symlink is not a content match)
+                 "firmbom:known_file_keys": ", ".join(sorted({matched.get(n.path, ("sha256", ""))[0]
+                                                              for n in found}))}
+        if image_ns and any(n.path in ns_narrowed for n in found):
+            props["firmbom:namespace_basis"] = NAMESPACE_BASIS.format(ns=image_ns)
+        if entry.get("namespaces"):
+            props["firmbom:namespace_candidates"] = ", ".join(entry["namespaces"])
+        if any(_timed(rec_of.get(n.path), mtime(n)) for n in found):
+            props["firmbom:release_basis"] = "file modification times match this release's build"
+        if entry.get("source"):
+            props["firmbom:source_package"] = entry["source"]
+        version = entry["version"] or None
+        if contradicted(key, found):
+            # the bytes are this package's, the build is not one the database records: no release is named
+            version = None
+            props["firmbom:release_basis"] = ("file modification times match no recorded build of these bytes: "
+                                              "a release the database does not have")
+            props["firmbom:recorded_versions"] = ", ".join(sorted({a["version"] for n in found for a in (
+                rec_of[n.path].get("alternatives") or [rec_of[n.path]]) if _ident(a)[:3] == key[:3]})[:20])
+        elif version and key in from_others:
+            props["firmbom:version_basis"] = OTHER_FILES_BASIS
+        elif not version and entry.get("namespaces"):
+            # (a package of several distributions: their releases are listed, not intersected)
+            ordered = sorted(set(entry.get("versions") or ()))
+            props["firmbom:version_basis"] = ONE_OF_SEVERAL_BASIS
+            if ordered:
+                props["firmbom:version_candidates"] = ", ".join(ordered)
+                props["firmbom:possible_versions"] = ", ".join(ordered)  # whole: the matcher abstains on long lists
+        elif not version:
+            # several releases with these bytes and nothing picks one: the image's files of this package, each
+            # with its own recorded releases, decide what they have in common (one release names it)
+            info = shared.get(key[:3])
+            if info is not None and not info["mixed"] and len(info["inter"]) == 1:
+                version = next(iter(info["inter"]))
+                props["firmbom:version_basis"] = OTHER_FILES_BASIS
+            else:
+                if info is None or info["mixed"]:
+                    # the releases the group's own files record (each file's, not the first one's)
+                    versions = {a["version"] for n in found for a in _alts_of_path(rec_of.get(n.path))
+                                if _ident(a)[:3] == key[:3]}
+                    if info is not None:
+                        props["firmbom:version_note"] = MIXED_ARCH
+                    props["firmbom:version_basis"] = ONE_OF_SEVERAL_BASIS
+                elif info["inter"]:
+                    versions = info["inter"]
+                    props["firmbom:version_basis"] = SHARED_BASIS
+                else:
+                    versions = info["union"]
+                    props["firmbom:version_note"] = NONE_IN_COMMON
+                    props["firmbom:version_basis"] = ONE_OF_SEVERAL_BASIS
+                ordered = _sorted_releases(versions, entry["type"])
+                if ordered:
+                    props["firmbom:version_candidates"] = ", ".join(ordered)
+                    props["firmbom:possible_versions"] = ", ".join(ordered)  # whole: the matcher abstains on long lists
+                    if len(ordered) > 1:
+                        props["firmbom:version_range"] = f"{ordered[0]} – {ordered[-1]}"
+        if version and version == entry["version"] and entry.get("source_version") and entry.get("source"):
+            props["firmbom:source_version"] = entry["source_version"]
+        out.append(Candidate(
+            name=entry["name"], version=version, type="library", origin=ORIGIN_OSS,
+            purl_type=entry["type"], namespace=entry.get("namespace") or None,
+            files=[n.path for n in found], owns_files=True,
+            # the key the package's own ELF note (.note.package) gives it: one component however it is known
+            group_key=f"pkg:{entry['type']}:{entry['name']}",
+            evidence=[_key_evidence(n, matched.get(n.path, ("sha256", n.sha256))) for n in found[:5]],
+            properties=props))
+    return out
+
+
 def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None = None,
                build_id_of: dict[str, str] | None = None, arch_of: Callable | None = None) -> list[Candidate]:
     """Owning candidates for the files whose content (or, for ELF files, build ID: ``build_id_of`` maps a
@@ -995,77 +1071,7 @@ def candidates(nodes: Iterable, db: dict[str, Any], link_nodes: Iterable | None 
             break
         pending = left
     shared = _shared_releases(known, arch_of)
-    out: list[Candidate] = []
-    for key in sorted(groups):
-        entry, found = groups[key]
-        found.sort(key=lambda n: n.path)
-        props = {"firmbom:identity_basis": "known-file hash",
-                 # the database keys that actually matched (a build ID or a symlink is not a content match)
-                 "firmbom:known_file_keys": ", ".join(sorted({matched.get(n.path, ("sha256", ""))[0]
-                                                              for n in found}))}
-        if image_ns and any(n.path in ns_narrowed for n in found):
-            props["firmbom:namespace_basis"] = NAMESPACE_BASIS.format(ns=image_ns)
-        if entry.get("namespaces"):
-            props["firmbom:namespace_candidates"] = ", ".join(entry["namespaces"])
-        if any(_timed(rec_of.get(n.path), mtime(n)) for n in found):
-            props["firmbom:release_basis"] = "file modification times match this release's build"
-        if entry.get("source"):
-            props["firmbom:source_package"] = entry["source"]
-        version = entry["version"] or None
-        if contradicted(key, found):
-            # the bytes are this package's, the build is not one the database records: no release is named
-            version = None
-            props["firmbom:release_basis"] = ("file modification times match no recorded build of these bytes: "
-                                              "a release the database does not have")
-            props["firmbom:recorded_versions"] = ", ".join(sorted({a["version"] for n in found for a in (
-                rec_of[n.path].get("alternatives") or [rec_of[n.path]]) if _ident(a)[:3] == key[:3]})[:20])
-        elif version and key in from_others:
-            props["firmbom:version_basis"] = OTHER_FILES_BASIS
-        elif not version and entry.get("namespaces"):
-            # (a package of several distributions: their releases are listed, not intersected)
-            ordered = sorted(set(entry.get("versions") or ()))
-            props["firmbom:version_basis"] = ONE_OF_SEVERAL_BASIS
-            if ordered:
-                props["firmbom:version_candidates"] = ", ".join(ordered)
-                props["firmbom:possible_versions"] = ", ".join(ordered)  # whole: the matcher abstains on long lists
-        elif not version:
-            # several releases with these bytes and nothing picks one: the image's files of this package, each
-            # with its own recorded releases, decide what they have in common (one release names it)
-            info = shared.get(key[:3])
-            if info is not None and not info["mixed"] and len(info["inter"]) == 1:
-                version = next(iter(info["inter"]))
-                props["firmbom:version_basis"] = OTHER_FILES_BASIS
-            else:
-                if info is None or info["mixed"]:
-                    # the releases the group's own files record (each file's, not the first one's)
-                    versions = {a["version"] for n in found for a in _alts_of_path(rec_of.get(n.path))
-                                if _ident(a)[:3] == key[:3]}
-                    if info is not None:
-                        props["firmbom:version_note"] = MIXED_ARCH
-                    props["firmbom:version_basis"] = ONE_OF_SEVERAL_BASIS
-                elif info["inter"]:
-                    versions = info["inter"]
-                    props["firmbom:version_basis"] = SHARED_BASIS
-                else:
-                    versions = info["union"]
-                    props["firmbom:version_note"] = NONE_IN_COMMON
-                    props["firmbom:version_basis"] = ONE_OF_SEVERAL_BASIS
-                ordered = _sorted_releases(versions, entry["type"])
-                if ordered:
-                    props["firmbom:version_candidates"] = ", ".join(ordered)
-                    props["firmbom:possible_versions"] = ", ".join(ordered)  # whole: the matcher abstains on long lists
-                    if len(ordered) > 1:
-                        props["firmbom:version_range"] = f"{ordered[0]} – {ordered[-1]}"
-        if version and version == entry["version"] and entry.get("source_version") and entry.get("source"):
-            props["firmbom:source_version"] = entry["source_version"]
-        out.append(Candidate(
-            name=entry["name"], version=version, type="library", origin=ORIGIN_OSS,
-            purl_type=entry["type"], namespace=entry.get("namespace") or None,
-            files=[n.path for n in found], owns_files=True,
-            # the key the package's own ELF note (.note.package) gives it: one component however it is known
-            group_key=f"pkg:{entry['type']}:{entry['name']}",
-            evidence=[_key_evidence(n, matched.get(n.path, ("sha256", n.sha256))) for n in found[:5]],
-            properties=props))
+    out = _group_candidates(contradicted, from_others, groups, image_ns, matched, mtime, ns_narrowed, rec_of, shared)
     return out
 
 

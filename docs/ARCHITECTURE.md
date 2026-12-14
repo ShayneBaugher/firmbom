@@ -4,8 +4,8 @@ firmbom is a pipeline of independent modules joined by declared hand-offs. Each 
 and measured on its own; the layering below is enforced by `tests/test_architecture.py`.
 
 The rework that brings the code to this shape is in [plans/ARCHITECTURE_PLAN.md](plans/ARCHITECTURE_PLAN.md).
-Where the code does not match this page yet, the difference is listed in `tests/architecture_allowlist.json`
-(that list may only shrink) and in [Today's exceptions](#todays-exceptions).
+The code matches this page: `tests/architecture_allowlist.json` is empty and may only shrink, and the few
+deliberate exceptions are in [Today's exceptions](#todays-exceptions).
 
 ## Pipeline
 
@@ -35,6 +35,9 @@ The labeler, `knowledge/` and `audit/` see the image only through the protocols 
 the tree, reads and file lists; `FileFacts`: `elf`, `pe`, `strings`). `ScanView` and `FactCache` satisfy them;
 tests/test_view_protocols.py fails when one of those packages names the classes or uses a member the protocols
 do not list. Widen a protocol first, then use the member.
+What the labeler takes from the detection engine (the signature database, the licence and changelog readers, a
+few build-path and module constants) it imports from `compose/inputs.py` only; tests/test_compose_inputs.py fails
+on any other compose import of `analyze/`. A new need goes there first.
 The old module paths (`firmbom.diff`, `firmbom.known_files` ...) are gone: import the package paths.
 
 ## Layers
@@ -92,10 +95,8 @@ Modules today:
 | `core.product_map` | the reviewed map from a component name to its NVD CPE, OSV package and distribution source (data/product_map.json) |
 | `core.properties` | `SHARED`: the `firmbom:*` property keys more than one group uses, with what each means |
 
-The model (`firmbom.model`, `firmbom.tiers`) and identity helpers (`package_identity`, `cpe_rewrites`) are in
-the core group already and move into the package later. A module moved into `core` leaves a stub at its old
-path that is the same module object, so old imports and monkeypatching keep working; new code imports from
-`core`.
+The model (`firmbom.model`, `firmbom.tiers`) and identity helpers (`package_identity`, `cpe_rewrites`) belong
+to the core group (the `GROUPS` table in `tests/test_architecture.py`) and stay at their paths.
 
 `core` is type-checked strictly (`mypy`, configured in `pyproject.toml`).
 
@@ -104,7 +105,7 @@ path that is the same module object, so old imports and monkeypatching keep work
 | From → to | Artifact | Format id |
 |---|---|---|
 | Extractor → detection | virtual tree and blobs; `tree.jsonl` | |
-| Detection + knowledge → labeler | list of `Candidate` | `firmbom-candidates/1` (planned) |
+| Detection + knowledge → labeler | list of `Candidate` | `firmbom-candidates/1` |
 | Labeler → everything after | `scan.json` | |
 | Vulnerability engine → writers | findings (`firmbom vulns -o`) | |
 | Knowledge → engines | packs and pack sets | `firmbom-kb/2`, `firmbom-fp/2`, `firmbom-packset/1`, `firmbom-known-files/1` |
@@ -129,7 +130,9 @@ A format is a `Handler` subclass in `extract/handlers/<name>.py`, listed in that
 A detector is a function in `analyze/detectors/<name>.py`, listed in that module's `DETECTORS`:
 `fn(view, facts) -> list[Candidate]`. `view` is a `ScanView` (files, filesystem roots with path lookup, glob,
 read); `facts` a `FactCache` (cached ELF, PE, Mach-O and string facts per blob). A detector that raises is
-recorded and the scan goes on, but a detector must not rely on that.
+recorded and the scan goes on, but a detector must not rely on that: tests/test_detector_contract.py runs every
+detector over the filesystem fixtures and a written root filesystem and fails on one that raises or hands over
+a malformed sighting. The rule engine runs on a rule set and strings alone (tests/test_rule_engine.py).
 
 ### Knowledge
 
@@ -139,14 +142,17 @@ Rules: signature entries (`data/signatures/`, one file per first letter of the i
 
 ### Labeler
 
-`compose.build_components` turns sightings into components through an ordered list of passes: owners take
+`compose.build_components` turns sightings into components through an ordered list of passes (`PASSES` in
+`compose/compose.py`, after the placement loop): owners take
 their files; sightings within a group agree on a release; the remaining sightings are placed into owners or
 become embedded components; merges and yields; unattributed executables are grouped and classified; notices,
 changelogs and shipped SBOMs corroborate; consistency checks. Product knowledge it uses comes from data tables.
 
 What the labeler receives can be saved: `firmbom scan --dump-candidates FILE` writes the candidates in order
 (`firmbom-candidates/1`, `output/candidates.py`, which also reads them back). Two dumps that agree while the SBOMs
-differ put a change in labeling, not detection.
+differ put a change in labeling, not detection. `firmbom dev diff-candidates OLD NEW` lists what two dumps found
+differently, and `firmbom dev compose IMAGE FILE` scans the image but hands the labeler the saved candidates (the
+knowledge packs and lookups do not run): a labeler change can be tried on a dump, edited by hand if need be.
 
 | Module | Holds |
 |---|---|
@@ -155,9 +161,11 @@ differ put a change in labeling, not detection.
 | `compose/passes/merges.py` | `MergePasses`: twin, renamed and split components folded together; weaker sightings yielding; fingerprint releases |
 | `compose/passes/releases.py` | `ReleaseReaders`: a component's release read from its own files |
 | `compose/passes/unowned.py` | `UnownedCode`: code no sighting claimed, grouped into components |
+| `compose/passes/groups.py` | `GroupProposals`: one such group becomes a component (its files' releases, supplier, licences) |
 | `compose/passes/notices.py` | `NoticePasses`: licences, notices, changelogs, declared SBOMs |
 | `compose/comp.py` | `_Comp`, the component being assembled, and how its evidence pools into a release |
 | `compose/purl_cpe.py` | package URLs, CPE names and the product maps they are read from |
+| `compose/inputs.py` | what the labeler takes from the detection engine; the one compose module that imports `analyze/` |
 
 ### Vulnerability engine
 
@@ -187,6 +195,9 @@ and validates against its schema.
 `tests/architecture_allowlist.json` lists each import that breaks the layering. It is empty: no module imports
 upward, sideways or another group's private names. It may only shrink, so it stays empty.
 
-`compose/compose.py` also reads files and the signature database through `analyze` while labeling. That is a
-downward import and allowed, but it means the labeler is not yet "sightings in, components out"; the plan
-moves those reads behind an interface the pipeline provides.
+The labeler still reads files (through `TreeView`/`FileFacts`) and consults the signature database while
+labeling, so it is "sightings and the tree in, components out", not sightings alone. Its detection services
+come through `compose/inputs.py`, the one place to change if they are ever handed in by the pipeline.
+
+Functions over 150 lines and files over 1,500 lines fail `tests/test_size_ratchet.py`. Two stay longer on
+purpose, the RAR decoder loops in `extract/rarlz.py` (`_kept_on_purpose` in `tests/size_allowlist.json`).

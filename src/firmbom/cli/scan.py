@@ -178,6 +178,7 @@ def _cmd_scan(a: argparse.Namespace) -> int:
             no_packs=bool(getattr(a, "no_packs", False)),
             known_paths=[Path(p) for p in (getattr(a, "known_files", None) or [])],
             dump_candidates=Path(a.dump_candidates) if getattr(a, "dump_candidates", None) else None,
+            replay_candidates=Path(a.replay_candidates) if getattr(a, "replay_candidates", None) else None,
             yara_rules=[Path(p) for p in (getattr(a, "yara_rules", None) or [])])
         # as keywords: wrappers of scan (tests, tools) see each option by name
         res = scan(src, work, **config.options())

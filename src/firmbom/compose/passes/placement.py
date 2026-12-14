@@ -4,7 +4,7 @@ from __future__ import annotations
 import posixpath
 import re
 from typing import Any, Iterable
-from ...analyze.rules.index import YARA_DETAIL
+from ..inputs import YARA_DETAIL
 from ...model import (YIELDS_NAME_ONLY, YIELDS_TO_IDENTIFIED,
                      Candidate, Evidence, Node)
 from ...core.names import (ALIASES, base_name as _base, norm as _norm, hint_in_name,
@@ -120,7 +120,7 @@ def _below_floor(version: str, c: Candidate) -> bool:
     floor = c.properties.get("firmbom:version_floor")
     if not floor or not version:
         return False
-    from ...analyze.detectors.symbol_versions import vkey
+    from ..inputs import vkey
     return _older(vkey(upstream_version(version)), vkey(floor))
 
 
@@ -139,7 +139,7 @@ def _variant_names(sid: str | None) -> tuple[str, ...]:
     """Names of the API-compatible forks of signature ``sid`` (data: ``variant_of``)."""
     if not sid:
         return ()
-    from ...analyze.rules.index import get_database
+    from ..inputs import get_database
     db = get_database()
     out: set[str] = set()
     for v in db.variants.get(sid, ()):
@@ -242,7 +242,7 @@ def _signature_lists(c: Candidate, path: str) -> bool:
     sid = c.properties.get("firmbom:signature")
     if not sid:
         return False
-    from ...analyze.rules.index import get_database
+    from ..inputs import get_database
     sig = get_database().signatures.get(sid)
     if sig is None:
         return False
@@ -390,64 +390,20 @@ def _same_line_not_newer(rel: str, version: str | None) -> bool:
 class PlacementPasses:
     """`Composer` methods that place files and sightings into components (moved unchanged)."""
 
-    def _place(self, c: Candidate) -> None:
-        if c.properties.get("firmbom:declared"):
-            self.declared.append(c)  # reconciled once everything detected is in place
-            return
-        if c.properties.pop("firmbom:only_if_unowned", None) and c.files and all(
-                f in self.file_owner for f in c.files):
-            return  # build metadata of a package that is already listed (pkg-config files of a -dev package)
-        recipe = c.properties.pop("firmbom:build_recipe", None)
-        built_by = bool(recipe)  # the files were built from this component's sources
-        if recipe and c.files:
-            rest = self._place_by_recipe(c, recipe)
-            if not rest:
-                return
-            c = Candidate(**{**c.__dict__, "files": rest})
-        if not c.files:
-            # Image-level facts (OS release, build identity): keep as their own component.
-            k = self._key(c)
-            if k in self.comps:
-                self.comps[k].absorb(c)
-                return
-            # Facts about software a package lists (module signing on a "kernel" package) go to it.
-            twin = self._matching_owner(c) if c.properties and len(_facts(c)) == len(c.properties) else None
-            if twin is not None:
-                twin.absorb(Candidate(name=c.name, version=c.version, files=[], evidence=c.evidence,
-                                      type=twin.type, properties=_facts(c)))
-            else:
-                self._new(c, owner=False)
-            return
-        if c.type == "cryptographic-asset":
-            # certificates and keys are content of the files that hold them: they never own a file, so a
-            # bundle compiled into /usr/bin/node does not take the node.js identity (or vice versa)
-            k = self._key(c)
-            comp = self.comps.get(k)
-            if comp is None:
-                comp = self._new(Candidate(**{**c.__dict__, "files": []}), owner=False)
-            else:
-                comp.absorb(Candidate(**{**c.__dict__, "files": []}))
-            comp.files.update(c.files)
-            for f in c.files:
-                ok = self.file_owner.get(f)
-                comp.embedded_in.add(ok if ok is not None else ("file", f))
-            return
-        owned: dict[tuple[str, str], list[str]] = {}
-        unowned: list[str] = []
-        for f in c.files:
-            k = self.file_owner.get(f)
-            if k is None:
-                unowned.append(f)
-            else:
-                owned.setdefault(k, []).append(f)
-        merged_somewhere = False
-        separate_files: list[str] = []
-        embedded_in: set[tuple[str, str]] = set()
-        yielded_by: set[str] = set()
-        yielded: set[str] = set()
-        variants = _variant_names(c.properties.get("firmbom:signature"))
-        if not variants:
-            owned = self._to_named_lister(c, owned)
+    def _split_by_owner(
+            self,
+            built_by,
+            c,
+            embedded_in,
+            merged_somewhere,
+            owned,
+            separate_files,
+            unowned,
+            variants,
+            yielded,
+            yielded_by,
+    ):
+        """Which of the sighting's files go to an owning component (merged, embedded, yielded) and which it owns now."""
         for k, files in owned.items():
             pkg = self.comps[k]
             if variants and any(names_match(v, pkg) for v in variants):
@@ -508,6 +464,78 @@ class PlacementPasses:
             else:
                 separate_files.append(f)
                 embedded_in.add(("file", f))
+        return merged_somewhere, own_now
+
+    def _place(self, c: Candidate) -> None:
+        if c.properties.get("firmbom:declared"):
+            self.declared.append(c)  # reconciled once everything detected is in place
+            return
+        if c.properties.pop("firmbom:only_if_unowned", None) and c.files and all(
+                f in self.file_owner for f in c.files):
+            return  # build metadata of a package that is already listed (pkg-config files of a -dev package)
+        recipe = c.properties.pop("firmbom:build_recipe", None)
+        built_by = bool(recipe)  # the files were built from this component's sources
+        if recipe and c.files:
+            rest = self._place_by_recipe(c, recipe)
+            if not rest:
+                return
+            c = Candidate(**{**c.__dict__, "files": rest})
+        if not c.files:
+            # Image-level facts (OS release, build identity): keep as their own component.
+            k = self._key(c)
+            if k in self.comps:
+                self.comps[k].absorb(c)
+                return
+            # Facts about software a package lists (module signing on a "kernel" package) go to it.
+            twin = self._matching_owner(c) if c.properties and len(_facts(c)) == len(c.properties) else None
+            if twin is not None:
+                twin.absorb(Candidate(name=c.name, version=c.version, files=[], evidence=c.evidence,
+                                      type=twin.type, properties=_facts(c)))
+            else:
+                self._new(c, owner=False)
+            return
+        if c.type == "cryptographic-asset":
+            # certificates and keys are content of the files that hold them: they never own a file, so a
+            # bundle compiled into /usr/bin/node does not take the node.js identity (or vice versa)
+            k = self._key(c)
+            comp = self.comps.get(k)
+            if comp is None:
+                comp = self._new(Candidate(**{**c.__dict__, "files": []}), owner=False)
+            else:
+                comp.absorb(Candidate(**{**c.__dict__, "files": []}))
+            comp.files.update(c.files)
+            for f in c.files:
+                ok = self.file_owner.get(f)
+                comp.embedded_in.add(ok if ok is not None else ("file", f))
+            return
+        owned: dict[tuple[str, str], list[str]] = {}
+        unowned: list[str] = []
+        for f in c.files:
+            k = self.file_owner.get(f)
+            if k is None:
+                unowned.append(f)
+            else:
+                owned.setdefault(k, []).append(f)
+        merged_somewhere = False
+        separate_files: list[str] = []
+        embedded_in: set[tuple[str, str]] = set()
+        yielded_by: set[str] = set()
+        yielded: set[str] = set()
+        variants = _variant_names(c.properties.get("firmbom:signature"))
+        if not variants:
+            owned = self._to_named_lister(c, owned)
+        merged_somewhere, own_now = self._split_by_owner(
+            built_by,
+            c,
+            embedded_in,
+            merged_somewhere,
+            owned,
+            separate_files,
+            unowned,
+            variants,
+            yielded,
+            yielded_by,
+        )
         if not own_now and not separate_files:
             return
         if c.properties.get("firmbom:category") == "toolchain" and not own_now:
@@ -757,7 +785,7 @@ class PlacementPasses:
         """(signature, its components in this image) for the signatures that list member files."""
         idx = getattr(self, "_members", None)
         if idx is None:
-            from ...analyze.rules.index import get_database
+            from ..inputs import get_database
             idx = []
             for sid, sig in sorted(get_database().signatures.items()):
                 if not sig.members:
@@ -783,7 +811,7 @@ class PlacementPasses:
         sid = c.properties.get("firmbom:signature")
         if not sid:
             return False
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
         sig = get_database().signatures.get(sid)
         if sig is None or not sig.members or not all(PlacementPasses._is_member_file(sig, f) for f in files):
             return False
@@ -811,7 +839,7 @@ class PlacementPasses:
         not list but another signature's do: another project's build of the same names."""
         if n.fmt != "elf":
             return False
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
         libs = [x for x in (self.facts.elf(n) or {}).get("needed") or ()
                 if any(hint_in_name(h, x) for h in sig.file_hints)
                 and not any(rx.fullmatch(x) for rx in sig.members)]
@@ -831,7 +859,7 @@ class PlacementPasses:
             return False
         runtimes = getattr(self, "_runtime_sigs", None)
         if runtimes is None:
-            from ...analyze.rules.index import get_database
+            from ..inputs import get_database
             runtimes = self._runtime_sigs = [o for o in get_database().signatures.values() if o.owner_files]
         return any(o.id != sig.id and any(rx.fullmatch(interp) for rx in o.owner_files) for o in runtimes)
 
@@ -876,7 +904,7 @@ class PlacementPasses:
     def _ships_programs(sid: str) -> bool:
         """The signature's project lists programs among its member files, or, without a member list, is no
         library."""
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
         sig = get_database().signatures.get(sid)
         if sig is None:
             return True
@@ -962,7 +990,7 @@ class PlacementPasses:
             if c.version and (c.group_key or "").startswith(("sig:", "fp:")):
                 for f in c.files:
                     by_file.setdefault(f, []).append(c)
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
         sigs = get_database().signatures
 
         def same_project(o: Candidate, c: Candidate) -> bool:
@@ -1005,7 +1033,7 @@ class PlacementPasses:
         libxtables12) that exactly one project's member list ships (iptables' libxtables.so.12) is a sighting of
         that project: it groups with the project, so an identified release of it (xtables-nft-multi's 1.8.10)
         covers the library too. A sighting the pack already names as a signature project keeps its group."""
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
         sigs = get_database().signatures
         lib_members: list[tuple[str, re.Pattern]] | None = None
         for c in cands:
@@ -1036,6 +1064,68 @@ class PlacementPasses:
             c.name, c.group_key = sig.name, f"sig:{sig.id}"
             c.cpe = sig.cpe or c.cpe
             c.supplier = sig.supplier or c.supplier
+
+    def _join_unlisted_build(self, n: Node, sig, rx, parts: list[str]) -> "bool | tuple[str, str] | None":
+        """A member of a project that is here under no component of its own (no build of it is listed):
+        joins a sibling package's release, or names the project when the file is distinctive."""
+        # the project is here under a distribution package's name (glib as "libglib2.0-0t64", identified
+        # by file content): this member is another package of the same build, at the same release
+        sib = [c for c in self.comps.values() if c.version and c.type != "cryptographic-asset"
+               and any(e.method == f"signature:{sig.id}" for e in c.evidence)
+               and c.purl_type not in LANG_PURLS and self._in_own_file(sig, c)]
+        lib = r"\.so" in rx.pattern and parts[-1].startswith("lib")
+        # a program name ("locale", "gresource") is not distinctive: it is the project's own only when a
+        # distribution built it (its debug link names a Debian binary package), not a vendor's binary
+        distro_built = bool((self.facts.elf(n) or {}).get("debugaltlink")) if n.fmt == "elf" else False
+        if sib and len({c.version for c in sib}) == 1 and (lib or distro_built):
+            self._sibling_release = getattr(self, "_sibling_release", {})
+            self._sibling_release[n.path] = (min(sib, key=lambda c: c.key), sig)
+            if not (r"\.so" in rx.pattern and parts[-1].startswith("lib")):
+                return None
+        # one of the project's programs ("named") that links one of its libraries (libisc-9.18.41.so) is
+        # the project's too: a bare program name is not distinctive, the linked project library is
+        needed = (self.facts.elf(n) or {}).get("needed") or () if n.fmt == "elf" else ()
+        if (r"\.so" in rx.pattern and parts[-1].startswith("lib")) or any(
+                r"\.so" in m.pattern and m.pattern.startswith("lib") and m.fullmatch(x)
+                for m in sig.members for x in needed):
+            self._project_sigs = getattr(self, "_project_sigs", {})
+            self._project_sigs[sig.name] = sig
+            # libraries whose real names are the project's release (libKF5Attica.so.5.116.0 beside
+            # libKF6Attica.so.6.13.0) group by that release: two builds, not one
+            rm = _SO_RELEASE.search(parts[-1])
+            if rm and _release_named(parts[-1].split(".so", 1)[0], rm.group(1)):
+                return ("project", f"{sig.name}@{rm.group(1)}")
+            return ("project", sig.name)
+        # a member under a folder named for the project (usr/lib/heirloom-doctools/bin/col,
+        # usr/lib/klibc-x86_64/bin/cat) is distinctive however generic its file name
+        head = re.sub(r"\\(.)", r"\1", rx.pattern.split("/", 1)[0]).lower()
+        if "/" in rx.pattern and len(sig.name) >= 4 and head.startswith(sig.name.lower()) \
+                and not self._links_other_build(n, sig):
+            self._project_sigs = getattr(self, "_project_sigs", {})
+            self._project_sigs[sig.name] = sig
+            return ("project", sig.name)
+        # several of the project's programs side by side (acpibin, acpidump and acpiexec in one bin
+        # directory): one program name alone is not distinctive, a set of the project's names is
+        # (or one program that names its project in its own text: hh's "HSTR configuration", monitor-sensor's
+        # "iio-sensor-proxy appeared")
+        if n.fmt == "elf" and (len(self._sibling_members(n, sig)) >= 2 or self._names_project(n, sig)):
+            # ... unless the file states another identified project (Heimdal's kadmin and kdestroy print
+            # "Heimdal 7.8.0"; MIT krb5 ships programs of the same names)
+            # (a project with programs of its own; a library compiled in, apache-orc's tools' static zlib,
+            # says nothing about whose program it is)
+            if any(e.method.startswith("signature:") and e.method != f"signature:{sig.id}" and c.version
+                   and (e.location or "").split("#", 1)[0] == n.path
+                   and self._ships_programs(e.method.split(":", 1)[1])
+                   for c in self._comps_in_file(n.path) for e in c.evidence):
+                return None
+            # ... or links a library named for this project that another project's member list owns
+            # (Heimdal's kadmin needs libkrb5.so.26; MIT krb5's is libkrb5.so.3)
+            if self._links_other_build(n, sig):
+                return None
+            self._project_sigs = getattr(self, "_project_sigs", {})
+            self._project_sigs[sig.name] = sig
+            return ("project", sig.name)
+        return None
 
     def _join_project_member(self, n: Node, any_series: bool = False) -> "bool | tuple[str, str] | None":
         """An unowned file that one project ships (its member file list names it): True when it joined that
@@ -1107,64 +1197,7 @@ class PlacementPasses:
             return None
         sig, comps, rx = hits[0]
         if not comps:
-            # the project is here under a distribution package's name (glib as "libglib2.0-0t64", identified
-            # by file content): this member is another package of the same build, at the same release
-            sib = [c for c in self.comps.values() if c.version and c.type != "cryptographic-asset"
-                   and any(e.method == f"signature:{sig.id}" for e in c.evidence)
-                   and c.purl_type not in LANG_PURLS and self._in_own_file(sig, c)]
-            lib = r"\.so" in rx.pattern and parts[-1].startswith("lib")
-            # a program name ("locale", "gresource") is not distinctive: it is the project's own only when a
-            # distribution built it (its debug link names a Debian binary package), not a vendor's binary
-            distro_built = bool((self.facts.elf(n) or {}).get("debugaltlink")) if n.fmt == "elf" else False
-            if sib and len({c.version for c in sib}) == 1 and (lib or distro_built):
-                self._sibling_release = getattr(self, "_sibling_release", {})
-                self._sibling_release[n.path] = (min(sib, key=lambda c: c.key), sig)
-                if not (r"\.so" in rx.pattern and parts[-1].startswith("lib")):
-                    return None
-            # one of the project's programs ("named") that links one of its libraries (libisc-9.18.41.so) is
-            # the project's too: a bare program name is not distinctive, the linked project library is
-            needed = (self.facts.elf(n) or {}).get("needed") or () if n.fmt == "elf" else ()
-            if (r"\.so" in rx.pattern and parts[-1].startswith("lib")) or any(
-                    r"\.so" in m.pattern and m.pattern.startswith("lib") and m.fullmatch(x)
-                    for m in sig.members for x in needed):
-                self._project_sigs = getattr(self, "_project_sigs", {})
-                self._project_sigs[sig.name] = sig
-                # libraries whose real names are the project's release (libKF5Attica.so.5.116.0 beside
-                # libKF6Attica.so.6.13.0) group by that release: two builds, not one
-                rm = _SO_RELEASE.search(parts[-1])
-                if rm and _release_named(parts[-1].split(".so", 1)[0], rm.group(1)):
-                    return ("project", f"{sig.name}@{rm.group(1)}")
-                return ("project", sig.name)
-            # a member under a folder named for the project (usr/lib/heirloom-doctools/bin/col,
-            # usr/lib/klibc-x86_64/bin/cat) is distinctive however generic its file name
-            head = re.sub(r"\\(.)", r"\1", rx.pattern.split("/", 1)[0]).lower()
-            if "/" in rx.pattern and len(sig.name) >= 4 and head.startswith(sig.name.lower()) \
-                    and not self._links_other_build(n, sig):
-                self._project_sigs = getattr(self, "_project_sigs", {})
-                self._project_sigs[sig.name] = sig
-                return ("project", sig.name)
-            # several of the project's programs side by side (acpibin, acpidump and acpiexec in one bin
-            # directory): one program name alone is not distinctive, a set of the project's names is
-            # (or one program that names its project in its own text: hh's "HSTR configuration", monitor-sensor's
-            # "iio-sensor-proxy appeared")
-            if n.fmt == "elf" and (len(self._sibling_members(n, sig)) >= 2 or self._names_project(n, sig)):
-                # ... unless the file states another identified project (Heimdal's kadmin and kdestroy print
-                # "Heimdal 7.8.0"; MIT krb5 ships programs of the same names)
-                # (a project with programs of its own; a library compiled in, apache-orc's tools' static zlib,
-                # says nothing about whose program it is)
-                if any(e.method.startswith("signature:") and e.method != f"signature:{sig.id}" and c.version
-                       and (e.location or "").split("#", 1)[0] == n.path
-                       and self._ships_programs(e.method.split(":", 1)[1])
-                       for c in self._comps_in_file(n.path) for e in c.evidence):
-                    return None
-                # ... or links a library named for this project that another project's member list owns
-                # (Heimdal's kadmin needs libkrb5.so.26; MIT krb5's is libkrb5.so.3)
-                if self._links_other_build(n, sig):
-                    return None
-                self._project_sigs = getattr(self, "_project_sigs", {})
-                self._project_sigs[sig.name] = sig
-                return ("project", sig.name)
-            return None
+            return self._join_unlisted_build(n, sig, rx, parts)
         # a member pattern naming the release series in the file name (libQt6Charts against Qt 5.15.10):
         # the file joins only a build of that series
         mm = rx.fullmatch("/".join(parts[-(rx.pattern.count("/") + 1):]))
@@ -1253,7 +1286,7 @@ class PlacementPasses:
         package states: one binary with "Mongoose 7.x" inside is a static copy. A library banner in a file
         named otherwise may be a linked or embedded copy and decides nothing. Without a package
         (``package`` False) only a file the project's signature names exactly ("ping" for iputils) joins."""
-        from ...analyze.rules.index import get_database
+        from ..inputs import get_database
         idx = getattr(self, "_stated", None)
         if idx is None:
             idx = {}
