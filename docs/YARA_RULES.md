@@ -67,6 +67,13 @@ file of those packages; `build` takes both work directories and merges a project
 release. `tools/gen_fp_projects.py --rdeps-top N` widens the library list with the N library sources most other
 Debian sources depend on (popt, Berkeley DB, libbsd, ...).
 
+OpenWrt's own components (procd, ubus, uci, netifd, odhcpd, rpcd, uhttpd, ...) are in no Debian release.
+`tools/kb_openwrt_sources.py` lists them from the base and target feeds of five OpenWrt releases (19.07 to 24.10;
+its `SEEDS` table names each project's binary packages, because the feed index does not say which source built a
+package), and `extract` reads the `.ipk` packages. OpenWrt strips the section headers from its binaries, so for an
+ELF file without them the strings are every printable run of the file except the dynamic string table (import and
+library names, which every program that links a library carries). They go to `build` as a program work directory.
+
 Each rule holds rare data strings of one project plus at least one that names the project. A project whose
 strings never name it (jansson, lua) gets a rule only from strings no other known project has, with at least
 twelve such strings and a match of six or half of them, and only if no other project's release satisfies it
@@ -76,10 +83,13 @@ signature's name and CPE; a name that spells two signatures gets no rule. `kb-ge
 the projects left out and why: too few strings, no name anchor, self-check, ambiguous identity. It also lists
 projects found to bundle another's copy (`bundled_in`) and releases a rule misses (`partial`).
 
-Measured on 2026-12-13 (1229 rules, 1085 identities: 813 extend signatures, 272 new) against the bench truth:
+Measured on 2026-12-13 (1252 rules, 1108 identities; 23 rules for OpenWrt components) against the bench truth:
 - corpora A/B: no hit named a component the file does not hold; hits outside the file's own package were bundled
   copies (expat in Python, readline in bash, glibc in static programs) or a sibling built from the same source
-  (libblkid from util-linux); all 530 hits that state a release agree with the truth;
+  (libblkid from util-linux); all 530 hits that state a release agree with the truth; the OpenWrt rules add about
+  15 correct hits per OpenWrt image (procd, netifd, ubus, uci, rpcd, uhttpd, fw3, ...) and no other hit; on an
+  OpenWrt 18.06 ARM image (older than any release the rules were made from) each of their 14 hits names the right
+  program;
 - corpus C: 0 wrong versions; bzip2, c-ares, expat, jansson, lua, nghttp2 and sqlite are found in every static
   test program; libjpeg-turbo, lz4, mbedtls, pcre2, tinycbor and zstd are not. Those programs link only a few
   functions, so the library's strings are not all there.

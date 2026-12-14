@@ -568,7 +568,7 @@ def binary_copyright_statements(strings: Iterable[object], limit: int = MAX_STAT
     out: list[str] = []
     for item in strings:
         text = item[1] if isinstance(item, tuple) and len(item) == 2 else item
-        if not isinstance(text, str) or "opyright" not in text and "(c)" not in text.lower():
+        if not isinstance(text, str) or "copyright" not in (low := text.lower()) and "(c)" not in low:
             continue
         for m in _BIN_STATEMENT.finditer(text):
             s = "Copyright (c) " + m.group("years") + " " + m.group("holder")

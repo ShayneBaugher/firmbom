@@ -20,7 +20,10 @@ is reported as "unknown" with that reasoning and the evidence kind "hint": it ma
 never rules it out. A vendor patch that makes one witness optional would otherwise rule out code that is there.
 
 A finding is ruled out when every compiled source file its fix touches is absent. An export that only this
-file defines, found in the kernel or a module, is positive evidence the code is there.
+file defines, found in the kernel or a module, is positive evidence the code is there. A header the fix touches
+counts too: one in the directory of an absent source file is that code's own, but a shared one (under include/,
+or anywhere else) can carry the flaw in a macro or static inline function that built files compile in, so the
+finding is then "unknown" with the evidence kind "hint", never ruled out.
 
 Preconditions, else "unknown" for every finding:
   * an export table of this very kernel (same major.minor.patch) with at least 1,000 names;
@@ -35,6 +38,7 @@ from __future__ import annotations
 import re
 import sqlite3
 
+from ...vulns.kbuild import shared_headers
 from ..model import Facts, Step
 from .kernel_config import _KDIR_GENERIC, has_kfile, kernel_files, kver3, shipped_module
 
@@ -341,6 +345,13 @@ def check(con: sqlite3.Connection, findings: list, facts: Facts) -> dict[int, St
             continue
         reasons = [ev.absent(p) for p in srcs]
         if all(reasons):
+            shared = shared_headers(files)
+            if shared:
+                out[i] = Step("built", NAME, "unknown",
+                              "the source files the fix touches are not built (" + "; ".join(reasons) + "), but it "
+                              "also changes shared headers (" + ", ".join(shared) + ") that built code may compile in",
+                              evidence=evid + (("hint", "shared-header"),))
+                continue
             out[i] = Step("built", NAME, "does_not_apply", "; ".join(reasons), "code_not_present", evid)
             continue
         hints = [ev.absent(p) or ev.hint(p) for p in srcs]

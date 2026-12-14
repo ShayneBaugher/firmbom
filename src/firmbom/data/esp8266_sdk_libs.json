@@ -1,0 +1,658 @@
+{
+ "families": {
+  "esp8266-nonos-sdk": {
+   "releases": {
+    "2.0.0": {
+     "libs": {
+      "lwip": {
+       "from": "ESP8266_NONOS_SDK v2.0.0: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 0, RC 2 in the open-source lwIP template project (the release ships lib/liblwip.a, no lwIP header tree)",
+       "source_file": "examples/lwip_open_src_template_proj/include/lwip/init.h",
+       "version": "1.4.0-rc2"
+      }
+     },
+     "linked": {
+      "basis": "every example application of the SDK links liblwip.a: examples/*/Makefile LINKFLAGS_eagle.app.v6 -llwip",
+      "libs": [
+       "lwip"
+      ]
+     },
+     "tags": [
+      "v2.0.0"
+     ]
+    },
+    "2.1.0": {
+     "libs": {
+      "lwip": {
+       "from": "ESP8266_NONOS_SDK v2.1.0: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 0, RC 2 in the open-source lwIP template project (the release ships lib/liblwip.a, no lwIP header tree)",
+       "source_file": "examples/lwip_open_src_template_proj/include/lwip/init.h",
+       "version": "1.4.0-rc2"
+      }
+     },
+     "linked": {
+      "basis": "every example application of the SDK links liblwip.a: examples/*/Makefile LINKFLAGS_eagle.app.v6 -llwip",
+      "libs": [
+       "lwip"
+      ]
+     },
+     "tags": [
+      "v2.1.0"
+     ]
+    },
+    "2.2.0": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_NONOS_SDK v2.2.0: AXTLS_VERSION",
+       "source_file": "third_party/include/ssl/ssl_version.h",
+       "version": "1.4.9"
+      },
+      "lwip": {
+       "from": "ESP8266_NONOS_SDK v2.2.0: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 0, RC 2",
+       "source_file": "third_party/include/lwip/init.h",
+       "version": "1.4.0-rc2"
+      },
+      "mbedtls": {
+       "from": "ESP8266_NONOS_SDK v2.2.0: MBEDTLS_VERSION_STRING",
+       "source_file": "third_party/include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "every example application of the SDK links liblwip.a: examples/*/Makefile LINKFLAGS_eagle.app.v6 -llwip",
+      "libs": [
+       "lwip"
+      ]
+     },
+     "tags": [
+      "v2.2.0"
+     ]
+    },
+    "2.2.1": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_NONOS_SDK v2.2.1: AXTLS_VERSION",
+       "source_file": "third_party/include/ssl/ssl_version.h",
+       "version": "1.4.9"
+      },
+      "lwip": {
+       "from": "ESP8266_NONOS_SDK v2.2.1: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 0, RC 2",
+       "source_file": "third_party/include/lwip/init.h",
+       "version": "1.4.0-rc2"
+      },
+      "mbedtls": {
+       "from": "ESP8266_NONOS_SDK v2.2.1: MBEDTLS_VERSION_STRING",
+       "source_file": "third_party/include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "every example application of the SDK links liblwip.a: examples/*/Makefile LINKFLAGS_eagle.app.v6 -llwip",
+      "libs": [
+       "lwip"
+      ]
+     },
+     "tags": [
+      "v2.2.1"
+     ]
+    },
+    "3.0.0": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_NONOS_SDK v3.0: AXTLS_VERSION",
+       "source_file": "third_party/include/ssl/ssl_version.h",
+       "version": "1.4.9"
+      },
+      "lwip": {
+       "from": "ESP8266_NONOS_SDK v3.0: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 0, RC 2",
+       "source_file": "third_party/include/lwip/init.h",
+       "version": "1.4.0-rc2"
+      },
+      "mbedtls": {
+       "from": "ESP8266_NONOS_SDK v3.0: MBEDTLS_VERSION_STRING",
+       "source_file": "third_party/include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "every example application of the SDK links liblwip.a: examples/*/Makefile LINKFLAGS_eagle.app.v6 -llwip",
+      "libs": [
+       "lwip"
+      ]
+     },
+     "tags": [
+      "v3.0"
+     ]
+    },
+    "3.0.1": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.1: AXTLS_VERSION",
+       "source_file": "third_party/include/ssl/ssl_version.h",
+       "version": "1.4.9"
+      },
+      "lwip": {
+       "from": "ESP8266_NONOS_SDK v3.0.1: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 0, RC 2",
+       "source_file": "third_party/include/lwip/init.h",
+       "version": "1.4.0-rc2"
+      },
+      "mbedtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.1: MBEDTLS_VERSION_STRING",
+       "source_file": "third_party/include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "every example application of the SDK links liblwip.a: examples/*/Makefile LINKFLAGS_eagle.app.v6 -llwip",
+      "libs": [
+       "lwip"
+      ]
+     },
+     "tags": [
+      "v3.0.1"
+     ]
+    },
+    "3.0.2": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.2: AXTLS_VERSION",
+       "source_file": "third_party/include/ssl/ssl_version.h",
+       "version": "1.4.9"
+      },
+      "lwip": {
+       "from": "ESP8266_NONOS_SDK v3.0.2: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 0, RC 2",
+       "source_file": "third_party/include/lwip/init.h",
+       "version": "1.4.0-rc2"
+      },
+      "mbedtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.2: MBEDTLS_VERSION_STRING",
+       "source_file": "third_party/include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "every example application of the SDK links liblwip.a: examples/*/Makefile LINKFLAGS_eagle.app.v6 -llwip",
+      "libs": [
+       "lwip"
+      ]
+     },
+     "tags": [
+      "v3.0.2"
+     ]
+    },
+    "3.0.3": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.3: AXTLS_VERSION",
+       "source_file": "third_party/include/ssl/ssl_version.h",
+       "version": "1.4.9"
+      },
+      "lwip": {
+       "from": "ESP8266_NONOS_SDK v3.0.3: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 0, RC 2",
+       "source_file": "third_party/include/lwip/init.h",
+       "version": "1.4.0-rc2"
+      },
+      "mbedtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.3: MBEDTLS_VERSION_STRING",
+       "source_file": "third_party/include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "every example application of the SDK links liblwip.a: examples/*/Makefile LINKFLAGS_eagle.app.v6 -llwip",
+      "libs": [
+       "lwip"
+      ]
+     },
+     "tags": [
+      "v3.0.3"
+     ]
+    },
+    "3.0.4": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.4: AXTLS_VERSION",
+       "source_file": "third_party/include/ssl/ssl_version.h",
+       "version": "1.4.9"
+      },
+      "lwip": {
+       "from": "ESP8266_NONOS_SDK v3.0.4: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 0, RC 2",
+       "source_file": "third_party/include/lwip/init.h",
+       "version": "1.4.0-rc2"
+      },
+      "mbedtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.4: MBEDTLS_VERSION_STRING",
+       "source_file": "third_party/include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "every example application of the SDK links liblwip.a: examples/*/Makefile LINKFLAGS_eagle.app.v6 -llwip",
+      "libs": [
+       "lwip"
+      ]
+     },
+     "tags": [
+      "v3.0.4"
+     ]
+    },
+    "3.0.5": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.5: AXTLS_VERSION",
+       "source_file": "third_party/include/ssl/ssl_version.h",
+       "version": "1.4.9"
+      },
+      "lwip": {
+       "from": "ESP8266_NONOS_SDK v3.0.5: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 0, RC 2",
+       "source_file": "third_party/include/lwip/init.h",
+       "version": "1.4.0-rc2"
+      },
+      "mbedtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.5: MBEDTLS_VERSION_STRING",
+       "source_file": "third_party/include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "every example application of the SDK links liblwip.a: examples/*/Makefile LINKFLAGS_eagle.app.v6 -llwip",
+      "libs": [
+       "lwip"
+      ]
+     },
+     "tags": [
+      "v3.0.5"
+     ]
+    },
+    "3.0.6-dev": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.6: AXTLS_VERSION",
+       "source_file": "third_party/include/ssl/ssl_version.h",
+       "version": "1.4.9"
+      },
+      "lwip": {
+       "from": "ESP8266_NONOS_SDK v3.0.6: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 0, RC 2",
+       "source_file": "third_party/include/lwip/init.h",
+       "version": "1.4.0-rc2"
+      },
+      "mbedtls": {
+       "from": "ESP8266_NONOS_SDK v3.0.6: MBEDTLS_VERSION_STRING",
+       "source_file": "third_party/include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "every example application of the SDK links liblwip.a: examples/*/Makefile LINKFLAGS_eagle.app.v6 -llwip",
+      "libs": [
+       "lwip"
+      ]
+     },
+     "tags": [
+      "v3.0.6"
+     ]
+    }
+   }
+  },
+  "esp8266-rtos-sdk": {
+   "releases": {
+    "1.5.0-dev": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_RTOS_SDK v1.5.0: AXTLS_VERSION",
+       "source_file": "include/ssl/ssl_version.h",
+       "version": "1.5.3"
+      },
+      "freertos": {
+       "from": "ESP8266_RTOS_SDK v1.5.0: tskKERNEL_VERSION_NUMBER \"V7.5.2\"",
+       "source_file": "include/freertos/task.h",
+       "version": "7.5.2"
+      },
+      "lwip": {
+       "from": "ESP8266_RTOS_SDK v1.5.0: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 1, RC 0 (LWIP_RC_DEVELOPMENT)",
+       "source_file": "include/lwip/lwip/init.h",
+       "version": "1.4.1-dev"
+      },
+      "mbedtls": {
+       "from": "ESP8266_RTOS_SDK v1.5.0: MBEDTLS_VERSION_STRING",
+       "source_file": "include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "the SDK project template links liblwip.a and libfreertos.a: examples/project_template/Makefile -llwip -lfreertos",
+      "libs": [
+       "lwip",
+       "freertos"
+      ]
+     },
+     "tags": [
+      "v1.5.0"
+     ]
+    },
+    "2.0.0": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_RTOS_SDK v2.0.0: AXTLS_VERSION",
+       "source_file": "include/ssl/ssl_version.h",
+       "version": "1.5.3"
+      },
+      "freertos": {
+       "from": "ESP8266_RTOS_SDK v2.0.0: tskKERNEL_VERSION_NUMBER \"V7.5.2\"",
+       "source_file": "include/freertos/task.h",
+       "version": "7.5.2"
+      },
+      "lwip": {
+       "from": "ESP8266_RTOS_SDK v2.0.0: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 1, RC 0 (LWIP_RC_DEVELOPMENT)",
+       "source_file": "include/lwip/lwip/init.h",
+       "version": "1.4.1-dev"
+      },
+      "mbedtls": {
+       "from": "ESP8266_RTOS_SDK v2.0.0: MBEDTLS_VERSION_STRING",
+       "source_file": "include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "the SDK project template links liblwip.a and libfreertos.a: examples/project_template/Makefile -llwip -lfreertos",
+      "libs": [
+       "lwip",
+       "freertos"
+      ]
+     },
+     "tags": [
+      "v2.0.0",
+      "v2.1.0"
+     ]
+    },
+    "2.1.1": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_RTOS_SDK v2.1.1: AXTLS_VERSION",
+       "source_file": "include/ssl/ssl_version.h",
+       "version": "1.5.3"
+      },
+      "freertos": {
+       "from": "ESP8266_RTOS_SDK v2.1.1: tskKERNEL_VERSION_NUMBER \"V7.5.2\"",
+       "source_file": "include/freertos/task.h",
+       "version": "7.5.2"
+      },
+      "lwip": {
+       "from": "ESP8266_RTOS_SDK v2.1.1: LWIP_VERSION_MAJOR 1, MINOR 4, REVISION 1, RC 0 (LWIP_RC_DEVELOPMENT)",
+       "source_file": "include/lwip/lwip/init.h",
+       "version": "1.4.1-dev"
+      },
+      "mbedtls": {
+       "from": "ESP8266_RTOS_SDK v2.1.1: MBEDTLS_VERSION_STRING",
+       "source_file": "include/mbedtls/version.h",
+       "version": "2.2.1"
+      }
+     },
+     "linked": {
+      "basis": "the SDK project template links liblwip.a and libfreertos.a: examples/project_template/Makefile -llwip -lfreertos",
+      "libs": [
+       "lwip",
+       "freertos"
+      ]
+     },
+     "tags": [
+      "v2.1.1"
+     ]
+    },
+    "3.0": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_RTOS_SDK v3.0: AXTLS_VERSION",
+       "source_file": "components/ssl/axtls/include/ssl/ssl_version.h",
+       "version": "1.5.3"
+      },
+      "freertos": {
+       "from": "ESP8266_RTOS_SDK v3.0: tskKERNEL_VERSION_NUMBER \"V10.0.1\"",
+       "source_file": "components/freertos/include/freertos/task.h",
+       "version": "10.0.1"
+      },
+      "lwip": {
+       "from": "ESP8266_RTOS_SDK v3.0: LWIP_VERSION_MAJOR/MINOR/REVISION 2.0.3, RC LWIP_RC_RELEASE",
+       "source_file": "components/lwip/lwip/src/include/lwip/init.h",
+       "version": "2.0.3"
+      },
+      "mbedtls": {
+       "from": "ESP8266_RTOS_SDK v3.0: MBEDTLS_VERSION_STRING",
+       "source_file": "components/ssl/mbedtls/mbedtls/include/mbedtls/version.h",
+       "version": "2.8.0"
+      }
+     },
+     "linked": {
+      "basis": "components/esp8266/source/esp_wifi_os_adapter.c:109 calls vTaskStartScheduler; components/esp8266/source/startup.c:63 calls tcpip_adapter_init (lwIP)",
+      "libs": [
+       "lwip",
+       "freertos"
+      ]
+     },
+     "tags": [
+      "v3.0"
+     ]
+    },
+    "3.0.1": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_RTOS_SDK v3.0.1: AXTLS_VERSION",
+       "source_file": "components/ssl/axtls/include/ssl/ssl_version.h",
+       "version": "1.5.3"
+      },
+      "freertos": {
+       "from": "ESP8266_RTOS_SDK v3.0.1: tskKERNEL_VERSION_NUMBER \"V10.0.1\"",
+       "source_file": "components/freertos/include/freertos/task.h",
+       "version": "10.0.1"
+      },
+      "lwip": {
+       "from": "ESP8266_RTOS_SDK v3.0.1: LWIP_VERSION_MAJOR/MINOR/REVISION 2.0.3, RC LWIP_RC_RELEASE",
+       "source_file": "components/lwip/lwip/src/include/lwip/init.h",
+       "version": "2.0.3"
+      },
+      "mbedtls": {
+       "from": "ESP8266_RTOS_SDK v3.0.1: MBEDTLS_VERSION_STRING",
+       "source_file": "components/ssl/mbedtls/mbedtls/include/mbedtls/version.h",
+       "version": "2.8.0"
+      }
+     },
+     "linked": {
+      "basis": "components/esp8266/source/esp_wifi_os_adapter.c:109 calls vTaskStartScheduler; components/esp8266/source/startup.c:63 calls tcpip_adapter_init (lwIP)",
+      "libs": [
+       "lwip",
+       "freertos"
+      ]
+     },
+     "tags": [
+      "v3.0.1"
+     ]
+    },
+    "3.1": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_RTOS_SDK v3.1: AXTLS_VERSION",
+       "source_file": "components/ssl/axtls/include/ssl/ssl_version.h",
+       "version": "1.5.3"
+      },
+      "freertos": {
+       "from": "ESP8266_RTOS_SDK v3.1: tskKERNEL_VERSION_NUMBER \"V10.0.1\"",
+       "source_file": "components/freertos/include/freertos/task.h",
+       "version": "10.0.1"
+      },
+      "lwip": {
+       "from": "ESP8266_RTOS_SDK v3.1: LWIP_VERSION_MAJOR/MINOR/REVISION 2.0.3, RC LWIP_RC_RELEASE",
+       "source_file": "components/lwip/lwip/src/include/lwip/init.h",
+       "version": "2.0.3"
+      },
+      "mbedtls": {
+       "from": "ESP8266_RTOS_SDK v3.1: MBEDTLS_VERSION_STRING",
+       "source_file": "components/ssl/mbedtls/mbedtls/include/mbedtls/version.h",
+       "version": "2.8.0"
+      }
+     },
+     "linked": {
+      "basis": "components/esp8266/source/esp_wifi_os_adapter.c:97 calls vTaskStartScheduler",
+      "libs": [
+       "freertos"
+      ]
+     },
+     "tags": [
+      "v3.1"
+     ]
+    },
+    "3.1.1": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_RTOS_SDK v3.1.1: AXTLS_VERSION",
+       "source_file": "components/ssl/axtls/include/ssl/ssl_version.h",
+       "version": "1.5.3"
+      },
+      "freertos": {
+       "from": "ESP8266_RTOS_SDK v3.1.1: tskKERNEL_VERSION_NUMBER \"V10.0.1\"",
+       "source_file": "components/freertos/include/freertos/task.h",
+       "version": "10.0.1"
+      },
+      "lwip": {
+       "from": "ESP8266_RTOS_SDK v3.1.1: LWIP_VERSION_MAJOR/MINOR/REVISION 2.0.3, RC LWIP_RC_RELEASE",
+       "source_file": "components/lwip/lwip/src/include/lwip/init.h",
+       "version": "2.0.3"
+      },
+      "mbedtls": {
+       "from": "ESP8266_RTOS_SDK v3.1.1: MBEDTLS_VERSION_STRING",
+       "source_file": "components/ssl/mbedtls/mbedtls/include/mbedtls/version.h",
+       "version": "2.8.0"
+      }
+     },
+     "linked": {
+      "basis": "components/esp8266/source/esp_wifi_os_adapter.c:97 calls vTaskStartScheduler",
+      "libs": [
+       "freertos"
+      ]
+     },
+     "tags": [
+      "v3.1.1"
+     ]
+    },
+    "3.1.2": {
+     "libs": {
+      "axtls": {
+       "from": "ESP8266_RTOS_SDK v3.1.2: AXTLS_VERSION",
+       "source_file": "components/ssl/axtls/include/ssl/ssl_version.h",
+       "version": "1.5.3"
+      },
+      "freertos": {
+       "from": "ESP8266_RTOS_SDK v3.1.2: tskKERNEL_VERSION_NUMBER \"V10.0.1\"",
+       "source_file": "components/freertos/include/freertos/task.h",
+       "version": "10.0.1"
+      },
+      "lwip": {
+       "from": "ESP8266_RTOS_SDK v3.1.2: LWIP_VERSION_MAJOR/MINOR/REVISION 2.0.3, RC LWIP_RC_RELEASE",
+       "source_file": "components/lwip/lwip/src/include/lwip/init.h",
+       "version": "2.0.3"
+      },
+      "mbedtls": {
+       "from": "ESP8266_RTOS_SDK v3.1.2: MBEDTLS_VERSION_STRING",
+       "source_file": "components/ssl/mbedtls/mbedtls/include/mbedtls/version.h",
+       "version": "2.8.0"
+      }
+     },
+     "linked": {
+      "basis": "components/esp8266/source/esp_wifi_os_adapter.c:97 calls vTaskStartScheduler",
+      "libs": [
+       "freertos"
+      ]
+     },
+     "tags": [
+      "v3.1.2"
+     ]
+    },
+    "3.2": {
+     "libs": {
+      "freertos": {
+       "from": "ESP8266_RTOS_SDK v3.2: tskKERNEL_VERSION_NUMBER \"V10.0.1\"",
+       "source_file": "components/freertos/include/freertos/task.h",
+       "version": "10.0.1"
+      },
+      "lwip": {
+       "from": "ESP8266_RTOS_SDK v3.2: LWIP_VERSION_MAJOR/MINOR/REVISION 2.0.3, RC LWIP_RC_RELEASE",
+       "source_file": "components/lwip/lwip/src/include/lwip/init.h",
+       "version": "2.0.3"
+      },
+      "mbedtls": {
+       "from": "ESP8266_RTOS_SDK v3.2: MBEDTLS_VERSION_STRING",
+       "source_file": "components/ssl/mbedtls/mbedtls/include/mbedtls/version.h",
+       "version": "2.8.0"
+      }
+     },
+     "linked": {
+      "basis": "components/esp8266/source/startup.c:169 calls vTaskStartScheduler",
+      "libs": [
+       "freertos"
+      ]
+     },
+     "tags": [
+      "v3.2"
+     ]
+    },
+    "3.3": {
+     "libs": {
+      "freertos": {
+       "from": "ESP8266_RTOS_SDK v3.3: tskKERNEL_VERSION_NUMBER \"V10.0.1\"",
+       "source_file": "components/freertos/include/freertos/task.h",
+       "version": "10.0.1"
+      },
+      "lwip": {
+       "from": "ESP8266_RTOS_SDK v3.3: LWIP_VERSION_MAJOR/MINOR/REVISION 2.0.3, RC LWIP_RC_RELEASE",
+       "source_file": "components/lwip/lwip/src/include/lwip/init.h",
+       "version": "2.0.3"
+      },
+      "mbedtls": {
+       "from": "ESP8266_RTOS_SDK v3.3: MBEDTLS_VERSION_STRING",
+       "source_file": "include/mbedtls/version.h of the submodule components/mbedtls/mbedtls (espressif/mbedtls@9ef92c551eb8d92677034c3ec8078a8076febf41)",
+       "version": "2.16.5"
+      }
+     },
+     "linked": {
+      "basis": "components/esp8266/source/startup.c:186 calls vTaskStartScheduler; tools/cmake/build.cmake:157 requires_common lists lwip for every component",
+      "libs": [
+       "lwip",
+       "freertos"
+      ]
+     },
+     "tags": [
+      "v3.3"
+     ]
+    },
+    "3.4": {
+     "libs": {
+      "freertos": {
+       "from": "ESP8266_RTOS_SDK v3.4: tskKERNEL_VERSION_NUMBER \"V10.0.1\"",
+       "source_file": "components/freertos/include/freertos/task.h",
+       "version": "10.0.1"
+      },
+      "lwip": {
+       "from": "ESP8266_RTOS_SDK v3.4: LWIP_VERSION_MAJOR 2, MINOR 1, REVISION 3, RC LWIP_RC_DEVELOPMENT",
+       "source_file": "src/include/lwip/init.h of the submodule components/lwip/lwip (espressif/esp-lwip@4fd84abace0cd8a5a709c194fa54afb3cd39b3f7)",
+       "version": "2.1.3-dev"
+      },
+      "mbedtls": {
+       "from": "ESP8266_RTOS_SDK v3.4: MBEDTLS_VERSION_STRING",
+       "source_file": "include/mbedtls/version.h of the submodule components/mbedtls/mbedtls (espressif/mbedtls@9ef92c551eb8d92677034c3ec8078a8076febf41)",
+       "version": "2.16.5"
+      }
+     },
+     "linked": {
+      "basis": "components/esp8266/source/startup.c:170 calls vTaskStartScheduler; tools/cmake/build.cmake:157 requires_common lists lwip for every component",
+      "libs": [
+       "lwip",
+       "freertos"
+      ]
+     },
+     "tags": [
+      "v3.4"
+     ]
+    }
+   }
+  }
+ },
+ "format": "firmbom-esp8266-sdk-libs/1",
+ "note": "Library versions the public ESP8266 SDK releases state in their own headers (lwIP LWIP_VERSION_*, MBEDTLS_VERSION_STRING, AXTLS_VERSION, FreeRTOS tskKERNEL_VERSION_NUMBER). A release is keyed by the SDK version string an image states (NONOS: system_get_sdk_version, the string each tag's lib/libmain.a carries; RTOS v1/v2: 'OS SDK ver'; RTOS v3: the application descriptor's idf_ver, which is the git tag). A library absent from an entry is one the release states no version for (a prebuilt lib without its headers, or not bundled). wpa_supplicant is in no entry: no release states its version."
+}

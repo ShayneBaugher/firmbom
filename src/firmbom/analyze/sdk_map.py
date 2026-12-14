@@ -490,3 +490,103 @@ def _apply_manifest(cands: list[Candidate], rel: dict[str, Any], family: str, re
         c.evidence.append(Evidence(method="sdk-map", detail=f"vendored {c.name} {info['version']} in {family} {release}",
                                    location=str(info.get("source_file") or ""), quote=f"{c.name} {info['version']}",
                                    confidence=0.7))
+
+
+# --- ESP8266 SDK bundled libraries ------------------------------------------------------------------------------
+
+ESP8266_LIBS = Path(__file__).resolve().parents[1] / "data" / "esp8266_sdk_libs.json"
+ESP8266_FORMAT = "firmbom-esp8266-sdk-libs/1"
+ESP8266_LINKED_CONFIDENCE = 0.8  # the SDK's own build files link the library into every application: a documented rule
+ESP8266_FILL_CONFIDENCE = 0.7    # a version the release's headers state for a library the image already names
+_RELEASE_TAG = re.compile(r"^v?(\d+\.\d+(?:\.\d+)?)$")
+
+
+@lru_cache(maxsize=1)
+def _esp8266_table() -> dict[str, Any] | None:
+    """The versions of lwIP, mbedTLS, axTLS and FreeRTOS that each ESP8266 SDK release states (``data/esp8266_sdk_libs.json``)."""
+    import json
+
+    try:
+        doc = json.loads(ESP8266_LIBS.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        log.warning("ESP8266 SDK library table unreadable: %s", exc)
+        return None
+    if not isinstance(doc, dict) or doc.get("format") != ESP8266_FORMAT or not isinstance(doc.get("families"), dict):
+        log.warning("ESP8266 SDK library table has an unknown format")
+        return None
+    return doc
+
+
+def _esp8266_release(sdk: list[Candidate]) -> str | None:
+    """The SDK release the sightings of one SDK family establish: the version they state, when it is one release.
+
+    An ESP8266 RTOS SDK v3 image states its release as ``git describe`` of the SDK in the application descriptor
+    (``firmbom:idf_version``): "v3.4" is the release, "v3.4-12-g1a2b3c4" and "v3.4-dirty" are not (a build of some other
+    tree), and any such sighting of the family leaves the release unestablished. Sightings that state different
+    releases establish none."""
+    releases: set[str] = set()
+    for c in sdk:
+        raw = c.properties.get("firmbom:idf_version")
+        if raw is not None:
+            m = _RELEASE_TAG.match(str(raw).strip())
+            if m is None:
+                return None
+            releases.add(m.group(1))
+        elif c.version:
+            releases.add(c.version.lstrip("v"))
+    return next(iter(releases)) if len(releases) == 1 else None
+
+
+def esp8266_bundled(cands: list[Candidate]) -> list[Candidate]:
+    """The libraries an established ESP8266 SDK release bundles, with the versions its source states.
+
+    Only for an ESP8266 NONOS or RTOS SDK sighting whose release is in the table. A library that the image names itself
+    (its own signature or any other detector) keeps its string evidence: it is never sighted twice, and a version the
+    strings state is never replaced; one that the strings leave without a version takes the release's, with the basis
+    recorded. A library the SDK links into every application (the table's ``linked``: lwIP, and FreeRTOS in the RTOS SDK)
+    that no detector named is added with the release's version. A library the release does not bundle with a stated
+    version, wpa_supplicant above all (no release states its version), is not named."""
+    table = _esp8266_table()
+    if not table:
+        return []
+    out: list[Candidate] = []
+    for family, fam in sorted(table["families"].items()):
+        sdk = [c for c in cands if c.name == family]
+        release = _esp8266_release(sdk) if sdk else None
+        rel = (fam.get("releases") or {}).get(release) if release else None
+        if not rel:
+            continue
+        files = sorted({f for c in sdk for f in c.files})
+        linked = set((rel.get("linked") or {}).get("libs") or ())
+        for lib, info in sorted((rel.get("libs") or {}).items()):
+            # the library in this SDK image's files: the same library in another image of the scan is another sighting
+            same = [c for c in cands + out if (_norm(c.name) == _norm(lib) or c.group_key == f"sig:{lib}")
+                    and (not c.files or set(c.files) & set(files))]
+            if any(c.version for c in same):
+                continue  # the strings state a version: that is the evidence
+            basis = f"SDK release {release} manifest: {info['from']}"
+            props = {"firmbom:version_basis": basis, "firmbom:sdk_vendored_source": str(info.get("source_file") or ""),
+                     "firmbom:sdk_family": family, "firmbom:sdk_release": release}
+            if same:
+                for c in same:
+                    c.version = info["version"]
+                    for k, v in props.items():
+                        c.properties.setdefault(k, v)
+                    c.evidence.append(Evidence(method="sdk-bundled", detail=f"{lib} {info['version']} is bundled by "
+                                               f"{family} {release}", location=str(info.get("source_file") or ""),
+                                               quote=f"{lib} {info['version']}", confidence=ESP8266_FILL_CONFIDENCE))
+                continue
+            sig = _upstream_signature(lib) if lib in linked else None
+            if sig is None:
+                continue  # not linked into every application, or no identity to give it: only named by its own strings
+            out.append(Candidate(
+                name=sig.name, version=info["version"], type=sig.type, supplier=sig.supplier, origin=sig.origin,
+                licenses=[sig.license] if sig.license else [], purl_type=sig.purl_type, cpe=sig.cpe, files=files,
+                owns_files=False, group_key=f"sig:{sig.id}", description=sig.title,
+                properties={**props, "firmbom:embedded": "true",
+                            "firmbom:presence_basis": str(rel["linked"].get("basis") or "")},
+                evidence=[Evidence(method="sdk-bundled", detail=f"{lib} {info['version']} is bundled by {family} "
+                                   f"{release} and linked into every application of it", location=str(
+                                       info.get("source_file") or ""), quote=f"{lib} {info['version']}",
+                                   confidence=ESP8266_LINKED_CONFIDENCE)]))
+    return out

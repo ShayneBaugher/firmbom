@@ -108,6 +108,7 @@ class PackWriter:
         else:
             fmt = self.con.execute("SELECT value FROM meta WHERE key='format'").fetchone()
             if not fmt or fmt[0] != FORMAT:
+                self.con.close()
                 raise ValueError(f"{path}: not a {FORMAT} pack")
         self._meta("generator", generator)
         for k, v in (notes or {}).items():
@@ -233,10 +234,15 @@ class Pack:
         uri = self.path.resolve().as_uri() + "?mode=ro&immutable=1"
         try:
             self.con = sqlite3.connect(uri, uri=True, check_same_thread=False)
-            meta = dict(self.con.execute("SELECT key, value FROM meta"))
         except sqlite3.DatabaseError as exc:
             raise ValueError(f"{path}: not a {FORMAT} pack ({exc})") from exc
+        try:
+            meta = dict(self.con.execute("SELECT key, value FROM meta"))
+        except sqlite3.DatabaseError as exc:
+            self.con.close()  # callers that only catch the ValueError never close it (Windows keeps the file locked)
+            raise ValueError(f"{path}: not a {FORMAT} pack ({exc})") from exc
         if meta.get("format") != FORMAT:
+            self.con.close()
             raise ValueError(f"{path}: not a {FORMAT} pack (format {meta.get('format')!r})")
         self.meta = meta
         # package rows are read when a record names them: a scan asks every installed pack, and a pack holds tens

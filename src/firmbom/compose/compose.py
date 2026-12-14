@@ -17,6 +17,7 @@ import lzma
 import posixpath
 import re
 import struct
+import zlib
 from dataclasses import dataclass, field
 from functools import lru_cache
 from itertools import islice
@@ -426,7 +427,7 @@ def _changelog_entry(path: Path) -> tuple[str, str] | None:
     try:
         with gzip.open(path, "rb") as f:
             head = f.read(MAX_CHANGELOG_HEAD).decode("utf-8", "replace")
-    except (OSError, EOFError):
+    except (OSError, EOFError, zlib.error):  # a valid gzip header over a corrupt deflate body raises zlib.error
         return None
     m = _CHANGELOG_HEAD.match(head.splitlines()[0]) if head.strip() else None
     return (m.group("src"), m.group("ver")) if m else None

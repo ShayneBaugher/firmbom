@@ -161,7 +161,9 @@ def detect_embedded_sbom(view, facts) -> list[Candidate]:
             continue
         try:
             parsed = sbom_packages(json.loads(view.read(node, MAX_SBOM).decode("utf-8", "replace")))
-        except (ValueError, OSError):
+        except (ValueError, OSError, RecursionError, TypeError, AttributeError):
+            # deep nesting, or fields of an unexpected type (an unhashable id, a number where a list belongs):
+            # this document is skipped, not every other one in the image
             continue
         if not parsed:
             continue

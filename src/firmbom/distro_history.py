@@ -211,15 +211,24 @@ def fetch_history(cfg: "dp.Config", names: list[str], known: set[tuple[str, str]
                                source=e.source if e.source != e.name else "", source_version=e.source_version,
                                suite=f"{cfg.release}-{e.pocket}")
                 db = kf.empty()
+                unreadable = ""
                 try:
                     kf.learn_package(dl, db)
                 except (tarfile.TarError, EOFError, OSError, ValueError, lzma.LZMAError, zlib.error) as err:
+                    unreadable = str(err) or type(err).__name__
+                if unreadable:
                     # a damaged or short download: that package fails, the run goes on, and the cached file goes
-                    # so the next run fetches it again
+                    # so the next run fetches it again. (Removed after the handler: inside it, the traceback still
+                    # holds the open file, which Windows will not delete.)
                     counts["failed"] += 1
-                    hstate["failed"][f"{e.name} {e.version}"] = f"unreadable package: {err}"
-                    log(f"ERROR history {e.name} {e.version}: unreadable package ({err}); cached copy removed")
-                    dl.unlink(missing_ok=True)
+                    hstate["failed"][f"{e.name} {e.version}"] = f"unreadable package: {unreadable}"
+                    try:
+                        dl.unlink(missing_ok=True)
+                        log(f"ERROR history {e.name} {e.version}: unreadable package ({unreadable}); cached copy "
+                            "removed")
+                    except OSError as uerr:
+                        log(f"ERROR history {e.name} {e.version}: unreadable package ({unreadable}); cached copy "
+                            f"kept: {uerr}")
                     continue
                 dp._annotate(db, item)
                 dp._write_atomic(dp._part_path(cfg.state_dir, sha), lambda p: kf.save(p, db))

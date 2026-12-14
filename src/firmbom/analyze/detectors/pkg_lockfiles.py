@@ -113,6 +113,10 @@ def _pnpm_key(key: str) -> tuple[str, str] | None:
     if k.startswith("/"):
         k = k[1:]
     k = k.split("(", 1)[0]
+    # v5 "/name/version" may carry a peer suffix "_peer@peerversion", whose "@" is not the name's separator
+    v5 = _PNPM_V5_KEY.match(k)
+    if v5:
+        return v5.group(1), v5.group(2)
     if "@" in k[1:]:
         name, _, ver = k.rpartition("@")
     elif "/" in k:
@@ -120,6 +124,9 @@ def _pnpm_key(key: str) -> tuple[str, str] | None:
     else:
         return None
     return (name, ver) if name and ver else None
+
+
+_PNPM_V5_KEY = re.compile(r"^(@?[^@/]+(?:/[^@/]+)?)/(\d[^/_@]*)(?:_.*)?$")
 
 
 def _pnpm(text: str, path: str) -> list[Candidate]:
@@ -152,7 +159,8 @@ def _yarn_name(header: str) -> str | None:
     """The package name of a yarn.lock entry header ("lodash@^4.17.0, lodash@^4.17.21" or berry's
     "lodash@npm:^4.17.21"). None for a local or patched source."""
     for spec in header.split(","):
-        spec = _unq(spec)
+        # berry quotes the whole comma-joined header once, so a piece can carry one unbalanced quote
+        spec = spec.strip().strip("\"'")
         idx = spec.rfind("@")
         if idx <= 0:
             continue

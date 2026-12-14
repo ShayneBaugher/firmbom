@@ -37,10 +37,15 @@ def _table() -> tuple[list[dict], dict[str, int]]:
     return entries, index
 
 
+_MULTI_RELEASE = re.compile(r"^META-INF/versions/\d+/")
+
+
 def match_package(path: str) -> tuple[int, bool] | None:
     """Table index for a class path ("okhttp3/internal/Util"): the longest prefix at the start, else the
     longest multi-segment prefix after a package boundary (relocated copy)."""
     entries, index = _table()
+    # a multi-release jar keeps per-Java-version copies under META-INF/versions/<n>/: the same package, not moved
+    path = _MULTI_RELEASE.sub("", path, count=1)
     parts = path.split("/")[:-1]
     best = None
     for j in range(len(parts), 0, -1):

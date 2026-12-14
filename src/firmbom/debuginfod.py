@@ -15,6 +15,7 @@ Privacy: build IDs are sent to the servers given. Use this only for images whose
 
 from __future__ import annotations
 
+import http.client
 import json
 import logging
 import re
@@ -92,7 +93,8 @@ class Client:
                 if exc.code == 404:
                     return True, None
                 err = f"HTTP {exc.code}"
-            except (urllib.error.URLError, TimeoutError, OSError) as exc:
+            except (urllib.error.URLError, TimeoutError, OSError, ValueError, http.client.HTTPException) as exc:
+                # ValueError: a server given without a scheme; HTTPException: a broken status line or body
                 err = f"{type(exc).__name__}: {exc}"
         with self._lock:
             if len(self.errors) < 50:
@@ -108,7 +110,7 @@ class Client:
             answered_all &= answered
             if rec:
                 break
-        if rec or answered_all:  # a network failure is not cached as "unknown"
+        if rec or (answered_all and self.urls):  # a network failure, or no server at all, is not cached as "unknown"
             with self._lock:
                 self.cache[build_id] = rec
         return rec

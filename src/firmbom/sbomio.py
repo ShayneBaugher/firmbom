@@ -78,8 +78,9 @@ def _spdx(doc: dict, path: Path) -> dict[str, Any]:
                 cpe = r.get("referenceLocator")
         lic = next((x for x in (p.get("licenseDeclared"), p.get("licenseConcluded")) if x and x not in _NONE), None)
         sup = p.get("supplier") or ""
-        sup = None if sup in _NONE else sup.split(":", 1)[1].strip() if sup.split(":", 1)[0] in ("Organization", "Person") \
-            else sup
+        kind, _, who = sup.partition(":")
+        # "Organization: Acme" names Acme; a bare "Organization" (no colon) names nobody
+        sup = None if sup in _NONE else (who.strip() or None) if kind.strip() in ("Organization", "Person") else sup
         typ = _SPDX_PURPOSE.get(str(p.get("primaryPackagePurpose") or "").upper(), "library")
         if str(sid or "").startswith("SPDXRef-crypto-"):
             typ = "cryptographic-asset"  # firmbom's certificates and keys (SPDX 2 has no such purpose)
