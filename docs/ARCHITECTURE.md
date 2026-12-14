@@ -156,6 +156,13 @@ Applicability checks (`applic/checks/`) return a verdict with its basis, or unkn
 takes the applicability step as its `assess` parameter; `applic.match_all` passes `applic.assess`, and that is
 what scans and `firmbom vulns` call.
 
+| Module | Holds |
+|---|---|
+| `vulns/subject.py` | `Subject` (one component's identities), `Finding`, and how SBOM components become subjects |
+| `vulns/ranges.py` | whether a version is inside an OSV range, a CVE List V5 block or an NVD CPE criterion |
+| `vulns/match.py` | the `Matcher` (feed lookups per ecosystem), `match_all`, remediation and distribution inference |
+| `vulns/not_assessed.py` | the components not assessed, and why |
+
 ### Writers
 
 A writer is `output/<format>.py` with a function from the scan result to a document. Output is byte-stable
