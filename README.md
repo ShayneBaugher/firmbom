@@ -268,20 +268,33 @@ firmbom vulns out/scan.json --vulndb vdb/new.sqlite --since prev/findings.json -
 `firmbom vulns`, `licenses` and `diff` also take CycloneDX and SPDX 2 JSON documents other tools wrote (a
 supplier's SBOM, a container scanner's).
 
-- Packages a distribution installed (`pkg:deb`, `pkg:apk`) are looked up in that release's security tracker
-  (OSV `Debian:12`, `Ubuntu:24.04:LTS`, `Alpine:v3.20`) by source package and full version, with dpkg/apk version
-  ordering. The tracker knows the distribution's backported fixes, so the NVD's upstream ranges are not applied
-  to them. In another tool's SBOM the source package is the purl's `upstream` qualifier, and when the document
-  lists no operating system the release is the purls' `distro` qualifier (`distro=debian-12`), or `--distro`.
+- Distribution packages use the release's security tracker and its version ordering. Debian and Ubuntu use
+  the source package and source version. Alpine uses the origin package and full revision. RPM trackers can
+  list either the installed binary package or its source package. Firmbom checks the coordinates present in
+  the feed. The component version and purl version describe the installed package. A finding's `version`
+  is the version looked up in the advisory. `affected_versions` maps component references to installed
+  versions where they differ, and supplies the corresponding CycloneDX `affects` versions.
+- `firmbom:source_package` contains the source name. `firmbom:source_version` contains an independently recorded
+  source version, including the release for RPM. The RPM source filename is preserved in `firmbom:rpm_sourcerpm`.
+  A supplier purl can provide `upstream=name@version`. When the SBOM has no operating-system entry, it can
+  identify the distribution release with a purl qualifier such as `distro=debian-12` or with `--distro`.
+  The summary's `matched_osv` counts selected lookups. `osv_package_covered` and `osv_no_package_entry` show
+  whether the exact package coordinate had a row in the selected ecosystem. A missing row leaves coverage unknown.
 - An image without a package database still keeps Debian's `/usr/share/doc/<pkg>/changelog.Debian.gz`: its first
   entry gives the source package and exact package version of the binaries it belongs to, which makes them
   distribution packages for this lookup.
-- Language packages (`pypi`, `npm`, `golang`, `cargo`, `maven`, `gem`, `composer`, `nuget`, `hex`, `pub`) are
-  looked up in their ecosystem's OSV advisories.
+- Language packages are looked up in their ecosystem's OSV advisories. Explicit affected versions are combined
+  with ranges. SemVer ranges use SemVer precedence, and PyPI ecosystem ranges use PEP 440. Unsupported range
+  comparisons appear in `indeterminate_ranges` with the advisory ID and component references. Rebuild older
+  vulnerability databases to recover explicit versions previously omitted from mixed OSV records.
 - Everything else with a CPE and a version (binaries identified by their own strings, OpenWrt/Yocto/Buildroot
   packages, kernels, RTOSes, boot firmware) is matched against the NVD's CPE criteria and version ranges with the
-  upstream version. Criteria that name every version of a product are not reported (the NVD's way of saying it
-  does not know), and a snapshot version with no number cannot fall into a range.
+  upstream version. An unspecified CPE version can use a validated component release for an upstream identity.
+  Conflicting version evidence appears in `version_issues`. NVD precedence applies to comparable criteria for
+  the same product, including reviewed aliases, and an established platform scope. A positive CVE List V5
+  claim outside that coverage is reported with its CNA or CISA ADP source. When scoped NVD criteria disagree
+  with a positive CVE List V5 claim, the `cve5_disagreements_unreported` array records the unknown assessment
+  with the advisory ID, component references and claims behind the summary count of the same name.
 - One vulnerable code base is one finding: a kernel's CVEs are reported on the kernel, with its module packages
   listed under `affects`, not repeated per module.
 - A component without a version is not matched: its exposure is unknown, not none. The summary counts them.
@@ -338,12 +351,19 @@ Status of a finding without a triage decision, the same in all three formats:
   `in_triage`), with the reason, for example `matched on candidate versions 1.2, 1.3; release not determined`.
   Its range says nothing about exposure, so no status is claimed.
 
-Each finding carries the CVSS rating, CWEs, the advisories that state it, the release that fixes it, CISA KEV
-status and the EPSS score. They are written to CycloneDX 1.6 `vulnerabilities` (with `affects` and
-`recommendation`), `scan.json`, `vulnerabilities.csv` (`firmbom vulns --csv FILE`) and the HTML report
-(sortable, filterable by severity and known exploitation). A remediation list per component gives its open
-vulnerabilities, the newest fix on its release branch (a 5.10 kernel's 5.10.x fix, with the CVEs fixed only on a
-newer branch counted apart) and the CVEs that have no fix yet. NVD files many projects under several vendor names
+Findings carry the CVSS rating, CWEs, advisory identifiers, CISA KEV status and EPSS score when available.
+In JSON, `fixed` and `fixed_in` give the fix version. `fix_basis` is `published` for a release stated by a
+source, such as an OSV `fixed` event or a distro tracker's fixed version. `fix_basis` is `range_end` when the
+version comes from an exclusive affected-range boundary, such as NVD's `versionEndExcluding`. Findings also
+carry this inferred boundary in `range_end`. NVD and CVE List V5 findings with published fixes retain
+`fixed_evidence: "published"` for compatibility. CycloneDX recommendations, OpenVEX actions, and CSAF
+vendor fixes describe the basis of an inferred version. CycloneDX also writes `firmbom:vuln:range_end`,
+and CSV includes the version in its existing `fixed` and `fixed_in` columns.
+Remediation prefers upgrade targets on the current branch. The `clears` count reflects a fresh evaluation of
+the package or product's relevant claims at that target. An affected or indeterminate claim prevents clearance.
+`without_fix` counts open advisories with neither a fix version nor an upper bound on the affected range.
+A finding can have an upper bound (`has_upper_bound: true`) without identifying a usable upgrade version.
+NVD files many projects under several vendor names
 (`json-c` and `json-c_project`, `kernel:util-linux`, `samba:ppp`); a reviewed list of those
 (`data/cpe_vendor_aliases.json`) is matched as one project.
 The database is a single SQLite file (`firmbom-vulndb/1`); building it from all feeds takes about ten minutes.
@@ -409,7 +429,9 @@ firmbom diff out-1.0/scan.json out-1.1/scan.json --markdown changes.md --json ch
 ```
 
 Lists the components a release added, removed, upgraded and downgraded (a component is its package type and
-name across releases), and compares vulnerability results when both inputs include assessments. Findings that disappear
+name across releases), and compares vulnerability results when both inputs include assessments. Distribution
+versions use their package manager's ordering. A version change across different schemes is listed as `changed`.
+Findings that disappear
 without evidence of removal or an applicable fixed version are listed as no longer reported.
 CycloneDX documents with a `vulnerabilities` list work as inputs too.
 

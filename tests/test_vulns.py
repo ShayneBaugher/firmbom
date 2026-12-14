@@ -129,6 +129,8 @@ def test_database_round_trip_and_matching(tmp_path: Path):
     got = {(f["component"], f["id"], f.get("fixed"), f["source"]) for f in r["findings"]}
     assert got == {("a", "CVE-2099-0001", "1.4.2", "nvd"), ("d", "CVE-2099-0001", "1.3-2+deb12u1", "Debian:12")}, got
     f = next(f for f in r["findings"] if f["component"] == "a")
+    assert f["range_end"] == f["fixed_in"] == "1.4.2" and f["fix_basis"] == "range_end"
+    assert next(f for f in r["findings"] if f["component"] == "d")["fix_basis"] == "published"
     assert f["severity"] == "critical" and f["score"] == 9.8 and f["cwes"] == ["CWE-787"]
     s = r["summary"]
     assert s["unversioned"] == 1 and s["matched_osv"] == 2 and s["matched_nvd"] == 2
@@ -165,7 +167,8 @@ def test_cyclonedx_vulnerabilities_and_cli(tmp_path: Path, capsys):
     assert v["id"] == "CVE-2099-0001" and v["ratings"][0]["method"] == "CVSSv31" and v["cwes"] == [787]
     # one finding for the shared code, reported on the component named like the project, affecting both
     assert [a["ref"] for a in v["affects"]] == ["k", "m"]
-    assert v["recommendation"] == "acmelib: fixed in 1.4.2"
+    assert v["recommendation"] == "acmelib: first version outside the affected range is 1.4.2"
+    assert any(p["name"] == "firmbom:vuln:range_end" and p["value"] == "k: 1.4.2" for p in v["properties"])
 
 def test_other_tools_sbom_source_and_release_from_purl_qualifiers(tmp_path: Path):
     """An SPDX document another tool wrote: no operating-system package, the deb purls name the source package

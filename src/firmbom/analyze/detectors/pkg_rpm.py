@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from ...model import Candidate
+from ...package_identity import rpm_source
 from ..changelog import PROPERTY as CHANGELOG_CVES, fixed_cves
 from ._util import build_package, detection_roots, node_at, os_id, token_relations, verify_digests
 
@@ -134,6 +135,8 @@ def _record(root, db_path: str, hdr: dict[int, Any], ns: str | None) -> Candidat
         ver = f"{ver}-{release}" if ver else release
     if epoch is not None and ver:
         ver = f"{epoch}:{ver}"
+    source_tag = _first_str(hdr.get(TAG_SOURCERPM))
+    source, source_version, source_release = rpm_source(source_tag or "")
     c = build_package(
         root, db_path,
         name=name,
@@ -144,11 +147,14 @@ def _record(root, db_path: str, hdr: dict[int, Any], ns: str | None) -> Candidat
         rel_paths=_header_files(hdr),
         supplier=_first_str(hdr.get(TAG_VENDOR)) or _first_str(hdr.get(TAG_PACKAGER)),
         licenses=[_first_str(hdr.get(TAG_LICENSE))],
-        source=_first_str(hdr.get(TAG_SOURCERPM)),
+        source=source,
+        source_version=f"{source_version}-{source_release}" if source_version and source_release else None,
         arch=_first_str(hdr.get(TAG_ARCH)),
         depends=token_relations(_str_list(hdr.get(TAG_REQUIRENAME))),
         provides=[n for g in token_relations(_str_list(hdr.get(TAG_PROVIDENAME))) for n in g],
     )
+    if source_tag:
+        c.properties["firmbom:rpm_sourcerpm"] = source_tag
     verify_digests(root, c, _file_digests(hdr))
     fixes = fixed_cves("\n".join(_str_list(hdr.get(TAG_CHANGELOGTEXT))))
     if fixes:

@@ -536,8 +536,10 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
         print(f"{len(r['vex_not_carried_over'])} inherited statement(s) not carried over (see vex_not_carried_over in -o)")
     from .vulns.vex import suppressed
     for f in [f for f in r["findings"] if not suppressed(f)][: a.limit]:
+        release = (f" -> range ends before {f['range_end']}" if f.get("range_end") else
+                   f" -> fixed {f['fixed']}" if f.get("fixed") else "")
         print(f"  {f['id']:18} {str(f.get('severity') or '?'):8} {str(f.get('score') or ''):4} {f['name']} {f['version']}"
-              + (f" -> fixed {f['fixed']}" if f.get("fixed") else "") + ("  [KEV]" if f.get("kev") else ""))
+              + release + ("  [KEV]" if f.get("kev") else ""))
     rem = r.get("remediation") or []
     if rem:
         print("remediation (worst first):")
@@ -546,7 +548,7 @@ def _cmd_vulns(a: argparse.Namespace) -> int:
               + (f", {x['known_exploited']} KEV" if x["known_exploited"] else "")
               + (f"; upgrade to {x['upgrade_to']} clears {x.get('clears', 0)}" if x["upgrade_to"] else "")
               + (f" ({x['newer_branch_only']} fixed only on a newer branch)" if x.get("newer_branch_only") else "")
-              + (f"; {x['without_fix']} without a fix" if x["without_fix"] else ""))
+              + (f"; {x['without_fix']} without a known fix or range end" if x["without_fix"] else ""))
     if changes is not None:
         from .vulns.since import change_lines
         print(f"since {Path(a.since).name}:")

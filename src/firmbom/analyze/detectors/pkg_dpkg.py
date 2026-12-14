@@ -12,6 +12,7 @@ import logging
 import re
 
 from ...model import ORIGIN_OSS, ORIGIN_UNKNOWN, Candidate
+from ...package_identity import deb_source
 from ..licenses import detect_licenses
 from ._util import SMALL_LIMIT, build_package, deb_relations, verify_digests, detection_roots, is_file, node_at, os_id, parse_paragraphs, read_text
 
@@ -95,7 +96,8 @@ def _package(root, db: str, para: dict[str, str], ns: str | None, method: str) -
     if status and status[-1] != "installed":  # 'deinstall ok config-files', 'not-installed', ...
         return None
     arch = para.get("Architecture") or None
-    source_raw = para.get("Source", "").split()
+    source_raw = para.get("Source", "")
+    source, source_version = deb_source(source_raw)
     maintainer = para.get("Maintainer") or None
     cand = build_package(
         root, db,
@@ -107,11 +109,14 @@ def _package(root, db: str, para: dict[str, str], ns: str | None, method: str) -
         rel_paths=_listed_files(root, name, arch),
         supplier=maintainer,
         licenses=_copyright_licenses(root, name),
-        source=source_raw[0] if source_raw else None,
+        source=source,
+        source_version=source_version,
         arch=arch,
         depends=deb_relations(para.get("Pre-Depends"), para.get("Depends")),
         provides=[n for g in deb_relations(para.get("Provides")) for n in g],
     )
+    if source_raw:
+        cand.properties["firmbom:deb_source"] = source_raw
     if cand.origin == ORIGIN_UNKNOWN and _DISTRO_MAINTAINER.search(maintainer or "") \
             and not _NON_FREE_SECTION.match(para.get("Section", "")):
         # Debian main / Ubuntu main+universe hold only free software (DFSG); the archive component is the

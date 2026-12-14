@@ -330,7 +330,7 @@ def os_namespace(root, default: str | None = None) -> str | None:
 def build_package(root, db_path: str, *, name: str, version: str | None, purl_type: str,
                   namespace: str | None, method: str, rel_paths: Iterable[str],
                   supplier: str | None = None, licenses: Iterable[str | None] = (),
-                  source: str | None = None, arch: str | None = None,
+                  source: str | None = None, source_version: str | None = None, arch: str | None = None,
                   confidence: float = 0.95, depends: list[list[str]] | None = None,
                   provides: Iterable[str] = ()) -> Candidate:
     """A package-database sighting: owns the files it lists (those that exist in this root)."""
@@ -340,6 +340,8 @@ def build_package(root, db_path: str, *, name: str, version: str | None, purl_ty
     props: dict[str, str] = {}
     if source:
         props["firmbom:source_package"] = source
+    if source_version:
+        props["firmbom:source_version"] = source_version
     if arch:
         props["firmbom:arch"] = arch
     where = location(root, db_path)

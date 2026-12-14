@@ -129,12 +129,12 @@ def test_prioritisation_fields_and_disagreements(tmp_path: Path):
     assert f["kev"] is True and f["kev_due"] == "2099-01-26" and f["kev_ransomware"] == "Known"
     assert f["epss_percentile"] == 0.97
     assert f["exploits"] == ["exploitdb:9001", "metasploit:exploit/acme/rce"]
-    assert f["fixed_in"] == "1.3.5" and f["fixed"] == "1.3.5"
+    assert f["fixed_in"] == "1.4.0" and f["fixed"] == "1.4.0"
+    assert f["fix_basis"] == "published"
     assert f["priority"] == 1
-    # V5: the reported fix is the lowest any affected source names (1.3.5); GHSA says 1.4.0 and PYSEC-cccc says the
-    # version is not affected, so both are listed with their own ranges
+    # 1.3.5 is still in the GHSA range. The two differing claims retain their own ranges.
     dis = {(d["source"], d["range"], d["affected"]) for d in f["range_disagreements"]}
-    assert dis == {("GHSA-aaaa", "[0, 1.4.0)", True), ("PYSEC-cccc", "[1.5, 1.6)", False)}, dis
+    assert dis == {("PYSEC-bbbb", "[0, 1.3.5)", True), ("PYSEC-cccc", "[1.5, 1.6)", False)}, dis
 
 
 def test_disagreement_precedence_is_plain():
@@ -199,6 +199,6 @@ def test_cyclonedx_and_csv_carry_the_fields(tmp_path: Path):
     text = findings_csv(findings)
     header, row = list(csv.reader(io.StringIO(text)))[:2]
     cols = dict(zip(header, row))
-    assert cols["priority"] == "1" and cols["fixed_in"] == "1.3.5" and cols["kev_due"] == "2099-01-26"
+    assert cols["priority"] == "1" and cols["fixed_in"] == "1.4.0" and cols["kev_due"] == "2099-01-26"
     assert cols["exploits"] == "exploitdb:9001 metasploit:exploit/acme/rce"
-    assert "GHSA-aaaa" in cols["range_disagreements"]
+    assert "PYSEC-bbbb" in cols["range_disagreements"]

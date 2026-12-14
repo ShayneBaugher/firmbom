@@ -1,12 +1,44 @@
-"""Version ordering: Debian (dpkg), Alpine (apk) and the generic upstream order NVD ranges are written in.
-
-Each ``cmp_*`` returns -1, 0 or 1. They never raise: a version that does not follow the scheme is still ordered
-by the same rules, character by character, so a malformed input gives an answer instead of an exception.
-"""
+"""Version ordering for distribution trackers, language ecosystems and generic upstream releases."""
 
 from __future__ import annotations
 
 import re
+from functools import lru_cache
+
+from packaging.version import InvalidVersion, Version
+
+_SEMVER = re.compile(
+    r"v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+    r"(?:-([0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*))?(?:\+[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*)?"
+)
+
+
+@lru_cache(maxsize=4096)
+def _semver_key(version: str) -> tuple | None:
+    m = _SEMVER.fullmatch(version)
+    if not m:
+        return None
+    pre = (m[4] or "").split(".") if m[4] else []
+    if any(p.isdigit() and len(p) > 1 and p.startswith("0") for p in pre):
+        return None
+    # Numeric identifiers sort below alphanumeric ones; the final release sorts above every prerelease.
+    return (tuple((len(n), n) for n in m.groups()[:3]), not pre,
+            tuple((0, len(p), p) if p.isdigit() else (1, 0, p) for p in pre))
+
+
+def cmp_semver(a: str, b: str) -> int | None:
+    ka, kb = _semver_key(a), _semver_key(b)
+    if ka is None or kb is None:
+        return None
+    return (ka > kb) - (ka < kb)
+
+
+def cmp_pep440(a: str, b: str) -> int | None:
+    try:
+        va, vb = Version(a), Version(b)
+    except (InvalidVersion, ValueError):
+        return None
+    return (va > vb) - (va < vb)
 
 # ---------------------------------------------------------------------------------------------------------------
 # dpkg (deb-version(7)): [epoch:]upstream[-revision]; "~" sorts before everything, even the end of the string;
@@ -123,7 +155,7 @@ def cmp_apk(a: str, b: str) -> int:
 
 
 # ---------------------------------------------------------------------------------------------------------------
-# generic upstream order (NVD ranges, OSV SEMVER, PyPI and the other language ecosystems): numbers compare as
+# generic upstream order (NVD and custom ranges): numbers compare as
 # numbers; a pre-release word (alpha, beta, rc, pre, dev) after the last number is older than the release, any
 # other trailing word or letter ("9.2p1", "1.0.2k", "1.2.3.post1") is newer
 
@@ -271,13 +303,54 @@ def cmp_rpm(a: str, b: str) -> int:
     return _rpmvercmp(va, vb) or (_rpmvercmp(ra, rb) if ra and rb else 0)
 
 
-def comparator(scheme: str):
-    """The comparison function for an OSV ecosystem or "nvd"."""
+def ecosystem_comparator(scheme: str):
+    """The version order implemented for an OSV ecosystem, or None."""
     s = scheme.split(":", 1)[0].lower()
-    if s in ("debian", "ubuntu"):
+    if s in ("deb", "debian", "ubuntu"):
         return cmp_dpkg
-    if s == "alpine":
+    if s in ("apk", "alpine"):
         return cmp_apk
-    if s in ("almalinux", "rocky linux", "red hat", "suse", "opensuse"):
+    if s in ("rpm", "almalinux", "rocky linux", "red hat", "suse", "opensuse"):
         return cmp_rpm
-    return cmp_generic
+    if s == "pypi":
+        return cmp_pep440
+    if s in ("npm", "go", "golang", "crates.io", "cargo", "hex", "pub"):
+        return cmp_semver
+    return None
+
+
+def comparator(scheme: str):
+    """The order used to display releases, including generic upstream versions. Always returns -1, 0 or 1: a pair
+    the ecosystem order cannot interpret (a non-SemVer npm version) falls back to the generic upstream order, so the
+    result is safe to sort with."""
+    eco = ecosystem_comparator(scheme)
+    if eco is None:
+        return cmp_generic
+    if eco in (cmp_dpkg, cmp_apk, cmp_rpm):
+        return eco
+
+    def total(a: str, b: str) -> int:
+        r = eco(a, b)
+        return cmp_generic(a, b) if r is None else r
+    return total
+
+
+def compare_ecosystem(a: str, b: str, scheme: str) -> int | None:
+    """Compare feed versions only when the ecosystem and both versions can be interpreted."""
+    cmp = ecosystem_comparator(scheme)
+    if cmp is cmp_dpkg:
+        valid = r"(?:[0-9]+:)?[0-9][A-Za-z0-9.+:~\-]*"
+    elif cmp is cmp_rpm:
+        valid = r"(?:[0-9]+:)?[A-Za-z0-9_.+~^]+(?:-[A-Za-z0-9_.+~^]+)?"
+    elif cmp is cmp_apk:
+        if not all(v.isascii() and _APK_RE.fullmatch(v) for v in (a, b)):
+            return None
+        valid = None
+    else:
+        valid = None
+    if cmp is None or (valid and not all(re.fullmatch(valid, v) for v in (a, b))):
+        return None
+    try:
+        return cmp(a, b)
+    except ValueError:
+        return None
