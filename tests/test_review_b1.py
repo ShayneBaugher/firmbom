@@ -15,7 +15,8 @@ from firmbom.output.vulns import cdx_vulnerabilities
 from firmbom.vex_io import entries_from_findings, read_document, revise, write_document
 from firmbom.vulns import match
 from firmbom.vulns.db import build, open_db
-from firmbom.vulns.match import Subject, match_all, subjects_from_components
+from firmbom.vulns.match import Subject, subjects_from_components
+from firmbom.applic import match_all
 from test_pkgdb import make_sqlite, rpm_blob, scan_dir
 from test_vuln_cve5 import _bundle, _record
 

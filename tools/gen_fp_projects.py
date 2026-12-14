@@ -9,7 +9,7 @@ name patterns ``tools/build_fingerprints.py`` resolves against snapshot.debian.o
 ``\\d+``, so ``libssl3`` also matches ``libssl1.1`` and ``libssl3t64`` of other releases).
 
 Which sources: those named by a seed list, ranked by how many seed lists name them:
-  - the signature database's projects (``src/firmbom/data/signatures.json``)
+  - the signature database's projects (``src/firmbom/data/signatures/``)
   - the OpenWrt package index's source packages (``openwrt_index.json.xz``)
   - the CPE map's products (Debian security tracker and Yocto recipes, ``cpe_map.json.xz``)
   - optional ``--seed FILE`` lists (one name per line: a Buildroot ``package/`` listing, for example)
@@ -115,7 +115,7 @@ def _norm(name: str) -> str:
 def seeds(extra: list[Path]) -> dict[str, set[str]]:
     """name -> the seed lists naming it."""
     out: dict[str, set[str]] = defaultdict(set)
-    for s in json.loads((DATA / "signatures.json").read_text(encoding="utf-8")):
+    for s in [e for _p in sorted((DATA / "signatures").glob("*.json")) for e in json.loads(_p.read_text(encoding="utf-8"))]:
         if s.get("origin", "oss") != "proprietary":
             out[s["name"]].add("signatures")
             out[s["id"]].add("signatures")
@@ -223,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
     import build_fingerprints as bf  # noqa: PLC0415
     hand = {s for p in bf.PROJECTS for s in p["src"]} | {p["name"] for p in bf.PROJECTS}
     sigs = {}
-    for s in json.loads((DATA / "signatures.json").read_text(encoding="utf-8")):
+    for s in [e for _p in sorted((DATA / "signatures").glob("*.json")) for e in json.loads(_p.read_text(encoding="utf-8"))]:
         sigs.setdefault(s["name"], s)
         sigs.setdefault(s["id"], s)
     cm = json.loads(lzma.decompress((DATA / "cpe_map.json.xz").read_bytes()))

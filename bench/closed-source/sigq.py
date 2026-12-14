@@ -8,7 +8,8 @@ from pathlib import Path
 
 args = [a for a in sys.argv[1:] if not a.startswith("--")]
 full = "--full" in sys.argv
-sigs = json.loads((Path(__file__).resolve().parents[2] / "src/firmbom/data/signatures.json").read_text(encoding="utf-8"))
+sigs = [e for p in sorted((Path(__file__).resolve().parents[2] / "src/firmbom/data/signatures").glob("*.json"))
+        for e in json.loads(p.read_text(encoding="utf-8"))]
 for s in sigs:
     if any(w.lower() in s["id"].lower() or w.lower() in s["name"].lower() for w in args):
         if full:

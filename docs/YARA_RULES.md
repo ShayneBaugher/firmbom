@@ -1,6 +1,6 @@
 # YARA rules
 
-firmbom runs YARA rules over the files it analyses, beside its own signatures (`src/firmbom/data/signatures.json`).
+firmbom runs YARA rules over the files it analyses, beside its own signatures (`src/firmbom/data/signatures/`).
 Effective limits: a file (or, for a carved image, a region) larger than 256 MiB is not matched; one input that
 takes a rule file longer than 120 s is abandoned and recorded as a scan error (the scan is partial); a string's
 first 256 matches are examined for a release.

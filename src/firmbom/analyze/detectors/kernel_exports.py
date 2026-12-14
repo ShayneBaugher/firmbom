@@ -2,7 +2,7 @@
 
 A kernel built to load modules keeps the name of every exported symbol as a NUL-terminated string in one table
 (``__ksymtab_strings``); each module keeps its own in a section of that name. They say which source files were
-built: see ``firmbom.vulns.kexports``. This detector names no component; it records
+built: see ``firmbom.vulns.kernel.kexports``. This detector names no component; it records
 
     facts.applicability["kernel_symbols"] = [{"location", "version", "names": [...]}]
     facts.applicability["kernel_modules"] = {"count", "versions": [...], "machines": [...], "stems": [...],

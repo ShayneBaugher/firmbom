@@ -3,7 +3,7 @@
 A rule file is ordinary YARA. A rule identifies a component when it matches a file; its ``meta`` says which:
 
 * ``name`` (required): the component name. ``id``: the signature id (default ``yara:<rule identifier>``).
-* ``extends``: the id of a signature of ``signatures.json``: the rule's matches are that signature's hits, so a
+* ``extends``: the id of a signature of ``data/signatures/``: the rule's matches are that signature's hits, so a
   rule can widen an existing signature (its CPE, members and compose rules apply unchanged) without restating it.
 * ``license`` (default ``NOASSERTION``), ``origin`` (``open-source``, ``proprietary`` or ``unknown``; default
   ``unknown``), ``cpe``, ``purl_type``, ``supplier``, ``type`` (default ``library``), ``title``.
@@ -27,9 +27,10 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable
 
+from ..core.yara_files import SUFFIXES, rule_files  # noqa: F401  (moved; bound here for callers)
+
 ENV = "FIRMBOM_YARA_RULES"
 BUNDLED = Path(__file__).resolve().parent.parent / "data" / "rules"
-SUFFIXES = (".yar", ".yara")
 MAX_TEXT = 200  # characters of the printable string kept around a match (as signatures.MAX_TEXT)
 _PRINTABLE = re.compile(rb"[\x20-\x7e\t]")
 
@@ -155,24 +156,6 @@ def _around(data: bytes, offset: int, length: int) -> str:
     return data[lo:hi].decode("latin-1")
 
 
-def rule_files(paths: Iterable[str | Path]) -> list[Path]:
-    out: list[Path] = []
-    for p in paths:
-        p = Path(p)
-        if p.is_dir():
-            out += sorted(q for q in p.iterdir() if q.suffix.lower() in SUFFIXES and q.is_file())
-        elif p.is_file():
-            out.append(p)
-    seen: set[str] = set()
-    uniq = []
-    for p in out:
-        key = str(p.resolve()).lower()
-        if key not in seen:
-            seen.add(key)
-            uniq.append(p)
-    return uniq
-
-
 def configured_paths() -> list[Path]:
     """The bundled rules, then the files and directories ``FIRMBOM_YARA_RULES`` names."""
     extra = [x for x in os.environ.get(ENV, "").split(os.pathsep) if x.strip()]
@@ -186,8 +169,20 @@ def _meta_bool(v: Any) -> bool:
     return v is True or (isinstance(v, str) and v.strip().lower() in ("true", "yes", "1")) or v == 1
 
 
+
+def check_pack_file(path: Path) -> None:
+    """A YARA pack compiles against the signature ids (``packs.read_pack``'s ``yara_check``): ValueError when it
+    does not. Without the yara module nothing is checked."""
+    if not available():
+        return
+    from .signatures import load_database
+    try:
+        compile_files([path], base_ids(load_database(None, "")))
+    except RuleError as exc:
+        raise ValueError(str(exc)) from exc
+
 def base_ids(db) -> set[str]:
-    """The ids of a database's own signatures (signatures.json), without those its rule files defined: a rule file
+    """The ids of a database's own signatures (data/signatures/), without those its rule files defined: a rule file
     is checked against these, so a newer copy of a rule set (a store pack) may reuse the bundled set's ids."""
     made = {ri.sig for ri in db.yara.info.values() if ri.entry} if db.yara is not None else set()
     return set(db.signatures) - made

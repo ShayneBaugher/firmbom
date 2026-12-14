@@ -123,7 +123,8 @@ def _acmelib(end: str = "2.0") -> dict:
 
 
 def test_cvss_v2_only_rating_uses_v2_bands(tmp_path):
-    from firmbom.vulns.match import Subject, match_all
+    from firmbom.vulns.match import Subject
+    from firmbom.applic import match_all
     con = _vulndb(tmp_path, [_nvd_item("CVE-2099-2001", [_acmelib()], v2=9.3, v3=None)])
     r = match_all(con, [Subject("a", "acmelib", "1.0", None, "cpe:2.3:a:acme:acmelib:1.0:*:*:*:*:*:*:*")])
     f = r["findings"][0]
@@ -132,7 +133,8 @@ def test_cvss_v2_only_rating_uses_v2_bands(tmp_path):
 
 
 def test_and_configuration_platform_is_honoured(tmp_path):
-    from firmbom.vulns.match import Subject, match_all
+    from firmbom.vulns.match import Subject
+    from firmbom.applic import match_all
     windows = {"operator": "OR", "cpeMatch": [{"vulnerable": False,
                                                 "criteria": "cpe:2.3:o:microsoft:windows:-:*:*:*:*:*:*:*"}]}
     con = _vulndb(tmp_path, [_nvd_item("CVE-2099-2002", [_acmelib(), windows], operator="AND"),
@@ -150,7 +152,8 @@ def test_and_configuration_platform_is_honoured(tmp_path):
 
 
 def test_alpine_unlisted_cve_is_not_assumed_fixed(tmp_path):
-    from firmbom.vulns.match import Subject, match_all
+    from firmbom.vulns.match import Subject
+    from firmbom.applic import match_all
     rec = {"id": "ALPINE-CVE-2099-2004", "upstream": ["CVE-2099-2004"],
            "affected": [{"package": {"name": "acmelib", "ecosystem": "Alpine:v3.19"},
                          "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.0-r1"}]}]}]}

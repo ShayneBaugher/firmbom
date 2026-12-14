@@ -409,7 +409,7 @@ def test_micropython_platform_string_and_littlefs_vfs():
 
 
 def test_data_pack_is_well_formed():
-    data = json.loads(S.DATA_FILE.read_text(encoding="utf-8"))
+    data = S.read_entries()
     assert isinstance(data, list)
     assert len(data) >= 180
     ids = [e["id"] for e in data]
@@ -440,7 +440,7 @@ def test_data_pack_is_well_formed():
 
 def test_data_pack_self_samples():
     """Every entry's own samples: positives hit with the expected version, negatives give no version."""
-    data = json.loads(S.DATA_FILE.read_text(encoding="utf-8"))
+    data = S.read_entries()
     failures = []
     for e in data:
         samples = e.get("samples")
@@ -1127,7 +1127,7 @@ def test_member_patterns_have_a_fixed_directory_depth():
     import json as _json
     import re as _re
     from pathlib import Path as _P
-    pack = _json.loads((_P(S.__file__).parent.parent / "data" / "signatures.json").read_text(encoding="utf-8"))
+    pack = S.read_entries()
     bad = [(e["id"], m) for e in pack for m in e.get("members") or ()
            if _re.search(r"\([^()]*/[^()]*\)[?*]|\[[^\]]*/[^\]]*\]", m)]
     assert not bad, bad
@@ -1637,7 +1637,9 @@ def test_near_patterns_need_only_items_the_scanner_reports():
     import json
     import re
     from importlib.resources import files
-    data = json.loads(files("firmbom.data").joinpath("signatures.json").read_text(encoding="utf-8"))
+    shards = sorted((p for p in files("firmbom.data").joinpath("signatures").iterdir() if p.name.endswith(".json")),
+                    key=lambda p: p.name)
+    data = [e for p in shards for e in json.loads(p.read_text(encoding="utf-8"))]
     sigs = data["signatures"] if isinstance(data, dict) else data
     meta = re.compile(r"(?<!\\)[\[\](){}?*+|.^$]|\\[dDwWsSbB]")
     bad = []

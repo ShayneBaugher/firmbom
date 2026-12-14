@@ -350,7 +350,7 @@ def package_tokens(packages) -> set[str]:
 
 
 def yara_made(db) -> set[str]:
-    """Signature ids that YARA rule files define (rules with a name), as opposed to signatures.json."""
+    """Signature ids that YARA rule files define (rules with a name), as opposed to data/signatures/."""
     return {ri.sig for ri in db.yara.info.values() if ri.entry} if db.yara is not None else set()
 
 

@@ -73,3 +73,31 @@ def run(con: sqlite3.Connection, findings: list, facts: Facts, mode: str = "stan
 
 
 __all__ = ["Facts", "Step", "run", "MODES"]
+
+
+def assess(con: sqlite3.Connection, findings: list, subjects: list, facts: Facts | None,
+           kernel_configs: list[dict] | None, mode: str = "standard", trust_configured: bool = False) -> dict[str, Any]:
+    """The applicability step of ``vulns.match.match_all`` (its ``assess`` parameter): the scan's facts, scoped to
+    the subjects, and every check ``mode`` selects run over the findings (see ``run``)."""
+    if facts is None:
+        facts = Facts()
+    # An unscoped kernel config, export table or module list cannot establish that code is absent from another
+    # image: with independent images (subjects carry their image) none of them decides
+    if any(s.image for s in subjects):
+        facts.kernel_configs = []
+        facts.kernel_symbols = []
+        facts.kernel_module_files = {}
+    elif not facts.kernel_configs:
+        facts.kernel_configs = list(kernel_configs or [])
+    from .checks.kernel_config import module_stem
+    facts.kernel_modules |= {module_stem(s.name) for s in subjects
+                             if s.name.lower().startswith(("kmod-", "kernel-module-"))
+                             or s.name.lower().endswith(".ko")}
+    return run(con, findings, facts, mode, trust_configured)
+
+
+def match_all(*args: Any, **kw: Any) -> dict[str, Any]:
+    """``vulns.match.match_all`` with the applicability checks (``assess``): what a scan and ``firmbom vulns`` run."""
+    from ..vulns.match import match_all as _match_all
+    kw.setdefault("assess", assess)
+    return _match_all(*args, **kw)

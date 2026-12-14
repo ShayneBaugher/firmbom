@@ -33,6 +33,12 @@ from .output.serialize import component_dict as _comp_dict  # noqa: F401
 from .compliance import license_compliance  # noqa: F401
 from .output.write import completeness, completeness_detail, write_outputs  # noqa: F401
 from .tiers import is_lead
+from .pipeline.coverage import (HIGH_ENTROPY_MIN, UNEXPLAINED_MIN_BYTES, UNEXPLAINED_RATIO, _opaque_blob,
+                                _opaque_bytes, _owned_by_identified, _unexplained_entropy, coverage)
+from .pipeline.platform import (MAX_RAW_CHECKS, _SEGMENT_ADDR, _VER_IN_NAME, _newest_mtime, _root_component, _sha256,
+                                platform_summary, raw_images)
+from .audit.hardening import (HARDENING_REQUIREMENTS, MAX_HARDENING_ROWS, hardening_overview,
+                              hardening_violation_count, hardening_violations, mitigation_status)
 
 log = logging.getLogger("firmbom")
 
@@ -94,7 +100,8 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
     """Match the scan's components against a local vulnerability database (firmbom vulndb build)."""
     from .applic.facts import from_doc
     from .vulns.db import meta, open_db
-    from .vulns.match import NOT_ASSESSED_REASONS, FeedLookup, match_all, not_assessed_rows, subjects_from_components
+    from .applic import match_all
+    from .vulns.match import NOT_ASSESSED_REASONS, FeedLookup, not_assessed_rows, subjects_from_components
 
     con = open_db(vulndb)
     try:
@@ -121,405 +128,6 @@ def match_vulnerabilities(res: ScanResult, vulndb: Path, vex: list[dict] | None 
     out["summary"]["not_assessed"] = {r: n for r, n in counts.items() if n}
     res.vulnerabilities = out
     return out
-
-
-def hardening_overview(tree: Tree, facts: FactCache, file_owner: dict[str, str], names: dict[str, str]) -> dict[str, Any]:
-    """Exploit mitigations over the image's ELF programs and libraries (checksec semantics), and the programs
-    missing the basic ones, with the component that owns each."""
-    rows = []
-    for n in tree.nodes:
-        if n.kind != "file" or n.fmt != "elf" or n.extracted:
-            continue
-        ef = facts.elf(n) or {}
-        h = ef.get("hardening")
-        if h:
-            rows.append((n.path, ef.get("type") == "exec" or bool(ef.get("interp")), h, ef.get("arch")))
-    # the image's own architectures: a co-processor's firmware ELF (a GPU or DSP image) is not a program
-    arches = Counter(r[3] for r in rows)
-    top = max(arches.values()) if arches else 0
-    excluded = {str(a or "unknown"): n for a, n in sorted(arches.items(), key=lambda x: str(x[0])) if n * 10 < top}
-    rows = [(p, prog, h) for p, prog, h, a in rows if arches[a] * 10 >= top]
-    if not rows:
-        return {}
-    out: dict[str, Any] = {}
-    if excluded:  # disclosed: these binaries are outside the summary and the policy
-        out["excluded_architectures"] = excluded
-    for label, pick in (("programs", True), ("libraries", False)):
-        sel = [h for _p, prog, h in rows if prog == pick]
-        if not sel:
-            continue
-        t = {"total": len(sel), "nx": sum(1 for h in sel if h.get("nx")),
-             "relro_full": sum(1 for h in sel if h.get("relro") == "full"),
-             "relro_partial": sum(1 for h in sel if h.get("relro") == "partial"),
-             "canary": sum(1 for h in sel if h.get("canary")), "fortify": sum(1 for h in sel if h.get("fortify")),
-             "textrel": sum(1 for h in sel if h.get("textrel")),
-             "insecure_rpath": sum(1 for h in sel if h.get("insecure_rpath"))}
-        # "unknown": the binary cannot tell (no PT_GNU_STACK, a stripped static program, the C library itself)
-        unknown = {k: sum(1 for h in sel if k in h and h[k] is None) for k in ("nx", "canary", "fortify")}
-        if any(unknown.values()):
-            t["unknown"] = {k: v for k, v in unknown.items() if v}
-        if pick:
-            t["pie"] = sum(1 for h in sel if h.get("pie"))
-            t["static"] = sum(1 for h in sel if h.get("static"))
-        out[label] = t
-    weak, binaries = [], []
-    for path, prog, h in sorted(rows):
-        ref = file_owner.get(path)
-        comp = names.get(ref) if ref else None
-        missing, unknown = mitigation_status(h, prog)
-        if missing or unknown:
-            binaries.append({"path": path, "kind": "program" if prog else "library", "component": comp,
-                             "missing": missing, **({"unknown": unknown} if unknown else {})})
-        if not prog:
-            continue
-        basic = [m for m in missing if m in ("NX", "PIE", "RELRO", "canary", "insecure RPATH")]
-        if len(basic) >= 2 or "NX" in basic or "insecure RPATH" in basic:
-            weak.append({"path": path, "component": comp, "missing": basic})
-    out["weakest_programs"] = weak[:500]
-    out["weak_programs"] = len(weak)
-    # every binary lacking a mitigation (or unable to show one), for per-binary findings; the list is capped for
-    # display, so the policy counts come from ``missing_combinations``, over every binary
-    out["binaries"] = binaries[:MAX_HARDENING_ROWS]
-    if len(binaries) > MAX_HARDENING_ROWS:
-        out["binaries_truncated"] = len(binaries)
-    combos = Counter((b["kind"], tuple(b["missing"])) for b in binaries if b["missing"])
-    out["missing_combinations"] = [{"kind": k, "missing": list(m), "count": n}
-                                   for (k, m), n in sorted(combos.items())]
-    return out
-
-
-MAX_HARDENING_ROWS = 20000
-
-# --require-hardening names -> the label mitigation_status() reports when a binary lacks it
-HARDENING_REQUIREMENTS = {"nx": "NX", "pie": "PIE", "relro": "RELRO", "full-relro": "full RELRO", "canary": "canary",
-                          "fortify": "FORTIFY", "no-textrel": "TEXTREL", "no-rpath": "insecure RPATH"}
-
-
-def mitigation_status(h: dict[str, Any], program: bool) -> tuple[list[str], list[str]]:
-    """The mitigations one binary lacks, and those it cannot show (checksec semantics; PIE for programs only,
-    a library is position independent by construction). FORTIFY "missing" can also mean no fortifiable call."""
-    missing: list[str] = []
-    unknown: list[str] = []
-
-    def put(label: str, ok: bool | None) -> None:
-        if ok is None:
-            unknown.append(label)
-        elif not ok:
-            missing.append(label)
-    put("NX", h.get("nx"))
-    if program and h.get("pie") is not None:
-        put("PIE", h["pie"])
-    relro = h.get("relro")
-    put("RELRO", relro != "none" if relro else None)
-    if relro == "partial":
-        missing.append("full RELRO")
-    put("canary", h.get("canary"))
-    put("FORTIFY", h.get("fortify"))
-    if h.get("textrel"):
-        missing.append("TEXTREL")
-    if h.get("insecure_rpath"):
-        missing.append("insecure RPATH")
-    return missing, unknown
-
-
-def hardening_violations(hardening: dict[str, Any], required: list[str]) -> list[dict[str, Any]]:
-    """Binaries that break a --require-hardening policy: a required mitigation is missing (unknown never fails).
-    "pie" applies to programs only; the rest to programs and libraries."""
-    labels = {HARDENING_REQUIREMENTS[r] for r in required}
-    if "full RELRO" in labels:  # no RELRO at all is not full RELRO either
-        labels.add("RELRO")
-    bad = []
-    for b in hardening.get("binaries", []):
-        hit = [m for m in b["missing"] if m in labels]
-        if hit:
-            bad.append({"path": b["path"], "component": b.get("component"), "missing": hit})
-    return bad
-
-
-def hardening_violation_count(hardening: dict[str, Any], required: list[str]) -> int:
-    """How many binaries break the policy, over every binary (not only the listed ones). A result without the
-    per-combination counts (an older scan.json) is counted from its list."""
-    combos = hardening.get("missing_combinations")
-    if combos is None:
-        return len(hardening_violations(hardening, required))
-    labels = {HARDENING_REQUIREMENTS[r] for r in required}
-    if "full RELRO" in labels:
-        labels.add("RELRO")
-    return sum(c["count"] for c in combos if labels & set(c["missing"]))
-
-
-def _sha256(path: Path) -> str:
-    h = hashlib.sha256()
-    with open(path, "rb") as f:
-        for b in iter(lambda: f.read(1 << 20), b""):
-            h.update(b)
-    return h.hexdigest()
-
-
-_VER_IN_NAME = re.compile(r"(?i)(?:^|[-_.])v?(\d+(?:\.\d+){1,3}(?:[-_.]?(?:rc|beta|alpha|b|r)\d+)?)(?=$|[-_.])")
-
-
-def _newest_mtime(root: Path, cap: int = 500_000, exclude: tuple[Path, ...] = ()) -> int | None:
-    """The newest modification time of the files under a directory input (bounded walk, links not followed):
-    the document's timestamp for a directory, like a file input's own modification time. Excluded
-    directories (the scan's own output folder inside the input) are not part of the input."""
-    skip = {os.path.normcase(os.path.abspath(e)) for e in exclude}
-    newest, seen = 0, 0
-    for dirpath, dirs, files in os.walk(root, followlinks=False):
-        dirs[:] = sorted(d for d in dirs if os.path.normcase(os.path.abspath(os.path.join(dirpath, d))) not in skip)
-        for f in sorted(files):  # sorted: which files the cap leaves out does not depend on directory order
-            seen += 1
-            if seen > cap:
-                return newest or None
-            try:
-                st = os.lstat(os.path.join(dirpath, f))
-            except OSError:
-                continue
-            newest = max(newest, int(st.st_mtime))
-    return newest or None
-
-
-def _root_component(input_path: Path, tree: Tree, components: list[Component],
-                    exclude: tuple[Path, ...] = ()) -> Component:
-    name = input_path.name
-    for ext in (".gz", ".xz", ".bz2", ".zst", ".zip", ".img", ".bin", ".wic", ".tar", ".ifs", ".hex", ".srec", ".s19",
-                ".fw", ".trx", ".chk", ".ota", ".raw"):
-        if name.lower().endswith(ext):
-            name = name[: -len(ext)]
-    m = None
-    for m in _VER_IN_NAME.finditer(name):
-        pass
-    version = m.group(1) if m else None
-    sha = tree.nodes[0].sha256 if tree.nodes and tree.nodes[0].sha256 else (_sha256(input_path) if input_path.is_file() else None)
-    os_comps = [c for c in components if c.type == "operating-system"]
-    supplier = next((c.supplier for c in components if c.type == "device" and c.supplier), None)
-    props = {"firmbom:input_file": input_path.name}
-    try:
-        if input_path.is_file():
-            props["firmbom:input_mtime"] = str(int(input_path.stat().st_mtime))
-        elif input_path.is_dir():
-            newest = _newest_mtime(input_path, exclude=exclude)
-            if newest:
-                props["firmbom:input_mtime"] = str(newest)
-    except OSError:
-        pass
-    if os_comps:
-        props["firmbom:operating_systems"] = ", ".join(sorted({f"{c.name} {c.version or ''}".strip() for c in os_comps}))
-    # a package descriptor whose listed files are in the image with the hashes it states names the package the
-    # image is: its product, release, part number and supplier
-    descs = [c for c in components if any(e.method == "update:descriptor" for e in c.evidence)
-             and c.properties.get("firmbom:listed_files_confirmed")]
-    if descs:
-        d = max(descs, key=lambda c: (len(c.properties["firmbom:listed_files_confirmed"].split(", ")),
-                                      -min(f.count("/") for f in c.files)))
-        name, version, supplier = d.name, d.version, d.supplier or supplier
-        props["firmbom:identity_basis"] = "package descriptor " + min(d.files, key=lambda f: f.count("/"))
-        for k in ("firmbom:part_number", "firmbom:release_label", "firmbom:package_type"):
-            if d.properties.get(k):
-                props[k] = d.properties[k]
-    return Component(bom_ref="firmware-image", name=name or input_path.name, version=version, type="firmware",
-                     origin=ORIGIN_PROPRIETARY, supplier=supplier, hashes={"SHA-256": sha} if sha else {},
-                     properties=props, confidence=1.0,
-                     evidence=[Evidence("input", "the scanned image", input_path.name, confidence=1.0)])
-
-
-def platform_summary(tree: Tree, facts: FactCache, components: list[Component]) -> dict[str, Any]:
-    arch = Counter()
-    for n in tree.nodes:
-        if n.kind == "file" and n.fmt == "elf" and not n.extracted:
-            ef = facts.elf(n) or {}
-            if ef.get("arch"):
-                arch[ef["arch"]] += 1
-    kinds = []
-    names = {c.name.lower() for c in components}
-    for c in components:
-        if c.cpe:
-            parts = c.cpe.split(":")
-            if len(parts) > 4:
-                names.add(parts[4])
-        for alt in c.properties.get("firmbom:also_seen_as", "").split(", "):
-            if alt:
-                names.add(alt.lower())
-    cats = {c.properties.get("firmbom:category", "") for c in components}
-    if any(c.type == "operating-system" and "android" in c.name.lower() for c in components):
-        kinds.append("android")
-    if "linux_kernel" in names or any("linux" in c.name.lower() and c.type == "operating-system" for c in components):
-        kinds.append("linux")
-    if any("qnx" in n for n in names):
-        kinds.append("qnx")
-    if "windows-embedded-compact" in names or "windows_ce" in names:
-        kinds.append("windows-ce")
-    if "rtos" in cats or any(x in names for x in ("freertos", "zephyr", "threadx", "vxworks", "nuttx", "rt-thread", "ucos-ii", "ucos-iii", "embos")):
-        kinds.append("rtos")
-    if "autosar" in cats or any("autosar" in n or "microsar" in n for n in names):
-        kinds.append("autosar")
-    has_fs = bool([n for n in tree.nodes if n.meta.get("is_root")])
-    if not has_fs and not kinds:
-        kinds.append("bare-metal")
-    return {"platforms": kinds or ["unknown"], "elf_architectures": dict(arch.most_common(8)),
-            "raw_images": raw_images(tree, facts)}
-
-
-_SEGMENT_ADDR = re.compile(r"(?:^|/)seg_([0-9a-fA-F]{8})\.bin$")
-MAX_RAW_CHECKS = 256
-
-
-def raw_images(tree: Tree, facts: FactCache) -> list[tuple[str, dict[str, str]]]:
-    """(path, architecture facts) of loose headerless images whose reset structure identifies the CPU."""
-    out = []
-    checked = 0
-    for n in tree.nodes:
-        if n.kind != "file" or n.extracted or n.rel is not None or n.fmt not in (None, "data") or n.size < 64:
-            continue
-        checked += 1
-        if checked > MAX_RAW_CHECKS:
-            break
-        try:
-            info = identify_raw(facts.view.read(n, 2048))
-        except Exception:  # noqa: BLE001 - an analysis fact must never stop the scan
-            log.exception("raw architecture check failed for %s", n.path)
-            continue
-        m = _SEGMENT_ADDR.search(n.path)
-        if not info and m and n.size <= 0x10000:
-            try:
-                info = msp430_vectors(facts.view.read(n, 0x10000), int(m.group(1), 16))
-            except Exception:  # noqa: BLE001
-                info = None
-        if not info:
-            continue
-        # the container that emitted the image knows where it loads: Intel HEX / S-record segments are named
-        # by their address, VBF blocks and ODX-F binary flash data carry it
-        if "load_address" not in info and "entry_point" not in info:
-            try:
-                addr = int(str(n.meta["load_address"]), 16) if n.meta.get("load_address") else None
-            except ValueError:
-                addr = None
-            if addr is not None:
-                info["load_address"] = f"0x{addr:08x}"
-            elif m:
-                info["load_address"] = f"0x{int(m.group(1), 16):08x}"
-        out.append((n.path, info))
-    return out
-
-
-def _opaque_bytes(tree: Tree, leafs: list, min_size: int = 1 << 20, samples: int = 24, win: int = 1 << 16) -> int:
-    """Bytes of leaf files with no recognised format (and at least 1 MiB) estimated to be high-entropy: the share of
-    evenly spread 64 KiB windows at or above the entropy threshold, times the file size."""
-    from .extract.engine import HIGH_ENTROPY_BITS, shannon_entropy
-
-    total = 0
-    for n in leafs:
-        if n.fmt not in (None, "data") or (n.size or 0) < min_size or not n.sha256:
-            continue
-        try:
-            with open(tree.blob_path(n), "rb") as f:
-                hi = 0
-                step = max(win, n.size // samples)
-                taken = 0
-                for off in range(0, n.size - win + 1, step):
-                    f.seek(off)
-                    taken += 1
-                    hi += shannon_entropy(f.read(win)) >= HIGH_ENTROPY_BITS
-        except OSError:
-            continue
-        if taken:
-            total += n.size * hi // taken
-    return total
-
-
-def coverage(tree: Tree, components: list[Component], file_owner: dict[str, str]) -> dict[str, Any]:
-    leafs = [n for n in tree.nodes if n.kind == "file" and not n.extracted and not n.meta.get("false_carve")]
-    execs = [n for n in leafs if n.fmt in EXECUTABLE_FORMATS]
-    by_ref = {c.bom_ref: c for c in components}
-
-    def identified(path: str) -> bool:
-        ref = file_owner.get(path)
-        c = by_ref.get(ref) if ref else None
-        return c is not None and c.properties.get("firmbom:origin_basis") != "unattributed-binaries"
-
-    # bytes of a carved container that no carve explains; when the container itself belongs to an identified
-    # component (a kernel image with an embedded initramfs), the rest of it is that component's own content
-    gap_bytes = sum(n.meta.get("gap_bytes", 0) for n in tree.nodes if not identified(n.path))
-    # unrecognised data files that look compressed or encrypted, whoever claims them: a kernel's decompressed image
-    # holding tens of megabytes of an unknown packed payload is not "the kernel's own content"
-    opaque = _opaque_bytes(tree, leafs) + sum(n.meta.get("gap_high_entropy_bytes", 0) for n in tree.nodes)
-    return {
-        "opaque_high_entropy_bytes": opaque,
-        "leaf_files": len(leafs),
-        "leaf_files_attributed": sum(1 for n in leafs if n.path in file_owner),
-        "executables": len(execs),
-        "executables_identified": sum(1 for n in execs if identified(n.path)),
-        "executables_unattributed_grouped": sum(1 for n in execs if n.path in file_owner and not identified(n.path)),
-        "unexplained_bytes": gap_bytes,
-        # of those, the bytes that look encrypted or compressed with a scheme no handler knows
-        "unexplained_high_entropy_bytes": sum(n.meta.get("gap_high_entropy_bytes", 0) for n in tree.nodes
-                                              if not identified(n.path)),
-        "unextracted_containers": len(tree.stats.unextracted_containers),
-        # files whose content could not be read back (an antivirus blocking a security tool): listed, not analysed
-        "unreadable_files": sum(1 for n in leafs if n.fmt == "unreadable"),
-    }
-
-
-UNEXPLAINED_RATIO = 0.01  # an image with more unexplained (non-padding) bytes than this share is partial
-UNEXPLAINED_MIN_BYTES = 4096  # ... and never for fewer bytes than this (headers, small trailers)
-
-
-def _opaque_blob(view: ScanView, node) -> bool:
-    """A container whose own format nothing names (a vendor firmware blob that was carved): the bytes between
-    its carved parts are unexplained. A file of a known format whose streams were carved (a PDF's zlib
-    objects, a zlib stream with its parent's tail) holds its own structure there instead."""
-    if node.meta.get("carved_from") and node.parent is not None:
-        # a carved stream's tail (past what its format consumed) is its parent's: unexplained when the parent
-        # is an opaque blob, the parent format's own structure otherwise
-        return _opaque_blob(view, view.tree.nodes[node.parent])
-    if node.fmt not in (None, "data"):
-        return False
-    try:
-        with open(view.tree.blob_path(node), "rb") as f:
-            head = f.read(HEAD_BYTES)
-    except (OSError, TypeError, AttributeError, AssertionError):
-        return True
-    return leaf_format(head) in (None, "text") if head else False
-
-
-HIGH_ENTROPY_MIN = 7.5  # bits per byte: every 64 KiB window of an unexplained region at least this (uniform data)
-
-
-def _unexplained_entropy(view: ScanView, node) -> dict | None:
-    """Measured description of a blob's unexplained regions when every window of them is high-entropy (min window
-    entropy at least HIGH_ENTROPY_MIN, no known magic in them: the callers only reach here for unexplained bytes).
-    None when any window is lower, or nothing could be read. Reads are bounded by the entropy helper."""
-    gaps = [(int(o), int(n)) for o, n in node.meta.get("gaps", []) if int(n) >= (64 << 10)]
-    if not gaps or not node.sha256:
-        return None
-    total_bytes = 0
-    lo, windows = None, 0
-    budget = 16 << 20  # bytes examined across all the regions of one blob
-    try:
-        with open(view.tree.blob_path(node), "rb") as fh:
-            for off, length in gaps:
-                if budget <= 0:
-                    break
-                s = window_summary(fh, off, length, limit=min(length, budget))
-                budget -= min(length, budget)
-                if not s["windows"]:
-                    continue
-                windows += s["windows"]
-                total_bytes += length
-                lo = s["min"] if lo is None else min(lo, s["min"])
-    except OSError:
-        return None
-    if lo is None or lo < HIGH_ENTROPY_MIN:
-        return None
-    return {"bytes": total_bytes, "min": lo, "windows": windows}
-
-
-def _owned_by_identified(path: str, file_owner: dict[str, str], components: list[Component]) -> bool:
-    ref = file_owner.get(path)
-    if not ref:
-        return False
-    c = next((c for c in components if c.bom_ref == ref), None)
-    return c is not None and c.properties.get("firmbom:origin_basis") != "unattributed-binaries"
 
 
 def _image_labels(view: ScanView) -> tuple[bool, dict[int, str]]:
@@ -741,10 +349,12 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
           openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
           analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None,
           code_packs: list[Path] | None = None, no_code_pack: bool = False, pack_dir: Path | None = None,
-          no_packs: bool = False, known_paths: list[Path] | None = None) -> ScanResult:
+          no_packs: bool = False, known_paths: list[Path] | None = None,
+          dump_candidates: Path | None = None) -> ScanResult:
     """``known_files``: a ``firmbom-known-files/1`` mapping; ``known_packs``: ``kbpack.Pack`` objects, asked
     only for this image's keys and merged after ``known_files`` in the order given. ``pack_dir``/``no_packs``: the
-    installed pack store (packs.select_for_scan), merged after both."""
+    installed pack store (packs.select_for_scan), merged after both. ``dump_candidates``: write the sightings the
+    labeler receives to this file (``firmbom-candidates/1``, output/candidates.py)."""
     t0 = time.monotonic()
     input_path = Path(input_path)
     ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
@@ -761,9 +371,10 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     # K6: the installed known-file packs this scan uses, merged with the --known-files databases given
     # (known_paths names those files, for the record). The selection is recorded in info["packs"].
     from . import packs as pack_store
+    from .analyze.distribution import image_distribution
     pack_info, pack_paths = pack_store.select_for_scan(
         view, lambda n: (facts.elf(n) or {}).get("arch") or "", pack_dir or pack_store.default_dir(),
-        no_packs=no_packs, explicit=known_paths or [])
+        no_packs=no_packs, explicit=known_paths or [], image_distribution=image_distribution)
     known_packs = list(known_packs or [])
     store_db: dict[str, str] = {}  # label of a store database pack -> its store name
     if any(pack_store.is_db(pp) for pp in pack_paths):
@@ -899,6 +510,10 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     if analyst_identities is not None:
         from . import analyst
         cands, analyst_info = analyst.apply(cands, view.leaf_files(), analyst_identities)
+    if dump_candidates is not None:
+        from .output.candidates import write_candidates
+        top = tree.nodes[0] if tree.nodes else None
+        write_candidates(dump_candidates, cands, input_path.name, top.sha256 if top is not None else None)
     comps, extra, images = _compose_images(view, facts, cands)
     annotate_symbol_floors(comps, view, facts)
     root = _root_component(input_path, tree, comps, exclude)

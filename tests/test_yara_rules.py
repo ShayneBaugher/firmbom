@@ -188,6 +188,15 @@ def test_a_store_yara_pack_is_used_by_default(tmp_path):
     assert any(s["name"] == "acme-rules.yar" for s in res.info["packs"]["skipped"])
 
 
+def test_a_broken_yara_pack_is_refused_when_the_engine_checks_it(tmp_path):
+    """packs takes the engine's compile check as a parameter (the knowledge layer does not import analyze);
+    ``firmbom kb add`` and ``kb pull`` pass it."""
+    from firmbom import packs
+    rule = tmp_path / "broken.yar"
+    rule.write_text("rule broken { condition: }\n", encoding="utf-8")
+    with pytest.raises(packs.PackError):
+        packs.add(rule, "yara", tmp_path / "store", yara_check=yr.check_pack_file)
+
 def test_export_translates_signatures_and_loads_back_as_the_same_signatures(tmp_path, monkeypatch):
     assert yr.to_yara_regex(r"zlib (?P<version>\d+\.\d+(?:\.\d+)?)") == r"zlib (\d+\.\d+(\d+)?)".replace(
         r"(\d+)?", r"(\.\d+)?")

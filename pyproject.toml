@@ -39,7 +39,7 @@ firmbom = "firmbom.cli:main"
 where = ["src"]
 
 [tool.setuptools.package-data]
-firmbom = ["data/*.json", "data/*.json.xz", "data/rules/*.yar", "data/regulatory/*.json", "data/schemas/*.json", "data/schemas/*.txt"]
+firmbom = ["data/*.json", "data/signatures/*.json", "data/*.json.xz", "data/rules/*.yar", "data/regulatory/*.json", "data/schemas/*.json", "data/schemas/*.txt"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

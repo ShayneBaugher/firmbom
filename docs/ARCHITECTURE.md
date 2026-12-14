@@ -22,14 +22,16 @@ image ─► Extractor ─► Detection engine ─► Labeler ─► Vulnerabili
 | Detect | `analyze/` | the tree, through `ScanView` and `FactCache` | sightings (`Candidate`), each with `Evidence` |
 | Look up | `knowledge/` (today `known_files.py`, `packs.py`, `analyze/*_index.py`, `analyze/sdk_map.py`) | the tree and the sightings so far | more sightings, from packs, file lists and indexes |
 | Label | `compose/` | sightings | components (`Component`), file owners, dependencies |
-| Audit | `audit/` (today `credentials.py`, `secrets.py`, `config_audit.py`, `weakness/`) | tree and components | overviews in `scan.json` |
+| Audit | `audit/` (`credentials`, `secrets`, `config_audit`, `compliance`, `hardening`; still apart: `weakness/`) | tree and components | overviews in `scan.json` |
 | Match vulnerabilities | `vulns/`, `applic/` | an SBOM (firmbom's or any CycloneDX/SPDX) and a vulnerability database | findings, VEX |
 | Write | `output/` | the scan result | CycloneDX, SPDX, JSON, HTML, OpenVEX, CSAF |
-| Run | `pipeline/` (today `scan.py`) | a `ScanConfig` | a `ScanResult` |
-| Command line | `cli/` (today `cli.py`) | arguments | a pipeline or tool call, an exit status |
+| Run | `scan.py` (the stage runner) and `pipeline/` (`coverage.py`: bytes explained; `platform.py`: root component, platform, raw images) | a `ScanConfig` | a `ScanResult` |
+| Command line | `cli/` (`__init__.py`: the parser and `main`; `scan.py`, `vulns.py`, `kb.py`, `sbom.py`: the handlers) | arguments | a pipeline or tool call, an exit status |
 
-`sbomtools/` (today `compare.py`, `diff.py`, `quality.py`, `compliance.py`, `sbom_ops.py`, `supplier_check.py`,
-`bundle.py`, `regulatory/` ...) works on finished SBOMs and needs no image.
+`sbomtools/` (`compare`, `diff`, `quality`, `sbom_ops`, `sbom_profiles`, `supplier_check`, `bundle`, `sbomio`,
+`schemas`, `identification`, `analyst`; still apart: `regulatory/`) works on finished SBOMs and needs no image.
+The old module paths (`firmbom.diff` ...) are alias stubs: the same module object, kept until the stub removal
+of plan step 8.3.
 
 ## Layers
 
@@ -81,6 +83,9 @@ Modules today:
 | `core.kernel` | which module names the kernel tree builds (data/kernel_modules.json.xz) |
 | `core.elf` | a minimal ELF section reader |
 | `core.identifiers` | package URLs without versions, component hashes |
+| `core.signing` | loading an Ed25519 signing key (packs, bundles) |
+| `core.yara_files` | which YARA rule files a list of files and directories names |
+| `core.product_map` | the reviewed map from a component name to its NVD CPE, OSV package and distribution source (data/product_map.json) |
 | `core.properties` | `SHARED`: the `firmbom:*` property keys more than one group uses, with what each means |
 
 The model (`firmbom.model`, `firmbom.tiers`) and identity helpers (`package_identity`, `cpe_rewrites`) are in
@@ -124,7 +129,7 @@ recorded and the scan goes on, but a detector must not rely on that.
 
 ### Knowledge
 
-Rules: signature entries (`data/signatures.json`) and YARA rules (`data/rules/`), see
+Rules: signature entries (`data/signatures/`, one file per first letter of the id) and YARA rules (`data/rules/`), see
 [RULE_AUTHORING.md](RULE_AUTHORING.md). Tables: one loader per data file. Packs: see
 [KNOWLEDGE_PACKS.md](KNOWLEDGE_PACKS.md).
 
@@ -135,11 +140,33 @@ their files; sightings within a group agree on a release; the remaining sighting
 become embedded components; merges and yields; unattributed executables are grouped and classified; notices,
 changelogs and shipped SBOMs corroborate; consistency checks. Product knowledge it uses comes from data tables.
 
+What the labeler receives can be saved: `firmbom scan --dump-candidates FILE` writes the candidates in order
+(`firmbom-candidates/1`, `output/candidates.py`, which also reads them back). Two dumps that agree while the SBOMs
+differ put a change in labeling, not detection.
+
+| Module | Holds |
+|---|---|
+| `compose/compose.py` | the `Composer` passes and `build_components` |
+| `compose/comp.py` | `_Comp`, the component being assembled, and how its evidence pools into a release |
+| `compose/purl_cpe.py` | package URLs, CPE names and the product maps they are read from |
+
 ### Vulnerability engine
 
 Feeds build one SQLite database (`firmbom-vulndb/1`). Matching works per ecosystem: distribution trackers by
 source package and distribution version ordering, OSV for language ecosystems, NVD CPE criteria for the rest.
-Applicability checks (`applic/checks/`) return a verdict with its basis, or unknown.
+Applicability checks (`applic/checks/`) return a verdict with its basis, or unknown. `vulns.match.match_all`
+takes the applicability step as its `assess` parameter; `applic.match_all` passes `applic.assess`, and that is
+what scans and `firmbom vulns` call.
+
+| Module | Holds |
+|---|---|
+| `vulns/subject.py` | `Subject` (one component's identities), `Finding`, and how SBOM components become subjects |
+| `vulns/ranges.py` | whether a version is inside an OSV range, a CVE List V5 block or an NVD CPE criterion |
+| `vulns/match.py` | the `Matcher` (feed lookups per ecosystem), `match_all`, remediation and distribution inference |
+| `vulns/not_assessed.py` | the components not assessed, and why |
+| `vulns/dbbuild.py` | downloading the feeds and building the database |
+| `vulns/db.py` | opening a database (one with another `schema` is refused) and reading its metadata |
+| `vulns/kernel/` | Kbuild graph, exported symbols, patch presence, and the release a fix arrived in |
 
 ### Writers
 
@@ -148,12 +175,8 @@ and validates against its schema.
 
 ## Today's exceptions
 
-`tests/architecture_allowlist.json` lists each import that breaks the layering today. The largest are:
-
-- `vulns/match.py` and `vulns/vex.py` importing `applic` and `vex_io` (to become parameters);
-- `output/report.py` importing `scan.py` and `identification` (serialisation moves into `output`);
-- `packs.py` and `kbdist.py` importing detectors and the signing code in `bundle.py` (knowledge package);
-- `compose/compose.py` importing `vulns.product_map` (a knowledge table).
+`tests/architecture_allowlist.json` lists each import that breaks the layering. It is empty: no module imports
+upward, sideways or another group's private names. It may only shrink, so it stays empty.
 
 `compose/compose.py` also reads files and the signature database through `analyze` while labeling. That is a
 downward import and allowed, but it means the labeler is not yet "sightings in, components out"; the plan
