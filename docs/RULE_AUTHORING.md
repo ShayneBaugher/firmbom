@@ -41,10 +41,20 @@ Every new or changed entry carries `samples`: at least one positive sample with 
 version, uncommon release spellings it covers, and a lookalike or mention that must not match, plus any
 overlapping fork. Use invented product names in tests.
 
+Every field, its type and its meaning are in the schema,
+[`data/schemas/firmbom-signature.schema.json`](../src/firmbom/data/schemas/firmbom-signature.schema.json). A field
+the schema does not list fails the check: add it to the schema, with its description, in the same change that
+teaches the loader (`analyze/signatures.py`) to read it.
+
 ## Checks
 
 ```
+python tools/rules_check.py --base origin/main
 python -m pytest -q tests/test_signatures.py tests/test_yara_rules.py
 ```
+
+`rules_check.py` validates the schema, compiles every regex, refuses duplicate ids and references to unknown ids,
+and with `--base` refuses an added or changed entry without positive samples or symbol samples. `tools/gate.py`
+runs it when `signatures.json` changed.
 
 Then the closed-source bench and corpus C: no new false component, no lost component, no new version error.

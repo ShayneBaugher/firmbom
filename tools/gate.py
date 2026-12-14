@@ -10,7 +10,9 @@ Steps, each only when it applies:
 3. scope: every changed path is inside the scope this branch's row in BRANCHES.md declares (when it declares one);
 4. golden outputs: commits whose message starts with ``refactor:`` must not change any scan output
    (``tools/refactor_check.py``);
-5. closed-source bench, when detection, knowledge, labeling or rule data changed: no lost component, no new
+5. signature rules, when data/signatures.json changed (``tools/rules_check.py``: schema, regexes, references,
+   samples on every added or changed entry);
+6. closed-source bench, when detection, knowledge, labeling or rule data changed: no lost component, no new
    version error, no new false identity against the base.
 
 Exit status 0 when every step that ran passed.
@@ -155,6 +157,11 @@ def main(argv: list[str] | None = None) -> int:
             print("  mixed refactor and behaviour commits: check each refactor commit with "
                   "tools/refactor_check.py --base <commit>~1 --head <commit>")
             results["golden"] = False
+
+    if "src/firmbom/data/signatures.json" in paths:
+        step("signature rules")
+        import rules_check
+        results["rules"] = rules_check.main(["--base", a.base]) == 0
 
     if not a.fast and any(p.startswith(BENCH_PATHS) for p in paths):
         step("closed-source bench")
