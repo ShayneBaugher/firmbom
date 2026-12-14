@@ -536,31 +536,16 @@ def _overviews(res: ScanResult, view: ScanView, tree: Any, facts: FactCache, com
             res.errors.append({"where": f"{name} overview", "error": f"{type(e).__name__}: {e}"[:500]})
 
 
-def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
-          isolate: bool = True, known_files: dict[str, Any] | None = None,
-          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
-          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
-          openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
-          analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None,
-          code_packs: list[Path] | None = None, no_code_pack: bool = False, pack_dir: Path | None = None,
-          no_packs: bool = False, known_paths: list[Path] | None = None,
-          dump_candidates: Path | None = None) -> ScanResult:
-    """``known_files``: a ``firmbom-known-files/1`` mapping; ``known_packs``: ``kbpack.Pack`` objects, asked
-    only for this image's keys and merged after ``known_files`` in the order given. ``pack_dir``/``no_packs``: the
-    installed pack store (packs.select_for_scan), merged after both. ``dump_candidates``: write the sightings the
-    labeler receives to this file (``firmbom-candidates/1``, output/candidates.py)."""
-    t0 = time.monotonic()
-    input_path = Path(input_path)
-    ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
-    tree = ex.scan_dir(input_path, exclude=exclude) if input_path.is_dir() else ex.scan(input_path)
-    t_extract = time.monotonic() - t0
-    view = ScanView(tree)
-    facts = FactCache(view)
-    facts.code_packs = list(code_packs or [])
-    facts.no_code_pack = bool(no_code_pack)
-    errors: list[dict[str, Any]] = list(tree.stats.errors)
-    timings: dict[str, float] = {}
-    cands = run_all(view, facts, errors, timings)
+def _knowledge_and_lookups(view: ScanView, facts: FactCache, cands: list, errors: list[dict[str, Any]],
+                           timings: dict[str, float], *, known_files: dict[str, Any] | None,
+                           known_packs: list | None, pack_dir: Path | None, no_packs: bool,
+                           known_paths: list[Path] | None, debuginfod: list[str] | None,
+                           debuginfod_cache: Path | None, openwrt_packs: list[Path] | None,
+                           sdk_packs: list[Path] | None, analyst_identities: dict[str, Any] | None,
+                           ) -> tuple[list, dict[str, Any], dict[str, Any] | None, dict[str, Any]]:
+    """After the detectors: the known-file packs and databases, debuginfod, the release lookups and the
+    analyst's identities, each adding sightings. Returns the sightings, the pack selection (info["packs"]),
+    the merged known-file data and the analyst summary."""
     link_nodes = [n for n in view.tree.nodes if n.kind == "symlink"]
     # K6: the installed known-file packs this scan uses, merged with the --known-files databases given
     # (known_paths names those files, for the record). The selection is recorded in info["packs"].
@@ -612,6 +597,45 @@ def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_wo
     if analyst_identities is not None:
         from .sbomtools import analyst
         cands, analyst_info = analyst.apply(cands, view.leaf_files(), analyst_identities)
+    return cands, pack_info, known_files, analyst_info
+
+
+def _scan(input_path: Path, workdir: Path, limits: Limits | None = None, keep_work: bool = True,
+          isolate: bool = True, known_files: dict[str, Any] | None = None,
+          debuginfod: list[str] | None = None, debuginfod_cache: Path | None = None,
+          exclude: tuple[Path, ...] = (), *, deep_extract: bool = False,
+          openwrt_packs: list[Path] | None = None, sdk_packs: list[Path] | None = None,
+          analyst_identities: dict[str, Any] | None = None, known_packs: list | None = None,
+          code_packs: list[Path] | None = None, no_code_pack: bool = False, pack_dir: Path | None = None,
+          no_packs: bool = False, known_paths: list[Path] | None = None,
+          dump_candidates: Path | None = None, replay_candidates: Path | None = None) -> ScanResult:
+    """``known_files``: a ``firmbom-known-files/1`` mapping; ``known_packs``: ``kbpack.Pack`` objects, asked
+    only for this image's keys and merged after ``known_files`` in the order given. ``pack_dir``/``no_packs``: the
+    installed pack store (packs.select_for_scan), merged after both. ``dump_candidates``: write the sightings the
+    labeler receives to this file (``firmbom-candidates/1``, output/candidates.py)."""
+    t0 = time.monotonic()
+    input_path = Path(input_path)
+    ex = Extractor(workdir, limits=limits, isolate=isolate, deep_extract=deep_extract)
+    tree = ex.scan_dir(input_path, exclude=exclude) if input_path.is_dir() else ex.scan(input_path)
+    t_extract = time.monotonic() - t0
+    view = ScanView(tree)
+    facts = FactCache(view)
+    facts.code_packs = list(code_packs or [])
+    facts.no_code_pack = bool(no_code_pack)
+    errors: list[dict[str, Any]] = list(tree.stats.errors)
+    timings: dict[str, float] = {}
+    cands = run_all(view, facts, errors, timings)
+    if replay_candidates is not None:
+        # firmbom dev compose: the labeler gets these saved sightings (firmbom-candidates/1); the detectors ran
+        # for the facts they record, the knowledge and the lookups do not run
+        from .output.candidates import read_candidates
+        cands, pack_info, analyst_info = read_candidates(replay_candidates), {}, {}
+    else:
+        cands, pack_info, known_files, analyst_info = _knowledge_and_lookups(
+            view, facts, cands, errors, timings, known_files=known_files, known_packs=known_packs,
+            pack_dir=pack_dir, no_packs=no_packs, known_paths=known_paths, debuginfod=debuginfod,
+            debuginfod_cache=debuginfod_cache, openwrt_packs=openwrt_packs, sdk_packs=sdk_packs,
+            analyst_identities=analyst_identities)
     if dump_candidates is not None:
         from .output.candidates import write_candidates
         top = tree.nodes[0] if tree.nodes else None

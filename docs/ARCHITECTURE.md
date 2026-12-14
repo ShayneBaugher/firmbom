@@ -104,7 +104,7 @@ path that is the same module object, so old imports and monkeypatching keep work
 | From → to | Artifact | Format id |
 |---|---|---|
 | Extractor → detection | virtual tree and blobs; `tree.jsonl` | |
-| Detection + knowledge → labeler | list of `Candidate` | `firmbom-candidates/1` (planned) |
+| Detection + knowledge → labeler | list of `Candidate` | `firmbom-candidates/1` |
 | Labeler → everything after | `scan.json` | |
 | Vulnerability engine → writers | findings (`firmbom vulns -o`) | |
 | Knowledge → engines | packs and pack sets | `firmbom-kb/2`, `firmbom-fp/2`, `firmbom-packset/1`, `firmbom-known-files/1` |
@@ -146,7 +146,9 @@ changelogs and shipped SBOMs corroborate; consistency checks. Product knowledge 
 
 What the labeler receives can be saved: `firmbom scan --dump-candidates FILE` writes the candidates in order
 (`firmbom-candidates/1`, `output/candidates.py`, which also reads them back). Two dumps that agree while the SBOMs
-differ put a change in labeling, not detection.
+differ put a change in labeling, not detection. `firmbom dev diff-candidates OLD NEW` lists what two dumps found
+differently, and `firmbom dev compose IMAGE FILE` scans the image but hands the labeler the saved candidates (the
+knowledge packs and lookups do not run): a labeler change can be tried on a dump, edited by hand if need be.
 
 | Module | Holds |
 |---|---|

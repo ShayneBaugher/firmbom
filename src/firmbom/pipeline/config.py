@@ -34,6 +34,7 @@ class ScanConfig:
     no_packs: bool = False
     known_paths: list[Path] | None = None  # the --known-files paths, for the record
     dump_candidates: Path | None = None
+    replay_candidates: Path | None = None  # firmbom dev compose: label these saved sightings instead
     yara_rules: list[Path] | None = None
 
     def options(self) -> dict[str, Any]:

@@ -61,3 +61,39 @@ def test_the_cli_option(tmp_path):
                  "--dump-candidates", str(dump)])
     assert code in (0, 4)
     assert json.loads(dump.read_text(encoding="utf-8"))["format"] == FORMAT
+
+
+def _components(out: Path) -> list[tuple]:
+    doc = json.loads((out / "scan.json").read_text(encoding="utf-8"))
+    return sorted((c["name"], c.get("version"), tuple(sorted(c.get("files") or ()))) for c in doc["components"])
+
+
+def test_dev_compose_labels_a_dump_as_the_scan_did(tmp_path):
+    root = _rootfs(tmp_path)
+    dump = tmp_path / "cands.json"
+    main(["scan", str(root), "-o", str(tmp_path / "a"), "--no-isolate", "--no-packs", "--dump-candidates", str(dump)])
+    assert main(["dev", "compose", str(root), str(dump), "-o", str(tmp_path / "b")]) in (0, 4)
+    assert _components(tmp_path / "b") == _components(tmp_path / "a")
+    # an edited dump is what the labeler then sees
+    doc = json.loads(dump.read_text(encoding="utf-8"))
+    for c in doc["candidates"]:
+        if c["name"] == "foo":
+            c["version"] = "9.9.9"
+    edited = tmp_path / "edited.json"
+    edited.write_text(json.dumps(doc), encoding="utf-8")
+    main(["dev", "compose", str(root), str(edited), "-o", str(tmp_path / "c")])
+    assert ("foo", "9.9.9") in {c[:2] for c in _components(tmp_path / "c")}
+
+
+def test_dev_diff_candidates(tmp_path, capsys):
+    a = write_candidates(tmp_path / "a.json", [Candidate(name="acme", version="1.0", files=["/a"]),
+                                               Candidate(name="zed", version=None, files=["/z"])])
+    b = write_candidates(tmp_path / "b.json", [Candidate(name="acme", version="1.0", files=["/a", "/b"]),
+                                               Candidate(name="new", version="2", files=["/n"])])
+    assert main(["dev", "diff-candidates", str(a), str(a)]) == 0
+    assert "same sightings" in capsys.readouterr().out
+    assert main(["dev", "diff-candidates", str(b), str(b), "--json"]) == 0
+    capsys.readouterr()
+    assert main(["dev", "diff-candidates", str(a), str(b)]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert out == ["- zed", "+ new 2", "~ acme 1.0: 1 -> 2 files"]

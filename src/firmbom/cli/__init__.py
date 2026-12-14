@@ -17,6 +17,7 @@ from .vulns import (EXIT_CHANGED, _SEV_ORDER, _cmd_vex_patches, _cmd_vulndb, _cm
 from .kb import (_cmd_kb, _cmd_kb_add, _cmd_kb_convert, _cmd_kb_fetch, _cmd_kb_fp_convert, _cmd_kb_info, _cmd_kb_list,
                  _cmd_kb_manifest, _cmd_kb_pull, _cmd_kb_update, _cmd_kb_verify, _cmd_kb_verify_manifest,
                  _cmd_yara_check, _cmd_yara_export, _deprecated, _pack_dir)  # noqa: F401
+from .dev import _cmd_dev_compose, _cmd_dev_diff_candidates
 from .sbom import (_cmd_bundle, _cmd_bundle_verify, _cmd_compare, _cmd_compliance_report, _cmd_diff, _cmd_formats,
                    _cmd_licenses, _cmd_quality, _cmd_sbom)  # noqa: F401
 
@@ -59,6 +60,9 @@ def _add_scan(sub: Any) -> None:
     s.add_argument("--dump-candidates", metavar="FILE",
                    help="also write the sightings the labeler received (firmbom-candidates/1), to tell a detection "
                         "change from a labeling change")
+    s.add_argument("--replay-candidates", metavar="FILE",
+                   help="(developer) label these saved sightings (a --dump-candidates file) instead of the "
+                        "knowledge packs' and lookups'; see firmbom dev compose")
     s.add_argument("--analyst-identities", metavar="FILE",
                    help="analyst-confirmed identities (firmbom-analyst-identities/1): a file whose SHA-256 has an entry "
                         "is reported under that identity, basis analyst-confirmed; the scan records the entries' digest")
@@ -376,6 +380,22 @@ def _add_formats(sub: Any) -> None:
     f.set_defaults(fn=_cmd_formats)
 
 
+def _add_dev(sub: Any) -> None:
+    dv = sub.add_parser("dev", help="developer commands: replay the labeler, compare detection outputs")
+    dsub = dv.add_subparsers(dest="dev_cmd", required=True)
+    dc = dsub.add_parser("compose", help="scan an image, labeling a saved candidates dump instead of fresh sightings "
+                                         "(a labeler change, tested without the knowledge packs and lookups)")
+    dc.add_argument("image")
+    dc.add_argument("candidates", help="a firmbom-candidates/1 file (scan --dump-candidates)")
+    dc.add_argument("-o", "--output", default="firmbom-out", help="output directory")
+    dc.set_defaults(fn=_cmd_dev_compose)
+    dd = dsub.add_parser("diff-candidates", help="compare two candidates dumps: what detection found differently")
+    dd.add_argument("old")
+    dd.add_argument("new")
+    dd.add_argument("--json", action="store_true", help="print the differences as JSON")
+    dd.set_defaults(fn=_cmd_dev_diff_candidates)
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(prog="firmbom", description="Firmware binary composition analysis: SBOM of open-source and proprietary components.")
     p.add_argument("--version", action="version", version=f"firmbom {__version__}")
@@ -395,6 +415,7 @@ def main(argv: list[str] | None = None) -> int:
     _add_bundle_verify(sub)
     _add_diff(sub)
     _add_formats(sub)
+    _add_dev(sub)
     a = p.parse_args(argv)
     logging.basicConfig(level=logging.INFO if getattr(a, "verbose", False) else logging.WARNING,
                         format="%(levelname)s %(name)s: %(message)s")
