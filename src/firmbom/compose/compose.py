@@ -23,6 +23,7 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from ..analyze.facts import FactCache
+from ..analyze.signatures import YARA_DETAIL
 from ..analyze.view import ScanView
 from ..extract.identify import EXECUTABLE_FORMATS
 from ..analyze.changelog import PROPERTY as CHANGELOG_CVES, debian_fixed_cves, is_debian_changelog
@@ -555,6 +556,12 @@ def _fingerprint_only(x: "Candidate | _Comp") -> bool:
     when other sightings of the same project joined it (a signature's sighting of its library file); the mark
     goes when the fingerprint evidence does (``_recount``)."""
     return x.properties.get("firmbom:fingerprint") == "true"
+
+
+def _yara_marker_only(x: "_Comp") -> bool:
+    """A sighting only YARA rules made, none of whose hits states a release (analyze.signatures.YARA_DETAIL): like a
+    fingerprint sighting it names a project, and the release its file states next to the name is still to be read."""
+    return bool(x.evidence) and all(e.method.startswith("signature:") and e.detail.startswith(YARA_DETAIL) for e in x.evidence)
 
 
 def _identified_by_more(c: "_Comp") -> bool:
@@ -1376,7 +1383,8 @@ class Composer:
         project's own strings state the release beside its name ("SSH-2.0-libssh2_1.6.0"), the sighting has that
         release: what the binary says outranks a feature count."""
         for g in sorted(self.comps.values(), key=lambda c: str(c.key)):
-            if g.version or not g.files or not _fingerprint_only(g) or g.key not in self.comps:
+            if g.version or not g.files or not (_fingerprint_only(g) or _yara_marker_only(g)) \
+                    or g.key not in self.comps:
                 continue
             labels = [g.name]
             for f in sorted(g.files)[:20]:
@@ -1397,6 +1405,9 @@ class Composer:
                 strs = [s for _, s in self.facts.strings(n)][:200000]
                 for lab in labels:
                     v = self._guess_version(lab, strs)
+                    if v is None and _yara_marker_only(g):
+                        # a program printing its release through its own format ("picocom v%s", "1.4" apart)
+                        v = self._own_format_release(n, [lab])
                     if v:
                         quote = next((s for s in strs if v in s and lab.split("-", 1)[0].lower() in s.lower()), "")
                         found = (v, f, quote[:200])

@@ -82,6 +82,7 @@ rule kb_G_Kermit {
     extends = "gkermit"
     generator = "tools/kb_yara_rules.py"
     version = "G\\-Kermit\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?),"
+    version_strings = "v"
   strings:
     $s0 = " -p x    Parity: x = o[dd],e[ven],m[ark],s[pace],n[one]" ascii
     $s1 = " -x      Force Xon/Xoff (--x = Don't force Xon/Xoff)" ascii
@@ -123,6 +124,7 @@ rule kb_GPGME {
     extends = "gpgme"
     generator = "tools/kb_yara_rules.py"
     version = "This\\ is\\ GPGME\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "--delete-secret-and-public-key" ascii
     $s1 = "opd->tmp_uid == key->_last_uid" ascii
@@ -482,6 +484,7 @@ rule kb_RRDtool_bin3 {
     extends = "rrdtool"
     generator = "tools/kb_yara_rules.py"
     version = "RRDtool\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "illegal attempt to update using time %ld when last update time is %ld (minimum one second step)" ascii
     $s1 = "specifying time relative to the 'start' or 'end' makes no sense here: %s" ascii
@@ -523,6 +526,7 @@ rule kb_SMCRoute {
     extends = "smcroute"
     generator = "tools/kb_yara_rules.py"
     version = "SMCRoute\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "/proc/sys/net/ipv6/conf/all/mc_forwarding" ascii
     $s1 = "Failed connecting to daemon" ascii
@@ -601,6 +605,7 @@ rule kb_Sofia_SIP {
     extends = "sofia_sip"
     generator = "tools/kb_yara_rules.py"
     version = "nta/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "WARNING: Failure in performing STUN Test-IV check. The results related to mapping characteristics may be incorrect." ascii
     $s1 = "%s: No response received from socket X, lifetime at most %d sec, next trial: %d sec" ascii
@@ -639,6 +644,7 @@ rule kb_Sofia_SIP_bin3 {
     extends = "sofia_sip"
     generator = "tools/kb_yara_rules.py"
     version = "sofia\\-sip\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "WARNING: Failure in performing STUN Test-IV check. The results related to mapping characteristics may be incorrect." ascii
     $s1 = "%s: No response received from socket X, lifetime at most %d sec, next trial: %d sec" ascii
@@ -843,6 +849,7 @@ rule kb_abiword_bin3 {
     extends = "abiword_plugins"
     generator = "tools/kb_yara_rules.py"
     version = "GIN_VERSION\\ for\\ AbiWord\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "16UT_GenericVectorIP13UT_UTF8StringE" ascii
     $s1 = "document-endnote-place-endsection" ascii
@@ -957,6 +964,7 @@ rule kb_acpid {
     generator = "tools/kb_yara_rules.py"
     id = "kb:acpid"
     version = "acpid\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "%s: netlink CTRL_CMD_GETFAMILY response, wrong controller message len: %d" ascii
     $s1 = "Netlink: CTRL_CMD_GETFAMILY response, wrong controller message len: %d" ascii
@@ -996,6 +1004,7 @@ rule kb_acsccid {
     extends = "acsccid"
     generator = "tools/kb_yara_rules.py"
     version = "%d:%s\\(\\)\\ Driver\\ version:\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Reader in EMV mode and T=1 message too long" ascii
     $s1 = "Card short-circuiting. Card powered off" ascii
@@ -1113,6 +1122,7 @@ rule kb_afl__ {
     extends = "aflplusplus"
     generator = "tools/kb_yara_rules.py"
     version = "\\[0;36mafl\\-cc\\+\\+(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "[1;91mTarget binary called without a prefixed path, make sure you are fuzzing the right binary: " ascii
     $s1 = "    If you wish to start a new session, remove or rename the directory manually," ascii
@@ -1191,6 +1201,7 @@ rule kb_aha {
     extends = "aha"
     generator = "tools/kb_yara_rules.py"
     version = "\\[0m\\ Version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "[0m reads the Input from a file or stdin and writes HTML-Code to stdout" ascii
     $s1 = "[0m takes SGR-colored Input and prints W3C conform HTML-Code" ascii
@@ -1562,6 +1573,7 @@ rule kb_alsa_utils {
     extends = "alsa_utils"
     generator = "tools/kb_yara_rules.py"
     version = "%s:\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "-T, --stop-delay=#      delay for automatic PCM stop is # microseconds from xrun" ascii
     $s1 = "    -x          dump the dump the AESx hex code for IEC958 PCM parameters" ascii
@@ -1603,6 +1615,7 @@ rule kb_amsynth {
     extends = "amsynth"
     generator = "tools/kb_yara_rules.py"
     version = "amsynth\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Can't recovery from underrun, prepare failed: " ascii
     $s1 = "Can't recovery from suspend, prepare failed: " ascii
@@ -1683,6 +1696,7 @@ rule kb_aom {
     extends = "aom"
     generator = "tools/kb_yara_rules.py"
     version = "ia\\ Project\\ AV1\\ Encoder\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "tx_size_wide[tx_size] >= tx_size_wide[plane_tx_size] && tx_size_high[tx_size] >= tx_size_high[plane_tx_size]" ascii
     $s1 = "max_unit_bsize == get_plane_block_size(BLOCK_64X64, xd->plane[0].subsampling_x, xd->plane[0].subsampling_y)" ascii
@@ -1751,6 +1765,7 @@ rule kb_ap51_flash {
     extends = "ap51_flash"
     generator = "tools/kb_yara_rules.py"
     version = "debian\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\-"
+    version_strings = "v"
   strings:
     $s0 = "The interface has to be one of the devices that are part of the supported device list which follows." ascii
     $s1 = "Error - can't have router definition without image attribute set: %s" ascii
@@ -1792,6 +1807,7 @@ rule kb_apache2 {
     generator = "tools/kb_yara_rules.py"
     id = "kb:apache2"
     version = "Apache/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "WARNING: The median and mean for the initial connection time are not within a normal deviation" ascii
     $s1 = "ERROR: The median and mean for the initial connection time are more than twice the standard" ascii
@@ -2235,6 +2251,7 @@ rule kb_apt_bin3 {
     extends = "apt"
     generator = "tools/kb_yara_rules.py"
     version = "Debian\\ APT\\-HTTP/1\\.3\\ \\((?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\)"
+    version_strings = "v"
   strings:
     $s0 = "Please use apt-cdrom to make this CD-ROM recognized by APT. apt-get update cannot be used to add new CD-ROMs" ascii
     $s1 = "The following signatures couldn't be verified because the public key is not available:" ascii
@@ -2383,6 +2400,7 @@ rule kb_aria2_bin3 {
     extends = "aria2"
     generator = "tools/kb_yara_rules.py"
     version = "aria2/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Exception caught" ascii
     $s1 = "                              this option, seeding ends when at least one of" ascii
@@ -2754,6 +2772,7 @@ rule kb_audacious_bin3 {
     extends = "audacious"
     generator = "tools/kb_yara_rules.py"
     version = "Audacious\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "current-song-output-length-seconds" ascii
     $s1 = "current-song-output-length-frames" ascii
@@ -3095,6 +3114,7 @@ rule kb_avahi_bin3 {
     extends = "avahi"
     generator = "tools/kb_yara_rules.py"
     version = "avahi\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "dbus_connection_get_dispatch_status(d->connection) == DBUS_DISPATCH_DATA_REMAINS" ascii
     $s1 = "    -t --terminate       Terminate after dumping a more or less complete list" ascii
@@ -3251,6 +3271,7 @@ rule kb_ax25_apps {
     extends = "ax25_apps"
     generator = "tools/kb_yara_rules.py"
     version = "ax25rtctl\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "WARNING: The following configuration line includes one or more errors:" ascii
     $s1 = "This software may be freely used, distributed, or modified, providing" ascii
@@ -3561,6 +3582,7 @@ rule kb_baresip {
     extends = "baresip"
     generator = "tools/kb_yara_rules.py"
     version = "baresip\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "MPA mode: Permissible values are stereo, joint_stereo, single_channel, dual_channel." ascii
     $s1 = "MPA samplerates of 16, 22.05, 24, 32, 44.1, and 48 kHz are allowed." ascii
@@ -3851,6 +3873,7 @@ rule kb_binutils {
     extends = "binutils"
     generator = "tools/kb_yara_rules.py"
     version = "NU\\ Binutils\\ for\\ Debian\\)\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "  . = SEGMENT_START(\"rodata-segment\", ALIGN(CONSTANT (MAXPAGESIZE)) + (. & (CONSTANT (MAXPAGESIZE) - 1)));" ascii
     $s1 = "possibly corrupt ELF file header - it has a non-zero section header offset, but no section headers" ascii
@@ -3891,6 +3914,7 @@ rule kb_bison {
     extends = "bison"
     generator = "tools/kb_yara_rules.py"
     version = "GNU\\ Bison\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "      --print-localedir      output directory containing locale-dependent data" ascii
     $s1 = "symbol %s is used, but is not defined as a token and has no rules" ascii
@@ -4204,6 +4228,7 @@ rule kb_boinc {
     id = "kb:boinc"
     cpe = "berkeley:boinc_client"
     version = "API_VERSION_(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "%s Can't set up shared mem: %d. Will run in standalone mode." ascii
     $s1 = "%s Can't parse init data file - running in standalone mode" ascii
@@ -4249,6 +4274,7 @@ rule kb_boinc_bin3 {
     id = "kb:boinc"
     cpe = "berkeley:boinc_client"
     version = "BOINC\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "If this happens repeatedly you may need to reset the project." ascii
     $s1 = "Project %s is in state file but no account file found" ascii
@@ -4290,6 +4316,7 @@ rule kb_bolt {
     extends = "bolt"
     generator = "tools/kb_yara_rules.py"
     version = "bolt\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Policy for the device; one of {auto, manual, *default}" ascii
     $s1 = "DEVICE - Authorize and store a device in the database" ascii
@@ -4331,6 +4358,7 @@ rule kb_botan {
     extends = "botan"
     generator = "tools/kb_yara_rules.py"
     version = "Botan\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "*ZN5Botan12_GLOBAL__N_121RSA_Private_OperationC4ERKNS_14RSA_PrivateKeyERNS_21RandomNumberGeneratorEEUlRKNS_6BigIntEE0_" ascii
     $s1 = "*ZN5Botan12_GLOBAL__N_121RSA_Private_OperationC4ERKNS_14RSA_PrivateKeyERNS_21RandomNumberGeneratorEEUlRKNS_6BigIntEE_" ascii
@@ -4677,6 +4705,7 @@ rule kb_btrfs_progs_bin3 {
     extends = "btrfs_progs"
     generator = "tools/kb_yara_rules.py"
     version = "btrfs\\-progs\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "We are going to rebuild the chunk tree on disk, it might destroy the old metadata on the disk, Are you sure?" ascii
     $s1 = "ERROR: unable to create FS with data profile %s (have %llu devices but %d devices are required)" ascii
@@ -4718,6 +4747,7 @@ rule kb_busybox {
     extends = "busybox"
     generator = "tools/kb_yara_rules.py"
     version = "BusyBox\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Destination     Gateway         Genmask         Flags %s Iface" ascii
     $s1 = "utilities into a single executable.  Most people will create a" ascii
@@ -4866,6 +4896,7 @@ rule kb_bzip2_bin3 {
     extends = "bzip2"
     generator = "tools/kb_yara_rules.py"
     version = "bzip2recover\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?):"
+    version_strings = "v"
   strings:
     $s0 = "   This program is free software; you can redistribute it and/or modify" ascii
     $s1 = "              as `bzcat', default action is to decompress to stdout." ascii
@@ -5218,6 +5249,7 @@ rule kb_ccid {
     extends = "ccid"
     generator = "tools/kb_yara_rules.py"
     version = "%d:%s\\(\\)\\ Driver\\ version:\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Reader in EMV mode and T=1 message too long" ascii
     $s1 = "Card short-circuiting. Card powered off" ascii
@@ -5367,6 +5399,7 @@ rule kb_cfengine {
     extends = "cfengine"
     generator = "tools/kb_yara_rules.py"
     version = "BAD\\ VERSION\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "The interval in minutes in between collect calls to the policy hub offering a tunnel for report collection (Enterprise)" ascii
     $s1 = "Read an array of integers from a file, indexed by first entry on line and sequentially on each line; return line count" ascii
@@ -5834,6 +5867,7 @@ rule kb_clamav_bin3 {
     extends = "clamav"
     generator = "tools/kb_yara_rules.py"
     version = "y\\ generated\\ by\\ clamconf\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "    --vba-hex=FILE                         Extract Word6 macro code with hex values" ascii
     $s1 = "    --exclude-dir=REGEX                  Don't scan directories matching REGEX" ascii
@@ -5875,6 +5909,7 @@ rule kb_claws_mail {
     extends = "claws_mail"
     generator = "tools/kb_yara_rules.py"
     version = "Claws\\ Mail\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "CRAM-MD5 logins only work if libetpan has been compiled with SASL support and the CRAM-MD5 SASL plugin is installed." ascii
     $s1 = "A suffix is required if data is to be used for an LDAP server. Are you sure you wish to proceed without a suffix?" ascii
@@ -5986,6 +6021,7 @@ rule kb_cmake {
     extends = "cmake"
     generator = "tools/kb_yara_rules.py"
     version = "SHBOARD_TEST_FROM_CTEST=(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "An ELSE command was found outside of a proper IF ENDIF structure. Or its arguments did not match the opening IF command." ascii
     $s1 = "1. Select the source directory for the project.  This should contain the CMakeLists.txt files for the project." ascii
@@ -6027,6 +6063,7 @@ rule kb_cmus {
     extends = "cmus"
     generator = "tools/kb_yara_rules.py"
     version = "cmus/v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "  -C, --raw            treat arguments (instead of stdin) as raw commands" ascii
     $s1 = "  -c, --clear          clear playlist, library (-l) or play queue (-q)" ascii
@@ -6105,6 +6142,7 @@ rule kb_collectd_bin3 {
     extends = "collectd"
     generator = "tools/kb_yara_rules.py"
     version = "collectd\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?),"
+    version_strings = "v"
   strings:
     $s0 = "Cowardly refusing to create a directory that begins with a `.' (dot): `%s'" ascii
     $s1 = "    -f              Don't fork to the background." ascii
@@ -6224,6 +6262,7 @@ rule kb_confuse {
     generator = "tools/kb_yara_rules.py"
     id = "kb:confuse"
     version = "libConfuse\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "found deprecated option '%s', please update configuration file." ascii
     $s1 = "floating point value for option '%s' is out of range" ascii
@@ -6414,6 +6453,7 @@ rule kb_cpio {
     extends = "cpio"
     generator = "tools/kb_yara_rules.py"
     version = "GNU\\ cpio\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Control warning display. Currently FLAG is one of 'none', 'truncate', 'all'. Multiple options accumulate." ascii
     $s1 = "Dereference  symbolic  links  (copy  the files that they point to instead of copying the links)." ascii
@@ -6487,6 +6527,7 @@ rule kb_cpprest {
     extends = "cpprest"
     generator = "tools/kb_yara_rules.py"
     version = "cpprestsdk/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "*ZN3web4http12experimental7details15http_server_api17register_listenerEPNS1_8listener7details18http_listener_implEEUlvE_" ascii
     $s1 = "*ZN3web4http6oauth112experimental13oauth1_config14_request_tokenENS1_7details12oauth1_stateEbEUlNS0_13http_responseEE_" ascii
@@ -6629,6 +6670,7 @@ rule kb_cryptsetup_bin3 {
     extends = "cryptsetup"
     generator = "tools/kb_yara_rules.py"
     version = "cryptsetup\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Maximum keyfile size: %dkB, Maximum interactive passphrase length %d (characters)" ascii
     $s1 = "This is the last keyslot. Device will become unusable after purging this key." ascii
@@ -6712,6 +6754,7 @@ rule kb_cups {
     extends = "cups"
     generator = "tools/kb_yara_rules.py"
     version = "CUPS/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~%!$&'()*+,;=\\" ascii
     $s1 = "  # All administration operations require an administrator to authenticate..." ascii
@@ -6796,6 +6839,7 @@ rule kb_cups_bin3 {
     extends = "cups"
     generator = "tools/kb_yara_rules.py"
     version = "CUPS\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "No printer-is-accepting-jobs attribute found in response from server!" ascii
     $s1 = "ERROR: Missing double quote for regular expression on line %d of %s!" ascii
@@ -6837,6 +6881,7 @@ rule kb_curl {
     extends = "curl"
     generator = "tools/kb_yara_rules.py"
     version = "CLIENT\\ libcurl\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Error while processing content unencoding: Unknown failure within decompression software." ascii
     $s1 = "Send failed since rewinding of the data stream failed" ascii
@@ -6878,6 +6923,7 @@ rule kb_curl_bin3 {
     extends = "curl"
     generator = "tools/kb_yara_rules.py"
     version = "curl\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "--trace-ascii overrides an earlier trace/verbose option" ascii
     $s1 = "--trace overrides an earlier trace/verbose option" ascii
@@ -7247,6 +7293,7 @@ rule kb_davfs2 {
     extends = "davfs2"
     generator = "tools/kb_yara_rules.py"
     version = "davfs2\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "You only should accept this certificate, if you can" ascii
     $s1 = "verify the fingerprint! The server might be faked" ascii
@@ -7288,6 +7335,7 @@ rule kb_dbus {
     extends = "dbus"
     generator = "tools/kb_yara_rules.py"
     version = "libdbus\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Writing an array of '%s' but this is incompatible with the expected type of elements in the parent array" ascii
     $s1 = "cannot use the \"tmpdir\" option for an address to connect to, only in an address to listen on" ascii
@@ -7408,6 +7456,7 @@ rule kb_dcl {
     id = "kb:dcl"
     cpe = "michael_dean:double_choco_latte"
     version = "dcl\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "GRPH1 : STARTED / IWS = ##.                     GRPH1 : TERMINATED.             GRPH1 : PAGE = ### COMPLETED.   " ascii
     $s1 = "THERE IS NO VALID CHARACTER.                    THIS IS INVALID LOGICAL EXPRESSION.             " ascii
@@ -7447,6 +7496,7 @@ rule kb_dcmtk {
     id = "kb:dcmtk"
     cpe = "offis:dcmtk"
     version = "OFFIS\\ DCMTK\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "<html><head><title>Image</title></head><body>The current image does not contain any digital signature.</body></html>" ascii
     $s1 = "<html><head><title>Presentation State</title></head><body>No presentation state is currently active.</body></html>" ascii
@@ -7565,6 +7615,7 @@ rule kb_devil {
     extends = "devil"
     generator = "tools/kb_yara_rules.py"
     version = "s\\ Image\\ Library\\ \\(DevIL\\)\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "// IMAGE_BPP is in bytes per pixel, *not* bits" ascii
     $s1 = "#define IMAGE_FORMAT  0x%X" ascii
@@ -7677,6 +7728,7 @@ rule kb_digitemp {
     extends = "digitemp"
     generator = "tools/kb_yara_rules.py"
     version = "DigiTemp\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "                -d 5                          Delay between samples (in sec.)" ascii
     $s1 = "        %%R to output the hex serial number, and %%N for seconds since Epoch." ascii
@@ -7755,6 +7807,7 @@ rule kb_directfb {
     extends = "directfb"
     generator = "tools/kb_yara_rules.py"
     version = "DirectFB\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "letting unprivileged IDirectFBDisplayLayer::GetSurface() call pass until cooperative level handling is finished" ascii
     $s1 = "  session=<num>                  Select multi app world (zero based, -1 = new)" ascii
@@ -7973,6 +8026,7 @@ rule kb_dnsdist {
     extends = "dnsdist"
     generator = "tools/kb_yara_rules.py"
     version = "dnsdist\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "        series: new Rickshaw.Series.FixedDuration([{ name: 'servfailps' }, {name: 'qps'}], undefined, {" ascii
     $s1 = "        $.ajax({ url: 'jsonstat?command=dynblocklist', type: 'GET', dataType: 'json', jsonp: false," ascii
@@ -8014,6 +8068,7 @@ rule kb_dnsmasq {
     extends = "dnsmasq"
     generator = "tools/kb_yara_rules.py"
     version = "dnsmasq\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "951yZDNLERKzowefnbvhdkqr:m:p:c:l:s:i:t:u:g:a:x:S:C:A:T:H:Q:I:B:F:G:O:M:X:V:U:j:P:J:W:Y:2:4:6:7:8:0:3:" ascii
     $s1 = "not giving name %s to the DHCP lease of %s because the name exists in %s with address %s" ascii
@@ -8130,6 +8185,7 @@ rule kb_dovecot {
     extends = "dovecot"
     generator = "tools/kb_yara_rules.py"
     version = ":\\ Master\\ is\\ v%s,\\ %s\\ is\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Auth worker sees different passdbs/userdbs than auth server. Maybe config just changed and this goes away automatically?" ascii
     $s1 = "$6$rounds=1000$0123456789abcdef$ZIAd5WqfyLkpvsVCVUU1GrvqaZTqvhJoouxdSqJO71l9Ld3tVrfOatEjarhghvEYADkq//LpDnTeO90tcbtHR1" ascii
@@ -8210,6 +8266,7 @@ rule kb_dropbear {
     extends = "dropbear"
     generator = "tools/kb_yara_rules.py"
     version = "SSH\\-2\\.0\\-dropbear_(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "channel->extrabuf == NULL || channel->recvwindow <= cbuf_getavail(channel->extrabuf)" ascii
     $s1 = "-R <[listenaddress:]listenport:remotehost:remoteport> Remote port forwarding" ascii
@@ -8509,6 +8566,7 @@ rule kb_ebtables {
     extends = "ebtables"
     generator = "tools/kb_yara_rules.py"
     version = "ebtables\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?):"
+    version_strings = "v"
   strings:
     $s0 = "STP matching is only valid when the destination MAC address is the bridge group address (BGA) 01:80:c2:00:00:00" ascii
     $s1 = "Problem getting a socket, you probably don't have the right permissions" ascii
@@ -8550,6 +8608,7 @@ rule kb_ecdsautils {
     extends = "ecdsautils"
     generator = "tools/kb_yara_rules.py"
     version = "ecdsautils\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Usage: %s [-s signature ...] [-p pubkey ...] [-n num] file" ascii
     $s1 = "output public key of secret read from stdin" ascii
@@ -8695,6 +8754,7 @@ rule kb_eggdrop {
     extends = "eggdrop"
     generator = "tools/kb_yara_rules.py"
     version = "Eggdrop\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "I can't help you now because I'm not a chan op or halfop on %s, or halfops cannot set +h modes." ascii
     $s1 = "I can't help you now because I'm not a chan op or halfop on %s, or halfops cannot set +o modes." ascii
@@ -9058,6 +9118,7 @@ rule kb_ethtool {
     extends = "ethtool"
     generator = "tools/kb_yara_rules.py"
     version = "ethtool\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Flash firmware image from the specified file to a region on the device" ascii
     $s1 = "      RU Status:               No Resources due to no more RBDs" ascii
@@ -9146,6 +9207,7 @@ rule kb_evolution {
     id = "kb:evolution"
     cpe = "gnome:evolution"
     version = "Evolution/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "This address book cannot be opened.  This either means that an incorrect URI was entered, or the server is unreachable." ascii
     $s1 = "This address book cannot be opened.  Please check that the path %s exists and that permissions are set to access it." ascii
@@ -9366,6 +9428,7 @@ rule kb_exiv2_bin3 {
     extends = "exiv2"
     generator = "tools/kb_yara_rules.py"
     version = "exiv2\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "   -l dir  Location (directory) for files to be inserted from or extracted to." ascii
     $s1 = "             :dirname:    - name of the directory holding the original file" ascii
@@ -9407,6 +9470,7 @@ rule kb_exo {
     extends = "xfce_exo"
     generator = "tools/kb_yara_rules.py"
     version = "exo\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "The amount of time after which the item under the mouse cursor will be selected automatically in single click mode" ascii
     $s1 = "search_position_func != NULL || (search_position_data == NULL && search_position_destroy == NULL)" ascii
@@ -9442,6 +9506,7 @@ rule kb_expat {
     extends = "expat"
     generator = "tools/kb_yara_rules.py"
     version = "expat_(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "XML_CONTEXT_BYTES" ascii
     $s1 = "sizeof(XML_LChar)" ascii
@@ -9481,6 +9546,7 @@ rule kb_expat_bin2 {
     extends = "expat"
     generator = "tools/kb_yara_rules.py"
     version = "expat_(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "XML_CONTEXT_BYTES" ascii
     $s1 = "sizeof(XML_LChar)" ascii
@@ -9865,6 +9931,7 @@ rule kb_fdm {
     extends = "fdm"
     generator = "tools/kb_yara_rules.py"
     version = "version\\ is:\\ %s\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?),"
+    version_strings = "v"
   strings:
     $s0 = "%s: reached end of ruleset. no unmatched-mail option; keeping mail" ascii
     $s1 = "fcntl and flock locking cannot be used together" ascii
@@ -10017,6 +10084,7 @@ rule kb_fftw3 {
     extends = "fftw"
     generator = "tools/kb_yara_rules.py"
     version = "fftw\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "flags.timelimit_impatience == timelimit_impatience" ascii
     $s1 = "rdft-rank0-ip-sq-tiledbuf" ascii
@@ -10121,6 +10189,7 @@ rule kb_filezilla {
     extends = "filezilla"
     generator = "tools/kb_yara_rules.py"
     version = "FileZilla\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "29CDirectoryListingNotification" ascii
     $s1 = "29CInteractiveLoginNotification" ascii
@@ -10675,6 +10744,7 @@ rule kb_freeciv {
     extends = "freeciv"
     generator = "tools/kb_yara_rules.py"
     version = "User\\-Agent:\\ Freeciv/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Sets the number of turns between rapture growth of a city. If set to n a city will grow after celebrating for n+1 turns." ascii
     $s1 = "Small values mean lots of dry, desert-like land; higher values give a wetter map with more swamps, jungles, and rivers." ascii
@@ -10836,6 +10906,7 @@ rule kb_freeradius_bin3 {
     extends = "freeradius"
     generator = "tools/kb_yara_rules.py"
     version = "FreeRADIUS\\ Version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?),"
+    version_strings = "v"
   strings:
     $s0 = "Configuration directory %s is globally writable.  Refusing to start due to insecure configuration." ascii
     $s1 = "There appears to be another RADIUS server running on the authentication port %d" ascii
@@ -10955,6 +11026,7 @@ rule kb_freetds {
     extends = "freetds"
     generator = "tools/kb_yara_rules.py"
     version = "freetds\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "error_handler:  Attempt to convert data stopped by syntax error in source field " ascii
     $s1 = "error_handler:  attempt to convert data stopped by syntax error in source field " ascii
@@ -11035,6 +11107,7 @@ rule kb_fribidi {
     extends = "fribidi"
     generator = "tools/kb_yara_rules.py"
     version = "\\(GNU\\ FriBidi\\)\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "  Character `_' is used to escape explicit marks. The list is:" ascii
     $s1 = "the property that contains all unicode character types in" ascii
@@ -11072,6 +11145,7 @@ rule kb_frr {
     extends = "frr"
     generator = "tools/kb_yara_rules.py"
     version = "s\\ is\\ FRRouting\\ \\(version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\)"
+    version_strings = "v"
   strings:
     $s0 = "add vnc prefix <A.B.C.D/M|X:X::X:X/M> vn <A.B.C.D|X:X::X:X> un <A.B.C.D|X:X::X:X> lifetime (1-4294967295) LNH_OPTIONS..." ascii
     $s1 = "[AS4] %s BGP not AS4 capable peer send AGGREGATOR != AS_TRANS and AS4_AGGREGATOR, so ignore AS4_AGGREGATOR and AS4_PATH" ascii
@@ -11331,6 +11405,7 @@ rule kb_gavl {
     extends = "gavl"
     generator = "tools/kb_yara_rules.py"
     version = "gavl\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "BUUUG: Unsupported interleave mode for sampleformat conversion" ascii
     $s1 = "Sample format not specified for audio frame" ascii
@@ -11369,6 +11444,7 @@ rule kb_gawk {
     extends = "gawk"
     generator = "tools/kb_yara_rules.py"
     version = "GNU\\ Awk\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "reached system limit for open files: starting to multiplex file descriptors" ascii
     $s1 = "substr: length %g at start index %g exceeds length of first argument (%lu)" ascii
@@ -11622,6 +11698,7 @@ rule kb_gdal {
     id = "kb:gdal"
     cpe = "gdal:gdal"
     version = "GDAL/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "<CreationOptionList>   <Option name='WORLDFILE' type='boolean' description='Write out world file'/></CreationOptionList>" ascii
     $s1 = "Geometry of polygon of fid %d cannot be translated to Simple Geometry. All polygons will be contained in a multipolygon." ascii
@@ -11706,6 +11783,7 @@ rule kb_gdcm {
     id = "kb:gdcm"
     cpe = "grassroots_dicom_project:grassroots_dicom"
     version = "GDCM\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "8 bit mask of the used receiver channels for the performed acquisition. Example: channel 0: 00000001 channel 3: 00000111" ascii
     $s1 = "A sequence which identifies the set of Image SOP Class/Instance pairs of the images which were use to derive this image" ascii
@@ -11852,6 +11930,7 @@ rule kb_geary {
     extends = "geary"
     generator = "tools/kb_yara_rules.py"
     version = "geary/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Attachments may cause damage to your system if opened.  Only open files from trusted sources." ascii
     $s1 = "SELECT COUNT(*), MAX(ordering) FROM SmtpOutboxTable WHERE ordering <= ? ORDER BY ordering ASC" ascii
@@ -11893,6 +11972,7 @@ rule kb_gensio {
     extends = "gensio"
     generator = "tools/kb_yara_rules.py"
     version = "x86_64\\-linux\\-gnu/gensio/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "ndata->state == BASEN_IN_FILTER_OPEN || ndata->state == BASEN_OPEN" ascii
     $s1 = "Default speed settings (%s) are invalid, defaulting to 9600N81" ascii
@@ -12304,6 +12384,7 @@ rule kb_gimp {
     id = "kb:gimp"
     cpe = "gimp:gimp"
     version = "an/work/build\\-area/gimp\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)/"
+    version_strings = "v"
   strings:
     $s0 = "Use this value for random number generator seed - this allows you to repeat a given \"random\" operation" ascii
     $s1 = "(n_return_vals == 0 && return_vals == NULL) || (n_return_vals > 0 && return_vals != NULL)" ascii
@@ -12345,6 +12426,7 @@ rule kb_git {
     extends = "git"
     generator = "tools/kb_yara_rules.py"
     version = "git/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "GIT_EDITOR" ascii
     $s1 = "index file %s is version %u and is not supported by this binary (try upgrading GIT to a newer version)" ascii
@@ -12413,6 +12495,7 @@ rule kb_glade {
     extends = "glade"
     generator = "tools/kb_yara_rules.py"
     version = "\\ Generated\\ with\\ glade\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Unbalanced children when inserting notebook children (pages: %d tabs: %d extra pages: %d extra tabs %d)" ascii
     $s1 = "First add a stock name in the entry below, then add and define sources for that icon in the treeview." ascii
@@ -12493,6 +12576,7 @@ rule kb_glib {
     extends = "glib"
     generator = "tools/kb_yara_rules.py"
     version = "<!\\-\\-\\ GDBus\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "g_main_loop_run(): called recursively from within a source's check() or prepare() member, iteration not possible." ascii
     $s1 = "Document ended unexpectedly after the equals sign following an attribute name; no attribute value" ascii
@@ -12534,6 +12618,7 @@ rule kb_glibc {
     extends = "glibc"
     generator = "tools/kb_yara_rules.py"
     version = "NPTL\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "pc_to_index (pc - 1, offset, scale, prof_uint) < n && pc_to_index (pc, offset, scale, prof_uint) >= n" ascii
     $s1 = "  --verify              verify that given object really is a dynamically linked" ascii
@@ -12575,6 +12660,7 @@ rule kb_glibc_bin3 {
     extends = "glibc"
     generator = "tools/kb_yara_rules.py"
     version = "\\(Debian\\ GLIBC\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\-"
+    version_strings = "v"
   strings:
     $s0 = "req->type == GETHOSTBYNAME || req->type == GETHOSTBYNAMEv6 || req->type == GETHOSTBYADDR || req->type == GETHOSTBYADDRv6" ascii
     $s1 = "database for %s corrupted or simultaneously used; remove %s manually if necessary and restart" ascii
@@ -12864,6 +12950,7 @@ rule kb_glusterfs_bin3 {
     extends = "glusterfs"
     generator = "tools/kb_yara_rules.py"
     version = "glusterfs\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Deleting volume will erase all information about the volume. Do you want to continue?" ascii
     $s1 = "setenv syscall failed, hence couldnot assert if geo-replication is installed" ascii
@@ -13052,6 +13139,7 @@ rule kb_gnunet {
     id = "kb:gnunet"
     cpe = "gnunet:gnunet"
     version = "\\.org/gnunet\\.git/tag/\\?h=v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Section '%s' is marked as inaccessible, because the configuration  file that contains the section can't be read." ascii
     $s1 = "Missing `%s' or numeric IP address for `%s' of `%s' in configuration, DNS resolution will be unavailable." ascii
@@ -13097,6 +13185,7 @@ rule kb_gnunet_bin3 {
     id = "kb:gnunet"
     cpe = "gnunet:gnunet"
     version = "\\.org/gnunet\\.git/tag/\\?h=v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "URI to be published (can be used instead of passing a file to add keywords to the file with the respective URI)" ascii
     $s1 = "This system does not support IPv4, will disable IPv4 functions despite them being enabled in the configuration" ascii
@@ -13138,6 +13227,7 @@ rule kb_gnupg {
     extends = "gnupg"
     generator = "tools/kb_yara_rules.py"
     version = "vacy\\ Guard's\\ S/M\\ server\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "To complete this certificate request please enter the passphrase for the key you just created once more." ascii
     $s1 = "after checking the fingerprint, you may want to add it manually to the list of trusted certificates." ascii
@@ -13179,6 +13269,7 @@ rule kb_gnupg1 {
     extends = "gnupg1"
     generator = "tools/kb_yara_rules.py"
     version = "gpg\\.conf\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "(this may be caused by too many secret keys used simultaneously or due to excessive large key sizes)" ascii
     $s1 = "gpgkeys: finger://relay/user syntax is not supported.  Use finger:user instead." ascii
@@ -13305,6 +13396,7 @@ rule kb_gnutls {
     extends = "gnutls"
     generator = "tools/kb_yara_rules.py"
     version = "Version:\\ OpenPrivacy\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)%"
+    version_strings = "v"
   strings:
     $s0 = "HSK[%p]: SSL 2.0 Hello: Cannot find the appropriate handler for the KX algorithm" ascii
     $s1 = "The Diffie-Hellman prime sent by the server is not acceptable (not long enough)." ascii
@@ -13346,6 +13438,7 @@ rule kb_gnutls_bin3 {
     extends = "gnutls"
     generator = "tools/kb_yara_rules.py"
     version = "psktool\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Please enter the details of the certificate's distinguished name. Just press enter to ignore a field." ascii
     $s1 = "import error: could not find a valid PEM header; check if your key has the PUBLIC KEY header" ascii
@@ -13504,6 +13597,7 @@ rule kb_gpaste {
     extends = "gpaste"
     generator = "tools/kb_yara_rules.py"
     version = "GPaste\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "!parent_window || GTK_IS_WINDOW (parent_window)" ascii
     $s1 = "Upload the active item to a pastebin service" ascii
@@ -13800,6 +13894,7 @@ rule kb_grpc {
     extends = "grpc"
     generator = "tools/kb_yara_rules.py"
     version = "/build/grpc\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)/"
+    version_strings = "v"
   strings:
     $s0 = "assertion failed: %s" ascii
     $s1 = "*ZN4grpc25MakeChannelArgumentOptionERKNSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEES7_E12StringOption" ascii
@@ -14343,6 +14438,7 @@ rule kb_gupnp {
     id = "kb:gupnp"
     cpe = "gupnp:gupnp"
     version = "%s\\ GUPnP/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "A notification already exists for %s, but has type %s, not %s." ascii
     $s1 = "Invalid time-out specified. Assuming default value of %d." ascii
@@ -14567,6 +14663,7 @@ rule kb_haserl {
     extends = "haserl"
     generator = "tools/kb_yara_rules.py"
     version = "This\\ is\\ haserl\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "This program runs as a cgi interpeter, not interactively" ascii
     $s1 = "This version includes Lua (precompiled and interpreted)" ascii
@@ -14682,6 +14779,7 @@ rule kb_hdf5 {
     id = "kb:hdf5"
     cpe = "hdfgroup:hdf5"
     version = "HDF5\\ library\\ version:\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "chunk size must be <= maximum dimension size for fixed-sized dimensions" ascii
     $s1 = "Dataset doesn't support VL datatype when fill value is not defined" ascii
@@ -14723,6 +14821,7 @@ rule kb_hdparm {
     extends = "hdparm"
     generator = "tools/kb_yara_rules.py"
     version = "k\\ parameters\\ \\-\\ version\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?),"
+    version_strings = "v"
   strings:
     $s0 = "                                  Drive gets locked if user-passwd is selected." ascii
     $s1 = " --security-erase-enhanced PASSWD   Enhanced-erase a (locked) drive." ascii
@@ -14912,6 +15011,7 @@ rule kb_horst {
     extends = "horst"
     generator = "tools/kb_yara_rules.py"
     version = "Version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "*** IBSS SPLIT DETECTED!!! ESSID '%s' %d nodes ***" ascii
     $s1 = "ERROR: unknown net packet type" ascii
@@ -14952,6 +15052,7 @@ rule kb_hostapd {
     extends = "hostapd"
     generator = "tools/kb_yara_rules.py"
     version = "wpa_cli\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "         d=\"M 104.03121,273.29774 C 107.49791,271.05672 113.43311,276.6129 112.52259,278.36122 L 104.03121,273.29774 z \"" ascii
     $s1 = "         d=\"M 156.31199,239.61556 C 158.84932,237.6711 165.25317,241.39833 164.88374,243.74344 L 156.31199,239.61556 z \"" ascii
@@ -15110,6 +15211,7 @@ rule kb_ht {
     extends = "ht_editor"
     generator = "tools/kb_yara_rules.py"
     version = "cht\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "returns zero for equality, positive number for str1 > str2 and negative number for str1 < str2" ascii
     $s1 = "((i == leastRU) && (i->lessRU == NULL)) || ((i != leastRU) && (i->lessRU != NULL))" ascii
@@ -15145,6 +15247,7 @@ rule kb_htop {
     extends = "htop"
     generator = "tools/kb_yara_rules.py"
     version = "htop\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Could not execute 'strace'. Please make sure it is available in your $PATH." ascii
     $s1 = "# The parser is also very primitive, and not human-friendly." ascii
@@ -15221,6 +15324,7 @@ rule kb_httrack {
     id = "kb:httrack"
     cpe = "httrack:httrack"
     version = "HTTrack\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = " %A  assume that a type (cgi,asp..) is always linked with a mime type (-%A php3,cgi=text/html;dat,bin=application/x-zip)" ascii
     $s1 = "means get all files starting from bobby.html, with 6 link-depth, and possibility of going everywhere on the web" ascii
@@ -15409,6 +15513,7 @@ rule kb_i2pd {
     extends = "i2pd"
     generator = "tools/kb_yara_rules.py"
     version = "\\ \\ <title>Purple\\ I2P\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "*ZN3i2p2fs13HashedStorage8TraverseERSt6vectorINSt7__cxx1112basic_stringIcSt11char_traitsIcESaIcEEESaIS8_EEEUlRKS8_E_" ascii
     $s1 = "*ZN3i2p6client19LeaseSetDestination12FindLeaseSetERKNS_4data3TagILm32EEEEUlSt10shared_ptrINS2_8LeaseSetEEE_" ascii
@@ -15535,6 +15640,7 @@ rule kb_icecast2 {
     generator = "tools/kb_yara_rules.py"
     id = "kb:icecast2"
     version = "Icecast\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "<html><head><title>Admin request successful</title></head><body><p>%s</p></body></html>" ascii
     $s1 = "Source at \"%s\" does not start with '/', clients will be unable to connect" ascii
@@ -15715,6 +15821,7 @@ rule kb_iftop {
     extends = "iftop"
     generator = "tools/kb_yara_rules.py"
     version = "iftop,\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Please email pdw@ex-parrot.com, quoting the datalink type and what you were" ascii
     $s1 = "   -p                  run in promiscuous mode (show traffic between other" ascii
@@ -16023,6 +16130,7 @@ rule kb_intel_media_sdk {
     extends = "intel_media_sdk"
     generator = "tools/kb_yara_rules.py"
     version = "mediasdk_version:\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "mfxStatus MfxHwH264Encode::VAAPIFEIPREENCEncoder::CreatePREENCAccelerationService(const MfxHwH264Encode::MfxVideoParam&)" ascii
     $s1 = "T& MfxHwH264Encode::Pair<T>::operator[](mfxU32) [with T = MfxHwH264Encode::DecRefPicMarkingInfo; mfxU32 = unsigned int]" ascii
@@ -16064,6 +16172,7 @@ rule kb_iodine {
     extends = "iodine"
     generator = "tools/kb_yara_rules.py"
     version = "version:\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "  -P password used for authentication (max 32 chars will be used)" ascii
     $s1 = "You must manually forward port 53 to port %d for things to work." ascii
@@ -16335,6 +16444,7 @@ rule kb_irssi {
     generator = "tools/kb_yara_rules.py"
     id = "kb:irssi"
     version = "irssi\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Warning!! Password not specified, everyone can use this proxy! Use /set irssiproxy_password <password> to set it" ascii
     $s1 = "{netsplit Netsplit} {server $0} <-> {server $1} quits: $2 (+$3 more, use /NETSPLIT to show all of them)" ascii
@@ -16442,6 +16552,7 @@ rule kb_isl {
     extends = "isl"
     generator = "tools/kb_yara_rules.py"
     version = "isl\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\-"
+    version_strings = "v"
   strings:
     $s0 = "Assertion \"qp1->div->n_row >= qp2->div->n_row && qp1->div->n_col >= qp2->div->n_col\" failed" ascii
     $s1 = "Assertion \"obj.type == (&isl_obj_map_vtable) || obj.type == (&isl_obj_set_vtable)\" failed" ascii
@@ -16618,6 +16729,7 @@ rule kb_jbigkit {
     extends = "jbigkit"
     generator = "tools/kb_yara_rules.py"
     version = "JBIG\\-KIT\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "%&'()*+,-./0123456789:;<=>? ABCDEFGHIJKLMNO0QRSTUVWGYZ[\\]^V`abcd]fghcjkgmkomo" ascii
     $s1 = "Incremental BIE does not continue previous one" ascii
@@ -16650,6 +16762,7 @@ rule kb_jbigkit_bin3 {
     extends = "jbigkit"
     generator = "tools/kb_yara_rules.py"
     version = "PBMtoJBIG\\ converter\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Decoding interrupted after %lu lines and %lu BIE bytes ... continuing ..." ascii
     $s1 = "and then announce after line yr has been encoded the real height" ascii
@@ -17017,6 +17130,7 @@ rule kb_kamailio {
     extends = "kamailio"
     generator = "tools/kb_yara_rules.py"
     version = "kamailio\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Prepare the deletion of the value of a configuration variable from a group instance, but does not commit the change yet" ascii
     $s1 = "Your message (or part of it) couldn't be delivered. The SMS Center said: Error,no response from SME. The message was: " ascii
@@ -17708,6 +17822,7 @@ rule kb_kexec_tools {
     extends = "kexec_tools"
     generator = "tools/kb_yara_rules.py"
     version = "kexec\\-tools\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "    --module=\"MOD arg1 arg2...\"  Load module MOD with command-line \"arg1...\"" ascii
     $s1 = "     --serial=<port>           Specify the serial port for debug output" ascii
@@ -18429,6 +18544,7 @@ rule kb_knot_bin3 {
     extends = "knot_dns"
     generator = "tools/kb_yara_rules.py"
     version = "kdig\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Daemonization failed, shutting down..." ascii
     $s1 = "            [-q name] [-t type] [-x address] [-k keyfile]" ascii
@@ -19792,6 +19908,7 @@ rule kb_lftp {
     generator = "tools/kb_yara_rules.py"
     id = "kb:lftp"
     version = "lftp/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "static TorrentPeer::unpack_status_t TorrentPeer::Packet::UnpackBencoded(const Buffer*, int*, int, Ref<BeNode>*)" ascii
     $s1 = "TZ=GMT;export TZ;LC_ALL=C;export LC_ALL;exec 2>&1;echo;start_fish_server;echo '### 200'" ascii
@@ -20028,6 +20145,7 @@ rule kb_libarchive {
     extends = "libarchive"
     generator = "tools/kb_yara_rules.py"
     version = "libarchive\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Internal error initializing compression library: invalid library version" ascii
     $s1 = "Internal error initializing compression library: invalid setup parameter" ascii
@@ -20573,6 +20691,7 @@ rule kb_libcoap {
     extends = "libcoap"
     generator = "tools/kb_yara_rules.py"
     version = "libcoap\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "NORMAL:+ECDHE-PSK:+PSK:+ECDHE-ECDSA:+AES-128-CCM-8:+CTYPE-CLI-ALL:+CTYPE-SRV-ALL:+SHA256:-VERS-TLS1.3" ascii
     $s1 = "NORMAL:+ECDHE-PSK:+PSK:+ECDHE-ECDSA:+AES-128-CCM-8:+CTYPE-CLI-ALL:+CTYPE-SRV-ALL:+SHA256" ascii
@@ -20684,6 +20803,7 @@ rule kb_libdbi {
     extends = "perl_dbi"
     generator = "tools/kb_yara_rules.py"
     version = "libdbi\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "libdbi: Failed to load driver: %s" ascii
     $s1 = "libdbi ran out of memory" ascii
@@ -20717,6 +20837,7 @@ rule kb_libdbi_drivers {
     extends = "libdbi_drivers"
     generator = "tools/kb_yara_rules.py"
     version = "dbd_freetds\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "PRIVILEGES" ascii
     $s1 = "CURRENT_TIMESTAMP" ascii
@@ -20838,6 +20959,7 @@ rule kb_libdmapsharing {
     generator = "tools/kb_yara_rules.py"
     id = "kb:libdmapsharing"
     version = "libdmapsharing(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Could not find dmap.listing item in /databases/%d/containers/%d/items" ascii
     $s1 = "Could not find dmap.itemid item in /databases/%d/containers/%d/items" ascii
@@ -21344,6 +21466,7 @@ rule kb_libfprint {
     extends = "libfprint"
     generator = "tools/kb_yara_rules.py"
     version = "text\\ \\(libfprint\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\)"
+    version_strings = "v"
   strings:
     $s0 = "Driver reported successful identify complete but did not report the result earlier. Reporting error instead" ascii
     $s1 = "Driver reported successful verify complete but did not report the result earlier. Reporting error instead" ascii
@@ -21571,6 +21694,7 @@ rule kb_libgcrypt {
     extends = "libgcrypt"
     generator = "tools/kb_yara_rules.py"
     version = "This\\ is\\ Libgcrypt\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "0x04a8c7dd22ce28268b39b55416f0447c2fb77de107dcd2a62e880ea53eeb62d57cb4390295dbc9943ab78696fa504c11" ascii
     $s1 = "0x1d1c64f068cf45ffa2a63a81b7c13f6b8847a3e77ef14fe3db7fcafe0cbd10e8e826e03436d646aaef87b2e247d4af1e" ascii
@@ -21803,6 +21927,7 @@ rule kb_libgpg_error_bin3 {
     extends = "libgpg_error"
     generator = "tools/kb_yara_rules.py"
     version = "yat2m\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "%s:%d: trailing linefeed missing, line too long or embedded Nul character" ascii
     $s1 = "usage: yat2m [OPTION] [FILE] (try --help for more information)" ascii
@@ -21844,6 +21969,7 @@ rule kb_libgphoto2 {
     generator = "tools/kb_yara_rules.py"
     id = "kb:libgphoto2"
     version = "/usr/share/libgphoto2/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)/"
+    version_strings = "v"
   strings:
     $s0 = "You have been trying to delete '%s' from folder '%s', but the filesystem does not support deletion of files." ascii
     $s1 = "canon_int_extract_jpeg_thumb: could not find JPEG beginning (offset %i) or end (size %i) in %i bytes of data" ascii
@@ -22582,6 +22708,7 @@ rule kb_libinput {
     extends = "libinput"
     generator = "tools/kb_yara_rules.py"
     version = "esktop\\.org/libinput/doc/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)/"
+    version_strings = "v"
   strings:
     $s0 = "udev: failed to create the udev monitor" ascii
     $s1 = "udev: failed to bind the udev monitor" ascii
@@ -22774,6 +22901,7 @@ rule kb_libjpeg_turbo {
     extends = "libjpeg_turbo"
     generator = "tools/kb_yara_rules.py"
     version = "libjpeg\\-turbo\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Arithmetic table 0x%02x was not defined" ascii
     $s1 = "Z@v@v@v@v@v@v@v@v" ascii
@@ -23588,6 +23716,7 @@ rule kb_libnet {
     generator = "tools/kb_yara_rules.py"
     id = "kb:libnet"
     version = "libnet\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "%s(): can't compute GRE checksum (wrong flags_ver bits: 0x%x )" ascii
     $s1 = "%s(): called with non-link layer wire injection primitive" ascii
@@ -23753,6 +23882,7 @@ rule kb_libnice {
     extends = "libnice"
     generator = "tools/kb_yara_rules.py"
     version = "libnice\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Timer 'Ta' (msecs) used in the IETF ICE specification for pacing candidate gathering and sending of connectivity checks" ascii
     $s1 = "Agent %p : WARN: starting conn checks before local candidate gathering is finished." ascii
@@ -23898,6 +24028,7 @@ rule kb_libnvme {
     generator = "tools/kb_yara_rules.py"
     id = "kb:libnvme"
     version = "@\\(\\#\\)libnvme\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Commands Aborted due to Power Loss Notification: Indicates that the command was aborted due to a power loss notification" ascii
     $s1 = "ANA Group Identifier Invalid: The specified ANA Group Identifier (ANAGRPID) is not supported in the submitted command" ascii
@@ -23972,6 +24103,7 @@ rule kb_libopenmpt {
     extends = "libopenmpt"
     generator = "tools/kb_yara_rules.py"
     version = "openmpt/tags/libopenmpt\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Daniel Collin (emoon/TBL) for providing test infrastructure" ascii
     $s1 = "vy for unofficial MO3 documentation and decompression code" ascii
@@ -24067,6 +24199,7 @@ rule kb_libopusenc {
     generator = "tools/kb_yara_rules.py"
     id = "kb:libopusenc"
     version = "libopusenc\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "invalid icon file (pictures of type 1 MUST be 32x32 PNGs)" ascii
     $s1 = "enc->buffer_end + pad_samples <= BUFFER_SAMPLES" ascii
@@ -24173,6 +24306,7 @@ rule kb_libpcap {
     extends = "libpcap"
     generator = "tools/kb_yara_rules.py"
     version = "libpcap\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "stream: link-layer type %d isn't supported in savefiles" ascii
     $s1 = "DLT %d is not one of the DLTs supported by this device" ascii
@@ -24717,6 +24851,7 @@ rule kb_libre {
     generator = "tools/kb_yara_rules.py"
     id = "kb:libre"
     version = "libre\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = " Destination                                 Next Hop                                 Iface           Type" ascii
     $s1 = "rtp: rtp_send: buffer must have space for rtp header (pos=%u, end=%u)" ascii
@@ -24948,6 +25083,7 @@ rule kb_libsamplerate {
     extends = "libsamplerate"
     generator = "tools/kb_yara_rules.py"
     version = "libsamplerate\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "ym?#mm?>`m?RSm?]Fm?a9m?\\,m?O" ascii
     $s1 = "0>=:5>=d9>=z=>=|A>=iE>=AI>=" ascii
@@ -25240,6 +25376,7 @@ rule kb_libshout {
     extends = "libshout"
     generator = "tools/kb_yara_rules.py"
     version = "libshout/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Broadcasting with the icecast streaming media server!" ascii
     $s1 = "Cannot set parameter while connected" ascii
@@ -25394,6 +25531,7 @@ rule kb_libsndfile {
     extends = "libsndfile"
     generator = "tools/kb_yara_rules.py"
     version = ",\\ written\\ by\\ libsndfile\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?),"
+    version_strings = "v"
   strings:
     $s0 = "Error : software was misconfigured at compile time (sizeof statbuf.st_size)." ascii
     $s1 = "Error : Cannot open file in read/write mode due to string data in header." ascii
@@ -25502,6 +25640,7 @@ rule kb_libsoup3 {
     extends = "libsoup"
     generator = "tools/kb_yara_rules.py"
     version = "libsoup/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "SELECT id, name, value, host, path, expiry, lastAccessed, isSecure, isHttpOnly, sameSite FROM moz_cookies;" ascii
     $s1 = "Received WebSocket payload from the client larger than configured max-incoming-payload-size" ascii
@@ -25602,6 +25741,7 @@ rule kb_libsrtp {
     extends = "libsrtp"
     generator = "tools/kb_yara_rules.py"
     version = "libsrtp2\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "%s: found rtp_xtn_hdr_salt_len > 0, generating salt" ascii
     $s1 = "%s: found rtcp_salt_len > 0, generating rtcp salt" ascii
@@ -25642,6 +25782,7 @@ rule kb_libssh2 {
     extends = "libssh2"
     generator = "tools/kb_yara_rules.py"
     version = "SSH\\-2\\.0\\-libssh2_(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Invalid signature for supplied public key, or bad username/public key combination" ascii
     $s1 = "Would block sending global-request packet for forward listen request" ascii
@@ -25847,6 +25988,7 @@ rule kb_libtiff {
     extends = "libtiff"
     generator = "tools/kb_yara_rules.py"
     version = "LIBTIFF,\\ Version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "%s: Cannot open" ascii
     $s1 = "Row/col passed to TIFFReadRGBATile() must be topleft corner of a tile." ascii
@@ -25922,6 +26064,7 @@ rule kb_libtomcrypt {
     extends = "libtomcrypt"
     generator = "tools/kb_yara_rules.py"
     version = "LibTomCrypt\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+-" ascii
     $s1 = "src/pk/asn1/der/object_identifier/der_decode_object_identifier.c" ascii
@@ -26173,6 +26316,7 @@ rule kb_libusbmuxd {
     extends = "libusbmuxd"
     generator = "tools/kb_yara_rules.py"
     version = "libusbmuxd\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "[libusbmuxd] %s: Could not create device info object from properties!" ascii
     $s1 = "[libusbmuxd] %s: ERROR: could not send whole packet (sent %d of %d)" ascii
@@ -26401,6 +26545,7 @@ rule kb_libvpx {
     extends = "libvpx"
     generator = "tools/kb_yara_rules.py"
     version = "bM\\ Project\\ VP8\\ Encoder\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "token_partitions out of range [VP8_ONE_TOKENPARTITION..VP8_EIGHT_TOKENPARTITION]" ascii
     $s1 = "g_pass out of range [VPX_RC_ONE_PASS..VPX_RC_LAST_PASS]" ascii
@@ -26472,6 +26617,7 @@ rule kb_libwebcam {
     generator = "tools/kb_yara_rules.py"
     id = "kb:libwebcam"
     version = "/tmp/buildd/libwebcam\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)/"
+    version_strings = "v"
   strings:
     $s0 = "device '%s' skipped because you do not have the right permissions. Newer driver versions require root permissions." ascii
     $s1 = "Unknown V4L2 camera class (UVC) control ID encountered: 0x%08X (V4L2_CID_CAMERA_CLASS_BASE + %d)" ascii
@@ -27305,6 +27451,7 @@ rule kb_libzdb {
     generator = "tools/kb_yara_rules.py"
     id = "kb:libzdb"
     version = "libzdb/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Max 99 parameters are allowed in a prepared statement. Found %d parameters in statement" ascii
     $s1 = "Select statement not allowed in PreparedStatement_execute()" ascii
@@ -27411,6 +27558,7 @@ rule kb_lighttpd {
     extends = "lighttpd"
     generator = "tools/kb_yara_rules.py"
     version = "lighttpd/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "    a.sortheader { background-color: black; color: white; font-weight: bold; text-decoration: none; display: block; }" ascii
     $s1 = "<th class=\"status\"><a href=\"#\" class=\"sortheader\" onclick=\"resort(this);return false;\">" ascii
@@ -27489,6 +27637,7 @@ rule kb_link_grammar {
     extends = "link_grammar"
     generator = "tools/kb_yara_rules.py"
     version = "link\\-grammar\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "        %/centering centerpage rwindows i get lwindows i get sub 2 div sub def" ascii
     $s1 = "   /lwindows [ break-words {left-ends exch get gap 2 div sub } forall ] def" ascii
@@ -27585,6 +27734,7 @@ rule kb_lldpd {
     extends = "lldpd"
     generator = "tools/kb_yara_rules.py"
     version = "lldpd\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Nortel Metro Ethernet Service Unit 24-T LX DC switch" ascii
     $s1 = "Nortel Ethernet Routing Switch 8300 10-slot chassis" ascii
@@ -27813,6 +27963,7 @@ rule kb_logrotate {
     extends = "logrotate"
     generator = "tools/kb_yara_rules.py"
     version = "logrotate\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "%s:%d lines must begin with a keyword or a filename (possibly in double quotes)" ascii
     $s1 = "%s: %d: the errors directive is deprecated and no longer used." ascii
@@ -28029,6 +28180,7 @@ rule kb_luajit {
     extends = "luajit"
     generator = "tools/kb_yara_rules.py"
     version = "LuaJIT\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "attempt to perform arithmetic on '%s' and '%s'" ascii
     $s1 = "PANIC: unprotected error in call to Lua API (" ascii
@@ -28064,6 +28216,7 @@ rule kb_luajit_bin3 {
     extends = "luajit"
     generator = "tools/kb_yara_rules.py"
     version = "LuaJIT\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "  -i        Enter interactive mode after executing 'script'." ascii
     $s1 = "  -         Execute stdin and stop handling options." ascii
@@ -28281,6 +28434,7 @@ rule kb_m4 {
     extends = "m4"
     generator = "tools/kb_yara_rules.py"
     version = "GNU\\ M4\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "  -R, --reload-state=FILE      reload a frozen state from FILE at start" ascii
     $s1 = "  -F, --freeze-state=FILE      produce a frozen state on FILE at end" ascii
@@ -28316,6 +28470,7 @@ rule kb_mac_telnet {
     extends = "mac_telnet"
     generator = "tools/kb_yara_rules.py"
     version = "MAC\\-Telnet\\ Daemon\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "add_control_packet: ERROR, too large packet. Exceeds %d bytes" ascii
     $s1 = "mndp_add_attribute: ERROR, too large packet. Exceeds %d bytes" ascii
@@ -28389,6 +28544,7 @@ rule kb_mailutils {
     extends = "mailutils"
     generator = "tools/kb_yara_rules.py"
     version = "VERSION=(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "comparator `%s' is incompatible with match type `%s' in call to `%s'" ascii
     $s1 = "Disposition: automatic-action/MDN-sent-automatically;deleted" ascii
@@ -28430,6 +28586,7 @@ rule kb_mailutils_bin3 {
     extends = "mailutils"
     generator = "tools/kb_yara_rules.py"
     version = "GNU\\ Mailutils\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "List the addresses and verify that they are acceptable to the transport service." ascii
     $s1 = "Folder                  # of messages     (  range  )  cur msg   (other files)" ascii
@@ -28625,6 +28782,7 @@ rule kb_mariadb_bin3 {
     extends = "mariadb"
     generator = "tools/kb_yara_rules.py"
     version = "MariaDB\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "--galera-info is specified on the command line, but the server does not support Galera replication. Ignoring the option." ascii
     $s1 = "Incorrect table definition; there can be only one TIMESTAMP column with CURRENT_TIMESTAMP in DEFAULT or ON UPDATE clause" ascii
@@ -28705,6 +28863,7 @@ rule kb_mate_utils {
     extends = "mate_utils"
     generator = "tools/kb_yara_rules.py"
     version = "MATE\\ Dictionary\\ \\((?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\)"
+    version_strings = "v"
   strings:
     $s0 = "Unable to connect to the dictionary server at '%s:%d'. The server replied with code %d (server down)" ascii
     $s1 = "Unable to get the '%s' key inside the dictionary source definition file: %s" ascii
@@ -28855,6 +29014,7 @@ rule kb_mc {
     extends = "midnight_commander"
     generator = "tools/kb_yara_rules.py"
     version = "MCEdit\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "full perm space nlink space owner space group space size space mtime space name" ascii
     $s1 = "   Dialog boxes: dnormal, dfocus, dhotnormal, dhotfocus, errdhotnormal," ascii
@@ -29007,6 +29167,7 @@ rule kb_memcached {
     extends = "memcached"
     generator = "tools/kb_yara_rules.py"
     version = "VERSION\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "              is turned on automatically; if not, then it may be turned on" ascii
     $s1 = "              This is used for per-prefix stats reporting. The default is" ascii
@@ -29226,6 +29387,7 @@ rule kb_minidlna {
     extends = "minidlna"
     generator = "tools/kb_yara_rules.py"
     version = "Version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "SELECT OBJECT_ID from OBJECTS o left join DETAILS d on (d.ID = o.DETAIL_ID) where d.PATH = '%q' and REF_ID is NULL" ascii
     $s1 = "sequence number gap in stream %d. Got page %ld when expecting page %ld. Indicates missing data." ascii
@@ -29306,6 +29468,7 @@ rule kb_miniupnpd {
     extends = "miniupnpd"
     generator = "tools/kb_yara_rules.py"
     version = "version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "could not read info about connections from the kernel, make sure netfilter is enabled in kernel or by modules." ascii
     $s1 = "You are probably behind NAT, enable option ext_perform_stun=yes to detect public IP address" ascii
@@ -29386,6 +29549,7 @@ rule kb_miredo {
     generator = "tools/kb_yara_rules.py"
     id = "kb:miredo"
     version = "miredo\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Error: your operating system does not seem to provide a network tunneling" ascii
     $s1 = "Creates a Teredo tunneling interface for encapsulation of IPv6 over UDP." ascii
@@ -29461,6 +29625,7 @@ rule kb_moc {
     extends = "moc"
     generator = "tools/kb_yara_rules.py"
     version = "moc/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Not adding bitrate %d at time %d because it is for the same time as the last bitrate" ascii
     $s1 = "from->rate != to->rate || from->fmt != to->fmt || from->channels != to->channels" ascii
@@ -29574,6 +29739,7 @@ rule kb_modemmanager_bin3 {
     extends = "modemmanager"
     generator = "tools/kb_yara_rules.py"
     version = "mmcli\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*([^,\\)]*)\\s*,\\s*([^,\\)]*)\\s*,.*" ascii
     $s1 = "\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*([^,\\)]*)\\s*,.*" ascii
@@ -29837,6 +30003,7 @@ rule kb_motion {
     generator = "tools/kb_yara_rules.py"
     id = "kb:motion"
     version = "Motion\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "# Maximum number of frames to be captured per second." ascii
     $s1 = "<p>The server did not understand your request.</p>" ascii
@@ -29878,6 +30045,7 @@ rule kb_mozjs {
     extends = "mozjs"
     generator = "tools/kb_yara_rules.py"
     version = "JavaScript\\-C(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "MOZ_CRASH(Concrete classes that have an allocation stack must override both hasAllocationStack and allocationStack.)" ascii
     $s1 = "expected SharedArrayBuffer with at least {0} bytes, but species constructor returns SharedArrayBuffer with {1} bytes" ascii
@@ -29955,6 +30123,7 @@ rule kb_mpc {
     extends = "mpc"
     generator = "tools/kb_yara_rules.py"
     version = "mpc\\ version:\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "arguments must be pairs of search types and queries" ascii
     $s1 = "song range must be from low to high: %i to %i" ascii
@@ -30100,6 +30269,7 @@ rule kb_mpg123_bin3 {
     extends = "mpg123"
     generator = "tools/kb_yara_rules.py"
     version = "out123\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "src/getlopt.c:%i Option without type flag! This is a programming error! Developer: fix this ASAP to regain your honor." ascii
     $s1 = "        --fuzzy            Enable fuzzy seeks (guessing byte offsets or using approximate seek points from Xing TOC)" ascii
@@ -30364,6 +30534,7 @@ rule kb_mtr {
     generator = "tools/kb_yara_rules.py"
     id = "kb:mtr"
     version = "mtr\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = ") ( K < > > G G 7.G G > > > G G + M +.B M D B W ^ ^ # ( +.^ ) G G G G 7.G 7.7.G 7.7.7.x u ! & o " ascii
     $s1 = "+ [ D < > > G % = R . . > > }.6.}.0.. . +.+.3 = {.. . B (.E W . . G G 7.y = K . . G 7.x +.( J G " ascii
@@ -30399,6 +30570,7 @@ rule kb_mutt {
     extends = "mutt"
     generator = "tools/kb_yara_rules.py"
     version = "muttrc\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "    Foundation, Inc., 51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA." ascii
     $s1 = "read_rfc822_header(): no date found, using received time from msg separator" ascii
@@ -30554,6 +30726,7 @@ rule kb_nano {
     extends = "nano"
     generator = "tools/kb_yara_rules.py"
     version = "GNU\\ nano\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "If you have selected text with the mark and then search to replace, only matches in the selected text will be replaced." ascii
     $s1 = " Type in the name of a file to be inserted into the current file buffer at the current cursor location." ascii
@@ -30628,6 +30801,7 @@ rule kb_nasm {
     generator = "tools/kb_yara_rules.py"
     id = "kb:nasm"
     version = "NASM\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Win32 COFF does not correctly support relative references to absolute addresses" ascii
     $s1 = "Vstart            Start             Stop              Length    Class     Name" ascii
@@ -30816,6 +30990,7 @@ rule kb_ndppd {
     extends = "ndppd"
     generator = "tools/kb_yara_rules.py"
     version = "P\\ Proxy\\ Daemon\\)\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Failed to detect link-layer address for interface '" ascii
     $s1 = "Failed to switch to non-blocking on interface '" ascii
@@ -30890,6 +31065,7 @@ rule kb_neon {
     extends = "neon"
     generator = "tools/kb_yara_rules.py"
     version = "neon\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?):"
+    version_strings = "v"
   strings:
     $s0 = "compress: End of response; checksum mismatch: given %lu vs computed %lu" ascii
     $s1 = "Digest mutual authentication failure: nonce count mismatch (%u not %u)" ascii
@@ -31271,6 +31447,7 @@ rule kb_nettle_bin3 {
     extends = "nettle"
     generator = "tools/kb_yara_rules.py"
     version = "sexp\\-conv\\ \\(nettle\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\)"
+    version_strings = "v"
   strings:
     $s0 = "                            variants: advanced, hex, transport, canonical" ascii
     $s1 = "   -s, --syntax=SYNTAX      The syntax used for the output. Available" ascii
@@ -31428,6 +31605,7 @@ rule kb_networkmanager_bin3 {
     extends = "networkmanager"
     generator = "tools/kb_yara_rules.py"
     version = "NetworkManager\\ \\(version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\)"
+    version_strings = "v"
   strings:
     $s0 = "specify wireless access points which wireless cards in the computer" ascii
     $s1 = "chooses the best connection to use.  It also allows the user to" ascii
@@ -31682,6 +31860,7 @@ rule kb_nghttp2_bin3 {
     extends = "nghttp2"
     generator = "tools/kb_yara_rules.py"
     version = "nghttpx\\ nghttp2/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "$remote_addr - - [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\"" ascii
     $s1 = "static_cast<size_t>(EVP_CIPHER_key_length(ticket_key.cipher)) <= ticket_key.data.enc_key.size()" ascii
@@ -31762,6 +31941,7 @@ rule kb_nginx {
     extends = "nginx"
     generator = "tools/kb_yara_rules.py"
     version = "nginx\\ version:\\ nginx/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "the changing binary signal is ignored: you should shutdown or terminate before either old or new binary's process" ascii
     $s1 = "$remote_addr - $remote_user [$time_local] \"$request\" $status $body_bytes_sent \"$http_referer\" \"$http_user_agent\"" ascii
@@ -31956,6 +32136,7 @@ rule kb_node_js {
     extends = "nodejs"
     generator = "tools/kb_yara_rules.py"
     version = "node\\.js/v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "In non-strict mode code, functions can only be declared at top level, inside a block, or as the body of an if statement." ascii
     $s1 = "void node::options_parser::OptionsParser<Options>::Implies(const char*, const char*) [with Options = node::DebugOptions]" ascii
@@ -32000,6 +32181,7 @@ rule kb_nsd {
     generator = "tools/kb_yara_rules.py"
     id = "kb:nsd"
     version = "NSD\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "%s: zone %s has allow-notify but no request-xfr items. Where can it get a zone transfer when a notify is received?" ascii
     $s1 = "error zone defined in nsd.conf, cannot delete it in this manner: remove it from nsd.conf yourself and repattern" ascii
@@ -32074,6 +32256,7 @@ rule kb_nss {
     extends = "nss"
     generator = "tools/kb_yara_rules.py"
     version = "Version:\\ NSS\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Client authentication failed: private key in key database does not match public key in certificate database." ascii
     $s1 = "Unable to communicate securely with peer: requested domain name does not match the server's certificate." ascii
@@ -32110,6 +32293,7 @@ rule kb_nss_pam_ldapd {
     extends = "nss_pam_ldapd"
     generator = "tools/kb_yara_rules.py"
     version = "nss\\-pam\\-ldapd\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "get_basedn_from_rootdse(): found attribute defaultNamingContext with value %s" ascii
     $s1 = "ldap_get_values() couldn't store results, increase MAX_ATTRIBUTES_PER_ENTRY" ascii
@@ -32399,6 +32583,7 @@ rule kb_ocserv {
     extends = "ocserv"
     generator = "tools/kb_yara_rules.py"
     version = "ocserv\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "could not send message; possibly insufficient permissions or server is offline." ascii
     $s1 = "%s:%d: have not received UDP message or DPD for very long; disabling UDP port" ascii
@@ -32647,6 +32832,7 @@ rule kb_open_iscsi {
     extends = "open_iscsi"
     generator = "tools/kb_yara_rules.py"
     version = "\\#\\ BEGIN\\ RECORD\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "discovery login to %s rejected: initiator error (%02x/%02x), non-retryable, giving up" ascii
     $s1 = "Login failed, process_login_response buffer too small to guarantee NULL termination" ascii
@@ -32840,6 +33026,7 @@ rule kb_openafs {
     id = "kb:openafs"
     cpe = "openafs:openafs"
     version = "openafs\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\-"
+    version_strings = "v"
   strings:
     $s0 = "the iterator has been marked terminated (most likely by calling done).  Next cannot be called after calling done." ascii
     $s1 = "the process status is invalid.  You can only set a process state to BOS_PROCESS_STOPPED or BOS_PROCESS_RUNNING" ascii
@@ -32881,6 +33068,7 @@ rule kb_openal_soft {
     extends = "openal_soft"
     generator = "tools/kb_yara_rules.py"
     version = "1\\.1\\ ALSOFT\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "ALC_CAPTURE_DEFAULT_DEVICE_SPECIFIER" ascii
     $s1 = "AL_AUXILIARY_SEND_FILTER_GAINHF_AUTO" ascii
@@ -32923,6 +33111,7 @@ rule kb_openblas {
     generator = "tools/kb_yara_rules.py"
     id = "kb:openblas"
     version = "OpenBLAS\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "GOTO_NUM_THREADS" ascii
     $s1 = "OMP_NUM_THREADS" ascii
@@ -33491,6 +33680,7 @@ rule kb_opensaml {
     id = "kb:opensaml"
     cpe = "internet2:opensaml"
     version = "opensaml\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "replay cache was not provided, this is a serious security risk!" ascii
     $s1 = "Unable to generate random data: $1" ascii
@@ -33532,6 +33722,7 @@ rule kb_opensc {
     extends = "opensc"
     generator = "tools/kb_yara_rules.py"
     version = "\\ EstEID\\ utility\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "You should specify at least one of the object ID, object label, application label or application ID" ascii
     $s1 = "Warning: requested key usage incompatible with key usage specified by X.509 certificate" ascii
@@ -33684,6 +33875,7 @@ rule kb_openssh {
     extends = "openssh"
     generator = "tools/kb_yara_rules.py"
     version = "OpenSSH_(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "User %.100s from %.100s not allowed because none of user's groups are listed in AllowGroups" ascii
     $s1 = "Rhosts authentication refused for %.100s: bad ownership or modes for home directory." ascii
@@ -33824,6 +34016,7 @@ rule kb_openvpn {
     extends = "openvpn"
     generator = "tools/kb_yara_rules.py"
     version = "OpenVPN\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "--management is not specified, however one or more options which modify the behavior of --management were specified" ascii
     $s1 = "No client-side authentication method is specified.  You must use either --cert/--key, --pkcs12, or --auth-user-pass" ascii
@@ -33865,6 +34058,7 @@ rule kb_openvswitch {
     extends = "openvswitch"
     generator = "tools/kb_yara_rules.py"
     version = "%s\\ \\(Open\\ vSwitch\\)\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "row id \"%s\" was created but only a weak reference to it was inserted, so it will not actually appear in the database" ascii
     $s1 = "row id \"%s\" was created but no reference to it was inserted, so it will not actually appear in the database" ascii
@@ -34020,6 +34214,7 @@ rule kb_orc {
     extends = "orc"
     generator = "tools/kb_yara_rules.py"
     version = "orc\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "#define ORC_CLAMP(x,a,b) ((x)<(a) ? (a) : ((x)>(b) ? (b) : (x)))" ascii
     $s1 = "#define ORC_SWAP_W(x) ((((x)&0xff)<<8) | (((x)&0xff00)>>8))" ascii
@@ -34094,6 +34289,7 @@ rule kb_ossp_uuid {
     extends = "ossp_uuid"
     generator = "tools/kb_yara_rules.py"
     version = "OSSP\\ uuid/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "not decipherable: truncated SHA-1 message digest only" ascii
     $s1 = "not decipherable: MD5 message digest only" ascii
@@ -34158,6 +34354,7 @@ rule kb_ostree {
     extends = "ostree"
     generator = "tools/kb_yara_rules.py"
     version = "libostree/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "GPG verification enabled, but no summary signatures found (use gpg-verify-summary=false in remote config to disable)" ascii
     $s1 = "(current_bootversion == 0 && new_bootversion == 1) || (current_bootversion == 1 && new_bootversion == 0)" ascii
@@ -34238,6 +34435,7 @@ rule kb_owfs_bin3 {
     extends = "owfs"
     generator = "tools/kb_yara_rules.py"
     version = "Version:\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "((((const sockaddr_storage_t *)(a))->sin_family) == 2) || ((((const sockaddr_storage_t *)(a))->sin_family) == 10)" ascii
     $s1 = "((((const sockaddr_storage_t *)(b))->sin_family) == 2) || ((((const sockaddr_storage_t *)(b))->sin_family) == 10)" ascii
@@ -34364,6 +34562,7 @@ rule kb_p7zip {
     extends = "p7zip"
     generator = "tools/kb_yara_rules.py"
     version = "p7zip\\ Version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = ",HugeFiles=" ascii
     $s1 = "update operations are not supported for this archive" ascii
@@ -34401,6 +34600,7 @@ rule kb_paho_mqtt_c {
     extends = "paho_mqtt_c"
     generator = "tools/kb_yara_rules.py"
     version = "MQTTAsyncV3_Version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Packet %s received from client %s for message identifier %d, but no record of that message identifier found" ascii
     $s1 = "Packet %s received from client %s for message identifier %d, but message is in wrong state" ascii
@@ -34514,6 +34714,7 @@ rule kb_pari {
     extends = "pari_gp"
     generator = "tools/kb_yara_rules.py"
     version = "PARI\\ CALCULATOR\\ Version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "substpol(x,y,z): in expression x, replace the polynomial y by the expression z, using remainder decomposition of x." ascii
     $s1 = "primepi(x): the prime counting function pi(x) = #{p <= x, p prime}." ascii
@@ -34594,6 +34795,7 @@ rule kb_parted_bin3 {
     extends = "parted"
     generator = "tools/kb_yara_rules.py"
     version = "GNU\\ Parted\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "A %s %s partition was found at %s -> %s.  Do you want to add it to the partition table?" ascii
     $s1 = "toggle [NUMBER [FLAG]]                   toggle the state of FLAG on partition NUMBER" ascii
@@ -34761,6 +34963,7 @@ rule kb_pciutils_bin3 {
     extends = "pciutils"
     generator = "tools/kb_yara_rules.py"
     version = "lspci\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Link Config: MLWI=%1$s DwFcIn%5$c MLWO=%2$s DwFcOut%6$c LWI=%3$s DwFcInEn%7$c LWO=%4$s DwFcOutEn%8$c" ascii
     $s1 = "WARNING: Bus mapping can be reliable only with direct hardware access enabled." ascii
@@ -35060,6 +35263,7 @@ rule kb_pcsc_lite_bin3 {
     extends = "pcsc_lite"
     generator = "tools/kb_yara_rules.py"
     version = "%s:%d:%s\\(\\)\\ pcsc\\-lite\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "  --force-reader-polling ignore the IFD_GENERATE_HOTPLUG reader capability" ascii
     $s1 = "Copyright (C) 2003-2004 by Damien Sauveron <sauveron@labri.fr>." ascii
@@ -35138,6 +35342,7 @@ rule kb_pdns_recursor {
     extends = "pdns_recursor"
     generator = "tools/kb_yara_rules.py"
     version = "pdns\\-recursor\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "WARNING: Allowing queries from all IP addresses - this can be a security risk!" ascii
     $s1 = "maximum number of seconds to keep a negative cached entry in memory" ascii
@@ -35179,6 +35384,7 @@ rule kb_perdition {
     extends = "perdition"
     generator = "tools/kb_yara_rules.py"
     version = "perdition\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "tls_outgoing is set but the real server does not have the STLS capability, connection will not be encrypted" ascii
     $s1 = "tls_outgoing is set but the real-server does not have the CAPA command, connection will not be encrypted" ascii
@@ -35220,6 +35426,7 @@ rule kb_perl {
     extends = "perl"
     generator = "tools/kb_yara_rules.py"
     version = "/usr/local/share/perl/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "DEBPKG:debian/cpan_definstalldirs - Provide a sensible INSTALLDIRS default for modules installed from CPAN." ascii
     $s1 = "DEBPKG:debian/instmodsh_doc - Debian policy doesn't install .packlist files for core or vendor." ascii
@@ -35365,6 +35572,7 @@ rule kb_pidgin {
     extends = "pidgin"
     generator = "tools/kb_yara_rules.py"
     version = "User\\-Agent:\\ Purple/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "deop &lt;nick1&gt; [nick2] ...:  Remove channel operator status from someone. You must be a channel operator to do this." ascii
     $s1 = "Attempted to set a non-independent status (%s) inactive. Only independent statuses can be specifically marked inactive." ascii
@@ -35406,6 +35614,7 @@ rule kb_pidgin_otr {
     extends = "pidgin_otr"
     generator = "tools/kb_yara_rules.py"
     version = "otr\\-help\\.cypherpunks\\.ca/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)/"
+    version_strings = "v"
   strings:
     $s0 = "If everything matches up, you should indicate in the above dialog that you <b>have</b> verified the fingerprint." ascii
     $s1 = "Attempting to refresh the private conversation with %s..." ascii
@@ -35489,6 +35698,7 @@ rule kb_pigz {
     generator = "tools/kb_yara_rules.py"
     id = "kb:pigz"
     version = "pigz\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "  -f, --force          Force overwrite, compress .gz, links, and to terminal" ascii
     $s1 = "  but spreads the work over multiple processors and cores when compressing." ascii
@@ -35846,6 +36056,7 @@ rule kb_polyml {
     extends = "polyml"
     generator = "tools/kb_yara_rules.py"
     version = "Unknown\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "virtual void X86Dependent::ScanConstantsWithinCode(PolyObject*, PolyObject*, POLYUNSIGNED, ScanAddress*)" ascii
     $s1 = "Saved state was exported from a different executable or the executable has changed" ascii
@@ -35916,6 +36127,7 @@ rule kb_portaudio {
     extends = "portaudio"
     generator = "tools/kb_yara_rules.py"
     version = "PortAudio\\ V(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\-"
+    version_strings = "v"
   strings:
     $s0 = "(bp->hostInputFrameCount[0] + bp->hostInputFrameCount[1]) == (bp->hostOutputFrameCount[0] + bp->hostOutputFrameCount[1])" ascii
     $s1 = "Expression 'ioctl( devHandle, SNDCTL_DSP_CHANNELS, &numChannels )' failed in 'src/hostapi/oss/pa_unix_oss.c', line: 414" ascii
@@ -36031,6 +36243,7 @@ rule kb_postgresql_bin3 {
     extends = "postgresql"
     generator = "tools/kb_yara_rules.py"
     version = "PostgreSQL\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "    ( { %s | ( %s ) } [ COLLATE %s ] [ %s [ ( %s = %s [, ... ] ) ] ] [ ASC | DESC ] [ NULLS { FIRST | LAST } ] [, ...] )" ascii
     $s1 = "A relation has an associated type of the same name, so you must use a name that doesn't conflict with any existing type." ascii
@@ -36072,6 +36285,7 @@ rule kb_ppp {
     extends = "pppd"
     generator = "tools/kb_yara_rules.py"
     version = "/usr/lib/pppd/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "but I couldn't find any suitable secret (password) for it to use to do so." ascii
     $s1 = "rc_read_dictionary: invalid attribute length on line %d of dictionary %s" ascii
@@ -36182,6 +36396,7 @@ rule kb_privoxy {
     generator = "tools/kb_yara_rules.py"
     id = "kb:privoxy"
     version = "Privoxy\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "pcrs command \"%s\" changed \"%s\" to \"%s\" (%u hi%s), but the result doesn't look like a valid URL and will be ignored." ascii
     $s1 = "can't load actions file '%s': line %lu: {{settings}} must only appear once, and it must be before anything else." ascii
@@ -36531,6 +36746,7 @@ rule kb_pulseaudio_bin3 {
     extends = "pulseaudio"
     generator = "tools/kb_yara_rules.py"
     version = "pulseaudio\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "      --volume=VOLUME                   Specify the initial (linear) volume in range 0...65536" ascii
     $s1 = "      --channels=CHANNELS               The number of channels, 1 for mono, 2 for stereo" ascii
@@ -36868,6 +37084,7 @@ rule kb_qt6_declarative {
     generator = "tools/kb_yara_rules.py"
     id = "kb:qt6-declarative"
     version = "le\\-path/qt6\\-declarative\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\+"
+    version_strings = "v"
   strings:
     $s0 = "Expected a key specifying the path to search after the @lookup directive and type, not %1 at component %2 of %3" ascii
     $s1 = "Expected a key path specifying the type to search after a lookup directive, not %1 at component %2 of %3" ascii
@@ -37813,6 +38030,7 @@ rule kb_redis {
     extends = "redis"
     generator = "tools/kb_yara_rules.py"
     version = "\\ started,\\ Redis\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "-ERR source and destination objects are the same" ascii
     $s1 = "I/O error reading bulk count from MASTER: %s" ascii
@@ -38166,6 +38384,7 @@ rule kb_rpm {
     extends = "rpm"
     generator = "tools/kb_yara_rules.py"
     version = "rpmpopt\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "remove all packages which match <package> (normally an error is generated if <package> specified multiple packages)" ascii
     $s1 = "upgrade to an old version of the package (--force on upgrades does this automatically)" ascii
@@ -38274,6 +38493,7 @@ rule kb_rsyslog {
     extends = "rsyslog"
     generator = "tools/kb_yara_rules.py"
     version = "e=\"rsyslogd\"\\ swVersion=\"(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\""
+    version_strings = "v"
   strings:
     $s0 = "We could initialize %d TCP listen sockets out of %d we received - this may or may not be an error indication." ascii
     $s1 = "We could initialize %d UDP listen sockets out of %d we received - this may or may not be an error indication." ascii
@@ -38391,6 +38611,7 @@ rule kb_rtorrent {
     extends = "rtorrent"
     generator = "tools/kb_yara_rules.py"
     version = "rTorrent\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)/"
+    version_strings = "v"
   strings:
     $s0 = "CommandScheduler::call_item(...) called but the item isn't in the scheduler." ascii
     $s1 = "ui::ElementTrackerList::receive_group_cycle(...) called on a disabled object" ascii
@@ -38552,6 +38773,7 @@ rule kb_rxvt_unicode {
     extends = "rxvt_unicode"
     generator = "tools/kb_yara_rules.py"
     version = "urxvt\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "ERROR: opening '[' without closing ']' in font specification, trying to continue." ascii
     $s1 = "unable to load base fontset, please specify a valid one using -fn, aborting." ascii
@@ -38726,6 +38948,7 @@ rule kb_sane_backends_bin3 {
     extends = "sane_backends"
     generator = "tools/kb_yara_rules.py"
     version = "sane\\-backends\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "sanei_usb_get_vendor_product: device %d: Your OS doesn't seem to support detection of vendor+product ids" ascii
     $s1 = "sanei_scsi_req_enter2 warning: truncating write data from requested %li bytes to allowed %li bytes" ascii
@@ -38803,6 +39026,7 @@ rule kb_sanlock_bin3 {
     extends = "sanlock"
     generator = "tools/kb_yara_rules.py"
     version = "%s\\ version:\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "        Delay this many seconds before using /proc/sysrq-trigger (default %d)." ascii
     $s1 = "        Enable/Disable (1/0) use of /proc/sysrq-trigger to reboot (default 0)." ascii
@@ -39339,6 +39563,7 @@ rule kb_shared_mime_info {
     extends = "shared-mime-info"
     generator = "tools/kb_yara_rules.py"
     version = "base\\ \\(shared\\-mime\\-info\\)\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "namespaceURI and localName cannot contain spaces or newlines" ascii
     $s1 = "Created automatically by update-mime-database. DO NOT EDIT!" ascii
@@ -39378,6 +39603,7 @@ rule kb_shibboleth_sp {
     id = "kb:shibboleth-sp"
     cpe = "internet2:shibboleth-sp"
     version = "shibboleth\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Cannot connect to shibd process, a site administrator should be notified that this web server has malfunctioned." ascii
     $s1 = "ignoreCase property ignored by AttributeValueString MatchFunctor in favor of attribute's caseSensitive property" ascii
@@ -39458,6 +39684,7 @@ rule kb_sispmctl {
     extends = "sispmctl"
     generator = "tools/kb_yara_rules.py"
     version = "iS\\ PM\\ Control\\ for\\ Linux\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "%d devices found. Please recompile if you need to support more devices!" ascii
     $s1 = "Application was compiled without web-interface. Feature not available." ascii
@@ -39596,6 +39823,7 @@ rule kb_smartmontools {
     extends = "smartmontools"
     generator = "tools/kb_yara_rules.py"
     version = "smartmontools\\ release\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "SMART support is: Unavailable - Packet Interface Devices [this device: %s] don't support ATA SMART" ascii
     $s1 = "A mandatory SMART command failed: exiting. To continue, add one or more '-T permissive' options." ascii
@@ -40083,6 +40311,7 @@ rule kb_spice_gtk {
     extends = "spice_gtk"
     generator = "tools/kb_yara_rules.py"
     version = "spice\\-gtk\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Path to the local certificate database to use for software smartcard certificates" ascii
     $s1 = "Certificates to use for software smartcards (field=values separated by commas)" ascii
@@ -40124,6 +40353,7 @@ rule kb_spice_gtk_bin3 {
     extends = "spice_gtk"
     generator = "tools/kb_yara_rules.py"
     version = "spicy\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "main channel: auth failure (wrong password?)" ascii
     $s1 = "Failed to read configuration file keys: %s" ascii
@@ -40321,6 +40551,7 @@ rule kb_squid {
     extends = "squid"
     generator = "tools/kb_yara_rules.py"
     version = "squid/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "<STYLE type=\"text/css\"><!--BODY{background-color:#ffffff;font-family:verdana,sans-serif}--></STYLE>" ascii
     $s1 = "no password was present in the HTTP [proxy-]authorization header. This is most likely a browser bug" ascii
@@ -40648,6 +40879,7 @@ rule kb_stress_ng {
     extends = "stress_ng"
     generator = "tools/kb_yara_rules.py"
     version = "\\ \\ \\ \\ \\ stress\\-ng\\-version:\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "switch-ops" ascii
     $s1 = "%s: quotactl() failed, all quota commands failed (maybe privilege issues, use -v to see why)" ascii
@@ -40689,6 +40921,7 @@ rule kb_strongswan {
     extends = "strongswan"
     generator = "tools/kb_yara_rules.py"
     version = "ger\\ backend\\ \\(strongSwan\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\)"
+    version_strings = "v"
   strings:
     $s0 = "received initiate for NetworkManager connection %s" ascii
     $s1 = "Loading gateway certificate failed." ascii
@@ -40727,6 +40960,7 @@ rule kb_stunnel {
     extends = "stunnel"
     generator = "tools/kb_yara_rules.py"
     version = "stunnel\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Failed to write strong random data to %s - may be a permissions or seeding problem" ascii
     $s1 = "    -fd <n>     - read the config file from a file descriptor" ascii
@@ -40965,6 +41199,7 @@ rule kb_sumo {
     extends = "sumo"
     generator = "tools/kb_yara_rules.py"
     version = "SUMO\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Specify how long a vehicle may wait until being teleported, defaults to 300, non-positive values disable teleporting" ascii
     $s1 = "How long vehicles wait for departure before being skipped, defaults to -1 which means vehicles are never skipped" ascii
@@ -41154,6 +41389,7 @@ rule kb_syslog_ng {
     extends = "syslog_ng"
     generator = "tools/kb_yara_rules.py"
     version = "syslog\\-ng\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Error cloning pipe into its reference point, probably the element in question is not meant to be used in this situation" ascii
     $s1 = "Don't parse the lines coming from the readed files. Loggen will send the whole lines as it is in the readed file" ascii
@@ -41658,6 +41894,7 @@ rule kb_telepathy_qt {
     extends = "telepathy_qt"
     generator = "tools/kb_yara_rules.py"
     version = "tp\\-qt\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "Trying to retrieve avatar from account, but avatar is not supported or was not requested. Use becomeReady(FeatureAvatar)" ascii
     $s1 = "ContactSearchChannel::continueSearch called with searchState() != ChannelContactSearchStateMoreAvailable. Doing nothing" ascii
@@ -41702,6 +41939,7 @@ rule kb_tesseract {
     generator = "tools/kb_yara_rules.py"
     id = "kb:tesseract"
     version = "tem'\\ content='tesseract\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)'"
+    version_strings = "v"
   strings:
     $s0 = "Learn both character fragments (as is done in the special low exposure mode) as well as unfragmented characters." ascii
     $s1 = "edge_char_of(curr_next_node, next_node2, FORWARD_EDGE, curr_word_end, curr_unichar_id, &edge_ptr, &edge_index)" ascii
@@ -41825,6 +42063,7 @@ rule kb_tftp_hpa {
     extends = "tftp_hpa"
     generator = "tools/kb_yara_rules.py"
     version = "tftp\\-hpa\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?),"
+    version_strings = "v"
   strings:
     $s0 = "       %s file ... target (when already connected)" ascii
     $s1 = "usage: %s host:file host:file ... file, or" ascii
@@ -42109,6 +42348,7 @@ rule kb_tinyproxy {
     generator = "tools/kb_yara_rules.py"
     id = "kb:tinyproxy"
     version = "Server:\\ tinyproxy/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Invalid idle time setting. Only values greater than zero are allowed. Therefore setting idle timeout to %u seconds." ascii
     $s1 = "An internal server error occurred while processing your request. Please contact the administrator." ascii
@@ -42322,6 +42562,7 @@ rule kb_tor {
     extends = "tor"
     generator = "tools/kb_yara_rules.py"
     version = "\\ \\(on\\ Tor\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "The voters disagreed on the exit policy summary  for router %s with descriptor %s.  This really shouldn't have happened." ascii
     $s1 = "Default DataDirectory is \"~/.tor\".  This expands to \"%s\", which is probably not what you want.  Using \"%s/tor\" instead" ascii
@@ -42357,6 +42598,7 @@ rule kb_totem {
     extends = "totem"
     generator = "tools/kb_yara_rules.py"
     version = "Videos/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "The playback of this movie requires a %s plugin which is not installed." ascii
     $s1 = "Starting playback because the download buffer is filled enough" ascii
@@ -42552,6 +42794,7 @@ rule kb_trafficserver {
     extends = "apache_trafficserver"
     generator = "tools/kb_yara_rules.py"
     version = "ATS/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Apache Software Foundation" ascii
     $s1 = "17force_VFPT_to_top" ascii
@@ -42593,6 +42836,7 @@ rule kb_transmission {
     extends = "transmission"
     generator = "tools/kb_yara_rules.py"
     version = "Transmission\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_.!~*'();/?:@&=+$,<>#%<\"{}|\\^[]`" ascii
     $s1 = "All torrents, unless overridden by a per-torrent setting, should seed until a specific ratio" ascii
@@ -42634,6 +42878,7 @@ rule kb_triggerhappy {
     extends = "triggerhappy"
     generator = "tools/kb_yara_rules.py"
     version = "Triggerhappy\\ command\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "  --user <name>      Drop privileges to <name> after opening devices" ascii
     $s1 = "  th-cmd --socket <socket> [--grab] [--passfd] --add <devices...>" ascii
@@ -42784,6 +43029,7 @@ rule kb_uacme {
     extends = "uacme"
     generator = "tools/kb_yara_rules.py"
     version = "uacme/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "no account associated with %s/key.pem found at %s. Consider trying 'new'" ascii
     $s1 = "ec_params: only \"prime256v1\" and \"secp384r1\" Elliptic Curves supported" ascii
@@ -43294,6 +43540,7 @@ rule kb_unbound {
     extends = "unbound"
     generator = "tools/kb_yara_rules.py"
     version = "pluggable\\-event(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "positive ANY response was wildcard expansion and did not prove original data did not exist" ascii
     $s1 = "positive response was wildcard expansion and did not prove original data did not exist" ascii
@@ -43335,6 +43582,7 @@ rule kb_unbound_bin3 {
     extends = "unbound"
     generator = "tools/kb_yara_rules.py"
     version = "unbound\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "positive ANY response was wildcard expansion and did not prove original data did not exist" ascii
     $s1 = "positive response was wildcard expansion and did not prove original data did not exist" ascii
@@ -43458,6 +43706,7 @@ rule kb_unixodbc_bin3 {
     extends = "unixodbc"
     generator = "tools/kb_yara_rules.py"
     version = "unixODBC\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "[ISQL]INFO: SQLExecute returned SQL_SUCCESS_WITH_INFO" ascii
     $s1 = "<font face=Arial,Helvetica><font color=#FFFFFF>" ascii
@@ -43793,6 +44042,7 @@ rule kb_util_linux_bin3 {
     extends = "util_linux"
     generator = "tools/kb_yara_rules.py"
     version = "util\\-linux\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "warning: guestimate of required size (upper bound) is %lldMB, but maximum image size is %uMB.  We might die prematurely." ascii
     $s1 = "Most commands optionally preceded by integer argument k.  Defaults in brackets." ascii
@@ -43910,6 +44160,7 @@ rule kb_v4l_utils_bin3 {
     extends = "v4l_utils"
     generator = "tools/kb_yara_rules.py"
     version = "cx18ctl\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "QUERYBUF: ERROR: VIDIOC_S_FMT said buffer should have %d size, but received %d from QUERYBUF!" ascii
     $s1 = "  --reset <mask>     reset the infrared receiver (1) or digitizer (2) [VIDIOC_INT_RESET]" ascii
@@ -44040,6 +44291,7 @@ rule kb_valgrind {
     generator = "tools/kb_yara_rules.py"
     id = "kb:valgrind"
     version = "valgrind\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "dist_sm == &sm_distinguished[0] || dist_sm == &sm_distinguished[1] || dist_sm == &sm_distinguished[2]" ascii
     $s1 = "rreg_state[j].disp == Bound || rreg_state[j].disp == Free || rreg_state[j].disp == Unavail" ascii
@@ -44150,6 +44402,7 @@ rule kb_varnish {
     extends = "varnish"
     generator = "tools/kb_yara_rules.py"
     version = "varnish\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "(s->s_flags & 0x00020000) == state" ascii
     $s1 = "Copyright (c) 2006 Verdens Gang AS" ascii
@@ -44187,6 +44440,7 @@ rule kb_varnish_bin3 {
     extends = "varnish"
     generator = "tools/kb_yara_rules.py"
     version = "varnish\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "The default chunksize used by fetcher. This should be bigger than the majority of objects with short TTLs." ascii
     $s1 = "NB: This parameter will not take any effect until the child process has been restarted." ascii
@@ -44370,6 +44624,7 @@ rule kb_vorbis_tools {
     extends = "vorbis_tools"
     generator = "tools/kb_yara_rules.py"
     version = "ogg123/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "BUG: Got zero samples from resampler: your file will be truncated. Please report this." ascii
     $s1 = "=== Could not load default driver and no driver specified in config file. Exiting." ascii
@@ -44411,6 +44666,7 @@ rule kb_vsftpd {
     extends = "vsftpd"
     generator = "tools/kb_yara_rules.py"
     version = "\\(vsFTPd\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\)"
+    version_strings = "v"
   strings:
     $s0 = " MODE NLST NOOP OPTS PASS PASV PORT PWD  QUIT REIN REST RETR RMD  RNFR" ascii
     $s1 = " RNTO SITE SIZE SMNT STAT STOR STOU STRU SYST TYPE USER XCUP XCWD XMKD" ascii
@@ -44494,6 +44750,7 @@ rule kb_wavemon {
     extends = "wavemon"
     generator = "tools/kb_yara_rules.py"
     version = "version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "parse error in %s, line %d: integer value expected, '%s' found instead" ascii
     $s1 = "  -i <ifname>   Use specified network interface (default: auto)" ascii
@@ -44833,6 +45090,7 @@ rule kb_wine {
     id = "kb:wine"
     cpe = "wine:wine"
     version = "Wine\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Return value from IDirectMusicTrack::Play() which indicates to the segment that the track has no more data after mtEnd." ascii
     $s1 = "The CooperativeLevel HWND has already been set. It cannot be reset while the process has surfaces or palettes created." ascii
@@ -44991,6 +45249,7 @@ rule kb_wireplumber {
     extends = "wireplumber"
     generator = "tools/kb_yara_rules.py"
     version = "WirePlumber\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)\\ "
+    version_strings = "v"
   strings:
     $s0 = "list tuple must contain string, (u)int32, (u)int64 or double (mismatching type was '%s' at '%.*s')" ascii
     $s1 = "range tuple must contain (u)int32, (u)int64 or double (mismatching type was '%s' at '%.*s')" ascii
@@ -45152,6 +45411,7 @@ rule kb_wolfssl {
     extends = "wolfssl"
     generator = "tools/kb_yara_rules.py"
     version = "wolfSSL\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/>" ascii
     $s1 = "Finished received from peer before Change Cipher Error" ascii
@@ -45190,6 +45450,7 @@ rule kb_wv {
     extends = "wv"
     generator = "tools/kb_yara_rules.py"
     version = "wvWare\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "!!, the FIB lied to us, (told us to use the 0Table) making a heroic effort to use the other table stream, hold on tight" ascii
     $s1 = "!!, the FIB lied to us, (told us to use the 1Table) making a heroic effort to use the other table stream, hold on tight" ascii
@@ -45638,6 +45899,7 @@ rule kb_xinetd {
     extends = "xinetd"
     generator = "tools/kb_yara_rules.py"
     version = "xinetd\\ Version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "service: %s id: %s is unique but its identical to service: %s id: %s - DISABLING" ascii
     $s1 = "Your system may require that 'groups = yes' be defined for this service: %s" ascii
@@ -45677,6 +45939,7 @@ rule kb_xl2tpd {
     extends = "xl2tpd"
     generator = "tools/kb_yara_rules.py"
     version = "xl2tpd\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "The protocol version of the requester is not supported--Error Code indicates the highest version supported" ascii
     $s1 = "Call failed due to lack of appropriate facilities being available (permanent condition)" ascii
@@ -45718,6 +45981,7 @@ rule kb_xmlrpc_c {
     extends = "xmlrpc_c"
     generator = "tools/kb_yara_rules.py"
     version = "L\\-RPC\\ For\\ C/C\\+\\+\\ version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Format string requests exactly %u items from array, but array has %u items.  (A '*' at the end would avoid this failure)" ascii
     $s1 = "You specified transport parameters, but did not specify a transport type.  Parameters are specific to a particular type." ascii
@@ -45881,6 +46145,7 @@ rule kb_xmltooling {
     id = "kb:xmltooling"
     cpe = "internet2:xmltooling"
     version = "xmltooling\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "found default namespace declaration, adding it to the list of namespaces on the XMLObject" ascii
     $s1 = "OpenSSL:X509CRL - Error translating Base64 DER encoding into OpenSSL X509 CRL structure" ascii
@@ -45961,6 +46226,7 @@ rule kb_xpdf {
     extends = "xpdf"
     generator = "tools/kb_yara_rules.py"
     version = "Version\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_.~/?:@&=+,#%" ascii
     $s1 = "The PDF data structures, operators, and specification" ascii
@@ -46002,6 +46268,7 @@ rule kb_xrdp {
     extends = "xrdp"
     generator = "tools/kb_yara_rules.py"
     version = "xrdp\\ session\\ starter\\ v(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "produced signature(this should match original signature above) is:" ascii
     $s1 = "decrypted hash of first 108 bytes of this key is:" ascii
@@ -46047,6 +46314,7 @@ rule kb_xvidcore {
     id = "kb:xvidcore"
     cpe = "xvid:xvid"
     version = "xvid\\-(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "WARNING: Different strides in plugin_ssim original: %d current: %d" ascii
     $s1 = "Your software distributor has to give access to its source code." ascii
@@ -46281,6 +46549,7 @@ rule kb_ykclient {
     generator = "tools/kb_yara_rules.py"
     id = "kb:ykclient"
     version = "ykclient/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Request was missing a parameter (MISSING_PARAMETER)" ascii
     $s1 = "Client identity does not exist (NO_SUCH_CLIENT)" ascii
@@ -46382,6 +46651,7 @@ rule kb_zabbix {
     extends = "zabbix"
     generator = "tools/kb_yara_rules.py"
     version = "Zabbix\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "ZBX_GET_ACTIVE_CHECKS" ascii
     $s1 = "net.tcp.service.perf" ascii
@@ -46641,6 +46911,7 @@ rule kb_zookeeper {
     id = "kb:zookeeper"
     cpe = "apache:zookeeper"
     version = "zookeeper\\ C\\ client\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "The following server response has spent at least %dms sitting in the client socket recv buffer" ascii
     $s1 = "Calling a watcher for a ZOO_SESSION_EVENT and the state=ZOO_CONNECTED_STATE" ascii
@@ -46680,6 +46951,7 @@ rule kb_zsh {
     extends = "zsh"
     generator = "tools/kb_yara_rules.py"
     version = "/usr/share/zsh/(?P<version>\\d+(?:\\.\\d+)+[a-z]?)/"
+    version_strings = "v"
   strings:
     $s0 = "num  calls                time                       self            name" ascii
     $s1 = "INTERNAL ERROR: regcomp() returned negative subpattern count %d" ascii
@@ -46758,6 +47030,7 @@ rule kb_zvbi {
     id = "kb:zvbi"
     cpe = "zapping:zapping_vbi_library"
     version = "zvbi\\ (?P<version>\\d+(?:\\.\\d+)+[a-z]?)"
+    version_strings = "v"
   strings:
     $s0 = "Security warning: driver %s (%s) seems to mmap physical memory uncleared. Please contact the driver author." ascii
     $s1 = "<!DOCTYPE HTML PUBLIC \"-//W3C//DTD HTML 4.0 Transitional//EN\" \"http://www.w3.org/TR/REC-html40/loose.dtd\">" ascii
