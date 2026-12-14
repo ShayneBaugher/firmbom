@@ -1524,6 +1524,36 @@
    "arch": "aarch64_cortex-a53",
    "target": "mediatek/filogic",
    "feeds": []
+  },
+  {
+   "distro": "openwrt",
+   "release": "18.06.9",
+   "arch": "mips_24kc",
+   "target": "ar71xx/generic"
+  },
+  {
+   "distro": "openwrt",
+   "release": "18.06.9",
+   "arch": "mipsel_24kc",
+   "target": "ramips/mt7621"
+  },
+  {
+   "distro": "openwrt",
+   "release": "18.06.9",
+   "arch": "arm_cortex-a7_neon-vfpv4",
+   "target": "ipq40xx/generic"
+  },
+  {
+   "distro": "openwrt",
+   "release": "17.01.7",
+   "arch": "mips_24kc",
+   "target": "ar71xx/generic"
+  },
+  {
+   "distro": "openwrt",
+   "release": "17.01.7",
+   "arch": "mipsel_24kc",
+   "target": "ramips/mt7621"
   }
  ]
 }
