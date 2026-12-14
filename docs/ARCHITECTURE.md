@@ -20,7 +20,7 @@ image ─► Extractor ─► Detection engine ─► Labeler ─► Vulnerabili
 |---|---|---|---|
 | Extract | `extract/` | an image, an archive or a directory | the virtual file tree (`Node`s) and the blob store |
 | Detect | `analyze/` | the tree, through `ScanView` and `FactCache` | sightings (`Candidate`), each with `Evidence` |
-| Look up | `knowledge/` (today `known_files.py`, `packs.py`, `analyze/*_index.py`, `analyze/sdk_map.py`) | the tree and the sightings so far | more sightings, from packs, file lists and indexes |
+| Look up | `knowledge/` (`known_files`, `packs`, `kbpack`, `kbdist`, `distro_*`, `debuginfod`; still in `analyze/`: `*_index.py`, `sdk_map.py`) | the tree and the sightings so far | more sightings, from packs, file lists and indexes |
 | Label | `compose/` | sightings | components (`Component`), file owners, dependencies |
 | Audit | `audit/` (`credentials`, `secrets`, `config_audit`, `compliance`, `hardening`; still apart: `weakness/`) | tree and components | overviews in `scan.json` |
 | Match vulnerabilities | `vulns/`, `applic/` | an SBOM (firmbom's or any CycloneDX/SPDX) and a vulnerability database | findings, VEX |
@@ -146,7 +146,12 @@ differ put a change in labeling, not detection.
 
 | Module | Holds |
 |---|---|
-| `compose/compose.py` | the `Composer` passes and `build_components` |
+| `compose/compose.py` | `Composer` (its state, `run` and the ownership passes) and `build_components` |
+| `compose/passes/placement.py` | `PlacementPasses`: which component each file and sighting belongs to |
+| `compose/passes/merges.py` | `MergePasses`: twin, renamed and split components folded together; weaker sightings yielding; fingerprint releases |
+| `compose/passes/releases.py` | `ReleaseReaders`: a component's release read from its own files |
+| `compose/passes/unowned.py` | `UnownedCode`: code no sighting claimed, grouped into components |
+| `compose/passes/notices.py` | `NoticePasses`: licences, notices, changelogs, declared SBOMs |
 | `compose/comp.py` | `_Comp`, the component being assembled, and how its evidence pools into a release |
 | `compose/purl_cpe.py` | package URLs, CPE names and the product maps they are read from |
 
